@@ -88,6 +88,11 @@ describe('BookingSuccessCard — "Armar el partido" (RIVAL)', () => {
     )
     expect(link?.getAttribute('href')).toBe(`/rival/nuevo?reserva=${BOOKING_ID}`)
     expect(container.textContent).toContain('Avisarle al grupo')
+    // Una línea dice qué hace, y describe al link.
+    const hint = container.querySelector(`#${link?.getAttribute('aria-describedby')}`)
+    expect(hint?.textContent).toBe(
+      'Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.',
+    )
   })
 
   it('solo hasta hoy+7 (ART): +7 lo ofrece, +8 no', () => {

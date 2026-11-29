@@ -236,6 +236,7 @@ function BookingCard({
   const whenId = `reserva-${b.id}-cuando`
   const whereId = `reserva-${b.id}-donde`
   const describedBy = `${whenId} ${whereId}`
+  const rivalHintId = `reserva-${b.id}-rival`
   // Esperando seña no abre nada: su salida es "Pagar la seña", abajo.
   const href = b.status === 'confirmed' ? buildReservaHref(b.id, 'exito') : null
   const note = statusNote(b)
@@ -407,18 +408,6 @@ function BookingCard({
               Avisarle al grupo
             </a>
           )}
-          {showRival && (
-            <Link
-              transitionTypes={['nav-forward']}
-              href={`/rival/nuevo?reserva=${b.id}`}
-              aria-describedby={describedBy}
-              data-ghost
-              className={LINK}
-            >
-              <Swords aria-hidden />
-              Armar el partido
-            </Link>
-          )}
           {contactHref && (
             <a
               href={contactHref}
@@ -469,6 +458,26 @@ function BookingCard({
               action={cancelAction}
             />
           )}
+        </div>
+      )}
+
+      {/* RIVAL va aparte de las acciones del turno, con una línea que dice qué hace: así no se
+          confunde con "Avisarle al grupo" (que solo manda el turno escrito). Decisión del 2026-11-29. */}
+      {showRival && (
+        <div className="relative z-10 grid justify-items-start gap-1 border-t border-portal-inner-line pt-3">
+          <Link
+            transitionTypes={['nav-forward']}
+            href={`/rival/nuevo?reserva=${b.id}`}
+            aria-describedby={`${rivalHintId} ${describedBy}`}
+            data-ghost
+            className={LINK}
+          >
+            <Swords aria-hidden />
+            Armar el partido
+          </Link>
+          <p id={rivalHintId} className="rv-small">
+            Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.
+          </p>
         </div>
       )}
     </li>

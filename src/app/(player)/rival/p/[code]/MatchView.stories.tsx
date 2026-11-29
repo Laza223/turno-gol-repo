@@ -167,7 +167,9 @@ export const InvitadoSinBienvenida: Story = {
     const canvas = within(canvasElement)
     // "Voy" no suma: abre la tarjeta, y su botón acepta y suma en un toque.
     await userEvent.click(canvas.getByRole('button', { name: 'Voy' }))
-    await userEvent.click(canvas.getByRole('button', { name: 'Estoy adentro' }))
+    // El botón de la tarjeta dice lo mismo que el que la abrió.
+    await expect(canvas.getByRole('button', { name: 'Ahora no' })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Voy' }))
     await waitFor(() => expect(args.acceptAndJoinAction).toHaveBeenCalled())
     await expect(args.joinAction).not.toHaveBeenCalled()
   },
@@ -183,7 +185,7 @@ export const BienvenidaAbierta: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     // Vuelta del login: la tarjeta sale abierta y NO hay autoenvío.
-    await expect(canvas.getByRole('button', { name: 'Estoy adentro' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Voy' })).toBeInTheDocument()
     await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Lazaro')
     await expect(args.joinAction).not.toHaveBeenCalled()
     await expect(args.acceptAndJoinAction).not.toHaveBeenCalled()

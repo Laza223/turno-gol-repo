@@ -119,17 +119,15 @@ export const Default: Story = {
   },
 }
 
-/** Sin sesión, "Me faltan jugadores" abre el ingreso de RIVAL (no manda a /ingresar). */
+/** Sin sesión, "Armar un partido" abre el ingreso de RIVAL (no manda a /ingresar). */
 export const SinSesion: Story = {
   args: { alert: { ...meta.args.alert, signedIn: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.queryByRole('link', { name: 'Me faltan jugadores' })).toBeNull()
-    await userEvent.click(canvas.getByRole('button', { name: 'Me faltan jugadores' }))
+    await expect(canvas.queryByRole('link', { name: 'Armar un partido' })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Armar un partido' }))
     const dialog = await screen.findByRole('dialog')
-    await expect(dialog.querySelector('input[name="next"]')).toHaveValue(
-      '/rival/nuevo?necesito=jugadores',
-    )
+    await expect(dialog.querySelector('input[name="next"]')).toHaveValue('/rival/nuevo')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   },
@@ -166,9 +164,9 @@ export const Vacio: Story = {
       canvas.getByRole('heading', { name: 'Todavía no hay partidos publicados.' }),
     ).toBeInTheDocument()
     await expect(canvas.getByText(/Mientras tanto, armá el tuyo/)).toBeInTheDocument()
-    // Las dos entradas de intención de arriba son los únicos caminos para armar.
-    await expect(canvas.getAllByRole('link', { name: 'Me faltan jugadores' })).toHaveLength(1)
-    await expect(canvas.getAllByRole('link', { name: 'Busco rival' })).toHaveLength(1)
+    // Un solo camino para armar: el botón de arriba. La intención se elige adentro.
+    await expect(canvas.getAllByRole('link', { name: 'Armar un partido' })).toHaveLength(1)
+    await expect(canvas.queryByRole('link', { name: 'Busco rival' })).toBeNull()
   },
 }
 

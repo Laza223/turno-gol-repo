@@ -65,7 +65,9 @@ describe('VoyPanel', () => {
       welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Voy al banco' }))
-    expect(screen.getByRole('button', { name: 'Estoy adentro' })).toBeTruthy()
+    // La tarjeta abierta: su botón dice lo mismo que el que la abrió.
+    expect(screen.getByRole('button', { name: 'Ahora no' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Voy al banco' })).toBeTruthy()
   })
 
   it('el pendiente sigue diciendo "Sumándote…" aunque esté lleno', async () => {
@@ -104,13 +106,14 @@ describe('VoyPanel', () => {
     expect(screen.getByRole('button', { name: 'Voy' })).toBeTruthy()
   })
 
-  it('sin bienvenida, "Voy" no suma: abre la tarjeta con "Estoy adentro"', () => {
+  it('sin bienvenida, "Voy" no suma: abre la tarjeta, que también dice "Voy"', () => {
     const join = renderVoy({
       welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
     })
-    expect(screen.queryByRole('button', { name: 'Estoy adentro' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ahora no' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Voy' }))
-    expect(screen.getByRole('button', { name: 'Estoy adentro' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ahora no' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Voy' })).toBeTruthy()
     expect(join).not.toHaveBeenCalled()
   })
 
@@ -126,7 +129,8 @@ describe('VoyPanel', () => {
       welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
       openWelcome: true,
     })
-    expect(screen.getByRole('button', { name: 'Estoy adentro' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ahora no' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Voy' })).toBeTruthy()
     expect(join).not.toHaveBeenCalled()
     expect(accept).not.toHaveBeenCalled()
   })

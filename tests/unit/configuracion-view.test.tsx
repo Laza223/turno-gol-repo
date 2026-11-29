@@ -153,4 +153,20 @@ describe('ConfiguracionView — Mi cuenta en una sola página', () => {
       'Salir o darte de baja',
     ])
   })
+
+  it('sin el prop rivalAlerts no hay "Avisos de partidos"', () => {
+    renderView()
+    expect(screen.queryByRole('heading', { name: 'Avisos de partidos' })).toBeNull()
+  })
+
+  it('con rivalAlerts, "Avisos de partidos" va antes de Favoritos', () => {
+    renderView({
+      rivalAlerts: {
+        alerts: [{ tenantId: 't1', tenantName: 'El Potrero', onlyGoalkeeper: false }],
+        unsubscribeAction: vi.fn(async () => ({ success: true as const })),
+      },
+    })
+    const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(h2.indexOf('Avisos de partidos')).toBe(h2.indexOf('Favoritos') - 1)
+  })
 })

@@ -474,6 +474,17 @@ describe('MisReservasView — "Armar el partido" (RIVAL)', () => {
     expect(within(card('b-1')).getByRole('link', { name: 'Avisarle al grupo' })).toBeTruthy()
   })
 
+  it('va aparte, como extra, con una línea que dice qué hace (y la describe)', () => {
+    renderView([row()], { rivalEnabled: true })
+    const link = armar(card('b-1'))!
+    const hint = within(card('b-1')).getByText(
+      'Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.',
+    )
+    expect(link.getAttribute('aria-describedby')).toContain(hint.id)
+    // No comparte fila con las acciones de la reserva.
+    expect(link.closest('.pa-links')).toBeNull()
+  })
+
   it('solo hasta hoy+7 (ART): +7 lo ofrece, +8 no (el schema no deja armar más lejos)', () => {
     renderView([row({ date: addDays(TODAY, 7) })], { rivalEnabled: true })
     expect(armar(card('b-1'))).not.toBeNull()

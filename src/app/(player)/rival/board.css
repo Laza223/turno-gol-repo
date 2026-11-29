@@ -27,7 +27,7 @@
     outline-offset: 2px;
   }
 
-  /* "Pedir jugar con mi equipo" es largo: la píldora se parte en dos líneas en vez de empujar. */
+  /* "Anotar a mi equipo" es largo: la píldora se parte en dos líneas en vez de empujar. */
   .ri-match .ri-match__cta {
     height: auto;
     min-height: 40px;

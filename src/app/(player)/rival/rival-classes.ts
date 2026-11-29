@@ -9,13 +9,13 @@ import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /**
- * La acción principal (Voy, Avisar al grupo, Armar otro, Me faltan jugadores): la píldora verde de
+ * La acción principal (Voy, Avisar al grupo, Armar otro partido, Me faltan jugadores): la píldora verde de
  * 52 px, a todo el ancho. Es el único verde de la vista (dirección §3.6). Variante `pill`/`pill`.
  */
 export const RIVAL_ACTION = cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'w-full')
 
 /**
- * La acción de al lado de la principal (Busco rival, Ver el tablón, Publicar en el tablón): la
+ * La acción de al lado de la principal (Busco rival, Publicar en RIVAL): la
  * píldora de vidrio de 52 px. Variante `pill-glass`/`pill`.
  */
 export const RIVAL_SECONDARY = cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }), 'w-full')

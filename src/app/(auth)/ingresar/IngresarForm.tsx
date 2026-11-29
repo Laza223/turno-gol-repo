@@ -37,6 +37,12 @@ export type StartGoogleLoginFromIngresar = typeof startGoogleLoginFromIngresar
 /** Si se llega desde RIVAL (lo decide page.tsx con `next` ya sanitizado): `partidos` o el resto. */
 export type RivalIngreso = 'partidos' | 'general'
 
+/**
+ * A dónde va "armá tu primer partido": la lista de partidos, donde los botones de armar abren el
+ * ingreso de RIVAL (ese sí crea la cuenta). `/rival/nuevo` sin sesión vuelve a esta misma pantalla.
+ */
+const RIVAL_FIRST_TIME_HREF = '/rival'
+
 const RIVAL_TITLE: Record<RivalIngreso, { h1: string; sub: string }> = {
   partidos: {
     h1: 'Entrá a tus partidos',
@@ -295,7 +301,7 @@ function FormCard({
           {rival ? (
             <>
               ¿Primera vez? Entrá con Google, o{' '}
-              <Link href="/rival/nuevo" className={exploreLinkClass}>
+              <Link href={RIVAL_FIRST_TIME_HREF} className={exploreLinkClass}>
                 armá tu primer partido
               </Link>{' '}
               y la cuenta se crea sola.
@@ -379,7 +385,10 @@ function SentPanel({
             {inAppBrowser ? (
               <>
                 ¿Primera vez?{' '}
-                <Link href={rival ? '/rival/nuevo' : '/explorar'} className={exploreLinkClass}>
+                <Link
+                  href={rival ? RIVAL_FIRST_TIME_HREF : '/explorar'}
+                  className={exploreLinkClass}
+                >
                   {rival ? 'Armá tu primer partido' : 'Reservá tu primer turno'}
                 </Link>{' '}
                 y la cuenta se crea sola.
@@ -387,7 +396,10 @@ function SentPanel({
             ) : (
               <>
                 ¿Primera vez? Entrá con Google o{' '}
-                <Link href={rival ? '/rival/nuevo' : '/explorar'} className={exploreLinkClass}>
+                <Link
+                  href={rival ? RIVAL_FIRST_TIME_HREF : '/explorar'}
+                  className={exploreLinkClass}
+                >
                   {rival ? 'armá tu primer partido' : 'reservá tu primer turno'}
                 </Link>
                 {rival ? ' y la cuenta se crea sola.' : ': la cuenta se crea sola.'}

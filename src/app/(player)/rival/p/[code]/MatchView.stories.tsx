@@ -139,7 +139,7 @@ export const ParticipanteEnElBanco: Story = {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByText(
-        'Quedaste en el banco. Si alguien se baja, entrás vos: lo ves en Mis partidos.',
+        'Quedaste en el banco. Si alguien se baja, entrás vos. Lo ves en Mis partidos.',
       ),
     ).toBeInTheDocument()
     // Ya está adentro: no hay "Voy", sí "Me bajo".
@@ -308,14 +308,19 @@ export const Organizador: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Partido armado')).toBeInTheDocument()
     await expect(canvas.getByText(/^Pasale el link al grupo/)).toBeInTheDocument()
-    // El único verde del organizador: un link, no un botón, y sube sobre el plantel.
+    // El único verde del organizador: un link, no un botón. El orden es fijo: los pedidos (lo que
+    // espera respuesta), después compartir, después quiénes van.
     const avisar = canvas.getByRole('link', { name: 'Avisar al grupo' })
     await expect(avisar).toHaveAttribute('href', '#avisar-al-grupo')
     await expect(
-      avisar.compareDocumentPosition(canvas.getByRole('heading', { name: 'Pedidos' })) &
+      canvas.getByRole('heading', { name: 'Pedidos' }).compareDocumentPosition(avisar) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    // "Cancelar el partido" no sube: queda abajo, después del plantel.
+    await expect(
+      avisar.compareDocumentPosition(canvas.getByRole('heading', { name: 'Quiénes van' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    // "Cancelar el partido" queda abajo, después del plantel.
     await expect(
       canvas
         .getByRole('heading', { name: 'El banco' })
@@ -376,7 +381,7 @@ export const Cancelado: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Este partido se cayó.')).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Armar otro' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Armar otro partido' })).toHaveAttribute(
       'href',
       '/rival/nuevo',
     )
@@ -388,7 +393,7 @@ export const CanceladoSinSesion: Story = {
   args: { match: match({ status: 'canceled' }), signedIn: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.queryByRole('link', { name: 'Armar otro' })).toBeNull()
+    await expect(canvas.queryByRole('link', { name: 'Armar otro partido' })).toBeNull()
     await expect(canvas.getByRole('link', { name: 'Ver partidos abiertos' })).toHaveAttribute(
       'href',
       '/rival',
@@ -407,7 +412,8 @@ export const Vencido: Story = {
     await expect(canvas.getByText('Jugado')).toBeInTheDocument()
     // Un partido jugado no dice cuántos faltan.
     await expect(canvas.queryByText(/^Faltan/)).toBeNull()
-    await expect(canvas.getByText('Ya son 7 de 10')).toBeInTheDocument()
+    // Jugado, el cupo se cuenta en pasado.
+    await expect(canvas.getByText('Fueron 7 de 10')).toBeInTheDocument()
     // Sin acciones: no se copia ni se cancela un partido que ya se jugó; se repite.
     await expect(canvas.queryByRole('button')).toBeNull()
     await expect(canvas.queryByRole('link', { name: 'Avisar al grupo' })).toBeNull()
@@ -496,7 +502,7 @@ export const OrganizadorConCapitanConfirmado: Story = {
 export const OrganizadorPublicaEnElTablon: Story = {
   args: {
     signedIn: true,
-    // Cupo = formato: "Buscamos rival" está disponible.
+    // Cupo = formato: "Busco rival" está disponible.
     match: match({ isOrganizer: true, capacity: 5, confirmedCount: 5 }),
     roster: organizerRoster.slice(0, 1),
   },
@@ -512,7 +518,7 @@ export const OrganizadorPublicaEnElTablon: Story = {
       name: 'Mi WhatsApp lo ve solo quien yo acepte en este partido',
     })
     await expect(consent).not.toBeChecked()
-    await userEvent.click(canvas.getByRole('radio', { name: 'Un arquero' }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Se busca arquero' }))
     await userEvent.click(consent)
     await userEvent.click(canvas.getByRole('button', { name: 'Publicar' }))
     await waitFor(() => expect(args.publishAction).toHaveBeenCalled())
@@ -521,9 +527,9 @@ export const OrganizadorPublicaEnElTablon: Story = {
     await expect(fd.get('seeking')).toBe('players')
     await expect(fd.get('seekingPosition')).toBe('goalkeeper')
     await expect(fd.get('whatsappConsent')).toBe('on')
-    // "Buscamos rival" no lleva posición.
-    await userEvent.click(canvas.getByRole('radio', { name: 'Buscamos rival' }))
-    await expect(canvas.queryByRole('radio', { name: 'Un arquero' })).toBeNull()
+    // "Busco rival" no lleva posición.
+    await userEvent.click(canvas.getByRole('radio', { name: 'Busco rival' }))
+    await expect(canvas.queryByRole('checkbox', { name: 'Se busca arquero' })).toBeNull()
   },
 }
 
@@ -531,7 +537,7 @@ const recienArmado = (
   seeking: RivalPublicMatch['seeking'],
   title: string,
   line: string,
-  boardHeading: string,
+  boardLine: string,
 ): Story => ({
   args: {
     signedIn: true,
@@ -543,26 +549,27 @@ const recienArmado = (
     const canvas = within(canvasElement)
     await expect(canvas.getByText(title)).toBeInTheDocument()
     await expect(canvas.getByText(line)).toBeInTheDocument()
-    // El verde es siempre "Avisar al grupo"; copiar y el tablón van debajo.
+    // El verde es siempre "Avisar al grupo"; copiar y la publicación van debajo.
     await expect(canvas.getByRole('link', { name: 'Avisar al grupo' }).className).toMatch(GREEN)
     await expect(canvas.getByRole('button', { name: 'Copiar link' })).toBeInTheDocument()
-    await expect(canvas.getByText(boardHeading)).toBeInTheDocument()
+    await expect(canvas.getByText('Publicado en RIVAL')).toBeInTheDocument()
+    await expect(canvas.getByText(boardLine)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Cancelar el partido' })).toBeInTheDocument()
   },
 })
 
 export const RecienArmadoBuscaJugadores: Story = recienArmado(
   'players',
-  'Publicado en RIVAL',
-  'Pasale el link al grupo: los que vengan con vos confirman con un toque.',
-  'Publicado en RIVAL: Faltan 2',
+  'Partido armado',
+  'Ya está publicado en RIVAL. Pasale el link al grupo y los que vengan con vos confirman con un toque.',
+  'Sale como "Faltan 2". Te avisamos por mail cuando te llegue un pedido.',
 )
 
 export const RecienArmadoBuscaRival: Story = recienArmado(
   'rival',
-  'Publicado en RIVAL',
-  'Mientras tanto, pasale el link a tu equipo.',
-  'Publicado en RIVAL: Busca rival',
+  'Partido armado',
+  'Ya está publicado en RIVAL. Mientras tanto, pasale el link a tu equipo.',
+  'Sale como "Busca rival". Te avisamos por mail cuando te llegue un pedido.',
 )
 
 export const RecienArmadoSoloElGrupo: Story = {
@@ -576,7 +583,7 @@ export const RecienArmadoSoloElGrupo: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Partido armado')).toBeInTheDocument()
     await expect(
-      canvas.getByText('Pasale el link al grupo: cada uno confirma con un toque.'),
+      canvas.getByText('Pasale el link al grupo. Cada uno confirma con un toque.'),
     ).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Avisar al grupo' }).className).toMatch(GREEN)
     // Publicar ya no es verde: el verde es uno solo.
@@ -597,8 +604,8 @@ export const OrganizadorSinBuscarRivalPorCupo: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Publicar en RIVAL' }))
     // Una sola opción: no se pregunta qué busca.
-    await expect(canvas.queryByRole('radio', { name: 'Buscamos jugadores' })).toBeNull()
-    await expect(canvas.queryByRole('radio', { name: 'Buscamos rival' })).toBeNull()
+    await expect(canvas.queryByRole('radio', { name: 'Me faltan jugadores' })).toBeNull()
+    await expect(canvas.queryByRole('radio', { name: 'Busco rival' })).toBeNull()
   },
 }
 
@@ -615,8 +622,8 @@ export const OrganizadorSinBuscarRivalConCapitan: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Publicar en RIVAL' }))
     // Una sola opción: no se pregunta qué busca.
-    await expect(canvas.queryByRole('radio', { name: 'Buscamos jugadores' })).toBeNull()
-    await expect(canvas.queryByRole('radio', { name: 'Buscamos rival' })).toBeNull()
+    await expect(canvas.queryByRole('radio', { name: 'Me faltan jugadores' })).toBeNull()
+    await expect(canvas.queryByRole('radio', { name: 'Busco rival' })).toBeNull()
   },
 }
 
@@ -649,7 +656,8 @@ export const OrganizadorEnElTablon: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('Publicado en RIVAL: Se busca arquero')).toBeInTheDocument()
+    await expect(canvas.getByText('Publicado en RIVAL')).toBeInTheDocument()
+    await expect(canvas.getByText(/^Sale como "Se busca arquero"\./)).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Publicar en RIVAL' })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: 'Dejar de publicar' }))
     await waitFor(() => expect(args.unpublishAction).toHaveBeenCalledWith('m1'))
@@ -686,7 +694,7 @@ export const PublicarConExitoVuelveElVerde: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Publicar en RIVAL' }))
     // Con el form abierto, "Avisar al grupo" baja a secundaria.
     await expect(canvas.getByRole('link', { name: 'Avisar al grupo' })).toHaveClass('glass')
-    await userEvent.click(canvas.getByRole('radio', { name: 'Un arquero' }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Se busca arquero' }))
     await userEvent.click(
       canvas.getByRole('checkbox', {
         name: 'Mi WhatsApp lo ve solo quien yo acepte en este partido',
@@ -694,7 +702,7 @@ export const PublicarConExitoVuelveElVerde: Story = {
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Publicar' }))
     await waitFor(() => expect(args.publishAction).toHaveBeenCalled())
-    const publicado = await canvas.findByText(/^Publicado en RIVAL:/)
+    const publicado = await canvas.findByText('Publicado en RIVAL')
     // El form se fue sin pasar por "Ahora no": vuelve el único verde y el foco queda en la card.
     await expect(canvas.getByRole('link', { name: 'Avisar al grupo' })).not.toHaveClass('glass')
     await waitFor(() => expect(publicado.closest('[tabindex="-1"]')).toHaveFocus())
@@ -705,10 +713,16 @@ export const InvitadoDenunciaElPartido: Story = {
   args: { signedIn: true, roster },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Denunciar el partido' }))
+    // Una sola entrada al pie: ninguna fila del plantel lleva su "Denunciar".
+    await expect(canvas.getAllByRole('button', { name: /Denunciar/ })).toHaveLength(1)
+    await userEvent.click(canvas.getByRole('button', { name: 'Denunciar' }))
     const dialog = await openDialog()
+    // Primero qué se denuncia (el partido o alguien del plantel); sin elegir no se envía.
+    await userEvent.click(dialog.getByRole('button', { name: 'Enviar denuncia' }))
+    await expect(await dialog.findByRole('alert')).toHaveTextContent('Elegí qué querés denunciar')
+    await userEvent.click(dialog.getByRole('radio', { name: 'El partido' }))
     // Los 4 motivos cerrados, y sin motivo no se envía.
-    await expect(dialog.getAllByRole('radio')).toHaveLength(4)
+    await expect(dialog.getByRole('radio', { name: 'El partido no existe' })).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('button', { name: 'Enviar denuncia' }))
     await expect(await dialog.findByRole('alert')).toHaveTextContent('Elegí el motivo')
     await expect(args.reportMatchAction).not.toHaveBeenCalled()
@@ -723,8 +737,11 @@ export const InvitadoDenunciaAUnaPersona: Story = {
   args: { signedIn: true, roster },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getAllByRole('button', { name: /^Denunciar a / })[0]!)
+    await userEvent.click(canvas.getByRole('button', { name: 'Denunciar' }))
     const dialog = await openDialog()
+    await userEvent.click(dialog.getByRole('radio', { name: 'Ana P.' }))
+    // "El partido no existe" no aplica a una persona.
+    await expect(dialog.queryByRole('radio', { name: 'El partido no existe' })).toBeNull()
     await userEvent.click(dialog.getByRole('radio', { name: 'Nombre o foto ofensivos' }))
     await userEvent.click(dialog.getByRole('button', { name: 'Enviar denuncia' }))
     await waitFor(() =>

@@ -1,5 +1,5 @@
 import { FixedCta } from '@/app/(public)/[slug]/reservar/components/ConfirmBookingButton'
-import { matchTypeLabel } from '@/modules/rival/rival-display'
+import { matchTypeLabel, missingLabel } from '@/modules/rival/rival-display'
 import type { RivalReportReason } from '@/modules/rival/rival.schema'
 import type { RivalBoardItem } from '@/modules/rival/rival.types'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -9,7 +9,7 @@ import { RIVAL_ACTION } from '../../rival-classes'
 import { RivalScreen } from '../../RivalScreen'
 import { RivalEntryGate } from '../../RivalEntryGate'
 import type { SendRivalMagicLink, StartGoogleLoginFromRival } from '../../p/[code]/login-actions'
-import { ReportMatchButton } from '../../p/[code]/ReportButton'
+import { ReportEntry } from '../../p/[code]/ReportButton'
 import { ShirtGrid } from '../../p/[code]/ShirtGrid'
 import { RequestPanel, type RequestWelcome } from './RequestPanel'
 
@@ -17,10 +17,11 @@ import { RequestPanel, type RequestWelcome } from './RequestPanel'
 export type BoardViewer = { kind: 'anon' } | { kind: 'player'; welcome: RequestWelcome | null }
 
 /**
- * La vista pública de un partido del tablón (`/rival/partido/[id]`), sin personas (spec §6): receipt
- * card, grilla y el tipo. Un solo verde: "Pedir sumarme" ("Pedir jugar con mi equipo" si el
- * partido busca rival: quien pide es el capitán de otro equipo). Sin sesión abre el ingreso RIVAL
- * (crea la cuenta) y vuelve a este partido sin pedir solo: el pedido sigue pidiendo el toque.
+ * La vista pública de un partido publicado (`/rival/partido/[id]`), sin personas (spec §6): la
+ * cabecera, el cupo, el tipo y una línea que dice qué pasa al pedir (el organizador decide y el
+ * contacto es por WhatsApp recién si acepta). Un solo verde: "Quiero sumarme" ("Anotar a mi equipo"
+ * si el partido busca rival: quien pide es el capitán de otro equipo). Sin sesión abre el ingreso
+ * RIVAL (crea la cuenta) y vuelve a este partido sin pedir solo: el pedido sigue pidiendo el toque.
  */
 export function PublicBoardView({
   match,
@@ -49,7 +50,7 @@ export function PublicBoardView({
   const seeksRival = match.seeking === 'rival'
   const label = seeksRival ? 'Anotar a mi equipo' : 'Quiero sumarme'
   // "Faltan 3" ya es el titular de la grilla: el tipo aparte solo suma cuando dice otra cosa.
-  const showType = seeksRival || match.seekingPosition === 'goalkeeper'
+  const showType = seeksRival || type !== missingLabel(match.capacity - match.confirmedCount)
   return (
     <RivalScreen>
       <div className="grid gap-3.5">
@@ -70,6 +71,11 @@ export function PublicBoardView({
             confirmed={match.confirmedCount}
             headline={seeksRival ? null : undefined}
           />
+          <p className="rv-small">
+            {seeksRival
+              ? 'Este equipo ya está completo y busca contra quién jugar. Anotás al tuyo y el organizador decide. Si te acepta, te avisamos por mail y coordinan por WhatsApp.'
+              : 'Pedís tu lugar y el organizador decide. Si te acepta, te avisamos por mail y coordinan por WhatsApp.'}
+          </p>
         </section>
       </div>
 
@@ -95,7 +101,7 @@ export function PublicBoardView({
             requestAction={requestAction}
             acceptAndRequestAction={acceptAndRequestAction}
           />
-          <ReportMatchButton matchId={match.id} reportAction={reportMatchAction} />
+          <ReportEntry matchId={match.id} reportMatchAction={reportMatchAction} />
         </>
       )}
     </RivalScreen>

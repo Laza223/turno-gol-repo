@@ -105,10 +105,10 @@ export function RemoveRowAction({
       <GlassConfirmSheet
         open={open}
         onOpenChange={setOpen}
-        title={`¿Sacar a ${name}?`}
+        title={`¿Sacás a ${name}?`}
         description="Su lugar queda libre. Si hay banco, entra el primero."
         confirmLabel="Sí, sacar"
-        cancelLabel="No, lo dejo"
+        cancelLabel="No, se queda"
         variant="destructive"
         onConfirm={() => removeAction(participantId)}
       />

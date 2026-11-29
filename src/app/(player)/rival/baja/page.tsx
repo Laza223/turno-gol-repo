@@ -12,8 +12,8 @@ import { unsubscribeRivalAlertAction } from '../actions'
 
 export function generateMetadata(): Metadata {
   return buildMetadata({
-    title: 'Alertas · RIVAL',
-    description: 'Dejá de recibir alertas de partidos.',
+    title: 'Avisos · RIVAL',
+    description: 'Dejá de recibir avisos de partidos.',
     path: '/rival/baja',
     noIndex: true,
   })
@@ -22,7 +22,7 @@ export function generateMetadata(): Metadata {
 // Sin loading.tsx: ver nota en `../page.tsx` (el notFound() quedaría en 200).
 
 /**
- * Baja de las alertas desde el link del mail. Sin login: el token firmado es la prueba. El GET
+ * Baja de los avisos desde el link del mail. Sin login: el token firmado es la prueba. El GET
  * solo muestra el botón (los escáneres de mail abren links); la baja es el POST de la action.
  */
 export default async function BajaPage(props: {
@@ -40,18 +40,18 @@ export default async function BajaPage(props: {
       <PortalResult
         icon={BellOff}
         tone="neutral"
-        title={`Dejar de recibir alertas de ${pending.tenantName}`}
+        title={`¿Dejamos de avisarte de partidos en ${pending.tenantName}?`}
         actions={
           <form action={unsubscribeRivalAlertAction}>
             <input type="hidden" name="t" value={token} />
             <Button type="submit" variant="pill-glass" size="pill" className="w-full">
-              Dejar de recibir alertas
+              Dejar de avisarme
             </Button>
           </form>
         }
       >
         <p>
-          Dejamos de mandarte mails cuando haya partido ahí. Cuando quieras, las activás de nuevo
+          No te mandamos más mails cuando haya partido ahí. Cuando quieras, lo activás de nuevo
           desde partidos abiertos.
         </p>
       </PortalResult>
@@ -84,9 +84,9 @@ export default async function BajaPage(props: {
       icon={BellOff}
       tone="neutral"
       title="Listo, no te vamos a avisar más."
-      actions={<PortalResultLink href="/rival">Ir a partidos abiertos</PortalResultLink>}
+      actions={<PortalResultLink href="/rival">Ver partidos abiertos</PortalResultLink>}
     >
-      <p>Cuando quieras, los activás de nuevo desde partidos abiertos.</p>
+      <p>Cuando quieras, lo activás de nuevo desde partidos abiertos.</p>
     </PortalResult>
   )
 }

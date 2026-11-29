@@ -33,7 +33,7 @@ export function LeaveMatch({
         variant="pill-link"
         size="pill-sm"
         onClick={() => setOpen(true)}
-        className={cn(RIVAL_GHOST_DESTRUCTIVE, 'w-full')}
+        className={cn(RIVAL_GHOST_DESTRUCTIVE, 'justify-self-center')}
       >
         {requested ? 'Cancelar pedido' : 'Me bajo'}
       </Button>
@@ -44,10 +44,10 @@ export function LeaveMatch({
         description={
           requested
             ? 'El organizador deja de verlo. Si querés, lo pedís de nuevo.'
-            : 'Tu lugar queda libre: si hay banco, entra el primero.'
+            : 'Tu lugar queda libre. Si hay banco, entra el primero.'
         }
         confirmLabel={requested ? 'Sí, cancelar' : 'Sí, me bajo'}
-        cancelLabel={requested ? 'No, lo dejo' : 'No, voy'}
+        cancelLabel={requested ? 'No, lo mantengo' : 'No, voy'}
         variant="destructive"
         onConfirm={() => leaveAction(matchId)}
       />

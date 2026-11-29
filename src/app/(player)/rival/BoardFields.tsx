@@ -12,18 +12,15 @@ export type BoardPosition = 'any' | 'goalkeeper'
 const FIELD_ERROR = 'text-sm font-semibold leading-5 text-portal-bad'
 const HELP = 'text-sm leading-5 text-portal-soft'
 
+// Los mismos nombres que las opciones de "Armá tu partido" (`INTENT_OPTIONS`): una cosa, un nombre.
 const SEEKING_OPTIONS = [
-  { value: 'players', label: 'Buscamos jugadores' },
-  { value: 'rival', label: 'Buscamos rival' },
-]
-const POSITION_OPTIONS = [
-  { value: 'any', label: 'Cualquier posición' },
-  { value: 'goalkeeper', label: 'Un arquero' },
+  { value: 'players', label: 'Me faltan jugadores' },
+  { value: 'rival', label: 'Busco rival' },
 ]
 
 const SEEKING_HELP: Record<BoardSeeking, string> = {
-  players: 'Aparece en partidos abiertos de RIVAL y cualquiera puede sumarse.',
-  rival: 'Aparece en partidos abiertos de RIVAL como "Busca rival".',
+  players: 'Se publica en partidos abiertos y te piden sumarse.',
+  rival: 'Se publica en partidos abiertos y otro equipo te pide jugar.',
 }
 
 /**
@@ -96,9 +93,9 @@ export function BoardFields({
         <div className="flex flex-col gap-2">
           {choose && (
             <>
-              <p className="ri-q">¿Qué buscás?</p>
+              <p className="ri-q">¿Qué necesitás?</p>
               <ChipGroup
-                label="Qué buscás"
+                label="Qué necesitás"
                 options={seekingOptions}
                 value={seeking}
                 onChange={(v) => onSeekingChange(v === 'rival' ? 'rival' : 'players')}
@@ -112,17 +109,16 @@ export function BoardFields({
         </div>
       )}
 
+      {/* La misma casilla que en "Armá tu partido": lo que tildás es lo que dice la publicación. */}
       {!compact && seeking === 'players' && (
-        <div className="flex flex-col gap-2">
-          <p className="ri-q">Posición que buscás</p>
-          <ChipGroup
-            label="Posición que buscás"
-            options={POSITION_OPTIONS}
-            value={position}
-            onChange={(v) => onPositionChange(v === 'goalkeeper' ? 'goalkeeper' : 'any')}
-            alwaysWrap
-            glass
-          />
+        <div className="grid gap-1">
+          <RivalCheckbox
+            id={`${idPrefix}-arquero`}
+            checked={position === 'goalkeeper'}
+            onChange={(checked) => onPositionChange(checked ? 'goalkeeper' : 'any')}
+          >
+            Se busca arquero
+          </RivalCheckbox>
           {err('seekingPosition')}
         </div>
       )}

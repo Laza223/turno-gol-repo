@@ -2,22 +2,21 @@ import type { RivalPublicMatch, RivalRosterEntry } from '@/modules/rival/rival.t
 
 /** Lo que dice el aviso de "recién armado" arriba del partido. */
 function createdCopy(seeking: RivalPublicMatch['seeking']): { title: string; line: string } {
+  // El título es uno solo; que quedó publicado lo dice la línea (y el bloque "Publicado en RIVAL").
+  const title = 'Partido armado'
   if (seeking === 'players') {
     return {
-      title: 'Publicado en RIVAL',
-      line: 'Pasale el link al grupo: los que vengan con vos confirman con un toque.',
+      title,
+      line: 'Ya está publicado en RIVAL. Pasale el link al grupo y los que vengan con vos confirman con un toque.',
     }
   }
   if (seeking === 'rival') {
     return {
-      title: 'Publicado en RIVAL',
-      line: 'Mientras tanto, pasale el link a tu equipo.',
+      title,
+      line: 'Ya está publicado en RIVAL. Mientras tanto, pasale el link a tu equipo.',
     }
   }
-  return {
-    title: 'Partido armado',
-    line: 'Pasale el link al grupo: cada uno confirma con un toque.',
-  }
+  return { title, line: 'Pasale el link al grupo. Cada uno confirma con un toque.' }
 }
 
 function canLeaveMatch(
@@ -48,8 +47,8 @@ export function deriveMatchView({
   // Quien se bajó vuelve por el link (spec §4); el organizador no "va" ni se baja: cancela.
   const canJoin = open && !match.isOrganizer && (!me || me.status === 'left')
   const canLeave = canLeaveMatch(open, match.isOrganizer, me)
-  // Recién armado y del organizador: su acción sube sobre el plantel (el resto de las veces va al final).
-  const lifted = justCreated && match.isOrganizer && open
+  // Recién armado y del organizador: arriba sale el aviso con lo que sigue. El orden de la vista no cambia.
+  const showCreated = justCreated && match.isOrganizer && open
   return {
     canceled,
     ended,
@@ -61,7 +60,7 @@ export function deriveMatchView({
     canJoin,
     canLeave,
     full: match.confirmedCount >= match.capacity,
-    lifted,
+    showCreated,
     created: createdCopy(match.seeking),
   }
 }

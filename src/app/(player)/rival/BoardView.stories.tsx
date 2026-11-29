@@ -106,13 +106,16 @@ export const Default: Story = {
     await expect(canvas.getByRole('link', { name: /Busca rival.*El Vagón/ })).toBeInTheDocument()
     await expect(canvas.queryByRole('link', { name: 'Ver más partidos' })).toBeNull()
     // La hora manda y el día no se repite bajo "Hoy"/"Mañana"; bajo "Próximos días" sí sale.
-    await expect(canvas.getAllByText(/· 20:00$/)).toHaveLength(1)
+    await expect(canvas.getAllByText(/^20:00$/)).toHaveLength(1)
     await expect(canvas.queryByText('Hoy 20:00', { ignore: '.sr-only' })).toBeNull()
     await expect(canvas.getByText(/Miércoles 18 · /, { ignore: '.sr-only' })).toBeInTheDocument()
-    // El cupo va en el nombre accesible (la barra es decorativa).
+    // El cupo se dice una vez: "Faltan 3" ya trae el número (la barra es decorativa) y "ya son X
+    // de Y" queda solo donde la etiqueta no lo trae.
+    await expect(canvas.queryByRole('link', { name: /Faltan 3.*ya son/ })).toBeNull()
     await expect(
-      canvas.getByRole('link', { name: /Faltan 3.*El Vagón.*ya son 7 de 10/ }),
+      canvas.getByRole('link', { name: /Se busca arquero.*ya son \d+ de \d+/ }),
     ).toBeInTheDocument()
+    await expect(canvas.queryByRole('link', { name: /Busca rival.*ya son/ })).toBeNull()
   },
 }
 

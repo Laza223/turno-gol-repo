@@ -20,11 +20,47 @@ type CancelAction = (matchId: string) => Promise<ActionResult>
 type PublishAction = (prev: RivalFormResult, formData: FormData) => Promise<RivalFormResult>
 
 /**
- * Acciones del organizador. Un solo verde, siempre "Avisar al grupo" (spec §5.3; un `<a href>` que
- * arma el servidor con el texto del estado). Debajo, "Copiar link" como link de texto y el tablón
- * (publicar o sacar); "Cancelar el partido" queda fantasma en tono destructivo. `part` parte la
- * lista cuando el partido está recién armado: lo de arriba (`main`) y "Cancelar el partido" abajo
- * del plantel (`cancel`).
+ * "Cancelar el partido": la salida de riesgo del organizador, al final de la vista. En tono de
+ * riesgo y sin ocupar todo el ancho, para que no pese igual que "Avisar al grupo".
+ */
+export function CancelMatch({
+  matchId,
+  cancelAction,
+}: {
+  matchId: string
+  cancelAction: CancelAction
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button
+        type="button"
+        variant="pill-link"
+        size="pill-sm"
+        onClick={() => setOpen(true)}
+        className={cn(RIVAL_GHOST_DESTRUCTIVE, 'justify-self-center')}
+      >
+        Cancelar el partido
+      </Button>
+      <GlassConfirmSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="¿Cancelás el partido?"
+        description="El link va a mostrar que el partido se cayó y nadie más se va a poder sumar. A quienes ya se sumaron les avisamos por mail."
+        confirmLabel="Sí, cancelar"
+        cancelLabel="No, se juega"
+        variant="destructive"
+        onConfirm={() => cancelAction(matchId)}
+      />
+    </>
+  )
+}
+
+/**
+ * Compartir y publicar: lo que el organizador hace con el partido armado. Un solo verde, siempre
+ * "Avisar al grupo" (spec §5.3; un `<a href>` que arma el servidor con el texto del estado).
+ * Debajo, "Copiar link" como link de texto y la publicación (publicar o dejar de publicar). Va en
+ * un lugar fijo de la vista: después del cupo y de los pedidos, antes del plantel.
  */
 export function OrganizerActions({
   matchId,
@@ -33,8 +69,6 @@ export function OrganizerActions({
   boardLabel,
   whatsappPrefill,
   canSeekRival,
-  part = 'all',
-  cancelAction,
   publishAction,
   unpublishAction,
 }: {
@@ -42,19 +76,16 @@ export function OrganizerActions({
   shareUrl: string
   /** `wa.me/?text=…` armado en el servidor (`buildShareHref`). */
   shareHref: string
-  /** Con qué tipo está en el tablón ("Faltan 3"…); `null` = solo el grupo. */
+  /** Con qué tipo está publicado ("Faltan 3"…); `null` = solo el grupo. */
   boardLabel: string | null
   whatsappPrefill: string | null
   /** Ver `PublishToBoard`. */
   canSeekRival: boolean
-  part?: 'all' | 'main' | 'cancel'
-  cancelAction: CancelAction
   publishAction: PublishAction
   unpublishAction: CancelAction
 }) {
   const [copied, setCopied] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
 
   async function copy() {
@@ -69,61 +100,18 @@ export function OrganizerActions({
     }
   }
 
-  const share = (
-    <a
-      href={shareHref}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={publishOpen ? RIVAL_SECONDARY : RIVAL_ACTION}
-    >
-      <Share2 className="size-4 shrink-0" aria-hidden /> Avisar al grupo
-    </a>
-  )
-  const board = (
-    <PublishToBoard
-      matchId={matchId}
-      boardLabel={boardLabel}
-      whatsappPrefill={whatsappPrefill}
-      canSeekRival={canSeekRival}
-      onOpenChange={setPublishOpen}
-      publishAction={publishAction}
-      unpublishAction={unpublishAction}
-    />
-  )
-
-  const showMain = part !== 'cancel'
-  const showCancel = part !== 'main'
-
-  const cancel = (
-    <>
-      <Button
-        type="button"
-        variant="pill-link"
-        size="pill-sm"
-        onClick={() => setConfirmOpen(true)}
-        className={cn(RIVAL_GHOST_DESTRUCTIVE, 'w-full')}
-      >
-        Cancelar el partido
-      </Button>
-      <GlassConfirmSheet
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="¿Cancelar el partido?"
-        description="El link va a mostrar que el partido se cayó y nadie más se va a poder sumar. A quienes ya se sumaron les avisamos por mail."
-        confirmLabel="Sí, cancelar"
-        cancelLabel="No, lo dejo"
-        variant="destructive"
-        onConfirm={() => cancelAction(matchId)}
-      />
-    </>
-  )
-
-  // Recién armado, "Cancelar el partido" queda solo debajo del plantel: sin panel propio.
-  if (!showMain) return cancel
   return (
-    <div className="rv-panel glass-painted rv-rise">
-      {share}
-      <div className="pa-links">
+    <section aria-label="Compartir el partido" className="rv-panel glass-painted rv-rise">
+      <a
+        href={shareHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        // Con el form de publicar abierto, "Publicar" es el verde y este baja a secundario.
+        className={publishOpen ? RIVAL_SECONDARY : RIVAL_ACTION}
+      >
+        <Share2 className="size-4 shrink-0" aria-hidden /> Avisar al grupo
+      </a>
+      <div className="pa-links justify-center">
         <Button
           type="button"
           variant="pill-link"
@@ -148,13 +136,15 @@ export function OrganizerActions({
       {copyFailed && (
         <p className="pa-note break-all">No pudimos copiarlo solo. Copialo desde acá: {shareUrl}</p>
       )}
-      {board}
-      {showCancel && (
-        <>
-          <hr className="rv-rule" />
-          {cancel}
-        </>
-      )}
-    </div>
+      <PublishToBoard
+        matchId={matchId}
+        boardLabel={boardLabel}
+        whatsappPrefill={whatsappPrefill}
+        canSeekRival={canSeekRival}
+        onOpenChange={setPublishOpen}
+        publishAction={publishAction}
+        unpublishAction={unpublishAction}
+      />
+    </section>
   )
 }

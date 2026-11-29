@@ -200,7 +200,7 @@ export function IntentBlock({ form }: Props) {
 export function BoardBlock({ form }: Props) {
   const { fe } = form
   return (
-    <Block id="rival-bloque-whatsapp" title="Contacto" index={4}>
+    <Block id="rival-bloque-whatsapp" title="Contacto" index={3}>
       <BoardFields
         idPrefix={BOARD_ID_PREFIX}
         compact
@@ -373,6 +373,28 @@ function HourField({ form }: Props) {
   )
 }
 
+/**
+ * "Ya tengo la cancha" (o el sello, si encontramos la reserva): va con el complejo, el día y la
+ * hora, que es a lo que se refiere. Sigue siendo obligatoria.
+ */
+function CourtField({ form }: Props) {
+  return (
+    <div className="grid gap-1">
+      {form.showStamp ? (
+        <div className="grid justify-items-start gap-1">
+          <StampBadge />
+          <p className="text-sm font-semibold text-portal-slot-ink">
+            Encontramos tu reserva a esa hora.
+          </p>
+        </div>
+      ) : (
+        <CourtCheckbox form={form} />
+      )}
+      <FieldError form={form} field="courtDeclared" />
+    </div>
+  )
+}
+
 export function WhereWhenBlock({ form }: Props) {
   return (
     <Block id="rival-bloque-donde" title="Dónde y cuándo" index={1}>
@@ -385,6 +407,8 @@ export function WhereWhenBlock({ form }: Props) {
           <HourField form={form} />
         </>
       )}
+      <hr className="rv-rule" />
+      <CourtField form={form} />
     </Block>
   )
 }
@@ -547,7 +571,7 @@ function CourtCheckbox({ form }: Props) {
       {/* Con error, el error dice lo mismo: la ayuda se oculta para no repetirlo. */}
       {!fe.message('courtDeclared') && (
         <p id="rival-cancha-ayuda" className={HELP}>
-          Hace falta para armar el partido: sin cancha no hay partido.
+          Hace falta para armar el partido.
         </p>
       )}
       {tenant && (
@@ -561,28 +585,10 @@ function CourtCheckbox({ form }: Props) {
           >
             Reservala en {tenant.name}
           </a>
-          : después armás el partido desde tu reserva.
+          . Después armás el partido desde tu reserva.
         </p>
       )}
     </div>
-  )
-}
-
-export function CourtBlock({ form }: Props) {
-  return (
-    <Block id="rival-bloque-cancha" title="La cancha" index={3}>
-      {form.showStamp ? (
-        <div className="grid justify-items-start gap-1">
-          <StampBadge />
-          <p className="text-sm font-semibold text-portal-slot-ink">
-            Encontramos tu reserva a esa hora.
-          </p>
-        </div>
-      ) : (
-        <CourtCheckbox form={form} />
-      )}
-      <FieldError form={form} field="courtDeclared" />
-    </Block>
   )
 }
 

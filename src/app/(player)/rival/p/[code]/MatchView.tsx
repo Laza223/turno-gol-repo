@@ -19,7 +19,7 @@ import {
   StatusCard,
 } from './MatchViewSections'
 import type { RowActionProps } from './People'
-import { ReportMatchButton } from './ReportButton'
+import { ReportEntry } from './ReportButton'
 import type { VoyWelcome } from './VoyPanel'
 
 type Props = {
@@ -31,7 +31,7 @@ type Props = {
   /** Lo que `getRoster` deja ver a este jugador (vacío sin sesión). */
   roster: RivalRosterEntry[]
   shareUrl: string
-  /** Recién creado (`?creado=`): el aviso del organizador y su acción verde arriba, antes del plantel. */
+  /** Recién creado (`?creado=`): suma el aviso del organizador arriba. El orden de la vista no cambia. */
   justCreated: boolean
   now: Date
   /** `wa.me/?text=…` de "Avisar al grupo", armado en el servidor. */
@@ -67,8 +67,9 @@ type Props = {
  * La vista del partido por link (`/rival/p/[code]`), según quién mira (spec §5.2, §5.3, §6):
  * sin sesión no hay personas; con sesión, nombre corto y foto de los confirmados; el organizador
  * ve además el banco, los pedidos y la ficha. Un solo verde por vista, y es el paso que sigue: "Voy"
- * para el invitado, "Avisar al grupo" para el
- * organizador, que recién armado lo ve antes que el plantel.
+ * para el invitado, "Avisar al grupo" para el organizador. El orden del organizador es fijo: cupo,
+ * pedidos, compartir y publicar, quiénes van, banco y, al final, cancelar. La denuncia es una sola
+ * entrada al pie.
  */
 export function MatchView({
   code,
@@ -107,22 +108,19 @@ export function MatchView({
     canJoin,
     canLeave,
     full,
-    lifted,
+    showCreated,
     created,
   } = deriveMatchView({ match, roster, now, justCreated })
-  // Cada fila ofrece lo suyo: el organizador decide y saca; cualquiera con sesión denuncia.
-  const rowActions: RowActionProps | undefined = signedIn
-    ? {
-        matchId: match.id,
-        match,
-        roster,
-        reportPlayerAction,
-        ...(match.isOrganizer && open ? { organizer: { decideAction, removeAction } } : {}),
-      }
-    : undefined
+  // En las filas solo decide el organizador (aceptar, rechazar, sacar), y solo con el partido abierto.
+  const rowActions: RowActionProps | undefined =
+    match.isOrganizer && open ? { match, roster, decideAction, removeAction } : undefined
+  // A quién puede denunciar quien mira: las personas que esta vista le muestra, menos él mismo.
+  const shown = match.isOrganizer ? [...requested, ...confirmed, ...bench] : confirmed
+  const reportable = shown
+    .filter((r) => !r.isMe)
+    .map((r) => ({ playerId: r.playerId, name: r.shortName }))
   const repeatDay = weekdayOf(artDateOf(match.startsAt))
-  // Recién armado: arriba va el paso que sigue y "Cancelar el partido" queda abajo, después del plantel.
-  const organizerPart = (part: 'all' | 'main' | 'cancel') => (
+  const organizerPart = (part: 'main' | 'cancel') => (
     <OrganizerPart
       part={part}
       open={open}
@@ -141,7 +139,7 @@ export function MatchView({
     <RivalScreen>
       <DropIntentParam param={intentParam} />
       <div className="grid gap-3.5">
-        {lifted && <CreatedBanner title={created.title} line={created.line} />}
+        {showCreated && <CreatedBanner title={created.title} line={created.line} />}
         <MatchHeader
           tenantName={match.tenantName}
           startsAt={match.startsAt}
@@ -163,7 +161,6 @@ export function MatchView({
 
       {!canceled && (
         <>
-          {lifted && organizerPart('main')}
           <JoinBlock
             canJoin={canJoin}
             signedIn={signedIn}
@@ -184,9 +181,10 @@ export function MatchView({
             confirmed={confirmed}
             bench={bench}
             rowActions={rowActions}
+            afterRequests={organizerPart('main')}
           />
 
-          {organizerPart(lifted ? 'cancel' : 'all')}
+          {organizerPart('cancel')}
 
           {canLeave && (
             <LeaveMatch
@@ -204,8 +202,13 @@ export function MatchView({
             repeatDay={repeatDay}
           />
 
-          {signedIn && !match.isOrganizer && (
-            <ReportMatchButton matchId={match.id} reportAction={reportMatchAction} />
+          {signedIn && (
+            <ReportEntry
+              matchId={match.id}
+              people={reportable}
+              reportMatchAction={match.isOrganizer ? undefined : reportMatchAction}
+              reportPlayerAction={reportPlayerAction}
+            />
           )}
         </>
       )}

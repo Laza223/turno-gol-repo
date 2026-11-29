@@ -235,7 +235,7 @@ describe('LeaveMatch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Me bajo' }))
     expect(leave).not.toHaveBeenCalled()
     // El efecto se dice una vez, en el diálogo donde se decide.
-    expect(screen.getByText('Tu lugar queda libre: si hay banco, entra el primero.')).toBeTruthy()
+    expect(screen.getByText('Tu lugar queda libre. Si hay banco, entra el primero.')).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: 'Sí, me bajo' }))
     await waitFor(() => expect(leave).toHaveBeenCalledWith('m1'))
   })

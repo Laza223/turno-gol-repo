@@ -1,11 +1,11 @@
 import { ViewTransition } from 'react'
+import { cn } from '@/lib/utils'
 import type { RivalPublicMatch, RivalRosterEntry } from '@/modules/rival/rival.types'
 import type { ActionResult } from '@/shared/types/action-result'
-import type { RivalReportReason } from '@/modules/rival/rival.schema'
 import { canAcceptRequest } from './organizer-rules'
 import { rowFacts } from './people-facts'
-import { ReportPlayerButton } from './ReportButton'
 import { RemoveRowAction, RequestRowActions } from './RowActions'
+import './partido.css'
 
 function initialsOf(shortName: string): string {
   return shortName
@@ -28,50 +28,40 @@ function Avatar({ entry }: { entry: RivalRosterEntry }) {
   )
 }
 
-/** Las acciones de las filas: lo que el organizador decide y la denuncia de quien tiene sesión. */
+/**
+ * Lo que el organizador decide en las filas: aceptar, rechazar y sacar. La denuncia no va en la
+ * fila: es una sola entrada al final de la vista (`ReportEntry`).
+ */
 export type RowActionProps = {
-  matchId: string
   match: Pick<RivalPublicMatch, 'capacity' | 'confirmedCount'>
   /** Todo el plantel (para saber si ya hay un capitán rival confirmado). */
   roster: RivalRosterEntry[]
-  /** Solo el organizador: aceptar, rechazar y sacar. */
-  organizer?: {
-    decideAction: (participantId: string, d: 'accept' | 'decline') => Promise<ActionResult>
-    removeAction: (participantId: string) => Promise<ActionResult>
-  }
-  /** Quien tiene sesión puede denunciar a otra persona. */
-  reportPlayerAction?: (
-    matchId: string,
-    reportedPlayerId: string,
-    reason: RivalReportReason,
-  ) => Promise<ActionResult>
+  decideAction: (participantId: string, d: 'accept' | 'decline') => Promise<ActionResult>
+  removeAction: (participantId: string) => Promise<ActionResult>
 }
 
-/** Lo que el organizador decide en la fila; la denuncia va al lado, en el mismo contenedor. */
-function RowActions({ entry, actions }: { entry: RivalRosterEntry; actions: RowActionProps }) {
-  if (entry.isMe) return null
-  const { organizer } = actions
-  const decide = organizer && entry.status === 'requested'
-  const remove = organizer && (entry.status === 'confirmed' || entry.status === 'bench')
-  if (!decide && !remove) return null
-  return (
-    <>
-      {decide && (
-        <RequestRowActions
-          participantId={entry.participantId}
-          canAccept={canAcceptRequest(entry, actions.match, actions.roster)}
-          decideAction={organizer.decideAction}
-        />
-      )}
-      {remove && (
-        <RemoveRowAction
-          participantId={entry.participantId}
-          name={entry.shortName}
-          removeAction={organizer.removeAction}
-        />
-      )}
-    </>
-  )
+/** Las acciones de una fila, o `null` si no le toca ninguna (la propia, o un estado sin acción). */
+function rowActions(entry: RivalRosterEntry, actions: RowActionProps | undefined) {
+  if (!actions || entry.isMe) return null
+  if (entry.status === 'requested') {
+    return (
+      <RequestRowActions
+        participantId={entry.participantId}
+        canAccept={canAcceptRequest(entry, actions.match, actions.roster)}
+        decideAction={actions.decideAction}
+      />
+    )
+  }
+  if (entry.status === 'confirmed' || entry.status === 'bench') {
+    return (
+      <RemoveRowAction
+        participantId={entry.participantId}
+        name={entry.shortName}
+        removeAction={actions.removeAction}
+      />
+    )
+  }
+  return null
 }
 
 function PersonName({ entry }: { entry: RivalRosterEntry }) {
@@ -81,18 +71,6 @@ function PersonName({ entry }: { entry: RivalRosterEntry }) {
       {entry.shortName}
       {entry.isMe && <span className="font-normal text-portal-soft"> (vos)</span>}
     </p>
-  )
-}
-
-function ReportSlot({ entry, actions }: { entry: RivalRosterEntry; actions?: RowActionProps }) {
-  if (!actions?.reportPlayerAction || entry.isMe) return null
-  return (
-    <ReportPlayerButton
-      matchId={actions.matchId}
-      playerId={entry.playerId}
-      name={entry.shortName}
-      reportAction={actions.reportPlayerAction}
-    />
   )
 }
 
@@ -110,6 +88,7 @@ function PersonRow({
   actions?: RowActionProps
 }) {
   const facts = rowFacts(entry, detail)
+  const buttons = rowActions(entry, actions)
   return (
     <li className="ri-req">
       <Avatar entry={entry} />
@@ -117,12 +96,7 @@ function PersonRow({
         <PersonName entry={entry} />
         {facts.length > 0 && <p className="rv-small tabular-nums">{facts.join(' · ')}</p>}
       </div>
-      {actions && !entry.isMe && (
-        <div className="pa-links ri-req__actions">
-          <RowActions entry={entry} actions={actions} />
-          <ReportSlot entry={entry} actions={actions} />
-        </div>
-      )}
+      {buttons && <div className="pa-links ri-req__actions">{buttons}</div>}
     </li>
   )
 }
@@ -165,7 +139,7 @@ export function myStatusLine(status: RivalRosterEntry['status']): string | null 
     case 'confirmed':
       return 'Listo, estás adentro. Nos vemos en la cancha.'
     case 'bench':
-      return 'Quedaste en el banco. Si alguien se baja, entrás vos: lo ves en Mis partidos.'
+      return 'Quedaste en el banco. Si alguien se baja, entrás vos. Lo ves en Mis partidos.'
     case 'requested':
       return 'Pedido enviado. Te avisamos por mail si te aceptan.'
     case 'declined':
@@ -173,4 +147,16 @@ export function myStatusLine(status: RivalRosterEntry['status']): string | null 
     default:
       return null
   }
+}
+
+/**
+ * Mi estado, arriba del cupo: es la respuesta al toque ("Voy", "Quiero sumarme") y lo primero que
+ * tiene que leerse. En verde solo cuando ya estoy adentro; el resto, en la nota neutra.
+ */
+export function MyStatusNote({ line, inside }: { line: string; inside: boolean }) {
+  return (
+    <p role="status" className={cn('pa-note font-semibold text-portal-ink', inside && 'rp-place')}>
+      {line}
+    </p>
+  )
 }

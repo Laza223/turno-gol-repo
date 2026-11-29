@@ -8,8 +8,8 @@ import type { RivalFormResult } from '../../actions'
 import { CanceledCard } from '../../MatchBits'
 import { RIVAL_ACTION } from '../../rival-classes'
 import { canSeekRival } from './organizer-rules'
-import { OrganizerActions } from './OrganizerActions'
-import { myStatusLine, PeopleSection, type RowActionProps } from './People'
+import { CancelMatch, OrganizerActions } from './OrganizerActions'
+import { MyStatusNote, myStatusLine, PeopleSection, type RowActionProps } from './People'
 import { ShirtGrid } from './ShirtGrid'
 import { VoyPanel, type VoyWelcome } from './VoyPanel'
 import './partido.css'
@@ -24,7 +24,7 @@ export function CreatedBanner({ title, line }: { title: string; line: string }) 
   )
 }
 
-/** El cupo (camisetas) y mi estado; cancelado, la tarjeta de cancelado. */
+/** Mi estado y el cupo (camisetas); cancelado, la tarjeta de cancelado. */
 export function StatusCard({
   match,
   canceled,
@@ -44,6 +44,8 @@ export function StatusCard({
   const myLine = me && open && !match.isOrganizer ? myStatusLine(me.status) : null
   return (
     <section className="rv-panel glass-painted rv-rise">
+      {/* El organizador no "va": su línea sería ruido en cada visita. */}
+      {myLine && <MyStatusNote line={myLine} inside={me?.status === 'confirmed'} />}
       <ShirtGrid
         capacity={match.capacity}
         confirmed={match.confirmedCount}
@@ -51,13 +53,11 @@ export function StatusCard({
         // Un equipo que busca rival todavía no sabe si se juega: el titular es "Busca rival".
         headline={match.seeking === 'rival' ? 'Busca rival' : undefined}
       />
-      {/* El organizador no "va": su línea sería ruido en cada visita. */}
-      {myLine && <p className="rv-sub">{myLine}</p>}
     </section>
   )
 }
 
-/** Las acciones del organizador (compartir, publicar, cancelar); no render si no corresponde. */
+/** Las acciones del organizador: compartir y publicar (`main`) o cancelar (`cancel`). Sin render si no corresponde. */
 export function OrganizerPart({
   part,
   open,
@@ -70,7 +70,7 @@ export function OrganizerPart({
   publishAction,
   unpublishAction,
 }: {
-  part: 'all' | 'main' | 'cancel'
+  part: 'main' | 'cancel'
   open: boolean
   match: RivalPublicMatch
   roster: RivalRosterEntry[]
@@ -82,16 +82,15 @@ export function OrganizerPart({
   unpublishAction: (matchId: string) => Promise<ActionResult>
 }) {
   if (!open || !match.isOrganizer) return null
+  if (part === 'cancel') return <CancelMatch matchId={match.id} cancelAction={cancelAction} />
   return (
     <OrganizerActions
-      part={part}
       matchId={match.id}
       shareUrl={shareUrl}
       shareHref={shareHref}
       boardLabel={match.seeking === null ? null : matchTypeLabel(match)}
       whatsappPrefill={whatsappPrefill}
       canSeekRival={canSeekRival(match, roster)}
-      cancelAction={cancelAction}
       publishAction={publishAction}
       unpublishAction={unpublishAction}
     />
@@ -149,7 +148,11 @@ export function JoinBlock({
   )
 }
 
-/** El plantel: el organizador ve pedidos y banco; el resto, solo quiénes van (y solo con sesión). */
+/**
+ * El plantel: el organizador ve pedidos y banco; el resto, solo quiénes van (y solo con sesión).
+ * El orden del organizador es siempre el mismo: primero los pedidos (lo que espera una respuesta),
+ * después `afterRequests` (compartir y publicar) y recién ahí quiénes van y el banco.
+ */
 export function PeopleBlock({
   signedIn,
   isOrganizer,
@@ -157,6 +160,7 @@ export function PeopleBlock({
   confirmed,
   bench,
   rowActions,
+  afterRequests,
 }: {
   signedIn: boolean
   isOrganizer: boolean
@@ -164,23 +168,23 @@ export function PeopleBlock({
   confirmed: RivalRosterEntry[]
   bench: RivalRosterEntry[]
   rowActions: RowActionProps | undefined
+  afterRequests?: ReactNode
 }) {
   if (!signedIn) return null
   if (!isOrganizer) {
-    return (
-      <PeopleSection title="Quiénes van" entries={confirmed} detail={false} actions={rowActions} />
-    )
+    return <PeopleSection title="Quiénes van" entries={confirmed} detail={false} />
   }
   return (
-    <div className="grid gap-3.5">
+    <>
       <PeopleSection title="Pedidos" entries={requested} detail actions={rowActions} />
+      {afterRequests}
       <PeopleSection title="Quiénes van" entries={confirmed} detail actions={rowActions} />
       <PeopleSection title="El banco" entries={bench} detail actions={rowActions} />
-    </div>
+    </>
   )
 }
 
-/** Con el partido terminado: repetirlo (organizador) o volver al tablón (invitado). */
+/** Con el partido terminado: repetirlo (organizador) o volver a partidos abiertos (invitado). */
 export function EndedLinks({
   ended,
   signedIn,

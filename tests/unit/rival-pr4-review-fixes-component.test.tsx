@@ -5,7 +5,7 @@ import { LeaveMatch } from '@/app/(player)/rival/p/[code]/LeaveMatch'
 import { myStatusLine } from '@/app/(player)/rival/p/[code]/People'
 import { OrganizerActions } from '@/app/(player)/rival/p/[code]/OrganizerActions'
 import { PublishToBoard } from '@/app/(player)/rival/p/[code]/PublishToBoard'
-import { ReportMatchButton, ReportPlayerButton } from '@/app/(player)/rival/p/[code]/ReportButton'
+import { ReportEntry } from '@/app/(player)/rival/p/[code]/ReportButton'
 import { ParticipantMatchView } from '@/app/(player)/rival/partido/[id]/ParticipantMatchView'
 import type { RivalMyMatch } from '@/modules/rival/rival.types'
 
@@ -24,21 +24,58 @@ describe('LeaveMatch: el efecto se dice una vez', () => {
   })
 })
 
-describe('denunciar: motivos', () => {
+describe('denunciar: una sola entrada al pie', () => {
+  const ana = [{ playerId: 'p1', name: 'Ana P.' }]
+
   it('a una persona no ofrece "El partido no existe"; al partido sí', async () => {
-    render(<ReportPlayerButton matchId="m1" playerId="p1" name="Ana P." reportAction={ok} />)
-    // Ícono solo, pero con nombre accesible que dice a quién.
-    fireEvent.click(screen.getByRole('button', { name: 'Denunciar a Ana P.' }))
-    expect(await screen.findByText('Es spam o publicidad')).toBeTruthy()
+    render(<ReportEntry matchId="m1" people={ana} reportMatchAction={ok} reportPlayerAction={ok} />)
+    // Un solo botón para todo: la hoja pregunta qué se denuncia.
+    fireEvent.click(screen.getByRole('button', { name: 'Denunciar' }))
+    expect(await screen.findByText('¿Qué querés denunciar?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Ana P.' }))
+    expect(screen.getByText('Es spam o publicidad')).toBeTruthy()
     expect(screen.queryByText(NOT_EXISTS)).toBeNull()
-    cleanup()
-    render(<ReportMatchButton matchId="m1" reportAction={ok} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'El partido' }))
+    expect(screen.getByText(NOT_EXISTS)).toBeTruthy()
+  })
+
+  it('sin personas a la vista es "Denunciar el partido" y no pregunta qué', async () => {
+    render(<ReportEntry matchId="m1" reportMatchAction={ok} />)
     fireEvent.click(screen.getByRole('button', { name: 'Denunciar el partido' }))
     expect(await screen.findByText(NOT_EXISTS)).toBeTruthy()
+    expect(screen.queryByText('¿Qué querés denunciar?')).toBeNull()
+  })
+
+  it('manda la denuncia de la persona elegida, con su motivo', async () => {
+    const reportPlayer = vi.fn(async () => ({ success: true as const }))
+    const reportMatch = vi.fn(async () => ({ success: true as const }))
+    render(
+      <ReportEntry
+        matchId="m1"
+        people={ana}
+        reportMatchAction={reportMatch}
+        reportPlayerAction={reportPlayer}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Denunciar' }))
+    // Sin elegir qué, no manda nada y lo dice.
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar denuncia' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Elegí qué querés denunciar.')
+    fireEvent.click(screen.getByRole('radio', { name: 'Ana P.' }))
+    fireEvent.click(screen.getByText('Es spam o publicidad'))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar denuncia' }))
+    expect(await screen.findByText('Gracias. Lo vamos a revisar.')).toBeTruthy()
+    expect(reportPlayer).toHaveBeenCalledWith('m1', 'p1', 'spam')
+    expect(reportMatch).not.toHaveBeenCalled()
+  })
+
+  it('el organizador sin nadie más en el plantel no tiene qué denunciar', () => {
+    const { container } = render(<ReportEntry matchId="m1" reportPlayerAction={ok} />)
+    expect(container.textContent).toBe('')
   })
 })
 
-describe('PublishToBoard: "Buscamos rival" solo si se puede', () => {
+describe('PublishToBoard: "Busco rival" solo si se puede', () => {
   function open(canSeekRival: boolean) {
     render(
       <PublishToBoard
@@ -52,20 +89,19 @@ describe('PublishToBoard: "Buscamos rival" solo si se puede', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Publicar en RIVAL' }))
   }
-  it('con cupo = formato y sin capitán rival aparece junto a "Buscamos jugadores"', () => {
+  it('con cupo = formato y sin capitán rival aparece junto a "Me faltan jugadores"', () => {
     open(true)
-    expect(screen.getByText('Buscamos jugadores')).toBeTruthy()
-    expect(screen.getByText('Buscamos rival')).toBeTruthy()
+    // Los mismos nombres que las opciones de "Armá tu partido".
+    expect(screen.getByText('Me faltan jugadores')).toBeTruthy()
+    expect(screen.getByText('Busco rival')).toBeTruthy()
   })
   it('si no se puede (cupo distinto del formato o capitán confirmado) no pregunta qué busca', () => {
     open(false)
-    expect(screen.queryByText('Buscamos jugadores')).toBeNull()
-    expect(screen.queryByText('Buscamos rival')).toBeNull()
-    expect(
-      screen.getByText('Aparece en partidos abiertos de RIVAL y cualquiera puede sumarse.'),
-    ).toBeTruthy()
-    expect(screen.getByText('Cualquier posición')).toBeTruthy()
-    expect(screen.getByText('Un arquero')).toBeTruthy()
+    expect(screen.queryByText('Me faltan jugadores')).toBeNull()
+    expect(screen.queryByText('Busco rival')).toBeNull()
+    expect(screen.getByText('Se publica en partidos abiertos y te piden sumarse.')).toBeTruthy()
+    // La misma casilla que en "Armá tu partido", no otro control.
+    expect(screen.getByRole('checkbox', { name: 'Se busca arquero' })).toBeTruthy()
   })
   it('no existe "Apagado" y ofrece guardar el número solo si es uno nuevo', () => {
     open(true)
@@ -184,7 +220,6 @@ describe('PublishToBoard: foco y jerarquía', () => {
         boardLabel={null}
         whatsappPrefill={null}
         canSeekRival={false}
-        cancelAction={ok}
         publishAction={async () => ({ success: true })}
         unpublishAction={ok}
       />,
@@ -214,7 +249,6 @@ describe('PublishToBoard: foco y jerarquía', () => {
       shareHref: 'https://wa.me/?text=hola',
       whatsappPrefill: null,
       canSeekRival: false,
-      cancelAction: ok,
       publishAction: async () => ({ success: true as const }),
       unpublishAction: ok,
     }

@@ -27,8 +27,8 @@ const STORAGE_PREFIX = 'tg-rival-auto-join:'
 /**
  * "Voy" (el único verde del invitado, spec §5.2), en la barra fija de abajo como el de la reserva.
  * Con la bienvenida completa suma directo; si falta algo (el nombre y las reglas, o la posición y la
- * zona), "Voy" abre la tarjeta con solo lo que falta y su botón "Estoy adentro" lo guarda y suma en
- * un solo toque. "Ahora no" la cierra y vuelve "Voy".
+ * zona), "Voy" abre la tarjeta con solo lo que falta y su botón, que dice lo mismo ("Voy" o "Voy al
+ * banco"), lo guarda y suma en un solo toque. "Ahora no" la cierra y vuelve "Voy".
  *
  * Vuelta del login con intento válido (`autoJoin`, solo si no falta nada): el form se envía solo
  * UNA vez, con el patrón de `AutoConfirm` (ref contra StrictMode + sessionStorage por partido + el
@@ -126,7 +126,8 @@ export function VoyPanel({
         defaultPosition={welcome.position}
         defaultZone={welcome.zone}
         action={acceptAndJoinAction}
-        submitLabel="Estoy adentro"
+        // El botón de la tarjeta dice lo mismo que el que la abrió (decisión del 2026-11-29).
+        submitLabel={voyLabel(full)}
         intro={
           needs.identity && !needs.profile
             ? 'Para sumarte, confirmá tu nombre y aceptá las reglas.'

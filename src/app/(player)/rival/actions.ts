@@ -250,7 +250,7 @@ export async function joinMatchAction(code: string): Promise<RivalFormResult> {
   return { success: true }
 }
 
-/** "Estoy adentro" (§5.2): completa la bienvenida que falte y suma en un solo toque. El código viaja en el form. */
+/** "Voy" con la bienvenida pendiente (§5.2): completa la bienvenida que falte y suma en un solo toque. El código viaja en el form. */
 export async function acceptWelcomeAndJoinAction(
   _prev: RivalFormResult,
   formData: FormData,
@@ -546,6 +546,8 @@ export async function unsubscribeMyRivalAlertAction(
     return failure(err)
   }
   revalidatePath('/rival')
+  // También se apaga desde Cuenta ("Avisos de partidos").
+  revalidatePath('/configuracion')
   return { success: true }
 }
 

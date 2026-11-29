@@ -17,6 +17,7 @@ import ActivityStats from './ActivityStats'
 import { DataExportButton } from './DataExportButton'
 import FavoritesList, { type FavoriteRow } from './FavoritesList'
 import { ProfileForm } from './ProfileForm'
+import RivalAlertsList, { type RivalAlertRow, type UnsubscribeAlertAction } from './RivalAlertsList'
 import type { UpdateProfileResult } from './actions'
 
 type ProfileValues = {
@@ -33,10 +34,16 @@ type RivalPhotoProps = {
   removeAction: PhotoRemoveAction
 }
 
+/** Los avisos por mail de RIVAL: solo con RIVAL prendido. La action entra por prop. */
+type RivalAlertsProps = {
+  alerts: RivalAlertRow[]
+  unsubscribeAction: UnsubscribeAlertAction
+}
+
 /**
  * Vista presentacional de /configuracion: la Cuenta del jugador en una sola página, en el orden del
  * portal de vidrio (`cuenta.html`, decisión de Lazar del 2026-11-15): quién sos, tu actividad, tus
- * datos, tu perfil en RIVAL, favoritos, tema, tus datos personales, y salir o darte de baja. Extraída de page.tsx (que solo aporta auth y las consultas) para poder aislarla
+ * datos, tu perfil en RIVAL, tus avisos de partidos (2026-11-29), favoritos, tema, tus datos personales, y salir o darte de baja. Extraída de page.tsx (que solo aporta auth y las consultas) para poder aislarla
  * en Storybook; las dos Server Actions entran por PROP por la misma razón que en `ProfileForm`.
  */
 export function ConfiguracionView({
@@ -47,6 +54,7 @@ export function ConfiguracionView({
   updateProfileAction,
   signOutAction,
   rivalPhoto,
+  rivalAlerts,
 }: {
   profile: ProfileValues
   email: string
@@ -59,6 +67,8 @@ export function ConfiguracionView({
   signOutAction: () => Promise<void>
   /** Sin este prop no hay tarjeta "Tu perfil en RIVAL" (RIVAL apagado o sin storage). */
   rivalPhoto?: RivalPhotoProps
+  /** Sin este prop no hay "Avisos de partidos" (RIVAL apagado). */
+  rivalAlerts?: RivalAlertsProps
 }) {
   const fullName = `${profile.firstName} ${profile.lastName}`.trim()
 
@@ -128,6 +138,15 @@ export function ConfiguracionView({
                 organizador. Podés quitarla cuando quieras.
               </p>
             </section>
+          </Reveal>
+        )}
+
+        {rivalAlerts && (
+          <Reveal>
+            <RivalAlertsList
+              alerts={rivalAlerts.alerts}
+              unsubscribeAction={rivalAlerts.unsubscribeAction}
+            />
           </Reveal>
         )}
 

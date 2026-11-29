@@ -111,7 +111,7 @@ export function RivalDeadEnd({
 }
 
 /**
- * "Este partido se cayó." con la salida a "Armar otro". Sin sesión, `/rival/nuevo` manda a
+ * "Este partido se cayó." con la salida a "Armar otro partido". Sin sesión, `/rival/nuevo` manda a
  * `/ingresar`, que por email no crea cuenta: la salida es el tablón, que tiene el ingreso de RIVAL.
  */
 export function CanceledCard({ signedIn }: { signedIn: boolean }) {
@@ -123,7 +123,7 @@ export function CanceledCard({ signedIn }: { signedIn: boolean }) {
         signedIn ? (
           <Link href="/rival/nuevo" className={RIVAL_ACTION}>
             <Plus className="size-4" aria-hidden />
-            Armar otro
+            Armar otro partido
           </Link>
         ) : (
           <Link href="/rival" className={RIVAL_ACTION}>

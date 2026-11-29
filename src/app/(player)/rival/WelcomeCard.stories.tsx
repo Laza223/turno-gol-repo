@@ -51,7 +51,7 @@ export const Armar: Story = {
 export const SumarseNuevo: Story = {
   args: {
     needs: { identity: true, profile: true, position: true },
-    submitLabel: 'Estoy adentro',
+    submitLabel: 'Voy',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -62,7 +62,7 @@ export const SumarseNuevo: Story = {
     await expect(canvasElement.querySelector('[name="zone"]')).not.toBeNull()
     await expect(canvas.getByText('Las reglas de RIVAL')).toBeInTheDocument()
     await expect(canvas.getByText(/El organizador ve además tu posición y tu zona/)).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Estoy adentro' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Voy' })).toBeInTheDocument()
   },
 }
 
@@ -74,7 +74,7 @@ export const SumarseNuevo: Story = {
 export const SumarseNuevoCelular: Story = {
   args: {
     needs: { identity: true, profile: true, position: true },
-    submitLabel: 'Estoy adentro',
+    submitLabel: 'Voy',
     pinSubmit: true,
   },
   parameters: { viewport: { defaultViewport: 'mobile1' } },
@@ -100,11 +100,9 @@ export const SumarseNuevoCelular: Story = {
     await expect(zone.bottom).toBeLessThanOrEqual(844 - 120)
     // Un solo botón que acepta, en la barra fija, con la línea corta encima.
     const bar = canvasElement.querySelector('[data-fixed-cta]')!
-    await expect(
-      within(bar as HTMLElement).getByRole('button', { name: 'Estoy adentro' }),
-    ).toBeEnabled()
+    await expect(within(bar as HTMLElement).getByRole('button', { name: 'Voy' })).toBeEnabled()
     await expect(bar).toHaveTextContent('Al tocar, aceptás las reglas de RIVAL.')
-    await expect(canvas.getAllByRole('button', { name: 'Estoy adentro' })).toHaveLength(1)
+    await expect(canvas.getAllByRole('button', { name: 'Voy' })).toHaveLength(1)
   },
 }
 
@@ -148,7 +146,7 @@ export const CapitanSoloZona: Story = {
 /** Re-aceptación de las reglas con el perfil ya cargado: solo nombre y reglas. */
 export const ReaceptarReglas: Story = {
   args: {
-    submitLabel: 'Estoy adentro',
+    submitLabel: 'Voy',
     intro: 'Para sumarte, confirmá tu nombre y aceptá las reglas.',
   },
   play: async ({ canvasElement }) => {
@@ -188,7 +186,7 @@ export const SoloPerfil: Story = {
 export const ConPerfilPrevio: Story = {
   args: {
     needs: { identity: false, profile: true, position: true },
-    submitLabel: 'Estoy adentro',
+    submitLabel: 'Voy',
     defaultPosition: 'goalkeeper',
     defaultZone: 'Luján',
   },

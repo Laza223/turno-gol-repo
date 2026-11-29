@@ -15,8 +15,10 @@ import {
 } from '@/modules/players/activity.service'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { listMyAlerts } from '@/modules/rival/rival-alerts.service'
 import { isR2Configured } from '@/shared/storage/r2-config'
 import { removeRivalPhotoAction, uploadRivalPhotoAction } from '../rival/photo-actions'
+import { unsubscribeMyRivalAlertAction } from '../rival/actions'
 import { ConfiguracionView } from './ConfiguracionView'
 import type { FavoriteRow } from './FavoritesList'
 import { updateProfileAction } from './actions'
@@ -63,6 +65,7 @@ export default async function ConfiguracionPage() {
 
   const player = rows[0]
   if (!player) redirect(`/ingresar?next=${encodeURIComponent('/configuracion')}`)
+  const alerts = rivalOn ? await listMyAlerts(user.playerId) : []
 
   return (
     <ConfiguracionView
@@ -90,6 +93,9 @@ export default async function ConfiguracionPage() {
               removeAction: removeRivalPhotoAction,
             }
           : undefined
+      }
+      rivalAlerts={
+        rivalOn ? { alerts, unsubscribeAction: unsubscribeMyRivalAlertAction } : undefined
       }
     />
   )

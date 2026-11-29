@@ -129,7 +129,9 @@ export const AceptadoDelTablon: Story = {
     ).toBeInTheDocument()
     await expect(canvas.getByText('Quiénes van')).toBeInTheDocument()
     await expect(canvas.getByText('Ana P.')).toBeInTheDocument()
-    await expect(canvas.getByText('Al escribirle, va a ver tu número.')).toBeInTheDocument()
+    await expect(
+      canvas.getByText('Coordiná con el organizador. Al escribirle, va a ver tu número.'),
+    ).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Escribile por WhatsApp' })).toHaveAttribute(
       'href',
       CONTACT_LINK,
@@ -165,7 +167,7 @@ export const CapitanRival: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText('Listo: tu equipo es el rival de este partido.'),
+      within(canvasElement).getByText('Listo, tu equipo es el rival de este partido.'),
     ).toBeInTheDocument()
   },
 }
@@ -188,7 +190,7 @@ export const EnElBanco: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText(
-        'Quedaste en el banco. Si alguien se baja, entrás vos: lo ves en Mis partidos.',
+        'Quedaste en el banco. Si alguien se baja, entrás vos. Lo ves en Mis partidos.',
       ),
     ).toBeInTheDocument()
   },

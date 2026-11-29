@@ -56,13 +56,15 @@ export const SinReserva: Story = {
     await expect(canvas.getByRole('status')).toHaveTextContent('10')
     await expect(canvas.queryByText('Publicar en RIVAL')).toBeNull()
     await expect(canvas.queryByLabelText('Tu WhatsApp')).toBeNull()
-    // Los tres bloques, con título.
-    await expect(canvas.getByRole('heading', { name: 'Dónde y cuándo' })).toBeInTheDocument()
+    // Dos bloques, con título. La cancha no es un bloque aparte: va con el dónde y el cuándo.
+    const where = canvas.getByRole('region', { name: 'Dónde y cuándo' })
     await expect(canvas.getByRole('heading', { name: 'El partido' })).toBeInTheDocument()
-    await expect(canvas.getByRole('heading', { name: 'La cancha' })).toBeInTheDocument()
+    await expect(canvas.queryByRole('heading', { name: 'La cancha' })).toBeNull()
     // Sin reserva, la cancha se declara con la casilla y el form dice que es obligatoria.
-    await expect(canvas.getByRole('checkbox', { name: 'Ya tengo la cancha' })).not.toBeChecked()
-    await expect(canvas.getByText(/sin cancha no hay partido/)).toBeInTheDocument()
+    await expect(
+      within(where).getByRole('checkbox', { name: 'Ya tengo la cancha' }),
+    ).not.toBeChecked()
+    await expect(within(where).getByText('Hace falta para armar el partido.')).toBeInTheDocument()
     // El cupo se ve como dato ("Juegan 10"); el stepper abre con "Cambiar".
     await userEvent.click(canvas.getByRole('button', { name: 'Cambiar cuántos juegan' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Uno más' }))

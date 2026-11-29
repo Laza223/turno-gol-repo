@@ -128,7 +128,7 @@ function AlertButtons({
 /**
  * "Avisame cuando haya" del tablón vacío (y del complejo filtrado sin partidos): un mail por día
  * como mucho, con baja de un toque.
- * Acción secundaria (píldora de vidrio): el único verde de la vista es "Me faltan jugadores". Si ya hay alerta
+ * Acción secundaria (píldora de vidrio): el único verde de la vista es "Armar un partido". Si ya hay alerta
  * en el complejo, el mismo botón la actualiza (upsert) y aparece "Dejar de avisarme".
  */
 export function AlertOptIn({

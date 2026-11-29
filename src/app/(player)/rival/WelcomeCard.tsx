@@ -65,7 +65,7 @@ export function WelcomeCard({
   submitLabel?: string
   /** Bajada de la tarjeta: cambia según a qué se llegó ("Pedir sumarme" en vez de "Voy"). */
   intro?: string
-  /** Campos ocultos que la action necesita (el código del partido en "Estoy adentro"). */
+  /** Campos ocultos que la action necesita (el código del partido en "Voy"). */
   hidden?: Record<string, string>
   /** Sin esta prop (o sin storage) la tarjeta no ofrece foto. */
   photo?: WelcomePhoto

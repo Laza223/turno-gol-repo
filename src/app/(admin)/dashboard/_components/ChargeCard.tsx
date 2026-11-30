@@ -137,7 +137,7 @@ export function ChargeCard({
       >
         {header}
         <p role="status" className="px-3 py-2.5 text-sm font-semibold text-muted-foreground">
-          Perdido {formatArs(lostCents)}
+          No pagó {formatArs(lostCents)}
         </p>
       </div>
     )

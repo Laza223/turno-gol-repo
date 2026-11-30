@@ -574,7 +574,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     // nunca el verde de "Pagado".
     return {
       key: 'written_off',
-      label: `Perdido ${formatArs(facts.writtenOff ?? 0)}`,
+      label: `No pagó ${formatArs(facts.writtenOff ?? 0)}`,
       icon: MinusCircle,
       tone: 'neutral',
       striped: false,

@@ -109,7 +109,7 @@ export const Jugada: Story = {
   },
 }
 
-/** Dado por perdido: "Perdido $X" en tono neutro — nunca el verde de "Pagado". */
+/** Dado por perdido: "No pagó $X" en tono neutro — nunca el verde de "Pagado". */
 export const Perdido: Story = {
   args: {
     booking: {

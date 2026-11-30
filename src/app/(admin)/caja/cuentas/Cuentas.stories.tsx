@@ -326,7 +326,7 @@ export const SeDioPorPerdido: Story = {
   args: { writtenOff: { totalCents: 1_250_000, count: 2 } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/Se dio por perdido \$\s12\.500 en 2 turnos/)).toBeVisible()
+    await expect(canvas.getByText(/No pagaron \$\s12\.500 en 2 turnos/)).toBeVisible()
   },
 }
 

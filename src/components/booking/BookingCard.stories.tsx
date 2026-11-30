@@ -109,7 +109,7 @@ export const Jugada: Story = {
   },
 }
 
-/** Dado por perdido: "Perdido $X" en tono neutro — nunca el verde de "Pagado". */
+/** Dado por perdido: "No pagó $X" en tono neutro — nunca el verde de "Pagado". */
 export const Perdido: Story = {
   args: {
     booking: {
@@ -122,7 +122,7 @@ export const Perdido: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByText(/Perdido \$\s5\.000/).length).toBeGreaterThan(0)
+    await expect(canvas.getAllByText(/No pagó \$\s5\.000/).length).toBeGreaterThan(0)
     await expect(canvas.queryByText('Pagado')).toBeNull()
   },
 }

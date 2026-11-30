@@ -93,13 +93,13 @@ describe('agendaMoneyCell — la plata de una fila de la Agenda, en una sola lec
 })
 
 describe('agendaMoneyCell — dado por perdido', () => {
-  it('saldo en cero por un perdido: "Perdido $X" neutral, NUNCA "Pagado" en verde', () => {
+  it('saldo en cero por un perdido: "No pagó $X" neutral, NUNCA "Pagado" en verde', () => {
     expect(
       agendaMoneyCell(
         row({ status: 'completed', pending: 0, totalPaid: 1_000_000, writtenOff: 500_000 }),
         true,
       ),
-    ).toEqual({ text: `Perdido ${formatArs(500_000)}`, tone: 'neutral' })
+    ).toEqual({ text: `No pagó ${formatArs(500_000)}`, tone: 'neutral' })
   })
 
   it('sin perdido, saldo en cero sigue siendo "Pagado"', () => {

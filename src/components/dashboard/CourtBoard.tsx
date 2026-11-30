@@ -231,7 +231,7 @@ function CourtRow({
   if (lost)
     pay = (
       <span className={cn('text-sm font-semibold', TONE_TEXT.neutral)}>
-        Perdido {formatArs(booking.writtenOff ?? 0)}
+        No pagó {formatArs(booking.writtenOff ?? 0)}
       </span>
     )
   if (paid) {

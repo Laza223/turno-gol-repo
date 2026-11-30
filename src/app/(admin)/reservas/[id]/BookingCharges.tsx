@@ -498,7 +498,7 @@ function balanceLabel(
   }
   if (writtenOffCents > 0) {
     return {
-      text: `Perdido ${formatArs(writtenOffCents)}`,
+      text: `No pagó ${formatArs(writtenOffCents)}`,
       className: 'text-muted-foreground',
       paidInFull: false,
     }

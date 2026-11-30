@@ -62,7 +62,7 @@ export function WriteOffButton({
     })
     if (!res.success) return res
     toast({
-      title: `Se dio por perdido ${formatArs(res.amount)}`,
+      title: `Anotado: no pagó ${formatArs(res.amount)}`,
       variant: 'success',
       action: { label: 'Deshacer', onClick: () => void undo() },
     })
@@ -81,14 +81,14 @@ export function WriteOffButton({
           className,
         )}
       >
-        Dar por perdido
+        No pagó
       </button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={`¿Dar por perdidos ${formatArs(pendingCents)}?`}
-        description={`El turno se cierra con lo que entró (${formatArs(paidCents)}). Esos ${formatArs(pendingCents)} no se cuentan como cobrados.`}
-        confirmLabel="Dar por perdido"
+        title={`¿No pagó ${formatArs(pendingCents)}?`}
+        description={`El turno se cierra con lo que entró (${formatArs(paidCents)}). Esos ${formatArs(pendingCents)} quedan como pérdida: no se suman a la caja.`}
+        confirmLabel="Sí, no pagó"
         cancelLabel="Volver"
         onConfirm={confirm}
       />

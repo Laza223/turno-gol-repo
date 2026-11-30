@@ -34,3 +34,7 @@ Visita del founder a El Vagón (`docs/gtm/ejecucion/10-aprendizajes.md`, 2026-11
 - **Si el turno pasa a ausente** (corrección `completed → no_show` dentro de las 24 h): el perdido se borra en la misma transacción. Si después se revierte a jugado, el perdido no vuelve: se decide de nuevo.
 - **Analíticas y Caja** cuentan lo perdido por el momento en que se tocó el botón (`created_at`), igual que la plata cobrada cuenta por cuándo entró.
 - **Despliegue**: la acreditación automática corre en el worker (Railway). Antes de dar la función por usable en producción, el worker nuevo tiene que estar desplegado; si no, el viejo podría acreditar en efectivo un perdido de un turno de más de 24 h.
+
+## Enmienda 2026-11-28: el botón se llama "No pagó"
+
+Pedido de El Vagón (lo llamaron "Asumir pérdida") y decisión de Lazar: en la pantalla el botón dice **"No pagó"**, la confirmación "¿No pagó $X?" con "Sí, no pagó", el estado del turno "No pagó $X" y los resúmenes "No pagaron $X" (Cuentas y Analíticas). Cambia solo el texto: el mecanismo (`booking_write_offs`, `writeOffBookingAction`) y los nombres internos siguen igual.

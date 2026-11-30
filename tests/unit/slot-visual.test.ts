@@ -558,12 +558,12 @@ const GRID_LEGEND_SAMPLES: Partial<Record<string, SlotFacts>> = {
 }
 
 describe('gridMoneyVisual — dado por perdido', () => {
-  it('pending 0 con perdido: "Perdido $X", neutral, nunca el verde de "Pagado"', () => {
+  it('pending 0 con perdido: "No pagó $X", neutral, nunca el verde de "Pagado"', () => {
     const v = gridMoneyVisual(
       moneyFacts({ status: 'completed', pending: 0, totalPaid: 1_500_000, writtenOff: 500_000 }),
     )
     expect(v.key).toBe('written_off')
-    expect(v.label).toBe(`Perdido ${formatArs(500_000)}`)
+    expect(v.label).toBe(`No pagó ${formatArs(500_000)}`)
     expect(v.tone).toBe('neutral')
     expect(v.amountCents).toBeNull()
   })

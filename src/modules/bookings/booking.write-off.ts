@@ -46,7 +46,9 @@ export async function writeOffBooking(
   const booking = (locked as unknown as LockedBooking[])[0]
   if (!booking) throw new BookingValidationError('No se encontró la reserva.')
   if (booking.type === 'block' || booking.type === 'tournament') {
-    throw new BookingValidationError('Un bloqueo o una hora de torneo no se da por perdida.')
+    throw new BookingValidationError(
+      'Un bloqueo o una hora de torneo no se puede marcar como "No pagó".',
+    )
   }
 
   // Un turno saldado (pack, mes o "ya estaba saldado") ya no debe nada: no hay qué resignar.

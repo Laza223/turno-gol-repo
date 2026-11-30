@@ -677,7 +677,7 @@ export const TurnoPerdido: Story = {
   ),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.getByText(/Perdido \$\s25\.000/)).toBeVisible()
+    await expect(dialog.getByText(/No pagó \$\s25\.000/)).toBeVisible()
     await expect(dialog.queryByText('Cobrado ✓')).toBeNull()
     await expect(dialog.queryByRole('button', { name: 'No pagó' })).toBeNull()
   },

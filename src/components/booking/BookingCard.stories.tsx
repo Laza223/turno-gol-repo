@@ -122,7 +122,7 @@ export const Perdido: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByText(/Perdido \$\s5\.000/).length).toBeGreaterThan(0)
+    await expect(canvas.getAllByText(/No pagó \$\s5\.000/).length).toBeGreaterThan(0)
     await expect(canvas.queryByText('Pagado')).toBeNull()
   },
 }

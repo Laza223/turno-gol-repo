@@ -5,7 +5,7 @@ import { formatLabel } from '@/components/public/courtFacets'
 import { cn } from '@/lib/utils'
 import {
   artTimeOf,
-  dayLabel,
+  shortDayLabel,
   groupBoardByDay,
   matchTypeLabel,
   missingLabel,
@@ -103,16 +103,14 @@ function BoardCard({
         <div className="ri-match__k">
           <span className={cn('pa-tag', seeksRival && 'ri-tag--neutral')}>{type}</span>
           {item.hasStamp && <StampBadge />}
+          {/* El título es solo el cuándo; el formato baja al renglón de abajo, que tiene todo el
+              ancho (antes, "Fútbol 6 · Miércoles 2 · 20:30" se partía y dejaba un "·" colgando). */}
           <span className="ri-match__t">
-            {formatLabel(item.format)} ·{' '}
-            {/* El día y la hora no se separan al partir el renglón. */}
-            <span className="whitespace-nowrap">
-              {groupKey === 'week' ? `${dayLabel(artDateOf(item.startsAt))} · ${time}` : time}
-            </span>
+            {groupKey === 'week' ? `${shortDayLabel(artDateOf(item.startsAt))} · ${time}` : time}
           </span>
         </div>
         <span className="ri-match__m">
-          {item.tenantName} · {RIVAL_LEVEL_LABELS[item.level]}
+          {formatLabel(item.format)} · {item.tenantName} · {RIVAL_LEVEL_LABELS[item.level]}
           {!seeksRival && !countInTag && ` · ya son ${filled} de ${item.capacity}`}
         </span>
         {!seeksRival && (

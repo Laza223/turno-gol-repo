@@ -50,6 +50,14 @@ export function dayLabel(date: string): string {
   return capitalizeFirst(WEEKDAY_DAY.format(new Date(`${date}T12:00:00Z`)))
 }
 
+const SHORT_WEEKDAY = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' })
+
+/** "2026-10-24" → "Sáb 24" (con espacio duro): para la tarjeta de la lista, donde hay poco ancho. */
+export function shortDayLabel(date: string): string {
+  const at = new Date(`${date}T12:00:00Z`)
+  return `${capitalizeFirst(SHORT_WEEKDAY.format(at).replace('.', ''))} ${at.getUTCDate()}`
+}
+
 const WEEKDAY = new Intl.DateTimeFormat('es-AR', { weekday: 'long', timeZone: 'UTC' })
 
 /** "2026-10-22" → "jueves" (minúscula, para meterlo en una frase). */

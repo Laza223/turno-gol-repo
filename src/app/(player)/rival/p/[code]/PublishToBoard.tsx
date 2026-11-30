@@ -79,7 +79,11 @@ export function PublishToBoard({
       unpublished={unpublished}
       whatsappPrefill={whatsappPrefill}
       canSeekRival={canSeekRival}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        // El aviso se dice una vez: al volver a abrir el form ya no corresponde.
+        if (next) setUnpublished(false)
+        onOpenChange?.(next)
+      }}
       action={publishAction}
     />
   )

@@ -108,7 +108,9 @@ export const Default: Story = {
     // La hora manda y el día no se repite bajo "Hoy"/"Mañana"; bajo "Próximos días" sí sale.
     await expect(canvas.getAllByText(/^20:00$/)).toHaveLength(1)
     await expect(canvas.queryByText('Hoy 20:00', { ignore: '.sr-only' })).toBeNull()
-    await expect(canvas.getByText(/Miércoles 18 · /, { ignore: '.sr-only' })).toBeInTheDocument()
+    // Día corto para que el cuándo entre en un renglón (el matcher normaliza el espacio duro).
+    await expect(canvas.getByText(/^Mié 18 · /, { ignore: '.sr-only' })).toBeInTheDocument()
+    await expect(canvas.getAllByText(/^Fútbol \d+ · /).length).toBeGreaterThan(0)
     // El cupo se dice una vez: "Faltan 3" ya trae el número (la barra es decorativa) y "ya son X
     // de Y" queda solo donde la etiqueta no lo trae.
     await expect(canvas.queryByRole('link', { name: /Faltan 3.*ya son/ })).toBeNull()

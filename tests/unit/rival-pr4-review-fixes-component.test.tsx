@@ -152,6 +152,27 @@ describe('PublishToBoard: un corte de red no rompe la vista', () => {
   })
 })
 
+describe('PublishToBoard: el aviso de "ya no está publicado" se dice una vez', () => {
+  it('aparece al dejar de publicar y no vuelve después de abrir y cerrar el form', async () => {
+    const props = {
+      matchId: 'm1',
+      whatsappPrefill: null,
+      canSeekRival: true,
+      publishAction: async () => ({ success: true as const }),
+      unpublishAction: ok,
+    }
+    const { rerender } = render(<PublishToBoard {...props} boardLabel="Faltan 3" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Dejar de publicar' }))
+    await vi.waitFor(() => expect(ok).toHaveBeenCalled())
+    // La page vuelve sin publicación.
+    rerender(<PublishToBoard {...props} boardLabel={null} />)
+    expect(await screen.findByText(/ya no está publicado/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar en RIVAL' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+    expect(screen.queryByText(/ya no está publicado/)).toBeNull()
+  })
+})
+
 describe('copy del pedido: una sola fuente', () => {
   const PEDIDO = 'Pedido enviado. Te avisamos por mail si te aceptan.'
   const match = (o: Partial<RivalMyMatch>): RivalMyMatch => ({

@@ -74,6 +74,8 @@
     min-width: 0;
   }
   .ri-match__t {
+    /* Siempre en su renglón, debajo de la etiqueta: si no, unas tarjetas lo ponen al lado y otras no. */
+    flex-basis: 100%;
     font-size: 16px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;

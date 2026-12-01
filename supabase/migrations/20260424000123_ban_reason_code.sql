@@ -21,14 +21,18 @@
 --   DROP TYPE ban_reason;
 -- ============================================================
 
-CREATE TYPE ban_reason AS ENUM (
-  'no_show',
-  'late_cancel',
-  'unpaid',
-  'misconduct',
-  'property_damage',
-  'other'
-);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ban_reason') THEN
+    CREATE TYPE ban_reason AS ENUM (
+      'no_show',
+      'late_cancel',
+      'unpaid',
+      'misconduct',
+      'property_damage',
+      'other'
+    );
+  END IF;
+END $$;
 
 ALTER TABLE tenant_player_bans
   ADD COLUMN IF NOT EXISTS reason_code ban_reason;

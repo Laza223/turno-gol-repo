@@ -9,7 +9,10 @@ import { canteenProduct } from '@/test/fixtures/canteen'
 import { court } from '@/test/fixtures/court'
 import { openingHours } from '@/test/fixtures/tenant'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams('date=2026-06-10'),
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/hooks/use-booking-realtime', () => ({
   useBookingRealtime: ({ initialBookings }: { initialBookings: GridBooking[] }) => ({

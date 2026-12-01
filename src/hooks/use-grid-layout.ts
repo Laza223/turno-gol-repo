@@ -30,6 +30,8 @@ export type GridLayout = {
   dayKey: string
   closedToday: boolean
   slots: string[]
+  /** Apertura del día mirado, HH:MM: la que separa la madrugada del resto. */
+  openHhmm: string
   cells: GridCells
   isSlotPast: (slotTime: string) => boolean
   collapsedCount: number
@@ -119,6 +121,7 @@ export function useGridLayout({
     dayKey,
     closedToday,
     slots,
+    openHhmm,
     cells,
     isSlotPast,
     collapsedCount,

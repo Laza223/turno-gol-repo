@@ -8,6 +8,8 @@ import { calculatePrice } from '@/modules/courts/court.service'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import { formatArtDate } from '@/shared/time/art-date'
+import { operatingDateOf } from '@/shared/time/operating-day'
+import { resolveCutoffMins } from '@/modules/tenants/tenant-operating-day'
 import { physicalRange } from '@/shared/time/physical-range'
 import { isValidCalendarDate } from '@/shared/validation/calendar-date'
 import { formatArs } from '@/lib/format'
@@ -174,11 +176,21 @@ async function assertSlotFreeForOther(
  * `getAvailableSlots` NO aplica ninguna de las dos (sólo sabe de horarios y
  * ocupación), así que si la UI ofrece un hueco fuera de rango, este es el único
  * lugar que lo frena.
+ *
+ * El mínimo es el día operativo (`cutoffMins`): de madrugada la noche en curso
+ * sigue siendo un destino válido. Que el horario no haya empezado lo valida
+ * `rescheduleBooking` con `startsAt`.
  */
-function assertDateWindow(date: string, maxAdvanceDays: number | undefined): void {
+function assertDateWindow(
+  date: string,
+  maxAdvanceDays: number | undefined,
+  cutoffMins: number,
+): void {
   if (!isValidCalendarDate(date)) throw new BookingDateOutOfRangeError('past_date')
+  if (date < operatingDateOf(new Date(), cutoffMins)) {
+    throw new BookingDateOutOfRangeError('past_date')
+  }
   const today = artTodayStr()
-  if (date < today) throw new BookingDateOutOfRangeError('past_date')
   if (maxAdvanceDays !== undefined && date > addDays(today, maxAdvanceDays)) {
     throw new BookingDateOutOfRangeError('advance_exceeded')
   }
@@ -286,7 +298,11 @@ export async function rescheduleBooking(
   // sin la clave en `settings` dejaría la ventana de anticipación SIN límite acá
   // mientras el selector de la UI sí la acota a 6 días — no es alcanzable hoy
   // (el default de la columna la trae), pero la divergencia no tiene por qué existir.
-  assertDateWindow(input.date, settings?.booking_advance_days ?? 6)
+  assertDateWindow(
+    input.date,
+    settings?.booking_advance_days ?? 6,
+    await resolveCutoffMins(tenantId, tx),
+  )
   // Y, si el complejo está dado de baja, tampoco más allá del período que pagó:
   // mover un turno al otro lado del corte lo deja sin nadie que lo atienda.
   await assertWithinPaidPeriod(tenantId, [input.date], tx)

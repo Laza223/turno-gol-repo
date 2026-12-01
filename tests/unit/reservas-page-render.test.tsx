@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import type { ReservaListRow } from '@/app/(admin)/reservas/queries'
 import { formatArs } from '@/lib/format'
@@ -25,12 +25,6 @@ const courtsMock = vi.fn(async (): Promise<Array<{ id: string; name: string }>> 
 vi.mock('@/modules/courts/court.service', () => ({
   listCourts: (...args: unknown[]) => courtsMock(...(args as [])),
 }))
-// `artTodayStr` fijo para poder aserter "Hoy"/"Mañana"/"Ayer"; `addDays` real
-// (es pura) para no tener que reimplementar la aritmética acá.
-vi.mock('@/shared/dates/art', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/shared/dates/art')>()
-  return { ...actual, artTodayStr: vi.fn(() => '2026-06-12') }
-})
 const replaceMock = vi.fn()
 // `ReservasHeaderBar` (client) lee `useSearchParams()` para preservar el
 // resto de los params al pegar `router.replace` — en producción es la MISMA
@@ -91,7 +85,14 @@ function row(overrides: Partial<ReservaListRow>): ReservaListRow {
   }
 }
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 beforeEach(() => {
+  // Reloj fijo (solo `Date`) para poder aserter "Hoy"/"Mañana"/"Ayer".
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-12T15:00:00-03:00'))
   vi.clearAllMocks()
   listMock.mockResolvedValue([])
   countsMock.mockResolvedValue({})

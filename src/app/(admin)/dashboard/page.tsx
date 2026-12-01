@@ -60,7 +60,7 @@ import {
   markReferralBannerDismissedAction,
 } from './actions'
 
-/** Fecha de hoy formato medio §8.3, "mié 2 de julio", y corta, "mié 2 jul", para
+/** Fecha del día operativo en formato medio §8.3, "mié 2 de julio", y corta, "mié 2 jul", para
  * el teléfono (nunca ISO ni coma). Armado por partes: el string completo del
  * locale varía entre versiones de ICU (coma, "de" incluido o no, "sept." con
  * punto) y acá el formato es contrato de diseño. */
@@ -71,11 +71,12 @@ import {
  */
 const EARLIER_UNPAID_LIMIT = 50
 
-function todayLabelsArt(now: Date): { medium: string; short: string } {
+function dayLabelsArt(date: string): { medium: string; short: string } {
+  const noon = new Date(`${date}T12:00:00-03:00`)
   const tz = { timeZone: 'America/Argentina/Buenos_Aires' } as const
-  const weekday = now.toLocaleDateString('es-AR', { weekday: 'short', ...tz }).replace('.', '')
-  const day = now.toLocaleDateString('es-AR', { day: 'numeric', ...tz })
-  const month = now.toLocaleDateString('es-AR', { month: 'long', ...tz })
+  const weekday = noon.toLocaleDateString('es-AR', { weekday: 'short', ...tz }).replace('.', '')
+  const day = noon.toLocaleDateString('es-AR', { day: 'numeric', ...tz })
+  const month = noon.toLocaleDateString('es-AR', { month: 'long', ...tz })
   return {
     medium: `${weekday} ${day} de ${month}`,
     short: `${weekday} ${day} ${month.slice(0, 3)}`,
@@ -126,9 +127,12 @@ export default async function DashboardPage() {
           }),
           listCourts(tenant.id, tx),
           listDayGridBookings(tenant.id, date, tx),
-          // Lo que se jugó en días anteriores y nadie cobró, con el mismo saldo que
-          // Caja › Cuentas: Hoy lo muestra debajo de "Cobrar ahora".
-          listUnpaidGridBookingsBefore(tenant.id, date, tx, { limit: EARLIER_UNPAID_LIMIT }),
+          // Lo que se jugó en días anteriores y nadie cobró, con el mismo cálculo de
+          // saldo que Caja › Cuentas: Hoy lo muestra debajo de "Cobrar ahora".
+          listUnpaidGridBookingsBefore(tenant.id, date, tx, {
+            limit: EARLIER_UNPAID_LIMIT,
+            now,
+          }),
         ])
         return {
           data: hoy,
@@ -179,7 +183,8 @@ export default async function DashboardPage() {
     capacity: c.capacity,
     pricing: c.pricing,
   }))
-  const today = todayLabelsArt(now)
+  // El rótulo nombra el día cuyos turnos se muestran, no el del calendario.
+  const today = dayLabelsArt(date)
   const hoyBookings = dayBookings.map(({ startsAt, endsAt, ...booking }) => ({
     ...booking,
     startsAtMs: startsAt.getTime(),

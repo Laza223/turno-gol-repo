@@ -141,7 +141,7 @@ describe('Dar por perdido — saldo y lecturas', () => {
     expect(credited).toBe(0)
 
     const unpaid = await withTenantContext(s.tenantId, (tx) =>
-      listUnpaidGridBookingsBefore(s.tenantId, artTodayStr(), tx, { limit: 10 }),
+      listUnpaidGridBookingsBefore(s.tenantId, artTodayStr(), tx, { limit: 10, now: new Date() }),
     )
     expect(unpaid.bookings.map((b) => b.id)).not.toContain(id)
 

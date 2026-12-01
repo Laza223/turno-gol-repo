@@ -19,7 +19,11 @@ import {
   getAvailableSlots,
   releaseBlockBooking,
 } from '@/modules/bookings/booking.service'
-import { settleBookingsBatch, voidSettlement } from '@/modules/settlements/settlement.service'
+import {
+  getSettlementVoidScope,
+  settleBookingsBatch,
+  voidSettlement,
+} from '@/modules/settlements/settlement.service'
 import {
   settleBookingsBatchSchema,
   voidSettlementSchema,
@@ -29,7 +33,10 @@ import {
   SettlementNotFoundError,
   SettlementValidationError,
 } from '@/modules/settlements/settlement.errors'
-import type { SettlementActionResult } from '@/modules/settlements/settlement.types'
+import type {
+  SettlementActionResult,
+  SettlementVoidScopeResult,
+} from '@/modules/settlements/settlement.types'
 import {
   cancelByAdmin,
   findNoShowReplay,
@@ -1390,6 +1397,35 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
       err instanceof SettlementValidationError ||
       err instanceof SettlementConflictError ||
       err instanceof CashFlowIdempotencyConflictError
+    ) {
+      return { success: false, error: err.message }
+    }
+    throw err
+  }
+}
+
+/** Qué se va a deshacer: lo pide la confirmación de "Deshacer saldado" al abrirse. */
+export async function getSettlementVoidScopeAction(
+  input: unknown,
+): Promise<SettlementVoidScopeResult> {
+  const parsed = voidSettlementSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, error: 'Datos inválidos.' }
+  }
+  const auth = await requireOperatorStaff()
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { tenant } = auth
+
+  try {
+    const scope = await withTenantContext(tenant.id, (tx) =>
+      getSettlementVoidScope(tenant.id, parsed.data.settlementId, tx),
+    )
+    return { success: true, scope }
+  } catch (err) {
+    if (
+      err instanceof SettlementNotFoundError ||
+      err instanceof SettlementValidationError ||
+      err instanceof SettlementConflictError
     ) {
       return { success: false, error: err.message }
     }

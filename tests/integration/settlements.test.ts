@@ -10,12 +10,16 @@ import { MultiDateSlotConflictError } from '@/modules/bookings/booking.errors'
 import { writeOffBooking } from '@/modules/bookings/booking.write-off'
 import { getRevenueReport } from '@/modules/reports/report.service'
 import {
+  getSettlementVoidScope,
   listAbonadoCoverageByIds,
   settleAbonadoPeriod,
   settleBookingsBatch,
   voidSettlement,
 } from '@/modules/settlements/settlement.service'
-import { SettlementValidationError } from '@/modules/settlements/settlement.errors'
+import {
+  SettlementNotFoundError,
+  SettlementValidationError,
+} from '@/modules/settlements/settlement.errors'
 import { runRollingSlotGeneration } from '@/shared/jobs/workers/generate-abonado-slots.worker'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import {
@@ -489,6 +493,156 @@ describe('booking_settlements + acuerdos mensuales/packs (migr. 121)', () => {
       SELECT settlement_id FROM bookings WHERE id = ${lostId}
     `
     expect(row?.settlement_id).toBeNull()
+  })
+
+  it('getSettlementVoidScope anuncia lo que voidSettlement desvincula y rechaza lo mismo', async () => {
+    const sql = getSql()
+    const scopeOf = (id: string, tenant = tenantId) =>
+      withTenantContext(tenant, (tx) => getSettlementVoidScope(tenant, id, tx))
+    const linkedTo = async (id: string): Promise<number> => {
+      const [row] = await sql<{ n: number }[]>`
+        SELECT COUNT(*)::int AS n FROM bookings WHERE settlement_id = ${id}
+      `
+      return row!.n
+    }
+
+    // Pack más grande que los turnos generados, con uno jugado y uno ausente.
+    const startsOn = addDays(artTodayStr(), 2)
+    const { abonado } = await withTenantContext(tenantId, (tx) =>
+      createAbonado(
+        tenantId,
+        staffId,
+        {
+          courtId,
+          contactName: 'Pack a deshacer',
+          dayOfWeek: dayOfWeekOf(startsOn),
+          timeStart: '21:00',
+          timeEnd: '22:00',
+          pricePerSession: 50_000_00,
+          billingMode: 'pack',
+          agreedAmount: 1_000_000_00,
+          startsOn,
+          initialSettlement: {
+            kind: 'pack',
+            paymentOrigin: 'already_settled',
+            amount: 0,
+            creditsTotal: 40,
+          },
+        },
+        tx,
+      ),
+    )
+    const slots = await sql<{ id: string; settlement_id: string }[]>`
+      SELECT id, settlement_id FROM bookings
+      WHERE abonado_id = ${abonado.id} ORDER BY starts_at ASC
+    `
+    const packId = slots[0]!.settlement_id
+    await sql`
+      UPDATE bookings
+      SET starts_at = NOW() - INTERVAL '6 hours', ends_at = NOW() - INTERVAL '5 hours'
+      WHERE id = ${slots[0]!.id}
+    `
+    await withTenantContext(tenantId, (tx) => handleNoShow(slots[0]!.id, staffId, tx))
+    await sql`
+      UPDATE bookings
+      SET starts_at = NOW() - INTERVAL '75 hours', ends_at = NOW() - INTERVAL '74 hours',
+          status = 'completed'::booking_status
+      WHERE id = ${slots[1]!.id}
+    `
+
+    const linked = await linkedTo(packId)
+    expect(linked).toBe(slots.length)
+    const packScope = await scopeOf(packId)
+    expect(packScope).toEqual({
+      kind: 'pack',
+      periodStart: null,
+      creditsTotal: 40,
+      linkedCount: linked,
+      releasedCount: linked - 1,
+      upcomingCount: linked - 2,
+    })
+
+    const otherTenant = await createTestTenant(sql)
+    await expect(scopeOf(packId, otherTenant.id)).rejects.toBeInstanceOf(SettlementNotFoundError)
+
+    await withTenantContext(tenantId, (tx) => voidSettlement(tenantId, packId, staffId, tx))
+    expect(await linkedTo(packId)).toBe(linked - packScope.releasedCount)
+    await expect(scopeOf(packId)).rejects.toThrow('Este saldado ya fue anulado.')
+
+    // Evento de varias fechas "ya saldado": es kind 'bookings' con varios turnos.
+    const eventInput = {
+      courtId,
+      timeStart: '08:00',
+      timeEnd: '09:00',
+      staffUserId: staffId,
+      guestName: 'Evento a deshacer',
+    }
+    const event = await withTenantContext(tenantId, (tx) =>
+      createMultiDateEventBookings(
+        tenantId,
+        {
+          ...eventInput,
+          dates: [60, 61, 62].map((n) => addDays(artTodayStr(), n)),
+          paymentMode: 'already_settled',
+        },
+        tx,
+      ),
+    )
+    expect(await scopeOf(event.settlementId!)).toMatchObject({
+      kind: 'bookings',
+      linkedCount: 3,
+      releasedCount: 3,
+      upcomingCount: 3,
+    })
+
+    // El mes sale del acuerdo.
+    const monthly = await withTenantContext(tenantId, (tx) =>
+      createAbonado(
+        tenantId,
+        staffId,
+        {
+          courtId,
+          contactName: 'Mes a deshacer',
+          dayOfWeek: dayOfWeekOf(startsOn),
+          timeStart: '22:00',
+          timeEnd: '23:00',
+          pricePerSession: 0,
+          billingMode: 'monthly',
+          agreedAmount: 100_000_00,
+          startsOn,
+          initialSettlement: {
+            kind: 'monthly',
+            paymentOrigin: 'already_settled',
+            amount: 0,
+            month: startsOn.slice(0, 7),
+          },
+        },
+        tx,
+      ),
+    )
+    const [monthRow] = await sql<{ id: string }[]>`
+      SELECT id FROM booking_settlements WHERE abonado_id = ${monthly.abonado.id}
+    `
+    const monthScope = await scopeOf(monthRow!.id)
+    expect(monthScope.kind).toBe('monthly')
+    expect(monthScope.periodStart?.slice(0, 7)).toBe(startsOn.slice(0, 7))
+    expect(monthScope.releasedCount).toBe(await linkedTo(monthRow!.id))
+
+    // Con cobro en Caja no hay nada que deshacer desde acá.
+    const paid = await withTenantContext(tenantId, (tx) =>
+      createMultiDateEventBookings(
+        tenantId,
+        {
+          ...eventInput,
+          dates: [63, 64].map((n) => addDays(artTodayStr(), n)),
+          totalAmount: 200000,
+          paymentMode: 'caja',
+          charges: [{ amount: 200000, method: 'cash' }],
+        },
+        tx,
+      ),
+    )
+    await expect(scopeOf(paid.settlementId!)).rejects.toBeInstanceOf(SettlementValidationError)
   })
 
   it('idempotencia: el mismo clientIdempotencyKey dos veces deja UN solo cash_flow y voidSettlement rechaza origen caja', async () => {

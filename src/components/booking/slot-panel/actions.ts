@@ -9,6 +9,7 @@ import type {
   SettleAbonadoPeriodInput,
   SettleBookingsBatchInput,
   SettlementActionResult,
+  SettlementVoidScopeResult,
 } from '@/modules/settlements/settlement.types'
 import type { ListRescheduleSlots, RescheduleBooking } from '../BookingRescheduleDialog'
 
@@ -165,6 +166,10 @@ export type SlotPanelActions = Partial<WriteOffActions> & {
   settleBookingsBatchAction?: (input: SettleBookingsBatchInput) => Promise<SettlementActionResult>
   /** Deshacer un "ya estaba saldado" (solo el que no movió Caja). */
   voidSettlementAction?: (input: { settlementId: string }) => Promise<ActionResult>
+  /** Qué se va a deshacer. Va junto con `voidSettlementAction`: sin ella no se ofrece. */
+  getSettlementVoidScopeAction?: (input: {
+    settlementId: string
+  }) => Promise<SettlementVoidScopeResult>
   /** Cobrar o saldar el mes o el pack de un turno fijo desde la Grilla o Hoy. */
   settleAbonadoPeriodAction?: (input: SettleAbonadoPeriodInput) => Promise<SettlementActionResult>
   /** Precarga el acuerdo y la cobertura actual del turno fijo. */

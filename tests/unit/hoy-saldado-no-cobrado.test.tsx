@@ -242,6 +242,17 @@ describe('Hoy — un turno de un día anterior que se salda no se muestra cobrad
     const refreshWith = openEarlier({
       settleBookingsBatchAction: vi.fn(async () => settled('bookings', 'already_settled')),
       voidSettlementAction,
+      getSettlementVoidScopeAction: vi.fn(async () => ({
+        success: true as const,
+        scope: {
+          kind: 'bookings' as const,
+          periodStart: null,
+          creditsTotal: null,
+          linkedCount: 1,
+          releasedCount: 1,
+          upcomingCount: 0,
+        },
+      })),
       chargeDebtAction,
     })
     router.refresh.mockImplementation(() => refreshWith([]))
@@ -251,6 +262,7 @@ describe('Hoy — un turno de un día anterior que se salda no se muestra cobrad
     await waitFor(() => expect(undo).toBeEnabled())
     router.refresh.mockImplementation(() => refreshWith([{ ...EARLIER }]))
     fireEvent.click(undo)
+    await screen.findByText('Solo este turno vuelve a quedar sin saldar.')
     const confirm = screen.getAllByRole('button', { name: 'Deshacer saldado' }).at(-1)!
     fireEvent.click(confirm)
     await waitFor(() => expect(voidSettlementAction).toHaveBeenCalledWith({ settlementId: 's1' }))

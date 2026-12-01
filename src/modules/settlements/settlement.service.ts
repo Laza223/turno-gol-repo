@@ -21,6 +21,7 @@ import type {
   SettleBookingsBatchInput,
   SettlementOutcome,
   SettlementRow,
+  SettlementVoidScope,
 } from './settlement.types'
 
 type SettlementRawRow = {
@@ -659,6 +660,64 @@ export async function settleBookingsBatch(
   return { settlement, coveredBookingIds }
 }
 
+function assertVoidable<
+  T extends { payment_origin: 'caja' | 'already_settled'; voided_at: string | null },
+>(settlementId: string, row: T | undefined): asserts row is T {
+  if (!row) throw new SettlementNotFoundError(settlementId)
+  if (row.voided_at) throw new SettlementConflictError('Este saldado ya fue anulado.')
+  if (row.payment_origin === 'caja') {
+    throw new SettlementValidationError(
+      'Este acuerdo tuvo un cobro en Caja y no se deshace desde acá.',
+    )
+  }
+}
+
+/**
+ * Lectura previa a `voidSettlement`: cuántos turnos se lleva y de qué acuerdo son.
+ * Rechaza lo mismo que la anulación. El filtro de `released_count` tiene que ser el
+ * del UPDATE de abajo (lo compara `tests/integration/settlements.test.ts`).
+ */
+export async function getSettlementVoidScope(
+  tenantId: string,
+  settlementId: string,
+  tx: DbTx,
+): Promise<SettlementVoidScope> {
+  const rows = (await tx.execute(sql`
+    SELECT bs.kind, bs.payment_origin, bs.voided_at, bs.credits_total,
+           bs.period_start::text AS period_start,
+           COUNT(b.id)::int AS linked_count,
+           COUNT(b.id) FILTER (WHERE b.status IN ('confirmed', 'completed'))::int
+             AS released_count,
+           COUNT(b.id) FILTER (WHERE b.status = 'confirmed' AND b.starts_at > NOW())::int
+             AS upcoming_count
+    FROM booking_settlements bs
+    LEFT JOIN bookings b ON b.settlement_id = bs.id AND b.tenant_id = bs.tenant_id
+    WHERE bs.id = ${settlementId} AND bs.tenant_id = ${tenantId}
+    GROUP BY bs.id
+  `)) as unknown as Array<{
+    kind: SettlementVoidScope['kind']
+    payment_origin: 'caja' | 'already_settled'
+    voided_at: string | null
+    credits_total: number | null
+    period_start: string | null
+    linked_count: number
+    released_count: number
+    upcoming_count: number
+  }>
+
+  const row = rows[0]
+  assertVoidable(settlementId, row)
+
+  return {
+    kind: row.kind,
+    periodStart: row.period_start,
+    creditsTotal: row.credits_total,
+    linkedCount: row.linked_count,
+    releasedCount: row.released_count,
+    upcomingCount: row.upcoming_count,
+  }
+}
+
 /**
  * Deshace un saldado marcado con "Ya estaba saldado" (sin movimiento en Caja).
  * Los cobros reales registrados en Caja no se eliminan desde acá para mantener el arqueo.
@@ -680,14 +739,7 @@ export async function voidSettlement(
     voided_at: string | null
   }>
 
-  const row = rows[0]
-  if (!row) throw new SettlementNotFoundError(settlementId)
-  if (row.voided_at) throw new SettlementConflictError('Este saldado ya fue anulado.')
-  if (row.payment_origin === 'caja') {
-    throw new SettlementValidationError(
-      'Este acuerdo tuvo un cobro en Caja y no se deshace desde acá.',
-    )
-  }
+  assertVoidable(settlementId, rows[0])
 
   await enableBookingSettlementUpdate(tx)
   const detached = (await tx.execute(sql`

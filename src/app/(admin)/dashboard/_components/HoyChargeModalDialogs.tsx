@@ -2,6 +2,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 import dynamic from 'next/dynamic'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SlotCancelDialog } from '@/components/booking/slot-panel/SlotCancelDialog'
+import { UndoSettlementDialog } from '@/components/booking/slot-panel/UndoSettlementDialog'
 import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
 import type { RenderCanteenDialog, SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { chargeMode } from '@/components/booking/slot-panel/charge-copy'
@@ -251,17 +252,18 @@ export function HoyChargeModalDialogs({
         />
       )}
 
-      {onConfirmUndoSettlement && setUndoSettlementOpen && (
-        <ConfirmDialog
-          open={undoSettlementOpen}
-          onOpenChange={setUndoSettlementOpen}
-          title="Deshacer saldado"
-          description="El turno vuelve a quedar con su saldo por cobrar."
-          confirmLabel="Deshacer saldado"
-          cancelLabel="Volver"
-          onConfirm={onConfirmUndoSettlement}
-        />
-      )}
+      {onConfirmUndoSettlement &&
+        setUndoSettlementOpen &&
+        undoSettlementOpen &&
+        booking.settlementId &&
+        actions.getSettlementVoidScopeAction && (
+          <UndoSettlementDialog
+            settlementId={booking.settlementId}
+            getScopeAction={actions.getSettlementVoidScopeAction}
+            onOpenChange={setUndoSettlementOpen}
+            onConfirm={onConfirmUndoSettlement}
+          />
+        )}
 
       {abonadoTarget && setAbonadoTarget && actions.settleAbonadoPeriodAction && (
         <AbonadoSettlementDialog

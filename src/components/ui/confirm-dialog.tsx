@@ -23,6 +23,8 @@ export type ConfirmDialogProps = {
   confirmationPhrase?: string
   /** Cómo se compara lo escrito: 'exact' (default, tal cual) o 'email' (sin mayúsculas ni espacios de más; el campo se arma para tipear un email). */
   phraseMatch?: 'exact' | 'email'
+  /** Apaga el botón de confirmar mientras el que llama no puede decir qué va a pasar. */
+  disableConfirm?: boolean
   /** Handler async. Devolvé `{ success:false, error }` para mantener el diálogo
    *  abierto y mostrar el error; `void` o `{ success:true }` cierra. El tipo es
    *  la unión discriminada compartida a propósito: con la versión laxa
@@ -44,6 +46,7 @@ export function ConfirmDialog({
   variant = 'default',
   confirmationPhrase,
   phraseMatch = 'exact',
+  disableConfirm = false,
   onConfirm,
 }: ConfirmDialogProps) {
   const {
@@ -147,7 +150,7 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
-            disabled={confirmDisabled}
+            disabled={confirmDisabled || disableConfirm}
             onClick={handleConfirm}
             className={`inline-flex h-11 md:h-10 items-center justify-center rounded-md px-4 text-sm font-semibold transition-colors ${disabledClasses} focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${confirmClasses}`}
           >

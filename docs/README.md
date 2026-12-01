@@ -17,7 +17,7 @@ Mapa de toda la documentación del proyecto. La **fuente de verdad** son los 19 
 | [`decisions/`](./decisions) | Decisiones de sistema y de seguridad transversales | Vigente |
 | [`storybook/`](./storybook) | Storybook: arquitectura y decisiones, guía para escribir stories, inventario de cobertura (300/300 archivos), reporte de QA con los bugs de a11y encontrados | Vigente |
 | [`business/`](./business) | Planes originales de negocio, sistema e historias de usuario (precursores de los doc) | Referencia histórica |
-| [`testing/`](./testing) | Prompts de testeo de vistas | Proceso |
+| [`testing/`](./testing) | Prompts de testeo de vistas y el sistema de auditoría de tests ([`AUDITORIA_TESTS.md`](./testing/AUDITORIA_TESTS.md), con sus líneas base) | Proceso |
 
 Archivo suelto vigente: [`infraestructura.md`](./infraestructura.md) (plan de infra prod — lo cita `planning/deploy-playbook.md`).
 

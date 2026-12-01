@@ -15,6 +15,7 @@ import type {
   SellTicketForBooking,
 } from '@/app/(admin)/grilla/_components/BookingCanteenDialog'
 import { useNowMsAfterHydration } from '@/hooks/use-now'
+import { toast } from '@/hooks/use-toast'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
 import { buildCourtBoard, type BoardBooking } from '@/lib/dashboard/today-board'
 import { CobrarVariosDialog } from './CobrarVariosDialog'
@@ -51,7 +52,8 @@ const CLOCK_TICK_MS = 30_000
  * Los turnos no cobrados de días anteriores llegan en otra lista que solo trae
  * los que DEBEN: el que se termina de pagar sale de ella. Por eso se guarda la
  * última versión vista del turno abierto y, si era de esa lista y se fue, el
- * modal lo muestra saldado en vez de cerrarse sin decir nada.
+ * modal lo muestra saldado en vez de cerrarse sin decir nada. Salvo que el último
+ * cobro se haya rechazado: ahí se fue por otro motivo, y se cierra avisando cuál.
  */
 export function HoyShell({
   bookings,
@@ -68,7 +70,7 @@ export function HoyShell({
 }: {
   /** Todos los turnos del día (todas las canchas), con sus instantes físicos. */
   bookings: BoardBooking[]
-  /** Turnos jugados y no cobrados de días anteriores (los más recientes primero). */
+  /** Turnos ya terminados y no cobrados de días anteriores (los más recientes primero). */
   earlier: { bookings: EarlierBooking[]; count: number; pendingCents: number }
   courts: HoyCourt[]
   daySlots: string[]
@@ -99,6 +101,9 @@ export function HoyShell({
   const [lostById, setLostById] = useState<Record<string, number>>({})
   // "Cobrar los N": las tarjetas de los turnos en rojo, en un diálogo aparte.
   const [manyOpen, setManyOpen] = useState(false)
+  // El último cobro que el servidor rechazó. Mientras valga, que ese turno salga
+  // de la lista NO significa que se haya cobrado.
+  const [rejection, setRejection] = useState<{ bookingId: string; reason: string } | null>(null)
   const [lastSeen, setLastSeen] = useState<{ booking: BoardBooking; earlier: boolean } | null>(null)
 
   // Antes de hidratar el hook devuelve 0, y entre ticks su valor puede ir por
@@ -119,7 +124,11 @@ export function HoyShell({
   const earlierComplete = earlier.count <= earlier.bookings.length
   const openBooking =
     fresh ??
-    (openId && lastSeen?.booking.id === openId && lastSeen.earlier && earlierComplete
+    (openId &&
+    lastSeen?.booking.id === openId &&
+    lastSeen.earlier &&
+    earlierComplete &&
+    rejection?.bookingId !== openId
       ? settledCopy(lastSeen.booking, lostById[lastSeen.booking.id] ?? 0)
       : null)
   // El turno abierto de hoy dejó de existir (se canceló, se reprogramó a otro
@@ -152,6 +161,19 @@ export function HoyShell({
         />
       )
     : undefined
+
+  // El turno del cobro rechazado ya no está en ninguna lista: el modal se cierra
+  // solo y el motivo, que estaba adentro, tiene que quedar a la vista.
+  const rejectedIsGone =
+    rejection !== null &&
+    ![...bookings, ...earlier.bookings].some((b) => b.id === rejection.bookingId)
+  useEffect(() => {
+    if (rejectedIsGone && rejection) toast({ title: rejection.reason, variant: 'destructive' })
+  }, [rejectedIsGone, rejection])
+
+  // Quien cierra el modal o pasa a otro ya leyó el motivo: que el turno salga de
+  // la lista más tarde no tiene que volver a avisarlo.
+  const dismissRejection = () => setRejection(null)
 
   // Con un modal abierto NO se refresca: revalidar por debajo de alguien que está
   // tipeando un monto le cambia el saldo a mitad de cobro.
@@ -230,9 +252,29 @@ export function HoyShell({
           // y el cobro lo suma (docs/decisions/2026-11-17-consumos-anotados-al-turno.md).
           renderCanteenDialog={renderCanteenDialog}
           allowNoShow={false}
-          next={next}
-          onClose={() => setOpenId(null)}
-          onMutated={() => startRefresh(() => refresh())}
+          // Fuera de la lista del día es de un día anterior (o lo era al saldarse).
+          allowBookingChanges={Boolean(today)}
+          next={
+            next && {
+              ...next,
+              onOpen: () => {
+                dismissRejection()
+                next.onOpen()
+              },
+            }
+          }
+          onClose={() => {
+            dismissRejection()
+            setOpenId(null)
+          }}
+          onMutated={() => {
+            setRejection(null)
+            startRefresh(() => refresh())
+          }}
+          onChargeRejected={(bookingId, reason) => {
+            setRejection({ bookingId, reason })
+            startRefresh(() => refresh())
+          }}
           cancellationPolicyHours={cancellationPolicyHours}
           lateCancelHours={lateCancelHours}
           onWrittenOff={(id, cents) => setLostById((prev) => ({ ...prev, [id]: cents }))}

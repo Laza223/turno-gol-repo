@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { useArtNow } from '@/hooks/use-art-now'
+import { operatingTodayOf } from '@/lib/booking/operating-today'
 import { useNowMs, useNowMsAfterHydration } from '@/hooks/use-now'
 import { useBookingRealtime } from '@/hooks/use-booking-realtime'
 import { useOfflineBannerDelay } from '@/hooks/use-offline-banner-delay'
@@ -99,6 +100,7 @@ export function WeekGrid({
 }: Props) {
   const router = useRouter()
   const artNow = useArtNow()
+  const today = operatingTodayOf(artNow, openingHours, closesNextDay)
   const nowMs = useNowMs(30_000)
   const paintNowMs = useNowMsAfterHydration(30_000)
 
@@ -290,7 +292,7 @@ export function WeekGrid({
 
               {axis.days.map((day, di) => {
                 const parts = dayParts(day)
-                const isToday = day === artNow.date
+                const isToday = day === today
                 const closed = !axis.hours.get(day)
                 return (
                   <div

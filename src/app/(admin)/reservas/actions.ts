@@ -70,7 +70,7 @@ import { validateApiOutput } from '@/shared/api-output'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { WRITTEN_OFF_CHARGE_ERROR } from '@/modules/bookings/booking.write-off'
 import { artNowParts, addDays } from '@/shared/dates/art'
-import { slotHasPassed } from '@/shared/time/operating-day'
+import { nightCutoffMins, operatingDateOf, slotHasPassed } from '@/shared/time/operating-day'
 // OJO: hay dos DAY_KEYS exportados con órdenes distintos. Este es el
 // domingo-primero, que es el que indexa `Date#getUTCDay()`; el de
 // `shared/time/week-days` arranca en lunes y NO sirve para indexar.
@@ -666,7 +666,13 @@ export async function listRescheduleSlotsAction(
 
   const now = artNowParts()
   const maxAdvanceDays = tenant.settings.booking_advance_days ?? 6
-  const minDate = now.date
+  // El mínimo es el día operativo: de madrugada, a la noche en curso todavía se
+  // le pueden mover turnos a un horario que no empezó (lo pasado lo saca
+  // `slotHasPassed` abajo). El máximo sigue saliendo del calendario.
+  const minDate = operatingDateOf(
+    new Date(),
+    nightCutoffMins(tenant.openingHours, tenant.closesNextDay),
+  )
   const maxDate = addDays(now.date, maxAdvanceDays)
   if (date < minDate || date > maxDate) {
     return { success: true, slots: [], minDate, maxDate }

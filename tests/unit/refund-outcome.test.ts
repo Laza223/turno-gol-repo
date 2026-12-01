@@ -43,6 +43,48 @@ describe('getRefundOutcome', () => {
     expect(outcome).toEqual({ kind: 'no_deposit' })
   })
 
+  describe('seña con monto que NO está paga (caso real: ya devuelta desde el MP del complejo)', () => {
+    // La reserva queda confirmada, con seña 'refunded' y el monto intacto. El
+    // diálogo no puede prometer devolver plata que ya volvió, ni marcar la
+    // cancelación como tardía: eso cuenta solo para reservas nacidas sin seña.
+    const refunded = {
+      ...base,
+      depositStatus: 'refunded',
+      depositAmountCents: 450_000,
+      paymentMethod: 'mercadopago',
+      hasPlayer: true,
+      lateCancelHours: 4,
+    }
+
+    it('cancela el complejo dentro del plazo → no_deposit, no refund', () => {
+      const outcome = getRefundOutcome({
+        ...refunded,
+        nowMs: start - 13 * HOUR,
+        cancellationType: 'complejo',
+      })
+      expect(outcome).toEqual({ kind: 'no_deposit' })
+    })
+
+    it('cancela a pedido del jugador a 2 h con la tardía prendida → no_deposit sin lateCancel', () => {
+      const outcome = getRefundOutcome({
+        ...refunded,
+        nowMs: start - 2 * HOUR,
+        cancellationType: 'jugador',
+      })
+      expect(outcome).toEqual({ kind: 'no_deposit' })
+    })
+
+    it('seña pendiente con monto (nunca cobrada) → no_deposit', () => {
+      const outcome = getRefundOutcome({
+        ...refunded,
+        depositStatus: 'pending',
+        nowMs: start - 13 * HOUR,
+        cancellationType: 'complejo',
+      })
+      expect(outcome).toEqual({ kind: 'no_deposit' })
+    })
+  })
+
   describe('turno ya terminado (B3): nunca reembolsa, ni con cancellationType complejo', () => {
     it('exactamente en el instante de fin (nowMs === bookingEndUtcMs) → turno_ended', () => {
       const outcome = getRefundOutcome({

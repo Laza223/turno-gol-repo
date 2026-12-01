@@ -186,10 +186,17 @@ export function useBookingRealtime(opts: {
   /** Solo los turnos de esta cancha (vista por semana). Sin esto, todas. */
   courtId?: string
   initialBookings: GridBooking[]
+  /**
+   * `false`: no abre el canal de Supabase, no carga su cliente, no pide
+   * `/api/bookings` (ni al montar, ni en `refetch`, ni por polling). Para quien
+   * maneja los turnos por fuera (la demo en memoria). Default `true`.
+   */
+  enabled?: boolean
 }): { bookings: GridBooking[]; status: RealtimeStatus; refetch: () => Promise<void> } {
-  const { date, dateTo = opts.date, courtId } = opts
+  const { date, dateTo = opts.date, courtId, enabled = true } = opts
   const [bookings, setBookings] = useState<GridBooking[]>(opts.initialBookings)
-  const [status, setStatus] = useState<RealtimeStatus>('CONNECTING')
+  // Apagado no hay canal que esperar: "conectado" evita el aviso de sin conexión.
+  const [status, setStatus] = useState<RealtimeStatus>(enabled ? 'CONNECTING' : 'SUBSCRIBED')
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const moneyPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const reconcileRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -200,6 +207,7 @@ export function useBookingRealtime(opts: {
   const needsCatchUpRef = useRef(false)
 
   const fetchFromApi = useCallback(async () => {
+    if (!enabled) return
     try {
       const range = dateTo !== date ? `&date_to=${dateTo}` : ''
       const court = courtId ? `&court_id=${courtId}` : ''
@@ -210,7 +218,7 @@ export function useBookingRealtime(opts: {
     } catch {
       // retry on next tick
     }
-  }, [date, dateTo, courtId])
+  }, [date, dateTo, courtId, enabled])
 
   // Debounced authoritative refetch: collapses rapid INSERT/UPDATE bursts into
   // one round-trip so player names (absent from the realtime payload) get backfilled.
@@ -220,6 +228,7 @@ export function useBookingRealtime(opts: {
   }, [fetchFromApi])
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     let teardown: (() => void) | undefined
 
@@ -345,7 +354,7 @@ export function useBookingRealtime(opts: {
         reconcileRef.current = null
       }
     }
-  }, [opts.tenantId, date, dateTo, courtId, fetchFromApi, scheduleReconcile])
+  }, [opts.tenantId, date, dateTo, courtId, enabled, fetchFromApi, scheduleReconcile])
 
   return { bookings, status, refetch: fetchFromApi }
 }

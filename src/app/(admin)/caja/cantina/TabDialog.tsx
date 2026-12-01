@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -53,7 +53,7 @@ export function TabDialog({
   attempt: UnconfirmedSubmit<TabAttempt>
   onSuccess: () => void
 }) {
-  const router = useRouter()
+  const refresh = useMutationRefresh()
   const [debtorName, setDebtorName] = useState('')
   const [tabError, setTabError] = useState<string | null>(null)
   const [tabPending, startTabTransition] = useTransition()
@@ -103,7 +103,7 @@ export function TabDialog({
         toast({ title: `Fiado anotado a nombre de ${res.debtorName}`, variant: 'success' })
         onSuccess()
         onOpenChange(false)
-        router.refresh()
+        refresh()
       } else {
         // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
         // render antes de que `pending` bajara, con los controles todavía deshabilitados.

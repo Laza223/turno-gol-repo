@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
+import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
 import {
   CourtBoard,
   EarlierUnpaidBanner,
@@ -91,7 +91,7 @@ export function HoyShell({
     createTabAction: CreateTabForBooking
   }
 }) {
-  const router = useRouter()
+  const refresh = useMutationRefresh()
   const [isRefreshing, startRefresh] = useTransition()
   const [openId, setOpenId] = useState<string | null>(null)
   // Turnos dados por perdido desde el modal, para que uno de un día anterior que
@@ -162,7 +162,7 @@ export function HoyShell({
       // Sin red NO: si el pedido RSC falla, Next cae a una navegación dura y el
       // mostrador se quedaría con la página de error del navegador en vez de la
       // última pantalla buena.
-      if (document.visibilityState === 'visible' && navigator.onLine !== false) router.refresh()
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) refresh()
     }
     const id = setInterval(refreshIfVisible, AUTO_REFRESH_MS)
     // Al volver a la pestaña también: puede haber estado horas en segundo plano.
@@ -171,7 +171,7 @@ export function HoyShell({
       clearInterval(id)
       document.removeEventListener('visibilitychange', refreshIfVisible)
     }
-  }, [paused, router])
+  }, [paused, refresh])
 
   // Mientras la pantalla se refresca (por ejemplo, tras cerrar un cobro que se
   // cortó por la red) todavía muestra el saldo viejo: abrir un turno ahora
@@ -208,7 +208,7 @@ export function HoyShell({
           courts={courts}
           nowMs={nowMs}
           actions={actions}
-          onMutated={() => startRefresh(() => router.refresh())}
+          onMutated={() => startRefresh(() => refresh())}
           onOpenBooking={openUnlessRefreshing}
           onClose={() => setManyOpen(false)}
         />
@@ -232,7 +232,7 @@ export function HoyShell({
           allowNoShow={false}
           next={next}
           onClose={() => setOpenId(null)}
-          onMutated={() => startRefresh(() => router.refresh())}
+          onMutated={() => startRefresh(() => refresh())}
           cancellationPolicyHours={cancellationPolicyHours}
           lateCancelHours={lateCancelHours}
           onWrittenOff={(id, cents) => setLostById((prev) => ({ ...prev, [id]: cents }))}

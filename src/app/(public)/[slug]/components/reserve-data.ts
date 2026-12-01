@@ -66,6 +66,15 @@ function useTabVisible(): boolean {
 type DayEntry = { data: AvailabilityResponse; at: number }
 
 /**
+ * Disponibilidad ya resuelta en el cliente (la demo en memoria): con esto los hooks de acá no
+ * piden nada a la red, no arman intervalos y devuelven el dato al toque.
+ */
+export type AvailabilitySource = {
+  day(date: string): AvailabilityResponse
+  week(start: string): WeeklyAvailabilityResponse
+}
+
+/**
  * Disponibilidad de UN día, guardada en memoria por fecha: volver a un día ya visto (o cambiar de
  * formato, que filtra del lado del cliente) no pide nada mientras el dato tenga menos de 120 s.
  * Vencido, se vuelve a pedir al volver a ese día o al volver a la pestaña, mostrando lo anterior
@@ -78,7 +87,12 @@ type DayEntry = { data: AvailabilityResponse; at: number }
  * Con alguna cancha `held` (alguien pagando la seña) y la pestaña a la vista, el día se refresca
  * cada 30 s para que el "Señando" se libere solo; sin eso no hay ningún intervalo.
  */
-export function useDayAvailability(slug: string, date: string | null, seed?: AvailabilityResponse) {
+export function useDayAvailability(
+  slug: string,
+  date: string | null,
+  seed?: AvailabilityResponse,
+  source?: AvailabilitySource,
+) {
   const [days, setDays] = useState<Record<string, DayEntry>>({})
   const [failure, setFailure] = useState<{ date: string; cause: DayFailure } | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -93,7 +107,7 @@ export function useDayAvailability(slug: string, date: string | null, seed?: Ava
   }
 
   const entry = date === null ? undefined : days[date]
-  const data = entry?.data ?? seed
+  const data = source ? (date === null ? undefined : source.day(date)) : (entry?.data ?? seed)
   const fetchedAt = entry?.at
   const hasHeld = data?.courts.some((c) => c.slots.some((s) => s.status === 'held')) ?? false
   // Mostrar u ocultar la pestaña solo reinicia el pedido cuando ya hay datos que pudieron vencer.
@@ -101,7 +115,7 @@ export function useDayAvailability(slug: string, date: string | null, seed?: Ava
   const refreshOnShow = fetchedAt === undefined ? null : visible
 
   useEffect(() => {
-    if (date === null) return
+    if (date === null || source) return
     // Con la pestaña oculta no se pide lo vencido: se pide al volver (`refreshOnShow` cambia).
     if (fetchedAt !== undefined && (!refreshOnShow || Date.now() - fetchedAt < TTL_MS)) return
     const controller = new AbortController()
@@ -112,10 +126,10 @@ export function useDayAvailability(slug: string, date: string | null, seed?: Ava
       })
     return () => controller.abort()
     // `attempt` re-corre el pedido tras "Reintentar" o al elegir una hora (solo pide si venció).
-  }, [slug, date, fetchedAt, refreshOnShow, attempt])
+  }, [slug, date, fetchedAt, refreshOnShow, attempt, source])
 
   useEffect(() => {
-    if (date === null || !hasHeld || !visible) return
+    if (date === null || !hasHeld || !visible || source) return
     let controller: AbortController | undefined
     const id = setInterval(() => {
       controller?.abort()
@@ -128,7 +142,7 @@ export function useDayAvailability(slug: string, date: string | null, seed?: Ava
       clearInterval(id)
       controller?.abort()
     }
-  }, [slug, date, hasHeld, visible])
+  }, [slug, date, hasHeld, visible, source])
 
   return {
     data,
@@ -149,7 +163,7 @@ export function useDayAvailability(slug: string, date: string | null, seed?: Ava
  * Vale 120 s como los días. `week`: `undefined` = cargando · `'error'` = no se pudo (`retry` lo
  * vuelve a pedir).
  */
-export function useWeekFrom(slug: string, start: string | null) {
+export function useWeekFrom(slug: string, start: string | null, source?: AvailabilitySource) {
   const [weeks, setWeeks] = useState<
     Record<string, { data: WeeklyAvailabilityResponse; at: number } | 'error'>
   >({})
@@ -158,7 +172,7 @@ export function useWeekFrom(slug: string, start: string | null) {
   const at = entry && entry !== 'error' ? entry.at : undefined
 
   useEffect(() => {
-    if (start === null || failed) return
+    if (start === null || failed || source) return
     if (at !== undefined && Date.now() - at < TTL_MS) return
     const controller = new AbortController()
     getJson<WeeklyAvailabilityResponse>(
@@ -170,10 +184,16 @@ export function useWeekFrom(slug: string, start: string | null) {
         if (!controller.signal.aborted) setWeeks((prev) => ({ ...prev, [start]: 'error' }))
       })
     return () => controller.abort()
-  }, [slug, start, at, failed])
+  }, [slug, start, at, failed, source])
 
   return {
-    week: entry === 'error' ? entry : entry?.data,
+    week: source
+      ? start === null
+        ? undefined
+        : source.week(start)
+      : entry === 'error'
+        ? entry
+        : entry?.data,
     retry: () => {
       if (start !== null) setWeeks(({ [start]: _failed, ...rest }) => rest)
     },

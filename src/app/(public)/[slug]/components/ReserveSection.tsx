@@ -24,8 +24,8 @@ import { FormatChips, dayLong } from './ChipGroups'
 import DayEmptyState, { type DayEmptyKind, type NextDay } from './DayEmptyState'
 import DayList from './DayList'
 import HourGrid from './HourGrid'
-import ReserveBar from './ReserveBar'
-import { useDayAvailability, useWeekFrom } from './reserve-data'
+import ReserveBar, { type ReservePick } from './ReserveBar'
+import { type AvailabilitySource, useDayAvailability, useWeekFrom } from './reserve-data'
 
 /**
  * Lo elegido. Sale de la URL (`?date=&hora=&formato=`) y se dibuja desde un estado local: Next
@@ -123,11 +123,20 @@ export default function ReserveSection({
   tenant,
   formats,
   trackViewed,
+  availability,
+  onReserve,
 }: {
   tenant: PublicTenant
   formats: number[]
-  /** `profile.viewed`: la Server Action entra por prop (no se importa en un módulo cliente). */
-  trackViewed: (slug: string, withDate: boolean) => Promise<void>
+  /**
+   * `profile.viewed`: la Server Action entra por prop (no se importa en un módulo cliente). Sin
+   * ella no se emite ni se marca nada en `sessionStorage` (la demo en memoria).
+   */
+  trackViewed?: (slug: string, withDate: boolean) => Promise<void>
+  /** Disponibilidad ya resuelta (la demo en memoria): con esto no se pide nada a la red. */
+  availability?: AvailabilitySource
+  /** "Reservar" sin navegar a `/reservar` (la demo en memoria). Llega a la barra. */
+  onReserve?: (pick: ReservePick) => void
 }) {
   const searchParams = useSearchParams()
   const { date: today } = useArtNow()
@@ -150,12 +159,12 @@ export default function ReserveSection({
   const closed = date ? isDayClosed(date, tenant) : false
   // La semana desde hoy alimenta el estado de cada día de la fila y, si ya trajo el día elegido,
   // las horas salen con ella sin esqueleto mientras `useDayAvailability` las refresca.
-  const { week: thisWeek } = useWeekFrom(tenant.slug, today || null)
+  const { week: thisWeek } = useWeekFrom(tenant.slug, today || null, availability)
   const seed =
     date && thisWeek && thisWeek !== 'error'
       ? thisWeek.days.find((d) => d.date === date)
       : undefined
-  const day = useDayAvailability(tenant.slug, date && !closed ? date : null, seed)
+  const day = useDayAvailability(tenant.slug, date && !closed ? date : null, seed, availability)
   const rows = day.data && picked ? summarizeHours(day.data.courts, picked.formato) : []
   // Una hora de la URL que no existe (o ya sin lugar) no elige nada.
   const selected = rows.find((r) => r.time === picked?.hora && r.freeCount > 0)
@@ -310,7 +319,7 @@ export default function ReserveSection({
   const wantsRoom = empty === 'none' || empty === 'full'
   const weekStart =
     picked && wantsRoom && addDays(picked.date, 1) <= maxDate ? addDays(picked.date, 1) : null
-  const { week, retry: retryWeek } = useWeekFrom(tenant.slug, weekStart)
+  const { week, retry: retryWeek } = useWeekFrom(tenant.slug, weekStart, availability)
   const goTo = (to: string): NextDay => ({
     status: 'found',
     label: `Ver el ${dayLong(to)}`,
@@ -357,7 +366,7 @@ export default function ReserveSection({
   const resolved = closed || day.data !== undefined
   const viewedSent = useRef(false)
   useEffect(() => {
-    if (!resolved || viewedSent.current) return
+    if (!resolved || viewedSent.current || !trackViewed) return
     viewedSent.current = true
     try {
       const key = `tg:profile-viewed:${tenant.slug}`
@@ -469,6 +478,7 @@ export default function ReserveSection({
           formato={picked.formato}
           autoFocus={openedByTap}
           onClose={closeBar}
+          onReserve={onReserve}
         />
       )}
     </>

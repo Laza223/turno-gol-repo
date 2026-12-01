@@ -1720,3 +1720,85 @@ describe('ReserveSection: frescura, día fuera de ventana y hora ocupada', () =>
     expect(screen.queryByRole('button', { name: 'Ver hoy' })).toBeNull()
   })
 })
+
+describe('ReserveSection: demo en memoria', () => {
+  const source = () => ({
+    day: vi.fn((date: string) => dayOf(date, [eveningCourt('c1', 'Cancha 1')])),
+    week: vi.fn((start: string) => ({
+      startDate: start,
+      days: [0, 1, 2, 3, 4, 5, 6].map((i) =>
+        dayOf(addDays(start, i), [eveningCourt('c1', 'Cancha 1')]),
+      ),
+    })),
+  })
+
+  it('con availability las horas salen de ahí y no se pide nada a la red', async () => {
+    const fetchSpy = vi.fn()
+    global.fetch = fetchSpy as unknown as typeof global.fetch
+    const availability = source()
+    render(<ReserveSection tenant={tenantWith()} formats={[5]} availability={availability} />)
+    await findHour('18:00')
+    expect(availability.day).toHaveBeenCalledWith(today)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('por defecto (sin availability) el día se pide a la red', async () => {
+    const fetchSpy = mockApi((date) => dayOf(date, [eveningCourt('c1', 'Cancha 1')]))
+    render(<ReserveSection tenant={tenantWith()} formats={[5]} trackViewed={trackMock} />)
+    await findHour('18:00')
+    expect(fetchSpy).toHaveBeenCalled()
+  })
+
+  it('con onReserve, "Reservar" es un botón que lo llama con la cancha, el día y la hora', async () => {
+    atDay(today, { hora: '18:00' })
+    const onReserve = vi.fn()
+    render(
+      <ReserveSection
+        tenant={tenantWith()}
+        formats={[5]}
+        availability={source()}
+        onReserve={onReserve}
+      />,
+    )
+    await findBar()
+    expect(within(bar()).queryByRole('link')).toBeNull()
+    fireEvent.click(within(bar()).getByRole('button', { name: /^Reservar/ }))
+    expect(onReserve).toHaveBeenCalledWith({
+      courtId: 'c1',
+      date: today,
+      time: '18:00',
+      formato: null,
+    })
+  })
+
+  it('por defecto (sin onReserve), "Reservar" es el link a /reservar', async () => {
+    atDay(today, { hora: '18:00' })
+    mockApi((date) => dayOf(date, [eveningCourt('c1', 'Cancha 1')]))
+    render(<ReserveSection tenant={tenantWith()} formats={[5]} trackViewed={trackMock} />)
+    await findBar()
+    expect(cta().getAttribute('href')).toBe(
+      `/cancha-x/reservar?court=c1&date=${today}&time=18:00&dur=60`,
+    )
+  })
+
+  it('sin trackViewed no toca sessionStorage', async () => {
+    render(<ReserveSection tenant={tenantWith()} formats={[5]} availability={source()} />)
+    await findHour('18:00')
+    await act(async () => {})
+    expect(sessionStorage.length).toBe(0)
+  })
+
+  it('con trackViewed (por defecto) lo emite y lo marca en sessionStorage', async () => {
+    render(
+      <ReserveSection
+        tenant={tenantWith()}
+        formats={[5]}
+        availability={source()}
+        trackViewed={trackMock}
+      />,
+    )
+    await findHour('18:00')
+    await waitFor(() => expect(trackMock).toHaveBeenCalledWith('cancha-x', true))
+    expect(sessionStorage.getItem('tg:profile-viewed:cancha-x')).toBe('1')
+  })
+})

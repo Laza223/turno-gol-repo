@@ -101,9 +101,7 @@ export function HoyShell({
   const [lostById, setLostById] = useState<Record<string, number>>({})
   // "Cobrar los N": las tarjetas de los turnos en rojo, en un diálogo aparte.
   const [manyOpen, setManyOpen] = useState(false)
-  // El último cobro que el servidor rechazó. Mientras valga, que ese turno salga
-  // de la lista NO significa que se haya cobrado.
-  const [rejection, setRejection] = useState<{ bookingId: string; reason: string } | null>(null)
+  const rejection = useChargeRejection(bookings, earlier.bookings)
   const [lastSeen, setLastSeen] = useState<{ booking: BoardBooking; earlier: boolean } | null>(null)
 
   // Antes de hidratar el hook devuelve 0, y entre ticks su valor puede ir por
@@ -117,20 +115,15 @@ export function HoyShell({
   const past = openId && !today ? earlier.bookings.find((b) => b.id === openId) : undefined
   const fresh = today ?? past ?? null
   if (fresh && fresh !== lastSeen?.booking) setLastSeen({ booking: fresh, earlier: !today })
-  // Con la lista completa, un turno de un día anterior que se fue de ella se
-  // terminó de pagar. Si la lista no entra entera (hay más de los que se traen),
-  // pudo haberse corrido afuera sin cobrarse: ahí el modal se cierra en vez de
-  // decir "Cobrado" sin saberlo.
-  const earlierComplete = earlier.count <= earlier.bookings.length
   const openBooking =
     fresh ??
-    (openId &&
-    lastSeen?.booking.id === openId &&
-    lastSeen.earlier &&
-    earlierComplete &&
-    rejection?.bookingId !== openId
-      ? settledCopy(lastSeen.booking, lostById[lastSeen.booking.id] ?? 0)
-      : null)
+    goneEarlierAsSettled({
+      openId,
+      lastSeen,
+      earlierComplete: earlier.count <= earlier.bookings.length,
+      rejectedId: rejection.bookingId,
+      lostById,
+    })
   // El turno abierto de hoy dejó de existir (se canceló, se reprogramó a otro
   // día): se cierra el modal en vez de dejarlo mostrando un turno fantasma.
   if (openId && !openBooking) setOpenId(null)
@@ -161,19 +154,6 @@ export function HoyShell({
         />
       )
     : undefined
-
-  // El turno del cobro rechazado ya no está en ninguna lista: el modal se cierra
-  // solo y el motivo, que estaba adentro, tiene que quedar a la vista.
-  const rejectedIsGone =
-    rejection !== null &&
-    ![...bookings, ...earlier.bookings].some((b) => b.id === rejection.bookingId)
-  useEffect(() => {
-    if (rejectedIsGone && rejection) toast({ title: rejection.reason, variant: 'destructive' })
-  }, [rejectedIsGone, rejection])
-
-  // Quien cierra el modal o pasa a otro ya leyó el motivo: que el turno salga de
-  // la lista más tarde no tiene que volver a avisarlo.
-  const dismissRejection = () => setRejection(null)
 
   // Con un modal abierto NO se refresca: revalidar por debajo de alguien que está
   // tipeando un monto le cambia el saldo a mitad de cobro.
@@ -258,21 +238,21 @@ export function HoyShell({
             next && {
               ...next,
               onOpen: () => {
-                dismissRejection()
+                rejection.dismiss()
                 next.onOpen()
               },
             }
           }
           onClose={() => {
-            dismissRejection()
+            rejection.dismiss()
             setOpenId(null)
           }}
           onMutated={() => {
-            setRejection(null)
+            rejection.dismiss()
             startRefresh(() => refresh())
           }}
           onChargeRejected={(bookingId, reason) => {
-            setRejection({ bookingId, reason })
+            rejection.record(bookingId, reason)
             startRefresh(() => refresh())
           }}
           cancellationPolicyHours={cancellationPolicyHours}
@@ -282,6 +262,57 @@ export function HoyShell({
       )}
     </div>
   )
+}
+
+/**
+ * El último cobro que el servidor rechazó. Mientras valga, que ese turno salga de
+ * la lista NO significa que se haya cobrado. Si ya no está en ninguna lista, el
+ * modal se cierra solo y el motivo, que estaba adentro, se muestra en un aviso.
+ * Quien cierra el modal o pasa a otro ya leyó el motivo (`dismiss`): que el turno
+ * salga de la lista más tarde no tiene que volver a avisarlo.
+ */
+function useChargeRejection(
+  bookings: readonly { id: string }[],
+  earlierBookings: readonly { id: string }[],
+) {
+  const [rejection, setRejection] = useState<{ bookingId: string; reason: string } | null>(null)
+  const isGone =
+    rejection !== null &&
+    ![...bookings, ...earlierBookings].some((b) => b.id === rejection.bookingId)
+  useEffect(() => {
+    if (isGone && rejection) toast({ title: rejection.reason, variant: 'destructive' })
+  }, [isGone, rejection])
+  return {
+    bookingId: rejection?.bookingId ?? null,
+    record: (bookingId: string, reason: string) => setRejection({ bookingId, reason }),
+    dismiss: () => setRejection(null),
+  }
+}
+
+/**
+ * El turno abierto de un día anterior que se fue de su lista, mostrado como
+ * saldado. Con la lista completa, irse de ella es haberse terminado de pagar. Si
+ * la lista no entra entera (hay más de los que se traen), pudo haberse corrido
+ * afuera sin cobrarse; y si su último cobro se rechazó, se fue por otro motivo.
+ * En esos casos devuelve `null` y el modal se cierra en vez de decir "Cobrado"
+ * sin saberlo.
+ */
+function goneEarlierAsSettled({
+  openId,
+  lastSeen,
+  earlierComplete,
+  rejectedId,
+  lostById,
+}: {
+  openId: string | null
+  lastSeen: { booking: BoardBooking; earlier: boolean } | null
+  earlierComplete: boolean
+  rejectedId: string | null
+  lostById: Record<string, number>
+}): BoardBooking | null {
+  if (!openId || !lastSeen || lastSeen.booking.id !== openId || !lastSeen.earlier) return null
+  if (!earlierComplete || rejectedId === openId) return null
+  return settledCopy(lastSeen.booking, lostById[openId] ?? 0)
 }
 
 /** El turno como se vio la última vez, pero saldado: lo que se cobró fue lo que faltaba. */

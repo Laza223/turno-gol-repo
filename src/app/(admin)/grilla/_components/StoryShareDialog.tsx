@@ -83,15 +83,6 @@ function canShareFile(file: File): boolean {
   )
 }
 
-/**
- * La placa de turnos libres para subir a una historia de Instagram o a un estado
- * de WhatsApp. La imagen la dibuja `/api/public/story`; acá se elige el día, se
- * ve la vista previa y se comparte o descarga.
- *
- * El enlace que la placa dibuja no se puede tocar: por eso el diálogo ofrece
- * copiarlo aparte, para pegarlo en el sticker "Link" de la historia o en el
- * mensaje.
- */
 /** La placa (1080×1920) achicada al alto de su caja, para mostrarla en el DOM sin rasterizar. */
 function ScaledPlate({ model }: { model: Parameters<typeof StoryPlate>[0]['model'] }) {
   const boxRef = useRef<HTMLDivElement>(null)
@@ -122,6 +113,15 @@ function ScaledPlate({ model }: { model: Parameters<typeof StoryPlate>[0]['model
   )
 }
 
+/**
+ * La placa de turnos libres para subir a una historia de Instagram o a un estado
+ * de WhatsApp. La imagen la dibuja `/api/public/story`; acá se elige el día, se
+ * ve la vista previa y se comparte o descarga.
+ *
+ * El enlace que la placa dibuja no se puede tocar: por eso el diálogo ofrece
+ * copiarlo aparte, para pegarlo en el sticker "Link" de la historia o en el
+ * mensaje.
+ */
 export function StoryShareDialog({
   slug,
   bookingAdvanceDays,

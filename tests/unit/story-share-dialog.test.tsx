@@ -394,3 +394,70 @@ describe('StoryShareDialog', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:placa')
   })
 })
+
+describe('StoryShareDialog — source (demo en memoria)', () => {
+  function sourceWith(times: string[]) {
+    return {
+      tenant: { name: 'Complejo Demo', slug: 'm10', allowOnlineBooking: true },
+      day: vi.fn((date: string) => ({
+        date,
+        courts: [
+          {
+            id: 'c1',
+            name: 'Cancha 1',
+            surfaceType: 'synthetic_grass',
+            isCovered: false,
+            hasLighting: true,
+            format: 5,
+            slots: times.map((time) => ({
+              time,
+              duration: 60,
+              status: 'free' as const,
+              price: 100,
+            })),
+          },
+        ],
+      })),
+    }
+  }
+
+  it('no pide nada a la red, dibuja la placa en el DOM y no ofrece compartir ni descargar', () => {
+    const source = sourceWith(['20:00', '21:00', '22:00'])
+    const { container } = render(
+      <StoryShareDialog slug="m10" bookingAdvanceDays={6} onClose={onClose} source={source} />,
+    )
+    expect(source.day).toHaveBeenCalledWith('2026-09-29')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(availabilityMock).not.toHaveBeenCalled()
+    // Los horarios para elegir salen de la fuente.
+    expect(screen.getByRole('button', { name: '20:00' }).getAttribute('aria-pressed')).toBe('true')
+    // La placa, con el nombre del complejo y su link.
+    const text = container.ownerDocument.body.textContent ?? ''
+    expect(text).toMatch(/complejo demo/i)
+    expect(text).toContain('/m10')
+    expect(screen.queryByText('Armando la imagen...')).toBeNull()
+    expect(screen.queryByRole('button', { name: /compartir imagen/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /descargar/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /copiar link/i })).toBeNull()
+  })
+
+  it('sin horas libres muestra el motivo, sin red', () => {
+    render(
+      <StoryShareDialog
+        slug="m10"
+        bookingAdvanceDays={6}
+        onClose={onClose}
+        source={sourceWith([])}
+      />,
+    )
+    expect(screen.getByText('El complejo está cerrado ese día.')).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('por defecto (sin source) pide la placa a la red y ofrece descargarla', async () => {
+    renderDialog()
+    await screen.findByRole('img')
+    expect(fetchMock).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /descargar imagen/i })).toBeTruthy()
+  })
+})

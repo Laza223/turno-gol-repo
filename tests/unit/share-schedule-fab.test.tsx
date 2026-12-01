@@ -74,3 +74,33 @@ describe('ShareScheduleFab', () => {
     expect(screen.queryByRole('button', { name: /compartir horarios/i })).toBeNull()
   })
 })
+
+describe('ShareScheduleFab — remember=false (demo en memoria)', () => {
+  it('no lee localStorage: se muestra aunque hoy esté marcado como cerrado', () => {
+    window.localStorage.setItem(KEY, '2026-10-26')
+    render(
+      <ShareScheduleFab
+        slug="m10"
+        bookingAdvanceDays={6}
+        operatingDate="2026-10-26"
+        remember={false}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /compartir horarios/i })).toBeInTheDocument()
+  })
+
+  it('no escribe localStorage: la X lo oculta solo por esta visita', () => {
+    render(
+      <ShareScheduleFab
+        slug="m10"
+        bookingAdvanceDays={6}
+        operatingDate="2026-10-26"
+        remember={false}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /compartir horarios/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /cerrar hasta mañana/i }))
+    expect(screen.queryByRole('button', { name: /compartir horarios/i })).toBeNull()
+    expect(window.localStorage.length).toBe(0)
+  })
+})

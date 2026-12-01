@@ -43,6 +43,7 @@ export default function ComplexHero({
   avgRating,
   reviewCount,
   trackContact,
+  socialActions = true,
 }: {
   tenant: PublicTenant
   courtCount: number
@@ -51,6 +52,8 @@ export default function ComplexHero({
   reviewCount: number
   /** Solo en `trial_expired`: avisa el clic de contacto (la Server Action ya viene con el slug). */
   trackContact?: (channel: 'whatsapp' | 'phone') => Promise<void>
+  /** `false`: sin compartir ni favorito (la demo en memoria, donde no se guarda nada). */
+  socialActions?: boolean
 }) {
   const { whatsappUrl, telHref } = resolveTenantContact(
     { whatsapp: tenant.whatsapp, phone: tenant.phone },
@@ -146,14 +149,16 @@ export default function ComplexHero({
               </ContactLink>
             )
           )}
-          <div className="ml-auto flex gap-2">
-            <ShareButton
-              message={`Reservá tu cancha en ${tenant.name}`}
-              iconOnly
-              className={cn(ICON_BUTTON, NEUTRAL)}
-            />
-            <FavoriteButton tenantId={tenant.id} className={cn(ICON_BUTTON, UNSAVED)} />
-          </div>
+          {socialActions && (
+            <div className="ml-auto flex gap-2">
+              <ShareButton
+                message={`Reservá tu cancha en ${tenant.name}`}
+                iconOnly
+                className={cn(ICON_BUTTON, NEUTRAL)}
+              />
+              <FavoriteButton tenantId={tenant.id} className={cn(ICON_BUTTON, UNSAVED)} />
+            </div>
+          )}
         </div>
       </header>
     </>

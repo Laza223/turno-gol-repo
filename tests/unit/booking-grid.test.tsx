@@ -6,8 +6,13 @@ import type { CourtRow } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 
+const nav = vi.hoisted(() => ({
+  router: { push: vi.fn(), refresh: vi.fn() },
+  realtimeEnabled: [] as Array<boolean | undefined>,
+}))
+
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => nav.router,
 }))
 
 // La grilla es "hoy 2026-06-10 12:00 ART": renderizar con date futura deja
@@ -17,11 +22,14 @@ vi.mock('@/hooks/use-art-now', () => ({
 }))
 
 vi.mock('@/hooks/use-booking-realtime', () => ({
-  useBookingRealtime: (opts: { initialBookings: GridBooking[] }) => ({
-    bookings: opts.initialBookings,
-    status: 'SUBSCRIBED',
-    refetch: vi.fn(),
-  }),
+  useBookingRealtime: (opts: { initialBookings: GridBooking[]; enabled?: boolean }) => {
+    nav.realtimeEnabled.push(opts.enabled)
+    return {
+      bookings: opts.initialBookings,
+      status: 'SUBSCRIBED',
+      refetch: vi.fn(),
+    }
+  },
 }))
 
 // BookingFormModal entra por next/dynamic: lo reemplazamos por un stub que
@@ -165,6 +173,7 @@ function renderGrid(opts?: {
   searchPlayersAction?: Mock<NonNullable<GridProps['searchPlayersAction']>>
   /** Para asertar sobre una acción puntual (ej. addBookingChargeAction) hay que pasar el MISMO objeto que ve el test. */
   slotPanelActions?: GridProps['slotPanelActions']
+  extra?: Partial<GridProps>
 }) {
   return render(
     <BookingGrid
@@ -187,6 +196,7 @@ function renderGrid(opts?: {
       // si el panel OFRECE la acción, no lo que hay adentro del diálogo.
       renderCanteenDialog={({ open }) => (open ? <div data-testid="canteen-dialog" /> : null)}
       renderChargeModal={renderChargeModal}
+      {...opts?.extra}
     />,
   )
 }
@@ -628,5 +638,54 @@ describe('BookingGrid — panel de acciones del turno', () => {
 
     fireEvent.click(within(panel).getByRole('button', { name: /Sumar cantina/ }))
     expect(await screen.findByTestId('canteen-dialog')).toBeTruthy()
+  })
+})
+
+describe('BookingGrid — modo controlado (demo en memoria)', () => {
+  afterEach(() => {
+    cleanup()
+    nav.router.push.mockClear()
+    nav.realtimeEnabled.length = 0
+  })
+
+  const otherBooking = (): GridBooking => ({
+    id: 'ctrl-1',
+    courtId: 'c1',
+    date: '2026-06-12',
+    timeStart: '18:00',
+    timeEnd: '19:00',
+    status: 'confirmed',
+    type: 'spontaneous',
+    guestName: 'Turno Controlado',
+    playerFirstName: null,
+    playerLastName: null,
+    priceSnapshot: 1000,
+  })
+
+  it('por defecto pinta los turnos del realtime, que queda prendido', () => {
+    renderGrid({ bookings: [otherBooking()] })
+    expect(screen.getByText(/Turno Controlado/)).toBeTruthy()
+    expect(nav.realtimeEnabled.every((e) => e === undefined || e === true)).toBe(true)
+  })
+
+  it('con controlledBookings pinta esos y apaga el realtime', () => {
+    renderGrid({ bookings: [], extra: { controlledBookings: [otherBooking()] } })
+    expect(screen.getByText(/Turno Controlado/)).toBeTruthy()
+    expect(nav.realtimeEnabled.length).toBeGreaterThan(0)
+    expect(nav.realtimeEnabled.every((e) => e === false)).toBe(true)
+  })
+
+  it('por defecto, "Día siguiente" navega con router.push', () => {
+    renderGrid()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Día siguiente' })[0]!)
+    expect(nav.router.push).toHaveBeenCalledWith('/grilla?date=2026-06-13')
+  })
+
+  it('con onNavigateDate, "Día siguiente" lo llama y no navega', () => {
+    const onNavigateDate = vi.fn()
+    renderGrid({ extra: { onNavigateDate } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Día siguiente' })[0]!)
+    expect(onNavigateDate).toHaveBeenCalledWith('2026-06-13')
+    expect(nav.router.push).not.toHaveBeenCalled()
   })
 })

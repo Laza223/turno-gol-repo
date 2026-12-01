@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
 import type { CourtRow } from '@/modules/courts/court.types'
 
 export type SelectedSlot = {
@@ -28,9 +29,12 @@ export function useGridActions(params: {
   courts: CourtRow[]
   date: string
   refetch: () => Promise<unknown> | void
+  /** Reemplaza el `router.push('/grilla?date=…')` al cambiar de día (la demo en memoria). */
+  onNavigateDate?: (date: string) => void
 }) {
-  const { courts, date, refetch } = params
+  const { courts, date, refetch, onNavigateDate } = params
   const router = useRouter()
+  const refresh = useMutationRefresh()
 
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null)
   /** Reserva con el panel de acciones abierto. Una sola a la vez. */
@@ -62,18 +66,19 @@ export function useGridActions(params: {
    * `cash_flows`, que no emite por el canal de Realtime — nadie más va a avisar.
    */
   const handleSlotMutated = useCallback(() => {
-    router.refresh()
+    refresh()
     void refetch()
     // Cubre addBookingChargeAction / completeAndChargeBookingAction /
     // chargeDebtAction (también corre para marcar ausencia, que no mueve
     // plata: cuesta un fetch de más que devuelve el mismo número).
-  }, [router, refetch])
+  }, [refresh, refetch])
 
   const navigateToDate = useCallback(
     (d: string) => {
-      startNavTransition(() => router.push(`/grilla?date=${d}`))
+      if (onNavigateDate) onNavigateDate(d)
+      else startNavTransition(() => router.push(`/grilla?date=${d}`))
     },
-    [router],
+    [router, onNavigateDate],
   )
 
   /**
@@ -98,10 +103,10 @@ export function useGridActions(params: {
     // when Realtime eventually pushes it. In E2E that lag misses the
     // assertion window; in a browser tab that lost the websocket, it never
     // arrives at all.
-    router.refresh()
+    refresh()
     void refetch()
     // Cubre el alta con seña cobrada en mostrador (recordManualBookingDepositCashFlow).
-  }, [router, refetch])
+  }, [refresh, refetch])
 
   return {
     selectedSlot,

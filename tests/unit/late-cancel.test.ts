@@ -17,6 +17,12 @@ describe('isLateCancel', () => {
     expect(isLateCancel({ startsAtMs, nowMs: startsAtMs - 1, hours: 0 })).toBe(false)
   })
 
+  it('0 horas apaga la penalidad también con el turno ya empezado', () => {
+    // El jugador puede cancelar hasta que termina el turno. Un instante anterior al
+    // inicio no prueba el `hours > 0`: ahí la cuenta da "no tardía" igual.
+    expect(isLateCancel({ startsAtMs, nowMs: startsAtMs + 30 * 60_000, hours: 0 })).toBe(false)
+  })
+
   it('justo en el umbral ya es tarde; un ms antes no', () => {
     expect(isLateCancel({ startsAtMs, nowMs: startsAtMs - 4 * HOUR, hours: 4 })).toBe(true)
     expect(isLateCancel({ startsAtMs, nowMs: startsAtMs - 4 * HOUR - 1, hours: 4 })).toBe(false)

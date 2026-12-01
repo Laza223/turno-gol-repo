@@ -78,7 +78,13 @@ describe('fuente única: nadie vuelve a sumar los totales a mano', () => {
       .split('\n')
       .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
 
-  it('la suma ingresos+ajustes solo se escribe en totals.ts', () => {
+  // Bajo `pnpm test:mutation` el test corre dentro de una COPIA del repo que no
+  // es un checkout de git: `git ls-files` devuelve 0 archivos y el candado falla
+  // por el entorno, no por el código. Ahí se saltea; en `pnpm test` y en CI corre
+  // siempre (Stryker es el único que define esa variable).
+  const insideMutationSandbox = process.env.STRYKER_MUTATOR_WORKER !== undefined
+
+  it.skipIf(insideMutationSandbox)('la suma ingresos+ajustes solo se escribe en totals.ts', () => {
     const offenders: string[] = []
     let inspected = 0
 

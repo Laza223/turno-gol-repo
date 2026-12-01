@@ -1,6 +1,14 @@
 'use client'
 
-import { useCallback, useSyncExternalStore } from 'react'
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 
 /**
  * Flag booleano persistido en localStorage, leído sin romper la hidratación.
@@ -78,6 +86,71 @@ function readRaw(key: string): string | null {
 }
 
 /**
+ * Un almacén que vive solo en memoria, por provider: lo que se escribe acá no toca
+ * localStorage y se pierde al desmontar.
+ */
+type MemoryStore = {
+  values: Map<string, string>
+  subscribe: (onChange: () => void) => () => void
+  notify: () => void
+}
+
+function createMemoryStore(): MemoryStore {
+  const values = new Map<string, string>()
+  const storeListeners = new Set<() => void>()
+  return {
+    values,
+    subscribe(onChange) {
+      storeListeners.add(onChange)
+      return () => storeListeners.delete(onChange)
+    },
+    notify() {
+      for (const listener of storeListeners) listener()
+    },
+  }
+}
+
+const MemoryStoreContext = createContext<MemoryStore | null>(null)
+
+/**
+ * Debajo de este provider, `usePersistedFlag` / `usePersistedString` (y lo que los usa, como
+ * `useDismissibleHint`) no leen ni escriben localStorage: arrancan de cero y recuerdan solo
+ * mientras el provider esté montado. Para la demo en memoria, donde no queda ningún dato.
+ */
+export function InMemoryPersistenceProvider({ children }: { children: ReactNode }) {
+  const [store] = useState(createMemoryStore)
+  return createElement(MemoryStoreContext, { value: store }, children)
+}
+
+/** Cómo leer y escribir una clave: en el almacén en memoria si hay provider, si no en disco. */
+function usePersistedRaw() {
+  const store = useContext(MemoryStoreContext)
+  const read = useCallback(
+    (k: string) => (store ? (store.values.get(k) ?? null) : readRaw(k)),
+    [store],
+  )
+  const write = useCallback(
+    (k: string, raw: string) => {
+      if (store) {
+        store.values.set(k, raw)
+        store.notify()
+        return
+      }
+      try {
+        localStorage.setItem(k, raw)
+        memory.delete(k)
+      } catch {
+        // No persiste entre visitas, pero el cambio vale para esta sesión.
+        memory.set(k, raw)
+      }
+      notifyAll()
+    },
+    [store],
+  )
+  return { subscribe: store ? store.subscribe : subscribe, read, write }
+}
+
+/**
  * El valor CRUDO guardado bajo `key`, o `null` si nunca se escribió.
  *
  * La distinción importa cuando "nunca se eligió" no es lo mismo que "eligió que
@@ -89,25 +162,21 @@ export function usePersistedString(
   key: string,
   serverValue: string | null,
 ): readonly [string | null, (next: string | ((prev: string | null) => string)) => void] {
-  const getSnapshot = useCallback(() => readRaw(key), [key])
+  const raw = usePersistedRaw()
+  const { read, write } = raw
+  const getSnapshot = useCallback(() => read(key), [read, key])
 
-  const value = useSyncExternalStore(subscribe, getSnapshot, () => serverValue)
+  const value = useSyncExternalStore(raw.subscribe, getSnapshot, () => serverValue)
 
   // Acepta una función `(prev) => next` que lee el valor VIGENTE (no el del último render):
   // dos escritores seguidos —o dos componentes que comparten la clave— no se pisan.
   // Además mantiene el setter estable, así que se puede usar en deps de un efecto.
   const setValue = useCallback(
     (next: string | ((prev: string | null) => string)) => {
-      const resolved = typeof next === 'function' ? next(readRaw(key)) : next
-      try {
-        localStorage.setItem(key, resolved)
-        memory.delete(key)
-      } catch {
-        memory.set(key, resolved)
-      }
-      notifyAll()
+      const resolved = typeof next === 'function' ? next(read(key)) : next
+      write(key, resolved)
     },
-    [key],
+    [read, write, key],
   )
 
   return [value, setValue] as const
@@ -131,23 +200,15 @@ export function usePersistedFlag(
   key: string,
   { on, off, serverValue }: PersistedFlagOptions,
 ): readonly [boolean, (next: boolean) => void] {
-  const getSnapshot = useCallback(() => readRaw(key) === on, [key, on])
+  const raw = usePersistedRaw()
+  const { read, write } = raw
+  const getSnapshot = useCallback(() => read(key) === on, [read, key, on])
 
-  const value = useSyncExternalStore(subscribe, getSnapshot, () => serverValue)
+  const value = useSyncExternalStore(raw.subscribe, getSnapshot, () => serverValue)
 
   const setValue = useCallback(
-    (next: boolean) => {
-      const raw = next ? on : off
-      try {
-        localStorage.setItem(key, raw)
-        memory.delete(key)
-      } catch {
-        // No persiste entre visitas, pero el cambio vale para esta sesión.
-        memory.set(key, raw)
-      }
-      notifyAll()
-    },
-    [key, on, off],
+    (next: boolean) => write(key, next ? on : off),
+    [write, key, on, off],
   )
 
   return [value, setValue] as const

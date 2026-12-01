@@ -27,3 +27,17 @@ export function physicalRange(args: {
   }
   return { startsAt: at(args.timeStart), endsAt: at(args.timeEnd) }
 }
+
+/**
+ * Día operativo: ¿un slot que arranca a `timeStart` ocurre FÍSICAMENTE el día
+ * calendario siguiente? Solo vale para complejos con `closes_next_day` (eso lo
+ * decide quien llama): un turno de madrugada (timeStart < apertura `open` del
+ * día) pertenece a HOY operativo pero sucede mañana. Tolera HH:MM:SS.
+ */
+export function isPhysicallyNextDay(timeStart: string, open: string): boolean {
+  const mins = (hhmm: string): number => {
+    const [h, m] = hhmm.slice(0, 5).split(':').map(Number)
+    return (h ?? 0) * 60 + (m ?? 0)
+  }
+  return mins(timeStart) < mins(open)
+}

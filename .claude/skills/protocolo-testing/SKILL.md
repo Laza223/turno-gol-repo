@@ -11,6 +11,9 @@ description: Usar cuando hay que correr o arreglar tests de TurnoGol (Vitest uni
 - DB, queries, schema o RLS: `pnpm supabase:start` + `pnpm test:integration`. Aislamiento: `pnpm test:isolation` y `pnpm test:isolation:rol-real` (**bloqueantes**, doc16).
 - UI de punta a punta: `pnpm e2e:seed` + `pnpm test:e2e` (un spec: `pnpm exec playwright test tests/e2e/<spec>.spec.ts --project chromium`). Flakiness: `pnpm test:e2e:flake-detect`.
 - Verificación completa de un fix: `bash scripts/audit-verify.sh`.
+- Escribiste o tocaste tests: `pnpm test:health --check` (segundos; frena `.only`, `.skip` y tests sin `expect` nuevos).
+- Tocaste lógica pura de plata o de tiempo (lista en `stryker.config.mjs`) o sus tests: `pnpm test:mutation` + `pnpm test:mutation:check` (mide si los tests detectan un bug, no si pasan).
+- Auditar la calidad de los tests: protocolo en `docs/testing/AUDITORIA_TESTS.md`.
 - Supabase local: DB `:54322`, API `:54331`, Inbucket `:54324`. Migración nueva → `pnpm supabase:reset`.
 - **Integración sin las variables de entorno trunca la base local** (default `:54322` + `cleanupAll`).
 - **E2E y MP mock**: Playwright levanta `pnpm dev` en `:3000` con `MP_MOCK_MODE=1`, pero con `reuseExistingServer`: si ya hay un dev server sin ese flag, los specs de pago fallan de forma confusa. Next permite un solo dev server por carpeta.

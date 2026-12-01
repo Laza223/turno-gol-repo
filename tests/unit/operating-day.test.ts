@@ -235,6 +235,14 @@ describe('slotHasPassed', () => {
     ).toBe(true)
   })
 
+  it('closes_next_day: el turno que arranca JUSTO a la apertura no es madrugada y ya pasó', () => {
+    // Borde del `<` estricto contra la apertura: con `<=` el primer turno del día
+    // quedaría como futuro para siempre (la grilla y reprogramar lo ofrecerían).
+    expect(
+      slotHasPassed({ ...base, closesNextDay: true, date: '2026-08-04', timeStart: '08:00' }),
+    ).toBe(true)
+  })
+
   it('closes_next_day: la madrugada de un día operativo YA vencido sigue siendo pasado', () => {
     expect(
       slotHasPassed({ ...base, closesNextDay: true, date: '2026-08-03', timeStart: '01:00' }),

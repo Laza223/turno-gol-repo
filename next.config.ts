@@ -87,7 +87,10 @@ const nextConfig: NextConfig = {
   devIndicators: process.env.NEXT_PUBLIC_E2E === '1' ? false : undefined,
   // Sigue bajo `experimental` en Next 16 (verificado contra ExperimentalConfig en
   // next/dist/server/config-shared.d.ts), no se promovió a top-level.
-  experimental: { optimizePackageImports: ['lucide-react', 'date-fns'] },
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'date-fns'],
+    agentUpgrade: 'security',
+  },
   // react-leaflet es ESM-only; Next necesita transpilarlo para el build.
   transpilePackages: ['react-leaflet', '@react-leaflet/core'],
   images: {

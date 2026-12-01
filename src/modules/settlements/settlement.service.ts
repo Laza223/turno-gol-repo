@@ -580,7 +580,9 @@ export async function settleBookingsBatch(
     }
     // Un turno dado por perdido no se salda: la plata ya se resignó (booking_write_offs).
     if (r.written_off != null) {
-      throw new SettlementConflictError('Alguno de los turnos seleccionados está dado por perdido.')
+      throw new SettlementConflictError(
+        'Alguno de los turnos seleccionados está marcado como "No pagó".',
+      )
     }
     const { pending } = summarizeBookingCharges({
       priceSnapshot: r.price_snapshot,

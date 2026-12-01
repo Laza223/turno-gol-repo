@@ -33,6 +33,7 @@ import {
   SlotTakenError,
   TooManyActiveHoldsError,
 } from './booking.errors'
+import { assertSlotDuration, assertWholeHours, slotDurationMins } from './booking-duration'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import { MAX_ACTIVE_HOLDS_PER_PLAYER, SLOT_DURATION_MINUTES } from '@/shared/constants'
 import {
@@ -41,7 +42,7 @@ import {
   normalizeRangeToOpenDay,
 } from '@/shared/time/operating-day'
 import { formatArtDate } from '@/shared/time/art-date'
-import { physicalRange } from '@/shared/time/physical-range'
+import { isPhysicallyNextDay, physicalRange } from '@/shared/time/physical-range'
 import { isValidCalendarDate } from '@/shared/validation/calendar-date'
 import { rawRowToBookingRow, rowToBookingRow, type BookingRawRow } from './booking.mappers'
 import { depositCashFlowDescription } from './booking.charges'
@@ -87,50 +88,9 @@ export function artDateAt(dateStr: string, hhmm: string): Date {
   return new Date(Date.UTC(y!, (mo ?? 1) - 1, d ?? 1, (h ?? 0) + 3, m ?? 0))
 }
 
-/**
- * Tarea #6: duración de un turno en minutos a partir de time_start/time_end.
- * El cierre a medianoche ('00:00') cuenta como fin del día (1440) para que
- * 23:00→00:00 dé 60 min. Tolera strings con segundos (HH:MM:SS).
- */
-export function slotDurationMins(timeStart: string, timeEnd: string): number {
-  const start = timeToMins(timeStart.slice(0, 5))
-  let end = timeToMins(timeEnd.slice(0, 5))
-  if (end === 0) end = 24 * 60
-  return end - start
-}
-
-/**
- * Tarea #6: el sistema solo ofrece turnos de 60 minutos. Para arreglos
- * especiales (2 horas seguidas, escuelitas) se reservan turnos separados o el
- * admin usa un `block`. Los `block` (mantenimiento) sí pueden abarcar varias
- * horas, así que se excluyen de esta validación.
- */
-export function assertSlotDuration(timeStart: string, timeEnd: string): void {
-  if (slotDurationMins(timeStart, timeEnd) !== SLOT_DURATION_MINUTES) {
-    throw new BookingValidationError(`Los turnos son de ${SLOT_DURATION_MINUTES} minutos.`)
-  }
-}
-
-/**
- * Rediseño 2026-09-14 (alta desde la grilla): la carga manual NO-`block` ya no
- * exige exactamente 60 min — admite un evento de N horas ENTERAS (mínimo 60,
- * múltiplo de 60). Reemplaza a `assertSlotDuration` SOLO en `createManualBooking`;
- * ese helper sigue siendo el gate estricto de 60 min de la reserva online
- * (`createOnlineBookingImpl`) y de la reprogramación (`booking.reschedule.ts`),
- * que el contrato de este rediseño deja intactas a propósito.
- *
- * `export` (D2, 2026-09-15): `booking.edit.ts` la reusa para validar la
- * duración editada de un evento `spontaneous` cargado por el staff — el mismo
- * gate de "horas enteras, mínimo 60" que ya vale al crearlo.
- */
-export function assertWholeHours(timeStart: string, timeEnd: string): void {
-  const duration = slotDurationMins(timeStart, timeEnd)
-  if (duration < SLOT_DURATION_MINUTES || duration % SLOT_DURATION_MINUTES !== 0) {
-    throw new BookingValidationError(
-      `La duración tiene que ser un múltiplo de ${SLOT_DURATION_MINUTES} minutos.`,
-    )
-  }
-}
+// Duración del turno: lógica pura en `booking-duration.ts` (la usa también la
+// demo en memoria). Se re-exporta para no cambiar los imports existentes.
+export { assertSlotDuration, assertWholeHours, slotDurationMins }
 
 /**
  * Día operativo: ¿este slot ocurre FÍSICAMENTE el día calendario siguiente?
@@ -158,8 +118,7 @@ export async function slotIsPhysicallyNextDay(
   const [y, mo, d] = dateStr.split('-').map(Number)
   const dayKey = DAY_KEYS[new Date(Date.UTC(y!, (mo ?? 1) - 1, d ?? 1)).getUTCDay()]!
   const dayHours = (tenant.openingHours as OpeningHours)[dayKey as keyof OpeningHours]
-  const openMins = timeToMins(dayHours?.open ?? '08:00')
-  return timeToMins(timeStart.slice(0, 5)) < openMins
+  return isPhysicallyNextDay(timeStart, dayHours?.open ?? '08:00')
 }
 
 // Misma forma naive que la que rompió en cashflow (hallazgo #2, campaña de

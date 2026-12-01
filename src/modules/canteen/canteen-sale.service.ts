@@ -8,7 +8,8 @@ import {
   ProductNotFoundError,
   SaleBookingNotFoundError,
 } from './canteen.errors'
-import type { SellTicketInput, SellTicketResult, TicketLineInput } from './canteen.types'
+import type { SellTicketInput, SellTicketResult } from './canteen.types'
+import { normalizeTicketLines, ticketDescription } from './ticket'
 
 export type LockedProduct = {
   id: string
@@ -18,21 +19,8 @@ export type LockedProduct = {
   is_active: boolean
 }
 
-/** Junta líneas repetidas del mismo producto (tap-tap-tap en la UI = una línea x3). */
-export function normalizeTicketLines(lines: TicketLineInput[]): TicketLineInput[] {
-  const byProduct = new Map<string, number>()
-  for (const line of lines) {
-    byProduct.set(line.productId, (byProduct.get(line.productId) ?? 0) + line.qty)
-  }
-  return [...byProduct.entries()].map(([productId, qty]) => ({ productId, qty }))
-}
-
-/** Descripción legible del cash_flow: "Cantina: Agua x2, Cerveza". Tope 500 (boundedText del feed). */
-export function ticketDescription(lines: Array<{ name: string; qty: number }>): string {
-  const body = lines.map((l) => (l.qty === 1 ? l.name : `${l.name} x${l.qty}`)).join(', ')
-  const full = `Cantina: ${body}`
-  return full.length <= 500 ? full : `${full.slice(0, 499)}…`
-}
+// Armado del ticket: puro, en `ticket.ts`. Se re-exporta para no cambiar los imports.
+export { normalizeTicketLines, ticketDescription }
 
 /**
  * Bloquea las filas de los productos del ticket. ORDER BY id SIEMPRE:

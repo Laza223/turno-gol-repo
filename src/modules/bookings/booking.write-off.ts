@@ -17,7 +17,7 @@ import { completeBooking } from './booking.service'
  */
 
 /** Mensaje de las acciones de cobro cuando el turno ya está dado por perdido. */
-export const WRITTEN_OFF_CHARGE_ERROR = 'Este turno está dado por perdido.'
+export const WRITTEN_OFF_CHARGE_ERROR = 'Este turno ya está marcado como "No pagó".'
 
 type LockedBooking = {
   settlementId: string | null
@@ -46,7 +46,9 @@ export async function writeOffBooking(
   const booking = (locked as unknown as LockedBooking[])[0]
   if (!booking) throw new BookingValidationError('No se encontró la reserva.')
   if (booking.type === 'block' || booking.type === 'tournament') {
-    throw new BookingValidationError('Un bloqueo o una hora de torneo no se da por perdida.')
+    throw new BookingValidationError(
+      'Un bloqueo o una hora de torneo no se puede marcar como "No pagó".',
+    )
   }
 
   // Un turno saldado (pack, mes o "ya estaba saldado") ya no debe nada: no hay qué resignar.
@@ -61,7 +63,7 @@ export async function writeOffBooking(
     // Mismo camino que "terminar y cobrar": el turno ya jugado pasa a completed en esta tx.
     await completeBooking(bookingId, 'admin', tx, staffUserId)
   } else if (booking.status !== 'completed') {
-    throw new BookingValidationError('Este turno no se puede dar por perdido.')
+    throw new BookingValidationError('Este turno no se puede marcar como "No pagó".')
   }
 
   // Releer TODO bajo el lock: el saldo que vio el staff pudo moverse.
@@ -81,7 +83,7 @@ export async function writeOffBooking(
   // Reintento del mismo pedido (doble clic, respuesta perdida): éxito sin escribir.
   if (existing > 0) {
     if (existing === expectedPendingCents) return { amount: existing }
-    throw new BookingValidationError('Este turno ya está dado por perdido.')
+    throw new BookingValidationError('Este turno ya está marcado como "No pagó".')
   }
 
   const { pending } = summarizeBookingCharges({
@@ -93,7 +95,7 @@ export async function writeOffBooking(
   })
   if (pending <= 0) throw new BookingValidationError('Este turno no tiene saldo pendiente.')
   if (pending !== expectedPendingCents) {
-    throw new BookingValidationError('El saldo cambió, revisá antes de darlo por perdido.')
+    throw new BookingValidationError('El saldo cambió, revisá antes de marcar "No pagó".')
   }
 
   const inserted = await tx.execute(sql`

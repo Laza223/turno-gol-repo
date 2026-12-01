@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { DbTx } from '@/shared/db/client'
+import { bookingPushCopy } from './booking-push-copy'
 import { enqueueStaffAgendaChange } from './staff-agenda.service'
 import { enqueueStaffNotification, isStaffNotificationsEnabled } from './staff-notification.service'
 
@@ -40,14 +41,17 @@ export async function enqueueBookingStaffNotification(
   const date = booking.date.slice(0, 10)
   const eventKey = `booking.${event}:${bookingId}`
   const suffix = await enqueueStaffAgendaChange(tenantId, tx, { mergeIntoEventKey: eventKey })
-  const title =
-    event === 'confirmed'
-      ? `Nueva reserva — ${booking.court_name}`
-      : `${late ? 'Cancelación tardía' : 'Reserva cancelada'} — ${booking.court_name}`
+  const { title, body, dateLabel, timeLabel } = bookingPushCopy({
+    event,
+    late,
+    court: booking.court_name,
+    date,
+    start: booking.time_start,
+    end: booking.time_end,
+    suffix,
+  })
   const timeStart = booking.time_start.slice(0, 5)
   const timeEnd = booking.time_end.slice(0, 5)
-  const dateLabel = date.split('-').reverse().join('/')
-  const body = [`${dateLabel} · ${timeStart}–${timeEnd}`, suffix].filter(Boolean).join('. ')
   const url = `/grilla?date=${date}${event === 'confirmed' ? `&highlight=${bookingId}` : ''}`
 
   await enqueueStaffNotification(
@@ -62,7 +66,7 @@ export async function enqueueBookingStaffNotification(
         bookingId,
         courtName: booking.court_name,
         dateLabel,
-        timeLabel: `${timeStart}–${timeEnd}`,
+        timeLabel,
         title,
         body,
         url,

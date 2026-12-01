@@ -159,7 +159,8 @@ export function ChargeCard({
           )}
         >
           <CheckCircle2 aria-hidden className="h-4 w-4" />
-          Cobrado ✓
+          {/* Saldado desde "Ver todo el turno": sin saldo, pero no se cobró acá. */}
+          {booking.settlementId ? 'Saldado' : 'Cobrado ✓'}
         </p>
       </div>
     )

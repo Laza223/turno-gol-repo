@@ -269,7 +269,7 @@ export function GridHeaderBar({
       className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Share2 aria-hidden className="h-4 w-4" />
-      {!hasPending && <span>Compartir horarios</span>}
+      {!hasPending && <span>Compartir turnos libres</span>}
     </button>
   ) : null
 

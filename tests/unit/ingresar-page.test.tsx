@@ -107,14 +107,14 @@ describe('IngresarPage — acceso jugador', () => {
 describe('IngresarPage — copy según el destino (next)', () => {
   const h1 = () => screen.getByRole('heading', { level: 1 }).textContent
 
-  it('next=/rival/mis-partidos: "Entrá a tus partidos" y primera vez hacia /rival/nuevo', async () => {
+  it('next=/rival/mis-partidos: "Entrá a tus partidos" y primera vez hacia /rival', async () => {
     const node = await IngresarPage({
       searchParams: Promise.resolve({ next: '/rival/mis-partidos' }),
     })
     render(node)
     expect(h1()).toBe('Entrá a tus partidos')
     expect(screen.getByRole('link', { name: 'armá tu primer partido' }).getAttribute('href')).toBe(
-      '/rival/nuevo',
+      '/rival',
     )
     expect(screen.queryByRole('link', { name: /Buscá complejos/i })).toBeNull()
   })

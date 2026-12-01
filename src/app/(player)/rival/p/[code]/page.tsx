@@ -63,7 +63,7 @@ export default async function RivalMatchPage(props: {
   const roster = playerId ? await getRoster(playerId, match.id, code) : []
 
   // Lo que le falta a la bienvenida (para sumarse: nombre y reglas, y posición y zona): "Voy" abre la
-  // tarjeta con solo eso ("Estoy adentro"). Sin faltantes, "Voy" suma directo.
+  // tarjeta con solo eso (su botón también dice "Voy"). Sin faltantes, "Voy" suma directo.
   const welcomeState = playerId ? await getRivalWelcomeState(playerId) : null
   const needs = welcomeState ? welcomeNeeds(welcomeState, 'sumarse') : null
   const welcome =

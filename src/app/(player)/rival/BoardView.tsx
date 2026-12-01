@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Plus } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { formatLabel } from '@/components/public/courtFacets'
 import { cn } from '@/lib/utils'
@@ -7,6 +8,7 @@ import {
   dayLabel,
   groupBoardByDay,
   matchTypeLabel,
+  missingLabel,
   RIVAL_LEVEL_LABELS,
   whenLabel,
   type BoardGroupKey,
@@ -16,7 +18,7 @@ import { artDateOf } from '@/shared/time/art-date'
 import { AlertOptIn } from './AlertOptIn'
 import type { RivalFormResult } from './actions'
 import { CupoBar, StampBadge } from './MatchBits'
-import { RIVAL_ACTION, RIVAL_GHOST, RIVAL_SECONDARY } from './rival-classes'
+import { RIVAL_ACTION, RIVAL_GHOST } from './rival-classes'
 import type { SendRivalMagicLink, StartGoogleLoginFromRival } from './p/[code]/login-actions'
 import { RivalEntryGate } from './RivalEntryGate'
 import { RivalScreen } from './RivalScreen'
@@ -62,8 +64,11 @@ function TenantFilter({
 }
 
 /**
- * Tarjeta del tablón: un link a `/rival/partido/<id>`. No lleva personas. La hora manda; el día
- * solo sale bajo "Próximos días" (en Hoy y Mañana ya lo dice el título del grupo).
+ * Tarjeta de la lista: un link a `/rival/partido/<id>`. No lleva personas. La hora manda; el día
+ * solo sale bajo "Próximos días" (en Hoy y Mañana ya lo dice el título del grupo). El cupo se dice
+ * una vez: la etiqueta ("Faltan 3") y su barra; "ya son X de Y" solo cuando la etiqueta no trae el
+ * número ("Se busca arquero"). Un equipo que busca rival ya está completo: sin barra. La píldora va
+ * sin relleno: el verde de la pantalla es uno solo, "Armar un partido".
  */
 function BoardCard({
   item,
@@ -85,6 +90,8 @@ function BoardCard({
   })
   const filled = Math.min(item.confirmedCount, item.capacity)
   const time = artTimeOf(item.startsAt)
+  // La etiqueta ya dice cuántos faltan salvo en "Se busca arquero".
+  const countInTag = type === missingLabel(item.capacity - item.confirmedCount)
   return (
     <li>
       <Link
@@ -98,13 +105,23 @@ function BoardCard({
           {item.hasStamp && <StampBadge />}
           <span className="ri-match__t">
             {formatLabel(item.format)} ·{' '}
-            {groupKey === 'week' ? `${dayLabel(artDateOf(item.startsAt))} · ${time}` : time}
+            {/* El día y la hora no se separan al partir el renglón. */}
+            <span className="whitespace-nowrap">
+              {groupKey === 'week' ? `${dayLabel(artDateOf(item.startsAt))} · ${time}` : time}
+            </span>
           </span>
         </div>
         <span className="ri-match__m">
-          {item.tenantName} · {RIVAL_LEVEL_LABELS[item.level]} · ya son {filled} de {item.capacity}
+          {item.tenantName} · {RIVAL_LEVEL_LABELS[item.level]}
+          {!seeksRival && !countInTag && ` · ya son ${filled} de ${item.capacity}`}
         </span>
-        <CupoBar filled={item.confirmedCount} capacity={item.capacity} className="ri-match__bar" />
+        {!seeksRival && (
+          <CupoBar
+            filled={item.confirmedCount}
+            capacity={item.capacity}
+            className="ri-match__bar"
+          />
+        )}
         <span className="ri-match__cta">
           {seeksRival ? 'Anotar a mi equipo' : 'Quiero sumarme'}
         </span>
@@ -182,47 +199,42 @@ export function BoardView({
   nextHref: string | null
   now: Date
   alert: BoardAlertProps
-  /** Sin sesión, las entradas de intención abren el ingreso de RIVAL (crea la cuenta y vuelve a armar). */
+  /** Sin sesión, "Armar un partido" abre el ingreso de RIVAL (crea la cuenta y vuelve a armar). */
   entry: BoardEntryProps
 }) {
   const groups = groupBoardByDay(items, now)
-  const primary = cn(RIVAL_ACTION, 'md:w-auto')
-  const secondary = cn(RIVAL_SECONDARY, 'md:w-auto')
-  // Las dos intenciones de armar. `?necesito=` lo leerá el form de `nuevo/` (PR2); hoy se ignora. Sin sesión, el ingreso vuelve ahí.
-  const intents = [
-    { label: 'Me faltan jugadores', next: '/rival/nuevo?necesito=jugadores', className: primary },
-    { label: 'Busco rival', next: '/rival/nuevo?necesito=rival', className: secondary },
-  ] as const
+  // Un solo botón para armar (decisión del 2026-11-29): qué necesitás lo pregunta el paso 1 del form.
+  // Sin sesión abre el ingreso de RIVAL, que vuelve a `/rival/nuevo`.
+  const arm = { label: 'Armar un partido', next: '/rival/nuevo' }
+  const armClass = cn(RIVAL_ACTION, 'md:w-auto')
   return (
     <RivalScreen>
-      <header className="ri-head rv-rise">
-        <div>
-          <h1 className="rv-h1">Partidos</h1>
-          <p className="rv-sub">Armá tu partido o sumate a uno en los complejos de TurnoGol.</p>
-        </div>
+      <header className="rv-rise">
+        <p className="pa-eyebrow">RIVAL powered by TurnoGol</p>
+        <h1 className="rv-h1">Partidos</h1>
+        <p className="rv-sub">Armá tu partido o sumate a uno.</p>
       </header>
+      {/* Las pestañas van bajo el título, en el mismo lugar que en Mis partidos. */}
+      <RivalTabs current="tablon" />
 
-      <div className="grid gap-3 md:flex md:flex-wrap rv-rise" style={rise(1)}>
-        {intents.map((intent) =>
-          alert.signedIn ? (
-            <Link key={intent.label} href={intent.next} className={intent.className}>
-              {intent.label}
-            </Link>
-          ) : (
-            <RivalEntryGate
-              key={intent.label}
-              next={intent.next}
-              label={intent.label}
-              purpose="armar"
-              sendMagicLink={entry.sendMagicLink}
-              startGoogle={entry.startGoogle}
-              inAppBrowser={entry.inAppBrowser}
-              className={intent.className}
-            />
-          ),
+      <div className="grid md:flex rv-rise" style={rise(1)}>
+        {alert.signedIn ? (
+          <Link href={arm.next} className={armClass}>
+            <Plus className="size-4" aria-hidden />
+            {arm.label}
+          </Link>
+        ) : (
+          <RivalEntryGate
+            next={arm.next}
+            label={arm.label}
+            purpose="armar"
+            sendMagicLink={entry.sendMagicLink}
+            startGoogle={entry.startGoogle}
+            inAppBrowser={entry.inAppBrowser}
+            className={armClass}
+          />
         )}
       </div>
-      <RivalTabs current="tablon" />
 
       {groups.length === 0 && selectedTenantId === null ? (
         <EmptyBoard alert={alert} />

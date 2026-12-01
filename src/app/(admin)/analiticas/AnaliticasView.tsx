@@ -60,7 +60,7 @@ export function AnaliticasView({
 
       {writtenOff && writtenOff.count > 0 && (
         <p className="px-1 text-sm text-muted-foreground">
-          Dado por perdido en el mes:{' '}
+          No pagaron en el mes:{' '}
           <span className="font-medium tabular-nums text-foreground">
             {formatArs(writtenOff.totalCents)}
           </span>{' '}

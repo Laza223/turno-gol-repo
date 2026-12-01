@@ -644,14 +644,14 @@ export const DarPorPerdidoPideConfirmacion: Story = {
   args: scenario(terminado({ status: 'completed', totalPaid: 3_500_000, pending: 2_500_000 })),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(dialog.getByRole('button', { name: 'Dar por perdido' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'No pagó' }))
 
     const body = within(document.body)
-    const confirm = await body.findByRole('dialog', { name: /¿Dar por perdidos/ })
+    const confirm = await body.findByRole('dialog', { name: /¿No pagó/ })
     await expect(confirm).toHaveTextContent(/El turno se cierra con lo que entró \(\$\s35\.000\)/)
     await expect(args.actions.writeOffBookingAction).not.toHaveBeenCalled()
 
-    await userEvent.click(within(confirm).getByRole('button', { name: 'Dar por perdido' }))
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Sí, no pagó' }))
     await waitFor(() =>
       expect(args.actions.writeOffBookingAction).toHaveBeenCalledWith({
         bookingId: 'b1',
@@ -666,20 +666,20 @@ export const DarPorPerdidoOcultoSiNoTermino: Story = {
   args: scenario(enJuego({ totalPaid: 1_000_000, pending: 5_000_000 })),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.queryByRole('button', { name: 'Dar por perdido' })).toBeNull()
+    await expect(dialog.queryByRole('button', { name: 'No pagó' })).toBeNull()
   },
 }
 
-/** Dado por perdido: "Perdido $X" en tono neutro, nunca "Cobrado ✓" ni el botón. */
+/** Dado por perdido: "No pagó $X" en tono neutro, nunca "Cobrado ✓" ni el botón. */
 export const TurnoPerdido: Story = {
   args: scenario(
     terminado({ status: 'completed', totalPaid: 3_500_000, pending: 0, writtenOff: 2_500_000 }),
   ),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.getByText(/Perdido \$\s25\.000/)).toBeVisible()
+    await expect(dialog.getByText(/No pagó \$\s25\.000/)).toBeVisible()
     await expect(dialog.queryByText('Cobrado ✓')).toBeNull()
-    await expect(dialog.queryByRole('button', { name: 'Dar por perdido' })).toBeNull()
+    await expect(dialog.queryByRole('button', { name: 'No pagó' })).toBeNull()
   },
 }
 

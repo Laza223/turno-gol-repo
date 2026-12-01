@@ -16,10 +16,10 @@ export const FIELD_ORDER = [
   'missing',
   'tenantId',
   'startsAt',
+  'courtDeclared',
   'format',
   'capacity',
   'level',
-  'courtDeclared',
   'whatsapp',
   'whatsappConsent',
 ] as const
@@ -53,9 +53,21 @@ export const LEVEL_HELP: Record<string, string> = {
 }
 /** Paso 1: lo que el usuario necesita. Las dos primeras salen al tablón al crear. */
 export const INTENT_OPTIONS: { value: NewMatchIntent; title: string; help: string }[] = [
-  { value: 'players', title: 'Me faltan jugadores', help: 'Sale en partidos abiertos y se suman.' },
-  { value: 'rival', title: 'Busco rival', help: 'Tu equipo está completo.' },
-  { value: 'group', title: 'Solo para mi grupo', help: 'Le pasás el link por WhatsApp.' },
+  {
+    value: 'players',
+    title: 'Me faltan jugadores',
+    help: 'Se publica en partidos abiertos y te piden sumarse.',
+  },
+  {
+    value: 'rival',
+    title: 'Busco rival',
+    help: 'Tu equipo está completo. Se publica y otro equipo te pide jugar.',
+  },
+  {
+    value: 'group',
+    title: 'Solo para mi grupo',
+    help: 'No se publica. Les pasás el link por WhatsApp.',
+  },
 ]
 export const MIN_CAPACITY = 2
 export const MAX_CAPACITY = 22

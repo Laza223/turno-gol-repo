@@ -149,11 +149,22 @@ export function BookingSuccessCard({
           <p id="share-hint" className="rv-small">
             Se abre WhatsApp con el turno escrito, para que lo mandes a tu grupo.
           </p>
+          {/* RIVAL, como extra: el botón y una línea que dice en qué se diferencia de avisarle al
+              grupo (decisión del 2026-11-29). */}
           {rivalEnabled && isInRivalStartWindow(booking.startsOn) && (
-            <Link href={`/rival/nuevo?reserva=${bookingId}`} className={RESULT_ALT}>
-              <Swords className="size-5 shrink-0" aria-hidden />
-              Armar el partido
-            </Link>
+            <>
+              <Link
+                href={`/rival/nuevo?reserva=${bookingId}`}
+                aria-describedby="rival-hint"
+                className={RESULT_ALT}
+              >
+                <Swords className="size-5 shrink-0" aria-hidden />
+                Armar el partido
+              </Link>
+              <p id="rival-hint" className="rv-small">
+                Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.
+              </p>
+            </>
           )}
         </div>
 

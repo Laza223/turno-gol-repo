@@ -7,8 +7,8 @@ import { CanceledCard, MatchHeader } from '../../MatchBits'
 import { RIVAL_ACTION } from '../../rival-classes'
 import { RivalScreen } from '../../RivalScreen'
 import { LeaveMatch } from '../../p/[code]/LeaveMatch'
-import { myStatusLine, PeopleSection, type RowActionProps } from '../../p/[code]/People'
-import { ReportMatchButton } from '../../p/[code]/ReportButton'
+import { MyStatusNote, myStatusLine, PeopleSection } from '../../p/[code]/People'
+import { ReportEntry } from '../../p/[code]/ReportButton'
 import { ShirtGrid } from '../../p/[code]/ShirtGrid'
 
 /** La línea de estado del participante, según su `myStatus` (spec §5.7, §6). */
@@ -16,7 +16,7 @@ function statusLine(m: RivalMyMatch): string | null {
   switch (m.myStatus) {
     case 'confirmed':
       return m.myRole === 'rival_captain'
-        ? 'Listo: tu equipo es el rival de este partido.'
+        ? 'Listo, tu equipo es el rival de este partido.'
         : myStatusLine('confirmed')
     case 'left':
       return 'Te bajaste de este partido.'
@@ -29,8 +29,9 @@ function statusLine(m: RivalMyMatch): string | null {
 
 /**
  * La vista de quien participa de un partido sin organizarlo (`/rival/partido/[id]`): pidió sumarse,
- * lo aceptaron, está en el banco, se bajó o lo sacaron. El único verde posible es "Escribile por
- * WhatsApp" (aceptado desde el tablón); sin él, la salida es "Ver el tablón".
+ * lo aceptaron, está en el banco, se bajó o lo sacaron. Su estado va arriba del cupo. El único verde
+ * posible es "Escribile por WhatsApp" (aceptado desde partidos abiertos); sin él, la salida es "Ver
+ * partidos abiertos".
  */
 export function ParticipantMatchView({
   match,
@@ -63,7 +64,11 @@ export function ParticipantMatchView({
   const showContact = open && status === 'confirmed' && match.myOrigin === 'board' && contactLink
   const out = status === 'declined' || status === 'left' || status === 'removed'
   const line = statusLine(match)
-  const rowActions: RowActionProps = { matchId: match.id, match, roster, reportPlayerAction }
+  const confirmed = roster.filter((r) => r.status === 'confirmed')
+  // A quién puede denunciar: las personas que ve en "Quiénes van", menos él mismo.
+  const reportable = inside
+    ? confirmed.filter((r) => !r.isMe).map((r) => ({ playerId: r.playerId, name: r.shortName }))
+    : []
 
   return (
     <RivalScreen>
@@ -82,6 +87,7 @@ export function ParticipantMatchView({
           <CanceledCard signedIn />
         ) : (
           <section className="rv-panel glass-painted rv-rise">
+            {open && line && <MyStatusNote line={line} inside={status === 'confirmed'} />}
             {/* Buscando rival el equipo completo no significa "Se juega": el titular es "Busca rival". */}
             <ShirtGrid
               capacity={match.capacity}
@@ -89,7 +95,6 @@ export function ParticipantMatchView({
               ended={ended}
               headline={match.seeking === 'rival' ? matchTypeLabel(match) : undefined}
             />
-            {open && line && <p className="rv-sub">{line}</p>}
           </section>
         )}
       </div>
@@ -99,7 +104,9 @@ export function ParticipantMatchView({
           {/* El único verde, justo debajo del cupo: no queda detrás de la lista de personas. */}
           {showContact && (
             <div className="grid gap-2">
-              <p className="rv-small">Al escribirle, va a ver tu número.</p>
+              <p className="rv-small">
+                Coordiná con el organizador. Al escribirle, va a ver tu número.
+              </p>
               <a
                 href={contactLink}
                 target="_blank"
@@ -111,14 +118,7 @@ export function ParticipantMatchView({
             </div>
           )}
 
-          {inside && (
-            <PeopleSection
-              title="Quiénes van"
-              entries={roster.filter((r) => r.status === 'confirmed')}
-              detail={false}
-              actions={rowActions}
-            />
-          )}
+          {inside && <PeopleSection title="Quiénes van" entries={confirmed} detail={false} />}
 
           {canLeave && (
             <LeaveMatch
@@ -136,7 +136,12 @@ export function ParticipantMatchView({
         </>
       )}
 
-      <ReportMatchButton matchId={match.id} reportAction={reportMatchAction} />
+      <ReportEntry
+        matchId={match.id}
+        people={reportable}
+        reportMatchAction={reportMatchAction}
+        reportPlayerAction={reportPlayerAction}
+      />
     </RivalScreen>
   )
 }

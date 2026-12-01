@@ -63,7 +63,7 @@ export function HoyChargeModalPaymentStatus({
   consumos?: ConsumosView
   /** Un ausente nunca "Cobrado ✓": ver comentario homólogo en `HoyChargeModal`. */
   settled: boolean
-  /** Lo dado por perdido si el turno se cerró así (0 si no): en su lugar va "Perdido $X". */
+  /** Lo dado por perdido si el turno se cerró así (0 si no): en su lugar va "No pagó $X". */
   lostCents: number
   onClose: () => void
   /** Con el turno saldado, "Cobrar el siguiente" pasa a ser el botón principal. */
@@ -107,7 +107,7 @@ export function HoyChargeModalPaymentStatus({
             {lostCents > 0 ? (
               <>
                 <MinusCircle aria-hidden className="h-4 w-4" />
-                Perdido {formatArs(lostCents)}
+                No pagó {formatArs(lostCents)}
               </>
             ) : (
               <>

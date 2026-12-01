@@ -32,22 +32,22 @@ const created = (seeking: RivalPublicMatch['seeking']) =>
   }).created
 
 describe('deriveMatchView: aviso de recién armado', () => {
-  it('busca jugadores: publicado en RIVAL y el grupo confirma con un toque', () => {
+  it('busca jugadores: armado, ya publicado, y el grupo confirma con un toque', () => {
     expect(created('players')).toEqual({
-      title: 'Publicado en RIVAL',
-      line: 'Pasale el link al grupo: los que vengan con vos confirman con un toque.',
+      title: 'Partido armado',
+      line: 'Ya está publicado en RIVAL. Pasale el link al grupo y los que vengan con vos confirman con un toque.',
     })
   })
-  it('busca rival: publicado en RIVAL y el pedido llega por mail', () => {
+  it('busca rival: armado, ya publicado, y mientras tanto el link va al equipo', () => {
     expect(created('rival')).toEqual({
-      title: 'Publicado en RIVAL',
-      line: 'Mientras tanto, pasale el link a tu equipo.',
+      title: 'Partido armado',
+      line: 'Ya está publicado en RIVAL. Mientras tanto, pasale el link a tu equipo.',
     })
   })
   it('solo el grupo: partido armado', () => {
     expect(created(null)).toEqual({
       title: 'Partido armado',
-      line: 'Pasale el link al grupo: cada uno confirma con un toque.',
+      line: 'Pasale el link al grupo. Cada uno confirma con un toque.',
     })
   })
   it('no hay más un paso "publicar" que reemplace al de avisar al grupo', () => {

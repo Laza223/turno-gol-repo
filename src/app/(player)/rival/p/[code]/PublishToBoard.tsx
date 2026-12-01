@@ -27,9 +27,10 @@ type UnpublishAction = (matchId: string) => Promise<ActionResult>
 
 const INITIAL: RivalFormResult = { success: true }
 /**
- * Tablón del organizador (spec §5.3): publicado, dice dónde está y deja sacarlo; sin publicar, abre el
- * form en el lugar. Un partido publicado y uno sin publicar son dos ramas: la page vuelve a leer el
- * estado al terminar la action y el componente cambia de rama solo.
+ * La publicación del organizador (spec §5.3): publicado, dice cómo sale y deja sacarlo; sin publicar,
+ * abre el form en el lugar. Un partido publicado y uno sin publicar son dos ramas: la page vuelve a
+ * leer el estado al terminar la action y el componente cambia de rama solo. Al dejar de publicar,
+ * la rama nueva lo dice (`unpublished`): sin eso el bloque cambiaba sin avisar nada.
  *
  * El verde de la vista es "Avisar al grupo"; con el form abierto, en cambio, "Publicar" es la acción primaria
  * (`onOpenChange` avisa para bajar "Avisar al grupo" a secundaria).
@@ -54,12 +55,13 @@ export function PublishToBoard({
   publishAction: PublishAction
   unpublishAction: UnpublishAction
 }) {
-  // ¿Este componente llegó a mostrar el form? Entonces "En el tablón" aparece por un envío y el foco
-  // (que estaba en el form que se desmonta) tiene que ir ahí.
+  // ¿Este componente llegó a mostrar el form? Entonces "Publicado en RIVAL" aparece por un envío y el
+  // foco (que estaba en el form que se desmonta) tiene que ir ahí.
   const sawForm = useRef(false)
   useEffect(() => {
     if (boardLabel === null) sawForm.current = true
   }, [boardLabel])
+  const [unpublished, setUnpublished] = useState(false)
   if (boardLabel !== null) {
     return (
       <Published
@@ -67,12 +69,14 @@ export function PublishToBoard({
         boardLabel={boardLabel}
         sawForm={sawForm}
         unpublishAction={unpublishAction}
+        onUnpublished={() => setUnpublished(true)}
       />
     )
   }
   return (
     <Publish
       matchId={matchId}
+      unpublished={unpublished}
       whatsappPrefill={whatsappPrefill}
       canSeekRival={canSeekRival}
       onOpenChange={onOpenChange}
@@ -86,11 +90,13 @@ function Published({
   boardLabel,
   sawForm,
   unpublishAction,
+  onUnpublished,
 }: {
   matchId: string
   boardLabel: string
   sawForm: { current: boolean }
   unpublishAction: UnpublishAction
+  onUnpublished: () => void
 }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -106,7 +112,8 @@ function Published({
     startTransition(async () => {
       try {
         const res = await unpublishAction(matchId)
-        if (!res.success) startTransition(() => setError(res.error))
+        if (res.success) onUnpublished()
+        else startTransition(() => setError(res.error))
       } catch (err) {
         unstable_rethrow(err)
         startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
@@ -121,8 +128,10 @@ function Published({
       <div className="flex items-start gap-3">
         <Megaphone className="mt-0.5 size-5 shrink-0 text-portal-slot-ink" aria-hidden />
         <div className="grid min-w-0 gap-1">
-          <p className="font-semibold text-portal-ink">Publicado en RIVAL: {boardLabel}</p>
-          <p className="rv-small">Te avisamos por mail cuando alguien quiera sumarse.</p>
+          <p className="font-semibold text-portal-ink">Publicado en RIVAL</p>
+          <p className="rv-small">
+            Sale como &quot;{boardLabel}&quot;. Te avisamos por mail cuando te llegue un pedido.
+          </p>
         </div>
       </div>
       <Button
@@ -147,12 +156,15 @@ function Published({
 
 function Publish({
   matchId,
+  unpublished,
   whatsappPrefill,
   canSeekRival,
   onOpenChange,
   action,
 }: {
   matchId: string
+  /** Recién se dejó de publicar: se dice una vez, arriba del botón. */
+  unpublished: boolean
   whatsappPrefill: string | null
   canSeekRival: boolean
   onOpenChange?: (open: boolean) => void
@@ -204,16 +216,23 @@ function Publish({
 
   if (!open) {
     return (
-      <Button
-        ref={triggerRef}
-        type="button"
-        variant="pill-glass"
-        size="pill"
-        onClick={() => toggle(true)}
-        className={RIVAL_SECONDARY}
-      >
-        Publicar en RIVAL
-      </Button>
+      <>
+        {unpublished && (
+          <p role="status" className="rv-small text-center">
+            Listo, ya no está publicado. El link del grupo sigue andando.
+          </p>
+        )}
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant="pill-glass"
+          size="pill"
+          onClick={() => toggle(true)}
+          className={RIVAL_SECONDARY}
+        >
+          Publicar en RIVAL
+        </Button>
+      </>
     )
   }
 

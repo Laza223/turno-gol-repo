@@ -212,7 +212,9 @@ describe('ParticipantMatchView: "Escribile por WhatsApp"', () => {
     expect(screen.getByRole('link', { name: 'Escribile por WhatsApp' }).getAttribute('href')).toBe(
       WA,
     )
-    expect(screen.getByText('Al escribirle, va a ver tu número.')).toBeTruthy()
+    expect(
+      screen.getByText('Coordiná con el organizador. Al escribirle, va a ver tu número.'),
+    ).toBeTruthy()
   })
 
   it.each([

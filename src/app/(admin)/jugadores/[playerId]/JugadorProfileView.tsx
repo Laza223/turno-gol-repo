@@ -56,7 +56,7 @@ function paymentStatus(
   if (b.status === 'no_show' || b.status === 'expired') return null
   if (b.pending > 0) return { text: 'Pendiente', tone: 'pending' }
   // Dado por perdido: nunca el verde de cobrado.
-  if (b.writtenOff > 0) return { text: 'Perdido', tone: 'neutral' }
+  if (b.writtenOff > 0) return { text: 'No pagó', tone: 'neutral' }
   if (b.totalPaid > 0) return { text: 'Cobrado', tone: 'paid' }
   return null
 }

@@ -3,14 +3,7 @@
 import { useEffect, useRef } from 'react'
 import type { ScheduleSource } from '@/lib/schedule/open-status'
 import type { NewMatchIntent, RepeatPrefill } from '@/modules/rival/rival-form'
-import {
-  BoardBlock,
-  CourtBlock,
-  IntentBlock,
-  MatchBlock,
-  SubmitBar,
-  WhereWhenBlock,
-} from './NewMatchSections'
+import { BoardBlock, IntentBlock, MatchBlock, SubmitBar, WhereWhenBlock } from './NewMatchSections'
 import type { CreateAction } from './new-match-form'
 import { useNewMatchForm } from './use-new-match-form'
 
@@ -44,9 +37,9 @@ export type NewMatchFormProps = {
 
 /**
  * "Armar un partido" en dos pasos, en una sola pantalla. Paso 1, "¿Qué necesitás?": Me faltan
- * jugadores, Busco rival o Solo para mi grupo. Paso 2 (aparece al elegir): dónde y cuándo, el
- * partido y la cancha; si la intención sale al tablón, también el WhatsApp, que se publica en
- * la misma transacción. Con una reserva (`prefill`) el complejo, el día, la hora y el formato
+ * jugadores, Busco rival o Solo para mi grupo. Paso 2 (aparece al elegir): dónde y cuándo (con la
+ * casilla de la cancha) y el partido; si la intención se publica, también el WhatsApp, en la misma
+ * transacción. Con una reserva (`prefill`) el complejo, el día, la hora y el formato
  * vienen bloqueados. El sello se ve acá solo como aviso: el servidor vuelve a buscar la reserva
  * por su cuenta (el form no manda `bookingId`). Las horas se ofrecen según el horario del
  * complejo, como ayuda: el servidor no lo valida.
@@ -76,7 +69,6 @@ export function NewMatchForm(props: NewMatchFormProps) {
         <>
           <WhereWhenBlock form={form} />
           <MatchBlock form={form} />
-          <CourtBlock form={form} />
           {form.publishes && <BoardBlock form={form} />}
           <SubmitBar form={form} errorRef={errorRef} />
         </>

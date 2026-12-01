@@ -2,6 +2,8 @@
 
 **Fecha:** 2026-11-03. **Decide:** Lazar (founder), después de usar la app, con tres preguntas cerradas.
 
+**Enmendada el 2026-11-29** por [`2026-11-29-rival-vocabulario-y-entradas.md`](2026-11-29-rival-vocabulario-y-entradas.md): el vocabulario de pantalla es el del código ("Partidos", "Quiero sumarme", "Publicar en RIVAL") y la lista lleva un solo botón, "Armar un partido".
+
 **Por qué:** en palabras del dueño, RIVAL "no se entiende qué es". Además le falta intuición: no reconoce la intención del usuario con sentido común, y le falta limpieza, menos ruido y orden.
 
 **Lo que se vio en el código** (`origin/main` `d84b2a6a`):

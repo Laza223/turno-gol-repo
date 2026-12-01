@@ -483,7 +483,7 @@ describe('booking_settlements + acuerdos mensuales/packs (migr. 121)', () => {
           tx,
         ),
       ),
-    ).rejects.toThrow('está dado por perdido')
+    ).rejects.toThrow('está marcado como "No pagó"')
 
     const [row] = await sql<{ settlement_id: string | null }[]>`
       SELECT settlement_id FROM bookings WHERE id = ${lostId}

@@ -300,7 +300,8 @@ export function HoyChargeModal({
   const canUndoSettlement = Boolean(
     booking.settlementId &&
     booking.settlementOrigin === 'already_settled' &&
-    actions.voidSettlementAction,
+    actions.voidSettlementAction &&
+    actions.getSettlementVoidScopeAction,
   )
 
   // Cerrar con un cobro que se cortó por la red y no se sabe si entró: el aviso de

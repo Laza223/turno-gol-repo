@@ -3,7 +3,10 @@
 import { useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
 import { Share2, X } from 'lucide-react'
-import type { TrackStoryExport } from '@/app/(admin)/grilla/_components/StoryShareDialog'
+import type {
+  StorySource,
+  TrackStoryExport,
+} from '@/app/(admin)/grilla/_components/StoryShareDialog'
 
 // No suma peso a Hoy hasta el toque: el diálogo trae su propio render de la placa.
 const StoryShareDialog = dynamic(
@@ -47,19 +50,28 @@ export function ShareScheduleFab({
   bookingAdvanceDays,
   trackAction,
   operatingDate,
+  remember = true,
+  storySource,
 }: {
   slug: string
   bookingAdvanceDays: number
-  trackAction: TrackStoryExport
+  trackAction?: TrackStoryExport
   /** Día operativo de Hoy ('YYYY-MM-DD'): el cierre vale hasta que cambie. */
   operatingDate: string
+  /**
+   * `false`: no lee ni escribe `localStorage` (la demo en memoria). La X lo cierra solo por
+   * esta visita.
+   */
+  remember?: boolean
+  /** Se reenvía al diálogo de la placa: sin red, con la disponibilidad ya resuelta. */
+  storySource?: StorySource
 }) {
   const [dismissed, setDismissed] = useState(false)
   const [open, setOpen] = useState(false)
   const closedBefore = useSyncExternalStore(
     noSubscription,
-    () => readClosedDay(slug) === operatingDate,
-    () => true,
+    () => remember && readClosedDay(slug) === operatingDate,
+    () => remember,
   )
 
   if (closedBefore || dismissed) return null
@@ -79,7 +91,7 @@ export function ShareScheduleFab({
           type="button"
           aria-label="Cerrar hasta mañana"
           onClick={() => {
-            writeClosedDay(slug, operatingDate)
+            if (remember) writeClosedDay(slug, operatingDate)
             setDismissed(true)
           }}
           className="inline-flex h-11 w-9 items-center justify-center rounded-r-full text-primary-foreground/80 transition-colors hover:bg-primary/90 hover:text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -93,6 +105,7 @@ export function ShareScheduleFab({
           bookingAdvanceDays={bookingAdvanceDays}
           trackAction={trackAction}
           onClose={() => setOpen(false)}
+          source={storySource}
         />
       )}
     </>

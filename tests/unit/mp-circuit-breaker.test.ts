@@ -108,6 +108,18 @@ describe('CircuitBreaker', () => {
       expect(cb.stateOf(KEY)).toBe('closed')
     })
 
+    it('a failed trial calls MP exactly once, even if a retry would have succeeded', async () => {
+      // Si el catch de la prueba dejara de reabrir y relanzar, el código seguiría
+      // al camino normal y llamaría a MP una segunda vez; si esa sale bien, el
+      // circuito queda en half_open con el lugar de prueba ocupado para siempre.
+      const op = vi.fn<() => Promise<string>>()
+      op.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce('ok')
+
+      await expect(cb.execute(KEY, op)).rejects.toThrow('boom')
+      expect(op).toHaveBeenCalledTimes(1)
+      expect(cb.stateOf(KEY)).toBe('open')
+    })
+
     it('admits only ONE trial request concurrently', async () => {
       let release: (v: string) => void = () => {}
       const slow = () =>

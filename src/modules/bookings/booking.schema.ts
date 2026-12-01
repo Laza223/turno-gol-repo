@@ -30,7 +30,6 @@ export const createManualBookingSchema = z
     depositMethod: z.enum(['cash', 'transfer', 'mercadopago', 'other']).optional(),
     depositStatus: z.enum(['not_required', 'pending', 'paid', 'refunded', 'captured']).optional(),
     markAlreadySettled: z.boolean().optional(),
-    notesInternal: boundedText(1000).optional(),
     notesPlayer: boundedText(1000).optional(),
   })
   .refine(
@@ -161,7 +160,6 @@ export const createMultiDateEventSchema = z
     totalAmount: z.number().int().nonnegative().optional(),
     paymentMode: z.enum(['unpaid', 'caja', 'already_settled']),
     charges: z.array(settlementChargeLineSchema).max(10).optional(),
-    notesInternal: boundedText(1000).optional(),
     clientIdempotencyKey: uuid.optional(),
   })
   .superRefine((data, ctx) => {

@@ -3,6 +3,7 @@ import { players, tenantPlayerBans } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { playerBelongsToTenant } from '@/modules/relationships/ptr.service'
 import { LATE_CANCEL_SOFTBAN_REASON } from '@/modules/bookings/late-cancel'
+import { BAN_REASON_LABELS, type BanReason } from '@/shared/ban-reasons'
 import type { ManualBanDuration } from './ban.schema'
 
 export type BanCheckResult =
@@ -146,10 +147,12 @@ export function resolveManualBanUntil(duration: ManualBanDuration, now: Date): D
 
 /**
  * Ban manual del complejo (doc7 Flujo 5B): el staff bloquea a un jugador
- * conflictivo de mostrador, con motivo propio y duración elegida (a
+ * conflictivo de mostrador, con motivo de la lista cerrada y duración elegida (a
  * diferencia del softban automático de applyNoShowStrike/extendSoftban en
- * ptr.service.ts, que dispara solo). Si ya hay un ban vigente para este
- * jugador en este tenant, lo REEMPLAZA (nuevo reason/bannedUntil/bannedBy,
+ * ptr.service.ts, que dispara solo y deja `reason_code` en NULL). `reason`
+ * sigue guardando el texto que leen la ficha y el checkout: acá sale siempre del
+ * label del código. Si ya hay un ban vigente para este jugador en este tenant,
+ * lo REEMPLAZA (nuevo reason/reasonCode/bannedUntil/bannedBy,
  * banned_at se refresca) en vez de duplicar — el trigger
  * enforce_single_active_ban (migración 005) rechaza un 2do INSERT mientras
  * el primero siga vigente. FOR UPDATE lockea la fila existente para
@@ -166,11 +169,12 @@ export async function banPlayerManually(
   tenantId: string,
   playerId: string,
   staffUserId: string,
-  reason: string,
+  reasonCode: BanReason,
   bannedUntil: Date | null,
   tx: DbTx,
 ): Promise<boolean> {
   if (!(await playerBelongsToTenant(tenantId, playerId, tx))) return false
+  const reason = BAN_REASON_LABELS[reasonCode]
 
   const existing = await tx
     .select({ id: tenantPlayerBans.id })
@@ -188,7 +192,7 @@ export async function banPlayerManually(
   if (existing[0]) {
     await tx
       .update(tenantPlayerBans)
-      .set({ reason, bannedUntil, bannedBy: staffUserId, bannedAt: new Date() })
+      .set({ reason, reasonCode, bannedUntil, bannedBy: staffUserId, bannedAt: new Date() })
       .where(eq(tenantPlayerBans.id, existing[0].id))
     return true
   }
@@ -197,6 +201,7 @@ export async function banPlayerManually(
     tenantId,
     playerId,
     reason,
+    reasonCode,
     bannedUntil,
     bannedBy: staffUserId,
   })

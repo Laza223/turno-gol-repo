@@ -64,9 +64,6 @@ export function TurnoForm({
   const [chargeMethod, setChargeMethod] = useState<DepositMethod | null>(null)
   const [chargeAmount, setChargeAmount] = useState<number | null>(null)
 
-  const [notesOpen, setNotesOpen] = useState(false)
-  const [notes, setNotes] = useState('')
-
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -122,7 +119,6 @@ export function TurnoForm({
               depositStatus: 'paid' as const,
             }
           : {}),
-      ...(notes.trim() ? { notesInternal: notes.trim() } : {}),
     }
 
     setError(null)
@@ -260,28 +256,6 @@ export function TurnoForm({
             onMethodChange={setChargeMethod}
             onAmountChange={setChargeAmount}
           />
-
-          {notesOpen ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="turno-notas">Nota</Label>
-              <textarea
-                id="turno-notas"
-                rows={2}
-                maxLength={1000}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full resize-none rounded-lg border border-border bg-card px-3.5 py-2 text-base text-foreground md:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setNotesOpen(true)}
-              className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
-            >
-              Agregar nota
-            </button>
-          )}
         </section>
       </div>
 

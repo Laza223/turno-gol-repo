@@ -68,7 +68,7 @@ afterAll(async () => {
 describe('ban manual: el jugador tiene que ser cliente del complejo', () => {
   it('el complejo A no puede banear a un jugador de B', async () => {
     const aplicado = await withTenantContext(tenantA.id, (tx) =>
-      banPlayerManually(tenantA.id, playerDeB, staffA, 'Motivo inventado', null, tx),
+      banPlayerManually(tenantA.id, playerDeB, staffA, 'misconduct', null, tx),
     )
     expect(aplicado).toBe(false)
   })
@@ -84,7 +84,7 @@ describe('ban manual: el jugador tiene que ser cliente del complejo', () => {
   it('el complejo A SÍ puede banear a su propio jugador', async () => {
     // Contraparte positiva: sin esto, un guard que rechace todo también pasaría.
     const aplicado = await withTenantContext(tenantA.id, (tx) =>
-      banPlayerManually(tenantA.id, playerDeA, staffA, 'Rotura de vidrios', null, tx),
+      banPlayerManually(tenantA.id, playerDeA, staffA, 'property_damage', null, tx),
     )
     expect(aplicado).toBe(true)
 

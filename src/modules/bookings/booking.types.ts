@@ -90,7 +90,6 @@ export type CreateManualBookingInput = {
   depositStatus?: DepositStatus
   /** Migr. 108: marca el turno recién creado como saldado sin mover Caja. */
   markAlreadySettled?: boolean
-  notesInternal?: string
   notesPlayer?: string
 }
 

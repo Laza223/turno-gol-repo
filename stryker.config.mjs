@@ -27,7 +27,10 @@ const MONEY_AND_TIME = [
   // va: solo reexporta `calcDepositCents` de acá y no tiene nada que mutar.
   'src/lib/booking/pricing.ts',
   // Saldo de un turno (`summarizeBookingCharges`). Vivía en `booking.charges.ts`,
-  // que quedó solo con el fragmento SQL y lo re-exporta: no tiene nada que mutar.
+  // que ahora queda AFUERA: lo único propio que le queda es `writtenOffCentsSql`,
+  // un fragmento SQL que solo se prueba contra la base (integración, p. ej.
+  // `booking-charges-batch.test.ts`). Medido con unitarios, sus 2 mutantes
+  // sobreviven siempre: sería un hueco falso, mismo criterio que los services.
   'src/modules/bookings/booking-balance.ts',
   // Resumen del día de caja: `byMethod` neto contra `collectedByMethod` sin egresos.
   'src/modules/cashflow/day-summary.ts',

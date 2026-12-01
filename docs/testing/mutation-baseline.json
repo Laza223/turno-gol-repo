@@ -28,13 +28,6 @@
       "survived": 8,
       "noCoverage": 0
     },
-    "src/modules/bookings/booking.charges.ts": {
-      "score": 100,
-      "total": 17,
-      "detected": 17,
-      "survived": 0,
-      "noCoverage": 0
-    },
     "src/modules/bookings/booking.overlap.ts": {
       "score": 0,
       "total": 12,
@@ -148,10 +141,10 @@
       "noCoverage": 0
     },
     "src/shared/time/physical-range.ts": {
-      "score": 84.6,
-      "total": 13,
-      "detected": 11,
-      "survived": 2,
+      "score": 88,
+      "total": 25,
+      "detected": 22,
+      "survived": 3,
       "noCoverage": 0
     },
     "src/shared/time/week-days.ts": {
@@ -159,6 +152,20 @@
       "total": 74,
       "detected": 60,
       "survived": 14,
+      "noCoverage": 0
+    },
+    "src/modules/bookings/booking-balance.ts": {
+      "score": 100,
+      "total": 18,
+      "detected": 18,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/modules/cashflow/day-summary.ts": {
+      "score": 97.3,
+      "total": 37,
+      "detected": 36,
+      "survived": 1,
       "noCoverage": 0
     }
   }

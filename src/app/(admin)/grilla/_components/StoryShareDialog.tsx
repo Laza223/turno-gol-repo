@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Download, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -13,6 +13,7 @@ import { MAX_HOURS } from '@/lib/story-image/model'
 import { HEIGHT as PLATE_HEIGHT, StoryPlate, WIDTH as PLATE_WIDTH } from '@/lib/story-image/plate'
 import type { AvailabilityResponse, PublicTenant } from '@/modules/tenants/public.service'
 import {
+  type StoryResult,
   STORY_FAILURE_MESSAGES,
   buildStoryModel,
   freeHoursOf,
@@ -114,6 +115,177 @@ function ScaledPlate({ model }: { model: Parameters<typeof StoryPlate>[0]['model
       >
         <StoryPlate model={model} logoUri="/brand-assets/logo_principal.png" tenantLogoUri={null} />
       </div>
+    </div>
+  )
+}
+
+type LoadedImage = Extract<Loaded, { ok: true }>
+type LoadFailure = Extract<Loaded, { ok: false }>
+
+const CHIP = 'border-primary bg-primary text-primary-foreground'
+const CHIP_OFF = 'border-border bg-card text-foreground hover:bg-accent'
+
+/** Las horas libres del día para elegir cuáles van en la placa (hasta `MAX_HOURS`). */
+function HourChips({
+  times,
+  checked,
+  hint,
+  onToggle,
+}: {
+  times: string[]
+  checked: string[]
+  hint: string | null
+  onToggle: (time: string) => void
+}) {
+  if (times.length <= 1) return null
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-foreground">
+        Horarios en la imagen (hasta {MAX_HOURS})
+      </p>
+      <div className="grid grid-cols-4 gap-2">
+        {times.map((time) => {
+          const active = checked.includes(time)
+          return (
+            <button
+              key={time}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onToggle(time)}
+              className={cn(
+                'h-10 rounded-lg border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                active ? CHIP : CHIP_OFF,
+              )}
+            >
+              {time}
+            </button>
+          )
+        })}
+      </div>
+      {hint && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * La vista previa: la placa armada en memoria (`local`, modo `source`), la imagen que devolvió la
+ * ruta, el motivo por el que no salió o el "armando".
+ */
+function StoryPreview({
+  local,
+  image,
+  failure,
+  alt,
+  onRetry,
+}: {
+  local: StoryResult | null
+  image: LoadedImage | null
+  failure: LoadFailure | null
+  alt: string
+  onRetry: () => void
+}) {
+  let content: ReactNode
+  if (local) {
+    content = local.ok ? (
+      <ScaledPlate model={local.model} />
+    ) : (
+      <p className="p-4 text-center text-sm text-foreground">
+        {STORY_FAILURE_MESSAGES[local.reason]}
+      </p>
+    )
+  } else if (image) {
+    // Blob local: next/image no aplica.
+    // eslint-disable-next-line @next/next/no-img-element
+    content = <img src={image.url} alt={alt} className="h-full w-full object-contain" />
+  } else if (failure) {
+    content = (
+      <div className="space-y-3 p-4 text-center">
+        <p className="text-sm text-foreground">{failure.message}</p>
+        {failure.retryable && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            Reintentar
+          </Button>
+        )}
+      </div>
+    )
+  } else {
+    content = (
+      <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+        <TgBallSpinner size="sm" aria-hidden="true" />
+        Armando la imagen...
+      </div>
+    )
+  }
+  return (
+    <div
+      aria-live="polite"
+      className="mx-auto flex aspect-[9/16] h-[min(46dvh,26rem)] items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
+    >
+      {content}
+    </div>
+  )
+}
+
+/** Compartir (en el celu) o descargar la imagen, y copiar el link del complejo. */
+function StoryExportActions({
+  canShare,
+  hasImage,
+  copied,
+  shareError,
+  onShare,
+  onDownload,
+  onCopyLink,
+}: {
+  canShare: boolean
+  hasImage: boolean
+  copied: boolean
+  shareError: string | null
+  onShare: () => void
+  onDownload: () => void
+  onCopyLink: () => void
+}) {
+  return (
+    <div className="space-y-2">
+      {canShare ? (
+        <Button className="w-full" onClick={onShare}>
+          <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
+          Compartir imagen
+        </Button>
+      ) : (
+        <Button className="w-full" onClick={onDownload} disabled={!hasImage}>
+          <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+          Descargar imagen
+        </Button>
+      )}
+      <div className={cn('grid gap-2', canShare ? 'grid-cols-2' : 'grid-cols-1')}>
+        {canShare && (
+          <Button variant="outline" onClick={onDownload}>
+            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+            Descargar
+          </Button>
+        )}
+        <Button variant="outline" onClick={onCopyLink}>
+          {copied ? (
+            <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
+          )}
+          {copied ? 'Link copiado' : 'Copiar link'}
+        </Button>
+      </div>
+      {shareError && (
+        <p role="alert" className="text-sm text-destructive">
+          {shareError}
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        El link de la imagen no se puede tocar. En Instagram, copialo y pegalo en el sticker
+        &quot;Link&quot; de tu historia; en WhatsApp, pegalo en el mensaje.
+      </p>
     </div>
   )
 }
@@ -361,116 +533,26 @@ export function StoryShareDialog({
           />
         )}
 
-        {times.length > 1 && (
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">
-              Horarios en la imagen (hasta {MAX_HOURS})
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {times.map((time) => {
-                const active = checked.includes(time)
-                return (
-                  <button
-                    key={time}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleHour(time)}
-                    className={cn(
-                      'h-10 rounded-lg border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                      active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border bg-card text-foreground hover:bg-accent',
-                    )}
-                  >
-                    {time}
-                  </button>
-                )
-              })}
-            </div>
-            {hoursHint && (
-              <p role="status" className="text-xs text-muted-foreground">
-                {hoursHint}
-              </p>
-            )}
-          </div>
-        )}
+        <HourChips times={times} checked={checked} hint={hoursHint} onToggle={toggleHour} />
 
-        <div
-          aria-live="polite"
-          className="mx-auto flex aspect-[9/16] h-[min(46dvh,26rem)] items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
-        >
-          {local ? (
-            local.ok ? (
-              <ScaledPlate model={local.model} />
-            ) : (
-              <p className="p-4 text-center text-sm text-foreground">
-                {STORY_FAILURE_MESSAGES[local.reason]}
-              </p>
-            )
-          ) : image ? (
-            // Blob local: next/image no aplica.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={image.url}
-              alt={`Imagen de turnos libres: ${dayChipLabel(daysAhead, date).toLowerCase()}`}
-              className="h-full w-full object-contain"
-            />
-          ) : failure ? (
-            <div className="space-y-3 p-4 text-center">
-              <p className="text-sm text-foreground">{failure.message}</p>
-              {failure.retryable && (
-                <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-                  Reintentar
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-              <TgBallSpinner size="sm" aria-hidden="true" />
-              Armando la imagen...
-            </div>
-          )}
-        </div>
+        <StoryPreview
+          local={local}
+          image={image}
+          failure={failure}
+          alt={`Imagen de turnos libres: ${dayChipLabel(daysAhead, date).toLowerCase()}`}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
 
         {!source && (
-          <div className="space-y-2">
-            {canShare ? (
-              <Button className="w-full" onClick={share}>
-                <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                Compartir imagen
-              </Button>
-            ) : (
-              <Button className="w-full" onClick={download} disabled={!image}>
-                <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                Descargar imagen
-              </Button>
-            )}
-            <div className={cn('grid gap-2', canShare ? 'grid-cols-2' : 'grid-cols-1')}>
-              {canShare && (
-                <Button variant="outline" onClick={download}>
-                  <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Descargar
-                </Button>
-              )}
-              <Button variant="outline" onClick={copyLink}>
-                {copied ? (
-                  <Check className="mr-2 h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
-                )}
-                {copied ? 'Link copiado' : 'Copiar link'}
-              </Button>
-            </div>
-            {shareError && (
-              <p role="alert" className="text-sm text-destructive">
-                {shareError}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              El link de la imagen no se puede tocar. En Instagram, copialo y pegalo en el sticker
-              &quot;Link&quot; de tu historia; en WhatsApp, pegalo en el mensaje.
-            </p>
-          </div>
+          <StoryExportActions
+            canShare={canShare}
+            hasImage={!!image}
+            copied={copied}
+            shareError={shareError}
+            onShare={share}
+            onDownload={download}
+            onCopyLink={copyLink}
+          />
         )}
       </DialogContent>
     </Dialog>

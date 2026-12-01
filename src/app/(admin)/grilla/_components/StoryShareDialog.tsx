@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { computeArtNow } from '@/hooks/use-art-now'
+import { useClientValue } from '@/hooks/use-client-value'
 import { addDays } from '@/lib/booking/grid-cells'
 import { MAX_HOURS } from '@/lib/story-image/model'
 import { HEIGHT as PLATE_HEIGHT, StoryPlate, WIDTH as PLATE_WIDTH } from '@/lib/story-image/plate'
@@ -60,6 +61,10 @@ const MAX_DAYS_AHEAD = 6
 const HOURS_DEBOUNCE_MS = 400
 
 const TIME_ZONE = 'America/Argentina/Buenos_Aires'
+
+/** El origen de la página; en el servidor no existe. */
+const readOrigin = (): string | null =>
+  typeof window === 'undefined' ? null : window.location.origin
 
 function dayChipLabel(daysAhead: number, date: string): string {
   if (daysAhead === 0) return 'Hoy'
@@ -131,6 +136,7 @@ export function StoryShareDialog({
 }: Props) {
   // Se fija al abrir: la Grilla arma este diálogo recién al tocar el botón.
   const [today] = useState(() => computeArtNow().date)
+  const origin = useClientValue(readOrigin, null)
   const [daysAhead, setDaysAhead] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -255,8 +261,7 @@ export function StoryShareDialog({
           tenant: source.tenant,
           availability: sourceDay,
           todayStr: today,
-          portalUrl:
-            buildPublicLinkUrl(process.env.NEXT_PUBLIC_APP_URL, window.location.origin, slug) ?? '',
+          portalUrl: buildPublicLinkUrl(process.env.NEXT_PUBLIC_APP_URL, origin, slug) ?? '',
           only: selected ?? undefined,
         })
       : null

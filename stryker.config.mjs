@@ -26,7 +26,11 @@ const MONEY_AND_TIME = [
   // Precio de cada turno y cuenta de la seña. `modules/bookings/deposit.ts` NO
   // va: solo reexporta `calcDepositCents` de acá y no tiene nada que mutar.
   'src/lib/booking/pricing.ts',
-  'src/modules/bookings/booking.charges.ts',
+  // Saldo de un turno (`summarizeBookingCharges`). Vivía en `booking.charges.ts`,
+  // que quedó solo con el fragmento SQL y lo re-exporta: no tiene nada que mutar.
+  'src/modules/bookings/booking-balance.ts',
+  // Resumen del día de caja: `byMethod` neto contra `collectedByMethod` sin egresos.
+  'src/modules/cashflow/day-summary.ts',
   'src/modules/bookings/refund-policy.ts',
   'src/modules/bookings/refund-outcome.ts',
   'src/modules/bookings/cancellation-preview.ts',

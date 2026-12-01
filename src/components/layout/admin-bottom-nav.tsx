@@ -38,6 +38,7 @@ export function AdminBottomNav({
   tournamentsEnabled,
   staffRole,
   setupAlerts = NO_SETUP_ALERTS,
+  nav,
 }: {
   onOpenMore: () => void
   moreButtonRef?: Ref<HTMLButtonElement>
@@ -45,8 +46,14 @@ export function AdminBottomNav({
   tournamentsEnabled?: boolean
   staffRole?: StaffRole
   setupAlerts?: SetupAlerts
+  /**
+   * Navegación manejada por fuera (la demo en memoria): la ruta activa sale de acá y cada acceso
+   * es un botón que llama a `onNavigate` en vez de un link.
+   */
+  nav?: { pathname: string; onNavigate(href: string): void }
 }) {
-  const pathname = usePathname()
+  const routerPathname = usePathname()
+  const pathname = nav?.pathname ?? routerPathname
   const visible = visibleNavItems({ tournamentsEnabled, staffRole })
   const primary = visible.slice(0, BOTTOM_NAV_PRIMARY)
   // Configuración no está en `NAV_ITEMS`: vive en el cajón y solo la ve el dueño.
@@ -70,20 +77,36 @@ export function AdminBottomNav({
       {primary.map((item) => {
         const Icon = item.icon
         const active = isNavItemActive(item, pathname)
-        return (
+        const className = cn(
+          itemClass,
+          active
+            ? 'text-emerald-800 dark:text-emerald-300'
+            : 'text-muted-foreground hover:text-foreground',
+        )
+        const content = (
+          <>
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className="truncate">{item.label}</span>
+          </>
+        )
+        return nav ? (
+          <button
+            key={item.label}
+            type="button"
+            onClick={() => nav.onNavigate(item.href)}
+            aria-current={active ? 'page' : undefined}
+            className={className}
+          >
+            {content}
+          </button>
+        ) : (
           <Link
             key={item.label}
             href={item.href}
             aria-current={active ? 'page' : undefined}
-            className={cn(
-              itemClass,
-              active
-                ? 'text-emerald-800 dark:text-emerald-300'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className={className}
           >
-            <Icon className="h-5 w-5 shrink-0" />
-            <span className="truncate">{item.label}</span>
+            {content}
           </Link>
         )
       })}

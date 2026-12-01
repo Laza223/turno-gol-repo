@@ -32,6 +32,9 @@ const SPRING_HOJA = { type: 'spring', stiffness: 320, damping: 32, mass: 1 } as 
 
 const CTA = cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'rbar__cta w-full')
 
+/** Lo que se reserva al tocar "Reservar": la cancha elegida, el día, la hora y el filtro de tamaño. */
+export type ReservePick = { courtId: string; date: string; time: string; formato: number | null }
+
 type BarTenant = Pick<
   PublicTenant,
   'slug' | 'allowOnlineBooking' | 'hidePrices' | 'phone' | 'whatsapp'
@@ -62,6 +65,7 @@ export default function ReserveBar({
   formato,
   autoFocus,
   onClose,
+  onReserve,
 }: {
   tenant: BarTenant
   date: string
@@ -75,6 +79,8 @@ export default function ReserveBar({
   /** Al abrirla con un toque el foco entra a la barra; al entrar por un link, no se roba. */
   autoFocus: boolean
   onClose: () => void
+  /** Si viene, "Reservar" es un botón que llama a esto en vez del link a `/reservar` (la demo). */
+  onReserve?: (pick: ReservePick) => void
 }) {
   const reduce = useReducedMotion()
   const mobile = useMediaQuery('(width < 48rem)', false)
@@ -121,12 +127,8 @@ export default function ReserveBar({
 
   let cta: ReactNode = null
   if (court && row && tenant.allowOnlineBooking) {
-    cta = (
-      <Link
-        transitionTypes={['nav-forward']}
-        href={buildReservarHref(tenant.slug, { courtId: court.id, date, time: row.time, formato })}
-        className={CTA}
-      >
+    const label = (
+      <>
         Reservar
         {price && (
           <>
@@ -137,6 +139,20 @@ export default function ReserveBar({
           </>
         )}
         <ArrowRight className="size-5" aria-hidden />
+      </>
+    )
+    const pick: ReservePick = { courtId: court.id, date, time: row.time, formato }
+    cta = onReserve ? (
+      <button type="button" onClick={() => onReserve(pick)} className={CTA}>
+        {label}
+      </button>
+    ) : (
+      <Link
+        transitionTypes={['nav-forward']}
+        href={buildReservarHref(tenant.slug, pick)}
+        className={CTA}
+      >
+        {label}
       </Link>
     )
   } else if (court && row) {

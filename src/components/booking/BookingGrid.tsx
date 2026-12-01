@@ -108,6 +108,13 @@ type Props = {
   actions?: React.ReactNode
   /** "Día | Semana": se reenvía a la barra (GridHeaderBar). */
   viewToggle?: ReactNode
+  /**
+   * Turnos manejados por fuera (la demo en memoria): se pintan estos y el hook
+   * de Realtime queda apagado (sin canal, sin `/api/bookings`, sin polling).
+   */
+  controlledBookings?: GridBooking[]
+  /** Cambiar de día sin `router.push` (la demo en memoria). Llega a la barra. */
+  onNavigateDate?: (date: string) => void
 }
 
 export function BookingGrid({
@@ -130,6 +137,8 @@ export function BookingGrid({
   renderChargeMany,
   actions,
   viewToggle,
+  controlledBookings,
+  onNavigateDate,
 }: Props) {
   // #29: artNow se auto-refresca cada minuto para que isSlotPast no quede
   // congelado en una grilla abierta sin recargar.
@@ -146,11 +155,14 @@ export function BookingGrid({
 
   const { dismissed: hintDismissed, dismiss: dismissHint } = useDismissibleHint(HINT_STORAGE_KEY)
 
-  const { bookings, status, refetch } = useBookingRealtime({
+  const realtime = useBookingRealtime({
     tenantId,
     date,
     initialBookings,
+    enabled: controlledBookings === undefined,
   })
+  const { status, refetch } = realtime
+  const bookings = controlledBookings ?? realtime.bookings
 
   // Del lado del cliente, sobre `bookings` (no `initialBookings`): calcularlo en
   // el server dejaría el número congelado y contradiciendo la grilla apenas
@@ -251,7 +263,7 @@ export function BookingGrid({
     navigateToDate,
     handleSlotClick,
     handleBookingSuccess,
-  } = useGridActions({ courts, date, refetch })
+  } = useGridActions({ courts, date, refetch, onNavigateDate })
 
   const { pulseIds, lastArrival } = useRealtimePulse(bookings, courts)
   const { nowRowIndex, nowFraction, gridScrollRef, nowLineRef } = useNowLine({

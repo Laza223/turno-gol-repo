@@ -8,7 +8,15 @@ export default defineConfig({
     // No escanear worktrees anidados (.worktrees / .claude/worktrees): tienen
     // copias stale de los tests que rompen el run del árbol principal.
     // tests/e2e son specs de Playwright: vitest no puede ni colectarlos.
-    exclude: [...configDefaults.exclude, '**/.worktrees/**', '**/.claude/**', 'tests/e2e/**'],
+    // `.stryker-tmp` es la copia del repo que arma `pnpm test:mutation`: si una
+    // corrida se corta queda en disco, y sin esto `pnpm test` corre cada test dos veces.
+    exclude: [
+      ...configDefaults.exclude,
+      '**/.worktrees/**',
+      '**/.claude/**',
+      '**/.stryker-tmp/**',
+      'tests/e2e/**',
+    ],
     testTimeout: 10_000,
     hookTimeout: 30_000,
     // `pool` explícito: desde Vitest 2 el default pasó de 'threads' a 'forks'. Sin

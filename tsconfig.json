@@ -42,6 +42,8 @@
     "node_modules",
     "ui-ux-pro-max-skill",
     ".worktrees",
+    // Copia del repo que arma `pnpm test:mutation`; si una corrida se corta queda en disco.
+    ".stryker-tmp",
     "TurnoGol-audit-f02",
     // Fixtures de las reglas de Semgrep: contienen violaciones a propósito y no
     // son parte del programa. El `include` de arriba es `**/*.ts` desde la raíz,

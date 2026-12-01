@@ -15,6 +15,12 @@ Thumbs.db
 .worktrees/
 .claude/
 
+# Auditoría de tests (docs/testing/AUDITORIA_TESTS.md): copia de trabajo de
+# Stryker, sus reportes crudos y el paquete que se le pasa al workflow. A git van
+# solo las líneas base, docs/testing/{mutation,test-health}-baseline.json.
+.stryker-tmp/
+/reports/
+
 # Playwright artifacts
 test-results/
 playwright-report/

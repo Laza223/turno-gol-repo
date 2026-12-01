@@ -32,6 +32,42 @@ describe('getCancellationPreview (ENS-2)', () => {
     expect(preview).toEqual({ kind: 'no_deposit' })
   })
 
+  describe('seña con monto que NO está paga (caso real: ya devuelta desde el MP del complejo)', () => {
+    // Mis reservas y el bot no pueden decir "se te devuelve la seña" por plata
+    // que ya volvió, ni avisar "cuenta como tardía": eso es solo sin seña.
+    const bookingStart = Date.UTC(2026, 6, 20, 12, 0, 0)
+    const refunded = {
+      depositStatus: 'refunded',
+      depositAmountCents: 450_000,
+      bookingStartUtcMs: bookingStart,
+      policyHours: 12,
+      lateCancelHours: 4,
+      lateCancelCount: 1,
+    }
+
+    it('dentro del plazo de reembolso → no_deposit, no refund', () => {
+      expect(getCancellationPreview({ ...refunded, nowMs: bookingStart - 13 * HOUR })).toEqual({
+        kind: 'no_deposit',
+      })
+    })
+
+    it('a 2 h del turno con la tardía prendida → no_deposit sin lateCancel', () => {
+      expect(getCancellationPreview({ ...refunded, nowMs: bookingStart - 2 * HOUR })).toEqual({
+        kind: 'no_deposit',
+      })
+    })
+
+    it('seña pendiente con monto (nunca cobrada) → no_deposit', () => {
+      expect(
+        getCancellationPreview({
+          ...refunded,
+          depositStatus: 'pending',
+          nowMs: bookingStart - 13 * HOUR,
+        }),
+      ).toEqual({ kind: 'no_deposit' })
+    })
+  })
+
   it('con seña paga y dentro de la ventana de reembolso → refund', () => {
     const bookingStart = Date.UTC(2026, 6, 20, 12, 0, 0)
     const preview = getCancellationPreview({

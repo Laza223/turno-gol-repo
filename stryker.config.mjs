@@ -41,7 +41,7 @@ const MONEY_AND_TIME = [
   'src/shared/time/week-days.ts',
 ]
 
-export default {
+const config = {
   testRunner: 'vitest',
   // Explícito: con el node_modules estricto de pnpm el autodescubrimiento de
   // plugins no siempre encuentra el runner.
@@ -96,3 +96,5 @@ export default {
   // con esto un cuelgue se corta rápido. Si pasa, la primera respuesta es reintentar.
   dryRunTimeoutMinutes: 6,
 }
+
+export default config

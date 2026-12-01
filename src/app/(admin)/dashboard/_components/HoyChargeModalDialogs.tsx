@@ -7,6 +7,7 @@ import type { RenderCanteenDialog, SlotPanelActions } from '@/components/booking
 import { chargeMode } from '@/components/booking/slot-panel/charge-copy'
 import { NO_SHOW_CONSEQUENCES } from '@/lib/booking/no-show-consequences'
 import { getRefundOutcome, type RefundOutcome } from '@/modules/bookings/refund-outcome'
+import type { SettlementOutcome } from '@/modules/settlements/settlement.types'
 import type { ChargeBooking, HoyCourt } from './HoyChargeModal'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 
@@ -66,6 +67,7 @@ export function HoyChargeModalDialogs({
   abonadoTarget = null,
   setAbonadoTarget,
   onMutated,
+  onSettled,
   onConsumoNoted,
   setLastId,
   onConfirmNoShow,
@@ -106,6 +108,8 @@ export function HoyChargeModalDialogs({
   abonadoTarget?: AbonadoSettlementTarget | null
   setAbonadoTarget?: (target: AbonadoSettlementTarget | null) => void
   onMutated: () => void
+  /** Se registró un mes / pack: qué turnos cubrió. */
+  onSettled?: (outcome: SettlementOutcome) => void
   /** Se anotó un consumo al turno desde el diálogo de cantina: el cobro vuelve a leer lo anotado. */
   onConsumoNoted?: () => void
   setLastId: (id: string | null) => void
@@ -265,7 +269,8 @@ export function HoyChargeModalDialogs({
           defaultYearMonth={booking.date.slice(0, 7)}
           settleAction={actions.settleAbonadoPeriodAction}
           onClose={() => setAbonadoTarget(null)}
-          onSuccess={() => {
+          onSuccess={(outcome) => {
+            onSettled?.(outcome)
             setAbonadoTarget(null)
             setLastId(null)
             onMutated()

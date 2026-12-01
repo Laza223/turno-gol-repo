@@ -19,6 +19,7 @@ import type {
   AbonadoBillingMode,
   SettleAbonadoPeriodInput,
   SettlementActionResult,
+  SettlementOutcome,
 } from '@/modules/settlements/settlement.types'
 import { cn } from '@/lib/utils'
 
@@ -37,7 +38,8 @@ type Props = {
   defaultYearMonth: string
   settleAction: (input: SettleAbonadoPeriodInput) => Promise<SettlementActionResult>
   onClose: () => void
-  onSuccess: () => void
+  /** Recibe el saldado creado y los turnos que cubrió. */
+  onSuccess: (outcome: SettlementOutcome) => void
 }
 
 type ScopeKind = 'pack' | 'monthly'
@@ -178,7 +180,7 @@ export function AbonadoSettlementDialog({
             : 'Las próximas fechas se cubren automáticamente al generarse.',
         variant: 'success',
       })
-      onSuccess()
+      onSuccess(res)
       onClose()
     })
   }

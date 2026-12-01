@@ -513,7 +513,7 @@ async function seedPlayerBan(tx: DbTx): Promise<void> {
     DEMO.tenantId,
     DEMO.playerId,
     DEMO.staffUserId,
-    'Discusión con otro grupo en cancha — bloqueo preventivo (demo auditoría).',
+    'misconduct',
     resolveManualBanUntil('30d', new Date()),
     tx,
   )

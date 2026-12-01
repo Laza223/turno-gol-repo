@@ -10,6 +10,7 @@ import { ScrollRegion } from '@/components/ui/scroll-region'
 import { resolveDepositDisplayStatus } from '@/app/(admin)/reservas/deposit-display'
 import type { BanCheckResult } from '@/modules/bans/ban.service'
 import type { ManualBanDuration } from '@/modules/bans/ban.schema'
+import type { BanReason } from '@/shared/ban-reasons'
 import {
   PLAYER_HISTORY_PAGE_SIZE,
   type PlayerProfile,
@@ -110,7 +111,7 @@ type Props = {
   fixedSlots: PlayerFixedSlotRow[]
   banPlayerAction: (
     playerId: string,
-    reason: string,
+    reasonCode: BanReason,
     duration: ManualBanDuration,
   ) => Promise<ActionResult>
   liftPlayerBanAction: (playerId: string) => Promise<ActionResult>
@@ -217,7 +218,7 @@ export function JugadorProfileView({
               Bloqueado para reservar online
             </p>
             <p className="mt-1 text-xs text-amber-700 dark:text-amber-400/80">
-              {ban.reason}
+              {ban.reason.replace(/\.$/, '')}.
               {ban.until ? ` Hasta el ${formatDateArt(ban.until)}.` : ' Sin fecha de fin.'}
             </p>
           </div>

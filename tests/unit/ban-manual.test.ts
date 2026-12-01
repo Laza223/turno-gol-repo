@@ -25,6 +25,7 @@ type FakeBan = {
   tenantId: string
   playerId: string
   reason: string
+  reasonCode: string | null
   bannedAt: Date
   bannedUntil: Date | null
   bannedBy: string | null
@@ -88,6 +89,7 @@ function makeFakeTx(
           tenantId: row.tenantId as string,
           playerId: row.playerId as string,
           reason: row.reason as string,
+          reasonCode: (row.reasonCode as string | undefined) ?? null,
           bannedAt: (row.bannedAt as Date) ?? new Date(),
           bannedUntil: (row.bannedUntil as Date | null) ?? null,
           bannedBy: (row.bannedBy as string | null) ?? null,
@@ -115,6 +117,7 @@ function makeFakeTx(
           const targets = store.filter((b) => isVigente(b, now))
           for (const t of targets) {
             if ('reason' in patch) t.reason = patch.reason as string
+            if ('reasonCode' in patch) t.reasonCode = patch.reasonCode as string
             if ('bannedUntil' in patch) {
               const v = patch.bannedUntil
               // sql`NOW()` (liftPlayerBan) llega como un objeto SQL de drizzle,
@@ -157,16 +160,17 @@ describe('resolveManualBanUntil', () => {
 })
 
 describe('banPlayerManually + checkPlayerBanned', () => {
-  it('(a) inserta un ban vigente con el reason dado', async () => {
-    const { tx } = makeFakeTx()
+  it('(a) inserta un ban vigente con el código y el texto fijo del motivo', async () => {
+    const { tx, store } = makeFakeTx()
     const until = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
 
-    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Rotura de vidrios', until, tx)
+    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'property_damage', until, tx)
 
+    expect(store[0]!.reasonCode).toBe('property_damage')
     const result = await checkPlayerBanned(PLAYER_ID, TENANT_ID, tx)
     expect(result.banned).toBe(true)
     if (result.banned) {
-      expect(result.reason).toBe('Rotura de vidrios')
+      expect(result.reason).toBe('Rompió algo del complejo')
       expect(result.bannedGlobal).toBe(false)
     }
   })
@@ -174,7 +178,7 @@ describe('banPlayerManually + checkPlayerBanned', () => {
   it('(b) bannedUntil=null (indefinido) queda vigente para checkPlayerBanned', async () => {
     const { tx } = makeFakeTx()
 
-    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Conducta violenta', null, tx)
+    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'misconduct', null, tx)
 
     const result = await checkPlayerBanned(PLAYER_ID, TENANT_ID, tx)
     expect(result.banned).toBe(true)
@@ -183,7 +187,7 @@ describe('banPlayerManually + checkPlayerBanned', () => {
 
   it('(c) liftPlayerBan lo desactiva y checkPlayerBanned deja pasar', async () => {
     const { tx } = makeFakeTx()
-    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Motivo temporal', null, tx)
+    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'unpaid', null, tx)
 
     const lifted = await liftPlayerBan(TENANT_ID, PLAYER_ID, tx)
     expect(lifted).toBe(true)
@@ -201,21 +205,22 @@ describe('banPlayerManually + checkPlayerBanned', () => {
   it('(d) re-banear con un ban vigente ya existente reemplaza (no duplica filas vigentes)', async () => {
     const { tx, store } = makeFakeTx()
     const until1 = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Primer motivo', until1, tx)
+    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'no_show', until1, tx)
 
     const until2 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Segundo motivo', until2, tx)
+    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'late_cancel', until2, tx)
 
     const vigentes = store.filter(
       (b) => b.bannedUntil === null || b.bannedUntil.getTime() > Date.now(),
     )
     expect(vigentes).toHaveLength(1)
-    expect(vigentes[0]!.reason).toBe('Segundo motivo')
+    expect(vigentes[0]!.reason).toBe('Canceló a último momento')
+    expect(vigentes[0]!.reasonCode).toBe('late_cancel')
     expect(vigentes[0]!.bannedUntil?.getTime()).toBe(until2.getTime())
 
     const result = await checkPlayerBanned(PLAYER_ID, TENANT_ID, tx)
     expect(result.banned).toBe(true)
-    if (result.banned) expect(result.reason).toBe('Segundo motivo')
+    if (result.banned) expect(result.reason).toBe('Canceló a último momento')
   })
 
   it('(f) un jugador que no es cliente del complejo no se puede banear: devuelve false y no escribe', async () => {
@@ -224,7 +229,7 @@ describe('banPlayerManually + checkPlayerBanned', () => {
     // antecedente a alguien que nunca visitó el complejo.
     const { tx, store } = makeFakeTx({ esCliente: false })
 
-    const aplicado = await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Motivo', null, tx)
+    const aplicado = await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'other', null, tx)
 
     expect(aplicado).toBe(false)
     expect(store).toHaveLength(0)
@@ -293,10 +298,10 @@ describe('checkPlayerBanned — ban global temporal (LOG-11)', () => {
 describe('getActiveBanReason', () => {
   it('devuelve el reason real de un ban manual vigente', async () => {
     const { tx } = makeFakeTx()
-    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Rotura de vidrios', null, tx)
+    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'property_damage', null, tx)
 
     const reason = await getActiveBanReason(PLAYER_ID, TENANT_ID, tx)
-    expect(reason).toBe('Rotura de vidrios')
+    expect(reason).toBe('Rompió algo del complejo')
   })
 
   it('devuelve null si no hay ban vigente', async () => {
@@ -307,7 +312,7 @@ describe('getActiveBanReason', () => {
 
   it('devuelve null tras levantar el ban (liftPlayerBan)', async () => {
     const { tx } = makeFakeTx()
-    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'Motivo temporal', null, tx)
+    await banPlayerManually(TENANT_ID, PLAYER_ID, STAFF_ID, 'unpaid', null, tx)
     await liftPlayerBan(TENANT_ID, PLAYER_ID, tx)
 
     const reason = await getActiveBanReason(PLAYER_ID, TENANT_ID, tx)

@@ -89,12 +89,12 @@ export const BloquearValidaMotivo: Story = {
     const dialog = within(await body.findByRole('dialog'))
     await userEvent.click(dialog.getByRole('button', { name: 'Bloquear jugador' }))
 
-    await expect(await dialog.findByRole('alert')).toHaveTextContent('Ingresá un motivo.')
+    await expect(await dialog.findByRole('alert')).toHaveTextContent('Elegí un motivo.')
     await expect(args.banPlayerAction).not.toHaveBeenCalled()
   },
 }
 
-/** Bloqueo completo: elige duración, escribe motivo, confirma. */
+/** Bloqueo completo: elige duración y motivo de la lista, confirma. */
 export const BloquearJugadorCompleto: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
@@ -104,18 +104,11 @@ export const BloquearJugadorCompleto: Story = {
     const dialogEl = await body.findByRole('dialog')
     const dialog = within(dialogEl)
     await userEvent.click(dialog.getByRole('radio', { name: '30 días' }))
-    await userEvent.type(
-      dialog.getByLabelText('Motivo (obligatorio)'),
-      'Discusión con otro jugador',
-    )
+    await userEvent.click(dialog.getByRole('radio', { name: 'Problemas de conducta' }))
     await userEvent.click(dialog.getByRole('button', { name: 'Bloquear jugador' }))
 
     await waitFor(() =>
-      expect(args.banPlayerAction).toHaveBeenCalledWith(
-        PLAYER_ID,
-        'Discusión con otro jugador',
-        '30d',
-      ),
+      expect(args.banPlayerAction).toHaveBeenCalledWith(PLAYER_ID, 'misconduct', '30d'),
     )
     await expectGone(dialogEl)
     await expect(await body.findByText('Jugador bloqueado')).toBeVisible()

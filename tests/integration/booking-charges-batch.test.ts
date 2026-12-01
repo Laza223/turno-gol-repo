@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
+import { sql as drizzleSql } from 'drizzle-orm'
+import { closeSql, getSql, withTenantContext, type DbTx } from '@/shared/db/client'
 import { createCashFlow } from '@/modules/cashflow/cashflow.service'
-import { getBookingCharges, sumBookingChargesByBooking } from '@/app/(admin)/reservas/queries'
+import {
+  getBookingCharges,
+  listDayGridBookings,
+  sumBookingChargesByBooking,
+} from '@/app/(admin)/reservas/queries'
 import { depositCashFlowDescription } from '@/modules/bookings/booking.charges'
 import {
   cleanupAll,
@@ -91,6 +96,66 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await closeSql()
+})
+
+/** Complejo propio por caso: un "No pagó" ajeno cambia lo que se está midiendo. */
+async function writeOffScenario() {
+  const sql = getSql()
+  const tid = (await createTestTenant(sql)).id
+  await linkStaffToTenant(sql, tid, staffUserId)
+  const court = await insertCourt(tid)
+  const booking = (timeStart: string, timeEnd: string) =>
+    insertBooking({ tenantId: tid, courtId: court, timeStart, timeEnd })
+  const writeOff = (bookingId: string, amount: number) => sql`
+    INSERT INTO booking_write_offs (tenant_id, booking_id, amount, written_off_by)
+    VALUES (${tid}, ${bookingId}, ${amount}, ${staffUserId})
+  `
+  return { tid, booking, writeOff }
+}
+
+/**
+ * El pool de los tests entra como superusuario (salta RLS). El saldo se mide con
+ * el rol de la app, así el subselect ve lo mismo que en producción.
+ */
+function asAppRole<T>(tid: string, fn: (tx: DbTx) => Promise<T>): Promise<T> {
+  return withTenantContext(tid, async (tx) => {
+    await tx.execute(drizzleSql`SET LOCAL ROLE turnogol_app`)
+    const who = await tx.execute(drizzleSql`SELECT current_user AS role`)
+    expect((who as unknown as Array<{ role: string }>)[0]?.role).toBe('turnogol_app')
+    return fn(tx)
+  })
+}
+
+describe('saldo de la grilla con turnos "No pagó"', () => {
+  it('un perdido no se le resta a los otros turnos del complejo', async () => {
+    const s = await writeOffScenario()
+    const perdido = await s.booking('08:00', '09:00')
+    const sinCobrar = await s.booking('09:00', '10:00')
+    await s.writeOff(perdido, 100000)
+
+    const rows = await asAppRole(s.tid, (tx) => listDayGridBookings(s.tid, FUTURE_DATE, tx))
+    const byId = new Map(rows.map((r) => [r.id, r]))
+
+    expect(byId.get(sinCobrar)).toMatchObject({ writtenOff: 0, pending: 800000 })
+    expect(byId.get(perdido)).toMatchObject({ writtenOff: 100000, pending: 700000 })
+  }, 30_000)
+
+  it('con dos perdidos no lanza y cada turno recibe el suyo', async () => {
+    const s = await writeOffScenario()
+    const a = await s.booking('08:00', '09:00')
+    const b = await s.booking('09:00', '10:00')
+    const sinCobrar = await s.booking('10:00', '11:00')
+    await s.writeOff(a, 100000)
+    await s.writeOff(b, 250000)
+
+    const map = await asAppRole(s.tid, (tx) =>
+      sumBookingChargesByBooking(s.tid, [a, b, sinCobrar], tx),
+    )
+
+    expect(map.get(a)?.writtenOff).toBe(100000)
+    expect(map.get(b)?.writtenOff).toBe(250000)
+    expect(map.has(sinCobrar)).toBe(false)
+  }, 30_000)
 })
 
 describe('sumBookingChargesByBooking — saldo batch de la grilla', () => {

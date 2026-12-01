@@ -70,7 +70,7 @@ import { validateApiOutput } from '@/shared/api-output'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { WRITTEN_OFF_CHARGE_ERROR } from '@/modules/bookings/booking.write-off'
 import { artNowParts, addDays } from '@/shared/dates/art'
-import { slotHasPassed } from '@/shared/time/operating-day'
+import { nightCutoffMins, operatingDateOf, slotHasPassed } from '@/shared/time/operating-day'
 // OJO: hay dos DAY_KEYS exportados con órdenes distintos. Este es el
 // domingo-primero, que es el que indexa `Date#getUTCDay()`; el de
 // `shared/time/week-days` arranca en lunes y NO sirve para indexar.
@@ -666,7 +666,13 @@ export async function listRescheduleSlotsAction(
 
   const now = artNowParts()
   const maxAdvanceDays = tenant.settings.booking_advance_days ?? 6
-  const minDate = now.date
+  // El mínimo es el día operativo: de madrugada, a la noche en curso todavía se
+  // le pueden mover turnos a un horario que no empezó (lo pasado lo saca
+  // `slotHasPassed` abajo). El máximo sigue saliendo del calendario.
+  const minDate = operatingDateOf(
+    new Date(),
+    nightCutoffMins(tenant.openingHours, tenant.closesNextDay),
+  )
   const maxDate = addDays(now.date, maxAdvanceDays)
   if (date < minDate || date > maxDate) {
     return { success: true, slots: [], minDate, maxDate }
@@ -1029,7 +1035,6 @@ const chargeLineSchema = z.object({
 const completeAndChargeSchema = z.object({
   bookingId: uuid,
   charges: z.array(chargeLineSchema).max(10),
-  debtNote: boundedText(500).optional(),
   clientIdempotencyKey: uuid.optional(),
 })
 
@@ -1052,7 +1057,7 @@ export async function completeAndChargeBookingAction(
   const limited = await adminRateLimited(tenant.id)
   if (limited) return { success: false, error: limited }
 
-  const { bookingId, charges, debtNote, clientIdempotencyKey } = parsed.data
+  const { bookingId, charges, clientIdempotencyKey } = parsed.data
 
   // Bug de la clase (rediseño Caja/Cantina, verificado contra Postgres):
   // atrapar una excepción de dominio ADENTRO del callback y devolver
@@ -1073,12 +1078,6 @@ export async function completeAndChargeBookingAction(
       // estado, como siempre, y no se cobra sobre un turno ya cerrado.
       const replay = await findCompletionReplay(bookingId, user.staffUserId, tx)
       if (replay) {
-        // La nota de deuda también es parte del pedido: si viene y no quedó
-        // guardada, el turno se completó por otro camino y esto no es replay.
-        const debtLine = debtNote?.trim() ? `[Deuda] ${debtNote.trim()}` : undefined
-        if (debtLine && !(replay.notesInternal ?? '').split('\n').includes(debtLine)) {
-          throw new BookingNotInConfirmedError(bookingId)
-        }
         if (charges.length > 0) {
           const idempotent = await resolveIdempotentCharges(
             tenant.id,
@@ -1092,13 +1091,8 @@ export async function completeAndChargeBookingAction(
         return replay
       }
 
-      // 1. Complete the booking (validates ends_at, status). La nota de deuda
-      // viaja EN el mismo UPDATE: como segunda sentencia chocaba contra
-      // enforce_booking_invariants_fn (el booking ya está en estado terminal),
-      // rollbackeaba la tx entera y el PostgresError crudo se llevaba puesta
-      // toda la ruta /reservas (🔴 QA 2026-08-13).
-      const noteLine = debtNote?.trim() ? `[Deuda] ${debtNote.trim()}` : undefined
-      const completed = await completeBooking(bookingId, 'admin', tx, user.staffUserId, noteLine)
+      // 1. Complete the booking (validates ends_at, status).
+      const completed = await completeBooking(bookingId, 'admin', tx, user.staffUserId)
 
       // Un bloqueo o una hora de torneo no son el turno de nadie: no hay a
       // quién cobrarle (rediseño 2026-09-14, `block` nunca carga plata). Sin

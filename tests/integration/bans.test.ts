@@ -195,14 +195,16 @@ describe('banPlayerManually / liftPlayerBan — ciclo manual end-to-end bajo RLS
     const courtId = await insertCourt(tenant.id)
 
     await withTenantContext(tenant.id, (tx) =>
-      banPlayerManually(tenant.id, player.id, staff.id, 'Rotura de vidrios', null, tx),
+      banPlayerManually(tenant.id, player.id, staff.id, 'property_damage', null, tx),
     )
 
-    const rows = await sql<{ c: string }[]>`
-      SELECT COUNT(*)::text AS c FROM tenant_player_bans
+    const rows = await sql<{ reason: string; reason_code: string }[]>`
+      SELECT reason, reason_code FROM tenant_player_bans
       WHERE tenant_id = ${tenant.id} AND player_id = ${player.id}
     `
-    expect(Number(rows[0]!.c)).toBe(1)
+    expect([...rows]).toEqual([
+      { reason: 'Rompió algo del complejo', reason_code: 'property_damage' },
+    ])
 
     const checked = await withTenantContext(tenant.id, (tx) =>
       checkPlayerBanned(player.id, tenant.id, tx),
@@ -210,7 +212,7 @@ describe('banPlayerManually / liftPlayerBan — ciclo manual end-to-end bajo RLS
     expect(checked.banned).toBe(true)
     if (checked.banned) {
       expect(checked.bannedGlobal).toBe(false)
-      expect(checked.reason).toBe('Rotura de vidrios')
+      expect(checked.reason).toBe('Rompió algo del complejo')
     }
 
     let caught: unknown = null
@@ -249,7 +251,7 @@ describe('banPlayerManually / liftPlayerBan — ciclo manual end-to-end bajo RLS
         tenant.id,
         player.id,
         staff.id,
-        'Primer motivo',
+        'no_show',
         new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         tx,
       ),
@@ -259,7 +261,7 @@ describe('banPlayerManually / liftPlayerBan — ciclo manual end-to-end bajo RLS
         tenant.id,
         player.id,
         staff.id,
-        'Segundo motivo',
+        'late_cancel',
         new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         tx,
       ),
@@ -278,7 +280,7 @@ describe('banPlayerManually / liftPlayerBan — ciclo manual end-to-end bajo RLS
       checkPlayerBanned(player.id, tenant.id, tx),
     )
     expect(checked.banned).toBe(true)
-    if (checked.banned) expect(checked.reason).toBe('Segundo motivo')
+    if (checked.banned) expect(checked.reason).toBe('Canceló a último momento')
   })
 
   it('liftPlayerBan levanta el ban y el jugador puede reservar de nuevo', async () => {
@@ -290,7 +292,7 @@ describe('banPlayerManually / liftPlayerBan — ciclo manual end-to-end bajo RLS
     const courtId = await insertCourt(tenant.id)
 
     await withTenantContext(tenant.id, (tx) =>
-      banPlayerManually(tenant.id, player.id, staff.id, 'Motivo temporal', null, tx),
+      banPlayerManually(tenant.id, player.id, staff.id, 'unpaid', null, tx),
     )
 
     let blockedFirst: unknown = null
@@ -356,7 +358,7 @@ describe('banPlayerManually / liftPlayerBan — ciclo manual end-to-end bajo RLS
     const courtB = await insertCourt(tenantB.id)
 
     await withTenantContext(tenantA.id, (tx) =>
-      banPlayerManually(tenantA.id, player.id, staff.id, 'Ban solo en A', null, tx),
+      banPlayerManually(tenantA.id, player.id, staff.id, 'misconduct', null, tx),
     )
 
     const checkedB = await withTenantContext(tenantB.id, (tx) =>

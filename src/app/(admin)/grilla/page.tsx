@@ -53,7 +53,7 @@ import {
   settleTabAction,
 } from '@/app/(admin)/caja/cantina/actions'
 import { listCourtRangeGridBookings, listDayGridBookings } from '@/app/(admin)/reservas/queries'
-import { artTodayStr } from '@/shared/dates/art'
+import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
 import { DEFAULT_CANCELLATION_HOURS_BEFORE } from '@/shared/constants'
 
 export default async function GrillaPage(props: {
@@ -66,8 +66,13 @@ export default async function GrillaPage(props: {
   if (!auth.ok) redirect(auth.reason === 'plan' ? '/reactivar' : '/onboarding')
   const { tenant } = auth
 
-  const todayArt = artTodayStr()
-  const dateStr = safeDateParam(searchParams.date, todayArt)
+  // Sin `?date` abre en la noche que se está trabajando, no en el día del
+  // calendario: igual que Hoy y Caja.
+  const today = operatingDateOf(
+    new Date(),
+    nightCutoffMins(tenant.openingHours, tenant.closesNextDay),
+  )
+  const dateStr = safeDateParam(searchParams.date, today)
 
   // H163: `?notice=` viene del rebote de settings/layout.tsx cuando un
   // manager entra a Configuración. Único código soportado por ahora — si

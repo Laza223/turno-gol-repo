@@ -48,12 +48,15 @@ beforeEach(() => {
 })
 
 describe('banPlayerAction', () => {
-  it('(e) rechaza reason vacío sin tocar la DB ni el guard', async () => {
-    const res = await banPlayerAction(PLAYER_ID, '   ', '7d')
-    expect(res.success).toBe(false)
-    expect(vi.mocked(requireOperatorStaff)).not.toHaveBeenCalled()
-    expect(vi.mocked(banPlayerManually)).not.toHaveBeenCalled()
-  })
+  it.each(['', 'Discutió con Juan en la cancha'])(
+    '(e) rechaza un motivo fuera de la lista (%j) sin tocar la DB ni el guard',
+    async (motivo) => {
+      const res = await banPlayerAction(PLAYER_ID, motivo as never, '7d')
+      expect(res).toEqual({ success: false, error: 'Elegí un motivo.' })
+      expect(vi.mocked(requireOperatorStaff)).not.toHaveBeenCalled()
+      expect(vi.mocked(banPlayerManually)).not.toHaveBeenCalled()
+    },
+  )
 
   it('(f) rebota si el guard rechaza (no-staff / rol insuficiente)', async () => {
     vi.mocked(requireOperatorStaff).mockResolvedValue({
@@ -61,29 +64,37 @@ describe('banPlayerAction', () => {
       error: 'Tu rol no permite realizar esta acción.',
     } as never)
 
-    const res = await banPlayerAction(PLAYER_ID, 'Conducta violenta', '7d')
+    const res = await banPlayerAction(PLAYER_ID, 'misconduct', '7d')
 
     expect(res.success).toBe(false)
     if (!res.success) expect(res.error).toBe('Tu rol no permite realizar esta acción.')
     expect(vi.mocked(banPlayerManually)).not.toHaveBeenCalled()
   })
 
-  it('con guard ok y reason válido: banea, audita y revalida', async () => {
+  it('con guard ok y motivo de la lista: banea, audita el código y revalida', async () => {
     mockTx()
-    const res = await banPlayerAction(PLAYER_ID, '  Rotura de vidrios  ', '7d')
+    const res = await banPlayerAction(PLAYER_ID, 'property_damage', '7d')
 
     expect(res.success).toBe(true)
     expect(vi.mocked(banPlayerManually)).toHaveBeenCalledWith(
       'tenant-1',
       PLAYER_ID,
       'staff-1',
-      'Rotura de vidrios',
+      'property_damage',
       new Date('2026-07-21T00:00:00Z'),
       expect.anything(),
     )
     expect(vi.mocked(insertAuditLog)).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ action: 'player.banned', resourceId: PLAYER_ID }),
+      expect.objectContaining({
+        action: 'player.banned',
+        resourceId: PLAYER_ID,
+        metadata: {
+          reasonCode: 'property_damage',
+          duration: '7d',
+          bannedUntil: '2026-07-21T00:00:00.000Z',
+        },
+      }),
     )
   })
 
@@ -91,7 +102,7 @@ describe('banPlayerAction', () => {
     mockTx()
     vi.mocked(banPlayerManually).mockResolvedValue(false)
 
-    const res = await banPlayerAction(PLAYER_ID, 'Motivo', '7d')
+    const res = await banPlayerAction(PLAYER_ID, 'other', '7d')
 
     expect(res.success).toBe(false)
     if (!res.success) expect(res.error).toBe('Esa persona no es cliente de este complejo.')
@@ -99,7 +110,7 @@ describe('banPlayerAction', () => {
   })
 
   it('rechaza un playerId con formato inválido', async () => {
-    const res = await banPlayerAction('no-es-un-uuid', 'motivo', '7d')
+    const res = await banPlayerAction('no-es-un-uuid', 'other', '7d')
     expect(res.success).toBe(false)
     expect(vi.mocked(banPlayerManually)).not.toHaveBeenCalled()
   })

@@ -37,8 +37,9 @@ type Props = {
 /**
  * "Completar turno": SOLO cambia el estado, con confirmación — el cobro vive
  * en "Cobros de turno" (BookingCharges), la única forma de cobrar. Si
- * queda saldo, la nota de deuda y el contacto por WhatsApp se conservan acá
- * porque son parte de "dar por terminado un turno con deuda", no del cobro.
+ * queda saldo, el aviso y el contacto por WhatsApp se muestran acá porque son
+ * parte de "dar por terminado un turno con deuda", no del cobro. Sin nota: era
+ * texto libre sobre personas (Ley 25.326, decisión del dueño 2026-12-01).
  */
 export default function CompleteBookingDialog({
   booking,
@@ -49,14 +50,12 @@ export default function CompleteBookingDialog({
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [debtNote, setDebtNote] = useState('')
   const [lastBookingId, setLastBookingId] = useState<string | null>(null)
 
   // Reset when a new booking is passed
   if (booking && booking.id !== lastBookingId) {
     setLastBookingId(booking.id)
     setError(null)
-    setDebtNote('')
   }
 
   if (!booking) return null
@@ -89,7 +88,6 @@ export default function CompleteBookingDialog({
       const res = await completeAndChargeAction({
         bookingId: booking!.id,
         charges: [],
-        debtNote: hasDebt ? debtNote : undefined,
         clientIdempotencyKey,
       })
       if (res.success) {
@@ -120,15 +118,7 @@ export default function CompleteBookingDialog({
         <div className="space-y-4">
           <AccountSummary booking={booking} summary={summary} />
 
-          {hasDebt && (
-            <DebtNotice
-              booking={booking}
-              label={label}
-              pendingCents={summary.pending}
-              debtNote={debtNote}
-              onDebtNoteChange={setDebtNote}
-            />
-          )}
+          {hasDebt && <DebtNotice booking={booking} label={label} pendingCents={summary.pending} />}
 
           {/* Error */}
           {error && (
@@ -220,19 +210,15 @@ function AccountSummary({
   )
 }
 
-/** Aviso de deuda con la nota opcional y el contacto por WhatsApp. */
+/** Aviso de deuda con el contacto por WhatsApp. */
 function DebtNotice({
   booking,
   label,
   pendingCents,
-  debtNote,
-  onDebtNoteChange,
 }: {
   booking: CompleteBookingDialogBooking
   label: string
   pendingCents: number
-  debtNote: string
-  onDebtNoteChange: (note: string) => void
 }) {
   const contactName = booking.playerName || booking.guestName
   const contactPhone = booking.playerPhone || booking.guestPhone
@@ -248,14 +234,6 @@ function DebtNotice({
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         Falta cobrar {formatArs(pendingCents)}
       </p>
-      <textarea
-        aria-label="Nota interna (opcional)"
-        value={debtNote}
-        onChange={(e) => onDebtNoteChange(e.target.value)}
-        placeholder="Nota interna (opcional): ej. faltó pagar Juan"
-        rows={2}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
-      />
       {contactName && contactPhone && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">

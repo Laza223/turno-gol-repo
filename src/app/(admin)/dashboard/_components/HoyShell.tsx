@@ -15,8 +15,10 @@ import type {
   SellTicketForBooking,
 } from '@/app/(admin)/grilla/_components/BookingCanteenDialog'
 import { useNowMsAfterHydration } from '@/hooks/use-now'
+import { toast } from '@/hooks/use-toast'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
 import { buildCourtBoard, type BoardBooking } from '@/lib/dashboard/today-board'
+import type { SettlementRow } from '@/modules/settlements/settlement.types'
 import { CobrarVariosDialog } from './CobrarVariosDialog'
 import { HoyChargeModal, type HoyCourt } from './HoyChargeModal'
 
@@ -37,6 +39,19 @@ const AUTO_REFRESH_MS = 60_000
 /** Cada cuánto se recalcula qué turno empezó o terminó (sin volver al servidor). */
 const CLOCK_TICK_MS = 30_000
 
+/** La última versión vista del turno abierto. */
+type LastSeen = {
+  booking: BoardBooking
+  /** Era de la lista de días anteriores. */
+  earlier: boolean
+  /**
+   * El saldado que cubrió este turno desde el modal: sale de la lista sin haber
+   * recibido un cobro suyo. Se descarta cuando el servidor vuelve a mandar el
+   * turno (por ejemplo, tras "Deshacer saldado"): desde ahí vale lo que llegó.
+   */
+  settlement?: SettlementRow
+}
+
 /**
  * El tablero de Hoy con su modal de cobro. Es el dueño del turno abierto y del
  * reloj, y va POR ENCIMA de las listas: un `router.refresh()` reemplaza los
@@ -51,7 +66,9 @@ const CLOCK_TICK_MS = 30_000
  * Los turnos no cobrados de días anteriores llegan en otra lista que solo trae
  * los que DEBEN: el que se termina de pagar sale de ella. Por eso se guarda la
  * última versión vista del turno abierto y, si era de esa lista y se fue, el
- * modal lo muestra saldado en vez de cerrarse sin decir nada.
+ * modal lo muestra sin saldo en vez de cerrarse sin decir nada: cobrado, o
+ * "Saldado" / "No pagó" si salió así. Salvo que el último cobro se haya rechazado:
+ * ahí se fue por otro motivo, y se cierra avisando cuál.
  */
 export function HoyShell({
   bookings,
@@ -68,7 +85,7 @@ export function HoyShell({
 }: {
   /** Todos los turnos del día (todas las canchas), con sus instantes físicos. */
   bookings: BoardBooking[]
-  /** Turnos jugados y no cobrados de días anteriores (los más recientes primero). */
+  /** Turnos ya terminados y no cobrados de días anteriores (los más recientes primero). */
   earlier: { bookings: EarlierBooking[]; count: number; pendingCents: number }
   courts: HoyCourt[]
   daySlots: string[]
@@ -99,7 +116,8 @@ export function HoyShell({
   const [lostById, setLostById] = useState<Record<string, number>>({})
   // "Cobrar los N": las tarjetas de los turnos en rojo, en un diálogo aparte.
   const [manyOpen, setManyOpen] = useState(false)
-  const [lastSeen, setLastSeen] = useState<{ booking: BoardBooking; earlier: boolean } | null>(null)
+  const rejection = useChargeRejection(bookings, earlier.bookings)
+  const [lastSeen, setLastSeen] = useState<LastSeen | null>(null)
 
   // Antes de hidratar el hook devuelve 0, y entre ticks su valor puede ir por
   // detrás de la hora del servidor recién llegada: el máximo nunca retrocede.
@@ -112,16 +130,15 @@ export function HoyShell({
   const past = openId && !today ? earlier.bookings.find((b) => b.id === openId) : undefined
   const fresh = today ?? past ?? null
   if (fresh && fresh !== lastSeen?.booking) setLastSeen({ booking: fresh, earlier: !today })
-  // Con la lista completa, un turno de un día anterior que se fue de ella se
-  // terminó de pagar. Si la lista no entra entera (hay más de los que se traen),
-  // pudo haberse corrido afuera sin cobrarse: ahí el modal se cierra en vez de
-  // decir "Cobrado" sin saberlo.
-  const earlierComplete = earlier.count <= earlier.bookings.length
   const openBooking =
     fresh ??
-    (openId && lastSeen?.booking.id === openId && lastSeen.earlier && earlierComplete
-      ? settledCopy(lastSeen.booking, lostById[lastSeen.booking.id] ?? 0)
-      : null)
+    goneEarlierAsSettled({
+      openId,
+      lastSeen,
+      earlierComplete: earlier.count <= earlier.bookings.length,
+      rejectedId: rejection.bookingId,
+      lostById,
+    })
   // El turno abierto de hoy dejó de existir (se canceló, se reprogramó a otro
   // día): se cierra el modal en vez de dejarlo mostrando un turno fantasma.
   if (openId && !openBooking) setOpenId(null)
@@ -230,20 +247,115 @@ export function HoyShell({
           // y el cobro lo suma (docs/decisions/2026-11-17-consumos-anotados-al-turno.md).
           renderCanteenDialog={renderCanteenDialog}
           allowNoShow={false}
-          next={next}
-          onClose={() => setOpenId(null)}
-          onMutated={() => startRefresh(() => refresh())}
+          // Fuera de la lista del día es de un día anterior (o lo era al saldarse).
+          allowBookingChanges={Boolean(today)}
+          next={
+            next && {
+              ...next,
+              onOpen: () => {
+                rejection.dismiss()
+                next.onOpen()
+              },
+            }
+          }
+          onClose={() => {
+            rejection.dismiss()
+            setOpenId(null)
+          }}
+          onMutated={() => {
+            rejection.dismiss()
+            startRefresh(() => refresh())
+          }}
+          onChargeRejected={(bookingId, reason) => {
+            rejection.record(bookingId, reason)
+            startRefresh(() => refresh())
+          }}
           cancellationPolicyHours={cancellationPolicyHours}
           lateCancelHours={lateCancelHours}
           onWrittenOff={(id, cents) => setLostById((prev) => ({ ...prev, [id]: cents }))}
+          // Un mes o pack puede no cubrir el turno abierto: solo cuenta si lo cubrió.
+          onSettled={({ settlement, coveredBookingIds }) =>
+            setLastSeen((prev) =>
+              prev && coveredBookingIds.includes(prev.booking.id) ? { ...prev, settlement } : prev,
+            )
+          }
         />
       )}
     </div>
   )
 }
 
-/** El turno como se vio la última vez, pero saldado: lo que se cobró fue lo que faltaba. */
-function settledCopy(booking: BoardBooking, writtenOffCents: number): BoardBooking {
+/**
+ * El último cobro que el servidor rechazó. Mientras valga, que ese turno salga de
+ * la lista NO significa que se haya cobrado. Si ya no está en ninguna lista, el
+ * modal se cierra solo y el motivo, que estaba adentro, se muestra en un aviso.
+ * Quien cierra el modal o pasa a otro ya leyó el motivo (`dismiss`): que el turno
+ * salga de la lista más tarde no tiene que volver a avisarlo.
+ */
+function useChargeRejection(
+  bookings: readonly { id: string }[],
+  earlierBookings: readonly { id: string }[],
+) {
+  const [rejection, setRejection] = useState<{ bookingId: string; reason: string } | null>(null)
+  const isGone =
+    rejection !== null &&
+    ![...bookings, ...earlierBookings].some((b) => b.id === rejection.bookingId)
+  useEffect(() => {
+    if (isGone && rejection) toast({ title: rejection.reason, variant: 'destructive' })
+  }, [isGone, rejection])
+  return {
+    bookingId: rejection?.bookingId ?? null,
+    record: (bookingId: string, reason: string) => setRejection({ bookingId, reason }),
+    dismiss: () => setRejection(null),
+  }
+}
+
+/**
+ * El turno abierto de un día anterior que se fue de su lista, mostrado como
+ * saldado. Con la lista completa, irse de ella es haberse terminado de pagar. Si
+ * la lista no entra entera (hay más de los que se traen), pudo haberse corrido
+ * afuera sin cobrarse; y si su último cobro se rechazó, se fue por otro motivo.
+ * En esos casos devuelve `null` y el modal se cierra en vez de decir "Cobrado"
+ * sin saberlo.
+ */
+function goneEarlierAsSettled({
+  openId,
+  lastSeen,
+  earlierComplete,
+  rejectedId,
+  lostById,
+}: {
+  openId: string | null
+  lastSeen: LastSeen | null
+  earlierComplete: boolean
+  rejectedId: string | null
+  lostById: Record<string, number>
+}): BoardBooking | null {
+  if (!openId || !lastSeen || lastSeen.booking.id !== openId || !lastSeen.earlier) return null
+  if (!earlierComplete || rejectedId === openId) return null
+  return settledCopy(lastSeen.booking, lostById[openId] ?? 0, lastSeen.settlement)
+}
+
+/**
+ * El turno como se vio la última vez, ya sin saldo. Si no se saldó ni se dio por
+ * perdido, lo que faltaba se cobró.
+ */
+function settledCopy(
+  booking: BoardBooking,
+  writtenOffCents: number,
+  settlement: SettlementRow | undefined,
+): BoardBooking {
+  // Saldado: con los mismos campos que trae un turno saldado del servidor. Lo
+  // cobrado del turno no cambia.
+  if (settlement) {
+    return {
+      ...booking,
+      pending: 0,
+      settlementId: settlement.id,
+      settlementKind: settlement.kind,
+      settlementOrigin: settlement.paymentOrigin,
+    }
+  }
   // Dado por perdido: sin saldo, pero lo que falta NO se cobró.
   if (writtenOffCents > 0) return { ...booking, pending: 0, writtenOff: writtenOffCents }
   const pending = booking.pending ?? 0

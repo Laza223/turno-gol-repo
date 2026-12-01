@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { CalendarX, CalendarDays } from 'lucide-react'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
-import { artTodayStr, addDays } from '@/shared/dates/art'
+import { addDays } from '@/shared/dates/art'
+import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
 import {
   countTenantBookingsByStatus,
   listTenantBookings,
@@ -54,7 +55,9 @@ export default async function ReservasPage(props: Props) {
   if (!auth.ok) redirect(auth.reason === 'plan' ? '/reactivar' : '/login')
   const { tenant } = auth
 
-  const today = artTodayStr()
+  const instant = now()
+  // "Hoy" es el día operativo: los grupos salen de `bookings.date`.
+  const today = operatingDateOf(instant, nightCutoffMins(tenant.openingHours, tenant.closesNextDay))
   const tomorrow = addDays(today, 1)
   const yesterday = addDays(today, -1)
   const scope: ReservaScope = resolveScope(searchParams.dia ?? '')
@@ -63,7 +66,6 @@ export default async function ReservasPage(props: Props) {
   const q = (searchParams.q ?? '').trim().slice(0, 80)
   const page = parsePage(searchParams.pagina)
   const requestedCourt = searchParams.cancha ?? ''
-  const instant = now()
 
   // Mismo tx (una conexión): secuencial, no Promise.all.
   const { rows, counts, courts, courtId } = await withTenantContext(tenant.id, async (tx) => {

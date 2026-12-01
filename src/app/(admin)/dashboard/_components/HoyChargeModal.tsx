@@ -15,6 +15,7 @@ import { gridSlotVisual } from '@/lib/booking/slot-visual'
 import { hasEndedAt, whenLabel } from '@/lib/dashboard/today-board'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
 import type { GridBooking } from '@/lib/booking/grid-cells'
+import type { SettlementOutcome } from '@/modules/settlements/settlement.types'
 import type { CourtPricingData } from '@/modules/courts/court.types'
 import { HoyChargeModalHeader } from './HoyChargeModalHeader'
 import { HoyChargeModalMenu } from './HoyChargeModalMenu'
@@ -75,13 +76,16 @@ export function HoyChargeModal({
   actions,
   renderCanteenDialog,
   allowNoShow = true,
+  allowBookingChanges = true,
   next,
   onClose,
   onMutated,
+  onChargeRejected,
   hasEnded: hasEndedFallback,
   cancellationPolicyHours = null,
   lateCancelHours = 0,
   onWrittenOff,
+  onSettled,
 }: {
   booking: ChargeBooking
   courtName: string
@@ -99,11 +103,24 @@ export function HoyChargeModal({
    * es solo para cobrar (pedido del dueño, 2026-09-25).
    */
   allowNoShow?: boolean
+  /**
+   * Ofrecer cancelar, editar y reprogramar. Hoy lo apaga en los turnos de días
+   * anteriores: ahí el modal es para cobrar, y un turno que sale de esa lista por
+   * otro motivo se leería como "Cobrado ✓". Además Editar necesita los turnos y
+   * horarios de SU día, y Hoy solo trae los del día en curso.
+   */
+  allowBookingChanges?: boolean
   /** El siguiente para cobrar. Sin esto (la Grilla) no se ofrece seguir de largo. */
   next?: NextToCharge
   onClose: () => void
   /** Se cobró (o se movió/canceló): el shell tiene que refrescar la pantalla. */
   onMutated: () => void
+  /**
+   * El servidor rechazó el cobro: hay que refrescar, pero NO se cobró nada. Hoy lo
+   * necesita aparte de `onMutated` para no leer como cobrado un turno que sale de
+   * la lista. Sin esto (la Grilla) alcanza con refrescar.
+   */
+  onChargeRejected?: (bookingId: string, reason: string) => void
   /**
    * "¿Ya terminó?" cuando el turno no trae `endsAtMs` (Realtime crudo, ver
    * `ChargeBooking`). Hoy siempre trae el instante y este prop no hace falta;
@@ -124,6 +141,12 @@ export function HoyChargeModal({
    * día anterior que se va de la lista no se lea como "Cobrado ✓".
    */
   onWrittenOff?: (bookingId: string, writtenOffCents: number) => void
+  /**
+   * Se marcó como saldado o se registró un mes / pack, con los turnos que cubrió. Hoy
+   * lo usa para que un turno de un día anterior que se va de la lista no se lea como
+   * "Cobrado ✓".
+   */
+  onSettled?: (outcome: SettlementOutcome) => void
 }) {
   const hasEnded =
     typeof booking.endsAtMs === 'number'
@@ -182,6 +205,7 @@ export function HoyChargeModal({
     hasEnded,
     actions,
     notifyMutated: onMutated,
+    onRejected: (reason) => (onChargeRejected ? onChargeRejected(booking.id, reason) : onMutated()),
     resetLastId: () => setLastId(null),
     withConsumos: true,
   })
@@ -230,6 +254,9 @@ export function HoyChargeModal({
   const gates = {
     ...baseGates,
     canMarkNoShow: baseGates.canMarkNoShow && allowNoShow,
+    canCancel: baseGates.canCancel && allowBookingChanges,
+    canEdit: baseGates.canEdit && allowBookingChanges,
+    canReschedule: baseGates.canReschedule && allowBookingChanges,
   }
   const visual = gridSlotVisual({ ...booking, ended: hasEnded })
   const name = rowDisplayName(booking)
@@ -339,6 +366,7 @@ export function HoyChargeModal({
       clientIdempotencyKey: settleIdempotencyKey,
     })
     if (!res.success) return { success: false, error: res.error }
+    onSettled?.(res)
     setLastId(null)
     toast({ title: 'Turno marcado como saldado', variant: 'success' })
     onMutated()
@@ -546,6 +574,7 @@ export function HoyChargeModal({
         releaseBlockOpen={releaseBlockOpen}
         setReleaseBlockOpen={setReleaseBlockOpen}
         onMutated={onMutated}
+        onSettled={onSettled}
         onConsumoNoted={reloadConsumos}
         setLastId={setLastId}
         onConfirmNoShow={onConfirmNoShow}

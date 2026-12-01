@@ -1536,7 +1536,7 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
   3. Ficha: nombre (`h1`), Email/Teléfono/Cliente desde (`JugadorProfileView.tsx:92-110`); 4 stat cards `Reservas totales/Completadas/Ausencias/Tasa de ausencia` (líneas 76-119).
   4. Si `ban.banned`: banner ámbar **`Bloqueado para reservar online`** + `{ban.reason}` + `Hasta el {fecha}.` o `Sin fecha de fin.` (líneas 121-131).
   5. Botón **`Bloquear jugador`** (si no está baneado) o **`Levantar bloqueo`** (si lo está) — oculto por completo si el ban es global (`players.status='banned'`, `ban.bannedGlobal`) (`BanPlayerControls.tsx:55-92`).
-  6. Para banear: click `Bloquear jugador` → `ConfirmDialog` título **`Bloquear jugador`**, radios de **Duración** `7 días`/`30 días`/`Indefinido` (mock: `7 días`) + textarea **`Motivo (obligatorio)`** (mock: `"Faltó sin avisar"`) → confirmar (líneas 92-133).
+  6. Para banear: click `Bloquear jugador` → `ConfirmDialog` título **`Bloquear jugador`**, radios de **Duración** `7 días`/`30 días`/`Permanente` (mock: `7 días`) + radios de **Motivo**, lista cerrada sin ninguno preelegido (mock: `Faltó sin avisar`) → confirmar.
   7. Sección **`Historial de reservas`** con fecha/horario/cancha/tipo/precio/estado (líneas 140-165).
 - **Comportamiento de componentes:**
   - Loading: no hay estado de carga cliente explícito — la página es un Server Component (`page.tsx`); `BanPlayerControls` es `'use client'` pero no expone `isPending` (delegado al `ConfirmDialog` genérico).

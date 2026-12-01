@@ -296,7 +296,6 @@ export async function createManualBooking(
         paymentMethod,
         guestName: input.playerId ? null : (input.guestName ?? null),
         guestPhone: input.playerId ? null : (input.guestPhone ?? null),
-        notesInternal: input.notesInternal ?? null,
         notesPlayer: input.notesPlayer ?? null,
       })
       .returning()
@@ -355,7 +354,6 @@ export type CreateMultiDateEventInput = {
   totalAmount?: number
   paymentMode: 'unpaid' | 'caja' | 'already_settled'
   charges?: SettlementChargeLine[]
-  notesInternal?: string
   clientIdempotencyKey?: string
 }
 
@@ -477,7 +475,6 @@ export async function createMultiDateEventBookings(
           paymentMethod: null,
           guestName: input.playerId ? null : (input.guestName ?? null),
           guestPhone: input.playerId ? null : (input.guestPhone ?? null),
-          notesInternal: input.notesInternal ?? null,
         })),
       )
       .returning()
@@ -939,15 +936,6 @@ export async function completeBooking(
   actor: 'admin' | 'system',
   tx: DbTx,
   staffUserId?: string,
-  /**
-   * Línea a anexar a `notes_internal` (ej. la nota de deuda de "Completar con
-   * deuda"). Va en el MISMO UPDATE que la transición, por el mismo motivo que la
-   * captura de seña en `applyNoShow`: `enforce_booking_invariants_fn` bloquea
-   * cualquier UPDATE posterior sobre un booking ya en estado terminal, así que
-   * una segunda sentencia rollbackeaba la transacción entera y escalaba el error
-   * crudo de Postgres al error boundary de toda la ruta (🔴 QA 2026-08-13).
-   */
-  appendNote?: string,
 ): Promise<BookingRow> {
   assertTransition('confirmed', 'completed', { actor })
 
@@ -972,11 +960,6 @@ export async function completeBooking(
       status: 'completed',
       completedByStaff: staffUserId ?? null,
       updatedAt: new Date(),
-      ...(appendNote
-        ? {
-            notesInternal: sql`CASE WHEN COALESCE(${bookings.notesInternal}, '') = '' THEN ${appendNote} ELSE ${bookings.notesInternal} || chr(10) || ${appendNote} END`,
-          }
-        : {}),
     })
     .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'confirmed')))
     .returning()

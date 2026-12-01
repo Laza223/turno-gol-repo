@@ -233,6 +233,18 @@ export const notificationStatusEnum = pgEnum('notification_status', [
 // ─── Audit ──────────────────────────────────────────────────────
 export const auditActorTypeEnum = pgEnum('audit_actor_type', ['staff', 'player', 'system'])
 
+// ─── Motivo de bloqueo manual (migr. 123) ───────────────────────
+// Set CERRADO: sin texto libre sobre personas (Ley 25.326). Los labels en
+// español viven en `src/shared/ban-reasons.ts`.
+export const banReasonEnum = pgEnum('ban_reason', [
+  'no_show',
+  'late_cancel',
+  'unpaid',
+  'misconduct',
+  'property_damage',
+  'other',
+])
+
 // ─── Etiquetas de cliente (B12 / decisión v2 D3, migr. 074) ─────
 // Set CERRADO a propósito: sin texto libre sobre personas (Ley 25.326). Los
 // labels en español viven en `src/modules/relationships/player-tags.ts`.

@@ -2,11 +2,16 @@
 
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import type { ArtNow } from '@/hooks/use-art-now'
+import { addDays } from '@/shared/dates/art'
+import { END_OF_DAY_MINS, hhmmToMins } from '@/shared/time/operating-day'
 
 type Params = {
   artNow: ArtNow
   date: string
   visibleSlots: string[]
+  /** Apertura del día mirado, HH:MM. */
+  openHhmm: string
+  closesNextDay: boolean
 }
 
 /**
@@ -20,7 +25,7 @@ type Params = {
  * (`nowLineRef` contra `gridScrollRef`) y deja la línea al ~30% del alto del
  * scroller. Corre una vez por fecha (el componente se remonta con key={date}).
  */
-export function useNowLine({ artNow, date, visibleSlots }: Params): {
+export function useNowLine({ artNow, date, visibleSlots, openHhmm, closesNextDay }: Params): {
   nowRowIndex: number | null
   nowFraction: number
   gridScrollRef: MutableRefObject<HTMLDivElement | null>
@@ -28,16 +33,18 @@ export function useNowLine({ artNow, date, visibleSlots }: Params): {
 } {
   const { nowRowIndex, nowFraction } = useMemo(() => {
     const miss = { nowRowIndex: null, nowFraction: 0 } as const
-    if (!artNow.date || artNow.date !== date) return miss
+    if (!artNow.date) return miss
+    // Eje continuo del día mirado (ver operating-day.ts): con `closesNextDay`, la
+    // madrugada del día siguiente sigue siendo esta noche y va después de las 24:00.
+    const isNextMorning = closesNextDay && artNow.date === addDays(date, 1)
+    if (artNow.date !== date && !isNextMorning) return miss
     const first = visibleSlots[0]
     if (!first) return miss
-    const [nH, nM] = artNow.time.split(':').map(Number)
-    const [fH, fM] = first.split(':').map(Number)
-    if (nH === undefined || nM === undefined || fH === undefined || fM === undefined) return miss
 
-    const nowMins = nH * 60 + nM
-    const firstMins = fH * 60 + fM
-    // Antes de la apertura visible (o madrugada operativa) no se dibuja.
+    const nowMins = hhmmToMins(artNow.time) + (isNextMorning ? END_OF_DAY_MINS : 0)
+    const startsLateNight = closesNextDay && hhmmToMins(first) < hhmmToMins(openHhmm)
+    const firstMins = hhmmToMins(first) + (startsLateNight ? END_OF_DAY_MINS : 0)
+    // Antes de la primera fila visible no se dibuja.
     if (nowMins < firstMins) return miss
 
     const elapsed = nowMins - firstMins
@@ -46,7 +53,7 @@ export function useNowLine({ artNow, date, visibleSlots }: Params): {
     if (idx >= visibleSlots.length) return miss
 
     return { nowRowIndex: idx, nowFraction: (elapsed % 60) / 60 }
-  }, [artNow.time, artNow.date, date, visibleSlots])
+  }, [artNow.time, artNow.date, date, visibleSlots, openHhmm, closesNextDay])
 
   const gridScrollRef = useRef<HTMLDivElement | null>(null)
   const nowLineRef = useRef<HTMLDivElement | null>(null)

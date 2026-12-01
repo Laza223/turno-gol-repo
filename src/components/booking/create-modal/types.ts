@@ -32,7 +32,6 @@ type CreateMultiDateEventPayload = {
   totalAmount?: number
   paymentMode: 'unpaid' | 'caja' | 'already_settled'
   charges?: SettlementChargeLine[]
-  notesInternal?: string
   clientIdempotencyKey?: string
 }
 

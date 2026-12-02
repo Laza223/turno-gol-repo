@@ -87,7 +87,7 @@ export function HoyChargeModal({
   onWrittenOff,
   onSettled,
   onPaidInFull,
-  exitUnconfirmed = false,
+  unconfirmedExitDay,
 }: {
   booking: ChargeBooking
   courtName: string
@@ -156,10 +156,12 @@ export function HoyChargeModal({
   onPaidInFull?: (bookingId: string) => void
   /**
    * El turno se fue de los no cobrados sin que se sepa cómo (lo cerró otro puesto, o
-   * se perdió una respuesta): se avisa, sin su plata ni acciones sobre él.
+   * se perdió una respuesta): se avisa, sin su plata ni acciones sobre él. Llega con
+   * su día escrito ("ayer", "dom 29 de noviembre") para mandar a mirarlo.
    */
-  exitUnconfirmed?: boolean
+  unconfirmedExitDay?: string
 }) {
+  const exitUnconfirmed = unconfirmedExitDay !== undefined
   const hasEnded =
     typeof booking.endsAtMs === 'number'
       ? hasEndedAt({ endsAtMs: booking.endsAtMs }, nowMs)
@@ -493,7 +495,7 @@ export function HoyChargeModal({
               onRetry={retryUnconfirmedCharge}
               consumos={consumosView}
               settled={settled}
-              exitUnconfirmed={exitUnconfirmed}
+              unconfirmedExitDay={unconfirmedExitDay}
               lostCents={lostCents}
               onClose={onClose}
               next={next ? { ...next, onOpen: goNext } : undefined}

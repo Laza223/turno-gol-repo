@@ -251,6 +251,7 @@ export const UnTurnoDeAyerQueSaleSinCobroConfirmadoAvisa: Story = {
 
     args.controllerRef.current?.replaceEarlier([])
     await waitFor(() => expect(dialog.getByText('Ya no figura como no cobrado')).toBeVisible())
+    await expect(dialog.getByText(/Revisalo en la Grilla de ayer\./)).toBeVisible()
     await expect(dialog.queryByText('Cobrado ✓')).toBeNull()
     await expect(dialog.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
     await expect(dialog.getByRole('button', { name: 'Listo' })).toBeVisible()

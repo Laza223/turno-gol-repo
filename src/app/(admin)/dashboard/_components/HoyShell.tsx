@@ -56,8 +56,8 @@ type ExitProof = {
  */
 type LastSeen = ExitProof & {
   booking: BoardBooking
-  /** Era de la lista de días anteriores. */
-  earlier: boolean
+  /** Si era de la lista de días anteriores, su día escrito: "ayer", "dom 29 de noviembre". */
+  earlierDayLabel?: string
 }
 
 /**
@@ -136,7 +136,9 @@ export function HoyShell({
   const today = openId ? bookings.find((b) => b.id === openId) : undefined
   const past = openId && !today ? earlier.bookings.find((b) => b.id === openId) : undefined
   const fresh = today ?? past ?? null
-  if (fresh && fresh !== lastSeen?.booking) setLastSeen({ booking: fresh, earlier: !today })
+  if (fresh && fresh !== lastSeen?.booking) {
+    setLastSeen({ booking: fresh, earlierDayLabel: past?.dayLabel })
+  }
   const gone = fresh
     ? null
     : goneEarlier({
@@ -284,7 +286,7 @@ export function HoyShell({
           }}
           cancellationPolicyHours={cancellationPolicyHours}
           lateCancelHours={lateCancelHours}
-          exitUnconfirmed={gone?.unconfirmed}
+          unconfirmedExitDay={gone?.unconfirmedDay}
           onPaidInFull={(id) => noteExit([id], { paidInFull: true })}
           onWrittenOff={(id, writtenOffCents) => noteExit([id], { writtenOffCents })}
           // Un mes o pack puede no cubrir el turno abierto: solo cuenta si lo cubrió.
@@ -325,8 +327,8 @@ function useChargeRejection(
 /** El turno abierto que ya no está en ninguna lista, tal como lo muestra el modal. */
 type GoneBooking = {
   booking: BoardBooking
-  /** Sin ninguna prueba: no se puede decir cómo se cerró. */
-  unconfirmed: boolean
+  /** Solo sin ninguna prueba de cómo se cerró: su día, para mandar a mirarlo. */
+  unconfirmedDay?: string
 }
 
 /**
@@ -346,19 +348,22 @@ function goneEarlier({
   earlierComplete: boolean
   rejectedId: string | null
 }): GoneBooking | null {
-  if (!openId || !lastSeen || lastSeen.booking.id !== openId || !lastSeen.earlier) return null
-  if (!earlierComplete || rejectedId === openId) return null
-  return goneCopy(lastSeen)
+  if (!openId || !lastSeen || lastSeen.booking.id !== openId) return null
+  const { earlierDayLabel } = lastSeen
+  if (!earlierDayLabel || !earlierComplete || rejectedId === openId) return null
+  return goneCopy(lastSeen, earlierDayLabel)
 }
 
 /** El turno como se vio la última vez, ya sin saldo y con lo que se sabe de su cierre. */
-function goneCopy({ booking, settlement, writtenOffCents = 0, paidInFull }: LastSeen): GoneBooking {
+function goneCopy(
+  { booking, settlement, writtenOffCents = 0, paidInFull }: LastSeen,
+  dayLabel: string,
+): GoneBooking {
   const closed = { ...booking, pending: 0 }
   // Saldado: con los mismos campos que trae un turno saldado del servidor. Lo
   // cobrado del turno no cambia.
   if (settlement) {
     return {
-      unconfirmed: false,
       booking: {
         ...closed,
         settlementId: settlement.id,
@@ -368,13 +373,11 @@ function goneCopy({ booking, settlement, writtenOffCents = 0, paidInFull }: Last
     }
   }
   // Dado por perdido: sin saldo, pero lo que falta NO se cobró.
-  if (writtenOffCents > 0) {
-    return { unconfirmed: false, booking: { ...closed, writtenOff: writtenOffCents } }
-  }
+  if (writtenOffCents > 0) return { booking: { ...closed, writtenOff: writtenOffCents } }
   if (paidInFull) {
     const totalPaid = (booking.totalPaid ?? 0) + (booking.pending ?? 0)
-    return { unconfirmed: false, booking: { ...closed, totalPaid } }
+    return { booking: { ...closed, totalPaid } }
   }
   // Sin saldo solo para que no ofrezca cobrarlo: el modal no muestra su plata.
-  return { unconfirmed: true, booking: closed }
+  return { booking: closed, unconfirmedDay: dayLabel }
 }

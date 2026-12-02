@@ -56,7 +56,7 @@ const EARLIER = {
   id: 'b1',
   courtId: 'c1',
   date: '2026-11-29',
-  dayLabel: 'antes de ayer',
+  dayLabel: 'dom 29 de noviembre',
   timeStart: '20:00',
   timeEnd: '21:00',
   startsAtMs: Date.parse('2026-11-29T20:00:00-03:00'),
@@ -89,7 +89,7 @@ function settled(
   }
 }
 
-function openEarlier(actions: Partial<SlotPanelActions>) {
+function openEarlier(actions: Partial<SlotPanelActions>, booking: EarlierBooking = EARLIER) {
   const all: SlotPanelActions = {
     chargeDebtAction: ok(),
     completeAndChargeBookingAction: ok(),
@@ -135,7 +135,7 @@ function openEarlier(actions: Partial<SlotPanelActions>) {
       actions={all}
     />
   )
-  const view = render(shell([EARLIER]))
+  const view = render(shell([booking]))
   fireEvent.click(screen.getByRole('button', { name: /turno no cobrado/ }))
   fireEvent.click(screen.getByRole('button', { name: /Lucía Méndez/ }))
   /** Lo que trae el refresco del servidor. */
@@ -282,10 +282,10 @@ describe('Hoy — un turno de un día anterior que se salda no se muestra cobrad
 })
 
 /** El turno salió de la lista y el modal no sabe cómo: avisa, sin montos ni acciones. */
-async function expectUnconfirmed() {
+async function expectUnconfirmed(gridDay = 'del dom 29 de noviembre') {
   expect(await screen.findByText('Ya no figura como no cobrado')).toBeInTheDocument()
   expect(
-    screen.getByText('No podemos confirmar cómo se cerró. Revisalo en la Grilla de ese día.'),
+    screen.getByText(`No podemos confirmar cómo se cerró. Revisalo en la Grilla ${gridDay}.`),
   ).toBeInTheDocument()
   expectNotCharged()
   expect(screen.getByRole('dialog')).not.toHaveTextContent('$')
@@ -329,6 +329,14 @@ function writeOff() {
 }
 
 describe('Hoy — un turno de un día anterior que se va sin cobro confirmado', () => {
+  it('si el turno era de ayer, el aviso lo nombra así', async () => {
+    const refreshWith = openEarlier({}, { ...EARLIER, dayLabel: 'ayer' })
+
+    act(() => refreshWith([]))
+
+    await expectUnconfirmed('de ayer')
+  })
+
   it('lo saldó otro dispositivo y una acción de acá que no lo cubre refresca', async () => {
     const refreshWith = openEarlier({ settleAbonadoPeriodAction: otherPack() })
 

@@ -27,6 +27,7 @@ import BookingCharges from '@/app/(admin)/reservas/[id]/BookingCharges'
 import { BookingCard } from '@/components/booking/BookingCard'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import {
+  getChargeAttempt,
   setChargeAttempt,
   type ChargeAttempt,
 } from '@/components/booking/slot-panel/unconfirmed-charges'
@@ -434,8 +435,9 @@ describe('descartar un cobro sin confirmar', () => {
     vi.restoreAllMocks()
   })
 
-  it('en "Cobrar varios" también está', async () => {
+  it('en "Cobrar varios" también está, y no traba la salida esperando datos que no cambian', () => {
     doubt()
+    const onClose = vi.fn()
     render(
       <CobrarVariosDialog
         bookings={[ended()]}
@@ -444,11 +446,37 @@ describe('descartar un cobro sin confirmar', () => {
         actions={chargeActions()}
         onMutated={vi.fn()}
         onOpenBooking={vi.fn()}
-        onClose={vi.fn()}
+        onClose={onClose}
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(retryButton()).toBeNull()
+    fireEvent.click(closeButton())
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['sin camino al servidor no descarta ninguno', false],
+    ['con respuesta descarta solo el pedido', true],
+  ])('habiendo otra duda guardada, %s', async (_name, reachable) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        if (!reachable) throw new TypeError('Failed to fetch')
+        return new Response()
+      }),
+    )
+    doubt()
+    setChargeAttempt('b2', getChargeAttempt('b1'))
+    render(modal(chargeActions()))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    })
+
+    expect(getChargeAttempt('b1') === null).toBe(reachable)
+    expect(getChargeAttempt('b2')).not.toBeNull()
+    expect(screen.queryByText('Sin conexión: descartalo cuando vuelva.') === null).toBe(reachable)
   })
 })
 
@@ -515,6 +543,21 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     expect(retryButton()).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Cerrar' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Marcar como saldado' })).toBeNull()
+  })
+
+  it('hasta que llegan los datos nuevos no se puede volver a cobrar', async () => {
+    let arrive!: () => void
+    router.refresh.mockImplementationOnce(() => new Promise<void>((resolve) => (arrive = resolve)))
+    doubt()
+    render(page(chargeActions()))
+    const add = () => screen.getByRole('button', { name: '+ Agregar cobro' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    await waitFor(() => expect(add()).toBeDisabled())
+
+    // Se contesta antes de terminar: una transición colgada traba las de otros archivos.
+    await act(async () => arrive())
+    await waitFor(() => expect(add()).toBeEnabled())
   })
 
   it('un cobro con consumos que salió desde Hoy se reintenta desde acá', async () => {

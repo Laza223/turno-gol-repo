@@ -42,6 +42,13 @@ export type ChargeAttempt = {
  */
 const attempts = new Map<string, ChargeAttempt>()
 const listeners = new Set<() => void>()
+const NO_IDS: ReadonlySet<string> = new Set()
+let openIds = NO_IDS
+
+function publish(): void {
+  openIds = new Set(attempts.keys())
+  for (const listener of listeners) listener()
+}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
@@ -59,7 +66,7 @@ export function getChargeAttempt(bookingId: string): ChargeAttempt | null {
 export function setChargeAttempt(bookingId: string, attempt: ChargeAttempt | null): void {
   if (attempt) attempts.set(bookingId, attempt)
   else attempts.delete(bookingId)
-  for (const listener of listeners) listener()
+  publish()
 }
 
 export function useChargeAttempt(bookingId: string | null): ChargeAttempt | null {
@@ -79,10 +86,23 @@ export function useHasOpenCharge(bookingId: string | null, pendingCents: number)
   return useChargeAttempt(bookingId) !== null && pendingCents > 0
 }
 
+/** Los turnos con un cobro sin resolver, para quien filtra una lista entera. */
+export function useOpenChargeIds(): ReadonlySet<string> {
+  return useSyncExternalStore(
+    subscribe,
+    () => openIds,
+    () => NO_IDS,
+  )
+}
+
+export function hasOtherAttempts(bookingId: string): boolean {
+  return attempts.size > (attempts.has(bookingId) ? 1 : 0)
+}
+
 /** Solo para tests y stories: el registro sobrevive a los componentes. */
 export function clearChargeAttempts(): void {
   attempts.clear()
-  for (const listener of listeners) listener()
+  publish()
 }
 
 /**
@@ -90,15 +110,18 @@ export function clearChargeAttempts(): void {
  * entera, y con eso se olvidan los cobros guardados. Habiendo alguno, antes se
  * comprueba que haya respuesta; sin ninguno, refresca como siempre.
  */
-export function refreshKeepingCharges(refresh: () => void): void {
+export function refreshKeepingCharges(refresh: () => void, unreachable?: () => void): void {
   if (attempts.size === 0) {
     refresh()
     return
   }
-  if (navigator.onLine === false) return
+  if (navigator.onLine === false) {
+    unreachable?.()
+    return
+  }
   // Cualquier respuesta alcanza: lo que se mide es si hay camino hasta el servidor.
   fetch('/favicon.ico', { method: 'HEAD', cache: 'no-store' }).then(
     () => refresh(),
-    () => undefined,
+    () => unreachable?.(),
   )
 }

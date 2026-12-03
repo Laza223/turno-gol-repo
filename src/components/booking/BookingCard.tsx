@@ -253,6 +253,7 @@ function BookingCardComponent({
     booking.type !== 'tournament' &&
     !booking.settlementId &&
     (booking.status === 'confirmed' || booking.status === 'completed')
+  const picked = batchSelected && canBatchPick
 
   // Click/tap/Enter abre el panel lateral (Fase 3) con el detalle Y las
   // acciones. Antes esto abría un popover de sólo-lectura por hover: se sacó
@@ -283,7 +284,7 @@ function BookingCardComponent({
       }
       aria-haspopup={batchSelecting ? undefined : 'dialog'}
       aria-expanded={batchSelecting ? undefined : detailOpen}
-      aria-pressed={canBatchPick ? batchSelected : undefined}
+      aria-pressed={canBatchPick ? picked : undefined}
       className={cn(
         // Arrastrable: sin selección de texto ni menú de "mantener apretado" de
         // iOS/Android, que se comerían el long-press del arrastre táctil.
@@ -297,7 +298,7 @@ function BookingCardComponent({
         colored ? TONE_BORDER[visual.tone] : 'border-l-slate-400 dark:border-l-slate-500',
         isNew && 'animate-slot-pulse',
         batchSelecting && !canBatchPick && 'opacity-45 cursor-not-allowed',
-        batchSelected
+        picked
           ? 'ring-2 ring-inset ring-primary'
           : spotlighted && 'ring-2 ring-inset ring-destructive',
         'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
@@ -308,7 +309,7 @@ function BookingCardComponent({
           aria-hidden
           className={cn(
             'absolute top-1 right-1 z-10 flex h-4 w-4 items-center justify-center rounded-sm border',
-            batchSelected
+            picked
               ? 'border-primary bg-primary text-primary-foreground'
               : 'border-border bg-background/90 text-transparent',
           )}

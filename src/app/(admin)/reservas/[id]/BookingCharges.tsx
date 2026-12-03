@@ -98,6 +98,8 @@ export default function BookingCharges({
   const [abonadoTarget, setAbonadoTarget] = useState<AbonadoSettlementTarget | null>(null)
   const settlementKeyRef = useRef<string | null>(null)
   const [loadingAbonado, startLoadingAbonado] = useTransition()
+  // Hasta que llegan los datos nuevos el saldo en pantalla es el viejo: no se cobra.
+  const [isRefreshing, startRefresh] = useTransition()
   const hasEnded =
     typeof booking.endsAtMs === 'number' ? hasEndedAt({ endsAtMs: booking.endsAtMs }, nowMs) : false
 
@@ -120,7 +122,7 @@ export default function BookingCharges({
     booking,
     hasEnded,
     actions,
-    notifyMutated: () => router.refresh(),
+    notifyMutated: () => startRefresh(() => router.refresh()),
     // Cierra el form, como al final de cada cobro exitoso.
     resetLastId: () => setOpen(false),
   })
@@ -220,7 +222,7 @@ export default function BookingCharges({
   if (showForm && lines.length === 0)
     setLines([newChargeLine(pending > 0 ? pending : null, 'cash')])
 
-  const turnLocked = isPending || loadingAbonado
+  const turnLocked = isPending || loadingAbonado || isRefreshing
 
   return (
     // Sin recuadro: la página ya separa este bloque de la ficha por columna (en
@@ -317,7 +319,7 @@ export default function BookingCharges({
             }}
             error={error}
             isPending={isPending}
-            locked={isPending}
+            locked={isPending || isRefreshing}
             onSubmit={submitCharge}
             onPartialCharge={submitPartialCharge}
             onTeamCharge={submitTeamCharge}
@@ -342,7 +344,7 @@ export default function BookingCharges({
           <button
             type="button"
             onClick={openForm}
-            disabled={!mode}
+            disabled={!mode || isRefreshing}
             title={
               !mode
                 ? isUnsettledMonthly

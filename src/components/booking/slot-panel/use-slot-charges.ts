@@ -13,6 +13,8 @@ import type { ChargeInput, SlotPanelActions } from './actions'
 import { isUncheckedKeyRejection, type ActionResult } from '@/shared/types/action-result'
 import {
   getChargeAttempt,
+  hasOtherAttempts,
+  refreshKeepingCharges,
   setChargeAttempt,
   useChargeAttempt,
   type ChargeAttempt,
@@ -45,7 +47,8 @@ export function useSlotCharges({
   booking: GridBooking | null
   hasEnded: boolean
   actions: SlotPanelActions | undefined
-  notifyMutated: () => void
+  /** `discarded`: no se resolvió nada, así que puede que los datos no cambien. */
+  notifyMutated: (discarded?: boolean) => void
   /** Algo se resolvió: quien llama deja su formulario como nuevo. */
   resetLastId?: () => void
   /**
@@ -451,17 +454,23 @@ export function useSlotCharges({
    */
   function discardUnconfirmedCharge() {
     if (!booking || !retryCharge || retryCharge.sending) return
+    const bookingId = booking.id
+    const offline = () => setError('Sin conexión: descartalo cuando vuelva.')
     // Sin red no se puede releer el saldo, y el refresco recargaría la página.
-    if (navigator.onLine === false) {
-      setError('Sin conexión: descartalo cuando vuelva.')
-      return
-    }
+    if (navigator.onLine === false) return offline()
     setError(null)
-    setChargeAttempt(booking.id, null)
-    setConsumosState(null)
-    reloadConsumos()
-    resetLastId?.()
-    notifyMutated()
+    const discard = () => {
+      // Mientras se comprobaba la conexión pudo haberse reintentado.
+      if (getChargeAttempt(bookingId) !== retryCharge) return
+      setChargeAttempt(bookingId, null)
+      setConsumosState(null)
+      reloadConsumos()
+      resetLastId?.()
+      notifyMutated(true)
+    }
+    // Con otras dudas guardadas, esa recarga se las llevaría: antes, que el servidor conteste.
+    if (hasOtherAttempts(bookingId)) refreshKeepingCharges(discard, offline)
+    else discard()
   }
 
   async function confirmNoShow(): Promise<ActionResult> {

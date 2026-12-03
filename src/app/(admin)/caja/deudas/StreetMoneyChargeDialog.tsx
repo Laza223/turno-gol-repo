@@ -212,8 +212,8 @@ export function StreetMoneyChargeDialog({
         {!retry && openElsewhere && (
           <div className="space-y-3">
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              Este turno tiene un cobro sin confirmar: se cortó la conexión y no sabemos si entró.
-              Entrá al turno y resolvelo antes de cobrar otra cosa.
+              Este turno tiene un cobro sin confirmar: todavía no sabemos si entró. Entrá al turno y
+              resolvelo antes de cobrar otra cosa.
             </p>
             <button
               type="button"

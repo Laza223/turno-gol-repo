@@ -122,11 +122,13 @@ export function BookingListItem({ booking }: { booking: ReservaListRow }) {
         subtitle={[formatTime(booking.timeStart), booking.courtName, chip]
           .filter(Boolean)
           .join(' · ')}
-        // El precio de un turno por jugar va en negro: el gris de "neutral" es para
-        // lo que no es plata (Cancelada, Ausente).
+        // El precio o lo que falta de un turno por jugar va en negro; el gris de
+        // "neutral" queda para lo que no es plata a cobrar (Cancelada, Ausente,
+        // "No pagó", que nunca se pinta como un precio).
         amount={{
           text: money.text,
-          tone: money.tone === 'neutral' && money.text.includes('$') ? undefined : money.tone,
+          tone:
+            money.tone === 'neutral' && /^(\$|Falta )/.test(money.text) ? undefined : money.tone,
         }}
         status={live ? { text: 'En juego', tone: 'success' } : undefined}
       />

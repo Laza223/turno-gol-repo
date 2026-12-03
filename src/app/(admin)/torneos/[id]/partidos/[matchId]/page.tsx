@@ -86,7 +86,7 @@ export default async function ActaPartidoPage(props: {
 
       <PageHeader
         topBar
-        topBarBack={{ href: `/torneos/${tournament.id}/fixture`, label: 'el fixture' }}
+        topBarBack={{ href: `/torneos/${tournament.id}/fixture`, label: 'Fixture' }}
         title={`${match.homeTeamName ?? 'A definir'} vs ${match.awayTeamName ?? 'A definir'}`}
         subtitle={`${tournament.name} · ${formatMatchWhen(match.startsAt)}`}
         icon={<Trophy className="h-6 w-6" aria-hidden="true" />}

@@ -72,13 +72,21 @@ function paymentStatus(
  * Antes iban las dos apiladas debajo del precio.
  */
 function historyStatus(
+  status: string,
   money: ReturnType<typeof paymentStatus>,
   visual: ReturnType<typeof bookingBadgeVisual>,
 ): ListRowText {
   if (!money) return { text: visual.label }
-  if (money.tone === 'paid') return { text: money.text, tone: 'success' }
-  if (money.tone === 'pending') return { text: money.text, tone: 'warning' }
-  return { text: money.text }
+  // Cancelada o esperando seña: el estado no se pierde detrás de la plata
+  // ("Cancelada · A devolver" no es lo mismo que un turno vivo con saldo).
+  const keepState =
+    status === 'canceled_refunded' ||
+    status === 'canceled_no_refund' ||
+    status === 'pending_payment'
+  const text = keepState ? `${visual.label} · ${money.text}` : money.text
+  if (money.tone === 'paid') return { text, tone: 'success' }
+  if (money.tone === 'pending') return { text, tone: 'warning' }
+  return { text }
 }
 
 /** "4 dic" este año, "4 dic 2025" otro: el año repetido en cada renglón no dice nada. */
@@ -300,10 +308,10 @@ export function JugadorProfileView({
                       key={b.id}
                       href={`/reservas/${b.id}`}
                       className="-mx-2 px-2"
-                      title={`${formatDate(b.date)} · ${b.timeStart.slice(0, 5)}`}
+                      title={`${formatDate(b.date)} · ${b.timeStart.slice(0, 5)}–${b.timeEnd.slice(0, 5)}`}
                       subtitle={`${b.courtName} · ${TYPE_LABELS[b.type] ?? b.type}`}
                       amount={{ text: formatArs(b.priceSnapshot) }}
-                      status={historyStatus(money, visual)}
+                      status={historyStatus(b.status, money, visual)}
                     />
                   )
                 })}

@@ -12,10 +12,10 @@ import {
 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { choiceChipClass } from '@/components/ui/segmented-control'
 import { formatArs } from '@/lib/format'
 import { METHOD_LABELS } from '@/lib/payment-method'
 import { cn } from '@/lib/utils'
-import { chipClass } from '../caja-lib'
 import { groupByHour, type LedgerKind, type LedgerRow } from './ledger'
 
 const KIND: Record<LedgerKind, { icon: LucideIcon; label: string }> = {
@@ -128,14 +128,15 @@ export function NightLedger({
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {rows.length > 0 && (
-            <div role="group" aria-label="Filtrar movimientos" className="flex gap-1.5">
+            <div role="group" aria-label="Filtrar movimientos" className="flex flex-wrap gap-1.5">
               {filters.map(([value, label, n]) => (
                 <button
                   key={value}
                   type="button"
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
-                  className={chipClass(filter === value)}
+                  // Filtros de a tres o más: sin circulito, el elegido con tilde (rediseño 2026-12-02).
+                  className={cn(choiceChipClass(filter === value, { dot: false }), 'px-3')}
                 >
                   {label} <span className="tabular-nums">{n}</span>
                 </button>

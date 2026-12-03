@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { CalendarCheck2, CheckCheck, CheckCircle2, Undo2 } from 'lucide-react'
+import { CalendarCheck2, CheckCheck, CheckCircle2, Plus, Undo2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { formatArs } from '@/lib/format'
 import { METHOD_LABELS } from '@/lib/payment-method'
@@ -331,18 +332,18 @@ export default function BookingCharges({
             retryTotal={retryTotal}
             onRetry={retryUnconfirmedCharge}
           />
-          <button
+          <Button
             type="button"
+            variant="outline"
             disabled={isPending}
             onClick={() => setOpen(false)}
-            className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60 cursor-pointer"
           >
             Cerrar
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={openForm}
             disabled={!mode}
@@ -353,48 +354,46 @@ export default function BookingCharges({
                   : 'Este turno ya está pagado por completo.'
                 : undefined
             }
-            // H078: este es el CTA que cobra la plata que se debe — es el
-            // primario (sólido) de la vista, no "Marcar completada" (estado del
-            // sistema). BONUS-62 / regla del dueño §8.4.
-            className="h-11 md:h-9 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+            // Abre el cobro: verde con el + en círculo (rediseño de botones 2026-12-03).
           >
-            + Agregar cobro
-          </button>
+            <Plus aria-hidden />
+            Agregar cobro
+          </Button>
 
           {canManageAbonado && (
-            <button
+            <Button
               type="button"
+              variant="outline"
               disabled={isPending || loadingAbonado}
               onClick={openAbonadoManager}
-              className={SECONDARY_ACTION}
             >
-              <CalendarCheck2 aria-hidden className="h-4 w-4" />
+              <CalendarCheck2 aria-hidden />
               Gestionar mes / pack
-            </button>
+            </Button>
           )}
 
           {canMarkAlreadySettled && (
-            <button
+            <Button
               type="button"
+              variant="outline"
               disabled={isPending || loadingAbonado}
               onClick={() => setAlreadySettledOpen(true)}
-              className={SECONDARY_ACTION}
             >
-              <CheckCheck aria-hidden className="h-4 w-4" />
+              <CheckCheck aria-hidden />
               Marcar como saldado
-            </button>
+            </Button>
           )}
 
           {canUndoSettlement && (
-            <button
+            <Button
               type="button"
+              variant="outline"
               disabled={isPending || loadingAbonado}
               onClick={() => setUndoSettlementOpen(true)}
-              className={SECONDARY_ACTION}
             >
-              <Undo2 aria-hidden className="h-4 w-4" />
+              <Undo2 aria-hidden />
               Deshacer saldado
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -468,9 +467,6 @@ export default function BookingCharges({
     </section>
   )
 }
-
-const SECONDARY_ACTION =
-  'inline-flex h-11 md:h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-60'
 
 /**
  * El renglón "Saldo pendiente": saldado por un acuerdo, pagado entero, dado por perdido

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { UserPlus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import type { StaffActionResult } from './actions'
 
 type InviteAction = (formData: FormData) => Promise<StaffActionResult>
@@ -26,14 +27,10 @@ export function InviteStaffButton({
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] motion-reduce:active:scale-100"
-      >
-        <UserPlus className="h-4 w-4" aria-hidden="true" />
+      <Button type="button" onClick={() => setOpen(true)}>
+        <UserPlus aria-hidden="true" />
         {label}
-      </button>
+      </Button>
       {open && <InviteStaffDialog inviteAction={inviteAction} onClose={() => setOpen(false)} />}
     </>
   )

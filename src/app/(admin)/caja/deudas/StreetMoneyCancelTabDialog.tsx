@@ -3,6 +3,9 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
+import { X } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toast } from '@/hooks/use-toast'
@@ -47,34 +50,39 @@ export function StreetMoneyCancelTabDialog({
     }
   }
 
-  function submit() {
-    if (!row) return
+  /** `false` si no se anuló: el deslizable vuelve al principio (el error se ve arriba). */
+  function submit(): Promise<boolean> {
+    if (!row) return Promise.resolve(false)
     const trimmed = reason.trim()
     if (trimmed === '') {
       setError('Escribí por qué anulás el fiado.')
-      return
+      return Promise.resolve(false)
     }
     setError(null)
-    startTransition(async () => {
-      try {
-        const res = await cancelTabAction({ tabId: row.refId, reason: trimmed })
-        if (res.success) {
-          toast({ title: 'Fiado anulado', variant: 'success' })
-          setLastRefId(null)
-          onClose()
-          router.refresh()
-        } else {
-          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-          startTransition(() => setError(res.error))
+    return new Promise((resolve) =>
+      startTransition(async () => {
+        try {
+          const res = await cancelTabAction({ tabId: row.refId, reason: trimmed })
+          resolve(res.success)
+          if (res.success) {
+            toast({ title: 'Fiado anulado', variant: 'success' })
+            setLastRefId(null)
+            onClose()
+            router.refresh()
+          } else {
+            // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+            // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+            startTransition(() => setError(res.error))
+          }
+        } catch (err) {
+          resolve(false)
+          Sentry.captureException(err)
+          startTransition(() =>
+            setError('No pudimos anular el fiado. Revisá tu internet y probá de nuevo.'),
+          )
         }
-      } catch (err) {
-        Sentry.captureException(err)
-        startTransition(() =>
-          setError('No pudimos anular el fiado. Revisá tu internet y probá de nuevo.'),
-        )
-      }
-    })
+      }),
+    )
   }
 
   return (
@@ -104,14 +112,24 @@ export function StreetMoneyCancelTabDialog({
               {error}
             </p>
           )}
-          <button
-            type="button"
-            onClick={submit}
-            disabled={isPending}
-            className="h-12 w-full rounded-md border border-red-600 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-60 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-500/10"
-          >
-            {isPending ? 'Anulando…' : 'Anular fiado'}
-          </button>
+          {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
+          <div className="space-y-2 pt-1">
+            <SlideToConfirm
+              tone="danger"
+              label="Anular fiado"
+              icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
+              onConfirm={submit}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={isPending}
+              onClick={() => handleOpenChange(false)}
+            >
+              Volver
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
+import { Check } from 'lucide-react'
 import type { ActionResult } from '@/shared/types/action-result'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
@@ -110,6 +111,10 @@ export function MarkRefundSettledDialog({
       consequences={consequences}
       confirmLabel={row ? `Marcar devuelta · ${formatArs(row.amountCents)}` : 'Marcar devuelta'}
       cancelLabel="Volver"
+      // Anota plata que salió de la caja: se desliza en verde (en la computadora, un clic) y
+      // "Volver" queda abajo (rediseño de botones 2026-12-02).
+      confirmStyle="slide"
+      confirmIcon={<Check aria-hidden className="size-4.5" strokeWidth={2.5} />}
       onConfirm={onConfirm}
     >
       {row && (
@@ -117,13 +122,19 @@ export function MarkRefundSettledDialog({
           <p id="refund-method-label" className="text-sm font-medium text-foreground">
             ¿Por dónde se la devolviste?
           </p>
+          {/* De a dos por renglón, en píldoras con su circulito. */}
           <RadioChipGroup
+            className="grid grid-cols-2 gap-2 space-y-0"
             aria-labelledby="refund-method-label"
             value={method}
             onValueChange={(v) => setMethod(v as MethodKey)}
           >
             {PAYMENT_METHOD_OPTIONS.map((m) => (
-              <RadioChip key={m.value} value={m.value}>
+              <RadioChip
+                key={m.value}
+                value={m.value}
+                className="items-center rounded-full py-0 md:py-0"
+              >
                 {m.label}
               </RadioChip>
             ))}

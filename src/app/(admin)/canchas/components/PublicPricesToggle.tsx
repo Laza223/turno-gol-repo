@@ -1,18 +1,14 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { toast } from '@/hooks/use-toast'
 import type { ActionResult } from '@/shared/types/action-result'
 
 type SetPublicPricesVisibilityAction = (visible: boolean) => Promise<ActionResult>
 
-const pillClass = (active: boolean) =>
-  `h-11 px-5 rounded-xl border text-sm font-medium transition-all duration-200 ${
-    active
-      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs shadow-emerald-500/10'
-      : 'border-border bg-background hover:bg-muted/50 text-muted-foreground hover:text-foreground'
-  }`
+/** Sí / No de a dos: con circulito (rediseño de botones 2026-12-03). */
+const pillClass = (active: boolean) => `${choiceChipClass(active)} min-w-20`
 
 /**
  * "Mostrar precios en tu página": con No, el jugador ve canchas y horarios pero

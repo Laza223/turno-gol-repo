@@ -111,8 +111,8 @@ export const ReactivarConVistaPrevia: Story = {
   },
 }
 
-/** Cancelar exige escribir la frase de confirmación antes de habilitar el botón. */
-export const CancelarRequierePhrase: Story = {
+/** Cancelar un fijo se confirma deslizando, sin escribir ninguna frase (2026-12-03). */
+export const CancelarSinFrase: Story = {
   args: { abonados: [abonado()] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -120,9 +120,7 @@ export const CancelarRequierePhrase: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'Cancelar turno fijo' }))
     const confirmBtn = await body.findByRole('button', { name: 'Cancelar turno fijo' })
-    await expect(confirmBtn).toBeDisabled()
-
-    await userEvent.type(body.getByLabelText(/escribí/i), 'CANCELAR')
     await expect(confirmBtn).toBeEnabled()
+    await expect(body.queryByLabelText(/escribí/i)).toBeNull()
   },
 }

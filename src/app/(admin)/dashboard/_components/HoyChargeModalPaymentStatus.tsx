@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, MinusCircle, Trophy } from 'lucide-react'
+import { ArrowRight, Check, CheckCircle2, MinusCircle, Trophy } from 'lucide-react'
 import type { ChargeLine } from '@/components/admin/SplitPaymentFields'
+import { Button } from '@/components/ui/button'
 import { CobrarSenaButton, type ConfirmDepositFn } from '@/components/booking/CobrarSenaButton'
 import type { ChargeMode } from '@/components/booking/slot-panel/charge-copy'
 import { formatArs } from '@/lib/format'
@@ -10,9 +11,6 @@ import { cn } from '@/lib/utils'
 import { HoyChargeSection } from '@/components/booking/slot-panel/HoyChargeSection'
 import type { ConsumosView } from '@/components/booking/slot-panel/ConsumosAnotados'
 import type { ChargeBooking, NextToCharge } from './HoyChargeModal'
-
-const PRIMARY_BUTTON =
-  'flex h-12 items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60'
 
 const ACTION_BUTTON =
   'flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border text-sm font-medium transition-colors disabled:opacity-60 md:h-10'
@@ -148,36 +146,38 @@ export function HoyChargeModalPaymentStatus({
             // El siguiente de la cola, en grande: con cinco turnos para cobrar, el
             // camino es cobrar y seguir, no cerrar y buscar el próximo en la lista.
             <div className="flex flex-col gap-2 sm:flex-row-reverse">
-              <button
+              <Button
                 type="button"
                 onClick={next.onOpen}
                 disabled={locked}
-                className={cn(PRIMARY_BUTTON, 'min-w-0 flex-1 px-4')}
+                className="h-12 min-w-0 flex-1 md:h-12"
               >
                 <span className="truncate">
                   Cobrar el siguiente: {next.name}
                   {next.courtName ? ` · ${next.courtName}` : ''}
                 </span>
-                <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
-              </button>
-              <button
+                <ArrowRight aria-hidden />
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
                 onClick={onClose}
                 disabled={locked}
-                className="h-12 rounded-lg border border-border bg-card px-6 text-base font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
+                className="h-12 px-6 md:h-12"
               >
                 Listo
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
+            <Button
               type="button"
               onClick={onClose}
               disabled={locked}
-              className={cn(PRIMARY_BUTTON, 'w-full')}
+              className="h-12 w-full md:h-12"
             >
+              <Check aria-hidden />
               Listo
-            </button>
+            </Button>
           )}
         </>
       ) : canConfirmDeposit ? (

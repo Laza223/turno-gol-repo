@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckCircle2, AlertCircle } from 'lucide-react'
-import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
+import { AlertCircle, Check, CheckCircle2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import type { UpdateEmailActionResult } from './actions'
 
 type UpdateUserEmailAction = (newEmail: string) => Promise<UpdateEmailActionResult>
@@ -82,14 +82,14 @@ export function AccountEmailForm({
         </div>
       )}
 
-      <button
+      <Button
         type="submit"
-        disabled={status === 'loading' || !newEmail || newEmail === currentEmail}
-        className="inline-flex h-11 md:h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+        isLoading={status === 'loading'}
+        disabled={!newEmail || newEmail === currentEmail}
       >
-        {status === 'loading' && <TgBallSpinner size="xs" aria-hidden />}
+        {status !== 'loading' && <Check aria-hidden="true" />}
         Actualizar email
-      </button>
+      </Button>
     </form>
   )
 }

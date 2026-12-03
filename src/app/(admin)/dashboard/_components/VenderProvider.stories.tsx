@@ -269,7 +269,11 @@ export const NoSeCierraConLaVentaEnVuelo: Story = {
     const dialog = await openDialog(canvasElement)
     await userEvent.click(catalog(dialog).getByRole('button', { name: /Agua 500 ml/ }))
     await userEvent.click(dialog.getByRole('button', { name: /^Cobrar/ }))
-    await expect(dialog.getByRole('button', { name: /Cobrando/ })).toBeInTheDocument()
+    // En vuelo: el deslizable dice "Procesando…" (no el tilde de hecho) hasta saber si salió.
+    await expect(dialog.getByRole('button', { name: /Procesando/ })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
 
     await userEvent.keyboard('{Escape}')
     await expect(screen.getByRole('dialog')).toBeInTheDocument()

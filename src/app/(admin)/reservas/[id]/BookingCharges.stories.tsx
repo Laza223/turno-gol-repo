@@ -123,7 +123,7 @@ export const SinCargos: Story = {
     await expect(canvas.queryByText(/^Cobro ·/)).toBeNull()
     // priceSnapshot 15.000 - seña pagada 4.500 = saldo pendiente 10.500.
     await expect(canvas.getByText('$ 10.500')).toBeVisible()
-    await expect(canvas.getByRole('button', { name: '+ Agregar cobro' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Agregar cobro' })).toBeVisible()
   },
 }
 
@@ -162,7 +162,7 @@ export const PagadoCompleto: Story = {
     await expect(canvas.getAllByText('$ 15.000')).toHaveLength(2)
     // `chargeMode` da `null` con `pending <= 0`: sin turno que cobrar, el CTA
     // sigue existiendo pero apagado (mismo criterio que antes de este cambio).
-    await expect(canvas.getByRole('button', { name: '+ Agregar cobro' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Agregar cobro' })).toBeDisabled()
   },
 }
 
@@ -179,7 +179,7 @@ export const Anticipo: Story = {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
 
-    await userEvent.click(canvas.getByRole('button', { name: '+ Agregar cobro' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
     const amountInput = canvas.getByLabelText('Monto')
     await expect(amountInput).toHaveValue('10.500')
     await userEvent.clear(amountInput)
@@ -200,7 +200,7 @@ export const Anticipo: Story = {
     await expect(args.actions.chargeDebtAction).not.toHaveBeenCalled()
     await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled())
     // El form se cierra solo tras el éxito: vuelve a aparecer el botón de abrirlo.
-    await expect(await canvas.findByRole('button', { name: '+ Agregar cobro' })).toBeVisible()
+    await expect(await canvas.findByRole('button', { name: 'Agregar cobro' })).toBeVisible()
   },
 }
 
@@ -215,7 +215,7 @@ export const TurnoTerminado: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: '+ Agregar cobro' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
     await userEvent.click(canvas.getByRole('button', { name: /^Cobrar .* y dar por jugado/ }))
 
     await waitFor(() =>
@@ -240,7 +240,7 @@ export const SaldoDeTurnoJugado: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: '+ Agregar cobro' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
     await userEvent.click(canvas.getByRole('button', { name: /^Cobrar/ }))
 
     await waitFor(() =>
@@ -268,12 +268,12 @@ export const ErrorDelServidor: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: '+ Agregar cobro' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
     await userEvent.click(canvas.getByRole('button', { name: /^Cobrar/ }))
 
     await expect(await canvas.findByRole('alert')).toHaveTextContent(/ya fue cerrada/i)
     await expect(args.actions.addBookingChargeAction).toHaveBeenCalled()
-    // El form sigue abierto: "Cerrar" sigue en pantalla, no volvió "+ Agregar cobro".
+    // El form sigue abierto: "Cerrar" sigue en pantalla, no volvió "Agregar cobro".
     await expect(canvas.getByRole('button', { name: 'Cerrar' })).toBeVisible()
   },
 }

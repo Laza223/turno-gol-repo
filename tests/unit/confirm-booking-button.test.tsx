@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import ConfirmBookingButton from '@/app/(public)/[slug]/reservar/components/ConfirmBookingButton'
 
 afterEach(() => cleanup())
@@ -26,12 +26,22 @@ describe('ConfirmBookingButton — en el flujo', () => {
     expect(container.innerHTML).not.toContain('fixed')
   })
 
-  it('es la píldora verde de 52 px, a todo el ancho', () => {
-    render(<ConfirmBookingButton {...props} />)
+  // Rediseño de botones 2026-12-02: reservar y pagar la seña se deslizan (en la compu, un clic).
+  it('es el deslizable a todo el ancho, y Enter (un clic sin puntero) envía el form', () => {
+    const submit = vi.fn((e: Event) => e.preventDefault())
+    const { container } = render(<ConfirmBookingButton {...props} />)
+    container.querySelector('form')!.addEventListener('submit', submit)
     const button = screen.getByRole('button', { name: 'Reservar' })
-    expect(button.className).toContain('h-13')
     expect(button.className).toContain('w-full')
     expect(button.className).toContain('rounded-full')
+    expect(button.getAttribute('type')).toBe('button')
+    fireEvent.click(button)
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
+  it('con seña, abajo dice que lleva a Mercado Pago', () => {
+    render(<ConfirmBookingButton {...props} label="Pagar seña" detail="Te lleva a Mercado Pago" />)
+    expect(screen.getByRole('button', { name: 'Pagar seña Te lleva a Mercado Pago' })).toBeTruthy()
   })
 })
 

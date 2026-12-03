@@ -324,13 +324,15 @@ describe('/settings/facturacion — checkout creado pero nunca pagado', () => {
     render(await FacturacionPage())
     fireEvent.click(screen.getByRole('radio', { name: /^Anual/ }))
 
-    const total = screen.getByText('por año')
-    expect(total.parentElement?.textContent).toMatch(/1\.155\.600 por año/)
+    // El deslizable de Activar también dice "por año" en su segunda línea: el total es el de afuera.
+    const total = screen.getAllByText('por año').find((el) => !el.closest('button'))
+    expect(total?.parentElement?.textContent).toMatch(/1\.155\.600 por año/)
     expect(screen.getByText(/Equivale a .*96\.300 por mes/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Activar plan' })).toHaveAttribute(
-      'aria-describedby',
-      screen.getByText('Confirmás el pago en Mercado Pago.').id,
-    )
+    // Activar mueve plata: se desliza (rediseño de botones 2026-12-03) y dice el monto y el período.
+    const activar = screen.getByRole('button', { name: /^Activar · .*1\.155\.600 por año$/ })
+    // "Confirmás el pago en Mercado Pago." describe al botón, no queda suelto.
+    const help = screen.getByText('Confirmás el pago en Mercado Pago.')
+    expect(activar.getAttribute('aria-describedby')?.split(' ')).toContain(help.id)
   })
 
   it('en prueba con un checkout sin pagar: ofrece Activar y no dice que ya hay suscripción', async () => {
@@ -343,7 +345,7 @@ describe('/settings/facturacion — checkout creado pero nunca pagado', () => {
       .getByRole('heading', { name: 'Cuota al activar' })
       .closest('section')
     expect(
-      within(cuotaSection as HTMLElement).getByRole('button', { name: 'Activar plan' }),
+      within(cuotaSection as HTMLElement).getByRole('button', { name: /^Activar ·/ }),
     ).toBeTruthy()
     expect(screen.queryByText(/Ya hay una suscripción de MercadoPago creada/)).toBeNull()
     expect(screen.queryByText(/Para darte de baja antes del primer cobro/)).toBeNull()
@@ -355,7 +357,7 @@ describe('/settings/facturacion — checkout creado pero nunca pagado', () => {
 
     render(await FacturacionPage())
 
-    expect(screen.queryByRole('button', { name: 'Activar plan' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Activar ·/ })).toBeNull()
     expect(screen.getByText(/Ya hay una suscripción de Mercado Pago creada/)).toBeTruthy()
   })
 

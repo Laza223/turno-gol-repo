@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { Check } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/money-input'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { ScheduleFields } from '@/components/schedule/ScheduleFields'
@@ -104,6 +105,7 @@ export function HorariosForm({
 
       <div className="pt-2">
         <SubmitButton>
+          <Check aria-hidden="true" />
           {needsPrices ? 'Guardar horarios y precios' : 'Guardar horarios'}
         </SubmitButton>
       </div>

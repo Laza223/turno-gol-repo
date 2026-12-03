@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
-import { ChevronLeft } from 'lucide-react'
+import { Check, ChevronLeft, X } from 'lucide-react'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { CourtRow, PricingRule } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -454,11 +454,15 @@ export function CourtForm({
         {/* Guardar queda a la vista sin bajar hasta el final. En el teléfono va
             arriba de la barra inferior de navegación (mismo corrimiento que el
             ticket de Vender). */}
-        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-end gap-2 rounded-b-xl border-t border-border bg-card px-5 py-3 lg:bottom-0">
-          <Button type="button" variant="ghost" onClick={cancel} disabled={isPending}>
+        {/* Sí o no lado a lado (rediseño de botones 2026-12-03); Guardar un poco más ancho para
+            que "Guardar cambios" no se parta. */}
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_1.4fr] gap-2.5 rounded-b-xl border-t border-border bg-card px-5 py-3 sm:flex sm:items-center sm:justify-end lg:bottom-0">
+          <Button type="button" variant="secondary" onClick={cancel} disabled={isPending}>
+            <X aria-hidden="true" />
             Cancelar
           </Button>
           <Button type="submit" isLoading={isPending}>
+            {!isPending && <Check aria-hidden="true" />}
             {isEdit ? 'Guardar cambios' : 'Crear cancha'}
           </Button>
         </div>
@@ -476,6 +480,8 @@ export function CourtForm({
             description={<p>{billingChangeMessage(billingPreview)}</p>}
             confirmLabel="Crear cancha"
             cancelLabel="Volver"
+            // Cambia lo que paga el complejo: se desliza en verde (en la compu, un clic).
+            confirmStyle="slide"
             onConfirm={confirmBillingChange}
           />
         )}

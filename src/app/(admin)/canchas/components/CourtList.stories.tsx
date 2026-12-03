@@ -112,12 +112,12 @@ export const SinCanchas: Story = {
     // El CTA aparece 2 veces con el mismo nombre cuando la lista está vacía:
     // uno persistente en el header (PageHeader) y otro grande dentro del
     // EmptyState — patrón intencional, no ambigüedad de query.
-    await expect(canvas.getAllByRole('button', { name: '+ Nueva cancha' })).toHaveLength(2)
+    await expect(canvas.getAllByRole('button', { name: 'Nueva cancha' })).toHaveLength(2)
   },
 }
 
 /**
- * Manager: puede activar/desactivar. "Editar" y "+ Nueva cancha" los VE, con candado
+ * Manager: puede activar/desactivar. "Editar" y "Nueva cancha" los VE, con candado
  * y tooltip, en vez de desaparecer — MASTER §12 CHK-admin: un ítem bloqueado por rol
  * se muestra bloqueado, nunca se esconde, para que el encargado sepa que existe y no
  * crea que la app está rota.
@@ -146,18 +146,18 @@ export const VistaManager: Story = {
   },
 }
 
-/** "+ Nueva cancha" abre el form (code-split); "+ Nueva cancha" se oculta mientras está abierto. */
+/** "Nueva cancha" abre el form (code-split); "Nueva cancha" se oculta mientras está abierto. */
 export const FormularioAbierto: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: '+ Nueva cancha' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Nueva cancha' }))
 
     // CourtForm entra por next/dynamic (el chunk más pesado de la ruta, ver
     // CourtList.tsx): timeout largo para no flakear bajo carga.
     await expect(
       await canvas.findByRole('heading', { name: 'Nueva cancha' }, { timeout: 15_000 }),
     ).toBeVisible()
-    await expect(canvas.queryByRole('button', { name: '+ Nueva cancha' })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Nueva cancha' })).not.toBeInTheDocument()
   },
 }
 

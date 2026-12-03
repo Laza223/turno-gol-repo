@@ -3,6 +3,8 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CalendarX2, CheckCheck, LockOpen, Undo2, UserX } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import { toast } from '@/hooks/use-toast'
@@ -157,13 +159,10 @@ function BlockActions({
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={() => setReleaseBlockOpen(true)}
-        className="h-11 md:h-9 rounded-lg border border-red-200 dark:border-red-500/30 bg-card px-4 text-sm font-semibold text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-60"
-      >
+      <Button type="button" variant="destructive" onClick={() => setReleaseBlockOpen(true)}>
+        <LockOpen aria-hidden />
         Liberar bloqueo
-      </button>
+      </Button>
 
       <ConfirmDialog
         open={releaseBlockOpen}
@@ -254,13 +253,10 @@ function NoShowActions({
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={() => setRevertNoShowOpen(true)}
-        className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
-      >
+      <Button type="button" variant="outline" onClick={() => setRevertNoShowOpen(true)}>
+        <Undo2 aria-hidden />
         Deshacer ausente
-      </button>
+      </Button>
 
       <ConfirmDialog
         open={revertNoShowOpen}
@@ -339,13 +335,10 @@ function CompletedActions({
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={() => setNoShowOpen(true)}
-        className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
-      >
+      <Button type="button" variant="destructive" onClick={() => setNoShowOpen(true)}>
+        <UserX aria-hidden />
         Marcar ausente
-      </button>
+      </Button>
       <p className="text-xs text-muted-foreground">
         El turno figura como jugado. Si el equipo no vino, se puede corregir hasta 24 h después.
       </p>
@@ -491,39 +484,40 @@ function ConfirmedActions({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <button
+      {/* Rediseño de botones (2026-12-03): uno por renglón. "Marcar completada" abre el cobro (verde
+          con ícono); "Marcar ausente" y "Cancelar reserva", en contorno rojo. */}
+      <div className="flex flex-col gap-2 md:max-w-xs">
+        <Button
           type="button"
           disabled={!turnoEnded}
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setCompleteDialogOpen(true)}
-          // H078: "Marcar completada" es un estado del SISTEMA, no de la
-          // plata — el primario (sólido) de la vista es "+ Agregar cobro"
-          // (BookingCharges.tsx). Regla del dueño §8.4 + BONUS-62.
-          className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
+          <CheckCheck aria-hidden />
           Marcar completada
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="destructive"
           disabled={!turnoEnded}
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setNoShowOpen(true)}
-          className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
+          <UserX aria-hidden />
           Marcar ausente
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="destructive"
           onClick={() => {
             setReason(null)
             setCancelType(null)
             setCancelOpen(true)
           }}
-          className="h-11 md:h-9 rounded-lg border border-red-200 dark:border-red-500/30 bg-card px-4 text-sm font-semibold text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-60"
         >
+          <CalendarX2 aria-hidden />
           Cancelar reserva
-        </button>
+        </Button>
       </div>
 
       <ConfirmDialog

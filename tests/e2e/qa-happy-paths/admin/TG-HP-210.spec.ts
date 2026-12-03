@@ -79,7 +79,7 @@ test.describe('TG-HP-210 — agregar cobro parcial', () => {
       // Saldo pendiente inicial = precio completo (sin seña, sin cobros).
       await expectPesosDigits(pendingDd, priceSnapshot)
 
-      await page.getByRole('button', { name: '+ Agregar cobro' }).click()
+      await page.getByRole('button', { name: 'Agregar cobro' }).click()
 
       // El monto viene prefilled con el pendiente total (`openForm` de
       // BookingCharges) — lo reemplazamos por un monto PARCIAL.

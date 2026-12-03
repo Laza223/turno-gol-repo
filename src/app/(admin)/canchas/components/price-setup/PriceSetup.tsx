@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Undo2 } from 'lucide-react'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { PricingRule } from '@/modules/courts/court.types'
 import {
@@ -22,7 +22,7 @@ import {
 import { formatDayList } from '@/shared/time/week-days'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { cn } from '@/lib/utils'
 import { PricingGrid } from '../PricingGrid'
@@ -53,13 +53,8 @@ const YES_NO = [
   { value: 'yes', label: 'Sí' },
 ] as const
 
-const yesNoItem = (active: boolean) =>
-  cn(
-    'h-9 min-w-14 rounded-md px-3 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-    active
-      ? 'bg-card font-semibold text-foreground shadow-xs'
-      : 'text-muted-foreground hover:text-foreground',
-  )
+/** No / Sí de a dos, con circulito y sin el riel gris de atrás (rediseño de botones 2026-12-03). */
+const yesNoItem = (active: boolean) => cn(choiceChipClass(active), 'min-w-16')
 
 /** "Cancha 1, Cancha 2 y 2 más". */
 function namesList(names: string[]): string {
@@ -215,10 +210,11 @@ export function PriceSetup({
                   onClick={() => applyGrid(s.grid)}
                   aria-pressed={active}
                   className={cn(
-                    'flex min-h-11 max-w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                    // Tarjeta que se tiñe de verde (rediseño de botones 2026-12-03).
+                    'flex min-h-12 max-w-full items-start gap-2 rounded-2xl border-[1.5px] px-3.5 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-10',
                     active
-                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
-                      : 'border-border bg-card hover:bg-accent',
+                      ? 'border-primary bg-primary/10 dark:bg-primary/15'
+                      : 'border-foreground/30 bg-card hover:bg-accent',
                   )}
                 >
                   {active && (
@@ -286,7 +282,7 @@ export function PriceSetup({
                 }
                 options={YES_NO}
                 itemClassName={yesNoItem}
-                className="inline-flex rounded-lg bg-muted/70 p-0.5 dark:bg-muted"
+                className="inline-flex gap-1.5"
               />
             </div>
           </div>
@@ -309,7 +305,7 @@ export function PriceSetup({
                   }
                   options={YES_NO}
                   itemClassName={yesNoItem}
-                  className="inline-flex rounded-lg bg-muted/70 p-0.5 dark:bg-muted"
+                  className="inline-flex gap-1.5"
                 />
               </div>
               {simple.otherDays.length > 0 && (
@@ -332,11 +328,10 @@ export function PriceSetup({
                             : DAY_KEYS.filter((x) => x === d || simple.otherDays.includes(x))
                           writeSimple({ ...simple, otherDays: next })
                         }}
+                        // Los días van sin circulito; el elegido suma un tilde (2026-12-03).
                         className={cn(
-                          'h-9 min-w-11 rounded-lg border px-2 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40',
-                          on
-                            ? 'border-primary bg-primary/10 font-semibold text-emerald-800 dark:text-emerald-300'
-                            : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                          choiceChipClass(on, { dot: false }),
+                          'min-w-12 px-3 disabled:opacity-40',
                         )}
                       >
                         {DAY_LABELS[d]}
@@ -356,6 +351,7 @@ export function PriceSetup({
             Esta cancha cobra distinto según la hora, así que se ajusta hora por hora.
           </p>
           <Button type="button" variant="outline" size="sm" onClick={backToSimple}>
+            <Undo2 aria-hidden="true" />
             Pasar a un precio simple
           </Button>
         </div>
@@ -379,7 +375,9 @@ export function PriceSetup({
           type="button"
           onClick={() => setShowHourly((v) => !v)}
           aria-expanded={showHourly}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-left text-sm font-medium text-emerald-700 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 dark:text-emerald-400"
+          // Botón de texto, subrayado (11A). No es `<Button variant="link">`: el texto largo se
+          // tiene que poder partir en 390 px.
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-md text-left text-sm font-semibold text-foreground underline decoration-[1.5px] underline-offset-4 hover:text-emerald-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-10 dark:hover:text-emerald-300"
         >
           {simple
             ? '¿Una hora puntual cuesta otra cosa? Ajustar hora por hora'

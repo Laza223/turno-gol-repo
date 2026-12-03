@@ -2,14 +2,14 @@
 
 import { useState, useTransition, type ReactNode } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Button } from '@/components/ui/button'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
+import { choiceChipClass } from '@/components/ui/segmented-control'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { chipClass } from '../caja-lib'
 import { toast } from '@/hooks/use-toast'
 import type { CanteenProductRow } from '@/modules/canteen/canteen.types'
 import type { ProductActionResult } from './actions'
@@ -345,7 +345,8 @@ export function ProductFormDialog({
                   aria-pressed={trackStock}
                   disabled={isPending}
                   onClick={() => setTrackStock(true)}
-                  className={chipClass(trackStock)}
+                  // De a dos por renglón: con circulito (rediseño de botones 2026-12-02).
+                  className={choiceChipClass(trackStock)}
                 >
                   Sí, controlar
                 </button>
@@ -354,7 +355,7 @@ export function ProductFormDialog({
                   aria-pressed={!trackStock}
                   disabled={isPending}
                   onClick={() => setTrackStock(false)}
-                  className={chipClass(!trackStock)}
+                  className={choiceChipClass(!trackStock)}
                 >
                   No controlar
                 </button>
@@ -421,24 +422,17 @@ export function ProductFormDialog({
           </p>
         )}
 
-        <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-5 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleClose(false)}
-            className="h-11 rounded-lg border border-border px-5 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60 md:h-10"
-          >
-            Cancelar
-          </button>
-          <Button
-            type="button"
-            isLoading={isPending}
-            onClick={submit}
-            className="h-11 px-6 md:h-10"
-          >
-            {isPending ? 'Guardando…' : 'Guardar'}
-          </Button>
-        </div>
+        {/* No mueve plata de la caja: sí o no, mitad y mitad (rediseño de botones 2026-12-02, 4B). */}
+        <DecisionButtons
+          className="border-t border-border pt-5"
+          no={{ label: 'Cancelar', onClick: () => handleClose(false), disabled: isPending }}
+          yes={{
+            label: 'Guardar',
+            onClick: submit,
+            pending: isPending,
+            pendingLabel: 'Guardando…',
+          }}
+        />
       </DialogContent>
     </Dialog>
   )

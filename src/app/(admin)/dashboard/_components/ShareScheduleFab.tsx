@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
 import { Share2, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import type {
   StorySource,
   TrackStoryExport,
@@ -78,26 +79,31 @@ export function ShareScheduleFab({
 
   return (
     <>
-      <div className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center rounded-full bg-primary text-primary-foreground shadow-lg lg:right-6 lg:bottom-6">
-        <button
+      {/* Píldora blanca de contorno con el ícono en un círculo verde al final (7A, decisión
+          2026-12-03). La X cierra hasta el día operativo siguiente. */}
+      <div className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center rounded-full border-[1.5px] border-foreground/30 bg-card shadow-lg lg:right-6 lg:bottom-6">
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => setOpen(true)}
-          className="inline-flex h-11 items-center gap-2 rounded-l-full pr-2 pl-4 text-sm font-semibold transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="pr-1.5 hover:bg-accent md:pr-1 [&>svg]:size-9 [&>svg]:rounded-full [&>svg]:bg-primary [&>svg]:p-2 [&>svg]:text-primary-foreground md:[&>svg]:size-8 md:[&>svg]:p-[7px]"
         >
-          <Share2 aria-hidden className="h-4 w-4" />
           Compartir horarios
-        </button>
-        <button
+          <Share2 aria-hidden />
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           aria-label="Cerrar hasta mañana"
           onClick={() => {
             if (remember) writeClosedDay(slug, operatingDate)
             setDismissed(true)
           }}
-          className="inline-flex h-11 w-9 items-center justify-center rounded-r-full text-primary-foreground/80 transition-colors hover:bg-primary/90 hover:text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="text-muted-foreground hover:text-foreground"
         >
-          <X aria-hidden className="h-4 w-4" />
-        </button>
+          <X aria-hidden />
+        </Button>
       </div>
       {open && (
         <StoryShareDialog

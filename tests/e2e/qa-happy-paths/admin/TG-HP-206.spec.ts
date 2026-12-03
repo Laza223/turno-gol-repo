@@ -35,12 +35,12 @@ test.describe('TG-HP-206 — Crear cancha + subir fotos a R2', () => {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()
 
-      // Step 1-2: /canchas → "+ Nueva cancha". networkidle: el uploader de
+      // Step 1-2: /canchas → "Nueva cancha". networkidle: el uploader de
       // fotos es un componente cliente — setInputFiles antes de hidratar es
       // un no-op silencioso (mismo gotcha de admin-create-booking-ui.spec.ts).
       await page.goto('/canchas', { waitUntil: 'networkidle' })
       await expect(page.getByRole('heading', { name: 'Canchas' })).toBeVisible({ timeout: 15_000 })
-      await page.getByRole('button', { name: '+ Nueva cancha' }).click()
+      await page.getByRole('button', { name: 'Nueva cancha' }).click()
       await expect(page.getByRole('heading', { name: 'Nueva cancha' })).toBeVisible()
 
       // Step 3-4: nombre + precio (el MoneyInput cubre la semana entera al instante).

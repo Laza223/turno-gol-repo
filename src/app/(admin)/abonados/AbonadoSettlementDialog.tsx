@@ -21,7 +21,6 @@ import type {
   SettlementActionResult,
   SettlementOutcome,
 } from '@/modules/settlements/settlement.types'
-import { cn } from '@/lib/utils'
 
 export type AbonadoSettlementTarget = {
   abonadoId: string
@@ -344,8 +343,8 @@ export function AbonadoSettlementDialog({
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isPending} className={cn('gap-1.5')}>
-              <Check className="h-4 w-4" aria-hidden />
+            <Button type="submit" disabled={isPending}>
+              <Check aria-hidden />
               {isPending
                 ? 'Guardando…'
                 : paymentOrigin === 'caja'

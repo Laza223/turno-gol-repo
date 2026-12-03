@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { Ban } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { formatDateLong } from '@/lib/format'
 import { Input } from '@/components/ui/input'
@@ -105,7 +106,7 @@ export function BloqueoForm({
                 onClick={() => pickReason(r)}
                 // El mismo chip que "Repetición" y "Precio": un solo lenguaje de
                 // "elegido" en todo el modal.
-                className={choiceChipClass(reason === r)}
+                className={choiceChipClass(reason === r, { dot: false })}
               >
                 {r}
               </button>
@@ -163,6 +164,7 @@ export function BloqueoForm({
         totalCents={null}
         collectedCents={0}
         primaryLabel="Bloquear cancha"
+        primaryIcon={<Ban aria-hidden />}
         onCancel={onClose}
         isPending={isPending}
         disabled={isPending}

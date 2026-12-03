@@ -266,9 +266,9 @@ export function ScheduleFields({ view, onViewChange }: Props) {
                       ) : expanded ? (
                         <Button
                           type="button"
-                          variant="ghost"
+                          // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
+                          variant="link"
                           size="sm"
-                          className="h-11 md:h-7 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
                           onClick={() => resetDay(day)}
                         >
                           Restablecer
@@ -291,9 +291,9 @@ export function ScheduleFields({ view, onViewChange }: Props) {
                           )}
                           <Button
                             type="button"
-                            variant="ghost"
+                            // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
+                            variant="link"
                             size="sm"
-                            className="h-11 md:h-7 px-2 text-xs font-semibold text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
                             onClick={() => personalizeDay(day)}
                           >
                             Personalizar

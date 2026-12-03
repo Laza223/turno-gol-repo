@@ -3,6 +3,9 @@
 import { useEffect, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
+import { ArrowRight, Check } from 'lucide-react'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
+import { buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toast } from '@/hooks/use-toast'
@@ -230,9 +233,10 @@ export function BookingRescheduleDialog({
         {keepsContractPrice && (
           <Link
             href="/abonados"
-            className="inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className={buttonVariants({ variant: 'link', size: 'sm', className: 'flex w-fit' })}
           >
             Cambiar todas las fechas
+            <ArrowRight aria-hidden />
           </Link>
         )}
 
@@ -294,15 +298,20 @@ export function BookingRescheduleDialog({
                     aria-checked={isSelected}
                     disabled={!s.available || isPending}
                     onClick={() => setSelected(s)}
-                    // La hora elegida con borde y tinte, no en verde sólido: el verde
-                    // es de "Mover turno" (DESIGN.md › Chips).
+                    // La hora elegida con contorno y tinte verde, y el tilde al lado de la hora
+                    // (rediseño de botones 2026-12-03): el verde sólido es de "Mover turno". El
+                    // tilde va a mano y no con el `::before` del chip, que en columna caería
+                    // arriba de la hora.
                     className={cn(
-                      choiceChipClass(isSelected),
-                      'flex h-auto min-h-11 flex-col items-center justify-center rounded-md px-1 py-1.5 tabular-nums md:h-auto md:min-h-10',
+                      choiceChipClass(isSelected, { dot: false }),
+                      'flex h-auto min-h-12 flex-col items-center justify-center gap-0 rounded-2xl px-1 py-1.5 tabular-nums before:content-none md:h-auto md:min-h-10',
                       !s.available && 'opacity-50 hover:bg-card',
                     )}
                   >
-                    <span>{s.timeStart}</span>
+                    <span className="inline-flex items-center gap-1">
+                      {isSelected && <Check aria-hidden className="size-3.5" strokeWidth={3} />}
+                      {s.timeStart}
+                    </span>
                     {/* El precio de la elegida va pleno, como su hora; el de las
                         demás, al 80%, que sobre `bg-card` sigue en AA. */}
                     <span className={cn('text-[10px] font-medium', !isSelected && 'opacity-80')}>
@@ -337,24 +346,18 @@ export function BookingRescheduleDialog({
           </p>
         )}
 
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-            className="h-11 rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60 md:h-10"
-          >
-            Volver
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={!selected || isPending}
-            className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:h-10"
-          >
-            {isPending ? 'Moviendo…' : 'Mover turno'}
-          </button>
-        </div>
+        {/* Sí o no (rediseño de botones 2026-12-03): mover tiene vuelta atrás. */}
+        <DecisionButtons
+          className="pt-1"
+          no={{ label: 'Volver', onClick: () => onOpenChange(false) }}
+          yes={{
+            label: 'Mover turno',
+            onClick: submit,
+            disabled: !selected,
+            pending: isPending,
+            pendingLabel: 'Moviendo…',
+          }}
+        />
       </DialogContent>
     </Dialog>
   )

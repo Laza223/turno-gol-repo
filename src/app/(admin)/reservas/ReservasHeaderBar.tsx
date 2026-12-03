@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { choiceChipClass } from '@/components/ui/segmented-control'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
@@ -197,11 +198,10 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
                 })
               }
               aria-pressed={active}
+              // Filtro: contorno que se rellena, sin circulito; el elegido suma el tilde (2026-12-03).
               className={cn(
-                'inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors',
-                active
-                  ? 'border-primary bg-primary/5 text-foreground dark:bg-primary/10'
-                  : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
+                choiceChipClass(active, { dot: false }),
+                'shrink-0 text-xs tabular-nums',
               )}
             >
               {f.value ? `${f.label} (${count})` : f.label}

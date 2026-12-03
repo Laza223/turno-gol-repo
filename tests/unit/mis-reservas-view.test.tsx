@@ -384,8 +384,10 @@ describe('MisReservasView — acciones de la tarjeta en vidrio', () => {
     expect(cancel).toHaveAttribute('data-ghost')
     expect(cancel.parentElement!.className).toMatch(/(^|\s)pa-links(\s|$)/)
     expect(cancel.className).toMatch(/(^|\s)pa-push(\s|$)/)
-    expect(cancel.className).toMatch(/text-portal-bad/)
-    expect(cancel.className).not.toMatch(/text-portal-ink/)
+    // Rediseño de botones 2026-12-02 (5B): contorno rojo con ícono, solo abre la confirmación.
+    expect(cancel.className).toMatch(/border-destructive/)
+    expect(cancel.className).toMatch(/text-red-700/)
+    expect(cancel.querySelector('svg')).not.toBeNull()
   })
 })
 

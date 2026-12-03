@@ -550,7 +550,7 @@ describe('addBookingChargeAction', () => {
    */
   it('la MISMA key con OTRO monto se rechaza en vez de mentir un éxito', async () => {
     const KEY = '88888888-8888-4888-8888-888888888888'
-    const tx = mockTx([
+    mockTx([
       [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking
       [{ key: `${KEY}-0`, amount: 60_00, method: 'cash' }], // ya se cobraron $60 con esta key
     ])

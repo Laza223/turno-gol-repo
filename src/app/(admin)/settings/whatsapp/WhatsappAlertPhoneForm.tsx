@@ -35,8 +35,8 @@ export function WhatsappAlertPhoneForm({
           Tu WhatsApp para avisos
         </label>
         <p id="ownerAlertPhone-help" className="text-sm text-muted-foreground">
-          Cuando el asistente te pasa un chat, te manda a este número el contacto del jugador y el
-          motivo. Si lo dejás vacío, te avisamos solo por mail.
+          Cuando el asistente te pasa una consulta, te manda a este número el contacto del jugador y
+          el motivo. Si el asistente falla o no cargás un número, te avisamos solo por mail.
         </p>
       </div>
       <input

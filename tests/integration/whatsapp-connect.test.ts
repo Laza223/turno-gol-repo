@@ -196,6 +196,10 @@ describe('setWhatsappOwnerAlertPhone (Postgres real)', () => {
     ['demasiado corto', '5555', 'telefono_invalido'],
     ['más de 15 dígitos', '+1 2345 6789 0123 4567', 'telefono_invalido'],
     ['texto', 'mi celu', 'telefono_invalido'],
+    ['un celular argentino con un dígito de menos', '11 2345 678', 'telefono_invalido'],
+    ['un número que empieza con + y 0', '+011 15 2345 6789', 'telefono_invalido'],
+    ['un porteño con un + de más', '+11 2345 6789', 'telefono_invalido'],
+    ['un porteño con 9 y un + de más', '+9 11 2345 6789', 'telefono_invalido'],
     ['el número del asistente', '11 1111-1111', 'numero_del_asistente'],
   ])('rechaza %s sin pisar el que estaba', async (_label, raw, error) => {
     const tenant = await connectedTenant()
@@ -203,6 +207,17 @@ describe('setWhatsappOwnerAlertPhone (Postgres real)', () => {
 
     expect(await setWhatsappOwnerAlertPhone(tenant.id, raw, ACTOR)).toEqual({ ok: false, error })
     expect(await phoneOf(tenant.id)).toBe('+5491155554444')
+  })
+
+  it('reconectar el asistente conserva el número de avisos, salvo que pase a ser ese', async () => {
+    const tenant = await connectedTenant()
+    await setWhatsappOwnerAlertPhone(tenant.id, '11 5555-4444', ACTOR)
+
+    await registerWhatsappConnection(tenant, kapsoNumber(tenant, '+54 9 11 3333-3333'), ACTOR)
+    expect(await phoneOf(tenant.id)).toBe('+5491155554444')
+
+    await registerWhatsappConnection(tenant, kapsoNumber(tenant, '+54 9 11 5555-4444'), ACTOR)
+    expect(await phoneOf(tenant.id)).toBeNull()
   })
 
   it('sin conexión devuelve sin_conexion', async () => {

@@ -1014,6 +1014,23 @@ describe('pasar_a_humano — pausa 6h, alerta Utility y corte', () => {
     })
   })
 
+  it('el link al chat de un jugador de otro país no se relee como argentino', async () => {
+    mocks.withTenantContext.mockImplementation(
+      async (_t: string, fn: (tx: unknown) => Promise<unknown>) => fn(fakeUpdateTx),
+    )
+
+    await toolNamed(
+      makeContext({ ownerAlertPhone: '+5491155554444', waPhone: '4512345678' }),
+      'pasar_a_humano',
+    ).run(validHandoff)
+
+    expect(mocks.sendWhatsappTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bodyParameters: [expect.any(String), validHandoff.motivo_corto, 'https://wa.me/4512345678'],
+      }),
+    )
+  })
+
   it('si sendWhatsappTemplate o el mail fallan, no rompe la derivación', async () => {
     mocks.withTenantContext.mockImplementation(
       async (_t: string, fn: (tx: unknown) => Promise<unknown>) => fn(fakeUpdateTx),

@@ -31,7 +31,7 @@ export const whatsappConnections = pgTable('whatsapp_connections', {
   enabled: boolean('enabled').notNull().default(false),
   /**
    * WhatsApp personal que carga el dueño para las derivaciones (migr. 122).
-   * `+<dígitos>`; NULL = solo push. Es el ÚNICO destino de esa alerta: nunca un
+   * `+<dígitos>`; NULL = solo el mail. Es el ÚNICO destino de esa alerta: nunca un
    * número global, porque lleva datos de jugadores de este complejo.
    */
   ownerAlertPhone: text('owner_alert_phone'),

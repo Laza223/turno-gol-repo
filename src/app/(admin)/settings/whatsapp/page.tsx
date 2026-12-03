@@ -108,6 +108,9 @@ export default async function WhatsappSettingsPage({
 
         {connection && (
           <WhatsappAlertPhoneForm
+            // Reconectar con otro número puede borrar el de avisos: se remonta
+            // para que el campo no siga mostrando el viejo.
+            key={connection.displayPhoneNumber}
             phone={connection.ownerAlertPhone}
             action={setWhatsappAlertPhoneAction}
           />

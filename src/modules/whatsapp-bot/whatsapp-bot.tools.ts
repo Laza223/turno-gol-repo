@@ -788,8 +788,10 @@ async function sendOwnerHandoffWhatsappAlert(params: {
   const clienteParam = params.playerName
     ? `${params.playerName} (${playerDisplayPhone})`
     : playerDisplayPhone
+  // Con `+`: el número ya viene internacional y sin él uno extranjero se relee
+  // como argentino, o sea un link al chat de otra persona.
   const waDirectLink =
-    buildWhatsappUrl(params.playerWaPhone) ?? `https://wa.me/${params.playerWaPhone}`
+    buildWhatsappUrl(playerDisplayPhone) ?? `https://wa.me/${params.playerWaPhone}`
 
   const templateName = process.env.WHATSAPP_HANDOFF_TEMPLATE_NAME || DEFAULT_HANDOFF_TEMPLATE_NAME
   const languageCode = process.env.WHATSAPP_HANDOFF_TEMPLATE_LANG || DEFAULT_HANDOFF_TEMPLATE_LANG
@@ -908,7 +910,7 @@ function handoffTool(ctx: ToolContext): BotTool {
       const args = parseInput(handoffInput, input)
       const resolvedName = args.nombre_jugador ?? ctx.contactDisplayName
 
-      // 1. Pausa 6h en DB (ENUM cerrado de Ley 25.326) + push no bloqueante.
+      // 1. Pausa 6h en DB (ENUM cerrado de Ley 25.326) + mail al staff no bloqueante.
       await pauseChatForHuman(
         ctx,
         HANDOFF_PAUSE_REASON[args.tipo],

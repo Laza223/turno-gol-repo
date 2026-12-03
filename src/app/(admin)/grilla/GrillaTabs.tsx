@@ -1,7 +1,7 @@
 'use client'
 
+import { VIEW_SWITCH_TRACK, viewSwitchItemClass } from '@/components/ui/view-switch'
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 
 const GRILLA_TABS = [
@@ -24,10 +24,7 @@ const GRILLA_TABS = [
 export function GrillaTabs({ active }: { active: string }) {
   return (
     <AdminHeaderSlot>
-      <nav
-        aria-label="Vistas de la grilla"
-        className="flex shrink-0 gap-0.5 rounded-[9px] bg-muted p-[3px]"
-      >
+      <nav aria-label="Vistas de la grilla" className={VIEW_SWITCH_TRACK}>
         {GRILLA_TABS.map((tab) => {
           const isActive = tab.href === active
           return (
@@ -35,12 +32,7 @@ export function GrillaTabs({ active }: { active: string }) {
               key={tab.href}
               href={tab.href}
               aria-current={isActive ? 'page' : undefined}
-              className={cn(
-                'flex h-8 items-center rounded-[7px] px-3 text-[13px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                isActive
-                  ? 'bg-card font-semibold text-foreground shadow-xs'
-                  : 'font-medium text-muted-foreground hover:text-foreground',
-              )}
+              className={viewSwitchItemClass(isActive)}
             >
               {tab.label}
             </Link>

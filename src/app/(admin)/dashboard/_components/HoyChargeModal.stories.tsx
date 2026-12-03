@@ -182,8 +182,12 @@ function Harness({
           pending,
           team1Paid,
           team2Paid,
-          // Cobrar un turno terminado lo da por jugado, como el servidor.
-          status: b.status === 'confirmed' && b.endsAtMs <= NOW_MS ? 'completed' : b.status,
+          // Cobrar un turno terminado lo da por jugado, como el servidor. Sin plata
+          // de por medio (refresco tras un rechazo) el estado no cambia.
+          status:
+            paid.current > 0 && b.status === 'confirmed' && b.endsAtMs <= NOW_MS
+              ? 'completed'
+              : b.status,
         }
       })
       setRefreshing(false)
@@ -501,10 +505,13 @@ export const YaCobrado: Story = {
   },
 }
 
-/** El servidor rechaza el cobro: el aviso queda a la vista y el modal abierto. */
+/**
+ * El servidor rechaza el cobro: el modal refresca (el turno pudo haber cambiado
+ * del otro lado), y el aviso queda a la vista y el modal abierto.
+ */
 export const ErrorDeCobro: Story = {
   args: scenario(terminado(), { fail: 'La caja no acepta cobros en este momento.' }),
-  play: async () => {
+  play: async ({ args }) => {
     const dialog = await openDialog()
     await userEvent.click(
       dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
@@ -514,12 +521,18 @@ export const ErrorDeCobro: Story = {
         'La caja no acepta cobros en este momento.',
       ),
     )
+    await waitFor(() => expect(args.onRefresh).toHaveBeenCalledTimes(1))
     // Y se puede volver a intentar.
     await waitFor(() =>
       expect(
         dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
       ).toBeEnabled(),
     )
+    // El refresco no se lleva el motivo.
+    await expect(dialog.getByRole('alert')).toHaveTextContent(
+      'La caja no acepta cobros en este momento.',
+    )
+    await expect(args.onClose).not.toHaveBeenCalled()
   },
 }
 

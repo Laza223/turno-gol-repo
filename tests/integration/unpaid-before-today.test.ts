@@ -83,7 +83,7 @@ async function newCourt(name: string): Promise<string> {
 
 function list(limit = 50) {
   return withTenantContext(tenantId, (tx) =>
-    listUnpaidGridBookingsBefore(tenantId, TODAY, tx, { limit }),
+    listUnpaidGridBookingsBefore(tenantId, TODAY, tx, { limit, now: new Date() }),
   )
 }
 
@@ -137,9 +137,10 @@ describe('listUnpaidGridBookingsBefore', () => {
     // Pagado entero: no aparece.
     const paid = await seedBooking({ date: YESTERDAY, timeStart: '17:00', timeEnd: '18:00' })
     await charge(paid, PRICE)
-    // De hoy o sin jugar: no aparecen.
+    // De hoy: no aparece.
     await seedBooking({ date: TODAY, timeStart: '10:00', timeEnd: '11:00' })
-    await seedBooking({
+    // De ayer, terminado y todavía sin dar por jugado: aparece igual.
+    const unclosed = await seedBooking({
       date: YESTERDAY,
       timeStart: '15:00',
       timeEnd: '16:00',
@@ -153,16 +154,17 @@ describe('listUnpaidGridBookingsBefore', () => {
       firstTie,
       secondTie,
       withDeposit,
+      unclosed,
       old,
     ])
-    expect(all.count).toBe(5)
-    expect(all.pendingCents).toBe(4 * PRICE + 500000)
+    expect(all.count).toBe(6)
+    expect(all.pendingCents).toBe(5 * PRICE + 500000)
     expect(all.bookings.find((b) => b.id === withDeposit)?.pending).toBe(500000)
 
     // Con `limit` la lista se corta pero el total no.
     const cut = await list(2)
     expect(cut.bookings.map((b) => b.id)).toEqual([lateNight, firstTie])
-    expect(cut.count).toBe(5)
+    expect(cut.count).toBe(6)
     expect(cut.pendingCents).toBe(all.pendingCents)
   })
 })

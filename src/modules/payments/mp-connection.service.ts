@@ -2,14 +2,13 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { tenants } from '@/shared/db/schema'
 import { withTenantContext } from '@/shared/db/client'
 import { insertSystemAuditLog } from '@/shared/db/audit'
-import { notifyAdminPush } from '@/modules/notifications/push.service'
+import {
+  dispatchEmail,
+  enqueueTenantOwnerNotification,
+} from '@/modules/notifications/notification.service'
 import { logger } from '@/shared/lib/logger'
 import { captureException } from '@/lib/sentry'
 import type { MpGrantRevokedError } from './payment.errors'
-import {
-  enqueueStaffNotification,
-  isStaffNotificationsEnabled,
-} from '@/modules/notifications/staff-notification.service'
 
 /** Qué camino comprobó que el permiso de MP ya no sirve. Va al audit log. */
 export type MpDisconnectDetectedBy = 'webhook' | 'refresh_on_401' | 'cron'
@@ -18,7 +17,7 @@ export type MpDisconnectDetectedBy = 'webhook' | 'refresh_on_401' | 'cron'
  * Espera antes del compare-and-set. Con dos refresh del mismo token, el que
  * gana ya lo consumió en MP pero puede no haber commiteado el nuevo: el que
  * pierde recibe `invalid_grant` y, sin esta espera, su CAS todavía ve el token
- * viejo y marca (push y audit falsos). Un segundo alcanza para que el ganador
+ * viejo y marca (mail y audit falsos). Un segundo alcanza para que el ganador
  * persista, y este camino solo corre cuando un refresh ya falló.
  */
 const MARK_RECHECK_DELAY_MS = 1_000
@@ -41,7 +40,8 @@ const MARK_RECHECK_DELAY_MS = 1_000
  * Los tokens NO se tocan: la marca es reversible y la limpia el próximo
  * refresh exitoso, la reconexión o el "Desconectar".
  *
- * El push sale después del commit y una sola vez por transición. Nunca tira:
+ * El mail al dueño se encola en la misma transacción y se despacha después del
+ * commit, una sola vez por transición. Nunca tira:
  * corre en caminos de error (el refresh ya falló) y un fallo acá no puede tapar
  * el error original. Devuelve `true` si esta llamada hizo la transición.
  */
@@ -57,7 +57,7 @@ export async function markMpDisconnected(input: {
   const at = new Date()
 
   let marked: boolean
-  let durableNotification = false
+  let notificationIds: string[] = []
   try {
     marked = await withTenantContext(tenantId, async (tx) => {
       const rows = await tx
@@ -81,24 +81,35 @@ export async function markMpDisconnected(input: {
         resourceId: tenantId,
         metadata: { detected_by: detectedBy, mp_error: mpError },
       })
-      if (await isStaffNotificationsEnabled(tenantId, tx)) {
-        const title = 'MercadoPago se desconectó'
-        const body = 'Las reservas online entran sin seña hasta que lo reconectes.'
-        await enqueueStaffNotification(
-          {
-            tenantId,
-            eventKey: `mp.disconnected:${at.toISOString()}`,
-            type: 'mp_disconnected',
-            audience: 'owners',
-            policy: 'push_preferred',
-            payload: { type: 'mp_disconnected', title, body, url: '/dashboard' },
-            email: { templateName: 'staff_alert', content: { title, body, url: '/dashboard' } },
-            expiresAt: new Date(at.getTime() + 24 * 60 * 60 * 1000),
-          },
-          tx,
+      // Solo al dueño: MercadoPago y la plata son de Configuración, que el
+      // encargado no ve. Además del aviso que ya muestra Hoy. En un savepoint:
+      // si encolar el mail falla, se pierde el aviso, nunca la marca (sin ella
+      // las reservas online seguirían intentando cobrar con un token muerto).
+      notificationIds = await tx
+        .transaction((sp) =>
+          enqueueTenantOwnerNotification(
+            {
+              tenantId,
+              templateName: 'staff_alert',
+              triggerEvent: 'mp.disconnected',
+              content: {
+                title: 'MercadoPago se desconectó',
+                body: 'Las reservas online entran sin seña hasta que lo reconectes.',
+                url: '/dashboard',
+              },
+            },
+            sp,
+            { onlyRole: 'admin' },
+          ),
         )
-        durableNotification = true
-      }
+        .catch((err: unknown) => {
+          logger.error('mp: no se pudo encolar el mail de desconexión', {
+            module: 'mp-connection',
+            tenantId,
+            error: err instanceof Error ? err.message : String(err),
+          })
+          return []
+        })
       return true
     })
   } catch (err) {
@@ -122,18 +133,11 @@ export async function markMpDisconnected(input: {
     mpError,
   })
 
-  if (durableNotification) return true
   try {
-    await notifyAdminPush(tenantId, {
-      type: 'mp_disconnected',
-      url: '/dashboard',
-      // Insumo de la dedupeKey (push.service): un instante por transición, así
-      // un reintento del job de push no duplica el aviso.
-      disconnectedAt: at.toISOString(),
-    })
+    await Promise.all(notificationIds.map((id) => dispatchEmail(id)))
   } catch (err) {
-    // El aviso en Hoy ya quedó: el push es un extra.
-    logger.error('mp: falló el push de desconexión', {
+    // La fila quedó en cola: el barrido de send-email la levanta igual.
+    logger.error('mp: falló el despacho del mail de desconexión', {
       module: 'mp-connection',
       tenantId,
       error: err instanceof Error ? err.message : String(err),

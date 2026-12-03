@@ -14,7 +14,7 @@ type SetWhatsappAlertPhone = (
 
 /**
  * El WhatsApp donde el dueño recibe los chats que el asistente le pasa. Vacío =
- * solo la notificación del panel.
+ * solo el mail al equipo.
  */
 export function WhatsappAlertPhoneForm({
   phone,
@@ -36,7 +36,7 @@ export function WhatsappAlertPhoneForm({
         </label>
         <p id="ownerAlertPhone-help" className="text-sm text-muted-foreground">
           Cuando el asistente te pasa un chat, te manda a este número el contacto del jugador y el
-          motivo. Si lo dejás vacío, te llega solo la notificación.
+          motivo. Si lo dejás vacío, te avisamos solo por mail.
         </p>
       </div>
       <input
@@ -58,7 +58,7 @@ export function WhatsappAlertPhoneForm({
         <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
           {state.phone
             ? `Guardado. Los avisos van al ${state.phone}.`
-            : 'Quitaste el número. Te sigue llegando la notificación.'}
+            : 'Quitaste el número. Te seguimos avisando por mail.'}
         </p>
       )}
       {state && !state.success && (

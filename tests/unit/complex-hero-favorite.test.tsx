@@ -137,3 +137,34 @@ describe('ComplexHero favorito (#40)', () => {
     expect(btn.getAttribute('aria-pressed')).toBe('false')
   })
 })
+
+describe('ComplexHero — socialActions', () => {
+  it('por defecto ofrece compartir y favorito', () => {
+    mockSessionFetch([])
+    render(
+      <PortalSessionProvider>
+        <ComplexHero tenant={tenant} courtCount={0} formats={[]} avgRating={0} reviewCount={0} />
+      </PortalSessionProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Guardar en favoritos' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /compartir/i })).toBeTruthy()
+  })
+
+  it('con socialActions=false no hay compartir ni favorito', () => {
+    mockSessionFetch([])
+    render(
+      <PortalSessionProvider>
+        <ComplexHero
+          tenant={tenant}
+          courtCount={0}
+          formats={[]}
+          avgRating={0}
+          reviewCount={0}
+          socialActions={false}
+        />
+      </PortalSessionProvider>,
+    )
+    expect(screen.queryByRole('button', { name: /favoritos/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /compartir/i })).toBeNull()
+  })
+})

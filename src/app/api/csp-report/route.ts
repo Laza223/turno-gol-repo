@@ -11,8 +11,7 @@ export const runtime = 'nodejs'
 
 // Rate-limited per IP (security scan F9): the handler's own dedupe map keys on
 // attacker-supplied (directive, blockedUri), which a client can vary per
-// request to defeat it — this IP-based limit is the outer defense (20/60s;
-// vs. vapidPublic's precedent for the same class of unauthenticated route).
+// request to defeat it — this IP-based limit is the outer defense (20/60s).
 export async function POST(req: Request): Promise<Response> {
   const ip = parseClientIp(req.headers)
   const outcome = await enforce('cspReport', ip)

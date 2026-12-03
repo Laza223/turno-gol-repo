@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql, jsonParam } from '../_qa/evidence'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-223 — Settings horarios `/settings/horarios` (+ día operativo
@@ -37,7 +36,6 @@ test.describe('TG-HP-223 — Settings horarios: general + Sábado madrugada + d�
       throw new Error('No se pudo leer tenants.opening_hours antes del test')
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

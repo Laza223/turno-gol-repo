@@ -41,7 +41,6 @@
 ## Observabilidad
 - [ ] /api/status responde 200 desde dominio público
 - [ ] Uptime monitor externo configurado → /api/status
-- [ ] VAPID keys (Web Push) generadas y cargadas
 
 ## Rate limit
 - [ ] Upstash env vars en Vercel production

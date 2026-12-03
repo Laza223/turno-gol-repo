@@ -128,7 +128,7 @@ export function NightLedger({
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {rows.length > 0 && (
-            <div role="group" aria-label="Filtrar movimientos" className="flex gap-1.5">
+            <div role="group" aria-label="Filtrar movimientos" className="flex flex-wrap gap-1.5">
               {filters.map(([value, label, n]) => (
                 <button
                   key={value}

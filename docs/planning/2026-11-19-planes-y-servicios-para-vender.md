@@ -29,7 +29,7 @@ La regla en una frase: **gratis es quién juega; el plan es quién pagó.**
 - Marcar un turno como completado o "no vino" (y revertirlo), cancelarlo y liberar bloqueos.
 - Bloqueos con tres motivos fijos: Ocupado, Mantenimiento y Cancha cerrada.
 - Pantalla "Hoy", sin cobros ni pendientes de plata.
-- Aviso push al dueño cuando entra una reserva online (respeta el horario silencioso de 00 a 08).
+- Aviso al dueño cuando entra una reserva online: hoy por mail; el push web se eliminó el 2026-12-01 y el aviso por WhatsApp está en construcción ([decisión](../decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md)).
 - Imagen de horarios libres para la historia, con el logo de TurnoGol.
 - Métricas mínimas: cuántas reservas online hubo en el mes.
 - Ajustes: reservas por internet, horarios, página pública, notificaciones, bajar tus datos e invitar a otro complejo.
@@ -82,7 +82,7 @@ La regla en una frase: **gratis es quién juega; el plan es quién pagó.**
 1. **Cancelar tarde y ausencias en Gratis.** La tabla de la decisión del 15/11 dice que Gratis no tiene penalidad por cancelar tarde, y `/precios` pone el ban por ausencias en Completo. En el código ninguna de las dos cosas está cerrada: `late_cancel_hours` se guarda sin chequear el plan (`src/app/(admin)/settings/reservas/actions.ts`) y `markNoShowAction` está abierta para Gratis (`src/app/(admin)/reservas/actions.ts`). No venderlas como exclusivas del Completo sin decidir si se cierran.
 2. **Plus en el anual.** La tarjeta de `/precios` muestra "Completo + $15.000/mes" a precio de lista. El cobro real aplica el 10% a la suma, así que el Plus sale $13.500 por cancha en el anual ([`pricing.ts`](../../src/modules/billing/pricing.ts)).
 3. **Docs viejos.** [`2026-11-08-freemium.md`](../decisions/2026-11-08-freemium.md) habla de 20 reservas de tope y 30 días de prueba. Hoy es sin tope y 14 días.
-4. **Sin verificar:** si el resumen semanal por mail y el recordatorio push al jugador (24 h y 2 h antes) dependen del plan.
+4. **Sin verificar:** si el resumen semanal por mail depende del plan. (El recordatorio push al jugador se eliminó el 2026-12-01.)
 
 ## Qué no existe, para no prometerlo
 

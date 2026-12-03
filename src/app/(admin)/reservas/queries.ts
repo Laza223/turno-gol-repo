@@ -10,6 +10,7 @@ import {
   DEPOSIT_CASHFLOW_DESCRIPTION_PREFIX,
   depositCashFlowDescription,
   summarizeBookingCharges,
+  shownSettlementSql,
   writtenOffCentsSql,
 } from '@/modules/bookings/booking.charges'
 import type {
@@ -202,7 +203,8 @@ function bookingSelectColumns(): SQL {
            COALESCE(b.guest_phone, p.phone) AS phone,
            b.abonado_id AS "abonadoId",
            a.billing_mode AS "abonadoBillingMode",
-           b.settlement_id AS "settlementId",
+           -- El id sale del JOIN y no de bookings: ver shownSettlementSql.
+           bs.id AS "settlementId",
            bs.kind AS "settlementKind",
            bs.payment_origin AS "settlementOrigin",
            bs.amount AS "settlementAmount"`
@@ -263,7 +265,9 @@ export async function listTenantBookings(
     JOIN courts c ON c.id = b.court_id
     LEFT JOIN players p ON p.id = b.player_id
     LEFT JOIN abonados a ON a.id = b.abonado_id AND a.tenant_id = b.tenant_id
-    LEFT JOIN booking_settlements bs ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+    LEFT JOIN booking_settlements bs
+      ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+      AND ${shownSettlementSql(sql`bs.voided_at`, sql`b.status`)}
     WHERE b.tenant_id = ${tenantId}
       ${scopeCond(filters.scope, filters.now)}
       ${statusCond(filters.status)}
@@ -373,7 +377,7 @@ export async function getBookingDetail(
            COALESCE((t.settings->>'late_cancel_hours')::int, 0) AS "lateCancelHours",
            b.abonado_id AS "abonadoId",
            a.billing_mode AS "abonadoBillingMode",
-           b.settlement_id AS "settlementId",
+           bs.id AS "settlementId",
            bs.kind AS "settlementKind",
            bs.payment_origin AS "settlementOrigin",
            bs.amount AS "settlementAmount",
@@ -386,7 +390,9 @@ export async function getBookingDetail(
     JOIN tenants t ON t.id = b.tenant_id
     LEFT JOIN players p ON p.id = b.player_id
     LEFT JOIN abonados a ON a.id = b.abonado_id AND a.tenant_id = b.tenant_id
-    LEFT JOIN booking_settlements bs ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+    LEFT JOIN booking_settlements bs
+      ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+      AND ${shownSettlementSql(sql`bs.voided_at`, sql`b.status`)}
     WHERE b.tenant_id = ${tenantId} AND b.id = ${bookingId}
     LIMIT 1
   `)
@@ -556,7 +562,8 @@ async function selectGridBookingsWithBalance(
       depositAmount: bookings.depositAmount,
       abonadoId: bookings.abonadoId,
       abonadoBillingMode: abonados.billingMode,
-      settlementId: bookings.settlementId,
+      // Del JOIN y no de `bookings`: ver `shownSettlementSql`.
+      settlementId: bookingSettlements.id,
       settlementKind: bookingSettlements.kind,
       settlementOrigin: bookingSettlements.paymentOrigin,
       settlementAmount: bookingSettlements.amount,
@@ -577,6 +584,7 @@ async function selectGridBookingsWithBalance(
       and(
         eq(bookings.settlementId, bookingSettlements.id),
         eq(bookings.tenantId, bookingSettlements.tenantId),
+        shownSettlementSql(bookingSettlements.voidedAt, bookings.status),
       ),
     )
     .where(and(eq(bookings.tenantId, tenantId), extraWhere))
@@ -676,8 +684,15 @@ export async function listCourtRangeGridBookings(
 
 /**
  * Turnos JUGADOS y no cobrados de días ANTERIORES a `date`, para que Hoy los
- * pueda seguir mostrando después de la medianoche (en vez de que se pierdan de
- * vista en cuanto cambia el día operativo).
+ * pueda seguir mostrando después del cambio de día operativo (en vez de que se
+ * pierdan de vista).
+ *
+ * Jugado es `completed`, o `confirmed` con el horario cumplido en `opts.now`
+ * (`ends_at`): sin esto el último turno de la noche salía del tablero de Hoy y
+ * no aparecía acá hasta que corría el worker que lo da por jugado, 30 a 60 min
+ * después (decisión del dueño, 2026-12-01). Las horas de torneo quedan afuera
+ * con el mismo criterio que ese worker: siguen `confirmed` para siempre. Hasta
+ * que el worker corre, ese turno está acá y todavía no en Caja › Cuentas.
  *
  * Misma ventana que `getDebts`/`getStreetMoney` (`street-money-window.ts`, 12
  * meses): el dueño no persigue deuda de más de 6 meses en la práctica, así que
@@ -704,9 +719,13 @@ export async function listUnpaidGridBookingsBefore(
   tenantId: string,
   date: string,
   tx: DbTx,
-  opts: { limit: number },
+  opts: {
+    limit: number
+    /** El reloj del render: el que decidió `date`, y contra el que se mira `ends_at`. */
+    now: Date
+  },
 ): Promise<{ bookings: DayGridBooking[]; count: number; pendingCents: number }> {
-  const cutoff = streetMoneyCutoffDate(DEFAULT_STREET_MONEY_WINDOW, new Date())
+  const cutoff = streetMoneyCutoffDate(DEFAULT_STREET_MONEY_WINDOW, opts.now)
   const dateBound = cutoff ? sql`AND b.date >= ${cutoff}::date` : sql``
 
   // El prefijo de la seña va como parámetro (patrón de INV9): el literal sigue
@@ -728,7 +747,14 @@ export async function listUnpaidGridBookingsBefore(
       FROM bookings b
       LEFT JOIN cash_flows cf ON cf.booking_id = b.id AND cf.tenant_id = b.tenant_id
       WHERE b.tenant_id = ${tenantId}
-        AND b.status = 'completed'
+        AND (
+          b.status = 'completed'
+          OR (
+            b.status = 'confirmed'
+            AND b.tournament_id IS NULL
+            AND b.ends_at <= ${opts.now.toISOString()}::timestamptz
+          )
+        )
         AND b.settlement_id IS NULL
         AND b.date < ${date}::date
         ${dateBound}

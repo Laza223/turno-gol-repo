@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// ENS-15 (push al admin en confirmaciones por reconciliación) + ENS-16
+// ENS-15 (avisos en confirmaciones por reconciliación) + ENS-16
 // (rescate post-terminal de bookings ya `expired` con un pago approved
 // huérfano). `reconcileApprovedPaymentForBooking` se mockea como frontera de
 // módulo — su propia lógica interna se cubre en mp-reconcile-service.test.ts.
@@ -22,8 +22,8 @@ vi.mock('@/modules/payments/mp-reconcile.service', () => ({
 vi.mock('@/modules/notifications/notification.service', () => ({
   dispatchEmail: vi.fn(),
 }))
-vi.mock('@/modules/notifications/push.service', () => ({
-  notifyAdminBookingConfirmed: vi.fn(),
+vi.mock('@/modules/whatsapp-bot/whatsapp-bot.notices', () => ({
+  notifyWhatsappGuest: vi.fn(),
 }))
 vi.mock('@/shared/observability', () => ({
   track: { payment: vi.fn() },
@@ -37,7 +37,7 @@ import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
 import { dispatchPaymentInfo, lockMpEvent } from '@/modules/payments/payment.service'
 import { reconcileApprovedPaymentForBooking } from '@/modules/payments/mp-reconcile.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
-import { notifyAdminBookingConfirmed } from '@/modules/notifications/push.service'
+import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { reconcilePendingPayments } from '@/shared/jobs/workers/reconcile-pending-payments.worker'
 
 const mockGetWorkerSql = getWorkerSql as ReturnType<typeof vi.fn>
@@ -47,7 +47,7 @@ const mockLockMpEvent = lockMpEvent as ReturnType<typeof vi.fn>
 const mockDispatchPaymentInfo = dispatchPaymentInfo as ReturnType<typeof vi.fn>
 const mockReconcile = reconcileApprovedPaymentForBooking as ReturnType<typeof vi.fn>
 const mockDispatchEmail = dispatchEmail as ReturnType<typeof vi.fn>
-const mockNotifyPush = notifyAdminBookingConfirmed as ReturnType<typeof vi.fn>
+const mockNotifyGuest = notifyWhatsappGuest as ReturnType<typeof vi.fn>
 
 const TENANT_ID = 'tenant-1'
 const BOOKING_ID = 'booking-1'
@@ -66,8 +66,8 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('reconcilePendingPayments — loop pending_payment (ENS-15 push)', () => {
-  it('(f) confirma un booking stuck → dispara push al admin además del email', async () => {
+describe('reconcilePendingPayments — loop pending_payment (ENS-15)', () => {
+  it('(f) confirma un booking stuck → avisa al jugador además del email', async () => {
     mockTwoQueries([{ bookingId: BOOKING_ID, tenantId: TENANT_ID, mpAccessToken: 'tok' }], [])
     const fakeGateway = {
       searchPaymentsByReference: vi.fn().mockResolvedValue([
@@ -98,7 +98,7 @@ describe('reconcilePendingPayments — loop pending_payment (ENS-15 push)', () =
 
     expect(total).toBe(1)
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-1')
-    expect(mockNotifyPush).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID)
+    expect(mockNotifyGuest).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
   })
 
   // R1-B barrido de clase (extensión del contrato de M1): este loop llama
@@ -106,7 +106,7 @@ describe('reconcilePendingPayments — loop pending_payment (ENS-15 push)', () =
   // que ya deriva confirmed de won) — antes pusheaba con outcome.result==='confirmed'
   // sin mirar won, mismo bug que mp-webhook.handler.ts y que el rescate
   // post-terminal de este mismo archivo.
-  it('(g) R1-B: won:false (booking ya salió de pending_payment por otro camino) → NO dispara push, pero el email SÍ sale', async () => {
+  it('(g) R1-B: won:false (booking ya salió de pending_payment por otro camino) → NO avisa al jugador, pero el email SÍ sale', async () => {
     mockTwoQueries([{ bookingId: BOOKING_ID, tenantId: TENANT_ID, mpAccessToken: 'tok' }], [])
     const fakeGateway = {
       searchPaymentsByReference: vi.fn().mockResolvedValue([
@@ -136,7 +136,7 @@ describe('reconcilePendingPayments — loop pending_payment (ENS-15 push)', () =
     await reconcilePendingPayments()
 
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-late-payment')
-    expect(mockNotifyPush).not.toHaveBeenCalled()
+    expect(mockNotifyGuest).not.toHaveBeenCalled()
   })
 
   it('sin bookings stuck ni huérfanos → 0, no llama nada más', async () => {
@@ -146,12 +146,12 @@ describe('reconcilePendingPayments — loop pending_payment (ENS-15 push)', () =
 
     expect(total).toBe(0)
     expect(mockResolveGateway).not.toHaveBeenCalled()
-    expect(mockNotifyPush).not.toHaveBeenCalled()
+    expect(mockNotifyGuest).not.toHaveBeenCalled()
   })
 })
 
 describe('reconcilePendingPayments — rescate post-terminal (ENS-16)', () => {
-  it('(d)+(f) expired con approved huérfano → reconcileApprovedPaymentForBooking confirma, dispara email y push', async () => {
+  it('(d)+(f) expired con approved huérfano → reconcileApprovedPaymentForBooking confirma, dispara email y aviso al jugador', async () => {
     mockTwoQueries([], [{ bookingId: BOOKING_ID, tenantId: TENANT_ID, mpAccessToken: 'tok' }])
     const fakeGateway = { searchPaymentsByReference: vi.fn() }
     mockResolveGateway.mockReturnValue(fakeGateway)
@@ -168,7 +168,7 @@ describe('reconcilePendingPayments — rescate post-terminal (ENS-16)', () => {
       'reconcile-post-terminal',
     )
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-2')
-    expect(mockNotifyPush).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID)
+    expect(mockNotifyGuest).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
   })
 
   it('(e) reconcileApprovedPaymentForBooking devuelve confirmed:false (lock ya usado) → no reprocesa', async () => {
@@ -180,7 +180,7 @@ describe('reconcilePendingPayments — rescate post-terminal (ENS-16)', () => {
 
     expect(total).toBe(0)
     expect(mockDispatchEmail).not.toHaveBeenCalled()
-    expect(mockNotifyPush).not.toHaveBeenCalled()
+    expect(mockNotifyGuest).not.toHaveBeenCalled()
   })
 
   it('corre el rescate post-terminal incluso si NO había bookings stuck en pending_payment', async () => {

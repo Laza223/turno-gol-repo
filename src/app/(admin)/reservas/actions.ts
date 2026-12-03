@@ -19,7 +19,11 @@ import {
   getAvailableSlots,
   releaseBlockBooking,
 } from '@/modules/bookings/booking.service'
-import { settleBookingsBatch, voidSettlement } from '@/modules/settlements/settlement.service'
+import {
+  getSettlementVoidScope,
+  settleBookingsBatch,
+  voidSettlement,
+} from '@/modules/settlements/settlement.service'
 import {
   settleBookingsBatchSchema,
   voidSettlementSchema,
@@ -29,7 +33,10 @@ import {
   SettlementNotFoundError,
   SettlementValidationError,
 } from '@/modules/settlements/settlement.errors'
-import type { SettlementActionResult } from '@/modules/settlements/settlement.types'
+import type {
+  SettlementActionResult,
+  SettlementVoidScopeResult,
+} from '@/modules/settlements/settlement.types'
 import {
   cancelByAdmin,
   findNoShowReplay,
@@ -70,7 +77,7 @@ import { validateApiOutput } from '@/shared/api-output'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { WRITTEN_OFF_CHARGE_ERROR } from '@/modules/bookings/booking.write-off'
 import { artNowParts, addDays } from '@/shared/dates/art'
-import { slotHasPassed } from '@/shared/time/operating-day'
+import { nightCutoffMins, operatingDateOf, slotHasPassed } from '@/shared/time/operating-day'
 // OJO: hay dos DAY_KEYS exportados con órdenes distintos. Este es el
 // domingo-primero, que es el que indexa `Date#getUTCDay()`; el de
 // `shared/time/week-days` arranca en lunes y NO sirve para indexar.
@@ -666,7 +673,13 @@ export async function listRescheduleSlotsAction(
 
   const now = artNowParts()
   const maxAdvanceDays = tenant.settings.booking_advance_days ?? 6
-  const minDate = now.date
+  // El mínimo es el día operativo: de madrugada, a la noche en curso todavía se
+  // le pueden mover turnos a un horario que no empezó (lo pasado lo saca
+  // `slotHasPassed` abajo). El máximo sigue saliendo del calendario.
+  const minDate = operatingDateOf(
+    new Date(),
+    nightCutoffMins(tenant.openingHours, tenant.closesNextDay),
+  )
   const maxDate = addDays(now.date, maxAdvanceDays)
   if (date < minDate || date > maxDate) {
     return { success: true, slots: [], minDate, maxDate }
@@ -807,6 +820,11 @@ export async function rescheduleBookingAction(
 }
 
 const CHARGEABLE_STATUSES = ['confirmed', 'completed'] as const
+const NOT_CHARGEABLE_ERROR = 'No se puede cobrar una reserva en este estado.'
+
+function isChargeableStatus(status: string): boolean {
+  return (CHARGEABLE_STATUSES as readonly string[]).includes(status)
+}
 
 const addBookingChargeSchema = z.object({
   bookingId: uuid,
@@ -855,13 +873,16 @@ export async function addBookingChargeAction(
   const { bookingId, charges, clientIdempotencyKey, note } = parsed.data
 
   const result: BookingChargeActionResult = await withTenantContext(tenant.id, async (tx) => {
-    // El booking tiene que existir en este tenant (RLS) y estar en un estado
-    // cobrable: no tiene sentido cobrar un turno cancelado/expirado o pendiente
-    // de pago (todavía no hay turno confirmado).
+    // El turno se lee YA BLOQUEADO (mismo patrón que `chargeDebtAction`): todo lo
+    // que decide el cobro (estado, precio, seña, saldado) sale de esta lectura.
+    // El lock serializa los cobros (hallazgo C, TOCTOU de ENS-3: dos concurrentes
+    // leían el mismo pendiente) y un reenvío que llega con el primero en vuelo
+    // espera y lo reconoce por su key.
     const bookingRows = await tx.execute(sql`
       SELECT status, type, price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
-             deposit_status AS "depositStatus"
-      FROM bookings WHERE id = ${bookingId} LIMIT 1
+             deposit_status AS "depositStatus", settlement_id AS "settlementId"
+      FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenant.id}
+      FOR UPDATE
     `)
     const booking = (
       bookingRows as unknown as Array<{
@@ -870,6 +891,7 @@ export async function addBookingChargeAction(
         priceSnapshot: number
         depositAmount: number
         depositStatus: string
+        settlementId: string | null
       }>
     )[0]
     if (!booking) {
@@ -883,8 +905,8 @@ export async function addBookingChargeAction(
         error: 'No se puede cobrar un bloqueo ni una hora de torneo.',
       }
     }
-    if (!CHARGEABLE_STATUSES.includes(booking.status as (typeof CHARGEABLE_STATUSES)[number])) {
-      return { success: false as const, error: 'No se puede cobrar una reserva en este estado.' }
+    if (!isChargeableStatus(booking.status)) {
+      return { success: false as const, error: NOT_CHARGEABLE_ERROR }
     }
 
     // ENS-3 (ensayo real): el endpoint aceptaba cobros sin límite contra el
@@ -923,48 +945,19 @@ export async function addBookingChargeAction(
     const newCharging = idempotent.newChargingCents
 
     if (newCharging > 0) {
-      // Hallazgo C (TOCTOU, ENS-3 real): dos cobros concurrentes del mismo
-      // booking leían el mismo `pending` sin lock y ambos pasaban la
-      // validación (turno de $10.000 aceptaba 2×$8.000). Lockear la fila del
-      // booking ANTES de leer los charges serializa los cobros: el segundo
-      // espera a que el primero commitee sus cash_flows y relee el pendiente
-      // ya actualizado. Mismo patrón que createDepositPayment
-      // (payment.service.ts) y completeAndChargeBookingAction. Solo corre
-      // cuando hay algo NUEVO para cobrar — un reintento sin líneas nuevas no
-      // necesita el lock.
-      // Precio y seña se RELEEN con el lock tomado: la lectura de arriba fue sin
-      // lock y otra tx (editBooking, edición masiva de un turno fijo) pudo
-      // cambiarlos y commitear mientras esperábamos. Mismo patrón que
-      // completeAndChargeBookingAction (RETURNING posterior al lock).
-      const lockedRows = await tx.execute(sql`
-        SELECT price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
-               deposit_status AS "depositStatus", settlement_id AS "settlementId"
-        FROM bookings WHERE id = ${bookingId} FOR UPDATE
-      `)
-      const locked = (
-        lockedRows as unknown as Array<{
-          priceSnapshot: number
-          depositAmount: number
-          depositStatus: string
-          settlementId: string | null
-        }>
-      )[0]
-      if (!locked) {
-        return { success: false as const, error: 'La reserva no existe.' }
-      }
       // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
-      if (locked.settlementId) {
+      if (booking.settlementId) {
         return { success: false as const, error: 'Este turno ya está saldado.' }
       }
 
       const { chargesTotal, writtenOff } = await getBookingCharges(tenant.id, bookingId, tx)
       const { pending } = summarizeBookingCharges({
-        priceSnapshot: locked.priceSnapshot,
-        depositAmount: locked.depositAmount,
-        depositStatus: locked.depositStatus,
+        priceSnapshot: booking.priceSnapshot,
+        depositAmount: booking.depositAmount,
+        depositStatus: booking.depositStatus,
         chargesTotal,
         writtenOff,
-        settlementId: locked.settlementId,
+        settlementId: booking.settlementId,
       })
       if (pending <= 0) {
         if (writtenOff > 0) {
@@ -1029,7 +1022,6 @@ const chargeLineSchema = z.object({
 const completeAndChargeSchema = z.object({
   bookingId: uuid,
   charges: z.array(chargeLineSchema).max(10),
-  debtNote: boundedText(500).optional(),
   clientIdempotencyKey: uuid.optional(),
 })
 
@@ -1052,7 +1044,7 @@ export async function completeAndChargeBookingAction(
   const limited = await adminRateLimited(tenant.id)
   if (limited) return { success: false, error: limited }
 
-  const { bookingId, charges, debtNote, clientIdempotencyKey } = parsed.data
+  const { bookingId, charges, clientIdempotencyKey } = parsed.data
 
   // Bug de la clase (rediseño Caja/Cantina, verificado contra Postgres):
   // atrapar una excepción de dominio ADENTRO del callback y devolver
@@ -1073,12 +1065,6 @@ export async function completeAndChargeBookingAction(
       // estado, como siempre, y no se cobra sobre un turno ya cerrado.
       const replay = await findCompletionReplay(bookingId, user.staffUserId, tx)
       if (replay) {
-        // La nota de deuda también es parte del pedido: si viene y no quedó
-        // guardada, el turno se completó por otro camino y esto no es replay.
-        const debtLine = debtNote?.trim() ? `[Deuda] ${debtNote.trim()}` : undefined
-        if (debtLine && !(replay.notesInternal ?? '').split('\n').includes(debtLine)) {
-          throw new BookingNotInConfirmedError(bookingId)
-        }
         if (charges.length > 0) {
           const idempotent = await resolveIdempotentCharges(
             tenant.id,
@@ -1092,13 +1078,8 @@ export async function completeAndChargeBookingAction(
         return replay
       }
 
-      // 1. Complete the booking (validates ends_at, status). La nota de deuda
-      // viaja EN el mismo UPDATE: como segunda sentencia chocaba contra
-      // enforce_booking_invariants_fn (el booking ya está en estado terminal),
-      // rollbackeaba la tx entera y el PostgresError crudo se llevaba puesta
-      // toda la ruta /reservas (🔴 QA 2026-08-13).
-      const noteLine = debtNote?.trim() ? `[Deuda] ${debtNote.trim()}` : undefined
-      const completed = await completeBooking(bookingId, 'admin', tx, user.staffUserId, noteLine)
+      // 1. Complete the booking (validates ends_at, status).
+      const completed = await completeBooking(bookingId, 'admin', tx, user.staffUserId)
 
       // Un bloqueo o una hora de torneo no son el turno de nadie: no hay a
       // quién cobrarle (rediseño 2026-09-14, `block` nunca carga plata). Sin
@@ -1377,25 +1358,60 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
     const outcome = await withTenantContext(tenant.id, (tx) =>
       settleBookingsBatch(tenant.id, user.staffUserId, parsed.data, tx),
     )
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/reservas')
-    if (parsed.data.bookingIds.length === 1) {
-      revalidatePath(`/reservas/${parsed.data.bookingIds[0]}`)
-    }
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterBatchSettlement(parsed.data.bookingIds)
     return {
       success: true,
       settlement: outcome.settlement,
       coveredBookingIds: outcome.coveredBookingIds,
     }
   } catch (err) {
+    // Un conflicto dice que la pantalla quedó vieja (el caso típico: la respuesta
+    // del primer intento se perdió y ya estaba saldado): se la refresca igual.
+    if (err instanceof SettlementConflictError)
+      revalidateAfterBatchSettlement(parsed.data.bookingIds)
     if (
       err instanceof SettlementValidationError ||
       err instanceof SettlementConflictError ||
       err instanceof CashFlowIdempotencyConflictError
+    ) {
+      return { success: false, error: err.message }
+    }
+    throw err
+  }
+}
+
+function revalidateAfterBatchSettlement(bookingIds: readonly string[]): void {
+  revalidatePath('/grilla')
+  revalidatePath('/dashboard')
+  revalidatePath('/reservas')
+  if (bookingIds.length === 1) revalidatePath(`/reservas/${bookingIds[0]}`)
+  revalidatePath('/caja')
+  revalidatePath('/caja/cuentas')
+  revalidatePath('/analiticas')
+}
+
+/** Qué se va a deshacer: lo pide la confirmación de "Deshacer saldado" al abrirse. */
+export async function getSettlementVoidScopeAction(
+  input: unknown,
+): Promise<SettlementVoidScopeResult> {
+  const parsed = voidSettlementSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, error: 'Datos inválidos.' }
+  }
+  const auth = await requireOperatorStaff()
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { tenant } = auth
+
+  try {
+    const scope = await withTenantContext(tenant.id, (tx) =>
+      getSettlementVoidScope(tenant.id, parsed.data.settlementId, tx),
+    )
+    return { success: true, scope }
+  } catch (err) {
+    if (
+      err instanceof SettlementNotFoundError ||
+      err instanceof SettlementValidationError ||
+      err instanceof SettlementConflictError
     ) {
       return { success: false, error: err.message }
     }

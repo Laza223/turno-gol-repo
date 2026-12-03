@@ -14,6 +14,7 @@
  * past-detection correct without per-slot day math.
  */
 
+import { addDays } from '../dates/art'
 import { artDateOf, artDayRangeUtc } from './art-date'
 
 export const END_OF_DAY_MINS = 24 * 60
@@ -135,8 +136,10 @@ export function hasOperableDay(openingHours: OpeningHoursLike, closesNextDay: bo
  *
  * La única sutileza es la madrugada: con `closesNextDay`, un slot cuya hora de
  * pared es menor que la apertura (01:00 con apertura 08:00) pertenece al día
- * operativo de HOY pero sucede FÍSICAMENTE mañana — a las 20:00 de hoy todavía
- * es futuro, aunque `'01:00' < '20:00'`.
+ * operativo `date` pero sucede FÍSICAMENTE al día siguiente — a las 20:00 de
+ * `date` todavía es futuro, aunque `'01:00' < '20:00'`. A las 00:30 del día
+ * siguiente también, aunque `date` ya sea "ayer" en el calendario. Por eso se
+ * compara el día calendario en que el slot sucede, nunca `date`.
  *
  * `nowDate` vacío (hidratación SSR, ver useArtNow) ⇒ nada es pasado.
  */
@@ -154,9 +157,9 @@ export function slotHasPassed(params: {
   nowTime: string
 }): boolean {
   if (!params.nowDate) return false
-  if (params.date < params.nowDate) return true
-  if (params.date > params.nowDate) return false
-  if (params.closesNextDay && params.timeStart < params.openHhmm) return false
+  const isLateNight = params.closesNextDay && params.timeStart < params.openHhmm
+  const startsOn = isLateNight ? addDays(params.date, 1) : params.date
+  if (startsOn !== params.nowDate) return startsOn < params.nowDate
   return params.timeStart < params.nowTime
 }
 

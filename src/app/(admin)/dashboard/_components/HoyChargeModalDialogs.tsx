@@ -2,11 +2,13 @@ import type { ActionResult } from '@/shared/types/action-result'
 import dynamic from 'next/dynamic'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SlotCancelDialog } from '@/components/booking/slot-panel/SlotCancelDialog'
+import { UndoSettlementDialog } from '@/components/booking/slot-panel/UndoSettlementDialog'
 import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
 import type { RenderCanteenDialog, SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { chargeMode } from '@/components/booking/slot-panel/charge-copy'
 import { NO_SHOW_CONSEQUENCES } from '@/lib/booking/no-show-consequences'
 import { getRefundOutcome, type RefundOutcome } from '@/modules/bookings/refund-outcome'
+import type { SettlementOutcome } from '@/modules/settlements/settlement.types'
 import type { ChargeBooking, HoyCourt } from './HoyChargeModal'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 
@@ -66,6 +68,7 @@ export function HoyChargeModalDialogs({
   abonadoTarget = null,
   setAbonadoTarget,
   onMutated,
+  onSettled,
   onConsumoNoted,
   setLastId,
   onConfirmNoShow,
@@ -106,6 +109,8 @@ export function HoyChargeModalDialogs({
   abonadoTarget?: AbonadoSettlementTarget | null
   setAbonadoTarget?: (target: AbonadoSettlementTarget | null) => void
   onMutated: () => void
+  /** Se registró un mes / pack: qué turnos cubrió. */
+  onSettled?: (outcome: SettlementOutcome) => void
   /** Se anotó un consumo al turno desde el diálogo de cantina: el cobro vuelve a leer lo anotado. */
   onConsumoNoted?: () => void
   setLastId: (id: string | null) => void
@@ -247,17 +252,18 @@ export function HoyChargeModalDialogs({
         />
       )}
 
-      {onConfirmUndoSettlement && setUndoSettlementOpen && (
-        <ConfirmDialog
-          open={undoSettlementOpen}
-          onOpenChange={setUndoSettlementOpen}
-          title="Deshacer saldado"
-          description="El turno vuelve a quedar con su saldo por cobrar."
-          confirmLabel="Deshacer saldado"
-          cancelLabel="Volver"
-          onConfirm={onConfirmUndoSettlement}
-        />
-      )}
+      {onConfirmUndoSettlement &&
+        setUndoSettlementOpen &&
+        undoSettlementOpen &&
+        booking.settlementId &&
+        actions.getSettlementVoidScopeAction && (
+          <UndoSettlementDialog
+            settlementId={booking.settlementId}
+            getScopeAction={actions.getSettlementVoidScopeAction}
+            onOpenChange={setUndoSettlementOpen}
+            onConfirm={onConfirmUndoSettlement}
+          />
+        )}
 
       {abonadoTarget && setAbonadoTarget && actions.settleAbonadoPeriodAction && (
         <AbonadoSettlementDialog
@@ -265,7 +271,8 @@ export function HoyChargeModalDialogs({
           defaultYearMonth={booking.date.slice(0, 7)}
           settleAction={actions.settleAbonadoPeriodAction}
           onClose={() => setAbonadoTarget(null)}
-          onSuccess={() => {
+          onSuccess={(outcome) => {
+            onSettled?.(outcome)
             setAbonadoTarget(null)
             setLastId(null)
             onMutated()

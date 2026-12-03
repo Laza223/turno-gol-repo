@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { closeSql, getSql, getWorkerDb, withTenantContext } from '@/shared/db/client'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+import { sql as drizzleSql } from 'drizzle-orm'
+import { closeSql, getSql, getWorkerDb, withTenantContext, type DbTx } from '@/shared/db/client'
 import { createAbonado, updateAbonadoAgreement } from '@/modules/abonados/abonado.service'
-import { cancelByAdmin, handleNoShow } from '@/modules/bookings/booking.cancellation'
+import {
+  cancelByAdmin,
+  handleNoShow,
+  handleNoShowRevert,
+} from '@/modules/bookings/booking.cancellation'
 import { createMultiDateEventBookings } from '@/modules/bookings/booking.service'
 import { findAutoCreditCandidates } from '@/modules/bookings/booking.auto-credit'
 import { getDebts } from '@/modules/bookings/booking.debts'
@@ -10,13 +16,25 @@ import { MultiDateSlotConflictError } from '@/modules/bookings/booking.errors'
 import { writeOffBooking } from '@/modules/bookings/booking.write-off'
 import { getRevenueReport } from '@/modules/reports/report.service'
 import {
+  assignSettlementCoverageForAbonado,
+  getSettlementVoidScope,
   listAbonadoCoverageByIds,
   settleAbonadoPeriod,
   settleBookingsBatch,
   voidSettlement,
 } from '@/modules/settlements/settlement.service'
-import { SettlementValidationError } from '@/modules/settlements/settlement.errors'
+import {
+  SettlementNotFoundError,
+  SettlementValidationError,
+} from '@/modules/settlements/settlement.errors'
 import { runRollingSlotGeneration } from '@/shared/jobs/workers/generate-abonado-slots.worker'
+import {
+  getBookingDetail,
+  listDayGridBookings,
+  listTenantBookings,
+} from '@/app/(admin)/reservas/queries'
+import { getPlayerBookingHistory } from '@/app/(admin)/jugadores/queries'
+import { listBookingsForExport } from '@/app/(admin)/settings/datos/queries'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import {
   cleanupAll,
@@ -491,6 +509,156 @@ describe('booking_settlements + acuerdos mensuales/packs (migr. 121)', () => {
     expect(row?.settlement_id).toBeNull()
   })
 
+  it('getSettlementVoidScope anuncia lo que voidSettlement desvincula y rechaza lo mismo', async () => {
+    const sql = getSql()
+    const scopeOf = (id: string, tenant = tenantId) =>
+      withTenantContext(tenant, (tx) => getSettlementVoidScope(tenant, id, tx))
+    const linkedTo = async (id: string): Promise<number> => {
+      const [row] = await sql<{ n: number }[]>`
+        SELECT COUNT(*)::int AS n FROM bookings WHERE settlement_id = ${id}
+      `
+      return row!.n
+    }
+
+    // Pack más grande que los turnos generados, con uno jugado y uno ausente.
+    const startsOn = addDays(artTodayStr(), 2)
+    const { abonado } = await withTenantContext(tenantId, (tx) =>
+      createAbonado(
+        tenantId,
+        staffId,
+        {
+          courtId,
+          contactName: 'Pack a deshacer',
+          dayOfWeek: dayOfWeekOf(startsOn),
+          timeStart: '21:00',
+          timeEnd: '22:00',
+          pricePerSession: 50_000_00,
+          billingMode: 'pack',
+          agreedAmount: 1_000_000_00,
+          startsOn,
+          initialSettlement: {
+            kind: 'pack',
+            paymentOrigin: 'already_settled',
+            amount: 0,
+            creditsTotal: 40,
+          },
+        },
+        tx,
+      ),
+    )
+    const slots = await sql<{ id: string; settlement_id: string }[]>`
+      SELECT id, settlement_id FROM bookings
+      WHERE abonado_id = ${abonado.id} ORDER BY starts_at ASC
+    `
+    const packId = slots[0]!.settlement_id
+    await sql`
+      UPDATE bookings
+      SET starts_at = NOW() - INTERVAL '6 hours', ends_at = NOW() - INTERVAL '5 hours'
+      WHERE id = ${slots[0]!.id}
+    `
+    await withTenantContext(tenantId, (tx) => handleNoShow(slots[0]!.id, staffId, tx))
+    await sql`
+      UPDATE bookings
+      SET starts_at = NOW() - INTERVAL '75 hours', ends_at = NOW() - INTERVAL '74 hours',
+          status = 'completed'::booking_status
+      WHERE id = ${slots[1]!.id}
+    `
+
+    const linked = await linkedTo(packId)
+    expect(linked).toBe(slots.length)
+    const packScope = await scopeOf(packId)
+    expect(packScope).toEqual({
+      kind: 'pack',
+      periodStart: null,
+      creditsTotal: 40,
+      linkedCount: linked,
+      releasedCount: linked - 1,
+      upcomingCount: linked - 2,
+    })
+
+    const otherTenant = await createTestTenant(sql)
+    await expect(scopeOf(packId, otherTenant.id)).rejects.toBeInstanceOf(SettlementNotFoundError)
+
+    await withTenantContext(tenantId, (tx) => voidSettlement(tenantId, packId, staffId, tx))
+    expect(await linkedTo(packId)).toBe(linked - packScope.releasedCount)
+    await expect(scopeOf(packId)).rejects.toThrow('Este saldado ya fue anulado.')
+
+    // Evento de varias fechas "ya saldado": es kind 'bookings' con varios turnos.
+    const eventInput = {
+      courtId,
+      timeStart: '08:00',
+      timeEnd: '09:00',
+      staffUserId: staffId,
+      guestName: 'Evento a deshacer',
+    }
+    const event = await withTenantContext(tenantId, (tx) =>
+      createMultiDateEventBookings(
+        tenantId,
+        {
+          ...eventInput,
+          dates: [60, 61, 62].map((n) => addDays(artTodayStr(), n)),
+          paymentMode: 'already_settled',
+        },
+        tx,
+      ),
+    )
+    expect(await scopeOf(event.settlementId!)).toMatchObject({
+      kind: 'bookings',
+      linkedCount: 3,
+      releasedCount: 3,
+      upcomingCount: 3,
+    })
+
+    // El mes sale del acuerdo.
+    const monthly = await withTenantContext(tenantId, (tx) =>
+      createAbonado(
+        tenantId,
+        staffId,
+        {
+          courtId,
+          contactName: 'Mes a deshacer',
+          dayOfWeek: dayOfWeekOf(startsOn),
+          timeStart: '22:00',
+          timeEnd: '23:00',
+          pricePerSession: 0,
+          billingMode: 'monthly',
+          agreedAmount: 100_000_00,
+          startsOn,
+          initialSettlement: {
+            kind: 'monthly',
+            paymentOrigin: 'already_settled',
+            amount: 0,
+            month: startsOn.slice(0, 7),
+          },
+        },
+        tx,
+      ),
+    )
+    const [monthRow] = await sql<{ id: string }[]>`
+      SELECT id FROM booking_settlements WHERE abonado_id = ${monthly.abonado.id}
+    `
+    const monthScope = await scopeOf(monthRow!.id)
+    expect(monthScope.kind).toBe('monthly')
+    expect(monthScope.periodStart?.slice(0, 7)).toBe(startsOn.slice(0, 7))
+    expect(monthScope.releasedCount).toBe(await linkedTo(monthRow!.id))
+
+    // Con cobro en Caja no hay nada que deshacer desde acá.
+    const paid = await withTenantContext(tenantId, (tx) =>
+      createMultiDateEventBookings(
+        tenantId,
+        {
+          ...eventInput,
+          dates: [63, 64].map((n) => addDays(artTodayStr(), n)),
+          totalAmount: 200000,
+          paymentMode: 'caja',
+          charges: [{ amount: 200000, method: 'cash' }],
+        },
+        tx,
+      ),
+    )
+    await expect(scopeOf(paid.settlementId!)).rejects.toBeInstanceOf(SettlementValidationError)
+  })
+
   it('idempotencia: el mismo clientIdempotencyKey dos veces deja UN solo cash_flow y voidSettlement rechaza origen caja', async () => {
     const sql = getSql()
     const date = addDays(artTodayStr(), 40)
@@ -679,5 +847,303 @@ describe('booking_settlements + acuerdos mensuales/packs (migr. 121)', () => {
     `
     expect(regenerated).toHaveLength(1)
     expect(regenerated[0]?.settlement_id).not.toBeNull()
+  })
+})
+
+// `voidSettlement` solo puede soltar turnos confirmados y jugados: a un ausente o cancelado
+// el trigger de turnos terminales no lo deja tocar y queda atado al saldado anulado.
+describe('turnos que quedan atados a un saldado anulado', () => {
+  let voidCourtId: string
+
+  beforeAll(async () => {
+    voidCourtId = await insertCourt(getSql(), tenantId)
+  })
+
+  /** Turno confirmado a `dayOffset` días de hoy (negativo = ya se jugó). */
+  async function insertConfirmed(dayOffset: number, playerOfBooking: string | null = null) {
+    const date = addDays(artTodayStr(), dayOffset)
+    const [b] = await getSql()<{ id: string }[]>`
+      INSERT INTO bookings (
+        tenant_id, court_id, player_id, date, time_start, time_end, starts_at, ends_at,
+        price_snapshot, deposit_amount, deposit_status, payment_method, status
+      )
+      VALUES (
+        ${tenantId}, ${voidCourtId}, ${playerOfBooking}, ${date}, '07:00', '08:00',
+        NOW() + make_interval(days => ${dayOffset}::int, hours => -2),
+        NOW() + make_interval(days => ${dayOffset}::int, hours => -1),
+        100000, 0, 'not_required', NULL, 'confirmed'::booking_status
+      )
+      RETURNING id
+    `
+    return { id: b!.id, date }
+  }
+
+  const settle = (...bookingIds: string[]) =>
+    withTenantContext(tenantId, (tx) =>
+      settleBookingsBatch(
+        tenantId,
+        staffId,
+        { bookingIds, paymentOrigin: 'already_settled', amount: 0 },
+        tx,
+      ),
+    ).then((outcome) => outcome.settlement.id)
+
+  const markNoShow = (id: string) =>
+    withTenantContext(tenantId, (tx) => handleNoShow(id, staffId, tx))
+  const revert = (id: string) =>
+    withTenantContext(tenantId, (tx) => handleNoShowRevert(id, staffId, tx))
+  const undo = (settlementId: string) =>
+    withTenantContext(tenantId, (tx) => voidSettlement(tenantId, settlementId, staffId, tx))
+
+  /** Con el rol de la app: los locks nuevos piden sus permisos y policies. */
+  const asAppRole = (run: (tx: DbTx) => Promise<unknown>) =>
+    withTenantContext(tenantId, async (tx) => {
+      await tx.execute(drizzleSql`SET LOCAL ROLE turnogol_app`)
+      await run(tx)
+    })
+
+  async function linkOf(bookingId: string): Promise<string | null> {
+    const [row] = await getSql()<{ settlement_id: string | null }[]>`
+      SELECT settlement_id FROM bookings WHERE id = ${bookingId}
+    `
+    return row!.settlement_id
+  }
+
+  /**
+   * Anula `settlementId` en una transacción que queda abierta, arranca `other` en otra y
+   * recién commitea la anulación cuando `other` terminó o quedó esperando un lock.
+   */
+  async function raceAgainstOpenVoid(settlementId: string, other: () => Promise<unknown>) {
+    const voided = Promise.withResolvers<number>()
+    const commit = Promise.withResolvers<void>()
+    const voiding = withTenantContext(tenantId, async (tx) => {
+      await voidSettlement(tenantId, settlementId, staffId, tx)
+      const [me] = (await tx.execute(drizzleSql`SELECT pg_backend_pid() AS pid`)) as unknown as [
+        { pid: number },
+      ]
+      voided.resolve(me.pid)
+      await commit.promise
+    })
+    let second: Promise<unknown> = Promise.resolve()
+    try {
+      const voidingPid = (await Promise.race([voided.promise, voiding])) as number
+      let settled = false
+      second = other()
+      const markSettled = () => {
+        settled = true
+      }
+      second.then(markSettled, markSettled)
+      await vi.waitFor(
+        async () => {
+          if (settled) return
+          // Solo cuenta quien está esperando a ESTA anulación.
+          const [row] = await getSql()<{ n: number }[]>`
+            SELECT COUNT(*)::int AS n FROM pg_stat_activity
+            WHERE ${voidingPid}::int = ANY(pg_blocking_pids(pid))
+          `
+          expect(row!.n).toBeGreaterThan(0)
+        },
+        { timeout: 5_000, interval: 25 },
+      )
+    } finally {
+      commit.resolve()
+    }
+    await Promise.all([voiding, second])
+  }
+
+  async function createSettledMonthly(timeStart: string, timeEnd: string) {
+    const startsOn = addDays(artTodayStr(), 2)
+    const { abonado } = await withTenantContext(tenantId, (tx) =>
+      createAbonado(
+        tenantId,
+        staffId,
+        {
+          courtId: voidCourtId,
+          contactName: 'Mes en carrera',
+          dayOfWeek: dayOfWeekOf(startsOn),
+          timeStart,
+          timeEnd,
+          pricePerSession: 0,
+          billingMode: 'monthly',
+          agreedAmount: 100_000_00,
+          startsOn,
+          initialSettlement: {
+            kind: 'monthly',
+            paymentOrigin: 'already_settled',
+            amount: 0,
+            month: startsOn.slice(0, 7),
+          },
+        },
+        tx,
+      ),
+    )
+    const [first] = await getSql()<{ id: string; settlement_id: string }[]>`
+      SELECT id, settlement_id FROM bookings
+      WHERE abonado_id = ${abonado.id} AND settlement_id IS NOT NULL
+      ORDER BY starts_at ASC LIMIT 1
+    `
+    return { abonadoId: abonado.id, bookingId: first!.id, settlementId: first!.settlement_id }
+  }
+
+  it('deshacer la ausencia de un turno cuyo saldado se anuló lo deja por cobrar', async () => {
+    const { id } = await insertConfirmed(-2)
+    const settlementId = await settle(id)
+    await markNoShow(id)
+    await asAppRole((tx) => voidSettlement(tenantId, settlementId, staffId, tx))
+    // La anulación no puede tocar un ausente: sigue atado, y es lo esperado.
+    expect(await linkOf(id)).toBe(settlementId)
+
+    await asAppRole((tx) => handleNoShowRevert(id, staffId, tx))
+
+    expect(await linkOf(id)).toBeNull()
+    const debts = await withTenantContext(tenantId, (tx) => getDebts(tenantId, tx))
+    expect(debts.find((d) => d.id === id)?.pending).toBe(100000)
+    await expect(settle(id)).resolves.toEqual(expect.any(String))
+  })
+
+  it('deshacer la ausencia con el saldado vigente lo conserva', async () => {
+    const { id } = await insertConfirmed(-3)
+    const settlementId = await settle(id)
+    await markNoShow(id)
+
+    await revert(id)
+
+    expect(await linkOf(id)).toBe(settlementId)
+    const debts = await withTenantContext(tenantId, (tx) => getDebts(tenantId, tx))
+    expect(debts.some((d) => d.id === id)).toBe(false)
+  })
+
+  it('deshacer la ausencia mientras se está anulando el saldado también suelta el turno', async () => {
+    const { id } = await insertConfirmed(-4)
+    const settlementId = await settle(id)
+    await markNoShow(id)
+
+    await raceAgainstOpenVoid(settlementId, () => revert(id))
+
+    expect(await linkOf(id)).toBeNull()
+  })
+
+  it('la cobertura de un turno fijo no ata turnos a un mes que se está anulando', async () => {
+    const monthly = await createSettledMonthly('09:00', '10:00')
+    // Como un turno recién generado: confirmado y todavía sin cubrir.
+    const uncover = () =>
+      getSql()`UPDATE bookings SET settlement_id = NULL WHERE id = ${monthly.bookingId}`
+    const cover = () =>
+      withTenantContext(tenantId, (tx) =>
+        assignSettlementCoverageForAbonado(tenantId, monthly.abonadoId, tx),
+      )
+    await uncover()
+    // Control: sin anulación en curso, la cobertura sí lo ata.
+    expect(await cover()).toContain(monthly.bookingId)
+    await uncover()
+
+    await raceAgainstOpenVoid(monthly.settlementId, cover)
+
+    const [row] = await getSql()<{ n: number }[]>`
+      SELECT COUNT(*)::int AS n FROM bookings WHERE settlement_id = ${monthly.settlementId}
+    `
+    expect(row!.n).toBe(0)
+  })
+
+  it.each([
+    ['confirmed', -6],
+    ['completed', -7],
+  ] as const)(
+    'un turno %s que ya había quedado atado a un saldado anulado se muestra como lo leen los cobros',
+    async (status, dayOffset) => {
+      const { id, date } = await insertConfirmed(dayOffset)
+      await getSql()`UPDATE bookings SET status = ${status}::booking_status WHERE id = ${id}`
+      const settlementId = await settle(id)
+      // Dato como el que podía dejar el código anterior: anulado y todavía atado.
+      await getSql()`UPDATE booking_settlements SET voided_at = NOW() WHERE id = ${settlementId}`
+
+      await withTenantContext(tenantId, async (tx) => {
+        expect(await getBookingDetail(tenantId, id, tx)).toMatchObject({ status, settlementId })
+        const grid = await listDayGridBookings(tenantId, date, tx)
+        expect(grid.find((r) => r.id === id)).toMatchObject({ settlementId, pending: 0 })
+      })
+    },
+  )
+
+  it('las pantallas no muestran como saldado un ausente ni un cancelado de un saldado anulado', async () => {
+    const absent = await insertConfirmed(-5, playerId)
+    const canceled = await insertConfirmed(5, playerId)
+    const settlementId = await settle(absent.id, canceled.id)
+    await markNoShow(absent.id)
+    await withTenantContext(tenantId, (tx) =>
+      cancelByAdmin(canceled.id, staffId, 'reschedule', 'jugador', tx),
+    )
+
+    vi.doMock('@/server/middleware/with-tenant', () => ({
+      withTenant:
+        (handler: (req: NextRequest, user: unknown, tx: unknown) => Promise<Response>) =>
+        (req: NextRequest) =>
+          withTenantContext(tenantId, (tx) => handler(req, { tenantId }, tx)),
+    }))
+    const { GET } = await import('@/app/api/bookings/route')
+    vi.doUnmock('@/server/middleware/with-tenant')
+    const apiSettlementOf = async (booking: { id: string; date: string }) => {
+      const url = `http://localhost/api/bookings?date=${booking.date}&limit=200`
+      const res = await (GET as unknown as (req: NextRequest) => Promise<Response>)(
+        new NextRequest(url),
+      )
+      const body = (await res.json()) as {
+        data: Array<{ id: string; settlement_id: string | null }>
+      }
+      return body.data.find((r) => r.id === booking.id)?.settlement_id
+    }
+
+    /** Lo que cada pantalla informa como saldado para los dos turnos. */
+    const readScreens = async () => {
+      const db = await withTenantContext(tenantId, async (tx) => {
+        const now = new Date()
+        const past = await listTenantBookings(tenantId, { scope: 'pasados', now }, tx)
+        const upcoming = await listTenantBookings(
+          tenantId,
+          { scope: 'proximos', now, status: 'canceladas' },
+          tx,
+        )
+        const grid = await listDayGridBookings(tenantId, absent.date, tx)
+        const exported = await listBookingsForExport(tenantId, null, tx)
+        const history = await getPlayerBookingHistory(tenantId, playerId, tx)
+        return {
+          detailAbsent: (await getBookingDetail(tenantId, absent.id, tx))?.settlementId,
+          detailCanceled: (await getBookingDetail(tenantId, canceled.id, tx))?.settlementId,
+          listAbsent: past.rows.find((r) => r.id === absent.id)?.settlementId,
+          listCanceled: upcoming.rows.find((r) => r.id === canceled.id)?.settlementId,
+          gridAbsent: grid.find((r) => r.id === absent.id)?.settlementId,
+          exportAbsent: exported.rows.find((r) => r.id === absent.id)?.settlementId,
+          exportCanceled: exported.rows.find((r) => r.id === canceled.id)?.settlementId,
+          // El historial no expone el vínculo: se lee en el saldo.
+          historyPendingAbsent: history.find((r) => r.id === absent.id)?.pending,
+        }
+      })
+      return {
+        ...db,
+        apiAbsent: await apiSettlementOf(absent),
+        apiCanceled: await apiSettlementOf(canceled),
+      }
+    }
+    const everyScreen = (link: string | null, historyPendingAbsent: number) => ({
+      detailAbsent: link,
+      detailCanceled: link,
+      listAbsent: link,
+      listCanceled: link,
+      gridAbsent: link,
+      exportAbsent: link,
+      exportCanceled: link,
+      historyPendingAbsent,
+      apiAbsent: link,
+      apiCanceled: link,
+    })
+
+    // Control: con el saldado vigente todas lo informan.
+    expect(await readScreens()).toEqual(everyScreen(settlementId, 0))
+
+    await undo(settlementId)
+
+    expect(await linkOf(absent.id)).toBe(settlementId)
+    expect(await linkOf(canceled.id)).toBe(settlementId)
+    expect(await readScreens()).toEqual(everyScreen(null, 100000))
   })
 })

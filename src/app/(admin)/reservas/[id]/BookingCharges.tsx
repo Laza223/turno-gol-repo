@@ -8,6 +8,7 @@ import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { formatArs } from '@/lib/format'
 import { METHOD_LABELS } from '@/lib/payment-method'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { UndoSettlementDialog } from '@/components/booking/slot-panel/UndoSettlementDialog'
 import { toast } from '@/hooks/use-toast'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 import { newChargeLine } from '@/components/admin/SplitPaymentFields'
@@ -46,6 +47,7 @@ type ChargeActions = Pick<
       SlotPanelActions,
       | 'settleBookingsBatchAction'
       | 'voidSettlementAction'
+      | 'getSettlementVoidScopeAction'
       | 'settleAbonadoPeriodAction'
       | 'getAbonadoBillingOverviewAction'
     >
@@ -178,7 +180,8 @@ export default function BookingCharges({
   const canUndoSettlement = Boolean(
     booking.settlementId &&
     booking.settlementOrigin === 'already_settled' &&
-    actions.voidSettlementAction,
+    actions.voidSettlementAction &&
+    actions.getSettlementVoidScopeAction,
   )
 
   function openAbonadoManager() {
@@ -432,26 +435,26 @@ export default function BookingCharges({
         />
       )}
 
-      {actions.voidSettlementAction && booking.settlementId && (
-        <ConfirmDialog
-          open={undoSettlementOpen}
-          onOpenChange={setUndoSettlementOpen}
-          title="Deshacer saldado"
-          description="El turno vuelve a quedar con su saldo por cobrar."
-          confirmLabel="Deshacer saldado"
-          cancelLabel="Volver"
-          onConfirm={async () => {
-            const res = await actions.voidSettlementAction!({
-              settlementId: booking.settlementId!,
-            })
-            if (res.success) {
-              toast({ title: 'Saldado deshecho', variant: 'success' })
-              router.refresh()
-            }
-            return res
-          }}
-        />
-      )}
+      {undoSettlementOpen &&
+        actions.voidSettlementAction &&
+        actions.getSettlementVoidScopeAction &&
+        booking.settlementId && (
+          <UndoSettlementDialog
+            settlementId={booking.settlementId}
+            getScopeAction={actions.getSettlementVoidScopeAction}
+            onOpenChange={setUndoSettlementOpen}
+            onConfirm={async () => {
+              const res = await actions.voidSettlementAction!({
+                settlementId: booking.settlementId!,
+              })
+              if (res.success) {
+                toast({ title: 'Saldado deshecho', variant: 'success' })
+                router.refresh()
+              }
+              return res
+            }}
+          />
+        )}
 
       {abonadoTarget && actions.settleAbonadoPeriodAction && (
         <AbonadoSettlementDialog

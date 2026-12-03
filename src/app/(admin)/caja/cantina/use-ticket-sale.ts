@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
 import { formatArs } from '@/lib/format'
 import { toast } from '@/hooks/use-toast'
 import { useUnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
@@ -57,7 +57,7 @@ export function useTicketSale({
   /** Después de una venta o un fiado confirmados, con el ticket ya vacío. */
   onSold?: () => void
 }) {
-  const router = useRouter()
+  const refresh = useMutationRefresh()
   const [lines, setLines] = useState<TicketLine[]>([])
   const [method, setMethod] = useState<SaleMethod>('cash')
   const [error, setError] = useState<string | null>(null)
@@ -108,7 +108,7 @@ export function useTicketSale({
         toast({ title: `Venta registrada. ${formatArs(res.total)}`, variant: 'success' })
         setLines([])
         setMethod('cash')
-        router.refresh()
+        refresh()
         onSold?.()
       } else {
         // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
@@ -165,7 +165,7 @@ export function useTicketSale({
       if (res.success) {
         toast({ title: `Anotado al turno. ${formatArs(res.total)}`, variant: 'success' })
         onTabSuccess()
-        router.refresh()
+        refresh()
         onNoted?.()
       } else {
         startTransition(() => setError(res.error))

@@ -7,7 +7,7 @@ import {
   InvalidCashFlowCategoryError,
 } from './cashflow.errors'
 import { operatingDayRangeUtc } from '@/shared/time/operating-day'
-import { balanceFrom, collectedFrom } from './totals'
+import { summarizeDayRows } from './day-summary'
 import { formatArs } from '@/lib/format'
 import type {
   CashFlowType,
@@ -158,9 +158,9 @@ export async function createCashFlow(
     const existing = rawRowToCashFlowRow([...existingRows][0]!)
     // Revisión del PR #326: la fila vieja sólo es "el mismo movimiento" si
     // coincide en lo que define la plata. Este es el último punto donde se
-    // puede ver — `resolveIdempotentCharges` compara ANTES del lock, y un
-    // reintento que llega con el primer request todavía sin commitear pasa esa
-    // comparación sin ver nada y termina acá.
+    // puede ver: un `resolveIdempotentCharges` hecho sin lock (o con filas
+    // distintas bloqueadas) no ve lo que el primer request todavía no commiteó,
+    // y ese reintento termina acá.
     if (
       existing.amount !== input.amount ||
       existing.method !== input.method ||
@@ -472,55 +472,8 @@ export async function getDaySummary(
         GROUP BY type, category, method`,
   )
 
-  let totalIncome = 0
-  let totalAdjustments = 0
-  let totalExpense = 0
-  const byCategory: Partial<Record<CashFlowCategory, number>> = {}
-  const byMethod: Partial<Record<'cash' | 'transfer' | 'mercadopago' | 'other', number>> = {}
-  const collectedByMethod: Partial<Record<'cash' | 'transfer' | 'mercadopago' | 'other', number>> =
-    {}
-
-  for (const row of aggRows as unknown as Array<{
-    type: string
-    category: string
-    method: string
-    total: number
-  }>) {
-    const total = row.total ?? 0
-    if (row.type === 'income') totalIncome += total
-    else if (row.type === 'adjustment') totalAdjustments += total
-    else if (row.type === 'expense') totalExpense += total
-
-    const cat = row.category as CashFlowCategory
-    byCategory[cat] = (byCategory[cat] ?? 0) + total
-
-    // byMethod es neto: el admin lo usa para arqueo (cuánto quedó en efectivo /
-    // MP / transferencia), así que un gasto resta de su método.
-    const signed = row.type === 'expense' ? -total : total
-    const meth = row.method as 'cash' | 'transfer' | 'mercadopago' | 'other'
-    byMethod[meth] = (byMethod[meth] ?? 0) + signed
-
-    // collectedByMethod contesta OTRA pregunta: "de lo que entró hoy, ¿cuánto
-    // por cada medio?". Excluye los egresos, así que sus partes suman
-    // exactamente `collected` — que es lo que permite mostrarlo DENTRO de la
-    // card "Cobrado hoy" sin que los números se contradigan con el total de
-    // arriba. El neto de `byMethod` no puede: ahí las partes suman `balance`.
-    if (row.type !== 'expense') {
-      collectedByMethod[meth] = (collectedByMethod[meth] ?? 0) + total
-    }
-  }
-
-  return {
+  return summarizeDayRows(
     date,
-    totalIncome,
-    totalAdjustments,
-    totalExpense,
-    // B14: las dos cuentas salen de `totals.ts`, no se escriben acá. Ver el
-    // comentario del campo `collected` en cashflow.types.ts.
-    collected: collectedFrom({ totalIncome, totalAdjustments }),
-    balance: balanceFrom({ totalIncome, totalAdjustments, totalExpense }),
-    byCategory,
-    byMethod,
-    collectedByMethod,
-  }
+    aggRows as unknown as Array<{ type: string; category: string; method: string; total: number }>,
+  )
 }

@@ -17,7 +17,6 @@ const EXCLUDED_PREFIXES = [
   '/grilla',
   '/jugadores',
   '/metricas',
-  '/notificaciones',
   '/reportes',
   '/reservas',
   '/settings',

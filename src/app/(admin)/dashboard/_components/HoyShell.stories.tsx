@@ -215,22 +215,46 @@ const AYER: EarlierBooking = {
   dayLabel: 'ayer',
 }
 
+async function openAyer(canvasElement: HTMLElement) {
+  const board = within(canvasElement)
+  // Un renglón con el total; la lista se abre aparte y de ahí, el modal de cobro.
+  await userEvent.click(board.getByRole('button', { name: /1 turno no cobrado/ }))
+  const list = within(await within(document.body).findByRole('dialog'))
+  await userEvent.click(list.getByRole('button', { name: /Martín Díaz/ }))
+  return within(await screen.findByRole('dialog', { name: /Martín Díaz/ }))
+}
+
 /**
  * Un turno de un día anterior sale de su lista cuando se termina de pagar (la
- * lista solo trae los que deben): el modal lo muestra saldado en vez de cerrarse.
+ * lista solo trae los que deben): cobrado desde el modal, lo muestra saldado en
+ * vez de cerrarse.
  */
 export const UnTurnoDeAyerPagadoMuestraCobrado: Story = {
   args: { initial: [], initialEarlier: [AYER], controllerRef: { current: null } },
   play: async ({ canvasElement, args }) => {
-    const board = within(canvasElement)
-    // Un renglón con el total; la lista se abre aparte y de ahí, el modal de cobro.
-    await userEvent.click(board.getByRole('button', { name: /1 turno no cobrado/ }))
-    const list = within(await within(document.body).findByRole('dialog'))
-    await userEvent.click(list.getByRole('button', { name: /Martín Díaz/ }))
-    const dialog = within(await screen.findByRole('dialog', { name: /Martín Díaz/ }))
+    const dialog = await openAyer(canvasElement)
+    await userEvent.click(await dialog.findByRole('button', { name: /^Cobrar \$/ }))
 
     args.controllerRef.current?.replaceEarlier([])
     await waitFor(() => expect(dialog.getByText('Cobrado ✓')).toBeVisible())
+  },
+}
+
+/**
+ * Sale de la lista sin un cobro confirmado en este modal (lo saldó otro puesto,
+ * por ejemplo): no se afirma que se cobró.
+ */
+export const UnTurnoDeAyerQueSaleSinCobroConfirmadoAvisa: Story = {
+  args: { initial: [], initialEarlier: [AYER], controllerRef: { current: null } },
+  play: async ({ canvasElement, args }) => {
+    const dialog = await openAyer(canvasElement)
+
+    args.controllerRef.current?.replaceEarlier([])
+    await waitFor(() => expect(dialog.getByText('Ya no figura como no cobrado')).toBeVisible())
+    await expect(dialog.getByText(/Revisalo en la Grilla de ayer\./)).toBeVisible()
+    await expect(dialog.queryByText('Cobrado ✓')).toBeNull()
+    await expect(dialog.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
+    await expect(dialog.getByRole('button', { name: 'Listo' })).toBeVisible()
   },
 }
 

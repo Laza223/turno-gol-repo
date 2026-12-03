@@ -21,6 +21,7 @@ import type {
   SettleBookingsBatchInput,
   SettlementOutcome,
   SettlementRow,
+  SettlementVoidScope,
 } from './settlement.types'
 
 type SettlementRawRow = {
@@ -130,6 +131,44 @@ export async function lockAbonadoForCoverage(
 }
 
 /**
+ * De estos turnos YA BLOQUEADOS, los que no tienen ningún cobro de turno ni
+ * están dados por perdidos, en el mismo orden (`starts_at, id`).
+ *
+ * Va en una sentencia APARTE de la que bloquea, a propósito: un subselect dentro
+ * del mismo `SELECT … FOR UPDATE` mira la foto de antes de esperar el lock, así
+ * que un cobro o un "No pagó" que commiteó mientras tanto quedaba invisible.
+ */
+async function filterUnpaidBookings(
+  tenantId: string,
+  lockedIds: readonly string[],
+  limit: number | null,
+  tx: DbTx,
+): Promise<string[]> {
+  if (lockedIds.length === 0) return []
+  const idList = sql.join(
+    lockedIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )
+  const rows = (await tx.execute(sql`
+    SELECT b.id
+    FROM bookings b
+    WHERE b.tenant_id = ${tenantId}
+      AND b.id IN (${idList})
+      AND NOT EXISTS (
+        SELECT 1 FROM cash_flows cf
+        WHERE cf.booking_id = b.id
+          AND cf.tenant_id = b.tenant_id
+          AND cf.type = 'income'
+          AND cf.category = 'booking'
+      )
+      AND NOT EXISTS (SELECT 1 FROM booking_write_offs w WHERE w.booking_id = b.id)
+    ORDER BY b.starts_at ASC, b.id ASC
+    ${limit != null ? sql`LIMIT ${limit}` : sql``}
+  `)) as unknown as Array<{ id: string }>
+  return rows.map((r) => r.id)
+}
+
+/**
  * Si ya existe un saldado cobrado en Caja con esta clave de idempotencia (la
  * clave de la línea 0 del cobro), devuelve su resultado. Sirve para reconocer
  * un reintento después de una respuesta perdida.
@@ -176,6 +215,31 @@ export async function findReplayOutcome(
   }
 }
 
+/**
+ * El saldado ya registrado si este pedido a Caja es un reenvío, o `null` si hay
+ * que hacerlo. La misma clave con otro cobro es un conflicto.
+ *
+ * Llamar con las filas YA BLOQUEADAS: antes del lock, un reenvío con el primer
+ * pedido todavía en vuelo no veía su cobro y terminaba respondiendo error.
+ */
+async function resolveCajaReplay(
+  tenantId: string,
+  input: { paymentOrigin: 'caja' | 'already_settled'; clientIdempotencyKey?: string | undefined },
+  splitCharges: readonly SplitCharge[],
+  tx: DbTx,
+): Promise<SettlementOutcome | null> {
+  if (input.paymentOrigin !== 'caja' || !input.clientIdempotencyKey) return null
+  const idempotent = await resolveIdempotentCharges(
+    tenantId,
+    splitCharges,
+    input.clientIdempotencyKey,
+    tx,
+  )
+  if (!idempotent.ok) throw new SettlementConflictError(idempotent.error)
+  if (idempotent.newChargingCents > 0) return null
+  return findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+}
+
 async function linkBookingsToSettlement(
   tenantId: string,
   bookingIds: readonly string[],
@@ -201,6 +265,24 @@ async function linkBookingsToSettlement(
 }
 
 /**
+ * `true` si el turno está atado a un saldado ya anulado. Pasa porque `voidSettlement`
+ * no puede soltar un ausente (el trigger solo deja tocar `settlement_id` en
+ * `completed`): quien lo devuelve a jugado tiene que soltarlo, o queda sin poder
+ * cobrarse. El `FOR SHARE` espera una anulación en curso; llamarlo ANTES de escribir
+ * el turno (mismo orden que la anulación: saldado y después turno).
+ */
+export async function lockBookingSettlementVoided(bookingId: string, tx: DbTx): Promise<boolean> {
+  const rows = (await tx.execute(sql`
+    SELECT bs.voided_at IS NOT NULL AS voided
+    FROM bookings b
+    JOIN booking_settlements bs ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+    WHERE b.id = ${bookingId}
+    FOR SHARE OF bs
+  `)) as unknown as Array<{ voided: boolean }>
+  return rows[0]?.voided === true
+}
+
+/**
  * Cubre automáticamente los turnos `confirmed` sin saldar de un abonado que caen
  * dentro de períodos mensuales o packs con créditos disponibles.
  * Lo invocan: creación de abonado, worker rodante diario y rebalanceo por cancelación.
@@ -214,26 +296,23 @@ export async function assignSettlementCoverageForAbonado(
   const abonado = await lockAbonadoForCoverage(tenantId, abonadoId, tx)
   if (!abonado || abonado.status !== 'active') return []
 
-  // Turnos futuros/vigentes elegibles sin cobertura ni cobro directo previo.
-  const openSlots = (await tx.execute(sql`
-    SELECT b.id, b.date::text AS date, b.starts_at
+  // Turnos futuros/vigentes elegibles sin cobertura: primero se bloquean y
+  // recién después se descartan los que tienen cobro directo o "No pagó".
+  const candidates = (await tx.execute(sql`
+    SELECT b.id, b.date::text AS date
     FROM bookings b
     WHERE b.tenant_id = ${tenantId}
       AND b.abonado_id = ${abonadoId}
       AND b.status = 'confirmed'
       AND b.settlement_id IS NULL
       AND b.deposit_status NOT IN ('paid', 'captured')
-      AND NOT EXISTS (
-        SELECT 1 FROM cash_flows cf
-        WHERE cf.booking_id = b.id
-          AND cf.tenant_id = b.tenant_id
-          AND cf.type = 'income'
-          AND cf.category = 'booking'
-      )
-      AND NOT EXISTS (SELECT 1 FROM booking_write_offs w WHERE w.booking_id = b.id)
     ORDER BY b.starts_at ASC, b.id ASC
     FOR UPDATE OF b
   `)) as unknown as Array<{ id: string; date: string }>
+
+  const candidateIds = candidates.map((c) => c.id)
+  const unpaid = new Set(await filterUnpaidBookings(tenantId, candidateIds, null, tx))
+  const openSlots = candidates.filter((c) => unpaid.has(c.id))
 
   if (openSlots.length === 0) return []
 
@@ -320,27 +399,13 @@ export async function settleAbonadoPeriod(
 ): Promise<SettlementOutcome> {
   const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
 
-  if (input.paymentOrigin === 'caja' && input.clientIdempotencyKey) {
-    const idempotent = await resolveIdempotentCharges(
-      tenantId,
-      splitCharges,
-      input.clientIdempotencyKey,
-      tx,
-    )
-    if (!idempotent.ok) {
-      throw new SettlementConflictError(idempotent.error)
-    }
-    if (idempotent.newChargingCents === 0) {
-      const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
-      if (replay) return replay
-    }
-  }
-
   // Lock sobre abonados primero para serializar compras/modificaciones concurrentes.
   const abonado = await lockAbonadoForCoverage(tenantId, input.abonadoId, tx)
   if (!abonado) {
     throw new SettlementValidationError('No se encontró el turno fijo.')
   }
+  const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
+  if (replay) return replay
   if (abonado.status === 'canceled') {
     throw new SettlementConflictError('Este turno fijo está cancelado.')
   }
@@ -420,10 +485,8 @@ export async function settleAbonadoPeriod(
     input.kind === 'monthly' && periodStart && periodEnd
       ? sql`AND b.date >= ${periodStart}::date AND b.date <= ${periodEnd}::date`
       : sql``
-  const limitClause =
-    input.kind === 'pack' && creditsTotal != null ? sql`LIMIT ${creditsTotal}` : sql``
 
-  const eligibleRows = (await tx.execute(sql`
+  const candidateRows = (await tx.execute(sql`
     SELECT b.id
     FROM bookings b
     WHERE b.tenant_id = ${tenantId}
@@ -431,26 +494,20 @@ export async function settleAbonadoPeriod(
       AND b.status IN ('confirmed', 'completed')
       AND b.settlement_id IS NULL
       AND b.deposit_status NOT IN ('paid', 'captured')
-      AND NOT EXISTS (
-        SELECT 1 FROM cash_flows cf
-        WHERE cf.booking_id = b.id
-          AND cf.tenant_id = b.tenant_id
-          AND cf.type = 'income'
-          AND cf.category = 'booking'
-      )
-      AND NOT EXISTS (SELECT 1 FROM booking_write_offs w WHERE w.booking_id = b.id)
       ${dateFilter}
     ORDER BY b.starts_at ASC, b.id ASC
-    ${limitClause}
     FOR UPDATE OF b
   `)) as unknown as Array<{ id: string }>
 
-  const coveredBookingIds = await linkBookingsToSettlement(
+  // El límite del pack va después de descartar los ya cobrados: antes, un turno
+  // cobrado en el medio ocupaba un lugar del pack.
+  const eligibleIds = await filterUnpaidBookings(
     tenantId,
-    eligibleRows.map((r) => r.id),
-    settlement.id,
+    candidateRows.map((r) => r.id),
+    input.kind === 'pack' ? creditsTotal : null,
     tx,
   )
+  const coveredBookingIds = await linkBookingsToSettlement(tenantId, eligibleIds, settlement.id, tx)
 
   await insertAuditLog(tx, {
     tenantId,
@@ -491,22 +548,6 @@ export async function settleBookingsBatch(
 
   const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
 
-  if (input.paymentOrigin === 'caja' && input.clientIdempotencyKey) {
-    const idempotent = await resolveIdempotentCharges(
-      tenantId,
-      splitCharges,
-      input.clientIdempotencyKey,
-      tx,
-    )
-    if (!idempotent.ok) {
-      throw new SettlementConflictError(idempotent.error)
-    }
-    if (idempotent.newChargingCents === 0) {
-      const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
-      if (replay) return replay
-    }
-  }
-
   const idList = sql.join(
     uniqueIds.map((id) => sql`${id}::uuid`),
     sql`, `,
@@ -530,7 +571,36 @@ export async function settleBookingsBatch(
   // Mismo ORDER BY (`starts_at, id`) que el resto de los locks de turnos.
   const rows = (await tx.execute(sql`
     SELECT b.id, b.court_id, b.abonado_id, b.type, b.status,
-           b.price_snapshot, b.deposit_amount, b.deposit_status, b.settlement_id,
+           b.price_snapshot, b.deposit_amount, b.deposit_status, b.settlement_id
+    FROM bookings b
+    WHERE b.tenant_id = ${tenantId}
+      AND b.id IN (${idList})
+    ORDER BY b.starts_at ASC, b.id ASC
+    FOR UPDATE OF b
+  `)) as unknown as Array<{
+    id: string
+    court_id: string
+    abonado_id: string | null
+    type: string
+    status: string
+    price_snapshot: number
+    deposit_amount: number
+    deposit_status: string
+    settlement_id: string | null
+  }>
+
+  const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
+  if (replay) return replay
+
+  if (rows.length !== uniqueIds.length) {
+    throw new SettlementValidationError('Alguno de los turnos seleccionados no existe.')
+  }
+
+  // Con los turnos ya bloqueados y en una sentencia aparte (ver
+  // `filterUnpaidBookings`): dentro del `FOR UPDATE` estas sumas no veían lo que
+  // commiteó mientras se esperaba el lock.
+  const moneyRows = (await tx.execute(sql`
+    SELECT b.id,
            (SELECT w.amount FROM booking_write_offs w WHERE w.booking_id = b.id)::int AS written_off,
            COALESCE(
              (
@@ -547,25 +617,8 @@ export async function settleBookingsBatch(
     FROM bookings b
     WHERE b.tenant_id = ${tenantId}
       AND b.id IN (${idList})
-    ORDER BY b.starts_at ASC, b.id ASC
-    FOR UPDATE OF b
-  `)) as unknown as Array<{
-    id: string
-    court_id: string
-    abonado_id: string | null
-    type: string
-    status: string
-    price_snapshot: number
-    deposit_amount: number
-    deposit_status: string
-    settlement_id: string | null
-    written_off: number | null
-    charges_total: number
-  }>
-
-  if (rows.length !== uniqueIds.length) {
-    throw new SettlementValidationError('Alguno de los turnos seleccionados no existe.')
-  }
+  `)) as unknown as Array<{ id: string; written_off: number | null; charges_total: number }>
+  const money = new Map(moneyRows.map((m) => [m.id, m]))
 
   const courtIds = new Set<string>()
   for (const r of rows) {
@@ -579,7 +632,8 @@ export async function settleBookingsBatch(
       throw new SettlementConflictError('Alguno de los turnos seleccionados ya estaba saldado.')
     }
     // Un turno dado por perdido no se salda: la plata ya se resignó (booking_write_offs).
-    if (r.written_off != null) {
+    const { written_off: writtenOff, charges_total: chargesTotal } = money.get(r.id)!
+    if (writtenOff != null) {
       throw new SettlementConflictError(
         'Alguno de los turnos seleccionados está marcado como "No pagó".',
       )
@@ -588,7 +642,7 @@ export async function settleBookingsBatch(
       priceSnapshot: r.price_snapshot,
       depositAmount: r.deposit_amount,
       depositStatus: r.deposit_status,
-      chargesTotal: r.charges_total,
+      chargesTotal,
       writtenOff: 0,
     })
     if (pending <= 0 && r.price_snapshot > 0) {
@@ -659,6 +713,64 @@ export async function settleBookingsBatch(
   return { settlement, coveredBookingIds }
 }
 
+function assertVoidable<
+  T extends { payment_origin: 'caja' | 'already_settled'; voided_at: string | null },
+>(settlementId: string, row: T | undefined): asserts row is T {
+  if (!row) throw new SettlementNotFoundError(settlementId)
+  if (row.voided_at) throw new SettlementConflictError('Este saldado ya fue anulado.')
+  if (row.payment_origin === 'caja') {
+    throw new SettlementValidationError(
+      'Este acuerdo tuvo un cobro en Caja y no se deshace desde acá.',
+    )
+  }
+}
+
+/**
+ * Lectura previa a `voidSettlement`: cuántos turnos se lleva y de qué acuerdo son.
+ * Rechaza lo mismo que la anulación. El filtro de `released_count` tiene que ser el
+ * del UPDATE de abajo (lo compara `tests/integration/settlements.test.ts`).
+ */
+export async function getSettlementVoidScope(
+  tenantId: string,
+  settlementId: string,
+  tx: DbTx,
+): Promise<SettlementVoidScope> {
+  const rows = (await tx.execute(sql`
+    SELECT bs.kind, bs.payment_origin, bs.voided_at, bs.credits_total,
+           bs.period_start::text AS period_start,
+           COUNT(b.id)::int AS linked_count,
+           COUNT(b.id) FILTER (WHERE b.status IN ('confirmed', 'completed'))::int
+             AS released_count,
+           COUNT(b.id) FILTER (WHERE b.status = 'confirmed' AND b.starts_at > NOW())::int
+             AS upcoming_count
+    FROM booking_settlements bs
+    LEFT JOIN bookings b ON b.settlement_id = bs.id AND b.tenant_id = bs.tenant_id
+    WHERE bs.id = ${settlementId} AND bs.tenant_id = ${tenantId}
+    GROUP BY bs.id
+  `)) as unknown as Array<{
+    kind: SettlementVoidScope['kind']
+    payment_origin: 'caja' | 'already_settled'
+    voided_at: string | null
+    credits_total: number | null
+    period_start: string | null
+    linked_count: number
+    released_count: number
+    upcoming_count: number
+  }>
+
+  const row = rows[0]
+  assertVoidable(settlementId, row)
+
+  return {
+    kind: row.kind,
+    periodStart: row.period_start,
+    creditsTotal: row.credits_total,
+    linkedCount: row.linked_count,
+    releasedCount: row.released_count,
+    upcomingCount: row.upcoming_count,
+  }
+}
+
 /**
  * Deshace un saldado marcado con "Ya estaba saldado" (sin movimiento en Caja).
  * Los cobros reales registrados en Caja no se eliminan desde acá para mantener el arqueo.
@@ -669,6 +781,15 @@ export async function voidSettlement(
   staffUserId: string,
   tx: DbTx,
 ): Promise<void> {
+  // Saldado de un turno fijo: primero el abonado (ver `lockAbonadoForCoverage`). Sin
+  // esto, la cobertura en curso puede atar un turno al saldado que se está anulando.
+  const [owner] = (await tx.execute(sql`
+    SELECT abonado_id AS "abonadoId"
+    FROM booking_settlements
+    WHERE id = ${settlementId} AND tenant_id = ${tenantId}
+  `)) as unknown as Array<{ abonadoId: string | null }>
+  if (owner?.abonadoId) await lockAbonadoForCoverage(tenantId, owner.abonadoId, tx)
+
   const rows = (await tx.execute(sql`
     SELECT id, payment_origin, voided_at
     FROM booking_settlements
@@ -680,14 +801,7 @@ export async function voidSettlement(
     voided_at: string | null
   }>
 
-  const row = rows[0]
-  if (!row) throw new SettlementNotFoundError(settlementId)
-  if (row.voided_at) throw new SettlementConflictError('Este saldado ya fue anulado.')
-  if (row.payment_origin === 'caja') {
-    throw new SettlementValidationError(
-      'Este acuerdo tuvo un cobro en Caja y no se deshace desde acá.',
-    )
-  }
+  assertVoidable(settlementId, rows[0])
 
   await enableBookingSettlementUpdate(tx)
   const detached = (await tx.execute(sql`

@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils'
 import { formatArs } from '@/lib/format'
 import { PENDING_CHARGE_BADGE } from '@/lib/booking/slot-visual'
 import { TONE_BADGE } from '@/lib/status-tone'
-import { computeArtNow } from '@/hooks/use-art-now'
 import { addDays } from '@/lib/booking/grid-cells'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -18,8 +17,10 @@ type Props = {
   date: string
   /** Fecha larga localizada, ya resuelta por el padre (ej. "Vie 12 de junio"). */
   dateLabel: string
-  /** Hoy en ART (useArtNow); string vacío antes de la hidratación. */
-  todayArt: string
+  /** Hoy (día operativo); string vacío antes de la hidratación. */
+  today: string
+  /** El día operativo en el instante del click, para el botón "Hoy". */
+  resolveToday: () => string
   onNavigate: (date: string) => void
   /** Lo que falta cobrar de los turnos visibles (BookingGrid, sumPendingCents). */
   pendingSummary?: { totalCents: number; count: number }
@@ -159,7 +160,8 @@ function DateButton({
 export function GridHeaderBar({
   date,
   dateLabel,
-  todayArt,
+  today,
+  resolveToday,
   onNavigate,
   pendingSummary,
   highlightPending,
@@ -170,14 +172,14 @@ export function GridHeaderBar({
   onOpenChargeMany,
   viewToggle,
 }: Props) {
-  const isToday = todayArt !== '' && date === todayArt
+  const isToday = today !== '' && date === today
   const hasPending = !!pendingSummary && pendingSummary.count > 0
   const PendingIcon = PENDING_CHARGE_BADGE.icon
 
-  // Se recalcula al click (no se usa `todayArt`) para no depender de la
+  // Se recalcula al click (no se usa `today`) para no depender de la
   // hidratación ni del refresco de 60 s de useArtNow: evita quedar sin navegar
-  // antes de hidratar y el desfasaje de hasta 60 s cruzando la medianoche ART.
-  const goToday = () => onNavigate(computeArtNow().date)
+  // antes de hidratar y el desfasaje de hasta 60 s cruzando el cambio de día.
+  const goToday = () => onNavigate(resolveToday())
 
   const pendingChip = hasPending ? (
     <button
@@ -267,7 +269,7 @@ export function GridHeaderBar({
       className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Share2 aria-hidden className="h-4 w-4" />
-      {!hasPending && <span>Compartir horarios</span>}
+      {!hasPending && <span>Compartir turnos libres</span>}
     </button>
   ) : null
 
@@ -345,7 +347,7 @@ export function GridHeaderBar({
               date={date}
               label={longWeekdayLabel(date)}
               shortLabel={dateLabel}
-              todayArt={todayArt}
+              todayArt={today}
               isToday={isToday}
               compact={false}
               onNavigate={onNavigate}
@@ -394,7 +396,7 @@ export function GridHeaderBar({
           <DateButton
             date={date}
             label={dateLabel}
-            todayArt={todayArt}
+            todayArt={today}
             isToday={isToday}
             compact
             onNavigate={onNavigate}

@@ -45,7 +45,6 @@ import {
   probeResend,
   probeSupabaseKeys,
   probeUpstash,
-  probeVapidPair,
   type ProbeResult,
 } from '@/shared/observability/credential-probes'
 
@@ -486,12 +485,6 @@ const steps: Step[] = [
     check: adapt(probeImpersonationSecret),
     fatal: false,
     needs: ['IMPERSONATION_COOKIE_SECRET'],
-  },
-  {
-    name: 'vapid pair (push)',
-    needs: ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'],
-    check: adapt(probeVapidPair),
-    fatal: false,
   },
   { name: 'typecheck', cmd: () => execSync('pnpm typecheck', { stdio: 'inherit' }), fatal: true },
   { name: 'lint', cmd: () => execSync('pnpm lint', { stdio: 'inherit' }), fatal: true },

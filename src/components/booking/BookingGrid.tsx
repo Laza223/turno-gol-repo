@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { useArtNow } from '@/hooks/use-art-now'
+import { computeArtNow, useArtNow } from '@/hooks/use-art-now'
 import { useNowMs, useNowMsAfterHydration } from '@/hooks/use-now'
 import { useBookingRealtime } from '@/hooks/use-booking-realtime'
 import { useDismissibleHint } from '@/hooks/use-dismissible-hint'
@@ -22,8 +22,8 @@ import { slotGates } from './slot-panel/slot-gates'
 import { ClosedDayEmptyState, GridOfflineBanner, NoCourtsEmptyState } from './grid/GridEmptyStates'
 import { moveGridFocus } from './grid/grid-keyboard-nav'
 import type { RenderCanteenDialog, RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
-import { addDays, sumPendingCents, type GridBooking } from '@/lib/booking/grid-cells'
-import { nightCutoffMins } from '@/shared/time/operating-day'
+import { sumPendingCents, type GridBooking } from '@/lib/booking/grid-cells'
+import { operatingTodayOf } from '@/lib/booking/operating-today'
 import type { CourtRow } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type {
@@ -108,6 +108,13 @@ type Props = {
   actions?: React.ReactNode
   /** "Día | Semana": se reenvía a la barra (GridHeaderBar). */
   viewToggle?: ReactNode
+  /**
+   * Turnos manejados por fuera (la demo en memoria): se pintan estos y el hook
+   * de Realtime queda apagado (sin canal, sin `/api/bookings`, sin polling).
+   */
+  controlledBookings?: GridBooking[]
+  /** Cambiar de día sin `router.push` (la demo en memoria). Llega a la barra. */
+  onNavigateDate?: (date: string) => void
 }
 
 export function BookingGrid({
@@ -130,6 +137,8 @@ export function BookingGrid({
   renderChargeMany,
   actions,
   viewToggle,
+  controlledBookings,
+  onNavigateDate,
 }: Props) {
   // #29: artNow se auto-refresca cada minuto para que isSlotPast no quede
   // congelado en una grilla abierta sin recargar.
@@ -146,11 +155,14 @@ export function BookingGrid({
 
   const { dismissed: hintDismissed, dismiss: dismissHint } = useDismissibleHint(HINT_STORAGE_KEY)
 
-  const { bookings, status, refetch } = useBookingRealtime({
+  const realtime = useBookingRealtime({
     tenantId,
     date,
     initialBookings,
+    enabled: controlledBookings === undefined,
   })
+  const { status, refetch } = realtime
+  const bookings = controlledBookings ?? realtime.bookings
 
   // Del lado del cliente, sobre `bookings` (no `initialBookings`): calcularlo en
   // el server dejaría el número congelado y contradiciendo la grilla apenas
@@ -203,18 +215,10 @@ export function BookingGrid({
     [bookings, selectedBatchIds],
   )
   const [manyOpen, setManyOpen] = useState(false)
-  // "Esta noche": el día operativo vigente. En un complejo que cierra pasada la
+  // "Hoy" es el día operativo vigente: en un complejo que cierra pasada la
   // medianoche, a la 01:00 el día que se juega sigue siendo el de ayer.
-  const viewingTonight = useMemo(() => {
-    if (!artNow.date) return false
-    const [h, m] = artNow.time.split(':').map(Number)
-    const nowMins = (h ?? 0) * 60 + (m ?? 0)
-    const tonight =
-      nowMins < nightCutoffMins(openingHours, closesNextDay)
-        ? addDays(artNow.date, -1)
-        : artNow.date
-    return date === tonight
-  }, [artNow.date, artNow.time, date, openingHours, closesNextDay])
+  const today = operatingTodayOf(artNow, openingHours, closesNextDay)
+  const viewingTonight = today !== '' && date === today
 
   const showOfflineBanner = useOfflineBannerDelay(status)
 
@@ -223,6 +227,7 @@ export function BookingGrid({
     closedToday,
     slots,
     cells,
+    openHhmm,
     isSlotPast,
     collapsedCount,
     visibleSlots,
@@ -251,13 +256,15 @@ export function BookingGrid({
     navigateToDate,
     handleSlotClick,
     handleBookingSuccess,
-  } = useGridActions({ courts, date, refetch })
+  } = useGridActions({ courts, date, refetch, onNavigateDate })
 
   const { pulseIds, lastArrival } = useRealtimePulse(bookings, courts)
   const { nowRowIndex, nowFraction, gridScrollRef, nowLineRef } = useNowLine({
     artNow,
     date,
     visibleSlots,
+    openHhmm,
+    closesNextDay,
   })
 
   // El panel se alimenta de `bookings` (la lista viva), no de un snapshot al
@@ -348,7 +355,8 @@ export function BookingGrid({
       <GridHeaderBar
         date={date}
         dateLabel={`${dayLabel} ${dateLabel}`}
-        todayArt={artNow.date}
+        today={today}
+        resolveToday={() => operatingTodayOf(computeArtNow(), openingHours, closesNextDay)}
         onNavigate={navigateToDate}
         pendingSummary={pendingSummary}
         highlightPending={highlightPending}

@@ -1,5 +1,4 @@
 import type { PgBoss } from 'pg-boss'
-import * as Sentry from '@sentry/nextjs'
 import { getWorkerSql } from '@/shared/db/client'
 import { QUEUE_SEND_EMAIL } from '../definitions'
 import {
@@ -15,7 +14,6 @@ import {
 import { getEmailProvider } from '@/modules/notifications/email.provider'
 import { renderTemplate, isTemplateName } from '@/modules/notifications/templates'
 import { logger } from '@/shared/lib/logger'
-import { processQueuedStaffNotifications } from '@/modules/notifications/staff-notification.service'
 
 /**
  * Process a single notification. Exported for direct use in tests.
@@ -124,16 +122,6 @@ export async function registerSendEmailWorker(boss: PgBoss): Promise<void> {
   // Route handlers INSERT notifications (status='queued'); this worker dispatches them.
   await boss.schedule(QUEUE_SEND_EMAIL, '* * * * *', {})
   await boss.work(QUEUE_SEND_EMAIL, async () => {
-    await Sentry.withMonitor(
-      'staff-notification-dispatch',
-      () => processQueuedStaffNotifications(),
-      {
-        schedule: { type: 'crontab', value: '* * * * *' },
-        checkinMargin: 2,
-        maxRuntime: 1,
-        timezone: 'UTC',
-      },
-    )
     await processQueuedNotifications()
   })
   logger.info('registered queue (cron sweep)', { module: 'workers', queue: QUEUE_SEND_EMAIL })

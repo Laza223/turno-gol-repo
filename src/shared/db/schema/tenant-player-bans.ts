@@ -2,6 +2,7 @@ import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { tenants } from './tenants'
 import { players } from './players'
 import { staffUsers } from './staff-users'
+import { banReasonEnum } from './enums'
 
 // Fix #9 F2: SIN uq_tenant_player_active_ban (NOW() no es IMMUTABLE).
 // El trigger enforce_single_active_ban (005) hace la validación dinámica.
@@ -16,6 +17,9 @@ export const tenantPlayerBans = pgTable(
       .notNull()
       .references(() => players.id),
     reason: text('reason').notNull(),
+    // Migr. 123: lista cerrada del bloqueo manual. NULL en los softbans
+    // automáticos y en los bloqueos manuales anteriores.
+    reasonCode: banReasonEnum('reason_code'),
     bannedAt: timestamp('banned_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     bannedUntil: timestamp('banned_until', {
       withTimezone: true,

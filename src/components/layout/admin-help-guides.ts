@@ -13,7 +13,6 @@ const SECTION_LABELS = {
   '/settings/horarios': 'Horarios',
   '/settings/reservas': 'Reservas por internet',
   '/settings': 'Ajustes',
-  '/notificaciones': 'Notificaciones',
   '/analiticas': 'Métricas',
   '/torneos': 'Torneos',
 }

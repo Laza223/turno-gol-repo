@@ -15,6 +15,7 @@ import { gridSlotVisual } from '@/lib/booking/slot-visual'
 import { hasEndedAt, whenLabel } from '@/lib/dashboard/today-board'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
 import type { GridBooking } from '@/lib/booking/grid-cells'
+import type { SettlementOutcome } from '@/modules/settlements/settlement.types'
 import type { CourtPricingData } from '@/modules/courts/court.types'
 import { HoyChargeModalHeader } from './HoyChargeModalHeader'
 import { HoyChargeModalMenu } from './HoyChargeModalMenu'
@@ -75,13 +76,18 @@ export function HoyChargeModal({
   actions,
   renderCanteenDialog,
   allowNoShow = true,
+  allowBookingChanges = true,
   next,
   onClose,
   onMutated,
+  onChargeRejected,
   hasEnded: hasEndedFallback,
   cancellationPolicyHours = null,
   lateCancelHours = 0,
   onWrittenOff,
+  onSettled,
+  onPaidInFull,
+  unconfirmedExitDay,
 }: {
   booking: ChargeBooking
   courtName: string
@@ -99,11 +105,24 @@ export function HoyChargeModal({
    * es solo para cobrar (pedido del dueño, 2026-09-25).
    */
   allowNoShow?: boolean
+  /**
+   * Ofrecer cancelar, editar y reprogramar. Hoy lo apaga en los turnos de días
+   * anteriores: ahí el modal es para cobrar, y un turno que sale de esa lista por
+   * otro motivo se leería como "Cobrado ✓". Además Editar necesita los turnos y
+   * horarios de SU día, y Hoy solo trae los del día en curso.
+   */
+  allowBookingChanges?: boolean
   /** El siguiente para cobrar. Sin esto (la Grilla) no se ofrece seguir de largo. */
   next?: NextToCharge
   onClose: () => void
   /** Se cobró (o se movió/canceló): el shell tiene que refrescar la pantalla. */
   onMutated: () => void
+  /**
+   * El servidor rechazó el cobro: hay que refrescar, pero NO se cobró nada. Hoy lo
+   * necesita aparte de `onMutated` para no leer como cobrado un turno que sale de
+   * la lista. Sin esto (la Grilla) alcanza con refrescar.
+   */
+  onChargeRejected?: (bookingId: string, reason: string) => void
   /**
    * "¿Ya terminó?" cuando el turno no trae `endsAtMs` (Realtime crudo, ver
    * `ChargeBooking`). Hoy siempre trae el instante y este prop no hace falta;
@@ -124,7 +143,25 @@ export function HoyChargeModal({
    * día anterior que se va de la lista no se lea como "Cobrado ✓".
    */
   onWrittenOff?: (bookingId: string, writtenOffCents: number) => void
+  /**
+   * Se marcó como saldado o se registró un mes / pack, con los turnos que cubrió. Hoy
+   * lo usa para que un turno de un día anterior que se va de la lista no se lea como
+   * "Cobrado ✓".
+   */
+  onSettled?: (outcome: SettlementOutcome) => void
+  /**
+   * El servidor confirmó un cobro de acá que cubrió todo lo que se veía faltar. Es
+   * lo que le permite a Hoy decir "Cobrado ✓" de un turno que se fue de la lista.
+   */
+  onPaidInFull?: (bookingId: string) => void
+  /**
+   * El turno se fue de los no cobrados sin que se sepa cómo (lo cerró otro puesto, o
+   * se perdió una respuesta): se avisa, sin su plata ni acciones sobre él. Llega con
+   * su día escrito ("ayer", "dom 29 de noviembre") para mandar a mirarlo.
+   */
+  unconfirmedExitDay?: string
 }) {
+  const exitUnconfirmed = unconfirmedExitDay !== undefined
   const hasEnded =
     typeof booking.endsAtMs === 'number'
       ? hasEndedAt({ endsAtMs: booking.endsAtMs }, nowMs)
@@ -182,7 +219,9 @@ export function HoyChargeModal({
     hasEnded,
     actions,
     notifyMutated: onMutated,
+    onRejected: (reason) => (onChargeRejected ? onChargeRejected(booking.id, reason) : onMutated()),
     resetLastId: () => setLastId(null),
+    onPaidInFull,
     withConsumos: true,
   })
 
@@ -230,12 +269,16 @@ export function HoyChargeModal({
   const gates = {
     ...baseGates,
     canMarkNoShow: baseGates.canMarkNoShow && allowNoShow,
+    canCancel: baseGates.canCancel && allowBookingChanges,
+    canEdit: baseGates.canEdit && allowBookingChanges,
+    canReschedule: baseGates.canReschedule && allowBookingChanges,
   }
   const visual = gridSlotVisual({ ...booking, ended: hasEnded })
   const name = rowDisplayName(booking)
   // Un ausente nunca "Cobrado ✓": la seña capturada no es "se cobró todo", es
   // el único costo real de un no-show (veto de producto, CLAUDE.md).
   const settled =
+    !exitUnconfirmed &&
     (Boolean(booking.settlementId) || (pending === 0 && booking.priceSnapshot > 0)) &&
     booking.status !== 'no_show'
   const isTournament = booking.type === 'tournament'
@@ -273,7 +316,8 @@ export function HoyChargeModal({
   const canUndoSettlement = Boolean(
     booking.settlementId &&
     booking.settlementOrigin === 'already_settled' &&
-    actions.voidSettlementAction,
+    actions.voidSettlementAction &&
+    actions.getSettlementVoidScopeAction,
   )
 
   // Cerrar con un cobro que se cortó por la red y no se sabe si entró: el aviso de
@@ -339,6 +383,7 @@ export function HoyChargeModal({
       clientIdempotencyKey: settleIdempotencyKey,
     })
     if (!res.success) return { success: false, error: res.error }
+    onSettled?.(res)
     setLastId(null)
     toast({ title: 'Turno marcado como saldado', variant: 'success' })
     onMutated()
@@ -410,7 +455,7 @@ export function HoyChargeModal({
             timeEnd={booking.timeEnd}
             when={when}
             late={late}
-            showBadge={!mode}
+            showBadge={!mode && !exitUnconfirmed}
             visual={visual}
           />
 
@@ -424,7 +469,9 @@ export function HoyChargeModal({
           )}
 
           <div className="flex flex-col gap-4 p-5">
-            <SlotPriceSummary booking={booking} capacity={court?.capacity} late={late} />
+            {!exitUnconfirmed && (
+              <SlotPriceSummary booking={booking} capacity={court?.capacity} late={late} />
+            )}
 
             <HoyChargeModalPaymentStatus
               booking={booking}
@@ -448,6 +495,7 @@ export function HoyChargeModal({
               onRetry={retryUnconfirmedCharge}
               consumos={consumosView}
               settled={settled}
+              unconfirmedExitDay={unconfirmedExitDay}
               lostCents={lostCents}
               onClose={onClose}
               next={next ? { ...next, onOpen: goNext } : undefined}
@@ -474,22 +522,24 @@ export function HoyChargeModal({
               />
             )}
 
-            <HoyChargeModalActions
-              gates={gates}
-              locked={locked}
-              error={error}
-              onOpenCanteen={() => setCanteenOpen(true)}
-              onOpenNoShow={() => setNoShowOpen(true)}
-              onOpenCancel={() => setCancelOpen(true)}
-              onOpenReleaseBlock={() => setReleaseBlockOpen(true)}
-              onRevertNoShow={revertNoShow}
-              canMarkAlreadySettled={canMarkAlreadySettled}
-              canUndoSettlement={canUndoSettlement}
-              canManageAbonado={canManageAbonado}
-              onOpenAlreadySettled={() => setAlreadySettledOpen(true)}
-              onOpenUndoSettlement={() => setUndoSettlementOpen(true)}
-              onOpenManageAbonado={() => void openManageAbonado()}
-            />
+            {!exitUnconfirmed && (
+              <HoyChargeModalActions
+                gates={gates}
+                locked={locked}
+                error={error}
+                onOpenCanteen={() => setCanteenOpen(true)}
+                onOpenNoShow={() => setNoShowOpen(true)}
+                onOpenCancel={() => setCancelOpen(true)}
+                onOpenReleaseBlock={() => setReleaseBlockOpen(true)}
+                onRevertNoShow={revertNoShow}
+                canMarkAlreadySettled={canMarkAlreadySettled}
+                canUndoSettlement={canUndoSettlement}
+                canManageAbonado={canManageAbonado}
+                onOpenAlreadySettled={() => setAlreadySettledOpen(true)}
+                onOpenUndoSettlement={() => setUndoSettlementOpen(true)}
+                onOpenManageAbonado={() => void openManageAbonado()}
+              />
+            )}
           </div>
 
           {/* Seguir de largo sin terminar este: un turno a medias (pagó un equipo)
@@ -497,7 +547,7 @@ export function HoyChargeModal({
               Con el turno saldado el siguiente ya está arriba, en grande. Pegado
               abajo: en la notebook del mostrador (650 px de alto) el modal con los
               dos equipos se desplaza, y esto tiene que estar siempre a la vista. */}
-          {next && !settled && (
+          {next && !settled && !exitUnconfirmed && (
             <div className="sticky bottom-0 border-t border-border bg-popover">
               <button
                 type="button"
@@ -546,6 +596,7 @@ export function HoyChargeModal({
         releaseBlockOpen={releaseBlockOpen}
         setReleaseBlockOpen={setReleaseBlockOpen}
         onMutated={onMutated}
+        onSettled={onSettled}
         onConsumoNoted={reloadConsumos}
         setLastId={setLastId}
         onConfirmNoShow={onConfirmNoShow}

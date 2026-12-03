@@ -9,9 +9,10 @@ interface AdminHeaderProps {
   tenantName: string
   /**
    * Destino del logo en mobile (donde el riel no se ve): el espacio "casa" —
-   * `/dashboard` (Hoy) para el dueño y para el encargado.
+   * `/dashboard` (Hoy) para el dueño y para el encargado. `null`: el logo va
+   * sin link (la demo en memoria, que no navega a rutas reales).
    */
-  homeHref?: string
+  homeHref?: string | null
 }
 
 /**
@@ -22,22 +23,29 @@ interface AdminHeaderProps {
  * semana), que es lo que saca cuatro filas de encabezado de la Grilla.
  */
 export function AdminHeader({ tenantName, homeHref = '/dashboard' }: AdminHeaderProps) {
+  const logo = (
+    <LogoMark
+      className="h-7 w-auto"
+      markClassName="text-foreground"
+      accentClassName="fill-emerald-700 dark:fill-emerald-400"
+    />
+  )
   return (
-    <header className="fixed inset-x-0 top-0 z-20 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:left-[72px]">
+    <header className="group/header fixed inset-x-0 top-0 z-20 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:left-[72px]">
       {/* Marca en mobile: acá no hay hamburguesa (Fase 4 — la navegación
           primaria es la barra inferior) ni riel, así que sin esto el panel se
           queda sin ninguna marca arriba. */}
-      <Link
-        href={homeHref}
-        aria-label="TurnoGol, ir a Hoy"
-        className="lg:hidden rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <LogoMark
-          className="h-7 w-auto"
-          markClassName="text-foreground"
-          accentClassName="fill-emerald-700 dark:fill-emerald-400"
-        />
-      </Link>
+      {homeHref === null ? (
+        <span className="lg:hidden group-has-[[data-title-back]]/header:hidden">{logo}</span>
+      ) : (
+        <Link
+          href={homeHref}
+          aria-label="TurnoGol, ir a Hoy"
+          className="lg:hidden group-has-[[data-title-back]]/header:hidden rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {logo}
+        </Link>
+      )}
 
       {/* Sin modificador de opacidad sobre `--muted-foreground`: está calibrado
           a 4.93:1 (globals.css) y cualquier `/N` lo deja bajo AA. */}

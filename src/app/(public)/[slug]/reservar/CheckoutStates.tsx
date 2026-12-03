@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
 import { buildFichaHref } from '@/lib/booking/reserve-url'
 import { formatDayHeader } from '@/lib/format'
+import { BAN_REASON_LABELS } from '@/shared/ban-reasons'
 import { cn } from '@/lib/utils'
 
 export type CheckoutErrorCode =
@@ -92,10 +93,12 @@ export function CheckoutErrorBanner({
     const sentence = untilLabel
       ? `No podés reservar en este complejo hasta el ${untilLabel}.`
       : 'No podés reservar en este complejo.'
+    // "Otro motivo" no le dice nada a la persona: se avisa el bloqueo sin motivo.
+    const shownReason = reason === BAN_REASON_LABELS.other ? undefined : reason
     return (
       // Reservar en OTRO turno de este complejo daría el mismo error: la salida es otro complejo.
       <Notice href="/explorar" action="Buscar otro complejo">
-        {reason ? `${sentence} Motivo: ${reason.replace(/\.$/, '')}.` : sentence}
+        {shownReason ? `${sentence} Motivo: ${shownReason.replace(/\.$/, '')}.` : sentence}
       </Notice>
     )
   }

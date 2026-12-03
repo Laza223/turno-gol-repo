@@ -1,7 +1,8 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import { useEffect, type ComponentProps } from 'react'
 import dynamic from 'next/dynamic'
+import { useSearchParams } from 'next/navigation'
 import { BookingGrid } from '@/components/booking/BookingGrid'
 import { WeekGrid } from '@/components/booking/WeekGrid'
 import type {
@@ -76,6 +77,29 @@ type Props = Omit<
   week?: { court: CourtRow }
 }
 
+/**
+ * Deja en la URL el día que se está mirando. Sin `?date` la página sigue al reloj:
+ * pasado el cierre, el refresco que viene después de un cobro saltaría al día
+ * siguiente y cerraría el modal justo al cobrar el último turno de la noche.
+ *
+ * Escucha la URL (`useSearchParams`): el link "Grilla" del menú vuelve a `/grilla`
+ * sin remontar y sin que cambie ninguna otra cosa. Diferido porque en la
+ * hidratación este efecto corre antes de que el router enganche `replaceState`.
+ */
+function usePinnedDate(date: string) {
+  const hasDate = useSearchParams().has('date')
+  useEffect(() => {
+    if (hasDate) return
+    const timer = window.setTimeout(() => {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('date')) return
+      url.searchParams.set('date', date)
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [date, hasDate])
+}
+
 export function GrillaView({
   canteen,
   cancellationPolicyHours,
@@ -84,6 +108,8 @@ export function GrillaView({
   week,
   ...gridProps
 }: Props) {
+  usePinnedDate(gridProps.date)
+
   const renderCanteenDialog: RenderCanteenDialog | undefined = canteen
     ? ({ canNoteConsumo, ...args }) => (
         <BookingCanteenDialog

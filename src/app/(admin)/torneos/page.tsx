@@ -37,6 +37,7 @@ export default async function TorneosPage() {
   return (
     <div className="space-y-3 lg:space-y-6">
       <PageHeader
+        topBar
         title="Torneos"
         subtitle={total === 1 ? '1 torneo' : `${total} torneos`}
         icon={<Trophy className="h-6 w-6" aria-hidden="true" />}

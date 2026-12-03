@@ -464,3 +464,43 @@ describe('useBookingRealtime', () => {
     expect(result.current.status).toBe('OFFLINE')
   })
 })
+
+describe('useBookingRealtime — enabled', () => {
+  it('por defecto abre el canal de Supabase', async () => {
+    const { unmount } = renderHook(() =>
+      useBookingRealtime({ tenantId: 't1', date: '2025-06-01', initialBookings: [] }),
+    )
+    await flushImport()
+    expect(h.subCb).toBeDefined()
+    unmount()
+  })
+
+  it('con enabled=false no abre canal, no pide /api/bookings ni hace polling', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const initial = [makeBooking()]
+
+    const { result, unmount } = renderHook(() =>
+      useBookingRealtime({
+        tenantId: 't1',
+        date: '2025-06-01',
+        initialBookings: initial,
+        enabled: false,
+      }),
+    )
+    await flushImport()
+    expect(h.subCb).toBeUndefined()
+    expect(h.handler).toBeUndefined()
+    // Sin canal no hay "sin conexión" que avisar.
+    expect(result.current.status).toBe('SUBSCRIBED')
+    expect(result.current.bookings).toEqual(initial)
+
+    await act(async () => {
+      await result.current.refetch()
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(fetchMock).not.toHaveBeenCalled()
+    unmount()
+  })
+})

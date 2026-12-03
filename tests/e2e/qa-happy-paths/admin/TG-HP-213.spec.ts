@@ -41,7 +41,6 @@ import {
   E2E_STAFF_USER_ID,
 } from '../../_helpers/booking-seed'
 import { writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 const ART_TZ = 'America/Argentina/Buenos_Aires'
 
@@ -87,7 +86,6 @@ test.describe('TG-HP-213 — cancelar reserva con / sin refund', () => {
     })
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()
@@ -162,7 +160,6 @@ test.describe('TG-HP-213 — cancelar reserva con / sin refund', () => {
     })
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

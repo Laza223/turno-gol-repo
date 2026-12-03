@@ -47,6 +47,7 @@ import {
   settleBookingsBatch,
 } from '@/modules/settlements/settlement.service'
 import { addDays, artTodayStr } from '@/shared/dates/art'
+import { logger } from '@/shared/lib/logger'
 
 const PRICE = 100_00
 
@@ -821,6 +822,7 @@ describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () =>
     }
     const eventually = <T>(check: () => Promise<T>) => vi.waitFor(check, { timeout: 10_000 })
 
+    const logged = vi.spyOn(logger, 'error')
     let done = false
     const run = Promise.allSettled([runRollingSlotGeneration()]).finally(() => (done = true))
     try {
@@ -837,10 +839,17 @@ describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () =>
       })
     } finally {
       for (const holder of holders) await holder.commit()
+      await run
     }
     const [result] = await run
 
     expect(rejection(result)).toContain('1/2')
+    // El motivo (acá, la espera cortada) queda en el log junto con el complejo.
+    expect(logged).toHaveBeenCalledWith(
+      'failed abonado slot generation',
+      expect.objectContaining({ pgCode: '57014', tenantId: expect.any(String) }),
+    )
+    logged.mockRestore()
     const counts = await Promise.all(
       [one, two].map(async (f) => (await sessionsOf(f.abonadoId)).length),
     )

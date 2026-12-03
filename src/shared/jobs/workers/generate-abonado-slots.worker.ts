@@ -1,6 +1,7 @@
 import type { PgBoss } from 'pg-boss'
 import { and, eq, sql as drizzleSql } from 'drizzle-orm'
 import { getWorkerSql, withTenantContext } from '@/shared/db/client'
+import { pgErrorMeta } from '@/shared/db/pg-errors'
 import { abonados } from '@/shared/db/schema'
 import { generateSlotDates } from '@/modules/abonados/slot-generator'
 import { getAbonadoSlotConflicts, rowToAbonadoRow } from '@/modules/abonados/abonado.service'
@@ -219,7 +220,9 @@ export async function runRollingSlotGeneration(): Promise<void> {
       failed++
       logger.error('failed abonado slot generation', {
         module: 'generate-abonado-slots',
+        tenantId: candidate.tenant_id,
         abonadoId: candidate.id,
+        ...pgErrorMeta(err),
         error: err instanceof Error ? err.message : String(err),
       })
     }

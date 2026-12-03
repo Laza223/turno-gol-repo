@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { filterChipClass } from '@/components/ui/view-switch'
 import { redirect } from 'next/navigation'
 import { FileSpreadsheet, UserPlus, Users } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -120,6 +121,7 @@ export default async function AbonadosPage(props: {
       <ClientesTabs active="/abonados" />
 
       <PageHeader
+        topBar
         title="Turnos fijos"
         subtitle={headerSubtitle}
         icon={<Users className="h-6 w-6" aria-hidden="true" />}
@@ -146,11 +148,8 @@ export default async function AbonadosPage(props: {
       <div className="card-entrance flex gap-2 flex-wrap" style={{ animationDelay: '80ms' }}>
         <Link
           href="/abonados"
-          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-            !statusFilter
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'bg-muted text-foreground hover:bg-accent'
-          }`}
+          aria-current={!statusFilter ? 'page' : undefined}
+          className={filterChipClass(!statusFilter)}
         >
           Todos
         </Link>
@@ -158,11 +157,8 @@ export default async function AbonadosPage(props: {
           <Link
             key={s}
             href={`/abonados?status=${s}`}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              statusFilter === s
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'bg-muted text-foreground hover:bg-accent'
-            }`}
+            aria-current={statusFilter === s ? 'page' : undefined}
+            className={filterChipClass(statusFilter === s)}
           >
             {STATUS_LABELS[s]}
           </Link>

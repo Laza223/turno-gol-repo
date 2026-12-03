@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Ban } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ListRow } from '@/components/ui/list-row'
 import { formatTime } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
@@ -92,9 +93,11 @@ function TypeChip({ label }: { label: string }) {
  * segunda línea de seña apiladas, como tenía el listado por pestañas. La fila
  * entera es un link a `/reservas/[id]`.
  *
- * Angosto (teléfono): dos renglones — hora · cancha · "Se juega" · plata
- * arriba, nombre · chip de tipo abajo. Ancho (`lg:`): columnas fijas, con el
- * teléfono como segunda línea del nombre.
+ * Angosto (teléfono): el renglón común del panel (`ListRow`, auditoría mobile
+ * 2026-12): el nombre y "hora · cancha · tipo" a la izquierda, la plata y "En
+ * juego" a la derecha. Antes eran dos renglones con medio vacío y entraban 5
+ * turnos por pantalla. Ancho (`lg:`): columnas fijas, con el teléfono como
+ * segunda línea del nombre.
  */
 export function BookingListItem({ booking }: { booking: ReservaListRow }) {
   const ended = reservaHasEnded(booking, nowMs())
@@ -109,34 +112,35 @@ export function BookingListItem({ booking }: { booking: ReservaListRow }) {
 
   return (
     <li>
+      <ListRow
+        item={false}
+        className="lg:hidden"
+        href={`/reservas/${booking.id}`}
+        ariaLabel={ariaLabel}
+        leading={isBlock ? <Ban aria-hidden className="h-4 w-4" /> : undefined}
+        title={name}
+        subtitle={[formatTime(booking.timeStart), booking.courtName, chip]
+          .filter(Boolean)
+          .join(' · ')}
+        // El precio o lo que falta de un turno por jugar va en negro; el gris de
+        // "neutral" queda para lo que no es plata a cobrar (Cancelada, Ausente,
+        // "No pagó", que nunca se pinta como un precio).
+        amount={{
+          text: money.text,
+          tone:
+            money.tone === 'neutral' && /^(\$|Falta )/.test(money.text) ? undefined : money.tone,
+        }}
+        status={live ? { text: 'En juego', tone: 'success' } : undefined}
+      />
       <article
         aria-label={ariaLabel}
-        className="group relative flex flex-col gap-1 px-3 py-2 transition-colors hover:bg-accent/50 lg:h-12 lg:flex-row lg:items-center lg:gap-3 lg:py-0"
+        className="group relative hidden h-12 flex-row items-center gap-3 px-3 transition-colors hover:bg-accent/50 lg:flex"
       >
         <Link
           href={`/reservas/${booking.id}`}
           aria-label={ariaLabel}
           className="absolute inset-0 z-0 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         />
-
-        {/* Angosto: hora · cancha · en juego …… plata. */}
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground lg:hidden">
-          <span className="font-medium tabular-nums text-foreground">
-            {formatTime(booking.timeStart)}
-          </span>
-          <span className="truncate">· {booking.courtName}</span>
-          {live && <LiveDot />}
-          <span className={cn('ml-auto shrink-0 tabular-nums', TONE_TEXT[money.tone])}>
-            {money.text}
-          </span>
-        </div>
-        <div className="flex min-h-11 items-center justify-between gap-2 lg:hidden">
-          <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-foreground">
-            {isBlock && <Ban aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-            {name}
-          </span>
-          {chip && <TypeChip label={chip} />}
-        </div>
 
         {/* Ancho: columnas fijas. */}
         <div className="hidden w-24 shrink-0 flex-col justify-center lg:flex">

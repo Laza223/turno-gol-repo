@@ -100,7 +100,10 @@ export const OchoCanchas: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getAllByRole('listitem')).toHaveLength(8)
-    await expect(canvas.getByText('8 canchas · Complejo Fénix')).toBeVisible()
+    // PageHeader topBar dibuja el subtítulo en el árbol del celu y en el de la
+    // notebook (cada uno oculto en el otro ancho): alcanza con que uno se vea.
+    const subtitles = canvas.getAllByText('8 canchas · Complejo Fénix')
+    await expect(subtitles.some((el) => el.checkVisibility())).toBe(true)
   },
 }
 

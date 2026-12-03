@@ -25,7 +25,7 @@ Todo lo demás (caja, abonados, métricas) es refuerzo. La puerta se abre con **
 ## Los 3 pilares (en orden de dolor)
 
 1. **"Que no te cuelguen más turnos"** — seña por MP a TU cuenta + bloqueo automático al reincidente (2da ausencia en 90 días = 14 días sin reservar online en tu complejo). ✅ FIRME (mecánica del producto). **NO decir "deuda": no existe deuda de dinero por ausencia** (revertido 2026-07-11).
-2. **"Que el teléfono deje de manejarte el día"** — link público 24/7, el jugador reserva solo, te llega push y lo ves en la grilla desde el celu. ✅ FIRME.
+2. **"Que el teléfono deje de manejarte el día"** — link público 24/7, el jugador reserva solo, te llega el aviso y lo ves en la grilla desde el celu (sin push desde 2026-12-01: mail hoy, WhatsApp en construcción). ✅ FIRME.
 3. **"Que la caja te cierre"** — turnos + cantina + gastos + cierre diario; y los fijos con el control de quién pagó cada sesión. ✅ FIRME (cobro registrado a mano, NO automático — no prometer débito. **NO decir "saldo a favor"**: eliminado del producto). 
 
 ## Contra cada alternativa
@@ -49,7 +49,7 @@ Todo lo demás (caja, abonados, métricas) es refuerzo. La puerta se abre con **
 |---|---|
 | "Si te cuelgan el turno, la seña queda para vos" | "Reducís las ausencias un 80%" (ningún dato propio todavía) |
 | "La plata de la seña va directo a tu MercadoPago, nosotros no la tocamos" | "Te traemos jugadores nuevos" (no hay marketplace con tráfico) |
-| "El jugador reserva desde un link, sin bajar ninguna app" | "Te avisa por WhatsApp" (v1 = push + email) |
+| "El jugador reserva desde un link, sin bajar ninguna app" | "Te avisa por WhatsApp" (hasta que salga el aviso por WhatsApp: hoy es solo mail) · cualquier promesa de notificación push (se eliminó el 2026-12-01) |
 | "Lo configurás en 20 minutos, o te lo dejo configurado yo" | "Cobra solo a tus abonados todos los meses" (el cobro se registra a mano) |
 | "30 días gratis, sin tarjeta, sin permanencia" | "Factura AFIP" (fuera de scope v1) |
 | "Sale menos que ATC" (verificar precio ATC vigente antes) | Cualquier promesa con fecha de features futuros |

@@ -1,5 +1,7 @@
 # Notificaciones del complejo: push preferido y agenda de hoy
 
+> **Superada el 2026-12-01** por [`2026-12-01-fin-de-push-y-avisos-por-whatsapp.md`](2026-12-01-fin-de-push-y-avisos-por-whatsapp.md): el push web se eliminó.
+
 Fecha: 2026-11-06. Decisor: Lazar, plan aprobado en el chat.
 
 el complejo piloto informa que no recibe notificaciones en iPhone; el founder sí las recibe en su complejo de prueba. El cliente pide enterarse de cada reserva y conocer la primera reserva de hoy para organizar la apertura. El resumen de ayer no resuelve esa necesidad.

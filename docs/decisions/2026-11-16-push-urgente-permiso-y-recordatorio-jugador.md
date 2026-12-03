@@ -1,5 +1,7 @@
 # Push urgente, permiso con modal propio y recordatorio al jugador
 
+> **Superada el 2026-12-01** por [`2026-12-01-fin-de-push-y-avisos-por-whatsapp.md`](2026-12-01-fin-de-push-y-avisos-por-whatsapp.md): el push web se eliminó.
+
 Fecha: 2026-11-16. Decisor: Lazar, en el chat. Contexto e investigación: [`docs/planning/2026-11-16-push-urgente-y-permiso.md`](../planning/2026-11-16-push-urgente-y-permiso.md).
 
 1. **Reservas y cancelaciones son avisos urgentes**: salen con prioridad alta y quedan fijos hasta que el staff los toca. También el aviso de la primera reserva del día.

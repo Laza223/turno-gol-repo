@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // R1-B barrido de clase (extensión del contrato de M1): handleMpWebhookJob
-// gateaba `confirmedBookingId` (y por lo tanto el push "Nueva reserva" al
-// admin) en `depositOutcome.result === 'confirmed'` — ese campo dice que MP
-// aprobó el PAGO, no que transitionFromPendingPayment haya ganado la
-// transición del booking (`won`). Sobre un booking ya post-terminal (un
-// webhook real que llega tarde, después de que `booking.expiry.ts` ya lo
-// expiró) esto disparaba un push falso de "nueva reserva confirmada" además
-// del email admin_late_payment correcto. Fix: gatear el push en
-// `won === true`, sin tocar el resto del handler (emails, dunning, upgrade).
+// gateaba `confirmedBookingId` en `depositOutcome.result === 'confirmed'` —
+// ese campo dice que MP aprobó el PAGO, no que transitionFromPendingPayment
+// haya ganado la transición del booking (`won`). Sobre un booking ya
+// post-terminal (webhook que llega tarde, después de que `booking.expiry.ts`
+// ya lo expiró) eso avisaba una reserva confirmada que no existe, además del
+// email admin_late_payment correcto. Hoy el aviso que cuelga de ese gate es el
+// "seña acreditada" al jugador del bot de WhatsApp.
 
 const h = vi.hoisted(() => ({
   getDb: vi.fn(),
@@ -39,8 +38,8 @@ vi.mock('@/modules/billing/billing.gateway', () => ({
 vi.mock('@/modules/notifications/notification.service', () => ({
   dispatchEmail: vi.fn(),
 }))
-vi.mock('@/modules/notifications/push.service', () => ({
-  notifyAdminBookingConfirmed: vi.fn(),
+vi.mock('@/modules/whatsapp-bot/whatsapp-bot.notices', () => ({
+  notifyWhatsappGuest: vi.fn(),
 }))
 vi.mock('@/shared/observability', () => ({
   track: { webhook: vi.fn(), payment: vi.fn() },
@@ -49,14 +48,14 @@ vi.mock('@/shared/observability', () => ({
 import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
 import { dispatchPaymentInfo, lockMpEvent } from '@/modules/payments/payment.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
-import { notifyAdminBookingConfirmed } from '@/modules/notifications/push.service'
+import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { handleMpWebhookJob, type MpWebhookJob } from '@/modules/payments/mp-webhook.handler'
 
 const mockResolveGateway = resolveTenantGateway as ReturnType<typeof vi.fn>
 const mockLockMpEvent = lockMpEvent as ReturnType<typeof vi.fn>
 const mockDispatchPaymentInfo = dispatchPaymentInfo as ReturnType<typeof vi.fn>
 const mockDispatchEmail = dispatchEmail as ReturnType<typeof vi.fn>
-const mockNotifyPush = notifyAdminBookingConfirmed as ReturnType<typeof vi.fn>
+const mockNotifyGuest = notifyWhatsappGuest as ReturnType<typeof vi.fn>
 
 const TENANT_ID = 'tenant-1'
 const BOOKING_ID = 'booking-1'
@@ -109,8 +108,8 @@ beforeEach(() => {
   mockTx([{ tenant_id: TENANT_ID }])
 })
 
-describe('handleMpWebhookJob — booking deposit, gate del push (R1-B barrido de clase)', () => {
-  it('won:true → dispara push de admin además de los emails encolados', async () => {
+describe('handleMpWebhookJob — booking deposit, gate del aviso "seña acreditada" (R1-B barrido de clase)', () => {
+  it('won:true → avisa al jugador además de los emails encolados', async () => {
     mockDispatchPaymentInfo.mockResolvedValue({
       alreadyProcessed: false,
       result: 'confirmed',
@@ -121,10 +120,10 @@ describe('handleMpWebhookJob — booking deposit, gate del push (R1-B barrido de
     await handleMpWebhookJob(baseJob)
 
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-1')
-    expect(mockNotifyPush).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID)
+    expect(mockNotifyGuest).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
   })
 
-  it('won:false (pago tardío sobre booking ya post-terminal) → NO dispara push, pero SÍ el email admin_late_payment', async () => {
+  it('won:false (pago tardío sobre booking ya post-terminal) → NO avisa "seña acreditada", pero SÍ el email admin_late_payment', async () => {
     mockDispatchPaymentInfo.mockResolvedValue({
       alreadyProcessed: false,
       result: 'confirmed',
@@ -135,6 +134,6 @@ describe('handleMpWebhookJob — booking deposit, gate del push (R1-B barrido de
     await handleMpWebhookJob(baseJob)
 
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-late-payment')
-    expect(mockNotifyPush).not.toHaveBeenCalled()
+    expect(mockNotifyGuest).not.toHaveBeenCalled()
   })
 })

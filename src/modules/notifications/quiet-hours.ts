@@ -1,19 +1,16 @@
 /**
- * Tarea #7 — Horario silencioso de push notifications al admin.
+ * Horario silencioso de los avisos que salen solos (mails de RIVAL hoy; avisos
+ * al complejo por WhatsApp después).
  *
- * Las reservas online entran a cualquier hora (un jugador reserva a las 2am).
- * Si el push suena de madrugada, el admin termina desactivando las
- * notificaciones. Regla: durante la madrugada del complejo (00:00–08:00 en su
- * timezone) el push no se entrega en el momento sino que se agenda para las
- * 08:00 locales; el admin ve las reservas acumuladas al abrir la app.
+ * Un jugador reserva a las 2am: si el aviso sale de madrugada, molesta. Regla:
+ * durante la madrugada (00:00–08:00 en la timezone dada) el aviso no sale en el
+ * momento sino que se agenda para las 08:00 locales.
  *
- * Función pura: dada la hora actual y la timezone del complejo, devuelve el
- * instante (UTC) en que debe entregarse el push, o `null` si debe enviarse ya.
+ * Función pura: dada la hora actual y la timezone, devuelve el instante (UTC) en
+ * que debe salir el aviso, o `null` si puede salir ya.
  */
 
-import { PUSH_SEND_SEND_OPTIONS } from '@/shared/jobs/definitions'
-
-/** Hora local (inclusive) a partir de la cual el push se entrega en el momento. */
+/** Hora local (inclusive) a partir de la cual el aviso sale en el momento. */
 const QUIET_HOURS_END = 8
 
 type ZonedParts = {
@@ -69,8 +66,8 @@ function zonedToUtc(p: ZonedParts, timeZone: string): Date {
 }
 
 /**
- * Devuelve el instante (UTC) en que debe entregarse un push al admin respetando
- * el horario silencioso del complejo, o `null` si debe enviarse en el momento.
+ * Devuelve el instante (UTC) en que debe salir un aviso respetando el horario
+ * silencioso, o `null` si debe enviarse en el momento.
  *
  * @param now hora actual (UTC)
  * @param timeZone timezone del complejo (ej. 'America/Argentina/Buenos_Aires')
@@ -89,18 +86,4 @@ export function quietHoursReleaseAt(now: Date, timeZone: string): Date | null {
     },
     timeZone,
   )
-}
-
-export type PushSendOptions = typeof PUSH_SEND_SEND_OPTIONS & { startAfter?: Date }
-
-/**
- * Opciones de envío del job de push aplicando el horario silencioso: en
- * madrugada agrega `startAfter` (pg-boss retiene el job hasta esa hora); en
- * horario operativo devuelve las opciones base sin demora.
- */
-export function pushSendOptions(now: Date, timeZone: string): PushSendOptions {
-  const releaseAt = quietHoursReleaseAt(now, timeZone)
-  return releaseAt
-    ? { ...PUSH_SEND_SEND_OPTIONS, startAfter: releaseAt }
-    : { ...PUSH_SEND_SEND_OPTIONS }
 }

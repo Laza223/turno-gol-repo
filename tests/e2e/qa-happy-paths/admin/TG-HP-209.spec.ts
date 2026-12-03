@@ -6,7 +6,6 @@ import {
   E2E_TENANT_ID,
   E2E_COURT_ID,
 } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 import { openCreateModal } from '../../_helpers/grid'
 
 /**
@@ -41,8 +40,6 @@ test.describe('TG-HP-209 — Grilla realtime sin reload', () => {
 
     const ctxA = await browser.newContext()
     const ctxB = await browser.newContext()
-    await suppressPushPrompt(ctxA)
-    await suppressPushPrompt(ctxB)
     try {
       await ctxA.addCookies(JSON.parse(adminStorageState).cookies)
       await ctxB.addCookies(JSON.parse(secondAdminStorageState).cookies)

@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { disableCurrentPush, type PushSubscriptionActions } from '@/components/admin/push-browser'
 import { Calendar, ChevronDown, LogOut, Settings } from 'lucide-react'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -20,7 +19,6 @@ type Props = {
    * Storybook.
    */
   signOutAction: () => Promise<void>
-  pushActions?: PushSubscriptionActions
 }
 
 // Touch-target 44px (WCAG 2.5.5). `group` habilita el desplazamiento del ícono/label en hover.
@@ -41,20 +39,8 @@ const iconClass =
  * un `role="menu"` (aria-required-children) — un dropdown de navegación con
  * links tampoco es semánticamente un `menu` de aplicación.
  */
-export function AccountMenu({
-  firstName,
-  lastName,
-  email,
-  avatarUrl,
-  signOutAction,
-  pushActions,
-}: Props) {
-  // Mismo orden que el panel: frenar la resincronización, bajar el dispositivo
-  // mientras la sesión todavía autoriza la baja, y recién ahí cerrar sesión. Si no,
-  // los recordatorios siguen sonando en un celular que quizás ya usa otra persona.
+export function AccountMenu({ firstName, lastName, email, avatarUrl, signOutAction }: Props) {
   async function signOut() {
-    window.dispatchEvent(new Event('turnogol:push-signout'))
-    if (pushActions) await disableCurrentPush(pushActions).catch(() => {})
     await signOutAction()
   }
 

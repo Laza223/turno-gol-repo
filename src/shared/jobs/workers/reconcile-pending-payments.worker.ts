@@ -4,7 +4,6 @@ import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
 import { dispatchPaymentInfo, lockMpEvent } from '@/modules/payments/payment.service'
 import { reconcileApprovedPaymentForBooking } from '@/modules/payments/mp-reconcile.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
-import { notifyAdminBookingConfirmed } from '@/modules/notifications/push.service'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { CRON_WORK_OPTIONS, QUEUE_RECONCILE_PENDING_PAYMENTS } from '../definitions'
 import { track } from '@/shared/observability'
@@ -98,19 +97,13 @@ export async function reconcilePendingPayments(): Promise<number> {
 
       if (outcome && !outcome.alreadyProcessed) {
         await Promise.all((outcome.notificationIds ?? []).map((id) => dispatchEmail(id)))
-        // ENS-15: the webhook path pushes the admin on confirm (mp-webhook.handler.ts);
-        // this reconcile path confirmed the SAME kind of event and was silently
-        // skipping it.
         // R1-B (barrido de clase): este loop llama dispatchPaymentInfo DIRECTO
         // (no pasa por reconcileApprovedPaymentForBooking, que ya deriva
         // `confirmed` de `won`) — `outcome.result === 'confirmed'` sale para
         // CUALQUIER pago approved, no solo cuando la transición del booking
-        // ganó. Si el booking dejó pending_payment por otro camino justo entre
-        // el SELECT de este scan y este dispatch, pushear "Nueva reserva" acá
-        // sería un falso positivo/duplicado — el email (admin_late_payment en
-        // ese caso) sigue saliendo igual, solo el push se gatea.
+        // ganó. Avisarle al jugador "seña acreditada" sin `won` sería un falso
+        // positivo; el email (admin_late_payment en ese caso) sale igual.
         if (outcome.won === true) {
-          await notifyAdminBookingConfirmed(row.tenantId, row.bookingId)
           await notifyWhatsappGuest(row.tenantId, row.bookingId, 'deposit_confirmed')
         }
         reconciled += 1
@@ -224,7 +217,6 @@ async function reconcileExpiredOrphanedPayments(): Promise<number> {
       if (!result.confirmed) continue
 
       await Promise.all(result.notificationIds.map((id) => dispatchEmail(id)))
-      await notifyAdminBookingConfirmed(row.tenantId, row.bookingId)
       await notifyWhatsappGuest(row.tenantId, row.bookingId, 'deposit_confirmed')
       rescued += 1
       track.payment('payment.reconcile.confirmed', {

@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql } from '../_qa/evidence'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-204 — Subir LOGO del tenant a R2 (upload real, R2 configurado en este run).
@@ -31,7 +30,6 @@ test.describe('TG-HP-204 — Subir logo del tenant a R2', () => {
     const originalLogoUrl = before[0]?.logo_url ?? null
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

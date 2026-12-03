@@ -9,7 +9,10 @@ import { sendWhatsappText } from '@/lib/kapso/client'
 import { fetchInboundAudio } from '@/lib/kapso/media'
 import { isGroqConfigured, transcribeAudio } from '@/lib/groq/transcribe'
 import { captureException } from '@/lib/sentry'
-import { notifyAdminPush } from '@/modules/notifications/push.service'
+import {
+  dispatchEmail,
+  enqueueTenantOwnerNotification,
+} from '@/modules/notifications/notification.service'
 import { BOT_FEATURE_FLAG } from '@/modules/whatsapp-bot/whatsapp-bot.connection'
 import { ingestWhatsappEvents } from '@/modules/whatsapp-bot/whatsapp-bot.ingest'
 import { processWhatsappTurn } from '@/modules/whatsapp-bot/whatsapp-bot.turn'
@@ -32,7 +35,7 @@ import {
 
 /**
  * Ingesta y turno del bot de WhatsApp contra Postgres real. Se mockean SOLO los
- * bordes externos (Kapso, el modelo, el push y Sentry): la base, los feature
+ * bordes externos (Kapso, el modelo, el despacho de mails y Sentry): la base, los feature
  * flags, el RLS de las tablas y el armado del historial corren de verdad.
  */
 
@@ -43,7 +46,15 @@ vi.mock('@/lib/groq/transcribe', () => ({
   isGroqConfigured: vi.fn(),
   transcribeAudio: vi.fn(),
 }))
-vi.mock('@/modules/notifications/push.service', () => ({ notifyAdminPush: vi.fn() }))
+// El mail al staff se encola de verdad (espía sobre la real); solo el despacho a pg-boss se corta.
+vi.mock('@/modules/notifications/notification.service', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/modules/notifications/notification.service')>()
+  return {
+    ...real,
+    enqueueTenantOwnerNotification: vi.fn(real.enqueueTenantOwnerNotification),
+    dispatchEmail: vi.fn(),
+  }
+})
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }))
 // `ToolInputError` y el resto del módulo quedan reales: lo importa `whatsapp-bot.tools`.
 vi.mock('@/modules/whatsapp-bot/whatsapp-bot.agent', async (importOriginal) => ({
@@ -266,7 +277,8 @@ beforeEach(() => {
   clearFeatureFlagCache()
   vi.mocked(sendWhatsappText).mockReset()
   vi.mocked(runAgent).mockReset()
-  vi.mocked(notifyAdminPush).mockReset()
+  vi.mocked(enqueueTenantOwnerNotification).mockClear()
+  vi.mocked(dispatchEmail).mockReset()
   vi.mocked(captureException).mockReset()
   vi.mocked(fetchInboundAudio).mockReset()
   vi.mocked(transcribeAudio).mockReset()
@@ -277,7 +289,6 @@ beforeEach(() => {
     waMessageId: waId('out'),
   }))
   vi.mocked(runAgent).mockResolvedValue(agentResult('Respuesta del bot'))
-  vi.mocked(notifyAdminPush).mockResolvedValue({ enqueued: 0 })
 })
 
 // ─── ingestWhatsappEvents ────────────────────────────────────────────────────
@@ -638,7 +649,7 @@ describe('processWhatsappTurn — respuesta', () => {
     // M1 ya estaba procesado: el turno no le pisa la fecha.
     expect(byId(messages, m1).processed_at).toEqual(ago(now, 49 * MINUTE_MS))
     expect((await readChat(s.tenantId, chatId)).paused_until).toBeNull()
-    expect(notifyAdminPush).not.toHaveBeenCalled()
+    expect(enqueueTenantOwnerNotification).not.toHaveBeenCalled()
   })
 
   it('el contexto lleva el precio de cada franja y solo las reservas vigentes de ESTE chat', async () => {
@@ -942,7 +953,7 @@ describe('processWhatsappTurn — respuesta', () => {
 })
 
 describe('processWhatsappTurn — fallas', () => {
-  it('si Kapso no entrega: handed_off_on_error, pendientes procesados (sin loop), pausa de 30 min y push', async () => {
+  it('si Kapso no entrega: handed_off_on_error, pendientes procesados (sin loop), pausa de 30 min y mail al staff', async () => {
     const s = await seed()
     const chatId = await addChat(s)
     const now = new Date()
@@ -970,14 +981,20 @@ describe('processWhatsappTurn — fallas', () => {
     expect(chat.paused_until).toEqual(new Date(now.getTime() + BOT_ERROR_PAUSE_MS))
     expect(chat.pause_reason).toBe('bot_error')
 
-    expect(notifyAdminPush).toHaveBeenCalledTimes(1)
-    expect(notifyAdminPush).toHaveBeenCalledWith(s.tenantId, {
-      type: 'whatsapp_handoff',
-      title: 'WhatsApp: te necesitan en un chat',
-      body: expect.any(String),
-      summaryLabel: expect.any(String),
-      url: '/settings/whatsapp',
-    })
+    expect(enqueueTenantOwnerNotification).toHaveBeenCalledTimes(1)
+    expect(enqueueTenantOwnerNotification).toHaveBeenCalledWith(
+      {
+        tenantId: s.tenantId,
+        templateName: 'staff_alert',
+        triggerEvent: 'whatsapp.handoff',
+        content: {
+          title: 'WhatsApp: te necesitan en un chat',
+          body: expect.any(String),
+          url: '/settings/whatsapp',
+        },
+      },
+      expect.anything(),
+    )
 
     // Un nuevo job para el mismo chat (el rescate) no vuelve a llamar al modelo.
     vi.mocked(runAgent).mockClear()
@@ -1018,7 +1035,7 @@ describe('processWhatsappTurn — fallas', () => {
     const chat = await readChat(s.tenantId, chatId)
     expect(chat.paused_until).toEqual(new Date(now.getTime() + BOT_ERROR_PAUSE_MS))
     expect(chat.pause_reason).toBe('bot_error')
-    expect(notifyAdminPush).toHaveBeenCalledTimes(1)
+    expect(enqueueTenantOwnerNotification).toHaveBeenCalledTimes(1)
   })
 
   // Si el modelo ya pasó el chat a humano (6 h, tool `pasar_a_humano`) y después el envío falla,

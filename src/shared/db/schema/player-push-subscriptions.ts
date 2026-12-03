@@ -25,7 +25,8 @@ export const playerPushSubscriptions = pgTable(
 /**
  * Dedupe de los recordatorios al jugador (migr. 114): una fila por turno, tipo e
  * inicio. Del sistema: RLS sin policies y sin permisos para la app; la escribe
- * solo el worker `player-reminders` (BYPASSRLS).
+ * solo el worker `player-reminders` (BYPASSRLS), retirado el 2026-12-01 junto con
+ * el push web. Las dos tablas se bajan en una migración aparte.
  */
 export const playerReminderSends = pgTable(
   'player_reminder_sends',

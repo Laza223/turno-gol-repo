@@ -8,7 +8,6 @@
 import { test, expect } from '../../fixtures'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
 import { runSql, writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 test.describe('TG-HP-214 — caja: agregar movimiento', () => {
   test('admin registra un ingreso manual → cash_flows + lista sin reload', async ({
@@ -16,7 +15,6 @@ test.describe('TG-HP-214 — caja: agregar movimiento', () => {
     adminStorageState,
   }) => {
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

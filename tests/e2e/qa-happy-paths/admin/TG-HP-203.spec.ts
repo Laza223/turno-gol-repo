@@ -3,7 +3,6 @@ import { test, expect } from '../../fixtures'
 import { writeEvidence, getSql } from '../_qa/evidence'
 import { deleteFreshAdminTenants } from '../../_helpers/fresh-tenant-cleanup'
 import { fillAddress } from '../../_helpers/public-signup'
-import { suppressPushPrompt } from '../_qa/session'
 
 // Mismo id que scripts/seed-e2e.ts (E2E.freshStaffUserId) — ver capture-screenshots.spec.ts.
 const FRESH_STAFF_USER_ID = '00000000-0000-4000-8000-000000000005'
@@ -42,7 +41,6 @@ test.describe('TG-HP-203 — Onboarding wizard 5 pasos', () => {
     }
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(freshAdminStorageState).cookies)
       const page = await context.newPage()

@@ -92,7 +92,7 @@ Cierre de la charla → demo:
 
 1. **(2 min) Recap del dolor:** "Me dijiste que [X]. Mirá cómo queda."
 2. **(3 min) La reserva del jugador** — el momento estrella, dárselo a él: "Tomá, hacé de cuenta que sos un cliente: entrá acá [su link], elegí cancha y hora." Que ÉL haga la reserva y la vea aparecer en la grilla. "Esto lo hace el que te escribe a las 11 de la noche, sin que vos atiendas.""
-3. **(2 min) El aviso y la grilla:** mostrar el push/la reserva apareciendo en la grilla. "Esto te suena en el celu estés donde estés. De madrugada no te molesta: te avisa a las 8."
+3. **(2 min) El aviso y la grilla:** mostrar la reserva apareciendo en la grilla. (El push se eliminó el 2026-12-01: no prometer que "suena en el celu" hasta que salga el aviso por WhatsApp.)
 4. **(3 min) El turno colgado:** marcar una ausencia en la grilla. "Si el tipo te cuelga el turno de nuevo, el sistema solo le corta las reservas online por dos semanas." Si el complejo usa seña: "y la seña queda para vos."
 5. **(2 min) Lo que le duela según la charla:** fijos (se repiten solos, quién pagó cada sesión) O caja (cierre del día, cantina, gastos) O métricas. **Solo UNO. No hacer el tour completo.**
 6. **(3 min) Cierre con la oferta piloto** — texto exacto en [04-oferta-piloto.md](./04-oferta-piloto.md). Terminar con: "¿Lo dejamos andando esta semana? Decinos qué día nos pasás la foto del cuaderno y los precios."

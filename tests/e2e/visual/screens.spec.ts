@@ -16,7 +16,6 @@ import {
   expect,
   assertDevOverlayHookExists,
   waitForHeaderSlot,
-  suppressPushBanner,
   waitForPlayerSession,
   ADMIN_STORAGE_STATE,
   PLAYER_STORAGE_STATE,
@@ -32,7 +31,6 @@ import {
 
 test.describe('visual — público', () => {
   test('login @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     await page.goto('/login')
     // El canario perfecto: cero datos, cero fechas, cero auth. Si se rompe un
     // token de diseño, una fuente de next/font o el CSS base, esta foto lo grita
@@ -45,7 +43,6 @@ test.describe('visual — público', () => {
   })
 
   test('landing @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     // viewport-only (el default de toHaveScreenshot): la landing es larguísima y
@@ -60,7 +57,6 @@ test.describe('visual — público', () => {
   })
 
   test('ficha pública del complejo @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     // Mañana, no hoy: hoy puede no tener horas (ya pasaron) y eso cambia la altura de la reserva y
     // dónde cae el resto de la ficha. Mañana nunca tiene horas pasadas (como TG-HP-003).
     await page.goto(`/${VISUAL_TENANT_SLUG}?date=${tomorrowDateIsoArt()}`)
@@ -102,7 +98,6 @@ test.describe('visual — jugador', () => {
     // La reserva `…0903` del seed: confirmada, con seña pagada, en un día FIJO (`VISUAL_DATE`) —
     // el resumen y el mensaje al grupo salen de la fila, no del reloj. Del jugador `…0020`, el
     // mismo de `player.json`.
-    await suppressPushBanner(page)
     await page.goto(`/reserva/${VISUAL_PLAYER_BOOKING_ID}/exito`)
     await expect(page.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeVisible()
     await waitForPlayerSession(page)
@@ -118,7 +113,6 @@ test.describe('visual — admin', () => {
   })
 
   test('grilla del día @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     // Congela el reloj del BROWSER: afecta useArtNow, que sí
     // lee Date.now() en el cliente. NO afecta lo que renderiza el servidor —
     // para eso está VISUAL_DATE en la URL.
@@ -137,7 +131,6 @@ test.describe('visual — admin', () => {
   })
 
   test('canchas @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     // '/canchas' es un redirect permanente a '/canchas' (ver su
     // page.tsx) — navegar directo a la URL canónica, igual que
     // canchas-crud.spec.ts. Ir por el redirect hace que este sea el PRIMER
@@ -153,7 +146,6 @@ test.describe('visual — admin', () => {
   })
 
   test('settings de reservas @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     await page.goto('/settings/reservas')
     // Portada de Ajustes (2026-09-25): las pestañas se reemplazaron por
     // `SettingsHeader`, una barra "‹ Ajustes" que llega por portal recién con

@@ -26,12 +26,8 @@
 
 ## Features con caveats per-browser
 
-### Web Push (admin notifications)
-- Chrome desktop / Android: full ✓
-- Firefox desktop / Android: full ✓ (VAPID estándar)
-- Safari macOS 16.1+: full ✓
-- Safari iOS 16.4+: **requiere PWA installed** (Add to Home Screen) ANTES de poder solicitar permiso. Sin install → `Notification.permission` permanece `default` o el `PushManager` ni existe
-- Safari iOS <16.4: no soportado → manager F9 muestra status `'unsupported'` (UI degrada gracefully)
+### Web Push
+Retirado el 2026-12-01 ([decisión](../decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md)). Las menciones a push que quedan más abajo en este documento son históricas: no hay nada que probar.
 
 ### `env(safe-area-inset-*)` (notch / dynamic island)
 - Safari iOS / iPadOS 11.1+: full ✓ (requiere viewport-fit=cover, ya configurado en `src/app/layout.tsx:58`)

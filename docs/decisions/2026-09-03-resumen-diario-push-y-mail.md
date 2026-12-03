@@ -1,7 +1,9 @@
 # Resumen diario: el push dice lo mismo que el mail, y el mail se queda (ya es opt-in)
 
+> **Superada el 2026-12-01** por [`2026-12-01-fin-de-push-y-avisos-por-whatsapp.md`](2026-12-01-fin-de-push-y-avisos-por-whatsapp.md): el push web se eliminó.
+
 **Fecha**: 2026-09-03
-**Estado**: vigente
+**Estado**: superada en la parte de push (el resumen por mail sigue)
 **Decisor**: Lazar (input directo en sesión)
 
 ## Contexto

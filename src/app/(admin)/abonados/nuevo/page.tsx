@@ -19,6 +19,8 @@ export default async function NuevoAbonadoPage() {
   return (
     <div className="space-y-3 lg:space-y-6">
       <PageHeader
+        topBar
+        topBarBack={{ href: '/abonados', label: 'Turnos fijos' }}
         variant="plain"
         title="Nuevo turno fijo"
         subtitle="Elegí cancha, día, horario y los datos del cliente."

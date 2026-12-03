@@ -12,9 +12,6 @@ const ALLOWED = new Set([
   'src/app/(admin)/caja/cantina/actions.ts',
   'src/app/(admin)/caja/deudas/actions.ts',
   'src/app/(admin)/caja/devoluciones/actions.ts',
-  'src/app/(admin)/notificaciones/actions.ts',
-  'src/app/api/admin/push/subscribe/route.ts',
-  'src/app/api/admin/push/unsubscribe/route.ts',
   // Definición del mecanismo, no usos.
   'src/modules/staff/guards.ts',
   'src/server/middleware/with-tenant.ts',

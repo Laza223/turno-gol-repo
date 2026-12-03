@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql } from '../_qa/evidence'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-225 — Settings perfil `/settings/perfil`: flujo completo Logo +
@@ -40,7 +39,6 @@ test.describe('TG-HP-225 — Settings perfil: logo + portada en un solo flujo', 
     const originalCoverUrl = before?.cover_url ?? null
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

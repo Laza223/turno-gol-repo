@@ -94,4 +94,4 @@ numReplicas = 1
 #                    el comportamiento.
 #   NODE_ENV=production
 #   RESEND_API_KEY, claves de MercadoPago, encryption key de tokens MP,
-#   SUPABASE_*, VAPID keys (push), SENTRY_DSN
+#   SUPABASE_*, SENTRY_DSN

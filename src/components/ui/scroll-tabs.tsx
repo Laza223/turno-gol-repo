@@ -1,5 +1,6 @@
 'use client'
 
+import { VIEW_SWITCH_TRACK, viewSwitchItemClass } from '@/components/ui/view-switch'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
@@ -30,7 +31,8 @@ type Props = {
  * Tab bar de links con scroll horizontal propio en mobile (receta
  * WeekStrip): los tabs nunca desbordan la página a 360px
  * (MASTER §12 "sin scroll horizontal a 375px") y mantienen touch de 44px
- * (§10) vía min-h-11 md:min-h-9.
+ * (§10). Desde la auditoría mobile 2026-12 se dibujan como el segmento de
+ * "cambiar de vista" (`view-switch.ts`), no con subrayado.
  *
  * Navega SIEMPRE con `next/link`. Hasta acá el default era `<a>` nativo y solo
  * Grilla y Clientes pedían el opt-in `clientNav`, así que las 15 tabs de Caja,
@@ -88,12 +90,13 @@ export function ScrollTabs({ tabs, activeHref, ariaLabel, className }: Props) {
   }, [activeHref, updateFade])
 
   return (
-    <div className="relative">
+    <div className="relative w-fit max-w-full">
       <nav
         ref={navRef}
         aria-label={ariaLabel}
         className={cn(
-          'flex gap-1 overflow-x-auto border-b border-border scrollbar-none [&::-webkit-scrollbar]:hidden',
+          VIEW_SWITCH_TRACK,
+          'max-w-full overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden',
           className,
         )}
       >
@@ -104,17 +107,7 @@ export function ScrollTabs({ tabs, activeHref, ariaLabel, className }: Props) {
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={cn(
-                'flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors duration-150 md:min-h-9',
-                // `text-emerald-700` (el idiom "correcto" en el resto del repo)
-                // mide 4.41:1 sobre `bg-background` — donde vive este tab bar
-                // de verdad (SettingsPage lo renderiza fuera de cualquier
-                // `.card-premium`, ver reservas/page.tsx), no sobre una card
-                // blanca. `emerald-800` da 6.18:1 ahí y sigue leyéndose "marca".
-                active
-                  ? 'border-emerald-600 text-emerald-800 dark:text-emerald-400'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
+              className={viewSwitchItemClass(active)}
             >
               {label}
               {badge}
@@ -125,13 +118,13 @@ export function ScrollTabs({ tabs, activeHref, ariaLabel, className }: Props) {
       {fade.left && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-background to-transparent"
+          className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-muted to-transparent"
         />
       )}
       {fade.right && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-background to-transparent"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-muted to-transparent"
         />
       )}
     </div>

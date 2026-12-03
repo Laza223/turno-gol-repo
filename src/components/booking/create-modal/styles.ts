@@ -1,4 +1,4 @@
-import { choiceChipClass } from '@/components/ui/choice-chip'
+import { choiceChipClass } from '@/components/ui/view-switch'
 import { cn } from '@/lib/utils'
 
 /**

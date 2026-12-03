@@ -42,6 +42,7 @@ export function TabDialog({
   createTabAction,
   attempt,
   onSuccess,
+  onDiscard,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -54,6 +55,8 @@ export function TabDialog({
    */
   attempt: UnconfirmedSubmit<TabAttempt>
   onSuccess: () => void
+  /** Abandonar el intento rechazado: lo hace el ticket, que además se vacía. */
+  onDiscard: () => void
 }) {
   const refresh = useMutationRefresh()
   const [debtorName, setDebtorName] = useState('')
@@ -126,6 +129,8 @@ export function TabDialog({
             retryLabel="Reintentar fiado"
             isPending={tabPending}
             onRetry={() => runTab(retry)}
+            rejection={attempt.retryRejection}
+            onDiscard={onDiscard}
           />
         )}
         <div className="space-y-4" hidden={retry !== null}>

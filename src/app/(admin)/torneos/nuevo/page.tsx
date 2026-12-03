@@ -25,13 +25,15 @@ export default async function NuevoTorneoPage() {
     <div className="space-y-3 lg:space-y-6">
       <Link
         href="/torneos"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex max-lg:hidden items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver a Torneos
       </Link>
 
       <PageHeader
+        topBar
+        topBarBack={{ href: '/torneos', label: 'Torneos' }}
         title="Nuevo torneo"
         subtitle="Los horarios y los equipos se cargan después"
         icon={<Trophy className="h-6 w-6" aria-hidden="true" />}

@@ -183,6 +183,13 @@ export function RegisterMovementModal({
             retryLabel="Reintentar movimiento"
             isPending={isPending}
             onRetry={() => run(retry)}
+            rejection={attempt.retryRejection}
+            onDiscard={() => {
+              attempt.discard()
+              reset()
+              router.refresh()
+              onClose()
+            }}
           />
         )}
         <form onSubmit={handleSubmit} className="space-y-4" hidden={retry !== null}>

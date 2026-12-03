@@ -804,13 +804,8 @@ export const env = validateServerEnv(process.env);
 > [!NOTE]
 > Ejemplo ilustrativo del diseño original, desactualizado frente al `.github/workflows/ci.yml`
 > real: hoy tiene 7 jobs (`lint-and-types`, `unit-tests`, `stories-shards`, `stories`,
-> `integration-and-isolation`, `e2e-tests`, `visual-regression`), no 3. `e2e-tests` y
-> `visual-regression` solo corren en push a `main` (no en todos los PRs, ver CLAUDE.md §CI).
-> `visual-regression` **ya NO usa** `continue-on-error` (se sacó el 2026-08-10, PR #123 —
-> comentario en el propio `ci.yml` job `visual-regression`: "ya no hay que fingir verde para no
-> trabar un merge que este job nunca pudo trabar"): hoy el check refleja el resultado real.
-> (`docs/testing/VISUAL_REGRESSION.md` no está actualizado con este cambio — sigue documentando
-> `continue-on-error`, pero ese archivo no forma parte de este lote de sync.)
+> `integration-and-isolation`, `e2e-tests`, `visual-regression`), no 3. Todos corren en cada PR
+> y en push a `main`. Ninguno usa `continue-on-error`: el check refleja el resultado real.
 
 ```yaml
 # .github/workflows/ci.yml
@@ -858,8 +853,8 @@ jobs:
 > No existe `deploy-production.yml` (verificado: `.github/workflows/` no lo tiene). Dos
 > mecanismos separados, ambos disparados por push a `main`, sin dependencia explícita entre sí:
 >
-> - **Deploy de la app**: Vercel por integración Git directa (no un GitHub Action) — no re-corre
->   tests, ya corrieron en `ci.yml`.
+> - **Deploy de la app**: Vercel (web) y Railway (worker) por integración Git directa, no un
+>   GitHub Action. No corren tests ni **esperan** a `ci.yml` (verificado 2026-12-03).
 > - **Migraciones de producción**: `.github/workflows/db-migrate.yml`, dispara SOLO si cambiaron
 >   archivos en `supabase/migrations/**`. Corre `supabase db push` con `--dry-run` primero (deja
 >   registrado qué va a aplicar antes de tocar nada) y tiene `concurrency` para que dos merges

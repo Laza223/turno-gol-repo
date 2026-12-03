@@ -48,14 +48,7 @@ const ABONADO_ROW = {
   updatedAt: new Date(),
 }
 
-function makeTx(onDelete: (arg: unknown) => void): DbTx {
-  const select = vi.fn(() => ({
-    from: () => ({
-      where: () => ({
-        limit: () => Promise.resolve([ABONADO_ROW]),
-      }),
-    }),
-  }))
+function makeTx(onExecute: (arg: unknown) => void): DbTx {
   const update = vi.fn(() => ({
     set: () => ({
       where: () => ({
@@ -64,10 +57,11 @@ function makeTx(onDelete: (arg: unknown) => void): DbTx {
     }),
   }))
   const execute = vi.fn((arg: unknown) => {
-    onDelete(arg)
-    return Promise.resolve([])
+    onExecute(arg)
+    // La primera sentencia toma la fila del turno fijo; el resto no devuelve nada.
+    return Promise.resolve(/FROM abonados/.test(sqlText(arg)) ? [ABONADO_ROW] : [])
   })
-  return { select, update, execute } as unknown as DbTx
+  return { update, execute } as unknown as DbTx
 }
 
 let captured: unknown

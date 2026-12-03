@@ -3,7 +3,7 @@ import { and, count, eq, lt, or, sql } from 'drizzle-orm'
 import { withTenant } from '@/server/middleware/with-tenant'
 import { abonados, bookings, bookingSettlements, courts, players } from '@/shared/db/schema'
 import { sumBookingChargesByBooking } from '@/app/(admin)/reservas/queries'
-import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
+import { shownSettlementSql, summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { artTodayStr } from '@/shared/dates/art'
 import type { NextRequest } from 'next/server'
 
@@ -70,6 +70,8 @@ export const GET = withTenant(
         playerLastName: players.lastName,
         playerPhone: players.phone,
         abonadoBillingMode: abonados.billingMode,
+        // Del JOIN y no de `bookings`: ver `shownSettlementSql`.
+        settlementId: bookingSettlements.id,
         settlementKind: bookingSettlements.kind,
         settlementOrigin: bookingSettlements.paymentOrigin,
         settlementAmount: bookingSettlements.amount,
@@ -86,6 +88,7 @@ export const GET = withTenant(
         and(
           eq(bookings.settlementId, bookingSettlements.id),
           eq(bookings.tenantId, bookingSettlements.tenantId),
+          shownSettlementSql(bookingSettlements.voidedAt, bookings.status),
         ),
       )
       .where(whereClause)
@@ -124,7 +127,7 @@ export const GET = withTenant(
         depositStatus: r.booking.depositStatus,
         chargesTotal: chargesByBooking.get(r.booking.id)?.total ?? 0,
         writtenOff: chargesByBooking.get(r.booking.id)?.writtenOff ?? 0,
-        settlementId: r.booking.settlementId,
+        settlementId: r.settlementId,
       })
       return {
         total_paid: totalPaid,
@@ -165,7 +168,7 @@ export const GET = withTenant(
         ends_at: r.booking.endsAt,
         abonado_id: r.booking.abonadoId ?? null,
         abonado_billing_mode: r.abonadoBillingMode ?? null,
-        settlement_id: r.booking.settlementId ?? null,
+        settlement_id: r.settlementId ?? null,
         settlement_kind: r.settlementKind ?? null,
         settlement_origin: r.settlementOrigin ?? null,
         settlement_amount: r.settlementAmount ?? null,

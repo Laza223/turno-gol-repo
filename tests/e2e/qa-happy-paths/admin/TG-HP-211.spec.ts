@@ -23,7 +23,6 @@ import {
   E2E_COURT_ID,
 } from '../../_helpers/booking-seed'
 import { writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 /** YYYY-MM-DD de ayer en ART — garantiza que el turno ya terminó, sin depender
  * de la hora local en la que corre el suite. */
@@ -49,7 +48,6 @@ test.describe('TG-HP-211 — marcar completada', () => {
     })
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

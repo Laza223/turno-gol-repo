@@ -117,6 +117,7 @@ import {
   TournamentTeamNotFoundError,
 } from '@/modules/tournaments/tournament.errors'
 import type { SlotConflict } from '@/modules/tournaments/tournament.types'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 
 export type TournamentActionResult =
   { success: true; id?: string } | { success: false; error: string }
@@ -991,14 +992,14 @@ export async function registerInscriptionPaymentAction(
   }
 
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const off = await assertTournamentsEnabled(tenant.id)
-  if (off) return { success: false, error: off }
+  if (off) return rejectUncheckedKey(off)
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   // El equipo se relee adentro de la tx para saber a qué torneo revalidar: el
   // input solo trae el teamId.

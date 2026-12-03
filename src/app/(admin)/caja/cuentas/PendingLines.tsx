@@ -8,6 +8,7 @@ import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { formatArs, relativeTimeEs } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
+import { buildWhatsappUrl } from '@/lib/whatsapp'
 import type { StreetMoneyOrigin, StreetMoneyRow } from '@/modules/cashflow/street-money.service'
 import { mediumDateLabel, shortDateLabel } from '../caja-lib'
 
@@ -57,13 +58,13 @@ const ORDER: StreetMoneyOrigin[] = ['canteen_tab', 'booking', 'tournament']
 
 /** El mensaje de WhatsApp para reclamar un turno, ya redactado. */
 function whatsappUrl(row: StreetMoneyRow): string | null {
-  if (row.origin !== 'booking' || !row.contactPhone) return null
+  if (row.origin !== 'booking') return null
   const msg =
     `Hola${row.debtorName ? ` ${row.debtorName}` : ''}, te contactamos por el turno del ` +
     `${mediumDateLabel(row.date)} (${row.timeStart.slice(0, 5)} - ${row.timeEnd.slice(0, 5)}) ` +
     `en ${row.courtName}. Quedó un saldo pendiente de ${formatArs(row.pendingCents)}. ` +
     `¿Cuándo podés pagarlo o transferirlo?`
-  return `https://wa.me/${row.contactPhone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`
+  return buildWhatsappUrl(row.contactPhone, msg)
 }
 
 /**

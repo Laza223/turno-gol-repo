@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
 import { Check, ChevronLeft, X } from 'lucide-react'
@@ -322,12 +323,16 @@ export function CourtForm({
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 lg:space-y-5">
-      <div className="space-y-2">
+      <AdminTitleBar
+        title={isEdit ? court.name : 'Nueva cancha'}
+        back={{ label: 'Canchas', onClick: cancel, disabled: isPending }}
+      />
+      <div className="space-y-2 max-lg:sr-only">
         <button
           type="button"
           onClick={cancel}
           disabled={isPending}
-          className="-ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className="-ml-1 inline-flex max-lg:hidden min-h-9 items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           Canchas

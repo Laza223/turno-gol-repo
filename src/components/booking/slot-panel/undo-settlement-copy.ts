@@ -26,26 +26,34 @@ function releasedLine(released: number, upcoming: number): string {
     : `${base} De esos, ${upcoming} todavía no se jugaron.`
 }
 
+/** Qué pasa con los turnos del saldado: los que se sueltan y los ya cerrados. */
+function turnLines(scope: SettlementVoidScope): string[] {
+  const lines = [releasedLine(scope.releasedCount, scope.upcomingCount)]
+  if (scope.linkedCount > scope.releasedCount) {
+    lines.push('Los ausentes y los cancelados dejan de figurar como saldados.')
+  }
+  return lines
+}
+
 /** Un turno suelto o varios marcados juntos (por ejemplo, un evento de varias fechas). */
 function bookingsCopy(scope: SettlementVoidScope): UndoSettlementCopy {
-  const { linkedCount, releasedCount, upcomingCount } = scope
+  const { linkedCount, releasedCount } = scope
   if (linkedCount <= 1) {
     return {
       title: 'Deshacer saldado',
+      // Sin turnos para soltar es un ausente o un cancelado.
       description:
         releasedCount === 0
-          ? 'No cambia ningún turno. Los ausentes y los cancelados quedan como están.'
+          ? 'Este turno deja de figurar como saldado.'
           : 'Solo este turno vuelve a quedar sin saldar.',
       consequences: [],
       confirmLabel: 'Deshacer saldado',
     }
   }
-  const consequences = [releasedLine(releasedCount, upcomingCount)]
-  if (linkedCount > releasedCount) consequences.push('Los ausentes y los cancelados no cambian.')
   return {
     title: 'Deshacer saldado de varios turnos',
     description: `Se marcaron ${linkedCount} turnos juntos. No se puede deshacer uno solo.`,
-    consequences,
+    consequences: turnLines(scope),
     confirmLabel:
       releasedCount === 0
         ? 'Deshacer saldado'
@@ -64,14 +72,14 @@ function monthlyCopy(scope: SettlementVoidScope): UndoSettlementCopy {
   return {
     title: 'Deshacer el mes completo',
     description: `Se deshace todo ${month} de este turno fijo. No se puede deshacer una sola fecha.`,
-    consequences: [releasedLine(scope.releasedCount, scope.upcomingCount)],
+    consequences: turnLines(scope),
     confirmLabel: 'Deshacer todo el mes',
   }
 }
 
 function packCopy(scope: SettlementVoidScope): UndoSettlementCopy {
   const total = scope.creditsTotal ?? scope.linkedCount
-  const consequences = [releasedLine(scope.releasedCount, scope.upcomingCount)]
+  const consequences = turnLines(scope)
   // Turnos comprados que todavía no tienen fecha: se pierden con el pack aunque no
   // aparezcan en ninguna pantalla.
   const unused = total - scope.linkedCount

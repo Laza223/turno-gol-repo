@@ -16,6 +16,7 @@ import {
 } from '@/modules/cashflow/cashflow.errors'
 import { formatArs } from '@/lib/format'
 import type { CashFlowRow, CreateCashFlowInput } from '@/modules/cashflow/cashflow.types'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 
 /** Margen para el desfasaje de reloj del navegador contra el del servidor. */
 const OCCURRED_AT_CLOCK_SKEW_MS = 5 * 60_000
@@ -83,11 +84,11 @@ export async function createCashFlowAction(
   if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
   // Cruce #2: rol leído de DB — solo admin/manager operan la caja.
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   // Regla de la clase (panel Fase 6): el catch va FUERA del contexto
   // transaccional — atrapar adentro y devolver un objeto commitea lo escrito

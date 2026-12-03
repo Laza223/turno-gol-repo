@@ -38,6 +38,11 @@ Pedido de El Vagón (vía el dueño, 2026-10-26):
 5. **Acceso a la placa desde Hoy**: botón flotante "Compartir horarios" con una X. Cerrarlo lo
    oculta hasta el día operativo siguiente (localStorage); la Grilla conserva el suyo. Solo
    aparece si hay al menos una cancha online.
+   **Reemplazado el 2026-12-01** (Lazar, en el chat, con la pantalla a la vista): el flotante tapaba
+   los montos del tablero y el complejo piloto no lo usaba. Ahora es una tarjeta fija debajo del
+   tablero que dice cuántos turnos libres quedan hoy, muestra la placa en miniatura y la comparte
+   de un toque (`FreeTurnsShareCard`; spec en `.impeccable/surfaces/src-app-admin-dashboard.md`).
+   No tiene X ni vuelve "mañana". El rótulo pasó a "turnos libres" en Hoy y en la Grilla.
 
 ## Qué NO cambia
 
@@ -50,6 +55,6 @@ La Grilla pasa `booking_advance_days` crudo al diálogo, pero la ruta valida con
 `publicBookingAdvanceDays` (recortado en bajas voluntarias): los chips de días lejanos pueden dar
 400. El botón flotante copia la misma expresión; se arregla aparte en los dos lugares.
 
-Código: `src/app/(admin)/dashboard/_components/{VenderProvider,ShareScheduleFab}.tsx`,
+Código: `src/app/(admin)/dashboard/_components/VenderProvider.tsx` (el flotante `ShareScheduleFab.tsx` se borró el 2026-12-01),
 `src/components/layout/{vender-context,admin-sidebar}.tsx`, `src/app/(admin)/caja/cantina/actions.ts`,
 `src/modules/tenants/story-summary.ts`, `src/app/api/public/story/route.ts`.

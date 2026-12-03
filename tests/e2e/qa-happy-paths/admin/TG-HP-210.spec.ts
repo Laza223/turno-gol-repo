@@ -18,7 +18,6 @@ import {
   E2E_STAFF_USER_ID,
 } from '../../_helpers/booking-seed'
 import { writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * Compara el monto renderizado (vía formatArs, Intl.NumberFormat del browser)
@@ -57,7 +56,6 @@ test.describe('TG-HP-210 — agregar cobro parcial', () => {
     })
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     // Caso de plata: solo cerramos el contexto del browser en finally — el
     // booking + cash_flow quedan vivos en DB a propósito (evidencia para el
     // verificador), no se limpian.

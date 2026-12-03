@@ -34,7 +34,9 @@ export function HoyChargeModalPaymentStatus({
   onPartialCharge,
   onTeamCharge,
   retryTotal,
+  retryRejection,
   onRetry,
+  onDiscard,
   consumos,
   settled,
   unconfirmedExitDay,
@@ -58,7 +60,9 @@ export function HoyChargeModalPaymentStatus({
   onPartialCharge: (amountCents: number, method: MethodKey, team?: 1 | 2) => void
   onTeamCharge: (teamLines: ChargeLine[], team?: 1 | 2) => void
   retryTotal: number | null
+  retryRejection: string | null
   onRetry: () => void
+  onDiscard: () => void
   /** Consumos anotados al turno que el cobro de "Todo junto" suma (undefined = no se ofrecen). */
   consumos?: ConsumosView
   /** Un ausente nunca "Cobrado ✓": ver comentario homólogo en `HoyChargeModal`. */
@@ -97,7 +101,9 @@ export function HoyChargeModalPaymentStatus({
           onPartialCharge={onPartialCharge}
           onTeamCharge={onTeamCharge}
           retryTotal={retryTotal}
+          retryRejection={retryRejection}
           onRetry={onRetry}
+          onDiscard={onDiscard}
           consumos={consumos}
         />
       ) : settled || unconfirmedExitDay !== undefined ? (

@@ -5,13 +5,14 @@ import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { cn } from '@/lib/utils'
 import { RADIX_DETACHED_FORM_ID } from './radix-form-detach'
 
-// Vive aparte, sin 'use client': lo importan constantes de clases que también usa el servidor.
-export { choiceChipClass } from './choice-chip'
-
 export type SegmentedControlOption<T extends string> = {
   value: T
   label: ReactNode
 }
+
+// Vive en `view-switch.ts` (módulo sin 'use client'): una Server Component que
+// lo llamaba desde acá rompía la página ("client function from the server").
+export { choiceChipClass } from './view-switch'
 
 /**
  * F-007 (QA prod 2026-08-17): "Los controles segmentados no anuncian cuál

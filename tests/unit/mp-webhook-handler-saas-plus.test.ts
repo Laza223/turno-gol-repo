@@ -45,9 +45,6 @@ vi.mock('@/modules/billing/billing.gateway', () => ({
 vi.mock('@/modules/notifications/notification.service', () => ({
   dispatchEmail: vi.fn(),
 }))
-vi.mock('@/modules/notifications/push.service', () => ({
-  notifyAdminBookingConfirmed: vi.fn(),
-}))
 vi.mock('@/shared/observability', () => ({
   track: { webhook: vi.fn(), payment: vi.fn() },
 }))

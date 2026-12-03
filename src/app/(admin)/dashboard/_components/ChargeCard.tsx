@@ -6,6 +6,7 @@ import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
@@ -275,6 +276,11 @@ export function ChargeCard({
 
       {retryTotal !== null && (
         <>
+          {charges.retryRejection && (
+            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
+              {charges.retryRejection}
+            </p>
+          )}
           <p role="alert" className="text-sm text-red-700 dark:text-red-300">
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
@@ -290,6 +296,9 @@ export function ChargeCard({
             {!isPending && <RotateCw aria-hidden />}
             {isPending ? 'Cobrando…' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </Button>
+          {charges.retryRejection && (
+            <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />
+          )}
         </>
       )}
 

@@ -266,6 +266,12 @@ function SettleTabDialog({
             retryLabel="Reintentar cobro"
             isPending={isPending}
             onRetry={() => run(retry)}
+            rejection={attempt.retryRejection}
+            onDiscard={() => {
+              attempt.discard()
+              setLastTabId(null)
+              onSettled()
+            }}
           />
         )}
         <div className="space-y-3 lg:space-y-4" hidden={retry !== null}>

@@ -200,6 +200,7 @@ export function CourtList({
   return (
     <div className="space-y-3 lg:space-y-5">
       <PageHeader
+        topBar
         variant="plain"
         title="Canchas"
         subtitle={`${courts.length === 1 ? '1 cancha' : `${courts.length} canchas`} · ${tenantName}`}

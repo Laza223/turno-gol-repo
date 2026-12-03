@@ -276,7 +276,7 @@ export function GridHeaderBar({
       aria-label={storyLabel}
     >
       <Share2 aria-hidden />
-      {!hasPending && <span>Compartir horarios</span>}
+      {!hasPending && <span>Compartir turnos libres</span>}
     </Button>
   ) : null
 

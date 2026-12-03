@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql } from '../_qa/evidence'
 import { makeServiceClient, E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-206 — Crear cancha + subir FOTOS a R2 (≤6, upload real).
@@ -30,7 +29,6 @@ test.describe('TG-HP-206 — Crear cancha + subir fotos a R2', () => {
     let createdCourtId: string | null = null
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

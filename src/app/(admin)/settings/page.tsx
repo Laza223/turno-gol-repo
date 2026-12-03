@@ -1,6 +1,5 @@
 import {
   Banknote,
-  BellRing,
   CalendarDays,
   Clock,
   CreditCard,
@@ -191,13 +190,6 @@ export default async function SettingsPage() {
           icon: Mail,
           plainValue: true,
           href: '/settings/equipo#tu-usuario',
-        },
-        {
-          label: 'Notificaciones',
-          effect: 'Reservas y avisos en este dispositivo.',
-          value: 'Activar y probar',
-          icon: BellRing,
-          href: '/notificaciones',
         },
         {
           label: 'Resumen semanal',

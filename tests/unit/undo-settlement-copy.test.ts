@@ -26,7 +26,7 @@ describe('undoSettlementCopy: un turno solo', () => {
 
   it('si quedó ausente no promete que vuelva a quedar sin saldar', () => {
     expect(undoSettlementCopy(scope({ releasedCount: 0 })).description).toBe(
-      'No cambia ningún turno. Los ausentes y los cancelados quedan como están.',
+      'Este turno deja de figurar como saldado.',
     )
   })
 })
@@ -43,11 +43,11 @@ describe('undoSettlementCopy: varios turnos marcados juntos', () => {
     })
   })
 
-  it('con un ausente aclara que ese no cambia y el botón cuenta solo los que sí', () => {
+  it('con un ausente aclara qué le pasa y el botón cuenta solo los que quedan sin saldar', () => {
     const copy = undoSettlementCopy(scope({ linkedCount: 3, releasedCount: 2 }))
     expect(copy.consequences).toEqual([
       'Vuelven a quedar sin saldar 2 turnos.',
-      'Los ausentes y los cancelados no cambian.',
+      'Los ausentes y los cancelados dejan de figurar como saldados.',
     ])
     expect(copy.confirmLabel).toBe('Deshacer 2 turnos')
   })
@@ -98,6 +98,13 @@ describe('undoSettlementCopy: mes', () => {
       undoSettlementCopy(monthly({ linkedCount: counts.releasedCount, ...counts })).consequences,
     ).toEqual([line])
   })
+
+  it('con ausentes o cancelados en el mes avisa que dejan de figurar como saldados', () => {
+    expect(undoSettlementCopy(monthly({ linkedCount: 2, releasedCount: 0 })).consequences).toEqual([
+      'Ahora no cambia ningún turno agendado.',
+      'Los ausentes y los cancelados dejan de figurar como saldados.',
+    ])
+  })
 })
 
 describe('undoSettlementCopy: pack', () => {
@@ -121,6 +128,7 @@ describe('undoSettlementCopy: pack', () => {
       undoSettlementCopy(pack({ linkedCount: 4, releasedCount: 3, upcomingCount: 1 })).consequences,
     ).toEqual([
       'Vuelven a quedar sin saldar 3 turnos. De esos, 1 todavía no se jugó.',
+      'Los ausentes y los cancelados dejan de figurar como saldados.',
       'Los 4 turnos del pack que todavía no tienen fecha tampoco quedan saldados.',
     ])
   })

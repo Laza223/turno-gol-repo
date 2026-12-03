@@ -1,4 +1,4 @@
-import { createECDH, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 
 /**
  * ─── Sondas de credenciales: presencia no es funcionamiento ──────────────────
@@ -242,76 +242,6 @@ export function probeImpersonationSecret(): ProbeResult {
 }
 
 /**
- * ¿El par de claves VAPID es realmente un par?
- *
- * `env.ts` valida LARGOS y `web-push` valida el formato, pero ninguno comprueba
- * lo único que importa: que la pública se derive de la privada. Rotar una y
- * olvidarse de la otra pasa los dos chequeos y deja push roto **en silencio** —
- * el navegador acepta la suscripción con la pública vieja, el servidor firma con
- * la privada nueva, y cada envío muere con un 403 de los servidores de push que
- * nadie mira. El síntoma que ve el dueño es "dejaron de sonar las reservas
- * online", sin un solo error en la app.
- *
- * VAPID es P-256: la pública es el punto sin comprimir (0x04 || X || Y, 65
- * bytes) derivable de la privada (escalar de 32 bytes). Determinístico y sin red.
- *
- * También compara `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, que viaja al navegador: si
- * difiere, el cliente se suscribe contra una clave con la que el servidor no
- * firma, con el mismo final silencioso.
- */
-export function vapidPairMatches(
-  publicKey: string | undefined,
-  privateKey: string | undefined,
-  clientPublicKey?: string | undefined,
-): { ok: true } | { ok: false; error: string } {
-  if (!publicKey || !privateKey) {
-    return { ok: false, error: 'VAPID_PUBLIC_KEY o VAPID_PRIVATE_KEY sin definir' }
-  }
-  if (clientPublicKey !== undefined && clientPublicKey !== publicKey) {
-    return {
-      ok: false,
-      error:
-        'NEXT_PUBLIC_VAPID_PUBLIC_KEY no coincide con VAPID_PUBLIC_KEY: el navegador se ' +
-        'suscribiría con una clave con la que el servidor no firma, y cada push moriría con 403',
-    }
-  }
-  let derived: Buffer
-  try {
-    const ecdh = createECDH('prime256v1')
-    ecdh.setPrivateKey(Buffer.from(privateKey, 'base64url'))
-    derived = ecdh.getPublicKey()
-  } catch (e) {
-    return {
-      ok: false,
-      error: `VAPID_PRIVATE_KEY no es un escalar P-256 válido: ${(e as Error).message}`,
-    }
-  }
-  if (!derived.equals(Buffer.from(publicKey, 'base64url'))) {
-    return {
-      ok: false,
-      error:
-        'VAPID_PUBLIC_KEY no se deriva de VAPID_PRIVATE_KEY: no son un par. ' +
-        'Push queda roto en silencio (403 de los servidores de push, sin error en la app)',
-    }
-  }
-  return { ok: true }
-}
-
-export function probeVapidPair(): ProbeResult {
-  const name = 'vapid-pair'
-  const missing = missingFrom(['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'])
-  if (missing.length > 0) return skip(name, missing)
-  const r = vapidPairMatches(
-    process.env.VAPID_PUBLIC_KEY,
-    process.env.VAPID_PRIVATE_KEY,
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-  )
-  return r.ok
-    ? { name, status: 'ok', detail: 'la pública se deriva de la privada' }
-    : { name, status: 'fail', detail: r.error }
-}
-
-/**
  * MercadoPago Checkout Pro: el par `client_id` / `client_secret` del OAuth por
  * complejo. Un `refresh_token` inválido contra credenciales VÁLIDAS devuelve
  * 400; credenciales malas devuelven 401/403. No mueve un peso.
@@ -541,6 +471,5 @@ export async function runCredentialProbes(): Promise<ProbeResult[]> {
     sentry,
     sentrySdk,
     probeImpersonationSecret(),
-    probeVapidPair(),
   ]
 }

@@ -57,8 +57,8 @@ describe('el número de contacto no tiene pinta de placeholder', () => {
  * cambie. Solo `src/lib/contact.ts` puede escribir `wa.me/<dígitos>`.
  *
  * NO se prohíbe `wa.me/` a secas: `wa.me/?text=` (compartir, sin destinatario)
- * y `wa.me/${telefonoDelCliente}` (cobranza en Caja, CompleteBookingDialog) son
- * usos legítimos y dinámicos.
+ * y los links dinámicos son legítimos. El teléfono de una persona va por
+ * `buildWhatsappUrl` de `@/lib/whatsapp`, nunca pegado a mano.
  */
 describe('ningún archivo hardcodea un número de WhatsApp', () => {
   const ALLOWED = ['src/lib/contact.ts']

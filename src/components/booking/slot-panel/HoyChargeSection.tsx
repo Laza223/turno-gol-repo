@@ -9,6 +9,7 @@ import {
   type ChargeLine,
 } from '@/components/admin/SplitPaymentFields'
 import { Button } from '@/components/ui/button'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { SelectMenu } from '@/components/ui/select-menu'
 import {
@@ -97,7 +98,9 @@ export function HoyChargeSection({
   onPartialCharge,
   onTeamCharge,
   retryTotal,
+  retryRejection,
   onRetry,
+  onDiscard,
   consumos,
 }: {
   booking: GridBooking
@@ -115,7 +118,11 @@ export function HoyChargeSection({
   onTeamCharge: (teamLines: ChargeLine[], team?: 1 | 2) => void
   /** Monto de un cobro que se cortó por la red y no se sabe si entró, o null. */
   retryTotal: number | null
+  /** Con qué motivo rechazaron el reintento sin poder fijarse si el cobro entró, o null. */
+  retryRejection: string | null
   onRetry: () => void
+  /** Abandonar ese cobro sin saber si entró. Solo se ofrece con `retryRejection`. */
+  onDiscard: () => void
   /**
    * Lo que pidieron durante el turno y quedó anotado (docs/decisions/2026-11-17-
    * consumos-anotados-al-turno.md). Sin anotados no hay bloque y el cobro queda como siempre.
@@ -277,6 +284,11 @@ export function HoyChargeSection({
       )}
       {awaitingRetry && (
         <>
+          {retryRejection && (
+            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
+              {retryRejection}
+            </p>
+          )}
           <p role="alert" className="text-sm text-red-700 dark:text-red-300">
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
@@ -292,6 +304,7 @@ export function HoyChargeSection({
             {!isPending && <RotateCw aria-hidden />}
             {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </Button>
+          {retryRejection && <DiscardRetry disabled={locked} onDiscard={onDiscard} />}
         </>
       )}
     </section>

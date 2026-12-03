@@ -131,7 +131,7 @@ describe('caja en solo lectura (suspended)', () => {
       method: 'cash',
       description: 'Bidón de agua',
     })
-    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR })
+    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR, keyUnchecked: true })
     expect(createCashFlow).not.toHaveBeenCalled()
   })
 
@@ -142,7 +142,7 @@ describe('caja en solo lectura (suspended)', () => {
       method: 'cash',
       clientIdempotencyKey: IDEMPOTENCY_KEY,
     })
-    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR })
+    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR, keyUnchecked: true })
     expect(sellTicket).not.toHaveBeenCalled()
   })
 
@@ -171,9 +171,6 @@ const ALLOW_READ_ONLY_FUERA_DE_PAGES = [
   // `requireCajaContext`, el guard de las pages de Caja. Lo envuelve, así que
   // una acción que lo llamara abriría una escritura: ver el test de abajo.
   'src/app/(admin)/caja/queries.ts',
-  // Decisión 2026-11-06: administrar el dispositivo no modifica la operación
-  // del complejo. En solo lectura debe poder recibir/probar avisos de su plan.
-  'src/app/(admin)/notificaciones/actions.ts',
 ]
 
 const ROOT = process.cwd()

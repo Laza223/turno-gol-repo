@@ -12,7 +12,6 @@
  */
 
 import { test as base, expect, type Page } from '@playwright/test'
-import { markPushPromptSeen } from '../_helpers/push-prompt'
 
 export const ADMIN_STORAGE_STATE = 'tests/e2e/.auth/admin.json'
 
@@ -25,26 +24,6 @@ export const PLAYER_STORAGE_STATE = 'tests/e2e/.auth/player.json'
 export const test = base
 
 export { expect }
-
-/**
- * El modal propio del permiso de push y el cartel de "activá las notificaciones"
- * entran en la foto de cualquier pantalla logueada (un navegador de test nunca
- * recibe avisos). El modal se marca como visto; el cartel se esconde con CSS.
- *
- * Hay que llamarlo ANTES del primer goto.
- */
-export async function suppressPushBanner(page: Page): Promise<void> {
-  await page.context().addInitScript(markPushPromptSeen)
-  await page.context().addInitScript(() => {
-    // El cartel de "activá las notificaciones" queda fijo mientras el dispositivo
-    // no reciba avisos (siempre, en un navegador de test): fuera de la foto.
-    document.addEventListener('DOMContentLoaded', () => {
-      const style = document.createElement('style')
-      style.textContent = '[data-push-banner]{display:none!important}'
-      document.head.appendChild(style)
-    })
-  })
-}
 
 /**
  * El chrome del dev server NO se enmascara: se oculta con CSS al momento de la

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
+import { buildWhatsappUrl } from '@/lib/whatsapp'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import type { CompleteAndChargeInput, CompleteAndChargeResult } from './actions'
 
@@ -222,11 +223,10 @@ function DebtNotice({
 }) {
   const contactName = booking.playerName || booking.guestName
   const contactPhone = booking.playerPhone || booking.guestPhone
-  const whatsappUrl = contactPhone
-    ? `https://wa.me/${contactPhone.replace(/\D/g, '')}?text=${encodeURIComponent(
-        `Hola${contactName ? ` ${contactName}` : ''}, te contactamos por el turno del ${label}. Quedó un saldo pendiente de ${formatArs(pendingCents)}. ¿Cuándo podés pagarlo o transferirlo?`,
-      )}`
-    : null
+  const whatsappUrl = buildWhatsappUrl(
+    contactPhone,
+    `Hola${contactName ? ` ${contactName}` : ''}, te contactamos por el turno del ${label}. Quedó un saldo pendiente de ${formatArs(pendingCents)}. ¿Cuándo podés pagarlo o transferirlo?`,
+  )
 
   return (
     <div className="space-y-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/5 p-3">

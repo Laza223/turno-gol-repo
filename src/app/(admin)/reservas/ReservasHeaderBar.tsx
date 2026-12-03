@@ -1,10 +1,14 @@
 'use client'
 
+import {
+  VIEW_SWITCH_TRACK,
+  filterChipClass,
+  viewSwitchItemClass,
+} from '@/components/ui/view-switch'
 import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Search, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
@@ -95,7 +99,7 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
 
   function scopeNav() {
     return (
-      <nav aria-label="Rango" className="inline-flex shrink-0 rounded-lg bg-muted p-1">
+      <nav aria-label="Rango" className={VIEW_SWITCH_TRACK}>
         {SCOPES.map((s) => {
           const active = scope === s.value
           return (
@@ -103,12 +107,7 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
               key={s.value}
               href={buildHref({ dia: s.value, status, q, cancha })}
               aria-current={active ? 'page' : undefined}
-              className={cn(
-                'inline-flex min-h-11 items-center rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors lg:min-h-8',
-                active
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              className={viewSwitchItemClass(active)}
             >
               {s.label}
             </Link>
@@ -176,13 +175,20 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
   }
 
   function statusChips() {
+    // Solo los estados que tienen turnos (o el elegido): "Esperando seña (0)",
+    // "Ausentes (0)" y "Cancelados (0)" ocupaban dos renglones en el teléfono
+    // para no filtrar nada. Si no queda ninguno, no hay fila.
+    const chips = STATUS_CHIPS.filter(
+      (f) => !f.value || status === f.value || countFor(counts, f.value) > 0,
+    )
+    if (chips.length <= 1) return null
     return (
       <div
         role="group"
         aria-label="Filtrar por estado"
-        className="flex shrink-0 items-center gap-1.5"
+        className="flex flex-wrap items-center gap-1.5"
       >
-        {STATUS_CHIPS.map((f) => {
+        {chips.map((f) => {
           const active = status === f.value
           const count = countFor(counts, f.value)
           return (
@@ -197,12 +203,7 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
                 })
               }
               aria-pressed={active}
-              className={cn(
-                'inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors',
-                active
-                  ? 'border-primary bg-primary/5 text-foreground dark:bg-primary/10'
-                  : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
+              className={filterChipClass(active)}
             >
               {f.value ? `${f.label} (${count})` : f.label}
             </button>
@@ -226,13 +227,11 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
       {/* < lg: la barra superior ya la ocupa la marca — buscador arriba de todo. */}
       <div className="lg:hidden">{searchField('body')}</div>
 
-      {/* Chips de estado: fila propia arriba de la lista, en todos los anchos.
-          En < lg comparte fila con el segmento (la barra superior no tiene
-          lugar para él) y scrollea horizontal. */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:overflow-visible lg:pb-0">
-        <span className="lg:hidden">{scopeNav()}</span>
-        {statusChips()}
-      </div>
+      {/* < lg: el segmento en su propia fila (la barra superior no tiene lugar
+          para él) y abajo los chips de estado, que bajan de renglón en vez de
+          esconderse en una tira con scroll ("Esperando seña (" quedaba cortado). */}
+      <div className="lg:hidden">{scopeNav()}</div>
+      {statusChips()}
       <div className="lg:hidden">{courtSelect('body')}</div>
     </>
   )

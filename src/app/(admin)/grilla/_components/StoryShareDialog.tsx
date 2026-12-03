@@ -20,6 +20,14 @@ import {
 import { buildPublicLinkUrl, cn } from '@/lib/utils'
 import { rejectionMessage } from '@/shared/lib/rejection-message'
 import type { ActionResult } from '@/shared/types/action-result'
+import {
+  availabilityPath,
+  canShareFile,
+  downloadImage,
+  SHARE_SHEET_FAILED_MESSAGE,
+  storyFile,
+  storyImagePath,
+} from './story-share'
 
 export type StoryExportMethod = 'share' | 'download' | 'link'
 
@@ -74,18 +82,6 @@ function dayChipLabel(daysAhead: number, date: string): string {
     day: 'numeric',
     timeZone: TIME_ZONE,
   })
-}
-
-// Compartir el archivo solo es lo natural en el celular (menú del sistema →
-// Instagram / WhatsApp). En escritorio el share sheet estorba: ahí se descarga.
-// Se evalúa cuando llega la imagen (dentro del efecto), nunca durante el render.
-function canShareFile(file: File): boolean {
-  return (
-    typeof navigator.canShare === 'function' &&
-    typeof navigator.share === 'function' &&
-    (window.matchMedia?.('(pointer: coarse)').matches ?? false) &&
-    navigator.canShare({ files: [file] })
-  )
 }
 
 /** La placa (1080×1920) achicada al alto de su caja, para mostrarla en el DOM sin rasterizar. */
@@ -161,9 +157,7 @@ export function StoryShareDialog({
   useEffect(() => {
     if (source) return
     const controller = new AbortController()
-    fetch(`/api/public/availability?slug=${encodeURIComponent(slug)}&date=${date}`, {
-      signal: controller.signal,
-    })
+    fetch(availabilityPath(slug, date), { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error('availability')
         const times = freeHoursOf(await res.json()).map((hour) => hour.time)
@@ -180,11 +174,8 @@ export function StoryShareDialog({
     const controller = new AbortController()
     let objectUrl: string | null = null
 
-    const hoursQuery = hoursParam ? `&hours=${encodeURIComponent(hoursParam)}` : ''
     function load() {
-      void fetch(`/api/public/story?slug=${encodeURIComponent(slug)}&date=${date}${hoursQuery}`, {
-        signal: controller.signal,
-      })
+      void fetch(storyImagePath(slug, date, hoursParam), { signal: controller.signal })
         .then(async (res) => {
           if (!res.ok) {
             const message =
@@ -206,7 +197,7 @@ export function StoryShareDialog({
           // URL ahora dejaría un blob que el cleanup (que ya corrió) no revoca.
           if (controller.signal.aborted) return
           objectUrl = URL.createObjectURL(blob)
-          const file = new File([blob], `turnos-${slug}-${date}.png`, { type: 'image/png' })
+          const file = storyFile(blob, slug, date)
           setLoaded({ key, ok: true, url: objectUrl, file, canShare: canShareFile(file) })
         })
         .catch(() => {
@@ -299,18 +290,13 @@ export function StoryShareDialog({
     } catch (err) {
       // Cerrar el menú de compartir sin elegir nada no es un error.
       if (err instanceof DOMException && err.name === 'AbortError') return
-      setShareError(
-        'No se pudo abrir el menú de compartir. Descargá la imagen y subila desde tu galería.',
-      )
+      setShareError(SHARE_SHEET_FAILED_MESSAGE)
     }
   }
 
   function download() {
     if (!image) return
-    const a = document.createElement('a')
-    a.href = image.url
-    a.download = image.file.name
-    a.click()
+    downloadImage(image.url, image.file.name)
     track('download')
   }
 

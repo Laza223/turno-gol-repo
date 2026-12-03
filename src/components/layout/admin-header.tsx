@@ -31,17 +31,17 @@ export function AdminHeader({ tenantName, homeHref = '/dashboard' }: AdminHeader
     />
   )
   return (
-    <header className="fixed inset-x-0 top-0 z-20 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:left-[72px]">
+    <header className="group/header fixed inset-x-0 top-0 z-20 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:left-[72px]">
       {/* Marca en mobile: acá no hay hamburguesa (Fase 4 — la navegación
           primaria es la barra inferior) ni riel, así que sin esto el panel se
           queda sin ninguna marca arriba. */}
       {homeHref === null ? (
-        <span className="lg:hidden">{logo}</span>
+        <span className="lg:hidden group-has-[[data-title-back]]/header:hidden">{logo}</span>
       ) : (
         <Link
           href={homeHref}
           aria-label="TurnoGol, ir a Hoy"
-          className="lg:hidden rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="lg:hidden group-has-[[data-title-back]]/header:hidden rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {logo}
         </Link>

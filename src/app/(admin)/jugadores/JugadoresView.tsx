@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { filterChipClass } from '@/components/ui/view-switch'
 import { Search, Contact, Users, MessageCircle, UserCheck } from 'lucide-react'
 import { Pager } from '@/components/ui/pager'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -82,12 +83,7 @@ function FilterPill({
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn(
-        'inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-9',
-        active
-          ? 'bg-primary text-primary-foreground shadow-xs'
-          : 'bg-muted text-foreground hover:bg-accent',
-      )}
+      className={filterChipClass(active)}
     >
       {children}
     </Link>
@@ -187,7 +183,11 @@ export function JugadoresView({
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      <PageHeader title="Personas" icon={<Contact className="h-6 w-6" aria-hidden="true" />} />
+      <PageHeader
+        topBar
+        title="Personas"
+        icon={<Contact className="h-6 w-6" aria-hidden="true" />}
+      />
 
       <div className="card-entrance" style={{ animationDelay: '80ms' }}>
         <ClientesTabs active="/jugadores" />
@@ -225,7 +225,18 @@ export function JugadoresView({
 
       {clients.length === 0 ? (
         q ? (
-          <p className="text-sm text-muted-foreground">No encontramos personas con esa búsqueda.</p>
+          <EmptyState
+            compact
+            title="No encontramos personas con esa búsqueda."
+            action={
+              <Link
+                href={pageHref('', 0, dormant)}
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Borrar búsqueda
+              </Link>
+            }
+          />
         ) : page > 0 ? (
           // Página fuera de rango (`?pagina=999`, o un link viejo después de que
           // bajó el total): el array de ESTA página está vacío, pero el complejo
@@ -279,7 +290,10 @@ export function JugadoresView({
                       className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground" title={c.name}>
+                        <p
+                          className="truncate text-sm font-semibold text-foreground"
+                          title={c.name}
+                        >
                           {c.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -291,7 +305,7 @@ export function JugadoresView({
                       {/* Con el filtro, el botón de WhatsApp ya va al lado: el
                           badge de ausencias le sacaba ancho al nombre. */}
                       {!dormant && c.noshowCount > 0 && (
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                        <span className="shrink-0 self-start text-xs font-medium text-amber-800 dark:text-amber-300">
                           {c.noshowCount} ausencia{c.noshowCount !== 1 ? 's' : ''}
                         </span>
                       )}
@@ -304,7 +318,7 @@ export function JugadoresView({
                           mobile. `flex-wrap` larga el badge a su propia línea
                           cuando no entra, en vez de robarle ancho al nombre;
                           `title` es la salida en desktop (hover). */}
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-foreground">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-foreground">
                         <span className="truncate" title={c.name}>
                           {c.name}
                         </span>

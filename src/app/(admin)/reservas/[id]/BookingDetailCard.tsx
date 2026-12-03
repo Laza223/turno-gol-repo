@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { PhoneLink } from '@/components/ui/phone-link'
 import { formatArs, formatDateLong, formatTime } from '@/lib/format'
 import { METHOD_LABELS } from '@/lib/payment-method'
 import {
@@ -61,7 +62,14 @@ export function BookingDetailCard({
     ],
     ['Cancha', booking.courtName],
     ['Cliente', booking.playerName ?? booking.guestName ?? 'Sin dato'],
-    ['Teléfono', booking.playerPhone ?? booking.guestPhone ?? 'Sin dato'],
+    [
+      'Teléfono',
+      <PhoneLink
+        key="telefono"
+        phone={booking.playerPhone ?? booking.guestPhone}
+        fallback="Sin dato"
+      />,
+    ],
     [
       'Estado',
       // Los dos badges van dentro del MISMO <dd>: los e2e del detalle filtran

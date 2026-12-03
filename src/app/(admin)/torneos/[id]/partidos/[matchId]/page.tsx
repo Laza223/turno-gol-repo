@@ -78,13 +78,15 @@ export default async function ActaPartidoPage(props: {
     <div className="space-y-3 lg:space-y-6">
       <Link
         href={`/torneos/${tournament.id}/fixture`}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex max-lg:hidden items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver al fixture
       </Link>
 
       <PageHeader
+        topBar
+        topBarBack={{ href: `/torneos/${tournament.id}/fixture`, label: 'Fixture' }}
         title={`${match.homeTeamName ?? 'A definir'} vs ${match.awayTeamName ?? 'A definir'}`}
         subtitle={`${tournament.name} · ${formatMatchWhen(match.startsAt)}`}
         icon={<Trophy className="h-6 w-6" aria-hidden="true" />}

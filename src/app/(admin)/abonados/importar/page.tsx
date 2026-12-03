@@ -25,6 +25,8 @@ export default async function ImportarFijosPage() {
   return (
     <div className="space-y-3 lg:space-y-6">
       <PageHeader
+        topBar
+        topBarBack={{ href: '/abonados', label: 'Turnos fijos' }}
         variant="plain"
         title="Importar turnos fijos"
         subtitle="Cargá de una vez los fijos que hoy tenés en una planilla."

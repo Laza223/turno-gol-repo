@@ -602,7 +602,14 @@ export async function settleBookingsBatch(
   }>
 
   const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
-  if (replay) return replay
+  if (replay) {
+    // La misma clave sobre otros turnos no es un reenvío: responder éxito daría
+    // por cobrados turnos que no entraron en ese saldado.
+    if ([...replay.coveredBookingIds].sort().join() !== uniqueIds.join()) {
+      throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
+    }
+    return replay
+  }
 
   if (rows.length !== uniqueIds.length) {
     throw new SettlementValidationError('Alguno de los turnos seleccionados no existe.')

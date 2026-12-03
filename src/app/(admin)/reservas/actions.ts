@@ -1314,7 +1314,9 @@ export async function createMultiDateEventAction(
     }
   } catch (err) {
     // Como en "Marcar como saldado": un conflicto dice que la pantalla quedó vieja.
-    if (err instanceof SettlementConflictError) revalidateAfterBatchSettlement([])
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
+      revalidateAfterBatchSettlement([])
+    if (err instanceof CashFlowIdempotencyConflictError) return rejectChargeConflict(err)
     if (err instanceof MultiDateSlotConflictError) {
       return {
         success: false,
@@ -1333,8 +1335,7 @@ export async function createMultiDateEventAction(
     if (
       err instanceof BookingValidationError ||
       err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
+      err instanceof SettlementConflictError
     ) {
       return { success: false, error: err.message }
     }
@@ -1376,16 +1377,12 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
   } catch (err) {
     // Un conflicto dice que la pantalla quedó vieja (el caso típico: la respuesta
     // del primer intento se perdió y ya estaba saldado): se la refresca igual.
-    if (err instanceof SettlementConflictError)
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
       revalidateAfterBatchSettlement(parsed.data.bookingIds)
-    if (
-      err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
-    ) {
+    if (err instanceof SettlementValidationError || err instanceof SettlementConflictError) {
       return { success: false, error: err.message }
     }
-    throw err
+    return rejectChargeConflict(err)
   }
 }
 

@@ -3,6 +3,7 @@ import { bookingSettlements } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
 import {
+  chargeConflictMessage,
   chargeSplitPayment,
   resolveIdempotentCharges,
   type SplitCharge,
@@ -173,7 +174,7 @@ async function filterUnpaidBookings(
  * clave de la línea 0 del cobro), devuelve su resultado. Sirve para reconocer
  * un reintento después de una respuesta perdida.
  */
-export async function findReplayOutcome(
+async function findReplayOutcome(
   tenantId: string,
   clientIdempotencyKey: string,
   tx: DbTx,
@@ -217,27 +218,40 @@ export async function findReplayOutcome(
 
 /**
  * El saldado ya registrado si este pedido a Caja es un reenvío, o `null` si hay
- * que hacerlo. La misma clave con otro cobro es un conflicto.
+ * que hacerlo. La misma clave con otro cobro (también con líneas de más o de
+ * menos) es un conflicto.
  *
- * Llamar con las filas YA BLOQUEADAS: antes del lock, un reenvío con el primer
- * pedido todavía en vuelo no veía su cobro y terminaba respondiendo error.
+ * Un `null` solo vale con las filas YA BLOQUEADAS: antes del lock, un reenvío con
+ * el primer pedido todavía en vuelo no ve su cobro y terminaba respondiendo error.
  */
-async function resolveCajaReplay(
+export async function resolveCajaReplay(
   tenantId: string,
   input: { paymentOrigin: 'caja' | 'already_settled'; clientIdempotencyKey?: string | undefined },
   splitCharges: readonly SplitCharge[],
   tx: DbTx,
 ): Promise<SettlementOutcome | null> {
   if (input.paymentOrigin !== 'caja' || !input.clientIdempotencyKey) return null
+  // El saldado se busca ANTES de comparar las líneas: son dos lecturas, y al revés
+  // un commit entre ambas devolvía un saldado sin haberle comparado las líneas.
+  // Por eso, y porque las dos corren sobre la misma `tx`, no van en paralelo.
+  const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const idempotent = await resolveIdempotentCharges(
     tenantId,
     splitCharges,
     input.clientIdempotencyKey,
     tx,
   )
-  if (!idempotent.ok) throw new SettlementConflictError(idempotent.error)
-  if (idempotent.newChargingCents > 0) return null
-  return findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+  if (!replay) {
+    if (!idempotent.ok) throw new SettlementConflictError(idempotent.error)
+    return null
+  }
+  // El mensaje nombra el total del saldado, no la línea que no coincidió.
+  const requested = splitCharges.reduce((acc, c) => acc + c.amount, 0)
+  if (!idempotent.ok || requested !== replay.settlement.amount) {
+    throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
+  }
+  return replay
 }
 
 async function linkBookingsToSettlement(
@@ -590,7 +604,14 @@ export async function settleBookingsBatch(
   }>
 
   const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
-  if (replay) return replay
+  if (replay) {
+    // La misma clave sobre otros turnos no es un reenvío: responder éxito daría
+    // por cobrados turnos que no entraron en ese saldado.
+    if ([...replay.coveredBookingIds].sort().join() !== uniqueIds.join()) {
+      throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
+    }
+    return replay
+  }
 
   if (rows.length !== uniqueIds.length) {
     throw new SettlementValidationError('Alguno de los turnos seleccionados no existe.')

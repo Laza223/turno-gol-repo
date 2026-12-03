@@ -31,6 +31,8 @@ type FreeToday = { date: string; hours: StoryHour[] } | 'unknown' | null
 type Plate =
   { key: string; ok: true; url: string; file: File; canShare: boolean } | { key: string; ok: false }
 
+type ReadyPlate = Extract<Plate, { ok: true }>
+
 // El botón verde va plano acá: sin la sombra de color ni el salto al pasar el
 // mouse del `Button` por defecto (muestra del refinamiento del 2026-12-01).
 const FLAT = 'shadow-none hover:translate-y-0 hover:shadow-none'
@@ -120,14 +122,74 @@ export function FreeTurnsShareCard({
   /** Cambia con cada refresco de Hoy (una vez por minuto): vuelve a contar los libres. */
   refreshKey: number
 }) {
-  const [open, setOpen] = useState(false)
-  const [shareError, setShareError] = useState<string | null>(null)
-  // Quién abrió el diálogo, para devolverle el foco al cerrarlo: el diálogo se
-  // monta ya abierto y sin disparador propio, así que Radix no sabe a quién volver.
-  const openerRef = useRef<HTMLElement | null>(null)
+  const turns = useFreeTurns(slug, refreshKey)
+  const { image } = turns
+  const sharing = useShareImage(image, trackAction)
+  const dialog = useDialogOpener(sharing.clearError)
 
+  if (turns.free === null) return null
+  if (turns.known && turns.known.hours.length === 0) return null
+
+  const hasThumb = turns.known !== null && !turns.imageFailed
+
+  return (
+    <>
+      <section aria-labelledby="turnos-libres-titulo" className="card-premium overflow-hidden">
+        <div
+          className={cn(
+            'grid items-start gap-x-4 gap-y-3 p-4 sm:items-center sm:gap-x-5 sm:px-5',
+            hasThumb
+              ? 'grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto]'
+              : 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]',
+          )}
+        >
+          {hasThumb && <PlateThumb image={image} onOpenDialog={dialog.openDialog} />}
+
+          <FreeTurnsText
+            known={turns.known !== null}
+            total={turns.total}
+            shown={turns.shown}
+            hiddenHours={turns.hiddenHours}
+          />
+
+          <div
+            className={cn(
+              'flex flex-col gap-2 sm:col-span-1 sm:flex-row sm:justify-end',
+              hasThumb && 'col-span-2',
+            )}
+          >
+            <FreeTurnsActions
+              image={image}
+              loading={hasThumb}
+              onShare={sharing.share}
+              onDownload={sharing.download}
+              onOpenDialog={dialog.openDialog}
+            />
+          </div>
+
+          {sharing.shareError && (
+            <p role="alert" className="col-span-full text-sm text-destructive">
+              {sharing.shareError}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {dialog.open && (
+        <StoryShareDialog
+          slug={slug}
+          bookingAdvanceDays={bookingAdvanceDays}
+          trackAction={trackAction}
+          onClose={dialog.closeDialog}
+        />
+      )}
+    </>
+  )
+}
+
+/** Los libres de hoy y la placa que los dibuja, con lo que la tarjeta necesita ya calculado. */
+function useFreeTurns(slug: string, refreshKey: number) {
   const free = useFreeToday(slug, refreshKey)
-
   const known = free !== null && free !== 'unknown' ? free : null
   const shown = known ? known.hours.slice(0, MAX_HOURS) : []
   // La imagen se vuelve a pedir solo si cambia lo que dibuja: el día o sus primeras horas.
@@ -135,19 +197,23 @@ export function FreeTurnsShareCard({
     known && shown.length > 0
       ? `${known.date}|${shown.map((h) => `${h.time}x${h.freeCourts}`).join(',')}`
       : null
-
   const plate = useStoryPlate(slug, plateKey)
-
-  if (free === null) return null
-  if (known && known.hours.length === 0) return null
-
   // La imagen de otro juego de horas no se muestra: mientras no llegue la de `plateKey`, carga.
   const current = plate?.key === plateKey ? plate : null
-  const image = current?.ok === true ? current : null
-  const imageFailed = current?.ok === false
-  const total = known ? known.hours.reduce((sum, h) => sum + h.freeCourts, 0) : 0
-  const hiddenHours = known ? known.hours.length - shown.length : 0
-  const hasThumb = known !== null && !imageFailed
+  return {
+    free,
+    known,
+    shown,
+    image: current?.ok === true ? current : null,
+    imageFailed: current?.ok === false,
+    total: known ? known.hours.reduce((sum, h) => sum + h.freeCourts, 0) : 0,
+    hiddenHours: known ? known.hours.length - shown.length : 0,
+  }
+}
+
+/** Compartir o descargar la placa, con el error del menú de compartir. */
+function useShareImage(image: ReadyPlate | null, trackAction: TrackStoryExport) {
+  const [shareError, setShareError] = useState<string | null>(null)
 
   // Best-effort: la imagen ya salió, si la medición falla el dueño no se entera.
   function track(method: 'share' | 'download') {
@@ -175,9 +241,20 @@ export function FreeTurnsShareCard({
     track('download')
   }
 
+  return { shareError, clearError: () => setShareError(null), share, download }
+}
+
+/**
+ * Abre y cierra el diálogo devolviéndole el foco a quien lo abrió: el diálogo se
+ * monta ya abierto y sin disparador propio, así que Radix no sabe a quién volver.
+ */
+function useDialogOpener(onOpen: () => void) {
+  const [open, setOpen] = useState(false)
+  const openerRef = useRef<HTMLElement | null>(null)
+
   const openDialog = (event: MouseEvent<HTMLElement>) => {
     openerRef.current = event.currentTarget
-    setShareError(null)
+    onOpen()
     setOpen(true)
   }
 
@@ -187,93 +264,73 @@ export function FreeTurnsShareCard({
     setTimeout(() => openerRef.current?.focus(), 0)
   }
 
+  return { open, openDialog, closeDialog }
+}
+
+function PlateThumb({
+  image,
+  onOpenDialog,
+}: {
+  image: ReadyPlate | null
+  onOpenDialog: (event: MouseEvent<HTMLElement>) => void
+}) {
   return (
-    <>
-      <section aria-labelledby="turnos-libres-titulo" className="card-premium overflow-hidden">
-        <div
-          className={cn(
-            'grid items-start gap-x-4 gap-y-3 p-4 sm:items-center sm:gap-x-5 sm:px-5',
-            hasThumb
-              ? 'grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto]'
-              : 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]',
-          )}
-        >
-          {hasThumb && (
-            <button
-              type="button"
-              onClick={openDialog}
-              aria-haspopup="dialog"
-              aria-label="Ver la imagen en grande"
-              className="block aspect-[9/16] w-[4.5rem] -rotate-3 overflow-hidden rounded-lg border border-border bg-muted shadow-md transition-[rotate,box-shadow] duration-200 hover:rotate-0 hover:shadow-lg focus-visible:rotate-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:w-14"
-            >
-              {image ? (
-                // Blob local: next/image no aplica.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={image.url} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <Skeleton className="h-full w-full rounded-none" />
-              )}
-            </button>
-          )}
-
-          <div className="min-w-0">
-            <h2
-              id="turnos-libres-titulo"
-              className="text-base font-semibold text-balance text-foreground"
-            >
-              {known ? freeTurnsTitle(total) : 'Turnos libres para tu historia'}
-            </h2>
-            {shown.length > 0 && (
-              <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
-                {shown.map((hour) => (
-                  <li key={hour.time} className="font-semibold tabular-nums text-foreground">
-                    {hour.time}
-                  </li>
-                ))}
-                {hiddenHours > 0 && (
-                  <li className="whitespace-nowrap text-muted-foreground">y {hiddenHours} más</li>
-                )}
-              </ul>
-            )}
-            <p className="mt-1.5 text-sm text-pretty text-muted-foreground">
-              {known
-                ? 'Subilos a tu historia de Instagram o a tu estado de WhatsApp.'
-                : 'Armá una imagen con los turnos que quedan libres y subila a Instagram o a tu estado de WhatsApp.'}
-            </p>
-          </div>
-
-          <div
-            className={cn(
-              'flex flex-col gap-2 sm:col-span-1 sm:flex-row sm:justify-end',
-              hasThumb && 'col-span-2',
-            )}
-          >
-            <FreeTurnsActions
-              image={image}
-              loading={hasThumb}
-              onShare={share}
-              onDownload={download}
-              onOpenDialog={openDialog}
-            />
-          </div>
-
-          {shareError && (
-            <p role="alert" className="col-span-full text-sm text-destructive">
-              {shareError}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {open && (
-        <StoryShareDialog
-          slug={slug}
-          bookingAdvanceDays={bookingAdvanceDays}
-          trackAction={trackAction}
-          onClose={closeDialog}
-        />
+    <button
+      type="button"
+      onClick={onOpenDialog}
+      aria-haspopup="dialog"
+      aria-label="Ver la imagen en grande"
+      className="block aspect-[9/16] w-[4.5rem] -rotate-3 overflow-hidden rounded-lg border border-border bg-muted shadow-md transition-[rotate,box-shadow] duration-200 hover:rotate-0 hover:shadow-lg focus-visible:rotate-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:w-14"
+    >
+      {image ? (
+        // Blob local: next/image no aplica.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image.url} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <Skeleton className="h-full w-full rounded-none" />
       )}
-    </>
+    </button>
+  )
+}
+
+function FreeTurnsText({
+  known,
+  total,
+  shown,
+  hiddenHours,
+}: {
+  /** Se pudo leer cuántos turnos quedan. */
+  known: boolean
+  total: number
+  shown: StoryHour[]
+  hiddenHours: number
+}) {
+  return (
+    <div className="min-w-0">
+      <h2
+        id="turnos-libres-titulo"
+        className="text-base font-semibold text-balance text-foreground"
+      >
+        {known ? freeTurnsTitle(total) : 'Turnos libres para tu historia'}
+      </h2>
+      {shown.length > 0 && (
+        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
+          {shown.map((hour) => (
+            <li key={hour.time} className="font-semibold tabular-nums text-foreground">
+              {hour.time}
+            </li>
+          ))}
+          {hiddenHours > 0 && (
+            <li className="whitespace-nowrap text-muted-foreground">y {hiddenHours} más</li>
+          )}
+        </ul>
+      )}
+      <p className="mt-1.5 text-sm text-pretty text-muted-foreground">
+        {known
+          ? 'Subilos a tu historia de Instagram o a tu estado de WhatsApp.'
+          : 'Armá una imagen con los turnos que quedan libres y subila a Instagram o a tu estado de WhatsApp.'}
+      </p>
+    </div>
   )
 }
 
@@ -284,7 +341,7 @@ function FreeTurnsActions({
   onDownload,
   onOpenDialog,
 }: {
-  image: Extract<Plate, { ok: true }> | null
+  image: ReadyPlate | null
   /** Hay miniatura pero la imagen todavía no llegó. */
   loading: boolean
   onShare: () => void

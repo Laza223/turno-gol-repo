@@ -237,6 +237,102 @@ function KnobIcon({ busy, done, icon }: { busy: boolean; done: boolean; icon?: R
   )
 }
 
+/** Lo que dice el botón y lo que lee un lector de pantalla: lo mismo que se ve. */
+function slideLabels({
+  label,
+  detail,
+  hint,
+  busy,
+}: {
+  label: string
+  detail?: string
+  hint: boolean
+  busy: boolean
+}): { title: string; ariaLabel: string } {
+  if (hint) return { title: 'Arrastrá hasta el final', ariaLabel: 'Arrastrá hasta el final' }
+  if (busy) return { title: 'Procesando…', ariaLabel: 'Procesando…' }
+  return { title: label, ariaLabel: detail ? `${label} ${detail}` : label }
+}
+
+/** El tinte que sigue al círculo mientras se arrastra (en el teléfono). */
+function SlideFill({
+  offset,
+  dragging,
+  className,
+}: {
+  offset: number
+  dragging: boolean
+  className: string
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'absolute inset-y-0 left-0 rounded-full pointer-fine:hidden',
+        className,
+        !dragging && 'transition-[width] duration-300',
+      )}
+      style={{ width: offset > 0 ? offset + KNOB + INSET * 2 : 0 }}
+    />
+  )
+}
+
+/** El rótulo y la segunda línea; se desvanecen a medida que el círculo avanza. */
+function SlideText({
+  title,
+  detail,
+  showDetail,
+  opacity,
+  textClassName,
+  detailClassName,
+}: {
+  title: string
+  detail?: string
+  showDetail: boolean
+  opacity: number
+  textClassName: string
+  detailClassName: string
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none relative mx-3.5 flex min-w-0 flex-1 flex-col leading-tight transition-opacity',
+        'pointer-fine:mx-0 pointer-fine:mr-3 pointer-fine:flex-none pointer-fine:flex-row pointer-fine:items-baseline pointer-fine:gap-1.5',
+        textClassName,
+      )}
+      style={{ opacity }}
+    >
+      <span className="truncate text-base font-bold pointer-fine:text-sm pointer-fine:font-semibold">
+        {title}
+      </span>
+      {/* El espacio no ocupa lugar (columna flex), pero separa las dos líneas en el texto: sin
+          él, "Cobrar $ 30.000al Equipo 2" no coincide con el nombre accesible. */}{' '}
+      {showDetail ? (
+        <span
+          className={cn(
+            'truncate text-[13px] font-semibold',
+            detailClassName,
+            // "Deslizá para confirmar" no tiene sentido con mouse; un detalle propio sí se lee.
+            detail === undefined && 'pointer-fine:hidden',
+          )}
+        >
+          {detail ?? DEFAULT_DETAIL}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+function SlideError({ error }: { error: string | null }) {
+  if (!error) return null
+  return (
+    <p role="alert" className="mt-2 text-[13px] text-red-700 dark:text-red-300">
+      {error}
+    </p>
+  )
+}
+
 /**
  * Lo que mueve plata o no tiene vuelta atrás se confirma deslizando (rediseño de botones
  * 2026-12-02): cobrar, cancelar un turno, borrar. Arrastrar el círculo hasta el final es un gesto
@@ -304,8 +400,7 @@ export function SlideToConfirm({
   const nudging = nudge > 0 && hint && offset === 0 && !dragging
   // Hecho por dentro pero todavía corriendo afuera: no se muestra el tilde antes de saber si salió.
   const busy = status === 'pending' || (status === 'done' && pending)
-  const title = hint ? 'Arrastrá hasta el final' : busy ? 'Procesando…' : label
-  const secondLine = detail ?? DEFAULT_DETAIL
+  const { title, ariaLabel } = slideLabels({ label, detail, hint, busy })
 
   return (
     <div className={className}>
@@ -316,7 +411,7 @@ export function SlideToConfirm({
         aria-disabled={locked || undefined}
         aria-busy={busy || undefined}
         // Lo que se lee es lo que se ve: "Procesando…" o la ayuda mientras están, si no el rótulo.
-        aria-label={busy || hint ? title : detail ? `${label} ${detail}` : label}
+        aria-label={ariaLabel}
         aria-describedby={describedBy ? `${hintId} ${describedBy}` : hintId}
         {...trackHandlers}
         className={cn(
@@ -328,15 +423,7 @@ export function SlideToConfirm({
           t.track,
         )}
       >
-        <span
-          aria-hidden
-          className={cn(
-            'absolute inset-y-0 left-0 rounded-full pointer-fine:hidden',
-            t.fill,
-            !dragging && 'transition-[width] duration-300',
-          )}
-          style={{ width: offset > 0 ? offset + KNOB + INSET * 2 : 0 }}
-        />
+        <SlideFill offset={offset} dragging={dragging} className={t.fill} />
         <span
           key={nudge}
           aria-hidden
@@ -356,33 +443,14 @@ export function SlideToConfirm({
         >
           <KnobIcon busy={busy} done={status === 'done'} icon={icon} />
         </span>
-        <span
-          aria-hidden
-          className={cn(
-            'pointer-events-none relative mx-3.5 flex min-w-0 flex-1 flex-col leading-tight transition-opacity',
-            'pointer-fine:mx-0 pointer-fine:mr-3 pointer-fine:flex-none pointer-fine:flex-row pointer-fine:items-baseline pointer-fine:gap-1.5',
-            t.text,
-          )}
-          style={{ opacity: Math.max(0.15, 1 - offset / Math.max(1, max * 0.7)) }}
-        >
-          <span className="truncate text-base font-bold pointer-fine:text-sm pointer-fine:font-semibold">
-            {title}
-          </span>
-          {/* El espacio no ocupa lugar (columna flex), pero separa las dos líneas en el texto: sin
-              él, "Cobrar $ 30.000al Equipo 2" no coincide con el nombre accesible. */}{' '}
-          {!hint && status === 'idle' ? (
-            <span
-              className={cn(
-                'truncate text-[13px] font-semibold',
-                t.detail,
-                // "Deslizá para confirmar" no tiene sentido con mouse; un detalle propio sí se lee.
-                detail === undefined && 'pointer-fine:hidden',
-              )}
-            >
-              {secondLine}
-            </span>
-          ) : null}
-        </span>
+        <SlideText
+          title={title}
+          detail={detail}
+          showDetail={!hint && status === 'idle'}
+          opacity={Math.max(0.15, 1 - offset / Math.max(1, max * 0.7))}
+          textClassName={t.text}
+          detailClassName={t.detail}
+        />
         <ChevronsRight
           aria-hidden
           className={cn(
@@ -395,11 +463,7 @@ export function SlideToConfirm({
       <span id={hintId} className="sr-only">
         Deslizá el círculo hasta el final o apretá Enter.
       </span>
-      {error ? (
-        <p role="alert" className="mt-2 text-[13px] text-red-700 dark:text-red-300">
-          {error}
-        </p>
-      ) : null}
+      <SlideError error={error} />
     </div>
   )
 }

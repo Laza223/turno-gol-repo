@@ -25,8 +25,8 @@ Deploys are automatic:
 2. **Merge to main** → Vercel (web) and Railway (worker) deploy through their Git integrations, and
    `db-migrate.yml` applies new migrations.
 
-As of 2026-12-03 none of those three **waits for CI**, and `main` has no required status checks: wait
-for the PR checks to finish and read them before merging.
+None of those three **waits for CI on `main`**. The gate is on the pull request: `main` requires six
+checks to pass before merging (see `CONTRIBUTING.md` §3).
 
 No manual deploy step is needed. Rollback: go to Vercel → Deployments → promote the previous good deployment.
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { sql as dsql } from 'drizzle-orm'
-import { closeSql, getSql, withTenantContext, type DbTx } from '@/shared/db/client'
+import { closeSql, getSql, getWorkerSql, withTenantContext, type DbTx } from '@/shared/db/client'
 import {
   cleanupAll,
   createTestPlayer,
@@ -39,6 +39,9 @@ import {
   createAbonado,
   updateAbonadoAgreement,
 } from '@/modules/abonados/abonado.service'
+import { updateAbonado } from '@/modules/abonados/abonado.update'
+import { linkContactToPlayer } from '@/modules/relationships/contact-link.service'
+import { runRollingSlotGeneration } from '@/shared/jobs/workers/generate-abonado-slots.worker'
 import { cancelByAdmin, handleNoShow } from '@/modules/bookings/booking.cancellation'
 import { createMultiDateEventBookings } from '@/modules/bookings/booking.service'
 import { chargeConflictMessage } from '@/modules/cashflow/cashflow.service'
@@ -50,6 +53,7 @@ import {
   settleBookingsBatch,
 } from '@/modules/settlements/settlement.service'
 import { addDays, artTodayStr } from '@/shared/dates/art'
+import { logger } from '@/shared/lib/logger'
 
 const PRICE = 100_00
 
@@ -880,4 +884,170 @@ describe('las fechas ya saldadas de un turno fijo no se bloquean', () => {
       expect(result.status).toBe('fulfilled')
     },
   )
+})
+
+// El worker arma su lista de fijos antes de abrir la transacción de cada uno. Lo
+// que commitea mientras tanto tiene que verse al crear las fechas.
+describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () => {
+  /** Con 2 fechas por venir el fijo queda bajo el cupo y el worker le crea 4. */
+  async function setupUnderQuota() {
+    const base = await setupAbonado()
+    await base.sql`
+      DELETE FROM bookings
+      WHERE abonado_id = ${base.abonadoId} AND id NOT IN (${base.first}, ${base.second})
+    `
+    return base
+  }
+
+  async function sessionsOf(abonadoId: string) {
+    return getSql()<
+      {
+        court_id: string
+        date: string
+        time_start: string
+        price_snapshot: number
+        player_id: string | null
+      }[]
+    >`
+      SELECT court_id, date::text AS date, time_start::text AS time_start, price_snapshot, player_id
+      FROM bookings WHERE abonado_id = ${abonadoId}
+      ORDER BY starts_at
+    `
+  }
+
+  async function generateDuring(holder: Awaited<ReturnType<typeof holdUncommitted>>) {
+    value(await race(holder, () => runRollingSlotGeneration()))
+  }
+
+  it('con una baja en vuelo no le crea fechas', async () => {
+    const { tenantId, staffId, abonadoId } = await setupUnderQuota()
+    const holder = await holdUncommitted(tenantId, (tx) =>
+      cancelAbonado(tenantId, abonadoId, artTodayStr(), staffId, tx),
+    )
+
+    await generateDuring(holder)
+
+    expect(await sessionsOf(abonadoId)).toEqual([])
+  })
+
+  it.each([
+    { billingMode: 'per_session', pricePerSession: 2 * PRICE, expected: 2 * PRICE },
+    { billingMode: 'monthly', pricePerSession: PRICE, expected: 0 },
+  ] as const)(
+    'con un cambio de acuerdo a $billingMode en vuelo usa el precio nuevo',
+    async ({ billingMode, pricePerSession, expected }) => {
+      const { tenantId, staffId, abonadoId } = await setupUnderQuota()
+      const holder = await holdUncommitted(tenantId, (tx) =>
+        updateAbonadoAgreement(
+          tenantId,
+          staffId,
+          { abonadoId, billingMode, pricePerSession, agreedAmount: PRICE },
+          tx,
+        ),
+      )
+
+      await generateDuring(holder)
+
+      const prices = (await sessionsOf(abonadoId)).map((s) => s.price_snapshot)
+      expect(prices).toEqual(Array(6).fill(expected))
+    },
+  )
+
+  it('con un cambio de cancha, día, horario y precio en vuelo sigue el horario nuevo', async () => {
+    const { sql, tenantId, staffId, abonadoId } = await setupUnderQuota()
+    const otherCourtId = await insertCourt(sql, tenantId)
+    const newStart = addDays(artTodayStr(), 3)
+    const holder = await holdUncommitted(tenantId, (tx) =>
+      updateAbonado(
+        tenantId,
+        abonadoId,
+        staffId,
+        {
+          courtId: otherCourtId,
+          dayOfWeek: new Date(`${newStart}T12:00:00Z`).getUTCDay(),
+          timeStart: '15:00',
+          timeEnd: '16:00',
+          pricePerSession: 3 * PRICE,
+        },
+        tx,
+      ),
+    )
+
+    await generateDuring(holder)
+
+    expect(await sessionsOf(abonadoId)).toEqual(
+      [0, 7, 14, 21, 28, 35].map((offset) => ({
+        court_id: otherCourtId,
+        date: addDays(newStart, offset),
+        time_start: '15:00:00',
+        price_snapshot: 3 * PRICE,
+        player_id: null,
+      })),
+    )
+  })
+
+  it('con una vinculación de cuenta en vuelo las fechas nacen a nombre del jugador', async () => {
+    const { tenantId, abonadoId, playerId } = await setupUnderQuota()
+    const holder = await holdUncommitted(tenantId, (tx) =>
+      linkContactToPlayer(tenantId, `id:${abonadoId}`, playerId, tx),
+    )
+
+    await generateDuring(holder)
+
+    const players = (await sessionsOf(abonadoId)).map((s) => s.player_id)
+    expect(players).toEqual(Array(6).fill(playerId))
+  })
+
+  it('si un fijo falla, los demás reciben sus fechas y el job queda en error', async () => {
+    const one = await setupUnderQuota()
+    const two = await setupUnderQuota()
+    const holders = await Promise.all(
+      [one, two].map((f) =>
+        holdUncommitted(f.tenantId, (tx) => lockAbonadoForCoverage(f.tenantId, f.abonadoId, tx)),
+      ),
+    )
+    // La transacción que está esperando un lock. Por el pool de workers: con los
+    // dos fijos tomados y el worker frenado, el otro pool no tiene conexiones.
+    const waiter = async () => {
+      const [row] = await getWorkerSql()<{ pid: number; since: string }[]>`
+        SELECT pid, xact_start::text AS since FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND datname = current_database() AND pid <> pg_backend_pid()
+      `
+      return row
+    }
+    const eventually = <T>(check: () => Promise<T>) => vi.waitFor(check, { timeout: 10_000 })
+
+    const logged = vi.spyOn(logger, 'error')
+    let done = false
+    const run = Promise.allSettled([runRollingSlotGeneration()]).finally(() => (done = true))
+    try {
+      // Se corta la espera del primero que toma, como haría el `lock_timeout`.
+      const first = await eventually(async () => {
+        const w = await waiter()
+        expect(w).toBeDefined()
+        return w!
+      })
+      await getWorkerSql()`SELECT pg_cancel_backend(${first.pid})`
+      // Recién se suelta cuando el worker terminó o ya está frenado en el segundo.
+      await eventually(async () => {
+        if (!done) expect((await waiter())?.since ?? first.since).not.toBe(first.since)
+      })
+    } finally {
+      for (const holder of holders) await holder.commit()
+      await run
+    }
+    const [result] = await run
+
+    expect(rejection(result)).toContain('1/2')
+    // El motivo (acá, la espera cortada) queda en el log junto con el complejo.
+    expect(logged).toHaveBeenCalledWith(
+      'failed abonado slot generation',
+      expect.objectContaining({ pgCode: '57014', tenantId: expect.any(String) }),
+    )
+    logged.mockRestore()
+    const counts = await Promise.all(
+      [one, two].map(async (f) => (await sessionsOf(f.abonadoId)).length),
+    )
+    expect(counts.sort()).toEqual([2, 6])
+  }, 30_000)
 })

@@ -64,10 +64,12 @@ const toastVariants = cva(
         // stories en tema oscuro — antes ninguna corría en dark). Va red-300, el mismo
         // `TONE_TEXT.destructive` de `status-tone.ts`. `text-success` sí pasa: el token
         // de success se aclara en dark (green 70%/45%), el de destructive no.
+        // El destructive de dark va opaco (el tinte pintado sobre `bg-card`): persiste
+        // hasta cerrarlo, y translúcido se le transparentaba el botón verde de cobrar.
         success:
           'border-success/30 bg-green-50 text-green-800 dark:border-success/40 dark:bg-success/15 dark:text-success before:bg-linear-to-b before:from-emerald-500 before:to-teal-600',
         destructive:
-          'border-destructive/30 bg-red-50 text-red-700 dark:border-destructive/40 dark:bg-destructive/15 dark:text-red-300 before:bg-linear-to-b before:from-red-500 before:to-red-600',
+          'border-destructive/30 bg-red-50 text-red-700 dark:border-destructive/40 dark:bg-card dark:bg-linear-to-b dark:from-destructive/15 dark:to-destructive/15 dark:text-red-300 before:bg-linear-to-b before:from-red-500 before:to-red-600',
       },
     },
     defaultVariants: { variant: 'default' },

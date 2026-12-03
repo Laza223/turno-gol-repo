@@ -233,7 +233,9 @@ export async function resolveCajaReplay(
   if (input.paymentOrigin !== 'caja' || !input.clientIdempotencyKey) return null
   // El saldado se busca ANTES de comparar las líneas: son dos lecturas, y al revés
   // un commit entre ambas devolvía un saldado sin haberle comparado las líneas.
+  // Por eso, y porque las dos corren sobre la misma `tx`, no van en paralelo.
   const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const idempotent = await resolveIdempotentCharges(
     tenantId,
     splitCharges,

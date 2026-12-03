@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as definitions from '@/shared/jobs/definitions'
 import * as queueNames from '@/shared/jobs/queue-names'
-import { QUEUE_DEAD_LETTER, QUEUE_DEFINITIONS } from '@/shared/jobs/definitions'
+import { QUEUE_DEAD_LETTER, QUEUE_DEFINITIONS, RETIRED_QUEUES } from '@/shared/jobs/definitions'
 import { registerAllWorkers } from '@/shared/jobs/workers'
 
 /**
@@ -48,7 +48,7 @@ describe('QUEUE_DEFINITIONS', () => {
       seen.add(name)
       return 'ok'
     }
-    const fakeBoss = { work: record, schedule: record }
+    const fakeBoss = { work: record, schedule: record, getQueue: async () => null }
     await registerAllWorkers(fakeBoss as never)
 
     expect(seen.size).toBeGreaterThan(20)
@@ -64,12 +64,56 @@ describe('QUEUE_DEFINITIONS', () => {
         used.set(m[1]!, file)
       }
     }
-    expect(used.size).toBeGreaterThanOrEqual(6)
+    expect(used.size).toBeGreaterThanOrEqual(5)
     for (const [constant, file] of used) {
       const name = constants[constant]
       expect(typeof name, `${constant} (${file}) no está exportada`).toBe('string')
       expect(registered.has(name as string), `${constant} falta en QUEUE_DEFINITIONS`).toBe(true)
     }
+  })
+})
+
+describe('colas retiradas', () => {
+  it('al arrancar se borran las que existen y no se registra ningún worker sobre ellas', async () => {
+    const deleted: string[] = []
+    const seen = new Set<string>()
+    const record = async (name: string) => {
+      seen.add(name)
+      return 'ok'
+    }
+    const fakeBoss = {
+      work: record,
+      schedule: record,
+      getQueue: async (name: string) => (name === 'player-reminders' ? { name } : null),
+      deleteQueue: async (name: string) => {
+        deleted.push(name)
+      },
+    }
+    await registerAllWorkers(fakeBoss as never)
+
+    expect(deleted).toEqual(['player-reminders'])
+    for (const name of RETIRED_QUEUES) {
+      expect(seen.has(name), name).toBe(false)
+      expect(registered.has(name), name).toBe(false)
+    }
+  })
+
+  it('si borrar una cola retirada falla, el worker arranca igual', async () => {
+    const seen = new Set<string>()
+    const record = async (name: string) => {
+      seen.add(name)
+      return 'ok'
+    }
+    const fakeBoss = {
+      work: record,
+      schedule: record,
+      getQueue: async (name: string) => ({ name }),
+      deleteQueue: async () => {
+        throw new Error('lock not available')
+      },
+    }
+    await expect(registerAllWorkers(fakeBoss as never)).resolves.toBeUndefined()
+    expect(seen.size).toBeGreaterThan(15)
   })
 })
 

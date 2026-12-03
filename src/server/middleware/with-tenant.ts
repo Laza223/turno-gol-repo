@@ -75,7 +75,7 @@ export type WithTenantOptions = {
    * Un complejo con el plan no activo (`trial_expired`) pasa también los métodos
    * que escriben. Opt-in, igual que `allowExpired` de `@/modules/staff/guards`:
    * sin pedirlo, la ruta es de solo lectura (GET) para el complejo vencido. Lo
-   * piden solo las rutas de operar lo que ya existe (push del admin).
+   * piden solo las rutas de operar lo que ya existe.
    * docs/decisions/2026-11-27-prueba-30-dias-y-precios.md.
    */
   allowExpired?: boolean

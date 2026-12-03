@@ -5,8 +5,6 @@ import { notifications } from '@/shared/db/schema'
 import { artNowParts } from '@/shared/dates/art'
 import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
 import { enqueueTenantOwnerNotification } from '@/modules/notifications/notification.service'
-import { enqueueStaffAgendaChange } from '@/modules/notifications/staff-agenda.service'
-import { isStaffNotificationsEnabled } from '@/modules/notifications/staff-notification.service'
 import { getWeekRevenue } from '@/modules/reports/report.service'
 import { buildWeeklySummary, weeklySummaryWeekStart } from '@/modules/reports/weekly-summary'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -24,10 +22,10 @@ type SummaryTenant = {
 }
 
 /**
- * Barrido por minuto de los avisos programados del complejo:
- * - Agenda de hoy ("Hoy empezás a las X", y si cambia la primera reserva), en el
- *   sistema v2 (`staff_notifications_v2`).
- * - Resumen semanal por mail, opt-in, los lunes.
+ * Barrido por minuto del resumen semanal por mail (opt-in, los lunes).
+ *
+ * La agenda diaria por push ("Hoy empezás a las X") se eliminó con todo el push
+ * web el 2026-12-01: docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md.
  *
  * El resumen diario de AYER (push y mail opt-in) se eliminó el 2026-11-16 por
  * decisión del dueño: docs/decisions/2026-11-16-push-urgente-permiso-y-recordatorio-jugador.md.
@@ -62,28 +60,11 @@ export async function runDailySummarySweep(opts?: { scheduled?: boolean }): Prom
     weeklySummaryEmailOptIn: t.weekly_summary_email_opt_in === true,
   }))
 
-  // El tick es por minuto para recuperar la agenda y detectar cambios; el
-  // semanal recupera un tick perdido desde las 08.
+  // El tick es por minuto: el semanal recupera un tick perdido desde las 08.
   const weeklyDue = !opts?.scheduled || artNowParts().time >= '08:00'
+  if (!weeklyDue) return
   for (const tenant of list) {
-    try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop
-      const v2 = await withTenantContext(tenant.id, (tx) =>
-        isStaffNotificationsEnabled(tenant.id, tx),
-      )
-      if (v2) {
-        await withTenantContext(tenant.id, (tx) => enqueueStaffAgendaChange(tenant.id, tx))
-      }
-    } catch (err) {
-      logger.warn('staff-agenda: failed for tenant', {
-        module: 'daily-summary.worker',
-        tenantId: tenant.id,
-        error: err instanceof Error ? err.message : String(err),
-      })
-    }
-
-    if (!tenant.weeklySummaryEmailOptIn || !weeklyDue) continue
-    // try propio: que falle la agenda no se lleve puesto el semanal.
+    if (!tenant.weeklySummaryEmailOptIn) continue
     try {
       // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await sendWeeklySummary(tenant)
@@ -152,7 +133,7 @@ async function sendWeeklySummary(tenant: SummaryTenant): Promise<void> {
 }
 
 export async function registerDailySummaryWorker(boss: PgBoss): Promise<void> {
-  // La agenda decide en TX si ya se avisó; reinicios o ticks repetidos no la
+  // El semanal decide en TX si ya se encoló; reinicios o ticks repetidos no lo
   // duplican. No depende de que un proceso esté vivo justo a las 08:00.
   await boss.schedule(QUEUE_DAILY_SUMMARY, '* * * * *', {})
   await boss.work(QUEUE_DAILY_SUMMARY, CRON_WORK_OPTIONS, async () => {

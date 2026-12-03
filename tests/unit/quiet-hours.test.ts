@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pushSendOptions, quietHoursReleaseAt } from '@/modules/notifications/push-quiet-hours'
-import { PUSH_SEND_SEND_OPTIONS } from '@/shared/jobs/definitions'
+import { quietHoursReleaseAt } from '@/modules/notifications/quiet-hours'
 
 // ART = UTC-3 (no DST). Quiet window = [00:00, 08:00) local → release at 08:00 local.
 const ART = 'America/Argentina/Buenos_Aires'
@@ -44,22 +43,5 @@ describe('quietHoursReleaseAt', () => {
     const now = artInstant(2026, 6, 22, 23, 30)
     expect(now.getUTCDate()).toBe(23) // confirma el cruce de fecha UTC
     expect(quietHoursReleaseAt(now, ART)).toBeNull()
-  })
-})
-
-describe('pushSendOptions', () => {
-  it('madrugada → opciones base + startAfter = release (08:00 ART)', () => {
-    const opts = pushSendOptions(artInstant(2026, 6, 22, 2, 0), ART)
-    expect(opts.retryLimit).toBe(PUSH_SEND_SEND_OPTIONS.retryLimit)
-    expect(opts.startAfter).toBeInstanceOf(Date)
-    expect((opts.startAfter as Date).toISOString()).toBe(
-      artInstant(2026, 6, 22, 8, 0).toISOString(),
-    )
-  })
-
-  it('horario operativo → opciones base sin startAfter', () => {
-    const opts = pushSendOptions(artInstant(2026, 6, 22, 21, 0), ART)
-    expect(opts.startAfter).toBeUndefined()
-    expect(opts.retryLimit).toBe(PUSH_SEND_SEND_OPTIONS.retryLimit)
   })
 })

@@ -48,8 +48,8 @@ pnpm knip           # un export usado solo en su propio archivo voltea el job
 - PostgreSQL vía Supabase (Auth + Realtime) · Drizzle ORM · Zod 4 · pg-boss
 - shadcn/ui + Tailwind CSS v4 · Vitest + Playwright + Storybook
 - **Imágenes: Cloudflare R2** (`src/shared/storage/r2.ts`), no Supabase Storage
-- Resend (email transaccional) · Web Push (VAPID)
-- **WhatsApp: solo el bot con IA del complejo** (extra pago, coexistencia vía Kapso, OpenAI `gpt-6.2-sol` en `whatsapp-bot.agent.ts`; flag `whatsapp_bot`). Sin mensajes masivos ni recordatorios. Decisión base: `docs/decisions/2026-10-20-bot-whatsapp.md`
+- Resend (email transaccional). **Sin push web** desde el 2026-12-01 (ver Vetos).
+- **WhatsApp: el bot con IA del complejo** (extra pago, coexistencia vía Kapso, OpenAI `gpt-6.2-sol` en `whatsapp-bot.agent.ts`; flag `whatsapp_bot`) **y los avisos de TurnoGol al complejo** desde el número propio de TurnoGol (en construcción: `docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md`). Sin mensajes masivos ni recordatorios al jugador. Decisión base del bot: `docs/decisions/2026-10-20-bot-whatsapp.md`
 
 ## Arquitectura
 
@@ -106,9 +106,10 @@ Decisiones tomadas que un modelo tendería a re-proponer. Se cambian solo con de
 - **Caja/Cantina**: catálogo en tablas, no volver a `tenants.settings`. Cierres legacy con `expected_cash NULL`: nunca reinterpretarlos.
 - **Torneos**: detrás del flag `tournaments` (global `false`), chequeado en páginas y en cada Server Action. Todo lo que ocupa cancha es una fila en `bookings`.
 - **No hay billetera virtual del jugador**: los reembolsos se resuelven entre jugador y complejo.
-- **Recordatorio de turno al jugador: no es una función de la web a promover ni ampliar** (2026-11-27, deja sin efecto la del 16/11). Queda como idea para la app oficial iOS/Android ([`docs/planning/2026-11-27-app-nativa-ideas.md`](docs/planning/2026-11-27-app-nativa-ideas.md)). El worker `player-reminders` (push 24 h y 2 h) **sigue en el código**: no apagarlo ni extenderlo sin pedido.
+- **Recordatorio de turno al jugador: no es una función de la web a promover ni ampliar** (2026-11-27, deja sin efecto la del 16/11). Queda como idea para la app oficial iOS/Android ([`docs/planning/2026-11-27-app-nativa-ideas.md`](docs/planning/2026-11-27-app-nativa-ideas.md)). El worker `player-reminders` se retiró con el push web (2026-12-01).
+- **Push solo con app nativa** (2026-12-01, [`decisión`](docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md)): el push web (PWA) se eliminó entero, para staff y jugador, porque nunca anduvo de forma confiable. No reintroducir service worker, VAPID ni carteles de permiso; no prometer notificaciones push en textos. Los avisos al complejo van por mail y por WhatsApp desde el número de TurnoGol.
 - **El jugador no tiene Realtime** (polling/refresh): Realtime es solo para la grilla admin.
-- Push al staff respeta el **horario silencioso** (00–08 → `startAfter` a las 08:00, `push-quiet-hours.ts`).
+- Los avisos al staff respetan el **horario silencioso** (00–08 → `startAfter` a las 08:00, `src/modules/notifications/quiet-hours.ts`).
 - **Facturación AFIP fuera de scope v1** (ADR-011). Consentimiento = `players.agreed_to_terms_at` + `audit_logs`; **no existe `consent_records`**. +18: ADR-012.
 
 ## Producción

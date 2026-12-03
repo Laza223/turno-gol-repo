@@ -20,9 +20,6 @@ vi.mock('@/components/layout/admin-sidebar', () => ({ AdminSidebar: () => null }
 vi.mock('@/components/layout/admin-bottom-nav', () => ({ AdminBottomNav: () => null }))
 vi.mock('@/components/layout/admin-header', () => ({ AdminHeader: () => null }))
 vi.mock('@/components/layout/status-banner', () => ({ StatusBanner: () => null }))
-vi.mock('@/components/admin/PushNotificationManagerLoader', () => ({
-  PushNotificationManagerLoader: () => null,
-}))
 
 import { AdminLayoutShell } from '@/components/layout/admin-layout-shell'
 

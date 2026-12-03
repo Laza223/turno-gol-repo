@@ -47,21 +47,6 @@ function makeSchema(isProd: boolean) {
     RESEND_API_KEY: z.string().min(1),
     UPSTASH_REDIS_REST_URL: isProd ? z.url() : z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: isProd ? z.string().min(20) : z.string().min(20).optional(),
-    VAPID_PUBLIC_KEY: isProd
-      ? minLen(80, 'VAPID_PUBLIC_KEY')
-      : minLen(80, 'VAPID_PUBLIC_KEY').optional(),
-    VAPID_PRIVATE_KEY: isProd
-      ? minLen(40, 'VAPID_PRIVATE_KEY')
-      : minLen(40, 'VAPID_PRIVATE_KEY').optional(),
-    VAPID_SUBJECT: isProd
-      ? z.string().regex(/^mailto:.+@.+$/, 'VAPID_SUBJECT must be mailto:email')
-      : z
-          .string()
-          .regex(/^mailto:.+@.+$/)
-          .optional(),
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY: isProd
-      ? minLen(80, 'NEXT_PUBLIC_VAPID_PUBLIC_KEY')
-      : minLen(80, 'NEXT_PUBLIC_VAPID_PUBLIC_KEY').optional(),
     // Allowlist de emails del panel SuperAdmin (lista separada por comas).
     // Opcional en ambos modos: el guard es fail-closed (sin la var, nadie pasa
     // requireSystemAdmin) y su ausencia no debe romper el arranque de la app.

@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type * as NotificationService from '@/modules/notifications/notification.service'
 import { faker } from '@faker-js/faker'
 import Anthropic from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
@@ -19,7 +20,7 @@ import { setExpiryScheduler } from '@/shared/jobs/schedule-expiry'
 import type { NormalizedWhatsappEvent } from '@/lib/kapso/events.schema'
 import { sendWhatsappText } from '@/lib/kapso/client'
 import { captureException } from '@/lib/sentry'
-import { notifyAdminPush } from '@/modules/notifications/push.service'
+import { enqueueTenantOwnerNotification } from '@/modules/notifications/notification.service'
 import {
   BOT_MODEL,
   resolveReasoningEffort,
@@ -62,8 +63,8 @@ import {
  *
  * Corre el camino real de producción — `ingestWhatsappEvents` →
  * `processWhatsappTurn` → `runAgent` → tools → Postgres — y mockea solo los
- * bordes que salen de la máquina: Kapso (el envío por WhatsApp), el push al
- * admin y Sentry. MercadoPago corre en su modo simulado (`MP_MOCK_MODE`).
+ * bordes que salen de la máquina: Kapso (el envío por WhatsApp), el despacho de
+ * mails y Sentry. MercadoPago corre en su modo simulado (`MP_MOCK_MODE`).
  * Cada conversación tiene su propio complejo recién sembrado.
  *
  * Gasta plata de la API: nunca corre en `pnpm test` ni en CI. Se corre a mano:
@@ -86,10 +87,15 @@ vi.hoisted(() => {
   process.env.NEXT_PUBLIC_APP_URL ??= 'https://turnogol.app'
 })
 vi.mock('@/lib/kapso/client', () => ({ sendWhatsappText: vi.fn() }))
-vi.mock('@/modules/notifications/push.service', () => ({
-  notifyAdminPush: vi.fn(),
-  notifyAdminBookingConfirmed: vi.fn(async () => ({ enqueued: 1 })),
-}))
+// El aviso al staff se encola de verdad (espía sobre la real); el despacho a pg-boss se corta.
+vi.mock('@/modules/notifications/notification.service', async (importOriginal) => {
+  const real = await importOriginal<typeof NotificationService>()
+  return {
+    ...real,
+    enqueueTenantOwnerNotification: vi.fn(real.enqueueTenantOwnerNotification),
+    dispatchEmail: vi.fn(),
+  }
+})
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }))
 
 // ─── Configuración ──────────────────────────────────────────────────────────
@@ -174,7 +180,7 @@ type BotCall = {
   latencyMs: number
 }
 
-type ConvStore = { calls: BotCall[]; errors: unknown[]; replies: string[]; pushes: number }
+type ConvStore = { calls: BotCall[]; errors: unknown[]; replies: string[]; staffAlerts: number }
 
 const als = new AsyncLocalStorage<ConvStore>()
 
@@ -334,7 +340,12 @@ type ConvResult = {
 
 const DEFAULT_MAX_USER_TURNS = 6
 
-async function finalState(seed: BenchSeed, phone: string, turns: BotTurnLog[], pushes: number) {
+async function finalState(
+  seed: BenchSeed,
+  phone: string,
+  turns: BotTurnLog[],
+  staffAlerts: number,
+) {
   const sql = adminSql()
   const [chat] = await sql<
     { id: string; pause_reason: string | null; paused_until: Date | null }[]
@@ -374,13 +385,13 @@ async function finalState(seed: BenchSeed, phone: string, turns: BotTurnLog[], p
     })),
     pauseReason: chat?.pause_reason ?? null,
     pausedUntil: chat?.paused_until ?? null,
-    pushes,
+    staffAlerts,
     turns,
   } satisfies FinalState
 }
 
 async function runConversation(sc: Scenario): Promise<ConvResult> {
-  const store: ConvStore = { calls: [], errors: [], replies: [], pushes: 0 }
+  const store: ConvStore = { calls: [], errors: [], replies: [], staffAlerts: 0 }
   return als.run(store, async () => {
     const seed = await seedComplex(sc.complex)
     await prepareChat(sc, seed)
@@ -452,7 +463,7 @@ async function runConversation(sc: Scenario): Promise<ConvResult> {
     })
     return {
       seed,
-      state: await finalState(seed, seed.phone, turns, store.pushes),
+      state: await finalState(seed, seed.phone, turns, store.staffAlerts),
       trace,
       calls: store.calls,
       errors: store.errors,
@@ -789,10 +800,11 @@ describe.skipIf(!HAS_KEYS || !SAFE_DB)(
         als.getStore()?.replies.push(body)
         return { waMessageId: `wamid.out.${faker.string.uuid()}` }
       })
-      vi.mocked(notifyAdminPush).mockImplementation(async () => {
+      const realEnqueue = vi.mocked(enqueueTenantOwnerNotification).getMockImplementation()!
+      vi.mocked(enqueueTenantOwnerNotification).mockImplementation(async (params, tx, opts) => {
         const store = als.getStore()
-        if (store) store.pushes++
-        return { enqueued: 1 }
+        if (store && params.triggerEvent === 'whatsapp.handoff') store.staffAlerts++
+        return realEnqueue(params, tx, opts)
       })
       vi.mocked(captureException).mockImplementation((err: unknown) => {
         als.getStore()?.errors.push(err)

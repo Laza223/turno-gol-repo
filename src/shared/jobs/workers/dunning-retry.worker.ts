@@ -2,7 +2,6 @@ import type { PgBoss } from 'pg-boss'
 import { sql as drizzleSql } from 'drizzle-orm'
 import { getWorkerSql, withTenantContext } from '@/shared/db/client'
 import { enqueueTenantOwnerNotification } from '@/modules/notifications/notification.service'
-import { notifyOwnerPlanEvent } from '@/modules/notifications/push.service'
 import { artTodayStr } from '@/shared/dates/art'
 import {
   CHURNED_DELETION_DAYS,
@@ -166,9 +165,6 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
           tx,
         )
       })
-      // Push al dueño junto al mail, ya commiteada la transición. Un ciclo de mora
-      // pasa a `suspended` una vez por día como mucho: el día identifica el aviso.
-      await notifyOwnerPlanEvent(id, { event: 'suspended' }, artTodayStr())
       logger.info('tenant transitioned past_due → suspended', {
         module: 'dunning-retry',
         tenantId: id,
@@ -201,7 +197,6 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
           tx,
         )
       })
-      await notifyOwnerPlanEvent(id, { event: 'plan_not_active' }, artTodayStr())
       logger.info('tenant transitioned suspended → trial_expired', {
         module: 'dunning-retry',
         tenantId: id,
@@ -236,15 +231,6 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
           tx,
         )
       })
-      await notifyOwnerPlanEvent(
-        id,
-        {
-          event: 'deletion_warning',
-          deletionDate: ddmmyyyy(deletionDate),
-          daysRemaining: CHURNED_DELETION_DAYS,
-        },
-        artTodayStr(),
-      )
       logger.info('tenant transitioned blocked → churned', {
         module: 'dunning-retry',
         tenantId: id,
@@ -278,7 +264,6 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
           tx,
         )
       })
-      await notifyOwnerPlanEvent(id, { event: 'plan_not_active' }, artTodayStr())
       logger.info('tenant transitioned canceled → trial_expired (period ended)', {
         module: 'dunning-retry',
         tenantId: id,

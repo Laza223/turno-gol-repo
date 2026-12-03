@@ -8,7 +8,6 @@ import {
 } from '../../_helpers/booking-seed'
 import { bookingInstants } from '../../_helpers/booking-instants'
 import { randomUUID } from 'node:crypto'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-221 — Métricas (sesión ADMIN, ve negocio + sistema).
@@ -54,7 +53,6 @@ test.describe('TG-HP-221 — Métricas admin (negocio + sistema)', () => {
     const seededTimeStart = '05:00'
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

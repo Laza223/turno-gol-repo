@@ -4,6 +4,9 @@ import { insertSystemAuditLog } from '@/shared/db/audit'
 import { track } from '@/shared/observability'
 import { deletePlayerPhotoObject } from './player-photo.service'
 
+/** Lo que muestra el complejo en lugar del nombre en los turnos fijos del jugador. */
+const REMOVED_CONTACT_NAME = 'Jugador eliminado'
+
 export class PlayerNotFoundError extends Error {
   constructor(playerId: string) {
     super(`Player ${playerId} not found`)
@@ -29,7 +32,10 @@ export class PlayerAlreadyAnonymizedError extends Error {
  *   2. Status → 'anonymized'; ban fields cleared.
  *   3. player_tenant_relationships → deleted (all tenants).
  *   4. tenant_player_bans → deleted (all tenants).
- *   5. bookings.player_id → NULL (preserves booking history for financial
+ *   5. abonados: sus turnos fijos siguen como estaban pero sin cuenta, con
+ *      contact_name 'Jugador eliminado' y sin teléfono; las fechas que faltan
+ *      jugar muestran ese mismo nombre.
+ *      bookings.player_id → NULL (preserves booking history for financial
  *      metrics without linking back to the anonymized player).
  *   6. payments.player_id → NULL (same reasoning).
  *   7. RIVAL (migr. 099): su WhatsApp guardado se borra de TODOS sus partidos; los
@@ -55,6 +61,13 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
   let avatarUrl: string | null = null
 
   await db.transaction(async (tx) => {
+    // ORDEN DE LOCKS: los turnos fijos ANTES que el jugador. El worker de fijos (y
+    // reactivar o editar un fijo) toman el fijo y después insertan o tocan fechas,
+    // que por la FK piden la fila del jugador: al revés, Postgres corta a uno.
+    await tx.execute(sql`
+      SELECT id FROM abonados WHERE player_id = ${playerId} ORDER BY id FOR UPDATE
+    `)
+
     const rows = await tx.execute(sql`
       SELECT id, status, email, avatar_url FROM players WHERE id = ${playerId} FOR UPDATE
     `)
@@ -86,6 +99,34 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
     await tx.execute(sql`
       DELETE FROM player_tenant_relationships WHERE player_id = ${playerId}
     `)
+
+    // Turnos fijos (activos o no): quedan sin cuenta y sin los datos de contacto.
+    // Va ANTES del UPDATE de `bookings` por el orden de locks del repo (primero el
+    // fijo, después sus fechas: ver `lockAbonadoForCoverage`). Se vuelven a leer
+    // por si apareció alguno después del lock de arriba.
+    const fixedRows = await tx.execute(sql`
+      SELECT id FROM abonados WHERE player_id = ${playerId} ORDER BY id FOR UPDATE
+    `)
+    for (const { id } of fixedRows as unknown as Array<{ id: string }>) {
+      await tx.execute(sql`
+        UPDATE abonados
+        SET player_id = NULL, contact_name = ${REMOVED_CONTACT_NAME}, contact_phone = NULL,
+            updated_at = NOW()
+        WHERE id = ${id}
+      `)
+      // Sin cuenta, cada fecha muestra el nombre del fijo. Solo las que faltan
+      // jugar: un turno terminal no admite cambios (trigger de `bookings`).
+      // `player_id` se anula en la misma sentencia: tocar la fecha dos veces vuelve
+      // a chequear sus FK y pide la cancha, que otra carga puede tener tomada.
+      await tx.execute(sql`
+        UPDATE bookings
+        SET guest_name = ${REMOVED_CONTACT_NAME}, guest_phone = NULL, updated_at = NOW(),
+            player_id = CASE WHEN player_id = ${playerId} THEN NULL ELSE player_id END
+        WHERE abonado_id = ${id}
+          AND status IN ('confirmed', 'pending_payment')
+          AND ends_at > NOW()
+      `)
+    }
 
     await tx.execute(sql`
       UPDATE bookings SET player_id = NULL, updated_at = NOW()

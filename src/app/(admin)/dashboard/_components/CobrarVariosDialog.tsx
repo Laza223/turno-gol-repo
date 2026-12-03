@@ -7,6 +7,7 @@ import type { GridBooking } from '@/lib/booking/grid-cells'
 import { listToChargeNow } from '@/lib/dashboard/today-board'
 import { formatArs } from '@/lib/format'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
+import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { ChargeCard } from './ChargeCard'
 import type { HoyCourt } from './HoyChargeModal'
 
@@ -72,9 +73,9 @@ export function CobrarVariosDialog({
         if (open) return
         // Igual que el modal de un turno: un cierre por error dejaría el resultado sin mirar.
         if (busy.current.size > 0) return
-        // Al cerrar se refresca siempre: un cobro cortado por la red pudo haber
-        // entrado, y el aviso de reintento vive en las tarjetas que se desmontan.
-        onMutated()
+        // Al cerrar se refresca: un cobro cortado por la red pudo haber entrado. El
+        // reintento queda guardado con su turno aunque las tarjetas se desmonten.
+        refreshKeepingCharges(onMutated)
         onClose()
       }}
     >
@@ -105,7 +106,7 @@ export function CobrarVariosDialog({
                 onMutated={onMutated}
                 onOpenFull={() => onOpenBooking(booking.id)}
                 onBusyChange={onBusyChange}
-                extraActions={
+                extraActions={(disabled) =>
                   // Toda tarjeta acá ya terminó y debe plata: solo falta que la
                   // pantalla haya cableado las acciones (Hoy y la Grilla lo hacen).
                   actions.writeOffBookingAction &&
@@ -119,9 +120,10 @@ export function CobrarVariosDialog({
                         writeOffBookingAction: actions.writeOffBookingAction,
                         undoWriteOffAction: actions.undoWriteOffAction,
                       }}
+                      disabled={disabled}
                       onDone={onMutated}
                     />
-                  ) : undefined
+                  ) : null
                 }
               />
             </li>

@@ -4,9 +4,12 @@ export function unconfirmedMessage(what: string): string {
 }
 
 /**
- * La salida de un reintento que el servidor rechazó sin poder fijarse si el primer
- * envío había entrado: ese motivo puede no irse nunca (sin permiso, plan frenado).
- * Solo se dibuja en ese caso, abajo del botón de reintentar, y avisa el riesgo.
+ * La otra salida de un envío sin confirmar: va abajo del botón de reintentar y avisa
+ * el riesgo. En `/caja` se dibuja solo si rechazaron el reintento sin poder fijarse
+ * si el primero había entrado (ese motivo puede no irse nunca: sin permiso, plan
+ * frenado). En el cobro de un turno está siempre (decisión del dueño, 2026-12-03):
+ * un cobro de turno no se anula, así que un toque por error no puede quedar obligado
+ * a reintentarse.
  */
 export function DiscardRetry({
   disabled,

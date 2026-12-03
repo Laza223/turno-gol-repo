@@ -24,6 +24,7 @@ import {
 } from '@/app/(admin)/abonados/actions'
 import { artTodayStr } from '@/shared/dates/art'
 import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
+import { settleTabAction } from '@/app/(admin)/caja/cantina/actions'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { BookingDetailCard } from './BookingDetailCard'
 import BookingActions from './BookingActions'
@@ -105,6 +106,7 @@ export default async function ReservaDetailPage(props: Props) {
                 addBookingChargeAction,
                 completeAndChargeBookingAction,
                 chargeDebtAction,
+                settleTabAction,
                 markNoShowAction,
                 settleBookingsBatchAction,
                 voidSettlementAction,
@@ -172,6 +174,11 @@ export default async function ReservaDetailPage(props: Props) {
             playerPhone={booking.playerPhone}
             priceSnapshot={booking.priceSnapshot}
             chargesTotal={charges?.chargesTotal ?? 0}
+            pendingCents={
+              charges
+                ? toGridBooking(booking, charges.chargesTotal, charges.writtenOff).pending!
+                : 0
+            }
             settlementId={booking.settlementId}
             completeAndChargeBookingAction={completeAndChargeBookingAction}
             markNoShowAction={markNoShowAction}

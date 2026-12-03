@@ -977,8 +977,8 @@ export default defineConfig({
 >   en Storybook) en una matriz de 3 shards × 2 temas (light/dark), agregados por un job
 >   `stories` que falla si cualquier shard falló.
 > - **`e2e-tests` y `visual-regression` corren en cada Pull Request, en `push` a `main` y por
->   `workflow_dispatch`** (2026-12-03). El 2026-12-03 `main` no tenía ningún required status check
->   y el deploy de producción no esperaba al CI.
+>   `workflow_dispatch`** (2026-12-03). Desde ese día `main` exige seis checks para mergear
+>   (`CONTRIBUTING.md` §3); el deploy de producción sigue sin esperar al CI de `main`.
 > - El job de e2e en CI corre **solo `--grep @critical` en `chromium`** (no las 3 suites de
 >   `test:e2e:ci`): el runner estándar de 2 cores no las banca encima del stack de Supabase. La
 >   suite completa (mobile, axe, cross-browser) corre local o en un futuro job nightly.
@@ -1092,8 +1092,8 @@ jobs:
 ### 10.3 Reglas de deploy
 
 > [!WARNING]
-> Es el diseño buscado, no lo que pasa: el 2026-12-03 ni el merge ni el deploy se bloqueaban
-> con un check en rojo.
+> Estado real al 2026-12-03: lo que se bloquea es el **merge**, con seis checks obligatorios
+> (`CONTRIBUTING.md` §3). El deploy no vuelve a esperar al CI de `main`.
 
 ```
 ┌──────────────────────────────────────────────────────┐

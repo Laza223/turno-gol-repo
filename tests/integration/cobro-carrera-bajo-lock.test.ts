@@ -27,7 +27,11 @@ vi.mock('@/modules/staff/guards', () => ({ requireOperatorStaff: vi.fn() }))
 
 import { revalidatePath } from 'next/cache'
 import { requireOperatorStaff } from '@/modules/staff/guards'
-import { addBookingChargeAction, settleBookingsBatchAction } from '@/app/(admin)/reservas/actions'
+import {
+  addBookingChargeAction,
+  createMultiDateEventAction,
+  settleBookingsBatchAction,
+} from '@/app/(admin)/reservas/actions'
 import { settleAbonadoPeriodAction } from '@/app/(admin)/abonados/actions'
 import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
 import {
@@ -36,6 +40,8 @@ import {
   updateAbonadoAgreement,
 } from '@/modules/abonados/abonado.service'
 import { cancelByAdmin, handleNoShow } from '@/modules/bookings/booking.cancellation'
+import { createMultiDateEventBookings } from '@/modules/bookings/booking.service'
+import { chargeConflictMessage } from '@/modules/cashflow/cashflow.service'
 import { writeOffBooking } from '@/modules/bookings/booking.write-off'
 import {
   assignSettlementCoverageForAbonado,
@@ -536,6 +542,195 @@ describe('reenviar un cobro con el primer pedido todavía en vuelo', () => {
     expect(await cajaTotal(tenantId)).toBe(PRICE)
     expect(refreshed()).toContain('/grilla')
   })
+
+  it.each(['en vuelo', 'ya commiteado'] as const)(
+    'cobrar junto por Caja OTRO turno bajo la misma clave (%s) nombra lo ya registrado',
+    async (moment) => {
+      const { sql, tenantId, staffId, bookingId } = await setupBooking()
+      const [other] = await sql<{ id: string }[]>`
+        INSERT INTO bookings (
+          tenant_id, court_id, player_id, date, time_start, time_end, starts_at, ends_at,
+          price_snapshot, deposit_amount, deposit_status, payment_method, status
+        )
+        SELECT tenant_id, court_id, player_id, date + 1, time_start, time_end,
+               starts_at + INTERVAL '1 day', ends_at + INTERVAL '1 day',
+               price_snapshot, deposit_amount, deposit_status, payment_method, status
+        FROM bookings WHERE id = ${bookingId}
+        RETURNING id
+      `
+      const input = { bookingIds: [bookingId], ...byCaja() }
+      const first = await holdUncommitted(tenantId, async (tx) => {
+        await settleBookingsBatch(tenantId, staffId, input, tx)
+      })
+      const resend = () => settleBookingsBatchAction({ ...input, bookingIds: [other!.id] })
+
+      let res
+      if (moment === 'en vuelo') {
+        res = value(await race(first, resend))
+      } else {
+        await first.commit()
+        res = await resend()
+      }
+
+      expect(res).toEqual({ success: false, error: chargeConflictMessage(PRICE) })
+      expect(await settlementOf(other!.id)).toBeNull()
+      expect(await cajaTotal(tenantId)).toBe(PRICE)
+      expect(refreshed()).toContain('/grilla')
+    },
+  )
+
+  const eventByCaja = (courtId: string) => ({
+    courtId,
+    dates: [addDays(artTodayStr(), 2), addDays(artTodayStr(), 3)],
+    timeStart: '15:00',
+    timeEnd: '16:00',
+    guestName: 'Evento de prueba',
+    totalAmount: PRICE,
+    paymentMode: 'caja' as const,
+    charges: [{ amount: PRICE, method: 'cash' as const }],
+    clientIdempotencyKey: randomUUID(),
+  })
+
+  async function eventInFlight(
+    tenantId: string,
+    staffUserId: string,
+    input: ReturnType<typeof eventByCaja>,
+  ) {
+    let created = { settlementId: null as string | null, bookingIds: [] as string[] }
+    const holder = await holdUncommitted(tenantId, async (tx) => {
+      const out = await createMultiDateEventBookings(tenantId, { ...input, staffUserId }, tx)
+      created = { settlementId: out.settlementId, bookingIds: out.bookings.map((b) => b.id) }
+    })
+    return { holder, created }
+  }
+
+  async function eventRows(tenantId: string) {
+    const [r] = await getSql()<{ bookings: number; settlements: number }[]>`
+      SELECT
+        (SELECT COUNT(*) FROM bookings WHERE tenant_id = ${tenantId})::int AS bookings,
+        (SELECT COUNT(*) FROM booking_settlements WHERE tenant_id = ${tenantId})::int AS settlements
+    `
+    return r!
+  }
+
+  it('evento de varias fechas cobrado por Caja devuelve el mismo evento', async () => {
+    const { tenantId, staffId, courtId } = await setupTenant()
+    const input = eventByCaja(courtId)
+    const { holder, created } = await eventInFlight(tenantId, staffId, input)
+
+    const res = value(await race(holder, () => createMultiDateEventAction(input)))
+
+    expect(res).toMatchObject({ success: true, settlementId: created.settlementId })
+    if (res.success) expect(res.bookings.map((b) => b.id)).toEqual(created.bookingIds)
+    expect(await eventRows(tenantId)).toEqual({ bookings: 2, settlements: 1 })
+    expect(await cajaTotal(tenantId)).toBe(PRICE)
+    expect(refreshed()).toContain('/grilla')
+  })
+
+  it.each(['en vuelo', 'ya commiteado'] as const)(
+    'evento de varias fechas con otro monto bajo la misma clave (%s) nombra lo ya registrado',
+    async (moment) => {
+      const { tenantId, staffId, courtId } = await setupTenant()
+      const input = eventByCaja(courtId)
+      const other = {
+        ...input,
+        totalAmount: PRICE / 2,
+        charges: [{ amount: PRICE / 2, method: 'cash' as const }],
+      }
+      const { holder } = await eventInFlight(tenantId, staffId, input)
+
+      let res
+      if (moment === 'en vuelo') {
+        res = value(await race(holder, () => createMultiDateEventAction(other)))
+      } else {
+        await holder.commit()
+        res = await createMultiDateEventAction(other)
+      }
+
+      expect(res.success).toBe(false)
+      if (!res.success) expect(res.error).toMatch(/ya se había registrado por/)
+      expect(await eventRows(tenantId)).toEqual({ bookings: 2, settlements: 1 })
+      expect(await cajaTotal(tenantId)).toBe(PRICE)
+      expect(refreshed()).toContain('/grilla')
+    },
+  )
+
+  it('evento de varias fechas reenviado con otra fecha no responde éxito', async () => {
+    const { tenantId, staffId, courtId } = await setupTenant()
+    const input = eventByCaja(courtId)
+    const { holder } = await eventInFlight(tenantId, staffId, input)
+    const other = { ...input, dates: [...input.dates, addDays(artTodayStr(), 4)] }
+
+    const res = value(await race(holder, () => createMultiDateEventAction(other)))
+
+    expect(res.success).toBe(false)
+    if (!res.success) expect(res.error).toMatch(/ya se había registrado por/)
+    expect(await eventRows(tenantId)).toEqual({ bookings: 2, settlements: 1 })
+    expect(await cajaTotal(tenantId)).toBe(PRICE)
+  })
+
+  it.each([
+    ['otra cancha', 'en vuelo'],
+    ['otra cancha', 'ya commiteado'],
+    ['otra hora', 'en vuelo'],
+    ['otra hora', 'ya commiteado'],
+  ] as const)(
+    'evento de varias fechas reenviado en %s bajo la misma clave (%s) nombra lo ya registrado',
+    async (change, moment) => {
+      const { sql, tenantId, staffId, courtId } = await setupTenant()
+      const secondCourtId = await insertCourt(sql, tenantId)
+      await sql`
+        UPDATE courts SET pricing = (SELECT pricing FROM courts WHERE id = ${courtId})
+        WHERE id = ${secondCourtId}
+      `
+      const input = eventByCaja(courtId)
+      const other =
+        change === 'otra cancha'
+          ? { ...input, courtId: secondCourtId }
+          : { ...input, timeStart: '17:00', timeEnd: '18:00' }
+      const { holder } = await eventInFlight(tenantId, staffId, input)
+      const resend = () => createMultiDateEventAction(other)
+
+      let res
+      if (moment === 'en vuelo') {
+        res = value(await race(holder, resend))
+      } else {
+        await holder.commit()
+        res = await resend()
+      }
+
+      expect(res).toEqual({ success: false, error: chargeConflictMessage(PRICE) })
+      expect(await eventRows(tenantId)).toEqual({ bookings: 2, settlements: 1 })
+      expect(await cajaTotal(tenantId)).toBe(PRICE)
+      expect(refreshed()).toContain('/grilla')
+    },
+  )
+
+  const half = { amount: PRICE / 2, method: 'cash' as const }
+
+  it.each([
+    ['con una de menos', [half, half], [half]],
+    ['con una de más', [half], [half, half]],
+    ['juntadas en una', [half, half], [{ amount: PRICE, method: 'cash' as const }]],
+  ])(
+    'evento de varias fechas reenviado con las líneas %s nombra el total registrado',
+    async (_label, sent, resent) => {
+      const { tenantId, courtId } = await setupTenant()
+      const total = (lines: (typeof half)[]) => lines.reduce((acc, l) => acc + l.amount, 0)
+      const input = { ...eventByCaja(courtId), totalAmount: total(sent), charges: sent }
+      expect((await createMultiDateEventAction(input)).success).toBe(true)
+
+      const res = await createMultiDateEventAction({
+        ...input,
+        totalAmount: total(resent),
+        charges: resent,
+      })
+
+      expect(res).toEqual({ success: false, error: chargeConflictMessage(total(sent)) })
+      expect(await eventRows(tenantId)).toEqual({ bookings: 2, settlements: 1 })
+      expect(await cajaTotal(tenantId)).toBe(total(sent))
+    },
+  )
 
   it.each(['pack', 'monthly'] as const)(
     'saldar un turno fijo por Caja (%s) devuelve el mismo saldado',

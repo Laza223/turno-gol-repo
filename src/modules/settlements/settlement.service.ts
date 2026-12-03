@@ -215,6 +215,31 @@ export async function findReplayOutcome(
   }
 }
 
+/**
+ * El saldado ya registrado si este pedido a Caja es un reenvío, o `null` si hay
+ * que hacerlo. La misma clave con otro cobro es un conflicto.
+ *
+ * Llamar con las filas YA BLOQUEADAS: antes del lock, un reenvío con el primer
+ * pedido todavía en vuelo no veía su cobro y terminaba respondiendo error.
+ */
+async function resolveCajaReplay(
+  tenantId: string,
+  input: { paymentOrigin: 'caja' | 'already_settled'; clientIdempotencyKey?: string | undefined },
+  splitCharges: readonly SplitCharge[],
+  tx: DbTx,
+): Promise<SettlementOutcome | null> {
+  if (input.paymentOrigin !== 'caja' || !input.clientIdempotencyKey) return null
+  const idempotent = await resolveIdempotentCharges(
+    tenantId,
+    splitCharges,
+    input.clientIdempotencyKey,
+    tx,
+  )
+  if (!idempotent.ok) throw new SettlementConflictError(idempotent.error)
+  if (idempotent.newChargingCents > 0) return null
+  return findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+}
+
 async function linkBookingsToSettlement(
   tenantId: string,
   bookingIds: readonly string[],
@@ -356,27 +381,13 @@ export async function settleAbonadoPeriod(
 ): Promise<SettlementOutcome> {
   const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
 
-  if (input.paymentOrigin === 'caja' && input.clientIdempotencyKey) {
-    const idempotent = await resolveIdempotentCharges(
-      tenantId,
-      splitCharges,
-      input.clientIdempotencyKey,
-      tx,
-    )
-    if (!idempotent.ok) {
-      throw new SettlementConflictError(idempotent.error)
-    }
-    if (idempotent.newChargingCents === 0) {
-      const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
-      if (replay) return replay
-    }
-  }
-
   // Lock sobre abonados primero para serializar compras/modificaciones concurrentes.
   const abonado = await lockAbonadoForCoverage(tenantId, input.abonadoId, tx)
   if (!abonado) {
     throw new SettlementValidationError('No se encontró el turno fijo.')
   }
+  const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
+  if (replay) return replay
   if (abonado.status === 'canceled') {
     throw new SettlementConflictError('Este turno fijo está cancelado.')
   }
@@ -519,22 +530,6 @@ export async function settleBookingsBatch(
 
   const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
 
-  if (input.paymentOrigin === 'caja' && input.clientIdempotencyKey) {
-    const idempotent = await resolveIdempotentCharges(
-      tenantId,
-      splitCharges,
-      input.clientIdempotencyKey,
-      tx,
-    )
-    if (!idempotent.ok) {
-      throw new SettlementConflictError(idempotent.error)
-    }
-    if (idempotent.newChargingCents === 0) {
-      const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
-      if (replay) return replay
-    }
-  }
-
   const idList = sql.join(
     uniqueIds.map((id) => sql`${id}::uuid`),
     sql`, `,
@@ -575,6 +570,9 @@ export async function settleBookingsBatch(
     deposit_status: string
     settlement_id: string | null
   }>
+
+  const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
+  if (replay) return replay
 
   if (rows.length !== uniqueIds.length) {
     throw new SettlementValidationError('Alguno de los turnos seleccionados no existe.')

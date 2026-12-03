@@ -69,8 +69,8 @@ type BookingRow = {
 /**
  * withTenantContext mockeado: corre el callback con un tx cuyo execute()
  * devuelve, EN ORDEN, cada array de `responses` (una entrada por cada
- * `tx.execute(...)` que dispare addBookingChargeAction: SELECT del booking,
- * [SELECT de idempotencyKey si aplica], SELECT de getBookingCharges).
+ * `tx.execute(...)` que dispare addBookingChargeAction: SELECT FOR UPDATE del
+ * booking, [SELECT de idempotencyKey si aplica], SELECT de getBookingCharges).
  */
 function mockTx(responses: unknown[][]) {
   const execute = vi.fn()
@@ -151,7 +151,6 @@ describe('addBookingChargeAction', () => {
   it('reserva confirmada sin cobros previos: crea un cashflow income/booking vinculado al booking', async () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_000_00 })], // SELECT booking
-      [bookingRow({ priceSnapshot: 100_000_00 })], // FOR UPDATE lock del booking (Hallazgo C)
       [], // getBookingCharges: sin cobros previos
       [{ writtenOff: 0 }], // getBookingCharges: sin perdido
     ])
@@ -181,7 +180,6 @@ describe('addBookingChargeAction', () => {
   it('rechaza un cobro que supera el saldo pendiente', async () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_00 })], // pendiente = $100
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (Hallazgo C)
       [], // sin cobros previos
       [{ writtenOff: 0 }], // sin perdido
     ])
@@ -202,12 +200,7 @@ describe('addBookingChargeAction', () => {
 
   // ENS-3 (b): cobro exacto al pendiente aceptado.
   it('acepta un cobro exactamente igual al saldo pendiente', async () => {
-    mockTx([
-      [bookingRow({ priceSnapshot: 100_00 })],
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (Hallazgo C)
-      [],
-      [{ writtenOff: 0 }],
-    ])
+    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [{ writtenOff: 0 }]])
     vi.mocked(createCashFlow).mockResolvedValue({ id: 'cf-2' } as never)
 
     const res = await addBookingChargeAction({
@@ -223,7 +216,6 @@ describe('addBookingChargeAction', () => {
   it('rechaza cualquier cobro si el turno ya está pagado por completo', async () => {
     mockTx([
       [bookingRow({ priceSnapshot: 50_000_00, depositAmount: 50_000_00, depositStatus: 'paid' })],
-      [bookingRow({ priceSnapshot: 50_000_00, depositAmount: 50_000_00, depositStatus: 'paid' })], // FOR UPDATE lock del booking (Hallazgo C)
       [], // sin cobros de mostrador; la seña ya cubre el precio entero
       [{ writtenOff: 0 }], // sin perdido
     ])
@@ -244,7 +236,6 @@ describe('addBookingChargeAction', () => {
   it('descuenta cobros de mostrador ya registrados antes de validar el nuevo', async () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_00 })],
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (Hallazgo C)
       [
         {
           id: 'cf-prev',
@@ -271,7 +262,6 @@ describe('addBookingChargeAction', () => {
   it('acepta varias líneas y suma su total contra el pendiente', async () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_00 })],
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (Hallazgo C)
       [], // sin cobros previos
       [{ writtenOff: 0 }], // sin perdido
     ])
@@ -306,7 +296,6 @@ describe('addBookingChargeAction', () => {
   it('rechaza si la SUMA de las líneas supera el pendiente, aunque cada una quepa individualmente', async () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_00 })],
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (Hallazgo C)
       [],
       [{ writtenOff: 0 }], // sin perdido
     ])
@@ -326,12 +315,7 @@ describe('addBookingChargeAction', () => {
   // Decisión del dueño 2026-09-25 (cobro por equipo): cada línea acepta un
   // `team` opcional (1 o 2) que se persiste como `bookingTeam`.
   it('acepta team 1/2 y lo manda a createCashFlow como bookingTeam', async () => {
-    mockTx([
-      [bookingRow({ priceSnapshot: 100_00 })],
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE
-      [],
-      [{ writtenOff: 0 }],
-    ])
+    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [{ writtenOff: 0 }]])
     vi.mocked(createCashFlow).mockResolvedValue({ id: 'cf-team' } as never)
 
     const res = await addBookingChargeAction({
@@ -358,12 +342,7 @@ describe('addBookingChargeAction', () => {
   })
 
   it('sin team, createCashFlow lo recibe igual que antes (sin bookingTeam)', async () => {
-    mockTx([
-      [bookingRow({ priceSnapshot: 100_00 })],
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE
-      [],
-      [{ writtenOff: 0 }],
-    ])
+    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [{ writtenOff: 0 }]])
     vi.mocked(createCashFlow).mockResolvedValue({ id: 'cf-no-team' } as never)
 
     const res = await addBookingChargeAction({
@@ -387,7 +366,6 @@ describe('addBookingChargeAction', () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_00 })],
       [], // idempotency key: no existe todavía
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (Hallazgo C)
       [], // getBookingCharges: sin cobros previos
       [{ writtenOff: 0 }], // getBookingCharges: sin perdido
     ])
@@ -451,7 +429,6 @@ describe('addBookingChargeAction', () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_00 })],
       [], // idempotency key: no existe todavía
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (Hallazgo C)
       [], // getBookingCharges: sin cobros previos
       [{ writtenOff: 0 }], // getBookingCharges: sin perdido
     ])
@@ -474,7 +451,6 @@ describe('addBookingChargeAction', () => {
     const dialect = new PgDialect()
     const tx = mockTx([
       [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking
       [], // getBookingCharges: sin cobros previos
       [{ writtenOff: 0 }], // getBookingCharges: sin perdido
     ])
@@ -536,7 +512,6 @@ describe('addBookingChargeAction', () => {
     mockTx([
       [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking: pendiente total $100
       [{ key: `${KEY}-0`, amount: 100_00, method: 'cash' }], // solo la línea 0 existe; la 1 es nueva
-      [bookingRow({ priceSnapshot: 100_00 })], // FOR UPDATE lock del booking (hay línea nueva que valida)
       [
         {
           id: 'cf-line0',
@@ -592,19 +567,15 @@ describe('addBookingChargeAction', () => {
       expect(res.error).toMatch(/60/)
     }
     expect(vi.mocked(createCashFlow)).not.toHaveBeenCalled()
-    const dialect2 = new PgDialect()
-    const queries = vi.mocked(tx.execute).mock.calls.map(([q]) => dialect2.sqlToQuery(q as SQL))
-    expect(queries.some((q) => q.sql.includes('FOR UPDATE'))).toBe(false)
   })
 
-  // El reintento idempotente NO toma el lock: alreadyRegistered=true corta
-  // antes de la validación de pendiente (ver test de arriba), así que el
-  // lock — que solo protege ese camino de validar+insertar — no aparece.
-  it('el reintento idempotente (alreadyRegistered) no toma el FOR UPDATE', async () => {
+  // El reenvío puede llegar con el primer pedido todavía sin commitear: la key
+  // solo se puede comparar DESPUÉS de esperar el lock del turno.
+  it('compara la clientIdempotencyKey con el turno ya bloqueado', async () => {
     const dialect = new PgDialect()
     const KEY = '44444444-4444-4444-8444-444444444444'
     const tx = mockTx([
-      [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking
+      [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking FOR UPDATE
       [{ key: `${KEY}-0`, amount: 100_00, method: 'cash' }], // ya existe, MISMO cobro
     ])
     vi.mocked(createCashFlow).mockResolvedValue({ id: 'cf-retry' } as never)
@@ -617,6 +588,9 @@ describe('addBookingChargeAction', () => {
 
     expect(res.success).toBe(true)
     const queries = vi.mocked(tx.execute).mock.calls.map(([q]) => dialect.sqlToQuery(q as SQL))
-    expect(queries.some((q) => q.sql.includes('FOR UPDATE'))).toBe(false)
+    const lockIdx = queries.findIndex((q) => q.sql.includes('FOR UPDATE'))
+    const dedupeIdx = queries.findIndex((q) => q.sql.includes('client_idempotency_key'))
+    expect(lockIdx).toBeGreaterThanOrEqual(0)
+    expect(dedupeIdx).toBeGreaterThan(lockIdx)
   })
 })

@@ -22,8 +22,12 @@
 -- links que importan (devoluciones, deudas). Se apagan ese trigger y
 -- `set_updated_at` solo dentro del bloque DO de abajo: `updated_at` NO puede moverse
 -- (de él cuelgan la corrección de 24 h y el cobro automático). Si algo falla ahí se
--- deshace todo, triggers incluidos. El LOCK frena las escrituras de reservas esos
--- instantes (las lecturas siguen) y evita un deadlock con un cobro en curso.
+-- deshace todo, triggers incluidos.
+--
+-- Locks: el LOCK del bloque tiene que ser lo PRIMERO que bloquea `bookings`. Si antes
+-- hay un lock más débil (un CREATE TRIGGER, un DROP TRIGGER), una transacción con una
+-- reserva tomada `FOR UPDATE` y la migración se esperan una a la otra: deadlock.
+-- Mientras dura, las escrituras de reservas esperan; las lecturas siguen.
 --
 -- Idempotente (una fila con `+` ya no entra) y compatible con el código anterior.
 -- Rollback: DROP TRIGGER normalize_bot_guest_phone ON bookings;
@@ -42,13 +46,6 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS normalize_bot_guest_phone ON bookings;
-CREATE TRIGGER normalize_bot_guest_phone
-  BEFORE INSERT ON bookings
-  FOR EACH ROW
-  WHEN (NEW.whatsapp_chat_id IS NOT NULL AND NEW.guest_phone ~ '^[0-9]{8,15}$')
-  EXECUTE FUNCTION normalize_bot_guest_phone_fn();
-
 DO $$
 BEGIN
   -- Las tablas tienen FORCE RLS: un rol que no la saltea no vería ni las reservas
@@ -58,6 +55,14 @@ BEGIN
   END IF;
 
   LOCK TABLE bookings IN EXCLUSIVE MODE;
+
+  -- `OR REPLACE`: repetible sin un DROP TRIGGER, que pide un lock más fuerte.
+  CREATE OR REPLACE TRIGGER normalize_bot_guest_phone
+    BEFORE INSERT ON bookings
+    FOR EACH ROW
+    WHEN (NEW.whatsapp_chat_id IS NOT NULL AND NEW.guest_phone ~ '^[0-9]{8,15}$')
+    EXECUTE FUNCTION normalize_bot_guest_phone_fn();
+
   ALTER TABLE bookings DISABLE TRIGGER enforce_booking_invariants;
   ALTER TABLE bookings DISABLE TRIGGER set_updated_at;
 

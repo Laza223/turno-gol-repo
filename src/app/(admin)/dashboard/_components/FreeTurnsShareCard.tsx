@@ -40,6 +40,63 @@ function freeTurnsTitle(total: number): string {
 }
 
 /**
+ * Los turnos libres de hoy, releídos con cada `refreshKey`. Un refresco que
+ * falla no borra lo que ya se sabía.
+ */
+function useFreeToday(slug: string, refreshKey: number): FreeToday {
+  const [free, setFree] = useState<FreeToday>(null)
+  useEffect(() => {
+    let ignore = false
+    const controller = new AbortController()
+    const date = computeArtNow().date
+    fetch(availabilityPath(slug, date), { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('availability')
+        const hours = freeHoursOf(await res.json())
+        if (!ignore) setFree({ date, hours })
+      })
+      .catch(() => {
+        if (!ignore) setFree((prev) => prev ?? 'unknown')
+      })
+    return () => {
+      ignore = true
+      controller.abort()
+    }
+  }, [slug, refreshKey])
+  return free
+}
+
+/** La placa de la historia para `plateKey` (día + horas que dibuja), ya descargada. */
+function useStoryPlate(slug: string, plateKey: string | null): Plate | null {
+  const [plate, setPlate] = useState<Plate | null>(null)
+  useEffect(() => {
+    if (!plateKey) return
+    let ignore = false
+    const date = plateKey.slice(0, 10)
+    const controller = new AbortController()
+    let objectUrl: string | null = null
+    fetch(storyImagePath(slug, date), { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('story')
+        const blob = await res.blob()
+        if (ignore) return
+        objectUrl = URL.createObjectURL(blob)
+        const file = storyFile(blob, slug, date)
+        setPlate({ key: plateKey, ok: true, url: objectUrl, file, canShare: canShareFile(file) })
+      })
+      .catch(() => {
+        if (!ignore) setPlate({ key: plateKey, ok: false })
+      })
+    return () => {
+      ignore = true
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [slug, plateKey])
+  return plate
+}
+
+/**
  * Los turnos que quedan libres hoy, con la imagen para la historia ya armada.
  * Reemplaza al botón flotante "Compartir horarios" (2026-12-01): flotaba sobre
  * los montos del tablero y no decía qué compartía ni para qué. Acá el motivo va
@@ -63,29 +120,13 @@ export function FreeTurnsShareCard({
   /** Cambia con cada refresco de Hoy (una vez por minuto): vuelve a contar los libres. */
   refreshKey: number
 }) {
-  const [free, setFree] = useState<FreeToday>(null)
-  const [plate, setPlate] = useState<Plate | null>(null)
   const [open, setOpen] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
   // Quién abrió el diálogo, para devolverle el foco al cerrarlo: el diálogo se
   // monta ya abierto y sin disparador propio, así que Radix no sabe a quién volver.
   const openerRef = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    const date = computeArtNow().date
-    fetch(availabilityPath(slug, date), { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('availability')
-        const hours = freeHoursOf(await res.json())
-        if (!controller.signal.aborted) setFree({ date, hours })
-      })
-      .catch(() => {
-        // Un refresco que falla no borra lo que ya se sabía.
-        if (!controller.signal.aborted) setFree((prev) => prev ?? 'unknown')
-      })
-    return () => controller.abort()
-  }, [slug, refreshKey])
+  const free = useFreeToday(slug, refreshKey)
 
   const known = free !== null && free !== 'unknown' ? free : null
   const shown = known ? known.hours.slice(0, MAX_HOURS) : []
@@ -95,35 +136,14 @@ export function FreeTurnsShareCard({
       ? `${known.date}|${shown.map((h) => `${h.time}x${h.freeCourts}`).join(',')}`
       : null
 
-  useEffect(() => {
-    if (!plateKey) return
-    const date = plateKey.slice(0, 10)
-    const controller = new AbortController()
-    let objectUrl: string | null = null
-    fetch(storyImagePath(slug, date), { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('story')
-        const blob = await res.blob()
-        if (controller.signal.aborted) return
-        objectUrl = URL.createObjectURL(blob)
-        const file = storyFile(blob, slug, date)
-        setPlate({ key: plateKey, ok: true, url: objectUrl, file, canShare: canShareFile(file) })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setPlate({ key: plateKey, ok: false })
-      })
-    return () => {
-      controller.abort()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [slug, plateKey])
+  const plate = useStoryPlate(slug, plateKey)
 
   if (free === null) return null
   if (known && known.hours.length === 0) return null
 
   // La imagen de otro juego de horas no se muestra: mientras no llegue la de `plateKey`, carga.
   const current = plate?.key === plateKey ? plate : null
-  const image = current?.ok ? current : null
+  const image = current?.ok === true ? current : null
   const imageFailed = current?.ok === false
   const total = known ? known.hours.reduce((sum, h) => sum + h.freeCourts, 0) : 0
   const hiddenHours = known ? known.hours.length - shown.length : 0
@@ -228,29 +248,13 @@ export function FreeTurnsShareCard({
               hasThumb && 'col-span-2',
             )}
           >
-            {image ? (
-              <>
-                <Button className={FLAT} onClick={image.canShare ? share : download}>
-                  {image.canShare ? (
-                    <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                  )}
-                  {image.canShare ? 'Compartir imagen' : 'Descargar imagen'}
-                </Button>
-                <Button variant="outline" onClick={openDialog} aria-haspopup="dialog">
-                  Elegir día y horarios
-                </Button>
-              </>
-            ) : hasThumb ? (
-              <Button className={FLAT} isLoading disabled>
-                Armando la imagen
-              </Button>
-            ) : (
-              <Button className={FLAT} onClick={openDialog} aria-haspopup="dialog">
-                Armar imagen
-              </Button>
-            )}
+            <FreeTurnsActions
+              image={image}
+              loading={hasThumb}
+              onShare={share}
+              onDownload={download}
+              onOpenDialog={openDialog}
+            />
           </div>
 
           {shareError && (
@@ -269,6 +273,48 @@ export function FreeTurnsShareCard({
           onClose={closeDialog}
         />
       )}
+    </>
+  )
+}
+
+function FreeTurnsActions({
+  image,
+  loading,
+  onShare,
+  onDownload,
+  onOpenDialog,
+}: {
+  image: Extract<Plate, { ok: true }> | null
+  /** Hay miniatura pero la imagen todavía no llegó. */
+  loading: boolean
+  onShare: () => void
+  onDownload: () => void
+  onOpenDialog: (event: MouseEvent<HTMLElement>) => void
+}) {
+  if (!image) {
+    return loading ? (
+      <Button className={FLAT} isLoading disabled>
+        Armando la imagen
+      </Button>
+    ) : (
+      <Button className={FLAT} onClick={onOpenDialog} aria-haspopup="dialog">
+        Armar imagen
+      </Button>
+    )
+  }
+  return (
+    <>
+      <Button className={FLAT} onClick={image.canShare ? onShare : onDownload}>
+        {image.canShare ? (
+          <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+        )}
+        {image.canShare ? 'Compartir imagen' : 'Descargar imagen'}
+      </Button>
+      <Button variant="outline" onClick={onOpenDialog} aria-haspopup="dialog">
+        Elegir día y horarios
+      </Button>
     </>
   )
 }

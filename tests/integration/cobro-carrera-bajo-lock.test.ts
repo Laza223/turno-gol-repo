@@ -646,3 +646,43 @@ describe('dar de baja un turno fijo mientras otro puesto trabaja sobre él', () 
     expect(res.keptDates).toEqual([])
   })
 })
+
+// Una fecha ya saldada no cambia de precio ni se borra, así que no hay que
+// tomarla: "Deshacer saldado" las suelta en otro orden y se cruzaban.
+describe('las fechas ya saldadas de un turno fijo no se bloquean', () => {
+  it.each(['dar de baja', 'cambiar el acuerdo'] as const)(
+    '%s no espera por una fecha saldada que otro puesto tiene tomada',
+    async (action) => {
+      const { tenantId, staffId, abonadoId, first } = await setupAbonado()
+      await withTenantContext(tenantId, (tx) =>
+        settleAbonadoPeriod(
+          tenantId,
+          staffId,
+          { abonadoId, kind: 'pack', creditsTotal: 1, paymentOrigin: 'already_settled', amount: 0 },
+          tx,
+        ),
+      )
+      expect(await settlementOf(first)).not.toBeNull()
+      const holder = await holdUncommitted(tenantId, (tx) =>
+        tx.execute(dsql`SELECT id FROM bookings WHERE id = ${first} FOR UPDATE`),
+      )
+
+      const run = withTenantContext(tenantId, async (tx) => {
+        // Si la fecha tomada se pidiera, esto corta en vez de colgar el test.
+        await tx.execute(dsql`SET LOCAL lock_timeout = '2s'`)
+        return action === 'dar de baja'
+          ? cancelAbonado(tenantId, abonadoId, artTodayStr(), staffId, tx)
+          : updateAbonadoAgreement(
+              tenantId,
+              staffId,
+              { abonadoId, billingMode: 'monthly', pricePerSession: PRICE, agreedAmount: PRICE },
+              tx,
+            )
+      })
+      const [result] = await Promise.allSettled([run])
+      await holder.commit()
+
+      expect(result.status).toBe('fulfilled')
+    },
+  )
+})

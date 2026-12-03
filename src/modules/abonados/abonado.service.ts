@@ -436,7 +436,8 @@ export async function cancelAbonado(
   // Las fechas se bloquean en una sentencia y se borran en la SIGUIENTE: un
   // `NOT EXISTS` dentro de la misma que espera el lock mira la foto de antes, así
   // que un cobro que commiteó mientras tanto quedaba invisible y el DELETE
-  // reventaba contra la FK.
+  // reventaba contra la FK. Las ya saldadas no se toman: no se borran, y
+  // "Deshacer saldado" las bloquea en otro orden.
   await tx.execute(sql`
     SELECT b.id FROM bookings b
     WHERE b.tenant_id = ${tenantId}
@@ -444,6 +445,7 @@ export async function cancelAbonado(
       AND b.date >= ${fromDate}::date
       AND b.starts_at >= ${nowIso}::timestamptz
       AND b.status IN ('confirmed','pending_payment')
+      AND b.settlement_id IS NULL
     ORDER BY b.starts_at ASC, b.id ASC
     FOR UPDATE
   `)
@@ -678,12 +680,14 @@ export async function updateAbonadoAgreement(
     // Primero se bloquean las fechas y en OTRA sentencia se miran sus cobros: un
     // `NOT EXISTS` dentro del UPDATE que espera el lock mira la foto de antes, y
     // al turno que se estaba cobrando le pisaba el precio (ver
-    // `filterUnpaidBookings`, settlement.service.ts).
+    // `filterUnpaidBookings`, settlement.service.ts). Las ya saldadas no se toman:
+    // no cambian de precio, y "Deshacer saldado" las bloquea en otro orden.
     await tx.execute(sql`
       SELECT b.id FROM bookings b
       WHERE b.tenant_id = ${tenantId}
         AND b.abonado_id = ${input.abonadoId}
         AND b.status = 'confirmed'
+        AND b.settlement_id IS NULL
         AND b.starts_at >= ${nowIso}::timestamptz
       ORDER BY b.starts_at ASC, b.id ASC
       FOR UPDATE

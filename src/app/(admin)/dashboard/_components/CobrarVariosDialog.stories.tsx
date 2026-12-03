@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState, useTransition } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
@@ -102,26 +102,31 @@ type HarnessProps = {
 
 function Harness({ initial, actions, charged, onClose, onOpenBooking }: HarnessProps) {
   const [bookings, setBookings] = useState(initial)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [, startRefresh] = useTransition()
 
+  // Como el `router.refresh()` de `HoyShell`: en una transición, así el saldo nuevo y el
+  // desbloqueo de la tarjeta se pintan juntos (mismo motivo que en `HoyChargeModal`).
   function onMutated() {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
+    startRefresh(async () => {
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_MS))
       const paid = { ...charged }
       for (const key of Object.keys(charged)) delete charged[key]
-      setBookings((all) =>
-        all.map((b) => {
-          const amount = paid[b.id]
-          if (!amount) return b
-          return {
-            ...b,
-            totalPaid: (b.totalPaid ?? 0) + amount,
-            pending: Math.max(0, (b.pending ?? 0) - amount),
-            status: b.status === 'confirmed' ? 'completed' : b.status,
-          }
-        }),
+      // Después del `await` hay que volver a abrir la transición.
+      startRefresh(() =>
+        setBookings((all) =>
+          all.map((b) => {
+            const amount = paid[b.id]
+            if (!amount) return b
+            return {
+              ...b,
+              totalPaid: (b.totalPaid ?? 0) + amount,
+              pending: Math.max(0, (b.pending ?? 0) - amount),
+              status: b.status === 'confirmed' ? 'completed' : b.status,
+            }
+          }),
+        ),
       )
-    }, REFRESH_MS)
+    })
   }
 
   return (
@@ -278,6 +283,7 @@ export const DosPagoUnoSeguidosUsanClavesDistintas: Story = {
     )
     // Espera a que el refresco simulado traiga el saldo nuevo y destrabe la tarjeta.
     await waitFor(() => expect(card(dialog, 'Juan').getByText(/Falta \$\s54\.000/)).toBeVisible())
+    await expect(pagoUno()).toBeEnabled()
     await userEvent.click(pagoUno())
     await waitFor(() => expect(args.actions.chargeDebtAction).toHaveBeenCalledTimes(1))
     const first = args.actions.completeAndChargeBookingAction.mock.calls[0]![0]

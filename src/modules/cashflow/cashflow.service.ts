@@ -9,6 +9,7 @@ import {
 import { operatingDayRangeUtc } from '@/shared/time/operating-day'
 import { summarizeDayRows } from './day-summary'
 import { formatArs } from '@/lib/format'
+import { rejectChangedBalance } from '@/shared/types/action-result'
 import type {
   CashFlowType,
   CashFlowCategory,
@@ -347,6 +348,26 @@ export async function resolveIdempotentCharges(
   }
 
   return { ok: true, newChargingCents }
+}
+
+/**
+ * Un reintento que nunca había entrado solo se anota si el turno debe lo mismo que
+ * cuando salió el primer envío: su clave no ve lo que se cobró con OTRA desde otro
+ * dispositivo en el medio, y la plata quedaba anotada dos veces. Se llama con la fila
+ * del turno bloqueada y la clave ya mirada (sin líneas registradas).
+ *
+ * `expectedPendingCents` es lo que faltaba en el primer envío; solo llega en un
+ * reintento. `null` = el cobro sigue su camino. El texto lo aprobó el dueño
+ * (2026-12-03).
+ */
+export function rejectIfBalanceChanged(
+  expectedPendingCents: number | undefined,
+  pendingCents: number,
+) {
+  if (expectedPendingCents === undefined || expectedPendingCents === pendingCents) return null
+  return rejectChangedBalance(
+    `No anotamos este reintento: el saldo del turno cambió y ahora faltan ${formatArs(pendingCents)}. Fijate en Caja si ese cobro ya figura antes de cobrar de nuevo.`,
+  )
 }
 
 /** Copy única del conflicto de clave en los cobros de turno. */

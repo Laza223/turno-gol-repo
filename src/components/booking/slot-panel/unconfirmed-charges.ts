@@ -22,7 +22,10 @@ export type ChargeAttempt = {
   total: number
   /** Los consumos que viajan con ese cobro (vacío en la enorme mayoría). */
   legs: ConsumoLeg[]
-  /** Lo que faltaba del turno cuando se mandó por primera vez. */
+  /**
+   * Lo que faltaba del turno cuando se mandó por primera vez. Viaja en el reintento:
+   * si ya falta otra cosa y el primero no había entrado, el servidor no lo anota.
+   */
   owed: number
   /** Hay un envío en camino, salido de esta pantalla o de otra. */
   sending: boolean

@@ -10,6 +10,7 @@ import { adminRateLimited } from '@/shared/rate-limit/server-action'
 import {
   chargeSplitPayment,
   rejectChargeConflict,
+  rejectIfBalanceChanged,
   resolveIdempotentCharges,
 } from '@/modules/cashflow/cashflow.service'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
@@ -34,6 +35,8 @@ const chargeDebtSchema = z.object({
   bookingId: uuid,
   charges: z.array(chargeLineSchema).min(1, 'Debes ingresar al menos un cobro.').max(10),
   clientIdempotencyKey: uuid.optional(),
+  /** Solo en un reintento: lo que faltaba al mandarlo (`rejectIfBalanceChanged`). */
+  expectedPendingCents: moneyCents.optional(),
 })
 
 export type ChargeDebtInput = z.input<typeof chargeDebtSchema>
@@ -52,7 +55,7 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
   const limited = await adminRateLimited(tenant.id)
   if (limited) return rejectUncheckedKey(limited)
 
-  const { bookingId, charges, clientIdempotencyKey } = parsed.data
+  const { bookingId, charges, clientIdempotencyKey, expectedPendingCents } = parsed.data
   // El wire habla `team` (mismo nombre que manda el cliente); el service habla
   // `bookingTeam` (nombre calificado de CreateCashFlowInput/SplitCharge).
   const splitCharges = charges.map((c) => ({
@@ -128,6 +131,9 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
         writtenOff,
         settlementId: booking.settlementId,
       })
+
+      const changed = rejectIfBalanceChanged(expectedPendingCents, pending)
+      if (changed) return changed
 
       if (pending <= 0) {
         if (writtenOff > 0) {

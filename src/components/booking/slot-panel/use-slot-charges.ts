@@ -10,7 +10,12 @@ import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { BookingConsumo } from '@/modules/canteen/canteen.types'
 import { chargeMode } from './charge-copy'
 import type { ChargeInput, SlotPanelActions } from './actions'
-import { isUncheckedKeyRejection, type ActionResult } from '@/shared/types/action-result'
+import { rowDisplayName } from '@/lib/dashboard/day-bookings'
+import {
+  isChangedBalanceRejection,
+  isUncheckedKeyRejection,
+  type ActionResult,
+} from '@/shared/types/action-result'
 import {
   getChargeAttempt,
   hasOtherAttempts,
@@ -47,7 +52,10 @@ export function useSlotCharges({
   booking: GridBooking | null
   hasEnded: boolean
   actions: SlotPanelActions | undefined
-  /** `discarded`: no se resolvió nada, así que puede que los datos no cambien. */
+  /**
+   * `discarded`: no se anotó nada (se descartó, o rechazaron un reintento porque el
+   * saldo ya era otro), así que puede que los datos en pantalla no cambien.
+   */
   notifyMutated: (discarded?: boolean) => void
   /** Algo se resolvió: quien llama deja su formulario como nuevo. */
   resetLastId?: () => void
@@ -56,9 +64,10 @@ export function useSlotCharges({
    * entró, con el mismo mensaje que queda en pantalla. El caso que importa: el
    * sistema dio el turno por jugado con el modal abierto, y sin refrescar cada
    * reintento vuelve a salir por el camino viejo y a fallar. No se llama cuando
-   * rechazan un reintento sin mirar la key: ahí no se sabe si entró.
+   * rechazan un reintento sin mirar la key: ahí no se sabe si entró. `null`: el
+   * motivo ya salió como aviso (reintento con el saldo cambiado), no repetirlo.
    */
-  onRejected?: (reason: string) => void
+  onRejected?: (reason: string | null) => void
   /**
    * El servidor confirmó un cobro de al menos lo que se veía faltar del turno al
    * mandarlo (los consumos anotados no cuentan: son de cantina). No garantiza que
@@ -236,25 +245,20 @@ export function useSlotCharges({
           settledCents += leg.total
         }
 
-        // 2. El turno, por la acción de siempre.
+        // 2. El turno, por la acción de siempre. Un reintento dice además cuánto faltaba
+        // al salir: la key no ve lo que se cobró desde otro dispositivo en el medio.
+        const input = {
+          bookingId,
+          charges,
+          clientIdempotencyKey: key,
+          ...(isRetry && { expectedPendingCents: owed }),
+        }
         const res =
           mode === 'settle'
-            ? await actions.chargeDebtAction({
-                bookingId,
-                charges,
-                clientIdempotencyKey: key,
-              })
+            ? await actions.chargeDebtAction(input)
             : mode === 'finish'
-              ? await actions.completeAndChargeBookingAction({
-                  bookingId,
-                  charges,
-                  clientIdempotencyKey: key,
-                })
-              : await actions.addBookingChargeAction({
-                  bookingId,
-                  charges,
-                  clientIdempotencyKey: key,
-                })
+              ? await actions.completeAndChargeBookingAction(input)
+              : await actions.addBookingChargeAction(input)
         // Sin `onRejected` (ni refresco): si el cobro había entrado, en Hoy el
         // turno saldría de la lista, el modal se cerraría solo y quedaría un aviso
         // de que falló.
@@ -268,6 +272,10 @@ export function useSlotCharges({
           return
         }
         setChargeAttempt(bookingId, null)
+        if (isChangedBalanceRejection(res)) {
+          announceChangedBalance(res.error, legsTotal)
+          return
+        }
         if (!res.success) {
           // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
           // render antes de que `pending` bajara, con los controles todavía deshabilitados.
@@ -294,6 +302,29 @@ export function useSlotCharges({
         keepUnconfirmed(null)
       }
     })
+  }
+
+  /**
+   * El reintento no se anotó porque lo que falta ya es otro: no queda nada en duda y
+   * la pantalla está vieja. El motivo va como aviso y no adentro del formulario porque
+   * al refrescar el turno puede salir de la lista o mostrarse cobrado, y nombra el
+   * turno porque en "Cobrar varios" hay varios a la vista.
+   */
+  function announceChangedBalance(reason: string, legsTotal: number) {
+    if (!booking) return
+    toast({
+      title:
+        legsTotal > 0 ? `Lo anotado ya quedó cobrado (${formatArs(legsTotal)}). ${reason}` : reason,
+      description: `${rowDisplayName(booking)} · ${booking.timeStart}`,
+      variant: 'destructive',
+    })
+    if (legsTotal > 0) {
+      setConsumosState(null)
+      reloadConsumos()
+    }
+    resetLastId?.()
+    if (onRejected) onRejected(null)
+    else notifyMutated(true)
   }
 
   /**

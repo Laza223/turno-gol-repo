@@ -29,6 +29,7 @@ import {
   completeAndChargeBookingAction,
 } from '@/app/(admin)/reservas/actions'
 import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
+import { formatArs } from '@/lib/format'
 
 const PRICE = 100_00
 const HALF = 50_00
@@ -106,6 +107,28 @@ const ACTIONS = [
   { name: 'chargeDebtAction', status: 'completed', send: chargeDebtAction },
 ] as const
 
+/** El rechazo que lee el staff: dice que no se anotó y cuánto falta ahora. */
+function changedBalance(pendingCents: number) {
+  return {
+    success: false,
+    balanceChanged: true,
+    error: `No anotamos este reintento: el saldo del turno cambió y ahora faltan ${formatArs(pendingCents)}. Fijate en Caja si ese cobro ya figura antes de cobrar de nuevo.`,
+  }
+}
+
+/** Hasta que algún pedido quede esperando el lock del turno. */
+async function waitForLockWait() {
+  for (let i = 0; i < 200; i++) {
+    const [w] = await getSql()<{ n: string }[]>`
+      SELECT COUNT(*)::text AS n FROM pg_stat_activity
+      WHERE wait_event_type = 'Lock' AND query ILIKE '%FOR UPDATE%' AND pid <> pg_backend_pid()
+    `
+    if (Number(w!.n) > 0) return
+    await new Promise((r) => setTimeout(r, 25))
+  }
+  throw new Error('el reintento nunca quedó esperando el lock del turno')
+}
+
 /** El cobro que entra desde el otro dispositivo, sin pasar de estado el turno. */
 function otherDevice(status: 'confirmed' | 'completed', bookingId: string, amount: number) {
   const input = {
@@ -129,9 +152,61 @@ describe.each(ACTIONS)('reintento de cobro con el saldo cambiado: $name', ({ sta
       expectedPendingCents: PRICE,
     })
 
-    expect(retry.success).toBe(false)
+    expect(retry).toEqual(changedBalance(HALF))
     expect(await caja(bookingId)).toEqual({ total: HALF, rows: 1 })
     expect(await bookingStatus(bookingId)).toBe(status)
+  })
+
+  it('si en el medio se cobró todo → lo rechaza diciendo que ya no falta nada', async () => {
+    const { bookingId } = await setup(status)
+    expect((await otherDevice(status, bookingId, PRICE)).success).toBe(true)
+
+    const retry = await send({
+      bookingId,
+      charges: [{ amount: HALF, method: 'cash' }],
+      clientIdempotencyKey: randomUUID(),
+      expectedPendingCents: PRICE,
+    })
+
+    expect(retry).toEqual(changedBalance(0))
+    expect(await caja(bookingId)).toEqual({ total: PRICE, rows: 1 })
+  })
+
+  it('el otro cobro todavía no commiteó cuando llega el reintento → lo espera y no anota nada', async () => {
+    const { sql, tenantId, staffId, bookingId } = await setup(status)
+
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    let lockTaken!: () => void
+    const locked = new Promise<void>((r) => (lockTaken = r))
+
+    // El cobro del otro dispositivo: tiene el turno bloqueado y ya insertó su
+    // línea, pero no commiteó.
+    const other = sql.begin(async (t) => {
+      await t`SELECT id FROM bookings WHERE id = ${bookingId} FOR UPDATE`
+      await t`
+        INSERT INTO cash_flows (tenant_id, type, category, amount, method, description,
+          booking_id, registered_by, occurred_at, client_idempotency_key)
+        VALUES (${tenantId}, 'income', 'booking', ${HALF}, 'transfer', 'Cobro de turno',
+          ${bookingId}, ${staffId}, NOW(), ${`${randomUUID()}-0`})
+      `
+      lockTaken()
+      await gate
+    })
+    await locked
+
+    const retry = send({
+      bookingId,
+      charges: [{ amount: HALF, method: 'cash' }],
+      clientIdempotencyKey: randomUUID(),
+      expectedPendingCents: PRICE,
+    })
+    await waitForLockWait()
+    release()
+    await other
+
+    expect(await retry).toEqual(changedBalance(HALF))
+    expect(await caja(bookingId)).toEqual({ total: HALF, rows: 1 })
   })
 
   it('el primer envío SÍ había entrado → contesta éxito aunque el saldo haya cambiado, sin duplicar', async () => {
@@ -169,4 +244,59 @@ describe.each(ACTIONS)('reintento de cobro con el saldo cambiado: $name', ({ sta
     expect(retry.success).toBe(true)
     expect(await caja(bookingId)).toEqual({ total: HALF, rows: 1 })
   })
+})
+
+describe('reintento de cobro: estados que cambiaron en el medio', () => {
+  /** El staff de los dos dispositivos puede ser la misma cuenta, o no. */
+  it.each(['la misma cuenta', 'otra cuenta'])(
+    'otro dispositivo (%s) terminó y cobró el turno → dice que cambió el saldo, no solo el estado',
+    async (who) => {
+      const { sql, tenantId, bookingId } = await setup('confirmed')
+      if (who === 'otra cuenta') {
+        const other = await createTestStaffUser(sql)
+        await linkStaffToTenant(sql, tenantId, other.id)
+        vi.mocked(requireOperatorStaff).mockResolvedValueOnce({
+          ok: true,
+          user: { staffUserId: other.id },
+          tenant: { id: tenantId },
+        } as never)
+      }
+      const done = await completeAndChargeBookingAction({
+        bookingId,
+        charges: [{ amount: HALF, method: 'transfer' }],
+        clientIdempotencyKey: randomUUID(),
+      })
+      expect(done.success).toBe(true)
+
+      const retry = await completeAndChargeBookingAction({
+        bookingId,
+        charges: [{ amount: HALF, method: 'cash' }],
+        clientIdempotencyKey: randomUUID(),
+        expectedPendingCents: PRICE,
+      })
+
+      expect(retry).toEqual(changedBalance(HALF))
+      expect(await caja(bookingId)).toEqual({ total: HALF, rows: 1 })
+    },
+  )
+
+  // Un turno jugado es terminal: cancelarlo solo se puede desde confirmado.
+  it.each(ACTIONS.filter((a) => a.status === 'confirmed'))(
+    '$name: un turno cancelado en el medio contesta por el estado, no por el saldo',
+    async ({ send }) => {
+      const { sql, bookingId } = await setup('confirmed')
+      await sql`UPDATE bookings SET status = 'canceled_no_refund' WHERE id = ${bookingId}`
+
+      const retry = await send({
+        bookingId,
+        charges: [{ amount: HALF, method: 'cash' }],
+        clientIdempotencyKey: randomUUID(),
+        expectedPendingCents: PRICE,
+      })
+
+      expect(retry.success).toBe(false)
+      expect(retry).not.toHaveProperty('balanceChanged')
+      expect(await caja(bookingId)).toEqual({ total: 0, rows: 0 })
+    },
+  )
 })

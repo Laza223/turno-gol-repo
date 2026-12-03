@@ -126,7 +126,7 @@ export function HoyChargeModal({
    * necesita aparte de `onMutated` para no leer como cobrado un turno que sale de
    * la lista. Sin esto (la Grilla) alcanza con refrescar.
    */
-  onChargeRejected?: (bookingId: string, reason: string) => void
+  onChargeRejected?: (bookingId: string, reason: string | null) => void
   /**
    * "¿Ya terminó?" cuando el turno no trae `endsAtMs` (Realtime crudo, ver
    * `ChargeBooking`). Hoy siempre trae el instante y este prop no hace falta;

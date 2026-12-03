@@ -310,24 +310,27 @@ export function HoyShell({
 /**
  * El último cobro que el servidor rechazó. Mientras valga, que ese turno salga de
  * la lista NO significa que se haya cobrado. Si ya no está en ninguna lista, el
- * modal se cierra solo y el motivo, que estaba adentro, se muestra en un aviso.
- * Quien cierra el modal o pasa a otro ya leyó el motivo (`dismiss`): que el turno
- * salga de la lista más tarde no tiene que volver a avisarlo.
+ * modal se cierra solo y el motivo, que estaba adentro, se muestra en un aviso
+ * (`reason` en `null`: ya salió como aviso). Quien cierra el modal o pasa a otro ya
+ * leyó el motivo (`dismiss`): que el turno salga de la lista más tarde no tiene que
+ * volver a avisarlo.
  */
 function useChargeRejection(
   bookings: readonly { id: string }[],
   earlierBookings: readonly { id: string }[],
 ) {
-  const [rejection, setRejection] = useState<{ bookingId: string; reason: string } | null>(null)
+  const [rejection, setRejection] = useState<{ bookingId: string; reason: string | null } | null>(
+    null,
+  )
   const isGone =
     rejection !== null &&
     ![...bookings, ...earlierBookings].some((b) => b.id === rejection.bookingId)
   useEffect(() => {
-    if (isGone && rejection) toast({ title: rejection.reason, variant: 'destructive' })
+    if (isGone && rejection?.reason) toast({ title: rejection.reason, variant: 'destructive' })
   }, [isGone, rejection])
   return {
     bookingId: rejection?.bookingId ?? null,
-    record: (bookingId: string, reason: string) => setRejection({ bookingId, reason }),
+    record: (bookingId: string, reason: string | null) => setRejection({ bookingId, reason }),
     dismiss: () => setRejection(null),
   }
 }

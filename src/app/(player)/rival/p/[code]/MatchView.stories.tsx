@@ -105,6 +105,23 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/**
+ * La hoja cuelga de `body`. No se espera a `animation.finished`: cuando una story falla en axe,
+ * Storybook deja pausadas las animaciones del resto del archivo y esa promesa no resuelve nunca.
+ */
+async function openDialog() {
+  return within(await within(document.body).findByRole('dialog'))
+}
+
+/**
+ * Un `play` que confirma en la hoja termina recién cuando la hoja se fue. Antes de pasar axe,
+ * Storybook congela las animaciones (la hoja queda en opacidad 0, con el fondo en `aria-hidden`) y,
+ * si la lista todavía está en su transición de vista, axe no ve ningún modal: `aria-hidden-focus`.
+ */
+async function dialogGone() {
+  await waitFor(() => expect(within(document.body).queryByRole('dialog')).toBeNull())
+}
+
 export const SinSesion: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -243,10 +260,11 @@ export const ConfirmadoSeBaja: Story = {
     // El efecto de bajarse se dice una vez, en el diálogo donde se decide.
     await expect(canvas.queryByText(/alguien del banco ocupa tu lugar/)).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: 'Me bajo' }))
-    const dialog = within(await within(document.body).findByRole('dialog'))
+    const dialog = await openDialog()
     await expect(args.leaveAction).not.toHaveBeenCalled()
     await userEvent.click(dialog.getByRole('button', { name: 'Sí, me bajo' }))
     await waitFor(() => expect(args.leaveAction).toHaveBeenCalledWith('m1'))
+    await dialogGone()
   },
 }
 
@@ -345,9 +363,10 @@ export const Organizador: Story = {
 
     // Cancelar pide confirmación y recién ahí llama a la action.
     await userEvent.click(canvas.getByRole('button', { name: 'Cancelar el partido' }))
-    const dialog = within(await within(document.body).findByRole('dialog'))
+    const dialog = await openDialog()
     await userEvent.click(dialog.getByRole('button', { name: 'Sí, cancelar' }))
     await waitFor(() => expect(args.cancelAction).toHaveBeenCalledWith('m1'))
+    await dialogGone()
   },
 }
 
@@ -425,13 +444,6 @@ export const Vencido: Story = {
   },
 }
 
-/** Un diálogo de Radix entra con fade-in: se espera a que termine antes de mirarlo. */
-async function openDialog() {
-  const dialog = await within(document.body).findByRole('dialog')
-  await Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished))
-  return within(dialog)
-}
-
 const organizerRoster = [
   person({ participantId: 'org', shortName: 'Yo O.', isMe: true }),
   person({ participantId: 'b', shortName: 'Beto R.', status: 'bench' }),
@@ -462,12 +474,15 @@ export const OrganizadorDecidePedidos: Story = {
     await waitFor(() => expect(accept).toBeEnabled())
     await userEvent.click(accept)
     await waitFor(() => expect(args.decideAction).toHaveBeenCalledWith('c', 'accept'))
+    // Un click que cae antes de que la lista repinte se pierde: la hoja de "Sacar" no abre.
+    await waitFor(() => expect(accept).toBeEnabled())
     // Sacar del banco pide confirmación.
     await userEvent.click(canvas.getByRole('button', { name: 'Sacar a Beto R.' }))
     const dialog = await openDialog()
     await expect(args.removeAction).not.toHaveBeenCalled()
     await userEvent.click(dialog.getByRole('button', { name: 'Sí, sacar' }))
     await waitFor(() => expect(args.removeAction).toHaveBeenCalledWith('b'))
+    await dialogGone()
   },
 }
 
@@ -732,6 +747,7 @@ export const InvitadoDenunciaElPartido: Story = {
     await userEvent.click(dialog.getByRole('button', { name: 'Enviar denuncia' }))
     await waitFor(() => expect(args.reportMatchAction).toHaveBeenCalledWith('m1', 'spam'))
     await expect(await canvas.findByText('Gracias. Lo vamos a revisar.')).toBeInTheDocument()
+    await dialogGone()
   },
 }
 
@@ -749,6 +765,7 @@ export const InvitadoDenunciaAUnaPersona: Story = {
     await waitFor(() =>
       expect(args.reportPlayerAction).toHaveBeenCalledWith('m1', 'pl-a', 'offensive'),
     )
+    await dialogGone()
   },
 }
 

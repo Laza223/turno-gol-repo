@@ -18,6 +18,7 @@ import {
 } from '@/modules/relationships/dormant'
 import { ClientesTabs } from './ClientesTabs'
 import { PlayerTagChips } from './PlayerTagChips'
+import { REMOVED_CONTACT_NAME } from '@/modules/relationships/contact-identity'
 import { LinkContactDialog, type LinkContactDialogProps } from './LinkContactDialog'
 import { CLIENTES_PAGE_SIZE, type ClientListRow } from './queries'
 
@@ -165,7 +166,8 @@ export function JugadoresView({
     ) : null
 
   const renderLinkButton = (c: ClientListRow) =>
-    c.kind === 'contact' ? (
+    // «Jugador eliminado» no se vincula a nadie: esa persona borró su cuenta.
+    c.kind === 'contact' && c.name !== REMOVED_CONTACT_NAME ? (
       <LinkContactDialog
         contactKey={c.key}
         contactName={c.name}

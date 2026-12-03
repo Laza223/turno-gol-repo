@@ -246,7 +246,9 @@ export function TicketPanel({
               <button
                 type="button"
                 onClick={() => router.push('/caja/productos?configureCanteen=true')}
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:h-10"
+                // Irse con una venta sin confirmar desmonta el ticket y su clave.
+                disabled={locked}
+                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 md:h-10"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 Editar productos

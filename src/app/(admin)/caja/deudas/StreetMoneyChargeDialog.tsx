@@ -12,6 +12,7 @@ import { toast } from '@/hooks/use-toast'
 import { useUnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
 import { UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
+import { useHasOpenCharge } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { formatArs } from '@/lib/format'
 import { PAYMENT_METHOD_OPTIONS } from '@/lib/payment-method'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
@@ -37,6 +38,72 @@ const CANTEEN_METHOD_OPTIONS = PAYMENT_METHOD_OPTIONS.filter((m) => m.value !== 
 type ChargeAttempt = {
   row: StreetMoneyRow
   charges: { amount: number; method: ChargeLine['method'] }[]
+}
+
+/** La acción que corresponde a cada tipo de fila. */
+function sendCharge({ row, charges }: ChargeAttempt, clientIdempotencyKey: string) {
+  if (row.origin === 'booking') {
+    return chargeDebtAction({ bookingId: row.refId, charges, clientIdempotencyKey })
+  }
+  if (row.origin === 'canteen_tab') {
+    return settleTabAction({
+      tabId: row.refId,
+      charges: charges as { amount: number; method: 'cash' | 'transfer' | 'mercadopago' }[],
+      clientIdempotencyKey,
+    })
+  }
+  return registerInscriptionPaymentAction({ teamId: row.refId, charges, clientIdempotencyKey })
+}
+
+/** Las líneas tipeadas como cargos para mandar, o el motivo por el que no se mandan. */
+function readCharges(
+  row: StreetMoneyRow,
+  lines: ChargeLine[],
+): { charges: ChargeAttempt['charges'] } | { error: string } {
+  const charges: ChargeAttempt['charges'] = []
+  for (const l of lines) {
+    if (l.amountCents == null || l.amountCents <= 0) {
+      return { error: 'Todos los cobros deben tener un monto mayor a $0.' }
+    }
+    if (row.origin === 'canteen_tab' && l.method === 'other') {
+      return { error: 'Elegí efectivo, transferencia o MercadoPago.' }
+    }
+    charges.push({ amount: l.amountCents, method: l.method })
+  }
+  if (charges.length === 0) return { error: 'Ingresá al menos una línea de cobro.' }
+  const totalCents = charges.reduce((s, c) => s + c.amount, 0)
+
+  if (row.origin === 'canteen_tab') {
+    if (totalCents !== row.pendingCents) {
+      return {
+        error: `Los cobros tienen que sumar exacto ${formatArs(row.pendingCents)} (ingresaste ${formatArs(totalCents)}).`,
+      }
+    }
+  } else if (totalCents > row.pendingCents) {
+    return {
+      error: `El cobro total (${formatArs(totalCents)}) supera lo pendiente (${formatArs(row.pendingCents)}).`,
+    }
+  }
+  return { charges }
+}
+
+/** El turno tiene un cobro guardado en otra pantalla: acá no se cobra, se va allá. */
+function OpenChargeNotice({ onGoToBooking }: { onGoToBooking: () => void }) {
+  return (
+    <div className="space-y-3">
+      <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        Este turno tiene un cobro sin confirmar: todavía no sabemos si entró. Entrá al turno y
+        resolvelo antes de cobrar otra cosa.
+      </p>
+      <button
+        type="button"
+        onClick={onGoToBooking}
+        className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        Ir al turno
+      </button>
+    </div>
+  )
 }
 
 /**
@@ -71,6 +138,13 @@ export function StreetMoneyChargeDialog({
     setLines([newChargeLine(row.pendingCents, 'cash')])
   }
 
+  // Un cobro de este turno que quedó sin confirmar en Hoy, la Grilla o el detalle: se
+  // resuelve allá, que es donde está guardado. Cobrarlo acá lo anotaría de nuevo.
+  const openElsewhere = useHasOpenCharge(
+    row?.origin === 'booking' ? row.refId : null,
+    row?.pendingCents ?? 0,
+  )
+
   if (!row) return null
 
   function handleOpenChange(next: boolean) {
@@ -97,24 +171,7 @@ export function StreetMoneyChargeDialog({
     const totalCents = charges.reduce((s, c) => s + c.amount, 0)
     setError(null)
     startTransition(async () => {
-      const res = await attempt.send(payload, (_, clientIdempotencyKey) =>
-        charged.origin === 'booking'
-          ? chargeDebtAction({ bookingId: charged.refId, charges, clientIdempotencyKey })
-          : charged.origin === 'canteen_tab'
-            ? settleTabAction({
-                tabId: charged.refId,
-                charges: charges as {
-                  amount: number
-                  method: 'cash' | 'transfer' | 'mercadopago'
-                }[],
-                clientIdempotencyKey,
-              })
-            : registerInscriptionPaymentAction({
-                teamId: charged.refId,
-                charges,
-                clientIdempotencyKey,
-              }),
-      )
+      const res = await attempt.send(payload, sendCharge)
       if (!res) return
       if (res.success) {
         toast({
@@ -136,40 +193,12 @@ export function StreetMoneyChargeDialog({
   function submit() {
     if (!row) return
     setError(null)
-
-    const parsedCharges: { amount: number; method: ChargeLine['method'] }[] = []
-    for (const l of lines) {
-      if (l.amountCents == null || l.amountCents <= 0) {
-        setError('Todos los cobros deben tener un monto mayor a $0.')
-        return
-      }
-      if (row.origin === 'canteen_tab' && l.method === 'other') {
-        setError('Elegí efectivo, transferencia o MercadoPago.')
-        return
-      }
-      parsedCharges.push({ amount: l.amountCents, method: l.method })
-    }
-    if (parsedCharges.length === 0) {
-      setError('Ingresá al menos una línea de cobro.')
+    const read = readCharges(row, lines)
+    if ('error' in read) {
+      setError(read.error)
       return
     }
-    const totalCents = parsedCharges.reduce((s, c) => s + c.amount, 0)
-
-    if (row.origin === 'canteen_tab') {
-      if (totalCents !== row.pendingCents) {
-        setError(
-          `Los cobros tienen que sumar exacto ${formatArs(row.pendingCents)} (ingresaste ${formatArs(totalCents)}).`,
-        )
-        return
-      }
-    } else if (totalCents > row.pendingCents) {
-      setError(
-        `El cobro total (${formatArs(totalCents)}) supera lo pendiente (${formatArs(row.pendingCents)}).`,
-      )
-      return
-    }
-
-    runCharge(parsedCharges)
+    runCharge(read.charges)
   }
 
   /** Atajo "Cobrar todo en efectivo": cobra el total pendiente en un solo toque. */
@@ -201,7 +230,10 @@ export function StreetMoneyChargeDialog({
             }}
           />
         )}
-        <div className="space-y-4" hidden={retry !== null}>
+        {!retry && openElsewhere && (
+          <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
+        )}
+        <div className="space-y-4" hidden={retry !== null || openElsewhere}>
           <p className="text-sm text-muted-foreground">
             {ORIGIN_LABEL[row.origin]} · pendiente{' '}
             <span className="font-semibold text-foreground">{formatArs(row.pendingCents)}</span>

@@ -5,6 +5,7 @@ import { ThemeProvider as NextThemeProvider } from 'next-themes'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/toaster'
 import { useToast } from '@/hooks/use-toast'
+import { clearChargeAttempts } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { withFetch } from './decorators/with-fetch'
 import { withOfflineTiles } from './decorators/with-offline-tiles'
 import '../src/app/globals.css'
@@ -150,7 +151,9 @@ function dropLeakedPauseStyle() {
 
 const preview: Preview = {
   decorators: [withFetch, withOfflineTiles, withMotion, withTheme],
-  beforeEach: [dropLeakedPauseStyle, markPushModalSeen],
+  // `clearChargeAttempts`: el registro de cobros sin resolver vive fuera de React; sin
+  // vaciarlo, el cobro en duda de una story traba el mismo turno en la siguiente.
+  beforeEach: [dropLeakedPauseStyle, markPushModalSeen, clearChargeAttempts],
 
   globalTypes: {
     theme: {

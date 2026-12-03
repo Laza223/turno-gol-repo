@@ -96,7 +96,7 @@ export function HoyChargeSection({
   /** Con qué motivo rechazaron el reintento sin poder fijarse si el cobro entró, o null. */
   retryRejection: string | null
   onRetry: () => void
-  /** Abandonar ese cobro sin saber si entró. Solo se ofrece con `retryRejection`. */
+  /** Abandonar ese cobro sin saber si entró: se ofrece siempre, con el riesgo escrito. */
   onDiscard: () => void
   /**
    * Lo que pidieron durante el turno y quedó anotado (docs/decisions/2026-11-17-
@@ -265,7 +265,7 @@ export function HoyChargeSection({
           >
             {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </button>
-          {retryRejection && <DiscardRetry disabled={locked} onDiscard={onDiscard} />}
+          <DiscardRetry disabled={locked} onDiscard={onDiscard} />
         </>
       )}
     </section>

@@ -32,7 +32,7 @@ import {
   createMultiDateEventAction,
   settleBookingsBatchAction,
 } from '@/app/(admin)/reservas/actions'
-import { settleAbonadoPeriodAction } from '@/app/(admin)/abonados/actions'
+import { createAbonadoAction, settleAbonadoPeriodAction } from '@/app/(admin)/abonados/actions'
 import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
 import {
   cancelAbonado,
@@ -42,6 +42,7 @@ import {
 import { updateAbonado } from '@/modules/abonados/abonado.update'
 import { linkContactToPlayer } from '@/modules/relationships/contact-link.service'
 import { runRollingSlotGeneration } from '@/shared/jobs/workers/generate-abonado-slots.worker'
+import type { CreateAbonadoInput } from '@/modules/abonados/abonado.types'
 import { cancelByAdmin, handleNoShow } from '@/modules/bookings/booking.cancellation'
 import { createMultiDateEventBookings } from '@/modules/bookings/booking.service'
 import { chargeConflictMessage } from '@/modules/cashflow/cashflow.service'
@@ -225,6 +226,24 @@ async function settlementOf(bookingId: string): Promise<string | null> {
     { settlement_id: string | null }[]
   >`SELECT settlement_id FROM bookings WHERE id = ${bookingId}`
   return r!.settlement_id
+}
+
+const byCaja = () => ({
+  paymentOrigin: 'caja' as const,
+  amount: PRICE,
+  charges: [{ amount: PRICE, method: 'cash' as const }],
+  clientIdempotencyKey: randomUUID(),
+})
+
+/** Corre `resend` con el primer pedido sin commitear o ya commiteado. */
+async function resendAt<T>(
+  moment: 'en vuelo' | 'ya commiteado',
+  first: { commit: () => Promise<void> },
+  resend: () => Promise<T>,
+): Promise<T> {
+  if (moment === 'en vuelo') return value(await race(first, resend))
+  await first.commit()
+  return resend()
 }
 
 function refreshed(): string[] {
@@ -519,13 +538,6 @@ describe('reenviar un cobro con el primer pedido todavía en vuelo', () => {
     expect(res.success).toBe(false)
     if (!res.success) expect(res.error).toMatch(/ya se había registrado por/)
     expect(await cajaTotal(tenantId)).toBe(PRICE)
-  })
-
-  const byCaja = () => ({
-    paymentOrigin: 'caja' as const,
-    amount: PRICE,
-    charges: [{ amount: PRICE, method: 'cash' as const }],
-    clientIdempotencyKey: randomUUID(),
   })
 
   it('cobrar junto por Caja devuelve el mismo saldado', async () => {
@@ -1050,4 +1062,228 @@ describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () =>
     )
     expect(counts.sort()).toEqual([2, 6])
   }, 30_000)
+})
+
+describe('reenviar el alta de un turno fijo cobrado por Caja', () => {
+  const weekday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay()
+
+  function altaByCaja(courtId: string, kind: 'pack' | 'monthly' = 'pack') {
+    const startsOn = addDays(artTodayStr(), 2)
+    return {
+      courtId,
+      contactName: 'Equipo de prueba',
+      contactPhone: '11 2345-6789',
+      dayOfWeek: weekday(startsOn),
+      timeStart: '11:00',
+      timeEnd: '12:00',
+      pricePerSession: PRICE,
+      billingMode: kind,
+      agreedAmount: PRICE,
+      startsOn,
+      initialSettlement: {
+        kind,
+        ...(kind === 'pack' ? { creditsTotal: 1 } : { month: startsOn.slice(0, 7) }),
+        ...byCaja(),
+      },
+    } satisfies CreateAbonadoInput
+  }
+  type Alta = ReturnType<typeof altaByCaja>
+
+  async function altaInFlight(tenantId: string, staffId: string, input: Alta) {
+    let created!: Awaited<ReturnType<typeof createAbonado>>
+    const holder = await holdUncommitted(tenantId, async (tx) => {
+      created = await createAbonado(tenantId, staffId, input, tx)
+    })
+    return { holder, created }
+  }
+
+  async function altaRows(tenantId: string) {
+    const [r] = await getSql()<{ abonados: number; settlements: number }[]>`
+      SELECT
+        (SELECT COUNT(*) FROM abonados WHERE tenant_id = ${tenantId})::int AS abonados,
+        (SELECT COUNT(*) FROM booking_settlements WHERE tenant_id = ${tenantId})::int AS settlements
+    `
+    return r!
+  }
+
+  it.each([
+    ['pack', 'en vuelo'],
+    ['pack', 'ya commiteado'],
+    ['monthly', 'en vuelo'],
+    ['monthly', 'ya commiteado'],
+  ] as const)('devuelve el mismo alta (%s, %s)', async (kind, moment) => {
+    const { sql, tenantId, staffId, courtId } = await setupTenant()
+    const input = altaByCaja(courtId, kind)
+    // La segunda semana está ocupada: la respuesta repetida tiene que decirlo igual.
+    const taken = addDays(input.startsOn, 7)
+    await sql`
+      INSERT INTO bookings (
+        tenant_id, court_id, date, time_start, time_end, starts_at, ends_at,
+        price_snapshot, deposit_amount, deposit_status, status, guest_name
+      )
+      VALUES (
+        ${tenantId}, ${courtId}, ${taken}::date, '11:00'::time, '12:00'::time,
+        ${`${taken} 11:00:00-03`}::timestamptz, ${`${taken} 12:00:00-03`}::timestamptz,
+        ${PRICE}, 0, 'not_required', 'confirmed', 'Otro equipo'
+      )
+    `
+    const { holder, created } = await altaInFlight(tenantId, staffId, input)
+
+    const res = await resendAt(moment, holder, () => createAbonadoAction(input))
+
+    expect(created.conflictDates).toEqual([taken])
+    expect(res).toMatchObject({
+      success: true,
+      abonado: { id: created.abonado.id },
+      slotsGenerated: created.slotsGenerated,
+      conflictDates: [taken],
+    })
+    expect(await altaRows(tenantId)).toEqual({ abonados: 1, settlements: 1 })
+    expect(await cajaTotal(tenantId)).toBe(PRICE)
+    expect(refreshed()).toContain('/grilla')
+  })
+
+  type Change = (input: Alta, otherCourtId: string, playerId: string) => CreateAbonadoInput
+  const changes: Array<[string, Change]> = [
+    ['en otra cancha', (i, other) => ({ ...i, courtId: other })],
+    ['en otra hora', (i) => ({ ...i, timeStart: '17:00', timeEnd: '18:00' })],
+    ['una hora más largo', (i) => ({ ...i, timeEnd: '13:00' })],
+    [
+      'en otro día',
+      (i) => {
+        const startsOn = addDays(i.startsOn, 1)
+        return { ...i, startsOn, dayOfWeek: weekday(startsOn) }
+      },
+    ],
+    ['desde la semana siguiente', (i) => ({ ...i, startsOn: addDays(i.startsOn, 7) })],
+    ['con fecha de fin', (i) => ({ ...i, endsOn: addDays(i.startsOn, 21) })],
+    ['a otro nombre', (i) => ({ ...i, contactName: 'Otro equipo' })],
+    ['con la cuenta de un jugador', (i, _court, playerId) => ({ ...i, playerId })],
+    ['con otro medio de pago habitual', (i) => ({ ...i, paymentMethod: 'transfer' })],
+    ['con otro modo de cobro', (i) => ({ ...i, billingMode: 'per_session' })],
+    ['con otro día de la semana', (i) => ({ ...i, dayOfWeek: (i.dayOfWeek + 1) % 7 })],
+    ['con otro teléfono', (i) => ({ ...i, contactPhone: '11 9999-0000' })],
+    ['a otro precio por turno', (i) => ({ ...i, pricePerSession: PRICE * 2 })],
+    ['con otro monto acordado', (i) => ({ ...i, agreedAmount: PRICE * 2 })],
+    [
+      'con otro pack',
+      (i) => ({ ...i, initialSettlement: { ...i.initialSettlement, creditsTotal: 2 } }),
+    ],
+    [
+      'con otro cobro',
+      (i) => ({
+        ...i,
+        initialSettlement: {
+          ...i.initialSettlement,
+          amount: PRICE / 2,
+          charges: [{ amount: PRICE / 2, method: 'cash' as const }],
+        },
+      }),
+    ],
+  ]
+
+  describe.each(['en vuelo', 'ya commiteado'] as const)('con la misma clave (%s)', (moment) => {
+    it.each(changes)('otro alta %s nombra lo ya registrado', async (_label, change) => {
+      const { sql, tenantId, staffId, playerId, courtId } = await setupTenant()
+      const otherCourtId = await insertCourt(sql, tenantId)
+      const input = altaByCaja(courtId)
+      const { holder } = await altaInFlight(tenantId, staffId, input)
+
+      const res = await resendAt(moment, holder, () =>
+        createAbonadoAction(change(input, otherCourtId, playerId)),
+      )
+
+      expect(res).toEqual({ success: false, error: chargeConflictMessage(PRICE) })
+      expect(await altaRows(tenantId)).toEqual({ abonados: 1, settlements: 1 })
+      expect(await cajaTotal(tenantId)).toBe(PRICE)
+      expect(refreshed()).toContain('/abonados')
+    })
+  })
+
+  it('reenviado después de dar de baja ese turno fijo no responde éxito', async () => {
+    const { tenantId, staffId, courtId } = await setupTenant()
+    const input = altaByCaja(courtId)
+    const first = await createAbonadoAction(input)
+    if (!first.success) throw new Error(first.error)
+    await withTenantContext(tenantId, (tx) =>
+      cancelAbonado(tenantId, first.abonado.id, artTodayStr(), staffId, tx),
+    )
+
+    const res = await createAbonadoAction(input)
+
+    expect(res).toEqual({ success: false, error: chargeConflictMessage(PRICE) })
+    expect(await altaRows(tenantId)).toEqual({ abonados: 1, settlements: 1 })
+  })
+
+  it('otra clave sobre el mismo horario sigue diciendo que ya existe', async () => {
+    const { tenantId, courtId } = await setupTenant()
+    expect((await createAbonadoAction(altaByCaja(courtId))).success).toBe(true)
+
+    const res = await createAbonadoAction(altaByCaja(courtId))
+
+    expect(res).toEqual({ success: false, error: 'Ya existe un turno fijo activo en ese horario.' })
+    expect(await cajaTotal(tenantId)).toBe(PRICE)
+  })
+})
+
+describe('reusar la clave de un saldado de turno fijo en otro saldado', () => {
+  type Saldado = Parameters<typeof settleAbonadoPeriod>[2]
+
+  const nextMonth = (ym: string) => addDays(`${ym}-28`, 7).slice(0, 7)
+
+  describe.each(['en vuelo', 'ya commiteado'] as const)('(%s)', (moment) => {
+    it.each(['sobre otro turno fijo', 'de otro mes', 'con otro pack', 'de otro tipo'] as const)(
+      'uno %s nombra lo ya registrado',
+      async (change) => {
+        const { sql, tenantId, staffId, courtId, abonadoId, first } = await setupAbonado()
+        const startsOn = addDays(artTodayStr(), 2)
+        const { abonado: other } = await withTenantContext(tenantId, (tx) =>
+          createAbonado(
+            tenantId,
+            staffId,
+            {
+              courtId,
+              contactName: 'Otro equipo',
+              dayOfWeek: new Date(`${startsOn}T12:00:00Z`).getUTCDay(),
+              timeStart: '17:00',
+              timeEnd: '18:00',
+              pricePerSession: PRICE,
+              billingMode: 'pack',
+              agreedAmount: PRICE,
+              startsOn,
+            },
+            tx,
+          ),
+        )
+        const [b] = await sql<{ month: string }[]>`
+          SELECT to_char(date, 'YYYY-MM') AS month FROM bookings WHERE id = ${first}
+        `
+        const monthly = change === 'de otro mes'
+        const input: Saldado = {
+          abonadoId,
+          ...(monthly ? { kind: 'monthly', month: b!.month } : { kind: 'pack', creditsTotal: 1 }),
+          ...byCaja(),
+        }
+        const resent: Saldado = {
+          'sobre otro turno fijo': { ...input, abonadoId: other.id },
+          'de otro mes': { ...input, month: nextMonth(b!.month) },
+          'con otro pack': { ...input, creditsTotal: 2 },
+          'de otro tipo': { ...input, kind: 'monthly' as const, month: b!.month },
+        }[change]
+        const holder = await holdUncommitted(tenantId, (tx) =>
+          settleAbonadoPeriod(tenantId, staffId, input, tx),
+        )
+
+        const res = await resendAt(moment, holder, () => settleAbonadoPeriodAction(resent))
+
+        expect(res).toEqual({ success: false, error: chargeConflictMessage(PRICE) })
+        const [n] = await sql<{ n: number }[]>`
+          SELECT COUNT(*)::int AS n FROM booking_settlements WHERE tenant_id = ${tenantId}
+        `
+        expect(n!.n).toBe(1)
+        expect(await cajaTotal(tenantId)).toBe(PRICE)
+        expect(refreshed()).toContain('/abonados')
+      },
+    )
+  })
 })

@@ -220,6 +220,29 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
     expect(screen.getByRole('button', { name: '+ Agregar cobro' })).toBeInTheDocument()
   })
 
+  // Los datos pueden refrescarse solos entre el corte y el reintento (sondeo de la
+  // Grilla, volver a abrir el turno): lo que viaja es lo del primer envío.
+  it('si el saldo ya se actualizó en pantalla, el reintento manda lo del primer envío', async () => {
+    const server = changedBalanceServer()
+    const actions = { ...chargeActions(server.action), settleTabAction: vi.fn() }
+    const screenFor = (booking: BoardBooking) => (
+      <BookingCharges booking={booking} charges={[]} chargesTotal={0} actions={actions} />
+    )
+    const view = render(screenFor(ENDED))
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
+    await findRetry()
+
+    view.rerender(screenFor({ ...ENDED, totalPaid: 3_000_000, pending: 3_000_000 }))
+    await retryOnce()
+
+    await waitFor(() => expect(server.sent).toHaveLength(2))
+    expect(server.sent[1]).toMatchObject({
+      expectedPendingCents: 6_000_000,
+      expectedPaidCents: 0,
+    })
+  })
+
   it('con consumos anotados: el aviso dice que eso sí quedó cobrado', async () => {
     const server = changedBalanceServer()
     const settleTabAction = vi.fn(async () => ({ success: true as const, total: 500_000 }))
@@ -270,11 +293,18 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValue(rejectChangedBalance(REASON))
     const onClose = vi.fn()
-    render(<StreetMoneyChargeDialog row={row} onClose={onClose} />)
+    const view = render(<StreetMoneyChargeDialog row={row} onClose={onClose} />)
 
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar todo en efectivo/ }))
     const retry = await screen.findByRole('button', { name: 'Reintentar cobro' })
     await waitFor(() => expect(retry).toBeEnabled())
+    // Aunque a la ventana le llegue la fila ya actualizada, viaja la del primer envío.
+    view.rerender(
+      <StreetMoneyChargeDialog
+        row={{ ...row, pendingCents: 600_000, paidCents: 600_000 }}
+        onClose={onClose}
+      />,
+    )
     fireEvent.click(retry)
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))

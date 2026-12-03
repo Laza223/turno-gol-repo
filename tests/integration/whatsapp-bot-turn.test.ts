@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as NotificationService from '@/modules/notifications/notification.service'
 import { faker } from '@faker-js/faker'
 import { closeSql } from '@/shared/db/client'
 import { clearFeatureFlagCache } from '@/shared/feature-flags'
@@ -48,7 +49,7 @@ vi.mock('@/lib/groq/transcribe', () => ({
 }))
 // El mail al staff se encola de verdad (espía sobre la real); solo el despacho a pg-boss se corta.
 vi.mock('@/modules/notifications/notification.service', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/modules/notifications/notification.service')>()
+  const real = await importOriginal<typeof NotificationService>()
   return {
     ...real,
     enqueueTenantOwnerNotification: vi.fn(real.enqueueTenantOwnerNotification),

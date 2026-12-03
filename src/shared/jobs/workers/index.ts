@@ -25,10 +25,11 @@ import { logger } from '@/shared/lib/logger'
 /** Borra las colas dadas de baja (ver `RETIRED_QUEUES`). Idempotente. */
 async function dropRetiredQueues(boss: PgBoss): Promise<void> {
   for (const name of RETIRED_QUEUES) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     // Limpieza pura: si falla, se loguea y el worker arranca igual (se reintenta
-    // en el próximo arranque). Nunca tirar registerAllWorkers por esto.
+    // en el próximo arranque). Nunca tirar registerAllWorkers por esto. En serie
+    // a propósito: son dos colas y borrar toma lock sobre el schema de pg-boss.
     try {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       if (!(await boss.getQueue(name))) continue
       await boss.deleteQueue(name)
       logger.info('retired queue deleted', { module: 'workers', queue: name })

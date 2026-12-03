@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type * as NotificationService from '@/modules/notifications/notification.service'
 import { faker } from '@faker-js/faker'
 import Anthropic from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
@@ -88,7 +89,7 @@ vi.hoisted(() => {
 vi.mock('@/lib/kapso/client', () => ({ sendWhatsappText: vi.fn() }))
 // El aviso al staff se encola de verdad (espía sobre la real); el despacho a pg-boss se corta.
 vi.mock('@/modules/notifications/notification.service', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/modules/notifications/notification.service')>()
+  const real = await importOriginal<typeof NotificationService>()
   return {
     ...real,
     enqueueTenantOwnerNotification: vi.fn(real.enqueueTenantOwnerNotification),

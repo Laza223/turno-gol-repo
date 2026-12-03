@@ -1,5 +1,5 @@
 import { sql, eq, and } from 'drizzle-orm'
-import { abonados, bookings, tenants } from '@/shared/db/schema'
+import { abonados, auditLogs, bookings, tenants } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
 import { ensurePTR, playerBelongsToTenant } from '@/modules/relationships/ptr.service'
@@ -20,8 +20,11 @@ import {
 import {
   assignSettlementCoverageForAbonado,
   lockAbonadoForCoverage,
+  resolveAbonadoPeriodReplay,
   settleAbonadoPeriod,
 } from '@/modules/settlements/settlement.service'
+import { SettlementConflictError } from '@/modules/settlements/settlement.errors'
+import { chargeConflictMessage } from '@/modules/cashflow/cashflow.service'
 import type {
   AbonadoBillingMode,
   AbonadoRow,
@@ -210,6 +213,92 @@ async function insertBookingsForSlots(
   }
 }
 
+/** Los datos del acuerdo tal como se guardan: lo que no viene toma su valor por defecto. */
+function agreementOf(input: CreateAbonadoInput) {
+  const billingMode: AbonadoBillingMode = input.billingMode ?? 'per_session'
+  return {
+    billingMode,
+    pricePerSession: billingMode === 'monthly' ? 0 : input.pricePerSession,
+    agreedAmount: input.agreedAmount ?? 0,
+    paymentMethod: input.paymentMethod ?? 'cash',
+  }
+}
+
+/** `true` si ese turno fijo es, tal como está hoy, el que pide este alta. */
+function matchesAlta(abonado: AbonadoRow, input: CreateAbonadoInput): boolean {
+  const agreement = agreementOf(input)
+  return (
+    abonado.status === 'active' &&
+    abonado.courtId === input.courtId &&
+    abonado.playerId === (input.playerId ?? null) &&
+    abonado.contactName === input.contactName &&
+    abonado.contactPhone === (input.contactPhone ?? null) &&
+    abonado.dayOfWeek === input.dayOfWeek &&
+    abonado.timeStart.slice(0, 5) === input.timeStart &&
+    abonado.timeEnd.slice(0, 5) === input.timeEnd &&
+    abonado.startsOn.toISOString().slice(0, 10) === input.startsOn &&
+    (abonado.endsOn?.toISOString().slice(0, 10) ?? null) === (input.endsOn ?? null) &&
+    abonado.billingMode === agreement.billingMode &&
+    abonado.pricePerSession === agreement.pricePerSession &&
+    abonado.agreedAmount === agreement.agreedAmount &&
+    abonado.paymentMethod === agreement.paymentMethod
+  )
+}
+
+/**
+ * El alta ya hecha si este pedido con cobro por Caja es un reenvío, o `null` si
+ * hay que hacerla. Solo se puede reconocer cuando hubo cobro en Caja (la clave
+ * vive en `cash_flows`). La misma clave con otro cobro u otro turno fijo (también
+ * si el que se creó cambió o se dio de baja desde entonces) es un conflicto. Un
+ * `null` solo vale con la cancha ya bloqueada (ver `resolveCajaReplay`).
+ */
+async function resolveCreateAbonadoReplay(
+  tenantId: string,
+  input: CreateAbonadoInput,
+  tx: DbTx,
+): Promise<{ abonado: AbonadoRow; slotsGenerated: number; conflictDates: string[] } | null> {
+  if (!input.initialSettlement) return null
+  const replay = await resolveAbonadoPeriodReplay(
+    tenantId,
+    { ...input.initialSettlement, startsFromDate: input.startsOn },
+    tx,
+  )
+  if (!replay) return null
+
+  const { abonadoId, amount } = replay.settlement
+  const rows = abonadoId
+    ? await tx
+        .select()
+        .from(abonados)
+        .where(and(eq(abonados.id, abonadoId), eq(abonados.tenantId, tenantId)))
+        .limit(1)
+    : []
+  const abonado = rows[0] ? rowToAbonadoRow(rows[0]) : null
+  if (!abonado || !matchesAlta(abonado, input)) {
+    throw new SettlementConflictError(chargeConflictMessage(amount))
+  }
+
+  // Cuántas fechas entraron y cuáles se saltearon quedó en la auditoría del alta,
+  // escrita en la misma transacción que el cobro: la respuesta repetida dice lo mismo.
+  const [log] = await tx
+    .select({ metadata: auditLogs.metadata })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.tenantId, tenantId),
+        eq(auditLogs.resourceType, 'abonado'),
+        eq(auditLogs.resourceId, abonado.id),
+        eq(auditLogs.action, 'abonado.created'),
+      ),
+    )
+    .limit(1)
+  const { slotsGenerated, conflictDates } = log!.metadata as {
+    slotsGenerated: number
+    conflictDates: string[]
+  }
+  return { abonado, slotsGenerated, conflictDates }
+}
+
 export async function createAbonado(
   tenantId: string,
   staffUserId: string,
@@ -234,6 +323,11 @@ export async function createAbonado(
   // cancha: ver lockCourtRow arriba.
   await lockCourtRow(input.courtId, tx)
 
+  // Con la cancha ya bloqueada (el reenvío que llegó con el primer pedido en vuelo
+  // esperó acá) y antes del choque de horario: un reenvío choca con su propio alta.
+  const replay = await resolveCreateAbonadoReplay(tenantId, input, tx)
+  if (replay) return replay
+
   const hasConflict = await checkAbonadoSlotConflict(
     input.courtId,
     input.dayOfWeek,
@@ -245,9 +339,7 @@ export async function createAbonado(
   )
   if (hasConflict) throw new AbonadoConflictError()
 
-  const billingMode: AbonadoBillingMode = input.billingMode ?? 'per_session'
-  const effectivePricePerSession = billingMode === 'monthly' ? 0 : input.pricePerSession
-  const agreedAmount = input.agreedAmount ?? 0
+  const { billingMode, pricePerSession, agreedAmount, paymentMethod } = agreementOf(input)
 
   const rows = await tx
     .insert(abonados)
@@ -260,13 +352,13 @@ export async function createAbonado(
       dayOfWeek: input.dayOfWeek,
       timeStart: input.timeStart,
       timeEnd: input.timeEnd,
-      pricePerSession: effectivePricePerSession,
+      pricePerSession,
       billingMode,
       agreedAmount,
       startsOn: new Date(`${input.startsOn}T00:00:00Z`),
       endsOn: input.endsOn ? new Date(`${input.endsOn}T00:00:00Z`) : null,
       status: 'active' as const,
-      paymentMethod: input.paymentMethod ?? 'cash',
+      paymentMethod,
     })
     .returning()
 

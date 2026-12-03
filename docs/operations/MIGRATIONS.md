@@ -37,7 +37,7 @@ PR con migración → CI verde → merge a main
 
 `.github/workflows/db-migrate.yml` se dispara al mergear a `main` **si cambió algo en `supabase/migrations/`**. Corre `supabase db push --dry-run` (deja en el log qué va a aplicar), después el push real, y verifica al final que no quede nada pendiente.
 
-**No espera al CI de `main`** (verificado 2026-12-03): arranca a los segundos del merge, aunque las pruebas de ese commit todavía no hayan corrido o terminen en rojo.
+**No espera al CI de `main`** (verificado 2026-12-03): arranca a los segundos del merge, aunque las pruebas de ese commit todavía no hayan corrido o terminen en rojo. Lo que protege es el paso anterior: sin los checks obligatorios en verde el PR no se mergea (`CONTRIBUTING.md` §3).
 
 **Antes de D7 este paso no existía**: CI migraba solo su Postgres efímero y Vercel deployaba el código igual. El resultado —código nuevo contra schema viejo— pasó tres veces: 048–051 (caja rota ~10 h en prod), 059/061, y 060–066.
 

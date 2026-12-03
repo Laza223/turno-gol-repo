@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState, useTransition } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
@@ -175,44 +175,47 @@ function Harness({
   forceRefreshing = false,
 }: HarnessProps) {
   const [booking, setBooking] = useState(initial)
-  const [refreshing, setRefreshing] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [refreshing, startRefresh] = useTransition()
 
-  // Lo que hace `router.refresh()` en la pantalla real: un rato después llega el
-  // turno con el saldo nuevo, y en ese rato `isRefreshing` está prendido.
+  // Lo que hace `router.refresh()` en `HoyShell`: un rato después llega el turno con el
+  // saldo nuevo, y en ese rato `isRefreshing` está prendido. Va en una transición y no
+  // con un `setState` suelto en un timer, para que el saldo nuevo y el desbloqueo del
+  // cobro se pinten juntos: suelto, en una máquina cargada el saldo llegaba primero, con
+  // los botones todavía en "Procesando…", y el clic siguiente de la story se perdía.
   function onMutated() {
     onRefresh()
-    setRefreshing(true)
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
+    startRefresh(async () => {
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_MS))
       // Se lee y se vacía ANTES del updater: React puede correr un updater dos veces,
       // y adentro tiene que ser puro.
       const paid = { ...charged }
       charged.current = 0
       charged.team1 = 0
       charged.team2 = 0
-      setBooking((b) => {
-        const pending = Math.max(0, (b.pending ?? 0) - paid.current)
-        const totalPaid = (b.totalPaid ?? 0) + paid.current
-        // El servidor suma aparte lo cobrado a cada equipo (`booking_team`).
-        const team1Paid = (b.team1Paid ?? 0) + paid.team1
-        const team2Paid = (b.team2Paid ?? 0) + paid.team2
-        return {
-          ...b,
-          totalPaid,
-          pending,
-          team1Paid,
-          team2Paid,
-          // Cobrar un turno terminado lo da por jugado, como el servidor. Sin plata
-          // de por medio (refresco tras un rechazo) el estado no cambia.
-          status:
-            paid.current > 0 && b.status === 'confirmed' && b.endsAtMs <= NOW_MS
-              ? 'completed'
-              : b.status,
-        }
-      })
-      setRefreshing(false)
-    }, REFRESH_MS)
+      // Después del `await` hay que volver a abrir la transición.
+      startRefresh(() =>
+        setBooking((b) => {
+          const pending = Math.max(0, (b.pending ?? 0) - paid.current)
+          const totalPaid = (b.totalPaid ?? 0) + paid.current
+          // El servidor suma aparte lo cobrado a cada equipo (`booking_team`).
+          const team1Paid = (b.team1Paid ?? 0) + paid.team1
+          const team2Paid = (b.team2Paid ?? 0) + paid.team2
+          return {
+            ...b,
+            totalPaid,
+            pending,
+            team1Paid,
+            team2Paid,
+            // Cobrar un turno terminado lo da por jugado, como el servidor. Sin plata
+            // de por medio (refresco tras un rechazo) el estado no cambia.
+            status:
+              paid.current > 0 && b.status === 'confirmed' && b.endsAtMs <= NOW_MS
+                ? 'completed'
+                : b.status,
+          }
+        }),
+      )
+    })
   }
 
   return (
@@ -345,6 +348,9 @@ export const PorEquipo: Story = {
         within(dialog.getByRole('group', { name: 'Equipo 1' })).getByText('Pagó'),
       ).toBeVisible(),
     )
+    // El saldo nuevo y el desbloqueo llegan juntos: con "Pagó" a la vista, el otro
+    // equipo ya se puede cobrar.
+    await expect(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ })).toBeEnabled()
     await expect(dialog.queryByRole('button', { name: /Cobrar .* al Equipo 1/ })).toBeNull()
 
     await userEvent.click(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ }))

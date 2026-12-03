@@ -120,7 +120,19 @@ describe('ReservasHeaderBar — chips de estado', () => {
     expect(within(group).getByRole('button', { name: 'Todos' })).toBeTruthy()
     expect(within(group).getByRole('button', { name: 'Esperando seña (2)' })).toBeTruthy()
     expect(within(group).getByRole('button', { name: 'Ausentes (1)' })).toBeTruthy()
+    // Sin turnos cancelados, el chip no aparece (auditoría mobile 2026-12).
+    expect(within(group).queryByRole('button', { name: /^Cancelados/ })).toBeNull()
+  })
+
+  it('el chip elegido se ve aunque no tenga turnos', () => {
+    renderBar({ status: 'canceladas' })
+    const group = screen.getAllByRole('group', { name: 'Filtrar por estado' })[0]!
     expect(within(group).getByRole('button', { name: 'Cancelados (0)' })).toBeTruthy()
+  })
+
+  it('sin turnos en ningún estado filtrable, no hay fila de chips', () => {
+    renderBar({ counts: { confirmed: 3 } })
+    expect(screen.queryByRole('group', { name: 'Filtrar por estado' })).toBeNull()
   })
 
   it('elegir un chip navega con router.replace y resetea pagina', () => {

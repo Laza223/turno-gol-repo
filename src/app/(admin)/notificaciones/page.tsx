@@ -18,6 +18,7 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
+        topBar
         title="Notificaciones"
         subtitle="Enterate de las reservas en tu teléfono."
         icon={<Bell className="h-5 w-5 text-primary" />}

@@ -1,10 +1,14 @@
 import type { ActionResult } from '@/shared/types/action-result'
+import { EmptyState } from '@/components/ui/empty-state'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { capitalizeFirst, formatArs } from '@/lib/format'
 import { bookingBadgeVisual } from '@/lib/booking/slot-visual'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { ListRow, type ListRowText } from '@/components/ui/list-row'
+import { PhoneLink } from '@/components/ui/phone-link'
+import { artTodayStr } from '@/shared/dates/art'
 import { Pager } from '@/components/ui/pager'
 import { ScrollRegion } from '@/components/ui/scroll-region'
 import { resolveDepositDisplayStatus } from '@/app/(admin)/reservas/deposit-display'
@@ -62,20 +66,34 @@ function paymentStatus(
   return null
 }
 
-const PAYMENT_TONE_CLASS: Record<'paid' | 'pending' | 'neutral', string> = {
-  paid: 'text-emerald-700 dark:text-emerald-400',
-  pending: 'text-amber-700 dark:text-amber-400',
-  neutral: 'text-muted-foreground',
+/**
+ * La palabra de la derecha del renglón del historial: la plata si hay algo que
+ * decir de ella; si no, el estado del turno (Ausente, Cancelada, Confirmada).
+ * Antes iban las dos apiladas debajo del precio.
+ */
+function historyStatus(
+  money: ReturnType<typeof paymentStatus>,
+  visual: ReturnType<typeof bookingBadgeVisual>,
+): ListRowText {
+  if (!money) return { text: visual.label }
+  if (money.tone === 'paid') return { text: money.text, tone: 'success' }
+  if (money.tone === 'pending') return { text: money.text, tone: 'warning' }
+  return { text: money.text }
 }
 
+/** "4 dic" este año, "4 dic 2025" otro: el año repetido en cada renglón no dice nada. */
 function formatDate(dateStr: string): string {
+  const sameYear = dateStr.slice(0, 4) === artTodayStr().slice(0, 4)
   return capitalizeFirst(
-    new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('es-AR', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }),
+    new Date(`${dateStr}T12:00:00Z`)
+      .toLocaleDateString('es-AR', {
+        day: 'numeric',
+        month: 'short',
+        ...(sameYear ? {} : { year: 'numeric' }),
+        timeZone: 'UTC',
+      })
+      .replace(' de ', ' ')
+      .replace(' de ', ' '),
   )
 }
 
@@ -180,26 +198,30 @@ export function JugadorProfileView({
           : 'lg:grid-rows-[auto_auto_1fr]',
       )}
     >
+      <AdminTitleBar title={profile.name} back={{ href: '/jugadores', label: 'Personas' }} />
       <Link
         href="/jugadores"
-        className="col-span-full inline-flex items-center gap-1.5 justify-self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="col-span-full inline-flex items-center gap-1.5 justify-self-start max-lg:hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden /> Personas
       </Link>
 
       <div className="space-y-3 lg:space-y-6">
         <div className="card-premium rounded-xl p-4 lg:p-6">
-          <h1 className="text-2xl font-semibold text-foreground">{profile.name}</h1>
+          {/* En el teléfono el nombre va en la barra superior (AdminTitleBar). */}
+          <h1 className="text-2xl font-semibold text-foreground max-lg:sr-only">{profile.name}</h1>
           {/* `min-w-0` + `break-words`: en media columna un email largo se pisaba con el
               teléfono (las dos columnas de acá son por viewport, no por la card). */}
-          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:break-words">
+          <dl className="grid lg:mt-3 grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:break-words">
             <div>
               <dt className="text-xs uppercase tracking-wide text-muted-foreground">Email</dt>
               <dd className="text-foreground">{profile.email}</dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wide text-muted-foreground">Teléfono</dt>
-              <dd className="text-foreground">{derivedPhone ?? '—'}</dd>
+              <dd className="text-foreground">
+                <PhoneLink phone={derivedPhone} />
+              </dd>
             </div>
             {profile.firstSeenAt && (
               <div>
@@ -262,7 +284,7 @@ export function JugadorProfileView({
               </Link>
             </p>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Sin reservas registradas.</p>
+            <EmptyState compact className="mt-2" title="Todavía no tiene reservas." />
           )
         ) : (
           <>
@@ -274,32 +296,15 @@ export function JugadorProfileView({
                   const visual = bookingBadgeVisual(b)
                   const money = paymentStatus(b)
                   return (
-                    <li key={b.id}>
-                      <Link
-                        href={`/reservas/${b.id}`}
-                        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      >
-                        <div>
-                          <p className="font-medium text-foreground">
-                            {formatDate(b.date)} · {b.timeStart.slice(0, 5)}–{b.timeEnd.slice(0, 5)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {b.courtName} · {TYPE_LABELS[b.type] ?? b.type}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <p className="text-foreground">{formatArs(b.priceSnapshot)}</p>
-                          <StatusBadge visual={visual} />
-                          {money && (
-                            <p
-                              className={cn('text-xs font-medium', PAYMENT_TONE_CLASS[money.tone])}
-                            >
-                              {money.text}
-                            </p>
-                          )}
-                        </div>
-                      </Link>
-                    </li>
+                    <ListRow
+                      key={b.id}
+                      href={`/reservas/${b.id}`}
+                      className="-mx-2 px-2"
+                      title={`${formatDate(b.date)} · ${b.timeStart.slice(0, 5)}`}
+                      subtitle={`${b.courtName} · ${TYPE_LABELS[b.type] ?? b.type}`}
+                      amount={{ text: formatArs(b.priceSnapshot) }}
+                      status={historyStatus(money, visual)}
+                    />
                   )
                 })}
               </ul>

@@ -4,6 +4,7 @@
  * (−/+) lo pone el caller o el label ya armado acá.
  */
 
+import { filterChipClass } from '@/components/ui/view-switch'
 import { formatArs } from '@/lib/format'
 import { METHOD_LABELS, type MethodKey } from '@/lib/payment-method'
 import { startLabelFromMins } from '@/shared/time/operating-day'
@@ -252,12 +253,8 @@ export function buildDelta(
 
 // ── Chips ────────────────────────────────────────────────────────────────────
 
-/** Receta única de chip seleccionable (pages/caja.md §7): la usan el modal de
- * movimiento y la venta rápida de cantina. Activo = emerald AA en ambos temas. */
+/** El chip de Caja es el del panel (`filterChipClass`, auditoría mobile
+ * 2026-12): antes era una copia con otro verde y otro peso. */
 export function chipClass(active: boolean): string {
-  return `h-11 rounded-md border px-2 text-xs font-medium transition-colors disabled:opacity-60 md:h-10 ${
-    active
-      ? 'border-emerald-600 bg-primary/10 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300'
-      : 'border-border bg-card text-muted-foreground hover:bg-accent'
-  }`
+  return filterChipClass(active)
 }

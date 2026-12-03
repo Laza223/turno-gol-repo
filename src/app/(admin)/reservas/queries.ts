@@ -10,6 +10,7 @@ import {
   DEPOSIT_CASHFLOW_DESCRIPTION_PREFIX,
   depositCashFlowDescription,
   summarizeBookingCharges,
+  shownSettlementSql,
   writtenOffCentsSql,
 } from '@/modules/bookings/booking.charges'
 import type {
@@ -202,7 +203,8 @@ function bookingSelectColumns(): SQL {
            COALESCE(b.guest_phone, p.phone) AS phone,
            b.abonado_id AS "abonadoId",
            a.billing_mode AS "abonadoBillingMode",
-           b.settlement_id AS "settlementId",
+           -- El id sale del JOIN y no de bookings: ver shownSettlementSql.
+           bs.id AS "settlementId",
            bs.kind AS "settlementKind",
            bs.payment_origin AS "settlementOrigin",
            bs.amount AS "settlementAmount"`
@@ -263,7 +265,9 @@ export async function listTenantBookings(
     JOIN courts c ON c.id = b.court_id
     LEFT JOIN players p ON p.id = b.player_id
     LEFT JOIN abonados a ON a.id = b.abonado_id AND a.tenant_id = b.tenant_id
-    LEFT JOIN booking_settlements bs ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+    LEFT JOIN booking_settlements bs
+      ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+      AND ${shownSettlementSql(sql`bs.voided_at`, sql`b.status`)}
     WHERE b.tenant_id = ${tenantId}
       ${scopeCond(filters.scope, filters.now)}
       ${statusCond(filters.status)}
@@ -373,7 +377,7 @@ export async function getBookingDetail(
            COALESCE((t.settings->>'late_cancel_hours')::int, 0) AS "lateCancelHours",
            b.abonado_id AS "abonadoId",
            a.billing_mode AS "abonadoBillingMode",
-           b.settlement_id AS "settlementId",
+           bs.id AS "settlementId",
            bs.kind AS "settlementKind",
            bs.payment_origin AS "settlementOrigin",
            bs.amount AS "settlementAmount",
@@ -386,7 +390,9 @@ export async function getBookingDetail(
     JOIN tenants t ON t.id = b.tenant_id
     LEFT JOIN players p ON p.id = b.player_id
     LEFT JOIN abonados a ON a.id = b.abonado_id AND a.tenant_id = b.tenant_id
-    LEFT JOIN booking_settlements bs ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+    LEFT JOIN booking_settlements bs
+      ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+      AND ${shownSettlementSql(sql`bs.voided_at`, sql`b.status`)}
     WHERE b.tenant_id = ${tenantId} AND b.id = ${bookingId}
     LIMIT 1
   `)
@@ -556,7 +562,8 @@ async function selectGridBookingsWithBalance(
       depositAmount: bookings.depositAmount,
       abonadoId: bookings.abonadoId,
       abonadoBillingMode: abonados.billingMode,
-      settlementId: bookings.settlementId,
+      // Del JOIN y no de `bookings`: ver `shownSettlementSql`.
+      settlementId: bookingSettlements.id,
       settlementKind: bookingSettlements.kind,
       settlementOrigin: bookingSettlements.paymentOrigin,
       settlementAmount: bookingSettlements.amount,
@@ -577,6 +584,7 @@ async function selectGridBookingsWithBalance(
       and(
         eq(bookings.settlementId, bookingSettlements.id),
         eq(bookings.tenantId, bookingSettlements.tenantId),
+        shownSettlementSql(bookingSettlements.voidedAt, bookings.status),
       ),
     )
     .where(and(eq(bookings.tenantId, tenantId), extraWhere))

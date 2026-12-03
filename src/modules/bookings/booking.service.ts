@@ -47,7 +47,11 @@ import { isValidCalendarDate } from '@/shared/validation/calendar-date'
 import { rawRowToBookingRow, rowToBookingRow, type BookingRawRow } from './booking.mappers'
 import { depositCashFlowDescription } from './booking.charges'
 import { findAbonadoBookingOverlaps } from './booking.overlap'
-import { findReplayOutcome, settleBookingsBatch } from '@/modules/settlements/settlement.service'
+import {
+  findReplayOutcome,
+  lockBookingSettlementVoided,
+  settleBookingsBatch,
+} from '@/modules/settlements/settlement.service'
 import type { SettlementChargeLine } from '@/modules/settlements/settlement.types'
 import { createCashFlow } from '@/modules/cashflow/cashflow.service'
 import { captureMessage } from '@/lib/sentry'
@@ -1188,6 +1192,9 @@ export async function revertNoShow(
   if (!row || row.status !== 'no_show') throw new BookingNotInNoShowError(bookingId)
   if (!row.within_correction_window) throw new NoShowRevertWindowExpiredError(bookingId)
 
+  // Si el saldado se anuló mientras estaba ausente, el turno vuelve sin saldar.
+  const releaseVoidedSettlement = await lockBookingSettlementVoided(bookingId, tx)
+
   const rows = await tx
     .update(bookings)
     .set({
@@ -1196,6 +1203,7 @@ export async function revertNoShow(
       // — acá, quien corrigió la ausencia.
       completedByStaff: staffUserId,
       updatedAt: new Date(),
+      ...(releaseVoidedSettlement ? { settlementId: null } : {}),
     })
     .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'no_show')))
     .returning()

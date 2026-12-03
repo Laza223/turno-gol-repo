@@ -1,10 +1,14 @@
 import type { PgBoss } from 'pg-boss'
-import { sql as drizzleSql } from 'drizzle-orm'
+import { and, eq, sql as drizzleSql } from 'drizzle-orm'
 import { getWorkerSql, withTenantContext } from '@/shared/db/client'
+import { abonados } from '@/shared/db/schema'
 import { generateSlotDates } from '@/modules/abonados/slot-generator'
-import { getAbonadoSlotConflicts } from '@/modules/abonados/abonado.service'
+import { getAbonadoSlotConflicts, rowToAbonadoRow } from '@/modules/abonados/abonado.service'
 import { slotIsPhysicallyNextDay } from '@/modules/bookings/booking.service'
-import { assignSettlementCoverageForAbonado } from '@/modules/settlements/settlement.service'
+import {
+  assignSettlementCoverageForAbonado,
+  lockAbonadoForCoverage,
+} from '@/modules/settlements/settlement.service'
 import { paidPeriodCutoffFrom } from '@/modules/bookings/paid-period.guard'
 import { physicalRange } from '@/shared/time/physical-range'
 import { logger } from '@/shared/lib/logger'
@@ -23,29 +27,18 @@ export async function runRollingSlotGeneration(): Promise<void> {
   const sql = getWorkerSql()
   const today = artToday()
 
+  // De acá solo salen QUÉ fijos mirar y los datos del complejo. Los del fijo
+  // (precio, modo, cancha, horario, titular) se leen adentro de su transacción.
   const abonadoRows = await sql<
     {
       id: string
       tenant_id: string
-      court_id: string
-      player_id: string | null
-      contact_name: string
-      contact_phone: string | null
-      day_of_week: number
-      time_start: string
-      time_end: string
-      price_per_session: number
-      billing_mode: 'per_session' | 'monthly' | 'pack'
-      starts_on: string
-      ends_on: string | null
       tenant_status: string
       current_period_end: string | null
       closed_dates: string[] | null
     }[]
   >`
-    SELECT a.id, a.tenant_id, a.court_id, a.player_id, a.contact_name, a.contact_phone,
-           a.day_of_week, a.time_start, a.time_end,
-           a.price_per_session, a.billing_mode, a.starts_on::text, a.ends_on::text,
+    SELECT a.id, a.tenant_id,
            t.status AS tenant_status,
            s.current_period_end,
            ARRAY(SELECT (d::date)::text FROM unnest(t.closed_dates) AS d) AS closed_dates
@@ -92,13 +85,25 @@ export async function runRollingSlotGeneration(): Promise<void> {
     for (const r of futureRows) futureByAbonado.set(r.abonado_id, { n: r.n, last: r.last })
   }
 
-  for (const abonado of candidates) {
-    const future = futureByAbonado.get(abonado.id) ?? { n: 0, last: null }
+  for (const candidate of candidates) {
+    const future = futureByAbonado.get(candidate.id) ?? { n: 0, last: null }
     if (future.n >= 4) continue
 
     // Tenant is known per-abonado — the reads and the INSERT below run
     // tenant-scoped (Fable 5 P0), not on the service-role pool above.
-    const generated = await withTenantContext(abonado.tenant_id, async (tx) => {
+    const generated = await withTenantContext(candidate.tenant_id, async (tx) => {
+      // Una baja o una edición pueden estar en vuelo, o haber commiteado después
+      // de armar la lista: se toma el fijo (se espera a la otra transacción) y
+      // recién ahí se lee, en otra sentencia. La FK del INSERT sola no alcanza:
+      // espera, pero no vuelve a mirar el estado.
+      const locked = await lockAbonadoForCoverage(candidate.tenant_id, candidate.id, tx)
+      if (locked?.status !== 'active') return 0
+      const [row] = await tx
+        .select()
+        .from(abonados)
+        .where(and(eq(abonados.id, candidate.id), eq(abonados.tenantId, candidate.tenant_id)))
+      const abonado = rowToAbonadoRow(row!)
+
       const lastDate = future.last
 
       // fromDate = day after last booking (7 days later, same weekday), or today
@@ -110,17 +115,17 @@ export async function runRollingSlotGeneration(): Promise<void> {
         fromDate = today
       }
 
-      const closedDates = (abonado.closed_dates ?? []).filter(Boolean)
+      const closedDates = (candidate.closed_dates ?? []).filter(Boolean)
       const slotDates = generateSlotDates({
-        dayOfWeek: abonado.day_of_week,
-        startsOn: abonado.starts_on,
-        endsOn: abonado.ends_on ?? null,
+        dayOfWeek: abonado.dayOfWeek,
+        startsOn: abonado.startsOn.toISOString().slice(0, 10),
+        endsOn: abonado.endsOn ? abonado.endsOn.toISOString().slice(0, 10) : null,
         fromDate,
         count: 4,
         closedDates,
       })
 
-      const cutoff = paidPeriodCutoffFrom(abonado.tenant_status, abonado.current_period_end)
+      const cutoff = paidPeriodCutoffFrom(candidate.tenant_status, candidate.current_period_end)
       const bookableDates = cutoff === null ? slotDates : slotDates.filter((d) => d <= cutoff)
 
       // Madrugada/día-operativo: mismo cálculo que insertBookingsForSlots
@@ -129,9 +134,9 @@ export async function runRollingSlotGeneration(): Promise<void> {
       const physicallyNextDay =
         bookableDates.length > 0
           ? await slotIsPhysicallyNextDay(
-              abonado.tenant_id,
+              abonado.tenantId,
               bookableDates[0]!,
-              abonado.time_start,
+              abonado.timeStart,
               tx,
             )
           : false
@@ -141,10 +146,10 @@ export async function runRollingSlotGeneration(): Promise<void> {
       // multi-fila, en vez de dos consultas por fecha.
       const conflicting = new Set(
         await getAbonadoSlotConflicts(
-          abonado.tenant_id,
-          abonado.court_id,
-          abonado.time_start,
-          abonado.time_end,
+          abonado.tenantId,
+          abonado.courtId,
+          abonado.timeStart,
+          abonado.timeEnd,
           bookableDates,
           tx,
         ),
@@ -156,20 +161,20 @@ export async function runRollingSlotGeneration(): Promise<void> {
         freeDates.map((dateStr) => {
           const { startsAt, endsAt } = physicalRange({
             date: dateStr,
-            timeStart: abonado.time_start,
-            timeEnd: abonado.time_end,
+            timeStart: abonado.timeStart,
+            timeEnd: abonado.timeEnd,
             physicallyNextDay,
           })
           // Sin jugador vinculado, la sesión rodante también lleva el nombre
           // del abonado como guest_name — mismo criterio que insertBookingsForSlots
           // (abonado.service.ts): BookingCard.bookingDisplayName mira guestName
           // antes que playerFirstName.
-          const guestName = abonado.player_id ? null : abonado.contact_name
-          const sessionPrice = abonado.billing_mode === 'monthly' ? 0 : abonado.price_per_session
-          const guestPhone = abonado.player_id ? null : abonado.contact_phone
+          const guestName = abonado.playerId ? null : abonado.contactName
+          const sessionPrice = abonado.billingMode === 'monthly' ? 0 : abonado.pricePerSession
+          const guestPhone = abonado.playerId ? null : abonado.contactPhone
           return drizzleSql`(
-            ${abonado.tenant_id}, ${abonado.court_id}, ${abonado.player_id ?? null}, ${abonado.id},
-            ${dateStr}::date, ${abonado.time_start}::time, ${abonado.time_end}::time,
+            ${abonado.tenantId}, ${abonado.courtId}, ${abonado.playerId}, ${abonado.id},
+            ${dateStr}::date, ${abonado.timeStart}::time, ${abonado.timeEnd}::time,
             ${startsAt.toISOString()}::timestamptz, ${endsAt.toISOString()}::timestamptz,
             'fixed', 'confirmed', ${sessionPrice}, 0, 'not_required', ${guestName}, ${guestPhone}
           )`
@@ -192,7 +197,7 @@ export async function runRollingSlotGeneration(): Promise<void> {
       `)
       const count = (inserted as unknown as unknown[]).length
       if (count > 0) {
-        await assignSettlementCoverageForAbonado(abonado.tenant_id, abonado.id, tx)
+        await assignSettlementCoverageForAbonado(abonado.tenantId, abonado.id, tx)
       }
       return count
     })
@@ -200,7 +205,7 @@ export async function runRollingSlotGeneration(): Promise<void> {
     if (generated > 0) {
       logger.info('generated abonado slots', {
         module: 'generate-abonado-slots',
-        abonadoId: abonado.id,
+        abonadoId: candidate.id,
         count: generated,
       })
     }

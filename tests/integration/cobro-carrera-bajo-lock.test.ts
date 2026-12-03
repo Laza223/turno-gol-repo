@@ -35,6 +35,9 @@ import {
   createAbonado,
   updateAbonadoAgreement,
 } from '@/modules/abonados/abonado.service'
+import { updateAbonado } from '@/modules/abonados/abonado.update'
+import { linkContactToPlayer } from '@/modules/relationships/contact-link.service'
+import { runRollingSlotGeneration } from '@/shared/jobs/workers/generate-abonado-slots.worker'
 import { cancelByAdmin, handleNoShow } from '@/modules/bookings/booking.cancellation'
 import { writeOffBooking } from '@/modules/bookings/booking.write-off'
 import {
@@ -685,4 +688,117 @@ describe('las fechas ya saldadas de un turno fijo no se bloquean', () => {
       expect(result.status).toBe('fulfilled')
     },
   )
+})
+
+// El worker arma su lista de fijos antes de abrir la transacción de cada uno. Lo
+// que commitea mientras tanto tiene que verse al crear las fechas.
+describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () => {
+  /** Con 2 fechas por venir el fijo queda bajo el cupo y el worker le crea 4. */
+  async function setupUnderQuota() {
+    const base = await setupAbonado()
+    await base.sql`
+      DELETE FROM bookings
+      WHERE abonado_id = ${base.abonadoId} AND id NOT IN (${base.first}, ${base.second})
+    `
+    return base
+  }
+
+  async function sessionsOf(abonadoId: string) {
+    return getSql()<
+      {
+        court_id: string
+        date: string
+        time_start: string
+        price_snapshot: number
+        player_id: string | null
+      }[]
+    >`
+      SELECT court_id, date::text AS date, time_start::text AS time_start, price_snapshot, player_id
+      FROM bookings WHERE abonado_id = ${abonadoId}
+      ORDER BY starts_at
+    `
+  }
+
+  async function generateDuring(holder: Awaited<ReturnType<typeof holdUncommitted>>) {
+    value(await race(holder, () => runRollingSlotGeneration()))
+  }
+
+  it('con una baja en vuelo no le crea fechas', async () => {
+    const { tenantId, staffId, abonadoId } = await setupUnderQuota()
+    const holder = await holdUncommitted(tenantId, (tx) =>
+      cancelAbonado(tenantId, abonadoId, artTodayStr(), staffId, tx),
+    )
+
+    await generateDuring(holder)
+
+    expect(await sessionsOf(abonadoId)).toEqual([])
+  })
+
+  it.each([
+    { billingMode: 'per_session', pricePerSession: 2 * PRICE, expected: 2 * PRICE },
+    { billingMode: 'monthly', pricePerSession: PRICE, expected: 0 },
+  ] as const)(
+    'con un cambio de acuerdo a $billingMode en vuelo usa el precio nuevo',
+    async ({ billingMode, pricePerSession, expected }) => {
+      const { tenantId, staffId, abonadoId } = await setupUnderQuota()
+      const holder = await holdUncommitted(tenantId, (tx) =>
+        updateAbonadoAgreement(
+          tenantId,
+          staffId,
+          { abonadoId, billingMode, pricePerSession, agreedAmount: PRICE },
+          tx,
+        ),
+      )
+
+      await generateDuring(holder)
+
+      const prices = (await sessionsOf(abonadoId)).map((s) => s.price_snapshot)
+      expect(prices).toEqual(Array(6).fill(expected))
+    },
+  )
+
+  it('con un cambio de cancha, día, horario y precio en vuelo sigue el horario nuevo', async () => {
+    const { sql, tenantId, staffId, abonadoId } = await setupUnderQuota()
+    const otherCourtId = await insertCourt(sql, tenantId)
+    const newStart = addDays(artTodayStr(), 3)
+    const holder = await holdUncommitted(tenantId, (tx) =>
+      updateAbonado(
+        tenantId,
+        abonadoId,
+        staffId,
+        {
+          courtId: otherCourtId,
+          dayOfWeek: new Date(`${newStart}T12:00:00Z`).getUTCDay(),
+          timeStart: '15:00',
+          timeEnd: '16:00',
+          pricePerSession: 3 * PRICE,
+        },
+        tx,
+      ),
+    )
+
+    await generateDuring(holder)
+
+    expect(await sessionsOf(abonadoId)).toEqual(
+      [0, 7, 14, 21, 28, 35].map((offset) => ({
+        court_id: otherCourtId,
+        date: addDays(newStart, offset),
+        time_start: '15:00:00',
+        price_snapshot: 3 * PRICE,
+        player_id: null,
+      })),
+    )
+  })
+
+  it('con una vinculación de cuenta en vuelo las fechas nacen a nombre del jugador', async () => {
+    const { tenantId, abonadoId, playerId } = await setupUnderQuota()
+    const holder = await holdUncommitted(tenantId, (tx) =>
+      linkContactToPlayer(tenantId, `id:${abonadoId}`, playerId, tx),
+    )
+
+    await generateDuring(holder)
+
+    const players = (await sessionsOf(abonadoId)).map((s) => s.player_id)
+    expect(players).toEqual(Array(6).fill(playerId))
+  })
 })

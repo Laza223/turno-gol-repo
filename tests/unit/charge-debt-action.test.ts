@@ -43,8 +43,8 @@ type BookingRow = {
 /**
  * withTenantContext mockeado: corre el callback con un tx cuyo execute()
  * devuelve, EN ORDEN, cada array de `responses` (una entrada por cada
- * `tx.execute(...)` que dispare chargeDebtAction: SELECT del booking, FOR
- * UPDATE del lock, SELECT de getBookingCharges).
+ * `tx.execute(...)` que dispare chargeDebtAction: SELECT ... FOR UPDATE del
+ * booking, SELECTs de getBookingCharges).
  */
 function mockTx(responses: unknown[][]) {
   const execute = vi.fn()
@@ -100,8 +100,7 @@ describe('chargeDebtAction', () => {
 
   it('rechaza un cobro total que supera el saldo pendiente', async () => {
     mockTx([
-      [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking
-      [], // FOR UPDATE lock del booking (Hallazgo C)
+      [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking ... FOR UPDATE
       [], // getBookingCharges: sin cobros previos
       [{ writtenOff: 0 }], // getBookingCharges: sin perdido
     ])
@@ -117,7 +116,7 @@ describe('chargeDebtAction', () => {
   })
 
   it('acepta y registra un cobro dentro del saldo pendiente', async () => {
-    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [], [{ writtenOff: 0 }]])
+    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [{ writtenOff: 0 }]])
     vi.mocked(chargeSplitPayment).mockResolvedValue([{ id: 'cf-1' }] as never)
 
     const res = await chargeDebtAction({
@@ -147,7 +146,7 @@ describe('chargeDebtAction', () => {
   // Decisión del dueño 2026-09-25 (cobro por equipo): cada línea acepta un
   // `team` opcional (1 o 2) que viaja al service como `bookingTeam`.
   it('acepta team 1/2 y lo manda a chargeSplitPayment como bookingTeam', async () => {
-    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [], [{ writtenOff: 0 }]])
+    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [{ writtenOff: 0 }]])
     vi.mocked(chargeSplitPayment).mockResolvedValue([{ id: 'cf-team' }] as never)
 
     const res = await chargeDebtAction({
@@ -176,7 +175,7 @@ describe('chargeDebtAction', () => {
   })
 
   it('sin team, chargeSplitPayment lo recibe igual que antes (sin bookingTeam)', async () => {
-    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [], [{ writtenOff: 0 }]])
+    mockTx([[bookingRow({ priceSnapshot: 100_00 })], [], [{ writtenOff: 0 }]])
     vi.mocked(chargeSplitPayment).mockResolvedValue([{ id: 'cf-no-team' }] as never)
 
     const res = await chargeDebtAction({
@@ -201,8 +200,7 @@ describe('chargeDebtAction', () => {
   it('toma el FOR UPDATE del booking antes de leer los charges', async () => {
     const dialect = new PgDialect()
     const tx = mockTx([
-      [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking
-      [], // FOR UPDATE lock del booking
+      [bookingRow({ priceSnapshot: 100_00 })], // SELECT booking ... FOR UPDATE
       [], // getBookingCharges: sin cobros previos
       [{ writtenOff: 0 }], // getBookingCharges: sin perdido
     ])
@@ -221,5 +219,7 @@ describe('chargeDebtAction', () => {
     )
     expect(lockIdx).toBeGreaterThanOrEqual(0)
     expect(chargesIdx).toBeGreaterThan(lockIdx)
+    // Y lo que decide el cobro sale de esa misma lectura bloqueada, no de una previa.
+    expect(queries.findIndex((q) => q.sql.includes('settlement_id'))).toBe(lockIdx)
   })
 })

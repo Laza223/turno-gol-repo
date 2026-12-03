@@ -22,6 +22,7 @@ import {
   completeAndChargeBookingAction,
   confirmDepositPaymentAction,
   editBookingAction,
+  getSettlementVoidScopeAction,
   listRescheduleSlotsAction,
   markNoShowAction,
   releaseBlockAction,
@@ -283,6 +284,7 @@ export default async function DashboardPage() {
             getBookingEditDetailAction,
             settleBookingsBatchAction,
             voidSettlementAction,
+            getSettlementVoidScopeAction,
             settleAbonadoPeriodAction,
             getAbonadoBillingOverviewAction,
             // Consumos anotados al turno: el cobro de "Todo junto" los suma.

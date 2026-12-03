@@ -240,6 +240,24 @@ async function linkBookingsToSettlement(
 }
 
 /**
+ * `true` si el turno está atado a un saldado ya anulado. Pasa porque `voidSettlement`
+ * no puede soltar un ausente (el trigger solo deja tocar `settlement_id` en
+ * `completed`): quien lo devuelve a jugado tiene que soltarlo, o queda sin poder
+ * cobrarse. El `FOR SHARE` espera una anulación en curso; llamarlo ANTES de escribir
+ * el turno (mismo orden que la anulación: saldado y después turno).
+ */
+export async function lockBookingSettlementVoided(bookingId: string, tx: DbTx): Promise<boolean> {
+  const rows = (await tx.execute(sql`
+    SELECT bs.voided_at IS NOT NULL AS voided
+    FROM bookings b
+    JOIN booking_settlements bs ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+    WHERE b.id = ${bookingId}
+    FOR SHARE OF bs
+  `)) as unknown as Array<{ voided: boolean }>
+  return rows[0]?.voided === true
+}
+
+/**
  * Cubre automáticamente los turnos `confirmed` sin saldar de un abonado que caen
  * dentro de períodos mensuales o packs con créditos disponibles.
  * Lo invocan: creación de abonado, worker rodante diario y rebalanceo por cancelación.
@@ -765,6 +783,15 @@ export async function voidSettlement(
   staffUserId: string,
   tx: DbTx,
 ): Promise<void> {
+  // Saldado de un turno fijo: primero el abonado (ver `lockAbonadoForCoverage`). Sin
+  // esto, la cobertura en curso puede atar un turno al saldado que se está anulando.
+  const [owner] = (await tx.execute(sql`
+    SELECT abonado_id AS "abonadoId"
+    FROM booking_settlements
+    WHERE id = ${settlementId} AND tenant_id = ${tenantId}
+  `)) as unknown as Array<{ abonadoId: string | null }>
+  if (owner?.abonadoId) await lockAbonadoForCoverage(tenantId, owner.abonadoId, tx)
+
   const rows = (await tx.execute(sql`
     SELECT id, payment_origin, voided_at
     FROM booking_settlements

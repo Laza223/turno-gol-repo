@@ -19,6 +19,7 @@ import {
 } from './abonado.errors'
 import {
   assignSettlementCoverageForAbonado,
+  lockAbonadoForCoverage,
   settleAbonadoPeriod,
 } from '@/modules/settlements/settlement.service'
 import type {
@@ -417,14 +418,11 @@ export async function cancelAbonado(
   staffUserId: string,
   tx: DbTx,
 ): Promise<{ abonado: AbonadoRow; keptDates: string[] }> {
-  const existing = await tx
-    .select()
-    .from(abonados)
-    .where(and(eq(abonados.id, abonadoId), eq(abonados.tenantId, tenantId)))
-    .limit(1)
-
-  if (existing.length === 0) throw new AbonadoNotFoundError(abonadoId)
-  const current = existing[0]!
+  // ORDEN DE LOCKS (ver `lockAbonadoForCoverage`): primero el turno fijo y
+  // después sus fechas. Al revés, la baja se cruzaba con saldar y con la
+  // cobertura automática y Postgres cortaba a una de las dos.
+  const current = await lockAbonadoForCoverage(tenantId, abonadoId, tx)
+  if (!current) throw new AbonadoNotFoundError(abonadoId)
   if (current.status === 'canceled') throw new AbonadoAlreadyCanceledError()
 
   // Corte por instante físico ADEMÁS de date >= fromDate (hallazgo #4, campaña
@@ -435,6 +433,23 @@ export async function cancelAbonado(
   // simule el tiempo: vi.setSystemTime congela el de JS y no el del server).
   const nowIso = new Date().toISOString()
 
+  // Las fechas se bloquean en una sentencia y se borran en la SIGUIENTE: un
+  // `NOT EXISTS` dentro de la misma que espera el lock mira la foto de antes, así
+  // que un cobro que commiteó mientras tanto quedaba invisible y el DELETE
+  // reventaba contra la FK. Las ya saldadas no se toman: no se borran, y
+  // "Deshacer saldado" las bloquea en otro orden.
+  await tx.execute(sql`
+    SELECT b.id FROM bookings b
+    WHERE b.tenant_id = ${tenantId}
+      AND b.abonado_id = ${abonadoId}
+      AND b.date >= ${fromDate}::date
+      AND b.starts_at >= ${nowIso}::timestamptz
+      AND b.status IN ('confirmed','pending_payment')
+      AND b.settlement_id IS NULL
+    ORDER BY b.starts_at ASC, b.id ASC
+    FOR UPDATE
+  `)
+
   // Una sesión con plata cargada (cobro en caja o pago) NO se borra: `cash_flows`
   // y `payments` apuntan a `bookings` sin ON DELETE, así que el DELETE entero
   // reventaba con una violación de FK y el fijo no se cancelaba. Esas fechas
@@ -443,7 +458,8 @@ export async function cancelAbonado(
   // tiene plata cargada, aunque el cobro cuelgue del acuerdo y no del turno: se queda.
   await tx.execute(sql`
     DELETE FROM bookings b
-    WHERE b.abonado_id = ${abonadoId}
+    WHERE b.tenant_id = ${tenantId}
+      AND b.abonado_id = ${abonadoId}
       AND b.date >= ${fromDate}::date
       AND b.starts_at >= ${nowIso}::timestamptz
       AND b.status IN ('confirmed','pending_payment')
@@ -456,7 +472,8 @@ export async function cancelAbonado(
   const keptRows = await tx.execute<{ date_str: string }>(sql`
     SELECT b.date::text AS date_str
     FROM bookings b
-    WHERE b.abonado_id = ${abonadoId}
+    WHERE b.tenant_id = ${tenantId}
+      AND b.abonado_id = ${abonadoId}
       AND b.date >= ${fromDate}::date
       AND b.starts_at >= ${nowIso}::timestamptz
       AND b.status IN ('confirmed','pending_payment')
@@ -660,6 +677,21 @@ export async function updateAbonadoAgreement(
     // app.booking_edit permite actualizar `price_snapshot` en turnos `confirmed` futuros sin cobros.
     await tx.execute(sql`SET LOCAL app.booking_edit = 'on'`)
     const nowIso = new Date().toISOString()
+    // Primero se bloquean las fechas y en OTRA sentencia se miran sus cobros: un
+    // `NOT EXISTS` dentro del UPDATE que espera el lock mira la foto de antes, y
+    // al turno que se estaba cobrando le pisaba el precio (ver
+    // `filterUnpaidBookings`, settlement.service.ts). Las ya saldadas no se toman:
+    // no cambian de precio, y "Deshacer saldado" las bloquea en otro orden.
+    await tx.execute(sql`
+      SELECT b.id FROM bookings b
+      WHERE b.tenant_id = ${tenantId}
+        AND b.abonado_id = ${input.abonadoId}
+        AND b.status = 'confirmed'
+        AND b.settlement_id IS NULL
+        AND b.starts_at >= ${nowIso}::timestamptz
+      ORDER BY b.starts_at ASC, b.id ASC
+      FOR UPDATE
+    `)
     const touched = (await tx.execute(sql`
       UPDATE bookings b
       SET price_snapshot = ${nextPricePerSession}, updated_at = NOW()

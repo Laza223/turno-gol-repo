@@ -873,13 +873,16 @@ export async function addBookingChargeAction(
   const { bookingId, charges, clientIdempotencyKey, note } = parsed.data
 
   const result: BookingChargeActionResult = await withTenantContext(tenant.id, async (tx) => {
-    // El booking tiene que existir en este tenant (RLS) y estar en un estado
-    // cobrable: no tiene sentido cobrar un turno cancelado/expirado o pendiente
-    // de pago (todavía no hay turno confirmado).
+    // El turno se lee YA BLOQUEADO (mismo patrón que `chargeDebtAction`): todo lo
+    // que decide el cobro (estado, precio, seña, saldado) sale de esta lectura.
+    // El lock serializa los cobros (hallazgo C, TOCTOU de ENS-3: dos concurrentes
+    // leían el mismo pendiente) y un reenvío que llega con el primero en vuelo
+    // espera y lo reconoce por su key.
     const bookingRows = await tx.execute(sql`
       SELECT status, type, price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
-             deposit_status AS "depositStatus"
-      FROM bookings WHERE id = ${bookingId} LIMIT 1
+             deposit_status AS "depositStatus", settlement_id AS "settlementId"
+      FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenant.id}
+      FOR UPDATE
     `)
     const booking = (
       bookingRows as unknown as Array<{
@@ -888,6 +891,7 @@ export async function addBookingChargeAction(
         priceSnapshot: number
         depositAmount: number
         depositStatus: string
+        settlementId: string | null
       }>
     )[0]
     if (!booking) {
@@ -941,52 +945,19 @@ export async function addBookingChargeAction(
     const newCharging = idempotent.newChargingCents
 
     if (newCharging > 0) {
-      // Hallazgo C (TOCTOU, ENS-3 real): dos cobros concurrentes del mismo
-      // booking leían el mismo `pending` sin lock y ambos pasaban la
-      // validación (turno de $10.000 aceptaba 2×$8.000). Lockear la fila del
-      // booking ANTES de leer los charges serializa los cobros: el segundo
-      // espera a que el primero commitee sus cash_flows y relee el pendiente
-      // ya actualizado. Mismo patrón que createDepositPayment
-      // (payment.service.ts) y completeAndChargeBookingAction. Solo corre
-      // cuando hay algo NUEVO para cobrar — un reintento sin líneas nuevas no
-      // necesita el lock.
-      // Estado, precio y seña se RELEEN con el lock tomado: la lectura de arriba
-      // fue sin lock y otra tx (cancelación, editBooking, edición masiva de un
-      // turno fijo) pudo cambiarlos y commitear mientras esperábamos. Mismo
-      // patrón que completeAndChargeBookingAction (RETURNING posterior al lock).
-      const lockedRows = await tx.execute(sql`
-        SELECT status, price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
-               deposit_status AS "depositStatus", settlement_id AS "settlementId"
-        FROM bookings WHERE id = ${bookingId} FOR UPDATE
-      `)
-      const locked = (
-        lockedRows as unknown as Array<{
-          status: string
-          priceSnapshot: number
-          depositAmount: number
-          depositStatus: string
-          settlementId: string | null
-        }>
-      )[0]
-      if (!locked) {
-        return { success: false as const, error: 'La reserva no existe.' }
-      }
-      if (!isChargeableStatus(locked.status)) {
-        return { success: false as const, error: NOT_CHARGEABLE_ERROR }
-      }
       // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
-      if (locked.settlementId) {
+      if (booking.settlementId) {
         return { success: false as const, error: 'Este turno ya está saldado.' }
       }
 
       const { chargesTotal, writtenOff } = await getBookingCharges(tenant.id, bookingId, tx)
       const { pending } = summarizeBookingCharges({
-        priceSnapshot: locked.priceSnapshot,
-        depositAmount: locked.depositAmount,
-        depositStatus: locked.depositStatus,
+        priceSnapshot: booking.priceSnapshot,
+        depositAmount: booking.depositAmount,
+        depositStatus: booking.depositStatus,
         chargesTotal,
         writtenOff,
-        settlementId: locked.settlementId,
+        settlementId: booking.settlementId,
       })
       if (pending <= 0) {
         if (writtenOff > 0) {

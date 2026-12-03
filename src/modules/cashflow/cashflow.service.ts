@@ -158,9 +158,9 @@ export async function createCashFlow(
     const existing = rawRowToCashFlowRow([...existingRows][0]!)
     // Revisión del PR #326: la fila vieja sólo es "el mismo movimiento" si
     // coincide en lo que define la plata. Este es el último punto donde se
-    // puede ver — `resolveIdempotentCharges` compara ANTES del lock, y un
-    // reintento que llega con el primer request todavía sin commitear pasa esa
-    // comparación sin ver nada y termina acá.
+    // puede ver: un `resolveIdempotentCharges` hecho sin lock (o con filas
+    // distintas bloqueadas) no ve lo que el primer request todavía no commiteó,
+    // y ese reintento termina acá.
     if (
       existing.amount !== input.amount ||
       existing.method !== input.method ||

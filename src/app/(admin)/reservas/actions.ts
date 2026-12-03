@@ -1072,6 +1072,9 @@ export async function completeAndChargeBookingAction(
           charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
           clientIdempotencyKey,
           tx,
+          // El replay contesta sin llegar a `createCashFlow`, que es quien ata la
+          // key a su turno.
+          bookingId,
         )
       const replay = await findCompletionReplay(bookingId, user.staffUserId, tx, async () => {
         if (charges.length === 0) return false

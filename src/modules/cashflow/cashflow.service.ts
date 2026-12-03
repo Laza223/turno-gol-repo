@@ -298,6 +298,8 @@ export async function resolveIdempotentCharges(
   charges: readonly SplitCharge[],
   clientIdempotencyKey: string | undefined,
   tx: DbTx,
+  /** Con valor, una key registrada contra otro turno no cuenta como este mismo cobro. */
+  bookingId?: string,
 ): Promise<ResolvedIdempotentCharges> {
   if (!clientIdempotencyKey || charges.length === 0) {
     return { ok: true, newChargingCents: charges.reduce((sum, c) => sum + c.amount, 0) }
@@ -305,7 +307,9 @@ export async function resolveIdempotentCharges(
 
   const lineKeys = charges.map((_, i) => `${clientIdempotencyKey}-${i}`)
   const committedRows = (await tx.execute(sql`
-    SELECT client_idempotency_key AS key, amount, method, booking_team AS "bookingTeam" FROM cash_flows
+    SELECT client_idempotency_key AS key, amount, method, booking_team AS "bookingTeam",
+           booking_id AS "bookingId"
+    FROM cash_flows
     WHERE tenant_id = ${tenantId}
       AND client_idempotency_key = ANY(ARRAY[${sql.join(
         lineKeys.map((k) => sql`${k}`),
@@ -316,6 +320,7 @@ export async function resolveIdempotentCharges(
     amount: number
     method: string
     bookingTeam: 1 | 2 | null
+    bookingId: string | null
   }>
   const committed = new Map(committedRows.map((r) => [r.key, r]))
 
@@ -330,7 +335,8 @@ export async function resolveIdempotentCharges(
     if (
       already.amount !== charge.amount ||
       already.method !== charge.method ||
-      (already.bookingTeam ?? null) !== (charge.bookingTeam ?? null)
+      (already.bookingTeam ?? null) !== (charge.bookingTeam ?? null) ||
+      (bookingId !== undefined && already.bookingId !== bookingId)
     ) {
       return {
         ok: false,

@@ -18,7 +18,8 @@ export function DiscardRetry({
   return (
     <div className="flex flex-col items-center gap-1">
       <p className="text-center text-xs text-muted-foreground">
-        Si descartás, fijate si ya figura antes de cargarlo de nuevo. Podría quedar dos veces.
+        Si descartás, fijate en Caja si ya figura antes de cargarlo de nuevo. Podría quedar dos
+        veces.
       </p>
       <button
         type="button"

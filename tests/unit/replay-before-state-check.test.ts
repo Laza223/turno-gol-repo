@@ -46,10 +46,16 @@ import { InsufficientStockError } from '@/modules/canteen/canteen.errors'
 const BOOKING_ID = '11111111-1111-4111-8111-111111111111'
 const KEY = '33333333-3333-4333-8333-333333333333'
 const CHARGES = [{ amount: 6_000_00, method: 'cash' as const }]
-const REGISTERED = { key: `${KEY}-0`, amount: 6_000_00, method: 'cash', bookingTeam: null }
+const REGISTERED = {
+  key: `${KEY}-0`,
+  amount: 6_000_00,
+  method: 'cash',
+  bookingTeam: null,
+  bookingId: BOOKING_ID,
+}
 
 /** tx que contesta según lo que se le pregunta, no según el orden. */
-function fakeTx(opts: { status: string; registered: boolean }) {
+function fakeTx(opts: { status: string; registered: boolean; registeredFor?: string }) {
   const dialect = new PgDialect()
   const booking = {
     id: BOOKING_ID,
@@ -64,7 +70,10 @@ function fakeTx(opts: { status: string; registered: boolean }) {
   const tx = {
     execute: vi.fn(async (query: SQL) => {
       const text = dialect.sqlToQuery(query).sql
-      if (text.includes('client_idempotency_key')) return opts.registered ? [REGISTERED] : []
+      if (text.includes('client_idempotency_key'))
+        return opts.registered
+          ? [{ ...REGISTERED, bookingId: opts.registeredFor ?? BOOKING_ID }]
+          : []
       if (text.includes('FROM bookings')) return [booking]
       return []
     }),
@@ -107,6 +116,16 @@ describe.each([
     expect(await action(input)).toMatchObject({ success: false })
     expect(vi.mocked(createCashFlow)).not.toHaveBeenCalled()
   })
+})
+
+it('terminar y cobrar: la clave registrada contra OTRO turno no pasa por reintento', async () => {
+  fakeTx({
+    status: 'canceled_no_refund',
+    registered: true,
+    registeredFor: '22222222-2222-4222-8222-222222222222',
+  })
+  expect(await completeAndChargeBookingAction(input)).toMatchObject({ success: false })
+  expect(vi.mocked(createCashFlow)).not.toHaveBeenCalled()
 })
 
 describe('registerExit: la salida que ya entró dejó menos stock del que pide', () => {

@@ -588,7 +588,7 @@ export const ReintentoRechazadoOfreceDescartar: Story = {
   args: scenario(terminado(), {
     rejectRetry: 'Demasiadas operaciones en poco tiempo. Esperá unos segundos e intentá de nuevo.',
   }),
-  play: async () => {
+  play: async ({ args }) => {
     const dialog = await openDialog()
     await userEvent.click(
       dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
@@ -600,6 +600,8 @@ export const ReintentoRechazadoOfreceDescartar: Story = {
       expect(dialog.getByRole('button', { name: /Reintentar cobro/ })).toBeEnabled(),
     )
     await expect(dialog.getByRole('button', { name: 'Descartar' })).toBeEnabled()
+    // No se sabe si entró: la pantalla no se refresca como ante un rechazo común.
+    await expect(args.onRefresh).not.toHaveBeenCalled()
   },
 }
 

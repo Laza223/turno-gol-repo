@@ -98,6 +98,7 @@ describe('cobro de un turno (useSlotCharges)', () => {
       addBookingChargeAction: vi.fn(),
       markNoShowAction: vi.fn(),
     }
+    const onRejected = vi.fn()
     const { result } = renderHook(() =>
       useSlotCharges({
         booking: b,
@@ -105,6 +106,7 @@ describe('cobro de un turno (useSlotCharges)', () => {
         actions,
         notifyMutated: vi.fn(),
         resetLastId: vi.fn(),
+        onRejected,
       }),
     )
 
@@ -112,6 +114,10 @@ describe('cobro de un turno (useSlotCharges)', () => {
     await waitFor(() => expect(result.current.retryTotal).toBe(600_000))
     await act(async () => result.current.retryUnconfirmedCharge())
     await waitFor(() => expect(server.keys).toHaveLength(2))
+    await waitFor(() => expect(result.current.isPending).toBe(false))
+    // `onRejected` es "no se cobró" y refresca: en Hoy el turno pagado saldría de
+    // la lista y el modal se cerraría con el aviso de reintento adentro.
+    expect(onRejected).not.toHaveBeenCalled()
     await act(async () => {
       if (result.current.retryTotal !== null) result.current.retryUnconfirmedCharge()
       else result.current.submitPartialCharge(600_000, 'cash')
@@ -150,6 +156,7 @@ describe('cobro de un turno (useSlotCharges)', () => {
       settleTabAction: settle as never,
       cancelTabAction: vi.fn(),
     }
+    const onRejected = vi.fn()
     const { result } = renderHook(() =>
       useSlotCharges({
         booking: b,
@@ -157,6 +164,7 @@ describe('cobro de un turno (useSlotCharges)', () => {
         actions,
         notifyMutated: vi.fn(),
         resetLastId: vi.fn(),
+        onRejected,
         withConsumos: true,
       }),
     )
@@ -173,6 +181,7 @@ describe('cobro de un turno (useSlotCharges)', () => {
     // El turno pudo haber entrado: no se puede mandar otro cobro con esa clave.
     await waitFor(() => expect(result.current.isPending).toBe(false))
     expect(result.current.retryTotal).toBe(1_200_000)
+    expect(onRejected).not.toHaveBeenCalled()
   })
 })
 

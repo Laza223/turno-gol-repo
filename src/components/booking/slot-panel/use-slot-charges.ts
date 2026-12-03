@@ -63,10 +63,11 @@ export function useSlotCharges({
   notifyMutated: () => void
   resetLastId: () => void
   /**
-   * El servidor rechazó el cobro (del turno o de un consumo anotado), con el mismo
-   * mensaje que queda en pantalla. El caso que importa: el sistema dio el turno por
-   * jugado con el modal abierto, y sin refrescar cada reintento vuelve a salir por
-   * el camino viejo y a fallar.
+   * El servidor rechazó el cobro (del turno o de un consumo anotado) y ese cobro no
+   * entró, con el mismo mensaje que queda en pantalla. El caso que importa: el
+   * sistema dio el turno por jugado con el modal abierto, y sin refrescar cada
+   * reintento vuelve a salir por el camino viejo y a fallar. No se llama cuando
+   * rechazan un reintento sin mirar la key: ahí no se sabe si entró.
    */
   onRejected?: (reason: string) => void
   /**
@@ -223,9 +224,9 @@ export function useSlotCharges({
               settledCents > 0
                 ? `Ya se cobró parte de lo anotado (${formatArs(settledCents)}). ${legRes.error}`
                 : legRes.error
+            // Sin `onRejected`: avisa "no se cobró" y refresca, y acá no se sabe.
             if (isRetry && isUncheckedKeyRejection(legRes)) {
               keepUnconfirmed(message)
-              onRejected?.(message)
               return
             }
             startTransition(() => {
@@ -261,14 +262,16 @@ export function useSlotCharges({
                   charges,
                   clientIdempotencyKey: key,
                 })
+        // Sin `onRejected` (ni refresco): si el cobro había entrado, en Hoy el
+        // turno saldría de la lista, el modal se cerraría solo y quedaría un aviso
+        // de que falló.
         if (isRetry && isUncheckedKeyRejection(res)) {
-          const message =
+          keepUnconfirmed(
             legsTotal > 0
               ? `Lo anotado ya quedó cobrado (${formatArs(legsTotal)}). ${res.error}`
-              : res.error
-          keepUnconfirmed(message)
+              : res.error,
+          )
           if (legsTotal > 0) reloadConsumos()
-          onRejected?.(message)
           return
         }
         setUnconfirmed(null)

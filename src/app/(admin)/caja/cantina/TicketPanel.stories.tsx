@@ -188,12 +188,16 @@ export const ReintentoRechazadoOfreceDescartar: Story = {
     const canvas = within(canvasElement)
     const product = PRODUCTS[0]!
 
+    // La columna de escritorio y la barra del celular están las dos en el DOM y a
+    // cada ancho se ve una: se toma la visible.
+    const shown = (elements: HTMLElement[]) => elements.find((el) => el.checkVisibility())!
+
     await userEvent.click(canvas.getAllByRole('button', { name: new RegExp(product.name) })[0]!)
-    await userEvent.click(canvas.getByRole('button', { name: /^Cobrar/ }))
-    await userEvent.click((await canvas.findAllByRole('button', { name: /^Reintentar/ }))[0]!)
-    await waitFor(() => expect(canvas.getAllByText(/Demasiadas operaciones/)[0]).toBeVisible())
-    await expect(canvas.getAllByText(/Se cortó la conexión/)[0]).toBeVisible()
-    await expect(canvas.getAllByRole('button', { name: 'Descartar' })[0]).toBeEnabled()
+    await userEvent.click(shown(canvas.getAllByRole('button', { name: /^Cobrar/ })))
+    await userEvent.click(shown(await canvas.findAllByRole('button', { name: /^Reintentar/ })))
+    await waitFor(() => expect(shown(canvas.getAllByText(/Demasiadas operaciones/))).toBeVisible())
+    await expect(shown(canvas.getAllByText(/Se cortó la conexión/))).toBeVisible()
+    await expect(shown(canvas.getAllByRole('button', { name: 'Descartar' }))).toBeEnabled()
   },
 }
 

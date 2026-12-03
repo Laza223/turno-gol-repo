@@ -27,11 +27,7 @@ vi.mock('@/modules/staff/guards', () => ({ requireOperatorStaff: vi.fn() }))
 
 import { revalidatePath } from 'next/cache'
 import { requireOperatorStaff } from '@/modules/staff/guards'
-import {
-  addBookingChargeAction,
-  settleBookingsBatchAction,
-  voidSettlementAction,
-} from '@/app/(admin)/reservas/actions'
+import { addBookingChargeAction, settleBookingsBatchAction } from '@/app/(admin)/reservas/actions'
 import { settleAbonadoPeriodAction } from '@/app/(admin)/abonados/actions'
 import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
 import { createAbonado } from '@/modules/abonados/abonado.service'
@@ -368,24 +364,6 @@ describe('reintentar un saldado cuya respuesta se perdió', () => {
 
     expect(retry.success).toBe(false)
     expect(refreshed()).toContain('/abonados')
-  })
-
-  it('"Deshacer saldado": rechaza y refresca Hoy y Grilla', async () => {
-    const { bookingId } = await setupBooking()
-    const settled = await settleBookingsBatchAction({
-      bookingIds: [bookingId],
-      paymentOrigin: 'already_settled',
-      amount: 0,
-    })
-    if (!settled.success) throw new Error(settled.error)
-    const input = { settlementId: settled.settlement.id }
-    expect((await voidSettlementAction(input)).success).toBe(true)
-    vi.mocked(revalidatePath).mockClear()
-
-    const retry = await voidSettlementAction(input)
-
-    expect(retry).toEqual({ success: false, error: 'Este saldado ya fue anulado.' })
-    expect(refreshed()).toEqual(expect.arrayContaining(['/dashboard', '/grilla']))
   })
 })
 

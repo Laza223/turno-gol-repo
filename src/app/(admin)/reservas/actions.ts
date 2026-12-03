@@ -1464,11 +1464,13 @@ export async function voidSettlementAction(input: unknown): Promise<ActionResult
     await withTenantContext(tenant.id, (tx) =>
       voidSettlement(tenant.id, parsed.data.settlementId, user.staffUserId, tx),
     )
-    revalidateAfterSettlementVoid()
+    revalidatePath('/grilla')
+    revalidatePath('/dashboard')
+    revalidatePath('/reservas')
+    revalidatePath('/abonados')
+    revalidatePath('/caja/cuentas')
     return { success: true }
   } catch (err) {
-    // "Ya fue anulado": la pantalla quedó vieja (ver `settleBookingsBatchAction`).
-    if (err instanceof SettlementConflictError) revalidateAfterSettlementVoid()
     if (
       err instanceof SettlementNotFoundError ||
       err instanceof SettlementValidationError ||
@@ -1478,12 +1480,4 @@ export async function voidSettlementAction(input: unknown): Promise<ActionResult
     }
     throw err
   }
-}
-
-function revalidateAfterSettlementVoid(): void {
-  revalidatePath('/grilla')
-  revalidatePath('/dashboard')
-  revalidatePath('/reservas')
-  revalidatePath('/abonados')
-  revalidatePath('/caja/cuentas')
 }

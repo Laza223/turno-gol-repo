@@ -54,6 +54,189 @@ function hasFinePointer(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches
 }
 
+/** Corre la acción y dice cómo salió: `undefined` = salió; `null` = falló sin texto; un texto = el error. */
+async function runConfirm(
+  onConfirm: () => Promise<SlideConfirmResult> | SlideConfirmResult,
+): Promise<string | null | undefined> {
+  try {
+    const res = await onConfirm()
+    if (res === false) return null
+    if (typeof res === 'object' && res.success === false) return res.error
+    return undefined
+  } catch (err) {
+    // El texto no manda a reintentar a ciegas: si lo que se perdió fue la respuesta, la acción
+    // pudo haberse hecho igual (mismo criterio que `useConfirmAction`).
+    Sentry.captureException(err)
+    return 'No pudimos confirmar si se hizo. Revisá antes de volver a intentar.'
+  }
+}
+
+/** El ancho del riel, para saber cuánto recorre el círculo. */
+function useTrackWidth(trackRef: React.RefObject<HTMLButtonElement | null>): number {
+  const [trackWidth, setTrackWidth] = useState(0)
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    const observer = new ResizeObserver(() => setTrackWidth(track.clientWidth))
+    observer.observe(track)
+    return () => observer.disconnect()
+  }, [trackRef])
+  return trackWidth
+}
+
+/** "Arrastrá hasta el final": se muestra un rato y cada toque nuevo reinicia la cuenta y el amague. */
+function useHint() {
+  const [hint, setHint] = useState(false)
+  const [nudge, setNudge] = useState(0)
+  useEffect(() => {
+    if (!hint) return
+    const timer = window.setTimeout(() => setHint(false), HINT_MS)
+    return () => window.clearTimeout(timer)
+  }, [hint, nudge])
+  function showHint() {
+    setHint(true)
+    setNudge((n) => n + 1)
+  }
+  return { hint, nudge, showHint, hideHint: () => setHint(false) }
+}
+
+/**
+ * El gesto entero: arrastrar el círculo, el toque que solo muestra la ayuda, el clic con mouse,
+ * Enter y el doble toque de un lector de pantalla. Si la acción falla, el círculo vuelve al principio.
+ */
+function useSlideGesture({
+  onConfirm,
+  disabled,
+}: {
+  onConfirm: () => Promise<SlideConfirmResult> | SlideConfirmResult
+  disabled: boolean
+}) {
+  const trackRef = useRef<HTMLButtonElement>(null)
+  const drag = useRef<{ startX: number; moved: boolean } | null>(null)
+  const offsetRef = useRef(0)
+  /** El click que el navegador dispara al soltar un arrastre no es un toque: no muestra la ayuda. */
+  const skipClick = useRef(false)
+  /** Hubo un `pointerdown` real antes del click (dedo o mouse); sin él, el click es de un lector. */
+  const sawPointer = useRef(false)
+  const [offset, setOffsetState] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'pending' | 'done'>('idle')
+  const [error, setError] = useState<string | null>(null)
+  const { hint, nudge, showHint, hideHint } = useHint()
+  const max = Math.max(0, useTrackWidth(trackRef) - KNOB - INSET * 2)
+  const locked = disabled || status !== 'idle'
+
+  function setOffset(value: number) {
+    offsetRef.current = value
+    setOffsetState(value)
+  }
+
+  async function confirm() {
+    if (locked) return
+    // Con mouse no hay recorrido: el círculo se queda en su lugar y el texto a la vista.
+    if (!hasFinePointer()) setOffset(max)
+    setStatus('pending')
+    hideHint()
+    setError(null)
+    const failure = await runConfirm(onConfirm)
+    if (failure === undefined) {
+      setStatus('done')
+      return
+    }
+    setStatus('idle')
+    setOffset(0)
+    setError(failure)
+  }
+
+  const trackHandlers = {
+    onPointerDown: () => {
+      sawPointer.current = true
+    },
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+      const pointer = sawPointer.current
+      sawPointer.current = false
+      if (locked) return
+      // `detail` es 0 cuando el click no viene de un puntero (teclado). Un click sin `pointerdown`
+      // antes es de un lector de pantalla (VoiceOver o TalkBack con doble toque): también confirma,
+      // porque esa persona no puede arrastrar. Con mouse, un clic confirma.
+      if (event.detail === 0 || !pointer || hasFinePointer()) {
+        skipClick.current = false
+        void confirm()
+        return
+      }
+      if (skipClick.current) {
+        skipClick.current = false
+        return
+      }
+      showHint()
+    },
+  }
+
+  const knobHandlers = {
+    onPointerDown: (event: React.PointerEvent<HTMLSpanElement>) => {
+      // Con mouse no hay arrastre: el clic del botón confirma.
+      skipClick.current = false
+      if (locked || event.pointerType === 'mouse') return
+      event.currentTarget.setPointerCapture(event.pointerId)
+      drag.current = { startX: event.clientX, moved: false }
+      setDragging(true)
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLSpanElement>) => {
+      const current = drag.current
+      if (!current) return
+      const delta = event.clientX - current.startX
+      if (Math.abs(delta) > 6) current.moved = true
+      setOffset(Math.min(max, Math.max(0, delta)))
+    },
+    onPointerUp: () => {
+      const current = drag.current
+      if (!current) return
+      drag.current = null
+      setDragging(false)
+      skipClick.current = current.moved
+      if (max > 0 && offsetRef.current >= max * THRESHOLD) {
+        void confirm()
+        return
+      }
+      setOffset(0)
+      if (current.moved) showHint()
+    },
+    onPointerCancel: () => {
+      drag.current = null
+      setDragging(false)
+      setOffset(0)
+    },
+  }
+
+  return {
+    trackRef,
+    offset,
+    dragging,
+    status,
+    error,
+    hint,
+    nudge,
+    max,
+    locked,
+    trackHandlers,
+    knobHandlers,
+  }
+}
+
+/** Lo que lleva el círculo: girando mientras corre, el tilde al terminar, si no la flecha o el ícono. */
+function KnobIcon({ busy, done, icon }: { busy: boolean; done: boolean; icon?: React.ReactNode }) {
+  if (busy) return <Loader2 className="size-6 animate-spin" />
+  if (done) return <Check className="size-7" strokeWidth={2.75} />
+  return (
+    <>
+      <ArrowRight className="size-6 pointer-fine:hidden" strokeWidth={2.5} />
+      <span className="hidden pointer-fine:contents">
+        {icon ?? <ArrowRight className="size-4.5" strokeWidth={2.5} />}
+      </span>
+    </>
+  )
+}
+
 /**
  * Lo que mueve plata o no tiene vuelta atrás se confirma deslizando (rediseño de botones
  * 2026-12-02): cobrar, cancelar un turno, borrar. Arrastrar el círculo hasta el final es un gesto
@@ -102,76 +285,21 @@ export function SlideToConfirm({
   /** Un texto de al lado que explica qué pasa después ("Confirmás el pago en Mercado Pago."). */
   'aria-describedby'?: string
 }) {
-  const trackRef = useRef<HTMLButtonElement>(null)
-  const drag = useRef<{ startX: number; moved: boolean } | null>(null)
-  const offsetRef = useRef(0)
-  /** El click que el navegador dispara al soltar un arrastre no es un toque: no muestra la ayuda. */
-  const skipClick = useRef(false)
-  /** Hubo un `pointerdown` real antes del click (dedo o mouse); sin él, el click es de un lector. */
-  const sawPointer = useRef(false)
-  const [offset, setOffsetState] = useState(0)
-  const [dragging, setDragging] = useState(false)
-  const [status, setStatus] = useState<'idle' | 'pending' | 'done'>('idle')
-  const [hint, setHint] = useState(false)
-  const [nudge, setNudge] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  const [trackWidth, setTrackWidth] = useState(0)
+  const {
+    trackRef,
+    offset,
+    dragging,
+    status,
+    error,
+    hint,
+    nudge,
+    max,
+    locked,
+    trackHandlers,
+    knobHandlers,
+  } = useSlideGesture({ onConfirm, disabled })
   const hintId = useId()
   const t = TONES[tone]
-
-  const max = Math.max(0, trackWidth - KNOB - INSET * 2)
-  const locked = disabled || status !== 'idle'
-
-  function setOffset(value: number) {
-    offsetRef.current = value
-    setOffsetState(value)
-  }
-
-  useEffect(() => {
-    const track = trackRef.current
-    if (!track) return
-    const observer = new ResizeObserver(() => setTrackWidth(track.clientWidth))
-    observer.observe(track)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!hint) return
-    const timer = window.setTimeout(() => setHint(false), HINT_MS)
-    return () => window.clearTimeout(timer)
-  }, [hint, nudge])
-
-  function showHint() {
-    setHint(true)
-    setNudge((n) => n + 1)
-  }
-
-  async function confirm() {
-    if (locked) return
-    // Con mouse no hay recorrido: el círculo se queda en su lugar y el texto a la vista.
-    if (!hasFinePointer()) setOffset(max)
-    setStatus('pending')
-    setHint(false)
-    setError(null)
-    let failure: string | null | undefined
-    try {
-      const res = await onConfirm()
-      if (res === false) failure = null
-      else if (typeof res === 'object' && res.success === false) failure = res.error
-    } catch (err) {
-      // El texto no manda a reintentar a ciegas: si lo que se perdió fue la respuesta, la acción
-      // pudo haberse hecho igual (mismo criterio que `useConfirmAction`).
-      Sentry.captureException(err)
-      failure = 'No pudimos confirmar si se hizo. Revisá antes de volver a intentar.'
-    }
-    if (failure === undefined) {
-      setStatus('done')
-      return
-    }
-    setStatus('idle')
-    setOffset(0)
-    setError(failure)
-  }
 
   const nudging = nudge > 0 && hint && offset === 0 && !dragging
   // Hecho por dentro pero todavía corriendo afuera: no se muestra el tilde antes de saber si salió.
@@ -190,27 +318,7 @@ export function SlideToConfirm({
         // Lo que se lee es lo que se ve: "Procesando…" o la ayuda mientras están, si no el rótulo.
         aria-label={busy || hint ? title : detail ? `${label} ${detail}` : label}
         aria-describedby={describedBy ? `${hintId} ${describedBy}` : hintId}
-        onPointerDown={() => {
-          sawPointer.current = true
-        }}
-        onClick={(event) => {
-          const pointer = sawPointer.current
-          sawPointer.current = false
-          if (locked) return
-          // `detail` es 0 cuando el click no viene de un puntero (teclado). Un click sin `pointerdown`
-          // antes es de un lector de pantalla (VoiceOver o TalkBack con doble toque): también confirma,
-          // porque esa persona no puede arrastrar. Con mouse, un clic confirma.
-          if (event.detail === 0 || !pointer || hasFinePointer()) {
-            skipClick.current = false
-            void confirm()
-            return
-          }
-          if (skipClick.current) {
-            skipClick.current = false
-            return
-          }
-          showHint()
-        }}
+        {...trackHandlers}
         className={cn(
           'group relative flex h-16 w-full items-center overflow-hidden rounded-full border-[1.5px] text-left select-none',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
@@ -232,39 +340,7 @@ export function SlideToConfirm({
         <span
           key={nudge}
           aria-hidden
-          onPointerDown={(event) => {
-            // Con mouse no hay arrastre: el clic del botón confirma.
-            skipClick.current = false
-            if (locked || event.pointerType === 'mouse') return
-            event.currentTarget.setPointerCapture(event.pointerId)
-            drag.current = { startX: event.clientX, moved: false }
-            setDragging(true)
-          }}
-          onPointerMove={(event) => {
-            const current = drag.current
-            if (!current) return
-            const delta = event.clientX - current.startX
-            if (Math.abs(delta) > 6) current.moved = true
-            setOffset(Math.min(max, Math.max(0, delta)))
-          }}
-          onPointerUp={() => {
-            const current = drag.current
-            if (!current) return
-            drag.current = null
-            setDragging(false)
-            skipClick.current = current.moved
-            if (max > 0 && offsetRef.current >= max * THRESHOLD) {
-              void confirm()
-              return
-            }
-            setOffset(0)
-            if (current.moved) showHint()
-          }}
-          onPointerCancel={() => {
-            drag.current = null
-            setDragging(false)
-            setOffset(0)
-          }}
+          {...knobHandlers}
           className={cn(
             // `touch-pan-y`: el arrastre horizontal es nuestro y el vertical sigue scrolleando la página.
             'relative z-10 ml-[3px] grid size-14 shrink-0 touch-pan-y place-items-center rounded-full shadow-md',
@@ -278,18 +354,7 @@ export function SlideToConfirm({
           )}
           style={{ translate: `${offset}px 0` }}
         >
-          {busy ? (
-            <Loader2 className="size-6 animate-spin" />
-          ) : status === 'done' ? (
-            <Check className="size-7" strokeWidth={2.75} />
-          ) : (
-            <>
-              <ArrowRight className="size-6 pointer-fine:hidden" strokeWidth={2.5} />
-              <span className="hidden pointer-fine:contents">
-                {icon ?? <ArrowRight className="size-4.5" strokeWidth={2.5} />}
-              </span>
-            </>
-          )}
+          <KnobIcon busy={busy} done={status === 'done'} icon={icon} />
         </span>
         <span
           aria-hidden

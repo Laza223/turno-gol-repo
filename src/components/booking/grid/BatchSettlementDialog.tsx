@@ -144,8 +144,8 @@ export function BatchSettlementDialog({
           </DialogTitle>
         </DialogHeader>
 
-        {/* Enter en un campo no confirma: lo que mueve plata se desliza. */}
-        <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
+        {/* Sin <form>: Enter en un campo no confirma; lo que mueve plata se desliza. */}
+        <div className="space-y-4">
           <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border text-xs">
             {bookings.map((b) => (
               <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -254,7 +254,7 @@ export function BatchSettlementDialog({
               }}
             />
           )}
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )

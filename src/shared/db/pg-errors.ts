@@ -34,6 +34,16 @@ function constraintOf(pg: PgErrorLike): string {
   return String(pg.constraint_name ?? pg.constraint ?? '')
 }
 
+/**
+ * Código y constraint para un log. El `message` de arriba solo trae la consulta;
+ * el `message` y el `detail` de Postgres no se copian porque pueden traer valores.
+ */
+export function pgErrorMeta(err: unknown): { pgCode?: string; pgConstraint?: string } {
+  const pg = asPgError(err)
+  if (!pg?.code) return {}
+  return { pgCode: pg.code, pgConstraint: constraintOf(pg) || undefined }
+}
+
 export function isUniqueViolation(err: unknown, constraint: string): boolean {
   const pg = asPgError(err)
   if (!pg || pg.code !== PG_UNIQUE_VIOLATION) return false

@@ -19,6 +19,8 @@ import {
   TooManyWhatsappBookingsError,
 } from '@/modules/bookings/booking.errors'
 import { createDepositPayment } from '@/modules/payments/payment.service'
+import { listPendingRefunds } from '@/modules/payments/refund.service'
+import { buildWhatsappUrl } from '@/lib/whatsapp'
 import { MockGateway } from '@/modules/payments/mp-gateway.mock'
 import { setExpiryScheduler } from '@/shared/jobs/schedule-expiry'
 import { dayKeyOf } from '@/lib/booking/pricing'
@@ -198,7 +200,7 @@ describe('createWhatsappBooking — alta', () => {
       playerId: null,
       createdByStaff: null,
       guestName: 'Juan Pérez',
-      guestPhone: s.phone,
+      guestPhone: `+${s.phone}`,
     })
 
     const sql = getSql()
@@ -296,6 +298,40 @@ describe('createWhatsappBooking — alta', () => {
       name: 'BookingNotOfferedError',
       reason: 'outside_hours',
     })
+  })
+})
+
+describe('createWhatsappBooking — el teléfono guardado abre el chat de quien reservó', () => {
+  // Meta manda el número internacional sin `+`, y `buildWhatsappUrl` toma un número
+  // sin `+` como argentino: guardado pelado, el link de un extranjero abría otro chat.
+  it.each([
+    ['extranjero de 10 dígitos', '4512345678', 'https://wa.me/4512345678'],
+    ['Uruguay', '59899000111', 'https://wa.me/59899000111'],
+    ['España', '34600000000', 'https://wa.me/34600000000'],
+    ['argentino, como llega de Meta', '5492323000000', 'https://wa.me/5492323000000'],
+    ['argentino sin el 9', '541100000000', 'https://wa.me/5491100000000'],
+  ])('%s: la reserva, la devolución y el mail al complejo', async (_caso, waPhone, href) => {
+    const s = await seed()
+    const sql = getSql()
+    const chatId = await insertWhatsappChat(sql, { tenantId: s.tenantId, waPhone })
+    const { booking } = await book({ ...s, chatId, phone: waPhone })
+
+    // Detalle de la reserva (`PhoneLink`).
+    expect(buildWhatsappUrl(booking.guestPhone)).toBe(href)
+
+    // Lista de devoluciones (`PendingRefundsList`).
+    await sql`
+      INSERT INTO payments (tenant_id, booking_id, player_id, amount, type, method, status)
+      VALUES (${s.tenantId}, ${booking.id}, NULL, 240000, 'refund', 'mercadopago', 'pending')
+    `
+    const refunds = await withTenantContext(s.tenantId, (tx) => listPendingRefunds(s.tenantId, tx))
+    expect(buildWhatsappUrl(refunds[0]?.contactPhone)).toBe(href)
+
+    const [mail] = await sql<{ phone: string }[]>`
+      SELECT content->>'playerPhone' AS phone FROM notifications
+      WHERE tenant_id = ${s.tenantId} AND trigger_event = 'booking.admin_new_booking'
+    `
+    expect(mail?.phone).toBe(`+${waPhone}`)
   })
 })
 

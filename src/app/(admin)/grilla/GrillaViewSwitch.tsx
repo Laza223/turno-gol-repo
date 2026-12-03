@@ -1,9 +1,9 @@
 'use client'
 
+import { VIEW_SWITCH_TRACK, viewSwitchItemClass } from '@/components/ui/view-switch'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 import { addDays } from '@/lib/booking/grid-cells'
 import { weekDays } from '@/lib/booking/week-grid'
@@ -48,10 +48,7 @@ const ICON_BTN =
 /** El segmento "Día | Semana" solo: la vista por día lo lleva en su propia barra. */
 export function DayWeekToggle({ view, date, courtId }: Omit<Props, 'courts'>) {
   return (
-    <nav
-      aria-label="Ver la grilla por"
-      className="flex shrink-0 gap-0.5 rounded-[9px] bg-muted p-[3px]"
-    >
+    <nav aria-label="Ver la grilla por" className={VIEW_SWITCH_TRACK}>
       {(
         [
           ['day', 'Día'],
@@ -62,12 +59,7 @@ export function DayWeekToggle({ view, date, courtId }: Omit<Props, 'courts'>) {
           key={v}
           href={href(v, date, courtId)}
           aria-current={view === v ? 'page' : undefined}
-          className={cn(
-            'flex h-9 items-center rounded-[7px] px-3 text-[13px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-8',
-            view === v
-              ? 'bg-card font-semibold text-foreground shadow-xs'
-              : 'font-medium text-muted-foreground hover:text-foreground',
-          )}
+          className={viewSwitchItemClass(view === v)}
         >
           {label}
         </Link>

@@ -71,6 +71,8 @@ export default async function ReservaDetailPage(props: Props) {
     // completo sería leerla de punta a punta de la pantalla.
     <div className={cn('space-y-3 lg:space-y-6', !charges && 'max-w-3xl')}>
       <PageHeader
+        topBar
+        topBarBack={{ href: '/reservas', label: 'la pantalla anterior', smart: true }}
         variant="plain"
         title="Detalle de la reserva"
         back={

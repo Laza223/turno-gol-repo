@@ -16,6 +16,11 @@ type Props = {
    * el link siempre va a `href`.
    */
   smart?: boolean
+  /**
+   * Solo la flecha, de 44 px, con el texto como nombre accesible: la barra
+   * superior del teléfono (`AdminTitleBar`).
+   */
+  iconOnly?: boolean
 }
 
 /**
@@ -25,7 +30,11 @@ type Props = {
  * lo que dice su `href`. Ctrl/⌘/Shift-clic y la rueda también siguen el
  * `href`: abrir en otra pestaña no puede depender del historial.
  */
-export function BackLink({ href, children, smart = false }: Props) {
+/** La flecha de 44 px de la barra superior del teléfono (también la usa `AdminTitleBar`). */
+export const BACK_ICON_CLASS =
+  '-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'
+
+export function BackLink({ href, children, smart = false, iconOnly = false }: Props) {
   const router = useRouter()
 
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -34,6 +43,19 @@ export function BackLink({ href, children, smart = false }: Props) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     router.back()
+  }
+
+  if (iconOnly) {
+    return (
+      <Link
+        href={href}
+        onClick={handleClick}
+        aria-label={typeof children === 'string' ? `Volver a ${children}` : 'Volver'}
+        className={BACK_ICON_CLASS}
+      >
+        <ChevronLeft className="h-6 w-6" aria-hidden />
+      </Link>
+    )
   }
 
   return (

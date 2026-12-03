@@ -977,11 +977,17 @@ export async function completeBooking(
  * `revertNoShow` también escribe `completed_by_staff`: si ese mismo staff deshizo
  * un "No vino" y después toca "Completar", recibe éxito. Es aceptado: el turno
  * queda exactamente como lo pidió y no se escribe nada.
+ *
+ * `chargesAlreadyIn` (solo "completar y cobrar"): si los cobros de ESTE envío ya
+ * están registrados y el turno dejó de estar confirmado, también es replay —lo
+ * marcaron ausente o lo cerró otro desde entonces—. Con el turno todavía
+ * confirmado no: ahí falta completarlo. Se consulta con la fila ya lockeada.
  */
 export async function findCompletionReplay(
   bookingId: string,
   staffUserId: string,
   tx: DbTx,
+  chargesAlreadyIn?: () => Promise<boolean>,
 ): Promise<BookingRow | null> {
   const rows = await tx
     .select()
@@ -990,7 +996,9 @@ export async function findCompletionReplay(
     .limit(1)
     .for('update')
   const row = rows[0]
-  if (!row || row.status !== 'completed' || row.completedByStaff !== staffUserId) return null
+  if (!row || row.status === 'confirmed') return null
+  const completedByMe = row.status === 'completed' && row.completedByStaff === staffUserId
+  if (!completedByMe && !(await chargesAlreadyIn?.())) return null
   return rowToBookingRow(row)
 }
 

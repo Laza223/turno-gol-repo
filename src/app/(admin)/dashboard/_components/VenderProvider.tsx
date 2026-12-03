@@ -134,6 +134,15 @@ export function VenderProvider({
 
   const value = useMemo(() => ({ open, setOpen, prefetch }), [open, setOpen, prefetch])
 
+  // Venta confirmada o descartada: cierra desde adentro, sin pasar por el guard, y
+  // el catálogo quedó viejo. El ticket se desmonta sin llegar a avisar que se
+  // destrabó, así que el guard se limpia acá.
+  function closeAndDropCatalog() {
+    loadedAt.current = 0
+    guard.onUnconfirmedChange(false)
+    setOpenState(false)
+  }
+
   return (
     <VenderContext value={value}>
       {children}
@@ -150,10 +159,8 @@ export function VenderProvider({
                 sellTicketAction={sellTicketAction}
                 createTabAction={createTabAction}
                 onUnconfirmedChange={guard.onUnconfirmedChange}
-                onSold={() => {
-                  loadedAt.current = 0
-                  setOpenState(false)
-                }}
+                onSold={closeAndDropCatalog}
+                onDiscarded={closeAndDropCatalog}
               />
             ) : loadError ? (
               <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">

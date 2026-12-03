@@ -13,6 +13,7 @@ import type { CanteenProductRow } from '@/modules/canteen/canteen.types'
 import { canteenStockBadge, stockBadgeToneClass, METHOD_OPTIONS } from '@/app/(admin)/caja/caja-lib'
 import type { CreateTabAction } from '@/app/(admin)/caja/cantina/TicketPanel'
 import { TabDialog } from '@/app/(admin)/caja/cantina/TabDialog'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import {
   decrementLine,
   incrementLine,
@@ -84,6 +85,7 @@ export function VenderDialog({
   createTabAction,
   onUnconfirmedChange,
   onSold,
+  onDiscarded,
 }: {
   products: CanteenProductRow[]
   /** Los más vendidos de los últimos 30 días, en orden (ver la página de Hoy). */
@@ -92,12 +94,22 @@ export function VenderDialog({
   createTabAction: CreateTabAction
   onUnconfirmedChange: (unconfirmed: boolean) => void
   onSold: () => void
+  /** Se descartó un envío sin saber si entró. */
+  onDiscarded: () => void
 }) {
   const router = useRouter()
   const searchId = useId()
   const listRef = useRef<HTMLDivElement>(null)
   const sale = useTicketSale({ sellTicketAction, onUnconfirmedChange, onSold })
   const { lines, setLines, locked } = sale
+  // Con el reintento rechazado se suman el motivo y "Descartar", que en el celu no
+  // entran en el 45 % de la venta: el catálogo (trabado igual) le deja el modal.
+  const rejected = sale.retryRejection !== null
+
+  function discardAttempt() {
+    sale.discard()
+    onDiscarded()
+  }
 
   const sections = buildSections(products, topProductIds)
   const [sectionKey, setSectionKey] = useState(sections[0]?.key ?? ALL)
@@ -208,7 +220,7 @@ export function VenderDialog({
         ))}
       </nav>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', rejected && 'max-md:hidden')}>
         <div className="shrink-0 space-y-3 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
           <p aria-hidden className="text-lg font-semibold lg:hidden">
             Vender
@@ -357,7 +369,10 @@ export function VenderDialog({
       {/* La venta en curso. */}
       <section
         aria-label="Venta"
-        className="flex max-h-[45%] shrink-0 flex-col border-t border-border bg-muted/35 md:max-h-none md:min-h-0 md:border-t-0 md:border-l dark:bg-white/[0.02]"
+        className={cn(
+          'flex flex-col border-t border-border bg-muted/35 md:max-h-none md:min-h-0 md:border-t-0 md:border-l dark:bg-white/[0.02]',
+          rejected ? 'min-h-0 flex-1 overflow-y-auto' : 'max-h-[45%] shrink-0',
+        )}
       >
         <header className="flex h-12 shrink-0 items-center justify-between gap-2 pr-12 pl-5 md:h-14">
           <h3 className="text-sm font-semibold">
@@ -386,7 +401,8 @@ export function VenderDialog({
           <ul
             className={cn(
               THIN_SCROLLBAR,
-              'min-h-0 flex-1 divide-y divide-border overflow-y-auto border-t border-border px-5',
+              'flex-1 divide-y divide-border overflow-y-auto border-t border-border px-5',
+              rejected ? 'min-h-14' : 'min-h-0',
             )}
           >
             {lines.map((l) => (
@@ -451,6 +467,11 @@ export function VenderDialog({
             disabled={locked}
             className="grid grid-cols-3 gap-2"
           />
+          {sale.retryRejection && (
+            <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+              {sale.retryRejection}
+            </p>
+          )}
           {sale.message && (
             <p role="alert" className="text-xs text-red-700 dark:text-red-400">
               {sale.message}
@@ -476,6 +497,7 @@ export function VenderDialog({
           >
             {sale.tabRetry ? 'Reintentar fiado' : 'Anotar como fiado'}
           </button>
+          {rejected && <DiscardRetry disabled={sale.isPending} onDiscard={discardAttempt} />}
         </div>
       </section>
 
@@ -487,6 +509,7 @@ export function VenderDialog({
         createTabAction={createTabAction}
         attempt={sale.tab}
         onSuccess={sale.onTabSuccess}
+        onDiscard={discardAttempt}
       />
     </div>
   )

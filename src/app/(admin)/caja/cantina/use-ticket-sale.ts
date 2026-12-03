@@ -142,6 +142,20 @@ export function useTicketSale({
   }
 
   /**
+   * "Descartar" un reintento rechazado. El ticket se vacía: dejar las líneas listas
+   * para cobrar con una clave nueva sería invitar a registrarlas dos veces.
+   */
+  function discard() {
+    sale.discard()
+    tab.discard()
+    setError(null)
+    setLines([])
+    setMethod('cash')
+    setTabDialogOpen(false)
+    refresh()
+  }
+
+  /**
    * "Anotar al turno" (migr. 116): lo mismo que el fiado, pero sin preguntar a
    * nombre de quién — el servidor lo arma con la cancha y la hora del turno, que
    * `createTabAction` ya trae atado. No toca la caja: lo cobra el modal de cobro del
@@ -181,6 +195,8 @@ export function useTicketSale({
     total,
     count,
     message,
+    retryRejection: sale.retryRejection ?? tab.retryRejection,
+    discard,
     isPending,
     locked,
     saleRetry,

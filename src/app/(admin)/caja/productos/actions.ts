@@ -19,6 +19,7 @@ import {
   StockNotEditableFromCatalogError,
   StockNotTrackedError,
 } from '@/modules/canteen/canteen.errors'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 
 export type ProductActionResult = { success: true } | { success: false; error: string }
 
@@ -134,11 +135,11 @@ export async function registerPurchaseAction(input: unknown): Promise<StockActio
   }
 
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   // El catch va FUERA del contexto transaccional (ver mapStockError).
   try {
@@ -162,11 +163,11 @@ export async function registerStockExitAction(input: unknown): Promise<StockActi
   }
 
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   try {
     await withTenantContext(tenant.id, (tx) =>

@@ -905,10 +905,6 @@ export async function addBookingChargeAction(
         error: 'No se puede cobrar un bloqueo ni una hora de torneo.',
       }
     }
-    if (!isChargeableStatus(booking.status)) {
-      return { success: false as const, error: NOT_CHARGEABLE_ERROR }
-    }
-
     // ENS-3 (ensayo real): el endpoint aceptaba cobros sin límite contra el
     // saldo pendiente (turno de $100 aceptó $570 y la UI decía "Pagado
     // completo"). La fuente de verdad es la DB, recalculada acá server-side,
@@ -943,6 +939,13 @@ export async function addBookingChargeAction(
       return { success: false as const, error: idempotent.error }
     }
     const newCharging = idempotent.newChargingCents
+
+    // El estado se exige solo para plata NUEVA, y después de mirar la clave: el
+    // reintento de un cobro que ya entró contesta éxito aunque el turno se haya
+    // cancelado o marcado ausente desde entonces.
+    if (newCharging > 0 && !isChargeableStatus(booking.status)) {
+      return { success: false as const, error: NOT_CHARGEABLE_ERROR }
+    }
 
     if (newCharging > 0) {
       // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
@@ -1063,15 +1066,21 @@ export async function completeAndChargeBookingAction(
       // Devuelve el estado actual sin escribir nada. Si trae algún cobro que NO
       // está registrado (otra key, o sin key) no es el mismo pedido: error de
       // estado, como siempre, y no se cobra sobre un turno ya cerrado.
-      const replay = await findCompletionReplay(bookingId, user.staffUserId, tx)
+      const registeredCharges = () =>
+        resolveIdempotentCharges(
+          tenant.id,
+          charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
+          clientIdempotencyKey,
+          tx,
+        )
+      const replay = await findCompletionReplay(bookingId, user.staffUserId, tx, async () => {
+        if (charges.length === 0) return false
+        const idempotent = await registeredCharges()
+        return idempotent.ok && idempotent.newChargingCents === 0
+      })
       if (replay) {
         if (charges.length > 0) {
-          const idempotent = await resolveIdempotentCharges(
-            tenant.id,
-            charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
-            clientIdempotencyKey,
-            tx,
-          )
+          const idempotent = await registeredCharges()
           if (!idempotent.ok) throw new BookingValidationError(idempotent.error)
           if (idempotent.newChargingCents > 0) throw new BookingNotInConfirmedError(bookingId)
         }

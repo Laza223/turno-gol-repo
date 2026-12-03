@@ -87,12 +87,6 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
     if (!booking) {
       return { success: false as const, error: 'No se encontró la reserva.' }
     }
-    if (booking.status !== 'completed') {
-      return {
-        success: false as const,
-        error: 'Este turno cambió de estado y ya no se cobra desde acá. Actualizá la página.',
-      }
-    }
 
     // 🟡 4 de la revisión de la tanda #319-#324: acá se comparaba el total
     // COMPLETO de `charges` contra el pendiente, sin excluir las líneas ya
@@ -112,6 +106,16 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
       return { success: false as const, error: idempotent.error }
     }
     const newCharging = idempotent.newChargingCents
+
+    // El estado se exige solo para plata NUEVA, y después de mirar la clave: el
+    // reintento de un cobro que ya entró contesta éxito aunque el turno haya
+    // cambiado desde entonces.
+    if (newCharging > 0 && booking.status !== 'completed') {
+      return {
+        success: false as const,
+        error: 'Este turno cambió de estado y ya no se cobra desde acá. Actualizá la página.',
+      }
+    }
 
     // Solo se valida lo NUEVO: un reintento sin líneas nuevas ya fue aceptado.
     if (newCharging > 0) {

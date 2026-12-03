@@ -153,6 +153,17 @@ export async function registerExit(
 ): Promise<{ duplicate: boolean }> {
   const product = await lockProduct(tenantId, input.productId, tx)
 
+  // La clave antes que el stock: el reintento de una salida que ya entró no puede
+  // rechazarse porque ella misma se llevó lo que había. Con el producto lockeado,
+  // un primer envío todavía en vuelo ya commiteó cuando se llega acá. Filtro por
+  // tenant además de RLS: el índice único de la clave es global.
+  const prior = await tx.execute(sql`
+    SELECT 1 FROM stock_movements
+    WHERE tenant_id = ${tenantId} AND client_idempotency_key = ${input.clientIdempotencyKey}
+    LIMIT 1
+  `)
+  if ((prior as unknown as unknown[]).length > 0) return { duplicate: true }
+
   if (typeof product.stock === 'number' && product.stock < input.units) {
     throw new InsufficientStockError(product.name, product.stock)
   }

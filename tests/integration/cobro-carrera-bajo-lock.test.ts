@@ -1,0 +1,489 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { randomUUID } from 'node:crypto'
+import { sql as dsql } from 'drizzle-orm'
+import { closeSql, getSql, withTenantContext, type DbTx } from '@/shared/db/client'
+import {
+  cleanupAll,
+  createTestPlayer,
+  createTestStaffUser,
+  createTestTenant,
+  ensureRoles,
+  linkPlayerToTenant,
+  linkStaffToTenant,
+} from '../helpers/tenant'
+import { getOrCreatePlanId, insertCourt } from '../helpers/factories'
+
+// Dos puestos sobre el mismo turno en el mismo instante. En cada caso, la "otra
+// mitad" corre con la fila ya tomada y SIN commitear; la operación probada
+// arranca, se frena en el lock y recién ahí la primera commitea. Lo que decida
+// con datos leídos antes de esperar el lock queda a la vista. Exige Postgres.
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(() => {
+    throw new Error('unexpected redirect')
+  }),
+}))
+vi.mock('@/modules/staff/guards', () => ({ requireOperatorStaff: vi.fn() }))
+
+import { revalidatePath } from 'next/cache'
+import { requireOperatorStaff } from '@/modules/staff/guards'
+import {
+  addBookingChargeAction,
+  settleBookingsBatchAction,
+  voidSettlementAction,
+} from '@/app/(admin)/reservas/actions'
+import { settleAbonadoPeriodAction } from '@/app/(admin)/abonados/actions'
+import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
+import { createAbonado } from '@/modules/abonados/abonado.service'
+import { cancelByAdmin, handleNoShow } from '@/modules/bookings/booking.cancellation'
+import { writeOffBooking } from '@/modules/bookings/booking.write-off'
+import {
+  assignSettlementCoverageForAbonado,
+  settleAbonadoPeriod,
+  settleBookingsBatch,
+} from '@/modules/settlements/settlement.service'
+import { addDays, artTodayStr } from '@/shared/dates/art'
+
+const PRICE = 100_00
+
+async function setupTenant() {
+  const sql = getSql()
+  const tenant = await createTestTenant(sql)
+  const player = await createTestPlayer(sql)
+  const staff = await createTestStaffUser(sql)
+  await linkStaffToTenant(sql, tenant.id, staff.id, 'admin')
+  await linkPlayerToTenant(sql, tenant.id, player.id)
+  const planId = await getOrCreatePlanId(sql)
+  await sql`
+    INSERT INTO tenant_subscriptions (
+      tenant_id, plan_id, billing_cycle, status, current_period_start, current_period_end
+    )
+    VALUES (
+      ${tenant.id}, ${planId}, 'monthly'::billing_cycle, 'active'::subscription_status,
+      NOW() - INTERVAL '1 day', NOW() + INTERVAL '90 days'
+    )
+  `
+  await sql`UPDATE tenants SET status = 'active'::tenant_status WHERE id = ${tenant.id}`
+  const courtId = await insertCourt(sql, tenant.id)
+  await sql`
+    UPDATE courts
+    SET pricing = ${sql.json({
+      rules: [
+        {
+          days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
+          from: '08:00',
+          to: '23:00',
+          price: PRICE,
+        },
+      ],
+    })}
+    WHERE id = ${courtId}
+  `
+  vi.mocked(requireOperatorStaff).mockResolvedValue({
+    ok: true,
+    user: { staffUserId: staff.id },
+    tenant: { id: tenant.id },
+  } as never)
+  return { sql, tenantId: tenant.id, staffId: staff.id, playerId: player.id, courtId }
+}
+
+/** Un turno ya jugado (2020) o todavía confirmado, sin nada cobrado. */
+async function setupBooking(status: 'confirmed' | 'completed' = 'completed') {
+  const base = await setupTenant()
+  const [booking] = await base.sql<{ id: string }[]>`
+    INSERT INTO bookings (
+      tenant_id, court_id, player_id, date, time_start, time_end, starts_at, ends_at,
+      price_snapshot, deposit_amount, deposit_status, payment_method, status
+    )
+    VALUES (
+      ${base.tenantId}, ${base.courtId}, ${base.playerId}, ${'2020-01-01'}::date,
+      ${'10:00'}::time, ${'11:00'}::time,
+      ${'2020-01-01 10:00:00-03'}::timestamptz, ${'2020-01-01 11:00:00-03'}::timestamptz,
+      ${PRICE}, 0, 'not_required', NULL, ${status}
+    )
+    RETURNING id
+  `
+  return { ...base, bookingId: booking!.id }
+}
+
+/** Un turno fijo por pack, sin saldar, con sus próximas fechas ya generadas. */
+async function setupAbonado() {
+  const base = await setupTenant()
+  const startsOn = addDays(artTodayStr(), 2)
+  const { abonado } = await withTenantContext(base.tenantId, (tx) =>
+    createAbonado(
+      base.tenantId,
+      base.staffId,
+      {
+        courtId: base.courtId,
+        contactName: 'Equipo de prueba',
+        dayOfWeek: new Date(`${startsOn}T12:00:00Z`).getUTCDay(),
+        timeStart: '11:00',
+        timeEnd: '12:00',
+        pricePerSession: PRICE,
+        billingMode: 'pack',
+        agreedAmount: PRICE,
+        startsOn,
+      },
+      tx,
+    ),
+  )
+  const dates = await base.sql<{ id: string }[]>`
+    SELECT id FROM bookings WHERE abonado_id = ${abonado.id} ORDER BY starts_at, id
+  `
+  return { ...base, abonadoId: abonado.id, first: dates[0]!.id, second: dates[1]!.id }
+}
+
+/** Deja `work` hecho dentro de una tx que no commitea hasta `commit()`. */
+async function holdUncommitted(tenantId: string, work: (tx: DbTx) => Promise<unknown>) {
+  let release!: () => void
+  const gate = new Promise<void>((r) => (release = r))
+  let ready!: () => void
+  const done = new Promise<void>((r) => (ready = r))
+  const tx = withTenantContext(tenantId, async (t) => {
+    await work(t)
+    ready()
+    await gate
+  })
+  await Promise.race([done, tx])
+  return {
+    commit: async () => {
+      release()
+      await tx
+    },
+  }
+}
+
+/**
+ * Corre `contender` mientras `holder` sigue sin commitear, espera a verlo frenado
+ * en un lock (si nunca se frena, la carrera no se armó y el test falla) y recién
+ * ahí commitea.
+ */
+async function race<T>(
+  holder: { commit: () => Promise<void> },
+  contender: () => Promise<T>,
+): Promise<PromiseSettledResult<T>> {
+  const settled = Promise.allSettled([contender()])
+  let blocked = false
+  for (let i = 0; i < 200 && !blocked; i++) {
+    const [w] = await getSql()<{ n: number }[]>`
+      SELECT COUNT(*)::int AS n FROM pg_stat_activity
+      WHERE wait_event_type = 'Lock' AND query ILIKE '%FOR UPDATE%' AND pid <> pg_backend_pid()
+    `
+    blocked = w!.n > 0
+    if (!blocked) await new Promise((r) => setTimeout(r, 25))
+  }
+  await holder.commit()
+  const [result] = await settled
+  expect(blocked).toBe(true)
+  return result
+}
+
+/** El cobro de otro puesto: toma el turno y registra la línea, como las actions. */
+async function chargeInFlight(
+  tenantId: string,
+  staffId: string,
+  bookingId: string,
+  key: string | null = null,
+) {
+  return holdUncommitted(tenantId, async (tx) => {
+    await tx.execute(dsql`SELECT id FROM bookings WHERE id = ${bookingId} FOR UPDATE`)
+    await tx.execute(dsql`
+      INSERT INTO cash_flows (tenant_id, type, category, amount, method, description,
+        booking_id, registered_by, occurred_at, client_idempotency_key)
+      VALUES (${tenantId}, 'income', 'booking', ${PRICE}, 'cash', 'Cobro de turno',
+        ${bookingId}, ${staffId}, NOW(), ${key})
+    `)
+  })
+}
+
+/** Plata anotada en Caja para el complejo, venga de un turno o de un saldado. */
+async function cajaTotal(tenantId: string): Promise<number> {
+  const [r] = await getSql()<{ total: number }[]>`
+    SELECT COALESCE(SUM(amount), 0)::int AS total FROM cash_flows WHERE tenant_id = ${tenantId}
+  `
+  return r!.total
+}
+
+async function settlementOf(bookingId: string): Promise<string | null> {
+  const [r] = await getSql()<
+    { settlement_id: string | null }[]
+  >`SELECT settlement_id FROM bookings WHERE id = ${bookingId}`
+  return r!.settlement_id
+}
+
+function rejection(result: PromiseSettledResult<unknown>): string {
+  expect(result.status).toBe('rejected')
+  return result.status === 'rejected' ? (result.reason as Error).message : ''
+}
+
+function value<T>(result: PromiseSettledResult<T>): T {
+  if (result.status === 'rejected') throw result.reason
+  return result.value
+}
+
+beforeAll(async () => {
+  await ensureRoles()
+})
+beforeEach(async () => {
+  vi.clearAllMocks()
+  await cleanupAll()
+})
+afterAll(async () => {
+  await cleanupAll()
+  await closeSql()
+})
+
+describe('cobrar una deuda mientras otro puesto cierra el turno', () => {
+  const debtCharge = (bookingId: string, clientIdempotencyKey: string = randomUUID()) =>
+    chargeDebtAction({
+      bookingId,
+      charges: [{ amount: PRICE, method: 'cash' }],
+      clientIdempotencyKey,
+    })
+
+  it('"ya estaba saldado" en vuelo → rechaza y no carga plata', async () => {
+    const { tenantId, staffId, bookingId } = await setupBooking()
+    const settle = await holdUncommitted(tenantId, (tx) =>
+      settleBookingsBatch(
+        tenantId,
+        staffId,
+        { bookingIds: [bookingId], paymentOrigin: 'already_settled', amount: 0 },
+        tx,
+      ),
+    )
+
+    const res = value(await race(settle, () => debtCharge(bookingId)))
+
+    expect(res).toEqual({ success: false, error: 'Esta reserva ya no tiene saldo pendiente.' })
+    expect(await cajaTotal(tenantId)).toBe(0)
+  })
+
+  it('saldado cobrado por Caja en vuelo → la plata queda una sola vez', async () => {
+    const { tenantId, staffId, bookingId } = await setupBooking()
+    const settle = await holdUncommitted(tenantId, (tx) =>
+      settleBookingsBatch(
+        tenantId,
+        staffId,
+        {
+          bookingIds: [bookingId],
+          paymentOrigin: 'caja',
+          amount: PRICE,
+          charges: [{ amount: PRICE, method: 'cash' }],
+          clientIdempotencyKey: randomUUID(),
+        },
+        tx,
+      ),
+    )
+
+    const res = value(await race(settle, () => debtCharge(bookingId)))
+
+    expect(res.success).toBe(false)
+    expect(await cajaTotal(tenantId)).toBe(PRICE)
+  })
+
+  it('"No vino" en vuelo → rechaza: un ausente no se cobra como deuda', async () => {
+    const { tenantId, staffId, bookingId } = await setupBooking()
+    const noShow = await holdUncommitted(tenantId, (tx) => handleNoShow(bookingId, staffId, tx))
+
+    const res = value(await race(noShow, () => debtCharge(bookingId)))
+
+    expect(res.success).toBe(false)
+    if (!res.success) expect(res.error).toMatch(/cambió de estado/)
+    expect(await cajaTotal(tenantId)).toBe(0)
+  })
+
+  it('el reenvío que llega con el primer cobro sin commitear lo reconoce', async () => {
+    const { tenantId, staffId, bookingId } = await setupBooking()
+    const key = randomUUID()
+    const first = await chargeInFlight(tenantId, staffId, bookingId, `${key}-0`)
+
+    const res = value(await race(first, () => debtCharge(bookingId, key)))
+
+    expect(res).toEqual({ success: true })
+    expect(await cajaTotal(tenantId)).toBe(PRICE)
+  })
+})
+
+describe('agregar un cobro mientras otro puesto cancela', () => {
+  it('rechaza: un turno recién cancelado no se cobra', async () => {
+    const { tenantId, staffId, bookingId } = await setupBooking('confirmed')
+    const cancel = await holdUncommitted(tenantId, (tx) =>
+      cancelByAdmin(bookingId, staffId, 'rain', 'complejo', tx),
+    )
+
+    const res = value(
+      await race(cancel, () =>
+        addBookingChargeAction({
+          bookingId,
+          charges: [{ amount: PRICE, method: 'cash' }],
+          clientIdempotencyKey: randomUUID(),
+        }),
+      ),
+    )
+
+    expect(res).toEqual({ success: false, error: 'No se puede cobrar una reserva en este estado.' })
+    expect(await cajaTotal(tenantId)).toBe(0)
+  })
+})
+
+// La respuesta de saldar se perdió y se vuelve a tocar el botón: el servidor
+// contesta que ya está hecho, y esa respuesta tiene que traer la pantalla al día.
+describe('reintentar un saldado cuya respuesta se perdió', () => {
+  const refreshed = () => vi.mocked(revalidatePath).mock.calls.map(([path]) => path)
+
+  it('"Marcar como saldado": rechaza y refresca Hoy, Grilla y la reserva', async () => {
+    const { bookingId } = await setupBooking()
+    const input = { bookingIds: [bookingId], paymentOrigin: 'already_settled', amount: 0 }
+    expect((await settleBookingsBatchAction(input)).success).toBe(true)
+    vi.mocked(revalidatePath).mockClear()
+
+    const retry = await settleBookingsBatchAction(input)
+
+    expect(retry).toEqual({
+      success: false,
+      error: 'Alguno de los turnos seleccionados ya estaba saldado.',
+    })
+    expect(refreshed()).toEqual(
+      expect.arrayContaining(['/dashboard', '/grilla', `/reservas/${bookingId}`]),
+    )
+  })
+
+  it('saldar el mes de un fijo: rechaza y refresca Turnos fijos', async () => {
+    const { abonadoId, first, sql } = await setupAbonado()
+    const [b] = await sql<{ month: string }[]>`
+      SELECT to_char(date, 'YYYY-MM') AS month FROM bookings WHERE id = ${first}
+    `
+    const input = {
+      abonadoId,
+      kind: 'monthly',
+      month: b!.month,
+      paymentOrigin: 'already_settled',
+      amount: 0,
+    }
+    expect((await settleAbonadoPeriodAction(input)).success).toBe(true)
+    vi.mocked(revalidatePath).mockClear()
+
+    const retry = await settleAbonadoPeriodAction(input)
+
+    expect(retry.success).toBe(false)
+    expect(refreshed()).toContain('/abonados')
+  })
+
+  it('"Deshacer saldado": rechaza y refresca Hoy y Grilla', async () => {
+    const { bookingId } = await setupBooking()
+    const settled = await settleBookingsBatchAction({
+      bookingIds: [bookingId],
+      paymentOrigin: 'already_settled',
+      amount: 0,
+    })
+    if (!settled.success) throw new Error(settled.error)
+    const input = { settlementId: settled.settlement.id }
+    expect((await voidSettlementAction(input)).success).toBe(true)
+    vi.mocked(revalidatePath).mockClear()
+
+    const retry = await voidSettlementAction(input)
+
+    expect(retry).toEqual({ success: false, error: 'Este saldado ya fue anulado.' })
+    expect(refreshed()).toEqual(expect.arrayContaining(['/dashboard', '/grilla']))
+  })
+})
+
+describe('saldar mientras otro puesto cobra o resigna el turno', () => {
+  it('cobrar junto por Caja con el cobro en vuelo → la plata queda una sola vez', async () => {
+    const { tenantId, staffId, bookingId } = await setupBooking()
+    const charge = await chargeInFlight(tenantId, staffId, bookingId)
+
+    const result = await race(charge, () =>
+      withTenantContext(tenantId, (tx) =>
+        settleBookingsBatch(
+          tenantId,
+          staffId,
+          {
+            bookingIds: [bookingId],
+            paymentOrigin: 'caja',
+            amount: PRICE,
+            charges: [{ amount: PRICE, method: 'cash' }],
+            clientIdempotencyKey: randomUUID(),
+          },
+          tx,
+        ),
+      ),
+    )
+
+    expect(rejection(result)).toMatch(/ya está pago/)
+    expect(await cajaTotal(tenantId)).toBe(PRICE)
+    expect(await settlementOf(bookingId)).toBeNull()
+  })
+
+  it('"No pagó" en vuelo → no se salda encima de lo resignado', async () => {
+    const { tenantId, staffId, bookingId } = await setupBooking()
+    const writeOff = await holdUncommitted(tenantId, (tx) =>
+      writeOffBooking(tenantId, staffId, bookingId, PRICE, tx),
+    )
+
+    const result = await race(writeOff, () =>
+      withTenantContext(tenantId, (tx) =>
+        settleBookingsBatch(
+          tenantId,
+          staffId,
+          { bookingIds: [bookingId], paymentOrigin: 'already_settled', amount: 0 },
+          tx,
+        ),
+      ),
+    )
+
+    expect(rejection(result)).toMatch(/No pagó/)
+    expect(await settlementOf(bookingId)).toBeNull()
+  })
+
+  it('pack nuevo con un cobro en vuelo → el crédito va a la fecha siguiente', async () => {
+    const { tenantId, staffId, abonadoId, first, second } = await setupAbonado()
+    const charge = await chargeInFlight(tenantId, staffId, first)
+
+    const outcome = value(
+      await race(charge, () =>
+        withTenantContext(tenantId, (tx) =>
+          settleAbonadoPeriod(
+            tenantId,
+            staffId,
+            {
+              abonadoId,
+              kind: 'pack',
+              creditsTotal: 1,
+              paymentOrigin: 'already_settled',
+              amount: 0,
+            },
+            tx,
+          ),
+        ),
+      ),
+    )
+
+    expect(outcome.coveredBookingIds).toEqual([second])
+    expect(await settlementOf(first)).toBeNull()
+  })
+
+  it('cobertura automática con un cobro en vuelo → no gasta el crédito en el cobrado', async () => {
+    const { sql, tenantId, staffId, courtId, abonadoId, first, second } = await setupAbonado()
+    await sql`
+      INSERT INTO booking_settlements (
+        tenant_id, abonado_id, court_id, kind, payment_origin, amount, credits_total,
+        created_by_staff
+      )
+      VALUES (${tenantId}, ${abonadoId}, ${courtId}, 'pack', 'already_settled', 0, 1, ${staffId})
+    `
+    const charge = await chargeInFlight(tenantId, staffId, first)
+
+    const assigned = value(
+      await race(charge, () =>
+        withTenantContext(tenantId, (tx) =>
+          assignSettlementCoverageForAbonado(tenantId, abonadoId, tx),
+        ),
+      ),
+    )
+
+    expect(assigned).toEqual([second])
+    expect(await settlementOf(first)).toBeNull()
+  })
+})

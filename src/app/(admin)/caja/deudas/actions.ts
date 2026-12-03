@@ -62,10 +62,18 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
   }))
 
   const result: ChargeDebtResult = await withTenantContext(tenant.id, async (tx) => {
-    // 1. Fetch booking & current charges
-    const bookingRes = await tx.execute(
-      sql`SELECT price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount", deposit_status AS "depositStatus", status, settlement_id AS "settlementId" FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenant.id}`,
-    )
+    // 1. El turno se lee YA BLOQUEADO: todo lo que decide el cobro (estado,
+    // precio, seña, saldado) sale de esta lectura. Leerlo sin lock y bloquear
+    // después dejaba validar contra una foto vieja: otro puesto saldaba el turno
+    // o lo marcaba ausente en el medio y el cobro entraba igual. El lock además
+    // serializa los cobros (dos concurrentes no leen el mismo pendiente), y un
+    // reenvío que llega con el primero en vuelo espera y lo reconoce por su key.
+    const bookingRes = await tx.execute(sql`
+      SELECT price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
+             deposit_status AS "depositStatus", status, settlement_id AS "settlementId"
+      FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenant.id}
+      FOR UPDATE
+    `)
     const booking = (
       bookingRes as unknown as Array<{
         priceSnapshot: number
@@ -105,16 +113,8 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
     }
     const newCharging = idempotent.newChargingCents
 
+    // Solo se valida lo NUEVO: un reintento sin líneas nuevas ya fue aceptado.
     if (newCharging > 0) {
-      // Hallazgo C (TOCTOU, ENS-3 real, mismo patrón que addBookingChargeAction
-      // en reservas/actions.ts): dos cobros concurrentes del mismo booking leían
-      // el mismo `pending` sin lock y ambos pasaban la validación. Lockear la
-      // fila del booking ANTES de leer los charges serializa los cobros: el
-      // segundo espera a que el primero commitee su cash_flow y relee el
-      // pendiente ya actualizado. Solo corre cuando hay algo NUEVO para cobrar:
-      // un reintento sin líneas nuevas no necesita el lock ni la validación.
-      await tx.execute(sql`SELECT id FROM bookings WHERE id = ${bookingId} FOR UPDATE`)
-
       const { chargesTotal, writtenOff } = await getBookingCharges(tenant.id, bookingId, tx)
       const { pending } = summarizeBookingCharges({
         priceSnapshot: booking.priceSnapshot,

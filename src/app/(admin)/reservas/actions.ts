@@ -820,6 +820,11 @@ export async function rescheduleBookingAction(
 }
 
 const CHARGEABLE_STATUSES = ['confirmed', 'completed'] as const
+const NOT_CHARGEABLE_ERROR = 'No se puede cobrar una reserva en este estado.'
+
+function isChargeableStatus(status: string): boolean {
+  return (CHARGEABLE_STATUSES as readonly string[]).includes(status)
+}
 
 const addBookingChargeSchema = z.object({
   bookingId: uuid,
@@ -896,8 +901,8 @@ export async function addBookingChargeAction(
         error: 'No se puede cobrar un bloqueo ni una hora de torneo.',
       }
     }
-    if (!CHARGEABLE_STATUSES.includes(booking.status as (typeof CHARGEABLE_STATUSES)[number])) {
-      return { success: false as const, error: 'No se puede cobrar una reserva en este estado.' }
+    if (!isChargeableStatus(booking.status)) {
+      return { success: false as const, error: NOT_CHARGEABLE_ERROR }
     }
 
     // ENS-3 (ensayo real): el endpoint aceptaba cobros sin límite contra el
@@ -945,17 +950,18 @@ export async function addBookingChargeAction(
       // (payment.service.ts) y completeAndChargeBookingAction. Solo corre
       // cuando hay algo NUEVO para cobrar — un reintento sin líneas nuevas no
       // necesita el lock.
-      // Precio y seña se RELEEN con el lock tomado: la lectura de arriba fue sin
-      // lock y otra tx (editBooking, edición masiva de un turno fijo) pudo
-      // cambiarlos y commitear mientras esperábamos. Mismo patrón que
-      // completeAndChargeBookingAction (RETURNING posterior al lock).
+      // Estado, precio y seña se RELEEN con el lock tomado: la lectura de arriba
+      // fue sin lock y otra tx (cancelación, editBooking, edición masiva de un
+      // turno fijo) pudo cambiarlos y commitear mientras esperábamos. Mismo
+      // patrón que completeAndChargeBookingAction (RETURNING posterior al lock).
       const lockedRows = await tx.execute(sql`
-        SELECT price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
+        SELECT status, price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
                deposit_status AS "depositStatus", settlement_id AS "settlementId"
         FROM bookings WHERE id = ${bookingId} FOR UPDATE
       `)
       const locked = (
         lockedRows as unknown as Array<{
+          status: string
           priceSnapshot: number
           depositAmount: number
           depositStatus: string
@@ -964,6 +970,9 @@ export async function addBookingChargeAction(
       )[0]
       if (!locked) {
         return { success: false as const, error: 'La reserva no existe.' }
+      }
+      if (!isChargeableStatus(locked.status)) {
+        return { success: false as const, error: NOT_CHARGEABLE_ERROR }
       }
       // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
       if (locked.settlementId) {
@@ -1378,21 +1387,17 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
     const outcome = await withTenantContext(tenant.id, (tx) =>
       settleBookingsBatch(tenant.id, user.staffUserId, parsed.data, tx),
     )
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/reservas')
-    if (parsed.data.bookingIds.length === 1) {
-      revalidatePath(`/reservas/${parsed.data.bookingIds[0]}`)
-    }
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterBatchSettlement(parsed.data.bookingIds)
     return {
       success: true,
       settlement: outcome.settlement,
       coveredBookingIds: outcome.coveredBookingIds,
     }
   } catch (err) {
+    // Un conflicto dice que la pantalla quedó vieja (el caso típico: la respuesta
+    // del primer intento se perdió y ya estaba saldado): se la refresca igual.
+    if (err instanceof SettlementConflictError)
+      revalidateAfterBatchSettlement(parsed.data.bookingIds)
     if (
       err instanceof SettlementValidationError ||
       err instanceof SettlementConflictError ||
@@ -1402,6 +1407,16 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
     }
     throw err
   }
+}
+
+function revalidateAfterBatchSettlement(bookingIds: readonly string[]): void {
+  revalidatePath('/grilla')
+  revalidatePath('/dashboard')
+  revalidatePath('/reservas')
+  if (bookingIds.length === 1) revalidatePath(`/reservas/${bookingIds[0]}`)
+  revalidatePath('/caja')
+  revalidatePath('/caja/cuentas')
+  revalidatePath('/analiticas')
 }
 
 /** Qué se va a deshacer: lo pide la confirmación de "Deshacer saldado" al abrirse. */
@@ -1449,13 +1464,11 @@ export async function voidSettlementAction(input: unknown): Promise<ActionResult
     await withTenantContext(tenant.id, (tx) =>
       voidSettlement(tenant.id, parsed.data.settlementId, user.staffUserId, tx),
     )
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/reservas')
-    revalidatePath('/abonados')
-    revalidatePath('/caja/cuentas')
+    revalidateAfterSettlementVoid()
     return { success: true }
   } catch (err) {
+    // "Ya fue anulado": la pantalla quedó vieja (ver `settleBookingsBatchAction`).
+    if (err instanceof SettlementConflictError) revalidateAfterSettlementVoid()
     if (
       err instanceof SettlementNotFoundError ||
       err instanceof SettlementValidationError ||
@@ -1465,4 +1478,12 @@ export async function voidSettlementAction(input: unknown): Promise<ActionResult
     }
     throw err
   }
+}
+
+function revalidateAfterSettlementVoid(): void {
+  revalidatePath('/grilla')
+  revalidatePath('/dashboard')
+  revalidatePath('/reservas')
+  revalidatePath('/abonados')
+  revalidatePath('/caja/cuentas')
 }

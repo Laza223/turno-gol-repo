@@ -349,19 +349,16 @@ export async function settleAbonadoPeriodAction(input: unknown): Promise<Settlem
     const outcome = await withTenantContext(tenant.id, (tx) =>
       settleAbonadoPeriod(tenant.id, user.staffUserId!, parsed.data, tx),
     )
-    revalidatePath('/abonados')
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/reservas')
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterPeriodSettlement()
     return {
       success: true,
       settlement: outcome.settlement,
       coveredBookingIds: outcome.coveredBookingIds,
     }
   } catch (err) {
+    // "Ese mes ya está cubierto": la pantalla quedó vieja (el caso típico: la
+    // respuesta del primer intento se perdió).
+    if (err instanceof SettlementConflictError) revalidateAfterPeriodSettlement()
     if (
       err instanceof SettlementValidationError ||
       err instanceof SettlementConflictError ||
@@ -371,6 +368,16 @@ export async function settleAbonadoPeriodAction(input: unknown): Promise<Settlem
     }
     throw err
   }
+}
+
+function revalidateAfterPeriodSettlement(): void {
+  revalidatePath('/abonados')
+  revalidatePath('/grilla')
+  revalidatePath('/dashboard')
+  revalidatePath('/reservas')
+  revalidatePath('/caja')
+  revalidatePath('/caja/cuentas')
+  revalidatePath('/analiticas')
 }
 
 export async function updateAbonadoAgreementAction(

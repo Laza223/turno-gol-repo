@@ -3,6 +3,7 @@ import { bookingSettlements } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
 import {
+  chargeConflictMessage,
   chargeSplitPayment,
   resolveIdempotentCharges,
   type SplitCharge,
@@ -173,7 +174,7 @@ async function filterUnpaidBookings(
  * clave de la línea 0 del cobro), devuelve su resultado. Sirve para reconocer
  * un reintento después de una respuesta perdida.
  */
-export async function findReplayOutcome(
+async function findReplayOutcome(
   tenantId: string,
   clientIdempotencyKey: string,
   tx: DbTx,
@@ -217,12 +218,13 @@ export async function findReplayOutcome(
 
 /**
  * El saldado ya registrado si este pedido a Caja es un reenvío, o `null` si hay
- * que hacerlo. La misma clave con otro cobro es un conflicto.
+ * que hacerlo. La misma clave con otro cobro (también con líneas de más o de
+ * menos) es un conflicto.
  *
- * Llamar con las filas YA BLOQUEADAS: antes del lock, un reenvío con el primer
- * pedido todavía en vuelo no veía su cobro y terminaba respondiendo error.
+ * Un `null` solo vale con las filas YA BLOQUEADAS: antes del lock, un reenvío con
+ * el primer pedido todavía en vuelo no ve su cobro y terminaba respondiendo error.
  */
-async function resolveCajaReplay(
+export async function resolveCajaReplay(
   tenantId: string,
   input: { paymentOrigin: 'caja' | 'already_settled'; clientIdempotencyKey?: string | undefined },
   splitCharges: readonly SplitCharge[],
@@ -236,8 +238,12 @@ async function resolveCajaReplay(
     tx,
   )
   if (!idempotent.ok) throw new SettlementConflictError(idempotent.error)
-  if (idempotent.newChargingCents > 0) return null
-  return findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+  const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+  const requested = splitCharges.reduce((acc, c) => acc + c.amount, 0)
+  if (replay && replay.settlement.amount !== requested) {
+    throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
+  }
+  return replay
 }
 
 async function linkBookingsToSettlement(

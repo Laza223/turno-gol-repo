@@ -28,6 +28,8 @@ type UnconfirmedCharge = {
   total: number
   /** Los consumos que viajaban con ese cobro (vacío en la enorme mayoría). */
   legs: ConsumoLeg[]
+  /** Lo que faltaba del turno cuando se mandó por primera vez. */
+  owed: number
 }
 
 const NO_CONSUMOS: BookingConsumo[] = []
@@ -50,6 +52,7 @@ export function useSlotCharges({
   notifyMutated,
   resetLastId,
   onRejected,
+  onPaidInFull,
   withConsumos = false,
 }: {
   booking: GridBooking | null
@@ -64,6 +67,14 @@ export function useSlotCharges({
    * el camino viejo y a fallar.
    */
   onRejected?: (reason: string) => void
+  /**
+   * El servidor confirmó un cobro de al menos lo que se veía faltar del turno al
+   * mandarlo (los consumos anotados no cuentan: son de cantina). No garantiza que
+   * no quede saldo (otro puesto pudo subir el precio): si queda, el refresco trae
+   * el turno debiendo y quien escucha tiene que descartar este aviso. Corre antes
+   * de `notifyMutated`.
+   */
+  onPaidInFull?: (bookingId: string) => void
   /**
    * Solo el modal de cobro de Hoy suma los consumos anotados al cobro de "Todo junto".
    * Los demás (la tarjeta de "Cobrar varios", el cobro de /reservas/[id]) comparten
@@ -172,7 +183,12 @@ export function useSlotCharges({
    * (con el cargo armado en el momento, sin depender de `lines` porque
    * `setState` es async y todavía no se actualizó en el mismo click).
    */
-  function runCharge(charges: ChargeInput[], total: number, legs: ConsumoLeg[] = []) {
+  function runCharge(
+    charges: ChargeInput[],
+    total: number,
+    legs: ConsumoLeg[] = [],
+    owed = pending,
+  ) {
     const settleConsumo = actions?.settleTabAction
     if (!booking || !actions || !mode) return
     if (legs.length > 0 && !settleConsumo) return
@@ -250,6 +266,7 @@ export function useSlotCharges({
         toast({ title: `Cobro registrado — ${formatArs(total + legsTotal)}`, variant: 'success' })
         // Lo anotado ya está cobrado: no puede quedar en pantalla hasta la próxima lectura.
         if (legsTotal > 0) setConsumosState({ bookingId, items: [] })
+        if (total >= owed) onPaidInFull?.(bookingId)
         resetLastId()
         notifyMutated()
       } catch (err) {
@@ -257,7 +274,7 @@ export function useSlotCharges({
         // El aviso lo dibuja SlotChargeSection junto al botón de reintentar.
         startTransition(() => {
           setError(null)
-          setUnconfirmed({ key, charges, total, legs })
+          setUnconfirmed({ key, charges, total, legs, owed })
         })
       }
     })
@@ -411,7 +428,7 @@ export function useSlotCharges({
   function retryUnconfirmedCharge() {
     if (!retryCharge) return
     setError(null)
-    runCharge(retryCharge.charges, retryCharge.total, retryCharge.legs)
+    runCharge(retryCharge.charges, retryCharge.total, retryCharge.legs, retryCharge.owed)
   }
 
   async function confirmNoShow(): Promise<ActionResult> {

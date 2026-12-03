@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import type { EarlierBooking } from '@/components/dashboard/CourtBoard'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
@@ -10,7 +10,8 @@ import type { SettlementRow } from '@/modules/settlements/settlement.types'
 /**
  * Un turno de "turnos no cobrados" que se salda (sin cobrarlo) sale de esa lista,
  * igual que uno cobrado. El modal tiene que mostrarlo saldado: decir "Cobrado"
- * haría creer que entró plata en Caja por ese turno.
+ * haría creer que entró plata en Caja por ese turno. Y si sale sin que el modal
+ * sepa por qué, tampoco puede afirmar que se cobró.
  */
 
 const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), refresh: vi.fn() } }))
@@ -55,7 +56,7 @@ const EARLIER = {
   id: 'b1',
   courtId: 'c1',
   date: '2026-11-29',
-  dayLabel: 'antes de ayer',
+  dayLabel: 'dom 29 de noviembre',
   timeStart: '20:00',
   timeEnd: '21:00',
   startsAtMs: Date.parse('2026-11-29T20:00:00-03:00'),
@@ -88,7 +89,7 @@ function settled(
   }
 }
 
-function openEarlier(actions: Partial<SlotPanelActions>) {
+function openEarlier(actions: Partial<SlotPanelActions>, booking: EarlierBooking = EARLIER) {
   const all: SlotPanelActions = {
     chargeDebtAction: ok(),
     completeAndChargeBookingAction: ok(),
@@ -134,7 +135,7 @@ function openEarlier(actions: Partial<SlotPanelActions>) {
       actions={all}
     />
   )
-  const view = render(shell([EARLIER]))
+  const view = render(shell([booking]))
   fireEvent.click(screen.getByRole('button', { name: /turno no cobrado/ }))
   fireEvent.click(screen.getByRole('button', { name: /Lucía Méndez/ }))
   /** Lo que trae el refresco del servidor. */
@@ -149,7 +150,9 @@ function markAlreadySettled() {
 /** Abre "Gestionar mes / pack" y confirma, cobrando en Caja salvo que ya estuviera saldado. */
 async function settlePeriod(opts: { month?: boolean; alreadySettled?: boolean }) {
   fireEvent.click(screen.getByRole('button', { name: 'Gestionar mes / pack' }))
-  await screen.findByText(/Saldar o cobrar/)
+  // El primer test que lo abre paga la carga diferida del diálogo: con la máquina
+  // ocupada pasa del segundo que espera `findBy` por defecto.
+  await screen.findByText(/Saldar o cobrar/, undefined, { timeout: 5000 })
   if (opts.month) fireEvent.click(screen.getByRole('radio', { name: 'Todo el mes' }))
   if (opts.alreadySettled) {
     fireEvent.click(screen.getByRole('radio', { name: 'Ya estaba saldado' }))
@@ -275,6 +278,256 @@ describe('Hoy — un turno de un día anterior que se salda no se muestra cobrad
     expect(await screen.findByText('Cobrado ✓')).toBeInTheDocument()
     expect(chargeDebtAction).toHaveBeenCalledTimes(1)
     expect(screen.queryByText(/^Saldado/)).toBeNull()
+  })
+})
+
+/** El turno salió de la lista y el modal no sabe cómo: avisa, sin montos ni acciones. */
+async function expectUnconfirmed(gridDay = 'del dom 29 de noviembre') {
+  expect(await screen.findByText('Ya no figura como no cobrado')).toBeInTheDocument()
+  expect(
+    screen.getByText(`No podemos confirmar cómo se cerró. Revisalo en la Grilla ${gridDay}.`),
+  ).toBeInTheDocument()
+  expectNotCharged()
+  expect(screen.getByRole('dialog')).not.toHaveTextContent('$')
+  for (const name of [/^Cobrar/, 'Marcar como saldado', 'No pagó', 'Gestionar mes / pack']) {
+    expect(screen.queryByRole('button', { name })).toBeNull()
+  }
+  expect(screen.getByRole('button', { name: 'Listo' })).toBeInTheDocument()
+}
+
+/** La respuesta de la acción se pierde: pudo haber entrado igual en el servidor. */
+const responseLost = () =>
+  vi.fn(async (): Promise<never> => {
+    throw new TypeError('Failed to fetch')
+  })
+
+/** El diálogo queda abierto avisando que no se sabe si se hizo: se vuelve atrás. */
+async function dismissUnconfirmedDialog() {
+  await screen.findByText(/No pudimos confirmar si se hizo/)
+  fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+}
+
+const otherPack = () => vi.fn(async () => settled('pack', 'caja', ['otro']))
+
+/** Registra un pack que no cubre este turno: refresca la pantalla sin haberlo tocado. */
+async function settleOtherSessions(refreshWith: (earlier: EarlierBooking[]) => void) {
+  router.refresh.mockImplementation(() => refreshWith([]))
+  await settlePeriod({})
+}
+
+async function enabledButton(name: RegExp) {
+  const button = await screen.findByRole('button', { name })
+  await waitFor(() => expect(button).toBeEnabled())
+  return button
+}
+
+const CHARGE = /^Cobrar \$/
+
+function writeOff() {
+  fireEvent.click(screen.getByRole('button', { name: 'No pagó' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, no pagó' }))
+}
+
+describe('Hoy — un turno de un día anterior que se va sin cobro confirmado', () => {
+  it('si el turno era de ayer, el aviso lo nombra así', async () => {
+    const refreshWith = openEarlier({}, { ...EARLIER, dayLabel: 'ayer' })
+
+    act(() => refreshWith([]))
+
+    await expectUnconfirmed('de ayer')
+  })
+
+  it('lo saldó otro dispositivo y una acción de acá que no lo cubre refresca', async () => {
+    const refreshWith = openEarlier({ settleAbonadoPeriodAction: otherPack() })
+
+    await settleOtherSessions(refreshWith)
+
+    await expectUnconfirmed()
+  })
+
+  it('"Marcar como saldado" pierde la respuesta y después un pack no lo cubre', async () => {
+    const refreshWith = openEarlier({
+      settleBookingsBatchAction: responseLost(),
+      settleAbonadoPeriodAction: otherPack(),
+    })
+    markAlreadySettled()
+    await dismissUnconfirmedDialog()
+
+    await settleOtherSessions(refreshWith)
+
+    await expectUnconfirmed()
+  })
+
+  it('"No pagó" pierde la respuesta y después un pack no lo cubre', async () => {
+    const refreshWith = openEarlier({
+      writeOffBookingAction: responseLost(),
+      undoWriteOffAction: ok(),
+      settleAbonadoPeriodAction: otherPack(),
+    })
+    writeOff()
+    await dismissUnconfirmedDialog()
+
+    await settleOtherSessions(refreshWith)
+
+    await expectUnconfirmed()
+  })
+
+  it('se cobra una parte acá y el resto se salda desde otro dispositivo', async () => {
+    const chargeDebtAction = ok()
+    const refreshWith = openEarlier({ chargeDebtAction })
+    router.refresh.mockImplementation(() => refreshWith([]))
+    fireEvent.click(screen.getByRole('radio', { name: 'Por equipo' }))
+
+    fireEvent.click(await enabledButton(/^Cobrar .* al Equipo 1$/))
+
+    await expectUnconfirmed()
+    expect(chargeDebtAction).toHaveBeenCalledTimes(1)
+  })
+
+  it('reintentar un cobro parcial cortado no vale como pago total aunque ya cubra lo que falta', async () => {
+    const chargeDebtAction = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ success: true })
+    const refreshWith = openEarlier({ chargeDebtAction })
+    router.refresh.mockImplementation(() => refreshWith([]))
+    fireEvent.click(screen.getByRole('radio', { name: 'Por equipo' }))
+    fireEvent.click(await enabledButton(/^Cobrar .* al Equipo 1$/))
+    await enabledButton(/^Reintentar cobro de/)
+    // La mitad había entrado: un refresco trae el turno debiendo el resto.
+    act(() => refreshWith([{ ...EARLIER, totalPaid: 3_000_000, pending: 3_000_000 }]))
+
+    fireEvent.click(await enabledButton(/^Reintentar cobro de/))
+
+    await expectUnconfirmed()
+    expect(chargeDebtAction).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Hoy — un turno de un día anterior que se termina de cobrar acá', () => {
+  async function expectCharged() {
+    expect(await screen.findByText('Cobrado ✓')).toBeInTheDocument()
+    expect(screen.queryByText('Ya no figura como no cobrado')).toBeNull()
+  }
+
+  it('todo junto: "Cobrado ✓" con el resumen de lo cobrado', async () => {
+    const refreshWith = openEarlier({})
+    router.refresh.mockImplementation(() => refreshWith([]))
+
+    fireEvent.click(await enabledButton(CHARGE))
+
+    await expectCharged()
+    expect(screen.getByRole('dialog')).toHaveTextContent(/Cobrado\$\s60\.000/)
+  })
+
+  it('por equipos, uno y después el otro: "Cobrado ✓"', async () => {
+    const chargeDebtAction = ok()
+    const refreshWith = openEarlier({ chargeDebtAction })
+    router.refresh.mockImplementation(() =>
+      refreshWith([{ ...EARLIER, totalPaid: 3_000_000, pending: 3_000_000 }]),
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Por equipo' }))
+    fireEvent.click(await enabledButton(/^Cobrar .* al Equipo 1$/))
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1))
+
+    router.refresh.mockImplementation(() => refreshWith([]))
+    fireEvent.click(await enabledButton(/^Cobrar .* al Equipo 2$/))
+
+    await expectCharged()
+    expect(chargeDebtAction).toHaveBeenCalledTimes(2)
+  })
+
+  it('con consumos anotados: "Cobrado ✓"', async () => {
+    const settleTabAction = ok()
+    const refreshWith = openEarlier({
+      listBookingConsumosAction: vi.fn(async () => ({
+        success: true as const,
+        consumos: [{ tabId: 't1', totalAmount: 200_000, items: [{ name: 'Agua', qty: 1 }] }],
+      })),
+      settleTabAction: settleTabAction as never,
+      cancelTabAction: ok() as never,
+    })
+    router.refresh.mockImplementation(() => refreshWith([]))
+    await screen.findByText(/Agua/)
+
+    fireEvent.click(await enabledButton(CHARGE))
+
+    await expectCharged()
+    expect(settleTabAction).toHaveBeenCalledTimes(1)
+  })
+
+  it('reintentando un cobro que se había cortado: "Cobrado ✓"', async () => {
+    const chargeDebtAction = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ success: true })
+    const refreshWith = openEarlier({ chargeDebtAction })
+    router.refresh.mockImplementation(() => refreshWith([]))
+    fireEvent.click(await enabledButton(CHARGE))
+
+    fireEvent.click(await enabledButton(/^Reintentar cobro de/))
+
+    await expectCharged()
+    expect(chargeDebtAction).toHaveBeenCalledTimes(2)
+  })
+
+  it('si sale de la lista antes de que llegue la respuesta, el aviso se corrige', async () => {
+    let answer: () => void = () => {}
+    const refreshWith = openEarlier({
+      chargeDebtAction: vi.fn(
+        () =>
+          new Promise<{ success: true }>((resolve) => {
+            answer = () => resolve({ success: true })
+          }),
+      ),
+    })
+    fireEvent.click(await enabledButton(CHARGE))
+
+    try {
+      act(() => refreshWith([]))
+      await expectUnconfirmed()
+    } finally {
+      // Siempre se responde: una acción colgada traba las transiciones de los tests siguientes.
+      await act(async () => answer())
+    }
+    await expectCharged()
+  })
+
+  it('"No pagó" confirmado sigue diciendo "No pagó", sin aviso', async () => {
+    const refreshWith = openEarlier({
+      writeOffBookingAction: vi.fn(async () => ({ success: true as const, amount: 6_000_000 })),
+      undoWriteOffAction: ok(),
+    })
+    router.refresh.mockImplementation(() => refreshWith([]))
+
+    writeOff()
+
+    expect(await screen.findByText(/^No pagó \$\s60\.000$/)).toBeInTheDocument()
+    expect(screen.queryByText('Ya no figura como no cobrado')).toBeNull()
+    expect(screen.queryByText('Cobrado ✓')).toBeNull()
+    // El resumen dice "Cobrado $0": lo que faltaba no pasa a cobrado.
+    expect(screen.getByRole('dialog')).toHaveTextContent(/Cobrado\$\s0(?!\d)/)
+  })
+
+  it('un "No pagó" que otro puesto deshizo no pisa el cobro posterior de acá', async () => {
+    const refreshWith = openEarlier({
+      writeOffBookingAction: vi.fn(async () => ({ success: true as const, amount: 6_000_000 })),
+      undoWriteOffAction: ok(),
+      settleAbonadoPeriodAction: otherPack(),
+    })
+    router.refresh.mockImplementation(() => refreshWith([]))
+    writeOff()
+    await screen.findByText(/^No pagó \$/)
+
+    // Lo deshicieron desde otro puesto: el refresco siguiente lo vuelve a traer debiendo.
+    router.refresh.mockImplementation(() => refreshWith([{ ...EARLIER }]))
+    await enabledButton(/^Gestionar mes/)
+    await settlePeriod({})
+    const charge = await enabledButton(CHARGE)
+    router.refresh.mockImplementation(() => refreshWith([]))
+    fireEvent.click(charge)
+
+    await expectCharged()
   })
 })
 

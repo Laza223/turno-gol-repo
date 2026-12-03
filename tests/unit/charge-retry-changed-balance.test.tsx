@@ -72,7 +72,11 @@ const ENDED = {
   pending: 6_000_000,
 } as BoardBooking
 
-type Sent = { expectedPendingCents?: number; clientIdempotencyKey?: string }
+type Sent = {
+  expectedPendingCents?: number
+  expectedPaidCents?: number
+  clientIdempotencyKey?: string
+}
 
 /** El primer envío se pierde sin entrar; el reintento llega con el saldo cambiado. */
 function changedBalanceServer() {
@@ -152,8 +156,10 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
 
     await waitFor(() => expect(router.refresh).toHaveBeenCalled())
     expect(server.sent[0]).not.toHaveProperty('expectedPendingCents')
+    expect(server.sent[0]).not.toHaveProperty('expectedPaidCents')
     expect(server.sent[1]).toMatchObject({
       expectedPendingCents: 6_000_000,
+      expectedPaidCents: 0,
       clientIdempotencyKey: server.sent[0]!.clientIdempotencyKey,
     })
     expect(retryButton()).toBeNull()
@@ -274,7 +280,7 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     const [first, second] = vi.mocked(chargeDebtAction).mock.calls.map(([input]) => input)
     expect(first).not.toHaveProperty('expectedPendingCents')
-    expect(second).toEqual({ ...first, expectedPendingCents: 1_200_000 })
+    expect(second).toEqual({ ...first, expectedPendingCents: 1_200_000, expectedPaidCents: 0 })
     expect(router.refresh).toHaveBeenCalledTimes(1)
     expect(toast).toHaveBeenCalledExactlyOnceWith({
       title: REASON,

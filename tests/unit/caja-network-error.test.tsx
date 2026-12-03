@@ -324,7 +324,11 @@ describe('StreetMoneyChargeDialog', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar cobro' }))
     await waitFor(() => expect(chargeDebtAction).toHaveBeenCalledTimes(2))
     const [first, second] = calls(vi.mocked(chargeDebtAction))
-    // La misma key y las mismas líneas; el reintento suma cuánto faltaba al salir.
-    expect(second).toEqual({ ...(first as object), expectedPendingCents: row.pendingCents })
+    // La misma key y las mismas líneas; el reintento suma la plata que había al salir.
+    expect(second).toEqual({
+      ...(first as object),
+      expectedPendingCents: row.pendingCents,
+      expectedPaidCents: 0,
+    })
   })
 })

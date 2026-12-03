@@ -53,13 +53,13 @@ import {
   chargeConflictMessage,
   createCashFlow,
   rejectChargeConflict,
-  rejectIfBalanceChanged,
   resolveIdempotentCharges,
 } from '@/modules/cashflow/cashflow.service'
+import { CashFlowIdempotencyConflictError } from '@/modules/cashflow/cashflow.errors'
 import {
-  CashFlowIdempotencyConflictError,
-  ChargeBalanceChangedError,
-} from '@/modules/cashflow/cashflow.errors'
+  rejectIfBalanceChanged,
+  retryBalanceFields,
+} from '@/modules/bookings/booking.retry-balance'
 import type { CashFlowRow } from '@/modules/cashflow/cashflow.types'
 import {
   confirmManualDepositPayment,
@@ -104,6 +104,7 @@ import {
   BookingDateOutOfRangeError,
   BookingNotEditableError,
   BookingPriceBelowPaidError,
+  ChargeBalanceChangedError,
 } from '@/modules/bookings/booking.errors'
 import type { BookingRow } from '@/modules/bookings/booking.types'
 import {
@@ -834,12 +835,8 @@ function isChargeableStatus(status: string): boolean {
   return (CHARGEABLE_STATUSES as readonly string[]).includes(status)
 }
 
-/** Lo que falta de un turno que todavía se puede cobrar; `null` si no se cobra. */
-async function chargeablePendingCents(
-  tenantId: string,
-  bookingId: string,
-  tx: DbTx,
-): Promise<number | null> {
+/** La plata de un turno que todavía se puede cobrar; `null` si no se cobra. */
+async function chargeableBalance(tenantId: string, bookingId: string, tx: DbTx) {
   const rows = await tx.execute(sql`
     SELECT status, price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
            deposit_status AS "depositStatus", settlement_id AS "settlementId"
@@ -856,7 +853,7 @@ async function chargeablePendingCents(
   )[0]
   if (!booking || !isChargeableStatus(booking.status)) return null
   const { chargesTotal, writtenOff } = await getBookingCharges(tenantId, bookingId, tx)
-  return summarizeBookingCharges({ ...booking, chargesTotal, writtenOff }).pending
+  return summarizeBookingCharges({ ...booking, chargesTotal, writtenOff })
 }
 
 const addBookingChargeSchema = z.object({
@@ -876,8 +873,7 @@ const addBookingChargeSchema = z.object({
     .min(1, 'Ingresá al menos un cobro.')
     .max(5, 'Máximo 5 cobros por turno.'),
   clientIdempotencyKey: uuid.optional(),
-  /** Solo en un reintento: lo que faltaba al mandarlo (`rejectIfBalanceChanged`). */
-  expectedPendingCents: moneyCents.optional(),
+  ...retryBalanceFields,
   note: boundedText(200).optional(),
 })
 
@@ -905,7 +901,7 @@ export async function addBookingChargeAction(
   const limited = await adminRateLimited(tenant.id)
   if (limited) return rejectUncheckedKey(limited)
 
-  const { bookingId, charges, clientIdempotencyKey, expectedPendingCents, note } = parsed.data
+  const { bookingId, charges, clientIdempotencyKey, note } = parsed.data
 
   const result: BookingChargeActionResult = await withTenantContext(tenant.id, async (tx) => {
     // El turno se lee YA BLOQUEADO (mismo patrón que `chargeDebtAction`): todo lo
@@ -983,18 +979,8 @@ export async function addBookingChargeAction(
     }
 
     if (newCharging > 0) {
-      // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
-      if (booking.settlementId) {
-        return (
-          rejectIfBalanceChanged(expectedPendingCents, 0) ?? {
-            success: false as const,
-            error: 'Este turno ya está saldado.',
-          }
-        )
-      }
-
       const { chargesTotal, writtenOff } = await getBookingCharges(tenant.id, bookingId, tx)
-      const { pending } = summarizeBookingCharges({
+      const balance = summarizeBookingCharges({
         priceSnapshot: booking.priceSnapshot,
         depositAmount: booking.depositAmount,
         depositStatus: booking.depositStatus,
@@ -1002,8 +988,13 @@ export async function addBookingChargeAction(
         writtenOff,
         settlementId: booking.settlementId,
       })
-      const changed = rejectIfBalanceChanged(expectedPendingCents, pending)
+      const changed = rejectIfBalanceChanged(parsed.data, balance)
       if (changed) return changed
+      // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
+      if (booking.settlementId) {
+        return { success: false as const, error: 'Este turno ya está saldado.' }
+      }
+      const { pending } = balance
       if (pending <= 0) {
         if (writtenOff > 0) {
           return { success: false as const, error: WRITTEN_OFF_CHARGE_ERROR }
@@ -1068,8 +1059,7 @@ const completeAndChargeSchema = z.object({
   bookingId: uuid,
   charges: z.array(chargeLineSchema).max(10),
   clientIdempotencyKey: uuid.optional(),
-  /** Solo en un reintento: lo que faltaba al mandarlo (`rejectIfBalanceChanged`). */
-  expectedPendingCents: moneyCents.optional(),
+  ...retryBalanceFields,
 })
 
 export type CompleteAndChargeInput = z.input<typeof completeAndChargeSchema>
@@ -1091,7 +1081,7 @@ export async function completeAndChargeBookingAction(
   const limited = await adminRateLimited(tenant.id)
   if (limited) return rejectUncheckedKey(limited)
 
-  const { bookingId, charges, clientIdempotencyKey, expectedPendingCents } = parsed.data
+  const { bookingId, charges, clientIdempotencyKey } = parsed.data
 
   // Bug de la clase (rediseño Caja/Cantina, verificado contra Postgres):
   // atrapar una excepción de dominio ADENTRO del callback y devolver
@@ -1128,12 +1118,11 @@ export async function completeAndChargeBookingAction(
       // Un reintento que no había entrado: el saldo se mira antes de completar y antes
       // de contestar por el estado (otro dispositivo pudo haberlo completado cobrando).
       // `findCompletionReplay` deja el turno bloqueado.
-      if (expectedPendingCents !== undefined && charges.length > 0) {
+      if (parsed.data.expectedPendingCents !== undefined && charges.length > 0) {
         const idempotent = await registeredCharges()
         if (idempotent.ok && idempotent.newChargingCents > 0) {
-          const pending = await chargeablePendingCents(tenant.id, bookingId, tx)
-          const changed =
-            pending === null ? null : rejectIfBalanceChanged(expectedPendingCents, pending)
+          const balance = await chargeableBalance(tenant.id, bookingId, tx)
+          const changed = balance && rejectIfBalanceChanged(parsed.data, balance)
           if (changed) throw new ChargeBalanceChangedError(changed.error)
         }
       }

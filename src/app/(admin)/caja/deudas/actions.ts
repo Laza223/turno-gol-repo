@@ -10,7 +10,6 @@ import { adminRateLimited } from '@/shared/rate-limit/server-action'
 import {
   chargeSplitPayment,
   rejectChargeConflict,
-  rejectIfBalanceChanged,
   resolveIdempotentCharges,
 } from '@/modules/cashflow/cashflow.service'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
@@ -19,6 +18,10 @@ import {
   writeOffBooking,
   WRITTEN_OFF_CHARGE_ERROR,
 } from '@/modules/bookings/booking.write-off'
+import {
+  rejectIfBalanceChanged,
+  retryBalanceFields,
+} from '@/modules/bookings/booking.retry-balance'
 import { BookingValidationError } from '@/modules/bookings/booking.errors'
 import { rejectUncheckedKey, type ActionResult } from '@/shared/types/action-result'
 import { formatArs } from '@/lib/format'
@@ -35,8 +38,7 @@ const chargeDebtSchema = z.object({
   bookingId: uuid,
   charges: z.array(chargeLineSchema).min(1, 'Debes ingresar al menos un cobro.').max(10),
   clientIdempotencyKey: uuid.optional(),
-  /** Solo en un reintento: lo que faltaba al mandarlo (`rejectIfBalanceChanged`). */
-  expectedPendingCents: moneyCents.optional(),
+  ...retryBalanceFields,
 })
 
 export type ChargeDebtInput = z.input<typeof chargeDebtSchema>
@@ -55,7 +57,7 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
   const limited = await adminRateLimited(tenant.id)
   if (limited) return rejectUncheckedKey(limited)
 
-  const { bookingId, charges, clientIdempotencyKey, expectedPendingCents } = parsed.data
+  const { bookingId, charges, clientIdempotencyKey } = parsed.data
   // El wire habla `team` (mismo nombre que manda el cliente); el service habla
   // `bookingTeam` (nombre calificado de CreateCashFlowInput/SplitCharge).
   const splitCharges = charges.map((c) => ({
@@ -123,7 +125,7 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
     // Solo se valida lo NUEVO: un reintento sin líneas nuevas ya fue aceptado.
     if (newCharging > 0) {
       const { chargesTotal, writtenOff } = await getBookingCharges(tenant.id, bookingId, tx)
-      const { pending } = summarizeBookingCharges({
+      const balance = summarizeBookingCharges({
         priceSnapshot: booking.priceSnapshot,
         depositAmount: booking.depositAmount,
         depositStatus: booking.depositStatus,
@@ -132,9 +134,10 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
         settlementId: booking.settlementId,
       })
 
-      const changed = rejectIfBalanceChanged(expectedPendingCents, pending)
+      const changed = rejectIfBalanceChanged(parsed.data, balance)
       if (changed) return changed
 
+      const { pending } = balance
       if (pending <= 0) {
         if (writtenOff > 0) {
           return { success: false as const, error: WRITTEN_OFF_CHARGE_ERROR }

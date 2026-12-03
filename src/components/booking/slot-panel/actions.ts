@@ -81,6 +81,8 @@ type TurnChargeInput = {
   clientIdempotencyKey?: string
   /** Solo en un reintento: lo que faltaba del turno cuando se mandó por primera vez. */
   expectedPendingCents?: number
+  /** Solo en un reintento: lo que ya había entrado del turno en ese momento. */
+  expectedPaidCents?: number
 }
 
 export type SlotPanelActions = Partial<WriteOffActions> & {

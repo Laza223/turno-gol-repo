@@ -643,11 +643,12 @@ export const ReintentoConElSaldoCambiado: Story = {
 
     const notice = await waitFor(() => {
       const element = document.querySelector<HTMLElement>('[data-toast]')
-      expect(element).toHaveTextContent(/No anotamos este reintento/)
-      return element!
+      if (!element) throw new Error('Todavía no apareció el aviso.')
+      return element
     })
+    await expect(notice).toHaveTextContent(/No anotamos este reintento/)
     await expect(args.actions.completeAndChargeBookingAction).toHaveBeenLastCalledWith(
-      expect.objectContaining({ expectedPendingCents: 6_000_000 }),
+      expect.objectContaining({ expectedPendingCents: 6_000_000, expectedPaidCents: 0 }),
     )
     await waitFor(() =>
       expect(dialog.getByRole('button', { name: /^Cobrar \$\s30\.000/ })).toBeEnabled(),

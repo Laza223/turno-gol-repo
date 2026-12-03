@@ -27,6 +27,8 @@ export type ChargeAttempt = {
    * si ya falta otra cosa y el primero no había entrado, el servidor no lo anota.
    */
   owed: number
+  /** Lo que ya había entrado del turno en ese momento. Viaja junto con `owed`. */
+  paid?: number
   /** Hay un envío en camino, salido de esta pantalla o de otra. */
   sending: boolean
   /** Ya volvió una vez sin respuesta: hasta resolverlo no se cobra otra cosa. */

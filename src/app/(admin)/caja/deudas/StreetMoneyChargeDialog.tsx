@@ -48,8 +48,8 @@ function sendCharge({ row, charges }: ChargeAttempt, clientIdempotencyKey: strin
       bookingId: row.refId,
       charges,
       clientIdempotencyKey,
-      // Un reintento dice cuánto faltaba al salir: si ya falta otra cosa, no se anota.
-      ...(retry && { expectedPendingCents: row.pendingCents }),
+      // Un reintento dice cómo estaba la plata al salir: si cambió, no se anota.
+      ...(retry && { expectedPendingCents: row.pendingCents, expectedPaidCents: row.paidCents }),
     })
   }
   if (row.origin === 'canteen_tab') {

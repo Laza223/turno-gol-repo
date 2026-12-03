@@ -27,12 +27,16 @@ import { requireOperatorStaff } from '@/modules/staff/guards'
 import {
   addBookingChargeAction,
   completeAndChargeBookingAction,
+  settleBookingsBatchAction,
 } from '@/app/(admin)/reservas/actions'
-import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
+import { chargeDebtAction, writeOffBookingAction } from '@/app/(admin)/caja/deudas/actions'
+import { WRITTEN_OFF_CHARGE_ERROR } from '@/modules/bookings/booking.write-off'
 import { formatArs } from '@/lib/format'
 
 const PRICE = 100_00
 const HALF = 50_00
+/** La plata del turno que veía la pantalla al primer envío: nada cobrado. */
+const FIRST_SEND = { expectedPendingCents: PRICE, expectedPaidCents: 0 }
 
 async function setup(status: 'confirmed' | 'completed' = 'confirmed') {
   const sql = getSql()
@@ -109,10 +113,11 @@ const ACTIONS = [
 
 /** El rechazo que lee el staff: dice que no se anotó y cuánto falta ahora. */
 function changedBalance(pendingCents: number) {
+  const left = pendingCents > 0 ? `faltan ${formatArs(pendingCents)}` : 'el turno ya está pago'
   return {
     success: false,
     balanceChanged: true,
-    error: `No anotamos este reintento: el saldo del turno cambió y ahora faltan ${formatArs(pendingCents)}. Fijate en Caja si ese cobro ya figura antes de cobrar de nuevo.`,
+    error: `No anotamos este reintento: el saldo del turno cambió y ahora ${left}. Fijate en Caja si ese cobro ya figura antes de cobrar de nuevo.`,
   }
 }
 
@@ -149,7 +154,7 @@ describe.each(ACTIONS)('reintento de cobro con el saldo cambiado: $name', ({ sta
       bookingId,
       charges: [{ amount: HALF, method: 'cash' }],
       clientIdempotencyKey: randomUUID(),
-      expectedPendingCents: PRICE,
+      ...FIRST_SEND,
     })
 
     expect(retry).toEqual(changedBalance(HALF))
@@ -165,11 +170,31 @@ describe.each(ACTIONS)('reintento de cobro con el saldo cambiado: $name', ({ sta
       bookingId,
       charges: [{ amount: HALF, method: 'cash' }],
       clientIdempotencyKey: randomUUID(),
-      expectedPendingCents: PRICE,
+      ...FIRST_SEND,
     })
 
     expect(retry).toEqual(changedBalance(0))
     expect(await caja(bookingId)).toEqual({ total: PRICE, rows: 1 })
+  })
+
+  it('si en el medio lo marcaron "ya estaba saldado" → no anota nada', async () => {
+    const { bookingId } = await setup(status)
+    const settled = await settleBookingsBatchAction({
+      bookingIds: [bookingId],
+      paymentOrigin: 'already_settled',
+      amount: 0,
+    })
+    expect(settled.success).toBe(true)
+
+    const retry = await send({
+      bookingId,
+      charges: [{ amount: HALF, method: 'cash' }],
+      clientIdempotencyKey: randomUUID(),
+      ...FIRST_SEND,
+    })
+
+    expect(retry).toEqual(changedBalance(0))
+    expect(await caja(bookingId)).toEqual({ total: 0, rows: 0 })
   })
 
   it('el otro cobro todavía no commiteó cuando llega el reintento → lo espera y no anota nada', async () => {
@@ -199,7 +224,7 @@ describe.each(ACTIONS)('reintento de cobro con el saldo cambiado: $name', ({ sta
       bookingId,
       charges: [{ amount: HALF, method: 'cash' }],
       clientIdempotencyKey: randomUUID(),
-      expectedPendingCents: PRICE,
+      ...FIRST_SEND,
     })
     await waitForLockWait()
     release()
@@ -225,7 +250,7 @@ describe.each(ACTIONS)('reintento de cobro con el saldo cambiado: $name', ({ sta
       true,
     )
 
-    const retry = await send({ ...input, expectedPendingCents: PRICE })
+    const retry = await send({ ...input, ...FIRST_SEND })
 
     expect(retry.success).toBe(true)
     expect(await caja(bookingId)).toEqual({ total: 60_00, rows: 3 })
@@ -238,7 +263,7 @@ describe.each(ACTIONS)('reintento de cobro con el saldo cambiado: $name', ({ sta
       bookingId,
       charges: [{ amount: HALF, method: 'cash' }],
       clientIdempotencyKey: randomUUID(),
-      expectedPendingCents: PRICE,
+      ...FIRST_SEND,
     })
 
     expect(retry.success).toBe(true)
@@ -272,13 +297,54 @@ describe('reintento de cobro: estados que cambiaron en el medio', () => {
         bookingId,
         charges: [{ amount: HALF, method: 'cash' }],
         clientIdempotencyKey: randomUUID(),
-        expectedPendingCents: PRICE,
+        ...FIRST_SEND,
       })
 
       expect(retry).toEqual(changedBalance(HALF))
       expect(await caja(bookingId)).toEqual({ total: HALF, rows: 1 })
     },
   )
+
+  // El precio de un turno solo se cambia mientras está confirmado.
+  it.each(ACTIONS.filter((a) => a.status === 'confirmed'))(
+    '$name: otro cobró todo y después subieron el precio por lo mismo → no anota nada',
+    async ({ send }) => {
+      const { sql, bookingId } = await setup('confirmed')
+      expect((await otherDevice('confirmed', bookingId, PRICE)).success).toBe(true)
+      await sql.begin(async (t) => {
+        await t`SELECT set_config('app.booking_edit', 'on', true)`
+        await t`UPDATE bookings SET price_snapshot = ${PRICE * 2} WHERE id = ${bookingId}`
+      })
+
+      // Falta lo mismo que al primer envío; lo cobrado delata el cobro del medio.
+      const retry = await send({
+        bookingId,
+        charges: [{ amount: PRICE, method: 'cash' }],
+        clientIdempotencyKey: randomUUID(),
+        ...FIRST_SEND,
+      })
+
+      expect(retry).toEqual(changedBalance(PRICE))
+      expect(await caja(bookingId)).toEqual({ total: PRICE, rows: 1 })
+    },
+  )
+
+  it('si en el medio lo dieron por perdido → lo dice con ese nombre, no "pago"', async () => {
+    const { bookingId } = await setup('completed')
+    expect((await writeOffBookingAction({ bookingId, expectedPendingCents: PRICE })).success).toBe(
+      true,
+    )
+
+    const retry = await chargeDebtAction({
+      bookingId,
+      charges: [{ amount: HALF, method: 'cash' }],
+      clientIdempotencyKey: randomUUID(),
+      ...FIRST_SEND,
+    })
+
+    expect(retry).toEqual({ success: false, balanceChanged: true, error: WRITTEN_OFF_CHARGE_ERROR })
+    expect(await caja(bookingId)).toEqual({ total: 0, rows: 0 })
+  })
 
   // Un turno jugado es terminal: cancelarlo solo se puede desde confirmado.
   it.each(ACTIONS.filter((a) => a.status === 'confirmed'))(
@@ -291,7 +357,7 @@ describe('reintento de cobro: estados que cambiaron en el medio', () => {
         bookingId,
         charges: [{ amount: HALF, method: 'cash' }],
         clientIdempotencyKey: randomUUID(),
-        expectedPendingCents: PRICE,
+        ...FIRST_SEND,
       })
 
       expect(retry.success).toBe(false)

@@ -196,6 +196,8 @@ export function useSlotCharges({
     if (getChargeAttempt(bookingId) !== (retryOf ?? null)) return
     const isRetry = retryOf !== undefined
     const key = retryOf?.key ?? crypto.randomUUID()
+    // Como `owed`: la foto del primer envío, no la de ahora.
+    const paid = retryOf ? retryOf.paid : (booking.totalPaid ?? undefined)
     const legsTotal = legs.reduce((sum, l) => sum + l.total, 0)
     const sent: ChargeAttempt = {
       key,
@@ -203,6 +205,7 @@ export function useSlotCharges({
       total,
       legs,
       owed,
+      paid,
       sending: true,
       inDoubt: isRetry,
       rejection: retryOf?.rejection ?? null,
@@ -245,13 +248,13 @@ export function useSlotCharges({
           settledCents += leg.total
         }
 
-        // 2. El turno, por la acción de siempre. Un reintento dice además cuánto faltaba
-        // al salir: la key no ve lo que se cobró desde otro dispositivo en el medio.
+        // 2. El turno, por la acción de siempre. Un reintento dice además cómo estaba la
+        // plata al salir: la key no ve lo que se cobró desde otro dispositivo en el medio.
         const input = {
           bookingId,
           charges,
           clientIdempotencyKey: key,
-          ...(isRetry && { expectedPendingCents: owed }),
+          ...(isRetry && { expectedPendingCents: owed, expectedPaidCents: paid }),
         }
         const res =
           mode === 'settle'

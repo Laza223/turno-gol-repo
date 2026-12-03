@@ -105,7 +105,7 @@ function renderDetail(actions: Partial<SlotPanelActions>) {
       booking={BOOKING}
       charges={[]}
       chargesTotal={0}
-      actions={makeActions(actions)}
+      actions={{ settleTabAction: vi.fn(), ...makeActions(actions) }}
     />,
   )
 }

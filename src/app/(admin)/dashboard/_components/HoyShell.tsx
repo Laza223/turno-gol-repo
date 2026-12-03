@@ -18,6 +18,7 @@ import { useNowMsAfterHydration } from '@/hooks/use-now'
 import { toast } from '@/hooks/use-toast'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
 import { buildCourtBoard, type BoardBooking } from '@/lib/dashboard/today-board'
+import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirmed-charges'
 import type { SettlementRow } from '@/modules/settlements/settlement.types'
 import { CobrarVariosDialog } from './CobrarVariosDialog'
 import { HoyChargeModal, type HoyCourt } from './HoyChargeModal'
@@ -189,16 +190,23 @@ export function HoyShell({
   const paused = openId !== null || manyOpen
   useEffect(() => {
     if (paused) return
+    // Con un cobro guardado el refresco espera una comprobación: si en el medio se
+    // abrió un modal, ya no corre.
+    let live = true
     const refreshIfVisible = () => {
       // Sin red NO: si el pedido RSC falla, Next cae a una navegación dura y el
       // mostrador se quedaría con la página de error del navegador en vez de la
       // última pantalla buena.
-      if (document.visibilityState === 'visible' && navigator.onLine !== false) refresh()
+      if (document.visibilityState === 'visible' && navigator.onLine !== false)
+        refreshKeepingCharges(() => {
+          if (live) refresh()
+        })
     }
     const id = setInterval(refreshIfVisible, AUTO_REFRESH_MS)
     // Al volver a la pestaña también: puede haber estado horas en segundo plano.
     document.addEventListener('visibilitychange', refreshIfVisible)
     return () => {
+      live = false
       clearInterval(id)
       document.removeEventListener('visibilitychange', refreshIfVisible)
     }

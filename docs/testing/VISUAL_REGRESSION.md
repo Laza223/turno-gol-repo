@@ -9,8 +9,8 @@ Todo lo que se pueda afirmar con un assert de texto va en un spec funcional.
 ## Estado
 
 Job `visual-regression` de `ci.yml`. Corre en cada PR y en cada push a `main`, sin
-`continue-on-error`: rojo es rojo. El 2026-12-03 `main` no tenía checks
-obligatorios en GitHub, así que **avisa pero no frena el merge**: hay que mirarlo.
+`continue-on-error`: rojo es rojo. Desde el 2026-12-03 es check obligatorio: **con una
+foto distinta no se puede mergear** (`CONTRIBUTING.md` §3).
 
 **Si el PR cambia una pantalla a propósito**, el job se pone rojo. En esa misma
 rama se regeneran las fotos (ver "Regenerar las baselines"), se miran y se

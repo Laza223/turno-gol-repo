@@ -17,6 +17,7 @@ import { NO_SHOW_CONSEQUENCES } from '@/lib/booking/no-show-consequences'
 import { getRefundOutcome } from '@/modules/bookings/refund-outcome'
 import { refundOutcomeText } from '@/components/booking/slot-panel/refund-outcome-text'
 import { CobrarSenaButton, type ConfirmDepositFn } from '@/components/booking/CobrarSenaButton'
+import { useHasOpenCharge } from '@/components/booking/slot-panel/unconfirmed-charges'
 import CompleteBookingDialog from '../CompleteBookingDialog'
 import type {
   BookingActionResult,
@@ -53,6 +54,11 @@ type Props = {
   paymentMethod: string | null
   priceSnapshot: number
   chargesTotal: number
+  /**
+   * Lo que falta cobrar, en centavos. Con un cobro sin confirmar y plata pendiente,
+   * "Marcar ausente" y "Cancelar reserva" esperan a que se resuelva.
+   */
+  pendingCents?: number
   /** Turno de un pack, un mes o un "ya estaba saldado": no tiene saldo. */
   settlementId?: string | null
   guestName: string | null
@@ -289,6 +295,7 @@ function NoShowActions({
  */
 function CompletedActions({
   bookingId,
+  chargeOpen,
   updatedAt,
   nowMs,
   markNoShowAction,
@@ -296,6 +303,8 @@ function CompletedActions({
   router,
 }: {
   bookingId: string
+  /** Hay un cobro de este turno sin resolver. */
+  chargeOpen: boolean
   updatedAt: string | null | undefined
   nowMs: number
   markNoShowAction: SimpleBookingFn
@@ -335,7 +344,12 @@ function CompletedActions({
 
   return (
     <div className="space-y-2">
-      <Button type="button" variant="destructive" onClick={() => setNoShowOpen(true)}>
+      <Button
+        type="button"
+        variant="destructive"
+        disabled={chargeOpen}
+        onClick={() => setNoShowOpen(true)}
+      >
         <UserX aria-hidden />
         Marcar ausente
       </Button>
@@ -361,6 +375,7 @@ function CompletedActions({
 /** Las acciones de un turno `confirmed`: completar, marcar ausente, cancelar. */
 function ConfirmedActions({
   bookingId,
+  chargeOpen,
   depositStatus,
   depositAmount,
   paymentMethod,
@@ -385,6 +400,8 @@ function ConfirmedActions({
   router,
 }: {
   bookingId: string
+  /** Hay un cobro de este turno sin resolver. */
+  chargeOpen: boolean
   depositStatus: string
   depositAmount: number
   paymentMethod: string | null
@@ -499,7 +516,7 @@ function ConfirmedActions({
         <Button
           type="button"
           variant="destructive"
-          disabled={!turnoEnded}
+          disabled={!turnoEnded || chargeOpen}
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setNoShowOpen(true)}
         >
@@ -509,6 +526,7 @@ function ConfirmedActions({
         <Button
           type="button"
           variant="destructive"
+          disabled={chargeOpen}
           onClick={() => {
             setReason(null)
             setCancelType(null)
@@ -626,6 +644,7 @@ export default function BookingActions({
   lateCancelHours = 0,
   priceSnapshot,
   chargesTotal,
+  pendingCents = 0,
   settlementId,
   guestName,
   guestPhone,
@@ -639,6 +658,8 @@ export default function BookingActions({
   confirmDepositPaymentAction,
 }: Props) {
   const router = useRouter()
+  // Sin saldo no hay dónde reintentar: no traba nada (mismo criterio que el cobro).
+  const chargeOpen = useHasOpenCharge(bookingId, pendingCents)
   // Reloj reactivo (ver use-now.ts). Lo consumen las ramas `no_show`,
   // `completed` y `confirmed`: si todavía se puede deshacer la ausencia, si la
   // cancelación entra en política, y si el turno ya terminó. Con `Date.now()`
@@ -686,6 +707,7 @@ export default function BookingActions({
     return (
       <CompletedActions
         bookingId={bookingId}
+        chargeOpen={chargeOpen}
         updatedAt={updatedAt}
         nowMs={nowMs}
         markNoShowAction={markNoShowAction}
@@ -700,6 +722,7 @@ export default function BookingActions({
   return (
     <ConfirmedActions
       bookingId={bookingId}
+      chargeOpen={chargeOpen}
       depositStatus={depositStatus}
       depositAmount={depositAmount}
       paymentMethod={paymentMethod}

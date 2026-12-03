@@ -268,6 +268,8 @@ export function TicketPanel({
                 variant="link"
                 size="sm"
                 onClick={() => router.push('/caja/productos?configureCanteen=true')}
+                // Irse con una venta sin confirmar desmonta el ticket y su clave.
+                disabled={locked}
                 className="shrink-0"
               >
                 <Pencil aria-hidden="true" />

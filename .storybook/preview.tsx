@@ -5,6 +5,7 @@ import { ThemeProvider as NextThemeProvider } from 'next-themes'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/toaster'
 import { useToast } from '@/hooks/use-toast'
+import { clearChargeAttempts } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { withFetch } from './decorators/with-fetch'
 import { withOfflineTiles } from './decorators/with-offline-tiles'
 import '../src/app/globals.css'
@@ -131,9 +132,28 @@ function markPushModalSeen() {
       localStorage.setItem(`turnogol:notif-modal-seen${audience}:${status}`, '1')
 }
 
+/**
+ * Storybook 10.6.5 (`runStory`) pausa las animaciones con un `<style>` antes de correr
+ * axe y lo saca recién después, sin `try/finally`: si axe falla, el estilo queda en
+ * `<head>` para el resto del archivo. Ninguna animación termina y las stories
+ * siguientes que esperan `animation.finished` o el cierre de una hoja dan timeout a
+ * los 30s, como si fueran fallas aparte. El estilo no trae id ni atributo: se lo
+ * reconoce por su texto. Si Storybook cambia ese CSS, esto deja de encontrarlo; si
+ * agrega el `try/finally`, se puede borrar.
+ */
+const STORYBOOK_PAUSE_CSS =
+  /^\s*\*, \*:before, \*:after \{[^}]*animation-play-state: paused !important;[^}]*\}\s*$/
+
+function dropLeakedPauseStyle() {
+  for (const style of Array.from(document.head.querySelectorAll('style')))
+    if (STORYBOOK_PAUSE_CSS.test(style.textContent ?? '')) style.remove()
+}
+
 const preview: Preview = {
   decorators: [withFetch, withOfflineTiles, withMotion, withTheme],
-  beforeEach: markPushModalSeen,
+  // `clearChargeAttempts`: el registro de cobros sin resolver vive fuera de React; sin
+  // vaciarlo, el cobro en duda de una story traba el mismo turno en la siguiente.
+  beforeEach: [dropLeakedPauseStyle, markPushModalSeen, clearChargeAttempts],
 
   globalTypes: {
     theme: {

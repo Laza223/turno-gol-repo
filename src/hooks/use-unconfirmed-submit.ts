@@ -24,12 +24,12 @@ import { isUncheckedKeyRejection } from '@/shared/types/action-result'
  * sigue, con el motivo en `retryRejection`. Como ese motivo puede no irse nunca,
  * ahí se ofrece `discard`.
  *
- * Mismo criterio que el panel de cobro de la grilla (R3 de
+ * Mismo criterio que el panel de cobro de un turno (R3 de
  * docs/audit/2026-09-16-revision-tanda-319-324.md), con una diferencia a
- * propósito: el panel abandona el intento al cambiar de turno, y acá el intento
- * traba el diálogo aunque se reabra para OTRA fila o producto. Si se abandonara,
- * volver después a la primera fila armaría key nueva y el reintento se
- * registraría dos veces.
+ * propósito: el panel guarda el intento por turno (`unconfirmed-charges`) y deja
+ * seguir con otro, y acá el intento traba el diálogo aunque se reabra para OTRA
+ * fila o producto. Si se abandonara, volver después a la primera fila armaría key
+ * nueva y el reintento se registraría dos veces.
  *
  * El estado vive en el componente que llama al hook: si se desmonta, se pierde.
  */

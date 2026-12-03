@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { newChargeLine, type ChargeLine } from '@/components/admin/SplitPaymentFields'
 import type { MethodKey } from '@/lib/payment-method'
@@ -11,34 +11,19 @@ import type { BookingConsumo } from '@/modules/canteen/canteen.types'
 import { chargeMode } from './charge-copy'
 import type { ChargeInput, SlotPanelActions } from './actions'
 import { isUncheckedKeyRejection, type ActionResult } from '@/shared/types/action-result'
-
-/** Medios con los que un consumo se puede cobrar (la cantina no admite "Otro"). */
-type ConsumoMethod = 'cash' | 'transfer' | 'mercadopago'
-
-/**
- * Un consumo anotado que se cobra junto con el turno: su clave de idempotencia va
- * adentro para que el reintento tras un corte de red repita EXACTO el mismo envío.
- */
-type ConsumoLeg = { tabId: string; total: number; key: string; method: ConsumoMethod }
-
-/** Un cobro que salió y cuya respuesta no llegó: no se sabe si entró. */
-type UnconfirmedCharge = {
-  key: string
-  charges: ChargeInput[]
-  total: number
-  /** Los consumos que viajaban con ese cobro (vacío en la enorme mayoría). */
-  legs: ConsumoLeg[]
-  /** Lo que faltaba del turno cuando se mandó por primera vez. */
-  owed: number
-  /** Con qué motivo rechazaron el último reintento sin mirar la clave. */
-  rejection: string | null
-}
+import {
+  getChargeAttempt,
+  setChargeAttempt,
+  useChargeAttempt,
+  type ChargeAttempt,
+  type ConsumoLeg,
+} from './unconfirmed-charges'
 
 const NO_CONSUMOS: BookingConsumo[] = []
 
 /**
  * Estado y handlers de "cobrar" del panel del turno: las líneas de pago, el
- * idempotency key, el error y las tres mutaciones (cobrar, marcar ausente,
+ * cobro sin resolver, el error y las tres mutaciones (cobrar, marcar ausente,
  * deshacerlo). Extraído de `BookingSlotPanel` para bajarlo de tamaño.
  *
  * `resetLastId` llega inyectada porque el reset por cambio de turno vive en
@@ -61,7 +46,8 @@ export function useSlotCharges({
   hasEnded: boolean
   actions: SlotPanelActions | undefined
   notifyMutated: () => void
-  resetLastId: () => void
+  /** Algo se resolvió: quien llama deja su formulario como nuevo. */
+  resetLastId?: () => void
   /**
    * El servidor rechazó el cobro (del turno o de un consumo anotado) y ese cobro no
    * entró, con el mismo mensaje que queda en pantalla. El caso que importa: el
@@ -89,24 +75,27 @@ export function useSlotCharges({
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [lines, setLines] = useState<ChargeLine[]>([])
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
-  /**
-   * R3 de la revisión del PR #326: la key sobrevive a un corte de red a
-   * propósito (si el cobro entró, un reintento con key nueva lo cobraría dos
-   * veces). Pero mientras sobrevive, cualquier OTRO cobro con el mismo monto y
-   * método —el segundo "Pagó uno", el Equipo 2— viaja con ella y el servidor
-   * lo toma por reintento del primero: aviso verde y plata que no entra. El
-   * servidor no puede distinguirlo, así que se resuelve acá: después de un
-   * corte, lo único que se puede mandar es ESE mismo cobro. Atado a la key: si
-   * la key rota (cambio de turno), deja de valer solo. Un reintento rechazado
-   * sin mirar la key (`rejectUncheckedKey`) no resuelve la duda: el cobro sigue
-   * sin confirmar, con el motivo a la vista y la opción de descartarlo.
-   */
-  const [unconfirmed, setUnconfirmed] = useState<UnconfirmedCharge | null>(null)
-  const retryCharge = unconfirmed?.key === idempotencyKey ? unconfirmed : null
 
   const mode = booking ? chargeMode(booking, hasEnded) : null
   const pending = booking?.pending ?? 0
+  /**
+   * El cobro de este turno que salió y todavía no se resolvió (`unconfirmed-charges`),
+   * lo haya mandado esta pantalla u otra. R3 de la revisión del PR #326: la clave
+   * sobrevive a un corte a propósito (si el cobro entró, otra clave lo cobraría dos
+   * veces), pero mientras sobrevive cualquier OTRO cobro igual viajaría con ella y el
+   * servidor lo tomaría por reintento (aviso verde y plata que no entra). Por eso lo
+   * único que se puede mandar es ESE mismo, o descartarlo a sabiendas. Un reintento
+   * rechazado sin mirar la clave (`rejectUncheckedKey`) no resuelve la duda: sigue,
+   * con el motivo.
+   *
+   * Sin `mode` no hay dónde reintentar (el turno ya no se cobra): no traba nada.
+   */
+  const stored = useChargeAttempt(booking?.id ?? null)
+  const attempt = mode !== null ? stored : null
+  const retryCharge = attempt?.inDoubt ? attempt : null
+  // Con un envío anotado manda el registro: la duda y los botones habilitados salen
+  // en el mismo render, y un envío salido de otra pantalla también traba esta.
+  const isSending = attempt ? attempt.sending : isPending
 
   // ── Consumos anotados al turno (migr. 116, docs/decisions/2026-11-17-consumos-
   // anotados-al-turno.md). Se cobran JUNTO con el turno, pero son otro circuito de
@@ -133,8 +122,6 @@ export function useSlotCharges({
   // El turno para el que se destildó "Cobrar con el turno": otro turno arranca tildado.
   const [leftOutFor, setLeftOutFor] = useState<string | null>(null)
   const includeConsumos = leftOutFor !== bookingId
-  // Una clave por anotado, estable hasta que se sepa cómo terminó el cobro.
-  const consumoKeys = useRef(new Map<string, string>())
   const consumos =
     consumosState && consumosState.bookingId === bookingId ? consumosState.items : NO_CONSUMOS
 
@@ -172,42 +159,48 @@ export function useSlotCharges({
     setConsumosTick((t) => t + 1)
   }
 
-  function keyForConsumo(tabId: string): string {
-    let key = consumoKeys.current.get(tabId)
-    if (!key) {
-      key = crypto.randomUUID()
-      consumoKeys.current.set(tabId, key)
-    }
-    return key
-  }
-
   /**
    * Corre la mutación real (misma Server Action, mismo guard, mismo toast y
    * manejo de error en los tres modos) a partir de un array de cargos ya
    * validado. La usan `submitCharge` (con `lines`) y `submitPartialCharge`
    * (con el cargo armado en el momento, sin depender de `lines` porque
    * `setState` es async y todavía no se actualizó en el mismo click).
+   *
+   * El envío se anota ANTES de salir: si la pantalla se desmonta con el pedido en
+   * camino, la clave ya quedó guardada. `retryOf` es el cobro en duda que se reenvía.
    */
   function runCharge(
     charges: ChargeInput[],
     total: number,
     legs: ConsumoLeg[] = [],
     owed = pending,
+    retryOf?: ChargeAttempt,
   ) {
     const settleConsumo = actions?.settleTabAction
     if (!booking || !actions || !mode) return
     if (legs.length > 0 && !settleConsumo) return
     const bookingId = booking.id
-    const key = idempotencyKey
+    // Se lee del registro y no del render: dos toques antes de repintar no sacan dos.
+    if (getChargeAttempt(bookingId) !== (retryOf ?? null)) return
+    const isRetry = retryOf !== undefined
+    const key = retryOf?.key ?? crypto.randomUUID()
     const legsTotal = legs.reduce((sum, l) => sum + l.total, 0)
-    const isRetry = retryCharge !== null
-    // El aviso lo dibuja SlotChargeSection junto al botón de reintentar. Se llama
-    // siempre después de un await: por eso va envuelto en la transición.
-    const keepUnconfirmed = (rejection: string | null) =>
-      startTransition(() => {
-        setError(null)
-        setUnconfirmed({ key, charges, total, legs, owed, rejection })
-      })
+    const sent: ChargeAttempt = {
+      key,
+      charges,
+      total,
+      legs,
+      owed,
+      sending: true,
+      inDoubt: isRetry,
+      rejection: retryOf?.rejection ?? null,
+    }
+    setChargeAttempt(bookingId, sent)
+    // El aviso lo dibuja SlotChargeSection junto al botón de reintentar.
+    const keepUnconfirmed = (rejection: string | null) => {
+      setChargeAttempt(bookingId, { ...sent, sending: false, inDoubt: true, rejection })
+      startTransition(() => setError(null))
+    }
     startTransition(async () => {
       try {
         // 1. Los consumos anotados, antes que el turno. Si uno falla, el turno todavía
@@ -229,18 +222,15 @@ export function useSlotCharges({
               keepUnconfirmed(message)
               return
             }
+            setChargeAttempt(bookingId, null)
             startTransition(() => {
-              setUnconfirmed(null)
               setError(message)
-              // El servidor contestó: este envío no dejó nada bajo esa clave.
-              consumoKeys.current.delete(leg.tabId)
               reloadConsumos()
             })
             onRejected?.(message)
             return
           }
           settledCents += leg.total
-          consumoKeys.current.delete(leg.tabId)
         }
 
         // 2. El turno, por la acción de siempre.
@@ -274,7 +264,7 @@ export function useSlotCharges({
           if (legsTotal > 0) reloadConsumos()
           return
         }
-        setUnconfirmed(null)
+        setChargeAttempt(bookingId, null)
         if (!res.success) {
           // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
           // render antes de que `pending` bajara, con los controles todavía deshabilitados.
@@ -285,9 +275,6 @@ export function useSlotCharges({
               : reason
           startTransition(() => {
             setError(message)
-            // El servidor contestó, así que este intento no dejó nada escrito bajo
-            // la key: se rota para que el próximo cobro no la herede.
-            setIdempotencyKey(crypto.randomUUID())
             if (legsTotal > 0) reloadConsumos()
           })
           onRejected?.(message)
@@ -297,7 +284,7 @@ export function useSlotCharges({
         // Lo anotado ya está cobrado: no puede quedar en pantalla hasta la próxima lectura.
         if (legsTotal > 0) setConsumosState({ bookingId, items: [] })
         if (total >= owed) onPaidInFull?.(bookingId)
-        resetLastId()
+        resetLastId?.()
         notifyMutated()
       } catch (err) {
         Sentry.captureException(err)
@@ -328,7 +315,7 @@ export function useSlotCharges({
     return consumos.map((c) => ({
       tabId: c.tabId,
       total: c.totalAmount,
-      key: keyForConsumo(c.tabId),
+      key: crypto.randomUUID(),
       method,
     }))
   }
@@ -336,7 +323,7 @@ export function useSlotCharges({
   /** Quita un consumo anotado por error: devuelve el stock (`cancelTab`). */
   function removeConsumo(tabId: string) {
     const cancelConsumo = actions?.cancelTabAction
-    if (!cancelConsumo || retryCharge) return
+    if (!cancelConsumo || attempt) return
     setError(null)
     startTransition(async () => {
       try {
@@ -347,7 +334,6 @@ export function useSlotCharges({
             return
           }
           toast({ title: 'Consumo quitado del turno', variant: 'success' })
-          consumoKeys.current.delete(tabId)
           reloadConsumos()
         })
       } catch (err) {
@@ -452,9 +438,10 @@ export function useSlotCharges({
 
   /** Reenvía el cobro que quedó sin confirmar: mismas líneas, misma key. */
   function retryUnconfirmedCharge() {
-    if (!retryCharge) return
+    if (!retryCharge || retryCharge.sending) return
     setError(null)
-    runCharge(retryCharge.charges, retryCharge.total, retryCharge.legs, retryCharge.owed)
+    const { charges, total, legs, owed } = retryCharge
+    runCharge(charges, total, legs, owed, retryCharge)
   }
 
   /**
@@ -463,14 +450,17 @@ export function useSlotCharges({
    * olvida hasta la relectura (el botón de cobrar la espera).
    */
   function discardUnconfirmedCharge() {
-    if (!retryCharge) return
+    if (!booking || !retryCharge || retryCharge.sending) return
+    // Sin red no se puede releer el saldo, y el refresco recargaría la página.
+    if (navigator.onLine === false) {
+      setError('Sin conexión: descartalo cuando vuelva.')
+      return
+    }
     setError(null)
-    setUnconfirmed(null)
-    setIdempotencyKey(crypto.randomUUID())
-    for (const leg of retryCharge.legs) consumoKeys.current.delete(leg.tabId)
+    setChargeAttempt(booking.id, null)
     setConsumosState(null)
     reloadConsumos()
-    resetLastId()
+    resetLastId?.()
     notifyMutated()
   }
 
@@ -511,7 +501,7 @@ export function useSlotCharges({
           }
         : {}),
     })
-    resetLastId()
+    resetLastId?.()
     notifyMutated()
     return { success: true }
   }
@@ -531,20 +521,20 @@ export function useSlotCharges({
           return
         }
         toast({ title: 'Ausencia deshecha', variant: 'success' })
-        resetLastId()
+        resetLastId?.()
         notifyMutated()
       })
     })
   }
 
   return {
-    isPending,
+    isPending: isSending,
+    /** Solo el envío salido de ESTA pantalla: es el que no la deja cerrar. */
+    isSubmitting: isPending && isSending,
     error,
     setError,
     lines,
     setLines,
-    idempotencyKey,
-    setIdempotencyKey,
     mode,
     pending,
     submitCharge,

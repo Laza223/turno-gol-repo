@@ -557,10 +557,9 @@ export const ErrorDeCobro: Story = {
 }
 
 /**
- * Un cobro que se corta por la red: no se sabe si entró. El aviso de reintento vive
- * en el modal, así que cerrarlo lo pierde — y al reabrir, "Pagó uno" cobraría de
- * nuevo con una clave nueva contra un saldo viejo. Por eso cerrar refresca la
- * pantalla: al reabrir el turno, el saldo es el real.
+ * Un cobro que se corta por la red: no se sabe si entró. Cambiar el turno por otro
+ * lado queda apagado, y cerrar se puede igual: la duda queda guardada con el turno.
+ * Con camino al servidor, cerrar además refresca la pantalla.
  */
 export const CerrarConUnCobroSinConfirmarRefresca: Story = {
   args: scenario(terminado(), { networkError: true }),
@@ -572,10 +571,11 @@ export const CerrarConUnCobroSinConfirmarRefresca: Story = {
     await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(/Se cortó la conexión/))
     await expect(dialog.getByRole('button', { name: /Reintentar cobro/ })).toBeVisible()
     await expect(args.onRefresh).not.toHaveBeenCalled()
+    await expect(dialog.getByRole('button', { name: 'Cancelar reserva' })).toBeDisabled()
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1))
-    await expect(args.onRefresh).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(args.onRefresh).toHaveBeenCalledTimes(1))
   },
 }
 

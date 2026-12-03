@@ -33,7 +33,8 @@ const AbonadoSettlementDialog = dynamic(
  * obligatoria en `SlotPanelActions` pero acá nunca se usa — "Marcar ausente"
  * vive en `BookingActions.tsx`, no en este bloque — así que llega igual desde
  * la page (mismo import que ya usa `BookingActions`) solo para que el tipo
- * cierre.
+ * cierre. `settleTabAction` es obligatoria: un cobro que quedó sin confirmar en
+ * Hoy o en la Grilla puede llevar consumos, y acá hay que poder reintentarlo.
  */
 type ChargeActions = Pick<
   SlotPanelActions,
@@ -42,6 +43,7 @@ type ChargeActions = Pick<
   | 'addBookingChargeAction'
   | 'markNoShowAction'
 > &
+  Required<Pick<SlotPanelActions, 'settleTabAction'>> &
   Partial<
     Pick<
       SlotPanelActions,
@@ -96,13 +98,6 @@ export default function BookingCharges({
   const [abonadoTarget, setAbonadoTarget] = useState<AbonadoSettlementTarget | null>(null)
   const settlementKeyRef = useRef<string | null>(null)
   const [loadingAbonado, startLoadingAbonado] = useTransition()
-  // `resetLastId` corre DENTRO de la transición del hook (después de un cobro
-  // resuelto), así que no puede tocar el `setIdempotencyKey` de ESTE render
-  // directamente. Se marca acá y se resuelve en el cuerpo del render (mismo
-  // patrón "derived state" que `HoyChargeModal`, sin `useEffect`): sin esto,
-  // el próximo cobro reusaría la key del anterior y el backend lo rechazaría
-  // por "ya se había registrado" (`resolveIdempotentCharges`).
-  const [needsKeyReset, setNeedsKeyReset] = useState(false)
   const hasEnded =
     typeof booking.endsAtMs === 'number' ? hasEndedAt({ endsAtMs: booking.endsAtMs }, nowMs) : false
 
@@ -112,7 +107,6 @@ export default function BookingCharges({
     setError,
     lines,
     setLines,
-    setIdempotencyKey,
     mode,
     pending,
     submitCharge,
@@ -127,18 +121,9 @@ export default function BookingCharges({
     hasEnded,
     actions,
     notifyMutated: () => router.refresh(),
-    // Cierra el form (lo que hacía este componente al final de cada cobro
-    // exitoso) y pide la rotación de la key para el próximo cobro.
-    resetLastId: () => {
-      setOpen(false)
-      setNeedsKeyReset(true)
-    },
+    // Cierra el form, como al final de cada cobro exitoso.
+    resetLastId: () => setOpen(false),
   })
-
-  if (needsKeyReset) {
-    setNeedsKeyReset(false)
-    setIdempotencyKey(crypto.randomUUID())
-  }
 
   const {
     depositCounted,
@@ -224,12 +209,18 @@ export default function BookingCharges({
     setError(null)
     // Precargado con lo que falta, en efectivo: se corrige para abajo, no se
     // escribe de cero (mismo criterio que el panel del turno en la grilla).
-    // La idempotencyKey NO se toca acá: si queda un cobro sin confirmar
-    // (`retryTotal`), tiene que sobrevivir a un cierre y reapertura del form —
-    // la rota `resetLastId` recién cuando el cobro se resuelve.
     setLines([newChargeLine(pending > 0 ? pending : null, 'cash')])
     setOpen(true)
   }
+
+  // Con un cobro sin confirmar el form no se esconde: es donde están el aviso y el
+  // reintento, y los atajos de abajo (saldar el turno por otro lado) no se ofrecen.
+  const showForm = open || retryTotal !== null
+  // Si se muestra sin haber tocado "Agregar cobro", los campos arrancan como al tocarlo.
+  if (showForm && lines.length === 0)
+    setLines([newChargeLine(pending > 0 ? pending : null, 'cash')])
+
+  const turnLocked = isPending || loadingAbonado
 
   return (
     // Sin recuadro: la página ya separa este bloque de la ficha por columna (en
@@ -307,7 +298,7 @@ export default function BookingCharges({
         </p>
       )}
 
-      {open && mode ? (
+      {showForm && mode ? (
         // 2026-09-24: el mismo control de cobro que Hoy, la Grilla y Caja
         // (pestañas Todo junto / Por equipo / Por jugador). Antes este era el
         // último lugar con un form propio y una sola forma de cobrar.
@@ -335,14 +326,16 @@ export default function BookingCharges({
             onRetry={retryUnconfirmedCharge}
             onDiscard={discardUnconfirmedCharge}
           />
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => setOpen(false)}
-            className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60 cursor-pointer"
-          >
-            Cerrar
-          </button>
+          {retryTotal === null && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => setOpen(false)}
+              className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60 cursor-pointer"
+            >
+              Cerrar
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -368,7 +361,7 @@ export default function BookingCharges({
           {canManageAbonado && (
             <button
               type="button"
-              disabled={isPending || loadingAbonado}
+              disabled={turnLocked}
               onClick={openAbonadoManager}
               className={SECONDARY_ACTION}
             >
@@ -380,7 +373,7 @@ export default function BookingCharges({
           {canMarkAlreadySettled && (
             <button
               type="button"
-              disabled={isPending || loadingAbonado}
+              disabled={turnLocked}
               onClick={() => setAlreadySettledOpen(true)}
               className={SECONDARY_ACTION}
             >
@@ -392,7 +385,7 @@ export default function BookingCharges({
           {canUndoSettlement && (
             <button
               type="button"
-              disabled={isPending || loadingAbonado}
+              disabled={turnLocked}
               onClick={() => setUndoSettlementOpen(true)}
               className={SECONDARY_ACTION}
             >
@@ -403,7 +396,7 @@ export default function BookingCharges({
         </div>
       )}
 
-      {!open && error && (
+      {!showForm && error && (
         <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">
           {error}
         </p>

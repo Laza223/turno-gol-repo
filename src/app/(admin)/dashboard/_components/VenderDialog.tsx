@@ -156,7 +156,9 @@ export function VenderDialog({
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'F2') {
       e.preventDefault()
-      sale.charge()
+      // El diálogo del fiado se dibuja aparte pero sus teclas llegan hasta acá: con
+      // él abierto, F2 vendía lo mismo que se estaba anotando.
+      if (!sale.tabDialogOpen) sale.charge()
     }
   }
 

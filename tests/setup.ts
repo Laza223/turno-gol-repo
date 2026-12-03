@@ -59,6 +59,13 @@ if (typeof window !== 'undefined' && 'happyDOM' in window && !('specSubmitter' i
 // (default 'node'), so this is safe across all test files.
 afterEach(cleanup)
 
+// El registro de cobros sin resolver vive fuera de React: sin vaciarlo, el cobro
+// en duda de un test traba el mismo turno en el siguiente. Se importa acá arriba,
+// después del `resetModules`, para que sea la misma copia que ve el test; adentro
+// del hook no se puede: hay tests que reemplazan `URL` y ahí importar falla.
+const { clearChargeAttempts } = await import('@/components/booking/slot-panel/unconfirmed-charges')
+afterEach(clearChargeAttempts)
+
 // `unstubGlobals`/`unstubEnvs` deshacen antes de cada test, no después del
 // último: lo que stubea el último test de un archivo seguiría vivo cuando el
 // archivo siguiente arma su environment (que corre antes de este setup).

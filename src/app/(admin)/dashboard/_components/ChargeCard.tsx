@@ -63,8 +63,11 @@ export function ChargeCard({
   onOpenFull: () => void
   /** Avisa si esta tarjeta tiene un cobro en curso (o esperando sus datos nuevos). */
   onBusyChange?: (bookingId: string, busy: boolean) => void
-  /** Hueco para acciones extra bajo "Cobrar" (p. ej. "Dar por perdido"). */
-  extraActions?: ReactNode
+  /**
+   * Hueco para acciones extra bajo "Cobrar" (p. ej. "No pagó"). `disabled` mientras
+   * hay un cobro en curso o sin confirmar.
+   */
+  extraActions?: (disabled: boolean) => ReactNode
 }) {
   const [method, setMethod] = useState<MethodKey>('cash')
   const [otherOpen, setOtherOpen] = useState(false)
@@ -81,10 +84,6 @@ export function ChargeCard({
     awaitingFor !== null &&
     awaitingFor.pending === (booking.pending ?? 0) &&
     awaitingFor.totalPaid === (booking.totalPaid ?? 0)
-  // Tras un cobro exitoso la clave de idempotencia se rota: sin esto, un segundo
-  // "Pagó uno" por el mismo monto y medio viajaría con la misma clave y el
-  // servidor lo tomaría por reintento (aviso verde y plata que no entra).
-  const [rotateKey, setRotateKey] = useState(false)
 
   useEffect(() => {
     if (!awaitingFor) return
@@ -102,16 +101,11 @@ export function ChargeCard({
       setOtherCents(null)
       onMutated()
     },
-    resetLastId: () => setRotateKey(true),
   })
-  const { isPending, error, mode, pending, retryTotal } = charges
-  if (rotateKey) {
-    setRotateKey(false)
-    charges.setIdempotencyKey(crypto.randomUUID())
-  }
+  const { isPending, isSubmitting, error, mode, pending, retryTotal } = charges
 
   // Avisa al diálogo que hay un cobro en curso: no se puede cerrar a la mitad.
-  const busy = isPending || awaiting
+  const busy = isSubmitting || awaiting
   useEffect(() => {
     onBusyChange?.(booking.id, busy)
     return () => onBusyChange?.(booking.id, false)
@@ -290,13 +284,11 @@ export function ChargeCard({
           >
             {isPending ? 'Cobrando…' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </button>
-          {charges.retryRejection && (
-            <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />
-          )}
+          <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />
         </>
       )}
 
-      {extraActions}
+      {extraActions?.(blocked)}
 
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         {mode !== null && !retryTotal ? (

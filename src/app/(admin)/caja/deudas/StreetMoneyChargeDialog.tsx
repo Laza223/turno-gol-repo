@@ -12,6 +12,7 @@ import { toast } from '@/hooks/use-toast'
 import { useUnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
 import { UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
+import { useHasOpenCharge } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { formatArs } from '@/lib/format'
 import { PAYMENT_METHOD_OPTIONS } from '@/lib/payment-method'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
@@ -70,6 +71,13 @@ export function StreetMoneyChargeDialog({
     setError(null)
     setLines([newChargeLine(row.pendingCents, 'cash')])
   }
+
+  // Un cobro de este turno que quedó sin confirmar en Hoy, la Grilla o el detalle: se
+  // resuelve allá, que es donde está guardado. Cobrarlo acá lo anotaría de nuevo.
+  const openElsewhere = useHasOpenCharge(
+    row?.origin === 'booking' ? row.refId : null,
+    row?.pendingCents ?? 0,
+  )
 
   if (!row) return null
 
@@ -201,7 +209,22 @@ export function StreetMoneyChargeDialog({
             }}
           />
         )}
-        <div className="space-y-4" hidden={retry !== null}>
+        {!retry && openElsewhere && (
+          <div className="space-y-3">
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              Este turno tiene un cobro sin confirmar: se cortó la conexión y no sabemos si entró.
+              Entrá al turno y resolvelo antes de cobrar otra cosa.
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push(`/reservas/${row.refId}`)}
+              className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Ir al turno
+            </button>
+          </div>
+        )}
+        <div className="space-y-4" hidden={retry !== null || openElsewhere}>
           <p className="text-sm text-muted-foreground">
             {ORIGIN_LABEL[row.origin]} · pendiente{' '}
             <span className="font-semibold text-foreground">{formatArs(row.pendingCents)}</span>

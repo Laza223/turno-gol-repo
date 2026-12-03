@@ -265,7 +265,7 @@ export function HoyChargeSection({
           >
             {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </button>
-          {retryRejection && <DiscardRetry disabled={locked} onDiscard={onDiscard} />}
+          <DiscardRetry disabled={locked} onDiscard={onDiscard} />
         </>
       )}
     </section>

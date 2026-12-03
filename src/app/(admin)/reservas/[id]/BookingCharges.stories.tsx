@@ -80,6 +80,7 @@ function makeActions() {
     completeAndChargeBookingAction: fn(async (): Promise<ActionResult> => ({ success: true })),
     chargeDebtAction: fn(async (): Promise<ActionResult> => ({ success: true })),
     markNoShowAction: fn(async (): Promise<ActionResult> => ({ success: true })),
+    settleTabAction: fn(async () => ({ success: true as const, total: 0 })),
   }
 }
 

@@ -8,7 +8,11 @@ import { TONE_BORDER, TONE_TEXT, TONE_TINT } from '@/lib/status-tone'
 import { holdExpiresAtIso, holdRemainingLabel } from '@/lib/booking/hold'
 import { formatArs } from '@/lib/format'
 import { useNowMsAfterHydration } from '@/hooks/use-now'
+import { toast } from '@/hooks/use-toast'
+import { useHasOpenCharge } from './slot-panel/unconfirmed-charges'
 import type { GridBooking } from './BookingGrid'
+
+const OPEN_CHARGE_HINT = 'Ese turno tiene un cobro sin confirmar. Abrilo y resolvelo.'
 
 /** Un tick por segundo: el contador muestra mm:ss. */
 const ONE_SECOND = 1000
@@ -163,6 +167,10 @@ function BookingCardComponent({
   batchSelected = false,
   onToggleBatchSelect,
 }: BookingCardProps) {
+  // Con un cobro sin confirmar el turno no se salda junto con otros ni se arrastra:
+  // las dos cosas lo cambian por fuera del reintento.
+  const openCharge = useHasOpenCharge(booking?.id ?? null, booking?.pending ?? 0)
+
   if (!booking) {
     const interactive = !isPast && !!onSlotClick && !!courtId
 
@@ -237,8 +245,10 @@ function BookingCardComponent({
   // Tinte + borde de color solo en rojo/verde/ámbar; lo neutral usa la receta
   // fija de la hoja (DESIGN.md §Grilla de turnos).
   const colored = visual.tone !== 'neutral'
+  const draggable = canDrag && !openCharge
   const canBatchPick =
     batchSelecting &&
+    !openCharge &&
     booking.type !== 'block' &&
     booking.type !== 'tournament' &&
     !booking.settlementId &&
@@ -261,12 +271,13 @@ function BookingCardComponent({
       onClick={() => {
         if (batchSelecting) {
           if (canBatchPick) onToggleBatchSelect?.(booking.id)
+          else if (openCharge) toast({ title: OPEN_CHARGE_HINT })
           return
         }
         onDetailChange?.(booking.id)
       }}
       onPointerDown={
-        canDrag && !batchSelecting && onDragPointerDown
+        draggable && !batchSelecting && onDragPointerDown
           ? (e) => onDragPointerDown(e, booking)
           : undefined
       }
@@ -276,7 +287,7 @@ function BookingCardComponent({
       className={cn(
         // Arrastrable: sin selección de texto ni menú de "mantener apretado" de
         // iOS/Android, que se comerían el long-press del arrastre táctil.
-        canDrag && 'select-none [-webkit-touch-callout:none]',
+        draggable && 'select-none [-webkit-touch-callout:none]',
         dragging && 'opacity-40',
         // `bg-card` abajo y el tinte en el `<span>` de adentro: los tintes son
         // translúcidos, y sobre la grilla la línea de "ahora" (que pasa por

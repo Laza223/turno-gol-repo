@@ -399,6 +399,8 @@ describe('el reintento rechazado muestra el motivo y se puede descartar', () => 
     expect(screen.getByText(NOTICE)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reintentar salida' })).toBeEnabled()
     expect(discard()).toBeEnabled()
+    // Una salida no toca la caja: mandarlo a mirar ahí la haría cargar de nuevo.
+    expect(screen.getByText(/fijate en Movimientos de stock si ya figura/)).toBeInTheDocument()
   })
 
   it('"Descartar" refresca, cierra y el envío siguiente va con clave nueva', async () => {

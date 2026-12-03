@@ -123,6 +123,7 @@ export function StockExitDialog({
           <UnconfirmedRetry
             what={`la salida de ${retry.input.units} × ${retry.productName}`}
             retryLabel="Reintentar salida"
+            where="Movimientos de stock"
             isPending={isPending}
             onRetry={() => run(retry)}
             rejection={attempt.retryRejection}

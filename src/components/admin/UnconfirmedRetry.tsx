@@ -11,14 +11,17 @@ export function unconfirmedMessage(what: string): string {
 export function DiscardRetry({
   disabled,
   onDiscard,
+  where = 'Caja',
 }: {
   disabled: boolean
   onDiscard: () => void
+  /** La pantalla donde se ve si lo enviado ya figura. */
+  where?: 'Caja' | 'Movimientos de stock'
 }) {
   return (
     <div className="flex flex-col items-center gap-1">
       <p className="text-center text-xs text-muted-foreground">
-        Si descartás, fijate en Caja si ya figura antes de cargarlo de nuevo. Podría quedar dos
+        Si descartás, fijate en {where} si ya figura antes de cargarlo de nuevo. Podría quedar dos
         veces.
       </p>
       <button
@@ -48,7 +51,10 @@ export function UnconfirmedRetry({
   onRetry,
   rejection,
   onDiscard,
+  where,
 }: {
+  /** Ver `DiscardRetry`. */
+  where?: 'Caja' | 'Movimientos de stock'
   /** Qué se mandó: ver `unconfirmedMessage`. */
   what: string
   retryLabel: string
@@ -76,7 +82,7 @@ export function UnconfirmedRetry({
       >
         {isPending ? 'Reintentando…' : retryLabel}
       </button>
-      {rejection && <DiscardRetry disabled={isPending} onDiscard={onDiscard} />}
+      {rejection && <DiscardRetry disabled={isPending} onDiscard={onDiscard} where={where} />}
     </div>
   )
 }

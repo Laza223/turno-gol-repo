@@ -402,6 +402,36 @@ export async function rebalanceAbonadoPackCoverage(
 }
 
 /**
+ * `resolveCajaReplay` para el saldado de un turno fijo: la misma clave con otro
+ * tipo, mes o cantidad de turnos tampoco es un reenvío. De qué turno fijo es lo
+ * compara cada llamador (en el alta todavía no hay uno que comparar por id).
+ */
+export async function resolveAbonadoPeriodReplay(
+  tenantId: string,
+  input: Omit<SettleAbonadoPeriodInput, 'abonadoId'>,
+  tx: DbTx,
+): Promise<SettlementOutcome | null> {
+  const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
+  const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
+  if (!replay) return null
+
+  const { settlement } = replay
+  const bounds =
+    input.kind === 'monthly' && input.month
+      ? resolveMonthlyCoverageBounds(input.month, input.startsFromDate)
+      : null
+  const samePeriod =
+    settlement.kind === input.kind &&
+    settlement.periodStart === (bounds?.periodStart ?? null) &&
+    settlement.periodEnd === (bounds?.periodEnd ?? null) &&
+    settlement.creditsTotal === (input.kind === 'pack' ? (input.creditsTotal ?? null) : null)
+  if (!samePeriod) {
+    throw new SettlementConflictError(chargeConflictMessage(settlement.amount))
+  }
+  return replay
+}
+
+/**
  * Registra un acuerdo pago en Caja o marcado como "Ya estaba saldado" para un turno fijo
  * (por mes calendario o por pack de N turnos).
  */
@@ -418,8 +448,13 @@ export async function settleAbonadoPeriod(
   if (!abonado) {
     throw new SettlementValidationError('No se encontró el turno fijo.')
   }
-  const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
-  if (replay) return replay
+  const replay = await resolveAbonadoPeriodReplay(tenantId, input, tx)
+  if (replay) {
+    if (replay.settlement.abonadoId !== abonado.id) {
+      throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
+    }
+    return replay
+  }
   if (abonado.status === 'canceled') {
     throw new SettlementConflictError('Este turno fijo está cancelado.')
   }

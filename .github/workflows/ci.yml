@@ -15,6 +15,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# OJO con los `name:`: `main` exige por nombre "Lint & Types", "Unit Tests",
+# "Integration & Isolation (BLOCKING)", "Stories (BLOCKING)", "E2E Tests" y
+# "Regresión visual" (ruleset de GitHub, CONTRIBUTING.md §3). Si se renombra uno,
+# hay que actualizar el ruleset o todos los PRs quedan esperando.
 jobs:
   # ── Job 1: lint + typecheck (~30s, no DB) ──────────────────────────────────
   lint-and-types:
@@ -129,10 +133,8 @@ jobs:
   # nota en 8 min (timeout del shard) en vez de 20.
   #
   # `stories` es un agregador de 1 línea que conserva un solo nombre de check,
-  # `Stories (BLOCKING)`, para poder exigirlo en GitHub sin listar los shards.
-  # OJO: el 2026-12-03 `main` no tenía branch protection ni rulesets: ese
-  # "BLOCKING" (y el de integración) no frenaba ningún merge. Sigue sin haber
-  # retries: un shard que falla, falla.
+  # `Stories (BLOCKING)`, así `main` lo exige sin tener que listar los shards.
+  # Sigue sin haber retries: un shard que falla, falla.
   # La matriz es shard × tema (6 jobs en paralelo): el resultado de una matriz
   # es `success` sólo si TODOS sus jobs pasan, así que el agregador ya cubre
   # los seis sin cambios.
@@ -149,7 +151,7 @@ jobs:
         shard: [1, 2, 3]
         # El tema es una dimensión de la matriz, no un job aparte: los 6 shards
         # comparten los mismos steps de setup y el mismo agregador de abajo, así
-        # que no hay que tocar branch protection.
+        # que no hay que tocar el ruleset de GitHub.
         theme: [light, dark]
     steps:
       - uses: actions/checkout@v7
@@ -341,7 +343,7 @@ jobs:
   # Mientras tanto `main` quedó en rojo por cambios que nadie vio antes de
   # mergear.
   #
-  # En el PR avisa, no bloquea: eso lo decide la configuración de GitHub.
+  # Desde el 2026-12-03 es check obligatorio: en rojo no se puede mergear.
   #
   # Tarda ~4 min en verde y ~14 en rojo, por los reintentos (medianas de 40
   # corridas en main). Como cuelga de integración, termina ~9 min después del

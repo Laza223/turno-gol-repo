@@ -36,8 +36,8 @@ pnpm dev            # http://localhost:3000
 
 ## 2. Flujo de trabajo (PRs)
 
-**Nunca se pushea directo a `main`.** Todo cambio entra por Pull Request con CI verde. Hoy es regla del
-equipo: GitHub no lo exige (ver §3).
+**Nunca se pushea directo a `main`.** Todo cambio entra por Pull Request con CI verde: GitHub exige los
+checks de §3 para mergear.
 
 1. Salí de `main` actualizada y creá una branch descriptiva:
    ```bash
@@ -61,34 +61,29 @@ equipo: GitHub no lo exige (ver §3).
 
 ## 3. Protección de la branch `main`
 
-> Estas reglas se configuran **a mano** en GitHub (Settings → Branches → Branch protection rules → `main`).
-> No se aplican por API/código en este repo; esta sección documenta qué tildar.
->
-> **Estado al 2026-12-03: `main` no tiene protección ni rulesets activos.** Lo de abajo es una
-> recomendación vieja, no lo que hay.
+`main` tiene el ruleset **`main: CI en verde`** (GitHub → Settings → Rules → Rulesets), activo desde el
+2026-12-03. Se configura a mano en GitHub, no desde el repo.
 
-Configuración recomendada para `main`:
+Para mergear tienen que pasar estos seis checks del workflow **CI** (`.github/workflows/ci.yml`):
 
-- ✅ **Require a pull request before merging**
-  - ✅ Require approvals: **1**
-  - ✅ Dismiss stale pull request approvals when new commits are pushed
-- ✅ **Require status checks to pass before merging**
-  - ✅ Require branches to be up to date before merging
-  - Status checks requeridos (nombres exactos de los jobs tal como aparecen en GitHub):
-    - `Lint & Types`                       — workflow **CI** (`.github/workflows/ci.yml`)
-    - `Unit Tests`                         — workflow **CI**
-    - `Integration & Isolation (BLOCKING)` — workflow **CI**
-    - `E2E Tests`                          — workflow **CI**
-    - `gitleaks`                           — workflow **security** (`.github/workflows/security.yml`)
-    - `pnpm-audit`                         — workflow **security**
-- ✅ **Require conversation resolution before merging**
-- ✅ **Require linear history** (combinable con squash merge)
-- ✅ **Do not allow bypassing the above settings** (aplica también a admins)
-- ✅ **Block force pushes**
-- ✅ **Restrict deletions**
+- `Lint & Types`
+- `Unit Tests`
+- `Integration & Isolation (BLOCKING)`
+- `Stories (BLOCKING)`
+- `E2E Tests`
+- `Regresión visual`
 
-> Los checks `gitleaks` y `pnpm-audit` viven en `security.yml` (no en `ci.yml`), pero igual gatean el PR:
-> GitHub permite requerir checks individuales sin importar en qué workflow estén definidos.
+No pide approvals ni que la rama esté al día con `main`. El rol admin puede saltearlo, solo desde un PR
+(urgencias). `gitleaks` y `pnpm-audit` (`security.yml`) corren, pero no son obligatorios.
+
+Para tener en cuenta:
+
+- Un job **salteado cuenta como aprobado**. Un PR cuya última corrida es anterior al 2026-12-03 puede
+  mostrar `E2E Tests` y `Regresión visual` como `skipped`: actualizá la rama antes de mergear.
+- Dos PRs que pasan por separado todavía pueden romper `main` al juntarse.
+- Los checks se buscan **por nombre**: si renombrás uno de esos jobs, actualizá el ruleset.
+- Los PRs que abre `sentry-triage-pr.yml` usan `GITHUB_TOKEN` y no disparan el CI: cerralos y reabrilos.
+- Si un job falla por la máquina de GitHub (por ejemplo, no levanta el contenedor), volvé a correrlo.
 
 ---
 
@@ -171,8 +166,8 @@ los crea antes de aplicar las migraciones (el CI hace lo mismo con un paso `psql
 ### Deploy
 
 El deploy es **automático** al mergear a `main`: Vercel (web) y Railway (worker) publican por integración
-Git, y `db-migrate.yml` aplica las migraciones nuevas. No hay paso manual. **Al 2026-12-03 ninguno de los
-tres espera al CI.**
+Git, y `db-migrate.yml` aplica las migraciones nuevas. No hay paso manual. **Ninguno de los tres espera al
+CI de `main`**: el freno está antes, en los checks obligatorios del PR (§3).
 
 Los secrets de la app (Supabase, MercadoPago, Resend, `ENCRYPTION_KEY`) viven como env vars encriptadas en
 Vercel y Railway. Los del workflow de migraciones, en GitHub: ver `docs/operations/MIGRATIONS.md`.

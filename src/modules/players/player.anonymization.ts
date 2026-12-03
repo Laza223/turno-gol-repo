@@ -116,9 +116,12 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
       `)
       // Sin cuenta, cada fecha muestra el nombre del fijo. Solo las que faltan
       // jugar: un turno terminal no admite cambios (trigger de `bookings`).
+      // `player_id` se anula en la misma sentencia: tocar la fecha dos veces vuelve
+      // a chequear sus FK y pide la cancha, que otra carga puede tener tomada.
       await tx.execute(sql`
         UPDATE bookings
-        SET guest_name = ${REMOVED_CONTACT_NAME}, guest_phone = NULL, updated_at = NOW()
+        SET guest_name = ${REMOVED_CONTACT_NAME}, guest_phone = NULL, updated_at = NOW(),
+            player_id = CASE WHEN player_id = ${playerId} THEN NULL ELSE player_id END
         WHERE abonado_id = ${id}
           AND status IN ('confirmed', 'pending_payment')
           AND ends_at > NOW()

@@ -558,6 +558,27 @@ describe('anonymizePlayer — turnos fijos', () => {
     expect([...sessions]).toEqual([{ player_id: null, guest_name: REMOVED }])
   })
 
+  // Tocar dos veces la misma fecha vuelve a chequear sus FK, incluida la cancha:
+  // quien la tiene tomada para cargarle un turno al jugador quedaría trabado en cruz.
+  it('no pide la cancha para anonimizar las fechas futuras de un fijo', async () => {
+    const { tenant, player, courtId } = await setup()
+    const fixed = await seedFixed(tenant.id, courtId, player.id)
+    await seedSession(tenant.id, courtId, fixed, player.id, 7)
+    let removal: Promise<void> | undefined
+
+    const outcome = await sql.begin(async (tx) => {
+      await tx`SELECT id FROM courts WHERE id = ${courtId} FOR UPDATE`
+      removal = anonymizePlayer(player.id)
+      return Promise.race([
+        removal.then(() => 'done'),
+        new Promise<string>((resolve) => setTimeout(() => resolve('blocked'), 5000)),
+      ])
+    })
+    await removal
+
+    expect(outcome).toBe('done')
+  })
+
   it('las fechas que genera después el worker no apuntan a la cuenta eliminada', async () => {
     const { tenant, player, courtId } = await setup()
     const fixed = await seedFixed(tenant.id, courtId, player.id)

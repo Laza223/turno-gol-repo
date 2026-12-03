@@ -27,7 +27,7 @@ SaaS B2B de gestión para complejos de fútbol en Argentina (solo fútbol, nada 
 
 ## Comandos y Definition of Done
 
-**Antes de dar por terminado un cambio**, los cuatro del required check *Lint & Types*:
+**Antes de dar por terminado un cambio**, los cuatro del job *Lint & Types*:
 
 ```bash
 pnpm format:check   # NO `pnpm format`: ese reescribe, este falla
@@ -40,7 +40,7 @@ pnpm knip           # un export usado solo en su propio archivo voltea el job
 - `pnpm dev` (localhost:3000) · `pnpm test` / `test:integration` / `test:isolation` / `test:e2e` — entorno y gotchas: skill `protocolo-testing`. Integración sin las variables de entorno **trunca la base local**.
 - `pnpm supabase:start|stop|reset` (DB `:54322`, API `:54331`, Inbucket `:54324`) · `pnpm jobs:start` (workers) · `pnpm db:studio`
 - `pnpm sentry:issues [24h|14d|todo]` — errores de prod. Necesita `SENTRY_READ_TOKEN` con scope `event:read` (el `SENTRY_AUTH_TOKEN` del build devuelve 403).
-- CI: `e2e-tests` y `visual-regression` **no corren en PRs** (solo push a main o `workflow_dispatch`).
+- CI: `e2e-tests` (solo `@critical` en chromium) y `visual-regression` corren en cada PR y en `main`. Si un cambio de pantalla es a propósito, la regresión visual se pone roja: regenerar las fotos sobre la rama y mirarlas ([`VISUAL_REGRESSION.md`](docs/testing/VISUAL_REGRESSION.md)). **No mergear sin ver esos dos terminados**: el 2026-12-03 `main` no tenía checks obligatorios y producción (web, worker y migraciones) salía al mergear sin esperar al CI.
 
 ## Stack
 

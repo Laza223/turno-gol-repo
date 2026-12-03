@@ -78,7 +78,7 @@ Precios de la documentación de Anthropic al 2026-11-03. Lo que **no** está med
 
 - **Services que hablan con la base.** Se prueban en `tests/integration` contra Postgres real y la medición no corre eso. Sumarlos al alcance daría huecos falsos. Medirlos bien es otra corrida, más lenta, con Supabase local.
 - **Pantallas.** Los `.test.tsx` quedan fuera de la medición a propósito: un test que renderiza una página entera "cubre" cualquier archivo de plata sin mirar su resultado e infla el puntaje.
-- **Flakes y e2e.** Para eso está `pnpm test:e2e:flake-detect`. Los e2e no corren en PRs.
+- **Flakes y e2e.** Para eso está `pnpm test:e2e:flake-detect`. El CI de cada PR corre solo los e2e `@critical`.
 - **Bugs del código.** Esto audita a los tests. Encuentra bugs de rebote, cuando un test nuevo falla contra el código actual.
 
 ## Corridas

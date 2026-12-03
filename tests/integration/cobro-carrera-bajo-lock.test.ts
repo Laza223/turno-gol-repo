@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { sql as dsql } from 'drizzle-orm'
-import { closeSql, getSql, withTenantContext, type DbTx } from '@/shared/db/client'
+import { closeSql, getSql, getWorkerSql, withTenantContext, type DbTx } from '@/shared/db/client'
 import {
   cleanupAll,
   createTestPlayer,
@@ -800,5 +800,50 @@ describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () =>
 
     const players = (await sessionsOf(abonadoId)).map((s) => s.player_id)
     expect(players).toEqual(Array(6).fill(playerId))
+  })
+
+  it('si un fijo falla, los demás reciben sus fechas y el job queda en error', async () => {
+    const one = await setupUnderQuota()
+    const two = await setupUnderQuota()
+    const holders = await Promise.all(
+      [one, two].map((f) =>
+        holdUncommitted(f.tenantId, (tx) => lockAbonadoForCoverage(f.tenantId, f.abonadoId, tx)),
+      ),
+    )
+    // La transacción que está esperando un lock. Por el pool de workers: con los
+    // dos fijos tomados y el worker frenado, el otro pool no tiene conexiones.
+    const waiter = async () => {
+      const [row] = await getWorkerSql()<{ pid: number; since: string }[]>`
+        SELECT pid, xact_start::text AS since FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND datname = current_database() AND pid <> pg_backend_pid()
+      `
+      return row
+    }
+    const eventually = <T>(check: () => Promise<T>) => vi.waitFor(check, { timeout: 5_000 })
+
+    let done = false
+    const run = Promise.allSettled([runRollingSlotGeneration()]).finally(() => (done = true))
+    try {
+      // Se corta la espera del primero que toma, como haría el `lock_timeout`.
+      const first = await eventually(async () => {
+        const w = await waiter()
+        expect(w).toBeDefined()
+        return w!
+      })
+      await getWorkerSql()`SELECT pg_cancel_backend(${first.pid})`
+      // Recién se suelta cuando el worker terminó o ya está frenado en el segundo.
+      await eventually(async () => {
+        if (!done) expect((await waiter())?.since ?? first.since).not.toBe(first.since)
+      })
+    } finally {
+      for (const holder of holders) await holder.commit()
+    }
+    const [result] = await run
+
+    expect(rejection(result)).toContain('1/2')
+    const counts = await Promise.all(
+      [one, two].map(async (f) => (await sessionsOf(f.abonadoId)).length),
+    )
+    expect(counts.sort()).toEqual([2, 6])
   })
 })

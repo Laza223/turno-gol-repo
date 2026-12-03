@@ -85,107 +85,112 @@ export async function runRollingSlotGeneration(): Promise<void> {
     for (const r of futureRows) futureByAbonado.set(r.abonado_id, { n: r.n, last: r.last })
   }
 
+  // Un fijo que falla (otro puesto lo tiene tomado más que el `lock_timeout`) no
+  // deja sin fechas a los que siguen. El job igual termina en error.
+  let failed = 0
+
   for (const candidate of candidates) {
     const future = futureByAbonado.get(candidate.id) ?? { n: 0, last: null }
     if (future.n >= 4) continue
 
-    // Tenant is known per-abonado — the reads and the INSERT below run
-    // tenant-scoped (Fable 5 P0), not on the service-role pool above.
-    const generated = await withTenantContext(candidate.tenant_id, async (tx) => {
-      // Una baja o una edición pueden estar en vuelo, o haber commiteado después
-      // de armar la lista: se toma el fijo (se espera a la otra transacción) y
-      // recién ahí se lee, en otra sentencia. La FK del INSERT sola no alcanza:
-      // espera, pero no vuelve a mirar el estado.
-      const locked = await lockAbonadoForCoverage(candidate.tenant_id, candidate.id, tx)
-      if (locked?.status !== 'active') return 0
-      const [row] = await tx
-        .select()
-        .from(abonados)
-        .where(and(eq(abonados.id, candidate.id), eq(abonados.tenantId, candidate.tenant_id)))
-      const abonado = rowToAbonadoRow(row!)
+    try {
+      // Tenant is known per-abonado — the reads and the INSERT below run
+      // tenant-scoped (Fable 5 P0), not on the service-role pool above.
+      const generated = await withTenantContext(candidate.tenant_id, async (tx) => {
+        // Una baja o una edición pueden estar en vuelo, o haber commiteado después
+        // de armar la lista: se toma el fijo (se espera a la otra transacción) y
+        // recién ahí se lee, en otra sentencia. La FK del INSERT sola no alcanza:
+        // espera, pero no vuelve a mirar el estado.
+        const locked = await lockAbonadoForCoverage(candidate.tenant_id, candidate.id, tx)
+        if (locked?.status !== 'active') return 0
+        const [row] = await tx
+          .select()
+          .from(abonados)
+          .where(and(eq(abonados.id, candidate.id), eq(abonados.tenantId, candidate.tenant_id)))
+        const abonado = rowToAbonadoRow(row!)
 
-      const lastDate = future.last
+        const lastDate = future.last
 
-      // fromDate = day after last booking (7 days later, same weekday), or today
-      let fromDate: string
-      if (lastDate) {
-        const ms = new Date(`${lastDate}T00:00:00Z`).getTime() + 7 * 86_400_000
-        fromDate = new Date(ms).toISOString().slice(0, 10)
-      } else {
-        fromDate = today
-      }
+        // fromDate = day after last booking (7 days later, same weekday), or today
+        let fromDate: string
+        if (lastDate) {
+          const ms = new Date(`${lastDate}T00:00:00Z`).getTime() + 7 * 86_400_000
+          fromDate = new Date(ms).toISOString().slice(0, 10)
+        } else {
+          fromDate = today
+        }
 
-      const closedDates = (candidate.closed_dates ?? []).filter(Boolean)
-      const slotDates = generateSlotDates({
-        dayOfWeek: abonado.dayOfWeek,
-        startsOn: abonado.startsOn.toISOString().slice(0, 10),
-        endsOn: abonado.endsOn ? abonado.endsOn.toISOString().slice(0, 10) : null,
-        fromDate,
-        count: 4,
-        closedDates,
-      })
+        const closedDates = (candidate.closed_dates ?? []).filter(Boolean)
+        const slotDates = generateSlotDates({
+          dayOfWeek: abonado.dayOfWeek,
+          startsOn: abonado.startsOn.toISOString().slice(0, 10),
+          endsOn: abonado.endsOn ? abonado.endsOn.toISOString().slice(0, 10) : null,
+          fromDate,
+          count: 4,
+          closedDates,
+        })
 
-      const cutoff = paidPeriodCutoffFrom(candidate.tenant_status, candidate.current_period_end)
-      const bookableDates = cutoff === null ? slotDates : slotDates.filter((d) => d <= cutoff)
+        const cutoff = paidPeriodCutoffFrom(candidate.tenant_status, candidate.current_period_end)
+        const bookableDates = cutoff === null ? slotDates : slotDates.filter((d) => d <= cutoff)
 
-      // Madrugada/día-operativo: mismo cálculo que insertBookingsForSlots
-      // (abonado.service.ts) — recurrencia semanal, mismo día calendario en
-      // todas las fechas generadas, así que se resuelve una sola vez.
-      const physicallyNextDay =
-        bookableDates.length > 0
-          ? await slotIsPhysicallyNextDay(
-              abonado.tenantId,
-              bookableDates[0]!,
-              abonado.timeStart,
-              tx,
-            )
-          : false
+        // Madrugada/día-operativo: mismo cálculo que insertBookingsForSlots
+        // (abonado.service.ts) — recurrencia semanal, mismo día calendario en
+        // todas las fechas generadas, así que se resuelve una sola vez.
+        const physicallyNextDay =
+          bookableDates.length > 0
+            ? await slotIsPhysicallyNextDay(
+                abonado.tenantId,
+                bookableDates[0]!,
+                abonado.timeStart,
+                tx,
+              )
+            : false
 
-      // Un chequeo de conflicto para las 4 fechas (reusa el mismo predicado
-      // por día + franja horaria que la vista previa del alta) y un INSERT
-      // multi-fila, en vez de dos consultas por fecha.
-      const conflicting = new Set(
-        await getAbonadoSlotConflicts(
-          abonado.tenantId,
-          abonado.courtId,
-          abonado.timeStart,
-          abonado.timeEnd,
-          bookableDates,
-          tx,
-        ),
-      )
-      const freeDates = bookableDates.filter((d) => !conflicting.has(d))
-      if (freeDates.length === 0) return 0
+        // Un chequeo de conflicto para las 4 fechas (reusa el mismo predicado
+        // por día + franja horaria que la vista previa del alta) y un INSERT
+        // multi-fila, en vez de dos consultas por fecha.
+        const conflicting = new Set(
+          await getAbonadoSlotConflicts(
+            abonado.tenantId,
+            abonado.courtId,
+            abonado.timeStart,
+            abonado.timeEnd,
+            bookableDates,
+            tx,
+          ),
+        )
+        const freeDates = bookableDates.filter((d) => !conflicting.has(d))
+        if (freeDates.length === 0) return 0
 
-      const values = drizzleSql.join(
-        freeDates.map((dateStr) => {
-          const { startsAt, endsAt } = physicalRange({
-            date: dateStr,
-            timeStart: abonado.timeStart,
-            timeEnd: abonado.timeEnd,
-            physicallyNextDay,
-          })
-          // Sin jugador vinculado, la sesión rodante también lleva el nombre
-          // del abonado como guest_name — mismo criterio que insertBookingsForSlots
-          // (abonado.service.ts): BookingCard.bookingDisplayName mira guestName
-          // antes que playerFirstName.
-          const guestName = abonado.playerId ? null : abonado.contactName
-          const sessionPrice = abonado.billingMode === 'monthly' ? 0 : abonado.pricePerSession
-          const guestPhone = abonado.playerId ? null : abonado.contactPhone
-          return drizzleSql`(
+        const values = drizzleSql.join(
+          freeDates.map((dateStr) => {
+            const { startsAt, endsAt } = physicalRange({
+              date: dateStr,
+              timeStart: abonado.timeStart,
+              timeEnd: abonado.timeEnd,
+              physicallyNextDay,
+            })
+            // Sin jugador vinculado, la sesión rodante también lleva el nombre
+            // del abonado como guest_name — mismo criterio que insertBookingsForSlots
+            // (abonado.service.ts): BookingCard.bookingDisplayName mira guestName
+            // antes que playerFirstName.
+            const guestName = abonado.playerId ? null : abonado.contactName
+            const sessionPrice = abonado.billingMode === 'monthly' ? 0 : abonado.pricePerSession
+            const guestPhone = abonado.playerId ? null : abonado.contactPhone
+            return drizzleSql`(
             ${abonado.tenantId}, ${abonado.courtId}, ${abonado.playerId}, ${abonado.id},
             ${dateStr}::date, ${abonado.timeStart}::time, ${abonado.timeEnd}::time,
             ${startsAt.toISOString()}::timestamptz, ${endsAt.toISOString()}::timestamptz,
             'fixed', 'confirmed', ${sessionPrice}, 0, 'not_required', ${guestName}, ${guestPhone}
           )`
-        }),
-        drizzleSql`, `,
-      )
+          }),
+          drizzleSql`, `,
+        )
 
-      // `ON CONFLICT DO NOTHING` cubre el exclusion constraint igual que antes:
-      // si otra transacción ganó una de estas horas entre el chequeo optimista
-      // y este INSERT, esa fila se saltea sin voltear las demás.
-      const inserted = await tx.execute(drizzleSql`
+        // `ON CONFLICT DO NOTHING` cubre el exclusion constraint igual que antes:
+        // si otra transacción ganó una de estas horas entre el chequeo optimista
+        // y este INSERT, esa fila se saltea sin voltear las demás.
+        const inserted = await tx.execute(drizzleSql`
         INSERT INTO bookings (
           tenant_id, court_id, player_id, abonado_id,
           date, time_start, time_end,
@@ -195,20 +200,33 @@ export async function runRollingSlotGeneration(): Promise<void> {
         ON CONFLICT DO NOTHING
         RETURNING id
       `)
-      const count = (inserted as unknown as unknown[]).length
-      if (count > 0) {
-        await assignSettlementCoverageForAbonado(abonado.tenantId, abonado.id, tx)
-      }
-      return count
-    })
+        const count = (inserted as unknown as unknown[]).length
+        if (count > 0) {
+          await assignSettlementCoverageForAbonado(abonado.tenantId, abonado.id, tx)
+        }
+        return count
+      })
 
-    if (generated > 0) {
-      logger.info('generated abonado slots', {
+      if (generated > 0) {
+        logger.info('generated abonado slots', {
+          module: 'generate-abonado-slots',
+          abonadoId: candidate.id,
+          count: generated,
+        })
+      }
+    } catch (err) {
+      // Por fuera de `withTenantContext`: el rollback de ese fijo ya corrió.
+      failed++
+      logger.error('failed abonado slot generation', {
         module: 'generate-abonado-slots',
         abonadoId: candidate.id,
-        count: generated,
+        error: err instanceof Error ? err.message : String(err),
       })
     }
+  }
+
+  if (failed > 0) {
+    throw new Error(`abonado slot generation failed for ${failed}/${candidates.length} abonado(s)`)
   }
 }
 

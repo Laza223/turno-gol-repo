@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 import { canteenProducts } from '@/test/fixtures'
 import { TicketPanel } from './TicketPanel'
 import type { CreateTabActionResult, SellTicketActionResult } from './actions'
@@ -159,6 +160,40 @@ export const ErrorDeVenta: Story = {
     await expect(await canvas.findByRole('alert')).toHaveTextContent(/ya fue cerrada/i)
     // El ticket sigue con la línea cargada (no se pierde el trabajo del cajero).
     await expect(canvas.getAllByText('×1')[0]).toBeVisible()
+  },
+}
+
+let sends = 0
+
+/**
+ * La venta se corta y el reintento lo rechazan sin mirar la clave: sigue sin
+ * saberse si entró. El ticket queda trabado con el motivo, el aviso, "Reintentar"
+ * y "Descartar".
+ */
+export const ReintentoRechazadoOfreceDescartar: Story = {
+  // Volver a correr la story arranca otra vez por el corte.
+  beforeEach: () => {
+    sends = 0
+  },
+  args: {
+    sellTicketAction: fn(async (): Promise<SellTicketActionResult> => {
+      sends += 1
+      if (sends === 1) throw new Error('Failed to fetch')
+      return rejectUncheckedKey(
+        'Demasiadas operaciones en poco tiempo. Esperá unos segundos e intentá de nuevo.',
+      )
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const product = PRODUCTS[0]!
+
+    await userEvent.click(canvas.getAllByRole('button', { name: new RegExp(product.name) })[0]!)
+    await userEvent.click(canvas.getByRole('button', { name: /^Cobrar/ }))
+    await userEvent.click((await canvas.findAllByRole('button', { name: /^Reintentar/ }))[0]!)
+    await waitFor(() => expect(canvas.getAllByText(/Demasiadas operaciones/)[0]).toBeVisible())
+    await expect(canvas.getAllByText(/Se cortó la conexión/)[0]).toBeVisible()
+    await expect(canvas.getAllByRole('button', { name: 'Descartar' })[0]).toBeEnabled()
   },
 }
 

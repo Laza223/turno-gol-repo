@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
@@ -272,6 +273,11 @@ export function ChargeCard({
 
       {retryTotal !== null && (
         <>
+          {charges.retryRejection && (
+            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
+              {charges.retryRejection}
+            </p>
+          )}
           <p role="alert" className="text-sm text-red-700 dark:text-red-300">
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
@@ -284,6 +290,9 @@ export function ChargeCard({
           >
             {isPending ? 'Cobrando…' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </button>
+          {charges.retryRejection && (
+            <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />
+          )}
         </>
       )}
 

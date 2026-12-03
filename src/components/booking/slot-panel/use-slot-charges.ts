@@ -10,7 +10,7 @@ import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { BookingConsumo } from '@/modules/canteen/canteen.types'
 import { chargeMode } from './charge-copy'
 import type { ChargeInput, SlotPanelActions } from './actions'
-import type { ActionResult } from '@/shared/types/action-result'
+import { isUncheckedKeyRejection, type ActionResult } from '@/shared/types/action-result'
 
 /** Medios con los que un consumo se puede cobrar (la cantina no admite "Otro"). */
 type ConsumoMethod = 'cash' | 'transfer' | 'mercadopago'
@@ -30,6 +30,8 @@ type UnconfirmedCharge = {
   legs: ConsumoLeg[]
   /** Lo que faltaba del turno cuando se mandó por primera vez. */
   owed: number
+  /** Con qué motivo rechazaron el último reintento sin mirar la clave. */
+  rejection: string | null
 }
 
 const NO_CONSUMOS: BookingConsumo[] = []
@@ -95,7 +97,9 @@ export function useSlotCharges({
    * lo toma por reintento del primero: aviso verde y plata que no entra. El
    * servidor no puede distinguirlo, así que se resuelve acá: después de un
    * corte, lo único que se puede mandar es ESE mismo cobro. Atado a la key: si
-   * la key rota (cambio de turno), deja de valer solo.
+   * la key rota (cambio de turno), deja de valer solo. Un reintento rechazado
+   * sin mirar la key (`rejectUncheckedKey`) no resuelve la duda: el cobro sigue
+   * sin confirmar, con el motivo a la vista y la opción de descartarlo.
    */
   const [unconfirmed, setUnconfirmed] = useState<UnconfirmedCharge | null>(null)
   const retryCharge = unconfirmed?.key === idempotencyKey ? unconfirmed : null
@@ -195,6 +199,14 @@ export function useSlotCharges({
     const bookingId = booking.id
     const key = idempotencyKey
     const legsTotal = legs.reduce((sum, l) => sum + l.total, 0)
+    const isRetry = retryCharge !== null
+    // El aviso lo dibuja SlotChargeSection junto al botón de reintentar. Se llama
+    // siempre después de un await: por eso va envuelto en la transición.
+    const keepUnconfirmed = (rejection: string | null) =>
+      startTransition(() => {
+        setError(null)
+        setUnconfirmed({ key, charges, total, legs, owed, rejection })
+      })
     startTransition(async () => {
       try {
         // 1. Los consumos anotados, antes que el turno. Si uno falla, el turno todavía
@@ -211,6 +223,11 @@ export function useSlotCharges({
               settledCents > 0
                 ? `Ya se cobró parte de lo anotado (${formatArs(settledCents)}). ${legRes.error}`
                 : legRes.error
+            if (isRetry && isUncheckedKeyRejection(legRes)) {
+              keepUnconfirmed(message)
+              onRejected?.(message)
+              return
+            }
             startTransition(() => {
               setUnconfirmed(null)
               setError(message)
@@ -244,6 +261,16 @@ export function useSlotCharges({
                   charges,
                   clientIdempotencyKey: key,
                 })
+        if (isRetry && isUncheckedKeyRejection(res)) {
+          const message =
+            legsTotal > 0
+              ? `Lo anotado ya quedó cobrado (${formatArs(legsTotal)}). ${res.error}`
+              : res.error
+          keepUnconfirmed(message)
+          if (legsTotal > 0) reloadConsumos()
+          onRejected?.(message)
+          return
+        }
         setUnconfirmed(null)
         if (!res.success) {
           // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
@@ -271,11 +298,7 @@ export function useSlotCharges({
         notifyMutated()
       } catch (err) {
         Sentry.captureException(err)
-        // El aviso lo dibuja SlotChargeSection junto al botón de reintentar.
-        startTransition(() => {
-          setError(null)
-          setUnconfirmed({ key, charges, total, legs, owed })
-        })
+        keepUnconfirmed(null)
       }
     })
   }
@@ -431,6 +454,23 @@ export function useSlotCharges({
     runCharge(retryCharge.charges, retryCharge.total, retryCharge.legs, retryCharge.owed)
   }
 
+  /**
+   * "Descartar" un reintento rechazado, sin saber si entró: clave nueva y todo
+   * se relee, así lo próximo que se cobre parte del saldo real. Lo anotado se
+   * olvida hasta la relectura (el botón de cobrar la espera).
+   */
+  function discardUnconfirmedCharge() {
+    if (!retryCharge) return
+    setError(null)
+    setUnconfirmed(null)
+    setIdempotencyKey(crypto.randomUUID())
+    for (const leg of retryCharge.legs) consumoKeys.current.delete(leg.tabId)
+    setConsumosState(null)
+    reloadConsumos()
+    resetLastId()
+    notifyMutated()
+  }
+
   async function confirmNoShow(): Promise<ActionResult> {
     if (!booking || !actions) return { success: false, error: 'Sin acciones disponibles.' }
     const bookingId = booking.id
@@ -510,7 +550,9 @@ export function useSlotCharges({
     retryTotal: retryCharge
       ? retryCharge.total + retryCharge.legs.reduce((s, l) => s + l.total, 0)
       : null,
+    retryRejection: retryCharge?.rejection ?? null,
     retryUnconfirmedCharge,
+    discardUnconfirmedCharge,
     consumosEnabled,
     consumosLoading,
     consumosFailed,

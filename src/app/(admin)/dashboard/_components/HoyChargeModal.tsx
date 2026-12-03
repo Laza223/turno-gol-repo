@@ -203,7 +203,9 @@ export function HoyChargeModal({
     submitPartialCharge,
     submitTeamCharge,
     retryTotal,
+    retryRejection,
     retryUnconfirmedCharge,
+    discardUnconfirmedCharge,
     consumosEnabled,
     consumosLoading,
     consumosFailed,
@@ -492,7 +494,9 @@ export function HoyChargeModal({
               onPartialCharge={submitPartialCharge}
               onTeamCharge={submitTeamCharge}
               retryTotal={retryTotal}
+              retryRejection={retryRejection}
               onRetry={retryUnconfirmedCharge}
+              onDiscard={discardUnconfirmedCharge}
               consumos={consumosView}
               settled={settled}
               unconfirmedExitDay={unconfirmedExitDay}

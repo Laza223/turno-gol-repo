@@ -179,6 +179,13 @@ export function StockEntryDialog({
             retryLabel="Reintentar reposición"
             isPending={isPending}
             onRetry={() => run(retry)}
+            rejection={attempt.retryRejection}
+            onDiscard={() => {
+              attempt.discard()
+              setLastProductId(null)
+              onSaved()
+              onClose()
+            }}
           />
         )}
         <div className="space-y-4" hidden={retry !== null}>

@@ -13,6 +13,7 @@ import type { CanteenProductRow } from '@/modules/canteen/canteen.types'
 import { canteenStockBadge, stockBadgeToneClass, METHOD_OPTIONS } from '@/app/(admin)/caja/caja-lib'
 import type { CreateTabAction } from '@/app/(admin)/caja/cantina/TicketPanel'
 import { TabDialog } from '@/app/(admin)/caja/cantina/TabDialog'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import {
   decrementLine,
   incrementLine,
@@ -451,6 +452,11 @@ export function VenderDialog({
             disabled={locked}
             className="grid grid-cols-3 gap-2"
           />
+          {sale.retryRejection && (
+            <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+              {sale.retryRejection}
+            </p>
+          )}
           {sale.message && (
             <p role="alert" className="text-xs text-red-700 dark:text-red-400">
               {sale.message}
@@ -476,6 +482,9 @@ export function VenderDialog({
           >
             {sale.tabRetry ? 'Reintentar fiado' : 'Anotar como fiado'}
           </button>
+          {sale.retryRejection && (
+            <DiscardRetry disabled={sale.isPending} onDiscard={sale.discard} />
+          )}
         </div>
       </section>
 
@@ -487,6 +496,7 @@ export function VenderDialog({
         createTabAction={createTabAction}
         attempt={sale.tab}
         onSuccess={sale.onTabSuccess}
+        onDiscard={sale.discard}
       />
     </div>
   )

@@ -119,7 +119,9 @@ export default function BookingCharges({
     submitPartialCharge,
     submitTeamCharge,
     retryTotal,
+    retryRejection,
     retryUnconfirmedCharge,
+    discardUnconfirmedCharge,
   } = useSlotCharges({
     booking,
     hasEnded,
@@ -329,7 +331,9 @@ export default function BookingCharges({
             onPartialCharge={submitPartialCharge}
             onTeamCharge={submitTeamCharge}
             retryTotal={retryTotal}
+            retryRejection={retryRejection}
             onRetry={retryUnconfirmedCharge}
+            onDiscard={discardUnconfirmedCharge}
           />
           <button
             type="button"

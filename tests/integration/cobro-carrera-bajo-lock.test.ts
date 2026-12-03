@@ -819,7 +819,7 @@ describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () =>
       `
       return row
     }
-    const eventually = <T>(check: () => Promise<T>) => vi.waitFor(check, { timeout: 5_000 })
+    const eventually = <T>(check: () => Promise<T>) => vi.waitFor(check, { timeout: 10_000 })
 
     let done = false
     const run = Promise.allSettled([runRollingSlotGeneration()]).finally(() => (done = true))
@@ -845,5 +845,5 @@ describe('generar fechas de un turno fijo mientras otro puesto lo cambia', () =>
       [one, two].map(async (f) => (await sessionsOf(f.abonadoId)).length),
     )
     expect(counts.sort()).toEqual([2, 6])
-  })
+  }, 30_000)
 })

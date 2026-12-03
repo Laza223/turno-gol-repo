@@ -20,6 +20,7 @@ import {
   createMultiDateEventAction,
   settleBookingsBatchAction,
   voidSettlementAction,
+  getSettlementVoidScopeAction,
   checkSlotAvailabilityAction,
   searchBookingPlayersAction,
   addBookingChargeAction,
@@ -175,6 +176,7 @@ export default async function GrillaPage(props: {
           getBookingEditDetailAction,
           settleBookingsBatchAction,
           voidSettlementAction,
+          getSettlementVoidScopeAction,
           settleAbonadoPeriodAction,
           getAbonadoBillingOverviewAction,
         }}

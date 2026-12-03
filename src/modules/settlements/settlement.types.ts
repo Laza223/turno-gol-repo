@@ -54,6 +54,24 @@ export type SettlementOutcome = {
   coveredBookingIds: string[]
 }
 
+/** Qué se lleva `voidSettlement`: lo que el mostrador tiene que leer antes de confirmar. */
+export type SettlementVoidScope = {
+  kind: SettlementKind
+  /** `YYYY-MM-DD`. Solo en `monthly`. */
+  periodStart: string | null
+  /** Turnos comprados. Solo en `pack`. */
+  creditsTotal: number | null
+  /** Turnos que cuelgan del saldado, en cualquier estado. */
+  linkedCount: number
+  /** Los que vuelven a quedar sin saldar (confirmados y jugados). */
+  releasedCount: number
+  /** De `releasedCount`, los que todavía no empezaron. */
+  upcomingCount: number
+}
+
+export type SettlementVoidScopeResult =
+  { success: true; scope: SettlementVoidScope } | { success: false; error: string }
+
 export type AbonadoCoverageSummary = {
   abonadoId: string
   billingMode: AbonadoBillingMode

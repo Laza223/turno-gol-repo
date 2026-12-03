@@ -19,8 +19,9 @@ const ACTION_BUTTON =
 
 /**
  * Qué se muestra en el lugar del cobro: el formulario (`mode`), "Cobrado ✓"
- * (`settled`), "Cobrar seña $X" (`canConfirmDeposit`) o nada — más el aviso de
- * torneo, que convive con cualquiera de los tres. Extraído de `HoyChargeModal`.
+ * (`settled`), el aviso de que no se sabe cómo se cerró (`unconfirmedExitDay`),
+ * "Cobrar seña $X" (`canConfirmDeposit`) o nada — más el aviso de torneo, que
+ * convive con cualquiera. Extraído de `HoyChargeModal`.
  */
 export function HoyChargeModalPaymentStatus({
   booking,
@@ -38,6 +39,7 @@ export function HoyChargeModalPaymentStatus({
   onRetry,
   consumos,
   settled,
+  unconfirmedExitDay,
   lostCents,
   onClose,
   next,
@@ -63,6 +65,11 @@ export function HoyChargeModalPaymentStatus({
   consumos?: ConsumosView
   /** Un ausente nunca "Cobrado ✓": ver comentario homólogo en `HoyChargeModal`. */
   settled: boolean
+  /**
+   * El turno se fue de los no cobrados sin que se sepa cómo: su día escrito ("ayer",
+   * "dom 29 de noviembre"). Nunca llega junto con `settled`.
+   */
+  unconfirmedExitDay: string | undefined
   /** Lo dado por perdido si el turno se cerró así (0 si no): en su lugar va "No pagó $X". */
   lostCents: number
   onClose: () => void
@@ -95,35 +102,48 @@ export function HoyChargeModalPaymentStatus({
           onRetry={onRetry}
           consumos={consumos}
         />
-      ) : settled ? (
+      ) : settled || unconfirmedExitDay !== undefined ? (
         <>
-          <p
-            role="status"
-            className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold',
-              lostCents > 0 ? TONE_BADGE.neutral : TONE_BADGE.success,
-            )}
-          >
-            {lostCents > 0 ? (
-              <>
-                <MinusCircle aria-hidden className="h-4 w-4" />
-                No pagó {formatArs(lostCents)}
-              </>
-            ) : (
-              <>
-                <CheckCircle2 aria-hidden className="h-4 w-4" />
-                {booking.settlementId
-                  ? booking.settlementOrigin === 'already_settled'
-                    ? 'Saldado (sin movimiento en Caja)'
-                    : booking.settlementKind === 'monthly'
-                      ? 'Saldado · Por mes'
-                      : booking.settlementKind === 'pack'
-                        ? 'Saldado · Pack de turnos'
-                        : 'Saldado'
-                  : 'Cobrado ✓'}
-              </>
-            )}
-          </p>
+          {unconfirmedExitDay !== undefined ? (
+            <div role="status" className={cn('rounded-lg px-3 py-2.5 text-sm', TONE_BADGE.neutral)}>
+              <p className="flex items-center gap-2 font-semibold">
+                <MinusCircle aria-hidden className="h-4 w-4 shrink-0" />
+                Ya no figura como no cobrado
+              </p>
+              <p className="mt-1">
+                No podemos confirmar cómo se cerró. Revisalo en la Grilla{' '}
+                {unconfirmedExitDay === 'ayer' ? 'de ayer' : `del ${unconfirmedExitDay}`}.
+              </p>
+            </div>
+          ) : (
+            <p
+              role="status"
+              className={cn(
+                'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold',
+                lostCents > 0 ? TONE_BADGE.neutral : TONE_BADGE.success,
+              )}
+            >
+              {lostCents > 0 ? (
+                <>
+                  <MinusCircle aria-hidden className="h-4 w-4" />
+                  No pagó {formatArs(lostCents)}
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 aria-hidden className="h-4 w-4" />
+                  {booking.settlementId
+                    ? booking.settlementOrigin === 'already_settled'
+                      ? 'Saldado (sin movimiento en Caja)'
+                      : booking.settlementKind === 'monthly'
+                        ? 'Saldado · Por mes'
+                        : booking.settlementKind === 'pack'
+                          ? 'Saldado · Pack de turnos'
+                          : 'Saldado'
+                    : 'Cobrado ✓'}
+                </>
+              )}
+            </p>
+          )}
           {next ? (
             // El siguiente de la cola, en grande: con cinco turnos para cobrar, el
             // camino es cobrar y seguir, no cerrar y buscar el próximo en la lista.

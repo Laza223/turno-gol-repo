@@ -11,6 +11,7 @@ import {
   cancelBookingAction,
   completeAndChargeBookingAction,
   confirmDepositPaymentAction,
+  getSettlementVoidScopeAction,
   markNoShowAction,
   releaseBlockAction,
   revertNoShowAction,
@@ -105,6 +106,7 @@ export default async function ReservaDetailPage(props: Props) {
                 markNoShowAction,
                 settleBookingsBatchAction,
                 voidSettlementAction,
+                getSettlementVoidScopeAction,
                 settleAbonadoPeriodAction,
                 getAbonadoBillingOverviewAction,
               }}

@@ -1306,18 +1306,15 @@ export async function createMultiDateEventAction(
         tx,
       ),
     )
-    revalidatePath('/reservas')
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterBatchSettlement(outcome.bookings.map((b) => b.id))
     return {
       success: true,
       bookings: outcome.bookings,
       settlementId: outcome.settlementId,
     }
   } catch (err) {
+    // Como en "Marcar como saldado": un conflicto dice que la pantalla quedó vieja.
+    if (err instanceof SettlementConflictError) revalidateAfterBatchSettlement([])
     if (err instanceof MultiDateSlotConflictError) {
       return {
         success: false,

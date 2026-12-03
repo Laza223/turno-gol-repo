@@ -41,6 +41,7 @@ import {
 } from '@/modules/abonados/abonado.service'
 import { cancelByAdmin, handleNoShow } from '@/modules/bookings/booking.cancellation'
 import { createMultiDateEventBookings } from '@/modules/bookings/booking.service'
+import { chargeConflictMessage } from '@/modules/cashflow/cashflow.service'
 import { writeOffBooking } from '@/modules/bookings/booking.write-off'
 import {
   assignSettlementCoverageForAbonado,
@@ -614,6 +615,7 @@ describe('reenviar un cobro con el primer pedido todavía en vuelo', () => {
       if (!res.success) expect(res.error).toMatch(/ya se había registrado por/)
       expect(await eventRows(tenantId)).toEqual({ bookings: 2, settlements: 1 })
       expect(await cajaTotal(tenantId)).toBe(PRICE)
+      expect(refreshed()).toContain('/grilla')
     },
   )
 
@@ -634,10 +636,11 @@ describe('reenviar un cobro con el primer pedido todavía en vuelo', () => {
   const half = { amount: PRICE / 2, method: 'cash' as const }
 
   it.each([
-    ['de menos', [half, half], [half]],
-    ['de más', [half], [half, half]],
+    ['con una de menos', [half, half], [half]],
+    ['con una de más', [half], [half, half]],
+    ['juntadas en una', [half, half], [{ amount: PRICE, method: 'cash' as const }]],
   ])(
-    'evento de varias fechas reenviado con líneas %s nombra lo ya registrado',
+    'evento de varias fechas reenviado con las líneas %s nombra el total registrado',
     async (_label, sent, resent) => {
       const { tenantId, courtId } = await setupTenant()
       const total = (lines: (typeof half)[]) => lines.reduce((acc, l) => acc + l.amount, 0)
@@ -650,8 +653,7 @@ describe('reenviar un cobro con el primer pedido todavía en vuelo', () => {
         charges: resent,
       })
 
-      expect(res.success).toBe(false)
-      if (!res.success) expect(res.error).toMatch(/ya se había registrado por/)
+      expect(res).toEqual({ success: false, error: chargeConflictMessage(total(sent)) })
       expect(await eventRows(tenantId)).toEqual({ bookings: 2, settlements: 1 })
       expect(await cajaTotal(tenantId)).toBe(total(sent))
     },

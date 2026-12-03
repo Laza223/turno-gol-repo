@@ -231,16 +231,22 @@ export async function resolveCajaReplay(
   tx: DbTx,
 ): Promise<SettlementOutcome | null> {
   if (input.paymentOrigin !== 'caja' || !input.clientIdempotencyKey) return null
+  // El saldado se busca ANTES de comparar las líneas: son dos lecturas, y al revés
+  // un commit entre ambas devolvía un saldado sin haberle comparado las líneas.
+  const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
   const idempotent = await resolveIdempotentCharges(
     tenantId,
     splitCharges,
     input.clientIdempotencyKey,
     tx,
   )
-  if (!idempotent.ok) throw new SettlementConflictError(idempotent.error)
-  const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
+  if (!replay) {
+    if (!idempotent.ok) throw new SettlementConflictError(idempotent.error)
+    return null
+  }
+  // El mensaje nombra el total del saldado, no la línea que no coincidió.
   const requested = splitCharges.reduce((acc, c) => acc + c.amount, 0)
-  if (replay && replay.settlement.amount !== requested) {
+  if (!idempotent.ok || requested !== replay.settlement.amount) {
     throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
   }
   return replay

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
@@ -345,11 +346,7 @@ export function AbonadoSettlementDialog({
           {/* Los dos botones en el pie fijo (molde de modales, 2026-12-04); el de guardar ocupa lo que
               sobra para que su texto no se corte. */}
           <DialogFooter>
-            {error && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <div className="flex gap-2.5">
               <Button
                 type="button"

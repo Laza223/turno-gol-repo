@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, CreditCard, ExternalLink, Info } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { DisconnectMpSection } from '../facturacion/DisconnectMpSection'
 import type { DisconnectMpResult } from '../facturacion/actions'
@@ -139,13 +140,9 @@ export function MercadoPagoSenaSection({
       )}
 
       {error && (
-        <div
-          role="alert"
-          className="mt-4 flex max-w-2xl items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <p>{mpErrorMessage(error, conflictTenant)}</p>
-        </div>
+        <Notice tone="warning" role="alert" className="mt-4 max-w-2xl">
+          {mpErrorMessage(error, conflictTenant)}
+        </Notice>
       )}
 
       {connected && disconnected && (

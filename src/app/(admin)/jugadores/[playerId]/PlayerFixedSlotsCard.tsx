@@ -90,7 +90,7 @@ export function PlayerFixedSlotsCard({
         confirmStyle="buttons"
         onConfirm={async () => {
           const res = await unlinkContactAction(playerId)
-          if (res.success) toast({ title: 'Turnos fijos desvinculados' })
+          if (res.success) toast({ title: 'Turnos fijos desvinculados', variant: 'success' })
           return res
         }}
       />

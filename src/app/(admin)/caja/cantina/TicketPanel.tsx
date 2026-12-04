@@ -15,6 +15,7 @@ import {
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
 import { choiceChipClass } from '@/components/ui/segmented-control'
@@ -215,16 +216,9 @@ export function TicketPanel({
     : `Cobrar ${formatArs(total)}`
 
   const alert = message ? (
-    <>
-      {retryRejection && (
-        <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
-          {retryRejection}
-        </p>
-      )}
-      <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-        {message}
-      </p>
-    </>
+    <Notice tone="error" title={retryRejection || undefined}>
+      {message}
+    </Notice>
   ) : null
 
   /** En un turno, además de vaciar el ticket se cierra y se relee lo anotado. */

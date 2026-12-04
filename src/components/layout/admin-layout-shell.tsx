@@ -130,16 +130,24 @@ export function AdminLayoutShell({
           {impersonationBanner}
 
           {/* Estado de la cuenta, solo cuando corta o puede cortar el servicio.
-              El período de prueba va en el riel, arriba de Ayuda. */}
-          <StatusBanner
-            tenantStatus={tenantStatus}
-            periodEnd={periodEnd}
-            readOnly={readOnly}
-            staffRole={staffRole}
-            expired={expired}
-          />
-
-          {emailBanner}
+              El período de prueba va en el riel, arriba de Ayuda. Las bandas son tarjetas con
+              el margen de la página (avisos, 2026-12-04); sin ninguna, el contenedor no ocupa
+              lugar (`empty:hidden`). */}
+          <div
+            className={cn(
+              'mx-auto w-full shrink-0 space-y-2 px-4 pt-3 empty:hidden sm:px-6 lg:px-8 lg:pt-4',
+              !isFullBleed && 'max-w-[1600px]',
+            )}
+          >
+            <StatusBanner
+              tenantStatus={tenantStatus}
+              periodEnd={periodEnd}
+              readOnly={readOnly}
+              staffRole={staffRole}
+              expired={expired}
+            />
+            {emailBanner}
+          </div>
 
           {/* Page content — slate gradient suave sobre el shell oscuro */}
           {/* El `pb` de mobile reserva el alto de AdminBottomNav (3.5rem) más el

@@ -76,7 +76,7 @@ export const ErrorDelServidor: Story = {
 
 /**
  * El mensaje de éxito no puede aparecer antes de que el dueño toque nada:
- * `state.success` arranca en `true`, por eso el form lleva `didSubmit`.
+ * `state.success` arranca en `true`: el toast sale recién cuando la action responde.
  */
 export const GuardadoConExito: Story = {
   args: { action: fn(async () => ({ success: true as const })) },
@@ -84,6 +84,7 @@ export const GuardadoConExito: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.queryByText(/Ubicación guardada/i)).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /Guardar ubicación/i }))
-    await expect(await canvas.findByText(/Ubicación guardada/i)).toBeInTheDocument()
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText(/Ubicación guardada/i)).toBeInTheDocument()
   },
 }

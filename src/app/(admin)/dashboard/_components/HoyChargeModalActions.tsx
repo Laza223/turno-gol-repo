@@ -9,6 +9,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
 
 /**
@@ -167,6 +168,7 @@ export function HoyChargeModalActions({
 
       {gates.canRevertNoShow && (
         <>
+          {error && <Notice tone="error">{error}</Notice>}
           <Button
             type="button"
             variant="outline"
@@ -177,11 +179,6 @@ export function HoyChargeModalActions({
             <RotateCcw aria-hidden />
             Deshacer ausencia
           </Button>
-          {error && (
-            <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
         </>
       )}
     </div>

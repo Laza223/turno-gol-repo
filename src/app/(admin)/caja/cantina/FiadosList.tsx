@@ -6,6 +6,7 @@ import * as Sentry from '@sentry/nextjs'
 import { ArrowRight, Banknote, X } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import {
   Dialog,
   DialogBody,
@@ -298,11 +299,7 @@ function SettleTabDialog({
           </DialogBody>
           {/* Mueve plata: se desliza (en la computadora, un clic). */}
           <DialogFooter>
-            {error && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <SlideToConfirm
               label={`Cobrar ${tab ? formatArs(tab.totalAmount) : ''}`}
               icon={<Banknote aria-hidden className="size-4.5" />}
@@ -404,11 +401,7 @@ function CancelTabDialog({
         </DialogBody>
         {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
         <DialogFooter>
-          {error && (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
           <SlideToConfirm
             tone="danger"
             label="Anular fiado"

@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { computeArtNow } from '@/hooks/use-art-now'
@@ -427,11 +428,7 @@ export function StoryShareDialog({
 
         {!source && (
           <DialogFooter>
-            {shareError && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {shareError}
-              </p>
-            )}
+            {shareError && <Notice tone="error">{shareError}</Notice>}
             {canShare ? (
               <Button className="w-full" onClick={share}>
                 <Share2 aria-hidden="true" />

@@ -1,5 +1,6 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Notice } from '@/components/ui/notice'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -243,15 +244,10 @@ export function JugadorProfileView({
         </div>
 
         {ban.banned && (
-          <div className="card-premium rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-            <p className="text-sm font-semibold text-amber-800 dark:text-amber-400">
-              Bloqueado para reservar online
-            </p>
-            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400/80">
-              {ban.reason.replace(/\.$/, '')}.
-              {ban.until ? ` Hasta el ${formatDateArt(ban.until)}.` : ' Sin fecha de fin.'}
-            </p>
-          </div>
+          <Notice tone="warning" title="Bloqueado para reservar online">
+            {ban.reason.replace(/\.$/, '')}.
+            {ban.until ? ` Hasta el ${formatDateArt(ban.until)}.` : ' Sin fecha de fin.'}
+          </Notice>
         )}
 
         <BanPlayerControls

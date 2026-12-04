@@ -8,8 +8,9 @@ import { contactWhatsappUrl } from '@/lib/contact'
 import { formatArs, formatPct } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { EmailVerifyBanner } from '@/components/layout/email-verify-banner'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   buildPriceBreakdown,
@@ -433,7 +434,7 @@ export function CuotaSection({
       </div>
 
       {limitHint && (
-        <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-400">
+        <Notice tone="warning">
           {limitHint === 'floor' && (
             <>
               Tu cuota tiene que cubrir las canchas que tenés activas. Para pagar por menos, pausá
@@ -453,7 +454,7 @@ export function CuotaSection({
             ) : (
               <>{maxCourts} canchas es el máximo.</>
             ))}
-        </p>
+        </Notice>
       )}
 
       {/* El número grande y de dónde sale. */}
@@ -481,42 +482,43 @@ export function CuotaSection({
       )}
 
       {message && (
-        <div
+        <Notice
+          tone={phase === 'error' ? 'error' : 'success'}
           role="alert"
-          className={`flex flex-col gap-3 rounded-lg border p-3.5 text-sm font-medium sm:flex-row sm:items-center sm:justify-between ${
-            phase === 'error'
-              ? 'border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400'
-              : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-          }`}
+          action={
+            phase === 'error' &&
+            (errorCode === 'DOWNGRADE_BLOCKED' || message.toLowerCase().includes('email')) ? (
+              <div className="flex flex-wrap gap-2">
+                {errorCode === 'DOWNGRADE_BLOCKED' && (
+                  <Link
+                    href="/canchas"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    Ir a Canchas <ArrowRight aria-hidden />
+                  </Link>
+                )}
+                {/* El email de la cuenta de MercadoPago del dueño puede estar tomado
+                    en `auth.users` por su propia cuenta de jugador: desde la migr. 078
+                    la salida es declararlo acá abajo, sin tocar el de login. El ancla
+                    `#cuenta-mp` existe en las DOS páginas que montan esta sección. */}
+                {message.toLowerCase().includes('email') && (
+                  <a
+                    href="#cuenta-mp"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    Cargar mi cuenta de Mercado Pago <ArrowRight aria-hidden />
+                  </a>
+                )}
+              </div>
+            ) : undefined
+          }
         >
-          <span>{message}</span>
-          {phase === 'error' && errorCode === 'DOWNGRADE_BLOCKED' && (
-            <Link
-              href="/canchas"
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-red-700"
-            >
-              Ir a Canchas <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          )}
-          {/* El email de la cuenta de MercadoPago del dueño puede estar tomado
-              en `auth.users` por su propia cuenta de jugador: desde la migr. 078
-              la salida es declararlo acá abajo, sin tocar el de login. El ancla
-              `#cuenta-mp` existe en las DOS páginas que montan esta sección. */}
-          {phase === 'error' && message.toLowerCase().includes('email') && (
-            <a
-              href="#cuenta-mp"
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-red-700"
-            >
-              Cargar mi cuenta de Mercado Pago <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </a>
-          )}
-        </div>
+          {message}
+        </Notice>
       )}
 
       {phase === 'error' && errorCode === 'EMAIL_NOT_VERIFIED' && verifyEmail && (
-        <div className="overflow-hidden rounded-lg border border-amber-500/30">
-          <EmailVerifyBanner {...verifyEmail} inPanel={false} />
-        </div>
+        <EmailVerifyBanner {...verifyEmail} inPanel={false} />
       )}
 
       <div className={subscriptionLayout ? 'space-y-2.5' : undefined}>

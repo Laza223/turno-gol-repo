@@ -144,13 +144,13 @@ export const ConexionInestable: Story = {
     const canvas = within(canvasElement)
     // BookingGrid debouncea 1.5s antes de mostrar el banner (blips
     // auto-recuperables no deben alarmar) — findByText espera ese delay.
-    await expect(
-      await canvas.findByText(
-        'Sin internet. Los turnos que ves pueden estar desactualizados.',
-        {},
-        { timeout: 3000 },
-      ),
-    ).toBeInTheDocument()
+    // El aviso lleva "Sin internet." de título y el resto de texto (avisos, 2026-12-04).
+    const title = await canvas.findByText('Sin internet.', {}, { timeout: 3000 })
+    const notice = title.closest('[data-notice]')
+    await expect(notice).toHaveAttribute('role', 'status')
+    await expect(notice).toHaveTextContent(
+      /Sin internet\.\s*Los turnos que ves pueden estar desactualizados\./,
+    )
   },
 }
 

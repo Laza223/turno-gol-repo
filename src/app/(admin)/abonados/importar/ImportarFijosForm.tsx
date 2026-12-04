@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { AlertTriangle, CheckCircle2, ClipboardCopy, Download, FileUp, Moon } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import DatePicker from '@/components/ui/date-picker'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { formatArs, formatDayHeader } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
@@ -277,15 +278,7 @@ export function ImportarFijosForm({
           </p>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-sm text-red-700 dark:text-red-300"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
 
         <Button
           type="button"
@@ -357,10 +350,10 @@ function PreviewPanel({
             ` ${plural(failed, 'fila tiene', 'filas tienen')} errores y no se carga${failed === 1 ? '' : 'n'}.`}
         </p>
         {ignoredColumns.length > 0 && (
-          <p className={cn('text-sm', TONE_TEXT.warning)}>
+          <Notice tone="warning">
             {ignoredColumns.length === 1 ? 'No se carga la columna' : 'No se cargan las columnas'}{' '}
             {ignoredColumns.map((c) => `"${c}"`).join(', ')}.
-          </p>
+          </Notice>
         )}
       </div>
 

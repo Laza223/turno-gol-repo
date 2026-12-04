@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { AlertCircle, Check, CheckCircle2 } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import type { UpdateEmailActionResult } from './actions'
 
 type UpdateUserEmailAction = (newEmail: string) => Promise<UpdateEmailActionResult>
@@ -68,19 +69,9 @@ export function AccountEmailForm({
         />
       </div>
 
-      {status === 'success' && message && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>{message}</span>
-        </div>
-      )}
+      {status === 'success' && message && <Notice tone="success">{message}</Notice>}
 
-      {status === 'error' && message && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-xs font-medium text-red-600 dark:text-red-400">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>{message}</span>
-        </div>
-      )}
+      {status === 'error' && message && <Notice tone="error">{message}</Notice>}
 
       <Button
         type="submit"

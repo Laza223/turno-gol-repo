@@ -111,7 +111,8 @@ export const GuardadoOk: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar cambios' }))
-    await expect(await canvas.findByRole('status')).toHaveTextContent('Cambios guardados.')
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Cambios guardados.')).toBeInTheDocument()
   },
 }
 

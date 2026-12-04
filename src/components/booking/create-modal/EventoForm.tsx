@@ -8,6 +8,7 @@ import { toast } from '@/hooks/use-toast'
 import { formatArs, formatDateLong } from '@/lib/format'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   SplitPaymentFields,
@@ -498,9 +499,9 @@ export function EventoForm({
             </div>
           </div>
           {repeatMode === 'once' && taken && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+            <Notice tone="warning" role="alert">
               Ese horario ya se ocupó. Elegí otro para seguir.
-            </p>
+            </Notice>
           )}
           {repeatMode === 'dates' && (
             <div className="space-y-2.5 rounded-lg border border-border/70 bg-muted/20 p-3">

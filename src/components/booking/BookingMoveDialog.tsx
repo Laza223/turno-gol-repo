@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import type { GridBooking } from '@/lib/booking/grid-cells'
@@ -165,32 +166,28 @@ export function BookingMoveDialog({
           {lookingUp && <p className="text-sm text-muted-foreground">Revisando el horario…</p>}
 
           {unavailable && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+            <Notice tone="error">
               {lookup.listed
                 ? 'Ese horario ya no está libre.'
                 : 'Ese día todavía no acepta reservas. Usá Reprogramar para elegir otra fecha.'}
-            </p>
+            </Notice>
           )}
 
-          {lookup?.status === 'error' && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
-              {lookup.message}
-            </p>
-          )}
+          {lookup?.status === 'error' && <Notice tone="error">{lookup.message}</Notice>}
 
           {keepsContractPrice && (
-            <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+            <Notice tone="info">
               Turno fijo: se mueve solo este turno y sigue costando{' '}
               {formatArs(booking.priceSnapshot)}.
-            </p>
+            </Notice>
           )}
 
           {priceDelta !== 0 && lookup?.status === 'ok' && (
-            <p className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+            <Notice tone="warning">
               El precio pasa de {formatArs(booking.priceSnapshot)} a{' '}
               {formatArs(lookup.price ?? booking.priceSnapshot)} ({priceDelta > 0 ? '+' : ''}
               {formatArs(priceDelta)}): esa franja tiene otra tarifa.
-            </p>
+            </Notice>
           )}
 
           {booking.playerFirstName && (
@@ -202,11 +199,7 @@ export function BookingMoveDialog({
 
         {/* Sí o no (rediseño de botones 2026-12-03), igual que Reprogramar. */}
         <DialogFooter>
-          {error && (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
           <DecisionButtons
             no={{ label: 'No mover', onClick: onClose }}
             yes={{

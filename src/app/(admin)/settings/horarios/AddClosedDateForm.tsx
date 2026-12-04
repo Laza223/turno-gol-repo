@@ -3,8 +3,10 @@
 import { useActionState, useState } from 'react'
 import DatePicker from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { HorariosActionResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 const INITIAL: HorariosActionResult = { success: true }
 
@@ -23,7 +25,7 @@ export function AddClosedDateForm({
   action: AddClosedDateAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Día agregado.')
   const [date, setDate] = useState('')
 
   const [lastState, setLastState] = useState(state)
@@ -33,7 +35,7 @@ export function AddClosedDateForm({
   }
 
   return (
-    <form action={formAction} onSubmit={() => setDidSubmit(true)} className="space-y-2">
+    <form action={formAction} className="space-y-2">
       {/* "Agregar" en su renglón, verde y sin ícono (rediseño de botones, Lazar 2026-12-03): al
           lado de la fecha quedaba apretado. */}
       <div className="flex flex-col items-start gap-3">
@@ -49,21 +51,10 @@ export function AddClosedDateForm({
           />
           <input type="hidden" name="date" value={date} />
         </div>
+        {!state.success && <Notice tone="error">{state.error}</Notice>}
         <SubmitButton pendingLabel="Agregando…" disabled={!date}>
           Agregar
         </SubmitButton>
-      </div>
-      <div aria-live="polite" className="min-h-5">
-        {!state.success && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {state.error}
-          </p>
-        )}
-        {didSubmit && state.success && (
-          <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-            Día agregado.
-          </p>
-        )}
       </div>
     </form>
   )

@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
 import { NotebookPen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import {
   Dialog,
   DialogBody,
@@ -162,11 +163,7 @@ export function TabDialog({
             </p>
           </DialogBody>
           <DialogFooter>
-            {tabError && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {tabError}
-              </p>
-            )}
+            {tabError && <Notice tone="error">{tabError}</Notice>}
             {/* Anota, no cobra: verde con el ícono en un círculo (rediseño de botones 2026-12-02, 2B). */}
             <Button type="button" onClick={submitTab} disabled={tabPending} className="w-full">
               <NotebookPen aria-hidden />

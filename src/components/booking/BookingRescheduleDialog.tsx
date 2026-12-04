@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import { choiceChipClass } from '@/components/ui/segmented-control'
@@ -340,23 +341,17 @@ export function BookingRescheduleDialog({
           </div>
 
           {selected && priceDelta !== 0 && (
-            <p className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+            <Notice tone="warning">
               El precio pasa de {formatArs(booking.priceSnapshot)} a{' '}
               {formatArs(selected.price ?? booking.priceSnapshot)} ({priceDelta > 0 ? '+' : ''}
               {formatArs(priceDelta)}): ese horario tiene otro precio.
-            </p>
+            </Notice>
           )}
         </DialogBody>
 
         {/* Sí o no (rediseño de botones 2026-12-03): mover tiene vuelta atrás. */}
         <DialogFooter>
-          {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-            token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-          {error && (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
           <DecisionButtons
             no={{ label: 'Volver', onClick: () => onOpenChange(false) }}
             yes={{

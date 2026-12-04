@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { useUnconfirmedDialogGuard } from '@/hooks/use-unconfirmed-dialog-guard'
 import {
   TicketPanel,
@@ -134,13 +135,7 @@ export function BookingCanteenDialog({
         </DialogHeader>
 
         <DialogBody>
-          {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-            token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-          {error && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
 
           {!error && !catalog && (
             <p className="text-sm text-muted-foreground">Cargando productos...</p>

@@ -52,7 +52,9 @@ export const Agregado: Story = {
     const canvas = within(canvasElement)
     await pickToday(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Agregar' }))
-    await expect(await canvas.findByRole('status')).toHaveTextContent('Día agregado.')
+    // El éxito se avisa con un toast, que vive fuera del canvas.
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Día agregado.')).toBeInTheDocument()
   },
 }
 

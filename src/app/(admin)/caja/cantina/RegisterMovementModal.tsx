@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import {
   Dialog,
   DialogBody,
@@ -336,11 +337,7 @@ export function RegisterMovementModal({
           {/* Mueve plata de la caja: se desliza (en la computadora, un clic) y "Cancelar" va abajo.
               El error va pegado a los botones, siempre a la vista (molde de modales). */}
           <DialogFooter>
-            {error && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <SlideToConfirm
               label={
                 isValid && amountCents != null ? `Guardar ${formatArs(amountCents)}` : 'Guardar'

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarX2, CheckCheck, LockOpen, Undo2, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import { toast } from '@/hooks/use-toast'
@@ -575,9 +576,7 @@ function ConfirmedActions({
             </RadioChipGroup>
           </fieldset>
 
-          <div className="rounded-md bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20 dark:ring-amber-500/30">
-            {refundPreview}
-          </div>
+          <Notice tone="warning">{refundPreview}</Notice>
 
           <CancelReasonPicker reasons={CANCEL_REASONS} value={reason} onChange={setReason} />
         </div>

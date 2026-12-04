@@ -3,7 +3,15 @@
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
 import { toast } from '@/hooks/use-toast'
@@ -208,240 +216,250 @@ export function AbonadoEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !isPending && onOpenChange(v)}>
-      <DialogContent className="max-w-lg">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             Editar el fijo de {abonado.contactName} ({DAYS_LONG[abonado.dayOfWeek]}{' '}
             {formatTime(abonado.timeStart)})
           </DialogTitle>
+          <DialogDescription>
+            Los cambios valen para todas las fechas que vienen. Las fechas pasadas no cambian.
+          </DialogDescription>
         </DialogHeader>
 
-        <p className="text-sm text-muted-foreground">
-          Los cambios valen para todas las fechas que vienen. Las fechas pasadas no cambian.
-        </p>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-fijo-price">Precio por turno</Label>
-            <MoneyInput
-              id="edit-fijo-price"
-              aria-label="Precio por turno"
-              valueCents={price}
-              onValueChange={setPrice}
-              minCents={1}
-              disabled={isPending}
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
+        {/* El form abarca el cuerpo y el pie del molde: guardar es su submit. */}
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <DialogBody>
             <div className="space-y-1.5">
-              <Label htmlFor="edit-fijo-name">Nombre</Label>
-              <input
-                id="edit-fijo-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+              <Label htmlFor="edit-fijo-price">Precio por turno</Label>
+              <MoneyInput
+                id="edit-fijo-price"
+                aria-label="Precio por turno"
+                valueCents={price}
+                onValueChange={setPrice}
+                minCents={1}
                 disabled={isPending}
-                maxLength={120}
-                className={selectClass}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-fijo-phone">Teléfono</Label>
-              <input
-                id="edit-fijo-phone"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                disabled={isPending}
-                maxLength={40}
-                inputMode="tel"
-                className={selectClass}
-              />
-            </div>
-          </div>
 
-          {abonado.playerId && (
-            <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
-              Este fijo está a nombre de una cuenta. El nombre que ve el jugador sale de su cuenta.
-            </p>
-          )}
-
-          <details className="rounded-lg border border-border px-3 py-2" open={slotChanges}>
-            <summary className="cursor-pointer text-sm font-medium">Día, horario y cancha</summary>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="edit-fijo-day">Día</Label>
-                <select
-                  id="edit-fijo-day"
-                  value={dayOfWeek}
-                  onChange={(e) => setDayOfWeek(Number(e.target.value))}
+                <Label htmlFor="edit-fijo-name">Nombre</Label>
+                <input
+                  id="edit-fijo-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   disabled={isPending}
+                  maxLength={120}
                   className={selectClass}
-                >
-                  {DAYS_LONG.map((d, i) => (
-                    <option key={d} value={i}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
-              {courts.length > 1 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-fijo-phone">Teléfono</Label>
+                <input
+                  id="edit-fijo-phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={isPending}
+                  maxLength={40}
+                  inputMode="tel"
+                  className={selectClass}
+                />
+              </div>
+            </div>
+
+            {abonado.playerId && (
+              <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+                Este fijo está a nombre de una cuenta. El nombre que ve el jugador sale de su
+                cuenta.
+              </p>
+            )}
+
+            <details className="rounded-lg border border-border px-3 py-2" open={slotChanges}>
+              <summary className="cursor-pointer text-sm font-medium">
+                Día, horario y cancha
+              </summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-fijo-court">Cancha</Label>
+                  <Label htmlFor="edit-fijo-day">Día</Label>
                   <select
-                    id="edit-fijo-court"
-                    value={courtId}
-                    onChange={(e) => setCourtId(e.target.value)}
+                    id="edit-fijo-day"
+                    value={dayOfWeek}
+                    onChange={(e) => setDayOfWeek(Number(e.target.value))}
                     disabled={isPending}
                     className={selectClass}
                   >
-                    {courts.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
+                    {DAYS_LONG.map((d, i) => (
+                      <option key={d} value={i}>
+                        {d}
                       </option>
                     ))}
                   </select>
                 </div>
-              )}
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-fijo-start">Desde</Label>
-                <select
-                  id="edit-fijo-start"
-                  value={timeStart}
-                  onChange={(e) => setTimeStart(e.target.value)}
-                  disabled={isPending}
-                  className={selectClass}
-                >
-                  {hourOptions(initial.timeStart, 0)
-                    .filter((t) => t !== '24:00')
-                    .map((t) => (
+                {courts.length > 1 && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-fijo-court">Cancha</Label>
+                    <select
+                      id="edit-fijo-court"
+                      value={courtId}
+                      onChange={(e) => setCourtId(e.target.value)}
+                      disabled={isPending}
+                      className={selectClass}
+                    >
+                      {courts.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-fijo-start">Desde</Label>
+                  <select
+                    id="edit-fijo-start"
+                    value={timeStart}
+                    onChange={(e) => setTimeStart(e.target.value)}
+                    disabled={isPending}
+                    className={selectClass}
+                  >
+                    {hourOptions(initial.timeStart, 0)
+                      .filter((t) => t !== '24:00')
+                      .map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-fijo-end">Hasta</Label>
+                  <select
+                    id="edit-fijo-end"
+                    value={timeEnd}
+                    onChange={(e) => setTimeEnd(e.target.value)}
+                    disabled={isPending}
+                    className={selectClass}
+                  >
+                    {hourOptions(initial.timeEnd, 1).map((t) => (
                       <option key={t} value={t}>
                         {t}
                       </option>
                     ))}
-                </select>
+                  </select>
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-fijo-end">Hasta</Label>
-                <select
-                  id="edit-fijo-end"
-                  value={timeEnd}
-                  onChange={(e) => setTimeEnd(e.target.value)}
-                  disabled={isPending}
-                  className={selectClass}
-                >
-                  {hourOptions(initial.timeEnd, 1).map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </details>
+            </details>
 
-          <div aria-live="polite" className="space-y-1 text-sm">
-            {!hasChanges && <p className="text-muted-foreground">No cambiaste nada.</p>}
-            {hasChanges && fieldError !== null && (
-              <p role="alert" className="text-red-700 dark:text-red-300">
-                {fieldError}
-              </p>
-            )}
-            {previewLoading && <p className="text-muted-foreground">Revisando las fechas…</p>}
-            {preview && !preview.success && (
-              <p role="alert" className="text-red-700 dark:text-red-300">
-                {preview.error}
-              </p>
-            )}
-            {previewData && previewData.futureSessions === 0 && (
-              <p className="text-muted-foreground">
-                Este turno fijo no tiene fechas por venir. Los cambios valen para las próximas que
-                se generen.
-              </p>
-            )}
-            {previewData && previewData.priceUpdated > 0 && (
-              <p>El precio cambia en {fechas(previewData.priceUpdated)}.</p>
-            )}
-            {previewData && previewData.moved > 0 && !blocked && (
-              <p>Se mueven {fechas(previewData.moved)}.</p>
-            )}
-            {previewData && previewData.notMoved > 0 && !blocked && (
-              <p className="text-amber-700 dark:text-amber-300">
-                {previewData.notMoved === 1
-                  ? '1 fecha se queda en su horario actual porque ya pasó, está en un día cerrado, se movió a mano o es posterior al fin del turno fijo.'
-                  : `${previewData.notMoved} fechas se quedan en su horario actual porque ya pasaron, están en un día cerrado, se movieron a mano o son posteriores al fin del turno fijo.`}
-              </p>
-            )}
-            {previewData && previewData.keptOwnPrice > 0 && (
-              <p className="text-muted-foreground">
-                {previewData.keptOwnPrice === 1
-                  ? '1 fecha se queda con el precio que le pusiste a mano.'
-                  : `${previewData.keptOwnPrice} fechas se quedan con el precio que les pusiste a mano.`}
-              </p>
-            )}
-            {previewData && previewData.keptPaid > 0 && (
-              <p className="text-muted-foreground">
-                {previewData.keptPaid === 1
-                  ? '1 fecha ya tiene cobros por más que el precio nuevo. Se queda como está.'
-                  : `${previewData.keptPaid} fechas ya tienen cobros por más que el precio nuevo. Se quedan como están.`}
-              </p>
-            )}
-          </div>
-
-          {(conflictDates.length > 0 || fixedConflict) && (
-            <div
-              role="alert"
-              className="space-y-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
-            >
-              {fixedConflict && <p>Ya hay otro turno fijo en ese día, horario y cancha.</p>}
-              {conflictDates.length > 0 && (
-                <>
-                  <p>
-                    No se puede mover porque hay fechas que no están disponibles. Liberalas o elegí
-                    otro horario.
-                  </p>
-                  <ul className="flex flex-wrap gap-1.5 text-xs">
-                    {conflictDates.map((d) => (
-                      <li
-                        key={d}
-                        className="rounded-full bg-amber-100 px-2 py-0.5 dark:bg-amber-500/15"
-                      >
-                        {shortDate(d)}
-                      </li>
-                    ))}
-                  </ul>
-                </>
+            <div aria-live="polite" className="space-y-1 text-sm">
+              {!hasChanges && <p className="text-muted-foreground">No cambiaste nada.</p>}
+              {hasChanges && fieldError !== null && (
+                <p role="alert" className="text-red-700 dark:text-red-300">
+                  {fieldError}
+                </p>
+              )}
+              {previewLoading && <p className="text-muted-foreground">Revisando las fechas…</p>}
+              {preview && !preview.success && (
+                <p role="alert" className="text-red-700 dark:text-red-300">
+                  {preview.error}
+                </p>
+              )}
+              {previewData && previewData.futureSessions === 0 && (
+                <p className="text-muted-foreground">
+                  Este turno fijo no tiene fechas por venir. Los cambios valen para las próximas que
+                  se generen.
+                </p>
+              )}
+              {previewData && previewData.priceUpdated > 0 && (
+                <p>El precio cambia en {fechas(previewData.priceUpdated)}.</p>
+              )}
+              {previewData && previewData.moved > 0 && !blocked && (
+                <p>Se mueven {fechas(previewData.moved)}.</p>
+              )}
+              {previewData && previewData.notMoved > 0 && !blocked && (
+                <p className="text-amber-700 dark:text-amber-300">
+                  {previewData.notMoved === 1
+                    ? '1 fecha se queda en su horario actual porque ya pasó, está en un día cerrado, se movió a mano o es posterior al fin del turno fijo.'
+                    : `${previewData.notMoved} fechas se quedan en su horario actual porque ya pasaron, están en un día cerrado, se movieron a mano o son posteriores al fin del turno fijo.`}
+                </p>
+              )}
+              {previewData && previewData.keptOwnPrice > 0 && (
+                <p className="text-muted-foreground">
+                  {previewData.keptOwnPrice === 1
+                    ? '1 fecha se queda con el precio que le pusiste a mano.'
+                    : `${previewData.keptOwnPrice} fechas se quedan con el precio que les pusiste a mano.`}
+                </p>
+              )}
+              {previewData && previewData.keptPaid > 0 && (
+                <p className="text-muted-foreground">
+                  {previewData.keptPaid === 1
+                    ? '1 fecha ya tiene cobros por más que el precio nuevo. Se queda como está.'
+                    : `${previewData.keptPaid} fechas ya tienen cobros por más que el precio nuevo. Se quedan como están.`}
+                </p>
               )}
             </div>
-          )}
 
-          {serverError && conflictDates.length === 0 && !fixedConflict && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
-              {serverError.error}
-            </p>
-          )}
+            {(conflictDates.length > 0 || fixedConflict) && (
+              <div
+                role="alert"
+                className="space-y-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
+              >
+                {fixedConflict && <p>Ya hay otro turno fijo en ese día, horario y cancha.</p>}
+                {conflictDates.length > 0 && (
+                  <>
+                    <p>
+                      No se puede mover porque hay fechas que no están disponibles. Liberalas o
+                      elegí otro horario.
+                    </p>
+                    <ul className="flex flex-wrap gap-1.5 text-xs">
+                      {conflictDates.map((d) => (
+                        <li
+                          key={d}
+                          className="rounded-full bg-amber-100 px-2 py-0.5 dark:bg-amber-500/15"
+                        >
+                          {shortDate(d)}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+          </DialogBody>
 
-          <div className="flex justify-end gap-2 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isPending}
-            >
-              Volver
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                isPending || !hasChanges || fieldError !== null || previewLoading || blocked
-              }
-            >
-              {isPending
-                ? 'Guardando…'
-                : slotChanges
-                  ? 'Mover todas las fechas'
-                  : 'Guardar en todas las fechas'}
-            </Button>
-          </div>
+          {/* Los dos botones en el pie fijo (molde de modales, 2026-12-04); el de guardar ocupa lo que
+              sobra para que su texto no se corte. */}
+          <DialogFooter>
+            {serverError && conflictDates.length === 0 && !fixedConflict && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {serverError.error}
+              </p>
+            )}
+            <div className="flex gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 px-6"
+                onClick={() => onOpenChange(false)}
+                disabled={isPending}
+              >
+                Volver
+              </Button>
+              <Button
+                type="submit"
+                className="min-w-0 flex-1"
+                disabled={
+                  isPending || !hasChanges || fieldError !== null || previewLoading || blocked
+                }
+              >
+                {isPending
+                  ? 'Guardando…'
+                  : slotChanges
+                    ? 'Mover todas las fechas'
+                    : 'Guardar en todas las fechas'}
+              </Button>
+            </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

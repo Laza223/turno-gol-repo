@@ -1,6 +1,5 @@
 import { Clock } from 'lucide-react'
-import { DialogTitle } from '@/components/ui/dialog'
-import { MetaLine } from '@/components/ui/meta-line'
+import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -20,6 +19,7 @@ export function HoyChargeModalHeader({
   late = false,
   showBadge,
   visual,
+  menu,
 }: {
   name: string
   courtName: string
@@ -31,33 +31,34 @@ export function HoyChargeModalHeader({
   /** Se muestra solo sin cobro disponible (`!mode` en el caller). */
   showBadge: boolean
   visual: StatusBadgeVisual
+  /** El ⋯ (editar, reprogramar), a la izquierda del título. */
+  menu?: React.ReactNode
 }) {
   return (
-    <div className="border-b border-border p-5 pr-24">
-      <DialogTitle className="font-display text-lg leading-tight">{name}</DialogTitle>
-      <MetaLine
-        className="mt-1.5 text-xs tabular-nums text-muted-foreground"
-        parts={[
-          courtName,
-          `${timeStart}–${timeEnd}`,
-          when && (
-            // oxlint-disable-next-line react/jsx-key -- MetaLine le pone key a cada parte
-            <span
-              className={cn(
-                late && cn('inline-flex items-center gap-1 font-medium', TONE_TEXT.destructive),
-              )}
-            >
-              {late && <Clock aria-hidden className="h-3.5 w-3.5" />}
-              {when}
-            </span>
-          ),
-        ]}
-      />
+    <DialogHeader start={menu}>
+      <DialogTitle>{name}</DialogTitle>
+      {/* Centrado, cuándo va en su propio renglón: con un separador, al partirse en el teléfono
+          quedaba un punto colgando al final del primero. */}
+      <DialogDescription className="tabular-nums">
+        {courtName} · {timeStart}–{timeEnd}
+        {when ? (
+          <span
+            className={cn(
+              'block',
+              late &&
+                cn('flex items-center justify-center gap-1 font-medium', TONE_TEXT.destructive),
+            )}
+          >
+            {late && <Clock aria-hidden className="h-3.5 w-3.5" />}
+            {when}
+          </span>
+        ) : null}
+      </DialogDescription>
       {showBadge && (
-        <div className="pt-2">
+        <div className="flex justify-center pt-2">
           <StatusBadge visual={visual} />
         </div>
       )}
-    </div>
+    </DialogHeader>
   )
 }

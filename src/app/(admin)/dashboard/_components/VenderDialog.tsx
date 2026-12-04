@@ -175,7 +175,7 @@ export function VenderDialog({
 
   if (products.length === 0) {
     return (
-      <div className="px-6 py-10 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
         <DialogTitle className="mb-2">Vender</DialogTitle>
         <p className="text-sm text-muted-foreground">
           Cargá los productos de tu cantina (agua, gaseosas, cerveza) para cobrarlos rápido desde
@@ -196,7 +196,7 @@ export function VenderDialog({
   return (
     <div
       onKeyDown={handleKeyDown}
-      className="flex h-full min-h-0 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[184px_minmax(0,1fr)_360px]"
+      className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[184px_minmax(0,1fr)_360px]"
     >
       {/* Rubros: columna desde `lg`; debajo, una tira de chips arriba de la lista. */}
       <nav
@@ -229,8 +229,14 @@ export function VenderDialog({
       </nav>
 
       <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', rejected && 'max-md:hidden')}>
-        <div className="shrink-0 space-y-3 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
-          <p aria-hidden className="text-lg font-semibold lg:hidden">
+        {/* En el teléfono el título queda a la altura de la X de la hoja y desde ahí se la
+            desliza para cerrar, como la cabecera del molde de modales. */}
+        <div className="shrink-0 space-y-3 px-4 pt-1 pb-3 sm:px-5 md:pt-5">
+          <p
+            aria-hidden
+            data-dialog-drag-handle=""
+            className="flex h-12 touch-none items-center text-lg font-semibold md:h-auto lg:hidden"
+          >
             Vender
           </p>
           <div className="relative">
@@ -381,7 +387,7 @@ export function VenderDialog({
           rejected ? 'min-h-0 flex-1 overflow-y-auto' : 'max-h-[45%] shrink-0',
         )}
       >
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 pr-12 pl-5 md:h-14">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-2 pr-5 pl-5 md:h-14 md:pr-16">
           <h3 className="text-sm font-semibold">
             Venta{' '}
             <span className="font-normal tabular-nums text-muted-foreground">

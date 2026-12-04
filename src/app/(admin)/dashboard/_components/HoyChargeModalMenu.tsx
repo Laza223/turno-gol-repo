@@ -26,7 +26,7 @@ export function HoyChargeModalMenu({
   onReschedule: () => void
 }) {
   return (
-    // A la izquierda del ✕ del diálogo (right-4). `modal={false}` por el mismo
+    // En la cabecera, a la izquierda (molde 2026-12-04; la X va a la derecha). `modal={false}` por el mismo
     // motivo que el resto del repo: con el default, Radix marca todo el árbol
     // como aria-hidden, incluido el trigger.
     <DropdownMenu modal={false}>
@@ -34,11 +34,7 @@ export function HoyChargeModalMenu({
         disabled={disabled}
         aria-label="Más acciones del turno"
         // Solo ícono: círculo gris (10A), 48 px en el teléfono.
-        className={buttonVariants({
-          variant: 'secondary',
-          size: 'icon',
-          className: 'absolute right-11 top-2 md:top-3',
-        })}
+        className={buttonVariants({ variant: 'secondary', size: 'icon' })}
       >
         <MoreHorizontal aria-hidden className="h-5 w-5" />
       </DropdownMenuTrigger>

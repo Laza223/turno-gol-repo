@@ -17,8 +17,8 @@ import {
   LogOut,
   Settings,
   ShoppingBag,
+  MoreHorizontal,
   Trophy,
-  X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useOptionalVender } from './vender-context'
@@ -29,7 +29,14 @@ import { NO_SETUP_ALERTS, type SetupAlerts } from './setup-alerts'
 import { SetupAlertDot } from './setup-alert-dot'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -596,30 +603,20 @@ function SidebarDrawerContent({
     'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors'
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-4">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-none">
-            Complejo
-          </p>
-          <p className="mt-1 truncate text-sm font-semibold leading-tight tracking-tight text-foreground">
-            {tenantName}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          className="text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label="Cerrar menú"
-        >
-          <X className="h-5 w-5" />
-        </Button>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Cabecera con ícono del molde de modales (2026-12-04). El nombre del diálogo sigue
+          siendo "Menú de navegación"; el del complejo se ve como título. */}
+      <DialogHeader icon={<MoreHorizontal />}>
+        <DialogTitle className="sr-only">Menú de navegación</DialogTitle>
+        <p className="truncate text-lg leading-tight font-semibold tracking-tight text-foreground">
+          {tenantName}
+        </p>
+        <DialogDescription>Más secciones</DialogDescription>
+      </DialogHeader>
 
       <nav
         aria-label="Navegación del panel"
-        className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4"
+        className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-3 py-2"
       >
         {navItems.slice(BOTTOM_NAV_PRIMARY).map((item) => {
           const { href, icon: Icon, label } = item
@@ -678,7 +675,7 @@ function SidebarDrawerContent({
         )}
       </nav>
 
-      <div className="space-y-1 border-t border-border px-3 py-3">
+      <DialogFooter className="gap-1 px-3 md:px-3 md:pb-4">
         {/* Sin rótulo visible: en 240 px "Tema" + las tres opciones cortaban
             "Oscuro". El radiogroup ya se anuncia como "Tema de la aplicación". */}
         <div className="px-3">
@@ -695,7 +692,7 @@ function SidebarDrawerContent({
             <span>Salir</span>
           </Button>
         </div>
-      </div>
+      </DialogFooter>
     </div>
   )
 }
@@ -735,20 +732,20 @@ export function AdminSidebar({
         trialDaysLeft={trialDaysLeft}
       />
 
-      {/* Cajón mobile — Sheet Radix (focus-trap + scroll-lock + Esc; MASTER §6.8).
-          lg:hidden en panel y overlay: si queda abierto al pasar a desktop, no tapa nada. */}
-      <Sheet open={mobileOpen} onOpenChange={(open) => !open && onClose()}>
-        <SheetContent
-          side="left"
-          hideClose
+      {/* Menú "Más" — en el teléfono, la hoja de abajo del molde de modales (2026-12-04); en la
+          tablet, panel a la izquierda. lg:hidden en panel y overlay: si queda abierto al pasar
+          a desktop, no tapa nada (ahí está el riel). */}
+      <Dialog open={mobileOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent
+          size="work"
+          placement="left"
           overlayClassName="lg:hidden"
-          className="w-60 max-w-[85vw] backdrop-blur-xl shadow-xl shadow-black/10 dark:bg-card/90 dark:shadow-black/40 lg:hidden"
+          className="md:w-60 lg:hidden"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             if (!helpOpen) mobileMenuButtonRef?.current?.focus({ preventScroll: true })
           }}
         >
-          <SheetTitle className="sr-only">Menú de navegación</SheetTitle>
           <SidebarDrawerContent
             tenantName={tenantName}
             pathname={pathname}
@@ -764,8 +761,8 @@ export function AdminSidebar({
             setupAlerts={setupAlerts}
             trialDaysLeft={trialDaysLeft}
           />
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
       <AdminHelpPanel
         pathname={pathname}
         staffRole={staffRole}

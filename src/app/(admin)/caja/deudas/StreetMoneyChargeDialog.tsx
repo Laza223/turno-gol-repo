@@ -5,7 +5,15 @@ import { useRouter } from 'next/navigation'
 import { Banknote } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   SplitPaymentFields,
   newChargeLine,
@@ -218,72 +226,79 @@ export function StreetMoneyChargeDialog({
 
   return (
     <Dialog open={row !== null} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md" onCloseAutoFocus={refocusOpenDialog}>
+      <DialogContent onCloseAutoFocus={refocusOpenDialog}>
         <DialogHeader>
           <DialogTitle>Cobrar a {(retry?.row ?? row).debtorName}</DialogTitle>
+          {!retry && !openElsewhere && (
+            <DialogDescription>
+              {ORIGIN_LABEL[row.origin]} · pendiente{' '}
+              <span className="font-semibold text-foreground">{formatArs(row.pendingCents)}</span>
+            </DialogDescription>
+          )}
         </DialogHeader>
         {retry && (
-          <UnconfirmedRetry
-            what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} a ${retry.row.debtorName}`}
-            retryLabel="Reintentar cobro"
-            isPending={isPending}
-            onRetry={() => run(retry)}
-            rejection={attempt.retryRejection}
-            onDiscard={() => {
-              attempt.discard()
-              setLastRefId(null)
-              onClose()
-              router.refresh()
-            }}
-          />
-        )}
-        {!retry && openElsewhere && (
-          <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
-        )}
-        <div className="space-y-4" hidden={retry !== null || openElsewhere}>
-          <p className="text-sm text-muted-foreground">
-            {ORIGIN_LABEL[row.origin]} · pendiente{' '}
-            <span className="font-semibold text-foreground">{formatArs(row.pendingCents)}</span>
-          </p>
-
-          {row.origin === 'canteen_tab' && (
-            <p className="text-xs text-muted-foreground">Un fiado se cobra entero.</p>
-          )}
-
-          <SplitPaymentFields
-            lines={lines}
-            onChange={setLines}
-            quickAllCashCents={row.pendingCents}
-            onQuickAllCash={submitQuickAllCash}
-            disabled={isPending}
-            methodOptions={row.origin === 'canteen_tab' ? CANTEEN_METHOD_OPTIONS : undefined}
-            idPrefix="deuda"
-          />
-
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
-
-          {/* Solo turnos: lo que no se piensa cobrar se da por perdido y sale de acá. */}
-          {row.origin === 'booking' && (
-            <WriteOffButton
-              bookingId={row.refId}
-              pendingCents={row.pendingCents}
-              paidCents={row.paidCents}
-              actions={{ writeOffBookingAction, undoWriteOffAction }}
-              disabled={isPending}
-              onDone={() => {
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} a ${retry.row.debtorName}`}
+              retryLabel="Reintentar cobro"
+              isPending={isPending}
+              onRetry={() => run(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={() => {
+                attempt.discard()
                 setLastRefId(null)
                 onClose()
                 router.refresh()
               }}
             />
-          )}
+          </DialogBody>
+        )}
+        {!retry && openElsewhere && (
+          <DialogBody>
+            <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
+          </DialogBody>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null || openElsewhere}>
+          <DialogBody>
+            {row.origin === 'canteen_tab' && (
+              <p className="text-sm text-muted-foreground">Un fiado se cobra entero.</p>
+            )}
 
-          {/* Mueve plata: se desliza (en la computadora, un clic) y "Cancelar" queda abajo. */}
-          <div className="space-y-2 border-t border-border/60 pt-3">
+            <SplitPaymentFields
+              lines={lines}
+              onChange={setLines}
+              quickAllCashCents={row.pendingCents}
+              onQuickAllCash={submitQuickAllCash}
+              disabled={isPending}
+              methodOptions={row.origin === 'canteen_tab' ? CANTEEN_METHOD_OPTIONS : undefined}
+              idPrefix="deuda"
+            />
+
+            {/* Solo turnos: lo que no se piensa cobrar se da por perdido y sale de acá. */}
+            {row.origin === 'booking' && (
+              <WriteOffButton
+                bookingId={row.refId}
+                pendingCents={row.pendingCents}
+                paidCents={row.paidCents}
+                actions={{ writeOffBookingAction, undoWriteOffAction }}
+                disabled={isPending}
+                onDone={() => {
+                  setLastRefId(null)
+                  onClose()
+                  router.refresh()
+                }}
+              />
+            )}
+          </DialogBody>
+
+          {/* Mueve plata: se desliza (en la computadora, un clic) y "Cancelar" queda abajo. El
+              error va pegado a los botones (molde de modales). */}
+          <DialogFooter>
+            {error && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {error}
+              </p>
+            )}
             <SlideToConfirm
               label={`Cobrar ${formatArs(linesTotal)}`}
               icon={<Banknote aria-hidden className="size-4.5" />}
@@ -300,7 +315,7 @@ export function StreetMoneyChargeDialog({
             >
               Cancelar
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

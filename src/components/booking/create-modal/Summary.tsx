@@ -136,8 +136,9 @@ export function Summary({
         </div>
       </div>
 
-      {/* Teléfono: footer fijo. */}
-      <div className="sticky bottom-0 space-y-2 border-t border-border bg-card p-3 lg:hidden">
+      {/* Teléfono: footer fijo, como el pie del molde de modales (sombra suave; el área segura
+          la pone la hoja). */}
+      <div className="dialog-footer sticky bottom-0 space-y-2 bg-popover px-4 pt-3 pb-3 lg:hidden">
         {notices}
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">

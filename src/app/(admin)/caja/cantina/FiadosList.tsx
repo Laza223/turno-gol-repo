@@ -6,7 +6,15 @@ import * as Sentry from '@sentry/nextjs'
 import { ArrowRight, Banknote, X } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import {
   SplitPaymentFields,
@@ -256,47 +264,53 @@ function SettleTabDialog({
 
   return (
     <Dialog open={tab !== null} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Cobrar fiado: {retry ? retry.debtorName : tab?.debtorName}</DialogTitle>
         </DialogHeader>
         {retry && (
-          <UnconfirmedRetry
-            what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} del fiado de ${retry.debtorName}`}
-            retryLabel="Reintentar cobro"
-            isPending={isPending}
-            onRetry={() => run(retry)}
-            rejection={attempt.retryRejection}
-            onDiscard={() => {
-              attempt.discard()
-              setLastTabId(null)
-              onSettled()
-            }}
-          />
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} del fiado de ${retry.debtorName}`}
+              retryLabel="Reintentar cobro"
+              isPending={isPending}
+              onRetry={() => run(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={() => {
+                attempt.discard()
+                setLastTabId(null)
+                onSettled()
+              }}
+            />
+          </DialogBody>
         )}
-        <div className="space-y-3 lg:space-y-4" hidden={retry !== null}>
-          <SplitPaymentFields
-            lines={lines}
-            onChange={setLines}
-            quickAllCashCents={tab?.totalAmount}
-            onQuickAllCash={submitQuickAllCash}
-            disabled={isPending}
-            methodOptions={CANTEEN_METHOD_OPTIONS}
-            idPrefix="fiado"
-          />
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
+        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null}>
+          <DialogBody>
+            <SplitPaymentFields
+              lines={lines}
+              onChange={setLines}
+              quickAllCashCents={tab?.totalAmount}
+              onQuickAllCash={submitQuickAllCash}
+              disabled={isPending}
+              methodOptions={CANTEEN_METHOD_OPTIONS}
+              idPrefix="fiado"
+            />
+          </DialogBody>
           {/* Mueve plata: se desliza (en la computadora, un clic). */}
-          <SlideToConfirm
-            label={`Cobrar ${tab ? formatArs(tab.totalAmount) : ''}`}
-            icon={<Banknote aria-hidden className="size-4.5" />}
-            onConfirm={submit}
-            // Mientras corre "Cobrar todo en efectivo" no se desliza otro cobro.
-            disabled={isPending}
-          />
+          <DialogFooter>
+            {error && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {error}
+              </p>
+            )}
+            <SlideToConfirm
+              label={`Cobrar ${tab ? formatArs(tab.totalAmount) : ''}`}
+              icon={<Banknote aria-hidden className="size-4.5" />}
+              onConfirm={submit}
+              // Mientras corre "Cobrar todo en efectivo" no se desliza otro cobro.
+              disabled={isPending}
+            />
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
@@ -367,14 +381,14 @@ function CancelTabDialog({
 
   return (
     <Dialog open={tab !== null} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Anular fiado: {tab?.debtorName}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3 lg:space-y-4">
-          <p className="text-xs text-muted-foreground">
+          <DialogDescription>
             Devuelve el stock entregado. La plata nunca entró a la caja.
-          </p>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
           <div className="space-y-1">
             <Label htmlFor="tab-cancel-reason">Motivo</Label>
             <textarea
@@ -387,30 +401,30 @@ function CancelTabDialog({
               className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
             />
           </div>
+        </DialogBody>
+        {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
+        <DialogFooter>
           {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
               {error}
             </p>
           )}
-          {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
-          <div className="space-y-2">
-            <SlideToConfirm
-              tone="danger"
-              label="Anular fiado"
-              icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
-              onConfirm={submit}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              disabled={isPending}
-              onClick={() => handleOpenChange(false)}
-            >
-              Volver
-            </Button>
-          </div>
-        </div>
+          <SlideToConfirm
+            tone="danger"
+            label="Anular fiado"
+            icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
+            onConfirm={submit}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={isPending}
+            onClick={() => handleOpenChange(false)}
+          >
+            Volver
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

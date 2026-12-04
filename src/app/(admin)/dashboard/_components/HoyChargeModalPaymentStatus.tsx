@@ -47,6 +47,7 @@ export function HoyChargeModalPaymentStatus({
   confirmDepositPaymentAction,
   onMutated,
   isTournament,
+  ctaTarget,
 }: {
   booking: ChargeBooking
   mode: ChargeMode
@@ -81,6 +82,8 @@ export function HoyChargeModalPaymentStatus({
   confirmDepositPaymentAction: ConfirmDepositFn | undefined
   onMutated: () => void
   isTournament: boolean
+  /** El pie fijo del modal: ahí va el deslizable de "Todo junto" (ver `HoyChargeSection`). */
+  ctaTarget?: HTMLElement | null
 }) {
   return (
     <>
@@ -105,6 +108,7 @@ export function HoyChargeModalPaymentStatus({
           onRetry={onRetry}
           onDiscard={onDiscard}
           consumos={consumos}
+          ctaTarget={ctaTarget}
         />
       ) : settled || unconfirmedExitDay !== undefined ? (
         <>

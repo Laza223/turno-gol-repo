@@ -6,7 +6,15 @@ import { Phone, Check, AlertTriangle } from 'lucide-react'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { buttonVariants } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import { buildWhatsappUrl } from '@/lib/whatsapp'
@@ -112,28 +120,26 @@ export default function CompleteBookingDialog({
 
   return (
     <Dialog open={booking !== null} onOpenChange={handleClose}>
-      <DialogContent className="w-[95vw] max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Dar por jugado</DialogTitle>
+          <DialogDescription>{label}</DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">{label}</p>
 
-        <div className="space-y-4">
+        <DialogBody>
           <AccountSummary booking={booking} summary={summary} />
 
           {hasDebt && <DebtNotice booking={booking} label={label} pendingCents={summary.pending} />}
+        </DialogBody>
 
-          {/* Error */}
+        {/* Sí o no (rediseño de botones 2026-12-03): cambia el estado, no cobra. */}
+        <DialogFooter>
           {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
               {error}
             </p>
           )}
-
-          {/* Actions */}
-          {/* Sí o no (rediseño de botones 2026-12-03): cambia el estado, no cobra. */}
           <DecisionButtons
-            className="border-t border-border/60 pt-3"
             no={{ label: 'Volver', onClick: () => handleClose(false) }}
             yes={{
               label: hasDebt ? 'Dar por jugado (queda saldo)' : 'Dar por jugado',
@@ -142,7 +148,7 @@ export default function CompleteBookingDialog({
               pendingLabel: 'Guardando...',
             }}
           />
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { createManualBookingSchema } from '@/modules/bookings/booking.schema'
 import { formatArs } from '@/lib/format'
 import { priceForDateSlot, priceForRange } from '@/lib/booking/pricing'
 import { assertWholeHours, slotDurationMins } from '@/modules/bookings/booking-duration'
@@ -12,7 +12,7 @@ import type { CashPaymentMethod } from '@/modules/cashflow/cashflow.types'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
 import { addDays } from '@/shared/dates/art'
 import { nextId } from './demo-ids'
-import { dayAvailability } from './demo-views'
+import { DEMO_STAFF_ID, dayAvailability } from './demo-views'
 import { operatingToday, physicalMs } from './demo-time'
 import type {
   DemoBooking,
@@ -131,22 +131,6 @@ function endOf(timeStart: string, mins: number): string {
 
 // ─── Alta desde la grilla (turno, evento o bloqueo) ──────────────────────────
 
-const manualSchema = z.object({
-  courtId: z.string(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  timeStart: z.string().regex(/^\d{2}:\d{2}/),
-  timeEnd: z.string().regex(/^\d{2}:\d{2}/),
-  type: z.enum(['spontaneous', 'block']),
-  guestName: z.string().trim().max(80).optional(),
-  guestPhone: z.string().optional(),
-  playerId: z.string().optional(),
-  priceOverride: z.number().int().min(0).optional(),
-  markAlreadySettled: z.literal(true).optional(),
-  depositMethod: z.string().optional(),
-  depositAmount: z.number().optional(),
-  depositStatus: z.string().optional(),
-})
-
 /** Lo que la demo no simula: se avisa en vez de fingir que se guardó. */
 export const DEMO_UNSUPPORTED = 'Esto en la demo no se puede. En tu complejo, sí.'
 
@@ -156,19 +140,30 @@ export const DEMO_UNSUPPORTED = 'Esto en la demo no se puede. En tu complejo, s�
  * - Precio: `priceOverride` si viene; `block` = 0; 60 min con la tarifa de la franja;
  *   N horas con `priceForRange` (suma de cada hora).
  * - Se pisa con un turno vivo → "ese horario ya está ocupado" (`checkOverlapOrThrow`).
- * Jugadores con cuenta, seña y "ya estaba saldado" no se simulan.
+ * - Cobrado al cargar (`depositStatus='paid'` con método): la seña queda en el turno y
+ *   entra a caja con `depositCashFlowDescription`, que el saldo no cuenta dos veces
+ *   (`recordManualBookingDepositCashFlow`). No puede superar el precio.
+ * Jugadores con cuenta y "ya estaba saldado" no se simulan.
  */
 export function createManualBooking(
   state: DemoState,
   data: unknown,
   nowMs: number,
 ): DemoOutcome<Result<{ booking: DemoBooking }>> {
-  const parsed = manualSchema.safeParse(data)
-  if (!parsed.success) return fail(state, 'Datos inválidos.')
+  // El mismo schema que `createBookingAction` (`staffUserId` lo pone la action con la sesión).
+  const parsed = createManualBookingSchema.safeParse(
+    typeof data === 'object' && data !== null ? { ...data, staffUserId: DEMO_STAFF_ID } : data,
+  )
+  if (!parsed.success) return fail(state, parsed.error.issues[0]?.message ?? 'Datos inválidos')
   const input = parsed.data
-  if (input.playerId || input.markAlreadySettled || input.depositStatus === 'paid') {
-    return fail(state, DEMO_UNSUPPORTED)
-  }
+  if (input.playerId || input.markAlreadySettled) return fail(state, DEMO_UNSUPPORTED)
+  const paidUpFront =
+    input.type !== 'block' &&
+    input.depositStatus === 'paid' &&
+    (input.depositAmount ?? 0) > 0 &&
+    input.depositMethod !== undefined
+      ? { amount: input.depositAmount ?? 0, method: input.depositMethod }
+      : null
 
   const court = state.courts.find((c) => c.id === input.courtId)
   if (!court || court.status !== 'online') return fail(state, 'La cancha no está disponible.')
@@ -188,13 +183,17 @@ export function createManualBooking(
     price = priceForDateSlot(court.pricing, input.date, input.timeStart)
   } else price = priceForRange(court.pricing, input.date, input.timeStart, input.timeEnd)
   if (price === null) return fail(state, 'Ese horario no tiene precio cargado.')
+  if (paidUpFront && paidUpFront.amount > price) {
+    return fail(state, 'Lo cobrado no puede superar el precio del turno.')
+  }
 
   const range = physicalMs(state.tenant, input.date, input.timeStart, input.timeEnd)
   if (overlaps(state, input.courtId, range.startsAtMs, range.endsAtMs)) {
     return fail(state, 'Ese horario ya está ocupado.')
   }
 
-  const [id, next] = nextId(state)
+  const [id, afterId] = nextId(state)
+  let next = afterId
   const booking: DemoBooking = {
     id,
     courtId: input.courtId,
@@ -204,16 +203,33 @@ export function createManualBooking(
     type: input.type,
     status: 'confirmed',
     priceSnapshot: price,
-    depositAmount: 0,
-    depositStatus: 'not_required',
+    depositAmount: paidUpFront?.amount ?? 0,
+    depositStatus: paidUpFront ? 'paid' : 'not_required',
     guestName: input.guestName ?? null,
     createdByStaff: true,
     createdAtMs: nowMs,
     updatedAtMs: nowMs,
     ...range,
   }
+  const cashFlows = [...next.cashFlows]
+  if (paidUpFront) {
+    let flowId: string
+    ;[flowId, next] = nextId(next)
+    cashFlows.push({
+      id: flowId,
+      type: 'income',
+      category: 'booking',
+      amount: paidUpFront.amount,
+      method: paidUpFront.method,
+      description: depositCashFlowDescription(id),
+      bookingId: id,
+      bookingTeam: null,
+      occurredAtMs: nowMs,
+      clientIdempotencyKey: null,
+    })
+  }
   return {
-    state: { ...next, bookings: [...next.bookings, booking] },
+    state: { ...next, bookings: [...next.bookings, booking], cashFlows },
     result: { success: true, booking },
   }
 }

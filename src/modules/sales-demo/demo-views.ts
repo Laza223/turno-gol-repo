@@ -1,8 +1,11 @@
 import type { BoardBooking } from '@/lib/dashboard/today-board'
 import type { BookingRow } from '@/modules/bookings/booking.types'
-import { summarizeBookingCharges } from '@/modules/bookings/booking-balance'
+import {
+  depositCashFlowDescription,
+  summarizeBookingCharges,
+} from '@/modules/bookings/booking-balance'
 import type { BookingConsumo, CanteenProductRow } from '@/modules/canteen/canteen.types'
-import type { DaySummary } from '@/modules/cashflow/cashflow.types'
+import type { CashFlowListRow, DaySummary } from '@/modules/cashflow/cashflow.types'
 import { summarizeDayRows, type DaySummaryRow } from '@/modules/cashflow/day-summary'
 import {
   buildDayAvailability,
@@ -25,11 +28,17 @@ import type { DemoBooking, DemoState } from './demo.types'
 const GONE = new Set(['canceled_refunded', 'canceled_no_refund', 'expired'])
 
 /** Quien carga turnos en la demo (el `created_by_staff` de las filas del staff). */
-const DEMO_STAFF_ID = 'd0000000-0000-4000-8000-ffffffffffff'
+export const DEMO_STAFF_ID = 'd0000000-0000-4000-8000-ffffffffffff'
 
+/** Cobros de mostrador del turno: sin el reflejo de la seña, como `sumBookingChargesByBooking`. */
 function chargesOf(state: DemoState, bookingId: string) {
+  const deposit = depositCashFlowDescription(bookingId)
   const flows = state.cashFlows.filter(
-    (cf) => cf.bookingId === bookingId && cf.category === 'booking' && cf.type === 'income',
+    (cf) =>
+      cf.bookingId === bookingId &&
+      cf.category === 'booking' &&
+      cf.type === 'income' &&
+      cf.description !== deposit,
   )
   const team = (n: 1 | 2) =>
     flows.filter((cf) => cf.bookingTeam === n).reduce((sum, cf) => sum + cf.amount, 0)
@@ -204,6 +213,35 @@ export function daySummary(state: DemoState, date: string): DaySummary {
     totals.set(key, row)
   }
   return summarizeDayRows(date, totals.values())
+}
+
+/**
+ * Los movimientos de un día de caja como los lista `getCashFlows`: lo último
+ * primero, con el nombre del turno como contraparte.
+ */
+export function cashFlowList(state: DemoState, date: string): CashFlowListRow[] {
+  return state.cashFlows
+    .filter((cf) => cashDayOf(state.tenant, cf.occurredAtMs) === date)
+    .sort((a, b) => b.occurredAtMs - a.occurredAtMs)
+    .map((cf) => ({
+      id: cf.id,
+      tenantId: state.tenant.id,
+      type: cf.type,
+      category: cf.category,
+      amount: cf.amount,
+      method: cf.method,
+      description: cf.description,
+      bookingId: cf.bookingId,
+      settlementId: null,
+      tournamentTeamId: null,
+      bookingTeam: cf.bookingTeam,
+      registeredBy: DEMO_STAFF_ID,
+      occurredAt: new Date(cf.occurredAtMs),
+      createdAt: new Date(cf.occurredAtMs),
+      counterpartName: cf.bookingId
+        ? (state.bookings.find((b) => b.id === cf.bookingId)?.guestName ?? null)
+        : null,
+    }))
 }
 
 /** Catálogo a la venta, en el orden del dueño. */

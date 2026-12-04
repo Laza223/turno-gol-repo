@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Store } from 'lucide-react'
+import { ArrowLeft, Play, Store } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { buttonVariants } from '@/components/ui/button'
 import { centsToInputDisplay } from '@/lib/money'
@@ -112,6 +112,19 @@ export default async function DraftPage(props: { params: Promise<{ id: string }>
           Seguir cargando
         </Link>
       )}
+
+      {/* Con datos a medio cargar también se puede mostrar: lo que falta lo completa la demo con
+          valores de ejemplo y lo dice. */}
+      <Link
+        href={`${SALES_BASE_PATH}/${id}/demo`}
+        className={cn(
+          buttonVariants({ variant: complete ? 'default' : 'outline' }),
+          'h-12 w-full gap-2 text-base sm:w-auto',
+        )}
+      >
+        <Play className="h-4 w-4" aria-hidden="true" />
+        Mostrar demo
+      </Link>
 
       <div className="space-y-3">
         <Block title="Complejo" changes={[{ href: draftStepPath(id, 1), label: 'Cambiar' }]}>

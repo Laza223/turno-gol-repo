@@ -105,7 +105,6 @@ beforeAll(async () => {
     closesNextDay: false,
     courts,
     canteenEnabled: true,
-    hasFixedTeams: true,
   }
   state = buildDemoState(config, NOW)
   publicTenant = { ...state.tenant, id: tenantId }

@@ -34,7 +34,6 @@ export type DemoConfig = {
   closesNextDay: boolean
   courts: Array<{ id: string; name: string; format: number; pricing: CourtPricingData | null }>
   canteenEnabled: boolean
-  hasFixedTeams: boolean
 }
 
 /** Qué completó la demo con valores de ejemplo porque el borrador no los tenía. */

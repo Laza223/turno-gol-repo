@@ -117,6 +117,27 @@ function OpenChargeNotice({ onGoToBooking }: { onGoToBooking: () => void }) {
   )
 }
 
+/** Cabecera del molde de modales: a quién se le cobra y, con el formulario a la vista, cuánto debe. */
+function ChargeHeader({
+  debtorName,
+  pending,
+}: {
+  debtorName: string
+  pending: Pick<StreetMoneyRow, 'origin' | 'pendingCents'> | null
+}) {
+  return (
+    <DialogHeader>
+      <DialogTitle>Cobrar a {debtorName}</DialogTitle>
+      {pending && (
+        <DialogDescription>
+          {ORIGIN_LABEL[pending.origin]} · pendiente{' '}
+          <span className="font-semibold text-foreground">{formatArs(pending.pendingCents)}</span>
+        </DialogDescription>
+      )}
+    </DialogHeader>
+  )
+}
+
 /**
  * "Cobrar" único para las 3 filas de Plata en la calle (criterio de salida
  * #2), con método mixto en las 3 (criterio #3, D2) vía SplitPaymentFields:
@@ -227,15 +248,11 @@ export function StreetMoneyChargeDialog({
   return (
     <Dialog open={row !== null} onOpenChange={handleOpenChange}>
       <DialogContent onCloseAutoFocus={refocusOpenDialog}>
-        <DialogHeader>
-          <DialogTitle>Cobrar a {(retry?.row ?? row).debtorName}</DialogTitle>
-          {!retry && !openElsewhere && (
-            <DialogDescription>
-              {ORIGIN_LABEL[row.origin]} · pendiente{' '}
-              <span className="font-semibold text-foreground">{formatArs(row.pendingCents)}</span>
-            </DialogDescription>
-          )}
-        </DialogHeader>
+        <ChargeHeader
+          debtorName={(retry?.row ?? row).debtorName}
+          // Lo pendiente se muestra solo con el formulario de cobro a la vista.
+          pending={retry || openElsewhere ? null : row}
+        />
         {retry && (
           <DialogBody>
             <UnconfirmedRetry

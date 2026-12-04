@@ -53,6 +53,7 @@ export function useSheetGestures(
     let startY = 0
     let startAt = 0
     let dy = 0
+    let settleTimer: number | undefined
 
     function settleBack(node: HTMLElement) {
       node.style.transition = 'transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)'
@@ -88,7 +89,8 @@ export function useSheetGestures(
       }
       // La salida sigue desde donde quedó el dedo. Si el modal no se deja cerrar, vuelve.
       closeRef.current.click()
-      window.setTimeout(() => {
+      window.clearTimeout(settleTimer)
+      settleTimer = window.setTimeout(() => {
         if (node.isConnected && node.dataset.state === 'open') settleBack(node)
       }, 60)
     }
@@ -98,6 +100,7 @@ export function useSheetGestures(
     el.addEventListener('pointerup', onUp)
     el.addEventListener('pointercancel', onUp)
     return () => {
+      window.clearTimeout(settleTimer)
       el.removeEventListener('pointerdown', onDown)
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)

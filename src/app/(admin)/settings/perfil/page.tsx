@@ -1,4 +1,5 @@
-import { CircleAlert, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
 import { requireAdminStaff } from '@/modules/staff/guards'
 import { getProfileGaps } from '@/modules/tenants/setup-gaps'
 import { PerfilImagesForm } from './PerfilImagesForm'
@@ -22,22 +23,15 @@ export default async function PerfilPage() {
       {/* Lo que el punto del riel y de la portada anuncian: qué falta y qué se pierde.
           Se va solo cuando se completa — no hay nada que descartar. */}
       {gaps.length > 0 && (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-lg border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200"
-        >
-          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <div className="space-y-1">
-            <p className="font-medium">A tu página pública le falta algo</p>
-            <ul className="list-disc space-y-0.5 pl-4 text-xs">
-              {gaps.map((g) => (
-                <li key={g.key}>
-                  <span className="font-semibold">{g.label}:</span> {g.impact}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <Notice tone="warning" role="status" title="A tu página pública le falta algo">
+          <ul className="list-disc space-y-0.5 pl-4 text-xs">
+            {gaps.map((g) => (
+              <li key={g.key}>
+                <span className="font-semibold">{g.label}:</span> {g.impact}
+              </li>
+            ))}
+          </ul>
+        </Notice>
       )}
 
       {/* Las dos cards de datos del complejo van lado a lado en escritorio; las

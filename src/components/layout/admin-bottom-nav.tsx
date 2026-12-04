@@ -81,6 +81,8 @@ export function AdminBottomNav({
       // z-40: por debajo del overlay de Dialog/Sheet (que es lo que se busca) y
       // por encima de cualquier elevación de contenido. Mismo criterio que
       // PlayerBottomNav.
+      // Los cartelitos del teléfono se paran arriba de esta barra (globals.css, "Avisos del panel").
+      data-admin-bottom-nav=""
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {primary.map((item, index) => {

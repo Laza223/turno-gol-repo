@@ -6,6 +6,7 @@ import { CalendarDays, Clock, Eye, HelpCircle, Wallet, ChevronDown } from 'lucid
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { formatArs } from '@/lib/format'
@@ -18,6 +19,7 @@ import {
 } from '@/shared/constants'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 import type { PolicyActionResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 /** De a dos (Sí / No, Cobrar seña / Sin seña): con circulito (rediseño de botones 2026-12-03). */
 const pairClass = (active: boolean) => cn(choiceChipClass(active), 'px-5 text-sm')
@@ -105,7 +107,7 @@ export function ReservasPolicyForm({
   examplePriceCents?: number | null
 }) {
   const [state, formAction] = useActionState(action, INITIAL_STATE)
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Cambios guardados.')
 
   // Toggle states for boolean settings. Sin MP conectado la seña queda forzada
   // en "Sin seña", aunque el tenant tenga `requires_deposit=true` guardado de
@@ -277,11 +279,7 @@ export function ReservasPolicyForm({
         </div>
       </div>
 
-      <form
-        action={formAction}
-        onSubmit={() => setDidSubmit(true)}
-        className="space-y-10 lg:order-1 lg:col-span-2"
-      >
+      <form action={formAction} className="space-y-10 lg:order-1 lg:col-span-2">
         {/* Dos bloques y una sola action: `updateReservasPolicyAction` guarda
             todo junto, así que se parte con títulos dentro del mismo form y no
             en dos forms con dos "Guardar". */}
@@ -646,21 +644,10 @@ export function ReservasPolicyForm({
         </section>
 
         <div className="space-y-3">
+          {!state.success && <Notice tone="error">{state.error}</Notice>}
+
           {/* Verde sin ícono (Lazar, 2026-12-03). */}
           <SubmitButton className="w-full px-8 sm:w-auto">Guardar cambios</SubmitButton>
-
-          <div aria-live="polite" className="min-h-5">
-            {!state.success && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-                {state.error}
-              </p>
-            )}
-            {didSubmit && state.success && (
-              <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-                Cambios guardados.
-              </p>
-            )}
-          </div>
         </div>
       </form>
     </div>

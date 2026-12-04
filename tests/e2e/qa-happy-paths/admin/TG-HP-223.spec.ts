@@ -81,7 +81,10 @@ test.describe('TG-HP-223 — Settings horarios: general + Sábado madrugada + d�
         // solo porque Sábado 02:00 ≤ 20:00 (ver comentario del describe, arriba).
 
         await page.getByRole('button', { name: 'Guardar horarios' }).click()
-        await expect(page.getByText('Horarios guardados.')).toBeVisible({ timeout: 10_000 })
+        // exact: el anuncio de Radix ("Notification Horarios guardados.") también lo contiene (es un toast).
+        await expect(page.getByText('Horarios guardados.', { exact: true })).toBeVisible({
+          timeout: 10_000,
+        })
 
         // DB layer.
         ;[row] = await runSql<{

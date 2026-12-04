@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import {
   DEFAULT_INVITE_ROLE,
@@ -159,11 +160,7 @@ export function InviteStaffDialog({
           </DialogBody>
 
           <DialogFooter>
-            {errorMessage && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {errorMessage}
-              </p>
-            )}
+            {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
             <SubmitButton className="w-full" pendingLabel="Enviando…">
               Enviar invitación
             </SubmitButton>

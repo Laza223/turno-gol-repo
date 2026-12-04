@@ -5,6 +5,7 @@ import { Banknote, CheckCircle2, RotateCw, UserCheck } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
@@ -209,6 +210,8 @@ export function ChargeCard({
         itemClassName={(active) => cn(choiceChipClass(active, { dot: false }), 'flex-1 px-1')}
       />
 
+      {shown && <Notice tone="error">{shown}</Notice>}
+
       {mode !== null && !retryTotal && (
         <div className="flex flex-col gap-2">
           {split.canSplitShare && split.shareCents !== null && (
@@ -269,23 +272,12 @@ export function ChargeCard({
         </div>
       )}
 
-      {shown && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-          {shown}
-        </p>
-      )}
-
       {retryTotal !== null && (
         <>
-          {charges.retryRejection && (
-            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
-              {charges.retryRejection}
-            </p>
-          )}
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          <Notice tone="error" title={charges.retryRejection ?? undefined}>
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
-          </p>
+          </Notice>
           {/* Reintenta el mismo cobro con la misma clave: no puede cobrar dos veces. */}
           <Button
             type="button"

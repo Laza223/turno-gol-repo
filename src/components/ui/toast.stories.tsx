@@ -3,8 +3,10 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import {
   Toast,
+  ToastAction,
   ToastClose,
   ToastDescription,
+  ToastIcon,
   ToastProvider,
   ToastTitle,
   ToastViewport,
@@ -49,7 +51,8 @@ export const Default: Story = {
   args: { open: true, duration: Infinity },
   render: (args) => (
     <Toast {...args}>
-      <div className="grid gap-1">
+      <ToastIcon variant={args.variant} />
+      <div className="grid min-w-0 flex-1 gap-0.5 py-1">
         <ToastTitle>Cambios guardados</ToastTitle>
       </div>
       <ToastClose />
@@ -61,7 +64,8 @@ export const Success: Story = {
   args: { open: true, duration: Infinity, variant: 'success' },
   render: (args) => (
     <Toast {...args}>
-      <div className="grid gap-1">
+      <ToastIcon variant={args.variant} />
+      <div className="grid min-w-0 flex-1 gap-0.5 py-1">
         <ToastTitle>Reserva confirmada</ToastTitle>
         <ToastDescription>Le avisamos al jugador por email.</ToastDescription>
       </div>
@@ -74,7 +78,8 @@ export const Destructive: Story = {
   args: { open: true, duration: Infinity, variant: 'destructive' },
   render: (args) => (
     <Toast {...args}>
-      <div className="grid gap-1">
+      <ToastIcon variant={args.variant} />
+      <div className="grid min-w-0 flex-1 gap-0.5 py-1">
         <ToastTitle>No se pudo guardar</ToastTitle>
         <ToastDescription>Revisá tu conexión e intentá de nuevo.</ToastDescription>
       </div>
@@ -87,12 +92,34 @@ export const SoloTitulo: Story = {
   args: { open: true, duration: Infinity },
   render: (args) => (
     <Toast {...args}>
-      <div className="grid gap-1">
+      <ToastIcon variant={args.variant} />
+      <div className="grid min-w-0 flex-1 gap-0.5 py-1">
         <ToastTitle>Movimiento registrado</ToastTitle>
       </div>
       <ToastClose />
     </Toast>
   ),
+}
+
+/** Con "Deshacer": el botón de contorno del rediseño, al lado de la X. */
+export const ConDeshacer: Story = {
+  args: { open: true, duration: Infinity, variant: 'success' },
+  render: (args) => (
+    <Toast {...args}>
+      <ToastIcon variant={args.variant} />
+      <div className="grid min-w-0 flex-1 gap-0.5 py-1">
+        <ToastTitle>Turno marcado como ausente</ToastTitle>
+        <ToastDescription>Cancha 2 · 21:00–22:00</ToastDescription>
+      </div>
+      <ToastAction altText="Deshacer">Deshacer</ToastAction>
+      <ToastClose />
+    </Toast>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('button', { name: 'Deshacer' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Cerrar' })).toBeVisible()
+  },
 }
 
 /**
@@ -118,7 +145,8 @@ export const Cerrable: Story = {
       }
       return (
         <Toast open={open} onOpenChange={setOpen} duration={Infinity}>
-          <div className="grid gap-1">
+          <ToastIcon />
+          <div className="grid min-w-0 flex-1 gap-0.5 py-1">
             <ToastTitle>Cambios guardados</ToastTitle>
           </div>
           <ToastClose />
@@ -143,7 +171,8 @@ export const PortalVidrio: Story = {
   decorators: [withPortalGlass()],
   render: (args) => (
     <Toast {...args}>
-      <div className="grid gap-1">
+      <ToastIcon variant={args.variant} />
+      <div className="grid min-w-0 flex-1 gap-0.5 py-1">
         <ToastTitle>Turno reservado</ToastTitle>
         <ToastDescription>Sábado a las 20:00, cancha 2.</ToastDescription>
       </div>

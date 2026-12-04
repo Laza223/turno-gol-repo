@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Banknote } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import {
   Dialog,
   DialogBody,
@@ -102,10 +103,10 @@ function readCharges(
 function OpenChargeNotice({ onGoToBooking }: { onGoToBooking: () => void }) {
   return (
     <div className="space-y-3">
-      <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+      <Notice tone="error">
         Este turno tiene un cobro sin confirmar: todavía no sabemos si entró. Entrá al turno y
         resolvelo antes de cobrar otra cosa.
-      </p>
+      </Notice>
       <button
         type="button"
         onClick={onGoToBooking}
@@ -311,11 +312,7 @@ export function StreetMoneyChargeDialog({
           {/* Mueve plata: se desliza (en la computadora, un clic) y "Cancelar" queda abajo. El
               error va pegado a los botones (molde de modales). */}
           <DialogFooter>
-            {error && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <SlideToConfirm
               label={`Cobrar ${formatArs(linesTotal)}`}
               icon={<Banknote aria-hidden className="size-4.5" />}

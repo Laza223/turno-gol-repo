@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { toast } from '@/hooks/use-toast'
 import { priceForRange } from '@/lib/booking/pricing'
@@ -350,11 +351,8 @@ export function BookingEditDialog({
             </DialogBody>
 
             <DialogFooter>
-              {error && (
-                <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                  {error}
-                </p>
-              )}
+              {!detail && detailError && <Notice tone="error">{detailError}</Notice>}
+              {error && <Notice tone="error">{error}</Notice>}
 
               {/* Sí o no mitad y mitad (rediseño de botones 2026-12-03), con el submit del form: por eso
                 no usa `DecisionButtons`, que es de botones sueltos. */}
@@ -375,11 +373,6 @@ export function BookingEditDialog({
                   {isPending ? 'Guardando…' : 'Guardar cambios'}
                 </Button>
               </div>
-              {!detail && detailError && (
-                <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                  {detailError}
-                </p>
-              )}
             </DialogFooter>
           </form>
         )}

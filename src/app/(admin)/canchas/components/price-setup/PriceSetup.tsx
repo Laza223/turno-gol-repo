@@ -22,6 +22,7 @@ import {
 import { formatDayList } from '@/shared/time/week-days'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { cn } from '@/lib/utils'
@@ -164,12 +165,16 @@ export function PriceSetup({
 
   if (hours.length === 0) {
     return (
-      <div className="rounded-lg border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
-        Primero cargá los horarios del complejo: el precio se pone para las horas en que abrís.{' '}
-        <Link href="/settings/horarios" className="font-medium underline underline-offset-2">
-          Ir a horarios
-        </Link>
-      </div>
+      <Notice
+        tone="warning"
+        action={
+          <Link href="/settings/horarios" className="font-medium underline underline-offset-2">
+            Ir a horarios
+          </Link>
+        }
+      >
+        Primero cargá los horarios del complejo: el precio se pone para las horas en que abrís.
+      </Notice>
     )
   }
 
@@ -187,14 +192,11 @@ export function PriceSetup({
   return (
     <div className="space-y-3 lg:space-y-5">
       {autoFilled.filled.length > 0 && (
-        <p
-          role="status"
-          className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-3.5 py-2.5 text-sm text-blue-900 dark:text-blue-200"
-        >
+        <Notice tone="info" role="status">
           Completamos {autoFilled.filled.length}{' '}
           {autoFilled.filled.length === 1 ? 'hora que estaba' : 'horas que estaban'} sin precio, con
           el precio de horas parecidas de esta cancha. Mirá que esté bien antes de guardar.
-        </p>
+        </Notice>
       )}
 
       {sources.length > 0 && (
@@ -361,12 +363,12 @@ export function PriceSetup({
         <p className="text-sm font-medium text-foreground">Así queda la semana</p>
         <WeekPricePreview grid={grid} openingHours={openingHours} closesNextDay={closesNextDay} />
         {emptyCount > 0 && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
+          <Notice tone="warning">
             {/* Sin ningún precio, "Faltan 99 horas" asusta y no dice nada útil. */}
             {rules.length === 0
               ? 'Falta el precio del turno: cargalo arriba.'
               : `${emptyCount === 1 ? 'Falta 1 hora' : `Faltan ${emptyCount} horas`} sin precio: completá los precios de arriba.`}
-          </p>
+          </Notice>
         )}
       </div>
 

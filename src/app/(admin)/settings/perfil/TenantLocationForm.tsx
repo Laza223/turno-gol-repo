@@ -1,10 +1,12 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { AlertTriangle, Check, MapPin } from 'lucide-react'
+import { useActionState } from 'react'
+import { Check, MapPin } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import AddressFinder from '@/components/geo/AddressFinder'
 import type { UpdateTenantLocationResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 type UpdateTenantLocationAction = (
   prevState: UpdateTenantLocationResult,
@@ -37,7 +39,7 @@ export function TenantLocationForm({
   action: UpdateTenantLocationAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Ubicación guardada.')
   const hasLocation = currentLatitude !== null && currentLongitude !== null
 
   return (
@@ -55,11 +57,7 @@ export function TenantLocationForm({
         </div>
       </div>
 
-      <form
-        action={formAction}
-        onSubmit={() => setDidSubmit(true)}
-        className="mt-4 lg:mt-6 max-w-xl space-y-3 lg:space-y-4"
-      >
+      <form action={formAction} className="mt-4 lg:mt-6 max-w-xl space-y-3 lg:space-y-4">
         <div>
           <p className="text-sm font-medium text-foreground">Dónde queda</p>
           {hasLocation ? (
@@ -72,13 +70,10 @@ export function TenantLocationForm({
             // destaca con el mismo tratamiento de warning que el resto del
             // panel (ver settings/canchas, settings/facturacion) en vez de
             // un párrafo gris más.
-            <div className="mb-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Sin esto tu complejo no aparece en el mapa del buscador ni podemos mostrarle al
-                jugador a cuántos kilómetros está.
-              </span>
-            </div>
+            <Notice tone="warning" className="mb-2">
+              Sin esto tu complejo no aparece en el mapa del buscador ni podemos mostrarle al
+              jugador a cuántos kilómetros está.
+            </Notice>
           )}
           <AddressFinder
             idPrefix="tenant-location"
@@ -98,23 +93,12 @@ export function TenantLocationForm({
           />
         </div>
 
+        {!state.success && <Notice tone="error">{state.error}</Notice>}
+
         <SubmitButton pendingLabel="Guardando…">
           <Check aria-hidden="true" />
           Guardar ubicación
         </SubmitButton>
-
-        <div aria-live="polite">
-          {!state.success && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
-          {didSubmit && state.success && (
-            <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-              Ubicación guardada.
-            </p>
-          )}
-        </div>
       </form>
     </div>
   )

@@ -4,6 +4,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import {
   Dialog,
   DialogBody,
@@ -169,14 +170,9 @@ export function ConfirmDialog({
           </DialogBody>
         ) : null}
         <DialogFooter>
-          {/* El error va pegado a los botones, siempre a la vista aunque el cuerpo scrollee.
-              red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el token es
-              red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-          {error ? (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          ) : null}
+          {/* El error va pegado a los botones, siempre a la vista aunque el cuerpo scrollee: un
+              aviso de error del molde (avisos, 2026-12-04). */}
+          {error ? <Notice tone="error">{error}</Notice> : null}
           {slide ? (
             <>
               <SlideToConfirm

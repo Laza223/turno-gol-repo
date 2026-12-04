@@ -3,8 +3,9 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { CalendarCheck2, CheckCheck, CheckCircle2, Plus, Undo2 } from 'lucide-react'
+import { CalendarCheck2, CheckCheck, Plus, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { formatArs } from '@/lib/format'
 import { METHOD_LABELS } from '@/lib/payment-method'
@@ -280,11 +281,7 @@ export default function BookingCharges({
       </dl>
 
       {isSettled && (
-        <p
-          role="status"
-          className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300"
-        >
-          <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0" />
+        <Notice tone="success" role="status" className="mt-3">
           {booking.settlementOrigin === 'already_settled'
             ? 'Ya estaba saldado (no suma a Caja)'
             : booking.settlementKind === 'monthly'
@@ -292,7 +289,7 @@ export default function BookingCharges({
               : booking.settlementKind === 'pack'
                 ? 'Saldado con el pack de turnos'
                 : 'Cobrado junto con otros turnos'}
-        </p>
+        </Notice>
       )}
 
       {isUnsettledMonthly && (
@@ -398,9 +395,9 @@ export default function BookingCharges({
       )}
 
       {!showForm && error && (
-        <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">
+        <Notice tone="error" className="mt-2">
           {error}
-        </p>
+        </Notice>
       )}
 
       {actions.settleBookingsBatchAction && (

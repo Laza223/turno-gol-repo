@@ -4,9 +4,11 @@ import { Check } from 'lucide-react'
 import { useActionState, useState } from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { RADIX_DETACHED_FORM_ID } from '@/components/ui/radix-form-detach'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 import type { AvisosActionResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 const INITIAL_STATE: AvisosActionResult = { success: true }
 
@@ -37,14 +39,10 @@ function chipClass(active: boolean): string {
 export function AvisosForm({ s, action }: { s: TenantSettings; action: UpdateAvisosSettings }) {
   const [state, formAction] = useActionState(action, INITIAL_STATE)
   const [weeklyOptIn, setWeeklyOptIn] = useState(s.weekly_summary_email_opt_in === true)
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Guardado.')
 
   return (
-    <form
-      action={formAction}
-      onSubmit={() => setDidSubmit(true)}
-      className="space-y-3 lg:space-y-6 max-w-lg"
-    >
+    <form action={formAction} className="space-y-3 lg:space-y-6 max-w-lg">
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium text-foreground">Semanal</legend>
         {/* `onlyRole: 'admin'` en `daily-summary.worker.ts`: trae lo mismo que
@@ -74,23 +72,12 @@ export function AvisosForm({ s, action }: { s: TenantSettings; action: UpdateAvi
         />
       </fieldset>
 
+      {!state.success && <Notice tone="error">{state.error}</Notice>}
+
       <SubmitButton>
         <Check aria-hidden="true" />
         Guardar
       </SubmitButton>
-
-      <div aria-live="polite" className="min-h-5">
-        {!state.success && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {state.error}
-          </p>
-        )}
-        {didSubmit && state.success && (
-          <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-            Guardado.
-          </p>
-        )}
-      </div>
     </form>
   )
 }

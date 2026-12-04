@@ -4,23 +4,20 @@ import Link from 'next/link'
 import { Clock, LayoutGrid, MoonStar, Plus } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Notice } from '@/components/ui/notice'
 
 /**
  * Realtime se cayó y la grilla pasó a polling.
  *
- * Es un div de warning ámbar y NO `ErrorState`: la degradación es RECUPERABLE, y
+ * Es un aviso de atención y NO `ErrorState`: la degradación es RECUPERABLE, y
  * la paleta roja de `ErrorState` implicaría un error fatal — sobreactuaría la
  * severidad de algo que se arregla solo cuando vuelve el websocket.
  */
 export function GridOfflineBanner() {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="rounded-md border border-warning/30 bg-warning/10 px-4 py-2 text-sm text-amber-800 dark:text-amber-200"
-    >
-      Sin internet. Los turnos que ves pueden estar desactualizados.
-    </div>
+    <Notice tone="warning" role="status" aria-live="polite" title="Sin internet.">
+      Los turnos que ves pueden estar desactualizados.
+    </Notice>
   )
 }
 

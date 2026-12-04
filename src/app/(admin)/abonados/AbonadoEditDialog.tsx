@@ -13,7 +13,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { FieldError } from '@/components/ui/field-error'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { formatTime } from '@/lib/format'
 import { selectClass } from '@/components/booking/create-modal/styles'
@@ -353,17 +355,9 @@ export function AbonadoEditDialog({
 
             <div aria-live="polite" className="space-y-1 text-sm">
               {!hasChanges && <p className="text-muted-foreground">No cambiaste nada.</p>}
-              {hasChanges && fieldError !== null && (
-                <p role="alert" className="text-red-700 dark:text-red-300">
-                  {fieldError}
-                </p>
-              )}
+              {hasChanges && fieldError !== null && <FieldError>{fieldError}</FieldError>}
               {previewLoading && <p className="text-muted-foreground">Revisando las fechas…</p>}
-              {preview && !preview.success && (
-                <p role="alert" className="text-red-700 dark:text-red-300">
-                  {preview.error}
-                </p>
-              )}
+              {preview && !preview.success && <Notice tone="error">{preview.error}</Notice>}
               {previewData && previewData.futureSessions === 0 && (
                 <p className="text-muted-foreground">
                   Este turno fijo no tiene fechas por venir. Los cambios valen para las próximas que
@@ -377,11 +371,11 @@ export function AbonadoEditDialog({
                 <p>Se mueven {fechas(previewData.moved)}.</p>
               )}
               {previewData && previewData.notMoved > 0 && !blocked && (
-                <p className="text-amber-700 dark:text-amber-300">
+                <Notice tone="warning">
                   {previewData.notMoved === 1
                     ? '1 fecha se queda en su horario actual porque ya pasó, está en un día cerrado, se movió a mano o es posterior al fin del turno fijo.'
                     : `${previewData.notMoved} fechas se quedan en su horario actual porque ya pasaron, están en un día cerrado, se movieron a mano o son posteriores al fin del turno fijo.`}
-                </p>
+                </Notice>
               )}
               {previewData && previewData.keptOwnPrice > 0 && (
                 <p className="text-muted-foreground">
@@ -400,10 +394,7 @@ export function AbonadoEditDialog({
             </div>
 
             {(conflictDates.length > 0 || fixedConflict) && (
-              <div
-                role="alert"
-                className="space-y-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
-              >
+              <Notice tone="warning" role="alert">
                 {fixedConflict && <p>Ya hay otro turno fijo en ese día, horario y cancha.</p>}
                 {conflictDates.length > 0 && (
                   <>
@@ -413,17 +404,14 @@ export function AbonadoEditDialog({
                     </p>
                     <ul className="flex flex-wrap gap-1.5 text-xs">
                       {conflictDates.map((d) => (
-                        <li
-                          key={d}
-                          className="rounded-full bg-amber-100 px-2 py-0.5 dark:bg-amber-500/15"
-                        >
+                        <li key={d} className="rounded-full bg-muted px-2 py-0.5">
                           {shortDate(d)}
                         </li>
                       ))}
                     </ul>
                   </>
                 )}
-              </div>
+              </Notice>
             )}
           </DialogBody>
 
@@ -431,9 +419,7 @@ export function AbonadoEditDialog({
               sobra para que su texto no se corte. */}
           <DialogFooter>
             {serverError && conflictDates.length === 0 && !fixedConflict && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {serverError.error}
-              </p>
+              <Notice tone="error">{serverError.error}</Notice>
             )}
             <div className="flex gap-2.5">
               <Button

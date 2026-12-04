@@ -5,6 +5,7 @@ import { Gift, Link2 } from 'lucide-react'
 import { CopyField } from '@/components/actions/copy-field'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { buildReferralWhatsappHref } from '@/lib/dashboard/referral-share'
 import { TONE_BADGE } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -156,15 +157,11 @@ function ShareBlock({
         </div>
       ) : (
         <div className="space-y-2">
+          {error && <Notice tone="error">{error}</Notice>}
           <Button type="button" onClick={handleGenerate} isLoading={pending} disabled={pending}>
             {!pending && <Link2 aria-hidden />}
             Generar mi link
           </Button>
-          {error && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
-          )}
         </div>
       )}
     </div>

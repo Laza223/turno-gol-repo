@@ -96,7 +96,9 @@ export const PideElPrecioDelDiaSinTarifa: Story = {
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Falta el precio del domingo.')
     await expect(canvas.getByLabelText('Cancha 1')).toHaveValue('84.000')
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar horarios y precios' }))
-    await expect(await canvas.findByRole('status')).toHaveTextContent('Horarios guardados.')
+    // Sin precios completados solos, el éxito se avisa con un toast (fuera del canvas).
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Horarios guardados.')).toBeInTheDocument()
   },
 }
 

@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react'
 import { Check, Wallet } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { UpdateMpPayerEmailResult } from './actions'
 
@@ -101,25 +102,23 @@ export function MpPayerEmailSection({
           </p>
         </div>
 
+        {/* La región vive siempre en el DOM: un aviso que aparece ya con texto no todos los
+            lectores de pantalla lo anuncian. Vacía no suma el espacio del form (`empty:mb-0`). */}
+        <div aria-live="polite" className="empty:mb-0">
+          {!state.success && <Notice tone="error">{state.error}</Notice>}
+          {saved !== undefined && (
+            <Notice tone="success" role="status">
+              {saved
+                ? 'Guardado. Ya podés activar tu cuota con esta cuenta.'
+                : 'Listo: volvemos a cobrarte al email de tu cuenta de TurnoGol.'}
+            </Notice>
+          )}
+        </div>
+
         <SubmitButton pendingLabel="Guardando…">
           <Check aria-hidden="true" />
           Guardar
         </SubmitButton>
-
-        <div aria-live="polite">
-          {!state.success && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
-          {saved !== undefined && (
-            <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-              {saved
-                ? 'Guardado. Ya podés activar tu cuota con esta cuenta.'
-                : 'Listo: volvemos a cobrarte al email de tu cuenta de TurnoGol.'}
-            </p>
-          )}
-        </div>
       </form>
     </section>
   )

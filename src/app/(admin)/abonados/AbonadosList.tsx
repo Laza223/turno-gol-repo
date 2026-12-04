@@ -8,7 +8,6 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   CalendarX,
   FileSpreadsheet,
-  Info,
   Pencil,
   RotateCcw,
   SlidersHorizontal,
@@ -30,6 +29,7 @@ import type {
 import type { AbonadoActionResult } from './actions'
 import type { PreviewAbonadoSlotsInput, PreviewAbonadoSlotsResult } from './nuevo/actions'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ResponsiveList } from '@/components/ui/responsive-list'
 import { Th, Td, Tr } from '@/components/ui/table'
@@ -253,22 +253,18 @@ export function AbonadosList({
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/10 p-3.5 text-xs text-blue-900 dark:text-blue-200">
-        <div className="flex items-center gap-2">
-          <Info className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-          <span>
-            <strong>¿Avisan que no vienen un día?</strong> Cancelá solo ese turno desde la{' '}
-            <strong>Grilla</strong> o la <strong>Agenda</strong>. El turno fijo sigue. Para cambiar
-            todas las fechas, usá <strong>Editar turno fijo</strong>.
-          </span>
-        </div>
-        <Link
-          href="/grilla"
-          className="shrink-0 font-semibold underline text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-100"
-        >
-          Ir a la Grilla
-        </Link>
-      </div>
+      <Notice
+        tone="info"
+        action={
+          <Link href="/grilla" className="shrink-0 font-semibold underline">
+            Ir a la Grilla
+          </Link>
+        }
+      >
+        <strong>¿Avisan que no vienen un día?</strong> Cancelá solo ese turno desde la{' '}
+        <strong>Grilla</strong> o la <strong>Agenda</strong>. El turno fijo sigue. Para cambiar
+        todas las fechas, usá <strong>Editar turno fijo</strong>.
+      </Notice>
 
       <ResponsiveList
         scrollLabel="Turnos fijos"

@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -430,11 +431,7 @@ export function ProductFormDialog({
         {/* No mueve plata de la caja: sí o no, mitad y mitad (rediseño de botones 2026-12-02, 4B).
             Personas y Productos llevan el molde con sus botones de antes (Lazar, 2026-12-04). */}
         <DialogFooter>
-          {error && (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
           <DecisionButtons
             no={{ label: 'Cancelar', onClick: () => handleClose(false), disabled: isPending }}
             yes={{

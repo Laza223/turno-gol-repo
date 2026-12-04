@@ -7,6 +7,7 @@ import { toast } from '@/hooks/use-toast'
 import { formatArs, formatDateLong } from '@/lib/format'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { priceForDateSlot } from '@/lib/booking/pricing'
 import { endLabelFromMins, hhmmToMins } from '@/shared/time/operating-day'
 import { ContactField } from './ContactField'
@@ -199,9 +200,9 @@ export function TurnoForm({
             </div>
           </div>
           {taken && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+            <Notice tone="warning" role="alert">
               Ese horario ya se ocupó. Elegí otro para seguir.
-            </p>
+            </Notice>
           )}
         </section>
 

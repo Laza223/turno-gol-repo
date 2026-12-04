@@ -9,6 +9,7 @@ import type {
 import type { SearchAbonadoPlayersActionResult } from '../actions'
 import type { PlayerSearchResult } from '@/modules/players/player-search.service'
 import { Badge } from '@/components/ui/badge'
+import { Notice } from '@/components/ui/notice'
 import { PhoneInput } from '@/components/ui/phone-input'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import DatePicker from '@/components/ui/date-picker'
@@ -165,29 +166,20 @@ export function PreviewSlotsView({
       </div>
 
       {conflicts.length > 0 && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-          <div>
-            <span className="font-semibold">Atención:</span> Hay {conflicts.length} fecha
-            {conflicts.length !== 1 ? 's' : ''} que ya{' '}
-            {conflicts.length === 1 ? 'está ocupada' : 'están ocupadas'} por otra reserva.{' '}
-            {conflicts.length === 1 ? 'Esa fecha se saltea' : 'Esas fechas se saltean'} al crear el
-            turno fijo.
-          </div>
-        </div>
+        <Notice tone="warning" title="Atención:">
+          Hay {conflicts.length} fecha
+          {conflicts.length !== 1 ? 's' : ''} que ya{' '}
+          {conflicts.length === 1 ? 'está ocupada' : 'están ocupadas'} por otra reserva.{' '}
+          {conflicts.length === 1 ? 'Esa fecha se saltea' : 'Esas fechas se saltean'} al crear el
+          turno fijo.
+        </Notice>
       )}
 
       {noSlots && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-700 dark:text-red-300"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
-          <span>
-            No se creará ningún turno porque todas las fechas coinciden con reservas existentes.
-            Elegí otro horario o cancha.
-          </span>
-        </div>
+        <Notice tone="error">
+          No se creará ningún turno porque todas las fechas coinciden con reservas existentes. Elegí
+          otro horario o cancha.
+        </Notice>
       )}
 
       <div className="max-h-80 overflow-y-auto rounded-xl border border-border bg-background/50 p-2 space-y-1.5 divide-y divide-border/40">
@@ -779,15 +771,7 @@ export default function AbonadoForm({
             </div>
           </div>
 
-          {previewError && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-700 dark:text-red-300"
-            >
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
-              <span>{previewError}</span>
-            </div>
-          )}
+          {previewError && <Notice tone="error">{previewError}</Notice>}
         </div>
 
         {/* Columna Derecha: Tarjeta de Resumen en Vivo (Desktop Sidebar) */}

@@ -15,6 +15,7 @@ import {
 } from '../billing-copy'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/hooks/use-toast'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -556,12 +557,9 @@ function CourtItem({
                 turnos nuevos. La reactivás cuando quieras.
               </p>
               {warningLines.map((l, i) => (
-                <p
-                  key={i}
-                  className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
-                >
+                <Notice key={i} tone="warning">
                   {l}
-                </p>
+                </Notice>
               ))}
             </div>
           }

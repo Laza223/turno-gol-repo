@@ -21,6 +21,7 @@ import { CourtPhotoPreview } from './CourtPhotoPreview'
 import { Button } from '@/components/ui/button'
 import { ImageUploader } from '@/components/ui/image-uploader'
 import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { toast } from '@/hooks/use-toast'
 
@@ -448,12 +449,9 @@ export function CourtForm({
         </section>
 
         {error && (
-          <p
-            role="alert"
-            className="mx-5 mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-red-700 sm:mx-6 dark:text-red-300"
-          >
+          <Notice tone="error" className="mx-5 mb-4 sm:mx-6">
             {error}
-          </p>
+          </Notice>
         )}
 
         {/* Guardar queda a la vista sin bajar hasta el final. En el teléfono va

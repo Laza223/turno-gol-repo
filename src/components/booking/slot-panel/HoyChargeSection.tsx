@@ -10,6 +10,7 @@ import {
   type ChargeLine,
 } from '@/components/admin/SplitPaymentFields'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { SelectMenu } from '@/components/ui/select-menu'
@@ -183,13 +184,7 @@ export function HoyChargeSection({
       }}
     />
   )
-  const errorText = error ? (
-    // red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-    // token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1.
-    <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-      {error}
-    </p>
-  ) : null
+  const errorText = error ? <Notice tone="error">{error}</Notice> : null
   // En "Todo junto", con pie fijo, el deslizable y su error van juntos al pie.
   const footerCta = tab === 'all' && ctaTarget ? ctaTarget : null
 
@@ -233,23 +228,23 @@ export function HoyChargeSection({
           {consumos?.failed && (
             // "No hay anotados" y "no pudimos ver" no son lo mismo: sin este aviso un fallo
             // de lectura cobraba solo la cancha y las birras quedaban como fiado.
-            <div
+            <Notice
+              tone="warning"
               role="status"
-              className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2"
+              action={
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={consumos.onRetry}
+                  disabled={disabled}
+                  className="shrink-0"
+                >
+                  Reintentar
+                </Button>
+              }
             >
-              <p className={cn('text-sm font-medium', TONE_TEXT.warning)}>
-                No pudimos ver si hay consumos anotados.
-              </p>
-              <Button
-                type="button"
-                variant="link"
-                onClick={consumos.onRetry}
-                disabled={disabled}
-                className="shrink-0"
-              >
-                Reintentar
-              </Button>
-            </div>
+              No pudimos ver si hay consumos anotados.
+            </Notice>
           )}
           <div onFocus={selectAllOnFocus} onMouseDown={selectAllOnMouseDown}>
             <SplitPaymentFields
@@ -262,6 +257,8 @@ export function HoyChargeSection({
               showWords={touched}
             />
           </div>
+          {/* Sin pie fijo (detalle de la reserva), el error va arriba del deslizable (avisos, 2026-12-04). */}
+          {!footerCta && errorText}
           {!footerCta && chargeSlide}
         </>
       )}
@@ -303,18 +300,15 @@ export function HoyChargeSection({
             </>,
             footerCta,
           )
-        : errorText}
+        : tab === 'all'
+          ? null
+          : errorText}
       {awaitingRetry && (
         <>
-          {retryRejection && (
-            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
-              {retryRejection}
-            </p>
-          )}
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          <Notice tone="error" title={retryRejection ?? undefined}>
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
-          </p>
+          </Notice>
           {/* Reintenta el mismo cobro con la misma clave: no puede cobrar dos veces. */}
           <Button
             type="button"

@@ -204,7 +204,7 @@ export const ReintentoRechazadoOfreceDescartar: Story = {
     const canvas = within(canvasElement.ownerDocument.body)
     await userEvent.type(canvas.getByLabelText('Monto (pesos)'), '4500')
     await userEvent.type(canvas.getByLabelText('Descripción'), 'Venta cantina')
-    await userEvent.click(canvas.getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Guardar/ }))
     await userEvent.click(await canvas.findByRole('button', { name: /Reintentar/ }))
     await waitFor(() => expect(canvas.getByText(/Demasiadas operaciones/)).toBeVisible())
     await expect(canvas.getByText(/Se cortó la conexión/)).toBeVisible()

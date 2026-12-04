@@ -66,6 +66,171 @@ function describeExceptions(view: ScheduleView): string {
     .join(' · ')
 }
 
+/**
+ * ¿La jornada de este día termina pasada la medianoche? Lleva "+1 día". Mismo criterio que
+ * effectiveCloseMins (operating-day.ts): con el complejo cerrando después de medianoche, un
+ * cierre <= apertura (excepto '00:00', que YA es fin de día) cruza a la madrugada del día
+ * calendario siguiente.
+ */
+function crossesIntoNextDay(view: ScheduleView, day: DayKey, closesNextDay: boolean): boolean {
+  const eff = effectiveDay(view, day)
+  return (
+    !eff.closed &&
+    closesNextDay &&
+    effectiveCloseMins(eff.open, eff.close, closesNextDay) > END_OF_DAY_MINS
+  )
+}
+
+/** Un día con horario propio que abre y cierra a la misma hora (el general se avisa arriba). */
+function isOwnAllDay(d: ScheduleView['days'][DayKey]): boolean {
+  return d.mode === 'custom' && d.open !== '' && d.open === d.close
+}
+
+function OvernightBadge() {
+  return (
+    <Badge
+      variant="outline"
+      className="whitespace-nowrap text-[10px]"
+      title="Este cierre cruza a la madrugada del día siguiente"
+    >
+      +1 día
+    </Badge>
+  )
+}
+
+/** El tilde de abierto/cerrado con el nombre del día. */
+function DayToggle({
+  label,
+  closed,
+  onToggle,
+}: {
+  label: string
+  closed: boolean
+  onToggle: (open: boolean) => void
+}) {
+  return (
+    // Envuelto en <label> (no <div>): el área tocable pasa de 16x16 (el <input> solo) a 44px
+    // de alto en mobile, y clickear el nombre del día también togglea (semántica correcta de
+    // <label>). aria-label en el input sigue siendo el nombre accesible (gana sobre el texto
+    // del label), sin anuncio duplicado.
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 md:min-h-0">
+      <input
+        type="checkbox"
+        checked={!closed}
+        onChange={(e) => onToggle(e.target.checked)}
+        aria-label={`${label} abierto`}
+        className="h-4 w-4 rounded border-border text-emerald-600 accent-emerald-600 cursor-pointer"
+      />
+      <span
+        className={cn(
+          'text-sm font-semibold transition-colors',
+          closed ? 'text-muted-foreground' : 'text-foreground',
+        )}
+      >
+        {label}
+      </span>
+    </label>
+  )
+}
+
+/** El horario del día mientras su editor está cerrado. */
+function DayTimes({
+  open,
+  close,
+  overnight,
+  className,
+}: {
+  open: string
+  close: string
+  overnight: boolean
+  className: string
+}) {
+  return (
+    <div className={cn('flex min-w-0 flex-wrap items-center gap-1.5 pl-6', className)}>
+      <span className="whitespace-nowrap text-xs font-medium text-muted-foreground bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-600/10">
+        {`${open} a ${close}`}
+      </span>
+      {overnight && <OvernightBadge />}
+    </div>
+  )
+}
+
+/** Lo que va a la derecha del día: "Cerrado", o el botón que abre y cierra su editor. */
+function DayAction({
+  closed,
+  expanded,
+  onPersonalize,
+  onReset,
+}: {
+  closed: boolean
+  expanded: boolean
+  onPersonalize: () => void
+  onReset: () => void
+}) {
+  if (closed) {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
+          TONE_BADGE.neutral,
+        )}
+      >
+        Cerrado
+      </span>
+    )
+  }
+  return (
+    <Button
+      type="button"
+      // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
+      variant="link"
+      size="sm"
+      onClick={expanded ? onReset : onPersonalize}
+    >
+      {expanded ? 'Restablecer' : 'Personalizar'}
+    </Button>
+  )
+}
+
+/** Editor "Horario propio" de un día abierto. */
+function DayEditor({
+  label,
+  open,
+  close,
+  overnight,
+  onChange,
+}: {
+  label: string
+  open: string
+  close: string
+  overnight: boolean
+  onChange: (patch: { open?: string; close?: string }) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-2 mt-1 animate-in fade-in slide-in-from-top-1 duration-200">
+      <span className="text-xs font-medium text-muted-foreground">Horario propio:</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Input
+          type="time"
+          value={open}
+          onChange={(e) => onChange({ open: e.target.value })}
+          aria-label={`${label}: abre`}
+          className="h-11 md:h-8 w-[92px] md:w-[76px] text-xs px-2 py-1 text-center"
+        />
+        <span className="text-xs text-muted-foreground">a</span>
+        <Input
+          type="time"
+          value={close}
+          onChange={(e) => onChange({ close: e.target.value })}
+          aria-label={`${label}: cierra`}
+          className="h-11 md:h-8 w-[92px] md:w-[76px] text-xs px-2 py-1 text-center"
+        />
+        {overnight && <OvernightBadge />}
+      </div>
+    </div>
+  )
+}
+
 type DayCardProps = {
   day: DayKey
   view: ScheduleView
@@ -94,15 +259,8 @@ function DayCard({
   const d = view.days[day]
   const label = DAY_LABELS_LONG[day]
   const closed = d.mode === 'closed'
-  // Mismo criterio que effectiveCloseMins (operating-day.ts): con
-  // "Cierra después de medianoche" activo, un cierre <= apertura
-  // (excepto '00:00', que YA es fin de día) cruza a la madrugada
-  // del día calendario siguiente.
   const eff = effectiveDay(view, day)
-  const crossesMidnight =
-    !closed &&
-    closesNextDay &&
-    effectiveCloseMins(eff.open, eff.close, closesNextDay) > END_OF_DAY_MINS
+  const overnight = crossesIntoNextDay(view, day, closesNextDay)
 
   return (
     <li
@@ -121,117 +279,37 @@ function DayCard({
         {/* En el celular "Miércoles", el horario y "Personalizar" no entran en
             una línea y el horario se partía: ver DAY_ROW. */}
         <div className={cn('flex min-w-0 flex-1 flex-col items-start', dayRow.group)}>
-          {/* Envuelto en <label> (no <div>): el área tocable pasa de
-              16x16 (el <input> solo) a 44px de alto en mobile, y
-              clickear el nombre del día también togglea (semántica
-              correcta de <label>). aria-label en el input sigue
-              siendo el nombre accesible (gana sobre el texto del
-              label), sin anuncio duplicado. */}
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 md:min-h-0">
-            <input
-              type="checkbox"
-              checked={!closed}
-              onChange={(e) => onToggle(e.target.checked)}
-              aria-label={`${label} abierto`}
-              className="h-4 w-4 rounded border-border text-emerald-600 accent-emerald-600 cursor-pointer"
-            />
-            <span
-              className={cn(
-                'text-sm font-semibold transition-colors',
-                closed ? 'text-muted-foreground' : 'text-foreground',
-              )}
-            >
-              {label}
-            </span>
-          </label>
-
+          <DayToggle label={label} closed={closed} onToggle={onToggle} />
           {!closed && !expanded && (
-            <div className={cn('flex min-w-0 flex-wrap items-center gap-1.5 pl-6', dayRow.times)}>
-              <span className="whitespace-nowrap text-xs font-medium text-muted-foreground bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-600/10">
-                {d.mode === 'custom'
-                  ? `${d.open} a ${d.close}`
-                  : `${view.general.open} a ${view.general.close}`}
-              </span>
-              {crossesMidnight && (
-                <Badge
-                  variant="outline"
-                  className="whitespace-nowrap text-[10px]"
-                  title="Este cierre cruza a la madrugada del día siguiente"
-                >
-                  +1 día
-                </Badge>
-              )}
-            </div>
+            <DayTimes
+              open={eff.open}
+              close={eff.close}
+              overnight={overnight}
+              className={dayRow.times}
+            />
           )}
         </div>
-
-        {closed ? (
-          <span
-            className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
-              TONE_BADGE.neutral,
-            )}
-          >
-            Cerrado
-          </span>
-        ) : expanded ? (
-          <Button
-            type="button"
-            // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
-            variant="link"
-            size="sm"
-            onClick={onReset}
-          >
-            Restablecer
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
-            variant="link"
-            size="sm"
-            onClick={onPersonalize}
-          >
-            Personalizar
-          </Button>
-        )}
+        <DayAction
+          closed={closed}
+          expanded={expanded}
+          onPersonalize={onPersonalize}
+          onReset={onReset}
+        />
       </div>
 
       {/* Fila Secundaria: solo con el editor de este día abierto
           (H165 — el disclosure ya no lo decide el `mode`, sino
           `expanded`; "Personalizar" siempre lleva a mode 'custom'). */}
       {!closed && expanded && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-2 mt-1 animate-in fade-in slide-in-from-top-1 duration-200">
-          <span className="text-xs font-medium text-muted-foreground">Horario propio:</span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Input
-              type="time"
-              value={d.open}
-              onChange={(e) => onChange({ open: e.target.value })}
-              aria-label={`${label}: abre`}
-              className="h-11 md:h-8 w-[92px] md:w-[76px] text-xs px-2 py-1 text-center"
-            />
-            <span className="text-xs text-muted-foreground">a</span>
-            <Input
-              type="time"
-              value={d.close}
-              onChange={(e) => onChange({ close: e.target.value })}
-              aria-label={`${label}: cierra`}
-              className="h-11 md:h-8 w-[92px] md:w-[76px] text-xs px-2 py-1 text-center"
-            />
-            {crossesMidnight && (
-              <Badge
-                variant="outline"
-                className="whitespace-nowrap text-[10px]"
-                title="Este cierre cruza a la madrugada del día siguiente"
-              >
-                +1 día
-              </Badge>
-            )}
-          </div>
-        </div>
+        <DayEditor
+          label={label}
+          open={d.open}
+          close={d.close}
+          overnight={overnight}
+          onChange={onChange}
+        />
       )}
-      {d.mode === 'custom' && eff.open !== '' && eff.open === eff.close && <SameTimeNotice />}
+      {isOwnAllDay(d) && <SameTimeNotice />}
     </li>
   )
 }

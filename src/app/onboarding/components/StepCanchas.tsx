@@ -16,6 +16,8 @@ type Props = {
   action: (counts: Record<string, number>) => Promise<WizardActionResult>
   /** "Atrás" desde la primera pantalla. Sin esto vuelve al paso anterior del wizard por ruta. */
   onBack?: () => void
+  /** Link de "Atrás" en la primera pantalla. Por defecto, el paso anterior del alta. */
+  backHref?: string
 }
 
 const DEFAULT_COUNTS: Record<string, number> = { '5': 1 }
@@ -26,7 +28,7 @@ const DEFAULT_COUNTS: Record<string, number> = { '5': 1 }
  * así que un complejo de una sola cancha toca "Siguiente". Las canchas se crean recién
  * en Precios, cuando ya están los horarios.
  */
-export function StepCanchas({ initialCounts, action, onBack }: Props) {
+export function StepCanchas({ initialCounts, action, onBack, backHref }: Props) {
   const [counts, setCounts] = useState<Record<string, number>>(
     initialCounts && Object.keys(initialCounts).length > 0 ? initialCounts : DEFAULT_COUNTS,
   )
@@ -78,7 +80,7 @@ export function StepCanchas({ initialCounts, action, onBack }: Props) {
       isPending={isPending}
       error={error}
       onBack={onBack}
-      backHref={stepPath(1)}
+      backHref={backHref ?? stepPath(1)}
     >
       <ul aria-label="Formatos" className="grid grid-cols-4 gap-2">
         {WIZARD_FORMATS.map((format) => {

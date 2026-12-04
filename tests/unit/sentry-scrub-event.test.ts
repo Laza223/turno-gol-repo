@@ -152,3 +152,21 @@ describe('scrubEvent: el tapado de query strings en textos que no son una URL', 
     )
   })
 })
+
+describe('link de entrega de un complejo (`/entrega/<token>`)', () => {
+  // El token va en el PATH: con él, cualquiera reclama el complejo mientras no venza.
+  const TOKEN = 'Zx9_aB-3kQ7mN2pR5tV8wY1cE4hJ6lO0sU3xA9dF2gH'
+
+  it('tapa el token en la URL, el referer y los textos del evento', () => {
+    const event = {
+      request: {
+        url: `https://turnogol.app/entrega/${TOKEN}`,
+        headers: { referer: `https://turnogol.app/entrega/${TOKEN}?x=1` },
+      },
+      extra: { path: `/entrega/${TOKEN}` },
+    }
+    scrubEvent(event)
+    expect(JSON.stringify(event)).not.toContain(TOKEN)
+    expect(event.request.url).toBe('https://turnogol.app/entrega/[REDACTED]')
+  })
+})

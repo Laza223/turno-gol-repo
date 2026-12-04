@@ -14,8 +14,7 @@ import {
   wizardHoursFrom,
 } from '@/modules/onboarding/onboarding.service'
 import { WIZARD_FORMATS } from '@/modules/onboarding/onboarding.schema'
-import { mostFrequentRulePrice } from '@/modules/courts/pricing-grid'
-import type { CourtRow } from '@/modules/courts/court.types'
+import { hh, INTAKE_LABEL, realPrice } from '@/modules/onboarding/onboarding-summary'
 import { stepPath } from '@/modules/onboarding/onboarding.steps'
 import { withTenantContext } from '@/shared/db/client'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
@@ -23,24 +22,6 @@ import { finishOnboardingAction } from '../actions'
 import { ACTION_BAR_CLASS } from '../components/action-bar'
 import { WizardShell } from '../components/WizardShell'
 import { SIGNUP_ACCENT_CLASS, SIGNUP_TITLE_CLASS } from '../components/signup-style'
-
-const hh = (hour: number) => `${String(hour).padStart(2, '0')}:00`
-
-/** Precio de día y, si hay otro, el de noche con su hora de corte: lo que tiene guardada la primera cancha del formato. */
-function realPrice(courts: readonly CourtRow[], format: number) {
-  const rules = courts.find((c) => c.format === format)?.pricing.rules ?? []
-  const day = mostFrequentRulePrice(rules)
-  if (day === null) return null
-  const night = rules.find((r) => r.price !== day)
-  return { day, night: night ? { price: night.price, from: night.from } : null }
-}
-
-const INTAKE_LABEL: Record<NonNullable<TenantSettings['booking_intake']>, string> = {
-  notebook: 'En un cuaderno o planilla',
-  whatsapp: 'Por WhatsApp',
-  other_app: 'Con otra app',
-  new: 'Recién abro',
-}
 
 function Block({
   title,

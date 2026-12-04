@@ -11,6 +11,7 @@ import {
   Menu,
   MessageCircle,
   ShieldCheck,
+  Store,
   Swords,
   Users,
   X,
@@ -46,6 +47,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: '/super-admin', icon: Activity, label: 'Pulso' },
   { href: '/super-admin/tenants', icon: Building2, label: 'Complejos' },
+  { href: '/super-admin/venta', icon: Store, label: 'Venta' },
   { href: '/super-admin/jugadores', icon: Users, label: 'Jugadores' },
   { href: '/super-admin/whatsapp', icon: MessageCircle, label: 'Bot de WhatsApp', plus: true },
   { href: '/super-admin/rival', icon: Swords, label: 'RIVAL' },

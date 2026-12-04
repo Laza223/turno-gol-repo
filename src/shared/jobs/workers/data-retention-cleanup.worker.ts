@@ -8,6 +8,7 @@ import { isMpAlreadyCancelledPreapprovalError } from '@/modules/payments/mp-toke
 import type { PaymentGateway } from '@/modules/payments/mp-gateway'
 import { isR2Configured } from '@/shared/storage/r2-config'
 import { RIVAL_AVATAR_PREFIX } from '@/modules/players/player-photo.service'
+import { purgeStaleHandoffs } from '@/modules/sales/handoff.service'
 
 /**
  * Estados que el wipe puede borrar con `scheduled_deletion_at` vencido. LISTA
@@ -734,6 +735,16 @@ export async function runDataRetentionCleanup(): Promise<void> {
     await purgeOrphanRivalAvatars()
   } catch (err) {
     logger.error('purge orphan rival avatars failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
+    const count = await purgeStaleHandoffs()
+    logger.info('purged tenant_handoffs', { module: 'data-retention', count })
+  } catch (err) {
+    logger.error('purge tenant_handoffs failed (non-fatal, retried next run)', {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })

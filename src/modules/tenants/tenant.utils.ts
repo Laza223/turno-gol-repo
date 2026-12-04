@@ -74,6 +74,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'torneos',
   // (auth)
   'aceptar-terminos',
+  'entrega',
   'forgot-password',
   'ingresar',
   'login',

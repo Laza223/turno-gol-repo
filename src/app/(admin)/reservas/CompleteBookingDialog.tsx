@@ -2,9 +2,19 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { MessageCircle, Phone, Check, AlertTriangle } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Phone, Check, AlertTriangle } from 'lucide-react'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
+import { buttonVariants } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import { buildWhatsappUrl } from '@/lib/whatsapp'
@@ -110,43 +120,35 @@ export default function CompleteBookingDialog({
 
   return (
     <Dialog open={booking !== null} onOpenChange={handleClose}>
-      <DialogContent className="w-[95vw] max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Dar por jugado</DialogTitle>
+          <DialogDescription>{label}</DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">{label}</p>
 
-        <div className="space-y-4">
+        <DialogBody>
           <AccountSummary booking={booking} summary={summary} />
 
           {hasDebt && <DebtNotice booking={booking} label={label} pendingCents={summary.pending} />}
+        </DialogBody>
 
-          {/* Error */}
+        {/* Sí o no (rediseño de botones 2026-12-03): cambia el estado, no cobra. */}
+        <DialogFooter>
           {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
               {error}
             </p>
           )}
-
-          {/* Actions */}
-          <div className="flex justify-end gap-2.5 pt-2 border-t border-border/60">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleClose(false)}
-              className="h-10 px-4 rounded-lg border border-border bg-card text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
-            >
-              Volver
-            </button>
-            <Button type="button" isLoading={isPending} onClick={submit} className="px-5">
-              {isPending
-                ? 'Guardando...'
-                : hasDebt
-                  ? 'Dar por jugado (queda saldo)'
-                  : 'Dar por jugado'}
-            </Button>
-          </div>
-        </div>
+          <DecisionButtons
+            no={{ label: 'Volver', onClick: () => handleClose(false) }}
+            yes={{
+              label: hasDebt ? 'Dar por jugado (queda saldo)' : 'Dar por jugado',
+              onClick: submit,
+              pending: isPending,
+              pendingLabel: 'Guardando...',
+            }}
+          />
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -235,19 +237,20 @@ function DebtNotice({
         Falta cobrar {formatArs(pendingCents)}
       </p>
       {contactName && contactPhone && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="space-y-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <Phone className="h-3.5 w-3.5" aria-hidden />
             {contactName} · {contactPhone}
           </span>
           {whatsappUrl && (
+            // WhatsApp: blanca con el ícono en un círculo verde (rediseño de botones 2026-12-03).
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
+              className={buttonVariants({ variant: 'whatsapp', className: 'w-full' })}
             >
-              <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+              <WhatsappIcon />
               WhatsApp
             </a>
           )}

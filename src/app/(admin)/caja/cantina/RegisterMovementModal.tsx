@@ -3,9 +3,17 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { Plus } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { chipClass } from '../caja-lib'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import type { CashFlowActionResult } from '../actions'
 import { occurredAtForDate } from './occurred-at'
 import { isValidMovement } from './is-valid-movement'
@@ -14,7 +22,9 @@ import { useUnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
 import { UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { formatArs } from '@/lib/format'
 import type { MethodKey } from '@/lib/payment-method'
-import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
+import { PAYMENT_METHOD_OPTIONS } from '@/lib/payment-method'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { cn } from '@/lib/utils'
 import { MoneyInput } from '@/components/ui/money-input'
 import type { CashFlowCategory, CreateCashFlowInput } from '@/modules/cashflow/cashflow.types'
 
@@ -109,16 +119,21 @@ export function RegisterMovementModal({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    void save()
+  }
+
+  /** `false` si no se guardó: el deslizable vuelve al principio (el error lo muestra el modal). */
+  function save(): Promise<boolean> {
     setError(null)
     if (amountCents == null || amountCents <= 0) {
       setError('Ingresá un monto mayor a $ 0.')
-      return
+      return Promise.resolve(false)
     }
     if (description.trim().length < 1) {
       setError('Ingresá una descripción.')
-      return
+      return Promise.resolve(false)
     }
-    run({
+    return run({
       type,
       category: category as CashFlowCategory,
       method: method as 'cash' | 'transfer' | 'mercadopago' | 'other',
@@ -128,27 +143,30 @@ export function RegisterMovementModal({
     })
   }
 
-  function run(input: Omit<CreateCashFlowInput, 'clientIdempotencyKey'>) {
+  function run(input: Omit<CreateCashFlowInput, 'clientIdempotencyKey'>): Promise<boolean> {
     setError(null)
-    startTransition(async () => {
-      // Una action que tira no puede dejar el modal trabado en "Guardando…"
-      // (eso también traba el cerrar): `send` la atrapa y la deja para reintentar.
-      const res = await attempt.send(input, (payload, clientIdempotencyKey) =>
-        createCashFlowAction({ ...payload, clientIdempotencyKey }),
-      )
-      if (!res) return
-      if (res.success) {
-        toast({ title: 'Movimiento registrado', variant: 'success' })
-        reset()
-        router.refresh()
-        // El mismo modal registra `expense`, que no cambia "Hoy" (income +
-        // adjustments): el fetch extra devuelve el mismo valor.
-        onClose()
-      } else {
-        // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-        // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-        startTransition(() => setError(res.error))
-      }
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        // Una action que tira no puede dejar el modal trabado en "Guardando…"
+        // (eso también traba el cerrar): `send` la atrapa y la deja para reintentar.
+        const res = await attempt.send(input, (payload, clientIdempotencyKey) =>
+          createCashFlowAction({ ...payload, clientIdempotencyKey }),
+        )
+        resolve(res?.success === true)
+        if (!res) return
+        if (res.success) {
+          toast({ title: 'Movimiento registrado', variant: 'success' })
+          reset()
+          router.refresh()
+          // El mismo modal registra `expense`, que no cambia "Hoy" (income +
+          // adjustments): el fetch extra devuelve el mismo valor.
+          onClose()
+        } else {
+          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+          startTransition(() => setError(res.error))
+        }
+      })
     })
   }
 
@@ -162,164 +180,185 @@ export function RegisterMovementModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[95vw] max-w-2xl">
+      <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>Registrar movimiento</DialogTitle>
         </DialogHeader>
         {retry && (
-          <UnconfirmedRetry
-            what={`el movimiento de ${formatArs(retry.amount)}`}
-            retryLabel="Reintentar movimiento"
-            isPending={isPending}
-            onRetry={() => run(retry)}
-            rejection={attempt.retryRejection}
-            onDiscard={() => {
-              attempt.discard()
-              reset()
-              router.refresh()
-              onClose()
-            }}
-          />
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`el movimiento de ${formatArs(retry.amount)}`}
+              retryLabel="Reintentar movimiento"
+              isPending={isPending}
+              onRetry={() => run(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={() => {
+                attempt.discard()
+                reset()
+                router.refresh()
+                onClose()
+              }}
+            />
+          </DialogBody>
         )}
-        <form onSubmit={handleSubmit} className="space-y-4" hidden={retry !== null}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-            {/* Columna Izquierda: Tipo y Categoría */}
-            <div className="space-y-4">
-              <fieldset>
-                <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tipo
-                </legend>
-                <div className="grid grid-cols-3 gap-2">
-                  {TYPES.map((t) => (
-                    <button
-                      key={t.value}
-                      type="button"
-                      disabled={isPending}
-                      aria-pressed={type === t.value}
-                      onClick={() => selectType(t.value)}
-                      className={chipClass(type === t.value)}
+        {/* El form abarca el cuerpo y el pie del molde: el deslizable de abajo es su submit. */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+          hidden={retry !== null}
+        >
+          <DialogBody>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+              {/* Columna Izquierda: Tipo y Categoría */}
+              <div className="space-y-4">
+                <fieldset>
+                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Tipo
+                  </legend>
+                  <div className="grid grid-cols-3 gap-2">
+                    {TYPES.map((t) => (
+                      <button
+                        key={t.value}
+                        type="button"
+                        disabled={isPending}
+                        aria-pressed={type === t.value}
+                        onClick={() => selectType(t.value)}
+                        // De a tres en fila: sin circulito, el elegido con tilde (rediseño 2026-12-02).
+                        className={cn(choiceChipClass(type === t.value, { dot: false }), 'px-2')}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Categoría
+                  </legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CATEGORIES[type].map((c) => (
+                      <button
+                        key={c.value}
+                        type="button"
+                        disabled={isPending}
+                        aria-pressed={category === c.value}
+                        onClick={() => setCategory(c.value)}
+                        // De a dos por renglón: con circulito.
+                        className={cn(choiceChipClass(category === c.value), 'justify-start px-3')}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {type === 'income' && category === 'booking' && (
+                  <p className="text-xs text-muted-foreground">
+                    Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un
+                    turno, abrilo desde Hoy o la Grilla.
+                  </p>
+                )}
+                {type === 'adjustment' && (
+                  <p className="text-xs text-muted-foreground">Suma a lo que entró en el día.</p>
+                )}
+                {type === 'expense' && (
+                  <p className="text-xs text-muted-foreground">
+                    No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.
+                  </p>
+                )}
+                {type === 'income' && (
+                  <p className="text-xs text-muted-foreground">
+                    ¿Vendiste algo de la cantina?{' '}
+                    <Link
+                      href="/dashboard"
+                      className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
                     >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              <fieldset>
-                <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Categoría
-                </legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {CATEGORIES[type].map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      disabled={isPending}
-                      aria-pressed={category === c.value}
-                      onClick={() => setCategory(c.value)}
-                      className={chipClass(category === c.value)}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              {type === 'income' && category === 'booking' && (
-                <p className="text-xs text-muted-foreground">
-                  Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un
-                  turno, abrilo desde Hoy o la Grilla.
-                </p>
-              )}
-              {type === 'adjustment' && (
-                <p className="text-xs text-muted-foreground">Suma a lo que entró en el día.</p>
-              )}
-              {type === 'expense' && (
-                <p className="text-xs text-muted-foreground">
-                  No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.
-                </p>
-              )}
-              {type === 'income' && (
-                <p className="text-xs text-muted-foreground">
-                  ¿Vendiste algo de la cantina?{' '}
-                  <Link
-                    href="/dashboard"
-                    className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                  >
-                    Vendelo desde Hoy
-                  </Link>{' '}
-                  para que descuente el stock.
-                </p>
-              )}
-            </div>
-
-            {/* Columna Derecha: Método, Monto y Descripción */}
-            <div className="space-y-3">
-              <fieldset>
-                <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {type === 'expense' ? '¿Con qué pagaste?' : 'Método de pago'}
-                </legend>
-                <PaymentMethodChips
-                  className="grid grid-cols-2 gap-2"
-                  aria-label="Método de pago"
-                  value={method}
-                  onValueChange={setMethod}
-                  disabled={isPending}
-                />
-              </fieldset>
-
-              <div className="space-y-1">
-                <label htmlFor="cf-amount" className="text-xs font-medium text-foreground">
-                  Monto (pesos)
-                </label>
-                <MoneyInput
-                  id="cf-amount"
-                  valueCents={amountCents}
-                  onValueChange={setAmountCents}
-                />
+                      Vendelo desde Hoy
+                    </Link>{' '}
+                    para que descuente el stock.
+                  </p>
+                )}
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="cf-desc" className="text-xs font-medium text-foreground">
-                  Descripción
-                </label>
-                <textarea
-                  id="cf-desc"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={2}
-                  placeholder={
-                    type === 'income'
-                      ? 'Ej: Alquiler de pecheras, ingreso extra'
-                      : type === 'expense'
-                        ? 'Ej: Pago de luz, compra de hielo, sueldo del encargado'
-                        : 'Ej: Diferencia de caja, corrección'
-                  }
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
-                />
+              {/* Columna Derecha: Método, Monto y Descripción */}
+              <div className="space-y-3">
+                <fieldset>
+                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    {type === 'expense' ? '¿Con qué pagaste?' : 'Método de pago'}
+                  </legend>
+                  {/* De a dos por renglón: con circulito (PaymentMethodChips lo saca con 3 o más). */}
+                  <SegmentedControl
+                    className="grid grid-cols-2 gap-2"
+                    aria-label="Método de pago"
+                    value={method}
+                    onValueChange={setMethod}
+                    options={PAYMENT_METHOD_OPTIONS}
+                    itemClassName={(active) => cn(choiceChipClass(active), 'justify-start px-3')}
+                    disabled={isPending}
+                  />
+                </fieldset>
+
+                <div className="space-y-1">
+                  <label htmlFor="cf-amount" className="text-xs font-medium text-foreground">
+                    Monto (pesos)
+                  </label>
+                  <MoneyInput
+                    id="cf-amount"
+                    valueCents={amountCents}
+                    onValueChange={setAmountCents}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="cf-desc" className="text-xs font-medium text-foreground">
+                    Descripción
+                  </label>
+                  <textarea
+                    id="cf-desc"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={2}
+                    placeholder={
+                      type === 'income'
+                        ? 'Ej: Alquiler de pecheras, ingreso extra'
+                        : type === 'expense'
+                          ? 'Ej: Pago de luz, compra de hielo, sueldo del encargado'
+                          : 'Ej: Diferencia de caja, corrección'
+                    }
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          </DialogBody>
 
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2.5 pt-2 border-t border-border/60">
-            <button
+          {/* Mueve plata de la caja: se desliza (en la computadora, un clic) y "Cancelar" va abajo.
+              El error va pegado a los botones, siempre a la vista (molde de modales). */}
+          <DialogFooter>
+            {error && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {error}
+              </p>
+            )}
+            <SlideToConfirm
+              label={
+                isValid && amountCents != null ? `Guardar ${formatArs(amountCents)}` : 'Guardar'
+              }
+              icon={<Plus aria-hidden className="size-4.5" strokeWidth={2.5} />}
+              disabled={!isValid}
+              onConfirm={save}
+            />
+            <Button
               type="button"
+              variant="outline"
+              className="w-full"
               disabled={isPending}
               onClick={() => handleOpenChange(false)}
-              className="h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-60"
             >
               Cancelar
-            </button>
-            <Button type="submit" disabled={!isValid} isLoading={isPending} className="px-5">
-              {isPending ? 'Guardando…' : 'Guardar'}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

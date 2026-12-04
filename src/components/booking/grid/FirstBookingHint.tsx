@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 /**
  * Hint de primera vez (MASTER §7.2): el vacío enseña la primera acción. Se
@@ -12,13 +13,10 @@ export function FirstBookingHint({ onDismiss }: { onDismiss: () => void }) {
     >
       <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
       <p className="flex-1">Tocá cualquier horario libre para cargar tu primera reserva.</p>
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="shrink-0 rounded-md px-3 min-h-11 md:min-h-9 text-sm font-medium text-emerald-800 transition-colors duration-150 hover:bg-primary/10 dark:text-emerald-300 dark:hover:bg-emerald-500/15"
-      >
+      {/* Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A). */}
+      <Button type="button" variant="link" size="sm" className="shrink-0" onClick={onDismiss}>
         Entendido
-      </button>
+      </Button>
     </div>
   )
 }

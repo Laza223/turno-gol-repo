@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, buttonVariants } from '@/components/ui/button'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Plus, X } from 'lucide-react'
@@ -24,7 +25,7 @@ import { Summary } from './Summary'
 import { usePlayerSearch } from './use-player-search'
 import { useSlotAvailability } from './use-slot-availability'
 import { durationHours, endTimeOptions, toDdMm, weekdayOf, WEEKDAY_NAMES_ES } from './time-options'
-import { readOnlyFieldClass, selectClass } from './styles'
+import { readOnlyFieldClass, selectClass, threeInARow } from './styles'
 import type { ChargeChoice, DepositMethod, TypeFormProps } from './types'
 
 const EVENT_CHIPS = ['Escuelita', 'Torneo', 'Cumpleaños', 'Clase', 'Otro'] as const
@@ -425,7 +426,7 @@ export function EventoForm({
             aria-label="Repetición del evento"
             value={repeatMode}
             onValueChange={handleRepeatModeChange}
-            itemClassName={choiceChipClass}
+            itemClassName={threeInARow}
             options={[
               { value: 'once', label: 'Una vez' },
               { value: 'dates', label: 'Varias fechas' },
@@ -446,7 +447,7 @@ export function EventoForm({
                 onClick={() => pickChip(chip)}
                 // El mismo chip que "Repetición" y "Precio": un solo lenguaje de
                 // "elegido" en todo el modal.
-                className={choiceChipClass(name === chip)}
+                className={choiceChipClass(name === chip, { dot: false })}
               >
                 {chip}
               </button>
@@ -534,22 +535,24 @@ export function EventoForm({
                   aria-label="Agregar fecha"
                   className="h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 7))}
                   disabled={multiDates.length >= 15}
-                  className={choiceChipClass(false)}
                 >
-                  <Plus className="mr-1 inline h-3 w-3" />1 semana
-                </button>
-                <button
+                  <Plus aria-hidden />1 semana
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 1))}
                   disabled={multiDates.length >= 15}
-                  className={choiceChipClass(false)}
                 >
-                  <Plus className="mr-1 inline h-3 w-3" />1 día
-                </button>
+                  <Plus aria-hidden />1 día
+                </Button>
               </div>
             </div>
           )}
@@ -610,7 +613,7 @@ export function EventoForm({
                   <button
                     type="button"
                     onClick={() => setPriceEditing(true)}
-                    className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                    className={buttonVariants({ variant: 'link', size: 'sm' })}
                   >
                     Cambiar
                   </button>
@@ -669,7 +672,7 @@ export function EventoForm({
                       ])
                     }
                   }}
-                  itemClassName={choiceChipClass}
+                  itemClassName={threeInARow}
                   options={[
                     { value: 'unpaid', label: 'Por cobrar' },
                     { value: 'caja', label: 'Cobrar ahora' },

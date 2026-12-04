@@ -11,7 +11,8 @@ import {
 import { formatArs } from '@/lib/format'
 import { listUpcomingYearMonths } from '@/lib/month-bounds'
 import type { AbonadoBillingMode } from '@/modules/settlements/settlement.types'
-import { selectClass } from './styles'
+import { selectClass, threeInARow } from './styles'
+import { buttonVariants } from '@/components/ui/button'
 
 export type InitialSettlementMode = 'later' | 'caja' | 'already_settled'
 
@@ -160,7 +161,7 @@ export function AbonadoBillingFields({
           aria-label="¿Cómo paga?"
           value={billingMode}
           onValueChange={handleModeChange}
-          itemClassName={choiceChipClass}
+          itemClassName={threeInARow}
           options={BILLING_MODES}
         />
       </div>
@@ -198,7 +199,7 @@ export function AbonadoBillingFields({
               <button
                 type="button"
                 onClick={() => onPriceEditingChange(true)}
-                className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                className={buttonVariants({ variant: 'link', size: 'sm' })}
               >
                 Cambiar
               </button>
@@ -235,7 +236,7 @@ export function AbonadoBillingFields({
               aria-label="¿Cómo queda este mes?"
               value={initialSettlement}
               onValueChange={handleInitialSettlement}
-              itemClassName={choiceChipClass}
+              itemClassName={threeInARow}
               options={INITIAL_MONTH_MODES}
             />
           </div>

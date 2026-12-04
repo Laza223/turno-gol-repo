@@ -1,5 +1,6 @@
 'use client'
 
+import { buttonVariants } from '@/components/ui/button'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { toast } from '@/hooks/use-toast'
@@ -240,7 +241,7 @@ export function TurnoForm({
               <button
                 type="button"
                 onClick={() => setPriceEditing(true)}
-                className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                className={buttonVariants({ variant: 'link', size: 'sm' })}
               >
                 Cambiar
               </button>

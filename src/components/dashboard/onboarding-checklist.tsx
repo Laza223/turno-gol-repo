@@ -252,12 +252,7 @@ export function OnboardingChecklist({
             {allDone ? '¡Tu complejo está 100% listo!' : 'Primeros pasos de tu complejo'}
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => toggleMinimized(false)}
-          className="text-xs text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300"
-        >
+        <Button variant="link" size="sm" onClick={() => toggleMinimized(false)}>
           {allDone ? 'Ver checklist' : 'Ver pasos'}
         </Button>
       </div>
@@ -292,9 +287,8 @@ export function OnboardingChecklist({
               size="sm"
               onClick={handleCopyLink}
               data-tour-id="tour-share-link"
-              className="h-11 md:h-8 text-xs"
             >
-              <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              <Copy aria-hidden="true" />
               {copied ? 'Copiado!' : 'Copiar link'}
             </Button>
             {shareError && (
@@ -360,13 +354,7 @@ export function OnboardingChecklist({
           <span className="text-xs font-medium tabular-nums text-muted-foreground">{pct}%</span>
           {staffRole === 'admin' && (
             <div className="flex flex-col items-end gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleDismiss}
-                disabled={dismissed}
-                className="h-11 md:h-9 text-xs"
-              >
+              <Button variant="link" size="sm" onClick={handleDismiss} disabled={dismissed}>
                 {dismissed ? 'Descartado ✓' : 'Descartar'}
               </Button>
               {dismissError && (
@@ -380,12 +368,7 @@ export function OnboardingChecklist({
             </div>
           )}
           {canAutoMinimize && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => toggleMinimized(true)}
-              className="text-xs"
-            >
+            <Button variant="link" size="sm" onClick={() => toggleMinimized(true)}>
               Minimizar
             </Button>
           )}

@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, Copy, Gift, MessageCircle } from 'lucide-react'
+import { Gift, Link2 } from 'lucide-react'
+import { CopyField } from '@/components/actions/copy-field'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { buildReferralWhatsappHref } from '@/lib/dashboard/referral-share'
 import { TONE_BADGE } from '@/lib/status-tone'
@@ -102,16 +104,8 @@ function ShareBlock({
   tenantName: string
   generateAction: GenerateReferralLinkAction
 }) {
-  const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-
-  async function handleCopy() {
-    if (!url) return
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   function handleGenerate() {
     setError(null)
@@ -148,35 +142,22 @@ function ShareBlock({
 
       {url ? (
         <div className="space-y-3">
-          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-sm break-all text-foreground">
-            {url}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={handleCopy}>
-              {copied ? (
-                <Check
-                  className="mr-2 h-4 w-4 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden
-                />
-              ) : (
-                <Copy className="mr-2 h-4 w-4" aria-hidden />
-              )}
-              {copied ? 'Copiado' : 'Copiar link'}
-            </Button>
-            <a
-              href={buildReferralWhatsappHref(tenantName, url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              <MessageCircle className="mr-2 h-4 w-4" aria-hidden />
-              Compartir por WhatsApp
-            </a>
-          </div>
+          {/* El link y "Copiar" en una sola pieza (7A), en lugar del recuadro y el botón aparte. */}
+          <CopyField value={url} display={url.replace(/^https?:\/\//, '')} />
+          <a
+            href={buildReferralWhatsappHref(tenantName, url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: 'whatsapp' })}
+          >
+            <WhatsappIcon />
+            Compartir por WhatsApp
+          </a>
         </div>
       ) : (
         <div className="space-y-2">
           <Button type="button" onClick={handleGenerate} isLoading={pending} disabled={pending}>
+            {!pending && <Link2 aria-hidden />}
             Generar mi link
           </Button>
           {error && (

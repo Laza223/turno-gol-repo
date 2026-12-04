@@ -34,7 +34,9 @@ export function AddClosedDateForm({
 
   return (
     <form action={formAction} onSubmit={() => setDidSubmit(true)} className="space-y-2">
-      <div className="flex items-end gap-3">
+      {/* "Agregar" en su renglón, verde y sin ícono (rediseño de botones, Lazar 2026-12-03): al
+          lado de la fecha quedaba apretado. */}
+      <div className="flex flex-col items-start gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="closedDate">Agregar día cerrado</Label>
           <DatePicker
@@ -47,7 +49,7 @@ export function AddClosedDateForm({
           />
           <input type="hidden" name="date" value={date} />
         </div>
-        <SubmitButton variant="outline" pendingLabel="Agregando…" disabled={!date}>
+        <SubmitButton pendingLabel="Agregando…" disabled={!date}>
           Agregar
         </SubmitButton>
       </div>

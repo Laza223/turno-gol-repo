@@ -70,6 +70,8 @@
   --color-plus: hsl(var(--plus));
   --color-plus-foreground: hsl(var(--plus-foreground));
 
+  --color-whatsapp: hsl(var(--whatsapp));
+
   /* ─── Paleta semántica pineada a los valores de Tailwind 3 ─────────────────
    *
    * Tailwind 4 reescribió su paleta default en OKLCH. Los colores quedan un
@@ -350,6 +352,9 @@
     --info-foreground: 0 0% 100%; /* white — 5.2:1 on blue-600 */
     --plus: 262 83% 58%; /* violet-600 #7C3AED — TurnoGol Plus (lo pago con IA), nunca un estado */
     --plus-foreground: 0 0% 100%; /* white — 5.7:1 on violet-600 */
+    /* Verde de WhatsApp (#25D366): solo el círculo del ícono en los botones que mandan un
+       mensaje. Igual en los dos temas; nunca fondo de texto (blanco encima da 2:1). */
+    --whatsapp: 142 70% 49%;
 
     /* Layout shell — field texture overlay */
     --shell-bg: 221 32% 14%; /* slate-900 #1E2535 — dark shell bg */
@@ -641,6 +646,26 @@ html:has([data-fixed-cta]) {
     0 0 44px -8px rgba(16, 185, 129, 0.35);
 }
 
+/* ─── Pie de los modales (molde 2026-12-04) ───────────────────────────────
+   Los botones fijos abajo se separan del contenido con una sombra suave hacia arriba, sin línea
+   ni franja gris (la parte de abajo de la variante A, elegida por el dueño). */
+.dialog-footer {
+  box-shadow: 0 -10px 16px -10px rgba(2, 6, 23, 0.18);
+}
+.dark .dialog-footer {
+  box-shadow: 0 -12px 18px -10px rgba(0, 0, 0, 0.7);
+}
+
+/* Con un modal del panel abierto en el teléfono, los avisos bajan desde arriba: abajo tapaban
+   los botones fijos del pie. Sin capa, para ganarle al `bottom-0` del viewport de avisos. */
+@media (max-width: 767.98px) {
+  html:has([data-dialog-sheet][data-state='open']) [data-toast-viewport] {
+    top: 0;
+    bottom: auto;
+    padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
+  }
+}
+
 /* ─── Banda de page-header premium (theme-adaptive) ────────────────────────
    Light = gradiente con tinte emerald visible + shimmer diagonal lento + borde
    inferior accent. Dark = fondo profundo + glow emerald intenso + shimmer.
@@ -844,6 +869,25 @@ html.dark:has([data-portal-fields]) {
     hsl(var(--muted)) 70%
   );
   background-size: 200% 100%;
+}
+
+/* Deslizable de confirmación (`SlideToConfirm`): un toque solo no confirma nada; el círculo
+   amaga hacia la derecha para mostrar el gesto. Con "reducir movimiento" lo corta el bloque de abajo. */
+@keyframes slide-confirm-nudge {
+  0%,
+  100% {
+    translate: 0;
+  }
+  35% {
+    translate: 18px;
+  }
+  65% {
+    translate: 6px;
+  }
+}
+
+.slide-confirm-nudge {
+  animation: slide-confirm-nudge 420ms ease-out 1;
 }
 
 /* ─── Accessibility: prefers-reduced-motion ─────────────────────────────

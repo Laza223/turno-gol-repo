@@ -2,7 +2,16 @@
 
 import { useState, useTransition } from 'react'
 import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { NotebookPen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatArs } from '@/lib/format'
@@ -117,50 +126,53 @@ export function TabDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Anotar fiado</DialogTitle>
         </DialogHeader>
         {retry && (
-          <UnconfirmedRetry
-            what={`el fiado de ${formatArs(retry.total)} a nombre de ${retry.debtorName}`}
-            retryLabel="Reintentar fiado"
-            isPending={tabPending}
-            onRetry={() => runTab(retry)}
-            rejection={attempt.retryRejection}
-            onDiscard={onDiscard}
-          />
-        )}
-        <div className="space-y-4" hidden={retry !== null}>
-          <div className="space-y-1">
-            <Label htmlFor="tab-debtor-name">¿A nombre de quién?</Label>
-            <Input
-              id="tab-debtor-name"
-              value={debtorName}
-              onChange={(e) => setDebtorName(e.target.value)}
-              placeholder="Ej: Juan (cancha 2, 22:00)"
-              maxLength={80}
-              disabled={tabPending}
-              autoFocus
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`el fiado de ${formatArs(retry.total)} a nombre de ${retry.debtorName}`}
+              retryLabel="Reintentar fiado"
+              isPending={tabPending}
+              onRetry={() => runTab(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={onDiscard}
             />
-          </div>
-          {tabError && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {tabError}
+          </DialogBody>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null}>
+          <DialogBody>
+            <div className="space-y-1">
+              <Label htmlFor="tab-debtor-name">¿A nombre de quién?</Label>
+              <Input
+                id="tab-debtor-name"
+                value={debtorName}
+                onChange={(e) => setDebtorName(e.target.value)}
+                placeholder="Ej: Juan (cancha 2, 22:00)"
+                maxLength={80}
+                disabled={tabPending}
+                autoFocus
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              El stock sale ahora. La plata entra cuando lo cobrás en Caja, Cuentas, “Fiados sin
+              cobrar”.
             </p>
-          )}
-          <button
-            type="button"
-            onClick={submitTab}
-            disabled={tabPending}
-            className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-          >
-            {tabPending ? 'Anotando…' : `Anotar fiado · ${formatArs(total)}`}
-          </button>
-          <p className="text-xs text-muted-foreground">
-            El stock sale ahora. La plata entra cuando lo cobrás en Caja, Cuentas, “Fiados sin
-            cobrar”.
-          </p>
+          </DialogBody>
+          <DialogFooter>
+            {tabError && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {tabError}
+              </p>
+            )}
+            {/* Anota, no cobra: verde con el ícono en un círculo (rediseño de botones 2026-12-02, 2B). */}
+            <Button type="button" onClick={submitTab} disabled={tabPending} className="w-full">
+              <NotebookPen aria-hidden />
+              {tabPending ? 'Anotando…' : `Anotar fiado · ${formatArs(total)}`}
+            </Button>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { MapPin, AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Check, MapPin } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import AddressFinder from '@/components/geo/AddressFinder'
 import type { UpdateTenantLocationResult } from './actions'
@@ -98,7 +98,10 @@ export function TenantLocationForm({
           />
         </div>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar ubicación</SubmitButton>
+        <SubmitButton pendingLabel="Guardando…">
+          <Check aria-hidden="true" />
+          Guardar ubicación
+        </SubmitButton>
 
         <div aria-live="polite">
           {!state.success && (

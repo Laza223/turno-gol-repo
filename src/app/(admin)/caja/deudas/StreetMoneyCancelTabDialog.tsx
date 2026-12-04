@@ -3,7 +3,18 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { X } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toast } from '@/hooks/use-toast'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
@@ -47,46 +58,51 @@ export function StreetMoneyCancelTabDialog({
     }
   }
 
-  function submit() {
-    if (!row) return
+  /** `false` si no se anuló: el deslizable vuelve al principio (el error se ve arriba). */
+  function submit(): Promise<boolean> {
+    if (!row) return Promise.resolve(false)
     const trimmed = reason.trim()
     if (trimmed === '') {
       setError('Escribí por qué anulás el fiado.')
-      return
+      return Promise.resolve(false)
     }
     setError(null)
-    startTransition(async () => {
-      try {
-        const res = await cancelTabAction({ tabId: row.refId, reason: trimmed })
-        if (res.success) {
-          toast({ title: 'Fiado anulado', variant: 'success' })
-          setLastRefId(null)
-          onClose()
-          router.refresh()
-        } else {
-          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-          startTransition(() => setError(res.error))
+    return new Promise((resolve) =>
+      startTransition(async () => {
+        try {
+          const res = await cancelTabAction({ tabId: row.refId, reason: trimmed })
+          resolve(res.success)
+          if (res.success) {
+            toast({ title: 'Fiado anulado', variant: 'success' })
+            setLastRefId(null)
+            onClose()
+            router.refresh()
+          } else {
+            // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+            // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+            startTransition(() => setError(res.error))
+          }
+        } catch (err) {
+          resolve(false)
+          Sentry.captureException(err)
+          startTransition(() =>
+            setError('No pudimos anular el fiado. Revisá tu internet y probá de nuevo.'),
+          )
         }
-      } catch (err) {
-        Sentry.captureException(err)
-        startTransition(() =>
-          setError('No pudimos anular el fiado. Revisá tu internet y probá de nuevo.'),
-        )
-      }
-    })
+      }),
+    )
   }
 
   return (
     <Dialog open={row !== null} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md" onCloseAutoFocus={refocusOpenDialog}>
+      <DialogContent onCloseAutoFocus={refocusOpenDialog}>
         <DialogHeader>
           <DialogTitle>Anular fiado: {row?.debtorName}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-xs text-muted-foreground">
+          <DialogDescription>
             El stock vuelve a sumarse. No mueve la caja porque este fiado nunca se cobró.
-          </p>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
           <div className="space-y-1">
             <Label htmlFor="street-money-cancel-reason">Motivo</Label>
             <textarea
@@ -99,20 +115,30 @@ export function StreetMoneyCancelTabDialog({
               className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
             />
           </div>
+        </DialogBody>
+        {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
+        <DialogFooter>
           {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
               {error}
             </p>
           )}
-          <button
+          <SlideToConfirm
+            tone="danger"
+            label="Anular fiado"
+            icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
+            onConfirm={submit}
+          />
+          <Button
             type="button"
-            onClick={submit}
+            variant="outline"
+            className="w-full"
             disabled={isPending}
-            className="h-12 w-full rounded-md border border-red-600 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-60 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-500/10"
+            onClick={() => handleOpenChange(false)}
           >
-            {isPending ? 'Anulando…' : 'Anular fiado'}
-          </button>
-        </div>
+            Volver
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

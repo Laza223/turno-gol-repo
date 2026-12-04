@@ -40,7 +40,8 @@ import {
   Sparkles,
   Check,
 } from 'lucide-react'
-import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
+import { Button } from '@/components/ui/button'
 
 export type SubmitNewAbonadoAction = (
   prevState: NewAbonadoState,
@@ -214,34 +215,18 @@ export function PreviewSlotsView({
         })}
       </div>
 
-      <div className="flex gap-3 flex-wrap pt-2 border-t border-border">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={isConfirming}
-          className="h-11 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-accent transition-all active:scale-[0.98]"
-        >
-          Volver a editar
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={noSlots || isConfirming}
-          className="h-11 rounded-xl bg-primary px-4 lg:px-6 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50 transition flex items-center gap-2 active:scale-[0.98]"
-        >
-          {isConfirming ? (
-            <>
-              <TgBallSpinner size="xs" aria-hidden />
-              Creando turno fijo…
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="h-4 w-4" />
-              Crear turno fijo
-            </>
-          )}
-        </button>
-      </div>
+      {/* Crear no cobra: es un sí o no (rediseño de botones 2026-12-03). */}
+      <DecisionButtons
+        className="pt-3 border-t border-border"
+        no={{ label: 'Volver a editar', onClick: onBack }}
+        yes={{
+          label: 'Crear turno fijo',
+          onClick: onConfirm,
+          disabled: noSlots,
+          pending: isConfirming,
+          pendingLabel: 'Creando turno fijo…',
+        }}
+      />
     </div>
   )
 }
@@ -886,23 +871,10 @@ export default function AbonadoForm({
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={isPreviewing}
-              className="w-full h-11 rounded-xl bg-primary px-4 lg:px-6 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-60 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
-            >
-              {isPreviewing ? (
-                <>
-                  <TgBallSpinner size="xs" aria-hidden />
-                  Procesando...
-                </>
-              ) : (
-                <>
-                  Continuar
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
+            <Button type="submit" isLoading={isPreviewing} className="w-full">
+              {isPreviewing ? 'Procesando...' : 'Continuar'}
+              {!isPreviewing && <ArrowRight aria-hidden="true" />}
+            </Button>
           </div>
         </div>
       </div>

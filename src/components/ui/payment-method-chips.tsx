@@ -14,6 +14,7 @@ export function PaymentMethodChips<T extends string = MethodKey>({
   options,
   disabled,
   className,
+  dot: dotProp,
   'aria-label': ariaLabel,
 }: {
   value: T
@@ -21,17 +22,24 @@ export function PaymentMethodChips<T extends string = MethodKey>({
   options?: readonly SegmentedControlOption<T>[]
   disabled?: boolean
   className?: string
+  /**
+   * Circulito sí o no. Por defecto lo decide la cantidad (de a tres o más en fila, sin circulito);
+   * una grilla de dos por renglón lo pide a mano aunque sean cuatro opciones.
+   */
+  dot?: boolean
   'aria-label': string
 }) {
+  const opts =
+    options ?? (PAYMENT_METHOD_OPTIONS as unknown as readonly SegmentedControlOption<T>[])
+  // De a tres o más en fila van sin circulito y con tilde; de a dos, con circulito (2026-12-03).
+  const dot = dotProp ?? opts.length < 3
   return (
     <SegmentedControl
       className={className}
       value={value}
       onValueChange={onValueChange}
-      options={
-        options ?? (PAYMENT_METHOD_OPTIONS as unknown as readonly SegmentedControlOption<T>[])
-      }
-      itemClassName={choiceChipClass}
+      options={opts}
+      itemClassName={(active) => choiceChipClass(active, { dot })}
       disabled={disabled}
       aria-label={ariaLabel}
     />

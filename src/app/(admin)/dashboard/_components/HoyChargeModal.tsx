@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { toast } from '@/hooks/use-toast'
 import { newChargeLine } from '@/components/admin/SplitPaymentFields'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
@@ -172,6 +172,8 @@ export function HoyChargeModal({
       : (hasEndedFallback ?? false)
   const court = courts.find((c) => c.id === booking.courtId)
 
+  // El pie fijo del molde (2026-12-04): ahí se dibuja el deslizable de "Todo junto".
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null)
   const [noShowOpen, setNoShowOpen] = useState(false)
   const [canteenOpen, setCanteenOpen] = useState(false)
   const [rescheduleOpen, setRescheduleOpen] = useState(false)
@@ -438,12 +440,11 @@ export function HoyChargeModal({
       >
         <DialogContent
           // Ancho para que los dos equipos entren lado a lado (rediseño 2026-09-25):
-          // cobrar uno y después el otro sin bajar a buscarlo. `grid-cols-1` fija la
-          // columna al ancho del diálogo: sin eso, un renglón que no se parte (el de
-          // "Siguiente para cobrar") la estiraba y en el teléfono todo se salía por la
-          // derecha. Casi todo el alto de la ventana: en la notebook del mostrador
-          // (650 px) el 90% dejaba los dos equipos a medio ver.
-          className="max-w-2xl grid-cols-1 gap-0 p-0 focus:outline-hidden md:max-h-[calc(100dvh-2rem)]"
+          // cobrar uno y después el otro sin bajar a buscarlo. Casi todo el alto de la
+          // ventana: en la notebook del mostrador (650 px) el 85 % dejaba los dos equipos
+          // a medio ver.
+          size="wide"
+          className="focus:outline-hidden md:max-h-[calc(100dvh-2rem)]"
           // El foco arranca en el diálogo y no en el primer control: sería el menú
           // ⋯ (o el campo del monto, que en una tablet abre el teclado antes de
           // que se lea nada). El lector anuncia el título y Tab entra al cobro.
@@ -461,18 +462,19 @@ export function HoyChargeModal({
             late={late}
             showBadge={!mode && !exitUnconfirmed}
             visual={visual}
+            menu={
+              hasMenu ? (
+                <HoyChargeModalMenu
+                  gates={gates}
+                  disabled={isPending || retryTotal !== null}
+                  onEdit={() => setEditOpen(true)}
+                  onReschedule={() => setRescheduleOpen(true)}
+                />
+              ) : undefined
+            }
           />
 
-          {hasMenu && (
-            <HoyChargeModalMenu
-              gates={gates}
-              disabled={isPending || retryTotal !== null}
-              onEdit={() => setEditOpen(true)}
-              onReschedule={() => setRescheduleOpen(true)}
-            />
-          )}
-
-          <div className="flex flex-col gap-4 p-5">
+          <DialogBody>
             {!exitUnconfirmed && (
               <SlotPriceSummary booking={booking} capacity={court?.capacity} late={late} />
             )}
@@ -509,6 +511,7 @@ export function HoyChargeModal({
               confirmDepositPaymentAction={actions.confirmDepositPaymentAction}
               onMutated={onMutated}
               isTournament={isTournament}
+              ctaTarget={footer}
             />
 
             {gates.canWriteOff && actions.writeOffBookingAction && actions.undoWriteOffAction && (
@@ -546,20 +549,23 @@ export function HoyChargeModal({
                 onOpenManageAbonado={() => void openManageAbonado()}
               />
             )}
-          </div>
+          </DialogBody>
 
-          {/* Seguir de largo sin terminar este: un turno a medias (pagó un equipo)
-              queda a medias y vuelve a aparecer en la cola hasta que pague el otro.
-              Con el turno saldado el siguiente ya está arriba, en grande. Pegado
-              abajo: en la notebook del mostrador (650 px de alto) el modal con los
-              dos equipos se desplaza, y esto tiene que estar siempre a la vista. */}
-          {next && !settled && !exitUnconfirmed && (
-            <div className="sticky bottom-0 border-t border-border bg-popover">
+          {/* Pie fijo: el deslizable de "Todo junto" (lo dibuja `HoyChargeSection` con un portal)
+              y seguir de largo sin terminar este. Un turno a medias (pagó un equipo) queda a
+              medias y vuelve a aparecer en la cola hasta que pague el otro. Con el turno saldado
+              el siguiente ya está arriba, en grande. */}
+          {/* Sin nada adentro (otra pestaña, sin siguiente) el pie no ocupa lugar. */}
+          <DialogFooter className="[&:not(:has(>:not(:empty)))]:hidden">
+            {/* Primero, en su propio lugar: un portal se suma al final del nodo y quedaría
+                debajo de "Siguiente para cobrar". */}
+            <div ref={setFooter} className="flex flex-col gap-2 empty:hidden" />
+            {next && !settled && !exitUnconfirmed && (
               <button
                 type="button"
                 onClick={goNext}
                 disabled={locked}
-                className="flex min-h-12 w-full items-center justify-between gap-3 px-5 py-3 text-left text-sm transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60"
+                className="-mx-2 flex min-h-12 items-center justify-between gap-3 rounded-xl px-2 text-left text-sm transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:min-h-10"
               >
                 <span className="min-w-0 truncate text-muted-foreground">
                   Siguiente para cobrar:{' '}
@@ -570,8 +576,8 @@ export function HoyChargeModal({
                 </span>
                 <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>
-            </div>
-          )}
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

@@ -21,13 +21,14 @@ export function DayStepper({
   nextHref: string | null
   className?: string
 }) {
-  const icon = buttonVariants({ variant: 'ghost', size: 'icon' })
+  // Círculo gris de 48 px (40 px desde `md`): rediseño de botones 2026-12-02, tipo 10A.
+  const icon = buttonVariants({ variant: 'secondary', size: 'icon' })
   return (
     <nav aria-label="Día de caja" className={cn('flex items-center gap-1', className)}>
       <Tooltip>
         <TooltipTrigger asChild>
           <Link href={prevHref} aria-label="Día anterior" className={icon}>
-            <ChevronLeft aria-hidden className="h-4 w-4" />
+            <ChevronLeft aria-hidden className="size-5" />
           </Link>
         </TooltipTrigger>
         <TooltipContent>Día anterior</TooltipContent>
@@ -42,7 +43,7 @@ export function DayStepper({
         <TooltipTrigger asChild>
           {nextHref ? (
             <Link href={nextHref} aria-label="Día siguiente" className={icon}>
-              <ChevronRight aria-hidden className="h-4 w-4" />
+              <ChevronRight aria-hidden className="size-5" />
             </Link>
           ) : (
             // `aria-disabled` y no `disabled`: un botón deshabilitado no recibe el
@@ -52,9 +53,9 @@ export function DayStepper({
               type="button"
               aria-disabled="true"
               aria-label="Día siguiente"
-              className={cn(icon, 'cursor-not-allowed opacity-50 hover:bg-transparent')}
+              className={cn(icon, 'cursor-not-allowed opacity-50 hover:bg-secondary')}
             >
-              <ChevronRight aria-hidden className="h-4 w-4" />
+              <ChevronRight aria-hidden className="size-5" />
             </button>
           )}
         </TooltipTrigger>

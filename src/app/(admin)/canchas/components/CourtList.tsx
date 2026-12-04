@@ -4,7 +4,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
-import { ImagePlus, LayoutGrid, Lock } from 'lucide-react'
+import { ImagePlus, LayoutGrid, Lock, Pause, Pencil, Plus, Power, RotateCcw } from 'lucide-react'
 import type { CourtRow } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { CourtActionResult, CourtDeactivationImpactResult } from '../actions'
@@ -108,7 +108,7 @@ function LockedAction({ label, className }: { label: string; className?: string 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground',
+        'inline-flex items-center justify-center gap-1.5 rounded-full border-[1.5px] border-border px-4 text-sm font-medium text-muted-foreground',
         className,
       )}
       title="Solo el dueño puede hacerlo"
@@ -187,12 +187,14 @@ export function CourtList({
     )
   }
 
-  // Texto con el "+" literal sin cambios: fijado por e2e canchas-crud
-  // (`getByRole('button', { name: '+ Nueva cancha' })`).
+  // Verde con el + en un círculo (rediseño de botones 2026-12-03): el "+" dejó de ser texto.
   const newCourt = isAdmin ? (
-    <Button onClick={() => setEditing({ court: null })}>+ Nueva cancha</Button>
+    <Button onClick={() => setEditing({ court: null })}>
+      <Plus aria-hidden="true" />
+      Nueva cancha
+    </Button>
   ) : (
-    <LockedAction label="+ Nueva cancha" className="h-11 md:h-10" />
+    <LockedAction label="Nueva cancha" className="h-12 md:h-10" />
   )
 
   return (
@@ -226,7 +228,7 @@ export function CourtList({
             <span>Cancha</span>
             <span>Precio del turno</span>
             <span>En tu perfil</span>
-            <span className="w-44" />
+            <span className="w-60" />
           </div>
           <ul className="divide-y divide-border">
             {courts.map((court) => (
@@ -457,24 +459,26 @@ function CourtItem({
   const busy = isPending || loadingImpact
   const summary = summarizePricing(court.pricing.rules, openingHours, closesNextDay)
 
+  // Rediseño de botones 2026-12-03: "Pausar" y "Editar" en contorno con ícono; "Reactivar" verde.
   const toggle = (
     <Button
       type="button"
       size="sm"
-      variant={offline ? 'outline' : 'ghost'}
+      variant={offline ? 'default' : 'outline'}
       onClick={handleToggleClick}
       disabled={busy}
-      className={cn(!offline && 'text-muted-foreground')}
     >
+      {offline ? <RotateCcw aria-hidden="true" /> : <Pause aria-hidden="true" />}
       {busy ? '…' : offline ? 'Reactivar' : 'Pausar'}
     </Button>
   )
   const edit = isAdmin ? (
     <Button type="button" size="sm" variant="outline" onClick={() => onEdit()}>
+      <Pencil aria-hidden="true" />
       Editar
     </Button>
   ) : (
-    <LockedAction label="Editar" className="h-10 md:h-9" />
+    <LockedAction label="Editar" className="h-12 md:h-10" />
   )
 
   return (
@@ -510,13 +514,14 @@ function CourtItem({
         )}
       </div>
 
-      {/* En el teléfono, estado y acciones comparten renglón; desde lg son dos columnas. */}
-      <div className="flex items-center justify-between gap-3 lg:contents">
+      {/* En el teléfono, las acciones van en su renglón, mitad y mitad (así el estado no se
+          parte); desde lg son dos columnas. */}
+      <div className="flex flex-col gap-3 lg:contents">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-col lg:items-start">
           <CourtStatusBadge status={currentStatus} />
           <span className="text-xs text-muted-foreground">{COURT_STATUS_HINT[currentStatus]}</span>
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-1.5 lg:w-44">
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:w-60 lg:items-center lg:justify-end">
           {toggle}
           {edit}
         </div>
@@ -532,6 +537,9 @@ function CourtItem({
           description={<p>{billingChangeMessage(billingPreview)}</p>}
           confirmLabel="Activar cancha"
           cancelLabel="Volver"
+          // Cambia lo que paga el complejo: se desliza en verde (en la compu, un clic).
+          confirmStyle="slide"
+          confirmIcon={<Power className="size-4.5" strokeWidth={2.5} aria-hidden />}
           onConfirm={confirmActivateWithBilling}
         />
       )}
@@ -558,6 +566,9 @@ function CourtItem({
             </div>
           }
           variant="destructive"
+          // Tiene vuelta atrás: sí o no mitad y mitad, con Pausar en rojo (sin deslizar).
+          confirmStyle="buttons"
+          confirmIcon={<Pause className="size-4.5 shrink-0" strokeWidth={2.5} aria-hidden />}
           confirmLabel="Pausar"
           cancelLabel="Volver"
           onConfirm={onConfirmDeactivate}

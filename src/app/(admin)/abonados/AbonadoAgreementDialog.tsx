@@ -2,7 +2,14 @@
 
 import { useState, useTransition } from 'react'
 import { Check } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -92,93 +99,106 @@ export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSucce
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-display text-lg">
-            Cómo paga · {abonado.contactName}
-          </DialogTitle>
+          <DialogTitle>Cómo paga · {abonado.contactName}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>¿Cómo paga?</Label>
-            <SegmentedControl<AbonadoBillingMode>
-              className="grid grid-cols-3 gap-1.5"
-              aria-label="¿Cómo paga?"
-              value={billingMode}
-              onValueChange={handleModeChange}
-              itemClassName={choiceChipClass}
-              options={MODE_OPTIONS}
-            />
-          </div>
-
-          {billingMode === 'monthly' ? (
+        {/* El form abarca el cuerpo y el pie del molde: "Guardar" es su submit. */}
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <DialogBody>
             <div className="space-y-1.5">
-              <Label htmlFor="edit-abonado-month-price">
-                Precio por mes{' '}
-                <span className="font-normal text-muted-foreground">(o $ 0 si va sin costo)</span>
-              </Label>
-              <MoneyInput
-                id="edit-abonado-month-price"
-                valueCents={agreedAmount}
-                onValueChange={setAgreedAmount}
-                minCents={0}
-                placeholder="Ej: 250000"
+              <Label>¿Cómo paga?</Label>
+              <SegmentedControl<AbonadoBillingMode>
+                className="grid grid-cols-3 gap-1.5"
+                aria-label="¿Cómo paga?"
+                value={billingMode}
+                onValueChange={handleModeChange}
+                // Tres en fila: sin circulito, la elegida con tilde (rediseño de botones 2026-12-03).
+                itemClassName={(active) => choiceChipClass(active, { dot: false })}
+                options={MODE_OPTIONS}
               />
-              <p className="text-xs text-muted-foreground">
-                Los turnos que vienen y todavía no se cobraron dejan de tener precio por fecha: se
-                cobra el mes.
-              </p>
             </div>
-          ) : (
-            <div className="space-y-3">
+
+            {billingMode === 'monthly' ? (
               <div className="space-y-1.5">
-                <Label htmlFor="edit-abonado-session-price">
-                  {billingMode === 'pack' ? 'Precio por turno fuera del pack' : 'Precio por turno'}
+                <Label htmlFor="edit-abonado-month-price">
+                  Precio por mes{' '}
+                  <span className="font-normal text-muted-foreground">(o $ 0 si va sin costo)</span>
                 </Label>
                 <MoneyInput
-                  id="edit-abonado-session-price"
-                  valueCents={pricePerSession}
-                  onValueChange={setPricePerSession}
-                  minCents={1}
-                  required
+                  id="edit-abonado-month-price"
+                  valueCents={agreedAmount}
+                  onValueChange={setAgreedAmount}
+                  minCents={0}
+                  placeholder="Ej: 250000"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Los turnos que vienen y todavía no se cobraron dejan de tener precio por fecha: se
+                  cobra el mes.
+                </p>
               </div>
-              {billingMode === 'pack' && (
+            ) : (
+              <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-abonado-pack-price">
-                    Valor sugerido del pack de 4{' '}
-                    <span className="font-normal text-muted-foreground">(opcional)</span>
+                  <Label htmlFor="edit-abonado-session-price">
+                    {billingMode === 'pack'
+                      ? 'Precio por turno fuera del pack'
+                      : 'Precio por turno'}
                   </Label>
                   <MoneyInput
-                    id="edit-abonado-pack-price"
-                    valueCents={agreedAmount}
-                    onValueChange={setAgreedAmount}
-                    minCents={0}
+                    id="edit-abonado-session-price"
+                    valueCents={pricePerSession}
+                    onValueChange={setPricePerSession}
+                    minCents={1}
+                    required
                   />
                 </div>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Solo cambia los turnos que vienen y todavía no se cobraron ni se saldaron.
+                {billingMode === 'pack' && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-abonado-pack-price">
+                      Valor sugerido del pack de 4{' '}
+                      <span className="font-normal text-muted-foreground">(opcional)</span>
+                    </Label>
+                    <MoneyInput
+                      id="edit-abonado-pack-price"
+                      valueCents={agreedAmount}
+                      onValueChange={setAgreedAmount}
+                      minCents={0}
+                    />
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Solo cambia los turnos que vienen y todavía no se cobraron ni se saldaron.
+                </p>
+              </div>
+            )}
+          </DialogBody>
+
+          {/* Los dos botones en el pie fijo (molde de modales, 2026-12-04); el de guardar ocupa lo que
+              sobra para que su texto no se corte. */}
+          <DialogFooter>
+            {error && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {error}
               </p>
+            )}
+            <div className="flex gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 px-6"
+                onClick={onClose}
+                disabled={isPending}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" className="min-w-0 flex-1" disabled={isPending}>
+                <Check aria-hidden />
+                {isPending ? 'Guardando…' : 'Guardar'}
+              </Button>
             </div>
-          )}
-
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isPending} className="gap-1.5">
-              <Check className="h-4 w-4" aria-hidden />
-              {isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

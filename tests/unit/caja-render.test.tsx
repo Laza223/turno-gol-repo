@@ -68,7 +68,7 @@ describe('RegisterMovementModal — chips', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Transferencia' }))
     fireEvent.change(screen.getByLabelText('Monto (pesos)'), { target: { value: '1234' } })
     fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Hielo' } })
-    fireEvent.submit(screen.getByRole('button', { name: 'Guardar' }).closest('form')!)
+    fireEvent.submit(screen.getByRole('button', { name: /^Guardar/ }).closest('form')!)
 
     await waitFor(() => expect(createCashFlowAction).toHaveBeenCalledOnce())
     expect(createCashFlowAction.mock.calls[0]![0]).toMatchObject({
@@ -97,7 +97,7 @@ describe('RegisterMovementModal — chips', () => {
     expect(pressed('Sueldos')).toBe('true')
     fireEvent.change(screen.getByLabelText('Monto (pesos)'), { target: { value: '500' } })
     fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Sueldo cadete' } })
-    fireEvent.submit(screen.getByRole('button', { name: 'Guardar' }).closest('form')!)
+    fireEvent.submit(screen.getByRole('button', { name: /^Guardar/ }).closest('form')!)
 
     await waitFor(() => expect(createCashFlowAction).toHaveBeenCalledOnce())
     expect(createCashFlowAction.mock.calls[0]![0]).toMatchObject({

@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Building2, AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Building2, Check } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PhoneInput } from '@/components/ui/phone-input'
 import AddressFinder from '@/components/geo/AddressFinder'
@@ -146,7 +146,10 @@ export function TenantProfileForm({
           />
         </div>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar cambios</SubmitButton>
+        <SubmitButton pendingLabel="Guardando…">
+          <Check aria-hidden="true" />
+          Guardar cambios
+        </SubmitButton>
 
         <div aria-live="polite">
           {!state.success && (

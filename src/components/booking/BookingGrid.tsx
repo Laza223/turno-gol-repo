@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { CheckCheck, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { computeArtNow, useArtNow } from '@/hooks/use-art-now'
 import { useNowMs, useNowMsAfterHydration } from '@/hooks/use-now'
 import { useBookingRealtime } from '@/hooks/use-booking-realtime'
@@ -430,31 +432,34 @@ export function BookingGrid({
                 ? '1 turno seleccionado'
                 : `${selectedBatchBookings.length} turnos seleccionados`}
           </p>
-          <div className="flex items-center gap-2">
+          {/* En el celu los tres botones no entran en un renglón (a 390 px "Saldar seleccionados"
+              se salía de la pantalla): baja solo y ocupa todo el ancho. */}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {selectedBatchBookings.length > 0 && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setSelectedBatchIds(new Set())}
-                className="h-9 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent"
               >
                 Limpiar
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              onClick={toggleBatchMode}
-              className="h-9 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent"
-            >
+            <Button type="button" variant="outline" size="sm" onClick={toggleBatchMode}>
+              <X aria-hidden />
               Salir
-            </button>
-            <button
+            </Button>
+            {/* Abre el saldado: verde con el ícono en círculo (rediseño de botones 2026-12-03). */}
+            <Button
               type="button"
+              size="sm"
+              className="grow sm:grow-0"
               disabled={selectedBatchBookings.length === 0}
               onClick={() => setBatchDialogOpen(true)}
-              className="h-9 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
+              <CheckCheck aria-hidden />
               Saldar seleccionados
-            </button>
+            </Button>
           </div>
         </div>
       )}

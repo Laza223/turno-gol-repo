@@ -3,6 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import { Unlink } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import { AbonadoStatusBadge } from '@/app/(admin)/abonados/status-visual'
@@ -40,14 +41,16 @@ export function PlayerFixedSlotsCard({
     <section className="card-premium rounded-xl p-4 lg:p-6">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground">Turnos fijos</h2>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5"
+          className="shrink-0"
         >
-          <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
+          <Unlink aria-hidden="true" />
           Desvincular
-        </button>
+        </Button>
       </div>
 
       <ul className="mt-4 divide-y divide-slate-100 text-sm">
@@ -83,6 +86,8 @@ export function PlayerFixedSlotsCard({
         ]}
         confirmLabel="Desvincular"
         variant="destructive"
+        // Tiene vuelta atrás (se vuelve a vincular): sí o no en rojo, sin deslizar, como pausar una cancha.
+        confirmStyle="buttons"
         onConfirm={async () => {
           const res = await unlinkContactAction(playerId)
           if (res.success) toast({ title: 'Turnos fijos desvinculados' })

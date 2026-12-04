@@ -2,7 +2,14 @@
 
 import { useActionState, useEffect, useRef } from 'react'
 import { SubmitButton } from '@/components/ui/submit-button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from '@/hooks/use-toast'
@@ -83,83 +90,84 @@ export function InviteStaffDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Invitar al equipo</DialogTitle>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              {/* H050: mismo criterio que TenantContactForm — asterisco visible
+        {/* El form abarca el cuerpo y el pie del molde: "Enviar invitación" es su submit. */}
+        <form action={formAction} className="flex min-h-0 flex-1 flex-col">
+          <DialogBody>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                {/* H050: mismo criterio que TenantContactForm — asterisco visible
                   en los campos required, no solo la validación nativa del form. */}
-              <Label htmlFor="firstName">
-                Nombre <span className="text-red-500 dark:text-red-400">*</span>
-              </Label>
-              <Input id="firstName" name="firstName" required className="h-11 md:h-10" />
+                <Label htmlFor="firstName">
+                  Nombre <span className="text-red-500 dark:text-red-400">*</span>
+                </Label>
+                <Input id="firstName" name="firstName" required className="h-11 md:h-10" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="lastName">
+                  Apellido <span className="text-red-500 dark:text-red-400">*</span>
+                </Label>
+                <Input id="lastName" name="lastName" required className="h-11 md:h-10" />
+              </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="lastName">
-                Apellido <span className="text-red-500 dark:text-red-400">*</span>
+              <Label htmlFor="email">
+                Email <span className="text-red-500 dark:text-red-400">*</span>
               </Label>
-              <Input id="lastName" name="lastName" required className="h-11 md:h-10" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                className="h-11 md:h-10"
+              />
+              <p className="text-xs text-muted-foreground">
+                Va a poder operar apenas lo invites. Le mandamos un email para que ponga su
+                contraseña.
+              </p>
             </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="email">
-              Email <span className="text-red-500 dark:text-red-400">*</span>
-            </Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              className="h-11 md:h-10"
-            />
-            <p className="text-xs text-muted-foreground">
-              Va a poder operar apenas lo invites. Le mandamos un email para que ponga su
-              contraseña.
-            </p>
-          </div>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium leading-none">Rol</legend>
-            {STAFF_ROLES.map((role) => (
-              <label
-                key={role}
-                className="flex cursor-pointer items-start gap-3 rounded-md border border-border px-3 py-2 has-checked:border-emerald-600 has-checked:bg-emerald-50 dark:has-checked:bg-emerald-500/10"
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value={role}
-                  defaultChecked={role === DEFAULT_INVITE_ROLE}
-                  className="mt-0.5 h-4 w-4 accent-emerald-600"
-                />
-                <span className="space-y-0.5">
-                  <span className="block text-sm font-medium text-foreground">
-                    {STAFF_ROLE_LABELS[role]}
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium leading-none">Rol</legend>
+              {STAFF_ROLES.map((role) => (
+                <label
+                  key={role}
+                  className="flex cursor-pointer items-start gap-3 rounded-md border border-border px-3 py-2 has-checked:border-emerald-600 has-checked:bg-emerald-50 dark:has-checked:bg-emerald-500/10"
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={role}
+                    defaultChecked={role === DEFAULT_INVITE_ROLE}
+                    className="mt-0.5 h-4 w-4 accent-emerald-600"
+                  />
+                  <span className="space-y-0.5">
+                    <span className="block text-sm font-medium text-foreground">
+                      {STAFF_ROLE_LABELS[role]}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {STAFF_ROLE_DESCRIPTIONS[role]}
+                    </span>
                   </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {STAFF_ROLE_DESCRIPTIONS[role]}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+                </label>
+              ))}
+            </fieldset>
+          </DialogBody>
 
-          {errorMessage && (
-            <p
-              role="alert"
-              className="rounded-md bg-red-50 dark:bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-400 ring-1 ring-inset ring-red-600/20 dark:ring-red-500/30"
-            >
-              {errorMessage}
-            </p>
-          )}
-
-          <SubmitButton className="w-full" pendingLabel="Enviando…">
-            Enviar invitación
-          </SubmitButton>
+          <DialogFooter>
+            {errorMessage && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {errorMessage}
+              </p>
+            )}
+            <SubmitButton className="w-full" pendingLabel="Enviando…">
+              Enviar invitación
+            </SubmitButton>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

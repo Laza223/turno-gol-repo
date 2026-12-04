@@ -125,6 +125,7 @@ export default function CheckoutFlow({
         formato={formato}
         pay={pay}
         label={label}
+        detail={withDeposit ? 'Te lleva a Mercado Pago' : undefined}
         autoConfirmToken={autoConfirmToken}
         intentDegraded={intentDegraded}
         action={createAction}

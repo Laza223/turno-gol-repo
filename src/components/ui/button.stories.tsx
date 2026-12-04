@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { MapPin } from 'lucide-react'
+import { Ban, ChevronLeft, MapPin, MessageCircle, Pencil, Plus, X } from 'lucide-react'
 import { withPortalGlass } from '../../../.storybook/decorators/with-portal-glass'
-import { Button } from './button'
+import { Button, classicButtonClass } from './button'
 
 /**
  * El caso más común en la app es un CTA dentro de un form/card (`.card-premium`,
@@ -48,10 +48,64 @@ export const Tamanos: Story = {
       <Button size="sm">Chico</Button>
       <Button size="default">Default</Button>
       <Button size="lg">Grande</Button>
-      <Button size="icon" aria-label="Cerrar">
-        ×
+      <Button size="icon" variant="secondary" aria-label="Cerrar">
+        <X aria-hidden />
       </Button>
     </div>
+  ),
+}
+
+/**
+ * Los tipos del panel (rediseño de botones 2026-12-03): el verde lleva el ícono en un círculo
+ * pegado al borde; el contorno, el rojo y WhatsApp llevan ícono y palabra; el de solo ícono es un
+ * círculo gris. Todos miden 48 px en el teléfono y 40 px desde `md`.
+ */
+export const TiposDelPanel: Story = {
+  render: () => (
+    <div className="flex max-w-md flex-col gap-3">
+      <Button>
+        <Plus aria-hidden />
+        Nueva cancha
+      </Button>
+      <Button variant="outline">
+        <Pencil aria-hidden />
+        Editar
+      </Button>
+      <Button variant="destructive">
+        <Ban aria-hidden />
+        Cancelar reserva
+      </Button>
+      <Button variant="whatsapp">
+        <MessageCircle aria-hidden />
+        Avisarle por WhatsApp
+      </Button>
+      <div className="flex items-center gap-3">
+        <Button variant="secondary" size="icon" aria-label="Día anterior">
+          <ChevronLeft aria-hidden />
+        </Button>
+        <Button variant="link">Ajustar hora por hora</Button>
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const verde = canvas.getByRole('button', { name: 'Nueva cancha' })
+    // El ícono va adelante: el botón se lo marca para pegar el círculo al borde.
+    await expect(verde).toHaveAttribute('data-icon-start')
+    for (const name of ['Nueva cancha', 'Editar', 'Cancelar reserva', 'Día anterior']) {
+      const height = canvas.getByRole('button', { name }).getBoundingClientRect().height
+      // 48 px en el teléfono, 40 px desde `md`: el viewport de la story decide cuál.
+      await expect([40, 48]).toContain(Math.round(height))
+    }
+  },
+}
+
+/** El botón de antes, solo para lo que el dueño eligió dejar como estaba (Productos, Reposición). */
+export const Clasico: Story = {
+  render: () => (
+    <button type="button" className={classicButtonClass('default')}>
+      Registrar reposición
+    </button>
   ),
 }
 

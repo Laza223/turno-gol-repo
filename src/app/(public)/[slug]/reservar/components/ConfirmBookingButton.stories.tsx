@@ -49,9 +49,16 @@ export const SinSena: Story = {
   },
 }
 
-/** Con seña: el botón dice lo que hace, "Pagar seña" (con el monto si el complejo muestra precios). */
+/**
+ * Con seña: el botón dice lo que hace, "Pagar seña" (con el monto si el complejo muestra precios), y
+ * abajo que lleva a Mercado Pago.
+ */
 export const ConSena: Story = {
-  args: { label: 'Pagar seña · $ 6.000', action: fn(async () => undefined) },
+  args: {
+    label: 'Pagar seña · $ 6.000',
+    detail: 'Te lleva a Mercado Pago',
+    action: fn(async () => undefined),
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('button', { name: /^Pagar seña/ })).toBeEnabled()
@@ -79,16 +86,23 @@ export const QueViaja: Story = {
 
 const procesando = pendingAction<void>(undefined)
 
-/** Pendiente: "Procesando…" y deshabilitado, un solo envío. */
+/**
+ * Pendiente: "Procesando…" y ocupado, un solo envío (con mouse el deslizable es un clic; el gesto
+ * con el dedo se prueba en las stories de `SlideToConfirm`).
+ */
 export const Pendiente: Story = {
   args: { label: 'Pagar seña', action: fn(procesando.action) },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /^Pagar seña/ }))
-    const pending = await canvas.findByRole('button', { name: /confirmando/i })
-    await expect(pending).toBeDisabled()
+    const button = canvas.getByRole('button', { name: /^Pagar seña/ })
+    await userEvent.click(button)
+    await expect(await canvas.findByText('Procesando…')).toBeInTheDocument()
+    await expect(button).toHaveAttribute('aria-busy', 'true')
+    // Un segundo clic no manda otro envío.
+    await userEvent.click(button)
+    await expect(args.action).toHaveBeenCalledTimes(1)
     // Última story que usa `procesando`: se libera para no dejar viva la transición.
-    await procesando.release(pending)
+    await procesando.release()
   },
 }
 

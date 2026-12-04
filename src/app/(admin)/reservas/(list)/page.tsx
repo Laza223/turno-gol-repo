@@ -1,7 +1,8 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { CalendarX, CalendarDays } from 'lucide-react'
+import { CalendarX, CalendarDays, Search } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { addDays } from '@/shared/dates/art'
@@ -169,16 +170,15 @@ export default async function ReservasPage(props: Props) {
             q ? (
               <Link
                 href={buildHref({ dia: oppositeScope, status, q, cancha: courtId ?? '' })}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                data-icon-start=""
+                className={buttonVariants()}
               >
+                <Search aria-hidden="true" />
                 Buscar en {oppositeScope === 'proximos' ? 'Próximos' : 'Pasados'}
               </Link>
             ) : (
-              <Link
-                href="/grilla"
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              <Link href="/grilla" data-icon-start="" className={buttonVariants()}>
+                <CalendarDays aria-hidden="true" />
                 Ir a la Grilla
               </Link>
             )

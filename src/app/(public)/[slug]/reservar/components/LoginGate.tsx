@@ -458,7 +458,7 @@ export default function LoginGate({
   const gate = useGate(action, googleAction, rival ? 'rival' : 'reservar')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={GATE_CONTENT}>
+      <DialogContent layout="classic" className={GATE_CONTENT}>
         <GateBody
           gate={gate}
           Title={DialogHeading}

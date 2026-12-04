@@ -4,6 +4,8 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { CircleOff } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import type { SubscriptionStatus } from '@/modules/billing/billing.types'
@@ -135,16 +137,18 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
       <h2 className="text-base font-semibold text-foreground">Dar de baja TurnoGol</h2>
       <p className="mt-1 text-sm text-muted-foreground">{intro}</p>
 
-      <button
+      <Button
         type="button"
+        variant="destructive"
+        className="mt-4"
         onClick={() => {
           setReason('')
           setOpen(true)
         }}
-        className="mt-4 h-11 md:h-9 rounded-lg border border-red-200 dark:border-red-500/30 bg-card px-4 text-sm font-semibold text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
       >
+        <CircleOff aria-hidden />
         Dar de baja
-      </button>
+      </Button>
 
       <ConfirmDialog
         open={open}

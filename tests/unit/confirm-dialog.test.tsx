@@ -108,15 +108,15 @@ describe('ConfirmDialog', () => {
       expect(input.getAttribute('aria-describedby')).toBeNull()
     })
 
-    it('modo exact: las clases del pie, del cancelar y del confirmar son las de siempre, byte a byte', () => {
+    it('modo exact: el pie son dos píldoras mitad y mitad, el "no" gris a la izquierda y el "sí" verde (rediseño 2026-12-03)', () => {
       const { confirm } = renderPhrase()
-      expect(confirm.parentElement!.className).toBe('flex justify-end gap-2 pt-2')
-      expect(confirm.previousElementSibling!.className).toBe(
-        'h-11 md:h-10 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-      )
-      expect(confirm.className).toBe(
-        'inline-flex h-11 md:h-10 items-center justify-center rounded-md px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-primary hover:bg-primary/90 text-primary-foreground',
-      )
+      expect(confirm.parentElement!.className).toContain('grid-cols-2')
+      const cancel = confirm.previousElementSibling!
+      expect(cancel.textContent).toBe('Cancelar')
+      expect(cancel.className).toContain('bg-secondary')
+      expect(confirm.className).toContain('bg-primary')
+      expect(confirm.className).toContain('rounded-full')
+      expect(confirm.className).toMatch(/\bmin-h-12\b/)
       expect(screen.getByLabelText(/Escribí/i).getAttribute('aria-describedby')).toBeNull()
     })
 

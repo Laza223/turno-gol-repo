@@ -1,4 +1,4 @@
--- 125: alta en campo, parte 2 (docs/decisions/2026-11-30-vendedores.md).
+-- 126: alta en campo, parte 2 (docs/decisions/2026-11-30-vendedores.md).
 --
 -- Tres cosas, todas inertes hasta que el código las use:
 --

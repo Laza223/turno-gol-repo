@@ -100,7 +100,7 @@ describe('cargar el borrador con los servicios del alta', () => {
 
 describe('con el rol de la app (el de producción para los pasos 2 a 5)', () => {
   // Los servicios del alta escriben con `turnogol_app`, que es justo el rol que el
-  // trigger `tenants_draft_guard` (migr. 125) vigila. Acá se corre lo mismo que
+  // trigger `tenants_draft_guard` (migr. 126) vigila. Acá se corre lo mismo que
   // escriben esos servicios, con ese rol: la carga tiene que pasar y el estado no
   // se tiene que poder tocar.
   it('puede editar el borrador y sumarle canchas, pero no sacarlo de borrador', async () => {

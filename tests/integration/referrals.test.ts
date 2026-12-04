@@ -56,7 +56,7 @@ describe('resolveReferralCode', () => {
     expect(await resolveReferralCode(code)).toBeNull()
   })
 
-  it('excluye a un borrador (migr. 124): no existe para nadie hasta que lo reclaman', async () => {
+  it('excluye a un borrador (migr. 125): no existe para nadie hasta que lo reclaman', async () => {
     const { id } = await createTestTenant()
     const code = await ensureReferralCode(id)
     const sql = getSql()

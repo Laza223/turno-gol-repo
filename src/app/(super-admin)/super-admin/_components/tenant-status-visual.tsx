@@ -48,7 +48,7 @@ const TENANT_STATUS_VISUALS: Record<TenantStatus, StatusBadgeVisual> = {
   // Prueba vencida, mora terminada o baja al final del período. `free` es el alias viejo.
   trial_expired: { icon: Clock, label: 'Plan no activo', tone: 'warning' },
   free: { icon: Gift, label: 'Gratis (viejo)', tone: 'info' },
-  // Armado por TurnoGol antes de la visita; todavía sin dueño (migr. 124).
+  // Armado por TurnoGol antes de la visita; todavía sin dueño (migr. 125).
   draft: { icon: PencilLine, label: 'Borrador', tone: 'neutral' },
 }
 

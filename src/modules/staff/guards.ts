@@ -48,7 +48,7 @@ type LifecycleGate = 'open' | 'read_only' | 'blocked' | 'expired'
  * de que el dueño reactive el pago).
  */
 export async function lifecycleGateForStaff(tenant: TenantRow): Promise<LifecycleGate> {
-  // Un borrador (migr. 124) es solo para mirar, también impersonando: no se
+  // Un borrador (migr. 125) es solo para mirar, también impersonando: no se
   // cargan reservas, caja ni clientes hasta que el dueño lo reclama
   // (docs/decisions/2026-11-30-vendedores.md, decisión 3). Lo edita el modo
   // venta del super admin por el pool worker, no por estos guards.

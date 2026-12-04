@@ -4,7 +4,7 @@ import { systemAdmins } from './system-admins'
 import { tenants } from './tenants'
 
 // Link de un solo uso con el que el dueño reclama un complejo en borrador
-// (migr. 125, docs/decisions/2026-11-30-vendedores.md). Del sistema: RLS + FORCE
+// (migr. 126, docs/decisions/2026-11-30-vendedores.md). Del sistema: RLS + FORCE
 // sin policies y cero permisos para la app; solo el pool worker la toca. En la
 // base va el sha256 del token, nunca el token.
 export const tenantHandoffs = pgTable(

@@ -48,18 +48,35 @@ describe('monthWindowArt', () => {
   })
 })
 
+/**
+ * Un ancla a mitad de mes con hora y segundos (la del primer proyecto de
+ * Kapso). La aritmética del ciclo se prueba con ella y no con la vigente, que
+ * cambia cuando se cambia de plan o de proyecto.
+ */
+const ANCHOR_21 = new Date('2026-10-21T02:04:39-03:00')
+
 describe('kapsoCycleWindow', () => {
-  const at = (iso: string, anchor?: Date) => {
+  const at = (iso: string, anchor: Date = ANCHOR_21) => {
     const w = kapsoCycleWindow(new Date(iso), anchor)
     return [w.fromUtc.toISOString(), w.toUtc.toISOString()]
   }
 
-  it('el ciclo vigente: del 21/11 al 21/12 a las 02:04:39 ART', () => {
+  it('el ciclo vigente va del 1 al 1, desde la medianoche ART', () => {
+    expect(at('2026-12-04T15:00:00Z', KAPSO_PLAN.cycleAnchor)).toEqual([
+      '2026-12-01T03:00:00.000Z',
+      '2027-01-01T03:00:00.000Z',
+    ])
+    expect(kapsoCycleWindow(new Date('2026-12-04T15:00:00Z')).startDay).toBe('2026-12-01')
+  })
+
+  it('un ancla del 21 a las 02:04:39 ART: del 21/11 al 21/12', () => {
     expect(at('2026-11-28T12:00:00Z')).toEqual([
       '2026-11-21T05:04:39.000Z',
       '2026-12-21T05:04:39.000Z',
     ])
-    expect(kapsoCycleWindow(new Date('2026-11-28T12:00:00Z')).startDay).toBe('2026-11-21')
+    expect(kapsoCycleWindow(new Date('2026-11-28T12:00:00Z'), ANCHOR_21).startDay).toBe(
+      '2026-11-21',
+    )
   })
 
   it('el 1 del mes no reinicia nada: sigue el mismo ciclo', () => {
@@ -67,8 +84,12 @@ describe('kapsoCycleWindow', () => {
   })
 
   it('el corte es un instante: un segundo antes sigue el ciclo anterior', () => {
-    expect(kapsoCycleWindow(new Date('2026-12-21T05:04:38Z')).startDay).toBe('2026-11-21')
-    expect(kapsoCycleWindow(new Date('2026-12-21T05:04:39Z')).startDay).toBe('2026-12-21')
+    expect(kapsoCycleWindow(new Date('2026-12-21T05:04:38Z'), ANCHOR_21).startDay).toBe(
+      '2026-11-21',
+    )
+    expect(kapsoCycleWindow(new Date('2026-12-21T05:04:39Z'), ANCHOR_21).startDay).toBe(
+      '2026-12-21',
+    )
   })
 
   it('cruza el año', () => {
@@ -114,7 +135,7 @@ describe('kapsoCycleWindow', () => {
 
 describe('projectCycle', () => {
   // Ciclo de 30 días (21/11 → 21/12).
-  const window = kapsoCycleWindow(new Date('2026-11-28T12:00:00Z'))
+  const window = kapsoCycleWindow(new Date('2026-11-28T12:00:00Z'), ANCHOR_21)
   const afterDays = (days: number) => new Date(window.fromUtc.getTime() + days * 86_400_000)
 
   it('proyección lineal sobre el largo del ciclo', () => {
@@ -125,7 +146,7 @@ describe('projectCycle', () => {
 
   it('un ciclo de 31 días proyecta distinto que uno de 30', () => {
     const now = new Date('2026-12-31T05:04:39Z')
-    const long = kapsoCycleWindow(now)
+    const long = kapsoCycleWindow(now, ANCHOR_21)
     const r = projectCycle({ total: 500, limit: 99999, window: long, now })
     expect(r.projected).toBeCloseTo(1550, 5)
   })
@@ -156,7 +177,7 @@ describe('projectCycle', () => {
 })
 
 describe('pickOpsAlerts', () => {
-  const NOW = new Date('2026-11-28T15:07:00Z')
+  const NOW = new Date('2026-12-04T15:07:00Z')
   const base = { now: NOW, cycleTotal: 0, backlog: 0, botErrorPaused: 0 }
   const limit = KAPSO_PLAN.messagesPerCycle
 
@@ -166,25 +187,26 @@ describe('pickOpsAlerts', () => {
 
   it('80%: kapso-80 con el día en que arrancó el ciclo', () => {
     const alerts = pickOpsAlerts({ ...base, cycleTotal: limit * 0.8 })
-    expect(alerts.map((a) => a.key)).toEqual(['kapso-80:2026-11-21'])
-    expect(alerts[0]?.lines[0]).toContain('21 de diciembre')
+    expect(alerts.map((a) => a.key)).toEqual(['kapso-80:2026-12-01'])
+    expect(alerts[0]?.lines[0]).toContain('1 de enero')
   })
 
   it('80% y 100% en el mismo tick: un solo mail, el de 100', () => {
     const alerts = pickOpsAlerts({ ...base, cycleTotal: limit })
-    expect(alerts.map((a) => a.key)).toEqual(['kapso-100:2026-11-21'])
+    expect(alerts.map((a) => a.key)).toEqual(['kapso-100:2026-12-01'])
   })
 
-  it('cambiar de mes no repite el aviso; un ciclo nuevo sí puede avisar', () => {
+  it('el aviso no se repite en el ciclo; uno nuevo arranca a la medianoche ART, no a la UTC', () => {
     const keyAt = (iso: string) =>
       pickOpsAlerts({ ...base, now: new Date(iso), cycleTotal: limit })[0]?.key
-    expect(keyAt('2026-12-01T15:00:00Z')).toBe('kapso-100:2026-11-21')
-    expect(keyAt('2026-12-22T15:00:00Z')).toBe('kapso-100:2026-12-21')
+    expect(keyAt('2026-12-31T15:00:00Z')).toBe('kapso-100:2026-12-01')
+    expect(keyAt('2027-01-01T02:59:59Z')).toBe('kapso-100:2026-12-01')
+    expect(keyAt('2027-01-01T03:00:00Z')).toBe('kapso-100:2027-01-01')
   })
 
   it('backlog: clave por hora ART', () => {
     const alerts = pickOpsAlerts({ ...base, backlog: 3 })
-    expect(alerts.map((a) => a.key)).toEqual(['backlog:2026-11-28T12'])
+    expect(alerts.map((a) => a.key)).toEqual(['backlog:2026-12-04T12'])
   })
 
   it('bot_error: clave por hora ART, y la hora cruza el día (00:30 ART = 03:30 UTC)', () => {
@@ -208,9 +230,9 @@ describe('pickOpsAlerts', () => {
   it('todas juntas, y los mails no llevan datos personales', () => {
     const alerts = pickOpsAlerts({ cycleTotal: limit, backlog: 4, botErrorPaused: 1, now: NOW })
     expect(alerts.map((a) => a.key)).toEqual([
-      'kapso-100:2026-11-21',
-      'backlog:2026-11-28T12',
-      'bot-error:2026-11-28T12',
+      'kapso-100:2026-12-01',
+      'backlog:2026-12-04T12',
+      'bot-error:2026-12-04T12',
     ])
     for (const a of alerts) {
       expect(a.subject.length).toBeGreaterThan(0)

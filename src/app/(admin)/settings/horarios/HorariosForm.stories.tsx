@@ -101,6 +101,7 @@ export const PideElPrecioDelDiaSinTarifa: Story = {
 }
 
 export const ErrorDelServidor: Story = {
+  globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   args: {
     hours: openingHours(),
     action: fn(async () => ({ success: false as const, error: 'Formato de horario inválido.' })),
@@ -109,5 +110,12 @@ export const ErrorDelServidor: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar horarios' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Formato de horario inválido.')
+    // En el celular nada se sale de la pantalla (el resumen se corta con "…") y el horario de
+    // cada día va en una sola línea.
+    const root = canvasElement.ownerDocument.documentElement
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
+    for (const chip of canvas.getAllByText(/^\d\d:\d\d a \d\d:\d\d$/)) {
+      await expect(chip.getBoundingClientRect().height).toBeLessThan(30)
+    }
   },
 }

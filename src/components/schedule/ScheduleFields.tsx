@@ -20,6 +20,25 @@ type Props = {
 }
 
 /**
+ * Desde qué ancho de TARJETA (no de pantalla: de 768px en adelante son dos columnas) el día, su
+ * horario y "Personalizar" van en una línea; más angosta, el horario va debajo del día. Con
+ * "+1 día" en la semana hace falta más lugar, y cambian todos los días juntos para que la lista
+ * no quede mezclada. Las clases van enteras: Tailwind no lee las armadas por partes.
+ */
+const DAY_ROW = {
+  sameDay: {
+    group:
+      '@min-[19.5rem]:flex-row @min-[19.5rem]:items-center @min-[19.5rem]:justify-between @min-[19.5rem]:gap-2',
+    times: '@max-[19.5rem]:max-md:-mt-2 @min-[19.5rem]:justify-end @min-[19.5rem]:pl-0',
+  },
+  overnight: {
+    group:
+      '@min-[22.5rem]:flex-row @min-[22.5rem]:items-center @min-[22.5rem]:justify-between @min-[22.5rem]:gap-2',
+    times: '@max-[22.5rem]:max-md:-mt-2 @min-[22.5rem]:justify-end @min-[22.5rem]:pl-0',
+  },
+} as const
+
+/**
  * Resumen legible de las excepciones por día respecto al horario general —
  * summary del Collapsible en modo derivado (/settings/horarios):
  * "Sábado 15:00–02:00 · Domingo cerrado". Sin excepciones, avisa que rige el
@@ -64,6 +83,7 @@ function describeExceptions(view: ScheduleView): string {
  */
 export function ScheduleFields({ view, onViewChange }: Props) {
   const effectiveClosesNextDay = needsNextDayHint(view, false)
+  const dayRow = effectiveClosesNextDay ? DAY_ROW.overnight : DAY_ROW.sameDay
   function setGeneral(field: 'open' | 'close', value: string) {
     onViewChange({ ...view, general: { ...view.general, [field]: value } })
   }
@@ -188,7 +208,9 @@ export function ScheduleFields({ view, onViewChange }: Props) {
         <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">
           <span className="flex min-w-0 flex-col items-start gap-0.5 text-left">
             <span>Días con otro horario</span>
-            <span className="truncate text-xs font-normal text-muted-foreground">
+            {/* `max-w-full`: con `items-start` el span mide lo que mide su texto y el
+                `truncate` solo no corta — el resumen se salía de la tarjeta. */}
+            <span className="max-w-full truncate text-xs font-normal text-muted-foreground">
               {describeExceptions(view)}
             </span>
           </span>
@@ -218,7 +240,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
                 <li
                   key={day}
                   className={cn(
-                    'flex flex-col justify-center gap-2 rounded-xl border p-3.5 shadow-xs transition-all duration-200 min-h-16',
+                    '@container flex flex-col justify-center gap-2 rounded-xl border p-3.5 shadow-xs transition-all duration-200 min-h-16',
                     closed
                       ? // Sin opacity-70: diluía --muted-foreground (ya al límite, 4.24:1
                         // sobre --muted sólido) por debajo de AA (3.21:1/2.67:1 medidos).
@@ -228,54 +250,42 @@ export function ScheduleFields({ view, onViewChange }: Props) {
                   )}
                 >
                   {/* Fila Principal */}
-                  <div className="flex items-center justify-between gap-2">
-                    {/* Envuelto en <label> (no <div>): el área tocable pasa de
-                        16x16 (el <input> solo) a 44px de alto en mobile, y
-                        clickear el nombre del día también togglea (semántica
-                        correcta de <label>). aria-label en el input sigue
-                        siendo el nombre accesible (gana sobre el texto del
-                        label), sin anuncio duplicado. */}
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 md:min-h-0">
-                      <input
-                        type="checkbox"
-                        checked={!closed}
-                        onChange={(e) => toggleOpen(day, e.target.checked)}
-                        aria-label={`${label} abierto`}
-                        className="h-4 w-4 rounded border-border text-emerald-600 accent-emerald-600 cursor-pointer"
-                      />
-                      <span
-                        className={cn(
-                          'text-sm font-semibold transition-colors',
-                          closed ? 'text-muted-foreground' : 'text-foreground',
-                        )}
-                      >
-                        {label}
-                      </span>
-                    </label>
-
-                    <div className="flex items-center gap-2">
-                      {closed ? (
+                  <div className="flex items-center justify-between gap-1.5">
+                    {/* En el celular "Miércoles", el horario y "Personalizar" no entran en
+                        una línea y el horario se partía: ver DAY_ROW. */}
+                    <div className={cn('flex min-w-0 flex-1 flex-col items-start', dayRow.group)}>
+                      {/* Envuelto en <label> (no <div>): el área tocable pasa de
+                          16x16 (el <input> solo) a 44px de alto en mobile, y
+                          clickear el nombre del día también togglea (semántica
+                          correcta de <label>). aria-label en el input sigue
+                          siendo el nombre accesible (gana sobre el texto del
+                          label), sin anuncio duplicado. */}
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 md:min-h-0">
+                        <input
+                          type="checkbox"
+                          checked={!closed}
+                          onChange={(e) => toggleOpen(day, e.target.checked)}
+                          aria-label={`${label} abierto`}
+                          className="h-4 w-4 rounded border-border text-emerald-600 accent-emerald-600 cursor-pointer"
+                        />
                         <span
                           className={cn(
-                            'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
-                            TONE_BADGE.neutral,
+                            'text-sm font-semibold transition-colors',
+                            closed ? 'text-muted-foreground' : 'text-foreground',
                           )}
                         >
-                          Cerrado
+                          {label}
                         </span>
-                      ) : expanded ? (
-                        <Button
-                          type="button"
-                          // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
-                          variant="link"
-                          size="sm"
-                          onClick={() => resetDay(day)}
+                      </label>
+
+                      {!closed && !expanded && (
+                        <div
+                          className={cn(
+                            'flex min-w-0 flex-wrap items-center gap-1.5 pl-6',
+                            dayRow.times,
+                          )}
                         >
-                          Restablecer
-                        </Button>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-medium text-muted-foreground bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-600/10">
+                          <span className="whitespace-nowrap text-xs font-medium text-muted-foreground bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-600/10">
                             {d.mode === 'custom'
                               ? `${d.open} a ${d.close}`
                               : `${view.general.open} a ${view.general.close}`}
@@ -283,35 +293,57 @@ export function ScheduleFields({ view, onViewChange }: Props) {
                           {crossesMidnight && (
                             <Badge
                               variant="outline"
-                              className="text-[10px]"
+                              className="whitespace-nowrap text-[10px]"
                               title="Este cierre cruza a la madrugada del día siguiente"
                             >
                               +1 día
                             </Badge>
                           )}
-                          <Button
-                            type="button"
-                            // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
-                            variant="link"
-                            size="sm"
-                            onClick={() => personalizeDay(day)}
-                          >
-                            Personalizar
-                          </Button>
                         </div>
                       )}
                     </div>
+
+                    {closed ? (
+                      <span
+                        className={cn(
+                          'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
+                          TONE_BADGE.neutral,
+                        )}
+                      >
+                        Cerrado
+                      </span>
+                    ) : expanded ? (
+                      <Button
+                        type="button"
+                        // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
+                        variant="link"
+                        size="sm"
+                        onClick={() => resetDay(day)}
+                      >
+                        Restablecer
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
+                        variant="link"
+                        size="sm"
+                        onClick={() => personalizeDay(day)}
+                      >
+                        Personalizar
+                      </Button>
+                    )}
                   </div>
 
                   {/* Fila Secundaria: solo con el editor de este día abierto
                       (H165 — el disclosure ya no lo decide el `mode`, sino
                       `expanded`; "Personalizar" siempre lleva a mode 'custom'). */}
                   {!closed && expanded && (
-                    <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2 mt-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-2 mt-1 animate-in fade-in slide-in-from-top-1 duration-200">
                       <span className="text-xs font-medium text-muted-foreground">
                         Horario propio:
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <Input
                           type="time"
                           value={d.open}
@@ -330,7 +362,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
                         {crossesMidnight && (
                           <Badge
                             variant="outline"
-                            className="text-[10px]"
+                            className="whitespace-nowrap text-[10px]"
                             title="Este cierre cruza a la madrugada del día siguiente"
                           >
                             +1 día

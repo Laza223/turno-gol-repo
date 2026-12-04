@@ -116,6 +116,18 @@ export function CourtForm({
   }, [initialSection])
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  // El error va al final del form: sin traerlo a la vista queda fuera de pantalla o debajo de
+  // la barra fija de Cancelar / Guardar. Se cuenta cada falla porque repetir el mismo mensaje
+  // no cambia `error`, y ese segundo toque también tiene que llevar hasta él.
+  const formRef = useRef<HTMLFormElement>(null)
+  const [failures, setFailures] = useState(0)
+  useEffect(() => {
+    formRef.current?.querySelector(':scope > [role="alert"]')?.scrollIntoView({ block: 'center' })
+  }, [failures])
+  function showError(message: string) {
+    setError(message)
+    setFailures((n) => n + 1)
+  }
   // Aviso de "esta cancha te sube la cuota". El FormData del intento frenado se
   // guarda tal cual para reenviarlo idéntico al confirmar: rearmarlo desde el
   // estado abriría la puerta a que se confirme un monto y se guarde otra cosa.
@@ -164,7 +176,7 @@ export function CourtForm({
     fd.set('file', blob, 'photo.webp')
     const result = await uploadPhotoAction(court.id, fd)
     if (result.success) setPhotos(result.photos)
-    else setError(result.error)
+    else showError(result.error)
   }
 
   async function handlePhotoRemove(url: string) {
@@ -175,7 +187,7 @@ export function CourtForm({
     }
     const result = await removePhotoAction(court.id, url)
     if (result.success) setPhotos(result.photos)
-    else setError(result.error)
+    else showError(result.error)
   }
 
   async function handlePhotoReorder(urls: string[]) {
@@ -185,7 +197,7 @@ export function CourtForm({
     }
     const result = await reorderPhotosAction(court.id, urls)
     if (result.success) setPhotos(result.photos)
-    else setError(result.error)
+    else showError(result.error)
   }
 
   /**
@@ -243,7 +255,7 @@ export function CourtForm({
         tags: { tenantId },
         extra: { emptyCount },
       })
-      setError(
+      showError(
         rules.length === 0
           ? 'No se puede guardar: falta el precio del turno.'
           : `No se puede guardar: ${
@@ -268,7 +280,7 @@ export function CourtForm({
         }
         // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
         // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-        startTransition(() => setError(result.error))
+        startTransition(() => showError(result.error))
         return
       }
       await finishSave(result)
@@ -342,7 +354,11 @@ export function CourtForm({
         </h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card shadow-xs">
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="rounded-xl border border-border bg-card shadow-xs"
+      >
         <section className="space-y-3 lg:space-y-4 p-4 lg:p-5 sm:p-6">
           <h2 className="text-base font-semibold text-foreground">La cancha</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">

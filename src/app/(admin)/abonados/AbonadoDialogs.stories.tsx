@@ -91,6 +91,7 @@ export const CancelSinFrase: Story = {
     const confirmBtn = canvas.getByRole('button', { name: 'Cancelar turno fijo' })
     await expect(confirmBtn).toBeEnabled()
     await expect(canvas.queryByLabelText(/escribí/i)).toBeNull()
-    await expect(canvas.getByRole('button', { name: 'Volver' })).toBeVisible()
+    // El diálogo entra con un fundido: recién mirado puede estar en opacidad 0.
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Volver' })).toBeVisible())
   },
 }

@@ -114,8 +114,12 @@ function asDate(v: unknown): Date | null {
  * Business ni el template de derivación. Además, la purga semanal borra lo de
  * más de 30 días: en un ciclo de 31 puede comerse el primero sobre el final.
  */
-export async function getCycleMessageTotal(db: Db, now: Date): Promise<number> {
-  const w = kapsoCycleWindow(now)
+export async function getCycleMessageTotal(
+  db: Db,
+  now: Date,
+  anchor: Date = KAPSO_PLAN.cycleAnchor,
+): Promise<number> {
+  const w = kapsoCycleWindow(now, anchor)
   const rows = (await db.execute(sql`
     SELECT COUNT(*)::int AS total
     FROM whatsapp_messages
@@ -211,11 +215,11 @@ export async function countBotErrorPaused(db: Db): Promise<number> {
   return rows[0]?.total ?? 0
 }
 
-async function readMonitor(db: Db, now: Date): Promise<WhatsappMonitor> {
+async function readMonitor(db: Db, now: Date, anchor: Date): Promise<WhatsappMonitor> {
   const w = monthWindowArt(now)
   const from = tsLiteral(w.fromUtc)
   const to = tsLiteral(w.toUtc)
-  const cycle = kapsoCycleWindow(now)
+  const cycle = kapsoCycleWindow(now, anchor)
 
   const [conns, usage, cycleUsage, health, paused, bookings] = await Promise.all([
     db.execute(sql`
@@ -375,7 +379,13 @@ async function readMonitor(db: Db, now: Date): Promise<WhatsappMonitor> {
   }
 }
 
-/** Foto del bot para la página del super-admin. Rechaza si no llega a leer a tiempo. */
-export function getWhatsappMonitor(now: Date = new Date()): Promise<WhatsappMonitor> {
-  return withDisposableWorkerDb(MONTHLY_READ_TIMEOUT_MS, (db) => readMonitor(db, now))
+/**
+ * Foto del bot para la página del super-admin. Rechaza si no llega a leer a tiempo.
+ * `anchor` existe para los tests: fijan uno propio y no dependen del plan vigente.
+ */
+export function getWhatsappMonitor(
+  now: Date = new Date(),
+  anchor: Date = KAPSO_PLAN.cycleAnchor,
+): Promise<WhatsappMonitor> {
+  return withDisposableWorkerDb(MONTHLY_READ_TIMEOUT_MS, (db) => readMonitor(db, now, anchor))
 }

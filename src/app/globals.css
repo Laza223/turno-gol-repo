@@ -1812,6 +1812,7 @@ html:has([data-portal-glass]) [data-toast] [data-toast-icon] > svg {
   color: currentColor;
 }
 html:has([data-portal-glass]) [data-toast] [data-toast-description] {
+  font-size: 0.875rem;
   color: inherit;
   opacity: 0.9;
 }

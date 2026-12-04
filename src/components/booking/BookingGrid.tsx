@@ -432,7 +432,9 @@ export function BookingGrid({
                 ? '1 turno seleccionado'
                 : `${selectedBatchBookings.length} turnos seleccionados`}
           </p>
-          <div className="flex items-center gap-2">
+          {/* En el celu los tres botones no entran en un renglón (a 390 px "Saldar seleccionados"
+              se salía de la pantalla): baja solo y ocupa todo el ancho. */}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {selectedBatchBookings.length > 0 && (
               <Button
                 type="button"
@@ -451,6 +453,7 @@ export function BookingGrid({
             <Button
               type="button"
               size="sm"
+              className="grow sm:grow-0"
               disabled={selectedBatchBookings.length === 0}
               onClick={() => setBatchDialogOpen(true)}
             >

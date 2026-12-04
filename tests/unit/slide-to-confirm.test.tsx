@@ -39,6 +39,32 @@ describe('SlideToConfirm', () => {
     expect(screen.getByRole('button', { name: 'Arrastrá hasta el final' })).toBeTruthy()
   })
 
+  it('después de un arrastre que no terminó en click, el primer toque muestra la ayuda', () => {
+    vi.useFakeTimers()
+    try {
+      stubPointer(false)
+      const onConfirm = vi.fn()
+      const btn = setup(onConfirm)
+      const knob = btn.querySelector<HTMLElement>('.size-14')!
+      knob.setPointerCapture ??= () => {}
+      // Arrastre con el dedo que el navegador cierra sin disparar click (pasa con la captura).
+      fireEvent.pointerDown(knob, { pointerType: 'touch', pointerId: 1, clientX: 0 })
+      fireEvent.pointerMove(knob, { pointerType: 'touch', pointerId: 1, clientX: 40 })
+      fireEvent.pointerUp(knob, { pointerType: 'touch', pointerId: 1, clientX: 40 })
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(screen.queryByRole('button', { name: 'Arrastrá hasta el final' })).toBeNull()
+
+      fireEvent.pointerDown(btn, { pointerType: 'touch' })
+      fireEvent.click(btn, { detail: 1 })
+      expect(onConfirm).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'Arrastrá hasta el final' })).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('un lector de pantalla (click sin pointerdown, doble toque de VoiceOver) confirma', async () => {
     stubPointer(false)
     const onConfirm = vi.fn().mockResolvedValue(undefined)

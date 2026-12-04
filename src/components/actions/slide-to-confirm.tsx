@@ -151,6 +151,9 @@ function useSlideGesture({
   const trackHandlers = {
     onPointerDown: () => {
       sawPointer.current = true
+      // Un toque nuevo empieza de cero: si el arrastre anterior no terminó en click (el navegador
+      // no siempre lo dispara), el salteo quedaba pegado y el primer toque no mostraba la ayuda.
+      skipClick.current = false
     },
     onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
       const pointer = sawPointer.current

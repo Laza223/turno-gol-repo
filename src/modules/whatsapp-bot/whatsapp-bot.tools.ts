@@ -42,10 +42,9 @@ import {
 import { createDepositPayment } from '@/modules/payments/payment.service'
 import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
 import {
-  notifyAdminBookingCanceled,
-  notifyAdminBookingConfirmed,
-  notifyAdminPush,
-} from '@/modules/notifications/push.service'
+  dispatchEmail,
+  enqueueTenantOwnerNotification,
+} from '@/modules/notifications/notification.service'
 import { ToolInputError, type BotTool } from './whatsapp-bot.agent'
 import { complexPageUrl, operatingToday, type PhoneBooking } from './whatsapp-bot.prompt'
 
@@ -346,7 +345,6 @@ function bookTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
         precio: tenant.hidePrices ? undefined : formatArs(booking.priceSnapshot),
       }
       if (!result.requiresPayment) {
-        await notifyAdminBookingConfirmed(tenant.id, booking.id)
         const pageUrl = complexPageUrl(tenant)
         return {
           kind: 'continue',
@@ -443,7 +441,6 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
         }
       }
 
-      const freshCancels: Array<{ bookingId: string; late: boolean }> = []
       try {
         const reply = await withTenantContext(tenant.id, async (tx) => {
           if (args.confirmar && !(await chatAcceptsMutation(tx, ctx))) {
@@ -466,9 +463,6 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
           }
 
           const cancelledResult = (out: GuestCancellationOutcome) => {
-            if (!out.replayed) {
-              freshCancels.push({ bookingId: found.id, late: out.lateCancel === true })
-            }
             const consequence = out.guestPenalty
               ? latePenaltyReason(lateCancelPenalty(out.guestPenalty.count))
               : out.depositStatus === 'refunded'
@@ -523,9 +517,6 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
           return cancelledResult(await cancelByGuest(found.id, ctx.chatId, tx))
         })
 
-        for (const c of freshCancels) {
-          await notifyAdminBookingCanceled(tenant.id, c.bookingId, { late: c.late })
-        }
         return { kind: 'continue', output: reply }
       } catch (err) {
         if (err instanceof BookingAlreadyEndedError) {
@@ -693,23 +684,6 @@ function rescheduleTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
         })
         if (!result) return { kind: 'continue', output: json({ error: 'chat_pausado' }) }
 
-        const ddmmFrom = `${args.fecha_actual.slice(8, 10)}/${args.fecha_actual.slice(5, 7)}`
-        const ddmmTo = `${args.nueva_fecha.slice(8, 10)}/${args.nueva_fecha.slice(5, 7)}`
-        await notifyAdminPush(tenant.id, {
-          type: 'booking.rescheduled',
-          bookingId: result.booking.id,
-          courtName: toCourt.name,
-          title: `Reserva reprogramada — ${toCourt.name}`,
-          body: `${fromCourt.name} ${ddmmFrom} ${args.hora_actual} → ${toCourt.name} ${ddmmTo} ${args.nueva_hora}`,
-          url: `/grilla?date=${args.nueva_fecha}`,
-        }).catch((err: unknown) =>
-          logger.warn('whatsapp-bot: no se pudo enviar push de reprogramación', {
-            module: 'whatsapp-bot',
-            tenantId: tenant.id,
-            error: err instanceof Error ? err.message : String(err),
-          }),
-        )
-
         return {
           kind: 'continue',
           output: json({
@@ -846,24 +820,46 @@ export async function pauseChatForHuman(
   pauseMs: number = HANDOFF_PAUSE_MS,
 ): Promise<void> {
   const until = sql`${new Date(ctx.now.getTime() + pauseMs).toISOString()}::timestamptz`
-  await withTenantContext(ctx.tenant.id, (tx) =>
-    tx
+  const notificationIds = await withTenantContext(ctx.tenant.id, async (tx) => {
+    await tx
       .update(whatsappChats)
       .set({
         pausedUntil: sql`GREATEST(COALESCE(${whatsappChats.pausedUntil}, ${until}), ${until})`,
         pauseReason: sql`CASE WHEN ${whatsappChats.pausedUntil} > ${until} THEN ${whatsappChats.pauseReason} ELSE ${pauseReason} END`,
       })
-      .where(and(eq(whatsappChats.id, ctx.chatId), eq(whatsappChats.tenantId, ctx.tenant.id))),
-  )
+      .where(and(eq(whatsappChats.id, ctx.chatId), eq(whatsappChats.tenantId, ctx.tenant.id)))
+    // Mail al staff en la misma transacción que la pausa (si la pausa no queda,
+    // tampoco el aviso), pero en un savepoint: si encolar falla se pierde el
+    // aviso, nunca la pausa — el bot no puede seguir hablando en ese chat.
+    return tx
+      .transaction((sp) =>
+        enqueueTenantOwnerNotification(
+          {
+            tenantId: ctx.tenant.id,
+            templateName: 'staff_alert',
+            triggerEvent: 'whatsapp.handoff',
+            content: {
+              title: 'WhatsApp: te necesitan en un chat',
+              body: label,
+              url: WHATSAPP_SETTINGS_PATH,
+            },
+          },
+          sp,
+        ),
+      )
+      .catch((err: unknown) => {
+        logger.warn('whatsapp-bot: no se pudo encolar el mail de pase a humano', {
+          module: 'whatsapp-bot',
+          tenantId: ctx.tenant.id,
+          error: err instanceof Error ? err.message : String(err),
+        })
+        return [] as string[]
+      })
+  })
 
-  await notifyAdminPush(ctx.tenant.id, {
-    type: 'whatsapp_handoff',
-    title: 'WhatsApp: te necesitan en un chat',
-    body: label,
-    summaryLabel: label,
-    url: WHATSAPP_SETTINGS_PATH,
-  }).catch((err: unknown) =>
-    logger.warn('whatsapp-bot: no se pudo enviar push de pase a humano', {
+  // Ya commiteada la pausa. Si el despacho falla, el barrido de send-email la levanta.
+  await Promise.all(notificationIds.map((id) => dispatchEmail(id))).catch((err: unknown) =>
+    logger.warn('whatsapp-bot: no se pudo despachar el mail de pase a humano', {
       module: 'whatsapp-bot',
       tenantId: ctx.tenant.id,
       error: err instanceof Error ? err.message : String(err),

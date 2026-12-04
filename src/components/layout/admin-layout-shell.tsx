@@ -10,8 +10,6 @@ import { AdminSidebar } from './admin-sidebar'
 import { AdminBottomNav } from './admin-bottom-nav'
 import { AdminHeader } from './admin-header'
 import { StatusBanner, type ExpiredNotice, type ReadOnlyNotice } from './status-banner'
-import { PushNotificationManagerLoader } from '@/components/admin/PushNotificationManagerLoader'
-import { disableCurrentPush } from '@/components/admin/push-browser'
 
 /** Días de prueba que le quedan al complejo, o null si no está en prueba. */
 function trialDaysLeft(tenantStatus: string, trialEndsAt: string | null): number | null {
@@ -27,7 +25,6 @@ interface AdminLayoutShellProps {
   periodEnd: string | null
   userEmail: string
   signOut: () => Promise<never>
-  pushIdentity?: string
   /** Banner rojo de impersonación (solo en sesiones del super admin). */
   impersonationBanner?: ReactNode
   /** Aviso "Confirmá tu mail", solo para el dueño con el mail sin verificar. */
@@ -54,7 +51,6 @@ export function AdminLayoutShell({
   periodEnd,
   userEmail,
   signOut,
-  pushIdentity,
   impersonationBanner,
   emailBanner,
   tournamentsEnabled,
@@ -80,8 +76,6 @@ export function AdminLayoutShell({
 
   function handleSignOut() {
     startTransition(async () => {
-      window.dispatchEvent(new Event('turnogol:push-signout'))
-      await disableCurrentPush().catch(() => {})
       await signOut()
     })
   }
@@ -164,14 +158,6 @@ export function AdminLayoutShell({
                 : 'max-w-[1600px] pt-2 lg:pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 min-h-[calc(100dvh-3.75rem)]',
             )}
           >
-            {/* Va acá, en flujo y dentro del contenedor de la página, y no como
-                overlay fijo: ver el comentario del propio componente. */}
-            {!impersonationBanner && pathname !== '/notificaciones' && (
-              <PushNotificationManagerLoader
-                identityKey={pushIdentity}
-                banner={pathname === '/dashboard'}
-              />
-            )}
             {children}
           </main>
         </div>

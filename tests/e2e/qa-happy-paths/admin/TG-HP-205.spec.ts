@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql } from '../_qa/evidence'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-205 — Subir PORTADA/cover del tenant a R2 (upload real).
@@ -30,7 +29,6 @@ test.describe('TG-HP-205 — Subir portada/cover del tenant a R2', () => {
     const originalCoverUrl = before[0]?.cover_url ?? null
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

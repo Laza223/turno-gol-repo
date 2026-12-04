@@ -36,7 +36,8 @@ pnpm dev            # http://localhost:3000
 
 ## 2. Flujo de trabajo (PRs)
 
-**`main` está protegida. Nunca se pushea directo a `main`.** Todo cambio entra por Pull Request con CI verde.
+**Nunca se pushea directo a `main`.** Todo cambio entra por Pull Request con CI verde: GitHub exige los
+checks de §3 para mergear.
 
 1. Salí de `main` actualizada y creá una branch descriptiva:
    ```bash
@@ -60,43 +61,41 @@ pnpm dev            # http://localhost:3000
 
 ## 3. Protección de la branch `main`
 
-> Estas reglas se configuran **a mano** en GitHub (Settings → Branches → Branch protection rules → `main`).
-> No se aplican por API/código en este repo; esta sección documenta qué tildar.
+`main` tiene el ruleset **`main: CI en verde`** (GitHub → Settings → Rules → Rulesets), activo desde el
+2026-12-03. Se configura a mano en GitHub, no desde el repo.
 
-Configuración recomendada para `main`:
+Para mergear tienen que pasar estos seis checks del workflow **CI** (`.github/workflows/ci.yml`):
 
-- ✅ **Require a pull request before merging**
-  - ✅ Require approvals: **1**
-  - ✅ Dismiss stale pull request approvals when new commits are pushed
-- ✅ **Require status checks to pass before merging**
-  - ✅ Require branches to be up to date before merging
-  - Status checks requeridos (nombres exactos de los jobs tal como aparecen en GitHub):
-    - `Lint & Types`                       — workflow **CI** (`.github/workflows/ci.yml`)
-    - `Unit Tests`                         — workflow **CI**
-    - `Integration & Isolation (BLOCKING)` — workflow **CI**
-    - `E2E Tests`                          — workflow **CI** (solo en PRs a `main`)
-    - `gitleaks`                           — workflow **security** (`.github/workflows/security.yml`)
-    - `pnpm-audit`                         — workflow **security**
-- ✅ **Require conversation resolution before merging**
-- ✅ **Require linear history** (combinable con squash merge)
-- ✅ **Do not allow bypassing the above settings** (aplica también a admins)
-- ✅ **Block force pushes**
-- ✅ **Restrict deletions**
+- `Lint & Types`
+- `Unit Tests`
+- `Integration & Isolation (BLOCKING)`
+- `Stories (BLOCKING)`
+- `E2E Tests`
+- `Regresión visual`
 
-> Los checks `gitleaks` y `pnpm-audit` viven en `security.yml` (no en `ci.yml`), pero igual gatean el PR:
-> GitHub permite requerir checks individuales sin importar en qué workflow estén definidos.
+No pide approvals ni que la rama esté al día con `main`. El rol admin puede saltearlo, solo desde un PR
+(urgencias). `gitleaks` y `pnpm-audit` (`security.yml`) corren, pero no son obligatorios.
+
+Para tener en cuenta:
+
+- Un job **salteado cuenta como aprobado**. Un PR cuya última corrida es anterior al 2026-12-03 puede
+  mostrar `E2E Tests` y `Regresión visual` como `skipped`: actualizá la rama antes de mergear.
+- Dos PRs que pasan por separado todavía pueden romper `main` al juntarse.
+- Los checks se buscan **por nombre**: si renombrás uno de esos jobs, actualizá el ruleset.
+- Los PRs que abre `sentry-triage-pr.yml` usan `GITHUB_TOKEN` y no disparan el CI: cerralos y reabrilos.
+- Si un job falla por la máquina de GitHub (por ejemplo, no levanta el contenedor), volvé a correrlo.
 
 ---
 
 ## 4. CI / CD
 
-Tres workflows en `.github/workflows/`:
+Los principales de `.github/workflows/` (el deploy a Vercel no es un workflow, ver §6):
 
 | Workflow | Archivo | Dispara en | Jobs |
 |---|---|---|---|
-| **CI** | `ci.yml` | push a `main`/`claude-code`, PRs a `main` | `Lint & Types`, `Unit Tests`, `Integration & Isolation (BLOCKING)`, `E2E Tests` (solo PRs a `main`) |
+| **CI** | `ci.yml` | push a `main`, PRs a `main`, a mano | `Lint & Types`, `Unit Tests`, `Stories (BLOCKING)`, `Integration & Isolation (BLOCKING)`, `E2E Tests`, `Regresión visual` |
 | **security** | `security.yml` | push a `main`, todos los PRs | `gitleaks`, `pnpm-audit` (`pnpm audit --prod --audit-level=high`) |
-| **Deploy to Vercel** | `deploy.yml` | al completarse **CI** con éxito sobre `main` | Deploy a Vercel producción (ver §6) |
+| **DB Migrate** | `db-migrate.yml` | push a `main` que cambie `supabase/migrations/` | Aplica las migraciones a producción |
 
 Detalle de los jobs de CI:
 
@@ -106,8 +105,9 @@ Detalle de los jobs de CI:
   (`turnogol_app`, `authenticated`), aplica **todas** las migraciones de `src/shared/db/migrations/[0-9]*.sql`
   con `psql`, y corre `pnpm test:integration` + `pnpm test:isolation`. Si una migración rompe, el job falla
   (o sea: el CI ya verifica que las migraciones aplican limpio). Los tests de aislamiento son **bloqueantes**.
-- **E2E Tests**: solo en PRs a `main`. Levanta Postgres, crea roles, aplica migraciones, instala Chromium y
-  corre `pnpm test:e2e:ci`. Sube `test-results/` como artifact si falla.
+- **E2E Tests**: levanta el stack local de Supabase, aplica migraciones, instala Chromium y corre solo los
+  `@critical` en `chromium`. Sube `test-results/` como artifact.
+- **Regresión visual**: mismo stack, compara las fotos de pantalla (`docs/testing/VISUAL_REGRESSION.md`).
 
 `pnpm-audit` usa `--audit-level=high` → el job falla solo ante vulnerabilidades **high** o **critical**.
 
@@ -165,13 +165,12 @@ los crea antes de aplicar las migraciones (el CI hace lo mismo con un paso `psql
 
 ### Deploy
 
-El deploy a Vercel es **automático**: cuando el workflow **CI** termina con éxito sobre `main`, `deploy.yml`
-se dispara (`workflow_run`) y deploya a producción. No hay paso manual.
+El deploy es **automático** al mergear a `main`: Vercel (web) y Railway (worker) publican por integración
+Git, y `db-migrate.yml` aplica las migraciones nuevas. No hay paso manual. **Ninguno de los tres espera al
+CI de `main`**: el freno está antes, en los checks obligatorios del PR (§3).
 
-Secrets requeridos en GitHub (Settings → Secrets and variables → Actions) — los configura el owner:
-`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`.
-El resto de los secrets (Supabase, MercadoPago, Resend, `ENCRYPTION_KEY`) viven como env vars encriptadas en
-el dashboard de Vercel. Ver `README.md`.
+Los secrets de la app (Supabase, MercadoPago, Resend, `ENCRYPTION_KEY`) viven como env vars encriptadas en
+Vercel y Railway. Los del workflow de migraciones, en GitHub: ver `docs/operations/MIGRATIONS.md`.
 
 ### Rollback
 
@@ -198,8 +197,6 @@ contratación de planes o acceso a cuentas externas:
 - [ ] **Dónde correr los workers de pg-boss** (Railway / Fly.io / VPS). **No puede ser Vercel serverless.**
       Decidir host y deployar ahí `node --import tsx src/shared/jobs/run-workers.ts` (no `pnpm jobs:start`: con pnpm en el medio el SIGTERM no llega; ver `railway.toml`).
 - [ ] **Proyecto de Supabase staging** separado de dev/prod. Requiere contratar el plan.
-- [ ] **Deploy a Vercel**: crear el proyecto, cargar los secrets (`VERCEL_*`, `SENTRY_*`) y las env vars
-      encriptadas. `deploy.yml` ya está listo para usarlos.
 - [ ] **Supavisor** (connection pooler de Supabase Pro) como `DATABASE_URL` de producción. Requiere Supabase Pro.
 - [ ] **Pool de Postgres**: bajar `max` a **3** para el runtime serverless y mantener **10** solo para el
       worker de pg-boss.

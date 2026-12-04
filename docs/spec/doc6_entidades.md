@@ -917,6 +917,8 @@ created_at        timestamp     UTC
 
 ## ENTIDAD 20: PushSubscription (Suscripción Web Push del Staff)
 
+> **Sin uso desde el 2026-12-01** (fin del push web). La tabla se baja en una migración aparte.
+
 ### Definición
 Suscripción Web Push API del navegador del staff. Habilita el **aviso push al admin cuando entra una reserva online** (`notifyAdminPush`). Tabla **aislada** (tenant_id + RLS). El push se entrega directo al navegador; NO se materializa en `notifications`.
 

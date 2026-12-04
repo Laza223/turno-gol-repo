@@ -11,6 +11,7 @@ import {
   cancelBookingAction,
   completeAndChargeBookingAction,
   confirmDepositPaymentAction,
+  getSettlementVoidScopeAction,
   markNoShowAction,
   releaseBlockAction,
   revertNoShowAction,
@@ -23,6 +24,7 @@ import {
 } from '@/app/(admin)/abonados/actions'
 import { artTodayStr } from '@/shared/dates/art'
 import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
+import { settleTabAction } from '@/app/(admin)/caja/cantina/actions'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { BookingDetailCard } from './BookingDetailCard'
 import BookingActions from './BookingActions'
@@ -70,6 +72,8 @@ export default async function ReservaDetailPage(props: Props) {
     // completo sería leerla de punta a punta de la pantalla.
     <div className={cn('space-y-3 lg:space-y-6', !charges && 'max-w-3xl')}>
       <PageHeader
+        topBar
+        topBarBack={{ href: '/reservas', label: 'la pantalla anterior', smart: true }}
         variant="plain"
         title="Detalle de la reserva"
         back={
@@ -102,9 +106,11 @@ export default async function ReservaDetailPage(props: Props) {
                 addBookingChargeAction,
                 completeAndChargeBookingAction,
                 chargeDebtAction,
+                settleTabAction,
                 markNoShowAction,
                 settleBookingsBatchAction,
                 voidSettlementAction,
+                getSettlementVoidScopeAction,
                 settleAbonadoPeriodAction,
                 getAbonadoBillingOverviewAction,
               }}
@@ -168,6 +174,11 @@ export default async function ReservaDetailPage(props: Props) {
             playerPhone={booking.playerPhone}
             priceSnapshot={booking.priceSnapshot}
             chargesTotal={charges?.chargesTotal ?? 0}
+            pendingCents={
+              charges
+                ? toGridBooking(booking, charges.chargesTotal, charges.writtenOff).pending!
+                : 0
+            }
             settlementId={booking.settlementId}
             completeAndChargeBookingAction={completeAndChargeBookingAction}
             markNoShowAction={markNoShowAction}

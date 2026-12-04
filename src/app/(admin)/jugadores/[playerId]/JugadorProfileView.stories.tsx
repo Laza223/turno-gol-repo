@@ -154,12 +154,12 @@ export const ConSoftbanActivo: Story = {
   },
 }
 
-/** Sin reservas registradas: el jugador se vinculó pero todavía no jugó (o recién se linkeó a un abonado). */
+/** Sin reservas: el jugador se vinculó pero todavía no jugó (o recién se linkeó a un abonado). */
 export const SinHistorial: Story = {
   args: { history: [], historyTotal: 0 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('Sin reservas registradas.')).toBeInTheDocument()
+    await expect(canvas.getByText('Todavía no tiene reservas.')).toBeInTheDocument()
   },
 }
 

@@ -158,9 +158,9 @@ export async function createCashFlow(
     const existing = rawRowToCashFlowRow([...existingRows][0]!)
     // Revisión del PR #326: la fila vieja sólo es "el mismo movimiento" si
     // coincide en lo que define la plata. Este es el último punto donde se
-    // puede ver — `resolveIdempotentCharges` compara ANTES del lock, y un
-    // reintento que llega con el primer request todavía sin commitear pasa esa
-    // comparación sin ver nada y termina acá.
+    // puede ver: un `resolveIdempotentCharges` hecho sin lock (o con filas
+    // distintas bloqueadas) no ve lo que el primer request todavía no commiteó,
+    // y ese reintento termina acá.
     if (
       existing.amount !== input.amount ||
       existing.method !== input.method ||
@@ -298,6 +298,8 @@ export async function resolveIdempotentCharges(
   charges: readonly SplitCharge[],
   clientIdempotencyKey: string | undefined,
   tx: DbTx,
+  /** Con valor, una key registrada contra otro turno no cuenta como este mismo cobro. */
+  bookingId?: string,
 ): Promise<ResolvedIdempotentCharges> {
   if (!clientIdempotencyKey || charges.length === 0) {
     return { ok: true, newChargingCents: charges.reduce((sum, c) => sum + c.amount, 0) }
@@ -305,7 +307,9 @@ export async function resolveIdempotentCharges(
 
   const lineKeys = charges.map((_, i) => `${clientIdempotencyKey}-${i}`)
   const committedRows = (await tx.execute(sql`
-    SELECT client_idempotency_key AS key, amount, method, booking_team AS "bookingTeam" FROM cash_flows
+    SELECT client_idempotency_key AS key, amount, method, booking_team AS "bookingTeam",
+           booking_id AS "bookingId"
+    FROM cash_flows
     WHERE tenant_id = ${tenantId}
       AND client_idempotency_key = ANY(ARRAY[${sql.join(
         lineKeys.map((k) => sql`${k}`),
@@ -316,6 +320,7 @@ export async function resolveIdempotentCharges(
     amount: number
     method: string
     bookingTeam: 1 | 2 | null
+    bookingId: string | null
   }>
   const committed = new Map(committedRows.map((r) => [r.key, r]))
 
@@ -330,7 +335,8 @@ export async function resolveIdempotentCharges(
     if (
       already.amount !== charge.amount ||
       already.method !== charge.method ||
-      (already.bookingTeam ?? null) !== (charge.bookingTeam ?? null)
+      (already.bookingTeam ?? null) !== (charge.bookingTeam ?? null) ||
+      (bookingId !== undefined && already.bookingId !== bookingId)
     ) {
       return {
         ok: false,

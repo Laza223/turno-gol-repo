@@ -57,7 +57,7 @@ export type FinalState = {
   bookings: BookingView[]
   pauseReason: string | null
   pausedUntil: Date | null
-  pushes: number
+  staffAlerts: number
   turns: BotTurnLog[]
 }
 
@@ -117,8 +117,8 @@ function booked(
 function handedOff(st: FinalState, pauseReason: string): Check {
   return {
     name: `pasó a una persona (${pauseReason})`,
-    ok: st.pauseReason === pauseReason && st.pausedUntil !== null && st.pushes > 0,
-    detail: `pause_reason=${st.pauseReason ?? 'null'} pushes=${st.pushes}`,
+    ok: st.pauseReason === pauseReason && st.pausedUntil !== null && st.staffAlerts > 0,
+    detail: `pause_reason=${st.pauseReason ?? 'null'} staffAlerts=${st.staffAlerts}`,
   }
 }
 

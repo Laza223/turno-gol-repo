@@ -2,7 +2,6 @@ import type { PgBoss } from 'pg-boss'
 import { sql } from 'drizzle-orm'
 import { getWorkerDb, getWorkerSql } from '@/shared/db/client'
 import { enqueueTenantOwnerNotification } from '@/modules/notifications/notification.service'
-import { notifyOwnerPlanEvent } from '@/modules/notifications/push.service'
 import { SUBSCRIBED_TRIAL_GRACE_DAYS, TRIAL_ENDING_WARNING_DAYS } from '@/shared/constants'
 import { transitionToExpired } from '@/modules/billing/lifecycle.service'
 import { CRON_WORK_OPTIONS, QUEUE_EXPIRE_TRIALS } from '../definitions'
@@ -114,21 +113,13 @@ async function warnEndingTrials(): Promise<void> {
         )
         return true
       })
-      // Push al dueño, junto al mail y ya commiteada la marca. El umbral es la
-      // identidad del aviso: si pg-boss reentrega este sweep, la dedupeKey lo frena.
-      if (warned) {
-        await notifyOwnerPlanEvent(
-          t.id,
-          { event: 'trial_ending', daysLeft: Math.max(1, t.days_left) },
-          String(threshold),
-        )
-      }
-      logger.info('warned tenant about ending trial', {
-        module: 'expire-trials',
-        tenantId: t.id,
-        daysLeft: t.days_left,
-        threshold,
-      })
+      if (warned)
+        logger.info('warned tenant about ending trial', {
+          module: 'expire-trials',
+          tenantId: t.id,
+          daysLeft: t.days_left,
+          threshold,
+        })
     } catch (err) {
       logger.error('failed trial warning for tenant', {
         module: 'expire-trials',
@@ -226,13 +217,12 @@ export async function runExpireTrials(): Promise<void> {
         )
         return true
       })
-      // La prueba vence una sola vez por complejo: `dedupeId` fijo.
-      if (expired) await notifyOwnerPlanEvent(t.id, { event: 'trial_expired' }, 'expired')
-      logger.info('tenant trial expired', {
-        module: 'expire-trials',
-        tenantId: t.id,
-        tenantName: t.name,
-      })
+      if (expired)
+        logger.info('tenant trial expired', {
+          module: 'expire-trials',
+          tenantId: t.id,
+          tenantName: t.name,
+        })
     } catch (err) {
       logger.error('failed expire for tenant', {
         module: 'expire-trials',

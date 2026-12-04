@@ -1,4 +1,4 @@
-import { sql, type SQL } from 'drizzle-orm'
+import { sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 
 // `summarizeBookingCharges` y el texto del reflejo de seña viven en
 // `booking-balance.ts` (puro, sin DB). Se re-exportan para no cambiar los imports.
@@ -20,4 +20,14 @@ export {
  */
 export function writtenOffCentsSql(bookingIdCol: SQL): SQL {
   return sql`COALESCE((SELECT wo.amount FROM booking_write_offs wo WHERE wo.booking_id = ${bookingIdCol}), 0)`
+}
+
+/**
+ * Qué saldado muestra una pantalla; va en el JOIN a `booking_settlements`. Un
+ * ausente o cancelado sigue atado a un saldado anulado (`voidSettlement` no lo
+ * puede soltar) y no debe figurar saldado. En uno confirmado o jugado ese vínculo
+ * no se genera; si quedó uno viejo, se muestra como lo leen los cobros: saldado.
+ */
+export function shownSettlementSql(voidedAtCol: SQLWrapper, bookingStatusCol: SQLWrapper): SQL {
+  return sql`(${voidedAtCol} IS NULL OR ${bookingStatusCol} IN ('confirmed', 'completed'))`
 }

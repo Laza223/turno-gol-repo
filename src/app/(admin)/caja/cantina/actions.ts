@@ -34,6 +34,7 @@ import {
 } from '@/modules/canteen/canteen.errors'
 import type { BookingConsumo, CanteenProductRow } from '@/modules/canteen/canteen.types'
 import { formatArs } from '@/lib/format'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 
 export type SellTicketActionResult =
   { success: true; total: number } | { success: false; error: string }
@@ -95,11 +96,11 @@ export async function sellTicketAction(input: unknown): Promise<SellTicketAction
   if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
 
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   let total: number
   try {
@@ -175,11 +176,11 @@ export async function createTabAction(input: unknown): Promise<CreateTabActionRe
   if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
 
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   let debtorName: string
   let total: number
@@ -232,11 +233,11 @@ export async function settleTabAction(input: unknown): Promise<SettleTabActionRe
   if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
 
   const auth = await requireOperatorStaff({ allowExpired: true })
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   let total: number
   try {

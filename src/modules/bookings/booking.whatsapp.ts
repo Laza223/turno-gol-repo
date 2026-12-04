@@ -15,8 +15,6 @@ import { canTakeOnlineBookings, publicBookingAdvanceDays } from '@/modules/tenan
 import { bookingMinAdvanceHours } from '@/modules/tenants/tenant.utils'
 import type { OpeningHours, TenantSettings } from '@/modules/tenants/tenant.types'
 import { enqueueTenantOwnerNotification } from '@/modules/notifications/notification.service'
-import { enqueueBookingStaffNotification } from '@/modules/notifications/booking-staff-notification.service'
-import { isStaffNotificationsEnabled } from '@/modules/notifications/staff-notification.service'
 import { dayKeyOf } from '@/lib/booking/pricing'
 import { captureMessage } from '@/lib/sentry'
 import {
@@ -69,7 +67,7 @@ export type CreateWhatsappBookingInput = {
   /** Hora de inicio, HH:MM. El turno dura `SLOT_DURATION_MINUTES`. */
   timeStart: string
   guestName: string
-  /** Solo dígitos (`^\d{8,15}$`), como lo manda Meta. */
+  /** Solo dígitos (`^\d{8,15}$`), como lo manda Meta. En la reserva se guarda con `+`. */
   guestPhone: string
 }
 
@@ -232,6 +230,11 @@ async function createWhatsappBookingImpl(
     ? calcDepositCents(slot.priceSnapshot, settings.deposit_percentage)
     : 0
 
+  // Meta manda el número internacional sin `+`, y los links del panel
+  // (`buildWhatsappUrl`) toman un número sin `+` como argentino: pelado, el de otro
+  // país abría el chat de otra persona.
+  const guestPhone = `+${input.guestPhone}`
+
   try {
     const inserted = await tx
       .insert(bookings)
@@ -253,37 +256,30 @@ async function createWhatsappBookingImpl(
         depositStatus: withDeposit ? 'pending' : 'not_required',
         paymentMethod: null,
         guestName,
-        guestPhone: input.guestPhone,
+        guestPhone,
         whatsappChatId: input.chatId,
       })
       .returning()
     const booking = rowToBookingRow(inserted[0]!)
 
-    // Aviso al admin: el mismo mail que la reserva online. El push sale del caller
-    // (whatsapp-bot.tools.ts), ya commiteada la tx.
-    if (await isStaffNotificationsEnabled(tenantId, tx)) {
-      if (booking.status === 'confirmed') {
-        await enqueueBookingStaffNotification(tenantId, booking.id, 'confirmed', tx)
-      }
-    } else {
-      await enqueueTenantOwnerNotification(
-        {
-          tenantId,
-          templateName: 'admin_new_booking',
-          content: {
-            courtName: slot.court.name,
-            // Operativo (`input.date`), igual que en el portal.
-            date: input.date.split('-').reverse().join('/'),
-            timeStart: input.timeStart,
-            timeEnd: timeEnd.slice(0, 5),
-            playerName: guestName,
-            playerPhone: input.guestPhone,
-          },
-          triggerEvent: 'booking.admin_new_booking',
+    // Aviso al admin: el mismo mail que la reserva online.
+    await enqueueTenantOwnerNotification(
+      {
+        tenantId,
+        templateName: 'admin_new_booking',
+        content: {
+          courtName: slot.court.name,
+          // Operativo (`input.date`), igual que en el portal.
+          date: input.date.split('-').reverse().join('/'),
+          timeStart: input.timeStart,
+          timeEnd: timeEnd.slice(0, 5),
+          playerName: guestName,
+          playerPhone: guestPhone,
         },
-        tx,
-      )
-    }
+        triggerEvent: 'booking.admin_new_booking',
+      },
+      tx,
+    )
 
     await afterOnlineInsert(
       booking,

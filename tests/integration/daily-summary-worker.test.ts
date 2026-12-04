@@ -82,17 +82,12 @@ async function seedTenantWithYesterdayActivity(
 }
 
 describe('daily-summary.worker — sin resumen de ayer (decisión 2026-11-16)', () => {
-  it('no encola push ni mail del día anterior, aunque haya actividad y opt-in viejo', async () => {
+  it('no encola mail del día anterior, aunque haya actividad y opt-in viejo', async () => {
     const sql = getSql()
-    const { tenant, subId } = await seedTenantWithYesterdayActivity(true)
-    await sql`DELETE FROM pgboss_v12.job WHERE name = 'push-send'`
+    const { tenant } = await seedTenantWithYesterdayActivity(true)
 
     await runDailySummarySweep()
 
-    const jobs = await sql<{ id: string }[]>`
-      SELECT id FROM pgboss_v12.job WHERE name = 'push-send' AND data->>'subscription_id' = ${subId}
-    `
-    expect(jobs).toHaveLength(0)
     const notifs = await sql<{ id: string }[]>`
       SELECT id FROM notifications
       WHERE tenant_id = ${tenant.id} AND template_name = 'daily_summary'

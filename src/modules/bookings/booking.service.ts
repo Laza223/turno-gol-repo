@@ -15,8 +15,6 @@ import {
   enqueueTenantOwnerNotification,
 } from '@/modules/notifications/notification.service'
 import { assertWithinPaidPeriod } from './paid-period.guard'
-import { enqueueBookingStaffNotification } from '@/modules/notifications/booking-staff-notification.service'
-import { isStaffNotificationsEnabled } from '@/modules/notifications/staff-notification.service'
 import {
   BookingDateOutOfRangeError,
   BookingNotInConfirmedError,
@@ -47,9 +45,14 @@ import { isValidCalendarDate } from '@/shared/validation/calendar-date'
 import { rawRowToBookingRow, rowToBookingRow, type BookingRawRow } from './booking.mappers'
 import { depositCashFlowDescription } from './booking.charges'
 import { findAbonadoBookingOverlaps } from './booking.overlap'
-import { findReplayOutcome, settleBookingsBatch } from '@/modules/settlements/settlement.service'
+import {
+  lockBookingSettlementVoided,
+  resolveCajaReplay,
+  settleBookingsBatch,
+} from '@/modules/settlements/settlement.service'
+import { SettlementConflictError } from '@/modules/settlements/settlement.errors'
 import type { SettlementChargeLine } from '@/modules/settlements/settlement.types'
-import { createCashFlow } from '@/modules/cashflow/cashflow.service'
+import { chargeConflictMessage, createCashFlow } from '@/modules/cashflow/cashflow.service'
 import { captureMessage } from '@/lib/sentry'
 import { calcDepositCents } from './deposit'
 import { assertTransition } from './booking.state-machine'
@@ -358,6 +361,52 @@ export type CreateMultiDateEventInput = {
 }
 
 /**
+ * El evento ya creado si este pedido cobrado por Caja es un reenvío, o `null` si
+ * hay que crearlo. Solo se puede reconocer cuando hubo cobro en Caja (la clave vive
+ * en `cash_flows`): un evento "por cobrar" o "ya saldado" no deja la clave en ningún
+ * lado sin agregar una columna. La misma clave con otro cobro, otra cancha, otras
+ * fechas u otro horario es un conflicto. Un `null` solo vale con la cancha ya
+ * bloqueada (ver `resolveCajaReplay`).
+ */
+async function resolveMultiDateReplay(
+  tenantId: string,
+  input: CreateMultiDateEventInput,
+  dates: readonly string[],
+  tx: DbTx,
+): Promise<{ bookings: BookingRow[]; settlementId: string } | null> {
+  const replay = await resolveCajaReplay(
+    tenantId,
+    {
+      paymentOrigin: input.paymentMode === 'caja' ? 'caja' : 'already_settled',
+      clientIdempotencyKey: input.clientIdempotencyKey,
+    },
+    input.charges ?? [],
+    tx,
+  )
+  if (!replay) return null
+
+  const rows = await tx
+    .select()
+    .from(bookings)
+    .where(and(eq(bookings.tenantId, tenantId), inArray(bookings.id, replay.coveredBookingIds)))
+    .orderBy(bookings.startsAt, bookings.id)
+  const replayed = rows.map(rowToBookingRow)
+
+  const sameEvent =
+    replayed.map((b) => b.date.toISOString().slice(0, 10)).join() === dates.join() &&
+    replayed.every(
+      (b) =>
+        b.courtId === input.courtId &&
+        b.timeStart.slice(0, 5) === input.timeStart &&
+        b.timeEnd.slice(0, 5) === input.timeEnd,
+    )
+  if (!sameEvent) {
+    throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
+  }
+  return { bookings: replayed, settlementId: replay.settlement.id }
+}
+
+/**
  * Crea un evento / torneo de varias fechas concretas (sin recurrencia semanal) en una sola
  * transacción, permitiendo cobrar todo junto en Caja, marcarlo ya saldado o dejarlo por cobrar.
  */
@@ -368,28 +417,14 @@ export async function createMultiDateEventBookings(
 ): Promise<{ bookings: BookingRow[]; settlementId: string | null }> {
   assertWholeHours(input.timeStart, input.timeEnd)
 
-  // Reintento después de una respuesta perdida: el primer intento ya commiteó los
-  // turnos y el cobro en Caja con esta misma clave. Sin esto, el reintento chocaba
-  // con sus propios turnos (`MultiDateSlotConflictError`). Se devuelve lo ya creado.
-  // Solo se puede reconocer cuando hubo cobro en Caja (la clave vive en `cash_flows`):
-  // un evento "por cobrar" o "ya saldado" no deja la clave en ningún lado sin
-  // agregar una columna.
-  if (input.paymentMode === 'caja' && input.clientIdempotencyKey) {
-    const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
-    if (replay) {
-      const replayed = await tx
-        .select()
-        .from(bookings)
-        .where(and(eq(bookings.tenantId, tenantId), inArray(bookings.id, replay.coveredBookingIds)))
-        .orderBy(bookings.startsAt, bookings.id)
-      return {
-        bookings: replayed.map(rowToBookingRow),
-        settlementId: replay.settlement.id,
-      }
-    }
-  }
-
   const uniqueDates = [...new Set(input.dates)].sort()
+
+  // Reintento después de una respuesta perdida: sin esto chocaba con sus propios
+  // turnos (`MultiDateSlotConflictError`). Va antes de validar: lo ya creado se
+  // devuelve aunque después la cancha o el período pago hayan cambiado.
+  const replay = await resolveMultiDateReplay(tenantId, input, uniqueDates, tx)
+  if (replay) return replay
+
   if (uniqueDates.length === 0 || uniqueDates.length > 15) {
     throw new BookingValidationError('Elegí entre 1 y 15 fechas para el evento.')
   }
@@ -408,6 +443,11 @@ export async function createMultiDateEventBookings(
   if (court.tenantId !== tenantId) {
     throw new CourtOfflineError(input.courtId)
   }
+
+  // Otra vez con la cancha bloqueada: el reenvío que llegó con el primer pedido
+  // todavía sin commitear esperó acá y recién ahora ve su cobro.
+  const inFlight = await resolveMultiDateReplay(tenantId, input, uniqueDates, tx)
+  if (inFlight) return inFlight
 
   const perDatePrices: number[] = []
   if (input.totalAmount !== undefined) {
@@ -887,28 +927,22 @@ async function createOnlineBookingImpl(
       )
     }
 
-    if (await isStaffNotificationsEnabled(tenantId, tx)) {
-      if (booking.status === 'confirmed') {
-        await enqueueBookingStaffNotification(tenantId, booking.id, 'confirmed', tx)
-      }
-    } else {
-      await enqueueTenantOwnerNotification(
-        {
-          tenantId,
-          templateName: 'admin_new_booking',
-          content: {
-            courtName: court.name,
-            date: dateFormatted,
-            timeStart,
-            timeEnd,
-            playerName: playerFirstName,
-            ...(playerPhone ? { playerPhone } : {}),
-          },
-          triggerEvent: 'booking.admin_new_booking',
+    await enqueueTenantOwnerNotification(
+      {
+        tenantId,
+        templateName: 'admin_new_booking',
+        content: {
+          courtName: court.name,
+          date: dateFormatted,
+          timeStart,
+          timeEnd,
+          playerName: playerFirstName,
+          ...(playerPhone ? { playerPhone } : {}),
         },
-        tx,
-      )
-    }
+        triggerEvent: 'booking.admin_new_booking',
+      },
+      tx,
+    )
 
     await afterOnlineInsert(
       booking,
@@ -981,11 +1015,17 @@ export async function completeBooking(
  * `revertNoShow` también escribe `completed_by_staff`: si ese mismo staff deshizo
  * un "No vino" y después toca "Completar", recibe éxito. Es aceptado: el turno
  * queda exactamente como lo pidió y no se escribe nada.
+ *
+ * `chargesAlreadyIn` (solo "completar y cobrar"): si los cobros de ESTE envío ya
+ * están registrados y el turno dejó de estar confirmado, también es replay —lo
+ * marcaron ausente o lo cerró otro desde entonces—. Con el turno todavía
+ * confirmado no: ahí falta completarlo. Se consulta con la fila ya lockeada.
  */
 export async function findCompletionReplay(
   bookingId: string,
   staffUserId: string,
   tx: DbTx,
+  chargesAlreadyIn?: () => Promise<boolean>,
 ): Promise<BookingRow | null> {
   const rows = await tx
     .select()
@@ -994,7 +1034,9 @@ export async function findCompletionReplay(
     .limit(1)
     .for('update')
   const row = rows[0]
-  if (!row || row.status !== 'completed' || row.completedByStaff !== staffUserId) return null
+  if (!row || row.status === 'confirmed') return null
+  const completedByMe = row.status === 'completed' && row.completedByStaff === staffUserId
+  if (!completedByMe && !(await chargesAlreadyIn?.())) return null
   return rowToBookingRow(row)
 }
 
@@ -1188,6 +1230,9 @@ export async function revertNoShow(
   if (!row || row.status !== 'no_show') throw new BookingNotInNoShowError(bookingId)
   if (!row.within_correction_window) throw new NoShowRevertWindowExpiredError(bookingId)
 
+  // Si el saldado se anuló mientras estaba ausente, el turno vuelve sin saldar.
+  const releaseVoidedSettlement = await lockBookingSettlementVoided(bookingId, tx)
+
   const rows = await tx
     .update(bookings)
     .set({
@@ -1196,6 +1241,7 @@ export async function revertNoShow(
       // — acá, quien corrigió la ausencia.
       completedByStaff: staffUserId,
       updatedAt: new Date(),
+      ...(releaseVoidedSettlement ? { settlementId: null } : {}),
     })
     .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'no_show')))
     .returning()

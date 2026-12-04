@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
@@ -62,8 +63,11 @@ export function ChargeCard({
   onOpenFull: () => void
   /** Avisa si esta tarjeta tiene un cobro en curso (o esperando sus datos nuevos). */
   onBusyChange?: (bookingId: string, busy: boolean) => void
-  /** Hueco para acciones extra bajo "Cobrar" (p. ej. "Dar por perdido"). */
-  extraActions?: ReactNode
+  /**
+   * Hueco para acciones extra bajo "Cobrar" (p. ej. "No pagó"). `disabled` mientras
+   * hay un cobro en curso o sin confirmar.
+   */
+  extraActions?: (disabled: boolean) => ReactNode
 }) {
   const [method, setMethod] = useState<MethodKey>('cash')
   const [otherOpen, setOtherOpen] = useState(false)
@@ -73,17 +77,15 @@ export function ChargeCard({
   // datos nuevos todavía no llegaron. Se compara por plata y no por identidad del
   // objeto: la Grilla reemplaza todos los turnos en cada sondeo y soltaría el
   // bloqueo antes de tiempo.
-  const [awaitingFor, setAwaitingFor] = useState<{ pending: number; totalPaid: number } | null>(
-    null,
-  )
+  const [awaitingFor, setAwaitingFor] = useState<{
+    pending: number
+    totalPaid: number
+    discarded: boolean
+  } | null>(null)
   const awaiting =
     awaitingFor !== null &&
     awaitingFor.pending === (booking.pending ?? 0) &&
     awaitingFor.totalPaid === (booking.totalPaid ?? 0)
-  // Tras un cobro exitoso la clave de idempotencia se rota: sin esto, un segundo
-  // "Pagó uno" por el mismo monto y medio viajaría con la misma clave y el
-  // servidor lo tomaría por reintento (aviso verde y plata que no entra).
-  const [rotateKey, setRotateKey] = useState(false)
 
   useEffect(() => {
     if (!awaitingFor) return
@@ -95,22 +97,22 @@ export function ChargeCard({
     booking,
     hasEnded: hasBookingEnded(booking, nowMs),
     actions,
-    notifyMutated: () => {
-      setAwaitingFor({ pending: booking.pending ?? 0, totalPaid: booking.totalPaid ?? 0 })
+    notifyMutated: (discarded = false) => {
+      setAwaitingFor({
+        pending: booking.pending ?? 0,
+        totalPaid: booking.totalPaid ?? 0,
+        discarded,
+      })
       setOtherOpen(false)
       setOtherCents(null)
       onMutated()
     },
-    resetLastId: () => setRotateKey(true),
   })
-  const { isPending, error, mode, pending, retryTotal } = charges
-  if (rotateKey) {
-    setRotateKey(false)
-    charges.setIdempotencyKey(crypto.randomUUID())
-  }
+  const { isPending, isSubmitting, error, mode, pending, retryTotal } = charges
 
-  // Avisa al diálogo que hay un cobro en curso: no se puede cerrar a la mitad.
-  const busy = isPending || awaiting
+  // Avisa al diálogo que hay un cobro en curso: no se puede cerrar a la mitad. Tras
+  // descartar puede que los datos no cambien nunca, así que ahí no traba la salida.
+  const busy = isSubmitting || (awaiting && !awaitingFor?.discarded)
   useEffect(() => {
     onBusyChange?.(booking.id, busy)
     return () => onBusyChange?.(booking.id, false)
@@ -272,6 +274,11 @@ export function ChargeCard({
 
       {retryTotal !== null && (
         <>
+          {charges.retryRejection && (
+            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
+              {charges.retryRejection}
+            </p>
+          )}
           <p role="alert" className="text-sm text-red-700 dark:text-red-300">
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
@@ -284,10 +291,11 @@ export function ChargeCard({
           >
             {isPending ? 'Cobrando…' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </button>
+          <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />
         </>
       )}
 
-      {extraActions}
+      {extraActions?.(blocked)}
 
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         {mode !== null && !retryTotal ? (

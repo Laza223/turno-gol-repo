@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test'
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql } from '../_qa/evidence'
-import { newAuthedContext, suppressPushPrompt } from '../_qa/session'
+import { newAuthedContext } from '../_qa/session'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
 
 /**
@@ -33,7 +33,6 @@ test.describe('TG-HP-226 — Equipo: invitar Encargado + gate solo-admin', () =>
   }) => {
     const email = `e2e-qa-hp226-${Date.now()}@turnogol.test`
     const adminContext = await browser.newContext()
-    await suppressPushPrompt(adminContext)
     let managerContext: BrowserContext | null = null
 
     try {
@@ -80,7 +79,6 @@ test.describe('TG-HP-226 — Equipo: invitar Encargado + gate solo-admin', () =>
 
       // ── Gate: mintear sesión para el manager recién invitado ──────────────
       managerContext = await newAuthedContext(browser, email)
-      await suppressPushPrompt(managerContext)
       const managerPage = await managerContext.newPage()
 
       // inviteUserByEmail deja force_password_change=true (staff/actions.ts:241):

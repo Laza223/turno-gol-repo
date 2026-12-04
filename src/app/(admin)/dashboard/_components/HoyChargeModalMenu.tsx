@@ -15,12 +15,12 @@ import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
  */
 export function HoyChargeModalMenu({
   gates,
-  isPending,
+  disabled,
   onEdit,
   onReschedule,
 }: {
   gates: Pick<SlotGates, 'canEdit' | 'canReschedule'>
-  isPending: boolean
+  disabled: boolean
   onEdit: () => void
   onReschedule: () => void
 }) {
@@ -30,7 +30,7 @@ export function HoyChargeModalMenu({
     // como aria-hidden, incluido el trigger.
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        disabled={isPending}
+        disabled={disabled}
         aria-label="Más acciones del turno"
         className="absolute right-11 top-3 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
       >

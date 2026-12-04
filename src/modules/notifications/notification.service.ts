@@ -10,7 +10,6 @@ import {
 } from '@/shared/jobs/definitions'
 import type { StaffRole } from '@/modules/staff/roles'
 import type { TemplateName } from './templates'
-import { enqueueStaffTemplateNotification } from './staff-template-notification'
 
 export type EnqueueNotificationParams = {
   tenantId: string | null
@@ -88,8 +87,6 @@ export async function enqueueTenantOwnerNotification(
   tx: DbTx,
   opts?: { onlyRole?: StaffRole },
 ): Promise<string[]> {
-  const staffEvents = await enqueueStaffTemplateNotification(params, tx, opts)
-  if (staffEvents !== null) return staffEvents
   const roleFilter = opts?.onlyRole ? drizzleSql`AND tsm.role = ${opts.onlyRole}` : drizzleSql``
   const rows = (await tx.execute(
     drizzleSql`

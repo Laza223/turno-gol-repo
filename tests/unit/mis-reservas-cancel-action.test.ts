@@ -41,7 +41,6 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 // `after` fuera de un request tira; acá solo registra el callback para correrlo a mano.
 vi.mock('next/server', () => ({ after: vi.fn() }))
 vi.mock('@/modules/notifications/notification.service', () => ({ dispatchEmail: vi.fn() }))
-vi.mock('@/modules/notifications/push.service', () => ({ notifyAdminBookingCanceled: vi.fn() }))
 // Reporte a Sentry con flush (`@/lib/sentry`): lo que tiene que usar el fallo del mail.
 vi.mock('@/lib/sentry', () => ({ captureMessage: vi.fn() }))
 vi.mock('next/navigation', () => ({
@@ -54,13 +53,12 @@ import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { cancelByPlayer } from '@/modules/bookings/booking.cancellation'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
-import { notifyAdminBookingCanceled } from '@/modules/notifications/push.service'
 import { captureMessage } from '@/lib/sentry'
 import { cancelMyBookingAction } from '@/app/(player)/mis-reservas/actions'
 
 const VALID_UUID = '11111111-1111-1111-1111-111111111111'
 
-/** Corre todos los callbacks que la action agendó con `after()` (push al admin + mail). */
+/** Corre todos los callbacks que la action agendó con `after()` (el mail). */
 const runAfterCallbacks = () =>
   Promise.all(vi.mocked(after).mock.calls.map(([cb]) => (cb as () => Promise<void> | void)()))
 
@@ -368,8 +366,8 @@ describe('cancelMyBookingAction — replay y despacho del mail', () => {
     const result = await cancelMyBookingAction(VALID_UUID, 'other')
 
     expect(result.success).toBe(true)
-    // Dos callbacks: el push al admin y el mail al jugador.
-    expect(after).toHaveBeenCalledTimes(2)
+    // Un callback: el mail al jugador.
+    expect(after).toHaveBeenCalledTimes(1)
     expect(dispatchEmail).not.toHaveBeenCalled() // corre después de la respuesta
     vi.useFakeTimers()
     try {
@@ -399,29 +397,14 @@ describe('cancelMyBookingAction — replay y despacho del mail', () => {
     })
   })
 
-  it('el push al admin va en after() con el tenant de la reserva y sin late por defecto', async () => {
-    vi.mocked(cancelByPlayer).mockResolvedValueOnce(OUTCOME_CON_MAILS)
-
-    await cancelMyBookingAction(VALID_UUID, 'other')
-    expect(notifyAdminBookingCanceled).not.toHaveBeenCalled() // corre después de la respuesta
-    await runAfterCallbacks()
-
-    expect(notifyAdminBookingCanceled).toHaveBeenCalledTimes(1)
-    expect(notifyAdminBookingCanceled).toHaveBeenCalledWith('tenant-1', VALID_UUID, { late: false })
-  })
-
-  it('cancelación tardía: el push al admin sale con late: true', async () => {
+  it('sin mails que despachar no agenda nada después de la respuesta', async () => {
     vi.mocked(cancelByPlayer).mockResolvedValueOnce({
       booking: canceled,
       notificationIds: [],
       lateCancel: true,
     } as never)
 
-    await cancelMyBookingAction(VALID_UUID, 'other')
-    await runAfterCallbacks()
-
-    expect(notifyAdminBookingCanceled).toHaveBeenCalledWith('tenant-1', VALID_UUID, { late: true })
-    // Sin mails que despachar queda solo el callback del push.
-    expect(after).toHaveBeenCalledTimes(1)
+    expect((await cancelMyBookingAction(VALID_UUID, 'other')).success).toBe(true)
+    expect(after).not.toHaveBeenCalled()
   })
 })

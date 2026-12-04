@@ -6,12 +6,7 @@
 import { getSql } from '@/shared/db/client'
 import type { PgBoss } from 'pg-boss'
 import { logger } from '@/shared/lib/logger'
-import {
-  QUEUE_EXPIRE_PENDING_BOOKING,
-  QUEUE_PUSH_SEND,
-  QUEUE_RIVAL_MAIL,
-  QUEUE_SEND_EMAIL,
-} from './definitions'
+import { QUEUE_EXPIRE_PENDING_BOOKING, QUEUE_RIVAL_MAIL, QUEUE_SEND_EMAIL } from './definitions'
 import { QUEUE_PROCESS_MP_WEBHOOK } from './queue-names'
 
 /**
@@ -21,7 +16,7 @@ import { QUEUE_PROCESS_MP_WEBHOOK } from './queue-names'
  * ─── Por qué existe ──────────────────────────────────────────────────────────
  *
  * La 12 no migra un schema de la 9 (ver migración 104), así que al desplegar queda un schema
- * viejo con jobs sin correr —webhooks de MP, mails, pushes, vencimientos de reserva— que el
+ * viejo con jobs sin correr —webhooks de MP, mails, vencimientos de reserva— que el
  * worker nuevo ya no mira. Perderlos es plata (un webhook de pago) o una reserva que no vence.
  *
  * ─── Cómo es seguro ──────────────────────────────────────────────────────────
@@ -44,7 +39,6 @@ import { QUEUE_PROCESS_MP_WEBHOOK } from './queue-names'
 export const LEGACY_DRAIN_QUEUES = [
   QUEUE_PROCESS_MP_WEBHOOK,
   QUEUE_SEND_EMAIL,
-  QUEUE_PUSH_SEND,
   QUEUE_EXPIRE_PENDING_BOOKING,
   QUEUE_RIVAL_MAIL,
 ] as const

@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { toast } from '@/hooks/use-toast'
 import { newChargeLine } from '@/components/admin/SplitPaymentFields'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
+import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { SlotPriceSummary } from '@/components/booking/slot-panel/SlotPriceSummary'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
 import { slotGates } from '@/components/booking/slot-panel/slot-gates'
@@ -59,8 +60,11 @@ export type HoyCourt = {
  * nada aparece "Cobrado ✓" y, en Hoy, "Cobrar el siguiente": cobrar cinco turnos
  * seguidos no obliga a cerrar y buscar cada uno. Mientras hay un cobro en curso o los datos
  * se están refrescando (`locked`), nada de cobro se puede tocar: el segundo cobro
- * nunca sale con el saldo viejo, y tras "dar por jugado" el modo pasa de `finish`
- * a `settle` con la clave de idempotencia ya rotada.
+ * nunca sale con el saldo viejo.
+ *
+ * Con un cobro sin confirmar se puede cerrar y pasar al siguiente: la duda queda
+ * guardada con el turno (`unconfirmed-charges`). Lo que cambiaría el turno (no pagó,
+ * cancelar, ausente, cantina, saldar, editar) espera a que se resuelva.
  *
  * Las Server Actions llegan POR PROP, no por import: `'use server'` arrastra
  * `node:async_hooks` al bundle y rompe Storybook (mismo motivo que el panel).
@@ -86,6 +90,8 @@ export function HoyChargeModal({
   lateCancelHours = 0,
   onWrittenOff,
   onSettled,
+  onPaidInFull,
+  unconfirmedExitDay,
 }: {
   booking: ChargeBooking
   courtName: string
@@ -147,7 +153,19 @@ export function HoyChargeModal({
    * "Cobrado ✓".
    */
   onSettled?: (outcome: SettlementOutcome) => void
+  /**
+   * El servidor confirmó un cobro de acá que cubrió todo lo que se veía faltar. Es
+   * lo que le permite a Hoy decir "Cobrado ✓" de un turno que se fue de la lista.
+   */
+  onPaidInFull?: (bookingId: string) => void
+  /**
+   * El turno se fue de los no cobrados sin que se sepa cómo (lo cerró otro puesto, o
+   * se perdió una respuesta): se avisa, sin su plata ni acciones sobre él. Llega con
+   * su día escrito ("ayer", "dom 29 de noviembre") para mandar a mirarlo.
+   */
+  unconfirmedExitDay?: string
 }) {
+  const exitUnconfirmed = unconfirmedExitDay !== undefined
   const hasEnded =
     typeof booking.endsAtMs === 'number'
       ? hasEndedAt({ endsAtMs: booking.endsAtMs }, nowMs)
@@ -169,7 +187,7 @@ export function HoyChargeModal({
   // Estado limpio tras cada mutación exitosa: mismo patrón "derived state on
   // prop change" que el panel de la Grilla (sin useEffect). `resetLastId` lo
   // dispara el hook al terminar un cobro, y con eso el próximo renglón arranca
-  // con la clave de idempotencia rotada y el monto precargado con lo que falta.
+  // con el monto precargado con lo que falta.
   const [lastId, setLastId] = useState<string | null>(null)
   // El pendiente con el que se precargó `lines[0]`, para saber si un refresco
   // tiene que resincronizar el campo o si el admin ya lo editó y no hay que
@@ -178,18 +196,20 @@ export function HoyChargeModal({
 
   const {
     isPending,
+    isSubmitting,
     error,
     setError,
     lines,
     setLines,
-    setIdempotencyKey,
     mode,
     pending,
     submitCharge,
     submitPartialCharge,
     submitTeamCharge,
     retryTotal,
+    retryRejection,
     retryUnconfirmedCharge,
+    discardUnconfirmedCharge,
     consumosEnabled,
     consumosLoading,
     consumosFailed,
@@ -207,13 +227,13 @@ export function HoyChargeModal({
     notifyMutated: onMutated,
     onRejected: (reason) => (onChargeRejected ? onChargeRejected(booking.id, reason) : onMutated()),
     resetLastId: () => setLastId(null),
+    onPaidInFull,
     withConsumos: true,
   })
 
   if (booking.id !== lastId) {
     setLastId(booking.id)
     setError(null)
-    setIdempotencyKey(crypto.randomUUID())
     setSettleIdempotencyKey(crypto.randomUUID())
     setAbonadoTarget(null)
     setLines([newChargeLine(booking.pending ?? null, 'cash')])
@@ -231,6 +251,8 @@ export function HoyChargeModal({
   }
 
   const locked = isPending || isRefreshing || loadingAbonado
+  // Con un cobro sin confirmar tampoco se cambia el turno por otro lado.
+  const turnLocked = locked || retryTotal !== null
   // Lo anotado al turno (docs/decisions/2026-11-17-consumos-anotados-al-turno.md), tal
   // como lo usa el cobro de "Todo junto" en Hoy y en Grilla.
   const consumosView = consumosEnabled
@@ -263,6 +285,7 @@ export function HoyChargeModal({
   // Un ausente nunca "Cobrado ✓": la seña capturada no es "se cobró todo", es
   // el único costo real de un no-show (veto de producto, CLAUDE.md).
   const settled =
+    !exitUnconfirmed &&
     (Boolean(booking.settlementId) || (pending === 0 && booking.priceSnapshot > 0)) &&
     booking.status !== 'no_show'
   const isTournament = booking.type === 'tournament'
@@ -300,23 +323,21 @@ export function HoyChargeModal({
   const canUndoSettlement = Boolean(
     booking.settlementId &&
     booking.settlementOrigin === 'already_settled' &&
-    actions.voidSettlementAction,
+    actions.voidSettlementAction &&
+    actions.getSettlementVoidScopeAction,
   )
 
-  // Cerrar con un cobro que se cortó por la red y no se sabe si entró: el aviso de
-  // reintento vive en el estado de este modal y se pierde al desmontarlo. Si entró,
-  // el saldo que verían al reabrir sería el viejo y "Pagó uno" cobraría de nuevo
-  // con una clave nueva. Por eso el cierre refresca: al reabrir, el saldo es el real.
+  // Salir con un cobro en duda: si hay camino al servidor se refresca, así el tablero
+  // muestra si entró. El reintento queda guardado con el turno de todos modos.
   function closeModal() {
-    if (retryTotal !== null) onMutated()
+    if (retryTotal !== null) refreshKeepingCharges(onMutated)
     onClose()
   }
 
-  // Pasar al siguiente es cerrar este y abrir otro: mismo cuidado con un cobro
-  // que se cortó por la red.
+  // Pasar al siguiente es cerrar este y abrir otro.
   function goNext() {
     if (!next) return
-    if (retryTotal !== null) onMutated()
+    if (retryTotal !== null) refreshKeepingCharges(onMutated)
     next.onOpen()
   }
 
@@ -411,8 +432,8 @@ export function HoyChargeModal({
         open
         onOpenChange={(next) => {
           // No se cierra a la mitad de un cobro: un cierre por error dejaría el
-          // resultado sin mirar.
-          if (!next && !locked) closeModal()
+          // resultado sin mirar. Un envío salido de otra pantalla no traba.
+          if (!next && !(isSubmitting || isRefreshing || loadingAbonado)) closeModal()
         }}
       >
         <DialogContent
@@ -438,21 +459,23 @@ export function HoyChargeModal({
             timeEnd={booking.timeEnd}
             when={when}
             late={late}
-            showBadge={!mode}
+            showBadge={!mode && !exitUnconfirmed}
             visual={visual}
           />
 
           {hasMenu && (
             <HoyChargeModalMenu
               gates={gates}
-              isPending={isPending}
+              disabled={isPending || retryTotal !== null}
               onEdit={() => setEditOpen(true)}
               onReschedule={() => setRescheduleOpen(true)}
             />
           )}
 
           <div className="flex flex-col gap-4 p-5">
-            <SlotPriceSummary booking={booking} capacity={court?.capacity} late={late} />
+            {!exitUnconfirmed && (
+              <SlotPriceSummary booking={booking} capacity={court?.capacity} late={late} />
+            )}
 
             <HoyChargeModalPaymentStatus
               booking={booking}
@@ -473,9 +496,12 @@ export function HoyChargeModal({
               onPartialCharge={submitPartialCharge}
               onTeamCharge={submitTeamCharge}
               retryTotal={retryTotal}
+              retryRejection={retryRejection}
               onRetry={retryUnconfirmedCharge}
+              onDiscard={discardUnconfirmedCharge}
               consumos={consumosView}
               settled={settled}
+              unconfirmedExitDay={unconfirmedExitDay}
               lostCents={lostCents}
               onClose={onClose}
               next={next ? { ...next, onOpen: goNext } : undefined}
@@ -494,7 +520,7 @@ export function HoyChargeModal({
                   writeOffBookingAction: actions.writeOffBookingAction,
                   undoWriteOffAction: actions.undoWriteOffAction,
                 }}
-                disabled={locked}
+                disabled={turnLocked}
                 onDone={(cents) => {
                   onWrittenOff?.(booking.id, cents)
                   onMutated()
@@ -502,22 +528,24 @@ export function HoyChargeModal({
               />
             )}
 
-            <HoyChargeModalActions
-              gates={gates}
-              locked={locked}
-              error={error}
-              onOpenCanteen={() => setCanteenOpen(true)}
-              onOpenNoShow={() => setNoShowOpen(true)}
-              onOpenCancel={() => setCancelOpen(true)}
-              onOpenReleaseBlock={() => setReleaseBlockOpen(true)}
-              onRevertNoShow={revertNoShow}
-              canMarkAlreadySettled={canMarkAlreadySettled}
-              canUndoSettlement={canUndoSettlement}
-              canManageAbonado={canManageAbonado}
-              onOpenAlreadySettled={() => setAlreadySettledOpen(true)}
-              onOpenUndoSettlement={() => setUndoSettlementOpen(true)}
-              onOpenManageAbonado={() => void openManageAbonado()}
-            />
+            {!exitUnconfirmed && (
+              <HoyChargeModalActions
+                gates={gates}
+                locked={turnLocked}
+                error={error}
+                onOpenCanteen={() => setCanteenOpen(true)}
+                onOpenNoShow={() => setNoShowOpen(true)}
+                onOpenCancel={() => setCancelOpen(true)}
+                onOpenReleaseBlock={() => setReleaseBlockOpen(true)}
+                onRevertNoShow={revertNoShow}
+                canMarkAlreadySettled={canMarkAlreadySettled}
+                canUndoSettlement={canUndoSettlement}
+                canManageAbonado={canManageAbonado}
+                onOpenAlreadySettled={() => setAlreadySettledOpen(true)}
+                onOpenUndoSettlement={() => setUndoSettlementOpen(true)}
+                onOpenManageAbonado={() => void openManageAbonado()}
+              />
+            )}
           </div>
 
           {/* Seguir de largo sin terminar este: un turno a medias (pagó un equipo)
@@ -525,7 +553,7 @@ export function HoyChargeModal({
               Con el turno saldado el siguiente ya está arriba, en grande. Pegado
               abajo: en la notebook del mostrador (650 px de alto) el modal con los
               dos equipos se desplaza, y esto tiene que estar siempre a la vista. */}
-          {next && !settled && (
+          {next && !settled && !exitUnconfirmed && (
             <div className="sticky bottom-0 border-t border-border bg-popover">
               <button
                 type="button"

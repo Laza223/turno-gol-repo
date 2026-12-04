@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { DbTx } from '@/shared/db/client'
-import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
+import { shownSettlementSql, summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import type { BookingStatus, BookingType } from '@/modules/bookings/booking.types'
 import { getAbonados } from '@/modules/abonados/abonado.service'
 import { listCourts } from '@/modules/courts/court.service'
@@ -67,12 +67,15 @@ export async function listBookingsForExport(
            b.price_snapshot AS "priceSnapshot",
            b.deposit_amount AS "depositAmount",
            b.deposit_status AS "depositStatus",
-           b.settlement_id AS "settlementId",
+           bs.id AS "settlementId",
            to_char(b.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "startsAtKey"
     FROM bookings b
     JOIN courts c ON c.id = b.court_id AND c.tenant_id = b.tenant_id
     LEFT JOIN players p ON p.id = b.player_id
     LEFT JOIN abonados a ON a.id = b.abonado_id AND a.tenant_id = b.tenant_id
+    LEFT JOIN booking_settlements bs
+      ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+      AND ${shownSettlementSql(sql`bs.voided_at`, sql`b.status`)}
     WHERE b.tenant_id = ${tenantId}
       ${after ? sql`AND (b.starts_at, b.id) > (${after.startsAt}::timestamptz, ${after.id}::uuid)` : sql``}
     ORDER BY b.starts_at, b.id

@@ -34,9 +34,6 @@ vi.mock('@/modules/payments/mp-reconcile.service', () => {
     ReconcileProcessingError,
   }
 })
-vi.mock('@/modules/notifications/push.service', () => ({
-  notifyAdminBookingConfirmed: vi.fn(),
-}))
 vi.mock('@/modules/whatsapp-bot/whatsapp-bot.notices', () => ({
   notifyWhatsappGuest: vi.fn(),
 }))
@@ -60,7 +57,7 @@ import {
   reconcileApprovedPaymentForBooking,
   ReconcileProcessingError,
 } from '@/modules/payments/mp-reconcile.service'
-import { notifyAdminBookingConfirmed } from '@/modules/notifications/push.service'
+import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { expirePendingBooking } from '@/modules/bookings/booking.service'
 import { scheduleBookingExpiry } from '@/shared/jobs/schedule-expiry'
 import { logger } from '@/shared/lib/logger'
@@ -71,7 +68,7 @@ const mockGetWorkerSql = getWorkerSql as ReturnType<typeof vi.fn>
 const mockWithTenantContext = withTenantContext as ReturnType<typeof vi.fn>
 const mockResolveGateway = resolveTenantGateway as ReturnType<typeof vi.fn>
 const mockReconcile = reconcileApprovedPaymentForBooking as ReturnType<typeof vi.fn>
-const mockNotifyPush = notifyAdminBookingConfirmed as ReturnType<typeof vi.fn>
+const mockNotifyGuest = notifyWhatsappGuest as ReturnType<typeof vi.fn>
 const mockDispatchEmail = dispatchEmail as ReturnType<typeof vi.fn>
 const mockExpirePendingBooking = expirePendingBooking as ReturnType<typeof vi.fn>
 const mockScheduleExpiry = scheduleBookingExpiry as ReturnType<typeof vi.fn>
@@ -119,7 +116,7 @@ beforeEach(() => {
 })
 
 describe('expirePendingBookingWithPolicy — precheck MP (ENS-16)', () => {
-  it('(a) pago approved en MP → confirmed, NO expira, dispara push y emails', async () => {
+  it('(a) pago approved en MP → confirmed, NO expira, avisa al jugador y dispara emails', async () => {
     mockLoadExpiryState([baseRow()])
     const fakeGateway = { searchPaymentsByReference: vi.fn() }
     mockResolveGateway.mockReturnValue(fakeGateway)
@@ -136,7 +133,7 @@ describe('expirePendingBookingWithPolicy — precheck MP (ENS-16)', () => {
       'expiry-precheck',
     )
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-1')
-    expect(mockNotifyPush).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID)
+    expect(mockNotifyGuest).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
     // No tocó el flujo normal de expiración.
     expect(mockWithTenantContext).not.toHaveBeenCalled()
     expect(mockExpirePendingBooking).not.toHaveBeenCalled()
@@ -151,7 +148,7 @@ describe('expirePendingBookingWithPolicy — precheck MP (ENS-16)', () => {
     expect(action).toBe('expired')
     expect(mockResolveGateway).not.toHaveBeenCalled()
     expect(mockReconcile).not.toHaveBeenCalled()
-    expect(mockNotifyPush).not.toHaveBeenCalled()
+    expect(mockNotifyGuest).not.toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
     expect(mockExpirePendingBooking).toHaveBeenCalled()
   })
 
@@ -169,7 +166,7 @@ describe('expirePendingBookingWithPolicy — precheck MP (ENS-16)', () => {
       'expiry precheck against MP failed',
       expect.objectContaining({ bookingId: BOOKING_ID }),
     )
-    expect(mockNotifyPush).not.toHaveBeenCalled()
+    expect(mockNotifyGuest).not.toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
     expect(mockExpirePendingBooking).toHaveBeenCalled()
   })
 
@@ -193,7 +190,7 @@ describe('expirePendingBookingWithPolicy — precheck MP (ENS-16)', () => {
     expect(mockScheduleExpiry).toHaveBeenCalledWith(BOOKING_ID, 120)
     expect(mockExpirePendingBooking).not.toHaveBeenCalled()
     expect(mockWithTenantContext).not.toHaveBeenCalled()
-    expect(mockNotifyPush).not.toHaveBeenCalled()
+    expect(mockNotifyGuest).not.toHaveBeenCalled()
     // (control) falla reciente — recién vencido hace 14min (< umbral de 1h
     // desde que DEBIÓ expirar) — todavía no amerita alertar a un humano.
     expect(mockCaptureMessage).not.toHaveBeenCalled()

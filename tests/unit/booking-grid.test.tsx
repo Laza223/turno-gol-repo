@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { ComponentProps } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { CourtRow } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { GridBooking } from '@/lib/booking/grid-cells'
@@ -58,6 +58,7 @@ vi.mock('next/dynamic', () => ({
 }))
 
 import { BookingGrid } from '@/components/booking/BookingGrid'
+import { setChargeAttempt } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { HoyChargeModal } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
 import type { RenderChargeModal } from '@/components/booking/slot-panel/actions'
 
@@ -687,5 +688,37 @@ describe('BookingGrid — modo controlado (demo en memoria)', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Día siguiente' })[0]!)
     expect(onNavigateDate).toHaveBeenCalledWith('2026-06-13')
     expect(nav.router.push).not.toHaveBeenCalled()
+  })
+})
+
+describe('BookingGrid: "Saldar varios" y un cobro sin confirmar', () => {
+  it('un turno tildado antes de quedar en duda sale de la selección', () => {
+    const owed = booking({ pending: 2_000_000, totalPaid: 0 })
+    renderGrid({
+      bookings: [owed],
+      slotPanelActions: { ...panelActions(), settleBookingsBatchAction: vi.fn() },
+    })
+    fireEvent.click(screen.getAllByRole('button', { name: /Saldar varios/ })[0]!)
+    const card = () =>
+      within(screen.getByTestId('booking-grid')).getByRole('button', { name: /Tomás García/ })
+    fireEvent.click(card())
+    expect(screen.getByText('1 turno seleccionado')).toBeTruthy()
+
+    act(() =>
+      setChargeAttempt(owed.id, {
+        key: 'k1',
+        charges: [{ amount: 600_000, method: 'cash' }],
+        total: 600_000,
+        legs: [],
+        owed: 2_000_000,
+        sending: false,
+        inDoubt: true,
+        rejection: null,
+      }),
+    )
+
+    expect(screen.queryByText('1 turno seleccionado')).toBeNull()
+    expect(screen.getByText(/Tocá en la grilla los turnos/)).toBeTruthy()
+    expect(card().getAttribute('aria-pressed')).toBeNull()
   })
 })

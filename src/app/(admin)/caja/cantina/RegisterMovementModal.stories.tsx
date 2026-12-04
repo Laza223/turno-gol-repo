@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { expectGone } from '@/test/expect-gone'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 import { artDateString } from '@/test/fixtures'
 import { RegisterMovementModal, type CreateCashFlowAction } from './RegisterMovementModal'
 import type { CashFlowActionResult } from '../actions'
@@ -175,6 +176,40 @@ export const GuardarOk: Story = {
     // oscurecido del Dialog en vez del fondo real de la página.
     await expectGone(dialogEl)
     await waitFor(() => expect(canvas.getByText('Movimiento registrado')).toBeVisible())
+  },
+}
+
+// Por clave, no por cantidad de llamadas: volver a correr la story monta el modal
+// con una clave nueva y arranca otra vez por el corte.
+const cutKeys = new Set<string>()
+
+/**
+ * El envío se corta y el reintento lo rechazan sin mirar la clave: sigue sin
+ * saberse si entró. Quedan el motivo, el aviso, "Reintentar" y "Descartar".
+ */
+export const ReintentoRechazadoOfreceDescartar: Story = {
+  args: {
+    createCashFlowAction: fn<CreateCashFlowAction>(async (input) => {
+      const key = input.clientIdempotencyKey ?? ''
+      if (cutKeys.has(key)) {
+        return rejectUncheckedKey(
+          'Demasiadas operaciones en poco tiempo. Esperá unos segundos e intentá de nuevo.',
+        )
+      }
+      cutKeys.add(key)
+      throw new Error('Failed to fetch')
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await userEvent.type(canvas.getByLabelText('Monto (pesos)'), '4500')
+    await userEvent.type(canvas.getByLabelText('Descripción'), 'Venta cantina')
+    await userEvent.click(canvas.getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(await canvas.findByRole('button', { name: /Reintentar/ }))
+    await waitFor(() => expect(canvas.getByText(/Demasiadas operaciones/)).toBeVisible())
+    await expect(canvas.getByText(/Se cortó la conexión/)).toBeVisible()
+    await waitFor(() => expect(canvas.getByRole('button', { name: /Reintentar/ })).toBeEnabled())
+    await expect(canvas.getByRole('button', { name: 'Descartar' })).toBeEnabled()
   },
 }
 

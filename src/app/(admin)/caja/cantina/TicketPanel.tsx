@@ -19,6 +19,7 @@ import type { CanteenProductRow } from '@/modules/canteen/canteen.types'
 import type { CreateTabActionResult } from './actions'
 import { decrementLine, incrementLine, maxQtyFor, removeLine } from './ticket-lib'
 import { TabDialog } from './TabDialog'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { useTicketSale, type SellTicketAction } from './use-ticket-sale'
 
 export type { SellTicketAction } from './use-ticket-sale'
@@ -114,6 +115,8 @@ export function TicketPanel({
     total,
     count,
     message,
+    retryRejection,
+    discard,
     isPending,
     locked,
     saleRetry,
@@ -192,9 +195,25 @@ export function TicketPanel({
   )
 
   const alert = message ? (
-    <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-      {message}
-    </p>
+    <>
+      {retryRejection && (
+        <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+          {retryRejection}
+        </p>
+      )}
+      <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+        {message}
+      </p>
+    </>
+  ) : null
+
+  /** En un turno, además de vaciar el ticket se cierra y se relee lo anotado. */
+  function discardAttempt() {
+    discard()
+    bookingTab?.onNoted()
+  }
+  const discardRetry = retryRejection ? (
+    <DiscardRetry disabled={isPending} onDiscard={discardAttempt} />
   ) : null
 
   return (
@@ -227,7 +246,9 @@ export function TicketPanel({
               <button
                 type="button"
                 onClick={() => router.push('/caja/productos?configureCanteen=true')}
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:h-10"
+                // Irse con una venta sin confirmar desmonta el ticket y su clave.
+                disabled={locked}
+                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 md:h-10"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 Editar productos
@@ -449,6 +470,7 @@ export function TicketPanel({
                     </p>
                   </>
                 )}
+                {discardRetry}
               </div>
             </>
           )}
@@ -479,11 +501,7 @@ export function TicketPanel({
             <legend className="sr-only">Medio de pago</legend>
             {methodChips}
           </fieldset>
-          {message && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {message}
-            </p>
-          )}
+          {alert}
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <button
               type="button"
@@ -504,6 +522,7 @@ export function TicketPanel({
               </button>
             )}
           </div>
+          {discardRetry}
         </div>
       )}
 
@@ -516,6 +535,7 @@ export function TicketPanel({
           createTabAction={createTabAction}
           attempt={tab}
           onSuccess={handleTabSuccess}
+          onDiscard={discardAttempt}
         />
       )}
     </>

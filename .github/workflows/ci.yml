@@ -5,8 +5,7 @@ on:
     branches: [main, claude-code]
   pull_request:
     branches: [main]
-  # Permite disparar e2e-tests / visual-regression a mano sin esperar un push
-  # a main (ver el `if:` de esos dos jobs más abajo).
+  # Permite correr el CI a mano sobre una rama que todavía no tiene PR.
   workflow_dispatch:
 
 # Un push nuevo a una rama de PR cancela el run anterior de esa misma rama.
@@ -16,6 +15,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# OJO con los `name:`: `main` exige por nombre "Lint & Types", "Unit Tests",
+# "Integration & Isolation (BLOCKING)", "Stories (BLOCKING)", "E2E Tests" y
+# "Regresión visual" (ruleset de GitHub, CONTRIBUTING.md §3). Si se renombra uno,
+# hay que actualizar el ruleset o todos los PRs quedan esperando.
 jobs:
   # ── Job 1: lint + typecheck (~30s, no DB) ──────────────────────────────────
   lint-and-types:
@@ -129,9 +132,9 @@ jobs:
   # archivos en vez de 259, con memoria fresca por shard, y si se cuelga se
   # nota en 8 min (timeout del shard) en vez de 20.
   #
-  # El nombre `Stories (BLOCKING)` está en branch protection (required status
-  # check) — `stories` es un agregador de 1 línea que lo conserva sin tocar
-  # la config de GitHub. Sigue sin haber retries: un shard que falla, falla.
+  # `stories` es un agregador de 1 línea que conserva un solo nombre de check,
+  # `Stories (BLOCKING)`, así `main` lo exige sin tener que listar los shards.
+  # Sigue sin haber retries: un shard que falla, falla.
   # La matriz es shard × tema (6 jobs en paralelo): el resultado de una matriz
   # es `success` sólo si TODOS sus jobs pasan, así que el agregador ya cubre
   # los seis sin cambios.
@@ -148,7 +151,7 @@ jobs:
         shard: [1, 2, 3]
         # El tema es una dimensión de la matriz, no un job aparte: los 6 shards
         # comparten los mismos steps de setup y el mismo agregador de abajo, así
-        # que no hay que tocar branch protection.
+        # que no hay que tocar el ruleset de GitHub.
         theme: [light, dark]
     steps:
       - uses: actions/checkout@v7
@@ -326,25 +329,28 @@ jobs:
       - name: Isolation tests bajo el rol real de la app (BLOCKING)
         run: pnpm test:isolation:rol-real
 
-  # ── Job 5: e2e — push a main + dispatch manual (NO en PRs) ─────────────────
+  # ── Job 5: e2e — PRs, push a main y dispatch manual ────────────────────────
   #
-  # 2026-08-10: se sacó del PR. Ni e2e-tests ni visual-regression son required
-  # status check en branch protection (Settings → Branches: solo Lint & Types,
-  # Unit Tests, Integration & Isolation, Stories) — hoy se podía mergear con
-  # los dos en rojo igual, así que no protegían nada que costara pagar en cada
-  # push. El repo es privado: los minutos de Actions se facturan, y estos dos
-  # jobs solos sumaban ~14 min por push (194s de stack + 255s de tests acá,
-  # más ~130s en visual-regression).
+  # Vuelve a los PRs el 2026-12-03. Estuvo fuera desde el 2026-08-10 por dos
+  # razones que no se sostienen:
+  #   1. "El repo es privado y los minutos se facturan". Hoy es público y los
+  #      runners estándar no se cobran. Si vuelve a ser privado, rehacer la
+  #      cuenta.
+  #   2. "Igual corre en main antes del deploy de Vercel, que espera el CI". No
+  #      espera: en c6109093 Vercel terminó de publicar antes de que terminara
+  #      Unit Tests, y este job ni había arrancado. Producción no espera a
+  #      ningún job de este archivo.
+  # Mientras tanto `main` quedó en rojo por cambios que nadie vio antes de
+  # mergear.
   #
-  # Se conserva la protección real: sigue corriendo en cada push a main, ANTES
-  # del deploy de Vercel (que dispara por integración Git tras CI verde en
-  # main) — un checkout roto sigue frenando el deploy, que es donde importa
-  # para los flujos de plata. Lo que se pierde es enterarse ~8 min más tarde
-  # (recién al mergear) en vez de en el PR.
+  # Desde el 2026-12-03 es check obligatorio: en rojo no se puede mergear.
+  #
+  # Tarda ~4 min en verde y ~14 en rojo, por los reintentos (medianas de 40
+  # corridas en main). Como cuelga de integración, termina ~9 min después del
+  # push.
   e2e-tests:
     name: E2E Tests
     runs-on: ubuntu-latest
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     needs: [lint-and-types, unit-tests, integration-and-isolation]
     # La infra (Supabase + migraciones + browsers) consume ~8 min; el paso E2E
     # corre solo @critical en chromium (ver abajo), que entra holgado en el resto.
@@ -400,7 +406,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # ── Job 6: regresión visual — push a main + dispatch manual (NO en PRs) ────
+  # ── Job 6: regresión visual — PRs, push a main y dispatch manual ───────────
   #
   # Job propio y NO un step de e2e-tests. Estuvo como step hasta el 2026-07-29 con
   # este razonamiento: el stack (Supabase + migraciones + browsers) cuesta ~8 min y
@@ -415,18 +421,19 @@ jobs:
   # causa es compartir el runner y no las fotos: `visual-baseline.yml` corre EXACTOS
   # los mismos 9 tests sobre un runner fresco en ~2 min, 9/9 verde.
   #
-  # 2026-08-10: se sacó del PR (mismo motivo que e2e-tests arriba: no es required
-  # status check, no bloqueaba nada, costaba minutos facturados en cada push).
-  # Con eso también se saca el `continue-on-error`: ya no hay que fingir verde
-  # para no trabar un merge que este job nunca pudo trabar. Sigue corriendo antes
-  # del deploy de Vercel en cada push a main.
+  # En los PRs desde el 2026-12-03 (el porqué, en e2e-tests arriba) y sin
+  # `continue-on-error`: rojo es rojo. Tarda ~3 min y termina ~5 min después del
+  # push.
+  #
+  # Un cambio de pantalla a propósito lo pone en rojo, y es lo que se busca: se
+  # regeneran las fotos sobre la rama (`visual-baseline.yml`), se miran y se
+  # commitean en el mismo PR. Pasos en docs/testing/VISUAL_REGRESSION.md.
   #
   # Si falla con "snapshot doesn't exist", las baselines no están commiteadas:
-  # correr el workflow `visual-baseline.yml`.
+  # correr el mismo workflow.
   visual-regression:
     name: Regresión visual
     runs-on: ubuntu-latest
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     needs: [lint-and-types, unit-tests]
     timeout-minutes: 25
 

@@ -26,7 +26,6 @@ import {
   E2E_COURT_ID,
 } from '../../_helpers/booking-seed'
 import { runSql, writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 function yesterdayDateIsoArt(): string {
   return formatInTimeZone(subDays(new Date(), 1), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd')
@@ -70,7 +69,6 @@ test.describe('TG-HP-212 — marcar ausente + softban', () => {
     })
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

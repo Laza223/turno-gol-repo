@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
+import { NotebookPen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -149,14 +151,11 @@ export function TabDialog({
               {tabError}
             </p>
           )}
-          <button
-            type="button"
-            onClick={submitTab}
-            disabled={tabPending}
-            className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-          >
+          {/* Anota, no cobra: verde con el ícono en un círculo (rediseño de botones 2026-12-02, 2B). */}
+          <Button type="button" onClick={submitTab} disabled={tabPending} className="w-full">
+            <NotebookPen aria-hidden />
             {tabPending ? 'Anotando…' : `Anotar fiado · ${formatArs(total)}`}
-          </button>
+          </Button>
           <p className="text-xs text-muted-foreground">
             El stock sale ahora. La plata entra cuando lo cobrás en Caja, Cuentas, “Fiados sin
             cobrar”.

@@ -1,7 +1,8 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { SubmitButton } from '@/components/ui/submit-button'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useFormStatus } from 'react-dom'
+import { SlideToConfirm, type SlideConfirmResult } from '@/components/actions/slide-to-confirm'
 import { BOOKING_INTENT_PARAM, type PayMethod } from '@/lib/booking/reserve-url'
 import { cn } from '@/lib/utils'
 import type { createBookingAndCheckout } from '../actions'
@@ -32,10 +33,56 @@ export function FixedCta({ children }: { children: ReactNode }) {
 }
 
 /**
+ * El gesto de confirmar adentro del form (rediseño de botones 2026-12-02): reservar y pagar la seña
+ * se deslizan en el celular y son un clic con mouse (`SlideToConfirm`). Al llegar al final envía el
+ * form de siempre (`requestSubmit`, la misma action que manda a Mercado Pago o a la confirmación).
+ * Si el envío termina y la pantalla sigue acá, el círculo vuelve al principio.
+ */
+function SlideSubmit({ label, detail }: { label: string; detail?: string }) {
+  const { pending } = useFormStatus()
+  const box = useRef<HTMLDivElement>(null)
+  const settle = useRef<((result: SlideConfirmResult) => void) | null>(null)
+  const wasPending = useRef(false)
+  /** El envío lo arrancó el deslizable (no `AutoConfirm`): él mismo muestra "Procesando…". */
+  const [sliding, setSliding] = useState(false)
+
+  useEffect(() => {
+    if (pending) {
+      wasPending.current = true
+      return
+    }
+    if (!wasPending.current) return
+    wasPending.current = false
+    setSliding(false)
+    settle.current?.(false)
+    settle.current = null
+  }, [pending])
+
+  return (
+    <div ref={box}>
+      <SlideToConfirm
+        className="w-full"
+        label={label}
+        detail={detail}
+        // La confirmación sola (`AutoConfirm`) ya está enviando: no se puede mandar otra.
+        disabled={pending && !sliding}
+        onConfirm={() =>
+          new Promise<SlideConfirmResult>((resolve) => {
+            settle.current = resolve
+            setSliding(true)
+            box.current?.closest('form')?.requestSubmit()
+          })
+        }
+      />
+    </div>
+  )
+}
+
+/**
  * El botón de acción, con sesión (sin sesión, en su lugar va el ingreso: ver `CheckoutFlow`). Va en
- * el flujo, debajo del resumen, como en `reservar.html`: la píldora verde de 52 px. Un solo envío:
- * pendiente, "Procesando…" con el brillo de carga adentro y deshabilitado. Dice "Reservar", o
- * "Pagar seña" si hay seña (`label`).
+ * el flujo, debajo del resumen. Se desliza (en la compu, un clic): mueve plata o reserva un turno.
+ * Dice "Reservar", o "Pagar seña" si hay seña (`label`), y abajo `detail` ("Te lleva a Mercado
+ * Pago").
  */
 export default function ConfirmBookingButton(props: {
   slug: string
@@ -48,6 +95,8 @@ export default function ConfirmBookingButton(props: {
   pay: PayMethod | null
   /** "Reservar" o "Pagar seña" (con el monto si el complejo muestra sus precios). */
   label: string
+  /** Segunda línea del deslizable: con seña, "Te lleva a Mercado Pago". */
+  detail?: string
   /**
    * El vínculo firmado que la page ya verificó (vuelve del ingreso, sin seña): viaja en el form y
    * `AutoConfirm` lo envía una vez. Sin él, el botón es el de siempre.
@@ -79,9 +128,7 @@ export default function ConfirmBookingButton(props: {
       )}
 
       {/* En el flujo, debajo del resumen (`reservar.html`): no va fijo abajo. */}
-      <SubmitButton variant="pill" size="pill" className="rv-go w-full" pendingLabel="Confirmando…">
-        {props.label}
-      </SubmitButton>
+      <SlideSubmit label={props.label} detail={props.detail} />
     </form>
   )
 }

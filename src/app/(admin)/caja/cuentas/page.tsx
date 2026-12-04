@@ -181,7 +181,6 @@ export default async function CajaCuentasPage(props: {
           // quedaría con la hora de ahora y fuera de ese día.
           isToday && (
             <AddMovementButton
-              variant="ghost"
               label="Registrar movimiento"
               date={today}
               cutoffMins={cutoffMins}

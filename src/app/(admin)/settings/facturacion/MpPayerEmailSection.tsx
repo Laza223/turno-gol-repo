@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Wallet } from 'lucide-react'
+import { Check, Wallet } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { UpdateMpPayerEmailResult } from './actions'
 
@@ -101,7 +101,10 @@ export function MpPayerEmailSection({
           </p>
         </div>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar</SubmitButton>
+        <SubmitButton pendingLabel="Guardando…">
+          <Check aria-hidden="true" />
+          Guardar
+        </SubmitButton>
 
         <div aria-live="polite">
           {!state.success && (

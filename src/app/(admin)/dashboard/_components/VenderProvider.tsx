@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
+import { RotateCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { VenderContext } from '@/components/layout/vender-context'
@@ -166,13 +168,10 @@ export function VenderProvider({
               <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
                 <DialogTitle className="sr-only">Vender</DialogTitle>
                 <p className="text-sm text-muted-foreground">{loadError}</p>
-                <button
-                  type="button"
-                  onClick={load}
-                  className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-                >
+                <Button type="button" onClick={load}>
+                  <RotateCw aria-hidden />
                   Reintentar
-                </button>
+                </Button>
               </div>
             ) : (
               <VenderLoading />

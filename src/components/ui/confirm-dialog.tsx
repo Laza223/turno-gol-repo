@@ -1,6 +1,9 @@
 'use client'
 
 import type { ActionResult } from '@/shared/types/action-result'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useConfirmAction } from './use-confirm-action'
 
@@ -17,8 +20,23 @@ export type ConfirmDialogProps = {
   children?: React.ReactNode
   confirmLabel?: string
   cancelLabel?: string
-  /** 'destructive' → botón confirmar rojo (MASTER §6: confirm destructivo rojo, separado del cancel). */
+  /** 'destructive' → la confirmación va en rojo y, salvo `confirmStyle="buttons"`, se desliza. */
   variant?: 'default' | 'destructive'
+  /**
+   * Cómo se confirma (rediseño de botones 2026-12-02). Por defecto lo decide `variant`:
+   * - `destructive` → `slide`: lo que no tiene vuelta atrás se confirma deslizando el círculo
+   *   rojo (`SlideToConfirm`); el cancelar queda aparte, debajo.
+   * - `default` → `buttons`: dos píldoras de sí o no (`DecisionButtons`).
+   * Un destructivo liviano y reversible (pausar, sacar de una lista) pide `buttons` a mano.
+   */
+  confirmStyle?: 'slide' | 'buttons'
+  /**
+   * El ícono del "sí": en el botón con mouse del deslizable, o al lado de la palabra en las dos
+   * píldoras (ahí `null` lo saca). Por defecto, una flecha o un tilde.
+   */
+  confirmIcon?: React.ReactNode | null
+  /** Segunda línea del deslizable ("y dar por jugado"). */
+  confirmDetail?: string
   /** Type-to-confirm: si está seteado, confirmar queda deshabilitado hasta que se escriba exactamente esta frase. */
   confirmationPhrase?: string
   /** Cómo se compara lo escrito: 'exact' (default, tal cual) o 'email' (sin mayúsculas ni espacios de más; el campo se arma para tipear un email). */
@@ -44,6 +62,9 @@ export function ConfirmDialog({
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
   variant = 'default',
+  confirmStyle,
+  confirmIcon,
+  confirmDetail,
   confirmationPhrase,
   phraseMatch = 'exact',
   disableConfirm = false,
@@ -61,14 +82,9 @@ export function ConfirmDialog({
     handleConfirm,
   } = useConfirmAction({ onOpenChange, onConfirm, confirmationPhrase, phraseMatch })
 
-  const confirmClasses =
-    variant === 'destructive'
-      ? 'bg-destructive hover:bg-destructive/90 text-destructive-foreground'
-      : 'bg-primary hover:bg-primary/90 text-primary-foreground'
-  // Modo email (portal): deshabilitado no se desvanece (el 50 % medía < 4,5:1); lo dice el cursor y el texto de ayuda.
-  const disabledClasses = isEmailMatch
-    ? `disabled:cursor-not-allowed disabled:opacity-100 w-full sm:w-auto ${variant === 'destructive' ? 'disabled:hover:bg-destructive' : 'disabled:hover:bg-primary'}`
-    : 'disabled:cursor-not-allowed disabled:opacity-50'
+  const destructive = variant === 'destructive'
+  // El modo email (la baja de cuenta del portal) conserva sus dos botones apilados.
+  const slide = !isEmailMatch && (confirmStyle ?? (destructive ? 'slide' : 'buttons')) === 'slide'
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -133,30 +149,62 @@ export function ConfirmDialog({
             {error}
           </p>
         ) : null}
-        <div
-          className={
-            isEmailMatch
-              ? 'flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end'
-              : 'flex justify-end gap-2 pt-2'
-          }
-        >
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleOpenChange(false)}
-            className={`h-11 md:h-10 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2${isEmailMatch ? ' w-full sm:w-auto' : ''}`}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            disabled={confirmDisabled || disableConfirm}
-            onClick={handleConfirm}
-            className={`inline-flex h-11 md:h-10 items-center justify-center rounded-md px-4 text-sm font-semibold transition-colors ${disabledClasses} focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${confirmClasses}`}
-          >
-            {isPending ? 'Procesando…' : confirmLabel}
-          </button>
-        </div>
+        {slide ? (
+          <div className="space-y-2 pt-2">
+            <SlideToConfirm
+              tone={destructive ? 'danger' : 'primary'}
+              label={confirmLabel}
+              detail={confirmDetail}
+              icon={confirmIcon ?? undefined}
+              disabled={(confirmDisabled && !isPending) || disableConfirm}
+              onConfirm={handleConfirm}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={isPending}
+              onClick={() => handleOpenChange(false)}
+            >
+              {cancelLabel}
+            </Button>
+          </div>
+        ) : isEmailMatch ? (
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={isPending}
+              onClick={() => handleOpenChange(false)}
+            >
+              {cancelLabel}
+            </Button>
+            {/* Deshabilitado no se desvanece (el 50 % medía < 4,5:1): lo dicen el cursor y el texto de ayuda. */}
+            <Button
+              type="button"
+              variant={destructive ? 'destructive-solid' : 'default'}
+              className={`w-full disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-100 sm:w-auto ${destructive ? 'disabled:hover:bg-destructive' : 'disabled:hover:bg-primary'}`}
+              disabled={confirmDisabled || disableConfirm}
+              onClick={() => void handleConfirm()}
+            >
+              {isPending ? 'Procesando…' : confirmLabel}
+            </Button>
+          </div>
+        ) : (
+          <DecisionButtons
+            className="pt-2"
+            no={{ label: cancelLabel, onClick: () => handleOpenChange(false) }}
+            yes={{
+              label: confirmLabel,
+              tone: destructive ? 'danger' : 'primary',
+              onClick: () => void handleConfirm(),
+              disabled: confirmDisabled || disableConfirm,
+              pending: isPending,
+              icon: confirmIcon,
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

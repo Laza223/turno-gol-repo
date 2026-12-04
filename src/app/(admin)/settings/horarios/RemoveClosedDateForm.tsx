@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { classicButtonClass } from '@/components/ui/button'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { toast } from '@/hooks/use-toast'
 import type { HorariosActionResult } from './actions'
@@ -63,11 +64,17 @@ export function RemoveClosedDateForm({
   return (
     <form action={formAction} className="text-right">
       <input type="hidden" name="date" value={date} />
+      {/* Como antes del rediseño de botones: el dueño eligió dejar "Quitar" como estaba.
+          `gap-2` es el `mr-2` que el botón viejo le daba a la pelotita mientras carga. */}
       <SubmitButton
         variant="ghost"
         size="sm"
         pendingLabel="Quitando…"
-        className="text-red-600 dark:text-red-400 hover:text-red-700"
+        className={classicButtonClass(
+          'ghost',
+          'sm',
+          'gap-2 text-red-600 dark:text-red-400 hover:text-red-700',
+        )}
       >
         Quitar
       </SubmitButton>

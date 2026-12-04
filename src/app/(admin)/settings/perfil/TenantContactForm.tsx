@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Phone } from 'lucide-react'
+import { Check, Phone } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PhoneInput } from '@/components/ui/phone-input'
 import type { UpdateTenantContactResult } from './actions'
@@ -93,7 +93,10 @@ export function TenantContactForm({
           />
         </div>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar contacto</SubmitButton>
+        <SubmitButton pendingLabel="Guardando…">
+          <Check aria-hidden="true" />
+          Guardar contacto
+        </SubmitButton>
 
         <div aria-live="polite">
           {!state.success && (

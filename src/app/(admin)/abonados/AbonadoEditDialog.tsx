@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -420,27 +421,26 @@ export function AbonadoEditDialog({
           )}
 
           <div className="flex justify-end gap-2 pt-1">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isPending}
-              className="h-11 rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60 md:h-10"
             >
               Volver
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={
                 isPending || !hasChanges || fieldError !== null || previewLoading || blocked
               }
-              className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:h-10"
             >
               {isPending
                 ? 'Guardando…'
                 : slotChanges
                   ? 'Mover todas las fechas'
                   : 'Guardar en todas las fechas'}
-            </button>
+            </Button>
           </div>
         </form>
       </DialogContent>

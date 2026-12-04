@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Undo2, Unplug, XCircle } from 'lucide-react'
+import { ArrowRight, Undo2, Unplug, XCircle } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
 import { TONE_BADGE, TONE_BORDER, TONE_TINT, type StatusTone } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 import { formatArs, relativeTimeEs } from '@/lib/format'
@@ -78,8 +79,11 @@ function actionFor(
   }
 }
 
-const ACTION_CLASS =
-  'flex min-h-11 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto'
+/**
+ * Abre lo que hay que atender: verde con la flecha en un círculo al final (2B, rediseño de
+ * botones 2026-12-03). El `pr-1.5` es el que `Button` pone solo cuando el ícono va al final.
+ */
+const ACTION_CLASS = buttonVariants({ className: 'w-full shrink-0 pr-1.5 sm:w-auto md:pr-1' })
 
 /**
  * "Necesita tu atención" (Fase 2, contrato §4.1 + taxonomía
@@ -160,10 +164,12 @@ export function NeedsAttention({
                 (action.plain ? (
                   <a href={action.href} className={ACTION_CLASS}>
                     {action.label}
+                    <ArrowRight aria-hidden />
                   </a>
                 ) : (
                   <Link href={action.href} className={ACTION_CLASS}>
                     {action.label}
+                    <ArrowRight aria-hidden />
                   </Link>
                 ))}
             </li>

@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { Check, CheckCircle2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -16,6 +18,7 @@ import { useToast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtRow } from '@/modules/courts/court.types'
+import type { ActionResult } from '@/shared/types/action-result'
 import type {
   SettleBookingsBatchInput,
   SettlementActionResult,
@@ -64,6 +67,9 @@ export function BatchSettlementDialog({
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  // El cobro del deslizable no corre en la transición: con la plata viajando el diálogo no se
+  // cierra (Esc, afuera o Cancelar), o se perdería la key de idempotencia al desmontarse.
+  const [charging, setCharging] = useState(false)
 
   const linesTotal = lines.reduce((sum, l) => sum + (l.amountCents ?? 0), 0)
 
@@ -83,51 +89,54 @@ export function BatchSettlementDialog({
     if (total > 0) setAmountCents(total)
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (isPending) return
-
+  /**
+   * Valida y salda. Devuelve el resultado en vez de pintarlo: el deslizable de "Cobrar" muestra
+   * su propio error y vuelve al principio; "Marcar saldados" lo pinta abajo.
+   */
+  async function settle(): Promise<ActionResult> {
     const finalAmount = paymentOrigin === 'caja' ? linesTotal : (amountCents ?? 0)
     if (paymentOrigin === 'caja') {
       const invalid = lines.some((l) => !l.amountCents || l.amountCents <= 0)
       if (lines.length === 0 || invalid || finalAmount <= 0) {
-        setError('Ingresá un monto mayor a $ 0 y elegí el método de pago.')
-        return
+        return { success: false, error: 'Ingresá un monto mayor a $ 0 y elegí el método de pago.' }
       }
     }
+    const res = await settleAction({
+      bookingIds: bookings.map((b) => b.id),
+      paymentOrigin,
+      amount: finalAmount,
+      ...(paymentOrigin === 'caja'
+        ? {
+            charges: lines.map((l) => ({ amount: l.amountCents!, method: l.method })),
+            clientIdempotencyKey: idempotencyKey,
+          }
+        : {}),
+    })
+    if (!res.success) return { success: false, error: res.error }
+    toast({
+      title: `${bookings.length} turnos saldados`,
+      description:
+        paymentOrigin === 'caja'
+          ? `Cobro registrado en Caja por ${formatArs(finalAmount)}.`
+          : 'Quedaron marcados como saldados sin movimiento nuevo en Caja.',
+      variant: 'success',
+    })
+    onSuccess()
+    onClose()
+    return { success: true }
+  }
 
+  function markSettled() {
+    if (isPending) return
     setError(null)
     startTransition(async () => {
-      const res = await settleAction({
-        bookingIds: bookings.map((b) => b.id),
-        paymentOrigin,
-        amount: finalAmount,
-        ...(paymentOrigin === 'caja'
-          ? {
-              charges: lines.map((l) => ({ amount: l.amountCents!, method: l.method })),
-              clientIdempotencyKey: idempotencyKey,
-            }
-          : {}),
-      })
-      if (!res.success) {
-        startTransition(() => setError(res.error))
-        return
-      }
-      toast({
-        title: `${bookings.length} turnos saldados`,
-        description:
-          paymentOrigin === 'caja'
-            ? `Cobro registrado en Caja por ${formatArs(finalAmount)}.`
-            : 'Quedaron marcados como saldados sin movimiento nuevo en Caja.',
-        variant: 'success',
-      })
-      onSuccess()
-      onClose()
+      const res = await settle()
+      if (!res.success) startTransition(() => setError(res.error))
     })
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isPending && !charging && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-lg">
@@ -135,7 +144,8 @@ export function BatchSettlementDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Sin <form>: Enter en un campo no confirma; lo que mueve plata se desliza. */}
+        <div className="space-y-4">
           <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border text-xs">
             {bookings.map((b) => (
               <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -156,7 +166,7 @@ export function BatchSettlementDialog({
               aria-label="Modo de saldado"
               value={paymentOrigin}
               onValueChange={handlePaymentOrigin}
-              itemClassName={choiceChipClass}
+              itemClassName={(active) => choiceChipClass(active)}
               options={[
                 { value: 'caja', label: 'Cobrar juntos en Caja' },
                 { value: 'already_settled', label: 'Ya estaban saldados' },
@@ -206,20 +216,45 @@ export function BatchSettlementDialog({
             </p>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isPending} className="gap-1.5">
-              <Check className="h-4 w-4" aria-hidden />
-              {isPending
-                ? 'Guardando…'
-                : paymentOrigin === 'caja'
-                  ? `Cobrar ${linesTotal > 0 ? formatArs(linesTotal) : ''}`
-                  : 'Marcar saldados'}
-            </Button>
-          </div>
-        </form>
+          {/* Rediseño de botones (2026-12-03): cobrar juntos mueve plata y se desliza (con mouse,
+              un clic), con "Cancelar" abajo; marcar como ya saldados es un sí o no. */}
+          {paymentOrigin === 'caja' ? (
+            <div className="space-y-2 pt-2">
+              <SlideToConfirm
+                label={linesTotal > 0 ? `Cobrar ${formatArs(linesTotal)}` : 'Cobrar'}
+                icon={<Check aria-hidden className="size-4.5" strokeWidth={2.5} />}
+                onConfirm={async () => {
+                  setCharging(true)
+                  try {
+                    return await settle()
+                  } finally {
+                    setCharging(false)
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={charging}
+                onClick={onClose}
+              >
+                Cancelar
+              </Button>
+            </div>
+          ) : (
+            <DecisionButtons
+              className="pt-2"
+              no={{ label: 'Cancelar', onClick: onClose }}
+              yes={{
+                label: 'Marcar saldados',
+                onClick: markSettled,
+                pending: isPending,
+                pendingLabel: 'Guardando…',
+              }}
+            />
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   )

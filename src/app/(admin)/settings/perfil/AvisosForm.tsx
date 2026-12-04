@@ -1,5 +1,6 @@
 'use client'
 
+import { Check } from 'lucide-react'
 import { useActionState, useState } from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { RADIX_DETACHED_FORM_ID } from '@/components/ui/radix-form-detach'
@@ -73,7 +74,10 @@ export function AvisosForm({ s, action }: { s: TenantSettings; action: UpdateAvi
         />
       </fieldset>
 
-      <SubmitButton>Guardar</SubmitButton>
+      <SubmitButton>
+        <Check aria-hidden="true" />
+        Guardar
+      </SubmitButton>
 
       <div aria-live="polite" className="min-h-5">
         {!state.success && (

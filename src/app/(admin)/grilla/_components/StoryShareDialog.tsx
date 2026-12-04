@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Download, Share2 } from 'lucide-react'
+import { Download, Share2 } from 'lucide-react'
+import { CopyField } from '@/components/actions/copy-field'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { computeArtNow } from '@/hooks/use-art-now'
 import { useClientValue } from '@/hooks/use-client-value'
@@ -136,7 +137,6 @@ export function StoryShareDialog({
   const [daysAhead, setDaysAhead] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [copied, setCopied] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
   // Las horas libres del día elegido, para ofrecerlas. `null` en `selected` = las
   // primeras libres, que es lo que la placa muestra sola: no se manda `hours`.
@@ -223,12 +223,6 @@ export function StoryShareDialog({
     }
   }, [slug, date, hoursParam, key, source])
 
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 2000)
-    return () => clearTimeout(timer)
-  }, [copied])
-
   // El resultado de otro día (o de un intento anterior) no se muestra: mientras
   // no llegue el de `key`, el diálogo está cargando.
   const current = loaded?.key === key ? loaded : null
@@ -300,18 +294,8 @@ export function StoryShareDialog({
     track('download')
   }
 
-  async function copyLink() {
-    const link = buildPublicLinkUrl(process.env.NEXT_PUBLIC_APP_URL, window.location.origin, slug)
-    if (!link) return
-    try {
-      await navigator.clipboard.writeText(link)
-      setCopied(true)
-    } catch {
-      // Safari privado, contexto sin HTTPS: el prompt deja copiarlo a mano.
-      window.prompt('Copiá el link:', link)
-    }
-    track('link')
-  }
+  // El link del perfil, visible con "Copiar" al final (rediseño de botones 2026-12-03, 7A).
+  const publicLink = buildPublicLinkUrl(process.env.NEXT_PUBLIC_APP_URL, origin, slug)
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -336,13 +320,9 @@ export function StoryShareDialog({
               setShareError(null)
             }}
             options={days}
+            // Contorno que se rellena con tilde, sin circulito (rediseño de botones 2026-12-03).
             itemClassName={(active) =>
-              cn(
-                'h-10 shrink-0 rounded-full border px-4 text-sm font-semibold capitalize transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                active
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-card text-foreground hover:bg-accent',
-              )
+              cn(choiceChipClass(active, { dot: false }), 'shrink-0 px-4 capitalize')
             }
           />
         )}
@@ -362,10 +342,8 @@ export function StoryShareDialog({
                     aria-pressed={active}
                     onClick={() => toggleHour(time)}
                     className={cn(
-                      'h-10 rounded-lg border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                      active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border bg-card text-foreground hover:bg-accent',
+                      choiceChipClass(active, { dot: false }),
+                      'gap-1 px-0 tabular-nums',
                     )}
                   >
                     {time}
@@ -422,31 +400,29 @@ export function StoryShareDialog({
           <div className="space-y-2">
             {canShare ? (
               <Button className="w-full" onClick={share}>
-                <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                <Share2 aria-hidden="true" />
                 Compartir imagen
               </Button>
             ) : (
               <Button className="w-full" onClick={download} disabled={!image}>
-                <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+                <Download aria-hidden="true" />
                 Descargar imagen
               </Button>
             )}
-            <div className={cn('grid gap-2', canShare ? 'grid-cols-2' : 'grid-cols-1')}>
-              {canShare && (
-                <Button variant="outline" onClick={download}>
-                  <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Descargar
-                </Button>
-              )}
-              <Button variant="outline" onClick={copyLink}>
-                {copied ? (
-                  <Check className="mr-2 h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
-                )}
-                {copied ? 'Link copiado' : 'Copiar link'}
+            {canShare && (
+              <Button variant="outline" className="w-full" onClick={download}>
+                <Download aria-hidden="true" />
+                Descargar
               </Button>
-            </div>
+            )}
+            {publicLink && (
+              <CopyField
+                value={publicLink}
+                display={publicLink.replace(/^https?:\/\//, '')}
+                label="Copiar"
+                onCopied={() => track('link')}
+              />
+            )}
             {shareError && (
               <p role="alert" className="text-sm text-destructive">
                 {shareError}

@@ -1,12 +1,15 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { Banknote, CheckCircle2, RotateCw, UserCheck } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
+import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import { hasBookingEnded, type GridBooking } from '@/lib/booking/grid-cells'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
@@ -20,15 +23,6 @@ const CARD_METHODS = ['cash', 'mercadopago', 'transfer'] as const satisfies read
 
 /** Si el refresco no trae datos nuevos, la tarjeta se destraba sola pasado este tiempo. */
 const UNLOCK_AFTER_MS = 10_000
-
-const PRIMARY_BUTTON =
-  'h-11 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60 md:h-10'
-
-const SECONDARY_BUTTON =
-  'h-11 w-full rounded-lg border border-border bg-card text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-10'
-
-const LINK_BUTTON =
-  'min-h-11 rounded-md px-1 text-sm font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:min-h-9'
 
 /**
  * Un turno para cobrar dentro de "Cobrar varios". Tiene su PROPIA instancia de
@@ -109,6 +103,7 @@ export function ChargeCard({
     },
   })
   const { isPending, isSubmitting, error, mode, pending, retryTotal } = charges
+  const slide = useSlideRound(isPending)
 
   // Avisa al diálogo que hay un cobro en curso: no se puede cerrar a la mitad. Tras
   // descartar puede que los datos no cambien nunca, así que ahí no traba la salida.
@@ -173,17 +168,19 @@ export function ChargeCard({
   const blocked = locked || retryTotal !== null
   const shown = localError ?? error
 
-  function submitOther() {
+  /** `false` = no se mandó: el deslizable vuelve al principio y el error lo muestra la tarjeta. */
+  function submitOther(): boolean {
     if (otherCents === null || otherCents <= 0) {
       setLocalError('Ingresá cuánto se cobra.')
-      return
+      return false
     }
     if (otherCents > pending) {
       setLocalError(`Ese monto supera lo que falta (${formatArs(pending)}).`)
-      return
+      return false
     }
     setLocalError(null)
     charges.submitPartialCharge(otherCents, method)
+    return true
   }
 
   return (
@@ -209,35 +206,39 @@ export function ChargeCard({
         disabled={blocked}
         options={CARD_METHODS.map((m) => ({ value: m, label: METHOD_LABELS[m] }))}
         className="flex gap-1.5"
-        itemClassName={(active) => cn(choiceChipClass(active), 'flex-1 px-1')}
+        itemClassName={(active) => cn(choiceChipClass(active, { dot: false }), 'flex-1 px-1')}
       />
 
       {mode !== null && !retryTotal && (
         <div className="flex flex-col gap-2">
           {split.canSplitShare && split.shareCents !== null && (
-            <button
+            // Un toque por jugador: deslizar diez veces cansa (decisión 2026-12-03).
+            <Button
               type="button"
               disabled={blocked}
               onClick={() => {
                 setLocalError(null)
                 charges.submitPartialCharge(split.shareCents!, method)
               }}
-              className={SECONDARY_BUTTON}
+              className="w-full"
             >
+              <UserCheck aria-hidden />
               Pagó uno · {formatArs(split.shareCents)}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          {/* Lo que cobra se desliza; con mouse es un clic. */}
+          <SlideToConfirm
+            key={slide.round}
+            pending={isPending}
+            label={`Cobrar ${formatArs(pending)}`}
+            icon={<Banknote aria-hidden className="size-4.5" />}
             disabled={blocked}
-            onClick={() => {
+            onConfirm={() => {
               setLocalError(null)
+              slide.arm()
               charges.submitPartialCharge(pending, method)
             }}
-            className={PRIMARY_BUTTON}
-          >
-            {isPending ? 'Cobrando…' : `Cobrar ${formatArs(pending)}`}
-          </button>
+          />
         </div>
       )}
 
@@ -255,14 +256,16 @@ export function ChargeCard({
             aria-label={`Otro monto para ${name}`}
             className="h-11 md:h-10"
           />
-          <button
-            type="button"
+          <SlideToConfirm
+            key={`otro-${slide.round}`}
+            label={`Cobrar ${otherCents ? formatArs(otherCents) : 'este monto'}`}
+            icon={<Banknote aria-hidden className="size-4.5" />}
             disabled={blocked || !otherCents}
-            onClick={submitOther}
-            className={SECONDARY_BUTTON}
-          >
-            Cobrar {otherCents ? formatArs(otherCents) : 'este monto'}
-          </button>
+            onConfirm={() => {
+              slide.arm()
+              return submitOther()
+            }}
+          />
         </div>
       )}
 
@@ -283,14 +286,17 @@ export function ChargeCard({
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
           </p>
-          <button
+          {/* Reintenta el mismo cobro con la misma clave: no puede cobrar dos veces. */}
+          <Button
             type="button"
             disabled={locked}
+            isLoading={isPending}
             onClick={charges.retryUnconfirmedCharge}
-            className={PRIMARY_BUTTON}
+            className="w-full"
           >
+            {!isPending && <RotateCw aria-hidden />}
             {isPending ? 'Cobrando…' : `Reintentar cobro de ${formatArs(retryTotal)}`}
-          </button>
+          </Button>
           <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />
         </>
       )}
@@ -299,24 +305,24 @@ export function ChargeCard({
 
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         {mode !== null && !retryTotal ? (
-          <button
+          <Button
             type="button"
+            variant="link"
             disabled={blocked}
             aria-expanded={otherOpen}
             onClick={() => {
               setLocalError(null)
               setOtherOpen((v) => !v)
             }}
-            className={LINK_BUTTON}
           >
             Otro monto
-          </button>
+          </Button>
         ) : (
           <span />
         )}
-        <button type="button" disabled={locked} onClick={onOpenFull} className={LINK_BUTTON}>
+        <Button type="button" variant="link" disabled={locked} onClick={onOpenFull}>
           Ver todo el turno
-        </button>
+        </Button>
       </div>
     </div>
   )

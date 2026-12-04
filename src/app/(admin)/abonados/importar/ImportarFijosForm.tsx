@@ -218,11 +218,11 @@ export function ImportarFijosForm({
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Button type="button" variant="outline" onClick={copyTemplate}>
-            <ClipboardCopy className="mr-2 h-4 w-4" aria-hidden="true" />
+            <ClipboardCopy aria-hidden="true" />
             Copiar plantilla
           </Button>
           <Button type="button" variant="outline" onClick={downloadTemplate}>
-            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Download aria-hidden="true" />
             Descargar plantilla (.csv)
           </Button>
           <Button
@@ -231,7 +231,7 @@ export function ImportarFijosForm({
             onClick={() => fileRef.current?.click()}
             disabled={busy}
           >
-            <FileUp className="mr-2 h-4 w-4" aria-hidden="true" />
+            <FileUp aria-hidden="true" />
             Subir un .csv
           </Button>
           <input

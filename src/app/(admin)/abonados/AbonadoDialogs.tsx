@@ -94,7 +94,7 @@ export function AbonadoDialogs({
         variant="destructive"
         confirmLabel="Cancelar turno fijo"
         cancelLabel="Volver"
-        confirmationPhrase="CANCELAR"
+        // Sin frase para tipear (Lazar, 2026-12-03): alcanza con deslizar el círculo rojo.
         onConfirm={onConfirmCancel}
       >
         <div className="space-y-1.5">

@@ -1,6 +1,7 @@
 'use client'
 
 import { X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { formatArs } from '@/lib/format'
 import type { BookingConsumo } from '@/modules/canteen/canteen.types'
 import { cn } from '@/lib/utils'
@@ -61,15 +62,18 @@ export function ConsumosAnotados({
         {consumos.items.map((c) => (
           <li key={c.tabId} className="flex items-center justify-between gap-2 text-sm">
             <span className="min-w-0 truncate text-muted-foreground">{itemsLabel(c.items)}</span>
-            <button
+            {/* Solo ícono: círculo gris (10A). */}
+            <Button
               type="button"
+              variant="secondary"
+              size="icon"
               onClick={() => consumos.onRemove(c.tabId)}
               disabled={disabled}
               aria-label={`Quitar del turno: ${itemsLabel(c.items)}`}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 md:h-9 md:w-9"
+              className="shrink-0"
             >
-              <X aria-hidden className="h-4 w-4" />
-            </button>
+              <X aria-hidden />
+            </Button>
           </li>
         ))}
       </ul>

@@ -356,14 +356,13 @@ function BookingCard({
             {canPayDeposit && (
               <form action={payDepositAction}>
                 <input type="hidden" name="bookingId" value={b.id} />
+                {/* Abre algo (Mercado Pago): verde con el ícono en un círculo (rediseño 2026-12-02, 2B). */}
                 <SubmitButton
-                  variant="pill"
-                  size="pill-sm"
+                  variant="default"
                   aria-describedby={describedBy}
-                  className="min-h-11"
                   pendingLabel="Abriendo Mercado Pago…"
                 >
-                  <CreditCard className="size-4.5 shrink-0" aria-hidden />
+                  <CreditCard aria-hidden />
                   Pagar la seña
                 </SubmitButton>
               </form>

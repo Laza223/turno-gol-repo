@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { LayoutGrid, MoonStar } from 'lucide-react'
+import { Clock, LayoutGrid, MoonStar, Plus } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**
@@ -39,10 +40,8 @@ export function NoCourtsEmptyState() {
       title="Todavía no cargaste canchas"
       description="Agregá al menos una cancha para empezar a tomar turnos."
       action={
-        <Link
-          href="/canchas"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-10"
-        >
+        <Link href="/canchas" data-icon-start="" className={buttonVariants()}>
+          <Plus aria-hidden />
           Agregar cancha
         </Link>
       }
@@ -65,10 +64,8 @@ export function ClosedDayEmptyState() {
       title="Cerrado este día"
       description="Según tus horarios, el complejo no abre este día."
       action={
-        <Link
-          href="/settings/horarios"
-          className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-10"
-        >
+        <Link href="/settings/horarios" className={buttonVariants({ variant: 'outline' })}>
+          <Clock aria-hidden />
           Cambiar horarios
         </Link>
       }

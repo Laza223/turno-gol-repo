@@ -2,7 +2,8 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition } from 'react'
-import { Tag } from 'lucide-react'
+import { Check, Tag } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/use-toast'
 import {
   EXCLUSIVE_PAIRS,
@@ -87,7 +88,8 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
           const checked = selected.includes(tag)
           return (
             <li key={tag}>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-accent has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5">
+              {/* Tarjeta que se tiñe de verde al tildarla; el tilde es la pista que no es color. */}
+              <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] border-foreground/30 bg-card p-3 transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/10 dark:has-[:checked]:bg-primary/15">
                 <input
                   type="checkbox"
                   name="tags"
@@ -112,14 +114,10 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
       </ul>
 
       <div className="mt-4 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!dirty || pending}
-          className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 md:h-9"
-        >
+        <Button type="button" onClick={onSave} disabled={!dirty || pending}>
+          <Check aria-hidden />
           {pending ? 'Guardando…' : 'Guardar etiquetas'}
-        </button>
+        </Button>
         {dirty && !pending && (
           <span className="text-xs text-muted-foreground">Hay cambios sin guardar.</span>
         )}

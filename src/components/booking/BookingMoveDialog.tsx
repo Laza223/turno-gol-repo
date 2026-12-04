@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -196,24 +197,18 @@ export function BookingMoveDialog({
           </p>
         )}
 
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="h-11 rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60 md:h-10"
-          >
-            No mover
-          </button>
-          <button
-            type="button"
-            onClick={confirm}
-            disabled={lookup?.status !== 'ok' || unavailable || isPending}
-            className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:h-10"
-          >
-            {isPending ? 'Moviendo…' : 'Mover turno'}
-          </button>
-        </div>
+        {/* Sí o no (rediseño de botones 2026-12-03), igual que Reprogramar. */}
+        <DecisionButtons
+          className="pt-1"
+          no={{ label: 'No mover', onClick: onClose }}
+          yes={{
+            label: 'Mover turno',
+            onClick: confirm,
+            disabled: lookup?.status !== 'ok' || unavailable,
+            pending: isPending,
+            pendingLabel: 'Moviendo…',
+          }}
+        />
       </DialogContent>
     </Dialog>
   )

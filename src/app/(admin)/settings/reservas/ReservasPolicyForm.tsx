@@ -5,10 +5,11 @@ import Link from 'next/link'
 import { CalendarDays, Clock, Eye, HelpCircle, Wallet, ChevronDown } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { formatArs } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import {
   DEFAULT_CANCELLATION_HOURS_BEFORE,
@@ -18,19 +19,10 @@ import {
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 import type { PolicyActionResult } from './actions'
 
-/** Mismas clases que ya tenían los `<button>` sueltos (F-007, ver segmented-control.tsx). */
-const pillClass = (active: boolean) =>
-  `h-11 px-5 rounded-xl border text-sm font-medium transition-all duration-200 ${
-    active
-      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs shadow-emerald-500/10'
-      : 'border-border bg-background hover:bg-muted/50 text-muted-foreground hover:text-foreground'
-  }`
-const chipClass = (active: boolean) =>
-  `h-10 px-4 rounded-xl border text-sm font-medium transition-all duration-200 ${
-    active
-      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
-      : 'border-border bg-background hover:bg-muted/50 text-muted-foreground hover:text-foreground'
-  }`
+/** De a dos (Sí / No, Cobrar seña / Sin seña): con circulito (rediseño de botones 2026-12-03). */
+const pairClass = (active: boolean) => cn(choiceChipClass(active), 'px-5 text-sm')
+/** De a tres o más (30 %, 50 %…; 2 hs, 6 hs…): sin circulito, la elegida con tilde. */
+const chipClass = (active: boolean) => cn(choiceChipClass(active, { dot: false }), 'px-4 text-sm')
 
 const INITIAL_STATE: PolicyActionResult = { success: true }
 
@@ -316,7 +308,7 @@ export function ReservasPolicyForm({
               aria-label="Reservar desde tu página"
               value={allowOnlineBooking ? 'yes' : 'no'}
               onValueChange={(v) => setAllowOnlineBooking(v === 'yes')}
-              itemClassName={pillClass}
+              itemClassName={pairClass}
               options={[
                 { value: 'yes', label: 'Sí' },
                 { value: 'no', label: 'No' },
@@ -426,7 +418,7 @@ export function ReservasPolicyForm({
               aria-label="Seña"
               value={requiresDeposit ? 'yes' : 'no'}
               onValueChange={(v) => setRequiresDeposit(v === 'yes')}
-              itemClassName={pillClass}
+              itemClassName={pairClass}
               disabled={!mpConnected}
               options={[
                 { value: 'yes', label: 'Cobrar seña' },
@@ -654,9 +646,8 @@ export function ReservasPolicyForm({
         </section>
 
         <div className="space-y-3">
-          <SubmitButton className="w-full sm:w-auto px-8 h-12 bg-primary hover:bg-primary/90 text-base font-semibold shadow-lg shadow-emerald-500/25 hover:shadow-xl hover:shadow-emerald-500/30 active:scale-[0.98] transition-all duration-200">
-            Guardar cambios
-          </SubmitButton>
+          {/* Verde sin ícono (Lazar, 2026-12-03). */}
+          <SubmitButton className="w-full px-8 sm:w-auto">Guardar cambios</SubmitButton>
 
           <div aria-live="polite" className="min-h-5">
             {!state.success && (

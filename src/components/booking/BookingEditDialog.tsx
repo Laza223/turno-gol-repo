@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -321,9 +323,14 @@ export function BookingEditDialog({
               {isAbonadoSession && (
                 <Link
                   href="/abonados"
-                  className="inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  className={buttonVariants({
+                    variant: 'link',
+                    size: 'sm',
+                    className: 'flex w-fit',
+                  })}
                 >
                   Cambiar todas las fechas
+                  <ArrowRight aria-hidden />
                 </Link>
               )}
             </div>
@@ -334,22 +341,24 @@ export function BookingEditDialog({
               </p>
             )}
 
-            <div className="flex justify-end gap-2 pt-1">
-              <button
+            {/* Sí o no mitad y mitad (rediseño de botones 2026-12-03), con el submit del form: por eso
+                no usa `DecisionButtons`, que es de botones sueltos. */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={() => onOpenChange(false)}
                 disabled={isPending}
-                className="h-11 rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60 md:h-10"
               >
+                <ArrowLeft aria-hidden />
                 Volver
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:h-10"
-              >
+              </Button>
+              <Button type="submit" disabled={isPending} aria-busy={isPending || undefined}>
+                <span className="contents">
+                  <Check aria-hidden className="size-4.5 shrink-0" strokeWidth={2.5} />
+                </span>
                 {isPending ? 'Guardando…' : 'Guardar cambios'}
-              </button>
+              </Button>
             </div>
           </form>
         )}

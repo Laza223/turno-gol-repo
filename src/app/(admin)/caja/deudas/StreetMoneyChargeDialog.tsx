@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { Banknote } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   SplitPaymentFields,
@@ -161,44 +164,48 @@ export function StreetMoneyChargeDialog({
    * pueda invocar con un cargo armado en el momento, sin depender de `lines`
    * (que todavía no se actualizó por el `setLines` de ese mismo click).
    */
-  function runCharge(parsedCharges: ChargeAttempt['charges']) {
-    if (!row) return
-    run({ row, charges: parsedCharges })
+  function runCharge(parsedCharges: ChargeAttempt['charges']): Promise<boolean> {
+    if (!row) return Promise.resolve(false)
+    return run({ row, charges: parsedCharges })
   }
 
-  function run(payload: ChargeAttempt) {
+  /** `false` si el cobro no se registró: el deslizable vuelve al principio. */
+  function run(payload: ChargeAttempt): Promise<boolean> {
     const { row: charged, charges } = payload
     const totalCents = charges.reduce((s, c) => s + c.amount, 0)
     setError(null)
-    startTransition(async () => {
-      const res = await attempt.send(payload, sendCharge)
-      if (!res) return
-      if (res.success) {
-        toast({
-          title: `Cobro registrado a ${charged.debtorName}`,
-          description: `${formatArs(totalCents)} · ${totalCents >= charged.pendingCents ? 'saldado' : 'pago parcial'}.`,
-          variant: 'success',
-        })
-        setLastRefId(null)
-        onClose()
-        router.refresh()
-      } else {
-        // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-        // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-        startTransition(() => setError(res.error))
-      }
-    })
+    return new Promise((resolve) =>
+      startTransition(async () => {
+        const res = await attempt.send(payload, sendCharge)
+        resolve(res?.success === true)
+        if (!res) return
+        if (res.success) {
+          toast({
+            title: `Cobro registrado a ${charged.debtorName}`,
+            description: `${formatArs(totalCents)} · ${totalCents >= charged.pendingCents ? 'saldado' : 'pago parcial'}.`,
+            variant: 'success',
+          })
+          setLastRefId(null)
+          onClose()
+          router.refresh()
+        } else {
+          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+          startTransition(() => setError(res.error))
+        }
+      }),
+    )
   }
 
-  function submit() {
-    if (!row) return
+  function submit(): Promise<boolean> {
+    if (!row) return Promise.resolve(false)
     setError(null)
     const read = readCharges(row, lines)
     if ('error' in read) {
       setError(read.error)
-      return
+      return Promise.resolve(false)
     }
-    runCharge(read.charges)
+    return runCharge(read.charges)
   }
 
   /** Atajo "Cobrar todo en efectivo": cobra el total pendiente en un solo toque. */
@@ -206,7 +213,7 @@ export function StreetMoneyChargeDialog({
     if (!row || row.pendingCents <= 0) return
     setError(null)
     setLines([newChargeLine(row.pendingCents, 'cash')])
-    runCharge([{ amount: row.pendingCents, method: 'cash' }])
+    void runCharge([{ amount: row.pendingCents, method: 'cash' }])
   }
 
   return (
@@ -275,23 +282,24 @@ export function StreetMoneyChargeDialog({
             />
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-border/60">
-            <button
+          {/* Mueve plata: se desliza (en la computadora, un clic) y "Cancelar" queda abajo. */}
+          <div className="space-y-2 border-t border-border/60 pt-3">
+            <SlideToConfirm
+              label={`Cobrar ${formatArs(linesTotal)}`}
+              icon={<Banknote aria-hidden className="size-4.5" />}
+              onConfirm={submit}
+              // Mientras corre "Cobrar todo en efectivo" no se desliza otro cobro.
+              disabled={isPending}
+            />
+            <Button
               type="button"
+              variant="outline"
+              className="w-full"
               onClick={() => handleOpenChange(false)}
               disabled={isPending}
-              className="h-10 px-4 rounded-lg border border-input bg-background text-sm font-semibold text-foreground hover:bg-accent transition-colors disabled:opacity-50"
             >
               Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={isPending}
-              className="h-10 px-5 rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
-            >
-              {isPending ? 'Registrando…' : `Cobrar ${formatArs(linesTotal)}`}
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>

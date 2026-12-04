@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Button } from '@/components/ui/button'
+import { classicButtonClass } from '@/components/ui/button'
+import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -337,9 +338,17 @@ export function StockEntryDialog({
             >
               Cancelar
             </button>
-            <Button type="button" onClick={submit} isLoading={isPending} className="px-5">
+            {/* Como antes del rediseño de botones: el dueño eligió dejar Reposición como estaba. */}
+            <button
+              type="button"
+              onClick={submit}
+              disabled={isPending}
+              aria-disabled={isPending}
+              className={classicButtonClass('default', 'default', 'px-5')}
+            >
+              {isPending && <TgBallSpinner size="xs" className="mr-2" aria-hidden="true" />}
               {isPending ? 'Registrando…' : 'Registrar reposición'}
-            </Button>
+            </button>
           </div>
         </div>
       </DialogContent>

@@ -1,7 +1,9 @@
 'use client'
 
+import { Check, Eraser, SquareDashedMousePointer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
+import { cn } from '@/lib/utils'
 
 type Props = {
   selectMode: boolean
@@ -29,12 +31,23 @@ export function PricingGridToolbar({
 }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {/* Rediseño de botones 2026-12-03: en contorno; activa, se tiñe de verde con tilde. */}
       <Button
         type="button"
-        variant={selectMode ? 'default' : 'outline'}
+        variant="outline"
         size="sm"
+        aria-pressed={selectMode}
         onClick={onToggleSelectMode}
+        className={cn(
+          selectMode &&
+            'border-primary bg-primary/10 text-emerald-800 hover:bg-primary/15 dark:bg-primary/15 dark:text-emerald-300',
+        )}
       >
+        {selectMode ? (
+          <Check aria-hidden="true" />
+        ) : (
+          <SquareDashedMousePointer aria-hidden="true" />
+        )}
         {selectMode ? 'Selección activa' : 'Seleccionar bloque'}
       </Button>
 
@@ -66,15 +79,17 @@ export function PricingGridToolbar({
             onClick={onApplyBulk}
             disabled={selectedCount === 0 || !canApplyBulk}
           >
+            <Check aria-hidden="true" />
             Asignar precio
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="destructive"
             size="sm"
             onClick={onClearSelection}
             disabled={selectedCount === 0}
           >
+            <Eraser aria-hidden="true" />
             Borrar precio
           </Button>
         </div>

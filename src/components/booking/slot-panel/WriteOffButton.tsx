@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { MinusCircle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -72,17 +74,17 @@ export function WriteOffButton({
 
   return (
     <>
-      <button
+      {/* Contorno fino (3B): secundario, abre la confirmación. */}
+      <Button
         type="button"
+        variant="outline"
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className={cn(
-          'h-11 w-full rounded-lg border border-border bg-transparent text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-10',
-          className,
-        )}
+        className={cn('w-full', className)}
       >
+        <MinusCircle aria-hidden />
         No pagó
-      </button>
+      </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

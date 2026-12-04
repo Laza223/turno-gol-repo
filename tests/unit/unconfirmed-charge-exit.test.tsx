@@ -365,7 +365,9 @@ describe('modal de un turno con un cobro sin confirmar', () => {
     const onClose = vi.fn()
     render(modal(actions, { onClose }))
     await perPlayerTab()
-    expect(screen.getByRole('button', { name: /Procesando|^Pagó uno/ })).toBeDisabled()
+    // El cobro va saliendo desde la otra pantalla: este deslizable no se usó, así que dice lo
+    // suyo ("Cobrar…") pero queda trabado.
+    expect(screen.getByRole('button', { name: /Procesando|^Pagó uno|^Cobrar/ })).toBeDisabled()
     // El envío salió de otra pantalla: esta se puede cerrar igual.
     pressEscape()
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -534,7 +536,7 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     const server = lostResponseServer()
     const actions = chargeActions({ addBookingChargeAction: server.action })
     const view = render(page(actions))
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await findRetry()
     view.unmount()
@@ -550,7 +552,7 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     router.refresh.mockImplementationOnce(() => new Promise<void>((resolve) => (arrive = resolve)))
     doubt()
     render(page(chargeActions()))
-    const add = () => screen.getByRole('button', { name: '+ Agregar cobro' })
+    const add = () => screen.getByRole('button', { name: 'Agregar cobro' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
     await waitFor(() => expect(add()).toBeDisabled())
@@ -609,7 +611,7 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     )
     const cancel = () => screen.getByRole('button', { name: 'Cancelar reserva' })
     expect(cancel()).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await findRetry()
     expect(cancel().hasAttribute('disabled')).toBe(locked)

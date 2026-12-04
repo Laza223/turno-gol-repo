@@ -1,3 +1,4 @@
+import { buttonVariants } from '@/components/ui/button'
 import { MoreHorizontal } from 'lucide-react'
 import {
   DropdownMenu,
@@ -32,7 +33,12 @@ export function HoyChargeModalMenu({
       <DropdownMenuTrigger
         disabled={disabled}
         aria-label="Más acciones del turno"
-        className="absolute right-11 top-3 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        // Solo ícono: círculo gris (10A), 48 px en el teléfono.
+        className={buttonVariants({
+          variant: 'secondary',
+          size: 'icon',
+          className: 'absolute right-11 top-2 md:top-3',
+        })}
       >
         <MoreHorizontal aria-hidden className="h-5 w-5" />
       </DropdownMenuTrigger>

@@ -3,6 +3,9 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
+import { ArrowRight, Banknote, X } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import {
@@ -90,7 +93,7 @@ export function FiadosList({
       ) : (
         <ul className="divide-y divide-border">
           {tabs.map((tab) => (
-            <li key={tab.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <li key={tab.id} className="space-y-2.5 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{tab.debtorName}</p>
                 {/* Sin `tab.note`: era texto libre sobre una persona y dejó de
@@ -100,24 +103,23 @@ export function FiadosList({
                   {relativeTimeEs(tab.createdAt.toISOString(), nowMs)}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {/* El monto va DENTRO del botón: cobrar un fiado es dos toques y
-                    el primero no debería obligar a leer la fila para saber
-                    cuánto se está por cobrar. */}
-                <button
-                  type="button"
-                  onClick={() => setSettlingTab(tab)}
-                  className="h-11 whitespace-nowrap rounded-md bg-primary px-3 text-sm font-semibold tabular-nums text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  Cobrar {formatArs(tab.totalAmount)}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCancelingTab(tab)}
-                  className="h-11 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-red-600 dark:hover:text-red-400"
-                >
+              {/* En su renglón, mitad y mitad (rediseño de botones 2026-12-02): "Anular" en contorno
+                  rojo y "Cobrar $ X" en contorno, porque solo abre el cobro. El monto va DENTRO del
+                  botón: el primer toque no debería obligar a leer la fila. */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button type="button" variant="destructive" onClick={() => setCancelingTab(tab)}>
+                  <X aria-hidden />
                   Anular
-                </button>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSettlingTab(tab)}
+                  className="h-auto min-h-12 whitespace-normal pl-1.5 leading-tight tabular-nums md:h-auto md:min-h-10 md:pl-1 [&>svg]:size-9 [&>svg]:rounded-full [&>svg]:bg-primary [&>svg]:p-2 [&>svg]:text-primary-foreground md:[&>svg]:size-8 md:[&>svg]:p-[7px]"
+                >
+                  <ArrowRight aria-hidden strokeWidth={2.5} />
+                  Cobrar {formatArs(tab.totalAmount)}
+                </Button>
               </div>
             </li>
           ))}
@@ -189,44 +191,48 @@ function SettleTabDialog({
    * invocar con un cargo armado en el momento, sin depender de `lines` (que
    * todavía no se actualizó por el `setLines` de ese mismo click).
    */
-  function runCharge(charges: SettleAttempt['charges']) {
-    if (!tab) return
-    run({ tabId: tab.id, debtorName: tab.debtorName, charges })
+  function runCharge(charges: SettleAttempt['charges']): Promise<boolean> {
+    if (!tab) return Promise.resolve(false)
+    return run({ tabId: tab.id, debtorName: tab.debtorName, charges })
   }
 
-  function run(payload: SettleAttempt) {
+  /** `false` si el cobro no se registró: el deslizable vuelve al principio. */
+  function run(payload: SettleAttempt): Promise<boolean> {
     setError(null)
-    startTransition(async () => {
-      const res = await attempt.send(payload, (p, clientIdempotencyKey) =>
-        settleTabAction({ tabId: p.tabId, charges: p.charges, clientIdempotencyKey }),
-      )
-      if (!res) return
-      if (res.success) {
-        toast({ title: `Fiado cobrado: ${payload.debtorName}`, variant: 'success' })
-        setLastTabId(null)
-        onSettled()
-      } else {
-        // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-        // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-        startTransition(() => setError(res.error))
-      }
-    })
+    return new Promise((resolve) =>
+      startTransition(async () => {
+        const res = await attempt.send(payload, (p, clientIdempotencyKey) =>
+          settleTabAction({ tabId: p.tabId, charges: p.charges, clientIdempotencyKey }),
+        )
+        resolve(res?.success === true)
+        if (!res) return
+        if (res.success) {
+          toast({ title: `Fiado cobrado: ${payload.debtorName}`, variant: 'success' })
+          setLastTabId(null)
+          onSettled()
+        } else {
+          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+          startTransition(() => setError(res.error))
+        }
+      }),
+    )
   }
 
-  function submit() {
-    if (!tab) return
+  function submit(): Promise<boolean> {
+    if (!tab) return Promise.resolve(false)
     setError(null)
 
     const charges: { amount: number; method: 'cash' | 'transfer' | 'mercadopago' }[] = []
     for (const l of lines) {
       if (l.amountCents == null || l.amountCents <= 0) {
         setError('Todos los montos tienen que ser mayores a $ 0.')
-        return
+        return Promise.resolve(false)
       }
       // Fiados no admiten 'other' (mismo criterio que la venta actual, canteen.types.ts).
       if (l.method === 'other') {
         setError('Elegí efectivo, transferencia o Mercado Pago.')
-        return
+        return Promise.resolve(false)
       }
       charges.push({ amount: l.amountCents, method: l.method })
     }
@@ -235,9 +241,9 @@ function SettleTabDialog({
       setError(
         `Los cobros tienen que sumar exacto ${formatArs(tab.totalAmount)} (ingresaste ${formatArs(totalCents)}).`,
       )
-      return
+      return Promise.resolve(false)
     }
-    runCharge(charges)
+    return runCharge(charges)
   }
 
   /** Atajo "Cobrar todo en efectivo": cobra el total del fiado en un solo toque. */
@@ -245,7 +251,7 @@ function SettleTabDialog({
     if (!tab || tab.totalAmount <= 0) return
     setError(null)
     setLines([newChargeLine(tab.totalAmount, 'cash')])
-    runCharge([{ amount: tab.totalAmount, method: 'cash' }])
+    void runCharge([{ amount: tab.totalAmount, method: 'cash' }])
   }
 
   return (
@@ -283,14 +289,14 @@ function SettleTabDialog({
               {error}
             </p>
           )}
-          <button
-            type="button"
-            onClick={submit}
+          {/* Mueve plata: se desliza (en la computadora, un clic). */}
+          <SlideToConfirm
+            label={`Cobrar ${tab ? formatArs(tab.totalAmount) : ''}`}
+            icon={<Banknote aria-hidden className="size-4.5" />}
+            onConfirm={submit}
+            // Mientras corre "Cobrar todo en efectivo" no se desliza otro cobro.
             disabled={isPending}
-            className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-          >
-            {isPending ? 'Cobrando…' : `Cobrar ${tab ? formatArs(tab.totalAmount) : ''}`}
-          </button>
+          />
         </div>
       </DialogContent>
     </Dialog>
@@ -327,31 +333,36 @@ function CancelTabDialog({
     }
   }
 
-  function submit() {
-    if (!tab) return
+  /** `false` si no se anuló: el deslizable vuelve al principio (el error se ve arriba). */
+  function submit(): Promise<boolean> {
+    if (!tab) return Promise.resolve(false)
     const trimmed = reason.trim()
     if (trimmed === '') {
       setError('Escribí por qué anulás el fiado.')
-      return
+      return Promise.resolve(false)
     }
     setError(null)
-    startTransition(async () => {
-      try {
-        const res = await cancelTabAction({ tabId: tab.id, reason: trimmed })
-        if (res.success) {
-          toast({ title: 'Fiado anulado', variant: 'success' })
-          setLastTabId(null)
-          onCanceled()
-        } else {
-          startTransition(() => setError(res.error))
+    return new Promise((resolve) =>
+      startTransition(async () => {
+        try {
+          const res = await cancelTabAction({ tabId: tab.id, reason: trimmed })
+          resolve(res.success)
+          if (res.success) {
+            toast({ title: 'Fiado anulado', variant: 'success' })
+            setLastTabId(null)
+            onCanceled()
+          } else {
+            startTransition(() => setError(res.error))
+          }
+        } catch (err) {
+          resolve(false)
+          Sentry.captureException(err)
+          startTransition(() =>
+            setError('No pudimos anular el fiado. Revisá tu internet y probá de nuevo.'),
+          )
         }
-      } catch (err) {
-        Sentry.captureException(err)
-        startTransition(() =>
-          setError('No pudimos anular el fiado. Revisá tu internet y probá de nuevo.'),
-        )
-      }
-    })
+      }),
+    )
   }
 
   return (
@@ -381,14 +392,24 @@ function CancelTabDialog({
               {error}
             </p>
           )}
-          <button
-            type="button"
-            onClick={submit}
-            disabled={isPending}
-            className="h-12 w-full rounded-md border border-red-600 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-60 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-500/10"
-          >
-            {isPending ? 'Anulando…' : 'Anular fiado'}
-          </button>
+          {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
+          <div className="space-y-2">
+            <SlideToConfirm
+              tone="danger"
+              label="Anular fiado"
+              icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
+              onConfirm={submit}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={isPending}
+              onClick={() => handleOpenChange(false)}
+            >
+              Volver
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

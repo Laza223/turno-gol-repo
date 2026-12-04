@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import type { Ref } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { Fragment, type Ref } from 'react'
+import { MoreHorizontal, ShoppingBag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { StaffRole } from '@/modules/staff/roles'
 import { NO_SETUP_ALERTS, type SetupAlerts } from './setup-alerts'
@@ -15,6 +15,7 @@ import {
   visibleNavItems,
 } from './admin-sidebar'
 import { SetupAlertDot } from './setup-alert-dot'
+import { useOptionalVender } from './vender-context'
 
 /**
  * Navegación inferior del staff en mobile (visión v2 §3.3): "el pulgar llega a
@@ -27,6 +28,11 @@ import { SetupAlertDot } from './setup-alert-dot'
  * El cuarto lugar es "Más", que abre el drawer con los 6 espacios completos.
  * Si un espacio que queda detrás de "Más" tiene algo por completar, el punto rojo
  * sube a "Más": es lo único que el pulgar ve sin abrir el cajón.
+ *
+ * En el medio va "Vender" (rediseño de botones 2026-12-02): un botón redondo oscuro que sobresale
+ * de la barra y abre la venta desde cualquier pantalla. No es un destino sino una acción, por eso
+ * no se parece a los demás. Sin proveedor de venta (el complejo no vende en buffet, o stories y
+ * tests) no se dibuja y la barra queda con sus cuatro accesos.
  *
  * `lg:hidden` como el sidebar es `hidden lg:flex`: nunca están los dos en el
  * árbol de accesibilidad al mismo tiempo, así que comparten `aria-label`.
@@ -62,6 +68,9 @@ export function AdminBottomNav({
     ...(staffRole === 'admin' ? [CONFIG_ITEM] : []),
   ]
   const moreAlert = moreItems.some((item) => navItemHasAlert(item, setupAlerts))
+  const vender = useOptionalVender()
+  // Con el botón del medio, dos accesos quedan a cada lado: Hoy · Grilla · [Vender] · Caja · Más.
+  const centerAt = vender ? Math.min(2, primary.length) : -1
 
   const itemClass =
     'flex flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2.5 min-h-14 text-[11px] font-medium transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
@@ -74,13 +83,13 @@ export function AdminBottomNav({
       // PlayerBottomNav.
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      {primary.map((item) => {
+      {primary.map((item, index) => {
         const Icon = item.icon
         const active = isNavItemActive(item, pathname)
         const className = cn(
           itemClass,
           active
-            ? 'text-emerald-800 dark:text-emerald-300'
+            ? 'font-semibold text-emerald-800 dark:text-emerald-300'
             : 'text-muted-foreground hover:text-foreground',
         )
         const content = (
@@ -89,7 +98,7 @@ export function AdminBottomNav({
             <span className="truncate">{item.label}</span>
           </>
         )
-        return nav ? (
+        const entry = nav ? (
           <button
             key={item.label}
             type="button"
@@ -108,6 +117,27 @@ export function AdminBottomNav({
           >
             {content}
           </Link>
+        )
+        if (!vender || index !== centerAt) return entry
+        return (
+          <Fragment key={item.label}>
+            <button
+              type="button"
+              onClick={() => vender.setOpen(true)}
+              onPointerEnter={vender.prefetch}
+              onFocus={vender.prefetch}
+              onTouchStart={vender.prefetch}
+              aria-keyshortcuts="V"
+              className="group relative flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 px-1 pb-2.5 text-[11px] font-semibold text-foreground focus-visible:outline-hidden"
+            >
+              {/* El círculo sobresale de la barra; el borde del color del fondo lo despega del contenido. */}
+              <span className="absolute -top-6 grid h-14 w-14 place-items-center rounded-full border-4 border-background bg-foreground text-background transition-[scale] duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-95 motion-reduce:group-active:scale-100">
+                <ShoppingBag aria-hidden className="h-6 w-6" />
+              </span>
+              <span className="truncate">Vender</span>
+            </button>
+            {entry}
+          </Fragment>
         )
       })}
 

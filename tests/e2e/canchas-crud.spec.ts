@@ -2,7 +2,7 @@
  * E2E — Canchas CRUD (audit T5, fase F04)
  *
  * Happy path + 3 edge cases for the admin canchas UI:
- *   #1  Happy — create court: /canchas → "+ Nueva cancha" → fill name/surface/capacity →
+ *   #1  Happy — create court: /canchas → "Nueva cancha" → fill name/surface/capacity →
  *              precio del turno (aplica al instante) → submit → new court appears with Online badge.
  *   #2  Edge — deactivate with future bookings (staged): service-role INSERT court + future booking →
  *              /canchas → "Pausar" → dialog shows "Tiene 1 turno por delante" → confirm →
@@ -124,7 +124,7 @@ async function deleteBooking(
 // TEST 1 — Happy: create a new court via UI
 // ════════════════════════════════════════════════════════════════════════════
 test.describe('canchas — happy: create court', () => {
-  test('/canchas → "+ Nueva cancha" → fill form → submit → new court appears with Online badge', async ({
+  test('/canchas → "Nueva cancha" → fill form → submit → new court appears with Online badge', async ({
     browser,
     adminStorageState,
   }) => {
@@ -143,7 +143,7 @@ test.describe('canchas — happy: create court', () => {
       })
 
       // Open the creation form.
-      await page.getByRole('button', { name: '+ Nueva cancha' }).click()
+      await page.getByRole('button', { name: 'Nueva cancha' }).click()
       await expect(page.getByRole('heading', { name: 'Nueva cancha' })).toBeVisible()
 
       // Fill the name.
@@ -260,7 +260,7 @@ test.describe('canchas — edge: deactivate with future bookings', () => {
 // TEST 3 — Edge: pricing coverage gap blocks court creation
 // ════════════════════════════════════════════════════════════════════════════
 test.describe('canchas — edge: pricing coverage gap', () => {
-  test('"+ Nueva cancha" with a pricing rule that leaves a gap → submit → error "Precios sin cubrir"', async ({
+  test('"Nueva cancha" with a pricing rule that leaves a gap → submit → error "Precios sin cubrir"', async ({
     browser,
     adminStorageState,
   }) => {
@@ -275,7 +275,7 @@ test.describe('canchas — edge: pricing coverage gap', () => {
       })
 
       // Open the creation form.
-      await page.getByRole('button', { name: '+ Nueva cancha' }).click()
+      await page.getByRole('button', { name: 'Nueva cancha' }).click()
       await expect(page.getByRole('heading', { name: 'Nueva cancha' })).toBeVisible()
 
       // Fill a unique name.

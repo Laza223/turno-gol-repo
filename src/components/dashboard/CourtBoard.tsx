@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { CalendarOff, Check, ChevronRight, LandPlot } from 'lucide-react'
+import { Banknote, CalendarOff, Check, ChevronRight, LandPlot } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MetaLine } from '@/components/ui/meta-line'
@@ -18,6 +19,13 @@ import {
 import { formatArs, relativeTimeEs } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
+
+/**
+ * "Cobrar" del tablero (rediseño de botones 2026-12-03): sigue en rojo porque avisa que falta
+ * cobrar, en píldora y con el ícono en un círculo blanco. Solo abre el cobro.
+ */
+const RED_DISC =
+  'pl-1.5 md:pl-1 [&>svg]:size-9 [&>svg]:rounded-full [&>svg]:bg-white [&>svg]:p-2 [&>svg]:text-destructive md:[&>svg]:size-8 md:[&>svg]:p-[7px]'
 
 export type QueueCourt = {
   id: string
@@ -77,14 +85,16 @@ export function CourtBoard({
           Turnos de hoy
         </h2>
         {late && onChargeMany && board.lateCount >= 2 ? (
-          <button
+          <Button
             type="button"
+            variant="destructive-solid"
             onClick={onChargeMany}
             aria-haspopup="dialog"
-            className="inline-flex min-h-11 items-center rounded-lg bg-destructive px-3 text-sm font-semibold tabular-nums text-white transition-colors hover:bg-destructive/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={cn(RED_DISC, 'tabular-nums')}
           >
+            <Banknote aria-hidden />
             Cobrar los {board.lateCount} · {formatArs(board.lateCents)}
-          </button>
+          </Button>
         ) : late ? (
           <p className={cn('text-sm font-semibold tabular-nums', TONE_TEXT.destructive)}>
             {board.lateCount === 1 ? '1 sin cobrar' : `${board.lateCount} sin cobrar`} ·{' '}
@@ -121,10 +131,7 @@ export function CourtBoard({
           }
           action={
             canManageCourts ? (
-              <Link
-                href="/canchas"
-                className="flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-              >
+              <Link href="/canchas" className={buttonVariants({ variant: 'link' })}>
                 Ir a Canchas
               </Link>
             ) : undefined
@@ -323,11 +330,15 @@ function Amount({ cents, className }: { cents: number; className?: string }) {
  * parte de la fila, que es el botón.
  */
 function ChargeNowButton({ cents }: { cents: number }) {
+  // Rediseño de botones (2026-12-03): sigue en rojo, ahora en píldora con el ícono en un círculo
+  // blanco. El círculo es el que late.
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-destructive px-3 py-1.5 text-sm font-semibold text-white">
-      <span aria-hidden className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full rounded-full bg-white opacity-75 motion-safe:animate-ping" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+    <span className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-destructive py-1 pr-3.5 pl-1 text-sm font-semibold text-white">
+      <span aria-hidden className="relative grid size-7 shrink-0 place-items-center">
+        <span className="absolute inset-0 rounded-full bg-white opacity-60 motion-safe:animate-ping" />
+        <span className="relative grid size-7 place-items-center rounded-full bg-white text-destructive">
+          <Banknote className="size-4" />
+        </span>
       </span>
       Cobrar <span className="font-display tabular-nums">{formatArs(cents)}</span>
     </span>

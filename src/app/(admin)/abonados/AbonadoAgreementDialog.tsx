@@ -107,7 +107,8 @@ export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSucce
               aria-label="¿Cómo paga?"
               value={billingMode}
               onValueChange={handleModeChange}
-              itemClassName={choiceChipClass}
+              // Tres en fila: sin circulito, la elegida con tilde (rediseño de botones 2026-12-03).
+              itemClassName={(active) => choiceChipClass(active, { dot: false })}
               options={MODE_OPTIONS}
             />
           </div>
@@ -174,8 +175,8 @@ export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSucce
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isPending} className="gap-1.5">
-              <Check className="h-4 w-4" aria-hidden />
+            <Button type="submit" disabled={isPending}>
+              <Check aria-hidden />
               {isPending ? 'Guardando…' : 'Guardar'}
             </Button>
           </div>

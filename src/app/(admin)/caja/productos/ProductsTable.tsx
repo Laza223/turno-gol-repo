@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Lock, MoreHorizontal, Package, Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { classicButtonClass } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -394,9 +394,14 @@ function ProductRowMenu({
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`Opciones para ${product.name}`}>
+            {/* Como antes del rediseño de botones: el dueño eligió dejar Productos como estaba. */}
+            <button
+              type="button"
+              className={classicButtonClass('ghost', 'icon')}
+              aria-label={`Opciones para ${product.name}`}
+            >
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            </button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent>Opciones</TooltipContent>

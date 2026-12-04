@@ -46,6 +46,10 @@ export function useSheetGestures(
     }
   }, [contentRef])
 
+  // El temporizador que devuelve la hoja a su lugar lo arma el manejador de `pointerup` (definido
+  // acá adentro) y la limpieza de abajo lo cancela. La regla no sigue la asignación desde un
+  // manejador: es el falso positivo que documenta react-doctor para este caso.
+  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
   useEffect(() => {
     const el = contentRef.current
     if (!el) return

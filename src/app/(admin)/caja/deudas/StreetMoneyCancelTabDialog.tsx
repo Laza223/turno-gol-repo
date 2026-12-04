@@ -6,7 +6,15 @@ import * as Sentry from '@sentry/nextjs'
 import { X } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toast } from '@/hooks/use-toast'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
@@ -87,14 +95,14 @@ export function StreetMoneyCancelTabDialog({
 
   return (
     <Dialog open={row !== null} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md" onCloseAutoFocus={refocusOpenDialog}>
+      <DialogContent onCloseAutoFocus={refocusOpenDialog}>
         <DialogHeader>
           <DialogTitle>Anular fiado: {row?.debtorName}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-xs text-muted-foreground">
+          <DialogDescription>
             El stock vuelve a sumarse. No mueve la caja porque este fiado nunca se cobró.
-          </p>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
           <div className="space-y-1">
             <Label htmlFor="street-money-cancel-reason">Motivo</Label>
             <textarea
@@ -107,30 +115,30 @@ export function StreetMoneyCancelTabDialog({
               className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
             />
           </div>
+        </DialogBody>
+        {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
+        <DialogFooter>
           {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
               {error}
             </p>
           )}
-          {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
-          <div className="space-y-2 pt-1">
-            <SlideToConfirm
-              tone="danger"
-              label="Anular fiado"
-              icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
-              onConfirm={submit}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              disabled={isPending}
-              onClick={() => handleOpenChange(false)}
-            >
-              Volver
-            </Button>
-          </div>
-        </div>
+          <SlideToConfirm
+            tone="danger"
+            label="Anular fiado"
+            icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
+            onConfirm={submit}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={isPending}
+            onClick={() => handleOpenChange(false)}
+          >
+            Volver
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

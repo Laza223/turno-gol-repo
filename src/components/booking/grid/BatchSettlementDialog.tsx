@@ -2,7 +2,14 @@
 
 import { useState, useTransition } from 'react'
 import { Check, CheckCircle2 } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
@@ -137,15 +144,13 @@ export function BatchSettlementDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isPending && !charging && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-display text-lg">
-            Saldar {bookings.length} turnos juntos
-          </DialogTitle>
+          <DialogTitle>Saldar {bookings.length} turnos juntos</DialogTitle>
         </DialogHeader>
 
         {/* Sin <form>: Enter en un campo no confirma; lo que mueve plata se desliza. */}
-        <div className="space-y-4">
+        <DialogBody>
           <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border text-xs">
             {bookings.map((b) => (
               <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -209,17 +214,18 @@ export function BatchSettlementDialog({
               </p>
             </div>
           )}
+        </DialogBody>
 
+        {/* Rediseño de botones (2026-12-03): cobrar juntos mueve plata y se desliza (con mouse,
+            un clic), con "Cancelar" abajo; marcar como ya saldados es un sí o no. */}
+        <DialogFooter>
           {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
               {error}
             </p>
           )}
-
-          {/* Rediseño de botones (2026-12-03): cobrar juntos mueve plata y se desliza (con mouse,
-              un clic), con "Cancelar" abajo; marcar como ya saldados es un sí o no. */}
           {paymentOrigin === 'caja' ? (
-            <div className="space-y-2 pt-2">
+            <>
               <SlideToConfirm
                 label={linesTotal > 0 ? `Cobrar ${formatArs(linesTotal)}` : 'Cobrar'}
                 icon={<Check aria-hidden className="size-4.5" strokeWidth={2.5} />}
@@ -241,10 +247,9 @@ export function BatchSettlementDialog({
               >
                 Cancelar
               </Button>
-            </div>
+            </>
           ) : (
             <DecisionButtons
-              className="pt-2"
               no={{ label: 'Cancelar', onClick: onClose }}
               yes={{
                 label: 'Marcar saldados',
@@ -254,7 +259,7 @@ export function BatchSettlementDialog({
               }}
             />
           )}
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

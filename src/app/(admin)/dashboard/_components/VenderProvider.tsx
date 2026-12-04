@@ -21,7 +21,7 @@ const VenderDialog = dynamic(() => import('./VenderDialog').then((m) => m.Vender
 
 function VenderLoading() {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <DialogTitle className="sr-only">Vender</DialogTitle>
       <TgBallSpinner size="sm" aria-label="Cargando productos" />
     </div>
@@ -150,8 +150,11 @@ export function VenderProvider({
       {children}
       {open && (
         <Dialog open onOpenChange={guard.onOpenChange}>
+          {/* Modal de trabajo: en el teléfono es la hoja de abajo casi a pantalla completa; en la
+              compu conserva su ancho y su alto (molde de modales, 2026-12-04). */}
           <DialogContent
-            className="h-[calc(100dvh-2rem)] max-w-[1120px] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden p-0 md:h-[min(640px,calc(100dvh-2rem))] md:max-h-none"
+            size="work"
+            className="h-[calc(var(--dialog-vh,100dvh)-2.5rem)] overflow-hidden md:h-[min(640px,calc(100dvh-2rem))] md:max-h-none md:w-[min(1120px,calc(100%-2rem))]"
             onInteractOutside={guard.onInteractOutside}
           >
             {catalog ? (
@@ -165,7 +168,7 @@ export function VenderProvider({
                 onDiscarded={closeAndDropCatalog}
               />
             ) : loadError ? (
-              <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
                 <DialogTitle className="sr-only">Vender</DialogTitle>
                 <p className="text-sm text-muted-foreground">{loadError}</p>
                 <Button type="button" onClick={load}>

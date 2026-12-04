@@ -4,7 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, Share2 } from 'lucide-react'
 import { CopyField } from '@/components/actions/copy-field'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { computeArtNow } from '@/hooks/use-art-now'
@@ -299,105 +307,131 @@ export function StoryShareDialog({
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader className="pr-8">
+      <DialogContent>
+        <DialogHeader icon={<Share2 />}>
           <DialogTitle>Turnos libres para tu historia</DialogTitle>
-          <p className="text-sm text-muted-foreground">
+          <DialogDescription>
             Una imagen lista para Instagram o el estado de WhatsApp, con los turnos que quedan
             libres.
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
-        {days.length > 1 && (
-          <SegmentedControl
-            aria-label="Día de la imagen"
-            className="flex gap-2 overflow-x-auto py-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
-            value={String(daysAhead)}
-            onValueChange={(v) => {
-              setDaysAhead(Number(v))
-              setSelected(null)
-              setHoursHint(null)
-              setShareError(null)
-            }}
-            options={days}
-            // Contorno que se rellena con tilde, sin circulito (rediseño de botones 2026-12-03).
-            itemClassName={(active) =>
-              cn(choiceChipClass(active, { dot: false }), 'shrink-0 px-4 capitalize')
-            }
-          />
-        )}
-
-        {times.length > 1 && (
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">
-              Horarios en la imagen (hasta {MAX_HOURS})
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {times.map((time) => {
-                const active = checked.includes(time)
-                return (
-                  <button
-                    key={time}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleHour(time)}
-                    className={cn(
-                      choiceChipClass(active, { dot: false }),
-                      'gap-1 px-0 tabular-nums',
-                    )}
-                  >
-                    {time}
-                  </button>
-                )
-              })}
-            </div>
-            {hoursHint && (
-              <p role="status" className="text-xs text-muted-foreground">
-                {hoursHint}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div
-          aria-live="polite"
-          className="mx-auto flex aspect-[9/16] h-[min(46dvh,26rem)] items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
-        >
-          {local ? (
-            local.ok ? (
-              <ScaledPlate model={local.model} />
-            ) : (
-              <p className="p-4 text-center text-sm text-foreground">
-                {STORY_FAILURE_MESSAGES[local.reason]}
-              </p>
-            )
-          ) : image ? (
-            // Blob local: next/image no aplica.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={image.url}
-              alt={`Imagen de turnos libres: ${dayChipLabel(daysAhead, date).toLowerCase()}`}
-              className="h-full w-full object-contain"
+        <DialogBody>
+          {days.length > 1 && (
+            <SegmentedControl
+              aria-label="Día de la imagen"
+              className="flex gap-2 overflow-x-auto py-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
+              value={String(daysAhead)}
+              onValueChange={(v) => {
+                setDaysAhead(Number(v))
+                setSelected(null)
+                setHoursHint(null)
+                setShareError(null)
+              }}
+              options={days}
+              // Contorno que se rellena con tilde, sin circulito (rediseño de botones 2026-12-03).
+              itemClassName={(active) =>
+                cn(choiceChipClass(active, { dot: false }), 'shrink-0 px-4 capitalize')
+              }
             />
-          ) : failure ? (
-            <div className="space-y-3 p-4 text-center">
-              <p className="text-sm text-foreground">{failure.message}</p>
-              {failure.retryable && (
-                <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-                  Reintentar
-                </Button>
+          )}
+
+          {times.length > 1 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">
+                Horarios en la imagen (hasta {MAX_HOURS})
+              </p>
+              <div className="grid grid-cols-4 gap-2">
+                {times.map((time) => {
+                  const active = checked.includes(time)
+                  return (
+                    <button
+                      key={time}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleHour(time)}
+                      className={cn(
+                        choiceChipClass(active, { dot: false }),
+                        'gap-1 px-0 tabular-nums',
+                      )}
+                    >
+                      {time}
+                    </button>
+                  )
+                })}
+              </div>
+              {hoursHint && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  {hoursHint}
+                </p>
               )}
             </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-              <TgBallSpinner size="sm" aria-hidden="true" />
-              Armando la imagen...
+          )}
+
+          <div
+            aria-live="polite"
+            className="mx-auto flex aspect-[9/16] h-[min(46dvh,26rem)] items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
+          >
+            {local ? (
+              local.ok ? (
+                <ScaledPlate model={local.model} />
+              ) : (
+                <p className="p-4 text-center text-sm text-foreground">
+                  {STORY_FAILURE_MESSAGES[local.reason]}
+                </p>
+              )
+            ) : image ? (
+              // Blob local: next/image no aplica.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={image.url}
+                alt={`Imagen de turnos libres: ${dayChipLabel(daysAhead, date).toLowerCase()}`}
+                className="h-full w-full object-contain"
+              />
+            ) : failure ? (
+              <div className="space-y-3 p-4 text-center">
+                <p className="text-sm text-foreground">{failure.message}</p>
+                {failure.retryable && (
+                  <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                    Reintentar
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                <TgBallSpinner size="sm" aria-hidden="true" />
+                Armando la imagen...
+              </div>
+            )}
+          </div>
+
+          {/* El link y cómo usarlo scrollean con la imagen; abajo, fijos, compartir y descargar
+            (molde de modales). */}
+          {!source && (
+            <div className="space-y-2">
+              {publicLink && (
+                <CopyField
+                  value={publicLink}
+                  display={publicLink.replace(/^https?:\/\//, '')}
+                  label="Copiar"
+                  onCopied={() => track('link')}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">
+                El link de la imagen no se puede tocar. En Instagram, copialo y pegalo en el sticker
+                &quot;Link&quot; de tu historia; en WhatsApp, pegalo en el mensaje.
+              </p>
             </div>
           )}
-        </div>
+        </DialogBody>
 
         {!source && (
-          <div className="space-y-2">
+          <DialogFooter>
+            {shareError && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {shareError}
+              </p>
+            )}
             {canShare ? (
               <Button className="w-full" onClick={share}>
                 <Share2 aria-hidden="true" />
@@ -415,24 +449,7 @@ export function StoryShareDialog({
                 Descargar
               </Button>
             )}
-            {publicLink && (
-              <CopyField
-                value={publicLink}
-                display={publicLink.replace(/^https?:\/\//, '')}
-                label="Copiar"
-                onCopied={() => track('link')}
-              />
-            )}
-            {shareError && (
-              <p role="alert" className="text-sm text-destructive">
-                {shareError}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              El link de la imagen no se puede tocar. En Instagram, copialo y pegalo en el sticker
-              &quot;Link&quot; de tu historia; en WhatsApp, pegalo en el mensaje.
-            </p>
-          </div>
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>

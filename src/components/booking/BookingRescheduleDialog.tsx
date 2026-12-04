@@ -6,7 +6,15 @@ import Link from 'next/link'
 import { ArrowRight, Check } from 'lucide-react'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { buttonVariants } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -214,150 +222,152 @@ export function BookingRescheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !isPending && onOpenChange(v)}>
-      <DialogContent className="max-w-lg">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Reprogramar turno</DialogTitle>
+          <DialogDescription className="tabular-nums">
+            Ahora: {booking.timeStart}–{booking.timeEnd} del {booking.date} ·{' '}
+            {formatArs(booking.priceSnapshot)}
+          </DialogDescription>
         </DialogHeader>
 
-        <p className="text-sm text-muted-foreground">
-          Ahora: {booking.timeStart}–{booking.timeEnd} del {booking.date} ·{' '}
-          {formatArs(booking.priceSnapshot)}
-        </p>
-
-        {keepsContractPrice && (
-          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
-            Turno fijo. Se mueve solo este turno y sigue costando {formatArs(booking.priceSnapshot)}
-            , aunque ese horario tenga otra tarifa. Las otras semanas no cambian.
-          </p>
-        )}
-        {keepsContractPrice && (
-          <Link
-            href="/abonados"
-            className={buttonVariants({ variant: 'link', size: 'sm', className: 'flex w-fit' })}
-          >
-            Cambiar todas las fechas
-            <ArrowRight aria-hidden />
-          </Link>
-        )}
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="reschedule-court">Cancha</Label>
-            <select
-              id="reschedule-court"
-              value={courtId}
-              onChange={(e) => changeCourt(e.target.value)}
-              disabled={isPending}
-              className="h-11 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10"
-            >
-              {selectableCourts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="reschedule-date">Día</Label>
-            <input
-              id="reschedule-date"
-              type="date"
-              value={date}
-              min={range?.minDate}
-              max={range?.maxDate}
-              onChange={(e) => changeDate(e.target.value)}
-              disabled={isPending}
-              className="h-11 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-foreground">Horarios libres</p>
-          {loading && <p className="text-sm text-muted-foreground">Buscando horarios…</p>}
-          {!loading && slots?.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No quedan horarios libres en esta cancha para ese día.
+        <DialogBody>
+          {keepsContractPrice && (
+            <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+              Turno fijo. Se mueve solo este turno y sigue costando{' '}
+              {formatArs(booking.priceSnapshot)}, aunque ese horario tenga otra tarifa. Las otras
+              semanas no cambian.
             </p>
           )}
-          {!loading && slots && slots.length > 0 && (
-            <div
-              role="radiogroup"
-              aria-label="Horarios disponibles"
-              className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4"
+          {keepsContractPrice && (
+            <Link
+              href="/abonados"
+              className={buttonVariants({ variant: 'link', size: 'sm', className: 'flex w-fit' })}
             >
-              {slots.map((s) => {
-                const current = isCurrentSlot(s)
-                const isSelected = selected?.timeStart === s.timeStart
-                return (
-                  <button
-                    key={s.timeStart}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={!s.available || isPending}
-                    onClick={() => setSelected(s)}
-                    // La hora elegida con contorno y tinte verde, y el tilde al lado de la hora
-                    // (rediseño de botones 2026-12-03): el verde sólido es de "Mover turno". El
-                    // tilde va a mano y no con el `::before` del chip, que en columna caería
-                    // arriba de la hora.
-                    className={cn(
-                      choiceChipClass(isSelected, { dot: false }),
-                      'flex h-auto min-h-12 flex-col items-center justify-center gap-0 rounded-2xl px-1 py-1.5 tabular-nums before:content-none md:h-auto md:min-h-10',
-                      !s.available && 'opacity-50 hover:bg-card',
-                    )}
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      {isSelected && <Check aria-hidden className="size-3.5" strokeWidth={3} />}
-                      {s.timeStart}
-                    </span>
-                    {/* El precio de la elegida va pleno, como su hora; el de las
-                        demás, al 80%, que sobre `bg-card` sigue en AA. */}
-                    <span className={cn('text-[10px] font-medium', !isSelected && 'opacity-80')}>
-                      {current
-                        ? 'Actual'
-                        : keepsContractPrice
-                          ? formatArs(booking.priceSnapshot)
-                          : s.price != null
-                            ? formatArs(s.price)
-                            : 'Sin precio'}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+              Cambiar todas las fechas
+              <ArrowRight aria-hidden />
+            </Link>
           )}
-        </div>
 
-        {selected && priceDelta !== 0 && (
-          <p className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-            El precio pasa de {formatArs(booking.priceSnapshot)} a{' '}
-            {formatArs(selected.price ?? booking.priceSnapshot)} ({priceDelta > 0 ? '+' : ''}
-            {formatArs(priceDelta)}): ese horario tiene otro precio.
-          </p>
-        )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="reschedule-court">Cancha</Label>
+              <select
+                id="reschedule-court"
+                value={courtId}
+                onChange={(e) => changeCourt(e.target.value)}
+                disabled={isPending}
+                className="h-11 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10"
+              >
+                {selectableCourts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-            token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-        {error && (
-          <p role="alert" className="text-xs text-red-700 dark:text-red-300">
-            {error}
-          </p>
-        )}
+            <div className="space-y-1.5">
+              <Label htmlFor="reschedule-date">Día</Label>
+              <input
+                id="reschedule-date"
+                type="date"
+                value={date}
+                min={range?.minDate}
+                max={range?.maxDate}
+                onChange={(e) => changeDate(e.target.value)}
+                disabled={isPending}
+                className="h-11 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-foreground">Horarios libres</p>
+            {loading && <p className="text-sm text-muted-foreground">Buscando horarios…</p>}
+            {!loading && slots?.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No quedan horarios libres en esta cancha para ese día.
+              </p>
+            )}
+            {!loading && slots && slots.length > 0 && (
+              <div
+                role="radiogroup"
+                aria-label="Horarios disponibles"
+                className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4"
+              >
+                {slots.map((s) => {
+                  const current = isCurrentSlot(s)
+                  const isSelected = selected?.timeStart === s.timeStart
+                  return (
+                    <button
+                      key={s.timeStart}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      disabled={!s.available || isPending}
+                      onClick={() => setSelected(s)}
+                      // La hora elegida con contorno y tinte verde, y el tilde al lado de la hora
+                      // (rediseño de botones 2026-12-03): el verde sólido es de "Mover turno". El
+                      // tilde va a mano y no con el `::before` del chip, que en columna caería
+                      // arriba de la hora.
+                      className={cn(
+                        choiceChipClass(isSelected, { dot: false }),
+                        'flex h-auto min-h-12 flex-col items-center justify-center gap-0 rounded-2xl px-1 py-1.5 tabular-nums before:content-none md:h-auto md:min-h-10',
+                        !s.available && 'opacity-50 hover:bg-card',
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        {isSelected && <Check aria-hidden className="size-3.5" strokeWidth={3} />}
+                        {s.timeStart}
+                      </span>
+                      {/* El precio de la elegida va pleno, como su hora; el de las
+                        demás, al 80%, que sobre `bg-card` sigue en AA. */}
+                      <span className={cn('text-xs font-medium', !isSelected && 'opacity-80')}>
+                        {current
+                          ? 'Actual'
+                          : keepsContractPrice
+                            ? formatArs(booking.priceSnapshot)
+                            : s.price != null
+                              ? formatArs(s.price)
+                              : 'Sin precio'}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {selected && priceDelta !== 0 && (
+            <p className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+              El precio pasa de {formatArs(booking.priceSnapshot)} a{' '}
+              {formatArs(selected.price ?? booking.priceSnapshot)} ({priceDelta > 0 ? '+' : ''}
+              {formatArs(priceDelta)}): ese horario tiene otro precio.
+            </p>
+          )}
+        </DialogBody>
 
         {/* Sí o no (rediseño de botones 2026-12-03): mover tiene vuelta atrás. */}
-        <DecisionButtons
-          className="pt-1"
-          no={{ label: 'Volver', onClick: () => onOpenChange(false) }}
-          yes={{
-            label: 'Mover turno',
-            onClick: submit,
-            disabled: !selected,
-            pending: isPending,
-            pendingLabel: 'Moviendo…',
-          }}
-        />
+        <DialogFooter>
+          {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
+            token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
+          {error && (
+            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+              {error}
+            </p>
+          )}
+          <DecisionButtons
+            no={{ label: 'Volver', onClick: () => onOpenChange(false) }}
+            yes={{
+              label: 'Mover turno',
+              onClick: submit,
+              disabled: !selected,
+              pending: isPending,
+              pendingLabel: 'Moviendo…',
+            }}
+          />
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

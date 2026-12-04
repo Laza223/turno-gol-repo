@@ -3,7 +3,14 @@
 import { useState, useTransition } from 'react'
 import { Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -99,28 +106,33 @@ export function EmailVerifyBanner({
           <DialogHeader>
             <DialogTitle>Cambiar mi mail</DialogTitle>
           </DialogHeader>
-          <form action={change} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="verify-new-email">Mail nuevo</Label>
-              <Input
-                id="verify-new-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                placeholder="vos@complejo.com"
-                required
-                aria-invalid={error ? 'true' : undefined}
-              />
-              {error && (
-                <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-                  {error}
-                </p>
-              )}
-            </div>
-            <Button type="submit" className="w-full" isLoading={pending}>
-              Cambiar y reenviar
-            </Button>
+          {/* El form abarca el cuerpo y el pie del molde. */}
+          <form action={change} className="flex min-h-0 flex-1 flex-col">
+            <DialogBody>
+              <div className="space-y-1.5">
+                <Label htmlFor="verify-new-email">Mail nuevo</Label>
+                <Input
+                  id="verify-new-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  placeholder="vos@complejo.com"
+                  required
+                  aria-invalid={error ? 'true' : undefined}
+                />
+                {error && (
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                    {error}
+                  </p>
+                )}
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="submit" className="w-full" isLoading={pending}>
+                Cambiar y reenviar
+              </Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

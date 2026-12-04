@@ -1,5 +1,6 @@
 'use client'
 
+import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { Banknote, Check, RotateCw, UserCheck } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
@@ -102,6 +103,7 @@ export function HoyChargeSection({
   onRetry,
   onDiscard,
   consumos,
+  ctaTarget,
 }: {
   booking: GridBooking
   mode: Exclude<ChargeMode, null>
@@ -128,6 +130,13 @@ export function HoyChargeSection({
    * consumos-anotados-al-turno.md). Sin anotados no hay bloque y el cobro queda como siempre.
    */
   consumos?: ConsumosView
+  /**
+   * Dónde va el deslizable de "Todo junto" (y su error) cuando el que llama tiene un pie fijo: el
+   * modal de cobro lo pone en `DialogFooter` (molde de modales, 2026-12-04). Es un portal: el
+   * deslizable sigue siendo de esta sección (mismo estado, misma clave y mismos handlers); solo
+   * cambia dónde se dibuja. Sin destino, va acá abajo como siempre.
+   */
+  ctaTarget?: HTMLElement | null
 }) {
   const pending = typeof booking.pending === 'number' ? booking.pending : 0
   const tabs = chargeTabs(booking, capacity)
@@ -155,6 +164,34 @@ export function HoyChargeSection({
   const extraCents = includeConsumos ? consumosCents : 0
   const slide = useSlideRound(isPending)
   const cta = splitCta(chargeCta(mode, pending, total, extraCents))
+
+  // Lo que cobra se desliza; con mouse es un clic (decisión 2026-12-03).
+  const chargeSlide = awaitingRetry ? null : (
+    <SlideToConfirm
+      key={slide.round}
+      pending={isPending}
+      label={cta.label}
+      detail={cta.detail}
+      icon={CHARGE_ICON}
+      // Mientras llegan los anotados no se cobra: sin saber si hay, saldría solo la cancha.
+      disabled={disabled || Boolean(consumos?.loading)}
+      onConfirm={() => {
+        const sends = willSend(lines, pending, includeConsumos)
+        slide.arm()
+        onSubmit()
+        return sends
+      }}
+    />
+  )
+  const errorText = error ? (
+    // red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
+    // token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1.
+    <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+      {error}
+    </p>
+  ) : null
+  // En "Todo junto", con pie fijo, el deslizable y su error van juntos al pie.
+  const footerCta = tab === 'all' && ctaTarget ? ctaTarget : null
 
   return (
     <section className="flex flex-col gap-3">
@@ -225,24 +262,7 @@ export function HoyChargeSection({
               showWords={touched}
             />
           </div>
-          {!awaitingRetry && (
-            // Lo que cobra se desliza; con mouse es un clic (decisión 2026-12-03).
-            <SlideToConfirm
-              key={slide.round}
-              pending={isPending}
-              label={cta.label}
-              detail={cta.detail}
-              icon={CHARGE_ICON}
-              // Mientras llegan los anotados no se cobra: sin saber si hay, saldría solo la cancha.
-              disabled={disabled || Boolean(consumos?.loading)}
-              onConfirm={() => {
-                const sends = willSend(lines, pending, includeConsumos)
-                slide.arm()
-                onSubmit()
-                return sends
-              }}
-            />
-          )}
+          {!footerCta && chargeSlide}
         </>
       )}
 
@@ -275,13 +295,15 @@ export function HoyChargeSection({
         />
       )}
 
-      {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-          token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-      {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-          {error}
-        </p>
-      )}
+      {footerCta
+        ? createPortal(
+            <>
+              {errorText}
+              {chargeSlide}
+            </>,
+            footerCta,
+          )
+        : errorText}
       {awaitingRetry && (
         <>
           {retryRejection && (

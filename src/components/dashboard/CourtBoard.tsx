@@ -2,9 +2,16 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Banknote, CalendarOff, Check, ChevronRight, LandPlot } from 'lucide-react'
+import { Banknote, CalendarOff, Check, ChevronRight, LandPlot, ReceiptText } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MetaLine } from '@/components/ui/meta-line'
 import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
@@ -394,61 +401,65 @@ export function EarlierUnpaidBanner({
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl grid-cols-1 gap-0 p-0">
-          <div className="border-b border-border p-4 lg:p-5 pr-14">
-            <DialogTitle className="font-display text-lg leading-tight">
-              Turnos no cobrados
-            </DialogTitle>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+        <DialogContent>
+          <DialogHeader icon={<ReceiptText />} tone="danger">
+            <DialogTitle>Turnos no cobrados</DialogTitle>
+          </DialogHeader>
+          {/* Lista de borde a borde (molde de modales, cabecera con ícono). La explicación larga
+              va arriba de la lista y scrollea con ella: en la cabecera fija ocupaba media hoja.
+              Sin pie. */}
+          <DialogBody className="gap-0 p-0 pb-2 md:px-0">
+            <DialogDescription className="border-b border-border px-5 py-3 md:px-6">
               Se jugaron en días anteriores y no se anotó el cobro. Si nadie lo anota, a las 24 h de
               terminado el sistema lo registra como cobrado en efectivo, aunque no se haya cobrado.
-            </p>
-          </div>
-          <ol className="divide-y divide-border">
-            {bookings.map((booking) => {
-              const court = courtOf(booking.courtId)
-              return (
-                <li key={booking.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpen(false)
-                      onOpenBooking(booking.id)
-                    }}
-                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-foreground">
-                        {rowDisplayName(booking)}
+            </DialogDescription>
+            <ol className="divide-y divide-border">
+              {bookings.map((booking) => {
+                const court = courtOf(booking.courtId)
+                return (
+                  <li key={booking.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false)
+                        onOpenBooking(booking.id)
+                      }}
+                      className="grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-5 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-6"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-foreground">
+                          {rowDisplayName(booking)}
+                        </span>
+                        <MetaLine
+                          className="mt-0.5 text-xs tabular-nums text-muted-foreground"
+                          parts={[
+                            booking.dayLabel,
+                            court?.name,
+                            `${booking.timeStart}–${booking.timeEnd}`,
+                            chargeSplit(booking, court?.capacity).note,
+                          ]}
+                        />
                       </span>
-                      <MetaLine
-                        className="mt-0.5 text-xs tabular-nums text-muted-foreground"
-                        parts={[
-                          booking.dayLabel,
-                          court?.name,
-                          `${booking.timeStart}–${booking.timeEnd}`,
-                          chargeSplit(booking, court?.capacity).note,
-                        ]}
-                      />
-                    </span>
-                    <Amount cents={booking.pending ?? 0} className={TONE_TEXT.destructive} />
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-          {notLoaded > 0 && (
-            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
-              {notLoaded === 1 ? 'Queda 1 más viejo' : `Quedan ${notLoaded} más viejos`}: están en{' '}
-              <Link
-                href="/caja/cuentas"
-                className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                Caja › Cuentas
-              </Link>
-              .
-            </p>
-          )}
+                      <Amount cents={booking.pending ?? 0} className={TONE_TEXT.destructive} />
+                      <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+            {notLoaded > 0 && (
+              <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground md:px-6">
+                {notLoaded === 1 ? 'Queda 1 más viejo' : `Quedan ${notLoaded} más viejos`}: están en{' '}
+                <Link
+                  href="/caja/cuentas"
+                  className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  Caja › Cuentas
+                </Link>
+                .
+              </p>
+            )}
+          </DialogBody>
         </DialogContent>
       </Dialog>
     </>

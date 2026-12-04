@@ -6,7 +6,14 @@ import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import type { CashFlowActionResult } from '../actions'
 import { occurredAtForDate } from './occurred-at'
 import { isValidMovement } from './is-valid-movement'
@@ -173,158 +180,167 @@ export function RegisterMovementModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[95vw] max-w-2xl">
+      <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>Registrar movimiento</DialogTitle>
         </DialogHeader>
         {retry && (
-          <UnconfirmedRetry
-            what={`el movimiento de ${formatArs(retry.amount)}`}
-            retryLabel="Reintentar movimiento"
-            isPending={isPending}
-            onRetry={() => run(retry)}
-            rejection={attempt.retryRejection}
-            onDiscard={() => {
-              attempt.discard()
-              reset()
-              router.refresh()
-              onClose()
-            }}
-          />
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`el movimiento de ${formatArs(retry.amount)}`}
+              retryLabel="Reintentar movimiento"
+              isPending={isPending}
+              onRetry={() => run(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={() => {
+                attempt.discard()
+                reset()
+                router.refresh()
+                onClose()
+              }}
+            />
+          </DialogBody>
         )}
-        <form onSubmit={handleSubmit} className="space-y-4" hidden={retry !== null}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-            {/* Columna Izquierda: Tipo y Categoría */}
-            <div className="space-y-4">
-              <fieldset>
-                <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tipo
-                </legend>
-                <div className="grid grid-cols-3 gap-2">
-                  {TYPES.map((t) => (
-                    <button
-                      key={t.value}
-                      type="button"
-                      disabled={isPending}
-                      aria-pressed={type === t.value}
-                      onClick={() => selectType(t.value)}
-                      // De a tres en fila: sin circulito, el elegido con tilde (rediseño 2026-12-02).
-                      className={cn(choiceChipClass(type === t.value, { dot: false }), 'px-2')}
+        {/* El form abarca el cuerpo y el pie del molde: el deslizable de abajo es su submit. */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+          hidden={retry !== null}
+        >
+          <DialogBody>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+              {/* Columna Izquierda: Tipo y Categoría */}
+              <div className="space-y-4">
+                <fieldset>
+                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Tipo
+                  </legend>
+                  <div className="grid grid-cols-3 gap-2">
+                    {TYPES.map((t) => (
+                      <button
+                        key={t.value}
+                        type="button"
+                        disabled={isPending}
+                        aria-pressed={type === t.value}
+                        onClick={() => selectType(t.value)}
+                        // De a tres en fila: sin circulito, el elegido con tilde (rediseño 2026-12-02).
+                        className={cn(choiceChipClass(type === t.value, { dot: false }), 'px-2')}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Categoría
+                  </legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CATEGORIES[type].map((c) => (
+                      <button
+                        key={c.value}
+                        type="button"
+                        disabled={isPending}
+                        aria-pressed={category === c.value}
+                        onClick={() => setCategory(c.value)}
+                        // De a dos por renglón: con circulito.
+                        className={cn(choiceChipClass(category === c.value), 'justify-start px-3')}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {type === 'income' && category === 'booking' && (
+                  <p className="text-xs text-muted-foreground">
+                    Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un
+                    turno, abrilo desde Hoy o la Grilla.
+                  </p>
+                )}
+                {type === 'adjustment' && (
+                  <p className="text-xs text-muted-foreground">Suma a lo que entró en el día.</p>
+                )}
+                {type === 'expense' && (
+                  <p className="text-xs text-muted-foreground">
+                    No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.
+                  </p>
+                )}
+                {type === 'income' && (
+                  <p className="text-xs text-muted-foreground">
+                    ¿Vendiste algo de la cantina?{' '}
+                    <Link
+                      href="/dashboard"
+                      className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
                     >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              <fieldset>
-                <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Categoría
-                </legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {CATEGORIES[type].map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      disabled={isPending}
-                      aria-pressed={category === c.value}
-                      onClick={() => setCategory(c.value)}
-                      // De a dos por renglón: con circulito.
-                      className={cn(choiceChipClass(category === c.value), 'justify-start px-3')}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              {type === 'income' && category === 'booking' && (
-                <p className="text-xs text-muted-foreground">
-                  Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un
-                  turno, abrilo desde Hoy o la Grilla.
-                </p>
-              )}
-              {type === 'adjustment' && (
-                <p className="text-xs text-muted-foreground">Suma a lo que entró en el día.</p>
-              )}
-              {type === 'expense' && (
-                <p className="text-xs text-muted-foreground">
-                  No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.
-                </p>
-              )}
-              {type === 'income' && (
-                <p className="text-xs text-muted-foreground">
-                  ¿Vendiste algo de la cantina?{' '}
-                  <Link
-                    href="/dashboard"
-                    className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                  >
-                    Vendelo desde Hoy
-                  </Link>{' '}
-                  para que descuente el stock.
-                </p>
-              )}
-            </div>
-
-            {/* Columna Derecha: Método, Monto y Descripción */}
-            <div className="space-y-3">
-              <fieldset>
-                <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {type === 'expense' ? '¿Con qué pagaste?' : 'Método de pago'}
-                </legend>
-                {/* De a dos por renglón: con circulito (PaymentMethodChips lo saca con 3 o más). */}
-                <SegmentedControl
-                  className="grid grid-cols-2 gap-2"
-                  aria-label="Método de pago"
-                  value={method}
-                  onValueChange={setMethod}
-                  options={PAYMENT_METHOD_OPTIONS}
-                  itemClassName={(active) => cn(choiceChipClass(active), 'justify-start px-3')}
-                  disabled={isPending}
-                />
-              </fieldset>
-
-              <div className="space-y-1">
-                <label htmlFor="cf-amount" className="text-xs font-medium text-foreground">
-                  Monto (pesos)
-                </label>
-                <MoneyInput
-                  id="cf-amount"
-                  valueCents={amountCents}
-                  onValueChange={setAmountCents}
-                />
+                      Vendelo desde Hoy
+                    </Link>{' '}
+                    para que descuente el stock.
+                  </p>
+                )}
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="cf-desc" className="text-xs font-medium text-foreground">
-                  Descripción
-                </label>
-                <textarea
-                  id="cf-desc"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={2}
-                  placeholder={
-                    type === 'income'
-                      ? 'Ej: Alquiler de pecheras, ingreso extra'
-                      : type === 'expense'
-                        ? 'Ej: Pago de luz, compra de hielo, sueldo del encargado'
-                        : 'Ej: Diferencia de caja, corrección'
-                  }
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
-                />
+              {/* Columna Derecha: Método, Monto y Descripción */}
+              <div className="space-y-3">
+                <fieldset>
+                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    {type === 'expense' ? '¿Con qué pagaste?' : 'Método de pago'}
+                  </legend>
+                  {/* De a dos por renglón: con circulito (PaymentMethodChips lo saca con 3 o más). */}
+                  <SegmentedControl
+                    className="grid grid-cols-2 gap-2"
+                    aria-label="Método de pago"
+                    value={method}
+                    onValueChange={setMethod}
+                    options={PAYMENT_METHOD_OPTIONS}
+                    itemClassName={(active) => cn(choiceChipClass(active), 'justify-start px-3')}
+                    disabled={isPending}
+                  />
+                </fieldset>
+
+                <div className="space-y-1">
+                  <label htmlFor="cf-amount" className="text-xs font-medium text-foreground">
+                    Monto (pesos)
+                  </label>
+                  <MoneyInput
+                    id="cf-amount"
+                    valueCents={amountCents}
+                    onValueChange={setAmountCents}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="cf-desc" className="text-xs font-medium text-foreground">
+                    Descripción
+                  </label>
+                  <textarea
+                    id="cf-desc"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={2}
+                    placeholder={
+                      type === 'income'
+                        ? 'Ej: Alquiler de pecheras, ingreso extra'
+                        : type === 'expense'
+                          ? 'Ej: Pago de luz, compra de hielo, sueldo del encargado'
+                          : 'Ej: Diferencia de caja, corrección'
+                    }
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          </DialogBody>
 
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
-
-          {/* Mueve plata de la caja: se desliza (en la computadora, un clic) y "Cancelar" va abajo. */}
-          <div className="space-y-2 border-t border-border/60 pt-3 md:ml-auto md:max-w-xs">
+          {/* Mueve plata de la caja: se desliza (en la computadora, un clic) y "Cancelar" va abajo.
+              El error va pegado a los botones, siempre a la vista (molde de modales). */}
+          <DialogFooter>
+            {error && (
+              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
+                {error}
+              </p>
+            )}
             <SlideToConfirm
               label={
                 isValid && amountCents != null ? `Guardar ${formatArs(amountCents)}` : 'Guardar'
@@ -342,7 +358,7 @@ export function RegisterMovementModal({
             >
               Cancelar
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

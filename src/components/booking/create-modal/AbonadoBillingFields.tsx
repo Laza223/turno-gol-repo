@@ -1,6 +1,6 @@
 'use client'
 
-import { Label } from '@/components/ui/label'
+import { FormField, FormQuestion } from '@/components/ui/form-field'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
@@ -152,10 +152,11 @@ export function AbonadoBillingFields({
     }
   }
 
+  // Formularios (2026-12-04): rótulo arriba, ayuda debajo y sin cajas adentro del bloque; el
+  // mes y el pack suman sus campos sueltos debajo de "¿Cómo paga?".
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label>¿Cómo paga?</Label>
+    <div className="space-y-5">
+      <FormQuestion label="¿Cómo paga?">
         <SegmentedControl
           className="grid grid-cols-3 gap-1.5"
           aria-label="¿Cómo paga?"
@@ -164,59 +165,62 @@ export function AbonadoBillingFields({
           itemClassName={threeInARow}
           options={BILLING_MODES}
         />
-      </div>
+      </FormQuestion>
 
-      {billingMode === 'per_session' && (
-        <div>
-          {suggestedPriceCents == null ? (
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-precio`}>{perSessionLabel}</Label>
-              {emptyPriceHint && <p className="text-xs text-muted-foreground">{emptyPriceHint}</p>}
-              <MoneyInput
-                id={`${idPrefix}-precio`}
-                valueCents={pricePerSessionCents}
-                onValueChange={onPricePerSessionChange}
-                minCents={1}
-                required
-              />
-            </div>
-          ) : priceEditing ? (
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-precio`}>Precio por turno</Label>
-              <MoneyInput
-                id={`${idPrefix}-precio`}
-                valueCents={pricePerSessionCents ?? suggestedPriceCents}
-                onValueChange={onPricePerSessionChange}
-                minCents={1}
-              />
-            </div>
-          ) : (
-            <p className="flex items-center gap-2 text-sm">
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatArs(pricePerSessionCents ?? suggestedPriceCents)}
-              </span>
-              <span className="text-xs text-muted-foreground">por turno</span>
-              <button
-                type="button"
-                onClick={() => onPriceEditingChange(true)}
-                className={buttonVariants({ variant: 'link', size: 'sm' })}
-              >
-                Cambiar
-              </button>
-            </p>
-          )}
-        </div>
-      )}
+      {billingMode === 'per_session' &&
+        (suggestedPriceCents == null ? (
+          <FormField
+            label={perSessionLabel}
+            htmlFor={`${idPrefix}-precio`}
+            hint={emptyPriceHint ?? undefined}
+          >
+            <MoneyInput
+              id={`${idPrefix}-precio`}
+              valueCents={pricePerSessionCents}
+              onValueChange={onPricePerSessionChange}
+              minCents={1}
+              required
+            />
+          </FormField>
+        ) : priceEditing ? (
+          <FormField label="Precio por turno" htmlFor={`${idPrefix}-precio`}>
+            <MoneyInput
+              id={`${idPrefix}-precio`}
+              valueCents={pricePerSessionCents ?? suggestedPriceCents}
+              onValueChange={onPricePerSessionChange}
+              minCents={1}
+            />
+          </FormField>
+        ) : (
+          <p className="flex items-center gap-2 text-sm">
+            <span className="font-semibold tabular-nums text-foreground">
+              {formatArs(pricePerSessionCents ?? suggestedPriceCents)}
+            </span>
+            <span className="text-[13px] text-muted-foreground">por turno</span>
+            <button
+              type="button"
+              onClick={() => onPriceEditingChange(true)}
+              className={buttonVariants({ variant: 'link', size: 'sm' })}
+            >
+              Cambiar
+            </button>
+          </p>
+        ))}
 
       {billingMode === 'monthly' && (
-        <div className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-3">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${idPrefix}-mes-precio`}>
-              Precio del mes{' '}
-              {allowFreeMonthly && (
-                <span className="font-normal text-muted-foreground">(o $ 0 si no se cobra)</span>
-              )}
-            </Label>
+        <>
+          <FormField
+            label={
+              <>
+                Precio del mes{' '}
+                {allowFreeMonthly && (
+                  <span className="font-normal text-muted-foreground">(o $ 0 si no se cobra)</span>
+                )}
+              </>
+            }
+            htmlFor={`${idPrefix}-mes-precio`}
+            hint="Cada fecha semanal queda cubierta por el mes y no pide cobro por separado."
+          >
             <MoneyInput
               id={`${idPrefix}-mes-precio`}
               valueCents={agreedAmountCents}
@@ -224,13 +228,16 @@ export function AbonadoBillingFields({
               minCents={allowFreeMonthly ? 0 : 1}
               placeholder="Ej: 250000"
             />
-            <p className="text-xs text-muted-foreground">
-              Cada fecha semanal queda cubierta por el mes y no pide cobro por separado.
-            </p>
-          </div>
+          </FormField>
 
-          <div className="space-y-1.5">
-            <Label>¿Cómo queda este mes?</Label>
+          <FormQuestion
+            label="¿Cómo queda este mes?"
+            hint={
+              initialSettlement === 'already_settled'
+                ? 'Los turnos del mes quedan marcados como saldados sin sumar plata a Caja hoy.'
+                : undefined
+            }
+          >
             <SegmentedControl
               className="grid grid-cols-3 gap-1.5"
               aria-label="¿Cómo queda este mes?"
@@ -239,11 +246,10 @@ export function AbonadoBillingFields({
               itemClassName={threeInARow}
               options={INITIAL_MONTH_MODES}
             />
-          </div>
+          </FormQuestion>
 
           {initialSettlement !== 'later' && (
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-mes-cubre`}>Mes que cubre</Label>
+            <FormField label="Mes que cubre" htmlFor={`${idPrefix}-mes-cubre`}>
               <select
                 id={`${idPrefix}-mes-cubre`}
                 value={month}
@@ -256,34 +262,26 @@ export function AbonadoBillingFields({
                   </option>
                 ))}
               </select>
-            </div>
+            </FormField>
           )}
 
           {initialSettlement === 'caja' && (
-            <div className="space-y-1.5">
-              <Label>Cómo entra a Caja hoy</Label>
+            <FormQuestion label="Cómo entra a Caja hoy">
               <SplitPaymentFields
                 idPrefix={`${idPrefix}-mes`}
                 lines={chargeLines}
                 onChange={onChargeLinesChange}
                 maxLines={5}
               />
-            </div>
+            </FormQuestion>
           )}
-
-          {initialSettlement === 'already_settled' && (
-            <p className="text-xs text-muted-foreground">
-              Los turnos del mes quedan marcados como saldados sin sumar plata a Caja hoy.
-            </p>
-          )}
-        </div>
+        </>
       )}
 
       {billingMode === 'pack' && (
-        <div className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-pack-cantidad`}>Cantidad de turnos</Label>
+        <>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
+            <FormField label="Cantidad de turnos" htmlFor={`${idPrefix}-pack-cantidad`}>
               <div className="flex items-center gap-1.5">
                 {PACK_PRESETS.map((n) => (
                   <button
@@ -302,13 +300,12 @@ export function AbonadoBillingFields({
                   max={52}
                   value={packCredits}
                   onChange={(e) => handlePackCount(Number(e.target.value))}
-                  className="h-11 w-20 rounded-md border border-input bg-card px-2.5 text-center text-sm tabular-nums md:h-10"
+                  className="h-11 w-20 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
                 />
               </div>
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-pack-total`}>Total del pack</Label>
+            <FormField label="Total del pack" htmlFor={`${idPrefix}-pack-total`}>
               <MoneyInput
                 id={`${idPrefix}-pack-total`}
                 valueCents={agreedAmountCents}
@@ -316,23 +313,29 @@ export function AbonadoBillingFields({
                 minCents={initialSettlement === 'caja' ? 1 : 0}
                 placeholder="Total"
               />
-            </div>
+            </FormField>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor={`${idPrefix}-pack-unitario`}>
-              Precio por turno cuando termine el pack
-            </Label>
+          <FormField
+            label="Precio por turno cuando termine el pack"
+            htmlFor={`${idPrefix}-pack-unitario`}
+          >
             <MoneyInput
               id={`${idPrefix}-pack-unitario`}
               valueCents={pricePerSessionCents ?? suggestedPriceCents}
               onValueChange={onPricePerSessionChange}
               minCents={1}
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-1.5">
-            <Label>¿Cómo registrás el pack?</Label>
+          <FormQuestion
+            label="¿Cómo registrás el pack?"
+            hint={
+              initialSettlement === 'already_settled'
+                ? `Cubre los próximos ${packCredits} turnos como saldados sin sumar plata a Caja hoy. Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se consume.`
+                : undefined
+            }
+          >
             <SegmentedControl
               className="grid grid-cols-2 gap-1.5"
               aria-label="¿Cómo registrás el pack?"
@@ -341,29 +344,22 @@ export function AbonadoBillingFields({
               itemClassName={choiceChipClass}
               options={INITIAL_PACK_MODES}
             />
-          </div>
+          </FormQuestion>
 
-          {initialSettlement === 'already_settled' ? (
-            <p className="text-xs text-muted-foreground">
-              Cubre los próximos {packCredits} turnos como saldados sin sumar plata a Caja hoy. Si
-              cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se consume.
-            </p>
-          ) : (
-            <div className="space-y-1.5">
-              <Label>Cómo entra a Caja hoy</Label>
+          {initialSettlement !== 'already_settled' && (
+            <FormQuestion
+              label="Cómo entra a Caja hoy"
+              hint="Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se consume."
+            >
               <SplitPaymentFields
                 idPrefix={`${idPrefix}-pack`}
                 lines={chargeLines}
                 onChange={onChargeLinesChange}
                 maxLines={5}
               />
-              <p className="text-xs text-muted-foreground">
-                Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se
-                consume.
-              </p>
-            </div>
+            </FormQuestion>
           )}
-        </div>
+        </>
       )}
     </div>
   )

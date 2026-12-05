@@ -80,7 +80,9 @@ export function ChargeSection({
         options={CHOICES}
       />
       {choice === 'partial' && (
-        <p className="text-xs text-muted-foreground">Se anota como seña de este turno.</p>
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          Se anota como seña de este turno.
+        </p>
       )}
       {(choice === 'partial' || choice === 'full') && (
         // Sin caja propia: el método y el monto quedan pegados a la elección por
@@ -104,7 +106,7 @@ export function ChargeSection({
         </div>
       )}
       {choice === 'already_settled' && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-snug text-muted-foreground">
           Queda saldado y no suma plata a Caja hoy. Podés deshacerlo después.
         </p>
       )}

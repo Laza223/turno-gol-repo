@@ -61,17 +61,16 @@ export default async function ReservasPolicyPage(
   const examplePriceCents = mostCommonPriceCents(courts)
 
   return (
-    <div className="space-y-3 lg:space-y-6">
+    <div className="space-y-3">
       <SettingsHeader title="Reservas y seña" />
 
-      <div className="card-premium rounded-lg p-4 lg:p-6">
-        <ReservasPolicyForm
-          s={s}
-          action={updateReservasPolicyAction}
-          mpConnected={mpConnected}
-          examplePriceCents={examplePriceCents}
-        />
-      </div>
+      {/* El form trae sus tarjetas: un bloque por tema (formularios, 2026-12-04). */}
+      <ReservasPolicyForm
+        s={s}
+        action={updateReservasPolicyAction}
+        mpConnected={mpConnected}
+        examplePriceCents={examplePriceCents}
+      />
 
       <MercadoPagoSenaSection
         connected={mpConnected}
@@ -83,7 +82,7 @@ export default async function ReservasPolicyPage(
         disconnectAction={disconnectMercadoPagoAction}
       />
 
-      <div className="card-premium rounded-lg p-4 lg:p-6">
+      <div className="rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
         <CanteenSwitch initialEnabled={isCanteenEnabled(s)} action={setCanteenEnabledAction} />
       </div>
     </div>

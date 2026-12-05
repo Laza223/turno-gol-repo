@@ -41,7 +41,8 @@ test.describe('TG-HP-223 — Settings horarios: general + Sábado madrugada + d�
       const page = await context.newPage()
 
       await page.goto('/settings/horarios')
-      await expect(page.getByRole('heading', { name: 'Horario de la semana' })).toBeVisible({
+      // El primer bloque de Horarios (formularios, 2026-12-04: un bloque por tema).
+      await expect(page.getByRole('heading', { name: 'Todos los días' })).toBeVisible({
         timeout: 15_000,
       })
 

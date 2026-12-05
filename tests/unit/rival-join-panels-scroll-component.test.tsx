@@ -11,7 +11,20 @@ import { RequestPanel } from '@/app/(player)/rival/partido/[id]/RequestPanel'
 
 const TOP = { top: 0, behavior: 'instant' }
 const accept = async () => ({ success: true as const })
+const realLocation = Object.getOwnPropertyDescriptor(window, 'location')
 let scrollTo: MockInstance
+
+/**
+ * La URL se fija a mano: los archivos del mismo worker comparten el `window` y alguno lo deja con
+ * `window.location` reemplazado, donde `history.pushState` ya no la mueve.
+ */
+function at(path: string) {
+  Object.defineProperty(window, 'location', {
+    value: new URL(path, 'http://localhost'),
+    writable: true,
+    configurable: true,
+  })
+}
 
 beforeEach(() => {
   scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -19,6 +32,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   scrollTo.mockRestore()
+  if (realLocation) Object.defineProperty(window, 'location', realLocation)
+  else Reflect.deleteProperty(window, 'location')
 })
 
 type Send = () => Promise<RivalFormResult>
@@ -98,12 +113,11 @@ describe.each(PANELS)('%s sin tarjeta', (_name, label, panel) => {
   })
 
   it('"Atrás" con el envío en curso: el scroll de la otra página no se toca', () => {
+    at('/rival/partido')
     const view = render(<Screen panel={panel} result={FAILED} />)
-    window.history.pushState(null, '', '/rival/partido')
     fireEvent.click(screen.getByRole('button', { name: label }))
-    window.history.pushState(null, '', '/terminos')
+    at('/terminos')
     view.unmount()
-    window.history.pushState(null, '', '/')
     expect(scrollTo).not.toHaveBeenCalled()
   })
 })

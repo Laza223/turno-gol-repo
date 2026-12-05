@@ -10,6 +10,7 @@ import {
 import { unstable_rethrow } from 'next/navigation'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { useFieldErrors } from '../use-field-errors'
+import { useTopOnLeave } from '../use-top-on-leave'
 import {
   FIELD_IDS,
   FIELD_ORDER,
@@ -66,8 +67,12 @@ export function useWelcomeForm({
     heading.current.scrollIntoView({ block: 'start' })
   }, [focusOnMount, heading])
 
+  // Con un error que deja la tarjeta en pantalla no sube: al campo lo lleva `useFieldErrors`.
+  const leave = useTopOnLeave(state.success ? null : state)
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    leave()
     startTransition(() => formAction(new FormData(event.currentTarget)))
   }
 
@@ -101,6 +106,7 @@ export function useWelcomeForm({
     zone,
     setZone,
     handleSubmit,
+    leave,
     error,
     hasFieldErrors: Object.keys(reported).length > 0,
     fe,

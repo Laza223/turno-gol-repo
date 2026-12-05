@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { RivalFormResult } from '../../actions'
 import { FormError } from '../../FormError'
+import { useTopOnLeave } from '../../use-top-on-leave'
 import { WelcomeCard, type WelcomeNeeds } from '../../WelcomeCard'
 
 /** Firmas de las Server Actions (por prop, no por import: ver convenciones-stack). */
@@ -70,9 +71,12 @@ export function RequestPanel({
     buttonRef.current?.focus()
   }, [cardOpen])
 
+  const leave = useTopOnLeave(error)
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    leave()
     run(async () => {
       try {
         const res = await requestAction(matchId)

@@ -8,17 +8,23 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }))
 
 import { HoyChargeModal } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
-import type { RenderCanteenDialog, SlotPanelActions } from '@/components/booking/slot-panel/actions'
+import type { CanteenPickerActions } from '@/app/(admin)/dashboard/_components/CanteenPicker'
+import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { booking, toGridBooking } from '@/test/fixtures/booking'
 import { player } from '@/test/fixtures/player'
 
 /**
  * Consumos anotados al turno (docs/decisions/2026-11-17-consumos-anotados-al-turno.md):
- * lo que pidieron durante el partido queda anotado y el cobro de "Todo junto" lo suma.
+ * lo que pidieron durante el partido queda anotado y el cobro lo suma.
  *
- * Primero se saldan los anotados (`settleTab`) y después corre la acción de cobro del
- * turno de siempre. Cada pata es idempotente y verdadera por sí sola: si la segunda
- * falla, el consumo quedó cobrado y el turno sigue por cobrar.
+ * Caja Rápida (2026-12-04): lo anotado se ve como un renglón "Cantina $ X" en "Pagos del
+ * turno" (con su × "Quitar del turno") y suma a "Falta cobrar"; no hay casilla "Cobrar con
+ * el turno". Si el monto cubre TODO lo que falta (botón "Cobrar $ X"), primero se saldan
+ * los anotados (`settleTab`) y después corre la acción de cobro del turno de siempre, solo
+ * con el monto de la cancha. Si el monto es menor o igual a lo de la cancha ("Sumar pago de
+ * $ X"), cobra solo la cancha y la cantina queda anotada para después. Cada pata es
+ * idempotente y verdadera por sí sola: si la segunda falla, el consumo quedó cobrado y el
+ * turno sigue por cobrar.
  */
 
 const PRICE = 2_400_000 // $24.000 de cancha
@@ -42,11 +48,18 @@ function makeActions(overrides: Partial<SlotPanelActions> = {}): SlotPanelAction
   }
 }
 
+function makeCanteen(): CanteenPickerActions {
+  return {
+    listCatalogAction: vi.fn(async () => ({ success: true as const, products: [] })),
+    createTabAction: vi.fn(),
+  } as unknown as CanteenPickerActions
+}
+
 function renderModal(
   actions: SlotPanelActions,
   opts: {
     booking?: Partial<ReturnType<typeof toGridBooking>>
-    renderCanteenDialog?: RenderCanteenDialog
+    canteen?: CanteenPickerActions
   } = {},
 ) {
   const b = {
@@ -77,7 +90,7 @@ function renderModal(
       onMutated={vi.fn()}
       hasEnded={false}
       actions={actions}
-      renderCanteenDialog={opts.renderCanteenDialog}
+      canteen={opts.canteen}
     />,
   )
 }
@@ -87,12 +100,22 @@ type SettleCall = {
   charges: { amount: number; method: string }[]
   clientIdempotencyKey: string
 }
-type ChargeCall = { charges: { amount: number; method: string }[]; clientIdempotencyKey?: string }
+type ChargeCall = {
+  charges: { amount: number; method: string; players?: number }[]
+  clientIdempotencyKey?: string
+}
+
+/** Escribe un monto en el campo (selecciona todo y reemplaza, como al tipear de cero). */
+function typeAmount(value: string) {
+  const input = screen.getByRole('textbox', { name: 'Monto' })
+  fireEvent.focus(input)
+  fireEvent.change(input, { target: { value } })
+}
 
 afterEach(cleanup)
 
 describe('modal de cobro: consumos anotados al turno', () => {
-  it('sin anotados el modal queda como siempre: no hay bloque y cobra solo la cancha', async () => {
+  it('sin anotados el modal queda como siempre: no hay renglón de cantina y cobra solo la cancha', async () => {
     const settleTabAction = vi.fn(async () => ({ success: true as const, total: 0 }))
     const addBookingChargeAction = vi.fn(async () => ({ success: true as const }))
     renderModal(
@@ -106,7 +129,7 @@ describe('modal de cobro: consumos anotados al turno', () => {
     const cobrar = await screen.findByRole('button', { name: /^Cobrar .*24\.000/ })
     // El botón espera la primera lectura de los anotados: recién después se puede cobrar.
     await waitFor(() => expect(cobrar).toBeEnabled())
-    expect(screen.queryByRole('group', { name: 'Consumos anotados' })).toBeNull()
+    expect(screen.queryByText(/Cantina/)).toBeNull()
 
     fireEvent.click(cobrar)
     await waitFor(() => expect(addBookingChargeAction).toHaveBeenCalledTimes(1))
@@ -123,9 +146,14 @@ describe('modal de cobro: consumos anotados al turno', () => {
     }))
     renderModal(makeActions({ settleTabAction, addBookingChargeAction }))
 
-    const grupo = await screen.findByRole('group', { name: 'Consumos anotados' })
-    expect(grupo).toHaveTextContent('2 × Birra')
-    // $24.000 de cancha + $6.000 de consumos, en un solo botón.
+    const pagos = await screen.findByRole('region', { name: 'Pagos del turno' })
+    expect(pagos).toHaveTextContent(/Cantina\s\$\s6\.000/)
+    expect(pagos).toHaveTextContent('2 × Birra')
+    // "Falta cobrar" ya incluye lo anotado: $24.000 de cancha + $6.000 de cantina.
+    expect(screen.getByRole('region', { name: 'Resumen del cobro' })).toHaveTextContent(
+      /Falta cobrar\$\s30\.000/,
+    )
+    // Un solo botón por todo.
     const cobrar = screen.getByRole('button', { name: /^Cobrar .*30\.000/ })
 
     fireEvent.click(cobrar)
@@ -144,17 +172,24 @@ describe('modal de cobro: consumos anotados al turno', () => {
     )
   })
 
-  it('destildar "Cobrar con el turno" cobra solo la cancha y deja lo anotado para después', async () => {
+  it('un monto de hasta lo de la cancha cobra solo la cancha y deja lo anotado para después', async () => {
     const settleTabAction = vi.fn(async () => ({ success: true as const, total: CONSUMO }))
-    const addBookingChargeAction = vi.fn(async () => ({ success: true as const }))
+    const addBookingChargeAction = vi.fn<SlotPanelActions['addBookingChargeAction']>(async () => ({
+      success: true as const,
+    }))
     renderModal(makeActions({ settleTabAction, addBookingChargeAction }))
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Cobrar con el turno' }))
-    const cobrar = await screen.findByRole('button', { name: /^Cobrar .*24\.000/ })
+    // Arranca en "Todo" ($30.000): bajarlo a lo de la cancha es un pago parcial.
+    await screen.findByRole('button', { name: /^Cobrar .*30\.000/ })
+    typeAmount('24000')
+    const sumar = await screen.findByRole('button', { name: /^Sumar pago de \$\s24\.000$/ })
     expect(screen.queryByRole('button', { name: /30\.000/ })).toBeNull()
+    expect(sumar).toBeEnabled()
 
-    fireEvent.click(cobrar)
+    fireEvent.click(sumar)
     await waitFor(() => expect(addBookingChargeAction).toHaveBeenCalledTimes(1))
+    const charge = addBookingChargeAction.mock.calls[0]![0] as ChargeCall
+    expect(charge.charges).toEqual([{ amount: PRICE, method: 'cash' }])
     expect(settleTabAction).not.toHaveBeenCalled()
   })
 
@@ -230,7 +265,7 @@ describe('modal de cobro: consumos anotados al turno', () => {
     expect(addBookingChargeAction).not.toHaveBeenCalled()
 
     llegan({ success: true, consumos: CONSUMOS })
-    await screen.findByRole('group', { name: 'Consumos anotados' })
+    await screen.findByText(/Cantina/)
     expect(await screen.findByRole('button', { name: /^Cobrar .*30\.000/ })).toBeEnabled()
   })
 
@@ -241,13 +276,13 @@ describe('modal de cobro: consumos anotados al turno', () => {
       .mockResolvedValue({ success: true, consumos: CONSUMOS })
     renderModal(makeActions({ listBookingConsumosAction }))
 
-    await screen.findByText('No pudimos ver si hay consumos anotados.')
-    expect(screen.queryByRole('group', { name: 'Consumos anotados' })).toBeNull()
+    await screen.findByText('No pudimos ver si hay cantina anotada.')
+    expect(screen.queryByText(/Cantina/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
 
-    await screen.findByRole('group', { name: 'Consumos anotados' })
-    expect(screen.queryByText('No pudimos ver si hay consumos anotados.')).toBeNull()
+    await screen.findByText(/Cantina/)
+    expect(screen.queryByText('No pudimos ver si hay cantina anotada.')).toBeNull()
     expect(await screen.findByRole('button', { name: /^Cobrar .*30\.000/ })).toBeEnabled()
   })
 
@@ -305,61 +340,64 @@ describe('modal de cobro: consumos anotados al turno', () => {
     expect(addBookingChargeAction).not.toHaveBeenCalled()
   })
 
-  it('con el pago dividido los anotados no viajan: la casilla se apaga y se avisa por qué', async () => {
-    const settleTabAction = vi.fn(async () => ({ success: true as const, total: CONSUMO }))
-    renderModal(makeActions({ settleTabAction }))
-
-    // Con los anotados tildados el cobro es de un solo medio: para dividir hay que destildar.
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Cobrar con el turno' }))
-    fireEvent.click(await screen.findByRole('button', { name: /Agregar otro medio de pago/ }))
-
-    const casilla = await screen.findByRole('checkbox', { name: 'Cobrar con el turno' })
-    expect(casilla).toBeDisabled()
-    expect(casilla).not.toBeChecked()
-    expect(
-      screen.getByText('Para sumarlos al cobro, dejá un solo medio de pago.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /30\.000/ })).toBeNull()
-    expect(settleTabAction).not.toHaveBeenCalled()
-  })
-
-  it('con "Otro" y los anotados tildados no cobra nada y explica por qué', async () => {
+  it('con cantina, un monto entre lo de la cancha y el total no se puede cobrar: se avisa por qué', async () => {
     const settleTabAction = vi.fn(async () => ({ success: true as const, total: CONSUMO }))
     const addBookingChargeAction = vi.fn(async () => ({ success: true as const }))
     renderModal(makeActions({ settleTabAction, addBookingChargeAction }))
 
-    const metodo = await screen.findByRole('button', { name: /^Medio de pago/ })
-    fireEvent.pointerDown(metodo, { button: 0, ctrlKey: false })
-    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Otro' }))
-
-    fireEvent.click(await screen.findByRole('button', { name: /^Cobrar .*30\.000/ }))
+    await screen.findByRole('button', { name: /^Cobrar .*30\.000/ })
+    // $27.000: más que la cancha ($24.000) pero menos que todo ($30.000). La cantina se
+    // salda entera, así que no hay cobro posible a medias.
+    typeAmount('27000')
 
     const alerta = await screen.findByRole('alert')
-    expect(alerta).toHaveTextContent('Los consumos no se cobran con "Otro"')
+    expect(alerta).toHaveTextContent(/Con la cantina, cobrá todo/)
+    // El botón queda a la vista pero apagado: no hay forma de mandar ese monto.
+    const cobrar = screen.getByRole('button', { name: /27.000/ })
+    expect(cobrar).toBeDisabled()
+    fireEvent.click(cobrar)
     expect(settleTabAction).not.toHaveBeenCalled()
     expect(addBookingChargeAction).not.toHaveBeenCalled()
   })
 
-  it('"Anotar al turno" se ofrece solo si el modal puede cobrar lo anotado (queda saldo)', async () => {
-    const abrir = async (b: Parameters<typeof renderModal>[1]) => {
-      const renderCanteenDialog = vi.fn<RenderCanteenDialog>(({ open }) =>
-        open ? <p>[diálogo de cantina]</p> : null,
-      )
-      renderModal(makeActions(), { ...b, renderCanteenDialog })
-      fireEvent.click(await screen.findByRole('button', { name: /Sumar cantina/ }))
-      await screen.findByText('[diálogo de cantina]')
-      return renderCanteenDialog.mock.calls.at(-1)![0]
-    }
+  it('con "Otro" y los anotados no cobra nada y explica por qué', async () => {
+    const settleTabAction = vi.fn(async () => ({ success: true as const, total: CONSUMO }))
+    const addBookingChargeAction = vi.fn(async () => ({ success: true as const }))
+    renderModal(makeActions({ settleTabAction, addBookingChargeAction }))
 
-    // Con saldo por cobrar: el cobro de este modal suma lo anotado.
-    expect((await abrir({})).canNoteConsumo).toBe(true)
+    await screen.findByRole('button', { name: /^Cobrar .*30\.000/ })
+    fireEvent.click(screen.getByRole('radio', { name: 'Otro' }))
+
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('La cantina no se cobra con Otro')
+    const cobrar = screen.getByRole('button', { name: /^Cobrar .*30\.000/ })
+    expect(cobrar).toBeDisabled()
+    fireEvent.click(cobrar)
+    expect(settleTabAction).not.toHaveBeenCalled()
+    expect(addBookingChargeAction).not.toHaveBeenCalled()
+  })
+
+  it('"Sumar cantina al turno" se ofrece solo si el complejo vende y el turno sigue abierto', async () => {
+    // Turno abierto y complejo con cantina: se ofrece, y abre el catálogo en el mismo modal.
+    renderModal(makeActions(), { canteen: makeCanteen() })
+    fireEvent.click(await screen.findByRole('button', { name: 'Sumar cantina al turno' }))
+    expect(await screen.findByRole('button', { name: 'Volver al cobro' })).toBeInTheDocument()
+    expect(await screen.findByRole('searchbox', { name: 'Buscar producto' })).toBeInTheDocument()
     cleanup()
 
-    // Turno ya saldado: no hay dónde cobrarlo, así que no se ofrece anotar.
-    expect(
-      (await abrir({ booking: { status: 'completed', totalPaid: PRICE, pending: 0 } }))
-        .canNoteConsumo,
-    ).toBe(false)
+    // El complejo no vende cantina: no hay botón.
+    renderModal(makeActions())
+    await screen.findByRole('region', { name: 'Resumen del cobro' })
+    expect(screen.queryByRole('button', { name: 'Sumar cantina al turno' })).toBeNull()
+    cleanup()
+
+    // Turno ya saldado: no hay dónde cobrar lo anotado, así que no se ofrece sumar.
+    renderModal(makeActions(), {
+      canteen: makeCanteen(),
+      booking: { status: 'completed', totalPaid: PRICE, pending: 0, settlementId: 's1' },
+    })
+    await screen.findByRole('region', { name: 'Resumen del cobro' })
+    expect(screen.queryByRole('button', { name: 'Sumar cantina al turno' })).toBeNull()
   })
 
   it('quitar un anotado lo anula con un motivo fijo y vuelve a leer lo que queda', async () => {
@@ -377,20 +415,27 @@ describe('modal de cobro: consumos anotados al turno', () => {
       tabId: 'tab-1',
       reason: 'Se quitó del turno al cobrar',
     })
-    await waitFor(() =>
-      expect(screen.queryByRole('group', { name: 'Consumos anotados' })).toBeNull(),
-    )
+    await waitFor(() => expect(screen.queryByText(/Birra/)).toBeNull())
+    expect(screen.queryByText(/Cantina/)).toBeNull()
   })
 
-  it('en "Por jugador" los consumos no viajan: se avisa que se cobran en "Todo junto"', async () => {
+  it('cobrar por jugador es un pago parcial de la cancha: los consumos no viajan y siguen anotados', async () => {
     const settleTabAction = vi.fn(async () => ({ success: true as const, total: CONSUMO }))
-    renderModal(makeActions({ settleTabAction }))
+    const addBookingChargeAction = vi.fn<SlotPanelActions['addBookingChargeAction']>(async () => ({
+      success: true as const,
+    }))
+    renderModal(makeActions({ settleTabAction, addBookingChargeAction }))
 
-    await screen.findByRole('group', { name: 'Consumos anotados' })
-    fireEvent.click(await screen.findByRole('radio', { name: 'Por jugador' }))
+    await screen.findByText(/Cantina/)
+    // Un jugador de los 10 de la cancha: $2.400, solo de la cancha.
+    fireEvent.click(await screen.findByRole('button', { name: /\d+ jug\./ }))
+    const sumar = await screen.findByRole('button', { name: /^Sumar pago de \$\s2\.400$/ })
 
-    expect(await screen.findByText(/consumos anotados: se cobran en/i)).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Consumos anotados' })).toBeNull()
+    fireEvent.click(sumar)
+
+    await waitFor(() => expect(addBookingChargeAction).toHaveBeenCalledTimes(1))
+    const charge = addBookingChargeAction.mock.calls[0]![0] as ChargeCall
+    expect(charge.charges).toEqual([{ amount: 240_000, method: 'cash', players: 1 }])
     expect(settleTabAction).not.toHaveBeenCalled()
   })
 })

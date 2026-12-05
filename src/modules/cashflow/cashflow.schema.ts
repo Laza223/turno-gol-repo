@@ -34,6 +34,8 @@ const cashFlowRowResponseSchema = z.strictObject({
   settlementId: uuid.nullable(),
   tournamentTeamId: uuid.nullable(),
   bookingTeam: z.union([z.literal(1), z.literal(2)]).nullable(),
+  bookingPlayerCount: z.number().int().nullable(),
+  reversesCashFlowId: uuid.nullable(),
   registeredBy: z.string(),
   occurredAt: z.string(),
   createdAt: z.string(),

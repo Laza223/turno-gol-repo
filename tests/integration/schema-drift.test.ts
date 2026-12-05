@@ -84,10 +84,6 @@ const KNOWN_DB_ONLY_COLUMNS = new Set<string>([
   // TEMPORAL: la migración 122 llega a prod antes que el código. El PR del
   // código declara la columna en schema/whatsapp.ts y BORRA esta entrada.
   'whatsapp_connections.owner_alert_phone',
-  // TEMPORAL: la migración 125 llega a prod antes que el código de la Caja
-  // Rápida. Ese PR declara las columnas en schema/cash-flows.ts y BORRA estas.
-  'cash_flows.booking_player_count',
-  'cash_flows.reverses_cash_flow_id',
 ])
 
 // ─── Mapeo de tipo base (elemento de array) → udt_name de Postgres ─────

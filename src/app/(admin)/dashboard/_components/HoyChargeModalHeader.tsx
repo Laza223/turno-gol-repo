@@ -5,7 +5,8 @@ import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 
 /**
- * Título, hora y estado del turno en el modal de cobro de Hoy. Extraído de
+ * Título, cancha, hora y estado del turno en el modal de cobro ("Cancha 1 F7 · 19:00 a
+ * 20:00"). Extraído de
  * `HoyChargeModal` — el badge explica por qué NO hay cobro (esperando seña,
  * ausente, hora de torneo); con cobro disponible, el renglón de arriba ya
  * alcanza.
@@ -13,6 +14,7 @@ import { cn } from '@/lib/utils'
 export function HoyChargeModalHeader({
   name,
   courtName,
+  courtFormat,
   timeStart,
   timeEnd,
   when,
@@ -23,6 +25,8 @@ export function HoyChargeModalHeader({
 }: {
   name: string
   courtName: string
+  /** Fútbol N de la cancha ("F7" al lado del nombre). Sin esto va solo el nombre. */
+  courtFormat?: number
   timeStart: string
   timeEnd: string
   when: string | null
@@ -31,7 +35,7 @@ export function HoyChargeModalHeader({
   /** Se muestra solo sin cobro disponible (`!mode` en el caller). */
   showBadge: boolean
   visual: StatusBadgeVisual
-  /** El ⋯ (editar, reprogramar), a la izquierda del título. */
+  /** El ⋯ con las excepciones (no pagó, editar, cancelar…), a la izquierda del título. */
   menu?: React.ReactNode
 }) {
   return (
@@ -40,7 +44,8 @@ export function HoyChargeModalHeader({
       {/* Centrado, cuándo va en su propio renglón: con un separador, al partirse en el teléfono
           quedaba un punto colgando al final del primero. */}
       <DialogDescription className="tabular-nums">
-        {courtName} · {timeStart}–{timeEnd}
+        {courtName}
+        {courtFormat ? ` F${courtFormat}` : ''} · {timeStart} a {timeEnd}
         {when ? (
           <span
             className={cn(

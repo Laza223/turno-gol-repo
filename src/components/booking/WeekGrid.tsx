@@ -15,7 +15,7 @@ import { BookingMoveDialog, type MoveRequest } from './BookingMoveDialog'
 import { GridOverlays } from './grid/GridOverlays'
 import { GridDragGhost } from './grid/GridDragGhost'
 import { ClosedDayEmptyState, GridOfflineBanner } from './grid/GridEmptyStates'
-import type { RenderCanteenDialog, RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
+import type { RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
 import { slotGates } from './slot-panel/slot-gates'
 import {
   buildBookingsIndex,
@@ -68,7 +68,6 @@ type Props = {
   checkAvailabilityAction?: CheckSlotAvailabilityAction
   searchPlayersAction?: SearchBookingPlayersAction
   slotPanelActions?: SlotPanelActions
-  renderCanteenDialog?: RenderCanteenDialog
   renderChargeModal?: RenderChargeModal
 }
 
@@ -95,7 +94,6 @@ export function WeekGrid({
   checkAvailabilityAction,
   searchPlayersAction,
   slotPanelActions,
-  renderCanteenDialog,
   renderChargeModal,
 }: Props) {
   const router = useRouter()
@@ -423,7 +421,6 @@ export function WeekGrid({
             : false
         }
         courts={courts}
-        renderCanteenDialog={renderCanteenDialog}
         slotPanelActions={slotPanelActions}
         nowMs={nowMs}
         renderChargeModal={renderChargeModal}

@@ -4,8 +4,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SlotCancelDialog } from '@/components/booking/slot-panel/SlotCancelDialog'
 import { UndoSettlementDialog } from '@/components/booking/slot-panel/UndoSettlementDialog'
 import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
-import type { RenderCanteenDialog, SlotPanelActions } from '@/components/booking/slot-panel/actions'
-import { chargeMode } from '@/components/booking/slot-panel/charge-copy'
+import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { NO_SHOW_CONSEQUENCES } from '@/lib/booking/no-show-consequences'
 import { getRefundOutcome, type RefundOutcome } from '@/modules/bookings/refund-outcome'
 import type { SettlementOutcome } from '@/modules/settlements/settlement.types'
@@ -30,10 +29,10 @@ const AbonadoSettlementDialog = dynamic(
 )
 
 /**
- * Los 6 diálogos del modal de cobro de Hoy: cantina, reprogramar, editar,
- * marcar ausente, cancelar y liberar bloqueo. Extraído de `HoyChargeModal` —
- * se MONTAN al abrirse (el catálogo de cantina y los huecos libres se piden
- * una vez por apertura, con el estado limpio).
+ * Los diálogos del ⋯ del cobro: reprogramar, editar, marcar ausente, cancelar,
+ * liberar bloqueo, saldar y mes / pack. Extraído de `HoyChargeModal`. Los pesados
+ * se MONTAN al abrirse (los huecos libres se piden una vez por apertura, con el
+ * estado limpio).
  */
 export function HoyChargeModalDialogs({
   booking,
@@ -48,9 +47,6 @@ export function HoyChargeModalDialogs({
   daySlots,
   gates,
   actions,
-  renderCanteenDialog,
-  canteenOpen,
-  setCanteenOpen,
   rescheduleOpen,
   setRescheduleOpen,
   editOpen,
@@ -69,7 +65,6 @@ export function HoyChargeModalDialogs({
   setAbonadoTarget,
   onMutated,
   onSettled,
-  onConsumoNoted,
   setLastId,
   onConfirmNoShow,
   onConfirmReleaseBlock,
@@ -89,9 +84,6 @@ export function HoyChargeModalDialogs({
   daySlots: string[]
   gates: SlotGates
   actions: SlotPanelActions
-  renderCanteenDialog?: RenderCanteenDialog
-  canteenOpen: boolean
-  setCanteenOpen: (open: boolean) => void
   rescheduleOpen: boolean
   setRescheduleOpen: (open: boolean) => void
   editOpen: boolean
@@ -111,8 +103,6 @@ export function HoyChargeModalDialogs({
   onMutated: () => void
   /** Se registró un mes / pack: qué turnos cubrió. */
   onSettled?: (outcome: SettlementOutcome) => void
-  /** Se anotó un consumo al turno desde el diálogo de cantina: el cobro vuelve a leer lo anotado. */
-  onConsumoNoted?: () => void
   setLastId: (id: string | null) => void
   onConfirmNoShow: () => Promise<ActionResult>
   onConfirmReleaseBlock: () => Promise<ActionResult>
@@ -121,18 +111,6 @@ export function HoyChargeModalDialogs({
 }) {
   return (
     <>
-      {gates.canSellCanteen &&
-        canteenOpen &&
-        renderCanteenDialog?.({
-          open: true,
-          onOpenChange: setCanteenOpen,
-          bookingId: booking.id,
-          displayName: name,
-          onNoted: onConsumoNoted,
-          // Lo anotado se cobra desde el cobro de este turno: sin saldo no hay dónde.
-          canNoteConsumo: chargeMode(booking, hasEnded) !== null,
-        })}
-
       {gates.canReschedule &&
         rescheduleOpen &&
         actions.listRescheduleSlotsAction &&

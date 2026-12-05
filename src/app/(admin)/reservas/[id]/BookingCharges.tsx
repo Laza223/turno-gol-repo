@@ -3,20 +3,25 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { CalendarCheck2, CheckCheck, Plus, Undo2 } from 'lucide-react'
+import { CalendarCheck2, CheckCheck, RotateCw, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { formatArs } from '@/lib/format'
-import { METHOD_LABELS } from '@/lib/payment-method'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { UndoSettlementDialog } from '@/components/booking/slot-panel/UndoSettlementDialog'
 import { toast } from '@/hooks/use-toast'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
-import { newChargeLine } from '@/components/admin/SplitPaymentFields'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
-import { HoyChargeSection } from '@/components/booking/slot-panel/HoyChargeSection'
-import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
+import { PaymentsList } from '@/components/booking/slot-panel/PaymentsList'
+import {
+  QuickChargeCta,
+  QuickChargeFields,
+  useQuickChargeForm,
+} from '@/components/booking/slot-panel/QuickCharge'
+import { VoidChargeDialog } from '@/components/booking/slot-panel/VoidChargeDialog'
+import type { BookingChargeEntry, SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { hasEndedAt } from '@/lib/dashboard/today-board'
 import { useNowMs } from '@/hooks/use-now'
 import type { GridBooking } from '@/lib/booking/grid-cells'
@@ -54,6 +59,8 @@ type ChargeActions = Pick<
       | 'getSettlementVoidScopeAction'
       | 'settleAbonadoPeriodAction'
       | 'getAbonadoBillingOverviewAction'
+      | 'listBookingChargesAction'
+      | 'voidBookingChargeAction'
     >
   >
 
@@ -63,6 +70,8 @@ type Props = {
   refundState?: RefundState
   charges: BookingChargeRow[]
   chargesTotal: number
+  /** Jugadores de la cancha (formato x 2): sin esto no se ofrece el contador de jugadores. */
+  capacity?: number
   actions: ChargeActions
   /** Mes (AAAA-MM) desde el que ofrece "Saldar mes"; sin esto, el mes del turno. */
   defaultYearMonth?: string
@@ -76,25 +85,40 @@ const DEPOSIT_STATUS_LABELS: Record<string, string> = {
   not_required: 'no requerida',
 }
 
+/** Un renglón del servidor como lo dibuja la lista de pagos (sin ×: eso lo decide la lectura fresca). */
+function toEntry(row: BookingChargeRow): BookingChargeEntry {
+  const method = row.method
+  return {
+    id: row.id,
+    amount: row.amount,
+    method:
+      method === 'cash' || method === 'transfer' || method === 'mercadopago' ? method : 'other',
+    team: row.bookingTeam ?? null,
+    players: row.bookingPlayerCount ?? null,
+    occurredAt: row.occurredAt,
+    voidable: false,
+  }
+}
+
 /**
- * 2026-09-24: arma el cobro con el MISMO control que Hoy y la Grilla
- * (`HoyChargeSection` + `useSlotCharges`) — antes tenía su propio form con
- * `SplitPaymentFields` a mano y siempre cobraba por `addBookingChargeAction`,
- * sin importar si el turno ya había terminado. Ahora `chargeMode` decide como
- * en cualquier otra pantalla: adelanto, cobrar-y-dar-por-jugado, o saldo de un
- * turno ya jugado (`caja/deudas`).
+ * El cobro del detalle de la reserva es la MISMA Caja Rápida que Hoy y la Grilla
+ * (`QuickChargeFields` + `useSlotCharges`, docs/decisions/2026-12-04-caja-rapida.md):
+ * atajos, un monto y un solo botón. `chargeMode` decide la acción como en cualquier
+ * otra pantalla: adelanto, cobrar un turno que terminó o saldo de uno ya jugado.
+ * Los pagos se listan con su × de anular (misma regla que el modal).
  */
 export default function BookingCharges({
   booking,
   refundState,
   charges,
   chargesTotal,
+  capacity,
   actions,
   defaultYearMonth,
 }: Props) {
   const router = useRouter()
   const nowMs = useNowMs()
-  const [open, setOpen] = useState(false)
+  const [voidTarget, setVoidTarget] = useState<BookingChargeEntry | null>(null)
   const [alreadySettledOpen, setAlreadySettledOpen] = useState(false)
   const [undoSettlementOpen, setUndoSettlementOpen] = useState(false)
   const [abonadoTarget, setAbonadoTarget] = useState<AbonadoSettlementTarget | null>(null)
@@ -109,25 +133,28 @@ export default function BookingCharges({
     isPending,
     error,
     setError,
-    lines,
-    setLines,
     mode,
-    pending,
-    submitCharge,
-    submitPartialCharge,
-    submitTeamCharge,
     retryTotal,
     retryRejection,
     retryUnconfirmedCharge,
     discardUnconfirmedCharge,
+    history,
+    historyLoading,
+    historyFailed,
+    historyEnabled,
+    reloadHistory,
+    voidCharge,
+    submitQuickCharge,
   } = useSlotCharges({
     booking,
     hasEnded,
     actions,
     notifyMutated: () => startRefresh(() => router.refresh()),
-    // Cierra el form, como al final de cada cobro exitoso.
-    resetLastId: () => setOpen(false),
+    withHistory: true,
   })
+  const form = useQuickChargeForm({ booking, capacity, canteenCents: 0 })
+  // Hasta que llega la lectura fresca (con la ×), se ven los renglones del servidor.
+  const entries = historyEnabled && !historyLoading ? history : charges.map(toEntry)
 
   const {
     depositCounted,
@@ -209,22 +236,19 @@ export default function BookingCharges({
     refundState,
   )
 
-  function openForm() {
-    setError(null)
-    // Precargado con lo que falta, en efectivo: se corrige para abajo, no se
-    // escribe de cero (mismo criterio que el panel del turno en la grilla).
-    setLines([newChargeLine(pending > 0 ? pending : null, 'cash')])
-    setOpen(true)
+  const awaitingRetry = retryTotal !== null
+  const turnLocked = isPending || loadingAbonado || isRefreshing
+  const chargeLocked = turnLocked || awaitingRetry
+
+  function charge(): boolean {
+    if (chargeLocked) return false
+    form.noteSubmitted()
+    return submitQuickCharge(form.plan, form.method)
   }
 
-  // Con un cobro sin confirmar el form no se esconde: es donde están el aviso y el
-  // reintento, y los atajos de abajo (saldar el turno por otro lado) no se ofrecen.
-  const showForm = open || retryTotal !== null
-  // Si se muestra sin haber tocado "Agregar cobro", los campos arrancan como al tocarlo.
-  if (showForm && lines.length === 0)
-    setLines([newChargeLine(pending > 0 ? pending : null, 'cash')])
-
-  const turnLocked = isPending || loadingAbonado || isRefreshing
+  async function onConfirmVoid(entry: BookingChargeEntry) {
+    return voidCharge(entry.id)
+  }
 
   return (
     // Sin recuadro: la página ya separa este bloque de la ficha por columna (en
@@ -255,19 +279,6 @@ export default function BookingCharges({
             <dd className="text-foreground">{formatArs(booking.depositAmount ?? 0)}</dd>
           </div>
         )}
-        {charges.map((c, i) => (
-          <div key={c.id} className="flex items-center justify-between">
-            <dt className="text-muted-foreground">
-              {/* Cobro por equipo: cuando el turno se cobró en DOS veces, cada
-                  fila dice de qué equipo salió. Con una sola, o con tres o más,
-                  el rótulo mentiría — ahí vuelve a decir "Cobro" a secas. */}
-              {charges.length === 2 ? `Equipo ${i + 1}` : 'Cobro'} ·{' '}
-              {(METHOD_LABELS as Record<string, string>)[c.method] ?? c.method}
-              {c.description && c.description !== 'Cobro de turno' ? ` · ${c.description}` : ''}
-            </dt>
-            <dd className="text-foreground">{formatArs(c.amount)}</dd>
-          </div>
-        ))}
         <div className="flex items-center justify-between border-t border-border pt-2">
           <dt className="font-medium text-foreground">Pagado</dt>
           <dd className="font-semibold text-foreground">{formatArs(totalPaid)}</dd>
@@ -279,6 +290,22 @@ export default function BookingCharges({
           </dd>
         </div>
       </dl>
+
+      {entries.length > 0 || historyFailed ? (
+        <div className="mt-3">
+          <PaymentsList
+            // La seña ya está arriba, en su renglón.
+            deposit={null}
+            charges={entries}
+            consumos={[]}
+            loading={historyLoading}
+            failed={historyFailed}
+            onRetry={reloadHistory}
+            onVoid={historyEnabled ? setVoidTarget : undefined}
+            disabled={chargeLocked}
+          />
+        </div>
+      ) : null}
 
       {isSettled && (
         <Notice tone="success" role="status" className="mt-3">
@@ -298,64 +325,48 @@ export default function BookingCharges({
         </p>
       )}
 
-      {showForm && mode ? (
-        // 2026-09-24: el mismo control de cobro que Hoy, la Grilla y Caja
-        // (pestañas Todo junto / Por equipo / Por jugador). Antes este era el
-        // último lugar con un form propio y una sola forma de cobrar.
+      {mode && !awaitingRetry && (
         <div className="mt-4 space-y-3 border-t border-border pt-4">
-          <HoyChargeSection
-            booking={booking}
-            mode={mode}
-            // Esta página no trae la capacidad de la cancha (`getBookingDetail`
-            // solo pide `courtName`): "Por jugador" no se ofrece sin inventar un
-            // monto, mismo criterio que cuando la Grilla no la conoce.
-            capacity={undefined}
-            lines={lines}
-            onLinesChange={(next) => {
-              setError(null)
-              setLines(next)
-            }}
-            error={error}
-            isPending={isPending}
-            locked={isPending || isRefreshing}
-            onSubmit={submitCharge}
-            onPartialCharge={submitPartialCharge}
-            onTeamCharge={submitTeamCharge}
-            retryTotal={retryTotal}
-            retryRejection={retryRejection}
-            onRetry={retryUnconfirmedCharge}
-            onDiscard={discardUnconfirmedCharge}
+          <QuickChargeFields
+            form={form}
+            disabled={chargeLocked}
+            idPrefix={`reserva-cobro-${booking.id}`}
+            onSubmit={() => void charge()}
           />
-          {retryTotal === null && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              onClick={() => setOpen(false)}
-            >
-              Cerrar
-            </Button>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
+          <QuickChargeCta
+            plan={form.plan}
+            isPending={isPending}
+            disabled={chargeLocked}
+            onConfirm={charge}
+          />
         </div>
-      ) : (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+      )}
+
+      {awaitingRetry && (
+        <div className="mt-4 space-y-3 border-t border-border pt-4">
+          <Notice tone="error" title={retryRejection ?? undefined}>
+            Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
+            cosa: si ya había entrado, no se cobra dos veces.
+          </Notice>
+          {/* Reintenta el mismo cobro con la misma clave: no puede cobrar dos veces. */}
           <Button
             type="button"
-            onClick={openForm}
-            disabled={!mode || isRefreshing}
-            title={
-              !mode
-                ? isUnsettledMonthly
-                  ? 'Este turno fijo se salda por mes.'
-                  : 'Este turno ya está pagado por completo.'
-                : undefined
-            }
-            // Abre el cobro: verde con el + en círculo (rediseño de botones 2026-12-03).
+            onClick={retryUnconfirmedCharge}
+            disabled={turnLocked}
+            isLoading={isPending}
+            className="w-full"
           >
-            <Plus aria-hidden />
-            Agregar cobro
+            {!isPending && <RotateCw aria-hidden />}
+            {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </Button>
+          <DiscardRetry disabled={turnLocked} onDiscard={discardUnconfirmedCharge} />
+        </div>
+      )}
 
+      {/* Con un cobro sin confirmar no se salda el turno por otro lado. */}
+      {!awaitingRetry && (canManageAbonado || canMarkAlreadySettled || canUndoSettlement) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {canManageAbonado && (
             <Button
               type="button"
@@ -394,11 +405,18 @@ export default function BookingCharges({
         </div>
       )}
 
-      {!showForm && error && (
+      {!mode && error && (
         <Notice tone="error" className="mt-2">
           {error}
         </Notice>
       )}
+
+      <VoidChargeDialog
+        target={voidTarget}
+        ended={booking.status === 'completed' || hasEnded}
+        onClose={() => setVoidTarget(null)}
+        onConfirm={onConfirmVoid}
+      />
 
       {actions.settleBookingsBatchAction && (
         <ConfirmDialog

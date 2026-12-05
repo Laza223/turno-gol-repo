@@ -27,6 +27,10 @@ const RESERVAS_ACTIONS_WITH_ALLOW_EXPIRED = [
   'addBookingChargeAction',
   'releaseBlockAction',
   'completeAndChargeBookingAction',
+  // Caja Rápida (migr. 125): ver y anular un pago de esa noche es operar un turno que ya
+  // existe, igual que cobrarlo.
+  'listBookingChargesAction',
+  'voidBookingChargeAction',
 ]
 
 const ROOT = process.cwd()

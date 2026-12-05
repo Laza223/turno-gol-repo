@@ -2,7 +2,8 @@
 //
 // La bienvenida en dos momentos con React REAL y la action como mock: solo se manda lo que se pinta
 // (el servidor decide qué falta), una action que rechaza no tira la tarjeta y "Ahora no" no envía.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { RivalFormResult } from '@/app/(player)/rival/actions'
 import { WelcomeCard } from '@/app/(player)/rival/WelcomeCard'
@@ -345,5 +346,69 @@ describe('WelcomeCard: sin apellido', () => {
     const input = screen.getByLabelText('Apellido')
     expect(input.getAttribute('aria-invalid')).toBe('true')
     await waitFor(() => expect(document.activeElement).toBe(input))
+  })
+})
+
+describe('WelcomeCard: al irse deja a la vista lo que sigue', () => {
+  const TOP = { top: 0, behavior: 'instant' }
+  let scrollTo: MockInstance
+
+  beforeEach(() => {
+    scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  })
+  afterEach(() => scrollTo.mockRestore())
+
+  /** La pantalla de verdad: la tarjeta se va cuando el servidor vuelve a dibujar sin ella. */
+  function Screen({ result, refresh }: { result: RivalFormResult; refresh: boolean }) {
+    const [gone, setGone] = useState(false)
+    if (gone) return <p>Lo que sigue</p>
+    return (
+      <WelcomeCard
+        needs={{ identity: true, profile: false, position: false }}
+        defaultName="Lazaro"
+        submitLabel="Seguir"
+        action={async () => {
+          if (refresh) setGone(true)
+          return result
+        }}
+        onDismiss={() => setGone(true)}
+      />
+    )
+  }
+
+  const FAILED: RivalFormResult = { success: false, error: 'El partido ya está completo.' }
+
+  it('envío que sale bien: la pantalla sube', async () => {
+    render(<Screen result={{ success: true }} refresh />)
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    expect(await screen.findByText('Lo que sigue')).toBeTruthy()
+    expect(scrollTo).toHaveBeenCalledWith(TOP)
+  })
+
+  it('"Ahora no": la pantalla sube', () => {
+    render(<Screen result={{ success: true }} refresh />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+    expect(screen.getByText('Lo que sigue')).toBeTruthy()
+    expect(scrollTo).toHaveBeenCalledWith(TOP)
+  })
+
+  it('error que cambia la pantalla y se lleva la tarjeta: también sube', async () => {
+    render(<Screen result={FAILED} refresh />)
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    expect(await screen.findByText('Lo que sigue')).toBeTruthy()
+    expect(scrollTo).toHaveBeenCalledWith(TOP)
+  })
+
+  it('error con la tarjeta en pantalla: no se mueve, ni al irse después a otro lado', async () => {
+    const view = render(<Screen result={FAILED} refresh={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    view.unmount()
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('irse sin enviar ni cerrar (otro link, Atrás) no toca el scroll', () => {
+    render(<Screen result={{ success: true }} refresh />).unmount()
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 })

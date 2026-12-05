@@ -153,7 +153,13 @@ export function WelcomeCard({
           pending={form.pending}
           submitLabel={submitLabel}
           pinSubmit={pinSubmit}
-          onDismiss={onDismiss}
+          onDismiss={
+            onDismiss &&
+            (() => {
+              form.leave()
+              onDismiss()
+            })
+          }
           dismissHref={dismissHref}
         />
       </form>

@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 import { SlideToConfirm, type SlideConfirmResult } from '@/components/actions/slide-to-confirm'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { GLASS_INPUT } from '@/components/world/portal-auth-styles'
 import { BOOKING_INTENT_PARAM, type PayMethod } from '@/lib/booking/reserve-url'
 import { cn } from '@/lib/utils'
 import type { createBookingAndCheckout } from '../actions'
@@ -68,13 +71,84 @@ function SlideSubmit({ label, detail }: { label: string; detail?: string }) {
         disabled={pending && !sliding}
         onConfirm={() =>
           new Promise<SlideConfirmResult>((resolve) => {
+            const form = box.current?.closest('form')
+            // Un campo obligatorio vacío (el nombre) frena el envío sin evento: el círculo vuelve y
+            // el navegador marca el campo.
+            if (form && !form.reportValidity()) {
+              resolve(false)
+              return
+            }
             settle.current = resolve
             setSliding(true)
-            box.current?.closest('form')?.requestSubmit()
+            form?.requestSubmit()
           })
         }
       />
     </div>
+  )
+}
+
+/**
+ * Nombre de verdad, una sola vez: lo ve quien no tiene apellido (entró con mail y el nombre salía
+ * del correo). Nombre y apellido son obligatorios; el teléfono, opcional. El servidor valida lo
+ * mismo (`playerNameSchema`): acá solo se frena lo obvio antes de enviar.
+ */
+function NameFields() {
+  return (
+    <fieldset className="rv-panel glass-painted mb-4 grid gap-3">
+      {/* `legend` no se deja maquetar dentro del grid: el título va en un `p` y el `legend` queda
+          para el lector de pantalla. */}
+      <legend className="sr-only">Tus datos para la reserva</legend>
+      <div>
+        <p className="text-lg font-semibold text-portal-ink">¿A nombre de quién reservás?</p>
+        <p className="rv-small mt-1">
+          Así el complejo sabe quién viene. Te lo pedimos una sola vez.
+        </p>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="booking-first-name">Nombre o apodo</Label>
+        <Input
+          id="booking-first-name"
+          name="firstName"
+          autoComplete="given-name"
+          autoCapitalize="words"
+          required
+          minLength={2}
+          maxLength={40}
+          className={GLASS_INPUT}
+        />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="booking-last-name">Apellido</Label>
+        <Input
+          id="booking-last-name"
+          name="lastName"
+          autoComplete="family-name"
+          autoCapitalize="words"
+          required
+          minLength={2}
+          maxLength={40}
+          className={GLASS_INPUT}
+        />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="booking-phone">Teléfono (opcional)</Label>
+        <Input
+          id="booking-phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={30}
+          placeholder="11 2345-6789"
+          aria-describedby="booking-phone-help"
+          className={GLASS_INPUT}
+        />
+        <p id="booking-phone-help" className="rv-small mt-0">
+          Para que el complejo te pueda avisar si pasa algo con el turno.
+        </p>
+      </div>
+    </fieldset>
   )
 }
 
@@ -104,6 +178,8 @@ export default function ConfirmBookingButton(props: {
   autoConfirmToken?: string
   /** Vino un vínculo y no valió: una línea pide tocar el botón. Excluyente con `autoConfirmToken`. */
   intentDegraded?: boolean
+  /** No tiene apellido: antes del botón se piden nombre, apellido y teléfono (opcional). */
+  askName?: boolean
   action: typeof createBookingAndCheckout
 }) {
   return (
@@ -126,6 +202,8 @@ export default function ConfirmBookingButton(props: {
           Tocá &ldquo;{props.label}&rdquo; para confirmar tu turno.
         </p>
       )}
+
+      {props.askName && <NameFields />}
 
       {/* En el flujo, debajo del resumen (`reservar.html`): no va fijo abajo. */}
       <SlideSubmit label={props.label} detail={props.detail} />

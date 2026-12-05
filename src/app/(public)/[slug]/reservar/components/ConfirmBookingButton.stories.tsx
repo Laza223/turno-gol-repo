@@ -84,6 +84,28 @@ export const QueViaja: Story = {
   },
 }
 
+/**
+ * Sin apellido (entró con mail): antes del botón, nombre y apellido obligatorios y teléfono opcional.
+ * Con los campos vacíos no se envía nada; completos, viajan con el turno.
+ */
+export const PideNombre: Story = {
+  args: { askName: true, action: fn(async () => undefined) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Reservar' }))
+    await expect(args.action).not.toHaveBeenCalled()
+
+    await userEvent.type(canvas.getByLabelText('Nombre o apodo'), 'Tano')
+    await userEvent.type(canvas.getByLabelText('Apellido'), 'Pérez')
+    await userEvent.click(canvas.getByRole('button', { name: 'Reservar' }))
+    await expect(args.action).toHaveBeenCalledTimes(1)
+    const sent = (args.action as ReturnType<typeof fn>).mock.calls[0]![0] as FormData
+    await expect(sent.get('firstName')).toBe('Tano')
+    await expect(sent.get('lastName')).toBe('Pérez')
+    await expect(sent.get('phone')).toBe('')
+  },
+}
+
 const procesando = pendingAction<void>(undefined)
 
 /**

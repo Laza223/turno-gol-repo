@@ -43,52 +43,74 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('updateProfileAction — apellido opcional', () => {
-  it('guarda sin apellido: el campo vacío se guarda como "" (last_name es NOT NULL, igual que el checkout)', async () => {
+describe('updateProfileAction — nombre y apellido obligatorios', () => {
+  it('guarda nombre y apellido recortados', async () => {
     const set = captureSet()
+    const res = await updateProfileAction(
+      { success: true },
+      form({ first_name: ' Lucía ', last_name: ' Pérez ' }),
+    )
+    expect(res).toEqual({ success: true })
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ firstName: 'Lucía', lastName: 'Pérez' }),
+    )
+  })
+
+  it('sin apellido no guarda, y el error va junto al apellido', async () => {
     const res = await updateProfileAction(
       { success: true },
       form({ first_name: 'Lucía', last_name: '' }),
     )
-    expect(res).toEqual({ success: true })
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Lucía', lastName: '' }))
+    expect(res).toEqual({ success: false, error: 'Completá tu apellido.', field: 'last_name' })
+    expect(withPlayerContext).not.toHaveBeenCalled()
   })
 
-  it('un apellido de solo espacios no se guarda como basura', async () => {
-    const set = captureSet()
-    await updateProfileAction({ success: true }, form({ first_name: 'Lucía', last_name: '     ' }))
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({ lastName: '' }))
+  it('un apellido de solo espacios cuenta como vacío', async () => {
+    const res = await updateProfileAction(
+      { success: true },
+      form({ first_name: 'Lucía', last_name: '     ' }),
+    )
+    expect(res).toMatchObject({ success: false, field: 'last_name' })
   })
 
-  it('un formulario sin el campo apellido tampoco falla', async () => {
-    const set = captureSet()
+  it('un formulario sin el campo apellido tampoco guarda', async () => {
     const res = await updateProfileAction({ success: true }, form({ first_name: 'Lucía' }))
-    expect(res).toEqual({ success: true })
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({ lastName: '' }))
+    expect(res).toMatchObject({ success: false, field: 'last_name' })
+    expect(withPlayerContext).not.toHaveBeenCalled()
   })
 
-  it('el nombre vacío sigue fallando, y el error dice de qué campo es', async () => {
+  it('el nombre vacío falla, y el error dice de qué campo es', async () => {
     const res = await updateProfileAction(
       { success: true },
       form({ first_name: '   ', last_name: 'Pérez' }),
     )
-    expect(res).toEqual({ success: false, error: 'Nombre requerido', field: 'first_name' })
+    expect(res).toEqual({ success: false, error: 'Completá tu nombre.', field: 'first_name' })
     expect(withPlayerContext).not.toHaveBeenCalled()
   })
 
   it('el teléfono corto falla junto al campo del teléfono', async () => {
     const res = await updateProfileAction(
       { success: true },
-      form({ first_name: 'Lucía', phone: '123' }),
+      form({ first_name: 'Lucía', last_name: 'Pérez', phone: '123' }),
     )
     expect(res).toEqual({ success: false, error: 'Teléfono muy corto', field: 'phone' })
   })
 
-  it('un apellido de más de 100 caracteres sigue siendo error', async () => {
+  it('un apellido de más de 100 caracteres es error', async () => {
     const res = await updateProfileAction(
       { success: true },
       form({ first_name: 'Lucía', last_name: 'x'.repeat(101) }),
     )
     expect(res).toMatchObject({ success: false, field: 'last_name' })
+  })
+
+  it('no traba a quien ya tiene un nombre con números: solo cambia el teléfono', async () => {
+    const set = captureSet()
+    const res = await updateProfileAction(
+      { success: true },
+      form({ first_name: 'Nico 10', last_name: 'Pérez', phone: '+54 11 2345-6789' }),
+    )
+    expect(res).toEqual({ success: true })
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Nico 10' }))
   })
 })

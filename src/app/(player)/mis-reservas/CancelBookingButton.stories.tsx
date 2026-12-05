@@ -138,6 +138,25 @@ export const AbiertoCancelacionTardia: Story = {
   },
 }
 
+/** Faltan menos de 24 h y no hay penalidad: el aviso de último momento, sin bloquear. */
+export const AbiertoUltimoMomento: Story = {
+  args: {
+    action: fn(async () => ({ success: true as const, booking: {} as never })),
+    cancellationOutcome: 'no_deposit',
+    depositAmountCents: 0,
+    lastMinuteText:
+      'Faltan 5 horas. A esta altura es difícil que el complejo vuelva a alquilar la cancha.',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancelar' }))
+    await expect(
+      await screen.findByText(hasText('difícil que el complejo vuelva a alquilar la cancha')),
+    ).toBeInTheDocument()
+    await settleSheet()
+  },
+}
+
 /** ENS-2: fuera de la ventana de reembolso, el jugador pierde la seña. */
 export const AbiertoFueraDePlazo: Story = {
   args: {

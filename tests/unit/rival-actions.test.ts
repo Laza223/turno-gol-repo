@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as PlayerName from '@/modules/players/player-name'
 
 const mocks = vi.hoisted(() => ({
   isRivalEnabled: vi.fn(async () => true),
@@ -41,7 +42,7 @@ vi.mock('@/shared/rate-limit', () => ({ enforce: mocks.enforce }))
 vi.mock('@/modules/rival/rival.flags', () => ({ isRivalEnabled: mocks.isRivalEnabled }))
 // Las reglas del nombre son las reales; solo se corta la escritura en la base.
 vi.mock('@/modules/players/player-name', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/modules/players/player-name')>()),
+  ...(await importOriginal<typeof PlayerName>()),
   updatePlayerName: mocks.updatePlayerName,
 }))
 vi.mock('@/modules/rival/rival.service', () => ({

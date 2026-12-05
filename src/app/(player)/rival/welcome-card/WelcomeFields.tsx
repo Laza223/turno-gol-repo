@@ -11,6 +11,7 @@ import { RIVAL_PICK, RIVAL_PICK_MENU } from '../rival-classes'
 import { initials } from '@/lib/format'
 import {
   FIELD_ERROR,
+  FIELD_IDS,
   POSITION_OPTIONS,
   type WelcomeFieldErrors,
   type WelcomeNeeds,
@@ -36,43 +37,54 @@ function FieldGroup({ id, title, children }: { id: string; title?: string; child
 }
 
 function NameField({
-  name,
+  field,
+  label,
+  value,
   onChange,
+  help,
   fe,
 }: {
-  name: string
+  field: 'firstName' | 'lastName'
+  label: string
+  value: string
   onChange: (value: string) => void
+  help?: string
   fe: WelcomeFieldErrors
 }) {
-  const message = fe.message('firstName')
+  const id = FIELD_IDS[field]
+  const message = fe.message(field)
+  const describedBy = [help && `${id}-ayuda`, message && `${id}-error`].filter(Boolean).join(' ')
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="rival-nombre" className="text-sm font-semibold text-portal-ink">
-        Tu nombre
+      <Label htmlFor={id} className="text-sm font-semibold text-portal-ink">
+        {label}
       </Label>
       <Input
-        id="rival-nombre"
-        name="firstName"
-        autoComplete="given-name"
+        id={id}
+        name={field}
+        autoComplete={field === 'firstName' ? 'given-name' : 'family-name'}
+        autoCapitalize="words"
         maxLength={40}
         required
-        value={name}
+        value={value}
         onChange={(e) => {
           onChange(e.target.value)
-          fe.clear('firstName')
+          fe.clear(field)
         }}
         className={cn(
           GLASS_INPUT,
           'aria-invalid:border-portal-bad aria-invalid:focus-visible:outline-portal-bad',
         )}
         aria-invalid={message ? true : undefined}
-        aria-describedby={message ? 'rival-nombre-ayuda rival-nombre-error' : 'rival-nombre-ayuda'}
+        aria-describedby={describedBy || undefined}
       />
-      <p id="rival-nombre-ayuda" className="rv-small">
-        Los demás ven solo tu nombre y la inicial del apellido.
-      </p>
+      {help && (
+        <p id={`${id}-ayuda`} className="rv-small">
+          {help}
+        </p>
+      )}
       {message && (
-        <p {...fe.messageProps('firstName')} className={FIELD_ERROR}>
+        <p {...fe.messageProps(field)} className={FIELD_ERROR}>
           {message}
         </p>
       )}
@@ -80,28 +92,54 @@ function NameField({
   )
 }
 
-/** Nombre y foto opcional (lo de `identity`). */
+/**
+ * Nombre y foto opcional. Sin apellido (`needs.name`) se piden los dos; con apellido, el nombre solo
+ * va con las reglas (`identity`). La foto es parte de `identity`.
+ */
 export function IdentityFields({
   needs,
   name,
   onNameChange,
+  lastName,
+  onLastNameChange,
   photo,
   fe,
 }: {
   needs: WelcomeNeeds
   name: string
   onNameChange: (value: string) => void
+  lastName: string
+  onLastNameChange: (value: string) => void
   photo?: WelcomePhoto
   fe: WelcomeFieldErrors
 }) {
   return (
     <FieldGroup id="rival-grupo-vos">
-      {needs.identity && <NameField name={name} onChange={onNameChange} fe={fe} />}
+      {(needs.identity || needs.name) && (
+        <NameField
+          field="firstName"
+          label={needs.name ? 'Nombre o apodo' : 'Tu nombre'}
+          value={name}
+          onChange={onNameChange}
+          help={needs.name ? undefined : 'Los demás ven solo tu nombre y la inicial del apellido.'}
+          fe={fe}
+        />
+      )}
+      {needs.name && (
+        <NameField
+          field="lastName"
+          label="Apellido"
+          value={lastName}
+          onChange={onLastNameChange}
+          help="Los demás ven solo tu nombre o apodo y la inicial del apellido."
+          fe={fe}
+        />
+      )}
       {needs.identity && photo && (
         <PlayerPhotoField
           compact
           url={photo.url}
-          initials={initials(name, '')}
+          initials={initials(name, lastName)}
           uploadAction={photo.uploadAction}
           removeAction={photo.removeAction}
         />

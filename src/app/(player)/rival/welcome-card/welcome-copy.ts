@@ -15,17 +15,24 @@ export type WelcomePhoto = {
 }
 
 /**
- * Qué pide la tarjeta ahora (lo decide `welcomeNeeds`): nombre y reglas (`identity`), la zona
- * (`profile`) y, además, la posición (`position`: el capitán de un equipo rival no la da).
+ * Qué pide la tarjeta ahora (lo decide `welcomeNeeds`): nombre y reglas (`identity`), nombre y
+ * apellido (`name`: no tiene apellido), la zona (`profile`) y, además, la posición (`position`: el
+ * capitán de un equipo rival no la da).
  */
-export type WelcomeNeeds = { identity: boolean; profile: boolean; position: boolean }
+export type WelcomeNeeds = {
+  identity: boolean
+  name?: boolean
+  profile: boolean
+  position: boolean
+}
 
-export type WelcomeField = 'firstName' | 'zone'
+export type WelcomeField = 'firstName' | 'lastName' | 'zone'
 export type WelcomeFieldErrors = ReturnType<typeof useFieldErrors<WelcomeField>>
 
-export const FIELD_ORDER: readonly WelcomeField[] = ['firstName', 'zone']
+export const FIELD_ORDER: readonly WelcomeField[] = ['firstName', 'lastName', 'zone']
 export const FIELD_IDS: Record<WelcomeField, string> = {
   firstName: 'rival-nombre',
+  lastName: 'rival-apellido',
   zone: 'rival-zona',
 }
 
@@ -35,6 +42,10 @@ export const FIELD_ERROR = 'text-sm font-semibold leading-5 text-portal-bad'
 export const INTRO = {
   identity: 'Para armar tu partido necesitamos tu nombre y que aceptes las reglas.',
   both: 'Para sumarte, contanos quién sos.',
+  /** Ya aceptó las reglas y le falta el apellido. */
+  name: 'Así los demás saben quién viene. Te lo pedimos una sola vez.',
+  nameAndProfile:
+    'Así los demás saben quién viene y el organizador puede coordinar. Te lo pedimos una sola vez.',
   profile:
     'Elegí tu posición y tu zona. El organizador las usa para armar los equipos. Lo pedimos una sola vez.',
   /** Capitán de un equipo que pide jugar contra el partido: solo la zona; el organizador coordina, no arma equipos. */

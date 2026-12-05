@@ -21,7 +21,7 @@ import {
   type RivalFieldErrors,
   type RivalFormResult,
 } from '@/modules/rival/rival-form'
-import { welcomeNeeds } from '@/modules/rival/rival-join-rule'
+import { welcomeNeeds, type WelcomePurpose } from '@/modules/rival/rival-join-rule'
 import {
   subscribeAlert,
   unsubscribeAlert,
@@ -52,6 +52,7 @@ import {
   requestToJoin,
   unpublishFromBoard,
 } from '@/modules/rival/rival.service'
+import { playerNameSchema, updatePlayerName } from '@/modules/players/player-name'
 import { captureException } from '@/lib/sentry'
 import { clearRivalIntentCookie } from './p/[code]/rival-intent.server'
 import { uuid } from '@/shared/validation/primitives'
@@ -89,9 +90,10 @@ const STALE_CODES: ReadonlySet<RivalErrorCode> = new Set([
   'rival_not_on_board',
   'rival_hidden',
   'rival_captain_taken',
-  // Cambió la versión de las reglas o el perfil con la pestaña abierta: la vista pide la tarjeta.
+  // Cambió la versión de las reglas, el nombre o el perfil con la pestaña abierta: la vista pide la tarjeta.
   'rival_welcome_required',
   'rival_profile_required',
+  'rival_name_required',
 ])
 
 /** Topes con salida en la vista: "Ver mis partidos". */
@@ -127,23 +129,39 @@ function invalid(p: { error: string; field?: string; fieldErrors: RivalFieldErro
   }
 }
 
+type Needs = NonNullable<ReturnType<typeof welcomeNeeds>>
+
 type WelcomeParse =
-  | { ok: true; identity?: { firstName: string }; profile?: RivalProfileUpdate }
+  | {
+      ok: true
+      name?: { firstName: string; lastName: string }
+      identity?: { firstName: string }
+      profile?: RivalProfileUpdate
+    }
   | { ok: false; result: Failure }
 
-/** Valida solo lo que la bienvenida pide en este momento (nombre y/o posición y zona). */
-function parseWelcome(
-  formData: FormData,
-  needs: { identity: boolean; profile: boolean; position: boolean },
-): WelcomeParse {
-  // La tarjeta se dibujó sin el campo posición (el partido cambió con la pestaña abierta): un error de
-  // campo no tendría dónde pintarse. Se refresca la vista para que pida lo que falta.
+/** Valida solo lo que la bienvenida pide en este momento (nombre, reglas y/o posición y zona). */
+function parseWelcome(formData: FormData, needs: Needs): WelcomeParse {
+  // La tarjeta se dibujó sin un campo que ahora hace falta (algo cambió con la pestaña abierta): un
+  // error de campo no tendría dónde pintarse. Se refresca la vista para que pida lo que falta.
+  if (needs.name && !formData.has('lastName')) {
+    return { ok: false, result: failure(new RivalError('rival_name_required')) }
+  }
   if (needs.profile && needs.position && !formData.has('position')) {
     return { ok: false, result: failure(new RivalError('rival_profile_required')) }
   }
-  const identity = needs.identity
-    ? rivalIdentitySchema.safeParse({ firstName: formData.get('firstName') })
+  // Sin apellido se piden los dos con las reglas de la reserva; con apellido, las reglas de RIVAL
+  // siguen pidiendo solo el nombre o apodo.
+  const name = needs.name
+    ? playerNameSchema.safeParse({
+        firstName: formData.get('firstName') ?? '',
+        lastName: formData.get('lastName') ?? '',
+      })
     : null
+  const identity =
+    needs.identity && !needs.name
+      ? rivalIdentitySchema.safeParse({ firstName: formData.get('firstName') })
+      : null
   const profile = needs.profile
     ? needs.position
       ? rivalProfileSchema.safeParse({
@@ -153,6 +171,7 @@ function parseWelcome(
       : rivalZoneSchema.safeParse({ zone: formData.get('zone') })
     : null
   const issues = [
+    ...(name && !name.success ? name.error.issues : []),
     ...(identity && !identity.success ? identity.error.issues : []),
     ...(profile && !profile.success ? profile.error.issues : []),
   ]
@@ -167,55 +186,42 @@ function parseWelcome(
       }),
     }
   }
+  const firstName = name?.success
+    ? name.data.firstName
+    : identity?.success
+      ? identity.data.firstName
+      : null
   return {
     ok: true,
-    ...(identity?.success ? { identity: identity.data } : {}),
+    ...(name?.success ? { name: name.data } : {}),
+    ...(needs.identity && firstName !== null ? { identity: { firstName } } : {}),
     ...(profile?.success ? { profile: profile.data } : {}),
   }
 }
 
-/** Sin las reglas aceptadas estampa el consentimiento; con ellas, solo completa posición y zona. */
+/** Sin las reglas aceptadas estampa el consentimiento; con ellas, solo completa lo que falta. */
 async function saveWelcome(
   playerId: string,
   welcome: Extract<WelcomeParse, { ok: true }>,
 ): Promise<void> {
+  // El teléfono no se pide acá: `null` no pisa el guardado.
+  if (welcome.name && !(await updatePlayerName(playerId, { ...welcome.name, phone: null }))) {
+    throw new RivalError('rival_forbidden')
+  }
   if (welcome.identity)
     await acceptRivalWelcome(playerId, { ...welcome.identity, ...welcome.profile })
   else if (welcome.profile) await completeRivalProfile(playerId, welcome.profile)
 }
 
 /**
- * Bienvenida para ARMAR (§7, primer momento): solo el nombre y las reglas en un toque. La
- * posición y la zona se piden recién al sumarse.
+ * Completa lo que falte de la bienvenida para ese propósito. Lee del servidor qué falta, sin confiar
+ * en lo que mandó el cliente: sin las reglas aceptadas estampa el consentimiento; con las reglas solo
+ * completa nombre, posición y zona (NO re-estampa el consentimiento). `null` = ya puede seguir.
  */
-export async function acceptRivalWelcomeAction(
-  _prev: RivalFormResult,
-  formData: FormData,
-): Promise<RivalFormResult> {
-  const g = await guard('rivalWrite')
-  if ('error' in g) return g
-
-  const welcome = parseWelcome(formData, { identity: true, profile: false, position: false })
-  if (!welcome.ok) return welcome.result
-  try {
-    await saveWelcome(g.playerId, welcome)
-  } catch (err) {
-    return failure(err)
-  }
-  // La page vuelve a leer la bienvenida y muestra el formulario.
-  revalidatePath('/rival/nuevo')
-  return { success: true }
-}
-
-/**
- * Bienvenida para SUMARSE (segundo momento). Lee del servidor qué falta, sin confiar en lo que
- * mandó el cliente: sin las reglas aceptadas estampa el consentimiento; con las reglas y sin
- * perfil solo completa posición y zona (NO re-estampa el consentimiento). `null` = ya puede sumarse.
- */
-async function completeWelcomeToJoin(
+async function completeWelcome(
   playerId: string,
   formData: FormData,
-  purpose: 'sumarse' | 'desafiar',
+  purpose: WelcomePurpose,
 ): Promise<Failure | null> {
   const state = await getRivalWelcomeState(playerId)
   if (!state) throw new RivalError('rival_forbidden')
@@ -225,6 +231,28 @@ async function completeWelcomeToJoin(
   if (!welcome.ok) return welcome.result
   await saveWelcome(playerId, welcome)
   return null
+}
+
+/**
+ * Bienvenida para ARMAR (§7, primer momento): el nombre y las reglas en un toque. La posición y la
+ * zona se piden recién al sumarse.
+ */
+export async function acceptRivalWelcomeAction(
+  _prev: RivalFormResult,
+  formData: FormData,
+): Promise<RivalFormResult> {
+  const g = await guard('rivalWrite')
+  if ('error' in g) return g
+
+  try {
+    const pending = await completeWelcome(g.playerId, formData, 'armar')
+    if (pending) return pending
+  } catch (err) {
+    return failure(err)
+  }
+  // La page vuelve a leer la bienvenida y muestra el formulario.
+  revalidatePath('/rival/nuevo')
+  return { success: true }
 }
 
 /** Gasta el intento de "Voy" (cookie de Google) y refresca la vista del partido y Mis partidos. */
@@ -264,7 +292,7 @@ export async function acceptWelcomeAndJoinAction(
   // Con un error de campo no se gasta el intento de "Voy": el jugador sigue en la tarjeta.
   let pending: Failure | null = null
   try {
-    pending = await completeWelcomeToJoin(g.playerId, formData, 'sumarse')
+    pending = await completeWelcome(g.playerId, formData, 'sumarse')
     if (!pending) await joinByInvite(g.playerId, code.data)
   } catch (err) {
     return failure(err)
@@ -384,7 +412,7 @@ export async function acceptWelcomeAndRequestAction(
     // El propósito sale del partido leído acá, no de un campo del form (decisión 15).
     const card = await getBoardMatch(id.data)
     if (!card) return notFound()
-    pending = await completeWelcomeToJoin(
+    pending = await completeWelcome(
       g.playerId,
       formData,
       card.seeking === 'rival' ? 'desafiar' : 'sumarse',

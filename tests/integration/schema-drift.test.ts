@@ -79,7 +79,13 @@ const DB_ONLY_TABLES_ALLOWLIST = new Set<string>([])
 // futuro se agregan acá con el prefijo pedido por el contrato, citando el
 // hallazgo — hoy vacío salvo la entrada de audit_logs (que técnicamente no
 // dispara falla, ver comentario arriba).
-const KNOWN_DB_ONLY_COLUMNS = new Set<string>([...KNOWN_DEAD_BUT_NOT_DRIFTED_COLUMNS])
+const KNOWN_DB_ONLY_COLUMNS = new Set<string>([
+  ...KNOWN_DEAD_BUT_NOT_DRIFTED_COLUMNS,
+  // TEMPORAL: la migración 125 llega a prod antes que el código de la Caja
+  // Rápida. Ese PR declara las columnas en schema/cash-flows.ts y BORRA estas.
+  'cash_flows.booking_player_count',
+  'cash_flows.reverses_cash_flow_id',
+])
 
 // ─── Mapeo de tipo base (elemento de array) → udt_name de Postgres ─────
 // Solo los tipos base que el schema usa hoy dentro de `.array()`

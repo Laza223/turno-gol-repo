@@ -34,12 +34,11 @@ async function fillRequiredFields(canvas: ReturnType<typeof within>, canvasEleme
   // Cancha: Combobox (ya no <select> nativo).
   await selectComboboxOption(canvas, body, 'Cancha', COURTS[0]!.name)
 
-  // Empieza el: DatePicker sin <label htmlFor> (el <label> vecino es solo
-  // visual) — el trigger es un <button> con "Seleccionar fecha" como nombre
-  // accesible. El reloj congelado del preview abre en marzo de 2026; el 16
-  // es lunes y coincide con el día semanal por defecto (Lunes), así que
+  // Empieza el: el rótulo apunta al botón del DatePicker (formularios, 2026-12-04), así que su
+  // nombre accesible es "Empieza el" y no el placeholder. El reloj congelado del preview abre en
+  // marzo de 2026; el 16 es lunes y coincide con el día semanal por defecto (Lunes), así que
   // queda habilitado.
-  await userEvent.click(canvas.getByRole('button', { name: 'Seleccionar fecha' }))
+  await userEvent.click(canvas.getByRole('button', { name: 'Empieza el' }))
   await userEvent.click(await body.findByRole('button', { name: '16' }))
   // Esperar el cierre del calendario, igual que `selectComboboxOption` hace con
   // el listbox: mientras el popover de Radix sigue montado marca el resto del
@@ -66,11 +65,8 @@ async function fillRequiredFields(canvas: ReturnType<typeof within>, canvasEleme
   await expect(body.queryByRole('option', { name: '20:30' })).not.toBeInTheDocument()
   await selectComboboxOption(canvas, body, 'Hora fin', '21:00')
 
-  // Cliente: el <label> ("Cliente") tampoco tiene htmlFor — se ubica por el
-  // placeholder del input.
-  await userEvent.type(canvas.getByPlaceholderText('Nombre y apellido'), 'Grupo Test')
-  // El label de PhoneInput es "Teléfono *" (asterisco de requerido en un
-  // <span> aparte): match exacto falla, hace falta un regex parcial.
+  await userEvent.type(canvas.getByLabelText('Cliente'), 'Grupo Test')
+  // Regex parcial: con el plan mensual el rótulo suma "(opcional)".
   await userEvent.type(canvas.getByLabelText(/Teléfono/i), '1122334455')
   await userEvent.type(canvas.getByLabelText('Precio por turno (pesos)'), '25000')
 }

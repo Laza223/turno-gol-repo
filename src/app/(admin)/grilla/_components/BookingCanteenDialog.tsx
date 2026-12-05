@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { CupSoda } from 'lucide-react'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { useUnconfirmedDialogGuard } from '@/hooks/use-unconfirmed-dialog-guard'
 import {
   TicketPanel,
@@ -117,47 +125,47 @@ export function BookingCanteenDialog({
 
   return (
     <Dialog open={open} onOpenChange={guard.onOpenChange}>
-      <DialogContent className="max-w-4xl" onInteractOutside={guard.onInteractOutside}>
-        <DialogHeader>
+      <DialogContent
+        size="work"
+        className="md:w-[56rem]"
+        onInteractOutside={guard.onInteractOutside}
+      >
+        <DialogHeader icon={<CupSoda />}>
           <DialogTitle>Sumar cantina{displayName ? `: ${displayName}` : ''}</DialogTitle>
         </DialogHeader>
 
-        {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-            token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-        {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-            {error}
-          </p>
-        )}
+        <DialogBody>
+          {error && <Notice tone="error">{error}</Notice>}
 
-        {!error && !catalog && (
-          <p className="text-sm text-muted-foreground">Cargando productos...</p>
-        )}
+          {!error && !catalog && (
+            <p className="text-sm text-muted-foreground">Cargando productos...</p>
+          )}
 
-        {catalog && (
-          <TicketPanel
-            products={catalog.products}
-            layout="dialog"
-            onUnconfirmedChange={guard.onUnconfirmedChange}
-            sellTicketAction={(input) => sellTicketAction({ ...input, bookingId })}
-            // El servidor ignora `debtorName` cuando viene `bookingId`: el nombre que
-            // sale en Caja es "Consumo de turno · Cancha 3 · 21:00", nunca algo que mande el cliente.
-            createTabAction={
-              createTabAction ? (input) => createTabAction({ ...input, bookingId }) : undefined
-            }
-            bookingTab={
-              createTabAction
-                ? {
-                    label: 'este turno',
-                    onNoted: () => {
-                      onOpenChange(false)
-                      onNoted?.()
-                    },
-                  }
-                : undefined
-            }
-          />
-        )}
+          {catalog && (
+            <TicketPanel
+              products={catalog.products}
+              layout="dialog"
+              onUnconfirmedChange={guard.onUnconfirmedChange}
+              sellTicketAction={(input) => sellTicketAction({ ...input, bookingId })}
+              // El servidor ignora `debtorName` cuando viene `bookingId`: el nombre que
+              // sale en Caja es "Consumo de turno · Cancha 3 · 21:00", nunca algo que mande el cliente.
+              createTabAction={
+                createTabAction ? (input) => createTabAction({ ...input, bookingId }) : undefined
+              }
+              bookingTab={
+                createTabAction
+                  ? {
+                      label: 'este turno',
+                      onNoted: () => {
+                        onOpenChange(false)
+                        onNoted?.()
+                      },
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

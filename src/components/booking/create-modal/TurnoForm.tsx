@@ -1,11 +1,14 @@
 'use client'
 
+import { ModalSection } from '@/components/ui/form-field'
+import { buttonVariants } from '@/components/ui/button'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { toast } from '@/hooks/use-toast'
 import { formatArs, formatDateLong } from '@/lib/format'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { priceForDateSlot } from '@/lib/booking/pricing'
 import { endLabelFromMins, hhmmToMins } from '@/shared/time/operating-day'
 import { ContactField } from './ContactField'
@@ -14,7 +17,7 @@ import { Summary } from './Summary'
 import { usePlayerSearch } from './use-player-search'
 import { useSlotAvailability } from './use-slot-availability'
 import { freeStartTimes } from './time-options'
-import { readOnlyFieldClass, selectClass } from './styles'
+import { readOnlyFieldClass, selectClass, flushSection } from './styles'
 import type { ChargeChoice, DepositMethod, TypeFormProps } from './types'
 
 /**
@@ -152,11 +155,9 @@ export function TurnoForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden lg:flex-row">
-      <div className="flex-1 space-y-5 overflow-y-auto p-4 lg:space-y-8 lg:p-6">
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Quién
-          </h4>
+      {/* Modal A (formularios, 2026-12-04): cada parte con su título y una línea de lado a lado. */}
+      <div className="flex-1 overflow-y-auto">
+        <ModalSection title="Quién" className={flushSection}>
           <ContactField
             ref={nameInputRef}
             idBase="turno-contacto"
@@ -170,12 +171,9 @@ export function TurnoForm({
             phone={phone}
             onPhoneChange={setPhone}
           />
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Horario
-          </h4>
+        <ModalSection title="Horario" className={flushSection}>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="turno-start">Empieza</Label>
@@ -198,29 +196,28 @@ export function TurnoForm({
             </div>
           </div>
           {taken && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+            <Notice tone="warning" role="alert">
               Ese horario ya se ocupó. Elegí otro para seguir.
-            </p>
+            </Notice>
           )}
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Precio y cobro
-          </h4>
+        <ModalSection title="Precio y cobro" className={flushSection}>
           {gridPrice == null ? (
             <div className="space-y-1.5">
               <Label htmlFor="turno-precio">Precio del turno</Label>
-              <p className="text-xs text-muted-foreground">
-                Este horario no tiene precio cargado. Ingresalo para seguir.
-              </p>
               <MoneyInput
                 id="turno-precio"
                 valueCents={manualPriceCents}
                 onValueChange={setManualPriceCents}
                 minCents={1}
                 required
+                aria-describedby="turno-precio-ayuda"
               />
+              {/* La ayuda va debajo del campo (formularios, 2026-12-04). */}
+              <p id="turno-precio-ayuda" className="text-[13px] leading-snug text-muted-foreground">
+                Este horario no tiene precio cargado. Ingresalo para seguir.
+              </p>
             </div>
           ) : priceEditing ? (
             <div className="space-y-1.5">
@@ -240,7 +237,7 @@ export function TurnoForm({
               <button
                 type="button"
                 onClick={() => setPriceEditing(true)}
-                className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                className={buttonVariants({ variant: 'link', size: 'sm' })}
               >
                 Cambiar
               </button>
@@ -256,7 +253,7 @@ export function TurnoForm({
             onMethodChange={setChargeMethod}
             onAmountChange={setChargeAmount}
           />
-        </section>
+        </ModalSection>
       </div>
 
       <Summary

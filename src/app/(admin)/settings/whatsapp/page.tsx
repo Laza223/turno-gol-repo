@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { Notice } from '@/components/ui/notice'
 import { PlusBadge } from '@/components/ui/plus-badge'
 import { requireAdminStaff } from '@/modules/staff/guards'
 import { getWhatsappPlusState } from '@/modules/whatsapp-bot/whatsapp-bot.connection'
@@ -61,15 +62,11 @@ export default async function WhatsappSettingsPage({
         </div>
 
         {conectado === '1' && connection?.connected && (
-          <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+          <Notice tone="success" role="status">
             ¡Listo! Tu WhatsApp quedó conectado. Activá el asistente cuando quieras.
-          </p>
+          </Notice>
         )}
-        {errorText && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {errorText}
-          </p>
-        )}
+        {errorText && <Notice tone="error">{errorText}</Notice>}
 
         {connection?.connected ? (
           <>
@@ -79,9 +76,9 @@ export default async function WhatsappSettingsPage({
         ) : (
           <div className="space-y-3 lg:space-y-4">
             {connection && (
-              <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+              <Notice tone="warning" role="status">
                 Tu número se desconectó. Volvé a conectarlo para que el asistente siga contestando.
-              </p>
+              </Notice>
             )}
             <div className="space-y-2 text-sm">
               <p className="font-medium text-foreground">Antes de conectar (tarda 1 minuto):</p>

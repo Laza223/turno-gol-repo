@@ -12,8 +12,12 @@ export const KAPSO_PLAN = {
   name: 'Free',
   /** Mensajes incluidos por ciclo, entrantes y salientes. */
   messagesPerCycle: 2000,
-  /** Alta de la suscripción: de acá salen el día y la hora del corte. */
-  cycleAnchor: new Date('2026-10-21T02:04:39-03:00'),
+  /**
+   * Arranque del ciclo: de acá salen el día y la hora del corte. Desde el
+   * 2026-12-04 la app usa otro proyecto de Kapso. Su facturación muestra el
+   * ciclo del 1 al 1, pero no la hora del corte: se toma la medianoche ART.
+   */
+  cycleAnchor: new Date('2026-12-01T00:00:00-03:00'),
 } as const
 
 export type CycleWindow = {

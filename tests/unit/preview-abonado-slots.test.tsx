@@ -61,10 +61,10 @@ async function selectCombobox(labelName: RegExp, optionName: string) {
 }
 
 // "Empieza el" (startsOn) es un DatePicker con calendario propio (botón +
-// diálogo Radix), no un <input type="date">. "Hoy" evita tener que navegar
-// el calendario a un mes fijo (no controlamos el reloj del test).
+// diálogo Radix), no un <input type="date">; su rótulo le da el nombre al botón. "Hoy" evita
+// tener que navegar el calendario a un mes fijo (no controlamos el reloj del test).
 async function selectStartsOnToday() {
-  fireEvent.click(screen.getByRole('button', { name: 'Seleccionar fecha' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Empieza el' }))
   const hoy = await screen.findByRole('button', { name: 'Hoy' })
   fireEvent.click(hoy)
 }

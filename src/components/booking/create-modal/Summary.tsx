@@ -1,7 +1,9 @@
 'use client'
 
-import { AlertCircle, AlertTriangle } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { CalendarPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { formatArs } from '@/lib/format'
 
 /**
@@ -21,6 +23,11 @@ type Props = {
   totalCents: number | null
   collectedCents: number
   primaryLabel: string
+  /**
+   * El ícono del botón principal, que va en un círculo (rediseño de botones 2026-12-03: agendar
+   * no cobra, así que es un verde de un toque). Por defecto, el almanaque con el +.
+   */
+  primaryIcon?: ReactNode
   onCancel: () => void
   isPending: boolean
   disabled?: boolean
@@ -37,6 +44,7 @@ export function Summary({
   totalCents,
   collectedCents,
   primaryLabel,
+  primaryIcon = <CalendarPlus aria-hidden />,
   onCancel,
   isPending,
   disabled = false,
@@ -48,23 +56,11 @@ export function Summary({
   const notices = (
     <>
       {warning && (
-        <p
-          role="alert"
-          className="flex items-start gap-1.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300"
-        >
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+        <Notice tone="warning" role="alert">
           {warning}
-        </p>
+        </Notice>
       )}
-      {error && (
-        <p
-          role="alert"
-          className="flex items-start gap-1.5 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
-        >
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          {error}
-        </p>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
     </>
   )
 
@@ -118,6 +114,7 @@ export function Summary({
         <div className="mt-auto space-y-2">
           {notices}
           <Button type="submit" isLoading={isPending} disabled={disabled} className="w-full">
+            {isPending ? null : primaryIcon}
             {primaryLabel}
           </Button>
           {/* Sin borde: cerrar ya está en la X y en Escape, y un `outline` de ancho
@@ -128,17 +125,19 @@ export function Summary({
         </div>
       </div>
 
-      {/* Teléfono: footer fijo. */}
-      <div className="sticky bottom-0 space-y-2 border-t border-border bg-card p-3 lg:hidden">
+      {/* Teléfono: footer fijo, como el pie del molde de modales (sombra suave; el área segura
+          la pone la hoja). */}
+      <div className="dialog-footer sticky bottom-0 space-y-2 bg-popover px-4 pt-3 pb-3 lg:hidden">
         {notices}
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-muted-foreground">Total</p>
+            <p className="text-xs text-muted-foreground">Total</p>
             <p className="truncate text-base font-semibold tabular-nums text-foreground">
               {totalCents != null ? formatArs(totalCents) : 'Sin costo'}
             </p>
           </div>
           <Button type="submit" isLoading={isPending} disabled={disabled} className="shrink-0">
+            {isPending ? null : primaryIcon}
             {primaryLabel}
           </Button>
         </div>

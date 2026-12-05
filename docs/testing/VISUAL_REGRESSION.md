@@ -6,27 +6,17 @@ pantalla que no abriste en tres semanas.** Nada más.
 
 Todo lo que se pueda afirmar con un assert de texto va en un spec funcional.
 
-## Estado: ADVISORY
+## Estado
 
-Job `visual-regression` de `ci.yml`, con `continue-on-error: true` a nivel **job**.
-No bloquea nada todavía.
+Job `visual-regression` de `ci.yml`. Corre en cada PR y en cada push a `main`, sin
+`continue-on-error`: rojo es rojo. Desde el 2026-12-03 es check obligatorio: **con una
+foto distinta no se puede mergear** (`CONTRIBUTING.md` §3).
 
-> **El color del check no dice nada.** Con `continue-on-error`, GitHub reporta el
-> job como `success` aunque los tests hayan fallado adentro. Para saber si comparó
-> hay que abrir el log. Ya engañó dos veces: hay que leer el `N passed` / `N
-> failed`, no el ✓.
+**Si el PR cambia una pantalla a propósito**, el job se pone rojo. En esa misma
+rama se regeneran las fotos (ver "Regenerar las baselines"), se miran y se
+commitean en el mismo PR.
 
-**Se endurece** después de 10 PRs consecutivos sin una sola falsa alarma. El
-contador arranca en el primer run que **realmente comparó las 8**, y hasta ahora
-ninguno lo hizo:
-
-| Época | Qué pasaba |
-|---|---|
-| `be8813a` → fix del path | las 8 fallaban con `A snapshot doesn't exist`: las baselines estaban en un path que `snapshotPathTemplate` no mira |
-| fix del path → 2026-07-29 | el step compartía runner con la suite @critical y las 3 fotos de admin de escritorio morían en `page.goto` sin comparar (30s, después 90s) |
-| desde el job propio | pendiente: el primer run que compare 8/8 arranca el contador |
-**Se borra** si a las 6 semanas nunca llegó a 10 seguidos. La conclusión en ese
-caso no es aflojar el umbral — es que la pieza no se ganó el lugar. Ver el ADR:
+El criterio original para endurecer o borrar esta pieza está en
 `docs/decisions/2026-07-29-regresion-visual.md`.
 
 ## Las 10 fotos
@@ -256,11 +246,10 @@ git commit -m "test(visual): baselines linux"
 >   (sin `--name`, gh crea una carpeta por artifact).
 >
 > Si el nivel de más se cuela, las baselines quedan en un path que
-> `snapshotPathTemplate` no mira nunca: el step advisory de `ci.yml` falla con
-> `A snapshot doesn't exist at …, writing actual` para las 8 fotos, y como el step
-> es `continue-on-error: true` el CI sigue verde y no lo ves. El path correcto lo
-> manda `snapshotPathTemplate` en `playwright.config.ts` — si dudás, la fuente de
-> verdad son los paths que el propio log de CI reporta como faltantes.
+> `snapshotPathTemplate` no mira nunca: el job falla con `A snapshot doesn't exist
+> at …, writing actual` para las fotos mal ubicadas. El path correcto lo manda
+> `snapshotPathTemplate` en `playwright.config.ts` — si dudás, la fuente de verdad
+> son los paths que el propio log de CI reporta como faltantes.
 
 > **La trampa del `--update-snapshots` pelado (ya costó 3 corridas).** El
 > workflow usa `--update-snapshots=all` y **el `=all` es obligatorio**. Sin valor,

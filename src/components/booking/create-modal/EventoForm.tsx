@@ -1,5 +1,7 @@
 'use client'
 
+import { ModalSection } from '@/components/ui/form-field'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Plus, X } from 'lucide-react'
@@ -7,6 +9,7 @@ import { toast } from '@/hooks/use-toast'
 import { formatArs, formatDateLong } from '@/lib/format'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   SplitPaymentFields,
@@ -24,7 +27,7 @@ import { Summary } from './Summary'
 import { usePlayerSearch } from './use-player-search'
 import { useSlotAvailability } from './use-slot-availability'
 import { durationHours, endTimeOptions, toDdMm, weekdayOf, WEEKDAY_NAMES_ES } from './time-options'
-import { readOnlyFieldClass, selectClass } from './styles'
+import { readOnlyFieldClass, selectClass, threeInARow, flushSection } from './styles'
 import type { ChargeChoice, DepositMethod, TypeFormProps } from './types'
 
 const EVENT_CHIPS = ['Escuelita', 'Torneo', 'Cumpleaños', 'Clase', 'Otro'] as const
@@ -415,29 +418,24 @@ export function EventoForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden lg:flex-row">
-      <div className="flex-1 space-y-5 overflow-y-auto p-4 lg:space-y-8 lg:p-6">
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Repetición
-          </h4>
+      {/* Modal A (formularios, 2026-12-04): cada parte con su título y una línea de lado a lado. */}
+      <div className="flex-1 overflow-y-auto">
+        <ModalSection title="Repetición" className={flushSection}>
           <SegmentedControl
             className="grid grid-cols-3 gap-1.5"
             aria-label="Repetición del evento"
             value={repeatMode}
             onValueChange={handleRepeatModeChange}
-            itemClassName={choiceChipClass}
+            itemClassName={threeInARow}
             options={[
               { value: 'once', label: 'Una vez' },
               { value: 'dates', label: 'Varias fechas' },
               { value: 'weekly', label: 'Cada semana' },
             ]}
           />
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Quién
-          </h4>
+        <ModalSection title="Quién" className={flushSection}>
           <div className="flex flex-wrap gap-1.5">
             {EVENT_CHIPS.map((chip) => (
               <button
@@ -446,7 +444,7 @@ export function EventoForm({
                 onClick={() => pickChip(chip)}
                 // El mismo chip que "Repetición" y "Precio": un solo lenguaje de
                 // "elegido" en todo el modal.
-                className={choiceChipClass(name === chip)}
+                className={choiceChipClass(name === chip, { dot: false })}
               >
                 {chip}
               </button>
@@ -466,12 +464,9 @@ export function EventoForm({
             phone={phone}
             onPhoneChange={setPhone}
           />
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Horario
-          </h4>
+        <ModalSection title="Horario" className={flushSection}>
           {repeatMode === 'weekly' && (
             <p className="text-sm font-medium text-foreground">Todos los {dayName}</p>
           )}
@@ -497,12 +492,14 @@ export function EventoForm({
             </div>
           </div>
           {repeatMode === 'once' && taken && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+            <Notice tone="warning" role="alert">
               Ese horario ya se ocupó. Elegí otro para seguir.
-            </p>
+            </Notice>
           )}
           {repeatMode === 'dates' && (
-            <div className="space-y-2.5 rounded-lg border border-border/70 bg-muted/20 p-3">
+            // Sin caja propia: las fechas y los botones para sumar van sueltos en la parte (sin cajas
+            // dentro de cajas, formularios 2026-12-04).
+            <div className="space-y-2.5">
               <div className="flex flex-wrap gap-1.5">
                 {multiDates.map((d) => (
                   <span
@@ -532,33 +529,32 @@ export function EventoForm({
                     if (e.target.value) addMultiDate(e.target.value)
                   }}
                   aria-label="Agregar fecha"
-                  className="h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground"
+                  className="h-11 rounded-lg border border-input bg-card px-3 text-base text-foreground md:h-10 md:text-sm"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 7))}
                   disabled={multiDates.length >= 15}
-                  className={choiceChipClass(false)}
                 >
-                  <Plus className="mr-1 inline h-3 w-3" />1 semana
-                </button>
-                <button
+                  <Plus aria-hidden />1 semana
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 1))}
                   disabled={multiDates.length >= 15}
-                  className={choiceChipClass(false)}
                 >
-                  <Plus className="mr-1 inline h-3 w-3" />1 día
-                </button>
+                  <Plus aria-hidden />1 día
+                </Button>
               </div>
             </div>
           )}
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Precio y cobro
-          </h4>
+        <ModalSection title="Precio y cobro" className={flushSection}>
           {(repeatMode === 'once' ||
             repeatMode === 'dates' ||
             weeklyBillingMode === 'per_session') && (
@@ -580,16 +576,21 @@ export function EventoForm({
               {suggestedPrice == null ? (
                 <div className="space-y-1.5">
                   <Label htmlFor="evento-precio">Precio del evento</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Sin tarifa configurada en la grilla.
-                  </p>
                   <MoneyInput
                     id="evento-precio"
                     valueCents={manualPriceCents}
                     onValueChange={setManualPriceCents}
                     minCents={1}
                     required
+                    aria-describedby="evento-precio-ayuda"
                   />
+                  {/* La ayuda va debajo del campo (formularios, 2026-12-04). */}
+                  <p
+                    id="evento-precio-ayuda"
+                    className="text-[13px] leading-snug text-muted-foreground"
+                  >
+                    Sin tarifa configurada en la grilla.
+                  </p>
                 </div>
               ) : priceEditing ? (
                 <div className="space-y-1.5">
@@ -610,7 +611,7 @@ export function EventoForm({
                   <button
                     type="button"
                     onClick={() => setPriceEditing(true)}
-                    className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                    className={buttonVariants({ variant: 'link', size: 'sm' })}
                   >
                     Cambiar
                   </button>
@@ -669,7 +670,7 @@ export function EventoForm({
                       ])
                     }
                   }}
-                  itemClassName={choiceChipClass}
+                  itemClassName={threeInARow}
                   options={[
                     { value: 'unpaid', label: 'Por cobrar' },
                     { value: 'caja', label: 'Cobrar ahora' },
@@ -687,7 +688,7 @@ export function EventoForm({
                 />
               )}
               {multiPaymentMode === 'already_settled' && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] leading-snug text-muted-foreground">
                   Todas las fechas elegidas quedan saldadas sin sumar plata en Caja hoy.
                 </p>
               )}
@@ -731,7 +732,7 @@ export function EventoForm({
               />
             </>
           )}
-        </section>
+        </ModalSection>
       </div>
 
       <Summary

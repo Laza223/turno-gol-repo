@@ -53,4 +53,22 @@ describe('CancelBookingButton — consecuencia concreta de cancelar (ENS-2)', ()
     const dialog = open({ cancellationOutcome: 'refund', depositAmountCents: 450_000 })
     expect(dialog).not.toHaveTextContent(/Si estás en el plazo/i)
   })
+
+  it('a último momento muestra el aviso que arma el server', () => {
+    const text =
+      'Faltan 5 horas. A esta altura es difícil que el complejo vuelva a alquilar la cancha.'
+    const dialog = open({ cancellationOutcome: 'no_deposit', lastMinuteText: text })
+    expect(dialog).toHaveTextContent(text)
+  })
+
+  it('con penalidad tardía manda la penalidad: el aviso de último momento no se suma', () => {
+    const dialog = open({
+      cancellationOutcome: 'no_deposit',
+      lateCancel: { kind: 'warning', hours: 6 },
+      tenantName: 'Club X',
+      lastMinuteText: 'Faltan 5 horas. Aviso de último momento.',
+    })
+    expect(dialog).toHaveTextContent('Faltan menos de 6 h.')
+    expect(dialog).not.toHaveTextContent('aviso de último momento')
+  })
 })

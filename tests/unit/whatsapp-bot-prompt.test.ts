@@ -372,6 +372,7 @@ describe('SYSTEM_RULES (prefijo cacheable)', () => {
     expect(SYSTEM_RULES).toContain('no_responder')
     expect(SYSTEM_RULES).toContain('pasar_a_humano')
     expect(SYSTEM_RULES).toContain('PROHIBIDO usar `cancelar` + `reservar`')
+    expect(SYSTEM_RULES).toContain('escrito antes de tu última respuesta')
   })
 })
 

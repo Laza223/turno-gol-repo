@@ -56,6 +56,7 @@ function renderCharges(addBookingChargeAction: ChargeAction) {
         completeAndChargeBookingAction: vi.fn(),
         chargeDebtAction: vi.fn(),
         markNoShowAction: vi.fn(),
+        settleTabAction: vi.fn(),
       }}
     />,
   )
@@ -76,7 +77,7 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
       .mockResolvedValue(OK)
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
 
     const retry = await screen.findByRole('button', { name: /^Reintentar cobro de/ })
@@ -101,20 +102,15 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
-  it('cerrar y volver a abrir el formulario no esquiva el reintento pendiente', async () => {
+  it('con un cobro sin confirmar el formulario no se puede esconder ni armar otro', async () => {
     const action = vi.fn<ChargeAction>().mockRejectedValueOnce(new TypeError('Failed to fetch'))
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await screen.findByRole('button', { name: /^Reintentar cobro de/ })
 
-    const cancel = screen.getByRole('button', { name: 'Cerrar' })
-    expect(cancel).toBeEnabled()
-    fireEvent.click(cancel)
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
-
-    expect(screen.getByRole('button', { name: /^Reintentar cobro de/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
   })
 
@@ -125,7 +121,7 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
       .mockResolvedValue(OK)
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await screen.findByText('Demasiadas solicitudes.')
 
@@ -143,14 +139,14 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
     const action = vi.fn<ChargeAction>().mockResolvedValue(OK)
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
 
     // El form se cierra solo tras el éxito: vuelve a aparecer el botón de abrirlo.
     await waitFor(() => expect(refresh).toHaveBeenCalled())
-    await screen.findByRole('button', { name: '+ Agregar cobro' })
+    await screen.findByRole('button', { name: 'Agregar cobro' })
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2))

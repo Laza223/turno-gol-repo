@@ -39,7 +39,7 @@ function renderModal() {
   // Submit via the form: happy-dom doesn't bubble a click on the submit button
   // to a form submit event for this modal.
   const submit = () =>
-    fireEvent.submit(screen.getByRole('button', { name: 'Guardar' }).closest('form')!)
+    fireEvent.submit(screen.getByRole('button', { name: /^Guardar/ }).closest('form')!)
   return { onClose, submit }
 }
 
@@ -91,7 +91,7 @@ describe('RegisterMovementModal — loading recovery', () => {
     })
     // waitFor por el mismo motivo que arriba (transiciones async de React 19).
     await waitFor(() => {
-      expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(
+      expect((screen.getByRole('button', { name: /^Guardar/ }) as HTMLButtonElement).disabled).toBe(
         false,
       )
     })

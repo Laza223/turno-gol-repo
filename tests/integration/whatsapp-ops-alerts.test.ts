@@ -131,7 +131,9 @@ describe('runWhatsappOpsAlerts', () => {
         FROM generate_series(1, ${count}::int)
       `
     }
-    await runWhatsappOpsAlerts(getWorkerDb(), new Date('2026-12-02T15:00:00Z'))
+    // Ancla propia del ciclo (el 21 a las 02:04:39 ART), no la del plan vigente.
+    const anchor21 = new Date('2026-10-21T02:04:39-03:00')
+    await runWhatsappOpsAlerts(getWorkerDb(), new Date('2026-12-02T15:00:00Z'), anchor21)
     expect(await alertKeys(sql)).toEqual(['kapso-80:2026-11-21'])
     expect(sent[0]?.text).toContain('1600 de 2000')
   })

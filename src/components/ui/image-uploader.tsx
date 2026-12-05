@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { ImagePlus, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { resizeToPreset, type ImagePreset } from '@/shared/images/resize-image'
 import { cn } from '@/lib/utils'
@@ -136,25 +137,28 @@ export function ImageUploader({
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <button
+            {/* Rediseño de botones (2026-12-03): cambiar en contorno, quitar en contorno rojo. */}
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               disabled={disabled || busy}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+              <ImagePlus aria-hidden="true" />
               Cambiar {preset === 'logo' ? 'logo' : preset === 'cover' ? 'portada' : 'imagen'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="destructive"
+              size="sm"
               aria-label="Quitar imagen"
               disabled={disabled || busy}
               onClick={() => handleRemove(urls[0]!)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-500/10 dark:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <X aria-hidden="true" />
               Quitar
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

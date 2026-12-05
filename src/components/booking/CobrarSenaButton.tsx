@@ -6,7 +6,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { Banknote } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 export type DepositMethod = 'cash' | 'transfer' | 'other'
 export type ConfirmDepositFn = (bookingId: string, method: DepositMethod) => Promise<ActionResult>
@@ -62,17 +63,12 @@ export function CobrarSenaButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={openDialog}
-        disabled={disabled}
-        className={cn(
-          'flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:h-10',
-          className,
-        )}
-      >
+      {/* Abre el cobro: verde con el ícono en un círculo. El cobro en sí se desliza (rediseño de
+          botones 2026-12-03). */}
+      <Button type="button" onClick={openDialog} disabled={disabled} className={className}>
+        <Banknote aria-hidden />
         Cobrar seña {formatArs(depositAmount)}
-      </button>
+      </Button>
 
       <ConfirmDialog
         open={open}
@@ -81,6 +77,7 @@ export function CobrarSenaButton({
         description="La reserva queda confirmada y la seña entra en la caja de hoy."
         confirmLabel={`Cobrar ${formatArs(depositAmount)}`}
         cancelLabel="Volver"
+        confirmStyle="slide"
         onConfirm={onConfirm}
       >
         <fieldset className="space-y-1.5">

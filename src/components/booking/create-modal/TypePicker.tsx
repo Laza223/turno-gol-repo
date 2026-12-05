@@ -55,18 +55,20 @@ export function TypePicker({
           aria-label="¿Qué vas a agendar?"
           value={value}
           onValueChange={onChange}
-          // 44 px también en tablet: hasta `lg` esto se toca con el dedo.
+          // Píldoras con su ícono; la elegida se tiñe de verde, sin circulito ni tilde: el ícono ya
+          // está (rediseño de botones 2026-12-03). 48 px también en tablet: hasta `lg` se toca
+          // con el dedo.
           itemClassName={(active) =>
             cn(
-              choiceChipClass(active),
-              'flex shrink-0 items-center gap-1.5 whitespace-nowrap md:h-11',
+              choiceChipClass(active, { dot: false }),
+              'flex shrink-0 items-center gap-1.5 whitespace-nowrap before:content-none md:h-12',
             )
           }
           options={types.map((t) => ({
             value: t.value,
             label: (
               <span className="flex items-center gap-1.5">
-                <t.icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <t.icon className="size-4 shrink-0" aria-hidden />
                 {t.title}
               </span>
             ),

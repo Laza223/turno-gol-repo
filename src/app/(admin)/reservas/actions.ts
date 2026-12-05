@@ -102,7 +102,7 @@ import {
   BookingPriceBelowPaidError,
 } from '@/modules/bookings/booking.errors'
 import type { BookingRow } from '@/modules/bookings/booking.types'
-import type { ActionResult } from '@/shared/types/action-result'
+import { rejectUncheckedKey, type ActionResult } from '@/shared/types/action-result'
 import { cancelReasonSchema, type CancelReason } from '@/shared/cancel-reasons'
 
 export type BookingActionResult =
@@ -864,11 +864,11 @@ export async function addBookingChargeAction(
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
   const auth = await requireOperatorStaff({ allowExpired: true })
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   const { bookingId, charges, clientIdempotencyKey, note } = parsed.data
 
@@ -905,10 +905,6 @@ export async function addBookingChargeAction(
         error: 'No se puede cobrar un bloqueo ni una hora de torneo.',
       }
     }
-    if (!isChargeableStatus(booking.status)) {
-      return { success: false as const, error: NOT_CHARGEABLE_ERROR }
-    }
-
     // ENS-3 (ensayo real): el endpoint aceptaba cobros sin límite contra el
     // saldo pendiente (turno de $100 aceptó $570 y la UI decía "Pagado
     // completo"). La fuente de verdad es la DB, recalculada acá server-side,
@@ -943,6 +939,13 @@ export async function addBookingChargeAction(
       return { success: false as const, error: idempotent.error }
     }
     const newCharging = idempotent.newChargingCents
+
+    // El estado se exige solo para plata NUEVA, y después de mirar la clave: el
+    // reintento de un cobro que ya entró contesta éxito aunque el turno se haya
+    // cancelado o marcado ausente desde entonces.
+    if (newCharging > 0 && !isChargeableStatus(booking.status)) {
+      return { success: false as const, error: NOT_CHARGEABLE_ERROR }
+    }
 
     if (newCharging > 0) {
       // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
@@ -1038,11 +1041,11 @@ export async function completeAndChargeBookingAction(
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
   const auth = await requireOperatorStaff({ allowExpired: true })
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   const { bookingId, charges, clientIdempotencyKey } = parsed.data
 
@@ -1063,15 +1066,24 @@ export async function completeAndChargeBookingAction(
       // Devuelve el estado actual sin escribir nada. Si trae algún cobro que NO
       // está registrado (otra key, o sin key) no es el mismo pedido: error de
       // estado, como siempre, y no se cobra sobre un turno ya cerrado.
-      const replay = await findCompletionReplay(bookingId, user.staffUserId, tx)
+      const registeredCharges = () =>
+        resolveIdempotentCharges(
+          tenant.id,
+          charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
+          clientIdempotencyKey,
+          tx,
+          // El replay contesta sin llegar a `createCashFlow`, que es quien ata la
+          // key a su turno.
+          bookingId,
+        )
+      const replay = await findCompletionReplay(bookingId, user.staffUserId, tx, async () => {
+        if (charges.length === 0) return false
+        const idempotent = await registeredCharges()
+        return idempotent.ok && idempotent.newChargingCents === 0
+      })
       if (replay) {
         if (charges.length > 0) {
-          const idempotent = await resolveIdempotentCharges(
-            tenant.id,
-            charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
-            clientIdempotencyKey,
-            tx,
-          )
+          const idempotent = await registeredCharges()
           if (!idempotent.ok) throw new BookingValidationError(idempotent.error)
           if (idempotent.newChargingCents > 0) throw new BookingNotInConfirmedError(bookingId)
         }
@@ -1294,18 +1306,17 @@ export async function createMultiDateEventAction(
         tx,
       ),
     )
-    revalidatePath('/reservas')
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterBatchSettlement(outcome.bookings.map((b) => b.id))
     return {
       success: true,
       bookings: outcome.bookings,
       settlementId: outcome.settlementId,
     }
   } catch (err) {
+    // Como en "Marcar como saldado": un conflicto dice que la pantalla quedó vieja.
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
+      revalidateAfterBatchSettlement([])
+    if (err instanceof CashFlowIdempotencyConflictError) return rejectChargeConflict(err)
     if (err instanceof MultiDateSlotConflictError) {
       return {
         success: false,
@@ -1324,8 +1335,7 @@ export async function createMultiDateEventAction(
     if (
       err instanceof BookingValidationError ||
       err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
+      err instanceof SettlementConflictError
     ) {
       return { success: false, error: err.message }
     }
@@ -1367,16 +1377,12 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
   } catch (err) {
     // Un conflicto dice que la pantalla quedó vieja (el caso típico: la respuesta
     // del primer intento se perdió y ya estaba saldado): se la refresca igual.
-    if (err instanceof SettlementConflictError)
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
       revalidateAfterBatchSettlement(parsed.data.bookingIds)
-    if (
-      err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
-    ) {
+    if (err instanceof SettlementValidationError || err instanceof SettlementConflictError) {
       return { success: false, error: err.message }
     }
-    throw err
+    return rejectChargeConflict(err)
   }
 }
 

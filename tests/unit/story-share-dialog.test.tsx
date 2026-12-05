@@ -354,25 +354,25 @@ describe('StoryShareDialog', () => {
       renderDialog()
       await screen.findByText('No quedan turnos libres.')
 
-      fireEvent.click(screen.getByRole('button', { name: /Copiar link/ }))
+      // El link se ve adentro y "Copiar" va al final (rediseño de botones 2026-12-03).
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar' }))
 
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
       expect(writeText.mock.calls[0][0]).toMatch(/^https?:\/\/.+\/m10$/)
-      expect(await screen.findByText('Link copiado')).toBeTruthy()
+      expect(await screen.findByRole('button', { name: 'Copiado' })).toBeTruthy()
       expect(trackAction).toHaveBeenCalledWith({ method: 'link', daysAhead: 0 })
     })
 
-    it('si el portapapeles no está, muestra el link para copiarlo a mano', async () => {
-      // happy-dom 21 ya no define `window.prompt`: no hay nada que espiar.
-      const prompt = vi.fn<(message?: string, defaultValue?: string) => string | null>(() => null)
-      vi.stubGlobal('prompt', prompt)
+    it('si el portapapeles no está, el link queda a la vista para copiarlo a mano', async () => {
+      setNavigator({ clipboard: undefined })
       renderDialog()
       await screen.findByRole('img')
+      // El link siempre se ve, sin tocar nada.
+      expect(screen.getByText(/\/m10$/)).toBeTruthy()
 
-      fireEvent.click(screen.getByRole('button', { name: /Copiar link/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar' }))
 
-      await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1))
-      expect(prompt.mock.calls[0][1]).toMatch(/\/m10$/)
+      expect(await screen.findByText(/copialo a mano/)).toBeTruthy()
     })
   })
 
@@ -438,7 +438,7 @@ describe('StoryShareDialog — source (demo en memoria)', () => {
     expect(screen.queryByText('Armando la imagen...')).toBeNull()
     expect(screen.queryByRole('button', { name: /compartir imagen/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /descargar/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /copiar link/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^copiar/i })).toBeNull()
   })
 
   it('sin horas libres muestra el motivo, sin red', () => {

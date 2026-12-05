@@ -67,7 +67,7 @@ export type CreateWhatsappBookingInput = {
   /** Hora de inicio, HH:MM. El turno dura `SLOT_DURATION_MINUTES`. */
   timeStart: string
   guestName: string
-  /** Solo dígitos (`^\d{8,15}$`), como lo manda Meta. */
+  /** Solo dígitos (`^\d{8,15}$`), como lo manda Meta. En la reserva se guarda con `+`. */
   guestPhone: string
 }
 
@@ -230,6 +230,11 @@ async function createWhatsappBookingImpl(
     ? calcDepositCents(slot.priceSnapshot, settings.deposit_percentage)
     : 0
 
+  // Meta manda el número internacional sin `+`, y los links del panel
+  // (`buildWhatsappUrl`) toman un número sin `+` como argentino: pelado, el de otro
+  // país abría el chat de otra persona.
+  const guestPhone = `+${input.guestPhone}`
+
   try {
     const inserted = await tx
       .insert(bookings)
@@ -251,7 +256,7 @@ async function createWhatsappBookingImpl(
         depositStatus: withDeposit ? 'pending' : 'not_required',
         paymentMethod: null,
         guestName,
-        guestPhone: input.guestPhone,
+        guestPhone,
         whatsappChatId: input.chatId,
       })
       .returning()
@@ -269,7 +274,7 @@ async function createWhatsappBookingImpl(
           timeStart: input.timeStart,
           timeEnd: timeEnd.slice(0, 5),
           playerName: guestName,
-          playerPhone: input.guestPhone,
+          playerPhone: guestPhone,
         },
         triggerEvent: 'booking.admin_new_booking',
       },

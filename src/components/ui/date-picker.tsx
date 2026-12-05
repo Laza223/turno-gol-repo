@@ -13,6 +13,8 @@ type Props = {
   allowedDayOfWeek?: number // 0=Domingo, 1=Lunes, ..., 6=Sábado
   placeholder?: string
   className?: string
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }
 
 const MONTH_NAMES = [
@@ -53,6 +55,8 @@ export default function DatePicker({
   allowedDayOfWeek,
   placeholder = 'Seleccionar fecha',
   className,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
 }: Props) {
   const [open, setOpen] = useState(false)
 
@@ -130,15 +134,19 @@ export default function DatePicker({
           <button
             type="button"
             id={id}
+            // `aria-invalid` no vale en un botón (jsx-a11y): el rojo sale de `data-invalid` y el
+            // lector de pantalla lee el error por `aria-describedby`.
+            data-invalid={ariaInvalid || undefined}
+            aria-describedby={ariaDescribedBy}
             className={cn(
-              'h-12 w-full rounded-xl border border-input bg-background text-sm text-foreground shadow-xs text-left flex items-center justify-between transition-colors focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring',
+              // La caja de un campo del panel (formularios, 2026-12-04): blanca, 44/40 px, esquina de 8 px.
+              'h-11 w-full rounded-lg border border-input bg-card text-base text-foreground text-left flex items-center justify-between transition-colors md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring data-invalid:border-destructive',
               className,
               // Paddings de íconos: pr-8 (no 10) para que "dd/mm/aaaa" quepa en
               // columnas angostas de mobile sin truncar (§13.5).
               'pl-10 pr-8',
-              // Sin /70: esa opacidad extra sobre --muted-foreground (ya afinado
-              // contra --muted) baja a 3.06:1 contra bg-background y viola AA
-              // (color-contrast). Full opacity da 5.77:1.
+              // Sin /70: esa opacidad extra sobre --muted-foreground baja el contraste de AA
+              // (color-contrast). Full opacity pasa sobre bg-card.
               !value && 'text-muted-foreground',
             )}
           >

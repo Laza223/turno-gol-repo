@@ -1,27 +1,23 @@
-import { CalendarCheck2, CheckCheck, CupSoda, Trash2, Undo2, UserX, XCircle } from 'lucide-react'
+import {
+  CalendarCheck2,
+  CheckCheck,
+  CupSoda,
+  RotateCcw,
+  Trash2,
+  Undo2,
+  UserX,
+  XCircle,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
-import { cn } from '@/lib/utils'
-
-const ACTION_BUTTON =
-  'flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-10'
 
 /**
- * Cantina: sin borde, como las rojas de al lado. Atada a un turno es el 1% de las
- * ventas (las sueltas van por "Vender") y una caja la ponía a la par de "Cobrar".
+ * Debajo del cobro, una acción por renglón (rediseño de botones, decisión 2026-12-03): lo
+ * secundario en contorno fino y lo peligroso (ausente, cancelar, liberar) en contorno rojo, cada
+ * uno con su ícono. Ninguna confirma nada: abren su diálogo.
  */
-const QUIET = 'text-foreground hover:bg-accent'
-
-/** "Deshacer la ausencia" es lo único que queda por hacer en un ausente: `outline`. */
-const NEUTRAL = 'border border-border bg-card text-foreground hover:bg-accent'
-
-/**
- * Ausente, cancelar, liberar: a la vista (en el menú ⋯ el mostrador no las
- * encontraba) pero sin borde ni relleno. Con borde y fondo rojos competían con
- * "Cobrar" y se sumaban al rojo de "Terminó hace N min" y "Falta cobrar", que sí
- * son el estado. red-700/red-300 y no `text-destructive`: el token es red-600 en
- * los dos temas y sobre la superficie oscura no llega a AA.
- */
-const DESTRUCTIVE = 'text-red-700 hover:bg-destructive/10 dark:text-red-300'
+const ROW = 'w-full'
 
 /**
  * Las acciones secundarias del modal de cobro de Hoy: cantina, marcar
@@ -64,11 +60,12 @@ export function HoyChargeModalActions({
   onOpenUndoSettlement?: () => void
   onOpenManageAbonado?: () => void
 }) {
-  const hasActions = gates.canSellCanteen || gates.canMarkNoShow
-  const hasSettlementActions = canMarkAlreadySettled || canUndoSettlement || canManageAbonado
   const hasAny =
-    hasActions ||
-    hasSettlementActions ||
+    gates.canSellCanteen ||
+    gates.canMarkNoShow ||
+    canMarkAlreadySettled ||
+    canUndoSettlement ||
+    canManageAbonado ||
     gates.canCancel ||
     gates.canReleaseBlock ||
     gates.canRevertNoShow
@@ -77,114 +74,111 @@ export function HoyChargeModalActions({
   return (
     // Un solo divisor y las filas pegadas: son el mismo grupo de acciones
     // secundarias, no bloques distintos.
-    <div className="flex flex-col gap-1 border-t border-border pt-3">
-      {hasActions && (
-        <div className="flex gap-2">
-          {gates.canSellCanteen && (
-            <button
-              type="button"
-              onClick={onOpenCanteen}
-              disabled={locked}
-              className={cn(ACTION_BUTTON, QUIET)}
-            >
-              <CupSoda aria-hidden className="h-4 w-4" />
-              Sumar cantina
-            </button>
-          )}
-          {gates.canMarkNoShow && (
-            <button
-              type="button"
-              onClick={onOpenNoShow}
-              disabled={locked}
-              className={cn(ACTION_BUTTON, DESTRUCTIVE)}
-            >
-              <UserX aria-hidden className="h-4 w-4" />
-              Marcar ausente
-            </button>
-          )}
-        </div>
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      {gates.canSellCanteen && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenCanteen}
+          disabled={locked}
+          className={ROW}
+        >
+          <CupSoda aria-hidden />
+          Sumar cantina
+        </Button>
       )}
 
-      {hasSettlementActions && (
-        <div className="flex flex-wrap gap-2">
-          {canManageAbonado && onOpenManageAbonado && (
-            <button
-              type="button"
-              onClick={onOpenManageAbonado}
-              disabled={locked}
-              className={cn(ACTION_BUTTON, NEUTRAL)}
-            >
-              <CalendarCheck2 aria-hidden className="h-4 w-4" />
-              Gestionar mes / pack
-            </button>
-          )}
-          {canMarkAlreadySettled && onOpenAlreadySettled && (
-            <button
-              type="button"
-              onClick={onOpenAlreadySettled}
-              disabled={locked}
-              className={cn(ACTION_BUTTON, NEUTRAL)}
-            >
-              <CheckCheck aria-hidden className="h-4 w-4" />
-              Marcar como saldado
-            </button>
-          )}
-          {canUndoSettlement && onOpenUndoSettlement && (
-            <button
-              type="button"
-              onClick={onOpenUndoSettlement}
-              disabled={locked}
-              className={cn(ACTION_BUTTON, NEUTRAL)}
-            >
-              <Undo2 aria-hidden className="h-4 w-4" />
-              Deshacer saldado
-            </button>
-          )}
-        </div>
+      {canManageAbonado && onOpenManageAbonado && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenManageAbonado}
+          disabled={locked}
+          className={ROW}
+        >
+          <CalendarCheck2 aria-hidden />
+          Gestionar mes / pack
+        </Button>
+      )}
+      {canMarkAlreadySettled && onOpenAlreadySettled && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenAlreadySettled}
+          disabled={locked}
+          className={ROW}
+        >
+          <CheckCheck aria-hidden />
+          Marcar como saldado
+        </Button>
+      )}
+      {canUndoSettlement && onOpenUndoSettlement && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenUndoSettlement}
+          disabled={locked}
+          className={ROW}
+        >
+          <Undo2 aria-hidden />
+          Deshacer saldado
+        </Button>
+      )}
+
+      {gates.canMarkNoShow && (
+        <Button
+          type="button"
+          variant="destructive"
+          onClick={onOpenNoShow}
+          disabled={locked}
+          className={ROW}
+        >
+          <UserX aria-hidden />
+          Marcar ausente
+        </Button>
       )}
 
       {/* A la vista y no en el menú ⋯: escondido ahí, el mostrador no lo
-          encontraba. Renglón propio para que entre al lado de cantina/ausente
-          en el teléfono. El motivo obligatorio lo pide `SlotCancelDialog`. */}
+          encontraba. El motivo obligatorio lo pide `SlotCancelDialog`. */}
       {gates.canCancel && (
-        <button
+        <Button
           type="button"
+          variant="destructive"
           onClick={onOpenCancel}
           disabled={locked}
-          className={cn(ACTION_BUTTON, DESTRUCTIVE, 'w-full')}
+          className={ROW}
         >
-          <XCircle aria-hidden className="h-4 w-4" />
+          <XCircle aria-hidden />
           Cancelar reserva
-        </button>
+        </Button>
       )}
 
       {gates.canReleaseBlock && (
-        <button
+        <Button
           type="button"
+          variant="destructive"
           onClick={onOpenReleaseBlock}
           disabled={locked}
-          className={cn(ACTION_BUTTON, DESTRUCTIVE, 'w-full')}
+          className={ROW}
         >
-          <Trash2 aria-hidden className="h-4 w-4" />
+          <Trash2 aria-hidden />
           Liberar bloqueo
-        </button>
+        </Button>
       )}
 
       {gates.canRevertNoShow && (
         <>
-          <button
+          {error && <Notice tone="error">{error}</Notice>}
+          <Button
             type="button"
+            variant="outline"
             onClick={onRevertNoShow}
             disabled={locked}
-            className={cn(ACTION_BUTTON, NEUTRAL)}
+            className={ROW}
           >
+            <RotateCcw aria-hidden />
             Deshacer ausencia
-          </button>
-          {error && (
-            <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          </Button>
         </>
       )}
     </div>

@@ -131,7 +131,7 @@ describe('caja en solo lectura (suspended)', () => {
       method: 'cash',
       description: 'Bidón de agua',
     })
-    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR })
+    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR, keyUnchecked: true })
     expect(createCashFlow).not.toHaveBeenCalled()
   })
 
@@ -142,7 +142,7 @@ describe('caja en solo lectura (suspended)', () => {
       method: 'cash',
       clientIdempotencyKey: IDEMPOTENCY_KEY,
     })
-    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR })
+    expect(res).toEqual({ success: false, error: READ_ONLY_ERROR, keyUnchecked: true })
     expect(sellTicket).not.toHaveBeenCalled()
   })
 

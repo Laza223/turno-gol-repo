@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatDateLong } from '@/lib/format'
 import { track } from '@/shared/observability/breadcrumbs'
-import { cn } from '@/lib/utils'
 import { TypePicker } from './create-modal/TypePicker'
 import { TurnoForm } from './create-modal/TurnoForm'
 import { TurnoFijoForm } from './create-modal/TurnoFijoForm'
@@ -129,6 +133,8 @@ export function BookingFormModal({
     onSuccess(booking)
   }
 
+  const descriptionId = useId()
+
   function handleOpenChange(next: boolean) {
     if (!next) onClose()
   }
@@ -150,40 +156,29 @@ export function BookingFormModal({
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 dark:bg-black/80" />
-        <Dialog.Content
-          className={cn(
-            'fixed inset-0 z-50 flex flex-col bg-popover text-popover-foreground shadow-2xl outline-hidden',
-            'lg:inset-auto lg:left-1/2 lg:top-1/2 lg:h-[min(48rem,90dvh)] lg:max-h-[90dvh] lg:w-full lg:max-w-6xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-2xl lg:border lg:border-border',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-300',
-          )}
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-border p-4 lg:px-6">
-            <div className="min-w-0">
-              <Dialog.Title className="text-lg font-semibold tracking-tight text-foreground">
-                {MODAL_TITLES[kind]}
-              </Dialog.Title>
-              <Dialog.Description className="truncate text-sm text-muted-foreground">
-                {slot.courtName} · {formatDateLong(slot.date)} · {slot.timeStart}
-              </Dialog.Description>
-            </div>
-            <Dialog.Close className="shrink-0 rounded-lg p-1.5 text-muted-foreground opacity-70 transition-opacity hover:bg-muted hover:text-foreground hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-              <X className="h-4 w-4" />
-              <span className="sr-only">Cerrar</span>
-            </Dialog.Close>
-          </div>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      {/* Modal de trabajo (molde de modales, 2026-12-04): en el teléfono, la hoja de abajo casi a
+          pantalla completa; en la compu conserva su ancho y su alto. */}
+      <DialogContent
+        size="work"
+        aria-describedby={descriptionId}
+        className="h-[calc(var(--dialog-vh,100dvh)-2.5rem)] overflow-hidden md:h-[min(48rem,90dvh)] md:max-h-[90dvh] md:w-[min(72rem,calc(100%-2rem))]"
+      >
+        <DialogHeader>
+          <DialogTitle>{MODAL_TITLES[kind]}</DialogTitle>
+          <DialogDescription id={descriptionId}>
+            {slot.courtName} · {formatDateLong(slot.date)} · {slot.timeStart}
+          </DialogDescription>
+        </DialogHeader>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-            <TypePicker value={kind} onChange={setKind} />
-            {kind === 'turno' && <TurnoForm key="turno" {...formProps} />}
-            {kind === 'fijo' && <TurnoFijoForm key="fijo" {...formProps} />}
-            {kind === 'evento' && <EventoForm key="evento" {...formProps} />}
-            {kind === 'bloqueo' && <BloqueoForm key="bloqueo" {...formProps} />}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <TypePicker value={kind} onChange={setKind} />
+          {kind === 'turno' && <TurnoForm key="turno" {...formProps} />}
+          {kind === 'fijo' && <TurnoFijoForm key="fijo" {...formProps} />}
+          {kind === 'evento' && <EventoForm key="evento" {...formProps} />}
+          {kind === 'bloqueo' && <BloqueoForm key="bloqueo" {...formProps} />}
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -17,15 +17,14 @@ async function ensureAdvancedOpen(canvas: ReturnType<typeof within>) {
   }
 }
 
-/** Contenedor real: horarios/page.tsx envuelve el form en `.card-premium` (superficie blanca/dark-glass). */
+/** Contenedor real: horarios/page.tsx pone el form suelto; sus bloques ya son tarjetas (formularios, 2026-12-04). */
 const meta = {
   title: 'Admin/Settings/HorariosForm',
   component: HorariosForm,
   parameters: { layout: 'padded' },
   decorators: [
     (Story) => (
-      <div className="card-premium max-w-3xl rounded-lg p-6">
-        <h2 className="mb-6 text-base font-semibold text-foreground">Horario de la semana</h2>
+      <div className="max-w-3xl">
         <Story />
       </div>
     ),
@@ -96,11 +95,14 @@ export const PideElPrecioDelDiaSinTarifa: Story = {
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Falta el precio del domingo.')
     await expect(canvas.getByLabelText('Cancha 1')).toHaveValue('84.000')
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar horarios y precios' }))
-    await expect(await canvas.findByRole('status')).toHaveTextContent('Horarios guardados.')
+    // Sin precios completados solos, el éxito se avisa con un toast (fuera del canvas).
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Horarios guardados.')).toBeInTheDocument()
   },
 }
 
 export const ErrorDelServidor: Story = {
+  globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   args: {
     hours: openingHours(),
     action: fn(async () => ({ success: false as const, error: 'Formato de horario inválido.' })),
@@ -109,5 +111,12 @@ export const ErrorDelServidor: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar horarios' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Formato de horario inválido.')
+    // En el celular nada se sale de la pantalla (el resumen se corta con "…") y el horario de
+    // cada día va en una sola línea.
+    const root = canvasElement.ownerDocument.documentElement
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
+    for (const chip of canvas.getAllByText(/^\d\d:\d\d a \d\d:\d\d$/)) {
+      await expect(chip.getBoundingClientRect().height).toBeLessThan(30)
+    }
   },
 }

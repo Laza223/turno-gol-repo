@@ -66,7 +66,21 @@ export const TONE_BORDER: Record<StatusTone, string> = {
   plus: 'border-l-plus',
 }
 
-/** Acento sólido (tira lateral de las listas). */
+/**
+ * Color de un ícono de estado sobre fondo blanco (los avisos, `Notice` y toast). Un escalón más
+ * claro que `TONE_TEXT`: un ícono pide 3:1, no 4.5:1, y con el `*-800` se veía casi negro.
+ */
+export const TONE_ICON: Record<StatusTone, string> = {
+  success: 'text-emerald-700 dark:text-emerald-400',
+  warning: 'text-amber-600 dark:text-amber-400',
+  info: 'text-blue-600 dark:text-blue-400',
+  destructive: 'text-red-600 dark:text-red-400',
+  neutral: 'text-muted-foreground',
+  brand: 'text-primary',
+  plus: 'text-violet-600 dark:text-violet-400',
+}
+
+/** Acento sólido (tira lateral de las listas y franja de los avisos). */
 export const TONE_ACCENT: Record<StatusTone, string> = {
   success: 'bg-success',
   warning: 'bg-warning',

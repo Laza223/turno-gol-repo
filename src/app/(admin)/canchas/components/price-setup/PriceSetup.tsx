@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Undo2 } from 'lucide-react'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { PricingRule } from '@/modules/courts/court.types'
 import {
@@ -21,8 +21,11 @@ import {
 } from '@/modules/courts/pricing-grid'
 import { formatDayList } from '@/shared/time/week-days'
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field-error'
+import { FIELD_BOX, FormField, FormQuestion, fieldDescription } from '@/components/ui/form-field'
 import { MoneyInput } from '@/components/ui/money-input'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Notice } from '@/components/ui/notice'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { cn } from '@/lib/utils'
 import { PricingGrid } from '../PricingGrid'
@@ -46,6 +49,8 @@ type Props = {
   otherCourts: CourtPricingSource[]
   /** Reglas comprimidas + celdas sin precio, en cada cambio (contrato con CourtForm). */
   onRulesChange: (rules: PricingRule[], meta: { emptyCount: number }) => void
+  /** "No se puede guardar: falta…": va debajo del precio que falta (formularios, 2026-12-04). */
+  error?: string | null
 }
 
 const YES_NO = [
@@ -53,13 +58,8 @@ const YES_NO = [
   { value: 'yes', label: 'Sí' },
 ] as const
 
-const yesNoItem = (active: boolean) =>
-  cn(
-    'h-9 min-w-14 rounded-md px-3 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-    active
-      ? 'bg-card font-semibold text-foreground shadow-xs'
-      : 'text-muted-foreground hover:text-foreground',
-  )
+/** No / Sí de a dos, con circulito y sin el riel gris de atrás (rediseño de botones 2026-12-03). */
+const yesNoItem = (active: boolean) => cn(choiceChipClass(active), 'min-w-16')
 
 /** "Cancha 1, Cancha 2 y 2 más". */
 function namesList(names: string[]): string {
@@ -85,6 +85,7 @@ export function PriceSetup({
   initialRules,
   otherCourts,
   onRulesChange,
+  error,
 }: Props) {
   const hours = useMemo(
     () => getOperativeHours(openingHours, closesNextDay),
@@ -169,12 +170,16 @@ export function PriceSetup({
 
   if (hours.length === 0) {
     return (
-      <div className="rounded-lg border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
-        Primero cargá los horarios del complejo: el precio se pone para las horas en que abrís.{' '}
-        <Link href="/settings/horarios" className="font-medium underline underline-offset-2">
-          Ir a horarios
-        </Link>
-      </div>
+      <Notice
+        tone="warning"
+        action={
+          <Link href="/settings/horarios" className="font-medium underline underline-offset-2">
+            Ir a horarios
+          </Link>
+        }
+      >
+        Primero cargá los horarios del complejo: el precio se pone para las horas en que abrís.
+      </Notice>
     )
   }
 
@@ -192,14 +197,11 @@ export function PriceSetup({
   return (
     <div className="space-y-3 lg:space-y-5">
       {autoFilled.filled.length > 0 && (
-        <p
-          role="status"
-          className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-3.5 py-2.5 text-sm text-blue-900 dark:text-blue-200"
-        >
+        <Notice tone="info" role="status">
           Completamos {autoFilled.filled.length}{' '}
           {autoFilled.filled.length === 1 ? 'hora que estaba' : 'horas que estaban'} sin precio, con
           el precio de horas parecidas de esta cancha. Mirá que esté bien antes de guardar.
-        </p>
+        </Notice>
       )}
 
       {sources.length > 0 && (
@@ -215,10 +217,11 @@ export function PriceSetup({
                   onClick={() => applyGrid(s.grid)}
                   aria-pressed={active}
                   className={cn(
-                    'flex min-h-11 max-w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                    // Tarjeta que se tiñe de verde (rediseño de botones 2026-12-03).
+                    'flex min-h-12 max-w-full items-start gap-2 rounded-2xl border-[1.5px] px-3.5 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-10',
                     active
-                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
-                      : 'border-border bg-card hover:bg-accent',
+                      ? 'border-primary bg-primary/10 dark:bg-primary/15'
+                      : 'border-foreground/30 bg-card hover:bg-accent',
                   )}
                 >
                   {active && (
@@ -258,13 +261,22 @@ export function PriceSetup({
         </p>
       )}
 
+      {/* Las preguntas y el precio van sueltos dentro del bloque, sin otra caja alrededor
+          (formularios, 2026-12-04). */}
       {simple ? (
-        <div className="divide-y divide-border rounded-xl border border-border">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-            <span className="text-sm font-medium text-foreground">
-              ¿Cobrás distinto a la noche?
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-5">
+          <FormQuestion label="¿Cobrás distinto a la noche?">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <SegmentedControl
+                aria-label="¿Cobrás distinto a la noche?"
+                value={simple.nightFrom != null ? 'yes' : 'no'}
+                onValueChange={(v) =>
+                  writeSimple({ ...simple, nightFrom: v === 'yes' ? defaultCut : null })
+                }
+                options={YES_NO}
+                itemClassName={yesNoItem}
+                className="inline-flex gap-1.5"
+              />
               {simple.nightFrom != null && (
                 <label className="flex items-center gap-2 text-sm text-muted-foreground">
                   desde las
@@ -274,46 +286,31 @@ export function PriceSetup({
                     value={String(simple.nightFrom)}
                     onChange={(v) => writeSimple({ ...simple, nightFrom: Number(v) })}
                     options={cutOptions.map((h) => ({ value: String(h), label: hourLabel(h) }))}
-                    className="h-9 w-28 rounded-lg bg-card md:h-9"
+                    className={cn(FIELD_BOX, 'w-28')}
                   />
                 </label>
               )}
-              <SegmentedControl
-                aria-label="¿Cobrás distinto a la noche?"
-                value={simple.nightFrom != null ? 'yes' : 'no'}
-                onValueChange={(v) =>
-                  writeSimple({ ...simple, nightFrom: v === 'yes' ? defaultCut : null })
-                }
-                options={YES_NO}
-                itemClassName={yesNoItem}
-                className="inline-flex rounded-lg bg-muted/70 p-0.5 dark:bg-muted"
-              />
             </div>
-          </div>
+          </FormQuestion>
 
           {/* Con un solo día abierto no hay "otro día" que cobre distinto. */}
           {openDays.length > 1 && (
-            <div className="space-y-3 px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <span className="text-sm font-medium text-foreground">
-                  ¿Algún día cobrás distinto?
-                </span>
-                <SegmentedControl
-                  aria-label="¿Algún día cobrás distinto?"
-                  value={simple.otherDays.length > 0 ? 'yes' : 'no'}
-                  onValueChange={(v) =>
-                    writeSimple({
-                      ...simple,
-                      otherDays: v === 'yes' ? defaultOtherDays : [],
-                    })
-                  }
-                  options={YES_NO}
-                  itemClassName={yesNoItem}
-                  className="inline-flex rounded-lg bg-muted/70 p-0.5 dark:bg-muted"
-                />
-              </div>
+            <FormQuestion label="¿Algún día cobrás distinto?">
+              <SegmentedControl
+                aria-label="¿Algún día cobrás distinto?"
+                value={simple.otherDays.length > 0 ? 'yes' : 'no'}
+                onValueChange={(v) =>
+                  writeSimple({
+                    ...simple,
+                    otherDays: v === 'yes' ? defaultOtherDays : [],
+                  })
+                }
+                options={YES_NO}
+                itemClassName={yesNoItem}
+                className="inline-flex gap-1.5"
+              />
               {simple.otherDays.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="mr-1 text-sm text-muted-foreground">¿Cuáles?</span>
                   {DAY_KEYS.map((d) => {
                     const on = simple.otherDays.includes(d)
@@ -332,11 +329,10 @@ export function PriceSetup({
                             : DAY_KEYS.filter((x) => x === d || simple.otherDays.includes(x))
                           writeSimple({ ...simple, otherDays: next })
                         }}
+                        // Los días van sin circulito; el elegido suma un tilde (2026-12-03).
                         className={cn(
-                          'h-9 min-w-11 rounded-lg border px-2 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40',
-                          on
-                            ? 'border-primary bg-primary/10 font-semibold text-emerald-800 dark:text-emerald-300'
-                            : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                          choiceChipClass(on, { dot: false }),
+                          'min-w-12 px-3 disabled:opacity-40',
                         )}
                       >
                         {DAY_LABELS[d]}
@@ -345,17 +341,18 @@ export function PriceSetup({
                   })}
                 </div>
               )}
-            </div>
+            </FormQuestion>
           )}
 
-          <PriceInputs simple={simple} baseDays={baseDays} onChange={writeSimple} />
+          <PriceInputs simple={simple} baseDays={baseDays} onChange={writeSimple} error={error} />
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3">
+        <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Esta cancha cobra distinto según la hora, así que se ajusta hora por hora.
           </p>
           <Button type="button" variant="outline" size="sm" onClick={backToSimple}>
+            <Undo2 aria-hidden="true" />
             Pasar a un precio simple
           </Button>
         </div>
@@ -364,14 +361,13 @@ export function PriceSetup({
       <div className="space-y-2">
         <p className="text-sm font-medium text-foreground">Así queda la semana</p>
         <WeekPricePreview grid={grid} openingHours={openingHours} closesNextDay={closesNextDay} />
-        {emptyCount > 0 && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
-            {/* Sin ningún precio, "Faltan 99 horas" asusta y no dice nada útil. */}
-            {rules.length === 0
-              ? 'Falta el precio del turno: cargalo arriba.'
-              : `${emptyCount === 1 ? 'Falta 1 hora' : `Faltan ${emptyCount} horas`} sin precio: completá los precios de arriba.`}
-          </p>
+        {/* Sin ningún precio el campo vacío ya lo dice, y al guardar el error va debajo de él. */}
+        {emptyCount > 0 && rules.length > 0 && (
+          <Notice tone="warning">
+            {`${emptyCount === 1 ? 'Falta 1 hora' : `Faltan ${emptyCount} horas`} sin precio: completá los precios de arriba.`}
+          </Notice>
         )}
+        {!simple && error && <FieldError data-price-error="">{error}</FieldError>}
       </div>
 
       <div className="rounded-lg">
@@ -379,7 +375,9 @@ export function PriceSetup({
           type="button"
           onClick={() => setShowHourly((v) => !v)}
           aria-expanded={showHourly}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-left text-sm font-medium text-emerald-700 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 dark:text-emerald-400"
+          // Botón de texto, subrayado (11A). No es `<Button variant="link">`: el texto largo se
+          // tiene que poder partir en 390 px.
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-md text-left text-sm font-semibold text-foreground underline decoration-[1.5px] underline-offset-4 hover:text-emerald-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-10 dark:hover:text-emerald-300"
         >
           {simple
             ? '¿Una hora puntual cuesta otra cosa? Ajustar hora por hora'
@@ -390,7 +388,7 @@ export function PriceSetup({
           />
         </button>
         {showHourly && (
-          <div className="mt-2 rounded-lg border border-border p-3">
+          <div className="mt-2">
             <PricingGrid
               openingHours={openingHours}
               closesNextDay={closesNextDay}
@@ -408,10 +406,12 @@ function PriceInputs({
   simple,
   baseDays,
   onChange,
+  error,
 }: {
   simple: SimplePricing
   baseDays: DayKey[]
   onChange: (next: SimplePricing) => void
+  error?: string | null
 }) {
   const hasNight = simple.nightFrom != null
   const hasOther = simple.otherDays.length > 0
@@ -421,24 +421,22 @@ function PriceInputs({
   ]
   if (!hasNight && !hasOther) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <label htmlFor="price-base-day" className="text-sm font-medium text-foreground">
-          Precio del turno
-        </label>
+      <FormField label="Precio del turno" htmlFor="price-base-day" error={error}>
         <MoneyInput
           id="price-base-day"
           placeholder="Ej: 84.000"
           valueCents={simple.base.day}
           onValueChange={(v) => onChange({ ...simple, base: { ...simple.base, day: v } })}
-          showWords={false}
-          className="w-40"
+          aria-invalid={Boolean(error)}
+          aria-describedby={fieldDescription('price-base-day', { error })}
+          className="sm:max-w-xs"
         />
-      </div>
+      </FormField>
     )
   }
 
   return (
-    <div className="px-4 py-3">
+    <div className="space-y-1.5">
       <div
         className={cn(
           'grid items-center gap-x-3 gap-y-2',
@@ -450,11 +448,11 @@ function PriceInputs({
         )}
       >
         {hasOther && <span aria-hidden="true" className={cn(hasNight && 'hidden sm:block')} />}
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="text-sm font-medium text-foreground">
           {hasNight ? `Hasta las ${hourLabel(simple.nightFrom!)}` : 'Precio del turno'}
         </span>
         {hasNight && (
-          <span className="text-xs font-medium text-muted-foreground">
+          <span className="text-sm font-medium text-foreground">
             Desde las {hourLabel(simple.nightFrom!)}
           </span>
         )}
@@ -497,6 +495,7 @@ function PriceInputs({
           )
         })}
       </div>
+      {error && <FieldError data-price-error="">{error}</FieldError>}
     </div>
   )
 }

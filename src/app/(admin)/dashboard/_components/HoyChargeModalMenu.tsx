@@ -1,3 +1,4 @@
+import { buttonVariants } from '@/components/ui/button'
 import { MoreHorizontal } from 'lucide-react'
 import {
   DropdownMenu,
@@ -15,24 +16,25 @@ import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
  */
 export function HoyChargeModalMenu({
   gates,
-  isPending,
+  disabled,
   onEdit,
   onReschedule,
 }: {
   gates: Pick<SlotGates, 'canEdit' | 'canReschedule'>
-  isPending: boolean
+  disabled: boolean
   onEdit: () => void
   onReschedule: () => void
 }) {
   return (
-    // A la izquierda del ✕ del diálogo (right-4). `modal={false}` por el mismo
+    // En la cabecera, a la izquierda (molde 2026-12-04; la X va a la derecha). `modal={false}` por el mismo
     // motivo que el resto del repo: con el default, Radix marca todo el árbol
     // como aria-hidden, incluido el trigger.
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        disabled={isPending}
+        disabled={disabled}
         aria-label="Más acciones del turno"
-        className="absolute right-11 top-3 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        // Solo ícono: círculo gris (10A), 48 px en el teléfono.
+        className={buttonVariants({ variant: 'secondary', size: 'icon' })}
       >
         <MoreHorizontal aria-hidden className="h-5 w-5" />
       </DropdownMenuTrigger>

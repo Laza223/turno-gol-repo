@@ -16,6 +16,8 @@ import { insertCourt, insertWhatsappChat, insertWhatsappConnection } from '../he
 const NOW = new Date('2025-03-21T15:00:00Z')
 // Mismo mes calendario, todavía en el ciclo que arrancó el 21/2.
 const NOW_PREVIOUS_CYCLE = new Date('2025-03-20T15:00:00Z')
+// Ancla propia del ciclo (el 21 a las 02:04:39 ART), no la del plan vigente.
+const ANCHOR_21 = new Date('2026-10-21T02:04:39-03:00')
 
 type Sql = ReturnType<typeof getSql>
 
@@ -169,7 +171,7 @@ afterAll(async () => {
 
 describe('getWhatsappMonitor', () => {
   it('Kapso cuenta su ciclo por dirección, aunque cruce dos meses', async () => {
-    const m = await getWhatsappMonitor(NOW_PREVIOUS_CYCLE)
+    const m = await getWhatsappMonitor(NOW_PREVIOUS_CYCLE, ANCHOR_21)
     // Ciclo 21/2 → 21/3. A: 28/2 23:30 ART, 1/3 01:00, 5/3 y 6/3 entrantes, un
     // saliente el 6/3 y el echo del 7/3. B: el entrante del 10/3.
     expect(m.kapso.byDirection).toEqual({ inbound: 5, outbound: 1, owner: 1 })
@@ -180,7 +182,7 @@ describe('getWhatsappMonitor', () => {
   })
 
   it('pasado el corte el contador arranca de nuevo, sin cambiar de mes', async () => {
-    const m = await getWhatsappMonitor(NOW)
+    const m = await getWhatsappMonitor(NOW, ANCHOR_21)
     // Ciclo 21/3 → 21/4: los dos salientes de la noche del 31/3.
     expect(m.kapso.byDirection).toEqual({ inbound: 0, outbound: 2, owner: 0 })
     expect(m.kapso.cycleStartsAt.toISOString()).toBe('2025-03-21T05:04:39.000Z')

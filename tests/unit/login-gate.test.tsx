@@ -161,7 +161,7 @@ describe('LoginGate — el modal', () => {
 })
 
 describe('LoginGate — qué pasa al entrar', () => {
-  const PROMESA = 'Entrás y la reserva queda confirmada.'
+  const PROMESA = 'Entrás y volvés acá para terminar tu reserva.'
 
   it('sin seña lo dice en una línea cerca de los botones, sin competir con ellos', () => {
     renderGate()
@@ -355,7 +355,7 @@ describe('LoginGate — la request no vuelve', () => {
 describe('LoginGate — enviado', () => {
   const fakeCountdown = () => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
 
-  it('título con foco, a qué email, y sin seña: al tocar el enlace la reserva queda confirmada', async () => {
+  it('título con foco, a qué email, y sin seña: al tocar el enlace vuelve a terminar la reserva', async () => {
     renderGate({ action: async () => sent() })
     await click('Continuar con mi email')
 
@@ -364,8 +364,10 @@ describe('LoginGate — enviado', () => {
     expect(screen.getByText('tomas@example.com').closest('p')?.textContent).toBe(
       'Te mandamos un link a tomas@example.com.',
     )
-    expect(screen.getByText('Cuando lo toques, tu reserva queda confirmada.')).toBeTruthy()
-    expect(screen.queryByText(/volvés a esta pantalla/)).toBeNull()
+    expect(
+      screen.getByText('Cuando lo toques, volvés a esta pantalla para terminar tu reserva.'),
+    ).toBeTruthy()
+    expect(screen.queryByText(/ahí pagás la seña/)).toBeNull()
     // La action crea la cuenta: no es el "si tiene cuenta" de /ingresar.
     expect(screen.queryByText(/tiene cuenta/)).toBeNull()
   })

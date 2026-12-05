@@ -1,12 +1,17 @@
 'use client'
 
+import { createPortal } from 'react-dom'
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Banknote, Check, RotateCw, UserCheck } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import {
   newChargeLine,
   SplitPaymentFields,
   type ChargeLine,
 } from '@/components/admin/SplitPaymentFields'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { SelectMenu } from '@/components/ui/select-menu'
 import {
@@ -27,6 +32,7 @@ import {
   selectAllOnFocus,
   selectAllOnMouseDown,
 } from '@/components/booking/slot-panel/select-all-on-focus'
+import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import { formatArs } from '@/lib/format'
 import { METHOD_LABELS, PAYMENT_METHOD_OPTIONS, type MethodKey } from '@/lib/payment-method'
@@ -42,8 +48,30 @@ const TAB_LABEL: Record<ChargeTab, string> = {
 /** Tope de líneas de un cobro (el menor de los schemas Zod de las tres acciones). */
 const MAX_LINES = 5
 
-const PRIMARY_BUTTON =
-  'w-full rounded-lg bg-primary font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60'
+const CHARGE_ICON = <Banknote aria-hidden className="size-4.5" />
+
+/**
+ * "Cobrar $ 60.000 y dar por jugado" partido en dos para el deslizable: el monto arriba y el
+ * resto abajo, más chico (decisión 2026-12-03). El monto de `formatArs` lleva espacio duro, así
+ * que el primer espacio común después de "Cobrar" es donde termina.
+ */
+/**
+ * Si el hook va a mandar el cobro o lo va a frenar con un error (monto vacío, más de lo que
+ * falta, consumos con "Otro"). El `onConfirm` del deslizable vuelve `false` en el segundo caso,
+ * así el círculo vuelve al principio: el error lo dibuja la sección.
+ */
+function willSend(lines: ChargeLine[], pendingCents: number, withConsumos = false): boolean {
+  if (lines.length === 0 || lines.some((l) => l.amountCents == null || l.amountCents <= 0)) {
+    return false
+  }
+  if (withConsumos && lines[0]?.method === 'other') return false
+  return lines.reduce((sum, l) => sum + (l.amountCents ?? 0), 0) <= pendingCents
+}
+
+function splitCta(cta: string): { label: string; detail?: string } {
+  const match = /^(Cobrar [^ ]+) (?:· )?(.+)$/.exec(cta)
+  return match ? { label: match[1]!, detail: match[2]! } : { label: cta }
+}
 
 /**
  * Cómo se cobra el turno, en el modal de Hoy. Tres formas para las tres cosas que
@@ -72,8 +100,11 @@ export function HoyChargeSection({
   onPartialCharge,
   onTeamCharge,
   retryTotal,
+  retryRejection,
   onRetry,
+  onDiscard,
   consumos,
+  ctaTarget,
 }: {
   booking: GridBooking
   mode: Exclude<ChargeMode, null>
@@ -90,12 +121,23 @@ export function HoyChargeSection({
   onTeamCharge: (teamLines: ChargeLine[], team?: 1 | 2) => void
   /** Monto de un cobro que se cortó por la red y no se sabe si entró, o null. */
   retryTotal: number | null
+  /** Con qué motivo rechazaron el reintento sin poder fijarse si el cobro entró, o null. */
+  retryRejection: string | null
   onRetry: () => void
+  /** Abandonar ese cobro sin saber si entró: se ofrece siempre, con el riesgo escrito. */
+  onDiscard: () => void
   /**
    * Lo que pidieron durante el turno y quedó anotado (docs/decisions/2026-11-17-
    * consumos-anotados-al-turno.md). Sin anotados no hay bloque y el cobro queda como siempre.
    */
   consumos?: ConsumosView
+  /**
+   * Dónde va el deslizable de "Todo junto" (y su error) cuando el que llama tiene un pie fijo: el
+   * modal de cobro lo pone en `DialogFooter` (molde de modales, 2026-12-04). Es un portal: el
+   * deslizable sigue siendo de esta sección (mismo estado, misma clave y mismos handlers); solo
+   * cambia dónde se dibuja. Sin destino, va acá abajo como siempre.
+   */
+  ctaTarget?: HTMLElement | null
 }) {
   const pending = typeof booking.pending === 'number' ? booking.pending : 0
   const tabs = chargeTabs(booking, capacity)
@@ -121,6 +163,30 @@ export function HoyChargeSection({
   const includeConsumos =
     consumosItems.length > 0 && Boolean(consumos?.include) && canIncludeConsumos
   const extraCents = includeConsumos ? consumosCents : 0
+  const slide = useSlideRound(isPending)
+  const cta = splitCta(chargeCta(mode, pending, total, extraCents))
+
+  // Lo que cobra se desliza; con mouse es un clic (decisión 2026-12-03).
+  const chargeSlide = awaitingRetry ? null : (
+    <SlideToConfirm
+      key={slide.round}
+      pending={isPending}
+      label={cta.label}
+      detail={cta.detail}
+      icon={CHARGE_ICON}
+      // Mientras llegan los anotados no se cobra: sin saber si hay, saldría solo la cancha.
+      disabled={disabled || Boolean(consumos?.loading)}
+      onConfirm={() => {
+        const sends = willSend(lines, pending, includeConsumos)
+        slide.arm()
+        onSubmit()
+        return sends
+      }}
+    />
+  )
+  const errorText = error ? <Notice tone="error">{error}</Notice> : null
+  // En "Todo junto", con pie fijo, el deslizable y su error van juntos al pie.
+  const footerCta = tab === 'all' && ctaTarget ? ctaTarget : null
 
   return (
     <section className="flex flex-col gap-3">
@@ -139,7 +205,8 @@ export function HoyChargeSection({
             // tenía tres losas gritando a la vez.
             itemClassName={(active) =>
               cn(
-                choiceChipClass(active),
+                // Tres en fila: sin circulito, la elegida con tilde (decisión 2026-12-03).
+                choiceChipClass(active, { dot: tabs.available.length < 3 }),
                 // `px-1` en el teléfono: con `px-2`, a 375 px "Por jugador" se partía
                 // en dos renglones dentro de un segmento de 94 px.
                 'flex-1 px-1 text-sm sm:px-2',
@@ -161,22 +228,23 @@ export function HoyChargeSection({
           {consumos?.failed && (
             // "No hay anotados" y "no pudimos ver" no son lo mismo: sin este aviso un fallo
             // de lectura cobraba solo la cancha y las birras quedaban como fiado.
-            <div
+            <Notice
+              tone="warning"
               role="status"
-              className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2"
+              action={
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={consumos.onRetry}
+                  disabled={disabled}
+                  className="shrink-0"
+                >
+                  Reintentar
+                </Button>
+              }
             >
-              <p className={cn('text-sm font-medium', TONE_TEXT.warning)}>
-                No pudimos ver si hay consumos anotados.
-              </p>
-              <button
-                type="button"
-                onClick={consumos.onRetry}
-                disabled={disabled}
-                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-foreground underline underline-offset-2 hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:min-h-9"
-              >
-                Reintentar
-              </button>
-            </div>
+              No pudimos ver si hay consumos anotados.
+            </Notice>
           )}
           <div onFocus={selectAllOnFocus} onMouseDown={selectAllOnMouseDown}>
             <SplitPaymentFields
@@ -189,17 +257,9 @@ export function HoyChargeSection({
               showWords={touched}
             />
           </div>
-          {!awaitingRetry && (
-            <button
-              type="button"
-              onClick={onSubmit}
-              // Mientras llegan los anotados no se cobra: sin saber si hay, saldría solo la cancha.
-              disabled={disabled || Boolean(consumos?.loading)}
-              className={cn(PRIMARY_BUTTON, 'h-12 text-base')}
-            >
-              {isPending ? 'Procesando…' : chargeCta(mode, pending, total, extraCents)}
-            </button>
-          )}
+          {/* Sin pie fijo (detalle de la reserva), el error va arriba del deslizable (avisos, 2026-12-04). */}
+          {!footerCta && errorText}
+          {!footerCta && chargeSlide}
         </>
       )}
 
@@ -232,27 +292,35 @@ export function HoyChargeSection({
         />
       )}
 
-      {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-          token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-      {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-          {error}
-        </p>
-      )}
+      {footerCta
+        ? createPortal(
+            <>
+              {errorText}
+              {chargeSlide}
+            </>,
+            footerCta,
+          )
+        : tab === 'all'
+          ? null
+          : errorText}
       {awaitingRetry && (
         <>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          <Notice tone="error" title={retryRejection ?? undefined}>
             Se cortó la conexión y no sabemos si ese cobro entró. Reintentalo antes de cobrar otra
             cosa: si ya había entrado, no se cobra dos veces.
-          </p>
-          <button
+          </Notice>
+          {/* Reintenta el mismo cobro con la misma clave: no puede cobrar dos veces. */}
+          <Button
             type="button"
             onClick={onRetry}
             disabled={locked}
-            className={cn(PRIMARY_BUTTON, 'h-12 text-base')}
+            isLoading={isPending}
+            className="w-full"
           >
+            {!isPending && <RotateCw aria-hidden />}
             {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(retryTotal)}`}
-          </button>
+          </Button>
+          <DiscardRetry disabled={locked} onDiscard={onDiscard} />
         </>
       )}
     </section>
@@ -311,6 +379,7 @@ function TeamsTab({
           key={`${team}-${due}`}
           team={team}
           due={due}
+          bookingPending={pending}
           paidCents={Math.max(0, half - due)}
           reserveNote={reserveNote}
           playerCents={playerCents}
@@ -327,6 +396,7 @@ function TeamsTab({
 function TeamCard({
   team,
   due,
+  bookingPending,
   paidCents,
   reserveNote,
   playerCents,
@@ -337,6 +407,11 @@ function TeamCard({
 }: {
   team: 1 | 2
   due: number
+  /**
+   * Lo pendiente del turno entero: es contra lo que valida `submitTeamCharge`. Con `due` el
+   * deslizable volvía al principio como si fallara mientras el cobro igual salía.
+   */
+  bookingPending: number
   /** Lo que ya puso este equipo para su mitad. */
   paidCents: number
   /** Guardar el renglón de "Ya pagó" aunque este equipo no haya puesto nada. */
@@ -355,6 +430,7 @@ function TeamCard({
   // y repetido en media tarjeta ocupa tres renglones (en la notebook del mostrador
   // empujaba "Pagó uno" fuera de la vista).
   const touched = lines.length > 1 || line?.amountCents !== due
+  const slide = useSlideRound(isPending)
 
   if (due === 0) {
     return (
@@ -418,28 +494,34 @@ function TeamCard({
         groupLabel={`del Equipo ${team}`}
         showWords={touched}
       />
-      <button
-        type="button"
-        onClick={() => onCharge(lines, team)}
+      {/* El nombre accesible es "Cobrar $ 24.000 al Equipo 1": contiene el texto visible
+          (WCAG 2.5.3) y la segunda línea dice de qué equipo. */}
+      <SlideToConfirm
+        key={slide.round}
+        pending={isPending}
+        label={`Cobrar ${formatArs(amount)}`}
+        detail={`al Equipo ${team}`}
+        icon={CHARGE_ICON}
         disabled={disabled || amount <= 0}
-        // El nombre accesible contiene el texto visible ("Cobrar $24.000"): quien
-        // maneja por voz activa el botón diciendo lo que ve (WCAG 2.5.3). Mientras
-        // procesa, el texto visible es "Procesando…" y va también al nombre.
-        aria-label={`${isPending ? 'Procesando… ' : ''}Cobrar ${formatArs(amount)} al Equipo ${team}`}
-        className={cn(PRIMARY_BUTTON, 'h-11 text-sm md:h-10')}
-      >
-        {isPending ? 'Procesando…' : `Cobrar ${formatArs(amount)}`}
-      </button>
+        onConfirm={() => {
+          const sends = willSend(lines, bookingPending)
+          slide.arm()
+          onCharge(lines, team)
+          return sends
+        }}
+      />
       {canChargePlayer && (
-        <button
+        // Un toque por jugador: deslizar diez veces cansa (decisión 2026-12-03).
+        <Button
           type="button"
           onClick={() => onPlayerCharge(playerCents, line?.method ?? 'cash', team)}
           disabled={disabled}
           aria-label={`Pagó uno · ${formatArs(playerCents)} del Equipo ${team}`}
-          className="h-11 w-full rounded-lg border border-border bg-card text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-10"
+          className="w-full"
         >
+          <UserCheck aria-hidden />
           Pagó uno · {formatArs(playerCents)}
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -494,14 +576,17 @@ function PlayersTab({
           // y 56 px era un hueco oscuro más grande que el botón de "Todo junto".
           className="h-12 w-36 shrink-0 rounded-lg bg-card"
         />
-        <button
+        {/* Un toque por jugador: deslizar diez veces cansa (decisión 2026-12-03). */}
+        <Button
           type="button"
           onClick={() => onPartialCharge(amount, method)}
           disabled={disabled || amount <= 0}
-          className={cn(PRIMARY_BUTTON, 'h-12 text-base')}
+          aria-busy={isPending || undefined}
+          className="h-12 min-w-0 flex-1 md:h-12"
         >
+          {!isPending && <UserCheck aria-hidden />}
           {isPending ? 'Procesando…' : `Pagó uno · ${formatArs(amount)}`}
-        </button>
+        </Button>
       </div>
     </div>
   )

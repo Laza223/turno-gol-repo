@@ -1,12 +1,20 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import { listToChargeNow } from '@/lib/dashboard/today-board'
 import { formatArs } from '@/lib/format'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
+import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { ChargeCard } from './ChargeCard'
 import type { HoyCourt } from './HoyChargeModal'
 
@@ -72,61 +80,65 @@ export function CobrarVariosDialog({
         if (open) return
         // Igual que el modal de un turno: un cierre por error dejaría el resultado sin mirar.
         if (busy.current.size > 0) return
-        // Al cerrar se refresca siempre: un cobro cortado por la red pudo haber
-        // entrado, y el aviso de reintento vive en las tarjetas que se desmontan.
-        onMutated()
+        // Al cerrar se refresca: un cobro cortado por la red pudo haber entrado. El
+        // reintento queda guardado con su turno aunque las tarjetas se desmonten.
+        refreshKeepingCharges(onMutated)
         onClose()
       }}
     >
       <DialogContent
-        className="max-w-5xl grid-cols-1 gap-0 p-0 focus:outline-hidden md:max-h-[calc(100dvh-2rem)]"
+        size="work"
+        className="focus:outline-hidden md:max-h-[calc(100dvh-2rem)] md:w-[64rem]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
         }}
       >
-        <div className="border-b border-border p-4 pr-14 lg:p-5 lg:pr-14">
-          <DialogTitle className="font-display text-lg leading-tight">Cobrar turnos</DialogTitle>
-          <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+        <DialogHeader>
+          <DialogTitle>Cobrar turnos</DialogTitle>
+          <DialogDescription className="tabular-nums">
             {remainingCount === 0
               ? 'No queda nada por cobrar.'
               : `${remainingCount === 1 ? 'Falta cobrar 1 turno' : `Faltan cobrar ${remainingCount} turnos`} · ${formatArs(remaining)}`}
-          </p>
-        </div>
-        <ul className="grid min-h-0 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:p-5 xl:grid-cols-3">
-          {cards.map((booking) => (
-            <li key={booking.id} className="flex flex-col">
-              <ChargeCard
-                booking={booking}
-                courtName={courts.find((c) => c.id === booking.courtId)?.name ?? 'Cancha'}
-                capacity={courts.find((c) => c.id === booking.courtId)?.capacity}
-                nowMs={nowMs}
-                actions={actions}
-                onMutated={onMutated}
-                onOpenFull={() => onOpenBooking(booking.id)}
-                onBusyChange={onBusyChange}
-                extraActions={
-                  // Toda tarjeta acá ya terminó y debe plata: solo falta que la
-                  // pantalla haya cableado las acciones (Hoy y la Grilla lo hacen).
-                  actions.writeOffBookingAction &&
-                  actions.undoWriteOffAction &&
-                  (booking.pending ?? 0) > 0 ? (
-                    <WriteOffButton
-                      bookingId={booking.id}
-                      pendingCents={booking.pending ?? 0}
-                      paidCents={booking.totalPaid ?? 0}
-                      actions={{
-                        writeOffBookingAction: actions.writeOffBookingAction,
-                        undoWriteOffAction: actions.undoWriteOffAction,
-                      }}
-                      onDone={onMutated}
-                    />
-                  ) : undefined
-                }
-              />
-            </li>
-          ))}
-        </ul>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {cards.map((booking) => (
+              <li key={booking.id} className="flex flex-col">
+                <ChargeCard
+                  booking={booking}
+                  courtName={courts.find((c) => c.id === booking.courtId)?.name ?? 'Cancha'}
+                  capacity={courts.find((c) => c.id === booking.courtId)?.capacity}
+                  nowMs={nowMs}
+                  actions={actions}
+                  onMutated={onMutated}
+                  onOpenFull={() => onOpenBooking(booking.id)}
+                  onBusyChange={onBusyChange}
+                  extraActions={(disabled) =>
+                    // Toda tarjeta acá ya terminó y debe plata: solo falta que la
+                    // pantalla haya cableado las acciones (Hoy y la Grilla lo hacen).
+                    actions.writeOffBookingAction &&
+                    actions.undoWriteOffAction &&
+                    (booking.pending ?? 0) > 0 ? (
+                      <WriteOffButton
+                        bookingId={booking.id}
+                        pendingCents={booking.pending ?? 0}
+                        paidCents={booking.totalPaid ?? 0}
+                        actions={{
+                          writeOffBookingAction: actions.writeOffBookingAction,
+                          undoWriteOffAction: actions.undoWriteOffAction,
+                        }}
+                        disabled={disabled}
+                        onDone={onMutated}
+                      />
+                    ) : null
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

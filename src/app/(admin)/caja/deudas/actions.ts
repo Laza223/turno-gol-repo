@@ -19,7 +19,7 @@ import {
   WRITTEN_OFF_CHARGE_ERROR,
 } from '@/modules/bookings/booking.write-off'
 import { BookingValidationError } from '@/modules/bookings/booking.errors'
-import type { ActionResult } from '@/shared/types/action-result'
+import { rejectUncheckedKey, type ActionResult } from '@/shared/types/action-result'
 import { formatArs } from '@/lib/format'
 import { getBookingCharges } from '@/app/(admin)/reservas/queries'
 
@@ -46,11 +46,11 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
   const auth = await requireOperatorStaff({ allowExpired: true })
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   const { bookingId, charges, clientIdempotencyKey } = parsed.data
   // El wire habla `team` (mismo nombre que manda el cliente); el service habla
@@ -87,12 +87,6 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
     if (!booking) {
       return { success: false as const, error: 'No se encontró la reserva.' }
     }
-    if (booking.status !== 'completed') {
-      return {
-        success: false as const,
-        error: 'Este turno cambió de estado y ya no se cobra desde acá. Actualizá la página.',
-      }
-    }
 
     // 🟡 4 de la revisión de la tanda #319-#324: acá se comparaba el total
     // COMPLETO de `charges` contra el pendiente, sin excluir las líneas ya
@@ -112,6 +106,16 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
       return { success: false as const, error: idempotent.error }
     }
     const newCharging = idempotent.newChargingCents
+
+    // El estado se exige solo para plata NUEVA, y después de mirar la clave: el
+    // reintento de un cobro que ya entró contesta éxito aunque el turno haya
+    // cambiado desde entonces.
+    if (newCharging > 0 && booking.status !== 'completed') {
+      return {
+        success: false as const,
+        error: 'Este turno cambió de estado y ya no se cobra desde acá. Actualizá la página.',
+      }
+    }
 
     // Solo se valida lo NUEVO: un reintento sin líneas nuevas ya fue aceptado.
     if (newCharging > 0) {

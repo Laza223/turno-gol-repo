@@ -200,17 +200,16 @@ Supabase Pro y Vercel Pro se activan con la tarjeta desde el dashboard de cada u
 ## 5. Cómo se cambia el código (el ciclo)
 
 ```
-escribo código → PR → CI corre los tests → mergeo → Vercel deploya solo
-                                                          │
-                                    ⚠️ SI HAY MIGRACIÓN ───┘
-                                    hay que aplicarla A MANO a la base
+escribo código → PR → corren las pruebas → mergeo → se publica solo (web, worker y base)
+                              │
+                              └── si falla alguna obligatoria, GitHub no deja mergear
 ```
 
-**El punto flojo, y el más importante de este manual:** cuando un cambio incluye una migración (algo que modifica la estructura de la base), el pipeline **NO la aplica a producción**. Vercel sube el código nuevo igual. Resultado: código nuevo hablándole a una base vieja.
+**El candado (desde el 2026-12-03):** para sumar un cambio a la versión principal tienen que pasar seis pruebas. No hace falta que nadie lo apruebe. En una urgencia podés saltearlo desde la pantalla del PR; usalo solo si sabés por qué falló. Cuáles son y qué no cubren: `CONTRIBUTING.md` §3.
 
-**Ya pasó tres veces.** La última se encontró el 2026-07-26: producción estaba 7 migraciones atrás.
+Es el único freno: **la publicación no vuelve a esperar las pruebas** después del merge.
 
-Por eso: **cada vez que mergees algo que toque la base, hay que aplicar la migración aparte.** Hoy lo hace Claude cuando se lo pedís. La fase **D7** de la auditoría existe para automatizar esto y que deje de depender de que alguien se acuerde.
+**Las migraciones** (cambios en la estructura de la base) se aplican solas al mergear (`MIGRATIONS.md`). Pueden llegar un rato antes o después que la web, y por eso tienen que ser compatibles hacia atrás. Antes se aplicaban a mano y se olvidó tres veces.
 
 ### Antes de un lanzamiento importante
 ```bash

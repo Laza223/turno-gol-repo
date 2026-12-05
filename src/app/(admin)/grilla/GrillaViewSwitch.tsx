@@ -4,6 +4,7 @@ import { VIEW_SWITCH_TRACK, viewSwitchItemClass } from '@/components/ui/view-swi
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 import { addDays } from '@/lib/booking/grid-cells'
 import { weekDays } from '@/lib/booking/week-grid'
@@ -34,8 +35,8 @@ function weekLabel(date: string): string {
   return `${first} – ${last.getUTCDate()} ${month}`
 }
 
-const ICON_BTN =
-  'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-9 lg:w-9'
+/** Flechas de la semana: círculo gris (rediseño de botones 2026-12-03, 10A). */
+const ICON_BTN = buttonVariants({ variant: 'secondary', size: 'icon', className: 'shrink-0' })
 
 /**
  * "Día | Semana" de la Grilla y, en la semana, qué cancha mirar y a qué semana ir.
@@ -96,7 +97,7 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
           aria-label="Semana anterior"
           className={ICON_BTN}
         >
-          <ChevronLeft aria-hidden className="h-4 w-4" />
+          <ChevronLeft aria-hidden />
         </Link>
         <span className="min-w-24 whitespace-nowrap text-center text-sm font-semibold tabular-nums text-foreground">
           {weekLabel(date)}
@@ -106,11 +107,11 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
           aria-label="Semana siguiente"
           className={ICON_BTN}
         >
-          <ChevronRight aria-hidden className="h-4 w-4" />
+          <ChevronRight aria-hidden />
         </Link>
         <Link
           href={`/grilla?view=week&court=${courtId}`}
-          className="flex h-9 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className={buttonVariants({ variant: 'outline', size: 'sm', className: 'shrink-0' })}
         >
           Hoy
         </Link>

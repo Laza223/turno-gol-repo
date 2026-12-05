@@ -43,13 +43,20 @@ const KAPSO_WARN_RATIO = 0.8
 /** Un entrante sin procesar de hace más que esto ya es una cola trabada, no un turno lento. */
 const BACKLOG_ALERT_MINUTES = 5
 
-type OpsSnapshot = { now: Date; cycleTotal: number; backlog: number; botErrorPaused: number }
+type OpsSnapshot = {
+  now: Date
+  cycleTotal: number
+  backlog: number
+  botErrorPaused: number
+  /** Arranque del ciclo de Kapso. Si falta, el del plan vigente. */
+  anchor?: Date
+}
 
 /** Qué alertas corresponden a esta foto. Pura: el dedupe y el envío van aparte. */
 export function pickOpsAlerts(s: OpsSnapshot): OpsAlert[] {
   const alerts: OpsAlert[] = []
   // Clave por ciclo de Kapso: un aviso de cada nivel hasta que el cupo se reinicia.
-  const cycle = kapsoCycleWindow(s.now)
+  const cycle = kapsoCycleWindow(s.now, s.anchor)
   const limit = KAPSO_PLAN.messagesPerCycle
   const resetDay = formatDayHeader(artDateOf(cycle.toUtc))
 
@@ -425,16 +432,23 @@ async function syncConnectionStatus(
   }
 }
 
-/** Un tick del cron. `db` es el pool worker: tablas cross-tenant y `ops_alerts` deny-all. */
-export async function runWhatsappOpsAlerts(db: Db, now: Date = new Date()): Promise<void> {
+/**
+ * Un tick del cron. `db` es el pool worker: tablas cross-tenant y `ops_alerts` deny-all.
+ * `anchor` existe para los tests: fijan uno propio y no dependen del plan vigente.
+ */
+export async function runWhatsappOpsAlerts(
+  db: Db,
+  now: Date = new Date(),
+  anchor: Date = KAPSO_PLAN.cycleAnchor,
+): Promise<void> {
   const link = { path: '/super-admin/whatsapp', label: 'Abrir el monitor del bot' }
   const [cycleTotal, backlog, botErrorPaused] = await Promise.all([
-    getCycleMessageTotal(db, now),
+    getCycleMessageTotal(db, now, anchor),
     countInboundBacklog(db, BACKLOG_ALERT_MINUTES),
     countBotErrorPaused(db),
   ])
   // 100% y 80% en el mismo tick ya se resolvieron en `pickOpsAlerts`: un solo mail.
-  await sendOpsAlerts(db, pickOpsAlerts({ now, cycleTotal, backlog, botErrorPaused }), link)
+  await sendOpsAlerts(db, pickOpsAlerts({ now, cycleTotal, backlog, botErrorPaused, anchor }), link)
   // Lo que deja de llegar: no hay mensaje guardado que lo cuente.
   const [silent, rejections] = await Promise.all([
     silentWithFlag(db, now),

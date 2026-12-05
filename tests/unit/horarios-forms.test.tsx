@@ -27,6 +27,9 @@ vi.mock('react', async (importOriginal) => {
     ],
   }
 })
+// Un guardado sin nada que revisar se avisa con un toast (avisos, 2026-12-04).
+const toastMock = vi.fn()
+vi.mock('@/hooks/use-toast', () => ({ toast: (...args: unknown[]) => toastMock(...args) }))
 vi.mock('react-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-dom')>()
   return {
@@ -134,11 +137,16 @@ describe('HorariosForms — feedback (#19)', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
-  it('sin huecos que completar, el aviso de guardado no menciona precios', () => {
+  it('sin huecos que completar, el guardado se avisa con un toast que no menciona precios', () => {
+    toastMock.mockClear()
+    formState.mockReturnValue(undefined)
+    const { rerender } = render(<HorariosForm hours={{}} action={noopAction} />)
+    expect(toastMock).not.toHaveBeenCalled()
+    // La action devolvió un resultado nuevo.
     formState.mockReturnValue({ success: true })
-    render(<HorariosForm hours={{}} action={noopAction} />)
-    fireEvent.submit(screen.getByRole('button', { name: 'Guardar horarios' }).closest('form')!)
-    expect(screen.getByRole('status').textContent).toBe('Horarios guardados.')
+    rerender(<HorariosForm hours={{}} action={noopAction} />)
+    expect(toastMock).toHaveBeenCalledWith({ title: 'Horarios guardados.', variant: 'success' })
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })
 

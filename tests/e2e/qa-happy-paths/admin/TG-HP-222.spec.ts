@@ -67,7 +67,10 @@ test.describe('TG-HP-222 — Settings reservas: seña + reservas online + antici
         await page.getByRole('button', { name: '24 hs' }).click()
 
         await page.getByRole('button', { name: 'Guardar cambios' }).click()
-        await expect(page.getByText('Cambios guardados.')).toBeVisible({ timeout: 10_000 })
+        // exact: el anuncio de Radix ("Notification Cambios guardados.") también lo contiene (es un toast).
+        await expect(page.getByText('Cambios guardados.', { exact: true })).toBeVisible({
+          timeout: 10_000,
+        })
 
         // DB layer.
         ;[row] = await runSql<{

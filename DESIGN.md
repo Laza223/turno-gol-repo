@@ -157,31 +157,31 @@ components:
     backgroundColor: '{colors.primary}'
     textColor: '{colors.primary-foreground}'
     typography: '{typography.label}'
-    rounded: '{rounded.lg}'
-    padding: '8px 16px'
-    height: '40px'
+    rounded: '{rounded.full}'
+    padding: '0 16px'
+    height: '48px'
   button-primary-hover:
     backgroundColor: 'hsl(163 94% 24% / 0.9)'
   button-outline:
     backgroundColor: '{colors.card}'
     textColor: '{colors.foreground}'
     typography: '{typography.label}'
-    rounded: '{rounded.lg}'
-    padding: '8px 16px'
-    height: '40px'
+    rounded: '{rounded.full}'
+    padding: '0 16px'
+    height: '48px'
   button-ghost:
     textColor: '{colors.foreground}'
     typography: '{typography.label}'
-    rounded: '{rounded.lg}'
-    padding: '8px 16px'
-    height: '40px'
+    rounded: '{rounded.full}'
+    padding: '0 16px'
+    height: '48px'
   button-destructive:
-    backgroundColor: '{colors.destructive}'
-    textColor: '#ffffff'
+    backgroundColor: '{colors.card}'
+    textColor: 'hsl(0 74% 42%)'
     typography: '{typography.label}'
-    rounded: '{rounded.lg}'
-    padding: '8px 16px'
-    height: '40px'
+    rounded: '{rounded.full}'
+    padding: '0 16px'
+    height: '48px'
   input:
     backgroundColor: '{colors.card}'
     textColor: '{colors.foreground}'
@@ -208,7 +208,7 @@ components:
   dialog:
     backgroundColor: '{colors.card}'
     rounded: '{rounded.2xl}'
-    padding: '24px'
+    padding: '20px'
   tooltip:
     backgroundColor: '{colors.foreground}'
     textColor: '{colors.background}'
@@ -394,7 +394,7 @@ Radios: píldora para botones, chips y barras; 18 a 24 px para piezas internas; 
 
 - **Cobrado** (`success`: hsl(142 72% 29%) = green-700 · `success-dark`: hsl(142 70% 45%)): confirmado, jugado, cobrado, ingreso.
 - **Pendiente** (`warning`: hsl(32 95% 44%) = amber-600 · `warning-dark`: hsl(38 92% 50%)): esperando seña, atención.
-- **Informativo** (`info`: hsl(221 83% 53%) = blue-600 · `info-dark`: hsl(217 91% 60%) = blue-500): en proceso (MercadoPago), confirmado a cobrar, avisos neutros. El azul de MercadoPago se permite solo dentro del contexto de pago.
+- **Informativo** (`info`: hsl(221 83% 53%) = blue-600 · `info-dark`: hsl(217 91% 60%) = blue-500): en proceso (MercadoPago), confirmado a cobrar, el aviso de "dato" y la banda de prueba terminada. El azul de MercadoPago se permite solo dentro del contexto de pago.
 - **Peligro** (`destructive`: hsl(0 72% 51%) = red-600, igual en los dos temas): borrar, ausente, egreso, error y el turno jugado y no cobrado ("No cobrado", decisión del dueño del 2026-09-25: es plata que no entró).
 
 Los rótulos sobre un tinte de estado usan la escala 800 en claro y 300 en oscuro (rojo: 700 y 300). Esas clases, los tintes al 10/15 % y el borde izquierdo de la grilla salen de `TONE_BADGE`, `TONE_TEXT`, `TONE_TINT` y `TONE_BORDER` en `src/lib/status-tone.ts`, con siete tonos: `success`, `warning`, `info`, `destructive`, `neutral`, `brand` y `plus` (este último no es un estado: ver TurnoGol Plus).
@@ -470,7 +470,7 @@ El panel es un marco fijo con el contenido en el medio. En `lg` (1024 px) aparec
 - **Capas (z-index):** barra superior 20 · riel 30 · barra inferior y velo de diálogo 40 · diálogo, sheet, popover, menú y tooltip 50 · toasts 100.
 - **Scroll en touch:** con `pointer: coarse` no se dibuja barra de scroll (`scrollbar-width: none` en `@layer base`; una utilidad `scrollbar-thin` explícita sigue ganando). Con mouse no cambia.
 - **Scroll interno:** una lista que scrollea adentro de una tarjeta (el catálogo y el ticket de Vender) lleva barra fina con las utilidades nativas de Tailwind: `scrollbar-thin scrollbar-thumb-muted-foreground/45 scrollbar-track-transparent`. La barra del sistema, en oscuro, es un bloque gris claro que pesa más que la lista. No se define una utilidad propia con un nombre que Tailwind ya usa.
-- **Bandas de estado:** la banda a lo ancho de arriba (`StatusBanner`) es solo para lo que afecta el servicio: pago vencido, cuenta suspendida o cancelada, servicio degradado. El período de prueba no es una banda: vive en el riel (ver Navigation).
+- **Bandas de estado:** la banda de arriba (`StatusBanner`) es solo para lo que afecta el servicio: pago vencido, cuenta suspendida o cancelada, prueba terminada, servicio degradado; y "Confirmá tu mail" (`EmailVerifyBanner`). Es un aviso en modo banda (Components › Cards, "Aviso"): una tarjeta blanca con franja de color, dentro del margen de la página y arriba de todo el contenido. El período de prueba en curso no es una banda: vive en el riel (ver Navigation).
 
 ## Elevation & Depth
 
@@ -484,7 +484,7 @@ El portal es el mundo del vidrio, en los dos temas: la profundidad sale de la re
 - **Tarjeta en oscuro** (`box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 24px 50px -34px rgba(0,0,0,.9)` sobre `rgba(255,255,255,.03)` con `blur(12px)`): la misma receta en vidrio.
 - **Tarjeta con levante** (`.card-premium-interactive`: al hover sube 4 px en 250 ms y suma un resplandor esmeralda): la llevan las tarjetas clickeables, que además suman `cursor-pointer`, y los KPI de `StatCard`, que levantan sin cursor de clic.
 - **Tarjeta de trabajo** (`shadow-xs`): formularios, tablas y listas sobre `bg-card` con borde. Es la sombra más usada del panel; el botón `outline` lleva la misma.
-- **Botones con relleno** (`shadow-md shadow-primary/20`, al hover `shadow-lg shadow-primary/30` y sube 2 px; el destructivo, `shadow-red-600/20`): las únicas sombras de color en un control. **En retirada (2026-12-01):** el dueño pidió sacar el botón verde con sombra que se levanta y aprobó el botón con relleno plano (sin sombra de color ni salto al hover) en la tarjeta de turnos libres de Hoy. `Button` todavía trae la sombra por defecto: el resto migra con la Fase 2 del panel en el teléfono; una pieza nueva no la estrena.
+- **Botones con relleno:** sin sombra de color ni salto al hover. El dueño pidió sacar el botón verde con sombra que se levanta (2026-12-01) y el rediseño de botones (2026-12-03) lo retiró del `Button`; solo `classicButtonClass` la conserva, en las vistas que quedaron como estaban.
 - **Capas flotantes** (`shadow-lg` popover, `shadow-xl` menú, `shadow-2xl` diálogo y sheet): sobre un velo negro al 50 % (70 % en oscuro) con `backdrop-blur-xs`. El diálogo va al 95 % de opacidad con `backdrop-blur-md` y el menú al 90 %.
 
 ### Named Rules
@@ -495,20 +495,31 @@ El portal es el mundo del vidrio, en los dos temas: la profundidad sale de la re
 
 ## Shapes
 
-Los escalones chicos salen del radio base `--radius: 0.5rem`: `sm` 4 px, `md` 6 px (ítems chicos, skeleton, tooltip) y `lg` 8 px (botones, campos, chips de opción). `xl` 12 px (tarjetas destacadas, popovers, menús, estados vacíos) y `2xl` 16 px (diálogos, la banda del `PageHeader`, la esquina superior de la hoja inferior) son los de Tailwind y no se mueven si cambia `--radius`; `.card-premium` calcula sus 12 px como `--radius` + 4 px. Pastillas y avatares van en `rounded-full`. Los ítems del riel usan 10 px. **El portal no usa estos escalones:** píldora para botones, chips y barras; 18 a 24 px en piezas internas (campo 18, hora 20); 28 a 36 px en tarjetas y hojas (barra de "Reservar" y tarjeta de vidrio 28, hoja 32).
+Los escalones chicos salen del radio base `--radius: 0.5rem`: `sm` 4 px, `md` 6 px (ítems chicos, skeleton, tooltip) y `lg` 8 px (campos). `xl` 12 px (tarjetas destacadas, popovers, menús, estados vacíos) y `2xl` 16 px (diálogos en la compu, la banda del `PageHeader`) son los de Tailwind y no se mueven si cambia `--radius`; `.card-premium` calcula sus 12 px como `--radius` + 4 px. Botones, chips de opción, pastillas y avatares van en `rounded-full` (rediseño de botones, 2026-12-03). Los ítems del riel usan 10 px y la hoja de abajo del panel (los modales en el teléfono), 20 px en las dos esquinas de arriba. **El portal no usa estos escalones:** píldora para botones, chips y barras; 18 a 24 px en piezas internas (campo 18, hora 20); 28 a 36 px en tarjetas y hojas (barra de "Reservar" y tarjeta de vidrio 28, hoja 32).
 
 El borde es de 1 px en `border-border` y lo aplica `globals.css` a todo. Tres firmas de forma se repiten: el **borde izquierdo de 3 px** que identifica el estado de un turno en la grilla (legible en densidad alta y para daltónicos, porque la posición no cambia), el **rayado diagonal** (135°, cada 6 px sobre `muted`) de lo bloqueado a propósito, y el **anillo inset** de 1 px de los badges.
 
 ## Components
 
-Todas las primitivas viven en `src/components/ui/` y consumen solo tokens semánticos: por eso el cambio de tema no necesita parches por vista. Los íconos son Lucide, la única librería: 16 px en controles, 14 px al lado de texto de 12 px (avisos, variaciones, links en línea), 12 px dentro de un badge y 20 px en la navegación.
+Todas las primitivas viven en `src/components/ui/` y consumen solo tokens semánticos: por eso el cambio de tema no necesita parches por vista. Los íconos son Lucide, la única librería: 16 px en controles, 18 px en un aviso, 14 px al lado de texto de 12 px (variaciones, links en línea), 12 px dentro de un badge y 20 px en la navegación.
 
 ### Buttons
 
-- **Shape:** esquina de 8 px (`rounded-lg`); el tamaño `sm` baja a 6 px.
-- **Primary:** relleno `primary` con texto `primary-foreground`, 14 px en peso 500, alto de 44 px en el teléfono y 40 px desde 768 px (`h-11 md:h-10`), `px-4`. Uno por vista; si hay dos acciones importantes, la segunda es `outline`. Un botón que mueve plata es siempre `<Button>` (o `bg-primary text-primary-foreground`) y su rótulo dice el efecto y el monto: "Cobrar $ 12.500", no "Confirmar" (excepción del portal, fijada en el brief de la reserva: "Pagar la seña" no lleva el monto, que está en el resumen justo arriba; con los precios ocultos no se puede decir, y el rótulo es el mismo en los dos casos para que el botón no cambie según el complejo). `bg-emerald-600` está bloqueado por ESLint (con texto blanco no llega a AA).
-- **Hover / Focus:** el primario baja al 90 %, sube 2 px y agranda la sombra; al apretar se achica al 97 %. El foco es un anillo de 2 px en `ring` con 2 px de separación, que aparece sin transición. Los asíncronos usan `isLoading`: pelotita `TgBallSpinner` de 16 px más `disabled`, nunca un doble envío silencioso.
-- **Secondary / Ghost / Tertiary:** `outline` (borde `input`, fondo `card`, hover `accent`), `secondary`, `ghost` (solo hover `accent`), `destructive` (rojo, se separa del cancelar) y `link` (`text-emerald-700 dark:text-emerald-400`, subrayado al hover). Un botón que es solo ícono (`size="icon"`, 44/40 px) lleva `aria-label` y `Tooltip`.
+Cada tipo de botón tiene su diseño, elegido por el dueño con fotos vista por vista ([decisión del 2026-12-02](docs/decisions/2026-12-02-rediseno-botones.md), donde está qué botón va con qué tipo en cada pantalla). Esto es del panel y de lo que mueve plata o es un sí o no en el portal; el resto del vidrio sigue con sus píldoras (Components › Portal de vidrio).
+
+- **Shape y tamaño:** píldora (`rounded-full`), 14 px en peso 600. **48 px de alto en el teléfono y 40 px desde 768 px** (`h-12 md:h-10`), en todos los tamaños: `sm` solo achica el texto y el padding. Ningún botón mide menos. Palabra y, si lo tiene, ícono: el color nunca es la única pista.
+- **Abre algo o pasa de paso (`default`):** verde `primary`; el ícono va en un círculo blanco pegado al borde (36 px, 32 px desde `md`; lo arma solo el botón según de qué lado esté el ícono). Sin ícono solo "Enviar invitación", "Agregar" (días cerrados) y "Guardar cambios" (reservas).
+- **Secundario (`outline`):** blanca con contorno fino de 1,5 px en `foreground` al 30 %.
+- **Peligroso (`destructive`):** blanca con contorno rojo y texto `red-700`/`red-300`, con ícono. Solo abre la confirmación.
+- **Mueve plata o no tiene vuelta atrás (`SlideToConfirm`, `src/components/actions/`):** en el teléfono se confirma **deslizando** el círculo hasta el final (verde, o rojo si es peligroso). Funciona con el dedo, el mouse y Enter; un toque solo no confirma y muestra "Arrastrá hasta el final"; si la acción falla, el círculo vuelve al principio y el error queda abajo. **Con mouse (`pointer-fine`) es un botón de un clic**: verde con el ícono en círculo, o contorno rojo. Un rótulo largo se parte en dos renglones ("Cobrar $ 60.000" / "y dar por jugado"). El "Volver" o "Cancelar" va debajo, en contorno.
+- **Sí o no (`DecisionButtons`):** dos píldoras del mismo ancho; el "no" en gris (`secondary`) con flecha o cruz y el "sí" relleno (verde, o rojo `destructive-solid` si es delicado pero reversible: pausar una cancha, sacar un acceso) con tilde.
+- **WhatsApp (`whatsapp`):** blanca con el ícono en un círculo verde (`--color-whatsapp`) y la palabra.
+- **Copiar (`CopyField`):** el link adentro de la píldora y "Copiar" al final, en una sola pieza.
+- **Solo ícono (`size="icon"`, `secondary`):** círculo gris de 48/40 px; lleva `aria-label` y `Tooltip`.
+- **Botón de texto (`link`):** subrayado, sin fondo; el blanco táctil igual mide 48/40 px. Un link dentro de una frase sigue siendo link del texto.
+- **`classicButtonClass`:** el botón de antes, solo para lo que el dueño eligió dejar como estaba (Caja › Productos y Reposición, "Quitar" un día cerrado). No se usa en nada nuevo.
+- Un botón que mueve plata dice el efecto y el monto: "Cobrar $ 12.500", no "Confirmar" (excepción del portal, fijada en el brief de la reserva: "Pagar la seña" no lleva el monto, que está en el resumen justo arriba; con los precios ocultos no se puede decir, y el rótulo es el mismo en los dos casos para que el botón no cambie según el complejo). `bg-emerald-600` está bloqueado por ESLint (con texto blanco no llega a AA).
+- **Hover / Focus:** el relleno baja al 90 % (el de contorno pasa a `accent`); al apretar se achica al 97 %. El foco es un anillo de 2 px en `ring` con 2 px de separación, que aparece sin transición. Los asíncronos usan `isLoading`: pelotita `TgBallSpinner` de 16 px más `disabled`, nunca un doble envío silencioso.
 
 ### Portal de vidrio: piezas y movimiento
 
@@ -551,8 +562,9 @@ Las specs de cada pantalla del portal están en sus briefs: ver Specs por pantal
 
 - **Alcance:** lo que sigue es del Mostrador. Los días y las horas de la reserva de la ficha (`DayList`, `HourGrid`) y los chips de tamaño del buscador son piezas del portal: están en [`src-app-public-slug.md`](.impeccable/surfaces/src-app-public-slug.md) y en Components › Portal de vidrio.
 - **Style:** el badge de estado (`StatusBadge`) es una pastilla con tinte del tono al 10 % (15 % en oscuro), rótulo 800/300, anillo inset al 25 % (40 % en oscuro) e ícono de 12 px. El ícono, el rótulo y el tono de cada estado salen de una tabla única por dominio: `src/lib/booking/slot-visual.ts` para los turnos (grilla, reservas y detalle) y un `status-visual.tsx` por módulo para canchas, turnos fijos y equipo. Así el panel y el portal dicen lo mismo, y un badge nuevo no inventa su propio mapa de colores.
-- **Dos recetas de "elegir" y nada más** (`src/components/ui/view-switch.ts`, aprobadas por el dueño el 2026-12-01). **Cambiar de vista** ("Grilla | Agenda", "Día | Semana", "Próximos | Pasados", "Cuentas | Productos", "Personas | Turnos fijos", las secciones de un torneo): el segmento gris (`VIEW_SWITCH_TRACK` + `viewSwitchItemClass`, también lo dibuja `ScrollTabs`) con la elegida en blanco, 44 px en el teléfono; ya no hay pestañas con subrayado. **Filtrar una lista o elegir una opción** (estados de la Agenda, "Dejaron de venir", los movimientos de Caja, el estado de los turnos fijos): el chip de `filterChipClass`/`choiceChipClass`, 44 px, que baja de renglón (`flex-wrap`) y nunca se esconde en una tira con scroll. En la Agenda solo se muestran los estados con turnos (más el elegido); sin ninguno, no hay fila. Nada de píldoras rellenas de verde ni chips redondos de 32 px.
-- **State:** las opciones elegibles (`RadioChip`) son tarjetas de 44 px de alto con borde `border`; la elegida pasa a borde `primary` y fondo `primary` al 5 % (10 % en oscuro).
+- **Dos recetas de "elegir" y nada más** (`src/components/ui/view-switch.ts`, aprobadas por el dueño el 2026-12-01). **Cambiar de vista** ("Grilla | Agenda", "Día | Semana", "Próximos | Pasados", "Cuentas | Productos", "Personas | Turnos fijos", las secciones de un torneo): el segmento gris (`VIEW_SWITCH_TRACK` + `viewSwitchItemClass`, también lo dibuja `ScrollTabs`) con la elegida en blanco, 44 px en el teléfono; ya no hay pestañas con subrayado. **Filtrar una lista o elegir una opción** (estados de la Agenda, "Dejaron de venir", los movimientos de Caja, el estado de los turnos fijos): el chip de `filterChipClass`/`choiceChipClass` (48 px en el teléfono, 40 con mouse), que baja de renglón (`flex-wrap`) y nunca se esconde en una tira con scroll. En la Agenda solo se muestran los estados con turnos (más el elegido); sin ninguno, no hay fila. Nada de píldoras rellenas de verde ni chips redondos de 32 px.
+- **State:** las opciones elegibles (`RadioChip`) son tarjetas redondeadas de 48/40 px con contorno de 1,5 px y circulito; la elegida pasa a borde `primary`, fondo `primary` al 10 % (15 % en oscuro) y circulito lleno ("contorno que se rellena", 2026-12-03).
+- **Circulito o tilde (Lazar, 2026-12-03):** las opciones de a dos por renglón llevan circulito; de a tres o más en fila (medios de pago, Todo / Turnos / Cantina, 30 % / 50 %…) y los filtros van sin circulito y la elegida suma un tilde (`choiceChipClass(active, { dot: false })`).
 - **Segmentos de elección:** los que eligen una opción entre pocas usan `choiceChipClass` (`src/components/ui/segmented-control.tsx`), con el look de `RadioChip` y el peso como pista que no es color (semibold la elegida, medium el resto). Hoy: "¿Cómo pagan?" del cobro, el método de pago, y en el alta "¿Cobraste algo ahora?", el tipo de reserva en el teléfono, "Repetición", "Precio", "Quién" y "Motivo"; también "Precio" en Editar turno y las horas de Mover turno. Lo elegido nunca va con relleno `primary` sólido: ese verde es del botón que cobra o confirma (The One Voice Rule). Al lado de "Cobrar", una pestaña en verde sólido hacía dos o tres losas gritando a la vez (refinamiento del 2026-10-31). La tira de días de la Grilla y su calendario usan el mismo borde y tinte para el día elegido, y borde punteado para hoy.
 
 ### Cards / Containers
@@ -561,11 +573,12 @@ Las specs de cada pantalla del portal están en sus briefs: ver Specs por pantal
 - **Background:** `card` sobre el fondo slate; en oscuro, vidrio. No hay primitiva `Card`: la superficie es `.card-premium` o `bg-card` con borde.
 - **Shadow Strategy:** ver Elevation & Depth. Una tarjeta de trabajo (formulario, tabla, lista) es `bg-card` con borde y `shadow-xs`; `.card-premium` es para lo destacado.
 - **Border:** 1 px `border`; la destacada suma el borde superior esmeralda de 2 px.
-- **Internal Padding:** 20 px (`p-5`) en `StatCard`, 24 px (`p-6`) en diálogos y tarjetas de formulario.
+- **Internal Padding:** 20 px (`p-5`) en `StatCard`, 24 px (`p-6`) en diálogos y tarjetas de formulario (20 px en el teléfono).
+- **Formularios (decisión del dueño, 2026-12-04, [`docs/decisions/2026-12-04-formularios.md`](docs/decisions/2026-12-04-formularios.md)):** en una página (Canchas, Fijos, Ajustes) cada tema es su tarjeta de trabajo (`FormSection`, `src/components/ui/form-field.tsx`: `bg-card`, borde, `shadow-xs`, esquina de 12 px), con título en Inter 600 de 16 px y, si hace falta, una línea gris debajo; 12 px entre tarjetas, y adentro ni líneas ni otras cajas. Los botones van en su propia tarjeta al final (fija abajo donde ya lo era, como Canchas); un resumen al costado (Nuevo turno fijo, "Así lo ve el jugador") es su propia tarjeta. En un modal, las partes van con `ModalSection`: su título de 16 px y una línea fina de lado a lado entre una y otra; un modal chico sin títulos (Registrar movimiento) las separa solo con la línea.
 - **KPI:** `StatCard` es el único formato de KPI: rótulo, cifra en Archivo tabular, ícono en cuadrado tintado y variación opcional. El total que resume una noche o un mes (Caja › Cuentas, Métricas) no es un KPI suelto: va como cifra en `font-display` de 30 px arriba de su tarjeta, sin ícono.
 - **Encabezado de página (`PageHeader`):** banda de esquina 16 px con el degradé `.page-header-band`, ícono en cuadrado de 48 px con halo esmeralda, título en Archivo y acciones a la derecha. Es el encabezado de las vistas que no usan el hueco de la barra superior (ver Layout). Con `topBar`, debajo de `lg` no se dibuja: el título va a la barra superior (`AdminTitleBar`, ver Layout).
 - **Estados:** el vacío (`EmptyState`) es didáctico (ícono, qué es esto, una acción) con borde punteado, y ofrece la misma acción que la pantalla que lo rodea. El error dice qué pasó, qué podés hacer y qué hace el sistema mientras tanto; nunca "Algo salió mal" solo. `ErrorState` trae "Reintentar", y el 404 y el error de cada grupo de rutas se dibujan dentro de su marco, no en el 404 pelado de Next. La carga es un `.skeleton` con la silueta del contenido final, no un spinner de página.
-- **Aviso en línea:** no hay primitiva y hoy conviven recetas a mano. El error lleva tinte `destructive` al 10 %, borde al 30 % y texto `red-700`/`red-300`; la atención, fondo `amber-50` (ámbar al 10 % en oscuro) con anillo o borde ámbar. Unificarlas es trabajo del refinamiento.
+- **Aviso (`Notice`, `src/components/ui/notice.tsx`; decisión del dueño, 2026-12-04, [`docs/decisions/2026-12-04-avisos.md`](docs/decisions/2026-12-04-avisos.md)):** un aviso es blanco y su color va en una franja a la izquierda y en el ícono, como el borde de los turnos en la grilla. Fondo `card`, borde de 1 px, esquinas de 8 px, `shadow-xs`, franja de 3 px del tono, ícono de 18 px del tono, título opcional en Inter 600 de 14 px (`foreground`) y texto de 14 px en `muted-foreground` (sin título, el texto va en `foreground`: es el aviso entero); una acción opcional abajo. El color del ícono sale de `TONE_ICON` y la franja de `TONE_ACCENT` (`src/lib/status-tone.ts`). Cuatro tonos: error (`destructive`, "algo no se pudo hacer", se anuncia con `role="alert"`), atención (`warning`), dato (`info`) y listo (`success`). En modo banda (`band`) lleva esquinas de 12 px, franja de 4 px y el botón a la derecha desde `sm`, y no se anuncia sola aunque sea roja (está en cada pantalla). Las filas de datos con color (totales, ganancia o pérdida, montos) y los textos de ayuda bajo un campo no son avisos. Un fondo de color es de los estados (`StatusBadge`), no de los avisos: nada de recuadros ámbar, rojos o verdes armados a mano, ni de texto naranja suelto para avisar algo.
 
 ### Tables
 
@@ -580,14 +593,15 @@ Las specs de cada pantalla del portal están en sus briefs: ver Specs por pantal
 
 - **Style:** borde de 1 px `input` (en el panel vale lo mismo que `border`), fondo `card`, esquina de 8 px, 44/40 px de alto, `px-3.5`, placeholder en `muted-foreground` al 60 %. En el portal el campo es `GLASS_INPUT` (`portal-auth-styles.ts`): 52 px, esquina de 18 px, 16 px también desde `md`, borde `border-portal-soft/70` (3:1) y fondo `portal-inner`.
 - **Focus:** anillo de 2 px en `ring` con separación y el borde pasa a `primary`.
-- **Error / Disabled:** el error va debajo del campo en 12 px `destructive` con `role="alert"`; deshabilitado baja al 50 %. El rótulo es siempre visible (el placeholder es un ejemplo, "Ej: …", y tiene que entrar completo).
+- **Rótulo, ayuda y opcional (`FormField` y, para una pregunta con opciones, `FormQuestion`):** el rótulo va arriba, siempre visible, en Inter 500 de 14 px y en `foreground`; nunca en mayúscula ni con ícono. La ayuda va debajo del campo (o de las opciones), en 13 px `muted-foreground`, y el error ocupa su lugar. Lo opcional dice "(opcional)" en gris al lado del rótulo; lo obligatorio no lleva marca (sin asteriscos). 20 px entre un campo y el siguiente. Los desplegables y las fechas usan la misma caja blanca que el campo (`FIELD_BOX`). Una nota gris en un recuadro que solo explica es texto de ayuda; lo que avisa algo es un `Notice`.
+- **Error / Disabled:** el error de un campo va debajo del campo con `FieldError` (`src/components/ui/field-error.tsx`): 13 px, `red-700`/`red-300`, sin ícono, con `role="alert"`, y el campo lleva `aria-invalid`. El error al guardar no es texto suelto: es un aviso de error (`Notice`) arriba de los botones. Lo que salió bien se avisa con el toast de éxito, no con texto verde al lado del botón. Deshabilitado baja al 50 %. El rótulo es siempre visible (el placeholder es un ejemplo, "Ej: …", y tiene que entrar completo).
 - **Plata:** todo campo de pesos es `MoneyInput`, que trabaja en centavos (controlado con `valueCents`/`onValueChange`, o no controlado con `defaultValueCents` + `name`, que viaja en un `<input type="hidden">`). Nunca `type="number"` ni `parseFloat` para plata; lo que no es plata (goles, stock, días, porcentajes, minutos) sigue con `type="number"`.
 
 ### Navigation
 
 - **Riel (`AdminSidebar`, `lg` en adelante):** 72 px de ancho sobre `card` con borde derecho. En touch (sin hover) cada ítem mide 60×52 px: ícono de 20 px arriba y rótulo de 10 px abajo, siempre visible — en una tablet no hay hover y un ícono solo es una adivinanza. Con mouse (`pointer-fine`) el riel es solo íconos, y al pasar el mouse o tener el foco adentro se despliega en overlay a ~224 px (no empuja el contenido) mostrando el rótulo a la derecha de cada ícono, que no se mueve de su columna; abre en 200 ms con un delay de 120 ms para que cruzarlo con el mouse no lo dispare, cierra sin delay; `motion-reduce` no anima. Activo: fondo `primary` al 10 %, rótulo `emerald-800`/`emerald-300` e ícono `emerald-700`/`emerald-400`. Arriba de la navegación, entre el logo y los espacios, va el botón **Vender** (2026-10-26): relleno `primary` con ícono de bolsa, abre el modal de venta desde cualquier vista (la tecla V también) y se rotula igual que el resto (solo ícono con mouse, ícono+rótulo en touch); es una acción, no un destino, así que nunca queda "activo". Configuración va aparte, al pie, rotulada "Ajustes"; más abajo, el avatar de 44 px con la cuenta (no se despliega: no tiene ícono+rótulo). Durante la prueba, arriba de Ajustes va un ítem de 60×52 con anillo de 1 px: "Prueba" y los días que quedan, ya en dos líneas de texto y sin cambios al desplegar; los últimos 7 días pasa a ámbar. Al dueño lo lleva a Facturación ("Elegir plan"); al encargado solo le informa. En el cajón es una fila de dos renglones, para que los días no se corten. Un espacio puede agrupar varias rutas y resuelve su estructura interna con pestañas, nunca con submenús.
 - **Barra superior (`AdminHeader`):** 60 px sobre `card` con borde inferior. Desde `lg`, nombre del complejo en microrrótulo a la izquierda y hueco de vista en el medio; debajo de `lg`, el isotipo (`LogoMark`, T en `foreground`, G en esmeralda) que lleva a Hoy. Sin tema ni campana de notificaciones: el tema vive en el cajón y las notificaciones en Ajustes.
-- **Barra inferior (`AdminBottomNav`, debajo de `lg`):** fija, cuatro accesos de al menos 56 px de alto con ícono y rótulo de 11 px; el cuarto, "Más", abre el cajón (`Sheet` lateral) con el resto de los espacios (no repite los tres de la barra), el período de prueba y Ajustes; sin Ayuda. El pie es compacto: el selector de tema sin rótulo visible (en 240 px el rótulo cortaba "Oscuro") y una fila con el email truncado y "Salir".
+- **Barra inferior (`AdminBottomNav`, debajo de `lg`):** fija, cuatro accesos de al menos 56 px de alto con ícono y rótulo de 11 px y, si el complejo vende en el buffet, **"Vender" en el medio** en un círculo `foreground` (negro en claro) que sobresale de la barra: Hoy · Grilla · Vender · Caja · Más (2026-12-03). Abre la venta; nunca queda "activo"; el cuarto, "Más", abre el menú (la hoja de abajo del molde de modales; en la tablet, un panel a la izquierda) con el resto de los espacios (no repite los tres de la barra), el período de prueba y Ajustes; sin Ayuda. El pie es compacto: el selector de tema sin rótulo visible (en 240 px el rótulo cortaba "Oscuro") y una fila con el email truncado y "Salir".
 - **Pestañas (`ScrollTabs`):** subrayado de 2 px; la activa lleva borde `emerald-600` y texto `emerald-800`/`emerald-400`. Se deslizan en horizontal si no entran.
 - **Paginación (`Pager`):** una sola para todo el panel: "Mostrando 26–50 de 312", números con la primera y la última a mano, la actual en `foreground` sólido, "Anteriores"/"Siguientes" apagados en su lugar cuando no hay adónde ir. Nada de scroll infinito en el panel.
 - **Portal:** la cabecera en píldora, el pie, la barra de abajo, el menú de cuenta, las hojas y los avisos están en Components › Portal de vidrio.
@@ -595,10 +609,17 @@ Las specs de cada pantalla del portal están en sus briefs: ver Specs por pantal
 
 ### Dialogs, Sheets and Toasts
 
-- **Diálogo:** esquina de 16 px, `p-6`, 576 px de ancho por defecto (`max-w-xl`); `ConfirmDialog`, el más usado, va en 448 px (`max-w-md`), y el modal de cobro de un turno en 672 px (`max-w-2xl`), para que los dos equipos entren lado a lado. Arriba en el teléfono y centrado desde 768 px. Entra con fade y zoom de 95 a 100 % en 200 ms. Escape y la X cierran. El error de la acción va en `role="alert"`, 13 px, `red-700`/`red-300` (no `text-destructive`: sobre la superficie oscura da 3.87:1), el mismo piso de 13 px del portal.
-- **Confirmar o deshacer:** la fricción crece con el costo, en tres escalones. Lo reversible y barato se hace ya y ofrece "Deshacer" en el toast, solo si existe la acción inversa de verdad. Lo costoso pero explicable pasa por `ConfirmDialog` con sus consecuencias listadas. Lo irreversible con plata real suma tipear una frase (`confirmationPhrase`); borrar la cuenta del jugador pide tipear su email (`phraseMatch="email"`, ver Components › Mi cuenta y Eliminar la cuenta). En el diálogo destructivo el botón rojo va separado del cancelar. Nunca `window.confirm()` ni `alert()`.
-- **Sheet:** lateral derecho de 384 px para detalle, izquierdo de 288 px para el cajón de navegación, inferior con esquinas de 16 px en el teléfono.
-- **Toast:** abajo a la derecha, tarjeta con una barra de acento a la izquierda (esmeralda a teal, o roja). Éxito se va a los 4 s; error queda hasta que se cierra; con acción, 10 s. El texto dice qué pasó y qué sigue.
+- **Diálogo: un solo molde** (decisión del dueño, 2026-12-04, [`docs/decisions/2026-12-04-molde-modales.md`](docs/decisions/2026-12-04-molde-modales.md)). `DialogContent` con tres piezas: `DialogHeader` (fija), `DialogBody` (lo único que scrollea, 20 px a los costados y 24 en la compu) y `DialogFooter` (fijo abajo, blanco, separado con la sombra suave `.dialog-footer`, sin línea ni franja; lleva los botones del rediseño y, arriba de ellos, el aviso de error de la acción).
+  - **En el teléfono (hasta 767 px)** sale desde abajo como hoja: esquinas de 20 px arriba, manija gris, área segura abajo y un alto tope que deja ver un poco de la pantalla de atrás. Se cierra deslizándola hacia abajo desde la manija o la cabecera, con la X o tocando afuera donde se puede; el deslizamiento pasa por la X, así que lo que frena el cierre (un cobro viajando, una venta sin confirmar) lo sigue frenando. Con el teclado abierto, la hoja sube con él (`visualViewport`, `use-sheet-gestures.ts`). Entra en 300 ms.
+  - **Desde 768 px** va centrado, con fade y zoom de 95 a 100 % en 200 ms; o como panel lateral de alto completo (`placement`: Ayuda a la derecha, el menú "Más" de la tablet a la izquierda).
+  - **Cabecera combinada** (confirmar, cargar un dato, cobrar): título centrado (Inter 600, 18 px) con el texto corto debajo, también centrado, y una línea fina abajo. Un texto de más de una o dos líneas va al cuerpo. Si hay un menú ⋯, va a la izquierda.
+  - **Cabecera con ícono** (listas, detalles y hojas): ícono de color en un cuadrado de 44 px a la izquierda, título y texto alineados a la izquierda. Las listas van de borde a borde, sin pie.
+  - **La X** va arriba a la derecha en un círculo gris de 48 px (40 en la compu), siempre al final del orden de foco.
+  - **Anchos en la compu:** 480 px confirmar, cargar y listas (`size="default"`); 672 px el cobro de un turno y registrar un movimiento (`wide`); los modales de trabajo conservan el suyo (`work`: Vender, Cobrar turnos, Nueva reserva, Producto y Sumar cantina).
+  - Escape y la X cierran. El error de la acción es un aviso de error (`Notice tone="error"`, con `role="alert"`) arriba de los botones del pie; el texto rojo de un aviso o de un campo es `red-700`/`red-300`, nunca `text-destructive` (sobre la superficie oscura da 3.87:1). Personas y Caja › Productos llevan el molde con sus botones de antes.
+- **Confirmar o deshacer:** la fricción crece con el costo, en tres escalones. Lo reversible y barato se hace ya y ofrece "Deshacer" en el toast, solo si existe la acción inversa de verdad. Lo costoso pero explicable pasa por `ConfirmDialog` con sus consecuencias listadas. Lo que mueve plata o no tiene vuelta atrás se confirma deslizando (`SlideToConfirm`; con mouse, un clic) y **ya no se tipea una frase** (decisión del dueño, 2026-12-03: cancelar un turno fijo y sacar un acceso dejaron de pedir "CANCELAR" o el email); lo delicado pero reversible (pausar una cancha, sacar un acceso) son dos píldoras con el "sí" en rojo. La única frase que queda es la de borrar la cuenta del jugador, que pide tipear su email (`phraseMatch="email"`, ver Components › Mi cuenta y Eliminar la cuenta). En el diálogo destructivo el botón rojo va separado del cancelar. Nunca `window.confirm()` ni `alert()`.
+- **Hojas del panel:** el menú "Más" y Ayuda usan el mismo molde (`DialogContent` con cabecera con ícono): en el teléfono salen desde abajo; desde 768 px, Ayuda es un panel derecho de 384 px y el menú, uno izquierdo de 240 px (desde `lg` no existe: está el riel). `Sheet` queda para el portal.
+- **Toast** (decisión del dueño, 2026-12-04, [`docs/decisions/2026-12-04-avisos.md`](docs/decisions/2026-12-04-avisos.md)): tarjeta blanca (`card`) con borde, esquinas de 16 px y `shadow-lg`; el ícono va en un círculo de 36 px con el tinte del tono (verde éxito, rojo error, gris el neutro); título en Inter 600 de 14 px y descripción de 13 px en `muted-foreground`. "Deshacer" es el botón `outline` y la X mide 44 px en el teléfono. **Dónde:** en el teléfono, arriba de la barra de abajo, sin taparla (`html:has([data-admin-bottom-nav])` en `globals.css`); con un diálogo abierto, arriba de la pantalla para no tapar los botones del pie; en la compu, abajo a la derecha. Éxito se va a los 4 s; error queda hasta que se cierra; con acción, 10 s. El texto dice qué pasó y qué sigue. Un "Guardado" es un toast de éxito.
 - **Tooltip:** pastilla `foreground` sobre `background` (se invierte con el tema), 12 px, aparece a los 300 ms con el mouse y enseguida con el foco. Obligatorio en íconos solos, candados de rol y botones deshabilitados ("¿por qué no puedo?").
 - **Guía en contexto:** como mucho un elemento de guía visible por pantalla (`Coachmark` o una pista), que se descarta con un clic y no vuelve. Nada de tours modales de bienvenida.
 
@@ -631,9 +652,9 @@ Lo de arriba es lo que comparten todas las pantallas. La spec de cada pantalla v
 - **Do** pintar cada estado con color, ícono y texto (`StatusBadge`, `slot-visual.ts`), con el vocabulario único de estados: el panel y el portal dicen lo mismo. La excepción son Hoy, la Grilla y la Agenda: ahí el color es de la plata (rojo lo jugado y no cobrado, verde lo pagado) y lo que todavía no se jugó va en gris, sin pastilla.
 - **Do** ponerle tope de alto y scroll propio a una lista que puede ser larga (`ScrollRegion`, o `scrollLabel` en `ResponsiveList`): hasta 36 rem o el 65 % de la pantalla, con el encabezado de la tabla pegado arriba y el paginador afuera, a la vista. Una página que se estira con cuarenta filas deja lo que viene abajo a metros (pedido del dueño, 2026-09-26). Hoy lo tienen el catálogo, lo que más salió y los movimientos de stock de Productos, los movimientos de Cuentas, Personas, Turnos fijos y el historial de un jugador; la Agenda scrollea adentro desde `lg` con su propio armado.
 - **Do** probar cada pantalla en claro y en oscuro, con contraste medido: 4,5:1 en texto y 3:1 en componentes (la suite a11y de Storybook corre en los dos temas).
-- **Do** mantener el movimiento de los controles del panel en 200 ms o menos, animando transform, opacidad, color o sombra, nunca ancho, alto ni posición. Las excepciones de hoy: la sheet al abrir (300 ms), el levante de `.card-premium-interactive` (250 ms), el pulso de un turno nuevo (600 ms, una vez) y el punto que late en el botón "Cobrar $X" de Hoy (pedido del dueño, 2026-09-25). `prefers-reduced-motion` congela todo desde `globals.css`: una animación nueva tiene que verse bien congelada.
+- **Do** mantener el movimiento de los controles del panel en 200 ms o menos, animando transform, opacidad, color o sombra, nunca ancho, alto ni posición. Las excepciones de hoy: la hoja al abrir (300 ms; también la de los modales en el teléfono), el levante de `.card-premium-interactive` (250 ms), el pulso de un turno nuevo (600 ms, una vez) y el punto que late en el botón "Cobrar $X" de Hoy (pedido del dueño, 2026-09-25). `prefers-reduced-motion` congela todo desde `globals.css`: una animación nueva tiene que verse bien congelada.
 - **Do** colgar los controles de una vista en el hueco de la barra superior (`AdminHeaderSlot`) en vez de sumar filas de encabezado.
-- **Do** reservar 44 px de blanco táctil debajo de 768 px (`h-11 md:h-10`) y dejar la fila entera clickeable cuando abre un detalle.
+- **Do** reservar 48 px de blanco táctil debajo de 768 px en botones y chips (`h-12 md:h-10`; campos y filas, 44 px) y dejar la fila entera clickeable cuando abre un detalle.
 - **Do** escribir en voseo, en sentence case y con el vocabulario de pantalla de `PRODUCT.md`; mayúsculas solo en microrrótulos de una o dos palabras con `tracking`.
 - **Do** construir todo lo nuevo del portal en vidrio (ver Colors › Portal de vidrio y Components › Portal de vidrio), con las recetas y las piezas que ya existen en `globals.css`, `src/components/world/` y `src/components/ui/glass-sheet.tsx`, y una sola acción verde por pantalla.
 - **Do** dejar `PortalWorld` y `portal-world.css` donde están: siguen montados en `(perfil)/layout.tsx` y dan los tokens de los campos de la ficha. Ninguna pantalla nueva los usa.

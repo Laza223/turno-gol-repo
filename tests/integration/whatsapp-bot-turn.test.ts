@@ -17,7 +17,7 @@ import {
 import { BOT_FEATURE_FLAG } from '@/modules/whatsapp-bot/whatsapp-bot.connection'
 import { ingestWhatsappEvents } from '@/modules/whatsapp-bot/whatsapp-bot.ingest'
 import { processWhatsappTurn } from '@/modules/whatsapp-bot/whatsapp-bot.turn'
-import { runAgent, type AgentResult } from '@/modules/whatsapp-bot/whatsapp-bot.agent'
+import { runAgent, type AgentResult, type BotTool } from '@/modules/whatsapp-bot/whatsapp-bot.agent'
 import { adminSql } from '../helpers/admin-db'
 import {
   asApp,
@@ -794,7 +794,7 @@ describe('processWhatsappTurn — respuesta', () => {
     expect(chatPart).toContain('a las 16:00, Cancha Tel: confirmada')
   })
 
-  it('un entrante que llega mientras corre el modelo queda sin procesar para el próximo turno', async () => {
+  it('con el pendiente ya viejo, un entrante nuevo no frena la respuesta y queda para el próximo turno', async () => {
     const s = await seed()
     const chatId = await addChat(s)
     const now = new Date()
@@ -1562,5 +1562,300 @@ describe('pasar_a_humano — la alerta por WhatsApp nunca cruza de complejo', ()
     expect(
       vi.mocked(enqueueTenantOwnerNotification).mock.calls.map(([params]) => params.tenantId),
     ).toEqual([without.tenantId])
+  })
+})
+
+// ─── mensajes cruzados ───────────────────────────────────────────────────────
+
+describe('processWhatsappTurn — mensajes cruzados', () => {
+  const DATE = addDays(artTodayStr(), 2)
+  const SLOT = { cancha: 'Cancha 1', fecha: DATE, hora: '20:00' }
+  const BOOK = { ...SLOT, nombre: 'Juan Pérez', confirmado_por_jugador: true }
+  const CONFIRMED_AT_20 = [{ status: 'confirmed', time_start: '20:00:00' }]
+
+  /** Complejo que toma reservas online sin seña, con 'Cancha 1' abierta de 08 a 23. */
+  async function seedBookable(): Promise<Seed & { courtId: string }> {
+    const s = await seed()
+    const sql = adminSql()
+    const hours = Object.fromEntries(DAY_KEYS.map((k) => [k, { open: '08:00', close: '23:00' }]))
+    const settings = {
+      requires_deposit: false,
+      allow_online_booking: true,
+      booking_advance_days: 6,
+    }
+    await sql`
+      UPDATE tenants
+      SET status = 'active', opening_hours = ${sql.json(hours)},
+          settings = settings || ${sql.json(settings)}
+      WHERE id = ${s.tenantId}
+    `
+    const rules = [{ days: [...DAY_KEYS], from: '00:00', to: '00:00', price: 800_000 }]
+    const [court] = await sql<{ id: string }[]>`
+      INSERT INTO courts (tenant_id, name, capacity, pricing, status)
+      VALUES (${s.tenantId}, 'Cancha 1', 10, ${sql.json({ rules })}, 'online')
+      RETURNING id
+    `
+    return { ...s, courtId: court!.id }
+  }
+
+  async function seedChatBooking(s: Seed & { courtId: string }, chatId: string): Promise<void> {
+    const sql = adminSql()
+    const id = await insertBooking(sql, {
+      tenantId: s.tenantId,
+      courtId: s.courtId,
+      date: DATE,
+      timeStart: '20:00',
+      timeEnd: '21:00',
+      status: 'confirmed',
+    })
+    await sql`
+      UPDATE bookings SET whatsapp_chat_id = ${chatId}, guest_phone = ${s.phone} WHERE id = ${id}
+    `
+  }
+
+  const readBookings = async (tenantId: string) => [
+    ...(await adminSql()<{ status: string; time_start: string }[]>`
+      SELECT status, time_start::text AS time_start FROM bookings
+      WHERE tenant_id = ${tenantId} ORDER BY time_start
+    `),
+  ]
+
+  const toolByName = (tools: BotTool[], name: string) =>
+    tools.find((t) => t.definition.name === name)!
+
+  const writeNow = (s: Seed, text: string) =>
+    ingestWhatsappEvents([inboundEvent(s, { text })], new Date())
+
+  const freshInbound = (s: Seed, chatId: string, body: string) =>
+    seedMessage(s, chatId, { direction: 'inbound', body, createdAt: ago(new Date(), 10_000) })
+
+  const turn = (s: Seed, chatId: string) =>
+    processWhatsappTurn({ tenantId: s.tenantId, chatId }, new Date())
+
+  it('si llega otro mensaje mientras piensa, no contesta y el turno siguiente lee los dos', async () => {
+    const s = await seed()
+    const chatId = await addChat(s)
+    await freshInbound(s, chatId, 'hay turno mañana?')
+    vi.mocked(runAgent).mockImplementationOnce(async () => {
+      await writeNow(s, 'a las 20')
+      return agentResult('¿A qué hora?')
+    })
+
+    expect(await turn(s, chatId)).toBe('superseded')
+    expect(sendWhatsappText).not.toHaveBeenCalled()
+    const messages = await readMessages(s.tenantId, chatId)
+    expect(messages.map((m) => [m.direction, m.processed_at])).toEqual([
+      ['inbound', null],
+      ['inbound', null],
+    ])
+
+    expect(await turn(s, chatId)).toBe('replied')
+    const seen = JSON.stringify(vi.mocked(runAgent).mock.calls[1]![0].pendingUserItems)
+    expect(seen).toContain('hay turno mañana?')
+    expect(seen).toContain('a las 20')
+  })
+
+  it('una corrección que llega antes de reservar frena la reserva; el turno siguiente sí reserva', async () => {
+    const s = await seedBookable()
+    const chatId = await addChat(s)
+    await freshInbound(s, chatId, 'reservame a las 20, soy Juan Pérez')
+    const outputs: string[] = []
+    const reserve =
+      (meanwhile?: string) =>
+      async ({ tools }: Parameters<typeof runAgent>[0]): Promise<AgentResult> => {
+        if (meanwhile) await writeNow(s, meanwhile)
+        const res = await toolByName(tools, 'reservar').run(BOOK)
+        outputs.push(res.output)
+        return res.kind === 'superseded'
+          ? { ...agentResult(''), outcome: 'superseded' }
+          : agentResult('Reservado')
+      }
+
+    vi.mocked(runAgent).mockImplementationOnce(reserve('cancha 1 eh'))
+    expect(await turn(s, chatId)).toBe('superseded')
+    expect(await readBookings(s.tenantId)).toEqual([])
+    expect(sendWhatsappText).not.toHaveBeenCalled()
+
+    vi.mocked(runAgent).mockImplementationOnce(reserve())
+    expect(await turn(s, chatId)).toBe('replied')
+    expect(JSON.parse(outputs[1]!)).toMatchObject({ estado: 'confirmada' })
+    expect(await readBookings(s.tenantId)).toEqual(CONFIRMED_AT_20)
+  })
+
+  it('si el turno ya reservó, contesta lo hecho pero no vuelve a escribir sin leer lo nuevo', async () => {
+    const s = await seedBookable()
+    const chatId = await addChat(s)
+    await freshInbound(s, chatId, 'reservame a las 20 y a las 21, soy Juan Pérez')
+    const outputs: string[] = []
+    vi.mocked(runAgent).mockImplementationOnce(async ({ tools }) => {
+      const reservar = toolByName(tools, 'reservar')
+      outputs.push((await reservar.run(BOOK)).output)
+      await writeNow(s, 'pará, la de las 21 no')
+      outputs.push((await reservar.run({ ...BOOK, hora: '21:00' })).output)
+      return agentResult('Reservé la de las 20')
+    })
+
+    expect(await turn(s, chatId)).toBe('replied')
+    expect(JSON.parse(outputs[0]!)).toMatchObject({ estado: 'confirmada' })
+    expect(JSON.parse(outputs[1]!)).toMatchObject({ error: 'llego_un_mensaje_nuevo' })
+    expect(await readBookings(s.tenantId)).toEqual(CONFIRMED_AT_20)
+    expect(sendWhatsappText).toHaveBeenCalledTimes(1)
+    const messages = await readMessages(s.tenantId, chatId)
+    expect(messages.find((m) => m.body === 'pará, la de las 21 no')!.processed_at).toBeNull()
+  })
+
+  it('si el jugador ya espera de más, no reserva con algo sin leer pero contesta', async () => {
+    const s = await seedBookable()
+    const chatId = await addChat(s)
+    await seedMessage(s, chatId, {
+      direction: 'inbound',
+      body: 'reservame a las 20, soy Juan Pérez',
+      createdAt: ago(new Date(), 5 * MINUTE_MS),
+    })
+    const outputs: string[] = []
+    vi.mocked(runAgent).mockImplementationOnce(async ({ tools }) => {
+      await writeNow(s, 'cancha 1 eh')
+      outputs.push((await toolByName(tools, 'reservar').run(BOOK)).output)
+      return agentResult('¿Sigo con esa?')
+    })
+
+    expect(await turn(s, chatId)).toBe('replied')
+    expect(JSON.parse(outputs[0]!)).toMatchObject({ error: 'llego_un_mensaje_nuevo' })
+    expect(await readBookings(s.tenantId)).toEqual([])
+    expect(sendWhatsappText).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['handoff', 'handed_off_on_error'] as const)(
+    'un turno que termina en %s avisa igual aunque haya entrado otro mensaje',
+    async (expected) => {
+      const s = await seed()
+      const chatId = await addChat(s)
+      await freshInbound(s, chatId, 'llueve, se juega?')
+      vi.mocked(runAgent).mockImplementationOnce(async () => {
+        await writeNow(s, 'hola?')
+        if (expected === 'handed_off_on_error') throw new Error('modelo caído')
+        return { ...agentResult('Le aviso al complejo.'), outcome: 'handoff' }
+      })
+
+      expect(await turn(s, chatId)).toBe(expected)
+      expect(sendWhatsappText).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('con un mensaje a medio guardar, la reserva espera al webhook y no escribe', async () => {
+    const s = await seedBookable()
+    const chatId = await addChat(s)
+    await freshInbound(s, chatId, 'reservame a las 20, soy Juan Pérez')
+    let finishedBeforeCommit: boolean | undefined
+    let kind: string | undefined
+    vi.mocked(runAgent).mockImplementationOnce(async ({ tools }) => {
+      let running: ReturnType<BotTool['run']> | undefined
+      let finished = false
+      await adminSql().begin(async (tx) => {
+        // Como la ingesta: toca la fila del chat y guarda el entrante, todavía sin commit.
+        await tx`UPDATE whatsapp_chats SET last_inbound_at = now() WHERE id = ${chatId}`
+        await tx`
+          INSERT INTO whatsapp_messages (tenant_id, chat_id, direction, wa_message_id, kind, body)
+          VALUES (${s.tenantId}, ${chatId}, 'inbound', ${waId('late')}, 'text', 'pará')
+        `
+        running = toolByName(tools, 'reservar')
+          .run(BOOK)
+          .finally(() => (finished = true))
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        finishedBeforeCommit = finished
+      })
+      kind = (await running!).kind
+      return { ...agentResult(''), outcome: 'superseded' }
+    })
+
+    expect(await turn(s, chatId)).toBe('superseded')
+    expect({ finishedBeforeCommit, kind }).toEqual({
+      finishedBeforeCommit: false,
+      kind: 'superseded',
+    })
+    expect(await readBookings(s.tenantId)).toEqual([])
+  })
+
+  it('con un mensaje sin leer, ni cancelar ni reprogramar tocan la reserva', async () => {
+    const s = await seedBookable()
+    const chatId = await addChat(s)
+    await seedChatBooking(s, chatId)
+    await freshInbound(s, chatId, 'cancelá')
+    const kinds: string[] = []
+    vi.mocked(runAgent).mockImplementationOnce(async ({ tools }) => {
+      await writeNow(s, 'no, pará')
+      kinds.push((await toolByName(tools, 'cancelar').run({ ...SLOT, confirmar: true })).kind)
+      const move = await toolByName(tools, 'reprogramar').run({
+        cancha_actual: 'Cancha 1',
+        fecha_actual: DATE,
+        hora_actual: '20:00',
+        nueva_cancha: 'Cancha 1',
+        nueva_fecha: DATE,
+        nueva_hora: '21:00',
+        confirmado_por_jugador: true,
+      })
+      kinds.push(move.kind)
+      return { ...agentResult(''), outcome: 'superseded' }
+    })
+
+    expect(await turn(s, chatId)).toBe('superseded')
+    expect(kinds).toEqual(['superseded', 'superseded'])
+    expect(await readBookings(s.tenantId)).toEqual(CONFIRMED_AT_20)
+  })
+
+  // El caso del 05/11: el "sí" que no era un sí.
+  it('un mensaje escrito antes de la pregunta no confirma la cancelación; uno posterior sí', async () => {
+    const s = await seedBookable()
+    const chatId = await addChat(s)
+    await seedChatBooking(s, chatId)
+    const outputs: string[] = []
+    // Cada turno llama a `cancelar` con esos `confirmar` y devuelve la traza como el agente real.
+    const cancel =
+      (calls: boolean[], meanwhile?: string) =>
+      async ({ tools }: Parameters<typeof runAgent>[0]): Promise<AgentResult> => {
+        const items: NonNullable<AgentResult['trace']>['items'] = []
+        for (const confirmar of calls) {
+          const args = { ...SLOT, confirmar }
+          const res = await toolByName(tools, 'cancelar').run(args)
+          outputs.push(res.output)
+          const call_id = `call_${outputs.length}`
+          items.push(
+            { type: 'function_call', call_id, name: 'cancelar', arguments: JSON.stringify(args) },
+            { type: 'function_call_output', call_id, output: res.output },
+          )
+        }
+        if (meanwhile) await writeNow(s, meanwhile)
+        items.push({ role: 'assistant', content: '¿La cancelo?' })
+        return agentResult('¿La cancelo?', { v: 1, provider: 'openai_responses', items })
+      }
+
+    // Turno 1: cuenta la consecuencia. El pendiente es viejo, así que la pregunta sale
+    // aunque el jugador haya escrito otra cosa mientras tanto.
+    await seedMessage(s, chatId, {
+      direction: 'inbound',
+      body: 'quiero cancelar',
+      createdAt: ago(new Date(), 5 * MINUTE_MS),
+    })
+    vi.mocked(runAgent).mockImplementationOnce(cancel([false], 'la de las 20'))
+    expect(await turn(s, chatId)).toBe('replied')
+
+    // Turno 2: lee lo escrito antes de la pregunta, intenta ejecutar, rebota y repregunta.
+    vi.mocked(runAgent).mockImplementationOnce(cancel([true, false]))
+    expect(await turn(s, chatId)).toBe('replied')
+    expect(JSON.stringify(vi.mocked(runAgent).mock.calls[1]![0].pendingUserItems)).toContain(
+      'escrito antes de tu última respuesta',
+    )
+    expect(JSON.parse(outputs[1]!)).toMatchObject({ error: 'falta_confirmacion_del_jugador' })
+    expect(await readBookings(s.tenantId)).toEqual(CONFIRMED_AT_20)
+
+    // Turno 3: ahora sí contesta la pregunta.
+    await writeNow(s, 'sí, cancelala')
+    vi.mocked(runAgent).mockImplementationOnce(cancel([true]))
+    expect(await turn(s, chatId)).toBe('replied')
+    expect(JSON.parse(outputs[3]!)).toMatchObject({
+      estado: 'cancelada',
+      turnos_que_le_quedan_en_este_chat: [],
+    })
+    expect((await readBookings(s.tenantId))[0]!.status).toMatch(/^canceled_/)
   })
 })

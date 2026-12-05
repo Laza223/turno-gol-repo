@@ -63,7 +63,8 @@ export const Guardado: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.queryByText('Contacto guardado.')).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /guardar contacto/i }))
-    await expect(await canvas.findByText('Contacto guardado.')).toBeInTheDocument()
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Contacto guardado.')).toBeInTheDocument()
   },
 }
 

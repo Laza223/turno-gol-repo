@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useState, useTransition } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import type { BoardBooking } from '@/lib/dashboard/today-board'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 import { HoyChargeModal, type HoyCourt } from './HoyChargeModal'
 
 /**
@@ -92,10 +93,24 @@ type MockedActions = SlotPanelActions & {
  * Cada acción de cobro es un `fn` real (se puede aseverar cuántas veces y con
  * qué) que además anota la plata para que el refresco simulado la aplique.
  */
-function makeActions(charged: Pending, fail?: string, networkError = false): MockedActions {
-  const collect = async (input: { charges: Charged }) => {
+function makeActions(
+  charged: Pending,
+  fail?: string,
+  networkError = false,
+  rejectRetry?: string,
+): MockedActions {
+  // Por clave, no por cantidad de llamadas: volver a correr la story monta el
+  // modal con una clave nueva y arranca otra vez por el corte.
+  const cut = new Set<string>()
+  const collect = async (input: { charges: Charged; clientIdempotencyKey?: string }) => {
     // Se corta la conexión: el cobro pudo haber entrado o no, y no se sabe cuál.
     if (networkError) throw new Error('Failed to fetch')
+    if (rejectRetry) {
+      const key = input.clientIdempotencyKey ?? ''
+      if (cut.has(key)) return rejectUncheckedKey(rejectRetry)
+      cut.add(key)
+      throw new Error('Failed to fetch')
+    }
     if (fail) return { success: false as const, error: fail }
     for (const c of input.charges) {
       charged.current += c.amount
@@ -154,44 +169,47 @@ function Harness({
   forceRefreshing = false,
 }: HarnessProps) {
   const [booking, setBooking] = useState(initial)
-  const [refreshing, setRefreshing] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [refreshing, startRefresh] = useTransition()
 
-  // Lo que hace `router.refresh()` en la pantalla real: un rato después llega el
-  // turno con el saldo nuevo, y en ese rato `isRefreshing` está prendido.
+  // Lo que hace `router.refresh()` en `HoyShell`: un rato después llega el turno con el
+  // saldo nuevo, y en ese rato `isRefreshing` está prendido. Va en una transición y no
+  // con un `setState` suelto en un timer, para que el saldo nuevo y el desbloqueo del
+  // cobro se pinten juntos: suelto, en una máquina cargada el saldo llegaba primero, con
+  // los botones todavía en "Procesando…", y el clic siguiente de la story se perdía.
   function onMutated() {
     onRefresh()
-    setRefreshing(true)
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
+    startRefresh(async () => {
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_MS))
       // Se lee y se vacía ANTES del updater: React puede correr un updater dos veces,
       // y adentro tiene que ser puro.
       const paid = { ...charged }
       charged.current = 0
       charged.team1 = 0
       charged.team2 = 0
-      setBooking((b) => {
-        const pending = Math.max(0, (b.pending ?? 0) - paid.current)
-        const totalPaid = (b.totalPaid ?? 0) + paid.current
-        // El servidor suma aparte lo cobrado a cada equipo (`booking_team`).
-        const team1Paid = (b.team1Paid ?? 0) + paid.team1
-        const team2Paid = (b.team2Paid ?? 0) + paid.team2
-        return {
-          ...b,
-          totalPaid,
-          pending,
-          team1Paid,
-          team2Paid,
-          // Cobrar un turno terminado lo da por jugado, como el servidor. Sin plata
-          // de por medio (refresco tras un rechazo) el estado no cambia.
-          status:
-            paid.current > 0 && b.status === 'confirmed' && b.endsAtMs <= NOW_MS
-              ? 'completed'
-              : b.status,
-        }
-      })
-      setRefreshing(false)
-    }, REFRESH_MS)
+      // Después del `await` hay que volver a abrir la transición.
+      startRefresh(() =>
+        setBooking((b) => {
+          const pending = Math.max(0, (b.pending ?? 0) - paid.current)
+          const totalPaid = (b.totalPaid ?? 0) + paid.current
+          // El servidor suma aparte lo cobrado a cada equipo (`booking_team`).
+          const team1Paid = (b.team1Paid ?? 0) + paid.team1
+          const team2Paid = (b.team2Paid ?? 0) + paid.team2
+          return {
+            ...b,
+            totalPaid,
+            pending,
+            team1Paid,
+            team2Paid,
+            // Cobrar un turno terminado lo da por jugado, como el servidor. Sin plata
+            // de por medio (refresco tras un rechazo) el estado no cambia.
+            status:
+              paid.current > 0 && b.status === 'confirmed' && b.endsAtMs <= NOW_MS
+                ? 'completed'
+                : b.status,
+          }
+        }),
+      )
+    })
   }
 
   return (
@@ -234,13 +252,18 @@ async function openDialog() {
 /** Arma los args de una story: el turno, acciones espía nuevas y el cierre espía. */
 function scenario(
   initial: BoardBooking,
-  opts: { fail?: string; forceRefreshing?: boolean; networkError?: boolean } = {},
+  opts: {
+    fail?: string
+    forceRefreshing?: boolean
+    networkError?: boolean
+    rejectRetry?: string
+  } = {},
 ): HarnessProps {
   const charged = { current: 0, team1: 0, team2: 0 }
   return {
     initial,
     charged,
-    actions: makeActions(charged, opts.fail, opts.networkError),
+    actions: makeActions(charged, opts.fail, opts.networkError, opts.rejectRetry),
     onClose: fn(),
     onRefresh: fn(),
     forceRefreshing: opts.forceRefreshing,
@@ -312,6 +335,9 @@ export const PorEquipo: Story = {
         within(dialog.getByRole('group', { name: 'Equipo 1' })).getByText('Pagó'),
       ).toBeVisible(),
     )
+    // El saldo nuevo y el desbloqueo llegan juntos: con "Pagó" a la vista, el otro
+    // equipo ya se puede cobrar.
+    await expect(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ })).toBeEnabled()
     await expect(dialog.queryByRole('button', { name: /Cobrar .* al Equipo 1/ })).toBeNull()
 
     await userEvent.click(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ }))
@@ -537,10 +563,9 @@ export const ErrorDeCobro: Story = {
 }
 
 /**
- * Un cobro que se corta por la red: no se sabe si entró. El aviso de reintento vive
- * en el modal, así que cerrarlo lo pierde — y al reabrir, "Pagó uno" cobraría de
- * nuevo con una clave nueva contra un saldo viejo. Por eso cerrar refresca la
- * pantalla: al reabrir el turno, el saldo es el real.
+ * Un cobro que se corta por la red: no se sabe si entró. Cambiar el turno por otro
+ * lado queda apagado, y cerrar se puede igual: la duda queda guardada con el turno.
+ * Con camino al servidor, cerrar además refresca la pantalla.
  */
 export const CerrarConUnCobroSinConfirmarRefresca: Story = {
   args: scenario(terminado(), { networkError: true }),
@@ -552,10 +577,37 @@ export const CerrarConUnCobroSinConfirmarRefresca: Story = {
     await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(/Se cortó la conexión/))
     await expect(dialog.getByRole('button', { name: /Reintentar cobro/ })).toBeVisible()
     await expect(args.onRefresh).not.toHaveBeenCalled()
+    await expect(dialog.getByRole('button', { name: 'Cancelar reserva' })).toBeDisabled()
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1))
-    await expect(args.onRefresh).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(args.onRefresh).toHaveBeenCalledTimes(1))
+  },
+}
+
+/**
+ * El cobro se corta y el reintento lo rechazan sin mirar la clave: sigue sin
+ * saberse si entró. Quedan a la vista el motivo, el aviso y "Reintentar", y abajo
+ * la salida "Descartar" con el riesgo escrito.
+ */
+export const ReintentoRechazadoOfreceDescartar: Story = {
+  args: scenario(terminado(), {
+    rejectRetry: 'Demasiadas operaciones en poco tiempo. Esperá unos segundos e intentá de nuevo.',
+  }),
+  play: async ({ args }) => {
+    const dialog = await openDialog()
+    await userEvent.click(
+      dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
+    )
+    await userEvent.click(await dialog.findByRole('button', { name: /Reintentar cobro/ }))
+    await waitFor(() => expect(dialog.getByText(/Demasiadas operaciones/)).toBeVisible())
+    await expect(dialog.getByText(/Se cortó la conexión/)).toBeVisible()
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: /Reintentar cobro/ })).toBeEnabled(),
+    )
+    await expect(dialog.getByRole('button', { name: 'Descartar' })).toBeEnabled()
+    // No se sabe si entró: la pantalla no se refresca como ante un rechazo común.
+    await expect(args.onRefresh).not.toHaveBeenCalled()
   },
 }
 

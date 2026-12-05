@@ -289,3 +289,61 @@ describe('WelcomeCard: salida, foco y red', () => {
     expect(link.getAttribute('href')).toBe('/ingresar?next=%2Frival%2Fnuevo')
   })
 })
+
+describe('WelcomeCard: sin apellido', () => {
+  const NEW = { identity: true, name: true, profile: false, position: false }
+  const ALREADY_IN = { identity: false, name: true, profile: false, position: false }
+
+  it('pide nombre o apodo vacío (no el inventado del correo) y apellido, y manda los dos', async () => {
+    const action = renderCard(NEW)
+    expect((screen.getByLabelText('Nombre o apodo') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByLabelText('Tu nombre')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Nombre o apodo'), { target: { value: 'Lucho' } })
+    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'Gómez' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    const sent = action.mock.calls[0]![1] as FormData
+    expect(sentKeys(action)).toEqual(['code', 'firstName', 'lastName'])
+    expect(sent.get('firstName')).toBe('Lucho')
+    expect(sent.get('lastName')).toBe('Gómez')
+  })
+
+  it('quien ya estaba en RIVAL ve la tarjeta corta: sin reglas ni nada que aceptar', () => {
+    renderCard(ALREADY_IN)
+    expect(screen.getByRole('heading', { name: 'Un dato más para sumarte' })).toBeTruthy()
+    expect(
+      screen.getByText('Así los demás saben quién viene. Te lo pedimos una sola vez.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('Las reglas de RIVAL')).toBeNull()
+    expect(screen.queryByText(/Al tocar, aceptás/)).toBeNull()
+    expect(screen.queryByText(/El organizador ve además/)).toBeNull()
+  })
+
+  it('sin submitLabel el botón de la tarjeta corta no dice "Aceptar"', () => {
+    render(
+      <WelcomeCard
+        needs={ALREADY_IN}
+        defaultName="Juanperez"
+        action={async () => ({ success: true })}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Guardar y seguir' })).toBeTruthy()
+  })
+
+  it('el error del apellido se pinta en su campo y le lleva el foco', async () => {
+    renderCard(ALREADY_IN, {
+      action: async () => ({
+        success: false,
+        error: 'Completá tu apellido.',
+        field: 'lastName',
+        fieldErrors: { lastName: 'Completá tu apellido.' },
+      }),
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('Completá tu apellido.')
+    const input = screen.getByLabelText('Apellido')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    await waitFor(() => expect(document.activeElement).toBe(input))
+  })
+})

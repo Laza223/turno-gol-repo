@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   cancelMatch: vi.fn(),
   acceptRivalWelcome: vi.fn(),
   completeRivalProfile: vi.fn(),
+  updatePlayerName: vi.fn(async () => true),
   getRivalWelcomeState: vi.fn(),
   getMyMatch: vi.fn(),
   joinByInvite: vi.fn(),
@@ -38,6 +39,11 @@ vi.mock('@/app/(player)/rival/p/[code]/rival-intent.server', () => ({
 vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: mocks.extractAuthUser }))
 vi.mock('@/shared/rate-limit', () => ({ enforce: mocks.enforce }))
 vi.mock('@/modules/rival/rival.flags', () => ({ isRivalEnabled: mocks.isRivalEnabled }))
+// Las reglas del nombre son las reales; solo se corta la escritura en la base.
+vi.mock('@/modules/players/player-name', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/players/player-name')>()),
+  updatePlayerName: mocks.updatePlayerName,
+}))
 vi.mock('@/modules/rival/rival.service', () => ({
   createMatch: mocks.createMatch,
   cancelMatch: mocks.cancelMatch,
@@ -88,6 +94,7 @@ const GENERIC = 'Algo falló de nuestro lado. Probá de nuevo en unos segundos.'
 function welcomeState(over: Record<string, unknown> = {}) {
   return {
     firstName: 'Lazaro',
+    lastName: 'Feijoo',
     welcomed: false,
     position: null,
     zone: null,
@@ -297,7 +304,109 @@ describe('cancelMatchAction y bienvenida', () => {
       success: true,
     })
     expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Lazaro' })
-    expect(mocks.getRivalWelcomeState).not.toHaveBeenCalled()
+    expect(mocks.updatePlayerName).not.toHaveBeenCalled()
+  })
+})
+
+describe('sin apellido: nombre y apellido antes de mostrar el nombre a otros', () => {
+  const NAME_REQUIRED = 'Antes de seguir, completá tu nombre y apellido.'
+
+  function nameForm(over: Record<string, string> = {}): FormData {
+    const f = new FormData()
+    const base = { firstName: ' Lázaro ', lastName: 'Feijoo', ...over }
+    for (const [k, v] of Object.entries(base)) f.set(k, v)
+    return f
+  }
+
+  const noLastName = (over: Record<string, unknown> = {}) =>
+    welcomeState({ firstName: 'Juanperez', lastName: '', ...over })
+
+  it('armar siendo nuevo: guarda nombre y apellido y recién ahí acepta las reglas', async () => {
+    mocks.getRivalWelcomeState.mockResolvedValue(noLastName())
+    expect(await acceptRivalWelcomeAction({ success: true }, nameForm())).toEqual({ success: true })
+    expect(mocks.updatePlayerName).toHaveBeenCalledWith('player-1', {
+      firstName: 'Lázaro',
+      lastName: 'Feijoo',
+      phone: null,
+    })
+    expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Lázaro' })
+    expect(mocks.updatePlayerName.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.acceptRivalWelcome.mock.invocationCallOrder[0]!,
+    )
+  })
+
+  it('armar con las reglas ya aceptadas: solo guarda el nombre, sin volver a consentir', async () => {
+    mocks.getRivalWelcomeState.mockResolvedValue(noLastName({ welcomed: true }))
+    expect(await acceptRivalWelcomeAction({ success: true }, nameForm())).toEqual({ success: true })
+    expect(mocks.updatePlayerName).toHaveBeenCalledTimes(1)
+    expect(mocks.acceptRivalWelcome).not.toHaveBeenCalled()
+    expect(mocks.completeRivalProfile).not.toHaveBeenCalled()
+  })
+
+  it('apellido vacío y apodo con números vuelven con los dos campos y no escriben nada', async () => {
+    mocks.getRivalWelcomeState.mockResolvedValue(noLastName())
+    const r = await acceptRivalWelcomeAction(
+      { success: true },
+      nameForm({ firstName: 'Nico10', lastName: '  ' }),
+    )
+    expect(r).toMatchObject({
+      success: false,
+      field: 'firstName',
+      fieldErrors: {
+        firstName: 'Tu nombre solo puede tener letras.',
+        lastName: 'Completá tu apellido.',
+      },
+    })
+    expect(mocks.updatePlayerName).not.toHaveBeenCalled()
+    expect(mocks.acceptRivalWelcome).not.toHaveBeenCalled()
+  })
+
+  it('"Voy" con todo lo demás al día: guarda el nombre y suma, en ese orden', async () => {
+    mocks.getRivalWelcomeState.mockResolvedValue(
+      noLastName({ welcomed: true, position: 'any', zone: 'Luján' }),
+    )
+    mocks.joinByInvite.mockResolvedValue({ status: 'confirmed', joined: true })
+    const f = nameForm({ code: CODE })
+    expect(await acceptWelcomeAndJoinAction({ success: true }, f)).toEqual({ success: true })
+    expect(mocks.updatePlayerName.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.joinByInvite.mock.invocationCallOrder[0]!,
+    )
+  })
+
+  it('una tarjeta sin el campo apellido (pestaña vieja) refresca la vista y no suma', async () => {
+    mocks.getRivalWelcomeState.mockResolvedValue(
+      noLastName({ welcomed: true, position: 'any', zone: 'Luján' }),
+    )
+    const f = new FormData()
+    f.set('code', CODE)
+    expect(await acceptWelcomeAndJoinAction({ success: true }, f)).toEqual({
+      success: false,
+      error: NAME_REQUIRED,
+    })
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/rival', 'layout')
+    expect(mocks.joinByInvite).not.toHaveBeenCalled()
+  })
+
+  it('pedir sumarse: guarda nombre y perfil y pide', async () => {
+    mocks.getRivalWelcomeState.mockResolvedValue(noLastName({ welcomed: true }))
+    mocks.getBoardMatch.mockResolvedValue({ id: MATCH, tenantId: TENANT })
+    const f = nameForm({ matchId: MATCH, position: 'any', zone: 'Luján, Buenos Aires' })
+    expect(await acceptWelcomeAndRequestAction({ success: true }, f)).toEqual({ success: true })
+    expect(mocks.updatePlayerName).toHaveBeenCalledTimes(1)
+    expect(mocks.completeRivalProfile).toHaveBeenCalledWith('player-1', {
+      position: 'any',
+      zone: 'Luján, Buenos Aires',
+    })
+    expect(mocks.requestToJoin).toHaveBeenCalledTimes(1)
+  })
+
+  it('si el nombre no se pudo guardar no sigue', async () => {
+    mocks.getRivalWelcomeState.mockResolvedValue(noLastName())
+    mocks.updatePlayerName.mockResolvedValueOnce(false)
+    expect(await acceptRivalWelcomeAction({ success: true }, nameForm())).toMatchObject({
+      success: false,
+    })
+    expect(mocks.acceptRivalWelcome).not.toHaveBeenCalled()
   })
 })
 
@@ -563,6 +672,7 @@ describe('acciones del tablón: flag, sesión y rate limit antes que nada', () =
     mocks.reportPlayer,
     mocks.acceptRivalWelcome,
     mocks.completeRivalProfile,
+    mocks.updatePlayerName,
   ]
 
   it.each(calls)(

@@ -130,7 +130,7 @@ export function VoyPanel({
         submitLabel={voyLabel(full)}
         intro={
           needs.identity && !needs.profile
-            ? 'Para sumarte, confirmá tu nombre y aceptá las reglas.'
+            ? `Para sumarte, ${needs.name ? 'decinos' : 'confirmá'} tu nombre y aceptá las reglas.`
             : undefined
         }
         hidden={{ code }}

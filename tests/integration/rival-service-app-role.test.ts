@@ -44,6 +44,7 @@ import {
   RIVAL_TERMS_VERSION,
   unpublishFromBoard,
 } from '@/modules/rival/rival.service'
+import { updatePlayerName } from '@/modules/players/player-name'
 import { artDateOf } from '@/shared/time/art-date'
 import { artTimeOf } from '@/modules/rival/rival-display'
 import { mapRivalDbError, RivalError } from '@/modules/rival/rival.errors'
@@ -428,6 +429,26 @@ describe('2. errores de dominio (ningún error de la base llega crudo)', () => {
       'rival_welcome_required',
       requestToJoin(raw, { matchId: m.id, tenantId: tenant.id }),
     )
+  })
+
+  it('2.1b sin apellido no se puede organizar, sumarse ni pedir; cargarlo con el rol de la app lo destraba', async () => {
+    const org = await welcomedPlayer('Org')
+    const m = await createOnBoard(org, 'players')
+    // Como quien entró con mail antes de pedirse el nombre: reglas aceptadas y sin apellido.
+    const id = await welcomedPlayer('Juanperez')
+    await adminSql()`UPDATE players SET last_name = '' WHERE id = ${id}`
+    await rejectsWith('rival_name_required', createMatch(id, draft()))
+    await rejectsWith('rival_name_required', joinByInvite(id, m.inviteCode))
+    await rejectsWith(
+      'rival_name_required',
+      requestToJoin(id, { matchId: m.id, tenantId: tenant.id }),
+    )
+
+    expect(await updatePlayerName(id, { firstName: 'Lucho', lastName: 'Gómez', phone: null })).toBe(
+      true,
+    )
+    expect(await joinByInvite(id, m.inviteCode)).toMatchObject({ joined: true })
+    expect((await getRoster(org, m.id)).map((r) => r.shortName)).toContain('Lucho G.')
   })
 
   it('2.2 la bienvenida guarda el perfil y la versión vigente; una versión vieja vuelve a pedirla', async () => {
@@ -1051,6 +1072,7 @@ describe('8. listEligibleTenants, listUpcomingConfirmedBookings y getRivalWelcom
     await acceptRivalWelcome(fresh, { firstName: 'Nuevo', position: 'any', zone: 'Luján' })
     expect(await getRivalWelcomeState(fresh)).toEqual({
       firstName: 'Nuevo',
+      lastName: expect.any(String),
       welcomed: true,
       position: 'any',
       zone: 'Luján',

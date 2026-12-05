@@ -52,7 +52,9 @@ export function useWelcomeForm({
   )
   const [state, formAction, pending] = useActionState(guarded, INITIAL)
   // Controlados: React 19 resetea los campos no controlados al terminar una action.
-  const [name, setName] = useState(defaultName)
+  // Sin apellido, el nombre guardado suele ser el inventado del correo: se pide vacío.
+  const [name, setName] = useState(needs.name ? '' : defaultName)
+  const [lastName, setLastName] = useState('')
   const [position, setPosition] = useState<string>(defaultPosition ?? 'any')
   const [zone, setZone] = useState(defaultZone ?? '')
 
@@ -71,7 +73,8 @@ export function useWelcomeForm({
 
   const error = !state.success ? state : null
   const rendered = [
-    ...(needs.identity ? (['firstName'] as const) : []),
+    ...(needs.identity || needs.name ? (['firstName'] as const) : []),
+    ...(needs.name ? (['lastName'] as const) : []),
     ...(needs.profile ? (['zone'] as const) : []),
   ]
   const reported: Partial<Record<WelcomeField, string>> = {}
@@ -91,6 +94,8 @@ export function useWelcomeForm({
     pending,
     name,
     setName,
+    lastName,
+    setLastName,
     position,
     setPosition,
     zone,

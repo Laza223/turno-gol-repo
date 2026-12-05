@@ -106,6 +106,44 @@ export const SumarseNuevoCelular: Story = {
   },
 }
 
+/** Nuevo y sin apellido (entró con mail): el nombre va vacío, no el inventado del correo. */
+export const SinApellidoNuevo: Story = {
+  args: {
+    needs: { identity: true, name: true, profile: true, position: true },
+    defaultName: 'Juanperez',
+    submitLabel: 'Voy',
+    pinSubmit: true,
+  },
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByLabelText('Nombre o apodo')).toHaveValue('')
+    await expect(canvas.getByLabelText('Apellido')).toHaveValue('')
+    await expect(canvas.getByText(/tu nombre o apodo y la inicial del apellido/)).toBeVisible()
+    await expect(canvas.getByText('Las reglas de RIVAL')).toBeInTheDocument()
+  },
+}
+
+/** Ya estaba en RIVAL y no tiene apellido: una tarjeta corta, sin nada que aceptar. */
+export const SinApellidoYaEstaba: Story = {
+  args: {
+    needs: { identity: false, name: true, profile: false, position: false },
+    defaultName: 'Juanperez',
+    submitLabel: 'Voy',
+    onDismiss: fn(),
+  },
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('heading', { name: 'Un dato más para sumarte' })).toBeVisible()
+    await expect(canvas.getByLabelText('Nombre o apodo')).toHaveValue('')
+    await expect(canvas.queryByText('Las reglas de RIVAL')).not.toBeInTheDocument()
+    await expect(canvas.queryByText(/Al tocar, aceptás/)).not.toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Voy' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Ahora no' })).toBeVisible()
+  },
+}
+
 /** Capitán nuevo de un equipo rival: nombre y reglas, y del organizador solo la zona. */
 export const CapitanNuevo: Story = {
   args: {

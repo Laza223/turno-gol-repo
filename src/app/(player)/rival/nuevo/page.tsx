@@ -70,6 +70,13 @@ export default async function NuevoPartidoPage(props: {
           defaultPosition={welcome.position}
           defaultZone={welcome.zone}
           action={acceptRivalWelcomeAction}
+          // El título y esta bajada solo valen con las reglas ya aceptadas (falta el apellido).
+          title="Un dato más para armar tu partido"
+          intro={
+            needs.identity
+              ? undefined
+              : 'Así los demás saben quién arma el partido. Te lo pedimos una sola vez.'
+          }
           photo={needs.identity ? await loadWelcomePhoto(user.playerId) : undefined}
           dismissHref="/rival"
         />

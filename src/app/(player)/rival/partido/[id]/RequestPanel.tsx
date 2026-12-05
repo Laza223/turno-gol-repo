@@ -30,7 +30,7 @@ function introFor(needs: WelcomeNeeds, seeksRival: boolean): string | undefined 
   const what = seeksRival ? 'anotar a tu equipo' : 'sumarte'
   return needs.profile
     ? `Para ${what}, contanos quién sos.`
-    : `Para ${what}, confirmá tu nombre y aceptá las reglas.`
+    : `Para ${what}, ${needs.name ? 'decinos' : 'confirmá'} tu nombre y aceptá las reglas.`
 }
 
 /**

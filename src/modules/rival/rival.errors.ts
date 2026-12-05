@@ -45,6 +45,8 @@ const SERVICE_ERROR_CODES = [
   'rival_welcome_required',
   // Para sumarse o pedir sumarse hacen falta posición y zona (armar un partido no las pide).
   'rival_profile_required',
+  // Armar, sumarse o pedir sumarse muestran el nombre a otros: sin apellido no se puede.
+  'rival_name_required',
   // "Busca rival" exige cupo = formato; la capacidad no se edita, así que no se puede publicar así después.
   'rival_capacity_mismatch',
 ] as const

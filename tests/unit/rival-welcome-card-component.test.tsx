@@ -309,6 +309,26 @@ describe('WelcomeCard: sin apellido', () => {
     expect(sent.get('lastName')).toBe('Gómez')
   })
 
+  it('el círculo de la foto no queda vacío: silueta hasta que hay nombre, después las iniciales', () => {
+    render(
+      <WelcomeCard
+        needs={NEW}
+        defaultName="Juanperez"
+        photo={{
+          url: null,
+          uploadAction: async () => ({ success: true, url: null }),
+          removeAction: async () => ({ success: true, url: null }),
+        }}
+        action={async () => ({ success: true })}
+      />,
+    )
+    expect(document.querySelector('svg.lucide-user-round')).not.toBeNull()
+    fireEvent.change(screen.getByLabelText('Nombre o apodo'), { target: { value: 'Lucho' } })
+    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'Gómez' } })
+    expect(screen.getByText('LG')).toBeTruthy()
+    expect(document.querySelector('svg.lucide-user-round')).toBeNull()
+  })
+
   it('quien ya estaba en RIVAL ve la tarjeta corta: sin reglas ni nada que aceptar', () => {
     renderCard(ALREADY_IN)
     expect(screen.getByRole('heading', { name: 'Un dato más para sumarte' })).toBeTruthy()

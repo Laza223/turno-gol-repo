@@ -332,6 +332,32 @@ describe('runAgent — ronda de function_call', () => {
     expect(mocks.create).toHaveBeenCalledTimes(1)
   })
 
+  it('si una escritura quedó superada por un mensaje nuevo: corta sin texto, sin tools hermanas ni más rondas', async () => {
+    const cancelRun = vi.fn(async () => ({ kind: 'continue' as const, output: '{"ok":true}' }))
+    script(
+      apiResponse([
+        fnCall('call_1', 'reservar', { fecha: '2026-10-25' }),
+        fnCall('call_2', 'cancelar', { fecha: '2026-10-25' }),
+      ]),
+      apiResponse([outText('Ronda 2 inalcanzable')]),
+    )
+
+    const result = await runAgent(
+      baseParams({
+        tools: [
+          makeTool('reservar', async () => ({ kind: 'superseded', output: '{}' })),
+          { ...makeTool('cancelar'), run: cancelRun },
+        ],
+      }),
+    )
+
+    expect(result.outcome).toBe('superseded')
+    expect(result.text).toBe('')
+    expect(result.trace).toBeNull()
+    expect(cancelRun).not.toHaveBeenCalled()
+    expect(mocks.create).toHaveBeenCalledTimes(1)
+  })
+
   it('si no_responder llega junto a otra tool en la misma ronda, no silencia el turno y la rechaza con error', async () => {
     const reservarRun = vi.fn(async () => ({ kind: 'continue' as const, output: '{"ok":true}' }))
     const silentRun = vi.fn(async () => ({

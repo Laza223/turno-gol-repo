@@ -34,6 +34,8 @@ export type ToolRunOutput =
   | { kind: 'continue'; output: string }
   | { kind: 'handoff'; mensajeAlJugador: string; output: string }
   | { kind: 'silent'; motivo: string; output: string }
+  /** La herramienta no escribió nada: llegó un mensaje que el turno no leyó. */
+  | { kind: 'superseded'; output: string }
 
 export type BotTool = {
   definition: FunctionTool
@@ -59,8 +61,8 @@ export type OpenAiTracePayload = {
 }
 
 export type AgentResult = {
-  outcome: 'replied' | 'handoff' | 'silent'
-  /** Texto único a enviar por WhatsApp (vacío solo si `outcome === 'silent'`). */
+  outcome: 'replied' | 'handoff' | 'silent' | 'superseded'
+  /** Texto único a enviar por WhatsApp (vacío si `outcome` es `silent` o `superseded`). */
   text: string
   usage: AgentUsage
   /** Tokens escritos en prompt cache en el turno (tarifa cache write 30m: $2.50/MTok en gpt-6.2-sol). */
@@ -314,9 +316,9 @@ export async function runAgent(params: {
                 trace: null,
               }
             }
-            if (res.kind === 'silent') {
+            if (res.kind === 'silent' || res.kind === 'superseded') {
               return {
-                outcome: 'silent',
+                outcome: res.kind,
                 text: '',
                 usage,
                 cacheWriteTokens,

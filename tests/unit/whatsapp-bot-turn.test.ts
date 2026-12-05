@@ -214,6 +214,25 @@ describe('processWhatsappTurn — unitarios (silent, handoff y parche ownerTookO
     })
   })
 
+  it('si una herramienta no escribió por un mensaje nuevo: no manda nada ni marca procesado', async () => {
+    const { insertValues, markProcessedWhere } = setupDbMocks()
+    mocks.runAgent.mockResolvedValue({
+      outcome: 'superseded',
+      text: '',
+      usage: { inputTokens: 10, cachedTokens: 0, outputTokens: 5 },
+      cacheWriteTokens: 0,
+      toolsCalled: ['reservar'],
+      trace: null,
+    })
+
+    const outcome = await processWhatsappTurn({ tenantId: TENANT_ID, chatId: CHAT_ID }, NOW)
+
+    expect(outcome).toBe('superseded')
+    expect(mocks.sendWhatsappText).not.toHaveBeenCalled()
+    expect(insertValues).not.toHaveBeenCalled()
+    expect(markProcessedWhere).not.toHaveBeenCalled()
+  })
+
   it('parche ownerTookOver: detecta pauseReason=owner_replied con pausedUntil vigente y aborta envío', async () => {
     setupDbMocks({
       chat: {

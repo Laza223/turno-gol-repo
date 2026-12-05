@@ -20,27 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { TONE_TEXT } from '@/lib/status-tone'
-
-/** Una acción del menú: `onSelect` abre su diálogo de siempre; sin `onSelect` no se muestra. */
-type Item = { onSelect?: () => void }
-
-export type HoyChargeMenuItems = {
-  writeOff?: Item
-  markSettled?: Item
-  undoSettled?: Item
-  manageAbonado?: Item
-  edit?: Item
-  reschedule?: Item
-  markNoShow?: Item
-  revertNoShow?: Item
-  cancel?: Item
-  releaseBlock?: Item
-}
-
-/** Hay al menos una acción para mostrar. */
-export function hasMenuItems(items: HoyChargeMenuItems): boolean {
-  return Object.values(items).some((i) => i?.onSelect)
-}
+import type { HoyChargeMenuItems, Item } from './hoy-charge-menu-items'
 
 /**
  * El ⋯ del cobro (Caja Rápida, docs/decisions/2026-12-04-caja-rapida.md): todas las

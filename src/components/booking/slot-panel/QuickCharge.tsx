@@ -223,6 +223,8 @@ export function QuickChargeFields({
       </div>
 
       <div
+        role="group"
+        aria-label="Monto y jugadores"
         className="flex items-stretch gap-2"
         onFocus={selectAllOnFocus}
         onMouseDown={selectAllOnMouseDown}

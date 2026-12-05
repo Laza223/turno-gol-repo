@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Minus, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -63,7 +63,8 @@ export function CanteenPicker({
   const [query, setQuery] = useState('')
   const [qty, setQty] = useState<Record<string, number>>({})
   const [error, setError] = useState<string | null>(null)
-  const [key, setKey] = useState(() => crypto.randomUUID())
+  // La clave de la tanda no se dibuja: un ref, rotado solo cuando la tanda entró.
+  const keyRef = useRef<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   useEffect(() => {
@@ -111,6 +112,8 @@ export function CanteenPicker({
     if (lines.length === 0 || pending) return
     setError(null)
     onBusyChange(true)
+    keyRef.current ??= crypto.randomUUID()
+    const key = keyRef.current
     startTransition(async () => {
       try {
         const res = await actions.createTabAction({ lines, clientIdempotencyKey: key, bookingId })
@@ -120,7 +123,7 @@ export function CanteenPicker({
             setError(res.error)
             return
           }
-          setKey(crypto.randomUUID())
+          keyRef.current = null
           toast({ title: `Sumaste ${formatArs(total)} a la cuenta del turno`, variant: 'success' })
           onDone(true)
         })

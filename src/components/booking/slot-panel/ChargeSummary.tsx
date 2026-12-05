@@ -5,35 +5,11 @@ import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 
-/**
- * Lo que falta cobrar del turno, una sola vez y en grande (Caja Rápida,
- * docs/decisions/2026-12-04-caja-rapida.md). "Falta cobrar" suma la cancha y lo
- * anotado de cantina: es lo que el dueño tiene que cobrar, sin hacer cuentas.
- *
- * La línea de abajo ("Total · Cobrado") aparece solo si ya hubo plata (un pago, la
- * seña) o cantina: sin eso repetiría el mismo número dos veces.
- *
- * "+ Cantina" vive acá y no abajo porque cambia el total a cobrar: se suma antes de
- * cobrar.
- */
-export function ChargeSummary({
-  booking,
-  canteenCents,
-  late = false,
-  onOpenCanteen,
-  canteenDisabled = false,
-}: {
-  booking: GridBooking
-  /** Lo anotado de cantina que todavía no se cobró. */
-  canteenCents: number
-  /** Se jugó y no se cobró: lo que falta va en rojo, como "No cobrado" en la Grilla. */
-  late?: boolean
-  /** Sin esto no hay botón de cantina (el complejo no vende, o el turno no se cobra). */
-  onOpenCanteen?: () => void
-  canteenDisabled?: boolean
-}) {
+type SummaryState = { label: string; value: string; tone: string; note: string | null }
+
+/** El número grande y su rótulo: un estado por cada forma en que puede estar el cobro. */
+function summaryState(booking: GridBooking, canteenCents: number, late: boolean): SummaryState {
   const cancha = typeof booking.pending === 'number' && booking.pending > 0 ? booking.pending : 0
-  const paid = typeof booking.totalPaid === 'number' ? booking.totalPaid : 0
   const falta = cancha + canteenCents
   const isSettled = Boolean(booking.settlementId)
   const isMonthlyUnsettled =
@@ -93,6 +69,40 @@ export function ChargeSummary({
     value = 'Pagado'
     tone = TONE_TEXT.success
   }
+
+  return { label, value, tone, note }
+}
+
+/**
+ * Lo que falta cobrar del turno, una sola vez y en grande (Caja Rápida,
+ * docs/decisions/2026-12-04-caja-rapida.md). "Falta cobrar" suma la cancha y lo
+ * anotado de cantina: es lo que el dueño tiene que cobrar, sin hacer cuentas.
+ *
+ * La línea de abajo ("Total · Cobrado") aparece solo si ya hubo plata (un pago, la
+ * seña) o cantina: sin eso repetiría el mismo número dos veces.
+ *
+ * "+ Cantina" vive acá y no abajo porque cambia el total a cobrar: se suma antes de
+ * cobrar.
+ */
+export function ChargeSummary({
+  booking,
+  canteenCents,
+  late = false,
+  onOpenCanteen,
+  canteenDisabled = false,
+}: {
+  booking: GridBooking
+  /** Lo anotado de cantina que todavía no se cobró. */
+  canteenCents: number
+  /** Se jugó y no se cobró: lo que falta va en rojo, como "No cobrado" en la Grilla. */
+  late?: boolean
+  /** Sin esto no hay botón de cantina (el complejo no vende, o el turno no se cobra). */
+  onOpenCanteen?: () => void
+  canteenDisabled?: boolean
+}) {
+  const paid = typeof booking.totalPaid === 'number' ? booking.totalPaid : 0
+  const isSettled = Boolean(booking.settlementId)
+  const { label, value, tone, note } = summaryState(booking, canteenCents, late)
 
   // Solo si ya hubo plata o cantina: si no, "Total" sería el mismo número de arriba.
   const showTotals = !isSettled && booking.priceSnapshot > 0 && (paid > 0 || canteenCents > 0)

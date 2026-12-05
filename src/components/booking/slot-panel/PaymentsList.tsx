@@ -26,39 +26,14 @@ function consumoItemsLabel(items: BookingConsumo['items']): string {
   return items.map((i) => (i.qty === 1 ? i.name : `${i.qty} × ${i.name}`)).join(', ')
 }
 
-/**
- * La plata que ya entró al turno y la cantina anotada, en renglones chicos (Caja
- * Rápida): monto, medio, a qué corresponde ("Equipo 1", "2 jugadores") y una × para
- * deshacer ESE renglón. La × de un pago lo anula (con confirmación, la abre quien
- * llama); la de la cantina lo saca del turno. La seña va sin ×: la pagó el jugador.
- *
- * Si la lista no se pudo leer se avisa, pero cobrar sigue andando: lo que falta sale
- * del saldo del turno, no de esta lista.
- */
-export function PaymentsList({
-  deposit,
-  charges,
-  consumos,
-  loading,
-  failed,
-  onRetry,
-  onVoid,
-  onRemoveConsumo,
-  disabled,
-}: {
-  deposit: { amount: number; method: MethodKey | null } | null
-  charges: BookingChargeEntry[]
-  consumos: BookingConsumo[]
-  loading: boolean
-  failed: boolean
-  onRetry: () => void
-  /** Sin esto los pagos no tienen ×. */
-  onVoid?: (entry: BookingChargeEntry) => void
-  onRemoveConsumo?: (tabId: string) => void
-  disabled: boolean
-}) {
-  const [expanded, setExpanded] = useState(false)
-
+/** Seña, pagos y cantina anotada, en el orden en que se muestran. */
+function paymentRows(
+  deposit: { amount: number; method: MethodKey | null } | null,
+  charges: BookingChargeEntry[],
+  consumos: BookingConsumo[],
+  onVoid?: (entry: BookingChargeEntry) => void,
+  onRemoveConsumo?: (tabId: string) => void,
+): Row[] {
   const rows: Row[] = []
   if (deposit) {
     rows.push({
@@ -96,6 +71,43 @@ export function PaymentsList({
         : undefined,
     })
   }
+  return rows
+}
+
+/**
+ * La plata que ya entró al turno y la cantina anotada, en renglones chicos (Caja
+ * Rápida): monto, medio, a qué corresponde ("Equipo 1", "2 jugadores") y una × para
+ * deshacer ESE renglón. La × de un pago lo anula (con confirmación, la abre quien
+ * llama); la de la cantina lo saca del turno. La seña va sin ×: la pagó el jugador.
+ *
+ * Si la lista no se pudo leer se avisa, pero cobrar sigue andando: lo que falta sale
+ * del saldo del turno, no de esta lista.
+ */
+export function PaymentsList({
+  deposit,
+  charges,
+  consumos,
+  loading,
+  failed,
+  onRetry,
+  onVoid,
+  onRemoveConsumo,
+  disabled,
+}: {
+  deposit: { amount: number; method: MethodKey | null } | null
+  charges: BookingChargeEntry[]
+  consumos: BookingConsumo[]
+  loading: boolean
+  failed: boolean
+  onRetry: () => void
+  /** Sin esto los pagos no tienen ×. */
+  onVoid?: (entry: BookingChargeEntry) => void
+  onRemoveConsumo?: (tabId: string) => void
+  disabled: boolean
+}) {
+  const [expanded, setExpanded] = useState(false)
+
+  const rows = paymentRows(deposit, charges, consumos, onVoid, onRemoveConsumo)
 
   if (failed) {
     return (

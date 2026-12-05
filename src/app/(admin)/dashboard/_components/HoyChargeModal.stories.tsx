@@ -603,7 +603,8 @@ export const AnularUnPago: Story = {
       await dialog.findByRole('button', { name: /^Anular pago de \$\s30\.000 en efectivo$/ }),
     )
     const confirm = within(await screen.findByRole('dialog', { name: '¿Anular este pago?' }))
-    await expect(confirm.getByText(/30\.000 en efectivo · Equipo 1/)).toBeVisible()
+    // El diálogo entra con animación: se espera a que termine de aparecer.
+    await waitFor(() => expect(confirm.getByText(/30\.000 en efectivo · Equipo 1/)).toBeVisible())
     await expect(args.actions.voidBookingChargeAction).not.toHaveBeenCalled()
 
     await userEvent.click(confirm.getByRole('button', { name: 'Anular pago' }))

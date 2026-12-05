@@ -45,8 +45,14 @@ import {
   dispatchEmail,
   enqueueTenantOwnerNotification,
 } from '@/modules/notifications/notification.service'
-import { ToolInputError, type BotTool } from './whatsapp-bot.agent'
+import { ToolInputError, type BotTool, type ToolRunOutput } from './whatsapp-bot.agent'
+import { hasUnseenInbound, listActiveChatBookings } from './whatsapp-bot.chat'
 import { complexPageUrl, operatingToday, type PhoneBooking } from './whatsapp-bot.prompt'
+
+type CancelConsequence = { consecuencia: string; dias?: number }
+
+/** Una consulta de cancelación: el turno tal como lo nombró el modelo y lo que se le contó. */
+export type CancelSlot = { cancha: string; fecha: string; hora: string } & CancelConsequence
 
 export type ToolContext = {
   tenant: PublicTenant
@@ -59,6 +65,12 @@ export type ToolContext = {
   ownerAlertPhone: string | null
   now: Date
   phoneBookings: PhoneBooking[]
+  /** Entrantes que el modelo tiene a la vista. Cualquier otro pendiente llegó mientras pensaba. */
+  seenInboundIds: string[]
+  /** Consultas de cancelación que el jugador está contestando (las de la última respuesta). */
+  answeredCancelPreviews: CancelSlot[]
+  /** Lo prende la herramienta que escribe una reserva: desde ahí el turno sí o sí contesta. */
+  wroteBooking: boolean
 }
 
 const WHATSAPP_SETTINGS_PATH = '/settings/whatsapp'
@@ -82,14 +94,33 @@ function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
 
 const json = (value: unknown) => JSON.stringify(value)
 
-/** El bloqueo ordena la mutación y la pausa que escribe el webhook en la misma fila. */
-async function chatAcceptsMutation(tx: DbTx, ctx: ToolContext): Promise<boolean> {
+type MutationBlock = 'paused' | 'unseen_message' | 'unseen_after_write'
+
+/**
+ * Antes de escribir una reserva. El bloqueo de la fila del chat la ordena contra
+ * el webhook: el entrante actualiza esa fila antes de guardarse y el eco del dueño
+ * la referencia por clave foránea. Con un mensaje sin leer no se escribe nada:
+ * puede ser la corrección del pedido.
+ */
+async function mutationBlock(tx: DbTx, ctx: ToolContext): Promise<MutationBlock | null> {
   const [chat] = await tx
     .select({ pausedUntil: whatsappChats.pausedUntil })
     .from(whatsappChats)
     .where(and(eq(whatsappChats.id, ctx.chatId), eq(whatsappChats.tenantId, ctx.tenant.id)))
     .for('update')
-  return !!chat && (!chat.pausedUntil || chat.pausedUntil <= new Date())
+  if (!chat || (chat.pausedUntil && chat.pausedUntil > new Date())) return 'paused'
+  if (!(await hasUnseenInbound(tx, ctx.tenant.id, ctx.chatId, ctx.seenInboundIds))) return null
+  return ctx.wroteBooking ? 'unseen_after_write' : 'unseen_message'
+}
+
+function blockedOutput(block: MutationBlock): ToolRunOutput {
+  if (block === 'paused') return { kind: 'continue', output: json({ error: 'chat_pausado' }) }
+  const error = 'llego_un_mensaje_nuevo'
+  // Sin nada escrito, el turno se descarta entero y lo rehace el próximo job.
+  if (block === 'unseen_message') return { kind: 'superseded', output: json({ error }) }
+  // Con algo ya escrito hay que contarlo: el modelo contesta y no escribe más.
+  const detalle = 'Esto NO se ejecutó. Contale lo que sí quedó hecho y qué falta, y preguntale.'
+  return { kind: 'continue', output: json({ error, detalle }) }
 }
 
 function dateOutOfRange(tenant: PublicTenant, date: string, now: Date): boolean {
@@ -300,22 +331,26 @@ function bookTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
       let result: Awaited<ReturnType<typeof createWhatsappBooking>>
       try {
         const created = await withTenantContext(tenant.id, async (tx) => {
-          if (!(await chatAcceptsMutation(tx, ctx))) return null
-          return createWhatsappBooking(
-            tenant.id,
-            {
-              chatId: ctx.chatId,
-              courtId: court.id,
-              date: args.fecha,
-              timeStart: args.hora,
-              guestName: args.nombre,
-              guestPhone: ctx.waPhone,
-            },
-            tx,
-          )
+          const block = await mutationBlock(tx, ctx)
+          if (block) return { block }
+          return {
+            result: await createWhatsappBooking(
+              tenant.id,
+              {
+                chatId: ctx.chatId,
+                courtId: court.id,
+                date: args.fecha,
+                timeStart: args.hora,
+                guestName: args.nombre,
+                guestPhone: ctx.waPhone,
+              },
+              tx,
+            ),
+          }
         })
-        if (!created) return { kind: 'continue', output: json({ error: 'chat_pausado' }) }
-        result = created
+        if (created.block) return blockedOutput(created.block)
+        result = created.result
+        if (!result.alreadyExisted) ctx.wroteBooking = true
       } catch (err) {
         if (err instanceof GuestLateCancelBlockedError) {
           return {
@@ -402,8 +437,50 @@ const cancelInput = z
   })
   .strict()
 
-function latePenaltyReason(p: LateCancelPenalty) {
+function latePenaltyReason(p: LateCancelPenalty): CancelConsequence {
   return p.kind === 'ban' ? { consecuencia: 'bloqueo', dias: p.days } : { consecuencia: 'aviso' }
+}
+
+/** Lo que le pasa al jugador si cancela ahora: lo que se le cuenta antes de pedirle el sí. */
+async function cancelConsequence(
+  ctx: ToolContext,
+  found: NonNullable<Awaited<ReturnType<typeof findChatBookingForCancel>>>,
+  tx: DbTx,
+): Promise<CancelConsequence> {
+  const late = found.guestPhone
+    ? await guestLateCancelStatus(ctx.tenant.id, found.guestPhone.slice(-PHONE_HINT_DIGITS), tx)
+    : { count: 0 }
+  const preview = getCancellationPreview({
+    depositStatus: found.depositStatus,
+    depositAmountCents: found.depositAmount,
+    bookingStartUtcMs: found.startsAt.getTime(),
+    policyHours: ctx.tenant.cancellationHoursBefore,
+    nowMs: ctx.now.getTime(),
+    lateCancelHours: ctx.tenant.lateCancelHours,
+    lateCancelCount: late.count,
+  })
+  if (preview.kind === 'refund') return { consecuencia: 'se_devuelve_la_sena' }
+  if (preview.kind === 'no_refund') return { consecuencia: 'pierde_la_sena' }
+  return preview.lateCancel
+    ? latePenaltyReason(preview.lateCancel)
+    : { consecuencia: 'sin_consecuencia' }
+}
+
+/** El jugador está contestando una consulta de ESTE turno con la misma consecuencia de ahora. */
+function previewWasAnswered(
+  ctx: ToolContext,
+  courtName: string,
+  slot: { fecha: string; hora: string },
+  current: CancelConsequence,
+): boolean {
+  return ctx.answeredCancelPreviews.some(
+    (p) =>
+      normalizeName(p.cancha) === normalizeName(courtName) &&
+      p.fecha === slot.fecha &&
+      p.hora === slot.hora &&
+      p.consecuencia === current.consecuencia &&
+      p.dias === current.dias,
+  )
 }
 
 function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
@@ -412,7 +489,8 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
       type: 'function',
       name: 'cancelar',
       description:
-        'Cancela una reserva confirmada de "Reservas de este chat" en dos pasos: primero con confirmar: false para informar la consecuencia en 1 línea; luego confirmar: true solo si el jugador confirma. ' +
+        'Cancela una reserva confirmada de "Reservas de este chat" en dos pasos: primero con confirmar: false para informar la consecuencia en 1 línea y preguntar; luego confirmar: true solo si el jugador contesta esa pregunta (en el mismo turno no funciona). ' +
+        'Al cancelar devuelve `turnos_que_le_quedan_en_este_chat`: es la única fuente para decir cuáles de los reservados por este chat le quedan (vacío = ninguno de este chat). Los de "Otros turnos de este teléfono" no figuran ahí y siguen igual. ' +
         'Si devuelve pendiente_de_pago, explicá que se libera sola en unos minutos si no se paga la seña. No sirve para cambios de horario/cancha (usá reprogramar) ni para turnos de "Otros turnos de este teléfono" (usá pasar_a_humano).',
       strict: true,
       parameters: {
@@ -441,10 +519,16 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
         }
       }
 
+      let wrote = false
       try {
-        const reply = await withTenantContext(tenant.id, async (tx) => {
-          if (args.confirmar && !(await chatAcceptsMutation(tx, ctx))) {
-            return json({ error: 'chat_pausado' })
+        const reply = await withTenantContext(tenant.id, async (tx): Promise<ToolRunOutput> => {
+          const done = (value: unknown): ToolRunOutput => ({
+            kind: 'continue',
+            output: json(value),
+          })
+          if (args.confirmar) {
+            const block = await mutationBlock(tx, ctx)
+            if (block) return blockedOutput(block)
           }
           const found = await findChatBookingForCancel(
             tenant.id,
@@ -459,10 +543,12 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
                 b.date === args.fecha &&
                 b.timeStart.slice(0, 5) === args.hora,
             )
-            return json({ error: elsewhere ? 'reservada_por_otro_lado' : 'no_encontrada' })
+            return done({ error: elsewhere ? 'reservada_por_otro_lado' : 'no_encontrada' })
           }
 
-          const cancelledResult = (out: GuestCancellationOutcome) => {
+          const cancel = async (): Promise<ToolRunOutput> => {
+            const out: GuestCancellationOutcome = await cancelByGuest(found.id, ctx.chatId, tx)
+            if (!out.replayed) wrote = true
             const consequence = out.guestPenalty
               ? latePenaltyReason(lateCancelPenalty(out.guestPenalty.count))
               : out.depositStatus === 'refunded'
@@ -470,7 +556,9 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
                 : out.depositStatus === 'captured'
                   ? { consecuencia: 'pierde_la_sena' }
                   : { consecuencia: 'sin_consecuencia' }
-            return json({
+            // Sin la lista, el modelo cuenta de memoria cuántos turnos quedan.
+            const remaining = await listActiveChatBookings(tx, tenant.id, ctx.chatId, now)
+            return done({
               estado: 'cancelada',
               cancha: court.name,
               fecha: args.fecha,
@@ -479,45 +567,35 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
               ...(out.guestPenalty?.bannedUntil
                 ? { hasta: ddmmHhmmArt(out.guestPenalty.bannedUntil) }
                 : {}),
+              turnos_que_le_quedan_en_este_chat: remaining.map((b) => ({
+                cancha: b.courtName,
+                fecha: b.date,
+                hora: b.timeStart.slice(0, 5),
+                ...(b.status === 'pending_payment' ? { falta_pagar_la_sena: true } : {}),
+              })),
             })
           }
 
           if (found.status === 'canceled_refunded' || found.status === 'canceled_no_refund') {
-            return cancelledResult(await cancelByGuest(found.id, ctx.chatId, tx))
+            return cancel()
           }
-          if (found.status === 'pending_payment') return json({ error: 'pendiente_de_pago' })
-          if (found.endsAt.getTime() <= now.getTime()) return json({ error: 'ya_empezo' })
+          if (found.status === 'pending_payment') return done({ error: 'pendiente_de_pago' })
+          if (found.endsAt.getTime() <= now.getTime()) return done({ error: 'ya_empezo' })
 
-          if (!args.confirmar) {
-            const late = found.guestPhone
-              ? await guestLateCancelStatus(
-                  tenant.id,
-                  found.guestPhone.slice(-PHONE_HINT_DIGITS),
-                  tx,
-                )
-              : { count: 0 }
-            const preview = getCancellationPreview({
-              depositStatus: found.depositStatus,
-              depositAmountCents: found.depositAmount,
-              bookingStartUtcMs: found.startsAt.getTime(),
-              policyHours: tenant.cancellationHoursBefore,
-              nowMs: now.getTime(),
-              lateCancelHours: tenant.lateCancelHours,
-              lateCancelCount: late.count,
+          const current = await cancelConsequence(ctx, found, tx)
+          if (!args.confirmar) return done(current)
+          if (!previewWasAnswered(ctx, court.name, args, current)) {
+            return done({
+              error: 'falta_confirmacion_del_jugador',
+              detalle:
+                'No contestó tu consulta, o la consecuencia cambió desde que se la contaste. Llamá a cancelar con confirmar: false, contásela y esperá su respuesta. Un mensaje escrito antes de tu pregunta no es un sí.',
             })
-            if (preview.kind === 'refund') return json({ consecuencia: 'se_devuelve_la_sena' })
-            if (preview.kind === 'no_refund') return json({ consecuencia: 'pierde_la_sena' })
-            return json(
-              preview.lateCancel
-                ? latePenaltyReason(preview.lateCancel)
-                : { consecuencia: 'sin_consecuencia' },
-            )
           }
-
-          return cancelledResult(await cancelByGuest(found.id, ctx.chatId, tx))
+          return cancel()
         })
 
-        return { kind: 'continue', output: reply }
+        if (wrote) ctx.wroteBooking = true
+        return reply
       } catch (err) {
         if (err instanceof BookingAlreadyEndedError) {
           return { kind: 'continue', output: json({ error: 'ya_empezo' }) }
@@ -665,24 +743,29 @@ function rescheduleTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
       }
 
       try {
-        const result = await withTenantContext(tenant.id, async (tx) => {
-          if (!(await chatAcceptsMutation(tx, ctx))) return null
-          return rescheduleWhatsappBooking(
-            tenant.id,
-            {
-              chatId: ctx.chatId,
-              fromCourtId: fromCourt.id,
-              fromDate: args.fecha_actual,
-              fromTimeStart: args.hora_actual,
-              toCourtId: toCourt.id,
-              toDate: args.nueva_fecha,
-              toTimeStart: args.nueva_hora,
-              now,
-            },
-            tx,
-          )
+        const moved = await withTenantContext(tenant.id, async (tx) => {
+          const block = await mutationBlock(tx, ctx)
+          if (block) return { block }
+          return {
+            result: await rescheduleWhatsappBooking(
+              tenant.id,
+              {
+                chatId: ctx.chatId,
+                fromCourtId: fromCourt.id,
+                fromDate: args.fecha_actual,
+                fromTimeStart: args.hora_actual,
+                toCourtId: toCourt.id,
+                toDate: args.nueva_fecha,
+                toTimeStart: args.nueva_hora,
+                now,
+              },
+              tx,
+            ),
+          }
         })
-        if (!result) return { kind: 'continue', output: json({ error: 'chat_pausado' }) }
+        if (moved.block) return blockedOutput(moved.block)
+        ctx.wroteBooking = true
+        const { result } = moved
 
         return {
           kind: 'continue',

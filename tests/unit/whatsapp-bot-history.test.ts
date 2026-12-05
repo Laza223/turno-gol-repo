@@ -17,7 +17,7 @@ vi.mock('@/modules/whatsapp-bot/whatsapp-bot.tools', () => ({
   pauseChatForHuman: vi.fn(),
 }))
 
-import { toOpenAiHistory } from '@/modules/whatsapp-bot/whatsapp-bot.turn'
+import { answeredCancelPreviews, toOpenAiHistory } from '@/modules/whatsapp-bot/whatsapp-bot.turn'
 
 type Row = Parameters<typeof toOpenAiHistory>[0][number]
 
@@ -133,6 +133,39 @@ describe('toOpenAiHistory', () => {
     ])
   })
 
+  it('marca el pendiente escrito antes de la última respuesta: no la está contestando', () => {
+    const before = new Date(NOW.getTime() - 60_000)
+    const after = new Date(NOW.getTime() + 60_000)
+    const res = toOpenAiHistory(
+      [
+        { ...inbound('cancha 1', 'text', before), pending: true },
+        outbound('Reserva confirmada'),
+        { ...inbound('gracias', 'text', after), pending: true },
+      ],
+      NOW,
+    )
+    expect(res.pendingUserItems).toEqual([
+      {
+        role: 'user',
+        content: '[hoy 11:59, escrito antes de tu última respuesta] cancha 1\n[hoy 12:01] gracias',
+      },
+    ])
+  })
+
+  it('un aviso del sistema no cuenta como respuesta: lo escrito antes de él no se marca', () => {
+    const before = new Date(NOW.getTime() - 60_000)
+    const res = toOpenAiHistory(
+      [
+        { ...inbound('reservame también las 22', 'text', before), pending: true },
+        { ...outbound('Recibimos la seña'), notice: 'deposit_confirmed' },
+      ],
+      NOW,
+    )
+    expect(res.pendingUserItems).toEqual([
+      { role: 'user', content: '[hoy 11:59] reservame también las 22' },
+    ])
+  })
+
   describe('trazas OpenAI vs Anthropic legacy', () => {
     const openAiTrace = {
       v: 1 as const,
@@ -182,5 +215,76 @@ describe('toOpenAiHistory', () => {
         { role: 'assistant', content: 'A las 21 no hay' },
       ])
     })
+  })
+})
+
+describe('answeredCancelPreviews: un sí solo vale si llegó después de la pregunta', () => {
+  const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000)
+  const slot = { cancha: 'Cancha 1', fecha: '2026-10-24', hora: '20:00' }
+  const asked = (confirmar: boolean, output: string): Row => ({
+    ...outbound('Confirmás que la cancelo?', at(0)),
+    toolTrace: {
+      v: 1,
+      provider: 'openai_responses',
+      items: [
+        {
+          type: 'function_call',
+          call_id: 'call_1',
+          name: 'cancelar',
+          arguments: JSON.stringify({ ...slot, confirmar }),
+        },
+        { type: 'function_call_output', call_id: 'call_1', output },
+      ],
+    },
+  })
+  const says = (seconds: number): Row => ({
+    ...inbound('dale', 'text', at(seconds)),
+    pending: true,
+  })
+  const quoted = '{"consecuencia":"aviso"}'
+
+  it('el jugador contesta después de la consulta: ese turno se puede cancelar', () => {
+    expect(answeredCancelPreviews([asked(false, quoted), says(20)])).toEqual([
+      { ...slot, consecuencia: 'aviso' },
+    ])
+  })
+
+  it('una pregunta que quedó atrás no habilita: el bot ya respondió otra cosa', () => {
+    const rows = [
+      asked(false, quoted),
+      inbound('no, dejala', 'text', at(20)),
+      outbound('Dale, queda', at(30)),
+      says(40),
+    ]
+    expect(answeredCancelPreviews(rows)).toEqual([])
+  })
+
+  it('un aviso del sistema entre la pregunta y el sí no la tapa', () => {
+    const notice: Row = { ...outbound('Recibimos la seña', at(10)), notice: 'deposit_confirmed' }
+    expect(answeredCancelPreviews([asked(false, quoted), notice, says(20)])).toHaveLength(1)
+  })
+
+  it('el reintento sobre una ya cancelada no es una pregunta', () => {
+    const rows = [asked(false, '{"estado":"cancelada","consecuencia":"aviso"}'), says(20)]
+    expect(answeredCancelPreviews(rows)).toEqual([])
+  })
+
+  it('un mensaje escrito antes de la pregunta no cuenta', () => {
+    expect(answeredCancelPreviews([says(-8), asked(false, quoted)])).toEqual([])
+  })
+
+  it('si la consulta dio error no hubo pregunta', () => {
+    const rows = [asked(false, '{"error":"pendiente_de_pago"}'), says(20)]
+    expect(answeredCancelPreviews(rows)).toEqual([])
+  })
+
+  it('una cancelación ya ejecutada no habilita otra', () => {
+    const rows = [asked(true, '{"estado":"cancelada","consecuencia":"aviso"}'), says(20)]
+    expect(answeredCancelPreviews(rows)).toEqual([])
+  })
+
+  it('sin traza o sin pendientes no habilita nada', () => {
+    expect(answeredCancelPreviews([outbound('Confirmás?', at(0)), says(20)])).toEqual([])
+    expect(answeredCancelPreviews([asked(false, quoted)])).toEqual([])
   })
 })

@@ -14,6 +14,10 @@ import { formatArs } from '@/lib/format'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 import type { ChargeActions } from './booking-charges-rules'
+import type { BookingChargeFlow } from './use-booking-charges'
+import { PaymentsList } from '@/components/booking/slot-panel/PaymentsList'
+import { QuickChargeCta, QuickChargeFields } from '@/components/booking/slot-panel/QuickCharge'
+import type { BookingChargeEntry } from '@/components/booking/slot-panel/actions'
 
 // Las piezas del bloque "Cobros de turno" del detalle de la reserva (`BookingCharges`).
 
@@ -265,5 +269,64 @@ export function BookingSettleDialogs({
         />
       )}
     </>
+  )
+}
+
+/** Los pagos del turno con su × (la seña va arriba, en su renglón). */
+export function BookingPayments({
+  flow,
+  onVoid,
+  disabled,
+}: {
+  flow: BookingChargeFlow
+  onVoid: (entry: BookingChargeEntry) => void
+  disabled: boolean
+}) {
+  if (flow.entries.length === 0 && !flow.historyFailed) return null
+  return (
+    <div className="mt-3">
+      <PaymentsList
+        deposit={null}
+        charges={flow.entries}
+        consumos={[]}
+        loading={flow.historyLoading}
+        failed={flow.historyFailed}
+        onRetry={flow.reloadHistory}
+        onVoid={flow.historyEnabled ? onVoid : undefined}
+        disabled={disabled}
+      />
+    </div>
+  )
+}
+
+/** La Caja Rápida del detalle: campos, el error del cobro y el botón. */
+export function BookingChargeForm({
+  flow,
+  bookingId,
+  locked,
+}: {
+  flow: BookingChargeFlow
+  bookingId: string
+  /** Otra cosa en curso (leer el abonado): no se cobra. */
+  locked: boolean
+}) {
+  const disabled = flow.chargeLocked || locked
+  const charge = () => (locked ? false : flow.charge())
+  return (
+    <div className="mt-4 space-y-3 border-t border-border pt-4">
+      <QuickChargeFields
+        form={flow.form}
+        disabled={disabled}
+        idPrefix={`reserva-cobro-${bookingId}`}
+        onSubmit={() => void charge()}
+      />
+      {flow.error && <Notice tone="error">{flow.error}</Notice>}
+      <QuickChargeCta
+        plan={flow.form.plan}
+        isPending={flow.isPending}
+        disabled={disabled}
+        onConfirm={charge}
+      />
+    </div>
   )
 }

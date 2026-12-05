@@ -1,9 +1,20 @@
 import { useMemo, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
+import { useQuickChargeForm } from '@/components/booking/slot-panel/QuickCharge'
+import { hasEndedAt } from '@/lib/dashboard/today-board'
+import { useNowMs } from '@/hooks/use-now'
+import type { BookingChargeRow } from '../queries'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 import { resolveDepositDisplayStatus, type RefundState } from '../deposit-display'
-import { balanceLabel, DEPOSIT_STATUS_LABELS, type ChargeActions } from './booking-charges-rules'
+import {
+  balanceLabel,
+  DEPOSIT_STATUS_LABELS,
+  toEntry,
+  type ChargeActions,
+} from './booking-charges-rules'
 
 // Los hooks del bloque "Cobros de turno" del detalle de la reserva (`BookingCharges`).
 
@@ -85,3 +96,53 @@ export function useAbonadoManager(
   }
   return { abonadoTarget, setAbonadoTarget, loadingAbonado, openAbonadoManager }
 }
+
+/**
+ * El cobro del detalle de la reserva: la misma Caja Rápida que Hoy y la Grilla, más
+ * los renglones del servidor mientras llega la lectura fresca de los pagos.
+ */
+export function useBookingChargeFlow(
+  booking: GridBooking,
+  charges: BookingChargeRow[],
+  capacity: number | undefined,
+  actions: ChargeActions,
+) {
+  const router = useRouter()
+  const nowMs = useNowMs()
+  // Hasta que llegan los datos nuevos el saldo en pantalla es el viejo: no se cobra.
+  const [isRefreshing, startRefresh] = useTransition()
+  const hasEnded =
+    typeof booking.endsAtMs === 'number' ? hasEndedAt({ endsAtMs: booking.endsAtMs }, nowMs) : false
+  const slot = useSlotCharges({
+    booking,
+    hasEnded,
+    actions,
+    notifyMutated: () => startRefresh(() => router.refresh()),
+    withHistory: true,
+  })
+  const form = useQuickChargeForm({ booking, capacity, canteenCents: 0 })
+  // Hasta que llega la lectura fresca (con la ×), se ven los renglones del servidor.
+  const entries = slot.historyEnabled && !slot.historyLoading ? slot.history : charges.map(toEntry)
+  const awaitingRetry = slot.retryTotal !== null
+  const turnLocked = slot.isPending || isRefreshing
+  const chargeLocked = turnLocked || awaitingRetry
+
+  function charge(): boolean {
+    if (chargeLocked) return false
+    form.noteSubmitted()
+    return slot.submitQuickCharge(form.plan, form.method)
+  }
+
+  return {
+    ...slot,
+    form,
+    entries,
+    ended: booking.status === 'completed' || hasEnded,
+    awaitingRetry,
+    turnLocked,
+    chargeLocked,
+    charge,
+  }
+}
+
+export type BookingChargeFlow = ReturnType<typeof useBookingChargeFlow>

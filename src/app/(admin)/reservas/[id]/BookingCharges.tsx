@@ -1,25 +1,17 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { Notice } from '@/components/ui/notice'
-import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
-import { PaymentsList } from '@/components/booking/slot-panel/PaymentsList'
-import {
-  QuickChargeCta,
-  QuickChargeFields,
-  useQuickChargeForm,
-} from '@/components/booking/slot-panel/QuickCharge'
 import { VoidChargeDialog } from '@/components/booking/slot-panel/VoidChargeDialog'
 import type { BookingChargeEntry } from '@/components/booking/slot-panel/actions'
-import { hasEndedAt } from '@/lib/dashboard/today-board'
-import { useNowMs } from '@/hooks/use-now'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { RefundState } from '../deposit-display'
 import type { BookingChargeRow } from '../queries'
-import { settlementGates, toEntry, type ChargeActions } from './booking-charges-rules'
-import { useAbonadoManager, useChargesTotals } from './use-booking-charges'
+import { settlementGates, type ChargeActions } from './booking-charges-rules'
+import { useAbonadoManager, useBookingChargeFlow, useChargesTotals } from './use-booking-charges'
 import {
+  BookingChargeForm,
+  BookingPayments,
   BookingSettleDialogs,
   ChargesTotals,
   RetryCharge,
@@ -56,43 +48,11 @@ export default function BookingCharges({
   actions,
   defaultYearMonth,
 }: Props) {
-  const router = useRouter()
-  const nowMs = useNowMs()
   const [voidTarget, setVoidTarget] = useState<BookingChargeEntry | null>(null)
   const [alreadySettledOpen, setAlreadySettledOpen] = useState(false)
   const [undoSettlementOpen, setUndoSettlementOpen] = useState(false)
-  // Hasta que llegan los datos nuevos el saldo en pantalla es el viejo: no se cobra.
-  const [isRefreshing, startRefresh] = useTransition()
-  const hasEnded =
-    typeof booking.endsAtMs === 'number' ? hasEndedAt({ endsAtMs: booking.endsAtMs }, nowMs) : false
-
-  const {
-    isPending,
-    error,
-    setError,
-    mode,
-    retryTotal,
-    retryRejection,
-    retryUnconfirmedCharge,
-    discardUnconfirmedCharge,
-    history,
-    historyLoading,
-    historyFailed,
-    historyEnabled,
-    reloadHistory,
-    voidCharge,
-    submitQuickCharge,
-  } = useSlotCharges({
-    booking,
-    hasEnded,
-    actions,
-    notifyMutated: () => startRefresh(() => router.refresh()),
-    withHistory: true,
-  })
-  const form = useQuickChargeForm({ booking, capacity, canteenCents: 0 })
-  // Hasta que llega la lectura fresca (con la ×), se ven los renglones del servidor.
-  const entries = historyEnabled && !historyLoading ? history : charges.map(toEntry)
-
+  const flow = useBookingChargeFlow(booking, charges, capacity, actions)
+  const { error, mode, awaitingRetry, turnLocked, chargeLocked } = flow
   const { depositCounted, totalPaid, pendingAmount, balance, depositLabel } = useChargesTotals(
     booking,
     chargesTotal,
@@ -101,27 +61,10 @@ export default function BookingCharges({
   const { abonadoTarget, setAbonadoTarget, loadingAbonado, openAbonadoManager } = useAbonadoManager(
     booking,
     actions,
-    setError,
+    flow.setError,
   )
-  const { canManageAbonado, canMarkAlreadySettled, canUndoSettlement } = settlementGates(
-    booking,
-    actions,
-    mode,
-    pendingAmount,
-  )
-  const awaitingRetry = retryTotal !== null
-  const turnLocked = isPending || loadingAbonado || isRefreshing
-  const chargeLocked = turnLocked || awaitingRetry
-
-  function charge(): boolean {
-    if (chargeLocked) return false
-    form.noteSubmitted()
-    return submitQuickCharge(form.plan, form.method)
-  }
-
-  async function onConfirmVoid(entry: BookingChargeEntry) {
-    return voidCharge(entry.id)
-  }
+  const gates = settlementGates(booking, actions, mode, pendingAmount)
+  const settleLocked = turnLocked || loadingAbonado
 
   return (
     // Sin recuadro: la página ya separa este bloque de la ficha por columna (en
@@ -141,21 +84,11 @@ export default function BookingCharges({
         balance={balance}
       />
 
-      {entries.length > 0 || historyFailed ? (
-        <div className="mt-3">
-          <PaymentsList
-            // La seña ya está arriba, en su renglón.
-            deposit={null}
-            charges={entries}
-            consumos={[]}
-            loading={historyLoading}
-            failed={historyFailed}
-            onRetry={reloadHistory}
-            onVoid={historyEnabled ? setVoidTarget : undefined}
-            disabled={chargeLocked}
-          />
-        </div>
-      ) : null}
+      <BookingPayments
+        flow={flow}
+        onVoid={setVoidTarget}
+        disabled={chargeLocked || loadingAbonado}
+      />
 
       <SettlementNote
         booking={booking}
@@ -163,41 +96,29 @@ export default function BookingCharges({
       />
 
       {mode && !awaitingRetry && (
-        <div className="mt-4 space-y-3 border-t border-border pt-4">
-          <QuickChargeFields
-            form={form}
-            disabled={chargeLocked}
-            idPrefix={`reserva-cobro-${booking.id}`}
-            onSubmit={() => void charge()}
-          />
-          {error && <Notice tone="error">{error}</Notice>}
-          <QuickChargeCta
-            plan={form.plan}
-            isPending={isPending}
-            disabled={chargeLocked}
-            onConfirm={charge}
-          />
-        </div>
+        <BookingChargeForm flow={flow} bookingId={booking.id} locked={loadingAbonado} />
       )}
 
-      {awaitingRetry && (
+      {flow.retryTotal !== null && (
         <RetryCharge
-          total={retryTotal}
-          rejection={retryRejection}
-          isPending={isPending}
-          disabled={turnLocked}
-          onRetry={retryUnconfirmedCharge}
-          onDiscard={discardUnconfirmedCharge}
+          total={flow.retryTotal}
+          rejection={flow.retryRejection}
+          isPending={flow.isPending}
+          disabled={settleLocked}
+          onRetry={flow.retryUnconfirmedCharge}
+          onDiscard={flow.discardUnconfirmedCharge}
         />
       )}
 
       {/* Con un cobro sin confirmar no se salda el turno por otro lado. */}
       {!awaitingRetry && (
         <SettlementButtons
-          disabled={turnLocked}
-          onManageAbonado={canManageAbonado ? openAbonadoManager : undefined}
-          onMarkSettled={canMarkAlreadySettled ? () => setAlreadySettledOpen(true) : undefined}
-          onUndoSettlement={canUndoSettlement ? () => setUndoSettlementOpen(true) : undefined}
+          disabled={settleLocked}
+          onManageAbonado={gates.canManageAbonado ? openAbonadoManager : undefined}
+          onMarkSettled={
+            gates.canMarkAlreadySettled ? () => setAlreadySettledOpen(true) : undefined
+          }
+          onUndoSettlement={gates.canUndoSettlement ? () => setUndoSettlementOpen(true) : undefined}
         />
       )}
 
@@ -209,9 +130,9 @@ export default function BookingCharges({
 
       <VoidChargeDialog
         target={voidTarget}
-        ended={booking.status === 'completed' || hasEnded}
+        ended={flow.ended}
         onClose={() => setVoidTarget(null)}
-        onConfirm={onConfirmVoid}
+        onConfirm={(entry) => flow.voidCharge(entry.id)}
       />
 
       <BookingSettleDialogs

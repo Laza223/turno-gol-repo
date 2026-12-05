@@ -71,6 +71,70 @@ function NextDayBadge() {
   )
 }
 
+/**
+ * ¿La jornada de este día termina pasada la medianoche? Mismo criterio que effectiveCloseMins
+ * (operating-day.ts): con "Cierra después de medianoche" activo, un cierre <= apertura (excepto
+ * '00:00', que YA es fin de día) cruza a la madrugada del día calendario siguiente.
+ */
+function crossesIntoNextDay(view: ScheduleView, day: DayKey, closesNextDay: boolean): boolean {
+  const eff = effectiveDay(view, day)
+  return (
+    view.days[day].mode !== 'closed' &&
+    closesNextDay &&
+    effectiveCloseMins(eff.open, eff.close, closesNextDay) > END_OF_DAY_MINS
+  )
+}
+
+/** Lo que dice debajo del nombre del día: "Cerrado", "Horario propio" o su horario. */
+function dayStatus(view: ScheduleView, day: DayKey, expanded: boolean): string {
+  const d = view.days[day]
+  if (d.mode === 'closed') return 'Cerrado'
+  if (expanded) return 'Horario propio'
+  return d.mode === 'custom'
+    ? `${d.open} a ${d.close}`
+    : `${view.general.open} a ${view.general.close}`
+}
+
+/** Un día con horario propio que abre y cierra a la misma hora (queda abierto las 24 horas). */
+function isOwnAllDay(view: ScheduleView, day: DayKey): boolean {
+  const eff = effectiveDay(view, day)
+  return view.days[day].mode === 'custom' && eff.open !== '' && eff.open === eff.close
+}
+
+/** El editor "Horario propio" de un día: abre, cierra y el "+1 día" si cruza la medianoche. */
+function DayEditor({
+  label,
+  day,
+  nextDay,
+  onChange,
+}: {
+  label: string
+  day: ScheduleView['days'][DayKey]
+  nextDay: boolean
+  onChange: (patch: Partial<ScheduleView['days'][DayKey]>) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1 pb-1 pl-7 animate-in fade-in slide-in-from-top-1 duration-200">
+      <Input
+        type="time"
+        value={day.open}
+        onChange={(e) => onChange({ open: e.target.value })}
+        aria-label={`${label}: abre`}
+        className="w-28 px-2 text-center"
+      />
+      <span className="text-sm text-muted-foreground">a</span>
+      <Input
+        type="time"
+        value={day.close}
+        onChange={(e) => onChange({ close: e.target.value })}
+        aria-label={`${label}: cierra`}
+        className="w-28 px-2 text-center"
+      />
+      {nextDay && <NextDayBadge />}
+    </div>
+  )
+}
+
 /** El nombre del día y, debajo, su horario (o "Cerrado"), con "+1 día" si cruza la medianoche. */
 function DayLabel({
   label,
@@ -128,17 +192,7 @@ function DayRow({
   const d = view.days[day]
   const label = DAY_LABELS_LONG[day]
   const closed = d.mode === 'closed'
-  // Mismo criterio que effectiveCloseMins (operating-day.ts): con
-  // "Cierra después de medianoche" activo, un cierre <= apertura
-  // (excepto '00:00', que YA es fin de día) cruza a la madrugada
-  // del día calendario siguiente.
-  const eff = effectiveDay(view, day)
-  const crossesMidnight =
-    !closed &&
-    closesNextDay &&
-    effectiveCloseMins(eff.open, eff.close, closesNextDay) > END_OF_DAY_MINS
-  const hours =
-    d.mode === 'custom' ? `${d.open} a ${d.close}` : `${view.general.open} a ${view.general.close}`
+  const crossesMidnight = crossesIntoNextDay(view, day, closesNextDay)
 
   return (
     <li className="py-2 first:pt-0 last:pb-0">
@@ -157,7 +211,7 @@ function DayRow({
           <DayLabel
             label={label}
             closed={closed}
-            status={closed ? 'Cerrado' : expanded ? 'Horario propio' : hours}
+            status={dayStatus(view, day, expanded)}
             nextDay={crossesMidnight && !expanded}
           />
         </label>
@@ -178,28 +232,9 @@ function DayRow({
       {/* El editor de este día, solo abierto (H165 — el disclosure ya no lo decide el `mode`,
           sino `expanded`; "Personalizar" siempre lleva a mode 'custom'). */}
       {!closed && expanded && (
-        <div className="flex flex-wrap items-center gap-2 pt-1 pb-1 pl-7 animate-in fade-in slide-in-from-top-1 duration-200">
-          <Input
-            type="time"
-            value={d.open}
-            onChange={(e) => onChange({ open: e.target.value })}
-            aria-label={`${label}: abre`}
-            className="w-28 px-2 text-center"
-          />
-          <span className="text-sm text-muted-foreground">a</span>
-          <Input
-            type="time"
-            value={d.close}
-            onChange={(e) => onChange({ close: e.target.value })}
-            aria-label={`${label}: cierra`}
-            className="w-28 px-2 text-center"
-          />
-          {crossesMidnight && <NextDayBadge />}
-        </div>
+        <DayEditor label={label} day={d} nextDay={crossesMidnight} onChange={onChange} />
       )}
-      {d.mode === 'custom' && eff.open !== '' && eff.open === eff.close && (
-        <SameTimeHint className="pt-1 pl-7" />
-      )}
+      {isOwnAllDay(view, day) && <SameTimeHint className="pt-1 pl-7" />}
     </li>
   )
 }

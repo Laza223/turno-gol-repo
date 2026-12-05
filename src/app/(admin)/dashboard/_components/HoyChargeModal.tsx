@@ -252,7 +252,6 @@ export function HoyChargeModal({
 
   if (booking.id !== lastId) {
     setLastId(booking.id)
-    setError(null)
     setSettleIdempotencyKey(crypto.randomUUID())
     setAbonadoTarget(null)
     setVoidTarget(null)

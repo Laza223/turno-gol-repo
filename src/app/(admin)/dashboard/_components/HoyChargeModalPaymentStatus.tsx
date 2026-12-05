@@ -48,52 +48,10 @@ export function HoyChargeModalPaymentStatus({
   const closed = settled || unconfirmedExitDay !== undefined || (booking.writtenOff ?? 0) > 0
   return (
     <>
-      {unconfirmedExitDay !== undefined && (
-        <div role="status" className={cn('rounded-lg px-3 py-2.5 text-sm', TONE_BADGE.neutral)}>
-          <p className="flex items-center gap-2 font-semibold">
-            <MinusCircle aria-hidden className="h-4 w-4 shrink-0" />
-            Ya no figura como no cobrado
-          </p>
-          <p className="mt-1">
-            No podemos confirmar cómo se cerró. Revisalo en la Grilla{' '}
-            {unconfirmedExitDay === 'ayer' ? 'de ayer' : `del ${unconfirmedExitDay}`}.
-          </p>
-        </div>
-      )}
+      {unconfirmedExitDay !== undefined && <UnconfirmedExit day={unconfirmedExitDay} />}
 
       {closed ? (
-        next ? (
-          // El siguiente de la cola, en grande: con cinco turnos para cobrar, el
-          // camino es cobrar y seguir, no cerrar y buscar el próximo en la lista.
-          <div className="flex flex-col gap-2 sm:flex-row-reverse">
-            <Button
-              type="button"
-              onClick={next.onOpen}
-              disabled={locked}
-              className="h-12 min-w-0 flex-1 md:h-12"
-            >
-              <span className="truncate">
-                Cobrar el siguiente: {next.name}
-                {next.courtName ? ` · ${next.courtName}` : ''}
-              </span>
-              <ArrowRight aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={locked}
-              className="h-12 px-6 md:h-12"
-            >
-              Listo
-            </Button>
-          </div>
-        ) : (
-          <Button type="button" onClick={onClose} disabled={locked} className="h-12 w-full md:h-12">
-            <Check aria-hidden />
-            Listo
-          </Button>
-        )
+        <NextOrDone next={next} locked={locked} onClose={onClose} />
       ) : canConfirmDeposit && confirmDepositPaymentAction ? (
         <CobrarSenaButton
           bookingId={booking.id}
@@ -105,25 +63,93 @@ export function HoyChargeModalPaymentStatus({
         />
       ) : null}
 
-      {isTournament && (
-        <>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Esta hora la ocupa un torneo. La plata del torneo entra por la inscripción, no por
-            turno: se gestiona desde la pantalla del torneo.
-          </p>
-          {booking.tournamentId && (
-            <Link
-              href={`/torneos/${booking.tournamentId}`}
-              className={cn(
-                ACTION_BUTTON,
-                'flex-none border-border bg-card text-foreground hover:bg-accent',
-              )}
-            >
-              <Trophy aria-hidden className="h-4 w-4" />
-              Ir al torneo
-            </Link>
+      {isTournament && <TournamentNote tournamentId={booking.tournamentId} />}
+    </>
+  )
+}
+
+/** El turno se fue de los no cobrados sin que se sepa cómo. */
+function UnconfirmedExit({ day }: { day: string }) {
+  return (
+    <div role="status" className={cn('rounded-lg px-3 py-2.5 text-sm', TONE_BADGE.neutral)}>
+      <p className="flex items-center gap-2 font-semibold">
+        <MinusCircle aria-hidden className="h-4 w-4 shrink-0" />
+        Ya no figura como no cobrado
+      </p>
+      <p className="mt-1">
+        No podemos confirmar cómo se cerró. Revisalo en la Grilla{' '}
+        {day === 'ayer' ? 'de ayer' : `del ${day}`}.
+      </p>
+    </div>
+  )
+}
+
+/** Turno cerrado: el siguiente de la cola en grande, o "Listo". */
+function NextOrDone({
+  next,
+  locked,
+  onClose,
+}: {
+  next?: NextToCharge
+  locked: boolean
+  onClose: () => void
+}) {
+  if (next) {
+    return (
+      // El siguiente de la cola, en grande: con cinco turnos para cobrar, el
+      // camino es cobrar y seguir, no cerrar y buscar el próximo en la lista.
+      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+        <Button
+          type="button"
+          onClick={next.onOpen}
+          disabled={locked}
+          className="h-12 min-w-0 flex-1 md:h-12"
+        >
+          <span className="truncate">
+            Cobrar el siguiente: {next.name}
+            {next.courtName ? ` · ${next.courtName}` : ''}
+          </span>
+          <ArrowRight aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={locked}
+          className="h-12 px-6 md:h-12"
+        >
+          Listo
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <Button type="button" onClick={onClose} disabled={locked} className="h-12 w-full md:h-12">
+      <Check aria-hidden />
+      Listo
+    </Button>
+  )
+}
+
+/** Una hora de torneo no se cobra por turno. */
+function TournamentNote({ tournamentId }: { tournamentId: string | null | undefined }) {
+  return (
+    <>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Esta hora la ocupa un torneo. La plata del torneo entra por la inscripción, no por turno: se
+        gestiona desde la pantalla del torneo.
+      </p>
+      {tournamentId && (
+        <Link
+          href={`/torneos/${tournamentId}`}
+          className={cn(
+            ACTION_BUTTON,
+            'flex-none border-border bg-card text-foreground hover:bg-accent',
           )}
-        </>
+        >
+          <Trophy aria-hidden className="h-4 w-4" />
+          Ir al torneo
+        </Link>
       )}
     </>
   )

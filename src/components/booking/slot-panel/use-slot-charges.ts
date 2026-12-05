@@ -86,7 +86,17 @@ export function useSlotCharges({
   withHistory?: boolean
 }) {
   const [isPending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
+  // El error queda atado al turno: al pasar a otro se va solo, sin que quien llama
+  // tenga que limpiarlo durante el render.
+  const [errorState, setErrorState] = useState<{
+    bookingId: string | null
+    message: string
+  } | null>(null)
+  const currentBookingId = booking?.id ?? null
+  const error = errorState?.bookingId === currentBookingId ? errorState.message : null
+  function setError(message: string | null) {
+    setErrorState(message === null ? null : { bookingId: currentBookingId, message })
+  }
   const [lines, setLines] = useState<ChargeLine[]>([])
 
   const mode = booking ? chargeMode(booking, hasEnded) : null

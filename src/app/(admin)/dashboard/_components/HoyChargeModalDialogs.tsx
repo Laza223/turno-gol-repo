@@ -170,23 +170,14 @@ export function HoyChargeModalDialogs({
           booking={booking}
           label={name}
           hasEnded={hasEnded}
-          computeRefundOutcome={(cancellationType): RefundOutcome | null =>
-            booking.startsAtMs != null &&
-            booking.endsAtMs != null &&
-            cancellationPolicyHours != null
-              ? getRefundOutcome({
-                  depositStatus: booking.depositStatus ?? 'not_required',
-                  depositAmountCents: booking.depositAmount ?? 0,
-                  paymentMethod: booking.paymentMethod ?? null,
-                  bookingStartUtcMs: booking.startsAtMs,
-                  bookingEndUtcMs: booking.endsAtMs,
-                  policyHours: cancellationPolicyHours,
-                  lateCancelHours,
-                  hasPlayer: booking.playerFirstName != null,
-                  nowMs,
-                  cancellationType,
-                })
-              : null
+          computeRefundOutcome={(cancellationType) =>
+            refundOutcomeFor(
+              booking,
+              cancellationPolicyHours,
+              lateCancelHours,
+              nowMs,
+              cancellationType,
+            )
           }
           cancelAction={actions.cancelBookingAction}
           onCancelled={() => {
@@ -213,6 +204,83 @@ export function HoyChargeModalDialogs({
         />
       )}
 
+      <SettleDialogs
+        booking={booking}
+        name={name}
+        actions={actions}
+        alreadySettledOpen={alreadySettledOpen}
+        setAlreadySettledOpen={setAlreadySettledOpen}
+        undoSettlementOpen={undoSettlementOpen}
+        setUndoSettlementOpen={setUndoSettlementOpen}
+        abonadoTarget={abonadoTarget}
+        setAbonadoTarget={setAbonadoTarget}
+        onMutated={onMutated}
+        onSettled={onSettled}
+        setLastId={setLastId}
+        onConfirmAlreadySettled={onConfirmAlreadySettled}
+        onConfirmUndoSettlement={onConfirmUndoSettlement}
+      />
+    </>
+  )
+}
+
+/** Qué pasa con la seña si se cancela ahora; `null` sin la política o sin horario. */
+function refundOutcomeFor(
+  booking: ChargeBooking,
+  policyHours: number | null,
+  lateCancelHours: number,
+  nowMs: number,
+  cancellationType: Parameters<typeof getRefundOutcome>[0]['cancellationType'],
+): RefundOutcome | null {
+  if (booking.startsAtMs == null || booking.endsAtMs == null || policyHours == null) return null
+  return getRefundOutcome({
+    depositStatus: booking.depositStatus ?? 'not_required',
+    depositAmountCents: booking.depositAmount ?? 0,
+    paymentMethod: booking.paymentMethod ?? null,
+    bookingStartUtcMs: booking.startsAtMs,
+    bookingEndUtcMs: booking.endsAtMs,
+    policyHours,
+    lateCancelHours,
+    hasPlayer: booking.playerFirstName != null,
+    nowMs,
+    cancellationType,
+  })
+}
+
+/** Los diálogos de saldado del ⋯: marcar saldado, deshacerlo y mes / pack. */
+function SettleDialogs({
+  booking,
+  name,
+  actions,
+  alreadySettledOpen,
+  setAlreadySettledOpen,
+  undoSettlementOpen,
+  setUndoSettlementOpen,
+  abonadoTarget,
+  setAbonadoTarget,
+  onMutated,
+  onSettled,
+  setLastId,
+  onConfirmAlreadySettled,
+  onConfirmUndoSettlement,
+}: {
+  booking: ChargeBooking
+  name: string
+  actions: SlotPanelActions
+  alreadySettledOpen: boolean
+  setAlreadySettledOpen?: (open: boolean) => void
+  undoSettlementOpen: boolean
+  setUndoSettlementOpen?: (open: boolean) => void
+  abonadoTarget: AbonadoSettlementTarget | null
+  setAbonadoTarget?: (target: AbonadoSettlementTarget | null) => void
+  onMutated: () => void
+  onSettled?: (outcome: SettlementOutcome) => void
+  setLastId: (id: string | null) => void
+  onConfirmAlreadySettled?: () => Promise<ActionResult>
+  onConfirmUndoSettlement?: () => Promise<ActionResult>
+}) {
+  return (
+    <>
       {onConfirmAlreadySettled && setAlreadySettledOpen && (
         <ConfirmDialog
           open={alreadySettledOpen}

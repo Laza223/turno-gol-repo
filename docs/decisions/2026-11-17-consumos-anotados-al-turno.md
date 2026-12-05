@@ -3,6 +3,12 @@
 **Fecha**: 2026-11-17 · **Estado**: implementada en `feat/consumos-anotados-turno`, sin mergear ·
 **Decide**: el dueño (el modelo "anotado, no cobrado" y el aviso en el cobro) + esta sesión (cómo)
 
+> **Actualizado por la [Caja Rápida](2026-12-04-caja-rapida.md) (2026-12-04).** Lo anotado ya no va en
+> una casilla "Cobrar con el turno": entra en "Falta cobrar", se ve en la lista de pagos (con su × para
+> quitarlo) y se salda con el cobro que cierra la cuenta; un pago menor a la cancha la deja esperando.
+> "+ Cantina" solo anota (para cobrar algo suelto está Vender), así que deja sin efecto el "Cobrar ahora
+> convive con Anotar al turno" del 2026-11-18. El modelo de datos y el orden de los dos pasos no cambian.
+
 ## Origen
 
 Fricción observada en El Vagón (El Zurdo, vía founder; registrada en

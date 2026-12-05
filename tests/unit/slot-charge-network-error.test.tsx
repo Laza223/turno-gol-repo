@@ -19,8 +19,12 @@ import { player } from '@/test/fixtures/player'
  * bien. Si un cobro se corta por la red pero ENTRÓ, el siguiente cobro con el
  * mismo monto y método —el segundo "Pagó uno", o el Equipo 2— viajaba con esa
  * key y el servidor lo tomaba como reintento del primero: aviso verde y plata
- * que no entra. El servidor no puede distinguirlo, así que la duda se resuelve
+ * que no entra (el segundo jugador, o el Equipo 2). El servidor no puede distinguirlo, así que la duda se resuelve
  * acá: después de un corte, lo único que se puede mandar es ESE mismo cobro.
+ *
+ * Caja Rápida (2026-12-04): ya no hay "Pagó uno" ni "Cobrar al Equipo N", sino el
+ * contador de jugadores / los chips de equipo y un solo botón "Sumar pago de $ X".
+ * Con un cobro en duda el bloque de cobro entero desaparece: solo queda el reintento.
  *
  * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/decisions/
  * 2026-09-24-navegacion-panel.md): el panel de la Grilla se borró.
@@ -73,20 +77,21 @@ type ChargeCall = { charges: unknown; clientIdempotencyKey?: string }
 afterEach(cleanup)
 
 describe('modal de cobro: un corte de red no deja que otro cobro herede la key', () => {
-  it('después de un corte, "Pagó uno" no manda un segundo cobro: sólo se puede reintentar ESE, con la misma key', async () => {
+  it('después de un corte, no se puede mandar un segundo cobro: sólo se puede reintentar ESE, con la misma key', async () => {
     const addBookingChargeAction = vi
       .fn<SlotPanelActions['addBookingChargeAction']>()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValue({ success: true } as never)
     const { onMutated } = renderModal(makeActions({ addBookingChargeAction }))
 
-    fireEvent.click(await screen.findByRole('radio', { name: 'Por jugador' }))
-    fireEvent.click(await screen.findByRole('button', { name: /^Pagó uno/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /\d+ jug\./ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Sumar pago de/ }))
     const retry = await screen.findByRole('button', { name: /^Reintentar cobro de/ })
 
-    // El jugador siguiente paga lo mismo: el atajo queda bloqueado mientras no se
-    // sepa si el primero entró.
-    expect(screen.getByRole('button', { name: /^Pagó uno/ })).toBeDisabled()
+    // El jugador siguiente paga lo mismo: no hay con qué cobrarlo mientras no se
+    // sepa si el primero entró (ni botón de cobro ni contador).
+    expect(screen.queryByRole('button', { name: /^Sumar pago de/ })).toBeNull()
+    expect(screen.queryByRole('form', { name: 'Cobrar' })).toBeNull()
     expect(screen.getByText(/no sabemos si ese cobro entró/i)).toBeInTheDocument()
     expect(addBookingChargeAction).toHaveBeenCalledTimes(1)
 
@@ -106,34 +111,35 @@ describe('modal de cobro: un corte de red no deja que otro cobro herede la key',
       .mockResolvedValue({ success: true } as never)
     renderModal(makeActions({ addBookingChargeAction }))
 
-    fireEvent.click(await screen.findByRole('radio', { name: 'Por jugador' }))
-    fireEvent.click(await screen.findByRole('button', { name: /^Pagó uno/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /\d+ jug\./ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Sumar pago de/ }))
     await screen.findByText('Demasiadas solicitudes.')
     expect(screen.queryByRole('button', { name: /^Reintentar cobro de/ })).toBeNull()
 
     // Sin esperar: el error tiene que salir en el MISMO commit en que termina la
-    // transición. Si sale antes (set* suelto después del `await`), "Pagó uno"
+    // transición. Si sale antes (set* suelto después del `await`), el botón
     // todavía dice "Procesando…" y está deshabilitado: el toque se pierde.
-    const pagoUno = screen.getByRole('button', { name: /^Pagó uno/ })
-    expect(pagoUno).toBeEnabled()
-    fireEvent.click(pagoUno)
+    const sumar = screen.getByRole('button', { name: /^Sumar pago de/ })
+    expect(sumar).toBeEnabled()
+    fireEvent.click(sumar)
 
     await waitFor(() => expect(addBookingChargeAction).toHaveBeenCalledTimes(2))
     const [first, second] = addBookingChargeAction.mock.calls.map((c) => c[0] as ChargeCall)
     expect(second!.clientIdempotencyKey).not.toBe(first!.clientIdempotencyKey)
   })
 
-  it('en el pago por equipo, el corte del Equipo 1 bloquea el "Cobrar" del Equipo 2', async () => {
+  it('en el pago por equipo, el corte del Equipo 1 bloquea el cobro del Equipo 2', async () => {
     const addBookingChargeAction = vi
       .fn<SlotPanelActions['addBookingChargeAction']>()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
     renderModal(makeActions({ addBookingChargeAction }))
 
-    fireEvent.click(await screen.findByRole('radio', { name: 'Por equipo' }))
-    fireEvent.click(await screen.findByRole('button', { name: /^Cobrar .* al Equipo 1$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Equipo 1' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Sumar pago de/ }))
 
     await screen.findByRole('button', { name: /^Reintentar cobro de/ })
-    expect(screen.getByRole('button', { name: /^Cobrar .* al Equipo 2$/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Equipo 2' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Sumar pago de/ })).toBeNull()
     expect(addBookingChargeAction).toHaveBeenCalledTimes(1)
   })
 })

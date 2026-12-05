@@ -12,10 +12,12 @@ import {
   completeAndChargeBookingAction,
   confirmDepositPaymentAction,
   getSettlementVoidScopeAction,
+  listBookingChargesAction,
   markNoShowAction,
   releaseBlockAction,
   revertNoShowAction,
   settleBookingsBatchAction,
+  voidBookingChargeAction,
   voidSettlementAction,
 } from '../actions'
 import {
@@ -98,10 +100,18 @@ export default async function ReservaDetailPage(props: Props) {
         {charges && (
           <div>
             <BookingCharges
-              booking={toGridBooking(booking, charges.chargesTotal, charges.writtenOff)}
+              booking={toGridBooking(booking, charges.chargesTotal, charges.writtenOff, {
+                team1: charges.charges
+                  .filter((c) => c.bookingTeam === 1)
+                  .reduce((sum, c) => sum + c.amount, 0),
+                team2: charges.charges
+                  .filter((c) => c.bookingTeam === 2)
+                  .reduce((sum, c) => sum + c.amount, 0),
+              })}
               refundState={booking.refundState}
               charges={charges.charges}
               chargesTotal={charges.chargesTotal}
+              capacity={booking.courtCapacity}
               actions={{
                 addBookingChargeAction,
                 completeAndChargeBookingAction,
@@ -113,6 +123,8 @@ export default async function ReservaDetailPage(props: Props) {
                 getSettlementVoidScopeAction,
                 settleAbonadoPeriodAction,
                 getAbonadoBillingOverviewAction,
+                listBookingChargesAction,
+                voidBookingChargeAction,
               }}
               defaultYearMonth={artTodayStr().slice(0, 7)}
             />

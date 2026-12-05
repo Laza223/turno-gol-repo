@@ -252,6 +252,22 @@ const EARLIER = {
 describe('Hoy — turno sin dar por jugado en "turnos no cobrados"', () => {
   const ok = () => vi.fn(async () => ({ success: true as const }))
 
+  // Con mouse (`pointer: fine`) el botón deslizable "Cobrar $ X" es un clic.
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(pointer: fine)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    )
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   function openEarlier(actions: Partial<SlotPanelActions> = {}) {
     const all: SlotPanelActions = {
       chargeDebtAction: ok(),
@@ -290,7 +306,7 @@ describe('Hoy — turno sin dar por jugado en "turnos no cobrados"', () => {
     const chargeDebtAction = ok()
     openEarlier({ completeAndChargeBookingAction, chargeDebtAction })
 
-    fireEvent.click(screen.getByRole('button', { name: /y dar por jugado/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Cobrar \$\s60\.000$/ }))
 
     await waitFor(() => expect(completeAndChargeBookingAction).toHaveBeenCalledTimes(1))
     expect(chargeDebtAction).not.toHaveBeenCalled()
@@ -307,7 +323,11 @@ describe('Hoy — turno sin dar por jugado en "turnos no cobrados"', () => {
       success: false as const,
       error: 'La reserva no está en estado confirmado.',
     }))
-  const charge = () => fireEvent.click(screen.getByRole('button', { name: /y dar por jugado/ }))
+  /** El único botón verde del pie: "Cobrar $ 60.000" (con mouse, un clic). */
+  const charge = (total = '60') =>
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(`^Cobrar \\$\\s${total}\\.000$`) }),
+    )
 
   it('si el cobro se rechaza (el sistema ya lo cerró), refresca y el reintento sale como cobro de turno jugado', async () => {
     const chargeDebtAction = ok()
@@ -321,18 +341,18 @@ describe('Hoy — turno sin dar por jugado en "turnos no cobrados"', () => {
     expect(router.refresh).toHaveBeenCalled()
 
     refreshWith([{ ...EARLIER, status: 'completed' }])
-    const retry = screen.getByRole('button', { name: /^Cobrar \$/ })
-    expect(retry).toBeEnabled()
+    const retry = await screen.findByRole('button', { name: /^Cobrar \$\s60\.000$/ })
+    await waitFor(() => expect(retry).toBeEnabled())
     fireEvent.click(retry)
     await waitFor(() => expect(chargeDebtAction).toHaveBeenCalledTimes(1))
 
-    // Ahora sí se cobró: al salir de la lista, el modal lo muestra cobrado.
+    // Ahora sí se cobró: al salir de la lista, el modal lo muestra pagado.
     await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2))
     refreshWith([])
-    expect(screen.getByText('Cobrado ✓')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Resumen del cobro' })).toHaveTextContent('Pagado')
   })
 
-  it('si falla el segundo consumo anotado y el turno salió de la lista, tampoco dice "Cobrado ✓"', async () => {
+  it('si falla el segundo consumo anotado y el turno salió de la lista, tampoco dice "Pagado"', async () => {
     let refreshWith: (earlier: EarlierBooking[]) => void = () => {}
     const settleTabAction = vi
       .fn()
@@ -354,10 +374,14 @@ describe('Hoy — turno sin dar por jugado en "turnos no cobrados"', () => {
     router.refresh.mockImplementation(() => refreshWith([]))
     await screen.findByText(/Agua/)
 
-    charge()
+    // $60.000 de cancha + $5.000 de cantina anotada, en un solo botón.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Cobrar \$\s65\.000$/ })).toBeEnabled(),
+    )
+    charge('65')
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.queryByText('Cobrado ✓')).toBeNull()
+    expect(screen.queryByText('Pagado')).toBeNull()
     expect(completeAndChargeBookingAction).not.toHaveBeenCalled()
     // El aviso conserva que una parte sí quedó registrada.
     expect(toast).toHaveBeenCalledWith({
@@ -366,14 +390,14 @@ describe('Hoy — turno sin dar por jugado en "turnos no cobrados"', () => {
     })
   })
 
-  it('si lo rechaza porque el turno ya no está para cobrar, nunca dice "Cobrado ✓"', async () => {
+  it('si lo rechaza porque el turno ya no está para cobrar, nunca dice "Pagado"', async () => {
     const refreshWith = openEarlier({ completeAndChargeBookingAction: rejected() })
     router.refresh.mockImplementation(() => refreshWith([]))
 
     charge()
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.queryByText('Cobrado ✓')).toBeNull()
+    expect(screen.queryByText('Pagado')).toBeNull()
     expect(toast).toHaveBeenCalledWith({
       title: 'La reserva no está en estado confirmado.',
       variant: 'destructive',

@@ -1,16 +1,19 @@
 import { useState, useTransition } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
-import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
+import type { BookingChargeEntry, SlotPanelActions } from '@/components/booking/slot-panel/actions'
+import type { BookingConsumo, CanteenProductRow } from '@/modules/canteen/canteen.types'
 import type { BoardBooking } from '@/lib/dashboard/today-board'
 import { rejectUncheckedKey } from '@/shared/types/action-result'
 import { HoyChargeModal, type HoyCourt } from './HoyChargeModal'
+import type { CanteenPickerActions } from './CanteenPicker'
 
 /**
- * El modal de cobro de Hoy. El punto de estas stories no es el aspecto sino el
- * comportamiento, que es donde está el riesgo (plata):
- *  - cada forma de cobrar (todo junto, por equipo, por jugador) llama a la
- *    acción correcta con el monto correcto;
+ * La Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md). El punto de estas stories
+ * no es el aspecto sino el comportamiento, que es donde está el riesgo (plata):
+ *  - cada atajo (Todo, un equipo, N jugadores, monto a mano) llama a la acción
+ *    correcta con el monto, el equipo y los jugadores correctos;
+ *  - la × de un pago lo anula con confirmación;
  *  - el modal SE QUEDA ABIERTO después de cobrar y muestra el saldo nuevo;
  *  - dos cobros seguidos nunca viajan con la misma clave de idempotencia;
  *  - mientras los datos se refrescan, los controles de cobro están apagados.
@@ -76,10 +79,13 @@ function enJuego(over: Partial<BoardBooking> = {}): BoardBooking {
   })
 }
 
-type Charged = { amount: number; method: string; team?: 1 | 2 }[]
+type Charged = { amount: number; method: string; team?: 1 | 2; players?: number }[]
 
 /** Lo cobrado que el refresco simulado todavía no aplicó, en total y por equipo. */
 type Pending = { current: number; team1: number; team2: number }
+
+/** Lo que el "servidor" de las stories recuerda entre llamadas: pagos y cantina anotada. */
+type ServerState = { charges: BookingChargeEntry[]; consumos: BookingConsumo[] }
 
 type MockedActions = SlotPanelActions & {
   chargeDebtAction: ReturnType<typeof fn>
@@ -87,6 +93,8 @@ type MockedActions = SlotPanelActions & {
   addBookingChargeAction: ReturnType<typeof fn>
   writeOffBookingAction: ReturnType<typeof fn>
   undoWriteOffAction: ReturnType<typeof fn>
+  voidBookingChargeAction: ReturnType<typeof fn>
+  settleTabAction: ReturnType<typeof fn>
 }
 
 /**
@@ -95,6 +103,7 @@ type MockedActions = SlotPanelActions & {
  */
 function makeActions(
   charged: Pending,
+  server: ServerState,
   fail?: string,
   networkError = false,
   rejectRetry?: string,
@@ -116,6 +125,15 @@ function makeActions(
       charged.current += c.amount
       if (c.team === 1) charged.team1 += c.amount
       if (c.team === 2) charged.team2 += c.amount
+      server.charges.push({
+        id: `cf-${server.charges.length + 1}`,
+        amount: c.amount,
+        method: c.method as BookingChargeEntry['method'],
+        team: c.team ?? null,
+        players: c.players ?? null,
+        occurredAt: new Date(NOW_MS).toISOString(),
+        voidable: true,
+      })
     }
     return { success: true as const }
   }
@@ -146,12 +164,98 @@ function makeActions(
       guestPhone: null,
       createdByStaff: null,
     })),
+    listBookingChargesAction: fn(async () => ({
+      success: true as const,
+      charges: [...server.charges],
+    })),
+    // Anular: el "servidor" saca el pago y la plata vuelve a faltar en el próximo refresco.
+    voidBookingChargeAction: fn(async (input: { cashFlowId: string }) => {
+      const entry = server.charges.find((c) => c.id === input.cashFlowId)
+      if (!entry) return { success: false as const, error: 'Ese pago ya no está.' }
+      server.charges = server.charges.filter((c) => c !== entry)
+      charged.current -= entry.amount
+      if (entry.team === 1) charged.team1 -= entry.amount
+      if (entry.team === 2) charged.team2 -= entry.amount
+      return { success: true as const, amount: entry.amount }
+    }),
+    listBookingConsumosAction: fn(async () => ({
+      success: true as const,
+      consumos: [...server.consumos],
+    })),
+    settleTabAction: fn(async (input: { tabId: string }) => {
+      const tab = server.consumos.find((c) => c.tabId === input.tabId)
+      server.consumos = server.consumos.filter((c) => c.tabId !== input.tabId)
+      return { success: true as const, total: tab?.totalAmount ?? 0 }
+    }),
+    cancelTabAction: fn(async (input: { tabId: string }) => {
+      server.consumos = server.consumos.filter((c) => c.tabId !== input.tabId)
+      return { success: true as const }
+    }),
   }
+}
+
+const PRODUCTS: CanteenProductRow[] = [
+  {
+    id: 'p-cerveza',
+    tenantId: 't1',
+    name: 'Cerveza',
+    price: 250_000,
+    cost: null,
+    stock: 24,
+    minStock: null,
+    isActive: true,
+    sortOrder: 0,
+    category: null,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  },
+  {
+    id: 'p-agua',
+    tenantId: 't1',
+    name: 'Agua',
+    price: 150_000,
+    cost: null,
+    stock: null,
+    minStock: null,
+    isActive: true,
+    sortOrder: 1,
+    category: null,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  },
+]
+
+/** "+ Cantina": el catálogo y anotar al turno, contra el mismo "servidor". */
+function makeCanteen(server: ServerState): CanteenPickerActions & {
+  createTabAction: ReturnType<typeof fn>
+} {
+  return {
+    listCatalogAction: fn(async () => ({ success: true as const, products: PRODUCTS })),
+    createTabAction: fn(
+      async (input: { lines: { productId: string; qty: number }[]; bookingId: string }) => {
+        const items = input.lines.map((l) => ({
+          name: PRODUCTS.find((p) => p.id === l.productId)?.name ?? '?',
+          qty: l.qty,
+        }))
+        const totalAmount = input.lines.reduce(
+          (sum, l) => sum + (PRODUCTS.find((p) => p.id === l.productId)?.price ?? 0) * l.qty,
+          0,
+        )
+        server.consumos.push({ tabId: `tab-${server.consumos.length + 1}`, totalAmount, items })
+        return {
+          success: true as const,
+          tabId: `tab-${server.consumos.length}`,
+          total: totalAmount,
+        }
+      },
+    ),
+  } as unknown as CanteenPickerActions & { createTabAction: ReturnType<typeof fn> }
 }
 
 type HarnessProps = {
   initial: BoardBooking
   actions: MockedActions
+  canteen: CanteenPickerActions & { createTabAction: ReturnType<typeof fn> }
   /** Plata que las acciones cobraron y el refresco simulado todavía no aplicó. */
   charged: Pending
   onClose: () => void
@@ -163,6 +267,7 @@ type HarnessProps = {
 function Harness({
   initial,
   actions,
+  canteen,
   charged,
   onClose,
   onRefresh,
@@ -189,6 +294,7 @@ function Harness({
       // Después del `await` hay que volver a abrir la transición.
       startRefresh(() =>
         setBooking((b) => {
+          // Con una anulación `paid.current` es negativo: la plata vuelve a faltar.
           const pending = Math.max(0, (b.pending ?? 0) - paid.current)
           const totalPaid = (b.totalPaid ?? 0) + paid.current
           // El servidor suma aparte lo cobrado a cada equipo (`booking_team`).
@@ -222,7 +328,7 @@ function Harness({
       nowMs={NOW_MS}
       isRefreshing={refreshing || forceRefreshing}
       actions={actions}
-      renderCanteenDialog={({ open }) => (open ? <p>[diálogo de cantina]</p> : null)}
+      canteen={canteen}
       onClose={onClose}
       onMutated={onMutated}
     />
@@ -257,34 +363,52 @@ function scenario(
     forceRefreshing?: boolean
     networkError?: boolean
     rejectRetry?: string
+    /** Pagos que el turno ya tenía al abrir. */
+    charges?: BookingChargeEntry[]
+    /** Cantina ya anotada al turno. */
+    consumos?: BookingConsumo[]
   } = {},
 ): HarnessProps {
   const charged = { current: 0, team1: 0, team2: 0 }
+  const server: ServerState = {
+    charges: [...(opts.charges ?? [])],
+    consumos: [...(opts.consumos ?? [])],
+  }
   return {
     initial,
     charged,
-    actions: makeActions(charged, opts.fail, opts.networkError, opts.rejectRetry),
+    actions: makeActions(charged, server, opts.fail, opts.networkError, opts.rejectRetry),
+    canteen: makeCanteen(server),
     onClose: fn(),
     onRefresh: fn(),
     forceRefreshing: opts.forceRefreshing,
   }
 }
 
+/** Abre el ⋯ de la cabecera y devuelve el menú (va en un portal, fuera del diálogo). */
+async function openMenu(dialog: ReturnType<typeof within>) {
+  await userEvent.click(dialog.getByRole('button', { name: 'Más acciones del turno' }))
+  return within(await screen.findByRole('menu'))
+}
+
 /**
- * Cobra "todo junto" sobre un turno que terminó: da por jugado y cobra. Después
- * de cobrar el modal SIGUE ABIERTO y dice "Cobrado ✓"; "Listo" lo cierra.
+ * "Todo" sobre un turno que terminó: un solo botón con el monto, da por jugado y cobra.
+ * El modal SIGUE ABIERTO y dice "Pagado"; "Listo" lo cierra.
  */
-export const TodoJuntoQuedaAbiertoYSeCierraConListo: Story = {
+export const CobrarTodoQuedaPagado: Story = {
   args: scenario(terminado()),
   play: async ({ args }) => {
     const dialog = await openDialog()
     await expect(dialog.getByText('Juan Pérez')).toBeVisible()
+    await expect(dialog.getByText(/Cancha 1 F5 · 20:00 a 21:00/)).toBeVisible()
     await expect(dialog.getByText(/Terminó hace 5 min/)).toBeVisible()
     await expect(dialog.getByText('Falta cobrar')).toBeVisible()
-
-    await userEvent.click(
-      dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
+    await expect(dialog.getByRole('button', { name: 'Todo' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
+
+    await userEvent.click(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ }))
     await waitFor(() =>
       expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledTimes(1),
     )
@@ -295,8 +419,13 @@ export const TodoJuntoQuedaAbiertoYSeCierraConListo: Story = {
       }),
     )
 
-    // Sigue abierto, y ahora dice que está cobrado.
-    await waitFor(() => expect(dialog.getByText('Cobrado ✓')).toBeVisible())
+    // Sigue abierto, y ahora dice que está pagado, con el pago en la lista.
+    await waitFor(() => expect(dialog.getByText('Pagado')).toBeVisible())
+    await waitFor(() =>
+      expect(dialog.getByRole('region', { name: 'Pagos del turno' })).toHaveTextContent(
+        /60\.000 · Efectivo/,
+      ),
+    )
     await expect(args.onClose).not.toHaveBeenCalled()
     await userEvent.click(dialog.getByRole('button', { name: 'Listo' }))
     await expect(args.onClose).toHaveBeenCalledTimes(1)
@@ -304,180 +433,193 @@ export const TodoJuntoQuedaAbiertoYSeCierraConListo: Story = {
 }
 
 /**
- * Por equipo: los dos equipos lado a lado, cada uno con su "Cobrar". Cada cobro
- * viaja con su equipo. Tras el primero, el Equipo 1 queda "Pagó" y el segundo
- * sigue esperando; como el turno ya quedó jugado, el segundo cobro va por la
- * acción de saldo (`settle`), no por la de terminar.
+ * Equipo 1 y después Equipo 2. El primero es un pago parcial ("Sumar pago de"): viaja
+ * con su equipo y el modal queda abierto con el Equipo 2 ya elegido. Como el turno
+ * quedó jugado, el segundo cobro va por la acción de saldo, no por la de terminar.
  */
-export const PorEquipo: Story = {
+export const EquipoUnoYDespuesEquipoDos: Story = {
   args: scenario(terminado()),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(dialog.getByRole('radio', { name: 'Por equipo' }))
-    const team1 = within(dialog.getByRole('group', { name: 'Equipo 1' }))
-    const team2 = within(dialog.getByRole('group', { name: 'Equipo 2' }))
-    await expect(
-      team1.getByRole('button', { name: /Cobrar \$\s30\.000 al Equipo 1/ }),
-    ).toBeVisible()
-    await expect(
-      team2.getByRole('button', { name: /Cobrar \$\s30\.000 al Equipo 2/ }),
-    ).toBeVisible()
-
-    await userEvent.click(dialog.getByRole('button', { name: /Cobrar .* al Equipo 1/ }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Equipo 1' }))
+    await userEvent.click(dialog.getByRole('button', { name: /^Sumar pago de \$\s30\.000$/ }))
     await waitFor(() =>
-      expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledTimes(1),
+      expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledWith(
+        expect.objectContaining({ charges: [{ amount: 3_000_000, method: 'cash', team: 1 }] }),
+      ),
     )
-    await expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledWith(
-      expect.objectContaining({ charges: [{ amount: 3_000_000, method: 'cash', team: 1 }] }),
-    )
-    await waitFor(() =>
-      expect(
-        within(dialog.getByRole('group', { name: 'Equipo 1' })).getByText('Pagó'),
-      ).toBeVisible(),
-    )
-    // El saldo nuevo y el desbloqueo llegan juntos: con "Pagó" a la vista, el otro
-    // equipo ya se puede cobrar.
-    await expect(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ })).toBeEnabled()
-    await expect(dialog.queryByRole('button', { name: /Cobrar .* al Equipo 1/ })).toBeNull()
 
-    await userEvent.click(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ }))
+    // El Equipo 1 queda quieto con su tilde y el Equipo 2 elegido, con lo que resta.
+    await waitFor(() => expect(dialog.getByText('Equipo 1 pagó')).toBeVisible())
+    await expect(dialog.getByRole('button', { name: 'Equipo 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    const cta = dialog.getByRole('button', { name: /^Cobrar \$\s30\.000$/ })
+    await waitFor(() => expect(cta).toBeEnabled())
+
+    await userEvent.click(cta)
     await waitFor(() => expect(args.actions.chargeDebtAction).toHaveBeenCalledTimes(1))
     await expect(args.actions.chargeDebtAction).toHaveBeenCalledWith(
       expect.objectContaining({ charges: [{ amount: 3_000_000, method: 'cash', team: 2 }] }),
     )
-    await waitFor(() => expect(dialog.getByText('Cobrado ✓')).toBeVisible())
+    await waitFor(() => expect(dialog.getByText('Pagado')).toBeVisible())
   },
 }
 
 /**
- * El caso del dueño del piloto: paga primero UNO del Equipo 2. Se le descuenta al
- * Equipo 2 y no al total: el Equipo 1 sigue debiendo su mitad entera.
+ * De a un jugador, con Enter. Sobre un turno EN JUEGO, así los dos cobros van por la
+ * misma acción y se puede aseverar lo que importa: cada uno viaja con SU clave de
+ * idempotencia y con cuántos jugadores pagó. Después de un pago por jugador queda
+ * otro jugador elegido (decisión del dueño): Enter otra vez cobra al siguiente.
  */
-export const PagaPrimeroUnoDelEquipo2: Story = {
-  args: scenario(terminado()),
-  play: async ({ args }) => {
-    const dialog = await openDialog()
-    await userEvent.click(dialog.getByRole('radio', { name: 'Por equipo' }))
-
-    await userEvent.click(dialog.getByRole('button', { name: /^Pagó uno .* del Equipo 2$/ }))
-    await waitFor(() =>
-      expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledWith(
-        expect.objectContaining({ charges: [{ amount: 600_000, method: 'cash', team: 2 }] }),
-      ),
-    )
-
-    // $60.000 en dos equipos de $30.000: el Equipo 2 debe $24.000 y el 1, los $30.000.
-    await waitFor(() =>
-      expect(
-        within(dialog.getByRole('group', { name: 'Equipo 2' })).getByText(/Ya pagó \$\s6\.000/),
-      ).toBeVisible(),
-    )
-    await expect(
-      within(dialog.getByRole('group', { name: 'Equipo 2' })).getByRole('button', {
-        name: /Cobrar \$\s24\.000 al Equipo 2/,
-      }),
-    ).toBeVisible()
-    await expect(
-      within(dialog.getByRole('group', { name: 'Equipo 1' })).getByRole('button', {
-        name: /Cobrar \$\s30\.000 al Equipo 1/,
-      }),
-    ).toBeVisible()
-  },
-}
-
-/**
- * Un equipo junta su mitad con dos medios (efectivo y transferencia): los dos
- * cobros salen en UN llamado, los dos con su equipo, y el botón dice la suma.
- */
-export const UnEquipoPagaConDosMedios: Story = {
-  args: scenario(terminado()),
-  play: async ({ args }) => {
-    const dialog = await openDialog()
-    await userEvent.click(dialog.getByRole('radio', { name: 'Por equipo' }))
-    const team1 = within(dialog.getByRole('group', { name: 'Equipo 1' }))
-
-    await userEvent.click(
-      team1.getByRole('button', { name: 'Agregar otro medio de pago del Equipo 1' }),
-    )
-    const first = team1.getByRole('textbox', { name: 'Monto del Equipo 1 · cobro 1' })
-    await userEvent.clear(first)
-    await userEvent.type(first, '20000')
-    await userEvent.type(
-      team1.getByRole('textbox', { name: 'Monto del Equipo 1 · cobro 2' }),
-      '10000',
-    )
-
-    await userEvent.click(team1.getByRole('button', { name: /Cobrar \$\s30\.000 al Equipo 1/ }))
-    await waitFor(() =>
-      expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledWith(
-        expect.objectContaining({
-          charges: [
-            { amount: 2_000_000, method: 'cash', team: 1 },
-            { amount: 1_000_000, method: 'transfer', team: 1 },
-          ],
-        }),
-      ),
-    )
-  },
-}
-
-/**
- * Por jugador: "Pagó uno" una vez por cada uno. Sobre un turno EN JUEGO, así los
- * dos cobros van por la misma acción y se puede aseverar lo que importa: cada
- * uno viaja con SU clave de idempotencia. Con la misma clave, el servidor
- * tomaría el segundo por un reintento del primero y la plata no entraría.
- */
-export const PorJugadorCobraUnoPorUnoConClavesDistintas: Story = {
+export const JugadoresUnoPorUnoConEnter: Story = {
   args: scenario(enJuego()),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(dialog.getByRole('radio', { name: 'Por jugador' }))
-    // El diálogo entra con una animación de opacidad: se espera a que termine.
-    await waitFor(() =>
-      expect(dialog.getByText(/Todavía no pagó nadie · Cada uno paga \$\s6\.000/)).toBeVisible(),
-    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Un jugador más' }))
+    const amount = dialog.getByRole('textbox')
+    await waitFor(() => expect(amount).toHaveValue('6.000'))
+    await expect(dialog.getByRole('button', { name: /^Sumar pago de \$\s6\.000$/ })).toBeEnabled()
 
-    await userEvent.click(dialog.getByRole('button', { name: /Pagó uno/ }))
+    await userEvent.click(amount)
+    await userEvent.keyboard('{Enter}')
     await waitFor(() => expect(args.actions.addBookingChargeAction).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(dialog.getByText(/Pagaron 1 de 10/)).toBeVisible())
-    // Recién cuando llegó el saldo nuevo se puede cobrar al siguiente.
-    await waitFor(() => expect(dialog.getByRole('button', { name: /Pagó uno/ })).toBeEnabled())
 
-    await userEvent.click(dialog.getByRole('button', { name: /Pagó uno/ }))
+    // Llegó el saldo nuevo: sigue elegido un jugador, listo para el siguiente.
+    await waitFor(() =>
+      expect(dialog.getByRole('region', { name: 'Resumen del cobro' })).toHaveTextContent(
+        /54\.000/,
+      ),
+    )
+    await waitFor(() => expect(dialog.getByRole('textbox')).toHaveValue('6.000'))
+    await waitFor(() => expect(dialog.getByRole('textbox')).toBeEnabled())
+    await userEvent.click(dialog.getByRole('textbox'))
+    await userEvent.keyboard('{Enter}')
     await waitFor(() => expect(args.actions.addBookingChargeAction).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(dialog.getByText(/Pagaron 2 de 10/)).toBeVisible())
 
     const [first, second] = (
       args.actions.addBookingChargeAction as unknown as {
         mock: { calls: Array<[{ clientIdempotencyKey: string; charges: Charged }]> }
       }
     ).mock.calls.map((call) => call[0])
-    await expect(first!.charges).toEqual([{ amount: 600_000, method: 'cash' }])
-    await expect(second!.charges).toEqual([{ amount: 600_000, method: 'cash' }])
+    await expect(first!.charges).toEqual([{ amount: 600_000, method: 'cash', players: 1 }])
+    await expect(second!.charges).toEqual([{ amount: 600_000, method: 'cash', players: 1 }])
     await expect(first!.clientIdempotencyKey).not.toEqual(second!.clientIdempotencyKey)
   },
 }
 
-/** Si ya pagó parte de la gente, abre directo en "Por jugador". */
-export const AbreEnPorJugadorSiYaPagoAlguien: Story = {
-  args: scenario(terminado({ totalPaid: 2_400_000, pending: 3_600_000 })),
-  play: async () => {
+/** Monto a mano: menos que todo es "Sumar pago de"; más de lo que falta no se puede. */
+export const MontoAMano: Story = {
+  args: scenario(terminado()),
+  play: async ({ args }) => {
     const dialog = await openDialog()
-    await expect(dialog.getByRole('radio', { name: 'Por jugador' })).toBeChecked()
-    await expect(dialog.getByText(/Pagaron 4 de 10/)).toBeVisible()
+    const amount = dialog.getByRole('textbox')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '70000')
+    await expect(dialog.getByRole('alert')).toHaveTextContent(/Es más de lo que falta/)
+    await expect(dialog.getByRole('button', { name: /^Cobrar/ })).toBeDisabled()
+
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '25000')
+    await userEvent.click(dialog.getByRole('radio', { name: 'Transferencia' }))
+    await userEvent.click(dialog.getByRole('button', { name: /^Sumar pago de \$\s25\.000$/ }))
+    await waitFor(() =>
+      expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledWith(
+        expect.objectContaining({ charges: [{ amount: 2_500_000, method: 'transfer' }] }),
+      ),
+    )
+    // Queda precargado lo que resta, con el mismo medio.
+    await waitFor(() => expect(dialog.getByRole('textbox')).toHaveValue('35.000'))
+    await expect(dialog.getByRole('radio', { name: 'Transferencia' })).toBeChecked()
   },
 }
 
-/** Si un equipo ya pagó (justo la mitad), abre en "Por equipo" con ese equipo "Pagó". */
-export const AbreEnPorEquipoSiYaPagoUnEquipo: Story = {
-  args: scenario(terminado({ totalPaid: 3_000_000, pending: 3_000_000 })),
+/** Con seña y un pago: los renglones chicos y la línea "Total · Cobrado". */
+export const ConSenaYUnPago: Story = {
+  args: scenario(
+    terminado({
+      depositStatus: 'paid',
+      depositAmount: 1_200_000,
+      paymentMethod: 'mercadopago',
+      totalPaid: 4_200_000,
+      pending: 1_800_000,
+      team1Paid: 3_000_000,
+    }),
+    {
+      charges: [
+        {
+          id: 'cf-equipo-1',
+          amount: 3_000_000,
+          method: 'cash',
+          team: 1,
+          players: null,
+          occurredAt: new Date(NOW_MS).toISOString(),
+          voidable: true,
+        },
+      ],
+    },
+  ),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.getByRole('radio', { name: 'Por equipo' })).toBeChecked()
-    await expect(
-      within(dialog.getByRole('group', { name: 'Equipo 1' })).getByText('Pagó'),
-    ).toBeVisible()
-    await expect(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ })).toBeVisible()
+    await expect(dialog.getByText(/Total \$\s60\.000 · Cobrado \$\s42\.000/)).toBeVisible()
+    const pagos = await dialog.findByRole('region', { name: 'Pagos del turno' })
+    await waitFor(() => expect(pagos).toHaveTextContent(/12\.000 · Seña · Mercado Pago/))
+    await waitFor(() => expect(pagos).toHaveTextContent(/30\.000 · Efectivo · Equipo 1/))
+    // La seña no se anula desde acá: la pagó el jugador.
+    await expect(within(pagos).getAllByRole('button', { name: /^Anular pago/ })).toHaveLength(1)
+  },
+}
+
+/**
+ * La × de un pago lo anula, con confirmación. Lo anulado vuelve a faltar y el pago
+ * sale de la lista.
+ */
+export const AnularUnPago: Story = {
+  args: scenario(
+    terminado({
+      status: 'completed',
+      totalPaid: 3_000_000,
+      pending: 3_000_000,
+      team1Paid: 3_000_000,
+    }),
+    {
+      charges: [
+        {
+          id: 'cf-equipo-1',
+          amount: 3_000_000,
+          method: 'cash',
+          team: 1,
+          players: null,
+          occurredAt: new Date(NOW_MS).toISOString(),
+          voidable: true,
+        },
+      ],
+    },
+  ),
+  play: async ({ args }) => {
+    const dialog = await openDialog()
+    await userEvent.click(
+      await dialog.findByRole('button', { name: /^Anular pago de \$\s30\.000 en efectivo$/ }),
+    )
+    const confirm = within(await screen.findByRole('dialog', { name: '¿Anular este pago?' }))
+    // El diálogo entra con animación: se espera a que termine de aparecer.
+    await waitFor(() => expect(confirm.getByText(/30\.000 en efectivo · Equipo 1/)).toBeVisible())
+    await expect(args.actions.voidBookingChargeAction).not.toHaveBeenCalled()
+
+    await userEvent.click(confirm.getByRole('button', { name: 'Anular pago' }))
+    await waitFor(() =>
+      expect(args.actions.voidBookingChargeAction).toHaveBeenCalledWith({
+        bookingId: 'b1',
+        cashFlowId: 'cf-equipo-1',
+      }),
+    )
+    await waitFor(() =>
+      expect(dialog.getByRole('region', { name: 'Resumen del cobro' })).toHaveTextContent(
+        /60\.000/,
+      ),
+    )
+    await expect(dialog.queryByRole('button', { name: /^Anular pago/ })).toBeNull()
   },
 }
 
@@ -486,48 +628,23 @@ export const AbreConElEquipo2YaPagado: Story = {
   args: scenario(terminado({ totalPaid: 3_000_000, pending: 3_000_000, team2Paid: 3_000_000 })),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.getByRole('radio', { name: 'Por equipo' })).toBeChecked()
-    await expect(
-      within(dialog.getByRole('group', { name: 'Equipo 2' })).getByText('Pagó'),
-    ).toBeVisible()
-    await expect(dialog.getByRole('button', { name: /Cobrar .* al Equipo 1/ })).toBeVisible()
+    await expect(dialog.getByText('Equipo 2 pagó')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Equipo 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(dialog.getByRole('button', { name: /^Cobrar \$\s30\.000$/ })).toBeVisible()
   },
 }
 
-/** Con la seña, la mitad de cada equipo sale de lo que se cobra en el mostrador. */
-export const ConSenaLaMitadNoLaIncluye: Story = {
-  args: scenario(
-    terminado({
-      depositStatus: 'paid',
-      depositAmount: 1_200_000,
-      totalPaid: 1_200_000,
-      pending: 4_800_000,
-    }),
-  ),
-  play: async () => {
-    const dialog = await openDialog()
-    await waitFor(() =>
-      expect(dialog.getByText(/Precio \$\s60\.000 · Seña pagada \$\s12\.000/)).toBeVisible(),
-    )
-    await userEvent.click(dialog.getByRole('radio', { name: 'Por equipo' }))
-    // $48.000 en el mostrador: $24.000 cada equipo (no $30.000).
-    await expect(dialog.getByRole('button', { name: /Cobrar .* al Equipo 1/ })).toHaveTextContent(
-      /24\.000/,
-    )
-    await expect(dialog.getByRole('button', { name: /Cobrar .* al Equipo 2/ })).toHaveTextContent(
-      /24\.000/,
-    )
-  },
-}
-
-/** Sin nada que cobrar: "Cobrado ✓" y "Listo", ningún formulario de cobro. */
-export const YaCobrado: Story = {
+/** Sin nada que cobrar: "Pagado" y "Listo", ningún campo de cobro. */
+export const YaPagado: Story = {
   args: scenario(terminado({ status: 'completed', totalPaid: 6_000_000, pending: 0 })),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.getByText('Cobrado ✓')).toBeVisible()
+    await expect(dialog.getByText('Pagado')).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Listo' })).toBeVisible()
-    await expect(dialog.queryByRole('radio')).toBeNull()
+    await expect(dialog.queryByRole('textbox')).toBeNull()
   },
 }
 
@@ -539,45 +656,35 @@ export const ErrorDeCobro: Story = {
   args: scenario(terminado(), { fail: 'La caja no acepta cobros en este momento.' }),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(
-      dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
-    )
+    await userEvent.click(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ }))
     await waitFor(() =>
-      expect(dialog.getByRole('alert')).toHaveTextContent(
-        'La caja no acepta cobros en este momento.',
-      ),
+      expect(dialog.getByText('La caja no acepta cobros en este momento.')).toBeVisible(),
     )
     await waitFor(() => expect(args.onRefresh).toHaveBeenCalledTimes(1))
     // Y se puede volver a intentar.
     await waitFor(() =>
-      expect(
-        dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
-      ).toBeEnabled(),
+      expect(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ })).toBeEnabled(),
     )
     // El refresco no se lleva el motivo.
-    await expect(dialog.getByRole('alert')).toHaveTextContent(
-      'La caja no acepta cobros en este momento.',
-    )
+    await expect(dialog.getByText('La caja no acepta cobros en este momento.')).toBeVisible()
     await expect(args.onClose).not.toHaveBeenCalled()
   },
 }
 
 /**
- * Un cobro que se corta por la red: no se sabe si entró. Cambiar el turno por otro
- * lado queda apagado, y cerrar se puede igual: la duda queda guardada con el turno.
- * Con camino al servidor, cerrar además refresca la pantalla.
+ * Un cobro que se corta por la red: no se sabe si entró. El ⋯ queda apagado (nada
+ * cambia el turno por otro lado) y cerrar se puede igual: la duda queda guardada con
+ * el turno. Con camino al servidor, cerrar además refresca la pantalla.
  */
 export const CerrarConUnCobroSinConfirmarRefresca: Story = {
   args: scenario(terminado(), { networkError: true }),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(
-      dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
-    )
-    await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(/Se cortó la conexión/))
+    await userEvent.click(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ }))
+    await waitFor(() => expect(dialog.getByText(/Se cortó la conexión/)).toBeVisible())
     await expect(dialog.getByRole('button', { name: /Reintentar cobro/ })).toBeVisible()
     await expect(args.onRefresh).not.toHaveBeenCalled()
-    await expect(dialog.getByRole('button', { name: 'Cancelar reserva' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: 'Más acciones del turno' })).toBeDisabled()
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1))
@@ -596,9 +703,7 @@ export const ReintentoRechazadoOfreceDescartar: Story = {
   }),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(
-      dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
-    )
+    await userEvent.click(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ }))
     await userEvent.click(await dialog.findByRole('button', { name: /Reintentar cobro/ }))
     await waitFor(() => expect(dialog.getByText(/Demasiadas operaciones/)).toBeVisible())
     await expect(dialog.getByText(/Se cortó la conexión/)).toBeVisible()
@@ -616,27 +721,25 @@ export const RefrescandoBloqueaElCobro: Story = {
   args: scenario(terminado(), { forceRefreshing: true }),
   play: async () => {
     const dialog = await openDialog()
-    await expect(
-      dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
-    ).toBeDisabled()
-    await expect(dialog.getByRole('button', { name: /cantina/i })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ })).toBeDisabled()
+    await expect(dialog.getByRole('textbox')).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: 'Sumar cantina al turno' })).toBeDisabled()
   },
 }
 
-/** Una seña sin pagar no se cobra en el mostrador: el modal explica por qué. */
+/** Una seña sin pagar no se cobra en el mostrador: no hay campo ni botón de cobro. */
 export const EsperandoSena: Story = {
   args: scenario(enJuego({ status: 'pending_payment' })),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.queryByRole('radio')).toBeNull()
-    await expect(dialog.queryByRole('button', { name: /Cobrar/ })).toBeNull()
+    await expect(dialog.queryByRole('textbox')).toBeNull()
+    await expect(dialog.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
   },
 }
 
 /**
- * Esperando seña CON monto (paso 3, docs/decisions/
- * 2026-09-24-navegacion-panel.md): "Cobrar seña $X" — confirmarla a mano
- * abre el mismo diálogo de método que ya usaba QuickActions en /reservas.
+ * Esperando seña CON monto (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
+ * "Cobrar seña $X" abre el mismo diálogo de método que ya usaba /reservas.
  */
 export const EsperandoSenaConMontoOfreceCobrarla: Story = {
   args: scenario(
@@ -657,31 +760,36 @@ export const EsperandoSenaConMontoOfreceCobrarla: Story = {
   },
 }
 
-/** Un bloqueo de mantenimiento no se cobra: la única acción es liberarlo. */
+/** Un bloqueo de mantenimiento no se cobra: se libera desde el ⋯. */
 export const Bloqueo: Story = {
   args: scenario(enJuego({ type: 'block', priceSnapshot: 0, pending: 0, guestName: null })),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await expect(dialog.queryByRole('radio')).toBeNull()
-    await expect(dialog.queryByRole('button', { name: /Cobrar/ })).toBeNull()
-    await expect(dialog.getByRole('button', { name: 'Liberar bloqueo' })).toBeVisible()
+    await expect(dialog.queryByRole('textbox')).toBeNull()
+    await expect(dialog.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
 
-    await userEvent.click(dialog.getByRole('button', { name: 'Liberar bloqueo' }))
-    const body = within(document.body)
-    const confirm = await body.findByRole('dialog', { name: 'Liberar bloqueo' })
+    const menu = await openMenu(dialog)
+    await userEvent.click(menu.getByRole('menuitem', { name: 'Liberar bloqueo' }))
+    const confirm = await within(document.body).findByRole('dialog', {
+      name: 'Liberar bloqueo',
+    })
     await userEvent.click(within(confirm).getByRole('button', { name: 'Liberar cancha' }))
 
     await waitFor(() => expect(args.actions.releaseBlockAction).toHaveBeenCalledWith('b1'))
   },
 }
 
-/** Un ausente no debe plata (veto "No-show NO es deuda") pero tampoco está "Cobrado ✓". */
+/** Un ausente no debe plata (veto "No-show NO es deuda") pero tampoco está "Pagado". */
 export const Ausente: Story = {
   args: scenario(terminado({ status: 'no_show', depositStatus: 'captured', pending: 0 })),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.queryByText('Cobrado ✓')).toBeNull()
-    await expect(dialog.getByRole('button', { name: 'Deshacer ausencia' })).toBeVisible()
+    await expect(dialog.queryByText('Pagado')).toBeNull()
+    const menu = await openMenu(dialog)
+    // El menú entra con animación: se espera a que termine de aparecer.
+    await waitFor(() =>
+      expect(menu.getByRole('menuitem', { name: 'Deshacer ausencia' })).toBeVisible(),
+    )
   },
 }
 
@@ -700,19 +808,18 @@ export const HoraDeTorneo: Story = {
     const dialog = await openDialog()
     await expect(dialog.getByText(/Esta hora la ocupa un torneo/)).toBeVisible()
     await expect(dialog.getByRole('link', { name: 'Ir al torneo' })).toBeVisible()
-    await expect(dialog.queryByRole('button', { name: /Ausente/ })).toBeNull()
   },
 }
 
-/** Jugado y con $25.000 sin cobrar: se ofrece "Dar por perdido", con confirmación y el monto que se vio. */
-export const DarPorPerdidoPideConfirmacion: Story = {
+/** Jugado y con $25.000 sin cobrar: "No pagó" está en el ⋯, con confirmación y el monto que se vio. */
+export const NoPagoDesdeElMenu: Story = {
   args: scenario(terminado({ status: 'completed', totalPaid: 3_500_000, pending: 2_500_000 })),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(dialog.getByRole('button', { name: 'No pagó' }))
+    const menu = await openMenu(dialog)
+    await userEvent.click(menu.getByRole('menuitem', { name: 'No pagó' }))
 
-    const body = within(document.body)
-    const confirm = await body.findByRole('dialog', { name: /¿No pagó/ })
+    const confirm = await within(document.body).findByRole('dialog', { name: /¿No pagó/ })
     await expect(confirm).toHaveTextContent(/El turno se cierra con lo que entró \(\$\s35\.000\)/)
     await expect(args.actions.writeOffBookingAction).not.toHaveBeenCalled()
 
@@ -727,15 +834,16 @@ export const DarPorPerdidoPideConfirmacion: Story = {
 }
 
 /** Si el turno todavía no terminó no hay nada que dar por perdido. */
-export const DarPorPerdidoOcultoSiNoTermino: Story = {
+export const NoPagoOcultoSiNoTermino: Story = {
   args: scenario(enJuego({ totalPaid: 1_000_000, pending: 5_000_000 })),
   play: async () => {
     const dialog = await openDialog()
-    await expect(dialog.queryByRole('button', { name: 'No pagó' })).toBeNull()
+    const menu = await openMenu(dialog)
+    await expect(menu.queryByRole('menuitem', { name: 'No pagó' })).toBeNull()
   },
 }
 
-/** Dado por perdido: "No pagó $X" en tono neutro, nunca "Cobrado ✓" ni el botón. */
+/** Dado por perdido: "No pagó $X" en tono neutro, nunca "Pagado". */
 export const TurnoPerdido: Story = {
   args: scenario(
     terminado({ status: 'completed', totalPaid: 3_500_000, pending: 0, writtenOff: 2_500_000 }),
@@ -743,57 +851,64 @@ export const TurnoPerdido: Story = {
   play: async () => {
     const dialog = await openDialog()
     await expect(dialog.getByText(/No pagó \$\s25\.000/)).toBeVisible()
-    await expect(dialog.queryByText('Cobrado ✓')).toBeNull()
-    await expect(dialog.queryByRole('button', { name: 'No pagó' })).toBeNull()
+    await expect(dialog.queryByText('Pagado')).toBeNull()
   },
 }
 
 /**
- * Lo pedido durante el partido queda anotado en el turno: el modal lo avisa, el botón
- * suma cancha + consumo y un solo "Cobrar" salda primero lo anotado y después el turno.
+ * Lo pedido durante el partido queda anotado en el turno: entra en "Falta cobrar", se
+ * ve en la lista y el cobro que cierra la cuenta salda primero lo anotado y después
+ * la cancha.
  */
-export const ConsumosAnotadosSeCobranJuntoConElTurno: Story = {
-  args: (() => {
-    const base = scenario(terminado())
-    return {
-      ...base,
-      actions: {
-        ...base.actions,
-        listBookingConsumosAction: fn(async () => ({
-          success: true as const,
-          consumos: [
-            {
-              tabId: 'tab-1',
-              totalAmount: 500_000,
-              items: [{ name: 'Cerveza', qty: 2 }],
-            },
-          ],
-        })),
-        settleTabAction: fn(async () => ({ success: true as const, total: 500_000 })),
-        cancelTabAction: fn(async () => ({ success: true as const })),
-      },
-    }
-  })(),
+export const CantinaAnotadaSeCobraConElCierre: Story = {
+  args: scenario(terminado(), {
+    consumos: [{ tabId: 'tab-1', totalAmount: 500_000, items: [{ name: 'Cerveza', qty: 2 }] }],
+  }),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    const grupo = await dialog.findByRole('group', { name: 'Consumos anotados' })
-    await expect(grupo).toHaveTextContent('2 × Cerveza')
+    const pagos = await dialog.findByRole('region', { name: 'Pagos del turno' })
+    await waitFor(() => expect(pagos).toHaveTextContent(/Cantina \$\s5\.000 · 2 × Cerveza/))
 
-    // $60.000 de cancha + $5.000 de consumo, en un solo botón.
-    await userEvent.click(
-      dialog.getByRole('button', { name: /Cobrar \$\s65\.000 y dar por jugado/ }),
-    )
-    const settle = args.actions.settleTabAction as ReturnType<typeof fn>
+    // $60.000 de cancha + $5.000 de cantina, en un solo botón.
+    await userEvent.click(await dialog.findByRole('button', { name: /^Cobrar \$\s65\.000$/ }))
     await waitFor(() =>
       expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledTimes(1),
     )
-    await expect(settle).toHaveBeenCalledTimes(1)
-    await expect(settle).toHaveBeenCalledWith(
+    await expect(args.actions.settleTabAction).toHaveBeenCalledTimes(1)
+    await expect(args.actions.settleTabAction).toHaveBeenCalledWith(
       expect.objectContaining({ tabId: 'tab-1', charges: [{ amount: 500_000, method: 'cash' }] }),
     )
-    // La cancha viaja con su monto, sin el consumo.
+    // La cancha viaja con su monto, sin la cantina.
     await expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledWith(
       expect.objectContaining({ charges: [{ amount: 6_000_000, method: 'cash' }] }),
     )
+  },
+}
+
+/**
+ * "+ Cantina": se elige lo que pidieron en el mismo modal, se anota al turno (sin
+ * cobrar) y se vuelve al cobro con "Falta cobrar" sumado.
+ */
+export const SumarCantinaAlTurno: Story = {
+  args: scenario(terminado()),
+  play: async ({ args }) => {
+    const dialog = await openDialog()
+    await userEvent.click(dialog.getByRole('button', { name: 'Sumar cantina al turno' }))
+    await userEvent.click(await dialog.findByRole('button', { name: 'Uno más de Cerveza' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Uno más de Cerveza' }))
+    await userEvent.click(dialog.getByRole('button', { name: /^Sumar \$\s5\.000 a la cuenta$/ }))
+
+    await waitFor(() =>
+      expect(args.canteen.createTabAction).toHaveBeenCalledWith(
+        expect.objectContaining({ bookingId: 'b1', lines: [{ productId: 'p-cerveza', qty: 2 }] }),
+      ),
+    )
+    // De vuelta en el cobro, con la cantina sumada y nada cobrado todavía.
+    await waitFor(() =>
+      expect(dialog.getByRole('region', { name: 'Resumen del cobro' })).toHaveTextContent(
+        /65\.000/,
+      ),
+    )
+    await expect(args.actions.completeAndChargeBookingAction).not.toHaveBeenCalled()
   },
 }

@@ -17,7 +17,7 @@ import type {
 } from '@/modules/settlements/settlement.types'
 
 /**
- * El botón "Deshacer saldado" vive en el modal de cobro (Hoy y Grilla) y en el
+ * "Deshacer saldado" vive en el ⋯ del modal de cobro (Hoy y Grilla) y en el
  * detalle de la reserva. En los dos la confirmación tiene que decir qué se lleva
  * la anulación ANTES de dejar confirmar. El texto de cada caso se afirma en
  * `undo-settlement-copy.test.ts`; acá, que las dos pantallas lo muestren.
@@ -110,7 +110,22 @@ function renderDetail(actions: Partial<SlotPanelActions>) {
   )
 }
 
-const openUndo = () => fireEvent.click(screen.getByRole('button', { name: 'Deshacer saldado' }))
+/**
+ * En el modal de cobro "Deshacer saldado" es un ítem del ⋯ del turno (Radix abre con
+ * pointerdown + click, el menú va en un portal); en el detalle de la reserva es un botón.
+ */
+const openUndo = () => {
+  const more = screen.queryByRole('button', { name: 'Más acciones del turno' })
+  if (more) {
+    fireEvent.pointerDown(more)
+    fireEvent.click(more)
+    fireEvent.click(
+      within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Deshacer saldado' }),
+    )
+    return
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Deshacer saldado' }))
+}
 
 afterEach(cleanup)
 
@@ -195,5 +210,6 @@ describe.each([
   it('sin la lectura de qué se deshace no ofrece el botón', () => {
     renderSurface({ voidSettlementAction: voidOk() })
     expect(screen.queryByRole('button', { name: 'Deshacer saldado' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Deshacer saldado' })).toBeNull()
   })
 })

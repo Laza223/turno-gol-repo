@@ -1,4 +1,5 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm'
+import { activeCashFlowSql } from '@/modules/cashflow/cashflow.service'
 import type { DbTx } from '@/shared/db/client'
 import { abonados, bookings, bookingSettlements, players } from '@/shared/db/schema'
 import type {
@@ -316,6 +317,8 @@ export async function countTenantBookingsByStatus(
 }
 
 export type ReservaDetail = ReservaListRow & {
+  /** Jugadores de la cancha (formato x 2): el contador de jugadores del cobro. */
+  courtCapacity?: number
   notesPlayer: string | null
   notesInternal: string | null
   playerPhone: string | null
@@ -383,6 +386,7 @@ export async function getBookingDetail(
            bs.amount AS "settlementAmount",
            b.starts_at AS "startsAt", b.ends_at AS "endsAt", b.updated_at AS "updatedAt",
            c.name AS "courtName",
+           c.capacity AS "courtCapacity",
            CASE WHEN p.id IS NULL THEN NULL ELSE (p.first_name || ' ' || p.last_name) END AS "playerName",
            p.phone AS "playerPhone"
     FROM bookings b
@@ -408,6 +412,8 @@ export type BookingChargeRow = {
   occurredAt: string
   /** Migr. 092. Equipo (1/2) al que se atribuyó este cobro; null/ausente sin atribuir. */
   bookingTeam?: 1 | 2 | null
+  /** Migr. 125. Cuántos jugadores pagó este cobro; null/ausente si no fue por jugador. */
+  bookingPlayerCount?: number | null
 }
 
 export type BookingCharges = {
@@ -446,11 +452,13 @@ export async function getBookingCharges(
 ): Promise<BookingCharges> {
   const rows = await tx.execute(sql`
     SELECT id, amount, method, description, occurred_at::text AS "occurredAt",
-           booking_team AS "bookingTeam"
+           booking_team AS "bookingTeam", booking_player_count AS "bookingPlayerCount"
     FROM cash_flows
     WHERE tenant_id = ${tenantId} AND booking_id = ${bookingId} AND type = 'income'
       AND category = 'booking'
       AND description <> ${depositCashFlowDescription(bookingId)}
+      -- Un cobro anulado y su anulación no son renglones (el par suma 0, migr. 125).
+      AND ${activeCashFlowSql('cash_flows')}
     ORDER BY occurred_at ASC
   `)
   const charges = rows as unknown as BookingChargeRow[]

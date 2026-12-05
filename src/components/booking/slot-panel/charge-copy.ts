@@ -25,59 +25,6 @@ export function chargeMode(booking: GridBooking, hasEnded: boolean): ChargeMode 
 }
 
 /**
- * El rótulo del botón que cobra, con el monto adentro.
- *
- * El monto va EN el botón y no en un campo aparte: es lo que falta, el panel ya
- * lo sabe, y verlo antes de tocar es lo que evita tener que leer una tabla para
- * saber qué se está por cobrar.
- *
- * H017: el verbo es siempre "cobrar". Antes el título y el botón del MISMO panel
- * decían cosas distintas ("cerrar"/"registrar"), y "cerrar" además es el verbo
- * reservado para el cierre de caja.
- *
- * D3 (2026-09-15): el monto ahora se puede editar a la vista (ya no vive
- * detrás de "Cobrar otro monto"), así que el botón tiene que reflejar lo que
- * el admin tipeó, no siempre el pendiente completo. En `finish` un parcial
- * igual da el turno por jugado — el saldo que queda sigue por cobrar, no frena
- * el cobro, y el rótulo lo dice para que no se confunda con un cobro total.
- * "Por cobrar" y no "de deuda": el turno recién jugado es lo que Hoy muestra
- * como "Por cobrar", y el mismo saldo no puede tener dos nombres.
- *
- * Revisión (yellow): el monto NO se clampea contra `pendingCents`. Si lo
- * tipeado queda por encima del pendiente (p. ej. por la corrupción de
- * `money.ts` al editar un valor ya agrupado en miles), clampear lo escondía:
- * el botón mostraba el pendiente completo con rótulo de cobro normal y recién
- * al hacer click aparecía el error citando un monto que el admin nunca vio en
- * pantalla. Mostrar el monto real deja la discordancia a la vista ANTES de
- * tocar "Cobrar".
- *
- * `extraCents`: los consumos anotados que se cobran junto con el turno (migr. 116).
- * Suman al monto del botón ("Cobrar $25.000": cancha + 2 birras) pero NO entran en
- * ninguna comparación contra lo pendiente: ese saldo es solo de la cancha.
- */
-export function chargeCta(
-  mode: Exclude<ChargeMode, null>,
-  pendingCents: number,
-  amountCents: number,
-  extraCents = 0,
-): string {
-  const monto = formatArs(amountCents + extraCents)
-  if (amountCents > pendingCents) {
-    return `Cobrar ${formatArs(amountCents)} · supera lo pendiente (${formatArs(pendingCents)})`
-  }
-  const isFull = amountCents > 0 && amountCents === pendingCents
-  if (isFull) {
-    if (mode === 'finish') return `Cobrar ${monto} y dar por jugado`
-    if (mode === 'advance') return `Cobrar ${monto} por adelantado`
-    return `Cobrar ${monto}`
-  }
-  const resto = formatArs(pendingCents - amountCents)
-  if (mode === 'finish') return `Cobrar ${monto} y dar por jugado · quedan ${resto} por cobrar`
-  if (mode === 'advance') return `Cobrar ${monto} de adelanto · quedan ${resto}`
-  return `Cobrar ${monto} · quedan ${resto}`
-}
-
-/**
  * La mitad de lo que falta, para el cobro por equipo.
  *
  * Redondea para ARRIBA: el primero paga el peso de más y el segundo nunca queda
@@ -166,52 +113,6 @@ export function teamDues(booking: GridBooking): TeamDues {
     team1Paid: share > 0 && team1Cents === 0,
     team2Paid: share > 0 && team2Cents === 0,
   }
-}
-
-export type ChargeTab = 'all' | 'teams' | 'players'
-
-/**
- * Cómo se puede cobrar este turno en el modal de Hoy, y con cuál abrir.
- *
- *  - **Todo junto** siempre.
- *  - **Por equipo** mientras tenga sentido: falta plata y lo cobrado hasta ahora
- *    no pasó de la mitad — si ya pagaron más que un equipo, "Equipo 2" sería un
- *    número inventado.
- *  - **Por jugador** solo si se sabe cuántos entran en la cancha: sin capacidad
- *    no hay parte que cobrar, y no se inventa un monto.
- *
- * Abre en la pestaña que corresponde a lo que ya pasó: si un equipo ya pagó,
- * en "Por equipo"; si ya pagó parte de la gente, en "Por jugador"; si no pagó
- * nadie, en "Todo junto". Así el que vuelve al turno retoma donde lo dejó.
- */
-export function chargeTabs(
-  booking: GridBooking,
-  capacity?: number,
-): { available: ChargeTab[]; initial: ChargeTab } {
-  const pending = typeof booking.pending === 'number' && booking.pending > 0 ? booking.pending : 0
-  const counterPaid = counterPaidCents(booking)
-  const share = halfOfPending(pending + counterPaid)
-  const p1 = booking.team1Paid ?? 0
-  const p2 = booking.team2Paid ?? 0
-  // Con pagos atribuidos, "por equipo" siempre tiene sentido: se sabe cuánto
-  // debe cada uno aunque uno haya pagado de más (teamDues nunca lo manda a
-  // deber negativo). Sin atribución, el heurístico de siempre: se esconde en
-  // cuanto lo cobrado pasa la mitad, porque ahí "Equipo 2" sería un invento.
-  const canTeams = pending > 0 && (p1 + p2 > 0 || counterPaid <= share)
-  const canPlayers = pending > 0 && playerShare(booking.priceSnapshot, capacity) !== null
-
-  const available: ChargeTab[] = ['all']
-  if (canTeams) available.push('teams')
-  if (canPlayers) available.push('players')
-
-  let initial: ChargeTab = 'all'
-  if (p1 + p2 > 0) {
-    initial = 'teams'
-  } else if (counterPaid > 0) {
-    if (canTeams && counterPaid === share) initial = 'teams'
-    else if (canPlayers) initial = 'players'
-  }
-  return { available, initial }
 }
 
 export type ChargeSplit = {

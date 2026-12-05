@@ -28,13 +28,13 @@ Segunda pieza del refinamiento del panel, después del [rediseño de botones](20
 
 ## Elección por tipo
 
-| Tipo | Ejemplos | Elegida |
-|---|---|---|
-| Confirmar algo | Marcar ausente, cancelar, liberar, dar de baja | **Combinada**: arriba como la B, abajo como la A |
-| Cargar un dato | Editar un fijo, reprogramar, invitar, anotar fiado | **Combinada** |
-| Cobrar | Cobro de un turno, fiado, mes de un fijo, movimiento de caja | **Combinada** |
-| Ver una lista o un detalle | Turnos no cobrados, sumar cantina, historia | **C · Con ícono** |
-| Hojas | Menú "Más", Ayuda | **Desde abajo**, con el molde de las listas |
+| Tipo                       | Ejemplos                                                     | Elegida                                          |
+| -------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| Confirmar algo             | Marcar ausente, cancelar, liberar, dar de baja               | **Combinada**: arriba como la B, abajo como la A |
+| Cargar un dato             | Editar un fijo, reprogramar, invitar, anotar fiado           | **Combinada**                                    |
+| Cobrar                     | Cobro de un turno, fiado, mes de un fijo, movimiento de caja | **Combinada**                                    |
+| Ver una lista o un detalle | Turnos no cobrados, sumar cantina, historia                  | **C · Con ícono**                                |
+| Hojas                      | Menú "Más", Ayuda                                            | **Desde abajo**, con el molde de las listas      |
 
 Lazar (2026-12-04): "quiero un diseño que combine la parte de arriba de la B y la parte de abajo, la separación y el color de fondo, como la A". Vista en fotos y aprobada.
 
@@ -71,15 +71,14 @@ Personas (Vincular, Bloquear) y Caja › Productos (Producto nuevo, Reposición,
 
 **Cobrar**:
 
-- En "Todo junto", el deslizable de cobrar va al pie.
-- Por equipo y por jugador, cada equipo conserva su botón adentro: no entran todos abajo.
+- ~~En "Todo junto", el deslizable de cobrar va al pie. Por equipo y por jugador, cada equipo conserva su botón adentro.~~ Superado el mismo día por la [Caja Rápida](2026-12-04-caja-rapida.md): sin pestañas ni equipos lado a lado, un solo botón verde al pie ("Cobrar $ X" o "Sumar pago de $ X").
 - "Siguiente para cobrar" va al pie.
 
 **Anchos en la compu**:
 
-- 480 px: confirmar, cargar y listas.
-- 672 px: el cobro de un turno, con los dos equipos lado a lado, y registrar un movimiento.
-- Los modales de trabajo conservan su ancho: Vender, Cobrar varios, Nueva reserva, Producto y Sumar cantina.
+- 480 px: confirmar, cargar y listas. También el cobro de un turno desde la [Caja Rápida](2026-12-04-caja-rapida.md).
+- 672 px: registrar un movimiento. (El cobro de un turno con los dos equipos lado a lado quedó superado por la Caja Rápida.)
+- Los modales de trabajo conservan su ancho: Vender, Cobrar varios, Nueva reserva y Producto ("Sumar cantina" pasó a ser una vista del cobro con la Caja Rápida).
 
 **Avisos**: en el celular, con un modal abierto, el aviso va arriba de la pantalla para no tapar los botones del pie. En una hoja alta puede tapar un momento el título; se va solo.
 

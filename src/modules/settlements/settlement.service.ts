@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
+import { activeCashFlowSql } from '@/modules/cashflow/cashflow.service'
 import { bookingSettlements } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
@@ -161,6 +162,7 @@ async function filterUnpaidBookings(
           AND cf.tenant_id = b.tenant_id
           AND cf.type = 'income'
           AND cf.category = 'booking'
+          AND ${activeCashFlowSql('cf')}
       )
       AND NOT EXISTS (SELECT 1 FROM booking_write_offs w WHERE w.booking_id = b.id)
     ORDER BY b.starts_at ASC, b.id ASC

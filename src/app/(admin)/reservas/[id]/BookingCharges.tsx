@@ -1,10 +1,8 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
-import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
-import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import { PaymentsList } from '@/components/booking/slot-panel/PaymentsList'
 import {
@@ -17,15 +15,10 @@ import type { BookingChargeEntry } from '@/components/booking/slot-panel/actions
 import { hasEndedAt } from '@/lib/dashboard/today-board'
 import { useNowMs } from '@/hooks/use-now'
 import type { GridBooking } from '@/lib/booking/grid-cells'
-import { resolveDepositDisplayStatus, type RefundState } from '../deposit-display'
+import type { RefundState } from '../deposit-display'
 import type { BookingChargeRow } from '../queries'
-import {
-  balanceLabel,
-  DEPOSIT_STATUS_LABELS,
-  settlementGates,
-  toEntry,
-  type ChargeActions,
-} from './booking-charges-rules'
+import { settlementGates, toEntry, type ChargeActions } from './booking-charges-rules'
+import { useAbonadoManager, useChargesTotals } from './use-booking-charges'
 import {
   BookingSettleDialogs,
   ChargesTotals,
@@ -68,8 +61,6 @@ export default function BookingCharges({
   const [voidTarget, setVoidTarget] = useState<BookingChargeEntry | null>(null)
   const [alreadySettledOpen, setAlreadySettledOpen] = useState(false)
   const [undoSettlementOpen, setUndoSettlementOpen] = useState(false)
-  const [abonadoTarget, setAbonadoTarget] = useState<AbonadoSettlementTarget | null>(null)
-  const [loadingAbonado, startLoadingAbonado] = useTransition()
   // Hasta que llegan los datos nuevos el saldo en pantalla es el viejo: no se cobra.
   const [isRefreshing, startRefresh] = useTransition()
   const hasEnded =
@@ -102,66 +93,22 @@ export default function BookingCharges({
   // Hasta que llega la lectura fresca (con la ×), se ven los renglones del servidor.
   const entries = historyEnabled && !historyLoading ? history : charges.map(toEntry)
 
-  const {
-    depositCounted,
-    totalPaid,
-    pending: pendingAmount,
-  } = useMemo(
-    () =>
-      summarizeBookingCharges({
-        priceSnapshot: booking.priceSnapshot,
-        depositAmount: booking.depositAmount ?? 0,
-        depositStatus: booking.depositStatus ?? 'not_required',
-        chargesTotal,
-        writtenOff: booking.writtenOff ?? 0,
-        settlementId: booking.settlementId,
-      }),
-    [
-      booking.priceSnapshot,
-      booking.depositAmount,
-      booking.depositStatus,
-      booking.writtenOff,
-      booking.settlementId,
-      chargesTotal,
-    ],
-  )
-  const isSettled = Boolean(booking.settlementId)
-  const { isUnsettledMonthly, canManageAbonado, canMarkAlreadySettled, canUndoSettlement } =
-    settlementGates(booking, actions, mode, pendingAmount)
-  function openAbonadoManager() {
-    if (!booking.abonadoId || !actions.getAbonadoBillingOverviewAction) return
-    setError(null)
-    startLoadingAbonado(async () => {
-      const res = await actions.getAbonadoBillingOverviewAction!(booking.abonadoId!)
-      if (!res.success) {
-        startLoadingAbonado(() => setError(res.error))
-        return
-      }
-      setAbonadoTarget({
-        abonadoId: res.overview.abonadoId,
-        contactName: res.overview.contactName,
-        pricePerSession: res.overview.pricePerSession,
-        billingMode: res.overview.billingMode,
-        agreedAmount: res.overview.agreedAmount,
-        coveredMonths: res.overview.coverage.coveredMonths,
-        remainingPackSessions: res.overview.coverage.remainingPackSessions,
-      })
-    })
-  }
-  // Dado por perdido (2026-11-07): saldo 0 pero no se pagó entero.
-  const balance = balanceLabel(
-    pendingAmount,
-    booking.writtenOff ?? 0,
-    isSettled,
-    isUnsettledMonthly,
-  )
-  // Solo la ETIQUETA. `summarizeBookingCharges` de arriba sigue recibiendo el
-  // `depositStatus` crudo: los totales son plata, no texto.
-  const depositDisplayStatus = resolveDepositDisplayStatus(
-    booking.depositStatus ?? 'not_required',
+  const { depositCounted, totalPaid, pendingAmount, balance, depositLabel } = useChargesTotals(
+    booking,
+    chargesTotal,
     refundState,
   )
-
+  const { abonadoTarget, setAbonadoTarget, loadingAbonado, openAbonadoManager } = useAbonadoManager(
+    booking,
+    actions,
+    setError,
+  )
+  const { canManageAbonado, canMarkAlreadySettled, canUndoSettlement } = settlementGates(
+    booking,
+    actions,
+    mode,
+    pendingAmount,
+  )
   const awaitingRetry = retryTotal !== null
   const turnLocked = isPending || loadingAbonado || isRefreshing
   const chargeLocked = turnLocked || awaitingRetry
@@ -189,7 +136,7 @@ export default function BookingCharges({
         priceSnapshot={booking.priceSnapshot}
         depositAmount={booking.depositAmount ?? 0}
         depositPaid={depositCounted > 0}
-        depositLabel={DEPOSIT_STATUS_LABELS[depositDisplayStatus] ?? depositDisplayStatus}
+        depositLabel={depositLabel}
         totalPaid={totalPaid}
         balance={balance}
       />
@@ -210,7 +157,10 @@ export default function BookingCharges({
         </div>
       ) : null}
 
-      <SettlementNote booking={booking} unsettledMonthly={isUnsettledMonthly} />
+      <SettlementNote
+        booking={booking}
+        unsettledMonthly={booking.abonadoBillingMode === 'monthly' && !booking.settlementId}
+      />
 
       {mode && !awaitingRetry && (
         <div className="mt-4 space-y-3 border-t border-border pt-4">

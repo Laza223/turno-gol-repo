@@ -46,6 +46,16 @@ const TYPES: { value: CfType; label: string }[] = [
   { value: 'adjustment', label: 'Ajuste' },
 ]
 
+/** La ayuda debajo de "Categoría": qué hace este movimiento con la caja. */
+function categoryHint(type: CfType, category: string): string | undefined {
+  if (type === 'income' && category === 'booking')
+    return 'Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un turno, abrilo desde Hoy o la Grilla.'
+  if (type === 'adjustment') return 'Suma a lo que entró en el día.'
+  if (type === 'expense')
+    return 'No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.'
+  return undefined
+}
+
 const CATEGORIES: Record<CfType, { value: string; label: string }[]> = {
   // 'product_sale' (Cantina/Bar) NO se ofrece acá a propósito: el único camino
   // que descuenta stock y alimenta el ranking del ledger es /caja/cantina.
@@ -233,18 +243,7 @@ export function RegisterMovementModal({
                   </div>
                 </FormQuestion>
 
-                <FormQuestion
-                  label="Categoría"
-                  hint={
-                    type === 'income' && category === 'booking'
-                      ? 'Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un turno, abrilo desde Hoy o la Grilla.'
-                      : type === 'adjustment'
-                        ? 'Suma a lo que entró en el día.'
-                        : type === 'expense'
-                          ? 'No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.'
-                          : undefined
-                  }
-                >
+                <FormQuestion label="Categoría" hint={categoryHint(type, category)}>
                   <div className="grid grid-cols-2 gap-2">
                     {CATEGORIES[type].map((c) => (
                       <button

@@ -71,6 +71,44 @@ function NextDayBadge() {
   )
 }
 
+/** El nombre del día y, debajo, su horario (o "Cerrado"), con "+1 día" si cruza la medianoche. */
+function DayLabel({
+  label,
+  closed,
+  status,
+  nextDay,
+}: {
+  label: string
+  closed: boolean
+  status: string
+  nextDay: boolean
+}) {
+  return (
+    <span className="min-w-0">
+      <span
+        className={cn(
+          'block text-sm font-medium',
+          closed ? 'text-muted-foreground' : 'text-foreground',
+        )}
+      >
+        {label}
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5 text-[13px] leading-snug text-muted-foreground tabular-nums">
+        {status}
+        {/* Texto y no badge: a 390 px el badge no entraba al lado del horario. */}
+        {nextDay && (
+          <span
+            className="font-medium text-foreground"
+            title="Este cierre cruza a la madrugada del día siguiente"
+          >
+            +1 día
+          </span>
+        )}
+      </span>
+    </span>
+  )
+}
+
 /**
  * Renglón de un día en "Días con otro horario" (formularios, 2026-12-04: un renglón por día,
  * separados por una línea fina, sin una caja por día): abierto o cerrado y, si se abre, su editor.
@@ -116,28 +154,12 @@ function DayRow({
             aria-label={`${label} abierto`}
             className="h-4 w-4 shrink-0 cursor-pointer rounded border-border text-emerald-600 accent-emerald-600"
           />
-          <span className="min-w-0">
-            <span
-              className={cn(
-                'block text-sm font-medium',
-                closed ? 'text-muted-foreground' : 'text-foreground',
-              )}
-            >
-              {label}
-            </span>
-            <span className="flex flex-wrap items-center gap-1.5 text-[13px] leading-snug text-muted-foreground tabular-nums">
-              {closed ? 'Cerrado' : expanded ? 'Horario propio' : hours}
-              {/* Texto y no badge: a 390 px el badge no entraba al lado del horario. */}
-              {crossesMidnight && !expanded && (
-                <span
-                  className="font-medium text-foreground"
-                  title="Este cierre cruza a la madrugada del día siguiente"
-                >
-                  +1 día
-                </span>
-              )}
-            </span>
-          </span>
+          <DayLabel
+            label={label}
+            closed={closed}
+            status={closed ? 'Cerrado' : expanded ? 'Horario propio' : hours}
+            nextDay={crossesMidnight && !expanded}
+          />
         </label>
 
         {!closed && (

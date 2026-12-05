@@ -1,5 +1,6 @@
 'use client'
 
+import { ModalSection } from '@/components/ui/form-field'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Repeat } from 'lucide-react'
@@ -15,7 +16,7 @@ import { DateRangeFields } from './DateRangeFields'
 import { Summary } from './Summary'
 import { usePlayerSearch } from './use-player-search'
 import { endTimeOptions, weekdayOf, toDdMm, WEEKDAY_NAMES_ES } from './time-options'
-import { readOnlyFieldClass, selectClass } from './styles'
+import { readOnlyFieldClass, selectClass, flushSection } from './styles'
 import type { TypeFormProps } from './types'
 
 /** Turno fijo — abonado semanal (mismo día y hora, todas las semanas). */
@@ -183,11 +184,9 @@ export function TurnoFijoForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden lg:flex-row">
-      <div className="flex-1 space-y-5 overflow-y-auto p-4 lg:space-y-8 lg:p-6">
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Quién
-          </h4>
+      {/* Modal A (formularios, 2026-12-04): cada parte con su título y una línea de lado a lado. */}
+      <div className="flex-1 overflow-y-auto">
+        <ModalSection title="Quién" className={flushSection}>
           <ContactField
             ref={nameInputRef}
             idBase="fijo-contacto"
@@ -202,12 +201,9 @@ export function TurnoFijoForm({
             onPhoneChange={setPhone}
             phoneRequired={billingMode !== 'monthly'}
           />
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Horario
-          </h4>
+        <ModalSection title="Horario" className={flushSection}>
           <p className="text-sm font-medium text-foreground">Todos los {dayName}</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -230,12 +226,9 @@ export function TurnoFijoForm({
               </select>
             </div>
           </div>
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Precio y cobro
-          </h4>
+        <ModalSection title="Precio y cobro" className={flushSection}>
           <AbonadoBillingFields
             idPrefix="fijo"
             billingMode={billingMode}
@@ -270,7 +263,7 @@ export function TurnoFijoForm({
             min={slot.date}
             dayOfWeek={dayOfWeek}
           />
-        </section>
+        </ModalSection>
       </div>
 
       <Summary

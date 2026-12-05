@@ -28,3 +28,10 @@ export function threeInARow(active: boolean): string {
     'h-auto min-h-12 px-2 text-center leading-tight whitespace-normal md:h-auto md:min-h-10',
   )
 }
+
+/**
+ * Una parte de los formularios de la Nueva reserva (modal A, formularios 2026-12-04): `ModalSection`
+ * sin el margen negativo, porque el cuerpo de estos forms no tiene relleno propio (scrollea y deja
+ * el resumen al costado en la compu). Queda alineado con la cabecera del molde.
+ */
+export const flushSection = 'mx-0 md:mx-0'

@@ -5,6 +5,9 @@ import { useActionState, useState } from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { RADIX_DETACHED_FORM_ID } from '@/components/ui/radix-form-detach'
 import { Notice } from '@/components/ui/notice'
+import { FormQuestion } from '@/components/ui/form-field'
+import { choiceChipClass } from '@/components/ui/segmented-control'
+import { cn } from '@/lib/utils'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 import type { AvisosActionResult } from './actions'
@@ -18,13 +21,8 @@ export type UpdateAvisosSettings = (
   formData: FormData,
 ) => Promise<AvisosActionResult>
 
-function chipClass(active: boolean): string {
-  return `h-11 rounded-xl border px-5 text-sm font-medium transition-all duration-200 ${
-    active
-      ? 'border-emerald-500 bg-emerald-500/10 font-semibold text-emerald-700 shadow-xs shadow-emerald-500/10 dark:text-emerald-400'
-      : 'border-border bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-  }`
-}
+/** De a dos (Por email / No): con circulito, los botones del panel (rediseño de botones 2026-12-03). */
+const chipClass = (active: boolean) => cn(choiceChipClass(active), 'px-5 text-sm')
 
 /**
  * Opt-in de email del resumen semanal. La agenda diaria es sólo push. La action llega por PROP, no por import — mismo
@@ -42,15 +40,14 @@ export function AvisosForm({ s, action }: { s: TenantSettings; action: UpdateAvi
   useSuccessToast(state, 'Guardado.')
 
   return (
-    <form action={formAction} className="space-y-3 lg:space-y-6 max-w-lg">
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-foreground">Semanal</legend>
-        {/* `onlyRole: 'admin'` en `daily-summary.worker.ts`: trae lo mismo que
-            Métricas, que el Encargado no ve. */}
-        <p className="text-sm text-muted-foreground">
-          Los lunes a las 8, lo que entró en la semana y por dónde, comparado con la anterior. Solo
-          por email, a los administradores.
-        </p>
+    <form action={formAction} className="max-w-lg space-y-5">
+      {/* `onlyRole: 'admin'` en `daily-summary.worker.ts`: trae lo mismo que
+          Métricas, que el Encargado no ve. La pregunta arriba, las opciones y la ayuda debajo
+          (formularios, 2026-12-04). */}
+      <FormQuestion
+        label="Semanal"
+        hint="Los lunes a las 8, lo que entró en la semana y por dónde, comparado con la anterior. Solo por email, a los administradores."
+      >
         <RadioGroupPrimitive.Root
           aria-label="Resumen semanal"
           className="flex gap-2"
@@ -70,7 +67,7 @@ export function AvisosForm({ s, action }: { s: TenantSettings; action: UpdateAvi
           name="weeklySummaryEmailOptIn"
           value={weeklyOptIn ? 'true' : 'false'}
         />
-      </fieldset>
+      </FormQuestion>
 
       {!state.success && <Notice tone="error">{state.error}</Notice>}
 

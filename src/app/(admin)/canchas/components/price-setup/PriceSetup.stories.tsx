@@ -64,13 +64,17 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Cancha nueva: una sola pregunta a la vista, el precio del turno; la semana marca lo que falta. */
+/**
+ * Cancha nueva: una sola pregunta a la vista, el precio del turno; la semana marca lo que falta.
+ * Sin ningún precio no hay aviso aparte: el campo vacío ya lo dice y, al guardar, el error va
+ * debajo de él (formularios, 2026-12-04).
+ */
 export const CanchaNueva: Story = {
   args: { openingHours: VAGON, closesNextDay: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByLabelText('Precio del turno')).toBeVisible()
-    await expect(canvas.getByText('Falta el precio del turno: cargalo arriba.')).toBeVisible()
+    await expect(canvas.queryByText(/cargalo arriba/)).not.toBeInTheDocument()
     await expect(canvas.getAllByText('Cerrado')).toHaveLength(1)
   },
 }

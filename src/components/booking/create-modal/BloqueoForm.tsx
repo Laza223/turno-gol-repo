@@ -1,5 +1,6 @@
 'use client'
 
+import { ModalSection } from '@/components/ui/form-field'
 import { useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Ban } from 'lucide-react'
@@ -10,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { choiceChipClass } from '@/components/ui/segmented-control'
 import { Summary } from './Summary'
 import { durationHours, endTimeOptions } from './time-options'
-import { readOnlyFieldClass, selectClass } from './styles'
+import { readOnlyFieldClass, selectClass, flushSection } from './styles'
 import type { TypeFormProps } from './types'
 
 const REASONS = ['Mantenimiento', 'Cancha cerrada', 'Otro'] as const
@@ -93,11 +94,9 @@ export function BloqueoForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden lg:flex-row">
-      <div className="flex-1 space-y-5 overflow-y-auto p-4 lg:space-y-8 lg:p-6">
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Motivo
-          </h4>
+      {/* Modal A (formularios, 2026-12-04): cada parte con su título y una línea de lado a lado. */}
+      <div className="flex-1 overflow-y-auto">
+        <ModalSection title="Motivo" className={flushSection}>
           <div className="flex flex-wrap gap-1.5">
             {reasons.map((r) => (
               <button
@@ -125,12 +124,9 @@ export function BloqueoForm({
               />
             </div>
           )}
-        </section>
+        </ModalSection>
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Horario
-          </h4>
+        <ModalSection title="Horario" className={flushSection}>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Empieza</Label>
@@ -152,7 +148,7 @@ export function BloqueoForm({
               </select>
             </div>
           </div>
-        </section>
+        </ModalSection>
       </div>
 
       <Summary

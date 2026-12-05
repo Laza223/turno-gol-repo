@@ -17,15 +17,14 @@ async function ensureAdvancedOpen(canvas: ReturnType<typeof within>) {
   }
 }
 
-/** Contenedor real: horarios/page.tsx envuelve el form en `.card-premium` (superficie blanca/dark-glass). */
+/** Contenedor real: horarios/page.tsx pone el form suelto; sus bloques ya son tarjetas (formularios, 2026-12-04). */
 const meta = {
   title: 'Admin/Settings/HorariosForm',
   component: HorariosForm,
   parameters: { layout: 'padded' },
   decorators: [
     (Story) => (
-      <div className="card-premium max-w-3xl rounded-lg p-6">
-        <h2 className="mb-6 text-base font-semibold text-foreground">Horario de la semana</h2>
+      <div className="max-w-3xl">
         <Story />
       </div>
     ),

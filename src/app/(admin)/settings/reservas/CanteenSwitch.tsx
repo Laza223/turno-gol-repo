@@ -59,7 +59,7 @@ export function CanteenSwitch({
         <p id="canteen-switch-label" className="text-sm font-medium text-foreground">
           Vendo en el buffet o kiosco
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-snug text-muted-foreground">
           Si lo apagás, el panel esconde Vender y Productos. Tus productos y ventas quedan
           guardados.
         </p>

@@ -50,7 +50,9 @@ export function HorariosForm({
   useSuccessToast(state, state.success && state.pricingFilled ? null : 'Horarios guardados.')
 
   return (
-    <form action={formAction} className="space-y-3 lg:space-y-4">
+    // Un bloque por tema (formularios, 2026-12-04): ScheduleFields trae "Todos los días" y "Días
+    // con otro horario"; los avisos van arriba del botón, y el botón en su propia tarjeta.
+    <form action={formAction} className="space-y-3">
       {/* Sin closesNextDay/onClosesNextDayChange: en /settings/horarios el flag
           se deriva solo (Cambio 1, rediseño horarios) — no hay checkbox manual. */}
       <ScheduleFields view={view} onViewChange={setView} />
@@ -106,12 +108,6 @@ export function HorariosForm({
 
       {!state.success && !state.needsPrices && <Notice tone="error">{state.error}</Notice>}
 
-      <div className="pt-2">
-        <SubmitButton>
-          <Check aria-hidden="true" />
-          {needsPrices ? 'Guardar horarios y precios' : 'Guardar horarios'}
-        </SubmitButton>
-      </div>
       {state.success && state.pricingFilled && (
         <Notice tone="success" role="status" title="Horarios guardados.">
           Completamos {state.pricingFilled.cells} horario
@@ -124,6 +120,13 @@ export function HorariosForm({
           .
         </Notice>
       )}
+
+      <div className="flex rounded-xl border border-border bg-card px-5 py-4 shadow-xs md:justify-end">
+        <SubmitButton className="w-full md:w-auto">
+          <Check aria-hidden="true" />
+          {needsPrices ? 'Guardar horarios y precios' : 'Guardar horarios'}
+        </SubmitButton>
+      </div>
     </form>
   )
 }

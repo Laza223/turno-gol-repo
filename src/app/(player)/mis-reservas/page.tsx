@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { withPlayerContext } from '@/shared/db/client'
 import { getCancellationPreview } from '@/modules/bookings/cancellation-preview'
+import { lastMinuteCancelText } from '@/modules/bookings/late-cancel'
 import { DEFAULT_CANCELLATION_HOURS_BEFORE, LATE_CANCEL_WINDOW_DAYS } from '@/shared/constants'
 import { absoluteUrl } from '@/lib/seo/metadata'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
@@ -301,6 +302,12 @@ export default async function MisReservasPage(props: {
         preview.kind === 'no_deposit' && preview.lateCancel
           ? { ...preview.lateCancel, hours: r.late_cancel_hours }
           : null,
+      // Una advertencia por vez: si ya aplica la penalidad tardía o se pierde la seña, ese texto
+      // manda y este no se suma.
+      last_minute_text:
+        (preview.kind === 'no_deposit' && preview.lateCancel) || preview.kind === 'no_refund'
+          ? null
+          : lastMinuteCancelText({ startsAtMs: new Date(r.starts_at).getTime(), nowMs: now }),
       deposit_status: r.deposit_status,
       // La misma regla que /pendiente: ofrecer un botón que la acción rechaza manda al jugador a
       // /error o, con MercadoPago caído, a /pendiente en loop.

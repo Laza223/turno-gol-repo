@@ -52,7 +52,7 @@ export const ContactField = forwardRef<HTMLInputElement, Props>(function Contact
   const open = results.length > 0 && !playerId
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2">
       <div className="relative space-y-1.5">
         <Label htmlFor={nameId}>{nameLabel}</Label>
         <Input
@@ -68,7 +68,7 @@ export const ContactField = forwardRef<HTMLInputElement, Props>(function Contact
           aria-controls={open ? listboxId : undefined}
         />
         {playerId && (
-          <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+          <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">
             <Check className="h-3 w-3 shrink-0" aria-hidden />
             <span>Jugador registrado.</span>
             <button

@@ -1,5 +1,6 @@
 'use client'
 
+import { FormField } from '@/components/ui/form-field'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
@@ -16,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
 import { toast } from '@/hooks/use-toast'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
 // Import directo de cancelTabAction, mismo patrón que StreetMoneyChargeDialog
@@ -104,8 +104,7 @@ export function StreetMoneyCancelTabDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <div className="space-y-1">
-            <Label htmlFor="street-money-cancel-reason">Motivo</Label>
+          <FormField label="Motivo" htmlFor="street-money-cancel-reason">
             <textarea
               id="street-money-cancel-reason"
               value={reason}
@@ -113,9 +112,9 @@ export function StreetMoneyCancelTabDialog({
               rows={2}
               disabled={isPending}
               placeholder="Ej: Lo pagó en el momento, error de carga"
-              className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
+              className="min-h-11 w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring md:text-sm"
             />
-          </div>
+          </FormField>
         </DialogBody>
         {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
         <DialogFooter>

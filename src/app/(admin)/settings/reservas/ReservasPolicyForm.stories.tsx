@@ -15,14 +15,11 @@ const meta = {
   parameters: { layout: 'padded' },
   args: { s: tenantSettings() },
   decorators: [
-    // El contenedor NO es decoración: reproduce el de la página real
-    // (settings/reservas/page.tsx envuelve el form en `.card-premium`, superficie
-    // blanca). Sobre `bg-background` (slate-200) los labels `text-muted-foreground/90`
-    // caen a 4.08:1 y axe falla AA con razón — pero ese contexto no existe en la app.
-    // Una story que no reproduce su contenedor miente sobre el contraste y sobre el
-    // layout.
+    // El contenedor reproduce el de la página real: settings/reservas/page.tsx pone el form
+    // suelto sobre el fondo y cada bloque ya es su tarjeta blanca (formularios, 2026-12-04).
+    // El ancho es el del panel en la compu, para ver "Así lo ve el jugador" al costado.
     (Story) => (
-      <div className="card-premium max-w-2xl rounded-lg p-6">
+      <div className="max-w-5xl">
         <Story />
       </div>
     ),

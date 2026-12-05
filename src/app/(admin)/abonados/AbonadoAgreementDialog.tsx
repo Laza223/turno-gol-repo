@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
@@ -107,73 +107,80 @@ export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSucce
 
         {/* El form abarca el cuerpo y el pie del molde: "Guardar" es su submit. */}
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <DialogBody>
-            <div className="space-y-1.5">
-              <Label>¿Cómo paga?</Label>
-              <SegmentedControl<AbonadoBillingMode>
-                className="grid grid-cols-3 gap-1.5"
-                aria-label="¿Cómo paga?"
-                value={billingMode}
-                onValueChange={handleModeChange}
-                // Tres en fila: sin circulito, la elegida con tilde (rediseño de botones 2026-12-03).
-                itemClassName={(active) => choiceChipClass(active, { dot: false })}
-                options={MODE_OPTIONS}
-              />
-            </div>
-
-            {billingMode === 'monthly' ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-abonado-month-price">
-                  Precio por mes{' '}
-                  <span className="font-normal text-muted-foreground">(o $ 0 si va sin costo)</span>
-                </Label>
-                <MoneyInput
-                  id="edit-abonado-month-price"
-                  valueCents={agreedAmount}
-                  onValueChange={setAgreedAmount}
-                  minCents={0}
-                  placeholder="Ej: 250000"
+          <DialogBody className="gap-0 py-0">
+            <ModalSection>
+              <FormQuestion label="¿Cómo paga?">
+                <SegmentedControl<AbonadoBillingMode>
+                  className="grid grid-cols-3 gap-1.5"
+                  aria-label="¿Cómo paga?"
+                  value={billingMode}
+                  onValueChange={handleModeChange}
+                  // Tres en fila: sin circulito, la elegida con tilde (rediseño de botones 2026-12-03).
+                  itemClassName={(active) => choiceChipClass(active, { dot: false })}
+                  options={MODE_OPTIONS}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Los turnos que vienen y todavía no se cobraron dejan de tener precio por fecha: se
-                  cobra el mes.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-abonado-session-price">
-                    {billingMode === 'pack'
-                      ? 'Precio por turno fuera del pack'
-                      : 'Precio por turno'}
-                  </Label>
+              </FormQuestion>
+
+              {billingMode === 'monthly' ? (
+                <FormField
+                  label={
+                    <>
+                      Precio por mes{' '}
+                      <span className="font-normal text-muted-foreground">
+                        (o $ 0 si va sin costo)
+                      </span>
+                    </>
+                  }
+                  htmlFor="edit-abonado-month-price"
+                  hint="Los turnos que vienen y todavía no se cobraron dejan de tener precio por fecha: se cobra el mes."
+                >
                   <MoneyInput
-                    id="edit-abonado-session-price"
-                    valueCents={pricePerSession}
-                    onValueChange={setPricePerSession}
-                    minCents={1}
-                    required
+                    id="edit-abonado-month-price"
+                    valueCents={agreedAmount}
+                    onValueChange={setAgreedAmount}
+                    minCents={0}
+                    placeholder="Ej: 250000"
+                    aria-describedby="edit-abonado-month-price-ayuda"
                   />
-                </div>
-                {billingMode === 'pack' && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-abonado-pack-price">
-                      Valor sugerido del pack de 4{' '}
-                      <span className="font-normal text-muted-foreground">(opcional)</span>
-                    </Label>
+                </FormField>
+              ) : (
+                <>
+                  <FormField
+                    label={
+                      billingMode === 'pack'
+                        ? 'Precio por turno fuera del pack'
+                        : 'Precio por turno'
+                    }
+                    htmlFor="edit-abonado-session-price"
+                  >
                     <MoneyInput
-                      id="edit-abonado-pack-price"
-                      valueCents={agreedAmount}
-                      onValueChange={setAgreedAmount}
-                      minCents={0}
+                      id="edit-abonado-session-price"
+                      valueCents={pricePerSession}
+                      onValueChange={setPricePerSession}
+                      minCents={1}
+                      required
                     />
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Solo cambia los turnos que vienen y todavía no se cobraron ni se saldaron.
-                </p>
-              </div>
-            )}
+                  </FormField>
+                  {billingMode === 'pack' && (
+                    <FormField
+                      label="Valor sugerido del pack de 4"
+                      htmlFor="edit-abonado-pack-price"
+                      optional
+                    >
+                      <MoneyInput
+                        id="edit-abonado-pack-price"
+                        valueCents={agreedAmount}
+                        onValueChange={setAgreedAmount}
+                        minCents={0}
+                      />
+                    </FormField>
+                  )}
+                  <p className="text-[13px] leading-snug text-muted-foreground">
+                    Solo cambia los turnos que vienen y todavía no se cobraron ni se saldaron.
+                  </p>
+                </>
+              )}
+            </ModalSection>
           </DialogBody>
 
           {/* Los dos botones en el pie fijo (molde de modales, 2026-12-04); el de guardar ocupa lo que

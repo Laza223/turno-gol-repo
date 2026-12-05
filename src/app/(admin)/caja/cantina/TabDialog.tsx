@@ -1,5 +1,6 @@
 'use client'
 
+import { FormField } from '@/components/ui/form-field'
 import { useState, useTransition } from 'react'
 import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
 import { NotebookPen } from 'lucide-react'
@@ -14,7 +15,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { formatArs } from '@/lib/format'
 import { toast } from '@/hooks/use-toast'
 import type { UnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
@@ -145,8 +145,11 @@ export function TabDialog({
         )}
         <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null}>
           <DialogBody>
-            <div className="space-y-1">
-              <Label htmlFor="tab-debtor-name">¿A nombre de quién?</Label>
+            <FormField
+              label="¿A nombre de quién?"
+              htmlFor="tab-debtor-name"
+              hint="El stock sale ahora. La plata entra cuando lo cobrás en Caja, Cuentas, “Fiados sin cobrar”."
+            >
               <Input
                 id="tab-debtor-name"
                 value={debtorName}
@@ -155,12 +158,9 @@ export function TabDialog({
                 maxLength={80}
                 disabled={tabPending}
                 autoFocus
+                aria-describedby="tab-debtor-name-ayuda"
               />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              El stock sale ahora. La plata entra cuando lo cobrás en Caja, Cuentas, “Fiados sin
-              cobrar”.
-            </p>
+            </FormField>
           </DialogBody>
           <DialogFooter>
             {tabError && <Notice tone="error">{tabError}</Notice>}

@@ -2,8 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import DatePicker from '@/components/ui/date-picker'
-import { Label } from '@/components/ui/label'
-import { Notice } from '@/components/ui/notice'
+import { FormField } from '@/components/ui/form-field'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { HorariosActionResult } from './actions'
 import { useSuccessToast } from '../use-success-toast'
@@ -39,8 +38,12 @@ export function AddClosedDateForm({
       {/* "Agregar" en su renglón, verde y sin ícono (rediseño de botones, Lazar 2026-12-03): al
           lado de la fecha quedaba apretado. */}
       <div className="flex flex-col items-start gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="closedDate">Agregar día cerrado</Label>
+        {/* El error es de la fecha: va debajo del campo (formularios, 2026-12-04). */}
+        <FormField
+          label="Agregar día cerrado"
+          htmlFor="closedDate"
+          error={state.success ? undefined : state.error}
+        >
           <DatePicker
             id="closedDate"
             value={date}
@@ -48,10 +51,11 @@ export function AddClosedDateForm({
             min={minDate}
             placeholder="Elegí una fecha"
             className="w-56"
+            aria-invalid={state.success ? undefined : true}
+            aria-describedby={state.success ? undefined : 'closedDate-error'}
           />
           <input type="hidden" name="date" value={date} />
-        </div>
-        {!state.success && <Notice tone="error">{state.error}</Notice>}
+        </FormField>
         <SubmitButton pendingLabel="Agregando…" disabled={!date}>
           Agregar
         </SubmitButton>

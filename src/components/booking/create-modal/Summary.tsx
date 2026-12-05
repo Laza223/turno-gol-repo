@@ -131,7 +131,7 @@ export function Summary({
         {notices}
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-muted-foreground">Total</p>
+            <p className="text-xs text-muted-foreground">Total</p>
             <p className="truncate text-base font-semibold tabular-nums text-foreground">
               {totalCents != null ? formatArs(totalCents) : 'Sin costo'}
             </p>

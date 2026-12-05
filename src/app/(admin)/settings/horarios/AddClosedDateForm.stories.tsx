@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { CalendarOff } from 'lucide-react'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { artDateString } from '@/test/fixtures/clock'
-import { EmptyState } from '@/components/ui/empty-state'
+import { FormSection } from '@/components/ui/form-field'
 import { AddClosedDateForm } from './AddClosedDateForm'
 
 const MIN_DATE = artDateString()
 
-/** Contenedor real: horarios/page.tsx lo renderiza al pie de la card "Días cerrados". */
+/** Contenedor real: horarios/page.tsx lo renderiza al pie del bloque "Días cerrados". */
 const meta = {
   title: 'Admin/Settings/AddClosedDateForm',
   component: AddClosedDateForm,
@@ -17,16 +16,16 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="card-premium max-w-lg rounded-lg p-6">
-        <h2 className="mb-4 text-base font-semibold text-foreground">Días cerrados</h2>
-        <EmptyState
-          icon={CalendarOff}
-          title="No hay días cerrados"
-          description="Agregá una fecha abajo para bloquear un día completo (feriados, mantenimiento)."
-          className="mb-4"
-        />
+      <FormSection
+        title="Días cerrados"
+        description="Un feriado o un arreglo: ese día nadie reserva por internet. Los turnos ya cargados no se cancelan."
+        className="max-w-lg"
+      >
+        <p className="text-sm text-muted-foreground">
+          No hay días cerrados. Agregá una fecha abajo para cerrar el complejo un día completo.
+        </p>
         <Story />
-      </div>
+      </FormSection>
     ),
   ],
 } satisfies Meta<typeof AddClosedDateForm>

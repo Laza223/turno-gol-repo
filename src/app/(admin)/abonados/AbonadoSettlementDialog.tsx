@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, CheckCircle2 } from 'lucide-react'
+import { Check } from 'lucide-react'
 import {
   Dialog,
   DialogBody,
@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
@@ -22,6 +22,7 @@ import {
 } from '@/components/admin/SplitPaymentFields'
 import { useToast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
+import { selectClass } from '@/components/booking/create-modal/styles'
 import { formatYearMonthEs, listUpcomingYearMonths } from '@/lib/month-bounds'
 import type {
   AbonadoBillingMode,
@@ -201,146 +202,149 @@ export function AbonadoSettlementDialog({
 
         {/* El form abarca el cuerpo y el pie del molde: el botón verde es su submit. */}
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <DialogBody>
-            {target.coveredMonths?.length || target.remainingPackSessions ? (
-              <div className="rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-xs text-muted-foreground space-y-0.5">
-                {target.coveredMonths && target.coveredMonths.length > 0 && (
-                  <p>
-                    Meses ya saldados:{' '}
-                    <strong className="text-foreground">
-                      {target.coveredMonths.map(formatYearMonthEs).join(', ')}
-                    </strong>
-                  </p>
-                )}
-                {target.remainingPackSessions != null && target.remainingPackSessions > 0 && (
-                  <p>
-                    Pack vigente:{' '}
-                    <strong className="text-foreground">
-                      quedan {target.remainingPackSessions} turno
-                      {target.remainingPackSessions === 1 ? '' : 's'} por jugar
-                    </strong>
-                  </p>
-                )}
-              </div>
-            ) : null}
-
-            <div className="space-y-1.5">
-              <Label>¿Qué querés cubrir?</Label>
-              <SegmentedControl<ScopeKind>
-                className="grid grid-cols-2 gap-1.5"
-                aria-label="Tipo de cobertura"
-                value={scope}
-                onValueChange={handleScopeChange}
-                itemClassName={choiceChipClass}
-                options={[
-                  { value: 'pack', label: 'Pack de turnos' },
-                  { value: 'monthly', label: 'Todo el mes' },
-                ]}
-              />
-            </div>
-
-            {scope === 'pack' ? (
-              <div className="space-y-2">
-                <Label htmlFor="settle-pack-count">Cantidad de turnos</Label>
-                <div className="flex items-center gap-1.5">
-                  {[4, 8].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => handleCreditsChange(n)}
-                      className={choiceChipClass(credits === n)}
-                    >
-                      {n} turnos
-                    </button>
-                  ))}
-                  <input
-                    id="settle-pack-count"
-                    type="number"
-                    min={1}
-                    max={52}
-                    value={credits}
-                    onChange={(e) => handleCreditsChange(Number(e.target.value))}
-                    className="h-11 w-20 rounded-md border border-input bg-card px-2.5 text-center text-sm tabular-nums md:h-10"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se
-                  consume.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <Label htmlFor="settle-month">Mes calendario</Label>
-                <select
-                  id="settle-month"
-                  value={month}
-                  onChange={(e) => setMonth(e.target.value)}
-                  className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm md:h-10"
-                >
-                  {monthOptions.map((m) => (
-                    <option key={m.value} value={m.value} disabled={coveredSet.has(m.value)}>
-                      {m.label}
-                      {coveredSet.has(m.value) ? ' (ya saldado)' : ''}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-muted-foreground">
-                  Cubre todas las fechas del mes elegido, tenga 4 o 5 semanas.
-                </p>
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label>¿Cómo lo registrás en Caja?</Label>
-              <SegmentedControl<PaymentMode>
-                className="grid grid-cols-2 gap-1.5"
-                aria-label="Registro en Caja"
-                value={paymentOrigin}
-                onValueChange={handlePaymentOriginChange}
-                itemClassName={choiceChipClass}
-                options={[
-                  { value: 'caja', label: 'Cobrar ahora en Caja' },
-                  { value: 'already_settled', label: 'Ya estaba saldado' },
-                ]}
-              />
-            </div>
-
-            {paymentOrigin === 'caja' ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>Monto y método</Label>
-                  {linesTotal > 0 && (
-                    <span className="text-xs font-semibold tabular-nums text-foreground">
-                      Total {formatArs(linesTotal)}
-                    </span>
+          {/* Modal A (formularios, 2026-12-04): qué se cubre y cómo entra a Caja, separados con una
+              línea de lado a lado. */}
+          <DialogBody className="gap-0 py-0">
+            <ModalSection>
+              {target.coveredMonths?.length || target.remainingPackSessions ? (
+                <div className="space-y-0.5 text-[13px] leading-snug text-muted-foreground">
+                  {target.coveredMonths && target.coveredMonths.length > 0 && (
+                    <p>
+                      Meses ya saldados:{' '}
+                      <strong className="text-foreground">
+                        {target.coveredMonths.map(formatYearMonthEs).join(', ')}
+                      </strong>
+                    </p>
+                  )}
+                  {target.remainingPackSessions != null && target.remainingPackSessions > 0 && (
+                    <p>
+                      Pack vigente:{' '}
+                      <strong className="text-foreground">
+                        quedan {target.remainingPackSessions} turno
+                        {target.remainingPackSessions === 1 ? '' : 's'} por jugar
+                      </strong>
+                    </p>
                   )}
                 </div>
-                <SplitPaymentFields
-                  idPrefix="abonado-settle"
-                  lines={lines}
-                  onChange={handleLinesChange}
-                  maxLines={5}
+              ) : null}
+
+              <FormQuestion label="¿Qué querés cubrir?">
+                <SegmentedControl<ScopeKind>
+                  className="grid grid-cols-2 gap-1.5"
+                  aria-label="Tipo de cobertura"
+                  value={scope}
+                  onValueChange={handleScopeChange}
+                  itemClassName={choiceChipClass}
+                  options={[
+                    { value: 'pack', label: 'Pack de turnos' },
+                    { value: 'monthly', label: 'Todo el mes' },
+                  ]}
                 />
-              </div>
-            ) : (
-              <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3">
-                <Label htmlFor="settled-ref-amount">
-                  Monto acordado{' '}
-                  <span className="font-normal text-muted-foreground">(opcional)</span>
-                </Label>
-                <MoneyInput
-                  id="settled-ref-amount"
-                  valueCents={amountCents}
-                  onValueChange={setAmountCents}
-                  minCents={0}
-                  placeholder="0"
+              </FormQuestion>
+
+              {scope === 'pack' ? (
+                <FormField
+                  label="Cantidad de turnos"
+                  htmlFor="settle-pack-count"
+                  hint="Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se consume."
+                >
+                  <div className="flex items-center gap-1.5">
+                    {[4, 8].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => handleCreditsChange(n)}
+                        className={choiceChipClass(credits === n)}
+                      >
+                        {n} turnos
+                      </button>
+                    ))}
+                    <input
+                      id="settle-pack-count"
+                      type="number"
+                      min={1}
+                      max={52}
+                      value={credits}
+                      onChange={(e) => handleCreditsChange(Number(e.target.value))}
+                      aria-describedby="settle-pack-count-ayuda"
+                      className="h-11 w-20 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+                    />
+                  </div>
+                </FormField>
+              ) : (
+                <FormField
+                  label="Mes calendario"
+                  htmlFor="settle-month"
+                  hint="Cubre todas las fechas del mes elegido, tenga 4 o 5 semanas."
+                >
+                  <select
+                    id="settle-month"
+                    value={month}
+                    onChange={(e) => setMonth(e.target.value)}
+                    aria-describedby="settle-month-ayuda"
+                    className={selectClass}
+                  >
+                    {monthOptions.map((m) => (
+                      <option key={m.value} value={m.value} disabled={coveredSet.has(m.value)}>
+                        {m.label}
+                        {coveredSet.has(m.value) ? ' (ya saldado)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              )}
+            </ModalSection>
+
+            <ModalSection>
+              <FormQuestion label="¿Cómo lo registrás en Caja?">
+                <SegmentedControl<PaymentMode>
+                  className="grid grid-cols-2 gap-1.5"
+                  aria-label="Registro en Caja"
+                  value={paymentOrigin}
+                  onValueChange={handlePaymentOriginChange}
+                  itemClassName={choiceChipClass}
+                  options={[
+                    { value: 'caja', label: 'Cobrar ahora en Caja' },
+                    { value: 'already_settled', label: 'Ya estaba saldado' },
+                  ]}
                 />
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />
-                  Marca los turnos como saldados sin sumar plata nueva en Caja hoy.
-                </p>
-              </div>
-            )}
+              </FormQuestion>
+
+              {paymentOrigin === 'caja' ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium text-foreground">Monto y método</p>
+                    {linesTotal > 0 && (
+                      <span className="text-sm font-semibold tabular-nums text-foreground">
+                        Total {formatArs(linesTotal)}
+                      </span>
+                    )}
+                  </div>
+                  <SplitPaymentFields
+                    idPrefix="abonado-settle"
+                    lines={lines}
+                    onChange={handleLinesChange}
+                    maxLines={5}
+                  />
+                </div>
+              ) : (
+                <FormField
+                  label="Monto acordado"
+                  htmlFor="settled-ref-amount"
+                  optional
+                  hint="Marca los turnos como saldados sin sumar plata nueva en Caja hoy."
+                >
+                  <MoneyInput
+                    id="settled-ref-amount"
+                    valueCents={amountCents}
+                    onValueChange={setAmountCents}
+                    minCents={0}
+                    placeholder="0"
+                    aria-describedby="settled-ref-amount-ayuda"
+                  />
+                </FormField>
+              )}
+            </ModalSection>
           </DialogBody>
 
           {/* Los dos botones en el pie fijo (molde de modales, 2026-12-04); el de guardar ocupa lo que

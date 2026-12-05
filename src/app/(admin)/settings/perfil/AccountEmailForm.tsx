@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { FormField } from '@/components/ui/form-field'
 import type { UpdateEmailActionResult } from './actions'
 
 type UpdateUserEmailAction = (newEmail: string) => Promise<UpdateEmailActionResult>
@@ -43,21 +44,13 @@ export function AccountEmailForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-md space-y-3 lg:space-y-4">
-      <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Email actual
-        </label>
-        <p className="mt-1 text-sm font-medium text-foreground">{currentEmail}</p>
-      </div>
+    <form onSubmit={handleSubmit} className="max-w-md space-y-5">
+      {/* Un dato que no se tipea: el rótulo queda como texto (formularios, 2026-12-04). */}
+      <FormField label="Email actual">
+        <p className="text-sm text-foreground">{currentEmail}</p>
+      </FormField>
 
-      <div>
-        <label
-          htmlFor="newEmail"
-          className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-        >
-          Nuevo email
-        </label>
+      <FormField label="Nuevo email" htmlFor="newEmail">
         <input
           id="newEmail"
           type="email"
@@ -65,9 +58,9 @@ export function AccountEmailForm({
           onChange={(e) => setNewEmail(e.target.value)}
           placeholder="nuevo@email.com"
           required
-          className="mt-1 flex h-11 md:h-10 w-full rounded-lg border border-border bg-background px-3 py-2 text-base md:text-sm text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+          className="flex h-11 w-full rounded-lg border border-border bg-card px-3.5 py-2 text-base text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-10 md:text-sm"
         />
-      </div>
+      </FormField>
 
       {status === 'success' && message && <Notice tone="success">{message}</Notice>}
 

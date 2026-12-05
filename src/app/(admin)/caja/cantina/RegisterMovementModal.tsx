@@ -1,5 +1,6 @@
 'use client'
 
+import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -208,14 +209,13 @@ export function RegisterMovementModal({
           className="flex min-h-0 flex-1 flex-col"
           hidden={retry !== null}
         >
-          <DialogBody>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-              {/* Columna Izquierda: Tipo y Categoría */}
-              <div className="space-y-4">
-                <fieldset>
-                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Tipo
-                  </legend>
+          {/* Modal A chico, sin títulos (formularios, 2026-12-04): qué es, y cómo, cuánto y por qué,
+              separados solo con una línea. En la compu van en dos columnas (la línea queda vertical):
+              en una sola, el monto quedaba debajo del pliegue en la notebook del mostrador. */}
+          <DialogBody className="gap-0 py-0">
+            <div className="-mx-5 md:-mx-6 md:grid md:grid-cols-2">
+              <ModalSection className="mx-0 md:mx-0">
+                <FormQuestion label="Tipo">
                   <div className="grid grid-cols-3 gap-2">
                     {TYPES.map((t) => (
                       <button
@@ -231,12 +231,20 @@ export function RegisterMovementModal({
                       </button>
                     ))}
                   </div>
-                </fieldset>
+                </FormQuestion>
 
-                <fieldset>
-                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Categoría
-                  </legend>
+                <FormQuestion
+                  label="Categoría"
+                  hint={
+                    type === 'income' && category === 'booking'
+                      ? 'Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un turno, abrilo desde Hoy o la Grilla.'
+                      : type === 'adjustment'
+                        ? 'Suma a lo que entró en el día.'
+                        : type === 'expense'
+                          ? 'No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.'
+                          : undefined
+                  }
+                >
                   <div className="grid grid-cols-2 gap-2">
                     {CATEGORIES[type].map((c) => (
                       <button
@@ -252,24 +260,10 @@ export function RegisterMovementModal({
                       </button>
                     ))}
                   </div>
-                </fieldset>
+                </FormQuestion>
 
-                {type === 'income' && category === 'booking' && (
-                  <p className="text-xs text-muted-foreground">
-                    Suma plata a la caja, pero no marca ningún turno como cobrado. Para cobrar un
-                    turno, abrilo desde Hoy o la Grilla.
-                  </p>
-                )}
-                {type === 'adjustment' && (
-                  <p className="text-xs text-muted-foreground">Suma a lo que entró en el día.</p>
-                )}
-                {type === 'expense' && (
-                  <p className="text-xs text-muted-foreground">
-                    No baja el número de “Entró hoy”. Se resta del medio con el que pagaste.
-                  </p>
-                )}
                 {type === 'income' && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] leading-snug text-muted-foreground">
                     ¿Vendiste algo de la cantina?{' '}
                     <Link
                       href="/dashboard"
@@ -280,14 +274,10 @@ export function RegisterMovementModal({
                     para que descuente el stock.
                   </p>
                 )}
-              </div>
+              </ModalSection>
 
-              {/* Columna Derecha: Método, Monto y Descripción */}
-              <div className="space-y-3">
-                <fieldset>
-                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {type === 'expense' ? '¿Con qué pagaste?' : 'Método de pago'}
-                  </legend>
+              <ModalSection className="mx-0 md:mx-0 md:border-t-0 md:border-l">
+                <FormQuestion label={type === 'expense' ? '¿Con qué pagaste?' : 'Método de pago'}>
                   {/* De a dos por renglón: con circulito (PaymentMethodChips lo saca con 3 o más). */}
                   <SegmentedControl
                     className="grid grid-cols-2 gap-2"
@@ -298,23 +288,17 @@ export function RegisterMovementModal({
                     itemClassName={(active) => cn(choiceChipClass(active), 'justify-start px-3')}
                     disabled={isPending}
                   />
-                </fieldset>
+                </FormQuestion>
 
-                <div className="space-y-1">
-                  <label htmlFor="cf-amount" className="text-xs font-medium text-foreground">
-                    Monto (pesos)
-                  </label>
+                <FormField label="Monto (pesos)" htmlFor="cf-amount">
                   <MoneyInput
                     id="cf-amount"
                     valueCents={amountCents}
                     onValueChange={setAmountCents}
                   />
-                </div>
+                </FormField>
 
-                <div className="space-y-1">
-                  <label htmlFor="cf-desc" className="text-xs font-medium text-foreground">
-                    Descripción
-                  </label>
+                <FormField label="Descripción" htmlFor="cf-desc">
                   <textarea
                     id="cf-desc"
                     value={description}
@@ -327,10 +311,10 @@ export function RegisterMovementModal({
                           ? 'Ej: Pago de luz, compra de hielo, sueldo del encargado'
                           : 'Ej: Diferencia de caja, corrección'
                     }
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
+                    className="w-full resize-none rounded-lg border border-input bg-card px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring md:text-sm"
                   />
-                </div>
-              </div>
+                </FormField>
+              </ModalSection>
             </div>
           </DialogBody>
 

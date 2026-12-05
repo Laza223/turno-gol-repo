@@ -55,6 +55,13 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('next/navigation', () => ({ redirect, RedirectType: { push: 'push', replace: 'replace' } }))
 vi.mock('@/shared/rate-limit', () => ({ enforce, parseClientIp: () => '1.1.1.1' }))
+// El nombre del jugador: por defecto ya tiene apellido (no se le piden datos). Los casos sin
+// apellido lo pisan con `mockResolvedValueOnce`.
+vi.mock('@/modules/players/player-name', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/players/player-name')>()),
+  getPlayerLastName: vi.fn(async () => 'Pérez'),
+  updatePlayerName: vi.fn(async () => true),
+}))
 vi.mock('@/shared/db/client', () => ({
   getDb: () => ({
     select: () => ({ from: () => ({ where: () => ({ limit: async () => [tenantRow.current] }) }) }),
@@ -76,6 +83,7 @@ import {
   sendPlayerMagicLink,
   startGoogleLoginFromReservar,
 } from '@/app/(public)/[slug]/reservar/actions'
+import { getPlayerLastName, updatePlayerName } from '@/modules/players/player-name'
 import {
   BookingValidationError,
   BookingDateOutOfRangeError,
@@ -580,5 +588,88 @@ describe('createBookingAndCheckout — la reserva que se confirma sola', () => {
         url: '/reserva/b3/pendiente',
       })
     })
+  })
+})
+
+describe('createBookingAndCheckout — el nombre de verdad, una sola vez', () => {
+  const turno = { slug: 'club-x', court: COURT, date: '2099-01-02', time: '21:00', dur: '60' }
+  const form = (over: Record<string, string> = {}) => fd({ ...turno, ...over })
+
+  beforeEach(() => {
+    user.mockResolvedValue({ type: 'player', playerId: 'p1', email: EMAIL })
+    tenantRow.current = {
+      id: 't1',
+      status: 'active',
+      mpAccessToken: 'token-del-complejo',
+      settings: { requires_deposit: false, deposit_percentage: 0, booking_advance_days: 6 },
+    }
+    createOnlineBooking.mockResolvedValue({ id: 'b1', status: 'confirmed' })
+    findOwnLiveBooking.mockResolvedValue(null)
+    vi.mocked(getPlayerLastName).mockResolvedValueOnce('')
+  })
+
+  it('sin apellido y sin los campos: rebota con el código y no reserva ni guarda nada', async () => {
+    const out = await redirected(createBookingAndCheckout(form()))
+
+    expect(out.url).toBe(`${BASE}&error=name_invalid`)
+    expect(updatePlayerName).not.toHaveBeenCalled()
+    expect(createOnlineBooking).not.toHaveBeenCalled()
+  })
+
+  it('"Boca" sin apellido no pasa, y el nombre nunca viaja en la URL', async () => {
+    const out = await redirected(
+      createBookingAndCheckout(form({ firstName: 'Boca', lastName: '' })),
+    )
+
+    expect(out.url).toBe(`${BASE}&error=name_invalid`)
+    expect(out.url).not.toContain('Boca')
+    expect(createOnlineBooking).not.toHaveBeenCalled()
+  })
+
+  it('con nombre y apellido: los guarda (sin teléfono, `null`) y reserva', async () => {
+    const out = await redirected(
+      createBookingAndCheckout(form({ firstName: '  Tano ', lastName: 'Pérez', phone: '' })),
+    )
+
+    expect(updatePlayerName).toHaveBeenCalledWith('p1', {
+      firstName: 'Tano',
+      lastName: 'Pérez',
+      phone: null,
+    })
+    expect(createOnlineBooking).toHaveBeenCalledTimes(1)
+    expect(out.url).toBe('/reserva/b1/exito')
+  })
+
+  it('un teléfono sin código de país se guarda con +54', async () => {
+    await redirected(
+      createBookingAndCheckout(
+        form({ firstName: 'Tano', lastName: 'Pérez', phone: '11 2345-6789' }),
+      ),
+    )
+
+    expect(updatePlayerName).toHaveBeenCalledWith('p1', {
+      firstName: 'Tano',
+      lastName: 'Pérez',
+      phone: '+54 11 2345 6789',
+    })
+  })
+
+  it('un teléfono incompleto rebota con su código y no reserva', async () => {
+    const out = await redirected(
+      createBookingAndCheckout(form({ firstName: 'Tano', lastName: 'Pérez', phone: '1234' })),
+    )
+
+    expect(out.url).toBe(`${BASE}&error=phone_invalid`)
+    expect(updatePlayerName).not.toHaveBeenCalled()
+    expect(createOnlineBooking).not.toHaveBeenCalled()
+  })
+
+  it('con apellido no se le pide nada: los campos que vengan se ignoran', async () => {
+    vi.mocked(getPlayerLastName).mockReset().mockResolvedValue('Gómez')
+
+    const out = await redirected(createBookingAndCheckout(form({ firstName: 'x' })))
+
+    expect(updatePlayerName).not.toHaveBeenCalled()
+    expect(out.url).toBe('/reserva/b1/exito')
   })
 })

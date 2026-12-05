@@ -4,6 +4,7 @@
 // VERIFICA y decide qué mostrar (nunca confirma en el render ni en un GET); la confirmación la
 // dispara el cliente con un envío del form y la action re-verifica. Cada degradación deja la
 // pantalla normal con el botón visible y la razón en `checkout.intent_degraded`.
+import { getPlayerLastName } from '@/modules/players/player-name'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { availabilityResponse, publicTenant } from '@/test/fixtures/public'
@@ -48,6 +49,13 @@ vi.mock('next/navigation', async (importOriginal) => ({
   },
 }))
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), addBreadcrumb: vi.fn() }))
+// El nombre del jugador: por defecto ya tiene apellido (no se le piden datos). Los casos sin
+// apellido lo pisan con `mockResolvedValueOnce`.
+vi.mock('@/modules/players/player-name', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/players/player-name')>()),
+  getPlayerLastName: vi.fn(async () => 'Pérez'),
+  updatePlayerName: vi.fn(async () => true),
+}))
 vi.mock('@/shared/db/client', () => ({
   withPlayerContext: async (_id: string, run: (tx: unknown) => unknown) => run({}),
 }))
@@ -133,6 +141,26 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+})
+
+describe('ReservarPage — sin apellido, primero el nombre', () => {
+  it('con un vínculo válido NO se confirma sola: pide nombre, apellido y teléfono, y deja la razón', async () => {
+    vi.mocked(getPlayerLastName).mockResolvedValueOnce('')
+    const { container } = await renderPage({ booking_intent: emailToken() })
+
+    expect(hiddenIntent(container)).toBeUndefined()
+    expect(screen.getByLabelText('Nombre o apodo')).toHaveProperty('required', true)
+    expect(screen.getByLabelText('Apellido')).toHaveProperty('required', true)
+    expect(screen.getByLabelText('Teléfono (opcional)')).toHaveProperty('required', false)
+    expect(confirmando()).toBeNull()
+    expect(createBookingAndCheckout).not.toHaveBeenCalled()
+    expect(degraded()).toEqual(reason('name'))
+  })
+
+  it('con apellido no aparece ningún campo', async () => {
+    await renderPage()
+    expect(screen.queryByLabelText('Nombre o apodo')).toBeNull()
+  })
 })
 
 describe('ReservarPage — confirmación sola', () => {

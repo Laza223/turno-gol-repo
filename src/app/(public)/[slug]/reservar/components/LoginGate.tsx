@@ -269,7 +269,7 @@ function GateBody({
       ? rivalCopy.sent
       : withDeposit
         ? 'Cuando lo toques, volvés a esta pantalla con tu cuenta y ahí pagás la seña.'
-        : 'Cuando lo toques, tu reserva queda confirmada.'
+        : 'Cuando lo toques, volvés a esta pantalla para terminar tu reserva.'
     return (
       <SentPanel
         Title={Title}
@@ -367,7 +367,7 @@ function GateBody({
         {rival ? (
           <p className={skin.lead}>{rivalCopy.lead}</p>
         ) : (
-          !withDeposit && <p className={skin.lead}>Entrás y la reserva queda confirmada.</p>
+          !withDeposit && <p className={skin.lead}>Entrás y volvés acá para terminar tu reserva.</p>
         )}
       </div>
       {inAppBrowser ? (

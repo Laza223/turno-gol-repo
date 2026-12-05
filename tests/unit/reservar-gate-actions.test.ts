@@ -44,6 +44,13 @@ vi.mock('@/shared/rate-limit', () => ({
   enforce: vi.fn(async () => ({ ok: true })),
   parseClientIp: () => '1.1.1.1',
 }))
+// El nombre del jugador: por defecto ya tiene apellido (no se le piden datos). Los casos sin
+// apellido lo pisan con `mockResolvedValueOnce`.
+vi.mock('@/modules/players/player-name', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/players/player-name')>()),
+  getPlayerLastName: vi.fn(async () => 'Pérez'),
+  updatePlayerName: vi.fn(async () => true),
+}))
 vi.mock('@/shared/db/client', () => ({
   getDb: () => ({
     select: () => ({ from: () => ({ where: () => ({ limit: async () => [tenantRow.current] }) }) }),

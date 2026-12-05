@@ -1,4 +1,4 @@
-import { LATE_CANCEL_BAN_DAYS } from '@/shared/constants'
+import { LAST_MINUTE_CANCEL_HOURS, LATE_CANCEL_BAN_DAYS } from '@/shared/constants'
 
 /**
  * Cancelación tardía (complejos sin seña). Funciones puras, sin DB: las usan
@@ -24,6 +24,20 @@ export function isLateCancel(opts: { startsAtMs: number; nowMs: number; hours: n
 export function lateCancelPenalty(count: number): LateCancelPenalty {
   if (count <= 1) return { kind: 'warning' }
   return { kind: 'ban', days: count === 2 ? LATE_CANCEL_BAN_DAYS[0] : LATE_CANCEL_BAN_DAYS[1] }
+}
+
+/**
+ * Aviso de cancelación de último momento: avisar, no bloquear
+ * (`docs/decisions/2026-12-04-nombre-real-y-aviso-al-cancelar.md`). Devuelve el texto si faltan menos de `LAST_MINUTE_CANCEL_HOURS` para el turno y todavía no
+ * empezó; si no, `null`. No es una penalidad: solo le dice al jugador lo que cuesta.
+ */
+export function lastMinuteCancelText(opts: { startsAtMs: number; nowMs: number }): string | null {
+  const msLeft = opts.startsAtMs - opts.nowMs
+  if (msLeft <= 0 || msLeft >= LAST_MINUTE_CANCEL_HOURS * 3_600_000) return null
+  const hours = Math.floor(msLeft / 3_600_000)
+  const lead =
+    hours < 1 ? 'Falta menos de 1 hora' : hours === 1 ? 'Falta 1 hora' : `Faltan ${hours} horas`
+  return `${lead}. A esta altura es difícil que el complejo vuelva a alquilar la cancha.`
 }
 
 /**

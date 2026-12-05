@@ -144,7 +144,8 @@ type FunnelCtx = {
   /** checkout.viewed: si el turno exige seña (cambia el flujo que sigue). */
   withDeposit?: boolean
   /** checkout.intent_degraded: por qué el vínculo no confirmó solo. */
-  reason?: 'deposit' | 'invalid' | 'expired' | 'email_mismatch' | 'fields_mismatch' | 'taken'
+  reason?:
+    'deposit' | 'invalid' | 'expired' | 'email_mismatch' | 'fields_mismatch' | 'taken' | 'name'
   /** expired.contact_clicked: el canal tocado. */
   channel?: 'whatsapp' | 'phone'
 }

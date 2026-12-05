@@ -10,7 +10,14 @@ import { BAN_REASON_LABELS } from '@/shared/ban-reasons'
 import { cn } from '@/lib/utils'
 
 export type CheckoutErrorCode =
-  'banned' | 'too_many_holds' | 'rate_limited' | 'unavailable' | 'date_out_of_range' | 'too_soon'
+  | 'banned'
+  | 'too_many_holds'
+  | 'rate_limited'
+  | 'unavailable'
+  | 'date_out_of_range'
+  | 'too_soon'
+  | 'name_invalid'
+  | 'phone_invalid'
 
 const NOTICE_LINK = cn(
   PORTAL_LINK,
@@ -129,6 +136,19 @@ export function CheckoutErrorBanner({
     return (
       <Notice href={turnHref} action="Elegir otro turno">
         Ese día ya no se puede reservar online. Elegí otro turno.
+      </Notice>
+    )
+  }
+  if (error === 'name_invalid') {
+    return (
+      // Ya está en el turno correcto: corrige los campos de abajo y vuelve a tocar el botón.
+      <Notice>Revisá tu nombre y tu apellido. Solo letras, y al menos 2 en cada uno.</Notice>
+    )
+  }
+  if (error === 'phone_invalid') {
+    return (
+      <Notice>
+        El teléfono no parece completo. Poné el código de área y el número, o dejalo vacío.
       </Notice>
     )
   }

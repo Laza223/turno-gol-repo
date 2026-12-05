@@ -261,11 +261,11 @@ describe('confirmación sola (el vínculo ya lo verificó la page)', () => {
 
   it('el ingreso sin seña promete confirmar; con seña, no', () => {
     const sinSena = render(<CheckoutFlow {...flowProps({ isPlayer: false })} />)
-    expect(screen.getByText('Entrás y la reserva queda confirmada.')).toBeTruthy()
+    expect(screen.getByText('Entrás y volvés acá para terminar tu reserva.')).toBeTruthy()
     sinSena.unmount()
 
     render(<CheckoutFlow {...flowProps({ isPlayer: false, withDeposit: true })} />)
     expect(screen.getByRole('region', { name: 'Entrá para reservar' })).toBeTruthy()
-    expect(screen.queryByText('Entrás y la reserva queda confirmada.')).toBeNull()
+    expect(screen.queryByText('Entrás y volvés acá para terminar tu reserva.')).toBeNull()
   })
 })

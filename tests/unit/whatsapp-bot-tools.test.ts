@@ -154,6 +154,7 @@ function makeContext(overrides: Partial<ToolContext> = {}): ToolContext {
     phoneBookings: [],
     seenInboundIds: [SEEN_ID],
     answeredCancelPreviews: ANSWERED,
+    replyOverdue: false,
     wroteBooking: false,
     ...overrides,
   }
@@ -980,17 +981,19 @@ describe('mensajes cruzados: no se escribe con un entrante sin leer', () => {
     expect(ctx.wroteBooking).toBe(true)
   })
 
-  it.each(writes)(
-    '%s: si el turno ya escribió, no escribe de nuevo pero contesta',
-    async (name, input) => {
+  describe.each([
+    ['el turno ya escribió', { wroteBooking: true }],
+    ['el jugador ya espera de más', { replyOverdue: true }],
+  ])('si %s', (_n, state) => {
+    it.each(writes)('%s no escribe, pero el turno contesta', async (name, input) => {
       mocks.hasUnseenInbound.mockResolvedValue(true)
-      const out = await runContinue(toolNamed(makeContext({ wroteBooking: true }), name), input)
+      const out = await runContinue(toolNamed(makeContext(state), name), input)
       expect(JSON.parse(out).error).toBe('llego_un_mensaje_nuevo')
       expect(mocks.createWhatsappBooking).not.toHaveBeenCalled()
       expect(mocks.cancelByGuest).not.toHaveBeenCalled()
       expect(mocks.rescheduleWhatsappBooking).not.toHaveBeenCalled()
-    },
-  )
+    })
+  })
 
   it('volver a reservar un turno que ya era del chat no cuenta como escritura', async () => {
     mocks.createWhatsappBooking.mockResolvedValue(bookingResult({ alreadyExisted: true }))

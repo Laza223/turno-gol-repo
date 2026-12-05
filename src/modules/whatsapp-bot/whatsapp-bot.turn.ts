@@ -38,9 +38,10 @@ const MAX_REPLIES_PER_HOUR = 30
 const ONE_HOUR_MS = 60 * 60 * 1000
 const BOT_ERROR_PAUSE_MS = 30 * 60 * 1000
 /**
- * Hasta cuándo una respuesta espera a que el jugador termine de escribir. Pasado
- * este plazo desde su primer mensaje sin contestar, sale igual: sin tope, alguien
- * que escribe sin parar no recibiría nunca nada (y el modelo correría sin límite).
+ * Hasta cuándo el turno se descarta esperando a que el jugador termine de
+ * escribir. Pasado este plazo desde su primer mensaje sin contestar, contesta
+ * igual (sin escribir reservas con algo sin leer): sin tope, alguien que escribe
+ * sin parar no recibiría nunca nada y el modelo correría sin límite.
  */
 const MAX_REPLY_DEFER_MS = 90 * 1000
 
@@ -206,16 +207,19 @@ function previewsIn(items: ResponseInputItem[]): CancelSlot[] {
 
 /**
  * Consultas de cancelación (`cancelar` con `confirmar: false`) que el jugador está
- * contestando: las de la última respuesta del bot anterior a lo último que
- * escribió. Un mensaje escrito antes de la pregunta no es un sí, y una pregunta
- * que ya quedó atrás tampoco habilita.
+ * contestando: las de la última respuesta del bot, y solo si después de ella
+ * escribió. La pregunta caduca si intervino alguien del complejo o si el jugador
+ * ya escribió algo que quedó sin respuesta (un "no" al que el bot calló).
  */
 export function answeredCancelPreviews(rows: HistoryRow[]): CancelSlot[] {
-  const lastPlayerAt = Math.max(
-    ...rows.filter((r) => r.pending && r.direction === 'inbound').map((r) => r.createdAt.getTime()),
+  const asked = rows.filter(isBotReply).at(-1)
+  if (!asked) return []
+  const since = rows.filter((r) => r.createdAt.getTime() > asked.createdAt.getTime())
+  const answering = since.some((r) => r.direction === 'inbound' && r.pending)
+  const expired = since.some(
+    (r) => r.direction === 'owner' || (r.direction === 'inbound' && !r.pending),
   )
-  const asked = rows.filter((r) => isBotReply(r) && r.createdAt.getTime() < lastPlayerAt).at(-1)
-  return asked ? previewsIn(parseOpenAiTrace(asked.toolTrace) ?? []) : []
+  return answering && !expired ? previewsIn(parseOpenAiTrace(asked.toolTrace) ?? []) : []
 }
 
 async function markProcessed(tenantId: string, ids: string[], now: Date) {
@@ -485,6 +489,8 @@ export async function processWhatsappTurn(
 
   const phoneNumberId = state.connection.phoneNumberId
   const to = state.chat.waPhone
+  const waitingSince = Math.min(...historyRows.filter((r) => r.pending).map((r) => +r.createdAt))
+  const replyOverdue = now.getTime() - waitingSince >= MAX_REPLY_DEFER_MS
   const ctx: ToolContext = {
     tenant,
     chatId,
@@ -496,6 +502,7 @@ export async function processWhatsappTurn(
     phoneBookings: state.phoneBookings,
     seenInboundIds: pendingIds,
     answeredCancelPreviews: answeredCancelPreviews(historyRows),
+    replyOverdue,
     wroteBooking: false,
   }
 
@@ -588,14 +595,11 @@ export async function processWhatsappTurn(
 
   // Una respuesta que no escribió nada y ya quedó vieja no sale. Con una reserva
   // escrita o un pase a humano sale siempre: el jugador tiene que enterarse.
-  const waitingSince = Math.min(
-    ...state.history.filter((r) => r.pending).map((r) => r.createdAt.getTime()),
-  )
   if (
     !failed &&
     agentOutcome === 'replied' &&
     !ctx.wroteBooking &&
-    now.getTime() - waitingSince < MAX_REPLY_DEFER_MS &&
+    !replyOverdue &&
     (await withTenantContext(tenantId, (tx) => hasUnseenInbound(tx, tenantId, chatId, pendingIds)))
   ) {
     logger.info('whatsapp-bot: llegó un mensaje antes de contestar, se rehace el turno', {

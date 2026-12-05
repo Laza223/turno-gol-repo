@@ -259,6 +259,26 @@ describe('answeredCancelPreviews: un sí solo vale si llegó después de la preg
     expect(answeredCancelPreviews(rows)).toEqual([])
   })
 
+  it('escrito antes de una respuesta posterior: no vuelve a la consulta de más atrás', () => {
+    const rows = [
+      asked(false, quoted),
+      inbound('no, dejala', 'text', at(20)),
+      says(30),
+      outbound('Reservada la otra', at(40)),
+    ]
+    expect(answeredCancelPreviews(rows)).toEqual([])
+  })
+
+  it('si el jugador ya escribió algo que quedó sin respuesta, la consulta caducó', () => {
+    const rows = [asked(false, quoted), inbound('no, dejala', 'text', at(20)), says(3600)]
+    expect(answeredCancelPreviews(rows)).toEqual([])
+  })
+
+  it('si intervino alguien del complejo, la consulta caducó', () => {
+    const rows = [asked(false, quoted), owner('No la canceles', at(10)), says(20)]
+    expect(answeredCancelPreviews(rows)).toEqual([])
+  })
+
   it('un aviso del sistema entre la pregunta y el sí no la tapa', () => {
     const notice: Row = { ...outbound('Recibimos la seña', at(10)), notice: 'deposit_confirmed' }
     expect(answeredCancelPreviews([asked(false, quoted), notice, says(20)])).toHaveLength(1)

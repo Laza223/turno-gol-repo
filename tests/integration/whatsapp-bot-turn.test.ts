@@ -1628,6 +1628,27 @@ describe('processWhatsappTurn — mensajes cruzados', () => {
     expect(messages.find((m) => m.body === 'pará, la de las 21 no')!.processed_at).toBeNull()
   })
 
+  it('si el jugador ya espera de más, no reserva con algo sin leer pero contesta', async () => {
+    const s = await seedBookable()
+    const chatId = await addChat(s)
+    await seedMessage(s, chatId, {
+      direction: 'inbound',
+      body: 'reservame a las 20, soy Juan Pérez',
+      createdAt: ago(new Date(), 5 * MINUTE_MS),
+    })
+    const outputs: string[] = []
+    vi.mocked(runAgent).mockImplementationOnce(async ({ tools }) => {
+      await writeNow(s, 'cancha 1 eh')
+      outputs.push((await toolByName(tools, 'reservar').run(BOOK)).output)
+      return agentResult('¿Sigo con esa?')
+    })
+
+    expect(await turn(s, chatId)).toBe('replied')
+    expect(JSON.parse(outputs[0]!)).toMatchObject({ error: 'llego_un_mensaje_nuevo' })
+    expect(await readBookings(s.tenantId)).toEqual([])
+    expect(sendWhatsappText).toHaveBeenCalledTimes(1)
+  })
+
   it.each(['handoff', 'handed_off_on_error'] as const)(
     'un turno que termina en %s avisa igual aunque haya entrado otro mensaje',
     async (expected) => {

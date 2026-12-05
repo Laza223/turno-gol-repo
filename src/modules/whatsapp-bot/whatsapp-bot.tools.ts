@@ -69,6 +69,8 @@ export type ToolContext = {
   seenInboundIds: string[]
   /** Consultas de cancelación que el jugador está contestando (las de la última respuesta). */
   answeredCancelPreviews: CancelSlot[]
+  /** El jugador ya espera demasiado: con un mensaje sin leer no se escribe, pero se contesta. */
+  replyOverdue: boolean
   /** Lo prende la herramienta que escribe una reserva: desde ahí el turno sí o sí contesta. */
   wroteBooking: boolean
 }
@@ -94,7 +96,7 @@ function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
 
 const json = (value: unknown) => JSON.stringify(value)
 
-type MutationBlock = 'paused' | 'unseen_message' | 'unseen_after_write'
+type MutationBlock = 'paused' | 'unseen_discard' | 'unseen_reply'
 
 /**
  * Antes de escribir una reserva. El bloqueo de la fila del chat la ordena contra
@@ -110,15 +112,15 @@ async function mutationBlock(tx: DbTx, ctx: ToolContext): Promise<MutationBlock 
     .for('update')
   if (!chat || (chat.pausedUntil && chat.pausedUntil > new Date())) return 'paused'
   if (!(await hasUnseenInbound(tx, ctx.tenant.id, ctx.chatId, ctx.seenInboundIds))) return null
-  return ctx.wroteBooking ? 'unseen_after_write' : 'unseen_message'
+  return ctx.wroteBooking || ctx.replyOverdue ? 'unseen_reply' : 'unseen_discard'
 }
 
 function blockedOutput(block: MutationBlock): ToolRunOutput {
   if (block === 'paused') return { kind: 'continue', output: json({ error: 'chat_pausado' }) }
   const error = 'llego_un_mensaje_nuevo'
   // Sin nada escrito, el turno se descarta entero y lo rehace el próximo job.
-  if (block === 'unseen_message') return { kind: 'superseded', output: json({ error }) }
-  // Con algo ya escrito hay que contarlo: el modelo contesta y no escribe más.
+  if (block === 'unseen_discard') return { kind: 'superseded', output: json({ error }) }
+  // Con algo ya escrito que contar, o el jugador esperando de más: contesta sin escribir.
   const detalle = 'Esto NO se ejecutó. Contale lo que sí quedó hecho y qué falta, y preguntale.'
   return { kind: 'continue', output: json({ error, detalle }) }
 }
@@ -489,7 +491,7 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
       type: 'function',
       name: 'cancelar',
       description:
-        'Cancela una reserva confirmada de "Reservas de este chat" en dos pasos: primero con confirmar: false para informar la consecuencia en 1 línea y preguntar; luego confirmar: true solo si el jugador contesta esa pregunta (en el mismo turno no funciona). ' +
+        'Cancela una reserva confirmada de "Reservas de este chat" en dos pasos: primero con confirmar: false para informar la consecuencia en 1 línea y preguntar; luego confirmar: true solo si el jugador contesta esa pregunta (en el mismo turno no funciona). Si antes del sí le contestás otra cosa, volvé a llamar con confirmar: false en esa misma respuesta y repreguntá. ' +
         'Al cancelar devuelve `turnos_que_le_quedan_en_este_chat`: es la única fuente para decir cuáles de los reservados por este chat le quedan (vacío = ninguno de este chat). Los de "Otros turnos de este teléfono" no figuran ahí y siguen igual. ' +
         'Si devuelve pendiente_de_pago, explicá que se libera sola en unos minutos si no se paga la seña. No sirve para cambios de horario/cancha (usá reprogramar) ni para turnos de "Otros turnos de este teléfono" (usá pasar_a_humano).',
       strict: true,
@@ -588,7 +590,7 @@ function cancelTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
             return done({
               error: 'falta_confirmacion_del_jugador',
               detalle:
-                'No contestó tu consulta, o la consecuencia cambió desde que se la contaste. Llamá a cancelar con confirmar: false, contásela y esperá su respuesta. Un mensaje escrito antes de tu pregunta no es un sí.',
+                'No se canceló: falta que conteste una consulta recién hecha. Llamá a cancelar con confirmar: false, contale la consecuencia que devuelva y esperá su respuesta. Un mensaje escrito antes de tu pregunta no es un sí.',
             })
           }
           return cancel()

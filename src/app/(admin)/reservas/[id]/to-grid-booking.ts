@@ -11,7 +11,7 @@ import type { ReservaDetail } from '../queries'
 /**
  * Adapta el detalle de `/reservas/[id]` (`getBookingDetail` + el total de
  * cobros de mostrador de `getBookingCharges`) al `GridBooking` que consume el
- * control de cobro compartido con Hoy y la Grilla (`HoyChargeSection` +
+ * control de cobro compartido con Hoy y la Grilla (la Caja Rápida, `QuickChargeFields` +
  * `useSlotCharges`).
  *
  * `courtId`/`playerFirstName`/`playerLastName` quedan con un placeholder: esta
@@ -23,6 +23,8 @@ export function toGridBooking(
   detail: ReservaDetail,
   chargesTotal: number,
   writtenOff: number,
+  /** Lo cobrado a cada equipo (`booking_team`): sin esto la Caja Rápida no sabe cuál ya pagó. */
+  teamPaid?: { team1: number; team2: number },
 ): GridBooking {
   const depositStatus = detail.depositStatus as DepositStatus
   const { totalPaid, pending } = summarizeBookingCharges({
@@ -52,6 +54,8 @@ export function toGridBooking(
     totalPaid,
     pending,
     writtenOff,
+    team1Paid: teamPaid?.team1 ?? 0,
+    team2Paid: teamPaid?.team2 ?? 0,
     startsAtMs: detail.startsAt ? new Date(detail.startsAt).getTime() : null,
     endsAtMs: detail.endsAt ? new Date(detail.endsAt).getTime() : null,
     abonadoId: detail.abonadoId ?? null,

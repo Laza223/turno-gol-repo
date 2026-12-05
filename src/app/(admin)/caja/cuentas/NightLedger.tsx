@@ -53,6 +53,16 @@ function KindIcon({ kind, className }: { kind: LedgerKind; className?: string })
  * (decisión del dueño, 2026-09-25). El rojo queda para lo que salió.
  */
 function Amount({ row }: { row: LedgerRow }) {
+  // Un cobro anulado queda a la vista (nada desaparece del libro) pero tachado y en
+  // gris, con una sola palabra de estado: no sumó a la noche.
+  if (row.voided) {
+    return (
+      <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+        <span className="mr-1.5 text-xs font-medium">Anulado</span>
+        <span className="line-through">{formatArs(row.cents)}</span>
+      </span>
+    )
+  }
   return (
     <span
       className={cn(

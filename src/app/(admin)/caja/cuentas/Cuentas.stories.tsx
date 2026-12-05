@@ -79,6 +79,7 @@ const FIADO_COBRADO: LedgerRow = {
   method: 'cash',
   cents: 7_000 * K,
   expense: false,
+  voided: false,
 }
 
 const ROWS: LedgerRow[] = [
@@ -91,6 +92,7 @@ const ROWS: LedgerRow[] = [
     method,
     cents,
     expense: false,
+    voided: false,
   })),
   ...CANTINA.map(([time, text, method, pesos], i): LedgerRow => ({
     id: `c${i}`,
@@ -101,6 +103,7 @@ const ROWS: LedgerRow[] = [
     method,
     cents: pesos * K,
     expense: false,
+    voided: false,
   })),
   FIADO_COBRADO,
 ].sort((a, b) => b.time.localeCompare(a.time))

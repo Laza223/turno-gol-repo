@@ -33,6 +33,8 @@ import {
   cancelBookingAction,
   releaseBlockAction,
   editBookingAction,
+  listBookingChargesAction,
+  voidBookingChargeAction,
 } from '@/app/(admin)/reservas/actions'
 import { getBookingEditDetailAction } from '@/app/(admin)/reservas/edit-detail-actions'
 import {
@@ -50,7 +52,6 @@ import {
   createTabAction,
   listBookingConsumosAction,
   listCanteenForBookingAction,
-  sellTicketAction,
   settleTabAction,
 } from '@/app/(admin)/caja/cantina/actions'
 import { listCourtRangeGridBookings, listDayGridBookings } from '@/app/(admin)/reservas/queries'
@@ -170,6 +171,8 @@ export default async function GrillaPage(props: {
           listBookingConsumosAction,
           settleTabAction,
           cancelTabAction,
+          listBookingChargesAction,
+          voidBookingChargeAction,
           cancelBookingAction,
           releaseBlockAction,
           editBookingAction,
@@ -187,9 +190,6 @@ export default async function GrillaPage(props: {
         }}
         canteen={{
           listCatalogAction: listCanteenForBookingAction,
-          // sellTicketAction toma `unknown` y valida con Zod: el bookingId
-          // extra que le agrega el diálogo entra por el mismo schema.
-          sellTicketAction,
           createTabAction,
         }}
       />

@@ -19,19 +19,19 @@ Estado: **todas las vistas decididas (2026-12-03). Sigue llevarlo al código.**
 
 ## Variante elegida por tipo
 
-| # | Tipo | Elegida |
-|---|---|---|
-| 1 | Mueve plata o no tiene vuelta atrás | A · Deslizar para confirmar |
-| 2 | Abre algo o pasa de paso | B · Verde con el ícono en un círculo |
-| 3 | Secundario | B · Contorno fino |
-| 4 | Decisión de sí o no | B · Dos píldoras, mitad y mitad |
-| 5 | Peligroso | B · Contorno rojo |
-| 6 | WhatsApp y contacto | A · Blanca con el ícono en un círculo verde |
-| 7 | Copiar y compartir | A · El link adentro, con el botón al final |
-| 8 | Barra de abajo | C · Botón central elevado: Vender |
-| 9 | Chips y filtros | C · Contorno que se rellena |
-| 10 | Solo ícono | A · Círculo gris |
-| 11 | Botón de texto | A · Subrayado |
+| #   | Tipo                                | Elegida                                     |
+| --- | ----------------------------------- | ------------------------------------------- |
+| 1   | Mueve plata o no tiene vuelta atrás | A · Deslizar para confirmar                 |
+| 2   | Abre algo o pasa de paso            | B · Verde con el ícono en un círculo        |
+| 3   | Secundario                          | B · Contorno fino                           |
+| 4   | Decisión de sí o no                 | B · Dos píldoras, mitad y mitad             |
+| 5   | Peligroso                           | B · Contorno rojo                           |
+| 6   | WhatsApp y contacto                 | A · Blanca con el ícono en un círculo verde |
+| 7   | Copiar y compartir                  | A · El link adentro, con el botón al final  |
+| 8   | Barra de abajo                      | C · Botón central elevado: Vender           |
+| 9   | Chips y filtros                     | C · Contorno que se rellena                 |
+| 10  | Solo ícono                          | A · Círculo gris                            |
+| 11  | Botón de texto                      | A · Subrayado                               |
 
 ## Celular y computadora (2026-12-03, vale para todo)
 
@@ -43,6 +43,8 @@ Estado: **todas las vistas decididas (2026-12-03). Sigue llevarlo al código.**
 Se completa a medida que se decide cada una.
 
 ### Hoy — decidida (2026-12-03)
+
+> **El cobro de un turno lo reemplazó la [Caja Rápida](2026-12-04-caja-rapida.md) (2026-12-04)**: sin pestañas, sin "Pagó uno" (ahora el contador de jugadores y "Sumar pago de $ X", un toque), sin "y dar por jugado" en el rótulo y sin botones debajo del cobro: "No pagó", "Marcar ausente" y "Cancelar reserva" van al ⋯ y "Cantina" pasa a un botón de contorno al lado de lo que falta cobrar. Lo de abajo sigue valiendo para el resto de Hoy (tablero, Cobrar varios, Vender).
 
 Imágenes: tablero, cobrar un turno, cobrar varios, cobrar por jugador, Vender, bloqueo y confirmación peligrosa, confirmación común, cobro en la computadora.
 
@@ -68,6 +70,7 @@ Imágenes: nueva reserva, reprogramar, turnos libres para tu historia, la semana
 - **La semana de arriba**: flechas y almanaque en círculos grises de 48 px (10A). En el celular se ven 4 días; el resto, deslizando.
 - **Detalle de una reserva**: "Marcar completada" abre el cobro, verde con ícono (2B); "Marcar ausente" y "Cancelar reserva" en contorno rojo (5B), uno por renglón. "Agregar cobro" verde con el + en círculo (2B).
 - **Cancelar una reserva**: quién cancela y el motivo quedan como tarjetas con circulito; la elegida se tiñe de verde (9C). Se confirma deslizando el círculo rojo (en la computadora, un clic) y "Volver" queda abajo en contorno.
+
 ### Caja — decidida (2026-12-03)
 
 Imágenes: Cuentas, turnos no cobrados, fiados, devoluciones, productos, registrar movimiento, producto nuevo y reposición.
@@ -81,6 +84,7 @@ Imágenes: Cuentas, turnos no cobrados, fiados, devoluciones, productos, registr
 - **Producto nuevo**: no mueve plata de la caja; "Cancelar" y "Guardar" mitad y mitad (4B). "Sí, controlar / No controlar" con circulito.
 - **Reposición**: **se queda como está hoy** (Lazar, 2026-12-03: "prefiero el de hoy"): "Cancelar" en contorno y "Registrar reposición" verde, como ahora. Al implementar hay que cuidar que el cambio del botón base no la altere.
 - **Links dentro de un texto** (por ejemplo "Vendelo desde Hoy" en medio de una frase) se quedan como link del texto, no pasan a botón.
+
 ### Clientes y Fijos — decidida (2026-12-03)
 
 Imágenes: lista de turnos fijos, cancelar un fijo, crear un fijo, personas, perfil, bloquear, vincular.
@@ -92,6 +96,7 @@ Imágenes: lista de turnos fijos, cancelar un fijo, crear un fijo, personas, per
 - **Perfil de una persona**: "Bloquear jugador" en contorno rojo con ícono (5B); etiquetas como tarjetas que se tiñen de verde al tildarlas; "Guardar etiquetas" verde con ícono (2B); "Desvincular" en contorno (3B).
 - **Bloquear a un jugador**: por cuánto tiempo y el motivo, como tarjetas con circulito (9C). Se confirma deslizando el círculo rojo (en la compu, un clic) y "Volver" queda abajo.
 - **Vincular a una cuenta**: "Cancelar" y "Vincular" mitad y mitad (4B); la cuenta elegida se tiñe de verde; "Vincular a …" de la sugerencia en contorno con ícono.
+
 ### Canchas — decidida (2026-12-03)
 
 Imágenes: lista de canchas, pausar, activar una cancha que sube la cuota, precio en el formulario, precio hora por hora, barra para cambiar varias horas juntas.
@@ -102,6 +107,7 @@ Imágenes: lista de canchas, pausar, activar una cancha que sube la cuota, preci
 - **Precio en el formulario**: "Igual que Cancha X" como tarjeta que se tiñe de verde. "No / Sí" de a dos con circulito (sin el riel gris de atrás). Los días, sin circulito y con tilde. "¿Una hora puntual cuesta otra cosa? Ajustar hora por hora" subrayado (11A). Al pie fijo, "Cancelar" y "Guardar cambios" lado a lado (4B); Guardar un poco más ancho para que el texto no se parta.
 - **Precio hora por hora**: "Pasar a un precio simple" y "Seleccionar bloque" en contorno con ícono (3B); "Ajustar hora por hora" subrayado (11A). Las celdas de precio de la tabla no se tocan.
 - **Barra para cambiar varias horas juntas**: "Selección activa" se tiñe de verde con tilde; "Asignar precio" verde con ícono (2B); "Borrar precio" en contorno rojo (5B).
+
 ### Ajustes — decidida (2026-12-03)
 
 Imágenes: equipo e invitar, sacar el acceso, horarios y días cerrados, reservas y seña, Mercado Pago para la seña, tu cuota, dar de baja el Asistente, invitar a otro complejo, página pública, bajar tus datos. La portada de Ajustes no cambia: son renglones que llevan a cada página, no botones.
@@ -118,6 +124,7 @@ Imágenes: equipo e invitar, sacar el acceso, horarios y días cerrados, reserva
 - **Página pública**: "Cambiar portada" y "Cambiar logo" en contorno (3B); "Quitar" la imagen en contorno rojo (5B); de 48 px. "Guardar contacto" verde con ícono (2B).
 - **Bajar tus datos**: las tres descargas quedan de contorno con ícono (3B), en píldora.
 - **Íconos en los verdes**: sin ícono **solo** "Enviar invitación", "Agregar" (días cerrados) y "Guardar cambios" (reservas). El resto de los verdes ya decididos conserva su ícono en círculo (Lazar, 2026-12-03).
+
 ### Portal del jugador (plata y sí o no) — decidida (2026-12-03)
 
 Imágenes: reservar y pagar la seña, mis reservas, cancelar un turno, pedidos de RIVAL. El resto del vidrio del portal no se toca.

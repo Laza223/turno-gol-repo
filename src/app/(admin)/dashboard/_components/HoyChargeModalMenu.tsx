@@ -1,34 +1,60 @@
 import { buttonVariants } from '@/components/ui/button'
-import { MoreHorizontal } from 'lucide-react'
+import {
+  CalendarCheck2,
+  CalendarClock,
+  CheckCheck,
+  MinusCircle,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  Undo2,
+  UserX,
+  XCircle,
+} from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
+import { TONE_TEXT } from '@/lib/status-tone'
+import type { HoyChargeMenuItems, Item } from './hoy-charge-menu-items'
 
 /**
- * Menú "más acciones" del modal de cobro de Hoy: editar y reprogramar.
- * Extraído de `HoyChargeModal` — solo se monta si hay al menos una de las dos
- * (`hasMenu` en el caller). "Cancelar reserva" es un botón a la vista en
- * `HoyChargeModalActions`: escondido acá, el mostrador no lo encontraba.
+ * El ⋯ del cobro (Caja Rápida, docs/decisions/2026-12-04-caja-rapida.md): todas las
+ * acciones de excepción en un solo lugar, para que el cuerpo del modal sea solo
+ * cobrar. Tres grupos: lo del cobro, lo del turno y lo peligroso (en rojo). Ninguna
+ * confirma nada desde acá: cada una abre su diálogo de siempre.
  */
 export function HoyChargeModalMenu({
-  gates,
+  items,
   disabled,
-  onEdit,
-  onReschedule,
 }: {
-  gates: Pick<SlotGates, 'canEdit' | 'canReschedule'>
+  items: HoyChargeMenuItems
   disabled: boolean
-  onEdit: () => void
-  onReschedule: () => void
 }) {
+  const row = (item: Item | undefined, icon: React.ReactNode, label: string, danger = false) =>
+    item?.onSelect ? (
+      <DropdownMenuItem
+        onSelect={item.onSelect}
+        className={danger ? `gap-2 ${TONE_TEXT.destructive}` : 'gap-2'}
+      >
+        {icon}
+        {label}
+      </DropdownMenuItem>
+    ) : null
+
+  const charge = [items.writeOff, items.markSettled, items.undoSettled, items.manageAbonado]
+  const turn = [items.edit, items.reschedule, items.markNoShow, items.revertNoShow]
+  const danger = [items.cancel, items.releaseBlock]
+  const has = (group: Array<Item | undefined>) => group.some((i) => i?.onSelect)
+  const iconClass = 'h-4 w-4 shrink-0'
+
   return (
-    // En la cabecera, a la izquierda (molde 2026-12-04; la X va a la derecha). `modal={false}` por el mismo
-    // motivo que el resto del repo: con el default, Radix marca todo el árbol
-    // como aria-hidden, incluido el trigger.
+    // En la cabecera, a la izquierda (molde 2026-12-04; la X va a la derecha). `modal={false}`:
+    // con el default, Radix marca todo el árbol como aria-hidden, incluido el trigger.
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         disabled={disabled}
@@ -38,10 +64,35 @@ export function HoyChargeModalMenu({
       >
         <MoreHorizontal aria-hidden className="h-5 w-5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {gates.canEdit && <DropdownMenuItem onSelect={onEdit}>Editar</DropdownMenuItem>}
-        {gates.canReschedule && (
-          <DropdownMenuItem onSelect={onReschedule}>Reprogramar</DropdownMenuItem>
+      <DropdownMenuContent align="start" className="min-w-56">
+        {row(items.writeOff, <MinusCircle aria-hidden className={iconClass} />, 'No pagó')}
+        {row(
+          items.markSettled,
+          <CheckCheck aria-hidden className={iconClass} />,
+          'Marcar como saldado',
+        )}
+        {row(items.undoSettled, <Undo2 aria-hidden className={iconClass} />, 'Deshacer saldado')}
+        {row(
+          items.manageAbonado,
+          <CalendarCheck2 aria-hidden className={iconClass} />,
+          'Gestionar mes / pack',
+        )}
+        {has(charge) && has(turn) && <DropdownMenuSeparator />}
+        {row(items.edit, <Pencil aria-hidden className={iconClass} />, 'Editar')}
+        {row(items.reschedule, <CalendarClock aria-hidden className={iconClass} />, 'Reprogramar')}
+        {row(items.markNoShow, <UserX aria-hidden className={iconClass} />, 'Marcar ausente')}
+        {row(
+          items.revertNoShow,
+          <RotateCcw aria-hidden className={iconClass} />,
+          'Deshacer ausencia',
+        )}
+        {(has(charge) || has(turn)) && has(danger) && <DropdownMenuSeparator />}
+        {row(items.cancel, <XCircle aria-hidden className={iconClass} />, 'Cancelar reserva', true)}
+        {row(
+          items.releaseBlock,
+          <Trash2 aria-hidden className={iconClass} />,
+          'Liberar bloqueo',
+          true,
         )}
       </DropdownMenuContent>
     </DropdownMenu>

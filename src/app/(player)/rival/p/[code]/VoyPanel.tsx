@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { RIVAL_OFFLINE_MESSAGE, voyLabel } from '@/modules/rival/rival-copy'
 import type { RivalFormResult } from '../../actions'
 import { FormError } from '../../FormError'
+import { reportCardFailure } from '../../report-card-failure'
 import { useTopOnLeave } from '../../use-top-on-leave'
 import { WelcomeCard, type WelcomeNeeds } from '../../WelcomeCard'
 import { dropUrlParam } from './drop-url-param'
@@ -129,7 +130,7 @@ export function VoyPanel({
         defaultName={welcome.firstName}
         defaultPosition={welcome.position}
         defaultZone={welcome.zone}
-        action={acceptAndJoinAction}
+        action={reportCardFailure(acceptAndJoinAction, setError)}
         // El botón de la tarjeta dice lo mismo que el que la abrió (decisión del 2026-11-29).
         submitLabel={voyLabel(full)}
         intro={
@@ -164,7 +165,7 @@ export function VoyPanel({
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-3">
       {/* En el flujo, no en la barra: el alto de la barra es fijo y un error variable la haría tapar el final. */}
-      {error && <FormError error={error.error} code={error.code} />}
+      {error && <FormError error={error.error} code={error.code} revealOn={error} />}
       <FixedCta>
         <Button
           type="submit"

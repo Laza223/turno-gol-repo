@@ -43,6 +43,9 @@ const PANEL = 'gap-2 font-semibold [&>svg]:mx-0 [&>svg]:size-4.5 [&>svg]:shrink-
 /** El ícono de un botón relleno va en un círculo del color del texto (36 px; 32 px desde `md`). */
 const ICON_DISC =
   '[&>svg]:size-9 [&>svg]:rounded-full [&>svg]:bg-primary-foreground [&>svg]:p-2 [&>svg]:text-primary md:[&>svg]:size-8 md:[&>svg]:p-[7px] data-icon-start:pl-1.5 data-icon-end:pr-1.5 md:data-icon-start:pl-1 md:data-icon-end:pr-1'
+/** El mismo disco que `ICON_DISC`, en los colores invertidos del botón oscuro (`neutral`). */
+const ICON_DISC_NEUTRAL =
+  '[&>svg]:size-9 [&>svg]:rounded-full [&>svg]:bg-background [&>svg]:p-2 [&>svg]:text-foreground md:[&>svg]:size-8 md:[&>svg]:p-[7px] data-icon-start:pl-1.5 data-icon-end:pr-1.5 md:data-icon-start:pl-1 md:data-icon-end:pr-1'
 /** Dentro de un botón redondo de solo ícono, el ícono va suelto: el círculo es el botón. */
 const ICON_BARE =
   '[&>svg]:size-5 [&>svg]:rounded-none [&>svg]:bg-transparent [&>svg]:p-0 [&>svg]:text-current md:[&>svg]:size-5 md:[&>svg]:p-0'
@@ -53,6 +56,12 @@ const buttonCva = cva(
     variants: {
       variant: {
         default: `${PANEL} ${ICON_DISC} bg-primary text-primary-foreground hover:bg-primary/90`,
+        /**
+         * Oscuro y sin plata: lo que deja la cancha sin uso ("Bloquear cancha"). Se invierte con el
+         * tema (tinta sobre claro, claro sobre oscuro) y nunca se confunde con el verde que agenda
+         * o cobra (pedido del dueño, 2026-12-06).
+         */
+        neutral: `${PANEL} ${ICON_DISC_NEUTRAL} bg-foreground text-background hover:bg-foreground/90`,
         // TurnoGol Plus (lo pago con IA): violeta, ver DESIGN.md.
         plus: `${PANEL} bg-plus text-plus-foreground hover:bg-plus/90`,
         outline: `${PANEL} border-[1.5px] border-foreground/30 bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground`,
@@ -90,7 +99,7 @@ const buttonCva = cva(
       },
     },
     compoundVariants: [
-      { variant: ['default', 'whatsapp'], size: 'icon', className: ICON_BARE },
+      { variant: ['default', 'neutral', 'whatsapp'], size: 'icon', className: ICON_BARE },
       {
         variant: 'whatsapp',
         size: 'icon',

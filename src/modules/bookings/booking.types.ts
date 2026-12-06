@@ -74,6 +74,15 @@ export type CreateOnlineBookingInput = {
   paymentMethod?: 'cash' | 'transfer'
 }
 
+/** "Bloquear todo el día": un bloqueo por tramo libre (`createDayBlocks`). */
+export type CreateDayBlocksInput = {
+  courtId: string
+  date: string
+  reason: string
+  staffUserId: string
+  runs: Array<{ timeStart: string; timeEnd: string }>
+}
+
 export type CreateManualBookingInput = {
   courtId: string
   date: string

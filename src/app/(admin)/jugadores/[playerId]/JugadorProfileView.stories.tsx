@@ -138,7 +138,8 @@ export const JugadorNormal: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: 'Tomás Ibáñez' })).toBeInTheDocument()
-    await expect(canvas.getByText('14', { exact: true })).toBeInTheDocument() // Reservas totales
+    // Reservas totales (y el total del historial, que repite la cifra).
+    await expect(canvas.getAllByText('14', { exact: true }).length).toBeGreaterThan(0)
     await expect(canvas.queryByText('Bloqueado para reservar online')).not.toBeInTheDocument()
   },
 }

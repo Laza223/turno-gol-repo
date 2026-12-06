@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 import {
   Banknote,
-  BellRing,
   CalendarDays,
   Clock,
   CreditCard,
@@ -148,13 +147,6 @@ function groups({
         },
         {
           label: 'Resumen semanal',
-          effect: 'Lo que entró la semana pasada, los lunes.',
-          value: 'Por email',
-          icon: BellRing,
-          href: '/settings/equipo#tu-usuario',
-        },
-        {
-          label: 'Resumen semanal',
           effect: 'Lo que entró en la semana, los lunes a las 8.',
           value: 'Por email',
           icon: CalendarDays,
@@ -209,7 +201,7 @@ export const Problemas: Story = {
   },
 }
 
-/** A la página pública le falta algo: el renglón lo dice con el punto del riel. */
+/** A la página pública le falta algo: el renglón lleva franja ámbar y lo dice a la derecha. */
 export const PaginaIncompleta: Story = {
   args: { groups: groups({ profileGaps: 2 }) },
   play: async ({ canvasElement }) => {

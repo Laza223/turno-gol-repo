@@ -7,11 +7,11 @@ import { cn } from '@/lib/utils'
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { capitalizeFirst, formatArs } from '@/lib/format'
 import { bookingBadgeVisual } from '@/lib/booking/slot-visual'
-import { ListRow, type ListRowText } from '@/components/ui/list-row'
+import { LIST_CARD, ListCard, ListRow, type ListRowText } from '@/components/ui/list-row'
+import { TONE_TEXT, type StatusTone } from '@/lib/status-tone'
 import { PhoneLink } from '@/components/ui/phone-link'
 import { artTodayStr } from '@/shared/dates/art'
 import { Pager } from '@/components/ui/pager'
-import { ScrollRegion } from '@/components/ui/scroll-region'
 import { resolveDepositDisplayStatus } from '@/app/(admin)/reservas/deposit-display'
 import type { BanCheckResult } from '@/modules/bans/ban.service'
 import type { ManualBanDuration } from '@/modules/bans/ban.schema'
@@ -77,7 +77,10 @@ function historyStatus(
   money: ReturnType<typeof paymentStatus>,
   visual: ReturnType<typeof bookingBadgeVisual>,
 ): ListRowText {
-  if (!money) return { text: visual.label }
+  if (!money)
+    return visual.tone === 'destructive'
+      ? { text: visual.label, tone: 'destructive' }
+      : { text: visual.label }
   // Cancelada o esperando seña: el estado no se pierde detrás de la plata
   // ("Cancelada · A devolver" no es lo mismo que un turno vivo con saldo).
   const keepState =
@@ -88,6 +91,19 @@ function historyStatus(
   if (money.tone === 'paid') return { text, tone: 'success' }
   if (money.tone === 'pending') return { text, tone: 'warning' }
   return { text }
+}
+
+/**
+ * La franja del renglón del historial: la de la palabra si tiene color; si no, la del estado del
+ * turno cuando dice algo (ausente, cancelada, esperando seña). Confirmada y jugada van sin franja.
+ */
+function historyStripe(
+  status: ListRowText,
+  visual: ReturnType<typeof bookingBadgeVisual>,
+): StatusTone | null {
+  if (status.tone) return status.tone
+  const t = visual.tone
+  return t === 'destructive' || t === 'neutral' || t === 'warning' ? t : null
 }
 
 /** "4 dic" este año, "4 dic 2025" otro: el año repetido en cada renglón no dice nada. */
@@ -216,7 +232,7 @@ export function JugadorProfileView({
       </Link>
 
       <div className="space-y-3 lg:space-y-6">
-        <div className="card-premium rounded-xl p-4 lg:p-6">
+        <div className={cn(LIST_CARD, 'p-4 lg:p-6')}>
           {/* En el teléfono el nombre va en la barra superior (AdminTitleBar). */}
           <h1 className="text-2xl font-semibold text-foreground max-lg:sr-only">{profile.name}</h1>
           {/* `min-w-0` + `break-words`: en media columna un email largo se pisaba con el
@@ -266,53 +282,54 @@ export function JugadorProfileView({
         acá arriba; los 4 KPIs analíticos (regla #1: "ocasionales") bajan al
         final de la ficha.
       */}
-      <section
+      <div
         className={cn(
-          'card-premium rounded-xl p-4 lg:p-6 lg:col-start-2 lg:row-start-2',
+          'lg:col-start-2 lg:row-start-2',
           fixedSlots.length > 0 ? 'lg:row-span-3' : 'lg:row-span-2',
         )}
       >
-        <h2 className="text-sm font-semibold text-foreground">Historial de reservas</h2>
         {history.length === 0 ? (
-          historyPage > 0 ? (
-            // Página fuera de rango (un link viejo, o el historial se achicó):
-            // no es "nunca jugó acá" — decirlo igual mentiría con un
-            // historial que en realidad tiene filas en otra página.
-            <p className="mt-2 text-sm text-muted-foreground">
-              Esa página no existe.{' '}
-              <Link
-                href={historyHref(profile.playerId, 0)}
-                className="font-medium text-foreground underline"
-              >
-                Volver al principio
-              </Link>
-            </p>
-          ) : (
-            <EmptyState compact className="mt-2" title="Todavía no tiene reservas." />
-          )
+          <ListCard title="Historial de reservas" bare>
+            {historyPage > 0 ? (
+              // Página fuera de rango (un link viejo, o el historial se achicó):
+              // no es "nunca jugó acá" — decirlo igual mentiría con un
+              // historial que en realidad tiene filas en otra página.
+              <p className="p-4 text-sm text-muted-foreground lg:px-5">
+                Esa página no existe.{' '}
+                <Link
+                  href={historyHref(profile.playerId, 0)}
+                  className="font-medium text-foreground underline"
+                >
+                  Volver al principio
+                </Link>
+              </p>
+            ) : (
+              <EmptyState compact className="p-4" title="Todavía no tiene reservas." />
+            )}
+          </ListCard>
         ) : (
           <>
-            {/* `-mx-2 px-2`: el hover de cada fila sale 8 px a los costados y
-                el scroll lo recortaría. */}
-            <ScrollRegion label="Historial de reservas" className="-mx-2 mt-4 px-2">
-              <ul className="divide-y divide-slate-100 text-sm">
-                {history.map((b) => {
-                  const visual = bookingBadgeVisual(b)
-                  const money = paymentStatus(b)
-                  return (
-                    <ListRow
-                      key={b.id}
-                      href={`/reservas/${b.id}`}
-                      className="-mx-2 px-2"
-                      title={`${formatDate(b.date)} · ${b.timeStart.slice(0, 5)}–${b.timeEnd.slice(0, 5)}`}
-                      subtitle={`${b.courtName} · ${TYPE_LABELS[b.type] ?? b.type}`}
-                      amount={{ text: formatArs(b.priceSnapshot) }}
-                      status={historyStatus(b.status, money, visual)}
-                    />
-                  )
-                })}
-              </ul>
-            </ScrollRegion>
+            <ListCard
+              title="Historial de reservas"
+              meta={historyTotal}
+              scrollLabel="Lista del historial de reservas"
+            >
+              {history.map((b) => {
+                const visual = bookingBadgeVisual(b)
+                const status = historyStatus(b.status, paymentStatus(b), visual)
+                return (
+                  <ListRow
+                    key={b.id}
+                    href={`/reservas/${b.id}`}
+                    tone={historyStripe(status, visual)}
+                    title={`${formatDate(b.date)} · ${b.timeStart.slice(0, 5)}–${b.timeEnd.slice(0, 5)}`}
+                    subtitle={`${b.courtName} · ${TYPE_LABELS[b.type] ?? b.type}`}
+                    amount={{ text: formatArs(b.priceSnapshot) }}
+                    status={status}
+                  />
+                )
+              })}
+            </ListCard>
             {/* Antes el historial se cortaba en 20 SIN forma de ver las
                 reservas anteriores — el Pager en modo total dice cuántas hay
                 en total y numera. */}
@@ -327,7 +344,7 @@ export function JugadorProfileView({
             />
           </>
         )}
-      </section>
+      </div>
 
       <PlayerTagsCard
         playerId={profile.playerId}
@@ -342,27 +359,25 @@ export function JugadorProfileView({
         unlinkContactAction={unlinkContactAction}
       />
 
-      <div className="col-span-full grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Una sola tarjeta con las cuatro cifras separadas por líneas finas (`gap-px` sobre el
+          borde): 2×2 en el teléfono, en fila desde `sm`. La alerta se dice con el color del
+          número, sin fondo. */}
+      <div
+        className={cn(LIST_CARD, 'col-span-full grid grid-cols-2 gap-px bg-border sm:grid-cols-4')}
+      >
         {statCards.map((card) => (
-          <div
-            key={card.label}
-            className={cn(
-              'card-premium rounded-xl p-4',
-              card.warn &&
-                'border border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10',
-            )}
-          >
+          <div key={card.label} className="bg-card p-4 lg:px-5">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{card.label}</p>
             <p
               className={cn(
                 'mt-1 text-xl font-semibold',
-                card.warn ? 'text-amber-800 dark:text-amber-400' : 'text-foreground',
+                card.warn ? TONE_TEXT.warning : 'text-foreground',
               )}
             >
               {card.value}
             </p>
             {card.subtitle && (
-              <p className="mt-0.5 text-[11px] text-muted-foreground">{card.subtitle}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{card.subtitle}</p>
             )}
           </div>
         ))}

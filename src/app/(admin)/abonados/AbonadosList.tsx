@@ -31,10 +31,10 @@ import type { PreviewAbonadoSlotsInput, PreviewAbonadoSlotsResult } from './nuev
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ResponsiveList } from '@/components/ui/responsive-list'
-import { Th, Td, Tr } from '@/components/ui/table'
+import { ListCard, ListRow } from '@/components/ui/list-row'
+import { PhoneLink } from '@/components/ui/phone-link'
 import { formatArs, formatTime } from '@/lib/format'
-import { AbonadoStatusBadge } from './status-visual'
+import { abonadoStatusVisual } from './status-visual'
 import { toast } from '@/hooks/use-toast'
 import type {
   EditableCourt,
@@ -148,7 +148,20 @@ type Props = {
 const PILL =
   'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
 
-/** Cómo paga el turno fijo y qué parte ya está saldada. */
+/** Lo que cuesta el turno fijo, para el monto de la derecha. */
+function agreementLabel(a: AbonadoRow): string {
+  return a.billingMode === 'monthly'
+    ? a.agreedAmount > 0
+      ? `${formatArs(a.agreedAmount)} por mes`
+      : 'Por mes'
+    : a.billingMode === 'pack'
+      ? a.pricePerSession > 0
+        ? `${formatArs(a.pricePerSession)} por turno`
+        : 'Pack de turnos'
+      : formatArs(a.pricePerSession)
+}
+
+/** Qué parte del turno fijo ya está saldada. */
 function AbonadoAgreementInfo({
   abonado: a,
   coverage,
@@ -160,20 +173,8 @@ function AbonadoAgreementInfo({
   const remainingPack = coverage?.remainingPackSessions ?? 0
   const packTotal = coverage?.activePackTotalCredits ?? 0
 
-  const mainLabel =
-    a.billingMode === 'monthly'
-      ? a.agreedAmount > 0
-        ? `${formatArs(a.agreedAmount)} por mes`
-        : 'Por mes'
-      : a.billingMode === 'pack'
-        ? a.pricePerSession > 0
-          ? `${formatArs(a.pricePerSession)} por turno`
-          : 'Pack de turnos'
-        : formatArs(a.pricePerSession)
-
   return (
-    <div className="space-y-1">
-      <div className="font-medium tabular-nums text-foreground">{mainLabel}</div>
+    <span className="flex flex-wrap gap-1">
       {coveredMonths.length > 0 && (
         <span className={PILL}>Saldado: {coveredMonths.map(formatYearMonthEs).join(', ')}</span>
       )}
@@ -188,7 +189,7 @@ function AbonadoAgreementInfo({
           Mes sin saldar
         </span>
       )}
-    </div>
+    </span>
   )
 }
 
@@ -266,60 +267,25 @@ export function AbonadosList({
         todas las fechas, usá <strong>Editar turno fijo</strong>.
       </Notice>
 
-      <ResponsiveList
-        scrollLabel="Turnos fijos"
-        table={
-          <table className="w-full min-w-[640px] text-sm">
-            <thead>
-              <tr className="border-b border-border text-left">
-                <Th>Día / horario</Th>
-                <Th>Contacto</Th>
-                <Th align="right">Precio por turno</Th>
-                <Th>Estado</Th>
-                <Th>Acciones</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {abonados.map((a) => (
-                <AbonadoTableRow
-                  key={a.id}
-                  abonado={a}
-                  coverage={coverageById?.[a.id]}
-                  settleAction={settleAction}
-                  updateAgreementAction={updateAgreementAction}
-                  defaultYearMonth={defaultYearMonth}
-                  reactivateAction={reactivateAction}
-                  cancelAction={cancelAction}
-                  previewSlotsAction={previewSlotsAction}
-                  courts={courts}
-                  previewUpdateAction={previewUpdateAction}
-                  updateAction={updateAction}
-                />
-              ))}
-            </tbody>
-          </table>
-        }
-        cards={
-          <ul className="divide-y divide-border">
-            {abonados.map((a) => (
-              <AbonadoCard
-                key={a.id}
-                abonado={a}
-                coverage={coverageById?.[a.id]}
-                settleAction={settleAction}
-                updateAgreementAction={updateAgreementAction}
-                defaultYearMonth={defaultYearMonth}
-                reactivateAction={reactivateAction}
-                cancelAction={cancelAction}
-                previewSlotsAction={previewSlotsAction}
-                courts={courts}
-                previewUpdateAction={previewUpdateAction}
-                updateAction={updateAction}
-              />
-            ))}
-          </ul>
-        }
-      />
+      <ListCard title="Turnos fijos" meta={abonados.length} scrollLabel="Lista de turnos fijos">
+        {abonados.map((a) => (
+          <AbonadoListRow
+            key={a.id}
+            abonado={a}
+            courtName={courts.find((c) => c.id === a.courtId)?.name}
+            coverage={coverageById?.[a.id]}
+            settleAction={settleAction}
+            updateAgreementAction={updateAgreementAction}
+            defaultYearMonth={defaultYearMonth}
+            reactivateAction={reactivateAction}
+            cancelAction={cancelAction}
+            previewSlotsAction={previewSlotsAction}
+            courts={courts}
+            previewUpdateAction={previewUpdateAction}
+            updateAction={updateAction}
+          />
+        ))}
+      </ListCard>
     </div>
   )
 }
@@ -609,36 +575,48 @@ function AbonadoRowActions({
   )
 }
 
-function AbonadoTableRow({
+/**
+ * Un turno fijo en la lista (tarjetas y listas, 2026-12-05): franja y palabra del estado, el día
+ * y el horario de título, quién y la cancha abajo, el teléfono, el precio a la derecha y los
+ * botones decididos en `actions` (uno por renglón en el teléfono, en fila en la compu).
+ */
+function AbonadoListRow({
   abonado: a,
+  courtName,
   coverage,
   ...serverActions
-}: { abonado: AbonadoRow; coverage?: AbonadoCoverageSummary } & AbonadoServerActions) {
+}: {
+  abonado: AbonadoRow
+  courtName?: string
+  coverage?: AbonadoCoverageSummary
+} & AbonadoServerActions) {
   const actions = useAbonadoActions(a, serverActions)
+  const visual = abonadoStatusVisual(a.status)
+  const isOpen = a.status === 'active' || a.status === 'paused'
+  const hasExtras =
+    (coverage?.coveredMonths.length ?? 0) > 0 ||
+    (coverage?.remainingPackSessions ?? 0) > 0 ||
+    a.billingMode === 'monthly'
 
   return (
     <>
-      <Tr className="border-b border-border last:border-0">
-        <Td className="font-medium tabular-nums">
-          {DAY_NAMES[a.dayOfWeek]} {formatTime(a.timeStart)}–{formatTime(a.timeEnd)}
-        </Td>
-        <Td>
-          <div>{a.contactName}</div>
-          <div className="text-muted-foreground text-xs">{a.contactPhone}</div>
-        </Td>
-        <Td numeric>
-          <AbonadoAgreementInfo abonado={a} coverage={coverage} />
-        </Td>
-        <Td>
-          <AbonadoStatusBadge status={a.status} />
-        </Td>
-        <Td>
-          <div className="flex flex-wrap gap-2">
-            <AbonadoRowActions abonado={a} actions={actions} server={serverActions} size="sm" />
-          </div>
-        </Td>
-      </Tr>
-
+      <ListRow
+        title={`${DAY_NAMES[a.dayOfWeek]} ${formatTime(a.timeStart)}–${formatTime(a.timeEnd)}`}
+        subtitle={[a.contactName, courtName].filter(Boolean).join(' · ')}
+        below={
+          <>
+            {a.contactPhone && <PhoneLink phone={a.contactPhone} className="text-xs" />}
+            {hasExtras && <AbonadoAgreementInfo abonado={a} coverage={coverage} />}
+          </>
+        }
+        amount={{ text: agreementLabel(a) }}
+        status={{ text: visual.label, tone: visual.tone }}
+        actions={
+          isOpen ? (
+            <AbonadoRowActions abonado={a} actions={actions} server={serverActions} />
+          ) : undefined
+        }
+      />
       <AbonadoActionDialogs
         abonado={a}
         actions={actions}
@@ -646,46 +624,5 @@ function AbonadoTableRow({
         coverage={coverage}
       />
     </>
-  )
-}
-
-/** Card mobile (<640px): mismos datos y acciones que la fila, con touch targets de 44px. */
-function AbonadoCard({
-  abonado: a,
-  coverage,
-  ...serverActions
-}: { abonado: AbonadoRow; coverage?: AbonadoCoverageSummary } & AbonadoServerActions) {
-  const actions = useAbonadoActions(a, serverActions)
-  const isActive = a.status === 'active'
-  const isPaused = a.status === 'paused'
-
-  return (
-    <li className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-medium tabular-nums text-foreground">
-            {DAY_NAMES[a.dayOfWeek]} {formatTime(a.timeStart)}–{formatTime(a.timeEnd)}
-          </p>
-          <p className="mt-0.5 truncate text-sm text-foreground">{a.contactName}</p>
-          <p className="text-xs text-muted-foreground">{a.contactPhone}</p>
-        </div>
-        <AbonadoStatusBadge status={a.status} />
-      </div>
-      <div className="text-sm text-muted-foreground">
-        <AbonadoAgreementInfo abonado={a} coverage={coverage} />
-      </div>
-      {/* Una acción por renglón (rediseño de botones 2026-12-03): se leen enteras y miden 48 px. */}
-      {(isActive || isPaused) && (
-        <div className="grid gap-2">
-          <AbonadoRowActions abonado={a} actions={actions} server={serverActions} />
-        </div>
-      )}
-      <AbonadoActionDialogs
-        abonado={a}
-        actions={actions}
-        server={serverActions}
-        coverage={coverage}
-      />
-    </li>
   )
 }

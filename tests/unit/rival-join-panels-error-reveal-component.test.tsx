@@ -3,6 +3,7 @@
 // "Voy" y "Quiero sumarme" se tocan en la barra fija, estando al fondo de la pantalla, y el error
 // general sale mucho más arriba: tiene que traerse a la vista, directo y desde la tarjeta.
 import { useState, type ReactNode } from 'react'
+import type * as NextNavigation from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { RivalFormResult } from '@/app/(player)/rival/actions'
@@ -12,7 +13,7 @@ import { RequestPanel } from '@/app/(player)/rival/partido/[id]/RequestPanel'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 
 vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
+  ...(await importOriginal<typeof NextNavigation>()),
   usePathname: () => '/rival/p/ABCDEFGHJK',
   useSearchParams: () => new URLSearchParams(),
 }))

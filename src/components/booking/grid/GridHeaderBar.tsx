@@ -2,15 +2,15 @@
 
 import { useState, type ReactNode } from 'react'
 import {
-  Banknote,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
-  ListChecks,
-  Share2,
-  X,
-} from 'lucide-react'
+  CalendarBlankIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  DotsThreeIcon,
+  ListChecksIcon,
+  MoneyIcon,
+  ShareNetworkIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatArs } from '@/lib/format'
@@ -125,7 +125,7 @@ function DateButton({
               Hoy
             </span>
           )}
-          <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <CalendarBlankIcon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="sr-only">. Elegir otra fecha</span>
         </button>
       </PopoverTrigger>
@@ -230,7 +230,7 @@ export function GridHeaderBar({
         aria-haspopup="dialog"
         className="shrink-0 bg-destructive text-white hover:bg-destructive/90 [&>svg]:text-destructive"
       >
-        <Banknote aria-hidden />
+        <MoneyIcon aria-hidden />
         Cobrar los {pendingSummary.count}
       </Button>
     ) : null
@@ -249,7 +249,7 @@ export function GridHeaderBar({
           onClick={onOpenStory}
           aria-label={storyLabel}
         >
-          <Share2 aria-hidden />
+          <ShareNetworkIcon aria-hidden />
         </Button>
       </TooltipTrigger>
       <TooltipContent>Compartir turnos libres</TooltipContent>
@@ -261,7 +261,7 @@ export function GridHeaderBar({
   // ícono; solo, lleva el rótulo para que se entienda qué es.
   const batchButton = onToggleBatchSelect ? (
     <Button type="button" variant="outline" className="shrink-0" onClick={onToggleBatchSelect}>
-      {batchSelecting ? <X aria-hidden /> : <ListChecks aria-hidden />}
+      {batchSelecting ? <XIcon aria-hidden /> : <ListChecksIcon aria-hidden />}
       {batchSelecting ? 'Cancelar selección' : 'Saldar varios'}
     </Button>
   ) : null
@@ -275,7 +275,7 @@ export function GridHeaderBar({
       onClick={onOpenStory}
       aria-label={storyLabel}
     >
-      <Share2 aria-hidden />
+      <ShareNetworkIcon aria-hidden />
       {!hasPending && <span>Compartir turnos libres</span>}
     </Button>
   ) : null
@@ -292,7 +292,7 @@ export function GridHeaderBar({
           size="icon"
           aria-label="Ver significado de los colores"
         >
-          <Ellipsis aria-hidden />
+          <DotsThreeIcon aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-auto p-3">
@@ -305,7 +305,7 @@ export function GridHeaderBar({
               className="w-full"
               onClick={onToggleBatchSelect}
             >
-              {batchSelecting ? <X aria-hidden /> : <ListChecks aria-hidden />}
+              {batchSelecting ? <XIcon aria-hidden /> : <ListChecksIcon aria-hidden />}
               <span>{batchSelecting ? 'Salir de selección múltiple' : 'Saldar varios turnos'}</span>
             </Button>
           </div>
@@ -346,7 +346,7 @@ export function GridHeaderBar({
                   onClick={() => onNavigate(addDays(date, -1))}
                   aria-label="Día anterior"
                 >
-                  <ChevronLeft aria-hidden />
+                  <CaretLeftIcon aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Día anterior</TooltipContent>
@@ -369,7 +369,7 @@ export function GridHeaderBar({
                   onClick={() => onNavigate(addDays(date, 1))}
                   aria-label="Día siguiente"
                 >
-                  <ChevronRight aria-hidden />
+                  <CaretRightIcon aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Día siguiente</TooltipContent>
@@ -397,7 +397,7 @@ export function GridHeaderBar({
                 onClick={() => onNavigate(addDays(date, -1))}
                 aria-label="Día anterior"
               >
-                <ChevronLeft aria-hidden />
+                <CaretLeftIcon aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Día anterior</TooltipContent>
@@ -421,7 +421,7 @@ export function GridHeaderBar({
                 onClick={() => onNavigate(addDays(date, 1))}
                 aria-label="Día siguiente"
               >
-                <ChevronRight aria-hidden />
+                <CaretRightIcon aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Día siguiente</TooltipContent>

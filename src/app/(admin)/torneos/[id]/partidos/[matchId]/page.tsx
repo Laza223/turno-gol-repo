@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { ArrowLeftIcon, TrophyIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
@@ -80,7 +80,7 @@ export default async function ActaPartidoPage(props: {
         href={`/torneos/${tournament.id}/fixture`}
         className="inline-flex max-lg:hidden items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
         Volver al fixture
       </Link>
 
@@ -89,7 +89,7 @@ export default async function ActaPartidoPage(props: {
         topBarBack={{ href: `/torneos/${tournament.id}/fixture`, label: 'Fixture' }}
         title={`${match.homeTeamName ?? 'A definir'} vs ${match.awayTeamName ?? 'A definir'}`}
         subtitle={`${tournament.name} · ${formatMatchWhen(match.startsAt)}`}
-        icon={<Trophy className="h-6 w-6" aria-hidden="true" />}
+        icon={<TrophyIcon className="h-6 w-6" aria-hidden="true" />}
       />
 
       <ActaPanel

@@ -3,7 +3,7 @@
 import { useFormStatus } from 'react-dom'
 import { useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff } from 'lucide-react'
+import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react/ssr'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import type { LoginState, ResendState } from './actions'
 
@@ -120,9 +120,9 @@ export function LoginCard({
               className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
             >
               {show ? (
-                <EyeOff className="h-4 w-4" aria-hidden />
+                <EyeSlashIcon className="h-4 w-4" aria-hidden />
               ) : (
-                <Eye className="h-4 w-4" aria-hidden />
+                <EyeIcon className="h-4 w-4" aria-hidden />
               )}
             </button>
           </div>

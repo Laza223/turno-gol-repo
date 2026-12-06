@@ -3,7 +3,7 @@
 import { ModalSection } from '@/components/ui/form-field'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Repeat } from 'lucide-react'
+import { RepeatIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatDateLong } from '@/lib/format'
 import { Label } from '@/components/ui/label'
@@ -283,7 +283,7 @@ export function TurnoFijoForm({
           billingMode === 'per_session' || initialSettlement === 'later' ? 0 : settledSummaryTotal
         }
         primaryLabel="Crear turno fijo"
-        primaryIcon={<Repeat aria-hidden />}
+        primaryIcon={<RepeatIcon aria-hidden />}
         onCancel={onClose}
         isPending={isPending}
         disabled={isPending || (billingMode !== 'monthly' && priceMissing)}

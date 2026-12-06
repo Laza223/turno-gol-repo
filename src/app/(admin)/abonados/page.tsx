@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { filterChipClass } from '@/components/ui/view-switch'
 import { redirect } from 'next/navigation'
-import { FileSpreadsheet, UserPlus, Users } from 'lucide-react'
+import { FileXlsIcon, UserPlusIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pager } from '@/components/ui/pager'
@@ -124,21 +124,21 @@ export default async function AbonadosPage(props: {
         topBar
         title="Turnos fijos"
         subtitle={headerSubtitle}
-        icon={<Users className="h-6 w-6" aria-hidden="true" />}
+        icon={<UsersIcon className="h-6 w-6" aria-hidden="true" />}
         actions={
           <>
             <Link
               href="/abonados/importar"
               className="inline-flex h-11 md:h-10 items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground shadow-xs transition-[background-color,scale] hover:bg-accent active:scale-[0.98] motion-reduce:active:scale-100"
             >
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              <FileXlsIcon className="h-4 w-4" aria-hidden="true" />
               Importar planilla
             </Link>
             <Link
               href="/abonados/nuevo"
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] motion-reduce:active:scale-100"
             >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              <UserPlusIcon className="h-4 w-4" aria-hidden="true" />
               Nuevo turno fijo
             </Link>
           </>
@@ -168,7 +168,7 @@ export default async function AbonadosPage(props: {
       <div className="card-entrance space-y-3 lg:space-y-4" style={{ animationDelay: '160ms' }}>
         {pageOutOfRange ? (
           <EmptyState
-            icon={Users}
+            icon={UsersIcon}
             title="Esa página no existe"
             description="No hay tantos turnos fijos en este filtro."
             action={

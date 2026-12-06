@@ -1,7 +1,12 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Banknote, CheckCircle2, RotateCw, UserCheck } from 'lucide-react'
+import {
+  ArrowClockwiseIcon,
+  CheckCircleIcon,
+  MoneyIcon,
+  UserCheckIcon,
+} from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -156,7 +161,7 @@ export function ChargeCard({
             TONE_BADGE.success,
           )}
         >
-          <CheckCircle2 aria-hidden className="h-4 w-4" />
+          <CheckCircleIcon aria-hidden className="h-4 w-4" />
           {/* Saldado desde "Ver todo el turno": sin saldo, pero no se cobró acá. */}
           {booking.settlementId ? 'Saldado' : 'Cobrado ✓'}
         </p>
@@ -225,7 +230,7 @@ export function ChargeCard({
               }}
               className="w-full"
             >
-              <UserCheck aria-hidden />
+              <UserCheckIcon aria-hidden />
               Pagó uno · {formatArs(split.shareCents)}
             </Button>
           )}
@@ -234,7 +239,7 @@ export function ChargeCard({
             key={slide.round}
             pending={isPending}
             label={`Cobrar ${formatArs(pending)}`}
-            icon={<Banknote aria-hidden className="size-4.5" />}
+            icon={<MoneyIcon aria-hidden className="size-4.5" />}
             disabled={blocked}
             onConfirm={() => {
               setLocalError(null)
@@ -262,7 +267,7 @@ export function ChargeCard({
           <SlideToConfirm
             key={`otro-${slide.round}`}
             label={`Cobrar ${otherCents ? formatArs(otherCents) : 'este monto'}`}
-            icon={<Banknote aria-hidden className="size-4.5" />}
+            icon={<MoneyIcon aria-hidden className="size-4.5" />}
             disabled={blocked || !otherCents}
             onConfirm={() => {
               slide.arm()
@@ -286,7 +291,7 @@ export function ChargeCard({
             onClick={charges.retryUnconfirmedCharge}
             className="w-full"
           >
-            {!isPending && <RotateCw aria-hidden />}
+            {!isPending && <ArrowClockwiseIcon aria-hidden />}
             {isPending ? 'Cobrando…' : `Reintentar cobro de ${formatArs(retryTotal)}`}
           </Button>
           <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />

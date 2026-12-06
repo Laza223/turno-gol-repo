@@ -2,30 +2,31 @@
 
 import { useId } from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
-import { Ban, Clock, Repeat, Users, type LucideIcon } from 'lucide-react'
+import { ClockIcon, ProhibitIcon, RepeatIcon, UsersIcon } from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
 import type { BookingKind } from './types'
 
-const TYPES: Array<{ value: BookingKind; title: string; hint: string; icon: LucideIcon }> = [
-  { value: 'turno', title: 'Turno', hint: 'Una reserva suelta de 1 hora', icon: Clock },
+const TYPES: Array<{ value: BookingKind; title: string; hint: string; icon: Icon }> = [
+  { value: 'turno', title: 'Turno', hint: 'Una reserva suelta de 1 hora', icon: ClockIcon },
   {
     value: 'fijo',
     title: 'Turno fijo',
     hint: 'Todas las semanas, mismo día y hora',
-    icon: Repeat,
+    icon: RepeatIcon,
   },
   {
     value: 'evento',
     title: 'Evento',
     hint: 'Varias horas: escuelita, torneo, cumpleaños',
-    icon: Users,
+    icon: UsersIcon,
   },
   {
     value: 'bloqueo',
     title: 'Bloquear cancha',
     hint: 'Dejar sin uso: lluvia, mantenimiento o cierre',
-    icon: Ban,
+    icon: ProhibitIcon,
   },
 ]
 

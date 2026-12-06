@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Building2 } from 'lucide-react'
+import { BuildingsIcon } from '@phosphor-icons/react/ssr'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pager } from '@/components/ui/pager'
 import { ResponsiveList } from '@/components/ui/responsive-list'
@@ -55,7 +55,7 @@ export function TenantsTable({
     // página. Decir "no hay" sería mentir.
     return total > 0 ? (
       <EmptyState
-        icon={Building2}
+        icon={BuildingsIcon}
         title="Esa página no existe"
         action={
           <Link href={hrefFor(0)} className="text-sm font-medium underline underline-offset-4">
@@ -65,7 +65,7 @@ export function TenantsTable({
       />
     ) : (
       <EmptyState
-        icon={Building2}
+        icon={BuildingsIcon}
         title="No hay complejos que coincidan"
         description="Probá con otro nombre o sacá el filtro de estado."
       />

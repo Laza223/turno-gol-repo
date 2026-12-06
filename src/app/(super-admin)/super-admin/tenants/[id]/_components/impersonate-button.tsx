@@ -2,7 +2,7 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
-import { LogIn } from 'lucide-react'
+import { SignInIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { SupportActionResult } from '../actions'
@@ -45,7 +45,7 @@ export function ImpersonateButton({
   return (
     <div className="space-y-2">
       <Button type="button" variant="outline" onClick={() => setOpen(true)} className="gap-2">
-        <LogIn className="h-4 w-4" aria-hidden="true" />
+        <SignInIcon className="h-4 w-4" aria-hidden="true" />
         Entrar como este complejo
       </Button>
       <p className="text-xs text-muted-foreground">

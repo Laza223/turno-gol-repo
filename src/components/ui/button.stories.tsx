@@ -1,6 +1,14 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { Ban, ChevronLeft, MapPin, MessageCircle, Pencil, Plus, X } from 'lucide-react'
+import {
+  CaretLeftIcon,
+  MapPinIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ProhibitIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { withPortalGlass } from '../../../.storybook/decorators/with-portal-glass'
 import { Button, classicButtonClass } from './button'
 
@@ -49,7 +57,7 @@ export const Tamanos: Story = {
       <Button size="default">Default</Button>
       <Button size="lg">Grande</Button>
       <Button size="icon" variant="secondary" aria-label="Cerrar">
-        <X aria-hidden />
+        <XIcon aria-hidden />
       </Button>
     </div>
   ),
@@ -64,24 +72,24 @@ export const TiposDelPanel: Story = {
   render: () => (
     <div className="flex max-w-md flex-col gap-3">
       <Button>
-        <Plus aria-hidden />
+        <PlusIcon aria-hidden />
         Nueva cancha
       </Button>
       <Button variant="outline">
-        <Pencil aria-hidden />
+        <PencilSimpleIcon aria-hidden />
         Editar
       </Button>
       <Button variant="destructive">
-        <Ban aria-hidden />
+        <ProhibitIcon aria-hidden />
         Cancelar reserva
       </Button>
       <Button variant="whatsapp">
-        <MessageCircle aria-hidden />
+        <WhatsappIcon aria-hidden />
         Avisarle por WhatsApp
       </Button>
       <div className="flex items-center gap-3">
         <Button variant="secondary" size="icon" aria-label="Día anterior">
-          <ChevronLeft aria-hidden />
+          <CaretLeftIcon aria-hidden />
         </Button>
         <Button variant="link">Ajustar hora por hora</Button>
       </div>
@@ -158,7 +166,7 @@ export const PortalPildoras: Story = {
         Cancelar turno
       </Button>
       <Button variant="pill-link" size="pill-sm">
-        <MapPin aria-hidden />
+        <MapPinIcon aria-hidden />
         Cómo llegar
       </Button>
       <Button variant="pill-chip" size="pill-sm" aria-pressed>

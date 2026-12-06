@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
@@ -28,7 +28,7 @@ export function DayStepper({
       <Tooltip>
         <TooltipTrigger asChild>
           <Link href={prevHref} aria-label="Día anterior" className={icon}>
-            <ChevronLeft aria-hidden className="size-5" />
+            <CaretLeftIcon aria-hidden className="size-5" />
           </Link>
         </TooltipTrigger>
         <TooltipContent>Día anterior</TooltipContent>
@@ -43,7 +43,7 @@ export function DayStepper({
         <TooltipTrigger asChild>
           {nextHref ? (
             <Link href={nextHref} aria-label="Día siguiente" className={icon}>
-              <ChevronRight aria-hidden className="size-5" />
+              <CaretRightIcon aria-hidden className="size-5" />
             </Link>
           ) : (
             // `aria-disabled` y no `disabled`: un botón deshabilitado no recibe el
@@ -55,7 +55,7 @@ export function DayStepper({
               aria-label="Día siguiente"
               className={cn(icon, 'cursor-not-allowed opacity-50 hover:bg-secondary')}
             >
-              <ChevronRight aria-hidden className="size-5" />
+              <CaretRightIcon aria-hidden className="size-5" />
             </button>
           )}
         </TooltipTrigger>

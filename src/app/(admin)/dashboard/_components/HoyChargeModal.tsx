@@ -2,7 +2,7 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react'
+import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react/ssr'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -523,7 +523,7 @@ export function HoyChargeModal({
                     disabled={canteenBusy}
                     className="h-auto px-0"
                   >
-                    <ArrowLeft aria-hidden />
+                    <ArrowLeftIcon aria-hidden />
                     Volver al cobro
                   </Button>
                   <p className="text-sm font-semibold text-foreground">Sumar cantina</p>
@@ -610,7 +610,7 @@ export function HoyChargeModal({
                       isLoading={isPending}
                       className="w-full"
                     >
-                      {!isPending && <RotateCw aria-hidden />}
+                      {!isPending && <ArrowClockwiseIcon aria-hidden />}
                       {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(retryTotal)}`}
                     </Button>
                     <DiscardRetry disabled={locked} onDiscard={discardUnconfirmedCharge} />
@@ -661,7 +661,7 @@ export function HoyChargeModal({
                       {next.courtName ? ` · ${next.courtName}` : ''}
                     </span>
                   </span>
-                  <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <ArrowRightIcon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </button>
               )}
             </DialogFooter>

@@ -2,7 +2,7 @@ import { Suspense, ViewTransition } from 'react'
 import Link from 'next/link'
 import { unstable_cache } from 'next/cache'
 import * as Sentry from '@sentry/nextjs'
-import { List, Map as MapIcon } from 'lucide-react'
+import { ListIcon, MapTrifoldIcon } from '@phosphor-icons/react/ssr'
 import { eq } from 'drizzle-orm'
 import { PUBLIC_CITIES_TAG, PUBLIC_TENANTS_TAG } from '@/shared/cache/public-listings'
 import {
@@ -290,12 +290,12 @@ export default async function ExplorarPage(props: { searchParams: Promise<SP> })
           </div>
           {view === 'list' ? (
             <Link href={mapHref} className={pillLink}>
-              <MapIcon className="size-[18px]" aria-hidden />
+              <MapTrifoldIcon className="size-[18px]" aria-hidden />
               Mapa
             </Link>
           ) : (
             <Link href={listHref} className={pillLink}>
-              <List className="size-[18px]" aria-hidden />
+              <ListIcon className="size-[18px]" aria-hidden />
               Lista
             </Link>
           )}

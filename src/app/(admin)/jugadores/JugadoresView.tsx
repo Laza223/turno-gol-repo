@@ -1,6 +1,12 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Link from 'next/link'
 import { filterChipClass } from '@/components/ui/view-switch'
-import { Search, Contact, Users, MessageCircle, UserCheck } from 'lucide-react'
+import {
+  AddressBookIcon,
+  MagnifyingGlassIcon,
+  UserCheckIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pager } from '@/components/ui/pager'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { ListCard, ListRow } from '@/components/ui/list-row'
@@ -146,7 +152,7 @@ export function JugadoresView({
         aria-label={`Escribirle por WhatsApp a ${c.name}`}
         className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5"
       >
-        <MessageCircle
+        <WhatsappIcon
           className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
           aria-hidden="true"
         />
@@ -185,7 +191,7 @@ export function JugadoresView({
       <PageHeader
         topBar
         title="Personas"
-        icon={<Contact className="h-6 w-6" aria-hidden="true" />}
+        icon={<AddressBookIcon className="h-6 w-6" aria-hidden="true" />}
       />
 
       <div className="card-entrance" style={{ animationDelay: '80ms' }}>
@@ -194,7 +200,7 @@ export function JugadoresView({
 
       <div className="card-entrance space-y-3" style={{ animationDelay: '120ms' }}>
         <form method="GET" className="relative max-w-md">
-          <Search
+          <MagnifyingGlassIcon
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
@@ -250,13 +256,13 @@ export function JugadoresView({
           </p>
         ) : dormant ? (
           <EmptyState
-            icon={UserCheck}
+            icon={UserCheckIcon}
             title="Nadie dejó de venir"
             description={`Acá aparecen los clientes con ${DORMANT_MIN_BOOKINGS} reservas o más que hace ${DORMANT_WEEKS} semanas no reservan.`}
           />
         ) : (
           <EmptyState
-            icon={Users}
+            icon={UsersIcon}
             title="Todavía no tenés clientes"
             description="Aparecen acá cuando alguien reserva online o cuando cargás un turno fijo a su nombre. Compartí el link público de tu complejo para que empiecen a llegar."
             action={

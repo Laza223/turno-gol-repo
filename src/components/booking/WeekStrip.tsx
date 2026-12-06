@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarBlankIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { addDays } from '@/lib/booking/grid-cells'
@@ -109,7 +109,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
             aria-label="Semana anterior"
             className={chevronClass}
           >
-            <ChevronLeft aria-hidden />
+            <CaretLeftIcon aria-hidden />
           </button>
         </TooltipTrigger>
         <TooltipContent>Semana anterior</TooltipContent>
@@ -161,7 +161,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
             aria-label="Semana siguiente"
             className={chevronClass}
           >
-            <ChevronRight aria-hidden />
+            <CaretRightIcon aria-hidden />
           </button>
         </TooltipTrigger>
         <TooltipContent>Semana siguiente</TooltipContent>
@@ -180,7 +180,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
               <button type="button" aria-label="Elegir fecha" className={chevronClass}>
-                <CalendarDays aria-hidden />
+                <CalendarBlankIcon aria-hidden />
               </button>
             </PopoverTrigger>
           </TooltipTrigger>
@@ -199,7 +199,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
               className={chevronClass}
               aria-label="Mes anterior"
             >
-              <ChevronLeft aria-hidden />
+              <CaretLeftIcon aria-hidden />
             </button>
             <span className="text-sm font-semibold capitalize">
               {MONTH_NAMES[month]} de {year}
@@ -210,7 +210,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
               className={chevronClass}
               aria-label="Mes siguiente"
             >
-              <ChevronRight aria-hidden />
+              <CaretRightIcon aria-hidden />
             </button>
           </div>
 

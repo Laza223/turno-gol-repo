@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { AlertTriangle, Ban, Plus, Trash2 } from 'lucide-react'
+import { PlusIcon, ProhibitIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -183,7 +183,7 @@ export function ActaPanel({
 
       {suspendedInActa.length > 0 ? (
         <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-300 lg:col-span-2">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             {suspendedInActa.length === 1
               ? 'Hay 1 jugador en el acta que arrastra fechas de suspensión.'
@@ -287,7 +287,7 @@ export function ActaPanel({
               onClick={() => setWalkoverConfirm({ teamId: r.teamId, teamName: r.teamName })}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
-              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+              <ProhibitIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Ganó {r.teamName} por no presentación
             </button>
           ))}
@@ -299,7 +299,7 @@ export function ActaPanel({
               onClick={() => setClearResultConfirmOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Borrar resultado
             </button>
           ) : null}
@@ -344,7 +344,7 @@ export function ActaPanel({
                   onClick={() => handleDeleteEvent(ev)}
                   className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -426,7 +426,7 @@ export function ActaPanel({
             }
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Agregar
           </button>
         </div>

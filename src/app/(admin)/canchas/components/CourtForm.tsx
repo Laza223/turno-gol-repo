@@ -3,7 +3,7 @@
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
-import { Check, ChevronLeft, X } from 'lucide-react'
+import { CaretLeftIcon, CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { CourtRow, PricingRule } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -360,7 +360,7 @@ export function CourtForm({
           disabled={isPending}
           className="-ml-1 inline-flex max-lg:hidden min-h-9 items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          <CaretLeftIcon className="h-4 w-4" aria-hidden="true" />
           Canchas
         </button>
         <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
@@ -467,11 +467,11 @@ export function CourtForm({
             poco más ancho para que "Guardar cambios" no se parta. */}
         <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_1.4fr] gap-2.5 rounded-xl border border-border bg-card px-5 py-3 shadow-xs sm:flex sm:items-center sm:justify-end lg:bottom-0">
           <Button type="button" variant="secondary" onClick={cancel} disabled={isPending}>
-            <X aria-hidden="true" />
+            <XIcon aria-hidden="true" />
             Cancelar
           </Button>
           <Button type="submit" isLoading={isPending}>
-            {!isPending && <Check aria-hidden="true" />}
+            {!isPending && <CheckIcon aria-hidden="true" />}
             {isEdit ? 'Guardar cambios' : 'Crear cancha'}
           </Button>
         </div>

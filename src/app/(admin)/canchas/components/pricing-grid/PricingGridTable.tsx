@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { formatArs } from '@/lib/format'
 import { MoneyInput } from '@/components/ui/money-input'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -148,7 +148,9 @@ export function PricingGridTable({
                               : ''
                         }`}
                       >
-                        {isSelected && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                        {isSelected && (
+                          <CheckIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
                         {price != null ? formatArs(price) : '-'}
                       </button>
                     )}

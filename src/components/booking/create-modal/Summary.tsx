@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { CalendarPlus } from 'lucide-react'
+import { CalendarPlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { formatArs } from '@/lib/format'
@@ -44,7 +44,7 @@ export function Summary({
   totalCents,
   collectedCents,
   primaryLabel,
-  primaryIcon = <CalendarPlus aria-hidden />,
+  primaryIcon = <CalendarPlusIcon aria-hidden />,
   onCancel,
   isPending,
   disabled = false,

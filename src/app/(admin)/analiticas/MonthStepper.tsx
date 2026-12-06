@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
@@ -27,7 +27,7 @@ export function MonthStepper({
       <Tooltip>
         <TooltipTrigger asChild>
           <Link href={prevHref} aria-label="Mes anterior" className={icon}>
-            <ChevronLeft aria-hidden />
+            <CaretLeftIcon aria-hidden />
           </Link>
         </TooltipTrigger>
         <TooltipContent>Mes anterior</TooltipContent>
@@ -42,7 +42,7 @@ export function MonthStepper({
         <TooltipTrigger asChild>
           {nextHref ? (
             <Link href={nextHref} aria-label="Mes siguiente" className={icon}>
-              <ChevronRight aria-hidden />
+              <CaretRightIcon aria-hidden />
             </Link>
           ) : (
             // `aria-disabled` y no `disabled`: un botón deshabilitado no recibe el
@@ -53,7 +53,7 @@ export function MonthStepper({
               aria-label="Mes siguiente"
               className={cn(icon, 'cursor-not-allowed opacity-50 hover:bg-secondary')}
             >
-              <ChevronRight aria-hidden />
+              <CaretRightIcon aria-hidden />
             </button>
           )}
         </TooltipTrigger>

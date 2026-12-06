@@ -2,7 +2,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Notice } from '@/components/ui/notice'
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
+import { CaretLeftIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { capitalizeFirst, formatArs } from '@/lib/format'
@@ -228,7 +228,7 @@ export function JugadorProfileView({
         href="/jugadores"
         className="col-span-full inline-flex items-center gap-1.5 justify-self-start max-lg:hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ChevronLeft className="h-4 w-4" aria-hidden /> Personas
+        <CaretLeftIcon className="h-4 w-4" aria-hidden /> Personas
       </Link>
 
       <div className="space-y-3 lg:space-y-6">

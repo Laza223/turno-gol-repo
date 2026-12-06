@@ -1,4 +1,4 @@
-import { Shirt } from 'lucide-react'
+import { TShirtIcon } from '@phosphor-icons/react/ssr'
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import { missingLabel } from '@/modules/rival/rival-display'
@@ -61,7 +61,7 @@ export function ShirtGrid({
             className={cn('ri-shirt', i < filled && 'is-on')}
             style={{ '--i': i } as CSSProperties}
           >
-            <Shirt />
+            <TShirtIcon />
           </span>
         ))}
       </div>

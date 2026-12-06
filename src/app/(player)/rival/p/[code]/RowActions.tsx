@@ -2,7 +2,7 @@
 
 import { startTransition, useState, useTransition } from 'react'
 import { unstable_rethrow } from 'next/navigation'
-import { UserX, X } from 'lucide-react'
+import { UserMinusIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { Button } from '@/components/ui/button'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
@@ -70,7 +70,7 @@ export function RequestRowActions({
           aria-busy={running === 'decline'}
           onClick={() => decide('decline')}
         >
-          <X aria-hidden />
+          <XIcon aria-hidden />
           {noLabel}
         </Button>
       )}
@@ -103,7 +103,7 @@ export function RemoveRowAction({
         onClick={() => setOpen(true)}
         aria-label={`Sacar a ${name}`}
       >
-        <UserX aria-hidden />
+        <UserMinusIcon aria-hidden />
         Sacar
       </Button>
       <GlassConfirmSheet

@@ -3,7 +3,7 @@
 import { ModalSection } from '@/components/ui/form-field'
 import { useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Ban } from 'lucide-react'
+import { ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatDateLong } from '@/lib/format'
 import { Input } from '@/components/ui/input'
@@ -160,7 +160,7 @@ export function BloqueoForm({
         totalCents={null}
         collectedCents={0}
         primaryLabel="Bloquear cancha"
-        primaryIcon={<Ban aria-hidden />}
+        primaryIcon={<ProhibitIcon aria-hidden />}
         onCancel={onClose}
         isPending={isPending}
         disabled={isPending}

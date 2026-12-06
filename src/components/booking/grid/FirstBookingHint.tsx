@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { SparkleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 
@@ -11,7 +11,7 @@ export function FirstBookingHint({ onDismiss }: { onDismiss: () => void }) {
     <Notice
       tone="info"
       role="note"
-      icon={Sparkles}
+      icon={SparkleIcon}
       action={
         // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
         <Button type="button" variant="link" size="sm" className="shrink-0" onClick={onDismiss}>

@@ -2,7 +2,13 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Banknote, CalendarOff, Check, LandPlot, ReceiptText } from 'lucide-react'
+import {
+  CalendarXIcon,
+  CheckIcon,
+  MoneyIcon,
+  ReceiptIcon,
+  SoccerBallIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -97,7 +103,7 @@ export function CourtBoard({
             aria-haspopup="dialog"
             className={cn(RED_DISC, 'tabular-nums')}
           >
-            <Banknote aria-hidden />
+            <MoneyIcon aria-hidden />
             Cobrar los {board.lateCount} · {formatArs(board.lateCents)}
           </Button>
         ) : late ? (
@@ -112,7 +118,7 @@ export function CourtBoard({
               TONE_TEXT.success,
             )}
           >
-            <Check aria-hidden className="h-4 w-4" />
+            <CheckIcon aria-hidden className="h-4 w-4" />
             Todo cobrado
           </p>
         ) : null}
@@ -120,14 +126,14 @@ export function CourtBoard({
 
       {dayIsClosed && board.queue.now.length === 0 ? (
         <EmptyState
-          icon={CalendarOff}
+          icon={CalendarXIcon}
           title="Hoy el complejo está cerrado."
           description="No hay horarios cargados para este día."
           className="rounded-t-none border-0 py-5 lg:py-10"
         />
       ) : board.tiles.length === 0 ? (
         <EmptyState
-          icon={LandPlot}
+          icon={SoccerBallIcon}
           title="No hay ninguna cancha en servicio."
           description={
             canManageCourts
@@ -345,7 +351,7 @@ function ChargeNowButton({ cents }: { cents: number }) {
       <span aria-hidden className="relative grid size-7 shrink-0 place-items-center">
         <span className="absolute inset-0 rounded-full bg-white opacity-60 motion-safe:animate-ping" />
         <span className="relative grid size-7 place-items-center rounded-full bg-white text-destructive">
-          <Banknote className="size-4" />
+          <MoneyIcon className="size-4" />
         </span>
       </span>
       Cobrar <span className="font-display tabular-nums">{formatArs(cents)}</span>
@@ -394,7 +400,7 @@ export function EarlierUnpaidBanner({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader icon={<ReceiptText />} tone="danger">
+          <DialogHeader icon={<ReceiptIcon />} tone="danger">
             <DialogTitle>Turnos no cobrados</DialogTitle>
           </DialogHeader>
           {/* Lista de borde a borde (molde de modales, cabecera con ícono). La explicación larga

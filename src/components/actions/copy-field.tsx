@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
 
@@ -71,9 +71,9 @@ export function CopyField({
           )}
         >
           {copied ? (
-            <Check aria-hidden className="size-4.5 shrink-0" strokeWidth={2.75} />
+            <CheckIcon aria-hidden className="size-4.5 shrink-0" />
           ) : (
-            <Copy aria-hidden className="size-4.5 shrink-0" />
+            <CopyIcon aria-hidden className="size-4.5 shrink-0" />
           )}
           {copied ? copiedLabel : label}
         </button>

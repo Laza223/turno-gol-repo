@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { CaretLeftIcon } from '@phosphor-icons/react/ssr'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 
 /**
@@ -38,7 +38,7 @@ export function SettingsHeader({
               href="/settings"
               className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-0.5 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:justify-start sm:pr-2 sm:pl-1 md:h-9"
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden />
+              <CaretLeftIcon className="h-4 w-4" aria-hidden />
               <span className="max-sm:sr-only">Ajustes</span>
             </Link>
             {/* En el teléfono el hueco deja ~110 px: "Reservas y seña" se cortaba

@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { Users } from 'lucide-react'
+import { UsersIcon } from '@phosphor-icons/react/ssr'
 import type { PublicCourtCard } from '@/modules/tenants/public.service'
 import { formatLabel, surfaceLabel } from '@/components/public/courtFacets'
 import { formatArs, perPlayerPriceCents, formatPerPlayerArs } from '@/lib/format'
@@ -40,7 +40,7 @@ export default function CourtCard({ court }: { court: PublicCourtCard }) {
                 backgroundSize: '24px 24px',
               }}
             />
-            <Users className="relative h-8 w-8" aria-hidden />
+            <UsersIcon className="relative h-8 w-8" aria-hidden />
           </div>
         )}
       </div>

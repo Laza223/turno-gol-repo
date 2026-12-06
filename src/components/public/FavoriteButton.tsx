@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type MouseEvent } from 'react'
-import { Heart } from 'lucide-react'
+import { HeartIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { usePortalSession } from '@/components/site/PortalSessionProvider'
@@ -92,10 +92,11 @@ export default function FavoriteButton({
           className,
         )}
       >
-        <Heart
+        <HeartIcon
+          weight={fav ? 'fill' : 'regular'}
           className={cn(
             'h-4 w-4 transition-all duration-200 group-hover:scale-110',
-            fav ? 'fill-current text-red-700 dark:text-red-400' : 'text-current',
+            fav ? 'text-red-700 dark:text-red-400' : 'text-current',
           )}
           aria-hidden
         />
@@ -118,11 +119,9 @@ export default function FavoriteButton({
         className,
       )}
     >
-      <Heart
-        className={cn(
-          'h-[18px] w-[18px] transition-all duration-200 group-hover:scale-110',
-          fav && 'fill-current',
-        )}
+      <HeartIcon
+        weight={fav ? 'fill' : 'regular'}
+        className="h-[18px] w-[18px] transition-all duration-200 group-hover:scale-110"
         aria-hidden
       />
     </button>

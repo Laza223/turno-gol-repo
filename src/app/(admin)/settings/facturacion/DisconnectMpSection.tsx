@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, Unplug } from 'lucide-react'
+import { CaretDownIcon, PlugsIcon } from '@phosphor-icons/react/ssr'
 import type { ActionResult } from '@/shared/types/action-result'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -62,7 +62,7 @@ export function DisconnectMpSection({ nickname, requiresDeposit, disconnectActio
       {/* Botón de texto subrayado (11A): solo abre la explicación. */}
       <CollapsibleTrigger className={buttonVariants({ variant: 'link', className: 'group' })}>
         Desconectar Mercado Pago
-        <ChevronDown
+        <CaretDownIcon
           aria-hidden="true"
           className="transition-transform duration-200 group-data-[state=open]:rotate-180"
         />
@@ -74,7 +74,7 @@ export function DisconnectMpSection({ nickname, requiresDeposit, disconnectActio
           ))}
         </ul>
         <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
-          <Unplug aria-hidden="true" />
+          <PlugsIcon aria-hidden="true" />
           Desconectar
         </Button>
       </CollapsibleContent>

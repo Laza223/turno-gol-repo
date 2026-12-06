@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Eraser, SquareDashedMousePointer } from 'lucide-react'
+import { CheckIcon, CursorClickIcon, EraserIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
 import { cn } from '@/lib/utils'
@@ -43,11 +43,7 @@ export function PricingGridToolbar({
             'border-primary bg-primary/10 text-emerald-800 hover:bg-primary/15 dark:bg-primary/15 dark:text-emerald-300',
         )}
       >
-        {selectMode ? (
-          <Check aria-hidden="true" />
-        ) : (
-          <SquareDashedMousePointer aria-hidden="true" />
-        )}
+        {selectMode ? <CheckIcon aria-hidden="true" /> : <CursorClickIcon aria-hidden="true" />}
         {selectMode ? 'Selección activa' : 'Seleccionar bloque'}
       </Button>
 
@@ -79,7 +75,7 @@ export function PricingGridToolbar({
             onClick={onApplyBulk}
             disabled={selectedCount === 0 || !canApplyBulk}
           >
-            <Check aria-hidden="true" />
+            <CheckIcon aria-hidden="true" />
             Asignar precio
           </Button>
           <Button
@@ -89,7 +85,7 @@ export function PricingGridToolbar({
             onClick={onClearSelection}
             disabled={selectedCount === 0}
           >
-            <Eraser aria-hidden="true" />
+            <EraserIcon aria-hidden="true" />
             Borrar precio
           </Button>
         </div>

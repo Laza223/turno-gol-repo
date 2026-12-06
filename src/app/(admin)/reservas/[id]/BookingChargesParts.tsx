@@ -3,7 +3,12 @@
 import { useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { CalendarCheck2, CheckCheck, RotateCw, Undo2 } from 'lucide-react'
+import {
+  ArrowClockwiseIcon,
+  ArrowUUpLeftIcon,
+  CalendarCheckIcon,
+  ChecksIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -131,7 +136,7 @@ export function RetryCharge({
         isLoading={isPending}
         className="w-full"
       >
-        {!isPending && <RotateCw aria-hidden />}
+        {!isPending && <ArrowClockwiseIcon aria-hidden />}
         {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(total)}`}
       </Button>
       <DiscardRetry disabled={disabled} onDiscard={onDiscard} />
@@ -156,19 +161,19 @@ export function SettlementButtons({
     <div className="mt-4 flex flex-wrap items-center gap-2">
       {onManageAbonado && (
         <Button type="button" variant="outline" disabled={disabled} onClick={onManageAbonado}>
-          <CalendarCheck2 aria-hidden />
+          <CalendarCheckIcon aria-hidden />
           Gestionar mes / pack
         </Button>
       )}
       {onMarkSettled && (
         <Button type="button" variant="outline" disabled={disabled} onClick={onMarkSettled}>
-          <CheckCheck aria-hidden />
+          <ChecksIcon aria-hidden />
           Marcar como saldado
         </Button>
       )}
       {onUndoSettlement && (
         <Button type="button" variant="outline" disabled={disabled} onClick={onUndoSettlement}>
-          <Undo2 aria-hidden />
+          <ArrowUUpLeftIcon aria-hidden />
           Deshacer saldado
         </Button>
       )}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { MinusCircle } from 'lucide-react'
+import { MinusCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
@@ -102,7 +102,7 @@ export function WriteOffButton({
         disabled={disabled}
         className={cn('w-full', className)}
       >
-        <MinusCircle aria-hidden />
+        <MinusCircleIcon aria-hidden />
         No pagó
       </Button>
       <WriteOffConfirm open={open} onOpenChange={setOpen} {...props} />

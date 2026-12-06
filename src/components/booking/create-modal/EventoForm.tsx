@@ -4,7 +4,7 @@ import { ModalSection } from '@/components/ui/form-field'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Plus, X } from 'lucide-react'
+import { PlusIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatArs, formatDateLong } from '@/lib/format'
 import { Label } from '@/components/ui/label'
@@ -514,7 +514,7 @@ export function EventoForm({
                         onClick={() => removeMultiDate(d)}
                         className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
                       >
-                        <X className="h-3 w-3" />
+                        <XIcon className="h-3 w-3" />
                       </button>
                     )}
                   </span>
@@ -538,7 +538,7 @@ export function EventoForm({
                   onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 7))}
                   disabled={multiDates.length >= 15}
                 >
-                  <Plus aria-hidden />1 semana
+                  <PlusIcon aria-hidden />1 semana
                 </Button>
                 <Button
                   type="button"
@@ -547,7 +547,7 @@ export function EventoForm({
                   onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 1))}
                   disabled={multiDates.length >= 15}
                 >
-                  <Plus aria-hidden />1 día
+                  <PlusIcon aria-hidden />1 día
                 </Button>
               </div>
             </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { CaretLeftIcon } from '@phosphor-icons/react/ssr'
 import { BackLink, BACK_ICON_CLASS } from '@/components/admin/BackLink'
 import { cn } from '@/lib/utils'
 import { AdminHeaderSlot } from './admin-header-slot'
@@ -68,7 +68,7 @@ export function AdminTitleBar({
               aria-label={`Volver a ${back.label}`}
               className={BACK_ICON_CLASS}
             >
-              <ChevronLeft className="h-6 w-6" aria-hidden />
+              <CaretLeftIcon className="h-6 w-6" aria-hidden />
             </button>
           ))}
         <p aria-hidden className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">

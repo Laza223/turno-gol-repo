@@ -1,4 +1,4 @@
-import { Receipt } from 'lucide-react'
+import { ReceiptIcon } from '@phosphor-icons/react/ssr'
 import { formatArs } from '@/lib/format'
 import { ListCard, ListRow } from '@/components/ui/list-row'
 import type { StatusTone } from '@/lib/status-tone'
@@ -55,7 +55,7 @@ export function InvoiceHistorySection({ invoices }: Props) {
     <ListCard
       title={
         <span className="flex items-center gap-2">
-          <Receipt className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+          <ReceiptIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
           Historial de pagos
         </span>
       }
@@ -72,7 +72,7 @@ export function InvoiceHistorySection({ invoices }: Props) {
       bare={invoices.length === 0}
     >
       {invoices.length === 0 ? (
-        <EmptyState icon={Receipt} title="Todavía no hay pagos registrados" />
+        <EmptyState icon={ReceiptIcon} title="Todavía no hay pagos registrados" />
       ) : (
         invoices.map((invoice) => (
           <ListRow

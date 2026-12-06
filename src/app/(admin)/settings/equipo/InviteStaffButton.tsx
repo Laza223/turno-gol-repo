@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { UserPlus } from 'lucide-react'
+import { UserPlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import type { StaffActionResult } from './actions'
 
@@ -28,7 +28,7 @@ export function InviteStaffButton({
   return (
     <>
       <Button type="button" onClick={() => setOpen(true)}>
-        <UserPlus aria-hidden="true" />
+        <UserPlusIcon aria-hidden="true" />
         {label}
       </Button>
       {open && <InviteStaffDialog inviteAction={inviteAction} onClose={() => setOpen(false)} />}

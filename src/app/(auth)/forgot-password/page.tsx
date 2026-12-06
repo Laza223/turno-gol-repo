@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
 import { forgotPasswordAction } from './actions'
 import { ForgotPasswordCard } from './ForgotPasswordCard'
 import { SiteHeaderShell } from '@/components/site/SiteHeaderShell'
@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
         href="/login"
         className="absolute left-4 top-24 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-1 text-xs md:min-h-0 font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
       >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         Volver a iniciar sesión
       </Link>
 

@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Lock, Trash2 } from 'lucide-react'
+import { LockIcon, TrashIcon } from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import type { TournamentActionResult } from '../actions'
@@ -43,7 +43,7 @@ export function BorrarTorneo({
   if (slotCount > 0) {
     return (
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <LockIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         Para borrar este torneo, liberá primero {slotCount === 1 ? 'la' : 'las'}{' '}
         <span className="tabular-nums">{slotCount}</span>{' '}
         {slotCount === 1 ? 'hora tomada' : 'horas tomadas'} en la grilla.
@@ -68,7 +68,7 @@ export function BorrarTorneo({
         onClick={() => setOpen(true)}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-red-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-red-300 md:min-h-9"
       >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Borrar este torneo
       </button>
 

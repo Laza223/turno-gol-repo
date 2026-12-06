@@ -13,7 +13,7 @@ import {
   useMotionValue,
   useReducedMotion,
 } from 'motion/react'
-import { ArrowRight, X } from 'lucide-react'
+import { ArrowRightIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { formatLabel } from '@/components/public/courtFacets'
 import { buttonVariants } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks/use-client-value'
@@ -138,7 +138,7 @@ export default function ReserveBar({
             </span>
           </>
         )}
-        <ArrowRight className="size-5" aria-hidden />
+        <ArrowRightIcon className="size-5" aria-hidden />
       </>
     )
     const pick: ReservePick = { courtId: court.id, date, time: row.time, formato }
@@ -217,7 +217,7 @@ export default function ReserveBar({
               'rbar__close shrink-0 [&_svg]:text-portal-ink',
             )}
           >
-            <X className="size-5" aria-hidden />
+            <XIcon className="size-5" aria-hidden />
           </button>
         </div>
 

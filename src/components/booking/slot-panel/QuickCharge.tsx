@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Banknote, Check, Minus, Plus, UserCheck } from 'lucide-react'
+import { CheckIcon, MinusIcon, MoneyIcon, PlusIcon, UserCheckIcon } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -24,7 +24,7 @@ import {
 import { selectAllOnFocus, selectAllOnMouseDown } from './select-all-on-focus'
 import { useSlideRound } from './use-slide-round'
 
-const CHARGE_ICON = <Banknote aria-hidden className="size-4.5" />
+const CHARGE_ICON = <MoneyIcon aria-hidden className="size-4.5" />
 
 /** Con mouse o trackpad (`pointer: fine`), Enter cobra aunque sea todo: ahí no hay deslizable. */
 function hasFinePointer(): boolean {
@@ -204,7 +204,7 @@ export function QuickChargeFields({
                 TONE_TEXT.success,
               )}
             >
-              <Check aria-hidden className="h-4 w-4" />
+              <CheckIcon aria-hidden className="h-4 w-4" />
               Equipo {t.team} pagó
             </span>
           ) : (
@@ -272,7 +272,7 @@ export function QuickChargeFields({
               onClick={() => form.setPlayers(Math.max(1, (players ?? 2) - 1))}
               className="grid h-12 w-10 place-items-center rounded-full text-foreground hover:bg-accent disabled:opacity-40 md:h-10"
             >
-              <Minus aria-hidden className="h-4 w-4" />
+              <MinusIcon aria-hidden className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -285,7 +285,7 @@ export function QuickChargeFields({
               )}
             >
               <span className="flex items-center gap-1 text-[13px] tabular-nums">
-                <UserCheck aria-hidden className="h-3.5 w-3.5" />
+                <UserCheckIcon aria-hidden className="h-3.5 w-3.5" />
                 {players ?? 1} jug.
               </span>
               <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -299,7 +299,7 @@ export function QuickChargeFields({
               onClick={() => form.setPlayers(players === null ? 1 : players + 1)}
               className="grid h-12 w-10 place-items-center rounded-full text-foreground hover:bg-accent disabled:opacity-40 md:h-10"
             >
-              <Plus aria-hidden className="h-4 w-4" />
+              <PlusIcon aria-hidden className="h-4 w-4" />
             </button>
           </div>
         )}
@@ -352,7 +352,7 @@ export function QuickChargeCta({
         aria-busy={isPending || undefined}
         className="w-full"
       >
-        {!isPending && <Plus aria-hidden />}
+        {!isPending && <PlusIcon aria-hidden />}
         {isPending ? 'Procesando…' : plan.label}
       </Button>
     )

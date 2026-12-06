@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { CalendarPlus, Navigation, Ticket } from 'lucide-react'
+import { CalendarPlusIcon, NavigationArrowIcon, TicketIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { buildDirectionsHref } from '@/lib/booking/directions'
 import { cn } from '@/lib/utils'
@@ -75,16 +75,16 @@ export default function BookingSuccessExtras(props: Props) {
       <div className="rv-links">
         {mapsUrl && (
           <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={LINK}>
-            <Navigation aria-hidden />
+            <NavigationArrowIcon aria-hidden />
             Cómo llegar
           </a>
         )}
         <button type="button" onClick={addToCalendar} className={LINK}>
-          <CalendarPlus aria-hidden />
+          <CalendarPlusIcon aria-hidden />
           Agregar al calendario
         </button>
         <Link href="/mis-reservas" className={LINK}>
-          <Ticket aria-hidden />
+          <TicketIcon aria-hidden />
           Ver mis reservas
         </Link>
       </div>

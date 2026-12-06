@@ -5,11 +5,9 @@ import Link from 'next/link'
 import { ArrowRight, Check, Mail } from 'lucide-react'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { SectionHeader } from '@/components/admin/SectionHeader'
+import { ListCard, ListRow } from '@/components/ui/list-row'
 import { Pager } from '@/components/ui/pager'
 import { formatArs, relativeTimeEs } from '@/lib/format'
-import { TONE_BADGE } from '@/lib/status-tone'
-import { cn } from '@/lib/utils'
 import { buildWhatsappUrl } from '@/lib/whatsapp'
 import { bookingCode } from '@/lib/booking-code'
 import type { PendingRefundRow } from '@/modules/payments/refund.service'
@@ -101,51 +99,31 @@ export function PendingRefundsList({
   const pageRows = rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
 
   return (
-    <section aria-labelledby="devolver-titulo" className="space-y-3">
+    <div className="space-y-3">
       {/* Rojo porque es plata que SALE (MASTER §2.5), lo opuesto de "Sin cobrar",
           que es plata pendiente de ENTRAR. */}
-      <SectionHeader
-        id="devolver-titulo"
+      <ListCard
         title="Tenés que devolver"
-        meta={
-          <>
-            <span className="font-semibold text-red-700 dark:text-red-400">{formatArs(total)}</span>{' '}
-            · {rows.length} {rows.length === 1 ? 'seña' : 'señas'}
-          </>
-        }
-      />
-
-      <ul className="divide-y divide-border border-b border-border" role="list">
+        meta={`${formatArs(total)} · ${rows.length} ${rows.length === 1 ? 'seña' : 'señas'}`}
+      >
         {pageRows.map((row) => {
           const wa = whatsappUrl(row)
+          const where =
+            row.courtName && row.date
+              ? `${row.courtName} · ${mediumDateLabel(row.date.slice(0, 10))} ${row.timeStart?.slice(0, 5) ?? ''}`.trim()
+              : null
           return (
-            <li key={row.refundPaymentId} className="space-y-2.5 py-3">
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
-                      TONE_BADGE.neutral,
-                    )}
-                  >
-                    {ORIGIN_TAG[row.method] ?? row.method}
-                  </span>
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {row.debtorName}
-                  </span>
-                  {row.courtName && row.date && (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {row.courtName} · {mediumDateLabel(row.date.slice(0, 10))}{' '}
-                      {row.timeStart?.slice(0, 5) ?? ''}
-                    </span>
-                  )}
-                  <span className="ml-auto text-sm font-semibold tabular-nums text-red-700 dark:text-red-400">
-                    {formatArs(row.amountCents)}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 text-xs">
+            <ListRow
+              key={row.refundPaymentId}
+              title={row.debtorName}
+              subtitle={where}
+              amount={{ text: formatArs(row.amountCents), tone: 'destructive' }}
+              status={{ text: 'Seña a devolver', tone: 'destructive' }}
+              below={
+                <>
                   {/* La antigüedad nunca se trunca (H088): va en su propio renglón. */}
-                  <span className="text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
+                    {ORIGIN_TAG[row.method] ?? row.method} ·{' '}
                     {relativeTimeEs(new Date(row.since).toISOString(), nowMs)}
                   </span>
                   {row.bookingId && (
@@ -157,49 +135,53 @@ export function PendingRefundsList({
                       <ArrowRight aria-hidden />
                     </Link>
                   )}
+                </>
+              }
+              actions={
+                // Los botones en su renglón (rediseño de botones 2026-12-02): en el teléfono uno
+                // arriba del otro, porque "Avisarle por WhatsApp" a media fila se partía en tres
+                // renglones; mitad y mitad desde 640 px y en fila a la derecha en la compu.
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:contents">
+                  {/* Sin teléfono no se ofrece el link: un wa.me armado con un número que no
+                      existe hace perder el tiempo dos veces. Sin teléfono queda el email, que es
+                      NOT NULL para cualquier jugador con cuenta. */}
+                  {wa ? (
+                    <a
+                      href={wa}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonVariants({ variant: 'whatsapp', className: TWO_LINES })}
+                    >
+                      <WhatsappIcon />
+                      Avisarle por WhatsApp
+                    </a>
+                  ) : row.contactEmail ? (
+                    <a
+                      href={mailtoUrl(row)}
+                      className={buttonVariants({ variant: 'outline', className: TWO_LINES })}
+                    >
+                      <Mail aria-hidden />
+                      Avisarle por email
+                    </a>
+                  ) : null}
+                  {/* Solo abre la confirmación: en contorno. */}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setSettling(row)}
+                    // H105: el nombre accesible dice a quién y cuánto.
+                    aria-label={`Ya devolví ${formatArs(row.amountCents)} a ${row.debtorName}`}
+                    className="sm:col-start-2 lg:col-start-auto"
+                  >
+                    <Check aria-hidden />
+                    Ya devolví
+                  </Button>
                 </div>
-              </div>
-              {/* Los botones en su renglón, mitad y mitad (rediseño de botones 2026-12-02). */}
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Sin teléfono no se ofrece el link: un wa.me armado con un número que no existe
-                    hace perder el tiempo dos veces. Sin teléfono queda el email, que es NOT NULL
-                    para cualquier jugador con cuenta. */}
-                {wa ? (
-                  <a
-                    href={wa}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonVariants({ variant: 'whatsapp', className: TWO_LINES })}
-                  >
-                    <WhatsappIcon />
-                    Avisarle por WhatsApp
-                  </a>
-                ) : row.contactEmail ? (
-                  <a
-                    href={mailtoUrl(row)}
-                    className={buttonVariants({ variant: 'outline', className: TWO_LINES })}
-                  >
-                    <Mail aria-hidden />
-                    Avisarle por email
-                  </a>
-                ) : null}
-                {/* Solo abre la confirmación: en contorno. */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setSettling(row)}
-                  // H105: el nombre accesible dice a quién y cuánto.
-                  aria-label={`Ya devolví ${formatArs(row.amountCents)} a ${row.debtorName}`}
-                  className="col-start-2"
-                >
-                  <Check aria-hidden />
-                  Ya devolví
-                </Button>
-              </div>
-            </li>
+              }
+            />
           )
         })}
-      </ul>
+      </ListCard>
 
       <Pager
         label="Paginación de devoluciones"
@@ -216,6 +198,6 @@ export function PendingRefundsList({
       </p>
 
       <MarkRefundSettledDialog row={settling} onClose={() => setSettling(null)} action={action} />
-    </section>
+    </div>
   )
 }

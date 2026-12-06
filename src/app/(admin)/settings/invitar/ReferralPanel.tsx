@@ -5,10 +5,9 @@ import { Gift, Link2 } from 'lucide-react'
 import { CopyField } from '@/components/actions/copy-field'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { ListCard, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { buildReferralWhatsappHref } from '@/lib/dashboard/referral-share'
-import { TONE_BADGE } from '@/lib/status-tone'
-import { cn } from '@/lib/utils'
 import { describeReferralStatus } from '@/modules/referrals/referral-status'
 import { REFERRAL_REWARD_CAP } from '@/shared/constants'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -51,47 +50,33 @@ export function ReferralPanel({ url, tenantName, referrals, months, generateActi
         <ShareBlock url={url} tenantName={tenantName} generateAction={generateAction} />
       </section>
 
-      <section className="card-premium space-y-3 lg:space-y-4 rounded-lg p-4 sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold text-foreground">Tus invitados</h2>
-          <p className="text-sm font-medium text-foreground">
-            {months} de {REFERRAL_REWARD_CAP} meses
-          </p>
-        </div>
-
+      <ListCard
+        title="Tus invitados"
+        meta={`${months} de ${REFERRAL_REWARD_CAP} meses`}
+        bare={referrals.length === 0}
+      >
         {referrals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-4 py-4 text-sm text-muted-foreground lg:px-5">
             Todavía no invitaste a nadie. Cuando alguien se registre con tu link, aparece acá.
           </p>
         ) : (
-          <ul className="divide-y divide-border">
-            {referrals.map((r) => {
-              const status = describeReferralStatus(r.rewardStatus)
-              return (
-                <li
-                  key={r.id}
-                  className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{r.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Se registró el {dateFormatter.format(r.createdAt)} · {status.detail}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      'inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                      TONE_BADGE[status.tone],
-                    )}
-                  >
-                    {status.label}
+          referrals.map((r) => {
+            const status = describeReferralStatus(r.rewardStatus)
+            return (
+              <ListRow
+                key={r.id}
+                title={r.name}
+                subtitle={
+                  <span className="block whitespace-normal">
+                    Se registró el {dateFormatter.format(r.createdAt)} · {status.detail}
                   </span>
-                </li>
-              )
-            })}
-          </ul>
+                }
+                status={{ text: status.label, tone: status.tone }}
+              />
+            )
+          })
         )}
-      </section>
+      </ListCard>
     </div>
   )
 }

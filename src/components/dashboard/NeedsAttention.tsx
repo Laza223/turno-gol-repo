@@ -1,7 +1,6 @@
-import Link from 'next/link'
-import { ArrowRight, Undo2, Unplug, XCircle } from 'lucide-react'
-import { buttonVariants } from '@/components/ui/button'
-import { TONE_BADGE, TONE_BORDER, TONE_TINT, type StatusTone } from '@/lib/status-tone'
+import { ChevronRight, Undo2, Unplug, XCircle } from 'lucide-react'
+import { ListCard, ListRow, LIST_ROW_PAD, rowStripe } from '@/components/ui/list-row'
+import { TONE_BADGE, type StatusTone } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 import { formatArs, relativeTimeEs } from '@/lib/format'
 import type { AttentionItem } from '@/modules/home/home.types'
@@ -26,7 +25,7 @@ const ICON_BY_KIND = {
   pending_refunds: Undo2,
 } as const
 
-/** Renglón principal: quién y dónde, o cuántas devoluciones y por cuánto. */
+/** Renglón principal: quién y dónde, o cuántas devoluciones (el monto va a la derecha). */
 function headlineFor(item: AttentionItem): string {
   switch (item.kind) {
     case 'mp_disconnected':
@@ -34,9 +33,7 @@ function headlineFor(item: AttentionItem): string {
     case 'failed_deposit':
       return `${item.contactName} · ${item.courtName}`
     case 'pending_refunds':
-      return item.count === 1
-        ? `1 devolución pendiente · ${formatArs(item.totalCents)}`
-        : `${item.count} devoluciones pendientes · ${formatArs(item.totalCents)}`
+      return item.count === 1 ? '1 devolución pendiente' : `${item.count} devoluciones pendientes`
   }
 }
 
@@ -80,12 +77,6 @@ function actionFor(
 }
 
 /**
- * Abre lo que hay que atender: verde con la flecha en un círculo al final (2B, rediseño de
- * botones 2026-12-03). El `pr-1.5` es el que `Button` pone solo cuando el ícono va al final.
- */
-const ACTION_CLASS = buttonVariants({ className: 'w-full shrink-0 pr-1.5 sm:w-auto md:pr-1' })
-
-/**
  * "Necesita tu atención" (Fase 2, contrato §4.1 + taxonomía
  * docs/decisions/2026-08-02-taxonomia-alertas-hoy.md): SOLO las anomalías de
  * la lista cerrada, cada una con su acción al lado.
@@ -113,69 +104,81 @@ export function NeedsAttention({
   if (items.length === 0) return null
 
   return (
-    <section aria-labelledby="atencion-titulo" className="card-premium overflow-hidden rounded-2xl">
-      <header className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-        <h2 id="atencion-titulo" className="text-base font-semibold text-foreground">
-          Necesita tu atención
-        </h2>
-        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-          {items.length === 1 ? '1 pendiente' : `${items.length} pendientes`}
-        </span>
-      </header>
+    <ListCard
+      title="Necesita tu atención"
+      meta={items.length === 1 ? '1 pendiente' : `${items.length} pendientes`}
+    >
+      {items.map((item) => {
+        const Icon = ICON_BY_KIND[item.kind]
+        const tone = TONE_BY_KIND[item.kind]
+        const action = actionFor(item, isAdmin)
+        const headline = headlineFor(item)
+        // `pending_refunds` no tiene bookingId —es agregado— y además es
+        // único por render, así que su propio kind alcanza.
+        const key = 'bookingId' in item ? item.bookingId : item.kind
+        const icon = (
+          <span
+            className={cn('flex size-9 items-center justify-center rounded-full', TONE_BADGE[tone])}
+          >
+            <Icon className="size-[18px]" aria-hidden="true" />
+          </span>
+        )
+        const subtitle = (
+          <span className="block whitespace-normal">{subtitleFor(item, nowMs, isAdmin)}</span>
+        )
+        const amount =
+          item.kind === 'pending_refunds' ? { text: formatArs(item.totalCents) } : undefined
+        // Toda la fila es la acción: el nombre accesible arranca por qué hace ("Ver reserva: …").
+        // Va como texto oculto y no como `aria-label`: el nombre tiene que incluir todo lo que se
+        // lee en la fila (axe, label-content-name-mismatch).
+        const title = action ? (
+          <>
+            <span className="sr-only">{action.label}: </span>
+            {headline}
+          </>
+        ) : (
+          headline
+        )
 
-      <ul className="divide-y divide-border">
-        {items.map((item) => {
-          const Icon = ICON_BY_KIND[item.kind]
-          const tone = TONE_BY_KIND[item.kind]
-          const action = actionFor(item, isAdmin)
-          const headline = headlineFor(item)
-          // `pending_refunds` no tiene bookingId —es agregado— y además es
-          // único por render, así que su propio kind alcanza.
-          const key = 'bookingId' in item ? item.bookingId : item.kind
+        // Route handler que redirige a MP: `<a>` plano (un `Link` lo prefetchea), así que
+        // la fila se arma a mano con las mismas piezas que `ListRow`.
+        if (action?.plain) {
           return (
-            <li
-              key={key}
-              className={cn(
-                'flex flex-wrap items-center gap-x-3.5 gap-y-3 border-l-[3px] py-3 pl-[13px] pr-4 sm:pl-[17px] sm:pr-5',
-                TONE_BORDER[tone],
-                TONE_TINT[tone],
-              )}
-            >
-              <span
+            <li key={key} className={rowStripe(tone)}>
+              <a
+                href={action.href}
                 className={cn(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-                  TONE_BADGE[tone],
+                  'flex min-h-14 w-full items-start gap-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  LIST_ROW_PAD,
                 )}
               >
-                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-              </span>
-
-              <div className="min-w-0 flex-[1_1_220px]">
-                <p className="text-sm font-semibold leading-tight text-foreground">{headline}</p>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  {subtitleFor(item, nowMs, isAdmin)}
-                </p>
-              </div>
-
-              {/* En 375px el botón toma el ancho completo en su propio renglón
-                  (el `flex-wrap` del `li`); de `sm` para arriba vuelve a la
-                  derecha de la fila. 44px de alto en los dos casos. */}
-              {action &&
-                (action.plain ? (
-                  <a href={action.href} className={ACTION_CLASS}>
-                    {action.label}
-                    <ArrowRight aria-hidden />
-                  </a>
-                ) : (
-                  <Link href={action.href} className={ACTION_CLASS}>
-                    {action.label}
-                    <ArrowRight aria-hidden />
-                  </Link>
-                ))}
+                <span className="mt-0.5 shrink-0">{icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-foreground">{title}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {subtitleFor(item, nowMs, isAdmin)}
+                  </span>
+                </span>
+                <ChevronRight
+                  aria-hidden
+                  className="size-5 shrink-0 self-center text-muted-foreground/70"
+                />
+              </a>
             </li>
           )
-        })}
-      </ul>
-    </section>
+        }
+        return (
+          <ListRow
+            key={key}
+            tone={tone}
+            leading={icon}
+            title={title}
+            subtitle={subtitle}
+            amount={amount}
+            href={action?.href}
+          />
+        )
+      })}
+    </ListCard>
   )
 }

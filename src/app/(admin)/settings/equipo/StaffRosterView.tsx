@@ -1,12 +1,15 @@
-import { Check, Lock, UserCog } from 'lucide-react'
+import { Check, Lock, ShieldCheck, UserCog, Users, type LucideIcon } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ResponsiveList } from '@/components/ui/responsive-list'
+import { ListCard, ListRow } from '@/components/ui/list-row'
 import {
   STAFF_ROLES,
+  STAFF_ROLE_LABELS,
   STAFF_ROLE_SPACES,
   STAFF_ROLE_TAGLINES,
   type StaffRole,
 } from '@/modules/staff/roles'
+import { TONE_TEXT, type StatusTone } from '@/lib/status-tone'
+import { cn } from '@/lib/utils'
 import { InviteStaffButton } from './InviteStaffButton'
 import {
   ResendInviteButton,
@@ -16,7 +19,6 @@ import {
   type ResendInviteAction,
   type UpdateStaffRoleAction,
 } from './StaffActions'
-import { StaffRoleBadge, StaffStatusBadge } from './status-visual'
 import type { StaffActionResult } from './actions'
 
 /** Firma de inviteStaffAction — DI, ver ReservasPolicyForm.tsx. */
@@ -67,45 +69,63 @@ function RoleSpacesCard({ tournamentsEnabled }: { tournamentsEnabled: boolean })
   )
 
   return (
-    <div className="card-premium rounded-lg p-4 lg:p-6">
-      <h2 className="mb-4 text-base font-semibold text-foreground">Qué ve cada persona</h2>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {STAFF_ROLES.map((role) => (
-          <div key={role} className="rounded-xl border border-border bg-muted/30 p-4">
-            <StaffRoleBadge role={role} />
-            <p className="mt-2 text-sm text-muted-foreground">{STAFF_ROLE_TAGLINES[role]}</p>
-            <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2">
-              {spaces.map((space) => {
-                const accessible = !space.adminOnly || role === 'admin'
-                return (
-                  <li key={space.label} className="flex items-center gap-1.5 text-sm">
-                    {accessible ? (
-                      <Check
-                        className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    )}
-                    <span className={accessible ? 'text-foreground' : 'text-muted-foreground'}>
-                      {space.label}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
+    <ListCard title="Qué ve cada persona" bare>
+      <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+        {STAFF_ROLES.map((role) => {
+          const RoleIcon = ROLE_ICONS[role]
+          return (
+            <div key={role} className="p-4 lg:p-5">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <RoleIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {STAFF_ROLE_LABELS[role]}
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">{STAFF_ROLE_TAGLINES[role]}</p>
+              <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+                {spaces.map((space) => {
+                  const accessible = !space.adminOnly || role === 'admin'
+                  return (
+                    <li key={space.label} className="flex items-center gap-1.5 text-sm">
+                      {accessible ? (
+                        <Check
+                          className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Lock
+                          className="h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className={accessible ? 'text-foreground' : 'text-muted-foreground'}>
+                        {space.label}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )
+        })}
       </div>
-    </div>
+    </ListCard>
   )
+}
+
+const ROLE_ICONS: Record<StaffRole, LucideIcon> = { admin: ShieldCheck, manager: Users }
+
+/** Estado de la cuenta en la lista: solo se dice lo que no es "activo" (F-024). */
+function memberStatus(
+  member: Pick<StaffRosterMember, 'isActive' | 'lastLoginAt'>,
+): { text: string; tone: StatusTone } | undefined {
+  if (!member.isActive) return { text: 'Sin acceso', tone: 'neutral' }
+  if (isPendingInvite(member)) return { text: 'Invitación pendiente', tone: 'warning' }
+  return undefined
 }
 
 /**
  * Vista Equipo (solo-admin, roles 026), extraída de staff/page.tsx: roster
- * completo con tabla/cards duplicadas manualmente por miembro (patrón
- * ResponsiveList), badges de rol/estado y StaffActions por fila (salvo la
- * propia). Server Actions inyectadas por prop — ver ReservasPolicyForm.tsx.
+ * en una tarjeta de lista (un renglón por persona: rol en la línea gris, franja y
+ * palabra si no está activo) y StaffActions por fila (salvo la propia). Server Actions inyectadas por prop — ver ReservasPolicyForm.tsx.
  *
  * Sin `PageHeader` propio: el nombre de la vista lo dice la barra superior
  * (`SettingsHeader`, equipo/page.tsx) y el botón de invitar cuelga de su prop
@@ -135,127 +155,61 @@ export function StaffRosterView({
           action={<InviteStaffButton inviteAction={inviteAction} label="Invitar a alguien" />}
         />
       ) : (
-        <ResponsiveList
-          className="shadow-xs"
-          cards={
-            <ul className="divide-y divide-border">
-              {members.map((m) => (
-                <li key={m.memberId} className="flex items-start justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground">
-                      {m.firstName} {m.lastName}
-                      {m.staffUserId === staffUserId && (
-                        <span className="ml-2 text-xs text-muted-foreground">(vos)</span>
-                      )}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground">{m.email}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <StaffRoleBadge role={m.role} />
-                      <StaffStatusBadge isActive={m.isActive} lastLoginAt={m.lastLoginAt} />
-                    </div>
-                  </div>
-                  {m.staffUserId !== staffUserId && (
-                    <div className="flex shrink-0 items-center gap-2">
-                      {isPendingInvite(m) && (
-                        <ResendInviteButton
-                          email={m.email}
-                          resendInviteAction={resendInviteAction}
-                        />
-                      )}
-                      <StaffActions
-                        member={{
-                          memberId: m.memberId,
-                          email: m.email,
-                          firstName: m.firstName,
-                          lastName: m.lastName,
-                          isActive: m.isActive,
-                          lastLoginAt: m.lastLoginAt,
-                          role: m.role,
-                        }}
-                        currentUserStaffId={staffUserId}
-                        activeAdminCount={activeAdminCount}
-                        deactivateAction={deactivateAction}
-                        reactivateAction={reactivateAction}
-                        resendInviteAction={resendInviteAction}
-                        updateRoleAction={updateRoleAction}
-                      />
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          }
-          table={
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="p-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Nombre
-                  </th>
-                  <th className="p-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Rol
-                  </th>
-                  <th className="p-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Estado
-                  </th>
-                  <th className="p-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {members.map((m) => (
-                  <tr key={m.memberId} className="hover:bg-accent/50 transition-colors">
-                    <td className="p-3">
-                      <p className="text-sm font-medium text-foreground">
-                        {m.firstName} {m.lastName}
-                        {m.staffUserId === staffUserId && (
-                          <span className="ml-2 text-xs text-muted-foreground">(vos)</span>
-                        )}
-                      </p>
-                      <p className="text-sm text-muted-foreground">{m.email}</p>
-                    </td>
-                    <td className="p-3">
-                      <StaffRoleBadge role={m.role} />
-                    </td>
-                    <td className="p-3">
-                      <StaffStatusBadge isActive={m.isActive} lastLoginAt={m.lastLoginAt} />
-                    </td>
-                    <td className="p-3 text-right">
-                      {m.staffUserId !== staffUserId && (
-                        <div className="flex items-center justify-end gap-2">
-                          {isPendingInvite(m) && (
-                            <ResendInviteButton
-                              email={m.email}
-                              resendInviteAction={resendInviteAction}
-                            />
-                          )}
-                          <StaffActions
-                            member={{
-                              memberId: m.memberId,
-                              email: m.email,
-                              firstName: m.firstName,
-                              lastName: m.lastName,
-                              isActive: m.isActive,
-                              lastLoginAt: m.lastLoginAt,
-                              role: m.role,
-                            }}
-                            currentUserStaffId={staffUserId}
-                            activeAdminCount={activeAdminCount}
-                            deactivateAction={deactivateAction}
-                            reactivateAction={reactivateAction}
-                            resendInviteAction={resendInviteAction}
-                            updateRoleAction={updateRoleAction}
-                          />
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          }
-        />
+        <ListCard
+          title="Tu equipo"
+          meta={`${members.length} ${members.length === 1 ? 'persona' : 'personas'}`}
+        >
+          {members.map((m) => {
+            const isSelf = m.staffUserId === staffUserId
+            const status = memberStatus(m)
+            return (
+              <ListRow
+                key={m.memberId}
+                title={
+                  <>
+                    {m.firstName} {m.lastName}
+                    {isSelf && <span className="ml-2 text-xs text-muted-foreground">(vos)</span>}
+                  </>
+                }
+                subtitle={`${STAFF_ROLE_LABELS[m.role]} · ${m.email}`}
+                tone={status?.tone}
+                below={
+                  status && (
+                    <span className={cn('text-xs font-medium', TONE_TEXT[status.tone])}>
+                      {status.text}
+                    </span>
+                  )
+                }
+                aside={
+                  isSelf ? undefined : (
+                    <StaffActions
+                      member={{
+                        memberId: m.memberId,
+                        email: m.email,
+                        firstName: m.firstName,
+                        lastName: m.lastName,
+                        isActive: m.isActive,
+                        lastLoginAt: m.lastLoginAt,
+                        role: m.role,
+                      }}
+                      currentUserStaffId={staffUserId}
+                      activeAdminCount={activeAdminCount}
+                      deactivateAction={deactivateAction}
+                      reactivateAction={reactivateAction}
+                      resendInviteAction={resendInviteAction}
+                      updateRoleAction={updateRoleAction}
+                    />
+                  )
+                }
+                actions={
+                  !isSelf && isPendingInvite(m) ? (
+                    <ResendInviteButton email={m.email} resendInviteAction={resendInviteAction} />
+                  ) : undefined
+                }
+              />
+            )
+          })}
+        </ListCard>
       )}
     </div>
   )

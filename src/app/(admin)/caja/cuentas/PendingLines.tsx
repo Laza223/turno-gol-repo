@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ChevronRight, NotebookPen, ReceiptText, X } from 'lucide-react'
+import { ArrowRight, Check, NotebookPen, ReceiptText, X } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
+import { ListCard, ListRow, rowStripe } from '@/components/ui/list-row'
 import { formatArs, relativeTimeEs } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -125,40 +126,28 @@ export function PendingLines({
   return (
     <>
       {lines.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <ListCard>
           {lines.map(({ origin, rows: list }) => {
             const copy = COPY[origin]
             const total = list.reduce((s, r) => s + r.pendingCents, 0)
+            const oldest = Math.min(...list.map((r) => r.since.getTime()))
             return (
-              <button
+              <ListRow
                 key={origin}
-                type="button"
                 onClick={() => setOpen(origin)}
-                aria-haspopup="dialog"
-                className="card-premium flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
-              >
-                <span className="text-sm text-foreground">
-                  <span className="font-semibold">
-                    {list.length} {list.length === 1 ? copy.one : copy.many}
-                  </span>{' '}
-                  ·{' '}
-                  <span
-                    className={cn(
-                      'font-semibold tabular-nums',
-                      copy.red ? TONE_TEXT.destructive : 'text-foreground',
-                    )}
-                  >
-                    {formatArs(total)}
-                  </span>
-                </span>
-                <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                  Ver y cobrar
-                  <ChevronRight aria-hidden className="h-4 w-4" />
-                </span>
-              </button>
+                ariaHaspopup="dialog"
+                title={`${list.length} ${list.length === 1 ? copy.one : copy.many}`}
+                subtitle={
+                  origin === 'booking'
+                    ? 'Se cobran desde la lista'
+                    : `El más viejo: ${relativeTimeEs(new Date(oldest).toISOString(), nowMs)}`
+                }
+                amount={{ text: formatArs(total), tone: copy.red ? 'destructive' : undefined }}
+                status={{ text: 'Ver y cobrar', tone: copy.red ? 'destructive' : 'warning' }}
+              />
             )
           })}
-        </div>
+        </ListCard>
       )}
 
       <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
@@ -199,7 +188,10 @@ export function PendingLines({
                         key={`${row.origin}-${row.refId}`}
                         // Los botones van en su renglón, mitad y mitad: al lado del nombre lo
                         // aplastaban en el teléfono.
-                        className="space-y-2.5 px-5 py-3 md:px-6"
+                        className={cn(
+                          'space-y-2.5 py-3 pl-[17px] pr-5 md:pl-[21px] md:pr-6',
+                          rowStripe(openCopy.red ? 'destructive' : 'warning'),
+                        )}
                       >
                         <span className="flex items-start gap-3">
                           <span className="min-w-0 flex-1">

@@ -194,7 +194,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <ul className="max-w-3xl divide-y divide-border">
+      <ul className="max-w-3xl divide-y divide-border rounded-xl border border-border bg-card">
         <Story />
       </ul>
     ),
@@ -231,7 +231,7 @@ export const EnJuego: Story = {
   args: { booking: ROW_EN_JUEGO },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByText('En juego').at(-1)!).toBeVisible()
+    await expect(canvas.getAllByText('Se juega').at(-1)!).toBeVisible()
   },
 }
 
@@ -247,7 +247,8 @@ export const JugadoSinCobrar: Story = {
   args: { booking: ROW_JUGADO_SIN_COBRAR },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByText(`No cobrado · ${money(1_500_000)}`).at(-1)!).toBeVisible()
+    await expect(canvas.getAllByText('No cobrado').at(-1)!).toBeVisible()
+    await expect(canvas.getAllByText(money(1_500_000)).at(-1)!).toBeVisible()
   },
 }
 
@@ -255,7 +256,8 @@ export const JugadoParcial: Story = {
   args: { booking: ROW_JUGADO_PARCIAL },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByText(`Falta ${money(500_000)}`).at(-1)!).toBeVisible()
+    await expect(canvas.getAllByText('Falta cobrar').at(-1)!).toBeVisible()
+    await expect(canvas.getAllByText(money(500_000)).at(-1)!).toBeVisible()
     // Control negativo: no repite "No cobrado" sobre plata que sí entró.
     await expect(canvas.queryByText(/No cobrado/)).toBeNull()
   },

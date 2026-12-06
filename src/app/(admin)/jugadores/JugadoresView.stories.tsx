@@ -117,13 +117,15 @@ type Story = StoryObj<typeof meta>
 /** Listado con 3 jugadores: uno sin ausencias, uno con 2, uno con nombre largo. */
 export const ConJugadores: Story = {
   play: async ({ canvasElement }) => {
-    // ResponsiveList mantiene tabla Y cards montadas a la vez — CSS decide
-    // cuál se ve, pero getByText no filtra por visibilidad. Acotamos a la
-    // tabla (la visible en este viewport) para no chocar con la card duplicada.
-    const table = within(within(canvasElement).getByRole('table'))
-    await expect(table.getByText('Julián Álvarez')).toBeVisible()
-    // Julián tiene noshowCount=2: el badge de ausencias.
-    await expect(table.getByText('2', { selector: 'td span' })).toBeVisible()
+    const list = within(within(canvasElement).getByRole('region', { name: 'Personas' }))
+    await expect(list.getByText('Julián Álvarez')).toBeVisible()
+    // Julián tiene noshowCount=2: la palabra de ausencias, a la derecha del renglón.
+    await expect(list.getByText('2 ausencias')).toBeVisible()
+    // La persona con cuenta se toca entera: el renglón es un link a su ficha.
+    await expect(list.getByRole('link', { name: /Julián Álvarez/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/jugadores\//),
+    )
   },
 }
 
@@ -149,7 +151,7 @@ export const ConPersonasSinCuenta: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
-    const table = within(within(canvasElement).getByRole('table'))
+    const table = within(within(canvasElement).getByRole('region', { name: 'Personas' }))
     await expect(table.getByText('Diego Sosa')).toBeVisible()
     await expect(table.getAllByText('Sin cuenta')).toHaveLength(2)
     // La sugerencia por teléfono se muestra, pero NUNCA vincula sola.
@@ -254,8 +256,8 @@ export const MuchosRegistros: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    // Header + 50 filas de datos, solo la tabla (desktop) queda en el árbol de accesibilidad.
-    await expect(canvas.getAllByRole('row')).toHaveLength(51)
+    // Un renglón por persona (cada uno es un link a su ficha).
+    await expect(canvas.getAllByRole('link', { name: /^Jugador \d\d/ })).toHaveLength(50)
   },
 }
 
@@ -275,7 +277,7 @@ export const NombresLargos: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
-    const table = within(within(canvasElement).getByRole('table'))
+    const table = within(within(canvasElement).getByRole('region', { name: 'Personas' }))
     await expect(table.getByText('María Fernanda Etcheverry Balcarce Domínguez')).toBeVisible()
   },
 }
@@ -298,11 +300,9 @@ export const ContactoNombreLargo: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
-    // ResponsiveList monta cards Y tabla a la vez (CSS decide cuál se ve) — se
-    // escopea al <ul> de las cards, no a getByText a secas (matchea 2 veces).
-    const cards = within(canvasElement.querySelector('ul')!)
-    const nameEl = cards.getByText('Cliente QA Test con Nombre Bien Largo')
-    await expect(nameEl).toHaveAttribute('title', 'Cliente QA Test con Nombre Bien Largo')
+    const list = within(within(canvasElement).getByRole('region', { name: 'Personas' }))
+    await expect(list.getByText('Cliente QA Test con Nombre Bien Largo')).toBeVisible()
+    await expect(list.getByText('Sin cuenta')).toBeVisible()
   },
 }
 
@@ -338,8 +338,9 @@ export const DejaronDeVenir: Story = {
     await expect(pill).toHaveTextContent('Dejaron de venir · 3')
     await expect(filtros.getByRole('link', { name: 'Todas' })).toHaveAttribute('href', '/jugadores')
 
-    const table = within(canvas.getByRole('table'))
-    await expect(table.getByRole('columnheader', { name: 'Última vez' })).toBeVisible()
+    const table = within(canvas.getByRole('region', { name: 'Personas' }))
+    // Una por persona: las tres tienen fecha de la última vez.
+    await expect(table.getAllByText('Última vez', { exact: false })).toHaveLength(3)
     await expect(table.getByText('hace 5 semanas')).toBeVisible()
     await expect(table.getByText('hace 7 semanas')).toBeVisible()
     await expect(table.getByText('hace 5 meses')).toBeVisible()
@@ -377,7 +378,7 @@ export const DejaronDeVenirSinLink: Story = {
     clients: [jugador({ lastActiveAt: '2026-09-17T15:00:00Z' })],
   },
   play: async ({ canvasElement }) => {
-    const table = within(within(canvasElement).getByRole('table'))
+    const table = within(within(canvasElement).getByRole('region', { name: 'Personas' }))
     const wa = table.getByRole('link', { name: 'Escribirle por WhatsApp a Tomás Ibáñez' })
     await expect(new URL(wa.getAttribute('href') ?? '').searchParams.get('text')).toBe(
       'Hola Tomás! ¿Cómo andás? Te escribimos de El Vagón. Hace un tiempo que no te vemos por acá.',

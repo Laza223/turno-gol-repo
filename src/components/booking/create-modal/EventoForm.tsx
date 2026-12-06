@@ -147,10 +147,16 @@ export function EventoForm({
 
   /** Igual que en Turno fijo: el mes o el pack del evento semanal se rehacen con el precio nuevo. */
   function resyncWeeklyAgreed(start: string, end: string) {
-    if (repeatMode !== 'weekly' || weeklyBillingMode === 'per_session') return
+    // "Sin costo" no tiene precio que rehacer.
+    if (priceMode === 'free') return
+    if (weeklyBillingMode === 'per_session') {
+      setWeeklyAgreedCents(null)
+      return
+    }
     const unit = priceForRange(pricing, slot.date, start, end)
-    if (unit == null) return
-    setWeeklyAgreedCents(unit * (weeklyBillingMode === 'pack' ? weeklyPackCredits : 4))
+    setWeeklyAgreedCents(
+      unit == null ? null : unit * (weeklyBillingMode === 'pack' ? weeklyPackCredits : 4),
+    )
   }
 
   function handleStartChange(next: string) {
@@ -725,6 +731,8 @@ export function EventoForm({
               perSessionExtra={freeLink}
               perSessionFallback={freeLine}
             />
+            {/* Por mes o pack con "Sin costo": que siga a mano la salida a "Ponerle precio". */}
+            {priceMode === 'free' && weeklyBillingMode !== 'per_session' && freeLine}
           </>
         )}
       </DialogBody>

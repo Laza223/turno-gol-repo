@@ -86,10 +86,14 @@ export function TurnoFijoForm({
    * hora, ese monto se rehace con el precio nuevo: si no, se cobraba el del horario anterior.
    */
   function resyncAgreed(start: string, end: string) {
-    if (billingMode === 'per_session') return
+    // En "Por cada turno" se borra: al volver a "Por mes" se propone de nuevo con el precio nuevo.
+    if (billingMode === 'per_session') {
+      setAgreedAmountCents(null)
+      return
+    }
     const unit = priceForRange(pricing, slot.date, start, end)
-    if (unit == null) return
-    setAgreedAmountCents(unit * (billingMode === 'pack' ? packCredits : 4))
+    // Sin precio en el horario nuevo, mejor el campo vacío y obligatorio que el monto del anterior.
+    setAgreedAmountCents(unit == null ? null : unit * (billingMode === 'pack' ? packCredits : 4))
   }
 
   function handleStartChange(next: string) {

@@ -330,6 +330,32 @@ describe('Turno fijo', () => {
     })
   })
 
+  it('por mes: ida y vuelta por "Por cada turno" y cambio de horario, el mes sale del precio nuevo', async () => {
+    createAbonadoAction.mockResolvedValueOnce({
+      success: true,
+      abonado: { id: 'a1' },
+      slotsGenerated: 4,
+      conflictDates: [],
+    })
+    renderModal()
+    pickType('Turno fijo')
+    fireEvent.change(body().getByLabelText('Nombre de contacto'), {
+      target: { value: 'Escuelita' },
+    })
+    fireEvent.click(body().getByRole('radio', { name: 'Por mes' }))
+    fireEvent.click(body().getByRole('radio', { name: 'Por cada turno' }))
+    fireEvent.change(body().getByLabelText('hasta'), { target: { value: '20:00' } })
+    fireEvent.click(body().getByRole('radio', { name: 'Por mes' }))
+    submit('Crear turno fijo')
+
+    await waitFor(() => expect(createAbonadoAction).toHaveBeenCalled())
+    // 2 h a $ 15.000 la hora = $ 30.000 por turno; el mes, 4 turnos.
+    expect(createAbonadoAction.mock.calls[0]![0]).toMatchObject({
+      billingMode: 'monthly',
+      agreedAmount: 12000000,
+    })
+  })
+
   it('muestra las fechas en conflicto que devuelve el servidor', async () => {
     const { toast } = await import('@/hooks/use-toast')
     createAbonadoAction.mockResolvedValueOnce({

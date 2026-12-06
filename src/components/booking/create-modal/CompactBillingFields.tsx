@@ -330,8 +330,8 @@ function PackCount({
         value={value}
         onChange={(e) => {
           // Mientras lo borran para escribir otro número, no se toca la cantidad.
-          const n = Number(e.target.value)
-          if (e.target.value === '' || !Number.isFinite(n)) return
+          const n = e.target.value ? Number(e.target.value) : Number.NaN
+          if (Number.isNaN(n)) return
           onChange(n)
         }}
         aria-label="Cantidad de turnos del pack"

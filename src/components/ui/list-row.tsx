@@ -32,6 +32,104 @@ const ACTIONS_PAD = 'pb-3 pl-[13px] pr-4 lg:pl-[17px] lg:pr-5'
 const HOVER =
   'transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 
+/** El texto de la izquierda: quién o qué, la línea gris y, si hay, una tercera línea. */
+function RowText({
+  title,
+  titleAside,
+  subtitle,
+  below,
+}: {
+  title: ReactNode
+  titleAside?: ReactNode
+  subtitle?: ReactNode
+  below?: ReactNode
+}) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="line-clamp-2 min-w-0 break-words text-sm font-semibold text-foreground">
+          {title}
+        </span>
+        {titleAside}
+      </span>
+      {subtitle && (
+        <span className="mt-0.5 line-clamp-2 break-words text-xs tabular-nums text-muted-foreground">
+          {subtitle}
+        </span>
+      )}
+      {below && <span className="mt-1.5 block">{below}</span>}
+    </span>
+  )
+}
+
+/** La derecha: el monto (en su color y negrita si tiene tono) y, abajo, la palabra de estado. */
+function RowEnd({ amount, status }: { amount?: ListRowText; status?: ListRowText }) {
+  if (!amount?.text && !status?.text) return null
+  return (
+    <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+      {amount?.text && (
+        <span
+          className={cn(
+            'whitespace-nowrap text-sm tabular-nums',
+            amount.tone ? cn(TONE_TEXT[amount.tone], 'font-semibold') : 'text-foreground',
+          )}
+        >
+          {amount.text}
+        </span>
+      )}
+      {status?.text && (
+        <span
+          className={cn(
+            'whitespace-nowrap text-xs font-medium',
+            status.tone ? TONE_TEXT[status.tone] : 'text-muted-foreground',
+          )}
+        >
+          {status.text}
+        </span>
+      )}
+    </span>
+  )
+}
+
+const ROW_CLASS = cn('flex min-h-14 w-full items-start gap-3 text-left', LIST_ROW_PAD)
+
+/** La fila en sí: un link (`href`), un botón (`onClick`) o nada que se toque. */
+function RowMain({
+  href,
+  onClick,
+  ariaLabel,
+  ariaHaspopup,
+  children,
+}: {
+  href?: string
+  onClick?: () => void
+  ariaLabel?: string
+  ariaHaspopup?: 'dialog'
+  children: ReactNode
+}) {
+  if (href) {
+    return (
+      <Link href={href} aria-label={ariaLabel} className={cn(ROW_CLASS, HOVER)}>
+        {children}
+      </Link>
+    )
+  }
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={ariaLabel}
+        aria-haspopup={ariaHaspopup}
+        className={cn(ROW_CLASS, HOVER)}
+      >
+        {children}
+      </button>
+    )
+  }
+  return <div className={ROW_CLASS}>{children}</div>
+}
+
 /**
  * El renglón de lista del panel (tarjetas y listas, 2026-12-05; antes, auditoría mobile P7).
  * A la izquierda quién o qué en negrita (hasta dos renglones) y una línea gris con el cuándo y
@@ -89,91 +187,28 @@ export function ListRow({
   className?: string
   item?: boolean
 }) {
+  const Wrapper = item ? 'li' : 'div'
   const stripe = tone === undefined ? status?.tone : tone
-  const hasRight = Boolean(amount?.text || status?.text)
-  const tappable = Boolean(href || onClick)
-  const body = (
-    <>
-      {leading && <span className="mt-0.5 shrink-0 text-muted-foreground">{leading}</span>}
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="line-clamp-2 min-w-0 break-words text-sm font-semibold text-foreground">
-            {title}
-          </span>
-          {titleAside}
-        </span>
-        {subtitle && (
-          <span className="mt-0.5 line-clamp-2 break-words text-xs tabular-nums text-muted-foreground">
-            {subtitle}
-          </span>
+  return (
+    <Wrapper className={cn(rowStripe(stripe), className)}>
+      <RowMain href={href} onClick={onClick} ariaLabel={ariaLabel} ariaHaspopup={ariaHaspopup}>
+        {leading && <span className="mt-0.5 shrink-0 text-muted-foreground">{leading}</span>}
+        <RowText title={title} titleAside={titleAside} subtitle={subtitle} below={below} />
+        <RowEnd amount={amount} status={status} />
+        {aside}
+        {(href || onClick) && (
+          <ChevronRight
+            aria-hidden
+            className="size-5 shrink-0 self-center text-muted-foreground/70"
+          />
         )}
-        {below && <span className="mt-1.5 block">{below}</span>}
-      </span>
-      {hasRight && (
-        <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-          {amount?.text && (
-            <span
-              className={cn(
-                'whitespace-nowrap text-sm tabular-nums',
-                amount.tone ? cn(TONE_TEXT[amount.tone], 'font-semibold') : 'text-foreground',
-              )}
-            >
-              {amount.text}
-            </span>
-          )}
-          {status?.text && (
-            <span
-              className={cn(
-                'whitespace-nowrap text-xs font-medium',
-                status.tone ? TONE_TEXT[status.tone] : 'text-muted-foreground',
-              )}
-            >
-              {status.text}
-            </span>
-          )}
-        </span>
-      )}
-      {aside}
-      {tappable && (
-        <ChevronRight
-          aria-hidden
-          className="size-5 shrink-0 self-center text-muted-foreground/70"
-        />
-      )}
-    </>
-  )
-  const rowClass = cn('flex min-h-14 w-full items-start gap-3 text-left', LIST_ROW_PAD)
-  const main = href ? (
-    <Link href={href} aria-label={ariaLabel} className={cn(rowClass, HOVER)}>
-      {body}
-    </Link>
-  ) : onClick ? (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={ariaLabel}
-      aria-haspopup={ariaHaspopup}
-      className={cn(rowClass, HOVER)}
-    >
-      {body}
-    </button>
-  ) : (
-    <div className={rowClass}>{body}</div>
-  )
-  const content = (
-    <>
-      {main}
+      </RowMain>
       {actions && (
         <div className={cn('grid gap-2 lg:flex lg:flex-wrap lg:justify-end', ACTIONS_PAD)}>
           {actions}
         </div>
       )}
-    </>
-  )
-  return item ? (
-    <li className={cn(rowStripe(stripe), className)}>{content}</li>
-  ) : (
-    <div className={cn(rowStripe(stripe), className)}>{content}</div>
+    </Wrapper>
   )
 }
 

@@ -35,3 +35,10 @@ export function threeInARow(active: boolean): string {
  * columnas queden alineadas.
  */
 export const WHO_GRID = 'grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]'
+
+/** Los medios en un renglón con el ancho de su texto en la compu, de a dos en el teléfono (como Caja Rápida). */
+export const METHOD_ROW =
+  'grid grid-cols-2 gap-1.5 md:flex md:flex-nowrap md:[&>*]:flex-auto md:[&>*]:whitespace-nowrap'
+
+/** De a tres o más en fila, sin circulito y con tilde la elegida. */
+export const tickChip = (active: boolean) => choiceChipClass(active, { dot: false })

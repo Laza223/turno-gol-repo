@@ -137,8 +137,9 @@ export function BookingFormModal({
   // puede encontrar ocupada después: ahí avisa, pero la opción no desaparece del select).
   const startOptions = useMemo(() => {
     const free = freeStartTimes({ slots: daySlots, courtBookings, isPast: isSlotPast })
-    if (free.includes(slot.timeStart)) return free
-    return daySlots.filter((s) => s === slot.timeStart || free.includes(s))
+    const freeSet = new Set(free)
+    if (freeSet.has(slot.timeStart)) return free
+    return daySlots.filter((s) => s === slot.timeStart || freeSet.has(s))
   }, [daySlots, courtBookings, isSlotPast, slot.timeStart])
 
   function handleSuccess(booking?: BookingRow) {

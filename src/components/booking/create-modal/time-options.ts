@@ -168,14 +168,15 @@ export function freeRunsOfDay(params: {
   }
   close()
 
+  const slotOrder = new Map(params.slots.map((s, i) => [s, i]))
   const kept = [
     ...new Set(
       params.courtBookings
         .filter((b) => occupiesGrid(b) && b.type !== 'block')
         .map((b) => b.timeStart.slice(0, 5))
-        .filter((t) => params.slots.includes(t) && !params.isPast(t)),
+        .filter((t) => slotOrder.has(t) && !params.isPast(t)),
     ),
-  ].sort((a, b) => params.slots.indexOf(a) - params.slots.indexOf(b))
+  ].sort((a, b) => slotOrder.get(a)! - slotOrder.get(b)!)
 
   return { runs, kept }
 }

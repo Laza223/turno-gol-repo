@@ -356,6 +356,33 @@ describe('Turno fijo', () => {
     })
   })
 
+  it('pack: borrar la cantidad para escribir otra no la pisa con 0 ni con 1', async () => {
+    createAbonadoAction.mockResolvedValueOnce({
+      success: true,
+      abonado: { id: 'a1' },
+      slotsGenerated: 8,
+      conflictDates: [],
+    })
+    renderModal()
+    pickType('Turno fijo')
+    fireEvent.change(body().getByLabelText('Nombre de contacto'), {
+      target: { value: 'Julián' },
+    })
+    fireEvent.change(body().getByLabelText('Teléfono'), { target: { value: '11 2233-4455' } })
+    fireEvent.click(body().getByRole('radio', { name: 'Pack de turnos' }))
+    const count = body().getByLabelText('Cantidad de turnos del pack')
+    fireEvent.click(body().getByRole('button', { name: '8' }))
+    fireEvent.change(count, { target: { value: '' } })
+    submit(/Crear y cobrar/)
+
+    await waitFor(() => expect(createAbonadoAction).toHaveBeenCalled())
+    expect(createAbonadoAction.mock.calls[0]![0]).toMatchObject({
+      billingMode: 'pack',
+      agreedAmount: 12000000,
+      initialSettlement: { kind: 'pack', creditsTotal: 8 },
+    })
+  })
+
   it('muestra las fechas en conflicto que devuelve el servidor', async () => {
     const { toast } = await import('@/hooks/use-toast')
     createAbonadoAction.mockResolvedValueOnce({

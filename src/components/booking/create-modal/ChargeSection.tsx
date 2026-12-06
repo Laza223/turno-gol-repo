@@ -3,17 +3,11 @@
 import { useEffect } from 'react'
 import { Plus, X } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/money-input'
-import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
 import { cn } from '@/lib/utils'
+import { METHOD_ROW, tickChip } from './styles'
 import type { ChargeChoice, DepositMethod } from './types'
-
-/** Los medios en un renglón con el ancho de su texto en la compu, de a dos en el teléfono (como Caja Rápida). */
-export const METHOD_ROW =
-  'grid grid-cols-2 gap-1.5 md:flex md:flex-nowrap md:[&>*]:flex-auto md:[&>*]:whitespace-nowrap'
-
-/** De a tres o más en fila, sin circulito y con tilde la elegida. */
-export const tickChip = (active: boolean) => choiceChipClass(active, { dot: false })
 
 /**
  * "+ Cobrar ahora": cerrado es un botón chico al lado del precio; abierto, una píldora verde con

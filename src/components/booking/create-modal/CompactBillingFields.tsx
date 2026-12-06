@@ -9,9 +9,9 @@ import type { MethodKey } from '@/lib/payment-method'
 import { cn } from '@/lib/utils'
 import type { AbonadoBillingMode } from '@/modules/settlements/settlement.types'
 import { useAbonadoBilling, type InitialSettlementMode } from './AbonadoBillingFields'
-import { ChargeToggle, METHOD_ROW, tickChip } from './ChargeSection'
+import { ChargeToggle } from './ChargeSection'
 import { PriceLine } from './PriceLine'
-import { selectClass } from './styles'
+import { METHOD_ROW, selectClass, tickChip } from './styles'
 
 const BILLING_MODES: Array<{ value: AbonadoBillingMode; label: string }> = [
   { value: 'per_session', label: 'Por cada turno' },
@@ -98,7 +98,6 @@ export function CompactBillingFields({
     })
   const [agreedEditing, setAgreedEditing] = useState(false)
   const [afterPackEditing, setAfterPackEditing] = useState(false)
-  const [monthOpen, setMonthOpen] = useState(false)
 
   const monthOptions = listUpcomingYearMonths(baseYearMonth, 6)
   const monthName = (monthOptions.find((m) => m.value === month)?.label ?? '')
@@ -167,50 +166,15 @@ export function CompactBillingFields({
             }
           />
           {initialSettlement !== 'later' && (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <SegmentedControl
-                  className="flex flex-wrap gap-1.5"
-                  aria-label="Cómo queda el mes"
-                  value={initialSettlement}
-                  onValueChange={handleInitialSettlement}
-                  itemClassName={tickChip}
-                  options={[
-                    { value: 'caja', label: `Cobrar ${monthName}` },
-                    { value: 'already_settled', label: 'Ya lo pagó antes' },
-                  ]}
-                />
-                {monthOpen ? (
-                  <select
-                    aria-label="Mes que cubre"
-                    value={month}
-                    onChange={(e) => onMonthChange(e.target.value)}
-                    className={cn(selectClass, 'ml-auto w-40')}
-                  >
-                    {monthOptions.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setMonthOpen(true)}
-                    className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'ml-auto')}
-                  >
-                    Otro mes
-                  </button>
-                )}
-              </div>
-              {initialSettlement === 'caja' ? (
-                methods
-              ) : (
-                <p className="text-[13px] leading-snug text-muted-foreground">
-                  Los turnos de {monthName} quedan pagos y no suman plata a Caja hoy.
-                </p>
-              )}
-            </div>
+            <MonthlySettlement
+              settlement={initialSettlement}
+              onSettlementChange={handleInitialSettlement}
+              month={month}
+              onMonthChange={onMonthChange}
+              monthOptions={monthOptions}
+              monthName={monthName}
+              methods={methods}
+            />
           )}
         </>
       )}
@@ -218,30 +182,11 @@ export function CompactBillingFields({
       {billingMode === 'pack' && (
         <>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-            <div className="flex items-center gap-1.5">
-              {PACK_PRESETS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={packCredits === n}
-                  onClick={() => handlePackCount(n)}
-                  className={cn(tickChip(packCredits === n), 'px-3')}
-                >
-                  {n}
-                </button>
-              ))}
-              <input
-                id={`${idPrefix}-pack-cantidad`}
-                type="number"
-                min={1}
-                max={52}
-                value={packCredits}
-                onChange={(e) => handlePackCount(Number(e.target.value))}
-                aria-label="Cantidad de turnos del pack"
-                className="h-12 w-14 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
-              />
-              <span className="text-sm text-muted-foreground">turnos</span>
-            </div>
+            <PackCount
+              inputId={`${idPrefix}-pack-cantidad`}
+              value={packCredits}
+              onChange={handlePackCount}
+            />
             {/* El total va al lado de la cantidad: se leen juntos ("4 turnos · $ 52.000 el pack").
                 Al editarlo, o sin precio cargado, baja a su propio renglón. */}
             <div
@@ -275,27 +220,159 @@ export function CompactBillingFields({
             onEditingChange={setAfterPackEditing}
             minCents={1}
           />
-          <div className="space-y-2">
-            <SegmentedControl
-              className="flex flex-wrap gap-1.5"
-              aria-label="Cómo queda el pack"
-              value={initialSettlement === 'already_settled' ? 'already_settled' : 'caja'}
-              onValueChange={(v) => handleInitialSettlement(v)}
-              itemClassName={tickChip}
-              options={[
-                { value: 'caja', label: 'Cobrar ahora' },
-                { value: 'already_settled', label: 'Ya lo pagó antes' },
-              ]}
-            />
-            {initialSettlement === 'already_settled' ? (
-              <p className="text-[13px] leading-snug text-muted-foreground">
-                Cubre los próximos {packCredits} turnos sin sumar plata a Caja hoy.
-              </p>
-            ) : (
-              methods
-            )}
-          </div>
+          <PackSettlement
+            settlement={initialSettlement}
+            onSettlementChange={handleInitialSettlement}
+            packCredits={packCredits}
+            methods={methods}
+          />
         </>
+      )}
+    </div>
+  )
+}
+
+/** Abierto "+ Cobrar ahora" en "Por mes": cobrar el mes o marcarlo pago, el mes que cubre y el medio. */
+function MonthlySettlement({
+  settlement,
+  onSettlementChange,
+  month,
+  onMonthChange,
+  monthOptions,
+  monthName,
+  methods,
+}: {
+  settlement: InitialSettlementMode
+  onSettlementChange: (next: InitialSettlementMode) => void
+  month: string
+  onMonthChange: (ym: string) => void
+  monthOptions: Array<{ value: string; label: string }>
+  monthName: string
+  methods: ReactNode
+}) {
+  const [monthOpen, setMonthOpen] = useState(false)
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <SegmentedControl
+          className="flex flex-wrap gap-1.5"
+          aria-label="Cómo queda el mes"
+          value={settlement}
+          onValueChange={onSettlementChange}
+          itemClassName={tickChip}
+          options={[
+            { value: 'caja', label: `Cobrar ${monthName}` },
+            { value: 'already_settled', label: 'Ya lo pagó antes' },
+          ]}
+        />
+        {monthOpen ? (
+          <select
+            aria-label="Mes que cubre"
+            value={month}
+            onChange={(e) => onMonthChange(e.target.value)}
+            className={cn(selectClass, 'ml-auto w-40')}
+          >
+            {monthOptions.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMonthOpen(true)}
+            className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'ml-auto')}
+          >
+            Otro mes
+          </button>
+        )}
+      </div>
+      {settlement === 'caja' ? (
+        methods
+      ) : (
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          Los turnos de {monthName} quedan pagos y no suman plata a Caja hoy.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** "4 · 8 · [n] turnos". */
+function PackCount({
+  inputId,
+  value,
+  onChange,
+}: {
+  inputId: string
+  value: number
+  onChange: (n: number) => void
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {PACK_PRESETS.map((n) => (
+        <button
+          key={n}
+          type="button"
+          aria-pressed={value === n}
+          onClick={() => onChange(n)}
+          className={cn(tickChip(value === n), 'px-3')}
+        >
+          {n}
+        </button>
+      ))}
+      <input
+        id={inputId}
+        type="number"
+        min={1}
+        max={52}
+        value={value}
+        onChange={(e) => {
+          // Mientras lo borran para escribir otro número, no se toca la cantidad.
+          const n = Number(e.target.value)
+          if (e.target.value === '' || !Number.isFinite(n)) return
+          onChange(n)
+        }}
+        aria-label="Cantidad de turnos del pack"
+        className="h-12 w-14 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+      />
+      <span className="text-sm text-muted-foreground">turnos</span>
+    </div>
+  )
+}
+
+/** El pack siempre se cobra o se marca pago al crearlo. */
+function PackSettlement({
+  settlement,
+  onSettlementChange,
+  packCredits,
+  methods,
+}: {
+  settlement: InitialSettlementMode
+  onSettlementChange: (next: InitialSettlementMode) => void
+  packCredits: number
+  methods: ReactNode
+}) {
+  return (
+    <div className="space-y-2">
+      <SegmentedControl
+        className="flex flex-wrap gap-1.5"
+        aria-label="Cómo queda el pack"
+        value={settlement === 'already_settled' ? 'already_settled' : 'caja'}
+        onValueChange={(v) => onSettlementChange(v)}
+        itemClassName={tickChip}
+        options={[
+          { value: 'caja', label: 'Cobrar ahora' },
+          { value: 'already_settled', label: 'Ya lo pagó antes' },
+        ]}
+      />
+      {settlement === 'already_settled' ? (
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          Cubre los próximos {packCredits} turnos sin sumar plata a Caja hoy.
+        </p>
+      ) : (
+        methods
       )}
     </div>
   )

@@ -24,7 +24,7 @@ import { isDraggableBooking, slotRange, type DragTarget } from '@/lib/booking/gr
 import { slotGates } from './slot-panel/slot-gates'
 import { ClosedDayEmptyState, GridOfflineBanner, NoCourtsEmptyState } from './grid/GridEmptyStates'
 import { moveGridFocus } from './grid/grid-keyboard-nav'
-import type { RenderCanteenDialog, RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
+import type { RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
 import { sumPendingCents, type GridBooking } from '@/lib/booking/grid-cells'
 import { operatingTodayOf } from '@/lib/booking/operating-today'
 import type { CourtRow } from '@/modules/courts/court.types'
@@ -86,8 +86,6 @@ type Props = {
    * que corren las stories, que no pueden importar Server Actions.
    */
   slotPanelActions?: SlotPanelActions
-  /** Se reenvía tal cual al panel del turno — ver `RenderCanteenDialog`. */
-  renderCanteenDialog?: RenderCanteenDialog
   /** El modal de cobro de Hoy (paso 3) — ver `RenderChargeModal`. Sin esto, tocar un turno no abre nada. */
   renderChargeModal?: RenderChargeModal
   /**
@@ -134,7 +132,6 @@ export function BookingGrid({
   checkAvailabilityAction,
   searchPlayersAction,
   slotPanelActions,
-  renderCanteenDialog,
   renderChargeModal,
   renderStoryDialog,
   renderChargeMany,
@@ -484,7 +481,6 @@ export function BookingGrid({
         onMutated={handleSlotMutated}
         hasEnded={detailBooking ? isSlotPast(detailBooking.timeEnd) : false}
         courts={courts}
-        renderCanteenDialog={renderCanteenDialog}
         slotPanelActions={slotPanelActions}
         nowMs={nowMs}
         batchSettlementOpen={batchDialogOpen}

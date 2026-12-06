@@ -36,6 +36,7 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_tenant_unavailable: 'Ese complejo no está disponible para armar partidos. Elegí otro.',
   rival_welcome_required: 'Antes de seguir, aceptá las reglas de RIVAL.',
   rival_profile_required: 'Antes de sumarte, contanos tu posición y tu zona.',
+  rival_name_required: 'Antes de seguir, completá tu nombre y apellido.',
   rival_capacity_mismatch: 'Para buscar rival, tu equipo tiene que ser del tamaño del formato.',
 }
 

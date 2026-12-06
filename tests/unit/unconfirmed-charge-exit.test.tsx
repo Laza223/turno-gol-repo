@@ -18,10 +18,10 @@ vi.mock('@/app/(admin)/torneos/actions', () => ({ registerInscriptionPaymentActi
 
 import { StreetMoneyChargeDialog } from '@/app/(admin)/caja/deudas/StreetMoneyChargeDialog'
 import { CobrarVariosDialog } from '@/app/(admin)/dashboard/_components/CobrarVariosDialog'
+import type { CanteenPickerActions } from '@/app/(admin)/dashboard/_components/CanteenPicker'
 import { HoyChargeModal, type HoyCourt } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
 import { HoyShell } from '@/app/(admin)/dashboard/_components/HoyShell'
 import { VenderDialog } from '@/app/(admin)/dashboard/_components/VenderDialog'
-import { BookingCanteenDialog } from '@/app/(admin)/grilla/_components/BookingCanteenDialog'
 import BookingActions from '@/app/(admin)/reservas/[id]/BookingActions'
 import BookingCharges from '@/app/(admin)/reservas/[id]/BookingCharges'
 import { BookingCard } from '@/components/booking/BookingCard'
@@ -40,6 +40,12 @@ import { canteenProduct } from '@/test/fixtures'
  * registrarlo dos veces vivía en el componente que lo mandó, así que cualquier salida
  * que lo desmontara la perdía, y volver a cobrar la parte la anotaba de nuevo.
  * Decisión del dueño (2026-12-03): se puede salir y la duda queda guardada.
+ *
+ * Caja Rápida (2026-12-04): el cobro por jugador ya no es una pestaña con "Pagó uno" sino
+ * el contador "N jug." + el botón "Sumar pago de $ X"; con la duda abierta el bloque de
+ * cobro desaparece y queda solo el reintento. Las acciones del turno (saldar, no pagó,
+ * cancelar, ausente, editar) viven en el menú "Más acciones del turno" y la cantina en
+ * "Sumar cantina al turno". Las tarjetas de "Cobrar varios" conservan su "Pagó uno".
  */
 
 const NOW_MS = Date.parse('2026-09-18T00:05:00Z') // 21:05 ART
@@ -132,7 +138,20 @@ function shell(
   )
 }
 
-function modal(actions: SlotPanelActions, props: { onClose?: () => void } = {}) {
+const PRODUCT = canteenProduct()
+
+/** El catálogo de "Sumar cantina al turno": un producto, y anotarlo cuesta lo que él. */
+function canteenActions(createTabAction: () => Promise<unknown> = ok()): CanteenPickerActions {
+  return {
+    listCatalogAction: vi.fn(async () => ({ success: true as const, products: [PRODUCT] })),
+    createTabAction,
+  } as unknown as CanteenPickerActions
+}
+
+function modal(
+  actions: SlotPanelActions,
+  props: { onClose?: () => void; canteen?: CanteenPickerActions } = {},
+) {
   return (
     <HoyChargeModal
       booking={ended()}
@@ -143,7 +162,7 @@ function modal(actions: SlotPanelActions, props: { onClose?: () => void } = {}) 
       nowMs={NOW_MS}
       isRefreshing={false}
       actions={actions}
-      renderCanteenDialog={() => null}
+      canteen={props.canteen}
       onClose={props.onClose ?? vi.fn()}
       onMutated={vi.fn()}
     />
@@ -168,17 +187,21 @@ function doubt(overrides: Partial<ChargeAttempt> = {}) {
 const retryButton = () => screen.queryByRole('button', { name: /^Reintentar cobro de/ })
 const findRetry = () => screen.findByRole('button', { name: /^Reintentar cobro de/ })
 
+/** El contador de jugadores ("1 jug. $ 6.000"): elige cobrar lo de un jugador. */
+const playersToggle = () => screen.getByRole('button', { name: /\d+ jug\./ })
+
 async function perPlayerTab() {
-  fireEvent.click(await screen.findByRole('radio', { name: 'Por jugador' }))
+  fireEvent.click(await screen.findByRole('button', { name: /\d+ jug\./ }))
 }
+
+const PAY_ONE = /^Sumar pago de/
 
 /** Salir con la duda y cobrar piden datos nuevos; mientras llegan, nada responde. */
 async function refreshed(times = 1) {
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(times))
 }
 
-const tabsBack = () =>
-  waitFor(() => expect(screen.getByRole('radio', { name: 'Por jugador' })).toBeEnabled())
+const tabsBack = () => waitFor(() => expect(playersToggle()).toBeEnabled())
 
 async function clickWhenBack(button: HTMLElement) {
   await waitFor(() => expect(button).toBeEnabled())
@@ -187,7 +210,7 @@ async function clickWhenBack(button: HTMLElement) {
 
 async function payOneAndLoseConnection() {
   await perPlayerTab()
-  fireEvent.click(await screen.findByRole('button', { name: /^Pagó uno/ }))
+  fireEvent.click(await screen.findByRole('button', { name: PAY_ONE }))
   await findRetry()
 }
 
@@ -227,10 +250,13 @@ describe('Hoy: salir con un cobro sin confirmar', () => {
     await refreshed()
 
     openBooking()
-    // Con la duda abierta no se arma otro cobro: ni otra pestaña ni el botón de cobrar.
-    expect(await screen.findByRole('radio', { name: 'Por jugador' })).toBeDisabled()
+    const retry = await findRetry()
+    // Con la duda abierta no se arma otro cobro: ni contador de jugadores ni botón de cobrar.
+    expect(screen.queryByRole('form', { name: 'Cobrar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /\d+ jug\./ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Cobrar \$/ })).toBeNull()
-    await clickWhenBack(await findRetry())
+    expect(screen.queryByRole('button', { name: PAY_ONE })).toBeNull()
+    await clickWhenBack(retry)
 
     await waitFor(() => expect(server.keys).toHaveLength(2))
     expect(server.keys[1]).toBe(server.keys[0])
@@ -256,7 +282,7 @@ describe('Hoy: salir con un cobro sin confirmar', () => {
     await refreshed()
     await tabsBack()
     await perPlayerTab()
-    fireEvent.click(screen.getByRole('button', { name: /^Pagó uno/ }))
+    fireEvent.click(screen.getByRole('button', { name: PAY_ONE }))
     await waitFor(() => expect(server.keys).toHaveLength(2))
     expect(server.keys[1]).not.toBe(server.keys[0])
 
@@ -326,22 +352,26 @@ describe('modal de un turno con un cobro sin confirmar', () => {
     expect(retryButton()).toBeEnabled()
   })
 
-  it.each([
-    'Marcar como saldado',
-    'No pagó',
-    'Cancelar reserva',
-    'Marcar ausente',
-    'Sumar cantina',
-  ])('"%s" queda trabado, también al reabrir', async (label) => {
-    const actions = chargeActions()
-    const view = render(modal(actions))
-    expect(screen.getByRole('button', { name: label })).toBeEnabled()
-    await payOneAndLoseConnection()
-    expect(screen.getByRole('button', { name: label })).toBeDisabled()
-    view.unmount()
-    render(modal(actions))
-    expect(screen.getByRole('button', { name: label })).toBeDisabled()
-  })
+  // El ⋯ junta saldar, no pagó, cancelar, ausente, editar y reprogramar: apagado el botón,
+  // ninguna se puede abrir. Cantina es su propio botón.
+  it.each(['Más acciones del turno', 'Sumar cantina al turno'])(
+    '"%s" queda trabado, también al reabrir',
+    async (label) => {
+      const actions = chargeActions({
+        listBookingConsumosAction: vi.fn(async () => ({ success: true as const, consumos: [] })),
+        settleTabAction: ok() as never,
+        cancelTabAction: ok() as never,
+      })
+      const canteen = canteenActions()
+      const view = render(modal(actions, { canteen }))
+      await waitFor(() => expect(screen.getByRole('button', { name: label })).toBeEnabled())
+      await payOneAndLoseConnection()
+      expect(screen.getByRole('button', { name: label })).toBeDisabled()
+      view.unmount()
+      render(modal(actions, { canteen }))
+      expect(screen.getByRole('button', { name: label })).toBeDisabled()
+    },
+  )
 
   it('el menú de editar queda trabado', async () => {
     render(modal(chargeActions()))
@@ -359,15 +389,15 @@ describe('modal de un turno con un cobro sin confirmar', () => {
     const actions = chargeActions({ completeAndChargeBookingAction })
     const view = render(modal(actions))
     await perPlayerTab()
-    fireEvent.click(screen.getByRole('button', { name: /^Pagó uno/ }))
+    fireEvent.click(screen.getByRole('button', { name: PAY_ONE }))
     view.unmount()
 
     const onClose = vi.fn()
     render(modal(actions, { onClose }))
     await perPlayerTab()
-    // El cobro va saliendo desde la otra pantalla: este deslizable no se usó, así que dice lo
-    // suyo ("Cobrar…") pero queda trabado.
-    expect(screen.getByRole('button', { name: /Procesando|^Pagó uno|^Cobrar/ })).toBeDisabled()
+    // El cobro va saliendo desde la otra pantalla: este botón no se usó, así que dice lo
+    // suyo ("Sumar pago de…") pero queda trabado.
+    expect(screen.getByRole('button', { name: /Procesando|^Sumar pago de|^Cobrar/ })).toBeDisabled()
     // El envío salió de otra pantalla: esta se puede cerrar igual.
     pressEscape()
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -419,7 +449,12 @@ describe('descartar un cobro sin confirmar', () => {
     await clickWhenBack(screen.getByRole('button', { name: 'Descartar' }))
 
     expect(retryButton()).toBeNull()
-    expect(screen.getByRole('button', { name: 'Marcar como saldado' })).toBeEnabled()
+    // El turno quedó libre: el menú vuelve a andar y ofrece saldar.
+    const more = screen.getByRole('button', { name: 'Más acciones del turno' })
+    await waitFor(() => expect(more).toBeEnabled())
+    fireEvent.pointerDown(more, { button: 0, ctrlKey: false })
+    fireEvent.click(more)
+    expect(await screen.findByRole('menuitem', { name: 'Marcar como saldado' })).toBeInTheDocument()
     view.unmount()
     render(modal(actions))
     expect(retryButton()).toBeNull()
@@ -536,7 +571,6 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     const server = lostResponseServer()
     const actions = chargeActions({ addBookingChargeAction: server.action })
     const view = render(page(actions))
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await findRetry()
     view.unmount()
@@ -552,10 +586,14 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     router.refresh.mockImplementationOnce(() => new Promise<void>((resolve) => (arrive = resolve)))
     doubt()
     render(page(chargeActions()))
-    const add = () => screen.getByRole('button', { name: 'Agregar cobro' })
+    // Sin el formulario no hay con qué cobrar: vuelve recién con los datos nuevos.
+    const add = () => screen.getByRole('button', { name: /^Cobrar/ })
 
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
-    await waitFor(() => expect(add()).toBeDisabled())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Descartar' })).toBeNull())
+    expect(
+      screen.queryByRole('button', { name: /^Cobrar/ })?.hasAttribute('disabled') ?? true,
+    ).toBe(true)
 
     // Se contesta antes de terminar: una transición colgada traba las de otros archivos.
     await act(async () => arrive())
@@ -611,34 +649,43 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     )
     const cancel = () => screen.getByRole('button', { name: 'Cancelar reserva' })
     expect(cancel()).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await findRetry()
     expect(cancel().hasAttribute('disabled')).toBe(locked)
   })
 })
 
-describe('cantina de un turno con una venta sin confirmar', () => {
-  it('"Editar productos" no se lleva la pantalla', async () => {
-    const product = canteenProduct()
-    render(
-      <BookingCanteenDialog
-        open
-        onOpenChange={vi.fn()}
-        bookingId="b1"
-        displayName={null}
-        listCatalogAction={async () => ({ success: true, products: [product] })}
-        sellTicketAction={vi.fn(async () => {
-          throw new TypeError('Failed to fetch')
-        })}
-      />,
-    )
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${product.name}`) }))
-    fireEvent.click(screen.getByRole('button', { name: /^Cobrar \$/ }))
-    await findRetry()
+describe('cantina de un turno con una anotada sin confirmar', () => {
+  it('un corte al anotar avisa y, al reintentar, viaja con la misma clave: no se anota dos veces', async () => {
+    const createTabAction = vi
+      .fn<(input: { clientIdempotencyKey: string }) => Promise<unknown>>()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ success: true, tabId: 't1', total: PRODUCT.price })
+    const actions = chargeActions({
+      listBookingConsumosAction: vi.fn(async () => ({ success: true as const, consumos: [] })),
+      settleTabAction: ok() as never,
+      cancelTabAction: ok() as never,
+    })
+    render(modal(actions, { canteen: canteenActions(createTabAction as never) }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Editar productos' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Sumar cantina al turno' })).toBeEnabled(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar cantina al turno' }))
+    fireEvent.click(await screen.findByRole('button', { name: `Uno más de ${PRODUCT.name}` }))
+    const sumar = () => screen.getByRole('button', { name: /a la cuenta$/ })
+    fireEvent.click(sumar())
+
+    expect(await screen.findByText(/Se cortó la conexión/)).toBeInTheDocument()
+    expect(createTabAction).toHaveBeenCalledTimes(1)
+    // Ni se fue de la pantalla ni se perdió lo elegido: sigue en el catálogo para reintentar.
     expect(router.push).not.toHaveBeenCalled()
+    await waitFor(() => expect(sumar()).toBeEnabled())
+    fireEvent.click(sumar())
+
+    await waitFor(() => expect(createTabAction).toHaveBeenCalledTimes(2))
+    const [first, second] = createTabAction.mock.calls.map((c) => c[0].clientIdempotencyKey)
+    expect(second).toBe(first)
   })
 })
 

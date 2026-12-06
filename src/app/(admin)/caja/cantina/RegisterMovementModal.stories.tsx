@@ -64,6 +64,8 @@ const meta = {
         settlementId: null,
         tournamentTeamId: null,
         bookingTeam: null,
+        bookingPlayerCount: null,
+        reversesCashFlowId: null,
         registeredBy: 's-1',
         occurredAt: new Date(),
         createdAt: new Date(),

@@ -1,4 +1,5 @@
 import { and, eq, inArray, lt, gte, sql } from 'drizzle-orm'
+import { activeCashFlowSql } from '@/modules/cashflow/cashflow.service'
 import { withTenantContext, type DbTx } from '@/shared/db/client'
 import { cashFlows, bookings, bookingSettlements, courts } from '@/shared/db/schema'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -91,7 +92,9 @@ async function fetchPeriodAgg(
             courtId: courts.id,
             courtName: courts.name,
             income: sql<string>`CAST(COALESCE(SUM(${cashFlows.amount}), 0) AS BIGINT)`,
-            bookingCount: sql<string>`CAST(COUNT(DISTINCT ${cashFlows.bookingId}) AS BIGINT)`,
+            // Un turno con solo un cobro anulado no cuenta como turno cobrado (migr. 125);
+            // el ingreso ya se netea solo con la anulación negativa.
+            bookingCount: sql<string>`CAST(COUNT(DISTINCT ${cashFlows.bookingId}) FILTER (WHERE ${activeCashFlowSql('cash_flows')}) AS BIGINT)`,
           })
           .from(cashFlows)
           .leftJoin(

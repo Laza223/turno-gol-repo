@@ -5,36 +5,22 @@ import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { BookingGrid } from '@/components/booking/BookingGrid'
 import { WeekGrid } from '@/components/booking/WeekGrid'
-import type {
-  RenderCanteenDialog,
-  RenderChargeModal,
-} from '@/components/booking/slot-panel/actions'
+import type { RenderChargeModal } from '@/components/booking/slot-panel/actions'
 import type { CourtRow } from '@/modules/courts/court.types'
-import type {
-  CreateTabForBooking,
-  ListCanteenCatalog,
-  SellTicketForBooking,
-} from './_components/BookingCanteenDialog'
+import type { CanteenPickerActions } from '@/app/(admin)/dashboard/_components/CanteenPicker'
 import type { TrackStoryExport } from './_components/StoryShareDialog'
 
 /**
  * Capa mínima entre la página (server) y la grilla (client) cuya razón de
  * existir es inyectar lo que sólo puede vivir bajo `@/app`.
  *
- * El diálogo de cantina reusa el `TicketPanel` de /caja/cantina, y desde el
- * paso 3 (docs/decisions/2026-09-24-navegacion-panel.md) tocar un turno abre
- * el MISMO modal de cobro de Hoy — los dos siguen viviendo donde ya vivían
- * (`app/(admin)/grilla/_components` y `app/(admin)/dashboard/_components`): un
- * componente de `@/components` que importa de `@/app` está en el lugar
- * equivocado. Y una Server Component no puede pasar un componente por prop
- * (sólo elementos y Server Actions), así que las dos fábricas se arman acá,
- * del lado del cliente, y bajan como `renderCanteenDialog`/`renderChargeModal`.
+ * Desde el paso 3 (docs/decisions/2026-09-24-navegacion-panel.md) tocar un turno
+ * abre el MISMO modal de cobro de Hoy, que vive en `app/(admin)/dashboard/_components`:
+ * un componente de `@/components` que importa de `@/app` está en el lugar
+ * equivocado. Y una Server Component no puede pasar un componente por prop (sólo
+ * elementos y Server Actions), así que la fábrica se arma acá, del lado del
+ * cliente, y baja como `renderChargeModal`.
  */
-
-const BookingCanteenDialog = dynamic(
-  () => import('./_components/BookingCanteenDialog').then((m) => m.BookingCanteenDialog),
-  { ssr: false },
-)
 
 const StoryShareDialog = dynamic(
   () => import('./_components/StoryShareDialog').then((m) => m.StoryShareDialog),
@@ -56,14 +42,10 @@ const HoyChargeModal = dynamic(
 
 type Props = Omit<
   ComponentProps<typeof BookingGrid>,
-  'renderCanteenDialog' | 'renderChargeModal' | 'renderStoryDialog' | 'renderChargeMany'
+  'renderChargeModal' | 'renderStoryDialog' | 'renderChargeMany'
 > & {
-  /** Sin esto la grilla funciona igual, sólo que el panel no ofrece cantina. */
-  canteen?: {
-    listCatalogAction: ListCanteenCatalog
-    sellTicketAction: SellTicketForBooking
-    createTabAction: CreateTabForBooking
-  }
+  /** Sin esto la grilla funciona igual, sólo que el cobro no ofrece "+ Cantina". */
+  canteen?: CanteenPickerActions
   /** Horas de anticipación de la política de cancelación, para el aviso de seña del modal. */
   cancellationPolicyHours: number
   lateCancelHours?: number
@@ -110,17 +92,6 @@ export function GrillaView({
 }: Props) {
   usePinnedDate(gridProps.date)
 
-  const renderCanteenDialog: RenderCanteenDialog | undefined = canteen
-    ? ({ canNoteConsumo, ...args }) => (
-        <BookingCanteenDialog
-          {...args}
-          listCatalogAction={canteen.listCatalogAction}
-          sellTicketAction={canteen.sellTicketAction}
-          createTabAction={canNoteConsumo ? canteen.createTabAction : undefined}
-        />
-      )
-    : undefined
-
   // Sin acciones (stories/tests que no las cablean) el modal no puede ofrecer
   // nada de todos modos: mismo criterio que `slotPanelActions` opcional en
   // BookingGrid — no se ofrece detalle, no se rompe nada.
@@ -136,7 +107,7 @@ export function GrillaView({
         isRefreshing={args.isRefreshing}
         hasEnded={args.hasEnded}
         actions={args.actions}
-        renderCanteenDialog={args.renderCanteenDialog}
+        canteen={canteen}
         onClose={args.onClose}
         onMutated={args.onMutated}
         cancellationPolicyHours={cancellationPolicyHours}
@@ -161,7 +132,6 @@ export function GrillaView({
         checkAvailabilityAction={gridProps.checkAvailabilityAction}
         searchPlayersAction={gridProps.searchPlayersAction}
         slotPanelActions={gridProps.slotPanelActions}
-        renderCanteenDialog={renderCanteenDialog}
         renderChargeModal={renderChargeModal}
       />
     )
@@ -182,7 +152,6 @@ export function GrillaView({
             )
           : undefined
       }
-      renderCanteenDialog={renderCanteenDialog}
       // Sin acciones (stories/tests) no hay con qué cobrar: no se ofrece el botón.
       renderChargeMany={
         gridProps.slotPanelActions

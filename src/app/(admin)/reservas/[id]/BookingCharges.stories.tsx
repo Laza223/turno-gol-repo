@@ -124,7 +124,9 @@ export const SinCargos: Story = {
     await expect(canvas.queryByText(/^Cobro ·/)).toBeNull()
     // priceSnapshot 15.000 - seña pagada 4.500 = saldo pendiente 10.500.
     await expect(canvas.getByText('$ 10.500')).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Agregar cobro' })).toBeVisible()
+    // La Caja Rápida a la vista, sin un paso para abrirla: el monto precargado con lo que falta.
+    await expect(canvas.getByLabelText('Monto')).toHaveValue('10.500')
+    await expect(canvas.getByRole('button', { name: /^Cobrar/ })).toBeVisible()
   },
 }
 
@@ -137,8 +139,8 @@ export const ConCargosYTotal: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('Cobro · Transferencia')).toBeVisible()
-    await expect(canvas.getByText('$ 3.000')).toBeVisible()
+    const pagos = canvas.getByRole('region', { name: 'Pagos del turno' })
+    await expect(pagos).toHaveTextContent(/3\.000 · Transferencia/)
     // Pagado = seña 4.500 + cobro 3.000 = 7.500. También es el saldo pendiente
     // (15.000 - 7.500), así que "$ 7.500" aparece dos veces (Pagado y Saldo pendiente).
     await expect(canvas.getByText('Pagado')).toBeVisible()
@@ -161,16 +163,16 @@ export const PagadoCompleto: Story = {
     // Pagado = seña 4.500 + cobro 10.500 = 15.000, igual al precio del turno:
     // "$ 15.000" aparece dos veces (Precio del turno y Pagado).
     await expect(canvas.getAllByText('$ 15.000')).toHaveLength(2)
-    // `chargeMode` da `null` con `pending <= 0`: sin turno que cobrar, el CTA
-    // sigue existiendo pero apagado (mismo criterio que antes de este cambio).
-    await expect(canvas.getByRole('button', { name: 'Agregar cobro' })).toBeDisabled()
+    // `chargeMode` da `null` con `pending <= 0`: sin nada que cobrar no hay campo ni botón.
+    await expect(canvas.queryByLabelText('Monto')).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
   },
 }
 
 /**
  * Modo 'advance': el turno todavía no terminó, cobrar es un adelanto. El
- * control es el mismo que Hoy y la Grilla (`HoyChargeSection`): al abrir, el
- * monto viene precargado con el saldo pendiente completo.
+ * control es el mismo que Hoy y la Grilla (la Caja Rápida): el monto viene
+ * precargado con el saldo pendiente completo y uno menor es "Sumar pago de".
  */
 export const Anticipo: Story = {
   args: {
@@ -178,16 +180,13 @@ export const Anticipo: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
     const amountInput = canvas.getByLabelText('Monto')
     await expect(amountInput).toHaveValue('10.500')
     await userEvent.clear(amountInput)
     await userEvent.type(amountInput, '6000')
-    await userEvent.click(canvas.getByRole('button', { name: /^Medio de pago/ }))
-    await userEvent.click(await body.findByRole('menuitemradio', { name: 'Transferencia' }))
-    await userEvent.click(canvas.getByRole('button', { name: /^Cobrar .* de adelanto/ }))
+    await userEvent.click(canvas.getByRole('radio', { name: 'Transferencia' }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Sumar pago de/ }))
 
     await waitFor(() =>
       expect(args.actions.addBookingChargeAction).toHaveBeenCalledWith(
@@ -200,8 +199,6 @@ export const Anticipo: Story = {
     await expect(args.actions.completeAndChargeBookingAction).not.toHaveBeenCalled()
     await expect(args.actions.chargeDebtAction).not.toHaveBeenCalled()
     await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled())
-    // El form se cierra solo tras el éxito: vuelve a aparecer el botón de abrirlo.
-    await expect(await canvas.findByRole('button', { name: 'Agregar cobro' })).toBeVisible()
   },
 }
 
@@ -216,8 +213,7 @@ export const TurnoTerminado: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
-    await userEvent.click(canvas.getByRole('button', { name: /^Cobrar .* y dar por jugado/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Cobrar/ }))
 
     await waitFor(() =>
       expect(args.actions.completeAndChargeBookingAction).toHaveBeenCalledWith(
@@ -241,7 +237,6 @@ export const SaldoDeTurnoJugado: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
     await userEvent.click(canvas.getByRole('button', { name: /^Cobrar/ }))
 
     await waitFor(() =>
@@ -255,7 +250,7 @@ export const SaldoDeTurnoJugado: Story = {
   },
 }
 
-/** El servidor rechaza el cobro (ej. turno ya saldado en otra pestaña): error inline, el form no se cierra. */
+/** El servidor rechaza el cobro (ej. turno ya saldado en otra pestaña): el error queda a la vista y se puede reintentar. */
 export const ErrorDelServidor: Story = {
   args: {
     booking: booking({ endsInHours: 2 }),
@@ -269,12 +264,10 @@ export const ErrorDelServidor: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Agregar cobro' }))
     await userEvent.click(canvas.getByRole('button', { name: /^Cobrar/ }))
 
     await expect(await canvas.findByRole('alert')).toHaveTextContent(/ya fue cerrada/i)
     await expect(args.actions.addBookingChargeAction).toHaveBeenCalled()
-    // El form sigue abierto: "Cerrar" sigue en pantalla, no volvió "Agregar cobro".
-    await expect(canvas.getByRole('button', { name: 'Cerrar' })).toBeVisible()
+    await waitFor(() => expect(canvas.getByRole('button', { name: /^Cobrar/ })).toBeEnabled())
   },
 }

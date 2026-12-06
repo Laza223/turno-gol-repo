@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { RIVAL_OFFLINE_MESSAGE, voyLabel } from '@/modules/rival/rival-copy'
 import type { RivalFormResult } from '../../actions'
 import { FormError } from '../../FormError'
+import { useTopOnLeave } from '../../use-top-on-leave'
 import { WelcomeCard, type WelcomeNeeds } from '../../WelcomeCard'
 import { dropUrlParam } from './drop-url-param'
 
@@ -76,8 +77,11 @@ export function VoyPanel({
     voyRef.current?.focus()
   }, [opened])
 
+  const leave = useTopOnLeave(error)
+
   function join() {
     setError(null)
+    leave()
     startJoin(async () => {
       try {
         const res = await joinAction(code)
@@ -130,7 +134,7 @@ export function VoyPanel({
         submitLabel={voyLabel(full)}
         intro={
           needs.identity && !needs.profile
-            ? 'Para sumarte, confirmá tu nombre y aceptá las reglas.'
+            ? `Para sumarte, ${needs.name ? 'decinos' : 'confirmá'} tu nombre y aceptá las reglas.`
             : undefined
         }
         hidden={{ code }}

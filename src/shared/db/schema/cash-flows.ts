@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   check,
   index,
   integer,
@@ -51,6 +52,21 @@ export const cashFlows = pgTable(
      */
     bookingTeam: smallint('booking_team'),
 
+    /**
+     * Migr. 125. Cuántos jugadores (1..22) pagó un cobro de mostrador de un turno.
+     * Mismo CHECK unidireccional que booking_team. Caja Rápida, 2026-12-04.
+     */
+    bookingPlayerCount: smallint('booking_player_count'),
+
+    /**
+     * Migr. 125. Anulación por asiento en contra: si no es null, esta fila tiene el
+     * monto en NEGATIVO y anula el cobro de turno indicado (la original nunca se
+     * borra ni se edita). Las sumas se netean solas; para LISTAR o CONTAR filas,
+     * `activeCashFlowSql` (cashflow.service.ts). Un trigger exige que sea el espejo
+     * exacto de la original.
+     */
+    reversesCashFlowId: uuid('reverses_cash_flow_id').references((): AnyPgColumn => cashFlows.id),
+
     registeredBy: uuid('registered_by')
       .notNull()
       .references(() => staffUsers.id),
@@ -66,7 +82,17 @@ export const cashFlows = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (table) => ({
-    amountPositive: check('chk_cashflow_amount_positive', sql`${table.amount} > 0`),
+    // Migr. 125: positivo salvo en una anulación (negativa, solo de un cobro de turno).
+    amountSign: check(
+      'chk_cashflow_amount_sign',
+      sql`(${table.reversesCashFlowId} IS NULL AND ${table.amount} > 0)
+        OR (${table.reversesCashFlowId} IS NOT NULL AND ${table.amount} < 0 AND ${table.type} = 'income'
+          AND ${table.category} = 'booking' AND ${table.bookingId} IS NOT NULL AND ${table.settlementId} IS NULL)`,
+    ),
+    bookingPlayerCountValid: check(
+      'chk_cashflow_booking_player_count',
+      sql`${table.bookingPlayerCount} IS NULL OR (${table.bookingPlayerCount} BETWEEN 1 AND 22 AND ${table.bookingId} IS NOT NULL AND ${table.category} = 'booking')`,
+    ),
     typeCategoryValid: check(
       'chk_cashflow_type_category',
       // Espejo del CHECK real (migr. 066 recrea el de 050 comparando ::text).
@@ -101,6 +127,9 @@ export const cashFlows = pgTable(
       .where(sql`settlement_id IS NOT NULL`),
     // Fix #55: índice UNIQUE parcial que respalda el ON CONFLICT (client_idempotency_key)
     // en createCashFlow(). Debe coincidir con la migración 023_cashflow_idempotency_key.sql.
+    reversesIdx: uniqueIndex('idx_cash_flows_reverses')
+      .on(table.reversesCashFlowId)
+      .where(sql`${table.reversesCashFlowId} IS NOT NULL`),
     idempotencyKeyIdx: uniqueIndex('idx_cash_flows_idempotency_key')
       .on(table.clientIdempotencyKey)
       .where(sql`${table.clientIdempotencyKey} IS NOT NULL`),

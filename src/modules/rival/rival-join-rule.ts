@@ -1,3 +1,4 @@
+import { needsPlayerName } from '@/modules/players/player-name'
 import type { RivalParticipantStatus } from './rival.types'
 
 /**
@@ -20,17 +21,25 @@ export function shouldAutoJoin(args: {
  * nombre y las reglas (`identity`). Para sumarse (a un partido de jugadores) además la posición y la
  * zona. Para desafiar (pedir como capitán de un equipo rival) solo la zona: la posición no le sirve
  * al organizador, que trae a su equipo. `profile` = falta algún dato de perfil de ese propósito;
- * `position` = además hay que pedir la posición. Solo se pide lo que falta. `null` = no falta nada.
- * Las pages pasan `welcomeDone: needs === null` a `shouldAutoJoin`.
+ * `position` = además hay que pedir la posición. `name` = no tiene apellido (entró con mail y el
+ * nombre salió del correo): las tres acciones muestran el nombre a otros, así que las tres lo piden,
+ * también a quien ya había aceptado las reglas (2026-12-04). Solo se pide lo que falta. `null` = no
+ * falta nada. Las pages pasan `welcomeDone: needs === null` a `shouldAutoJoin`.
  */
 export type WelcomePurpose = 'armar' | 'sumarse' | 'desafiar'
 
 export function welcomeNeeds(
-  state: { welcomed: boolean; position: string | null; zone: string | null },
+  state: {
+    welcomed: boolean
+    lastName: string | null
+    position: string | null
+    zone: string | null
+  },
   purpose: WelcomePurpose,
-): { identity: boolean; profile: boolean; position: boolean } | null {
+): { identity: boolean; name: boolean; profile: boolean; position: boolean } | null {
   const identity = !state.welcomed
+  const name = needsPlayerName(state.lastName)
   const position = purpose === 'sumarse' && state.position === null
   const profile = position || (purpose !== 'armar' && state.zone === null)
-  return identity || profile ? { identity, profile, position } : null
+  return identity || name || profile ? { identity, name, profile, position } : null
 }

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { formatDayHeader, formatTime } from '@/lib/format'
 import { shortDateLabel } from '@/app/(admin)/caja/caja-lib'
-import { clientName } from '../BookingListItem'
+import { clientName } from '../client-name'
 import { getBookingDetail, getBookingCharges } from '../queries'
 import {
   addBookingChargeAction,

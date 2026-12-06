@@ -110,21 +110,20 @@ test.describe('Staff CRUD', () => {
 
       await page.goto('/settings/equipo')
       // Find the row for this email + click its dropdown trigger
-      const row = page.locator('tr').filter({ hasText: email })
+      const row = page.getByRole('listitem').filter({ hasText: email })
       await row.getByRole('button', { name: /Opciones/i }).click()
       await page.getByRole('menuitem', { name: /Desactivar/i }).click()
 
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible()
 
-      // type-to-confirm uses the exact email
-      await dialog.locator('input#confirm-phrase').fill(email)
+      // Sacar el acceso ya no pide tipear el email (2026-12-03): dos píldoras con el "sí" en rojo.
       await dialog.getByRole('button', { name: 'Desactivar' }).click()
       await expect(dialog).toBeHidden()
 
-      // Badge should be Inactivo now
-      const updatedRow = page.locator('tr').filter({ hasText: email })
-      await expect(updatedRow.getByText('Inactivo')).toBeVisible()
+      // El renglón dice "Sin acceso" (con franja gris) en vez de la pastilla "Inactivo".
+      const updatedRow = page.getByRole('listitem').filter({ hasText: email })
+      await expect(updatedRow.getByText('Sin acceso')).toBeVisible()
     } finally {
       await deleteStaffByEmail(supabase, email)
     }
@@ -137,7 +136,7 @@ test.describe('Staff CRUD', () => {
     // The current user row is marked with "(vos)". The dropdown button is only rendered
     // when m.staffUserId !== user.staffUserId. So the self row should not have a
     // dropdown trigger button.
-    const selfRow = page.locator('tr').filter({ hasText: '(vos)' })
+    const selfRow = page.getByRole('listitem').filter({ hasText: '(vos)' })
     await expect(selfRow).toBeVisible()
     await expect(selfRow.getByRole('button', { name: /Opciones/i })).toHaveCount(0)
 
@@ -171,7 +170,7 @@ test.describe('Staff CRUD', () => {
       })
 
       await page.goto('/settings/equipo')
-      const row = page.locator('tr').filter({ hasText: email })
+      const row = page.getByRole('listitem').filter({ hasText: email })
       await row.getByRole('button', { name: /Opciones/i }).click()
       await page.getByRole('menuitem', { name: /Reenviar invitación/i }).click()
 

@@ -145,9 +145,19 @@ export function BookingListItem({ booking }: { booking: ReservaListRow }) {
   const ariaLabel = buildAriaLabel({ timeRange, courtName: booking.courtName, name, live, money })
 
   const { amount, status, tone } = rowMoney(booking, money, live)
-  const subtitle = [formatTime(booking.timeStart), booking.courtName, chip]
+  // Si la palabra de la derecha es de la plata ("Pagado", "Esperando seña"), que se está jugando
+  // lo dice la línea gris: un turno pagado online que se juega ahora no pierde el "Se juega".
+  const liveAside = live && status?.text !== 'Se juega'
+  const subtitleText = [formatTime(booking.timeStart), booking.courtName, chip]
     .filter(Boolean)
     .join(' · ')
+  const subtitle = liveAside ? (
+    <>
+      <span className={cn('font-medium', TONE_TEXT.success)}>Se juega</span> · {subtitleText}
+    </>
+  ) : (
+    subtitleText
+  )
 
   return (
     <li>
@@ -178,7 +188,12 @@ export function BookingListItem({ booking }: { booking: ReservaListRow }) {
         />
 
         {/* Ancho: columnas fijas. */}
-        <div className="w-24 shrink-0 text-sm tabular-nums text-foreground">{timeRange}</div>
+        <div className="flex w-24 shrink-0 flex-col">
+          <span className="text-sm tabular-nums text-foreground">{timeRange}</span>
+          {liveAside && (
+            <span className={cn('text-xs font-medium', TONE_TEXT.success)}>Se juega</span>
+          )}
+        </div>
         <div className="w-28 shrink-0 truncate text-sm text-muted-foreground">
           {booking.courtName}
         </div>

@@ -137,11 +137,8 @@ export function PendingLines({
                 onClick={() => setOpen(origin)}
                 ariaHaspopup="dialog"
                 title={`${list.length} ${list.length === 1 ? copy.one : copy.many}`}
-                subtitle={
-                  origin === 'booking'
-                    ? 'Se cobran desde la lista'
-                    : `El más viejo: ${relativeTimeEs(new Date(oldest).toISOString(), nowMs)}`
-                }
+                // Para turnos y fiados por igual: cuánto hace que espera el más viejo.
+                subtitle={`El más viejo: ${relativeTimeEs(new Date(oldest).toISOString(), nowMs)}`}
                 amount={{ text: formatArs(total), tone: copy.red ? 'destructive' : undefined }}
                 status={{ text: 'Ver y cobrar', tone: copy.red ? 'destructive' : 'warning' }}
               />

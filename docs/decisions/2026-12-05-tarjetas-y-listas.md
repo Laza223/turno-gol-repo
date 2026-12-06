@@ -90,7 +90,9 @@ Lo que el código hace distinto de la foto de la variante, y por qué:
 - **Canchas**: lo que ve el jugador ("Los jugadores la ven y la reservan") baja a la línea de abajo, junto al precio, para que la palabra de estado entre al lado del nombre. A 360 px, si la cancha cobra distinto según el día, el día va arriba de su precio; ningún precio se parte.
 - **Ajustes, portada**: el renglón con un problema muestra qué hace esa opción en la línea gris y el problema a la derecha, en su color ("Le faltan 2 cosas" en ámbar, "Te diste de baja" en rojo). La franja reemplaza al punto de aviso que tenía antes.
 - **Ajustes › Facturación**: el historial de pagos pasó al mismo renglón (fecha, monto y la palabra del estado del cobro con su franja) en lugar de la pastilla.
-- **Agenda**: el ausente sin cargo queda en gris y sin franja, como antes (en la Agenda manda la plata).
+- **Agenda**: el ausente sin cargo queda en gris y sin franja, como antes (en la Agenda manda la plata). Si un turno se está jugando y la palabra de la derecha es de la plata ("Pagado", "Esperando seña"), "Se juega" va en verde en la línea gris (en la compu, debajo de la hora), para no perderlo.
+- **Caja › Cuentas**: los dos renglones de lo sin cobrar dicen en la línea gris cuánto hace que espera el más viejo.
+- **Turnos fijos**: el teléfono de cada fijo es el mismo link a WhatsApp que el resto del panel (`PhoneLink`), en la línea de abajo.
 - **Ajustes › Equipo**: "Sin acceso" e "Invitación pendiente" van en un tercer renglón debajo del rol y el email, no a la derecha: a la derecha está el ⋯ y, a 360 px, la palabra le comía el lugar al email. La franja gris o ámbar sí va.
 - **Hoy**: el nombre de quien juega también baja a dos renglones antes de cortarse, como en el resto de las listas.
 

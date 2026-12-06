@@ -69,6 +69,15 @@ const ROW_EN_JUEGO = row({
   startsAt: new Date(Date.now() - 15 * 60_000).toISOString(),
   endsAt: new Date(Date.now() + 45 * 60_000).toISOString(),
 })
+// Se está jugando y ya está pagado (seña completa online): "Pagado" a la derecha y "Se juega"
+// en la línea gris.
+const ROW_EN_JUEGO_PAGADO = row({
+  id: uid(1050),
+  startsAt: new Date(Date.now() - 15 * 60_000).toISOString(),
+  endsAt: new Date(Date.now() + 45 * 60_000).toISOString(),
+  pending: 0,
+  totalPaid: 1_500_000,
+})
 const ROW_PAGADO = row({
   id: uid(1005),
   pending: 0,
@@ -231,6 +240,15 @@ export const EnJuego: Story = {
   args: { booking: ROW_EN_JUEGO },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await expect(canvas.getAllByText('Se juega').at(-1)!).toBeVisible()
+  },
+}
+
+export const EnJuegoYPagado: Story = {
+  args: { booking: ROW_EN_JUEGO_PAGADO },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getAllByText('Pagado').at(-1)!).toBeVisible()
     await expect(canvas.getAllByText('Se juega').at(-1)!).toBeVisible()
   },
 }

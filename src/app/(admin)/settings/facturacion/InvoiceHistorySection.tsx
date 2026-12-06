@@ -23,8 +23,9 @@ export const STATUS_LABELS: Record<InvoiceEntry['status'], string> = {
 
 /**
  * El estado del cobro va como franja + palabra en el renglón (tarjetas y listas, 2026-12-05):
- * es plata, y se lee sin depender del color. `refunded` y `cancelled` usan el neutro
- * (`TONE_TEXT.neutral`, que pasa AA; el `bg-muted text-muted-foreground` daba 4.21:1).
+ * es plata, y se lee sin depender del color. `refunded` y `cancelled` van en gris
+ * (`TONE_TEXT.neutral`) sobre el blanco de la tarjeta: la pastilla vieja ponía ese gris sobre
+ * `bg-muted` y daba 4.21:1.
  */
 const STATUS_TONES: Record<InvoiceEntry['status'], StatusTone> = {
   approved: 'success',

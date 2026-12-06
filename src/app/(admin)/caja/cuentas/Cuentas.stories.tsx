@@ -324,6 +324,34 @@ export const LaNoche: Story = {
   },
 }
 
+/**
+ * Un cobro de turno anulado (Caja Rápida): queda en el libro, en gris, con "Anulado" y el
+ * monto tachado. El renglón del teléfono lo dibuja igual que la tabla de la compu.
+ */
+export const ConUnPagoAnulado: Story = {
+  args: {
+    rows: [
+      {
+        id: 'v0',
+        time: '22:05',
+        kind: 'turno',
+        text: 'Ramiro Ledesma',
+        detail: null,
+        method: 'cash',
+        cents: 84_000 * K,
+        expense: false,
+        voided: true,
+      },
+      ...ROWS,
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // Uno en la tabla de la compu y otro en el renglón del teléfono (CSS decide cuál se ve).
+    await expect(canvas.getAllByText('Anulado')).toHaveLength(2)
+  },
+}
+
 /** Se dio por perdido algo en la noche: una línea aparte de lo que entró, con "en N turnos" si son varios. */
 export const SeDioPorPerdido: Story = {
   args: { writtenOff: { totalCents: 1_250_000, count: 2 } },

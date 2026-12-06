@@ -220,10 +220,23 @@ export function NightLedger({
                 leading={<KindIcon kind={row.kind} />}
                 title={row.detail ? `${row.text} · ${row.detail}` : row.text}
                 subtitle={`${row.time} · ${METHOD_LABELS[row.method]}`}
-                amount={{
-                  text: `${row.expense ? '−' : '+'}${formatArs(row.cents)}`,
-                  tone: row.expense ? 'destructive' : undefined,
-                }}
+                // El anulado se dibuja igual que en la tabla de la compu: "Anulado" y el monto
+                // tachado, en gris (no sumó a la noche).
+                amount={
+                  row.voided
+                    ? undefined
+                    : {
+                        text: `${row.expense ? '−' : '+'}${formatArs(row.cents)}`,
+                        tone: row.expense ? 'destructive' : undefined,
+                      }
+                }
+                aside={
+                  row.voided ? (
+                    <span className="shrink-0 text-sm">
+                      <Amount row={row} />
+                    </span>
+                  ) : undefined
+                }
               />
             ))}
           </ul>

@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { IngresarLink } from '@/components/site/IngresarLink'
 
@@ -14,10 +17,32 @@ const MY_MATCHES_CODES: ReadonlySet<string> = new Set([
 /**
  * El error de una acción de RIVAL con la salida que le toca: sesión vencida → "Ingresar"; tope o
  * envío sin confirmar → "Ver mis partidos". Sin `code`, solo el mensaje.
+ *
+ * `revealOn`: para los botones que se tocan abajo (barra fija o final de la pantalla) con el error
+ * más arriba, fuera de vista. Cada valor nuevo (una respuesta del envío) lo trae al centro, aunque
+ * el mensaje se repita.
  */
-export function FormError({ error, code }: { error: string; code?: string }) {
+export function FormError({
+  error,
+  code,
+  revealOn,
+}: {
+  error: string
+  code?: string
+  revealOn?: object
+}) {
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!revealOn) return
+    box.current?.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
+  }, [revealOn])
+
   return (
-    <div>
+    <div ref={box}>
       <p role="alert" className={ERROR}>
         {error}
       </p>

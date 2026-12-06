@@ -75,12 +75,12 @@ export const AbrirCalendario: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Elegir fecha' }))
     // El panel (PopoverContent) va portaled a document.body.
     const body = within(canvasElement.ownerDocument.body)
-    await waitFor(() => expect(body.getByText('marzo de 2026')).toBeVisible())
+    await waitFor(() => expect(body.getByText('Marzo de 2026')).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: 'Mes siguiente' }))
-    await waitFor(() => expect(body.getByText('abril de 2026')).toBeVisible())
+    await waitFor(() => expect(body.getByText('Abril de 2026')).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: '10' }))
     await expect(args.onNavigate).toHaveBeenCalledWith('2026-04-10')
     // Elegir un día cierra el panel.
-    await waitFor(() => expect(body.queryByText('abril de 2026')).not.toBeInTheDocument())
+    await waitFor(() => expect(body.queryByText('Abril de 2026')).not.toBeInTheDocument())
   },
 }

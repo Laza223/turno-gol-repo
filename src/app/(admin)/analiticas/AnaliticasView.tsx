@@ -1,11 +1,11 @@
-import type { ComponentProps } from 'react'
 import { formatArs } from '@/lib/format'
-import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
+import { PeriodPicker } from '@/components/admin/PeriodPicker'
 import type { RevenueReport } from '@/modules/reports/report.types'
 import { ExportCsvButton } from './ExportCsvButton'
 import MetricsDashboard from './MetricsDashboard'
 import { MethodSummary, MonthBoard, MonthEmpty } from './MonthBoard'
-import { MonthStepper } from './MonthStepper'
+import type { MonthPeriod } from './month-period'
 import { CancelReasonsCard, type CancelReasonsSummary } from './CancelReasonsCard'
 
 /**
@@ -19,7 +19,7 @@ export function AnaliticasView({
   isCurrent,
   isEmpty,
   canSeeSystem,
-  stepper,
+  period,
   csv,
   writtenOff,
   cancelReasons,
@@ -31,7 +31,8 @@ export function AnaliticasView({
   isCurrent: boolean
   isEmpty: boolean
   canSeeSystem: boolean
-  stepper: Omit<ComponentProps<typeof MonthStepper>, 'className'>
+  /** La píldora del mes (`monthPeriod`). */
+  period: MonthPeriod
   /** Días operativos del mes, inclusive, para el export. */
   csv: { from: string; to: string }
   /** Lo dado por perdido en el mes (aparte de lo cobrado); sin nada no se dibuja. */
@@ -43,14 +44,22 @@ export function AnaliticasView({
     <div className="space-y-3 lg:space-y-5">
       {/* La barra es navegación: el título lo tiene que encontrar igual el lector de pantalla. */}
       <h1 className="sr-only">Reportes</h1>
-      <AdminHeaderSlot>
-        <MonthStepper {...stepper} className="hidden lg:flex" />
-        {/* Sin movimientos no hay nada que exportar. */}
-        {!isEmpty && (
-          <ExportCsvButton from={csv.from} to={csv.to} className="ml-auto hidden lg:inline-flex" />
-        )}
-      </AdminHeaderSlot>
-      <MonthStepper {...stepper} className="-mx-2 lg:hidden" />
+      {/* La barra dice "Reportes" y lleva el mes, en el teléfono y en la compu (encabezados,
+          2026-12-06). El logo del teléfono se va para que entren. */}
+      <AdminTitleBar
+        title="Reportes"
+        desk
+        hideLogo
+        actions={
+          <>
+            <PeriodPicker title="Elegí un mes" optionsColumns={3} {...period} />
+            {/* Sin movimientos no hay nada que exportar. */}
+            {!isEmpty && (
+              <ExportCsvButton from={csv.from} to={csv.to} className="hidden lg:inline-flex" />
+            )}
+          </>
+        }
+      />
 
       {isEmpty ? (
         <MonthEmpty month={month} isCurrent={isCurrent} />

@@ -29,7 +29,6 @@ function renderList(initialCourts: ReturnType<typeof courtOffline>[]) {
       openingHours={openingHours()}
       closesNextDay={false}
       isAdmin
-      tenantName="Complejo Fénix"
       toggleStatusAction={toggleStatusAction}
       getDeactivationImpactAction={vi.fn(async () => ({
         success: true as const,

@@ -1,8 +1,8 @@
 ---
 version: 1
-slug: "src-app-admin-analiticas"
-primary_target: "src/app/(admin)/analiticas"
-related_targets: ["src/app/(admin)/metricas"]
+slug: 'src-app-admin-analiticas'
+primary_target: 'src/app/(admin)/analiticas'
+related_targets: ['src/app/(admin)/metricas']
 ---
 
 # Métricas (src/app/(admin)/analiticas)
@@ -13,7 +13,7 @@ Spec visual vigente de la pantalla. Vivía en DESIGN.md › Components y se movi
 
 `/analiticas` (`/metricas` redirige), solo del dueño. Rehecha el 2026-09-26 porque eran dos páginas pegadas: 30 días corridos arriba y el mes abajo, con "Ingresos" dos veces y cada uno en su ventana (`docs/decisions/2026-09-26-metricas-canchas-primero.md`). El dueño eligió la variante "Canchas primero" entre tres. Tiene que contestar en el celular, en cinco segundos, "¿cómo me fue?" y "¿qué cancha rinde?". De arriba a abajo:
 
-- **Mes:** flechas ‹ › con "Septiembre de 2026" (`MonthStepper`). Desde `lg` cuelgan del hueco de la barra, con "Exportar CSV" a la derecha; en el teléfono bajan arriba del contenido y el CSV va al pie. En el mes en curso la flecha de adelante se apaga. Todo es de ese mes, salvo "Últimos 30 días".
+- **Mes:** la píldora de la barra (`PeriodPicker`, encabezados 2026-12-06) dice "Este mes" o el mes que se mira; al tocarla abre los últimos 12 meses. En la compu, "Exportar CSV" va a la derecha de la barra; en el teléfono, al pie. Mirando otro mes, la píldora marca el borde y en la compu suma "Volver a este mes". Todo es de ese mes, salvo "Últimos 30 días".
 - **El mes y sus canchas:** una tarjeta. Arriba "Entró en septiembre, hasta hoy" ("Entró en agosto" si ya cerró), el total en `font-display` de 30 px y "N turnos en el mes". A la derecha va la comparación con el mes anterior: con el mes en curso, el total del anterior como referencia ("En todo agosto: $ X"), sin porcentaje, porque un mes a medias contra uno completo daba "−83%" el día 5; con el mes cerrado, el porcentaje ("↗ 8% vs julio ($ X)"). "Ajustes −$ X · Con ajustes $ Y" aparece solo si hubo ajustes; dice "Con ajustes" y no "Saldo" porque no resta los gastos de Caja. Debajo, las canchas de la que más cobró a la que menos: nombre, el monto en `font-display` de 18 px, una barra `primary` contra la que más cobró (la de "Lo que más salió") y "N turnos · X% ocupada". Una columna en el teléfono, dos desde `sm` y tres desde `xl`: a 1280×650 entran doce canchas sin scrollear.
 - **Por dónde entró:** efectivo, MercadoPago y transferencia siempre, aunque den cero, y "Otro" si hubo, igual que en el resumen de Caja › Cuentas.
 - **Últimos 30 días:** solo en el mes en curso, al lado de "Por dónde entró" desde `lg`. Los cinco horarios más pedidos con barra y las ausencias con su tendencia, sin flecha ni color con menos de 30 turnos terminados. Se refresca solo cada minuto. En un mes cerrado no aparece, porque los 30 días corridos son de ahora.

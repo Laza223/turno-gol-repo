@@ -49,7 +49,8 @@ const meta = {
     // headings — que importa: sin el <h1>, axe marcaría heading-order.
     (Story) => (
       <div className="max-w-3xl space-y-6">
-        <h1 className="text-2xl font-semibold text-foreground">Detalle de la reserva</h1>
+        {/* Oculto, como en la página: lo visible es la barra (encabezados, 2026-12-06). */}
+        <h1 className="sr-only">Detalle de la reserva</h1>
         <Story />
       </div>
     ),

@@ -29,7 +29,6 @@ function renderList(
       openingHours={openingHours()}
       closesNextDay={false}
       isAdmin={isAdmin}
-      tenantName="Complejo Fénix"
       toggleStatusAction={vi.fn(async () => ({ success: true as const, courtId: 'c' }))}
       getDeactivationImpactAction={vi.fn(async () => ({
         success: true as const,

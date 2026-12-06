@@ -1,34 +1,35 @@
 'use client'
 
-import { ModalSection } from '@/components/ui/form-field'
-import { buttonVariants } from '@/components/ui/button'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { Banknote, CalendarPlus } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
-import { formatArs, formatDateLong } from '@/lib/format'
+import { formatArs } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { DialogBody } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
 import { priceForDateSlot } from '@/lib/booking/pricing'
 import { endLabelFromMins, hhmmToMins } from '@/shared/time/operating-day'
 import { ContactField } from './ContactField'
-import { ChargeSection } from './ChargeSection'
-import { Summary } from './Summary'
+import { ChargeSection, ChargeToggle } from './ChargeSection'
+import { FormFooter } from './FormFooter'
+import { PriceLine } from './PriceLine'
 import { usePlayerSearch } from './use-player-search'
 import { useSlotAvailability } from './use-slot-availability'
-import { freeStartTimes } from './time-options'
-import { readOnlyFieldClass, selectClass, flushSection } from './styles'
+import { readOnlyFieldClass, selectClass, WHO_GRID } from './styles'
 import type { ChargeChoice, DepositMethod, TypeFormProps } from './types'
 
 /**
- * Turno — una hora de cancha para alguien: `spontaneous`, 60 min fijo.
+ * Turno — una hora de cancha para alguien: `spontaneous`, 60 min fijo. Quién, a qué hora y el
+ * precio en una línea; el cobro queda cerrado hasta tocar "+ Cobrar ahora".
  */
 export function TurnoForm({
   slot,
-  courtBookings,
-  daySlots,
+  timeStart,
+  onTimeStartChange,
+  startOptions,
   pricing,
-  isSlotPast,
   checkAvailabilityAction,
   searchPlayersAction,
   createBookingAction,
@@ -36,7 +37,6 @@ export function TurnoForm({
   onSuccess,
   trackConfirmed,
 }: TypeFormProps) {
-  const [timeStart, setTimeStart] = useState(slot.timeStart)
   const timeEnd = endLabelFromMins(hhmmToMins(timeStart) + 60)
 
   const {
@@ -55,17 +55,16 @@ export function TurnoForm({
     slot: { courtId: slot.courtId, date: slot.date, timeStart },
   })
 
-  const startOptions = freeStartTimes({ slots: daySlots, courtBookings, isPast: isSlotPast })
-
   const gridPrice = priceForDateSlot(pricing, slot.date, timeStart)
   const [manualPriceCents, setManualPriceCents] = useState<number | null>(null)
-  const [priceEditing, setPriceEditing] = useState(gridPrice == null)
+  const [priceEditing, setPriceEditing] = useState(false)
   const effectivePrice = manualPriceCents ?? gridPrice
   const priceMissing = effectivePrice == null
 
   const [chargeChoice, setChargeChoice] = useState<ChargeChoice>('none')
   const [chargeMethod, setChargeMethod] = useState<DepositMethod | null>(null)
   const [chargeAmount, setChargeAmount] = useState<number | null>(null)
+  const charging = chargeChoice === 'partial' || chargeChoice === 'full'
 
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -74,13 +73,23 @@ export function TurnoForm({
     nameInputRef.current?.focus()
   }, [])
 
-  function handleTimeStartChange(next: string) {
-    setTimeStart(next)
-    setManualPriceCents(null)
-    setPriceEditing(priceForDateSlot(pricing, slot.date, next) == null)
+  function resetCharge() {
     setChargeChoice('none')
     setChargeMethod(null)
     setChargeAmount(null)
+  }
+
+  function handleTimeStartChange(next: string) {
+    onTimeStartChange(next)
+    setManualPriceCents(null)
+    setPriceEditing(false)
+    resetCharge()
+  }
+
+  function openCharge() {
+    setChargeChoice('full')
+    setChargeMethod('cash')
+    setChargeAmount(effectivePrice ?? null)
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -95,10 +104,7 @@ export function TurnoForm({
       setError('Ingresá el precio del turno.')
       return
     }
-    if (
-      (chargeChoice === 'partial' || chargeChoice === 'full') &&
-      (!chargeMethod || !chargeAmount || chargeAmount <= 0)
-    ) {
+    if (charging && (!chargeMethod || !chargeAmount || chargeAmount <= 0)) {
       setError('Ingresá cuánto cobraste.')
       return
     }
@@ -115,7 +121,7 @@ export function TurnoForm({
       ...(manualPriceCents != null ? { priceOverride: manualPriceCents } : {}),
       ...(chargeChoice === 'already_settled'
         ? { markAlreadySettled: true }
-        : (chargeChoice === 'partial' || chargeChoice === 'full') && chargeMethod && chargeAmount
+        : charging && chargeMethod && chargeAmount
           ? {
               depositMethod: chargeMethod,
               depositAmount: chargeAmount,
@@ -134,10 +140,7 @@ export function TurnoForm({
           startTransition(() => setError(result.error))
           return
         }
-        trackConfirmed({
-          withPlayer: !!playerId,
-          withDeposit: chargeChoice === 'partial' || chargeChoice === 'full',
-        })
+        trackConfirmed({ withPlayer: !!playerId, withDeposit: charging })
         toast({
           title: 'Turno agendado',
           description: `${slot.courtName} · ${timeStart}–${timeEnd}`,
@@ -153,97 +156,79 @@ export function TurnoForm({
     })
   }
 
+  const chargeLabel =
+    charging && chargeAmount && chargeAmount > 0
+      ? `Agendar y cobrar ${formatArs(chargeAmount)}`
+      : 'Agendar turno'
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden lg:flex-row">
-      {/* Modal A (formularios, 2026-12-04): cada parte con su título y una línea de lado a lado. */}
-      <div className="flex-1 overflow-y-auto">
-        <ModalSection title="Quién" className={flushSection}>
-          <ContactField
-            ref={nameInputRef}
-            idBase="turno-contacto"
-            nameLabel="¿A nombre de quién?"
-            name={name}
-            playerId={playerId}
-            results={results}
-            onNameChange={handleNameChange}
-            onPickPlayer={pickPlayer}
-            onClearPlayer={clearPlayer}
-            phone={phone}
-            onPhoneChange={setPhone}
-          />
-        </ModalSection>
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DialogBody className="gap-3.5">
+        <ContactField
+          ref={nameInputRef}
+          idBase="turno-contacto"
+          nameLabel="¿A nombre de quién?"
+          name={name}
+          playerId={playerId}
+          results={results}
+          onNameChange={(v) => {
+            handleNameChange(v)
+            // El aviso de "falta el nombre" se va apenas lo escriben, no recién al reenviar.
+            setError(null)
+          }}
+          onPickPlayer={pickPlayer}
+          onClearPlayer={clearPlayer}
+          phone={phone}
+          onPhoneChange={setPhone}
+        />
 
-        <ModalSection title="Horario" className={flushSection}>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="turno-start">Empieza</Label>
-              <select
-                id="turno-start"
-                className={selectClass}
-                value={timeStart}
-                onChange={(e) => handleTimeStartChange(e.target.value)}
-              >
-                {startOptions.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Termina</Label>
-              <p className={readOnlyFieldClass}>hasta {timeEnd} · 1 h</p>
-            </div>
+        <div className={cn(WHO_GRID, 'gap-y-4')}>
+          <div className="space-y-1.5">
+            <Label htmlFor="turno-start">Empieza</Label>
+            <select
+              id="turno-start"
+              className={selectClass}
+              value={timeStart}
+              onChange={(e) => handleTimeStartChange(e.target.value)}
+            >
+              {startOptions.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
           </div>
-          {taken && (
-            <Notice tone="warning" role="alert">
-              Ese horario ya se ocupó. Elegí otro para seguir.
-            </Notice>
-          )}
-        </ModalSection>
+          <div className="space-y-1.5">
+            <Label>Termina</Label>
+            <p className={readOnlyFieldClass}>hasta {timeEnd} · 1 h</p>
+          </div>
+        </div>
+        {taken && (
+          <Notice tone="warning" role="alert">
+            Ese horario ya se ocupó. Elegí otro para seguir.
+          </Notice>
+        )}
 
-        <ModalSection title="Precio y cobro" className={flushSection}>
-          {gridPrice == null ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="turno-precio">Precio del turno</Label>
-              <MoneyInput
-                id="turno-precio"
-                valueCents={manualPriceCents}
-                onValueChange={setManualPriceCents}
-                minCents={1}
-                required
-                aria-describedby="turno-precio-ayuda"
-              />
-              {/* La ayuda va debajo del campo (formularios, 2026-12-04). */}
-              <p id="turno-precio-ayuda" className="text-[13px] leading-snug text-muted-foreground">
-                Este horario no tiene precio cargado. Ingresalo para seguir.
-              </p>
-            </div>
-          ) : priceEditing ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="turno-precio">Precio del turno</Label>
-              <MoneyInput
-                id="turno-precio"
-                valueCents={manualPriceCents ?? gridPrice}
-                onValueChange={setManualPriceCents}
-                minCents={0}
-              />
-            </div>
-          ) : (
-            <p className="flex items-center gap-2 text-sm">
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatArs(gridPrice)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPriceEditing(true)}
-                className={buttonVariants({ variant: 'link', size: 'sm' })}
-              >
-                Cambiar
-              </button>
-            </p>
-          )}
+        <PriceLine
+          inputId="turno-precio"
+          inputLabel="Precio del turno"
+          prefix="Precio"
+          suggestedCents={gridPrice}
+          manualCents={manualPriceCents}
+          onManualChange={setManualPriceCents}
+          editing={priceEditing}
+          onEditingChange={setPriceEditing}
+          aside={
+            <ChargeToggle
+              open={chargeChoice !== 'none'}
+              onOpen={openCharge}
+              onClose={resetCharge}
+              disabled={priceMissing}
+            />
+          }
+        />
 
+        {chargeChoice !== 'none' && (
           <ChargeSection
             totalCents={effectivePrice ?? 0}
             choice={chargeChoice}
@@ -253,24 +238,12 @@ export function TurnoForm({
             onMethodChange={setChargeMethod}
             onAmountChange={setChargeAmount}
           />
-        </ModalSection>
-      </div>
+        )}
+      </DialogBody>
 
-      <Summary
-        courtName={slot.courtName}
-        dateLabel={formatDateLong(slot.date)}
-        timeStart={timeStart}
-        timeEnd={timeEnd}
-        durationLabel="1 h"
-        totalCents={effectivePrice}
-        collectedCents={
-          chargeChoice === 'already_settled'
-            ? (effectivePrice ?? 0)
-            : chargeChoice === 'partial' || chargeChoice === 'full'
-              ? (chargeAmount ?? 0)
-              : 0
-        }
-        primaryLabel="Agendar turno"
+      <FormFooter
+        label={chargeLabel}
+        icon={charging ? <Banknote aria-hidden /> : <CalendarPlus aria-hidden />}
         onCancel={onClose}
         isPending={isPending}
         disabled={isPending || taken || priceMissing}

@@ -28,6 +28,16 @@ export const WEEKDAY_NAMES_ES = [
   'sábado',
 ] as const
 
+/**
+ * "Todos los domingos", "Todos los lunes"… para el turno fijo y el evento semanal. Antes se armaba
+ * con el nombre en singular y salía "Todos los domingo": el sábado y el domingo son los únicos que
+ * cambian en plural.
+ */
+export function everyWeekdayLabel(dayOfWeek: number): string {
+  const name = WEEKDAY_NAMES_ES[dayOfWeek] ?? ''
+  return `Todos los ${name.endsWith('o') ? `${name}s` : name}`
+}
+
 /** Día de la semana (0=domingo) de un `YYYY-MM-DD`, leído como día calendario. */
 export function weekdayOf(dateStr: string): number {
   return new Date(`${dateStr}T12:00:00Z`).getUTCDay()
@@ -110,6 +120,64 @@ export function endTimeOptions(params: {
   const out: string[] = []
   for (let m = startMins + 60; m <= maxMins; m += 60) out.push(endLabelFromMins(m))
   return out.length > 0 ? out : [endLabelFromMins(startMins + 60)]
+}
+
+export type TimeRun = { timeStart: string; timeEnd: string }
+
+/**
+ * "Bloquear todo el día" (decisión del dueño, 2026-12-06): los tramos LIBRES de la cancha en el
+ * día, uno por cada corrida de horas seguidas. Salta lo que ya pasó y lo ocupado (los turnos
+ * agendados quedan como están) y corta en la medianoche, igual que `maxEndTime`: una fila nunca
+ * cruza las 24:00 (chk_time_valid), así que un complejo que cierra a las 2 da dos tramos.
+ *
+ * `kept` son los horarios de los turnos que quedan en el medio (sin bloqueos ni los que ya
+ * pasaron), para que el modal los nombre.
+ */
+export function freeRunsOfDay(params: {
+  slots: string[]
+  courtBookings: OccupancyBooking[]
+  isPast: (slotTime: string) => boolean
+}): { runs: TimeRun[]; kept: string[] } {
+  const occupied = occupiedSlotLabels(params.courtBookings)
+  const runs: TimeRun[] = []
+  let runStart: string | null = null
+  let lastMins = -1
+  let prevMins = -1
+
+  const close = () => {
+    if (runStart !== null) {
+      runs.push({
+        timeStart: runStart,
+        timeEnd: endLabelFromMins(Math.min(lastMins + 60, END_OF_DAY_MINS)),
+      })
+    }
+    runStart = null
+  }
+
+  for (const label of params.slots) {
+    const mins = hhmmToMins(label)
+    if (mins < prevMins) close() // cruzó la medianoche
+    prevMins = mins
+    const free = !params.isPast(label) && !occupied.has(label)
+    if (!free) {
+      close()
+      continue
+    }
+    if (runStart === null) runStart = label
+    lastMins = mins
+  }
+  close()
+
+  const kept = [
+    ...new Set(
+      params.courtBookings
+        .filter((b) => occupiesGrid(b) && b.type !== 'block')
+        .map((b) => b.timeStart.slice(0, 5))
+        .filter((t) => params.slots.includes(t) && !params.isPast(t)),
+    ),
+  ].sort((a, b) => params.slots.indexOf(a) - params.slots.indexOf(b))
+
+  return { runs, kept }
 }
 
 /** Duración en horas entre dos HH:MM (o "24:00"), asumiendo que no cruzan medianoche. */

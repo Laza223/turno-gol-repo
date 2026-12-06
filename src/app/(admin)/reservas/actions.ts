@@ -12,6 +12,7 @@ import { adminRateLimited } from '@/shared/rate-limit/server-action'
 import { enforce } from '@/shared/rate-limit/apply'
 import { paidPeriodErrorMessage } from '@/modules/bookings/paid-period.guard'
 import {
+  createDayBlocks,
   createManualBooking,
   createMultiDateEventBookings,
   completeBooking,
@@ -65,6 +66,7 @@ import { dispatchEmail } from '@/modules/notifications/notification.service'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { captureMessage, captureException } from '@/lib/sentry'
 import {
+  createDayBlocksSchema,
   createManualBookingSchema,
   createMultiDateEventSchema,
   rescheduleBookingSchema,
@@ -196,6 +198,66 @@ export async function createBookingAction(data: unknown): Promise<CreateBookingA
   revalidatePath('/reservas')
   revalidatePath('/grilla')
   return { success: true, booking }
+}
+
+export type CreateDayBlockActionResult =
+  { success: true; bookings: BookingRow[] } | { success: false; error: string }
+
+/**
+ * "Bloquear todo el día" (decisión del dueño, 2026-12-06): un bloqueo por tramo libre, todos en
+ * una transacción. Mismo guard, límite y mensajes que `createBookingAction`.
+ */
+export async function createDayBlockAction(data: unknown): Promise<CreateDayBlockActionResult> {
+  const auth = await requireOperatorStaff()
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { user, tenant } = auth
+
+  const limited = await adminRateLimited(tenant.id)
+  if (limited) return { success: false, error: limited }
+
+  const staffUserId = user.staffUserId
+  const parsed = createDayBlocksSchema.safeParse(
+    typeof data === 'object' && data !== null
+      ? { ...(data as Record<string, unknown>), staffUserId }
+      : data,
+  )
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
+  }
+
+  let created: BookingRow[]
+  try {
+    created = await withTenantContext(tenant.id, (tx) =>
+      createDayBlocks(tenant.id, { ...parsed.data, staffUserId }, tx),
+    )
+  } catch (err) {
+    if (err instanceof SlotTakenError) {
+      return {
+        success: false,
+        error: 'Entró un turno mientras tanto. Cerrá y volvé a tocar "Todo el día".',
+      }
+    }
+    if (err instanceof CourtOfflineError) {
+      return { success: false, error: 'La cancha no está disponible.' }
+    }
+    if (err instanceof BookingValidationError) {
+      return { success: false, error: err.message }
+    }
+    if (err instanceof BookingDateOutOfRangeError) {
+      return {
+        success: false,
+        error:
+          err.reason === 'after_period_end'
+            ? paidPeriodErrorMessage(err.cutoff)
+            : 'Esa fecha no se puede bloquear.',
+      }
+    }
+    throw err
+  }
+
+  revalidatePath('/reservas')
+  revalidatePath('/grilla')
+  return { success: true, bookings: created }
 }
 
 const checkSlotAvailabilitySchema = z.object({

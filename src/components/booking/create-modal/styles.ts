@@ -30,8 +30,8 @@ export function threeInARow(active: boolean): string {
 }
 
 /**
- * Una parte de los formularios de la Nueva reserva (modal A, formularios 2026-12-04): `ModalSection`
- * sin el margen negativo, porque el cuerpo de estos forms no tiene relleno propio (scrollea y deja
- * el resumen al costado en la compu). Queda alineado con la cabecera del molde.
+ * Nombre y teléfono en una fila desde `sm`, con el nombre un poco más ancho ("Nombre o buscá un
+ * jugador" entra entero en 480 px). La fila de horario del Turno usa la misma grilla para que las
+ * columnas queden alineadas.
  */
-export const flushSection = 'mx-0 md:mx-0'
+export const WHO_GRID = 'grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]'

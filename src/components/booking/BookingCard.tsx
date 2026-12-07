@@ -40,6 +40,11 @@ type BookingCardProps = {
   /** Pulso de atención (MASTER §5.3): la reserva acaba de entrar por Realtime. */
   isNew?: boolean
   /**
+   * Reserva de afuera (online o bot) que todavía nadie abrió: borde verde y
+   * "Nuevo" hasta que la abren (decisión del dueño, 2026-12-06).
+   */
+  unseen?: boolean
+  /**
    * ¿Ya terminó este turno? (`hasBookingEnded`, GridScroller). Solo cambia algo
    * para `confirmed`: con `pending>0` y `ended`, la celda pasa a "No cobrado"
    * aunque el auto-complete todavía no lo pasó a `completed` (tarda ~30 min).
@@ -154,6 +159,7 @@ function BookingCardComponent({
   rowOffset = 2,
   spotlighted = false,
   isNew = false,
+  unseen = false,
   ended = false,
   courtId,
   courtName,
@@ -300,7 +306,9 @@ function BookingCardComponent({
         batchSelecting && !canBatchPick && 'opacity-45 cursor-not-allowed',
         picked
           ? 'ring-2 ring-inset ring-primary'
-          : spotlighted && 'ring-2 ring-inset ring-destructive',
+          : spotlighted
+            ? 'ring-2 ring-inset ring-destructive'
+            : unseen && 'ring-2 ring-inset ring-primary',
         'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
       )}
     >
@@ -315,6 +323,11 @@ function BookingCardComponent({
           )}
         >
           <Check className="h-3 w-3" />
+        </span>
+      )}
+      {unseen && !canBatchPick && (
+        <span className="absolute top-1 right-1 z-10 rounded-full bg-primary px-1.5 py-px text-[10px] leading-4 font-bold text-primary-foreground lg:text-[11px]">
+          Nuevo
         </span>
       )}
       {/* El contenedor de la consulta por ancho es este `<span>` y no el

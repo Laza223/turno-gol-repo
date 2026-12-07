@@ -11,8 +11,8 @@ import { safeDateParam } from '@/shared/validation/calendar-date'
 import type { GridBooking } from '@/components/booking/BookingGrid'
 import { GrillaView } from './GrillaView'
 import { GrillaTabs } from './GrillaTabs'
-import { DayWeekToggle, GrillaViewSwitch } from './GrillaViewSwitch'
-import { addDays, mondayOf } from '@/lib/booking/grid-cells'
+import { GrillaViewSwitch } from './GrillaViewSwitch'
+import { addDays } from '@/lib/booking/grid-cells'
 import { trackStoryExportAction } from './actions'
 import { SettingsAccessNotice } from '@/app/(admin)/settings/SettingsAccessNotice'
 import {
@@ -84,7 +84,8 @@ export default async function GrillaPage(props: {
   // Vista por semana (`?view=week&court=<id>`): UNA cancha, siete días. La cancha
   // sale del link si es una de las del complejo; si no, la primera en línea.
   const wantsWeek = searchParams.view === 'week'
-  const weekMonday = mondayOf(dateStr)
+  // La semana arranca en el día elegido (hoy, si no vino fecha), no en el lunes (G5).
+  const weekStart = dateStr
 
   const { courts, dayBookings, weekCourt } = await withTenantContext(tenant.id, async (tx) => {
     const courtList = await listCourts(tenant.id, tx)
@@ -97,8 +98,8 @@ export default async function GrillaPage(props: {
       ? await listCourtRangeGridBookings(
           tenant.id,
           weekCourt.id,
-          weekMonday,
-          addDays(weekMonday, 6),
+          weekStart,
+          addDays(weekStart, 6),
           tx,
         )
       : await listDayGridBookings(tenant.id, dateStr, tx)
@@ -124,7 +125,7 @@ export default async function GrillaPage(props: {
         title={showAdminOnlyNotice ? SETTINGS_ADMIN_ONLY_NOTICE_TITLE : undefined}
         description={showAdminOnlyNotice ? SETTINGS_ADMIN_ONLY_NOTICE_DESCRIPTION : undefined}
       />
-      <GrillaTabs active="/grilla" />
+      <GrillaTabs active={weekCourt ? 'week' : 'day'} date={dateStr} courtId={switchCourtId} />
       {switchCourtId && (
         <GrillaViewSwitch
           view={weekCourt ? 'week' : 'day'}
@@ -134,13 +135,8 @@ export default async function GrillaPage(props: {
         />
       )}
       <GrillaView
-        key={weekCourt ? `week:${weekCourt.id}:${weekMonday}` : dateStr}
+        key={weekCourt ? `week:${weekCourt.id}:${weekStart}` : dateStr}
         week={weekCourt ? { court: weekCourt } : undefined}
-        viewToggle={
-          switchCourtId ? (
-            <DayWeekToggle view="day" date={dateStr} courtId={switchCourtId} />
-          ) : undefined
-        }
         courts={courts}
         initialBookings={initialBookings}
         date={dateStr}

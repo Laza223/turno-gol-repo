@@ -16,23 +16,32 @@ function hours(over: Partial<Record<keyof OpeningHours, OpeningHours[keyof Openi
   } as OpeningHours
 }
 
-// 2026-11-10 es martes: la semana va del lunes 9 al domingo 15.
+// 2026-11-10 es martes: la semana va del martes 10 al lunes 16.
 const DATE = '2026-11-10'
 
 describe('weekDays', () => {
-  it('va de lunes a domingo, sea cual sea el día que se pase', () => {
-    const expected = [
-      '2026-11-09',
+  it('arranca en el día que se pasa, no en el lunes (G5)', () => {
+    expect(weekDays(DATE)).toEqual([
       '2026-11-10',
       '2026-11-11',
       '2026-11-12',
       '2026-11-13',
       '2026-11-14',
       '2026-11-15',
-    ]
-    expect(weekDays(DATE)).toEqual(expected)
-    expect(weekDays('2026-11-09')).toEqual(expected)
-    expect(weekDays('2026-11-15')).toEqual(expected)
+      '2026-11-16',
+    ])
+  })
+
+  it('un domingo muestra domingo a sábado, cruzando el mes', () => {
+    expect(weekDays('2026-11-29')).toEqual([
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+    ])
   })
 })
 
@@ -61,7 +70,7 @@ describe('buildWeekAxis', () => {
     expect(axis.slots[0]).toBe('10:00')
     expect(axis.slots.at(-1)).toBe('23:00')
     // el lunes cierra a medianoche: la hora de las 23:00 existe
-    expect(isSlotOpenOnDay(axis, '2026-11-09', axis.slots.indexOf('23:00'))).toBe(true)
+    expect(isSlotOpenOnDay(axis, '2026-11-16', axis.slots.indexOf('23:00'))).toBe(true)
     // el martes abre a las 18: a las 10 no ofrece turno
     expect(isSlotOpenOnDay(axis, '2026-11-10', axis.slots.indexOf('10:00'))).toBe(false)
     // el sábado sí

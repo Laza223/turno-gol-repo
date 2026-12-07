@@ -39,6 +39,8 @@ type Props = {
   ariaLabel: string
   isSlotPast: (slotTime: string) => boolean
   pulseIds: ReadonlySet<string>
+  /** Reservas de afuera que todavía nadie abrió: llevan la marca "Nuevo". */
+  unseenIds?: ReadonlySet<string>
   detailBookingId: string | null
   onDetailChange: (bookingId: string | null) => void
   onSlotClick: (courtId: string, slotTime: string) => void
@@ -95,6 +97,7 @@ export function GridScroller({
   ariaLabel,
   isSlotPast,
   pulseIds,
+  unseenIds,
   detailBookingId,
   onDetailChange,
   onSlotClick,
@@ -278,6 +281,7 @@ export function GridScroller({
                     span={cell.rowSpan}
                     rowOffset={rowOffset}
                     isNew={pulseIds.has(cell.booking.id)}
+                    unseen={unseenIds?.has(cell.booking.id) ?? false}
                     ended={hasBookingEnded(cell.booking, nowMs)}
                     spotlighted={highlightPending && isPendingCollection(cell.booking, nowMs)}
                     courtName={court.name}

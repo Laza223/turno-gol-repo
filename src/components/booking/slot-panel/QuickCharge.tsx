@@ -46,6 +46,13 @@ export type QuickChargeForm = {
   setMethod: (method: MethodKey) => void
   /** Avisar que se mandó un cobro, para saber con qué arrancar cuando llegue el saldo nuevo. */
   noteSubmitted: () => void
+  /**
+   * Qué pasa con lo que falta en un pago parcial de un turno ya jugado (G9): `later`
+   * lo deja debiendo (lo de siempre), `lost` lo anota como "No pagó" al cobrar.
+   * Arranca en `later` con cada saldo nuevo: resignar plata se elige a propósito.
+   */
+  rest: 'later' | 'lost'
+  setRest: (rest: 'later' | 'lost') => void
 }
 
 /**
@@ -87,6 +94,7 @@ export function useQuickChargeForm({
   const [lastSubmit, setLastSubmit] = useState<'players' | 'other' | null>(null)
   const [state, setState] = useState(() => init(null))
   const [method, setMethod] = useState<MethodKey>('cash')
+  const [rest, setRest] = useState<'later' | 'lost'>('later')
 
   // Patrón "estado derivado al cambiar una prop" (sin useEffect), igual que el modal.
   if (syncKey !== lastKey) {
@@ -97,6 +105,7 @@ export function useQuickChargeForm({
       setMethod('cash')
     }
     setLastSubmit(null)
+    setRest('later')
     setState(init(otherBooking ? null : lastSubmit))
   }
 
@@ -139,6 +148,8 @@ export function useQuickChargeForm({
       setState({ selection: { chip: team ?? null, players: null }, amountCents: cents }),
     setMethod,
     noteSubmitted: () => setLastSubmit(selection.players !== null ? 'players' : 'other'),
+    rest,
+    setRest,
   }
 }
 
@@ -153,12 +164,15 @@ export function QuickChargeFields({
   disabled,
   idPrefix,
   onSubmit,
+  slideOnly = false,
 }: {
   form: QuickChargeForm
   disabled: boolean
   idPrefix: string
   /** Enter: lo mismo que el botón del pie. */
   onSubmit: () => void
+  /** El botón del pie se desliza aunque el pago sea parcial ("No los van a pagar"). */
+  slideOnly?: boolean
 }) {
   const { options, selection, plan } = form
   const amountId = `${idPrefix}-monto`
@@ -169,7 +183,7 @@ export function QuickChargeFields({
     e.preventDefault()
     if (disabled) return
     // Con el dedo, cobrar todo se desliza (no se esquiva con Enter); un pago parcial sí.
-    if (plan.kind === 'full' && !hasFinePointer()) {
+    if ((plan.kind === 'full' || slideOnly) && !hasFinePointer()) {
       ;(document.activeElement as HTMLElement | null)?.blur()
       return
     }
@@ -326,6 +340,65 @@ export function QuickChargeFields({
 }
 
 /**
+ * "¿Y los $ X que faltan?" (G9, docs/planning/2026-12-06-grilla-compu/): con un pago
+ * de menos en un turno ya jugado, decidir ahí mismo si el resto se cobra después
+ * (queda debiendo, lo de siempre) o no lo van a pagar (se anota como "No pagó" al
+ * cobrar, y se deshace desde el aviso).
+ */
+export function QuickChargeRest({
+  value,
+  onChange,
+  restCents,
+  disabled,
+}: {
+  value: 'later' | 'lost'
+  onChange: (rest: 'later' | 'lost') => void
+  restCents: number
+  disabled: boolean
+}) {
+  const lost = value === 'lost'
+  return (
+    <div
+      role="group"
+      aria-label={`¿Y los ${formatArs(restCents)} que faltan?`}
+      className={cn(
+        'flex flex-col gap-2 rounded-xl border p-3 transition-colors',
+        lost ? 'border-destructive/40 bg-destructive/5' : 'border-border bg-muted/40',
+      )}
+    >
+      <p className="text-sm font-semibold text-foreground">
+        ¿Y los {formatArs(restCents)} que faltan?
+      </p>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          aria-pressed={!lost}
+          disabled={disabled}
+          onClick={() => onChange('later')}
+          className={cn(choiceChipClass(!lost, { dot: false }), 'justify-center px-3')}
+        >
+          Los cobro después
+        </button>
+        <button
+          type="button"
+          aria-pressed={lost}
+          disabled={disabled}
+          onClick={() => onChange('lost')}
+          className={cn(choiceChipClass(lost, { dot: false }), 'justify-center px-3')}
+        >
+          No los van a pagar
+        </button>
+      </div>
+      <p className="text-[13px] text-muted-foreground">
+        {lost
+          ? 'Se anotan como "No pagó": no entran a la caja. Se puede deshacer.'
+          : 'El turno queda debiendo hasta que los cobres.'}
+      </p>
+    </div>
+  )
+}
+
+/**
  * El único botón verde del cobro. Si cubre todo lo que falta, "Cobrar $ X": se desliza
  * con el dedo y es un clic con mouse (mueve plata, decisión 2026-12-03). Si es menos,
  * "Sumar pago de $ X": un toque, como el viejo "Pagó uno" (deslizar diez veces cansa).
@@ -335,15 +408,18 @@ export function QuickChargeCta({
   isPending,
   disabled,
   onConfirm,
+  slide: forceSlide = false,
 }: {
   plan: QuickChargePlan
   isPending: boolean
   disabled: boolean
   /** Devuelve si el cobro sale; con `false` el deslizable vuelve al principio. */
   onConfirm: () => boolean
+  /** Deslizar aunque sea parcial: "No los van a pagar" cierra el turno. */
+  slide?: boolean
 }) {
   const slide = useSlideRound(isPending)
-  if (plan.kind === 'partial') {
+  if (plan.kind === 'partial' && !forceSlide) {
     return (
       <Button
         type="button"

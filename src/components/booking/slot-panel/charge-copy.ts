@@ -214,3 +214,13 @@ function splitNote(
   // mitad — que era el rótulo original y sigue siendo cierto.
   return 'Equipo 1 pagó · falta Equipo 2'
 }
+
+/**
+ * El botón de reintentar un cobro sin confirmar. Si ese cobro salió con "No los van
+ * a pagar" (G9), el reintento también anota el resto como "No pagó": se dice, porque
+ * resignar plata nunca sale sin verse.
+ */
+export function retryChargeLabel(totalCents: number, writeOffCents: number): string {
+  const base = `Reintentar cobro de ${formatArs(totalCents)}`
+  return writeOffCents > 0 ? `${base} y anotar ${formatArs(writeOffCents)} como No pagó` : base
+}

@@ -86,7 +86,7 @@ vi.mock('@/app/(admin)/dashboard/actions', () =>
 )
 vi.mock('@/app/(admin)/reservas/actions', () =>
   actionStubs(
-    'createBookingAction createMultiDateEventAction settleBookingsBatchAction voidSettlementAction getSettlementVoidScopeAction checkSlotAvailabilityAction searchBookingPlayersAction addBookingChargeAction completeAndChargeBookingAction confirmDepositPaymentAction markNoShowAction revertNoShowAction listRescheduleSlotsAction rescheduleBookingAction cancelBookingAction releaseBlockAction editBookingAction listBookingChargesAction voidBookingChargeAction',
+    'createBookingAction createMultiDateEventAction createDayBlockAction settleBookingsBatchAction voidSettlementAction getSettlementVoidScopeAction checkSlotAvailabilityAction searchBookingPlayersAction addBookingChargeAction completeAndChargeBookingAction confirmDepositPaymentAction markNoShowAction revertNoShowAction listRescheduleSlotsAction rescheduleBookingAction cancelBookingAction releaseBlockAction editBookingAction listBookingChargesAction voidBookingChargeAction',
   ),
 )
 vi.mock('@/app/(admin)/abonados/actions', () =>

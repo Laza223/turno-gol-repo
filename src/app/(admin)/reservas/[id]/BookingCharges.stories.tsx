@@ -102,7 +102,8 @@ const meta = {
     // columna izquierda del detalle en escritorio (7/12 de 1152px).
     (Story) => (
       <div className="max-w-2xl space-y-6">
-        <h1 className="text-2xl font-semibold text-foreground">Detalle de la reserva</h1>
+        {/* Oculto, como en la página: lo visible es la barra (encabezados, 2026-12-06). */}
+        <h1 className="sr-only">Detalle de la reserva</h1>
         <Story />
       </div>
     ),

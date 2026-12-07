@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { capitalizeFirst } from '@/lib/format'
 import { buttonVariants } from '@/components/ui/button'
 import { addDays } from '@/lib/booking/grid-cells'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -201,8 +202,9 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
             >
               <ChevronLeft aria-hidden />
             </button>
-            <span className="text-sm font-semibold capitalize">
-              {MONTH_NAMES[month]} de {year}
+            {/* Mayúscula solo en el mes: el `capitalize` de CSS ponía "Marzo De 2026". */}
+            <span className="text-sm font-semibold">
+              {capitalizeFirst(MONTH_NAMES[month] ?? '')} de {year}
             </span>
             <button
               type="button"

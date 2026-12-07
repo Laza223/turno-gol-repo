@@ -1,14 +1,14 @@
 /**
  * E2E — Reportes (audit T6, fase F5; UI llevada al rediseño "Canchas primero"
- * del 2026-09-26 — ver AnaliticasView.tsx / MonthBoard.tsx / MonthStepper.tsx)
+ * del 2026-09-26 — ver AnaliticasView.tsx / MonthBoard.tsx / month-period.ts)
  *
  *   #1  Happy — mes con datos: pre-seed 1 confirmed booking + 1 income cashflow this month
  *              → /analiticas → el monto entrado se muestra y la cancha sembrada aparece
  *              en el listado "Canchas del mes".
  *   #2  Edge — mes vacío y ya pasado: /analiticas?month=2019-01 → "En enero no hubo cobros".
- *   #3  Edge — nav prev/next: "Mes anterior"/"Mes siguiente" son LINKS que cambian
- *              `?month=`; en el mes en curso "Mes siguiente" pasa a ser un
- *              `<button aria-disabled="true">` (no `disabled`).
+ *   #3  Edge — el mes se elige en la píldora de la barra (encabezados, 2026-12-06): abre los
+ *              últimos 12 meses como LINKS que cambian `?month=`, y "Volver a este mes"
+ *              vuelve al mes en curso.
  *   #4  Edge — CSV export: "Exportar CSV" es un `<button>` (fetch + blob), no un link
  *              con `href` — el download event sigue disparando igual.
  *   #5  Edge — mes futuro en la URL (?month=2099-01): cae al mes en curso, igual que
@@ -117,29 +117,26 @@ test.describe('Reportes', () => {
     await expect(page.getByRole('heading', { name: 'En enero no hubo cobros' })).toBeVisible()
   })
 
-  test('#3 edge — month nav navigates and next is gated at the current month', async ({
+  test('#3 edge — the month pill picks another month and comes back to this one', async ({
     page,
     adminStorageState,
   }) => {
     await page.context().addCookies(JSON.parse(adminStorageState).cookies)
-    await page.goto('/analiticas?month=2020-06')
+    await page.goto('/analiticas')
 
-    // prev arrow (link)
-    await page.getByRole('link', { name: 'Mes anterior' }).click()
-    await expect(page).toHaveURL(/[?&]month=2020-05\b/)
-
-    // next arrow (link: 2020-05 no es el mes en curso)
-    await page.getByRole('link', { name: 'Mes siguiente' }).click()
-    await expect(page).toHaveURL(/[?&]month=2020-06\b/)
-
-    // Navegar al mes en curso — "Mes siguiente" pasa a ser un botón apagado,
-    // no un link (aria-disabled, no `disabled`: ver MonthStepper.tsx).
     const cur = currentMonthStr()
-    await page.goto(`/analiticas?month=${cur}`)
-    await expect(page.getByRole('button', { name: 'Mes siguiente' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    const [y, m] = cur.split('-').map(Number)
+    const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+
+    await page.getByRole('button', { name: /^Elegí un mes: Este mes/ }).click()
+    const picker = page.getByRole('dialog', { name: 'Elegí un mes' })
+    await picker.locator(`a[href="/analiticas?month=${prev}"]`).click()
+    await expect(page).toHaveURL(new RegExp(`[?&]month=${prev}\\b`))
+
+    // Mirando otro mes, al lado de la píldora queda "Volver a este mes".
+    await page.getByRole('link', { name: 'Volver a este mes' }).click()
+    await expect(page).toHaveURL(/\/analiticas$/)
+    await expect(page.getByRole('button', { name: /^Elegí un mes: Este mes/ })).toBeVisible()
   })
 
   test('#4 edge — CSV export triggers download', async ({ page, adminStorageState }) => {
@@ -182,10 +179,7 @@ test.describe('Reportes', () => {
     await page.context().addCookies(JSON.parse(adminStorageState).cookies)
     await page.goto('/analiticas?month=2099-01')
 
-    await expect(page.getByRole('button', { name: 'Mes siguiente' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    await expect(page.getByRole('button', { name: /^Elegí un mes: Este mes/ })).toBeVisible()
     // Ni el nombre del mes futuro ni su vacío de mes cerrado.
     await expect(page.getByText(/2099/)).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'En enero no hubo cobros' })).toHaveCount(0)

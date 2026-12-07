@@ -47,6 +47,7 @@ import type {
   CheckSlotAvailabilityAction,
   CreateAbonadoAction,
   CreateBookingAction,
+  CreateDayBlockAction,
   CreateMultiDateEventAction,
   SearchBookingPlayersAction,
 } from './create-modal/types'
@@ -90,6 +91,8 @@ type Props = {
   createAbonadoAction: CreateAbonadoAction
   /** Reenviada al BookingFormModal (Evento en varias fechas). */
   createMultiDateEventAction?: CreateMultiDateEventAction
+  /** Reenviada al BookingFormModal (Bloquear todo el día). */
+  createDayBlockAction?: CreateDayBlockAction
   /** Reenviada al BookingFormModal — opcional, ver el comentario ahí. */
   checkAvailabilityAction?: CheckSlotAvailabilityAction
   /** Reenviada al BookingFormModal — opcional, ver el comentario ahí. */
@@ -143,6 +146,7 @@ export function BookingGrid({
   action,
   createAbonadoAction,
   createMultiDateEventAction,
+  createDayBlockAction,
   checkAvailabilityAction,
   searchPlayersAction,
   slotPanelActions,
@@ -528,6 +532,7 @@ export function BookingGrid({
         createBookingAction={action}
         createAbonadoAction={createAbonadoAction}
         createMultiDateEventAction={createMultiDateEventAction}
+        createDayBlockAction={createDayBlockAction}
         checkAvailabilityAction={checkAvailabilityAction}
         searchPlayersAction={searchPlayersAction}
         detailBooking={detailBooking}

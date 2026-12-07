@@ -18,6 +18,7 @@ import { SettingsAccessNotice } from '@/app/(admin)/settings/SettingsAccessNotic
 import {
   createBookingAction,
   createMultiDateEventAction,
+  createDayBlockAction,
   settleBookingsBatchAction,
   voidSettlementAction,
   getSettlementVoidScopeAction,
@@ -151,6 +152,7 @@ export default async function GrillaPage(props: {
         action={createBookingAction}
         createAbonadoAction={createAbonadoAction}
         createMultiDateEventAction={createMultiDateEventAction}
+        createDayBlockAction={createDayBlockAction}
         checkAvailabilityAction={checkSlotAvailabilityAction}
         searchPlayersAction={searchBookingPlayersAction}
         slotPanelActions={{

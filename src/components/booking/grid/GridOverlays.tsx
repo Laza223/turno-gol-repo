@@ -9,6 +9,7 @@ import type {
   CheckSlotAvailabilityAction,
   CreateAbonadoAction,
   CreateBookingAction,
+  CreateDayBlockAction,
   CreateMultiDateEventAction,
   SearchBookingPlayersAction,
 } from '../create-modal/types'
@@ -41,6 +42,7 @@ export function GridOverlays({
   createBookingAction,
   createAbonadoAction,
   createMultiDateEventAction,
+  createDayBlockAction,
   checkAvailabilityAction,
   searchPlayersAction,
   detailBooking,
@@ -66,6 +68,7 @@ export function GridOverlays({
   createBookingAction: CreateBookingAction
   createAbonadoAction: CreateAbonadoAction
   createMultiDateEventAction?: CreateMultiDateEventAction
+  createDayBlockAction?: CreateDayBlockAction
   checkAvailabilityAction?: CheckSlotAvailabilityAction
   searchPlayersAction?: SearchBookingPlayersAction
   detailBooking: GridBooking | null
@@ -100,6 +103,7 @@ export function GridOverlays({
           createBookingAction={createBookingAction}
           createAbonadoAction={createAbonadoAction}
           createMultiDateEventAction={createMultiDateEventAction}
+          createDayBlockAction={createDayBlockAction}
           checkAvailabilityAction={checkAvailabilityAction}
           searchPlayersAction={searchPlayersAction}
         />

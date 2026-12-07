@@ -41,6 +41,8 @@ import type {
   CheckSlotAvailabilityAction,
   CreateAbonadoAction,
   CreateBookingAction,
+  CreateDayBlockAction,
+  CreateMultiDateEventAction,
   SearchBookingPlayersAction,
 } from './create-modal/types'
 
@@ -73,6 +75,8 @@ type Props = {
   closesNextDay: boolean
   action: CreateBookingAction
   createAbonadoAction: CreateAbonadoAction
+  createMultiDateEventAction?: CreateMultiDateEventAction
+  createDayBlockAction?: CreateDayBlockAction
   checkAvailabilityAction?: CheckSlotAvailabilityAction
   searchPlayersAction?: SearchBookingPlayersAction
   slotPanelActions?: SlotPanelActions
@@ -99,6 +103,8 @@ export function WeekGrid({
   closesNextDay,
   action,
   createAbonadoAction,
+  createMultiDateEventAction,
+  createDayBlockAction,
   checkAvailabilityAction,
   searchPlayersAction,
   slotPanelActions,
@@ -448,6 +454,8 @@ export function WeekGrid({
         isSlotPast={overlayIsPast}
         createBookingAction={action}
         createAbonadoAction={createAbonadoAction}
+        createMultiDateEventAction={createMultiDateEventAction}
+        createDayBlockAction={createDayBlockAction}
         checkAvailabilityAction={checkAvailabilityAction}
         searchPlayersAction={searchPlayersAction}
         detailBooking={detailBooking}

@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { CalendarDays, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { MonthGrid } from '@/components/ui/month-grid'
 
 type Props = {
   id?: string
@@ -15,36 +16,6 @@ type Props = {
   className?: string
   'aria-invalid'?: boolean
   'aria-describedby'?: string
-}
-
-const MONTH_NAMES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-]
-
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-
-/**
- * Primer día del mes de un `YYYY-MM-DD`, o del mes en curso si no hay valor.
- * Fuera del componente: adentro sería una lectura del reloj en scope de render.
- */
-function monthStartOf(value: string | undefined): Date {
-  if (value) {
-    const [y, m] = value.split('-').map(Number)
-    return new Date(y, m - 1, 1)
-  }
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), 1)
 }
 
 export default function DatePicker({
@@ -60,52 +31,9 @@ export default function DatePicker({
 }: Props) {
   const [open, setOpen] = useState(false)
 
-  // Mes/año visible del calendario. Es estado propio porque el usuario navega
-  // con las flechas, pero tiene que seguir al `value` cuando cambia desde
-  // afuera (chips de fecha, back/forward del browser).
-  //
-  // El ajuste va DURANTE el render comparando contra el value anterior, no en
-  // un efecto: es el patrón que documenta React para "adaptar estado cuando
-  // cambia una prop". Con el efecto, React pintaba el mes viejo, corría el
-  // efecto y volvía a pintar — un frame con el mes equivocado en cada cambio
-  // externo, además del setState encadenado que marca el linter.
-  const [viewDate, setViewDate] = useState(() => monthStartOf(value))
-  const [lastValue, setLastValue] = useState(value)
-  if (value !== lastValue) {
-    setLastValue(value)
-    if (value) setViewDate(monthStartOf(value))
-  }
-
-  // Cierre por click-afuera y Esc: los maneja Radix Popover (portaled, ya no
-  // se clipea contra el overflow de contenedores ancestros).
-
-  const year = viewDate.getFullYear()
-  const month = viewDate.getMonth()
-
-  const { days, prevEmptySlots } = useMemo(() => {
-    // Primer día del mes actual
-    const firstDay = new Date(year, month, 1)
-    // El getDay() de JS: 0=Domingo, 1=Lunes, etc.
-    // Queremos que el lunes sea index 0:
-    const firstDayIndex = (firstDay.getDay() + 6) % 7
-
-    // Total de días en el mes actual
-    const totalDays = new Date(year, month + 1, 0).getDate()
-
-    return {
-      prevEmptySlots: Array.from({ length: firstDayIndex }),
-      days: Array.from({ length: totalDays }, (_, i) => i + 1),
-    }
-  }, [year, month])
-
-  function selectDay(day: number) {
-    const formatted = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    onChange(formatted)
+  function selectDay(dateStr: string) {
+    onChange(dateStr)
     setOpen(false)
-  }
-
-  function changeMonth(offset: number) {
-    setViewDate(new Date(year, month + offset, 1))
   }
 
   const formattedDisplay = useMemo(() => {
@@ -115,17 +43,14 @@ export default function DatePicker({
   }, [value])
 
   // Deshabilitar días menores que 'min' o que no coincidan con allowedDayOfWeek (0=Domingo, 1=Lunes, etc.)
-  const isDateDisabled = (day: number) => {
-    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  const isDateDisabled = (dateStr: string) => {
     if (min && dateStr < min) return true
     if (allowedDayOfWeek !== undefined && allowedDayOfWeek !== null && allowedDayOfWeek >= 0) {
-      const dt = new Date(year, month, day)
-      if (dt.getDay() !== allowedDayOfWeek) return true
+      const [y, m, d] = dateStr.split('-').map(Number)
+      if (new Date(y, m - 1, d).getDay() !== allowedDayOfWeek) return true
     }
     return false
   }
-
-  const currentMonthLabel = `${MONTH_NAMES[month]} de ${year}`
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -180,65 +105,7 @@ export default function DatePicker({
           aria-label="Elegir fecha"
           className="w-[280px] rounded-2xl border border-border bg-popover/95 p-4 text-popover-foreground shadow-2xl backdrop-blur-md"
         >
-          {/* Header del Calendario */}
-          <div className="flex items-center justify-between mb-4">
-            <button
-              type="button"
-              onClick={() => changeMonth(-1)}
-              className="flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-lg border border-border/40 hover:bg-accent hover:text-accent-foreground transition-colors"
-              aria-label="Mes anterior"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="text-sm font-semibold capitalize">{currentMonthLabel}</span>
-            <button
-              type="button"
-              onClick={() => changeMonth(1)}
-              className="flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-lg border border-border/40 hover:bg-accent hover:text-accent-foreground transition-colors"
-              aria-label="Mes siguiente"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Días de la semana */}
-          <div className="grid grid-cols-7 gap-1 text-center mb-1">
-            {WEEKDAYS.map((d) => (
-              <span key={d} className="text-xs font-semibold text-muted-foreground/75 py-1">
-                {d}
-              </span>
-            ))}
-          </div>
-
-          {/* Días del mes */}
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {prevEmptySlots.map((_, idx) => (
-              <span key={`empty-${idx}`} className="py-1.5" />
-            ))}
-            {days.map((day) => {
-              const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-              const isSelected = value === dateStr
-              const isDisabled = isDateDisabled(day)
-
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => selectDay(day)}
-                  disabled={isDisabled}
-                  className={cn(
-                    'text-xs min-h-11 md:min-h-9 flex items-center justify-center font-medium rounded-lg transition-all duration-150',
-                    isSelected
-                      ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
-                      : 'hover:bg-accent hover:text-accent-foreground text-foreground/90',
-                    isDisabled && 'opacity-25 pointer-events-none',
-                  )}
-                >
-                  {day}
-                </button>
-              )
-            })}
-          </div>
+          <MonthGrid value={value} onSelect={selectDay} isDisabled={isDateDisabled} />
 
           {/* Acciones del pie */}
           <div className="flex items-center justify-between border-t border-border/40 mt-3 pt-3">

@@ -129,6 +129,8 @@ export function GrillaView({
         closesNextDay={gridProps.closesNextDay}
         action={gridProps.action}
         createAbonadoAction={gridProps.createAbonadoAction}
+        createMultiDateEventAction={gridProps.createMultiDateEventAction}
+        createDayBlockAction={gridProps.createDayBlockAction}
         checkAvailabilityAction={gridProps.checkAvailabilityAction}
         searchPlayersAction={gridProps.searchPlayersAction}
         slotPanelActions={gridProps.slotPanelActions}

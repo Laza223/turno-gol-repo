@@ -38,6 +38,7 @@ export function CobrarVariosDialog({
   onMutated,
   onOpenBooking,
   onClose,
+  onPickMany,
 }: {
   /** Los turnos del día, vivos: se actualizan con cada refresco. */
   bookings: readonly GridBooking[]
@@ -49,6 +50,11 @@ export function CobrarVariosDialog({
   /** "Ver todo el turno": abre el modal completo encima de este diálogo. */
   onOpenBooking: (bookingId: string) => void
   onClose: () => void
+  /**
+   * "Elegir turnos" del pie (G8): cierra y prende la selección de "Saldar varios" en la
+   * Grilla (varios turnos pagados juntos, o que ya estaban pagos). Sin esto no se ofrece.
+   */
+  onPickMany?: () => void
 }) {
   const current = listToChargeNow(bookings, courts, nowMs)
   // Tarjetas con un cobro en curso: mientras haya alguna, el diálogo no se cierra.
@@ -70,6 +76,15 @@ export function CobrarVariosDialog({
     // Un turno cancelado o movido mientras tanto ya no es para cobrar.
     .filter((b): b is GridBooking => b !== undefined && !b.status.startsWith('canceled'))
 
+  // Cerrar sin dejar resultados sin mirar: con un cobro en curso no se cierra, y al
+  // cerrar se refresca (un cobro cortado por la red pudo haber entrado; el reintento
+  // queda guardado con su turno aunque las tarjetas se desmonten).
+  function close(then: () => void) {
+    if (busy.current.size > 0) return
+    refreshKeepingCharges(onMutated)
+    then()
+  }
+
   const remaining = cards.reduce((sum, b) => sum + Math.max(0, b.pending ?? 0), 0)
   const remainingCount = cards.filter((b) => (b.pending ?? 0) > 0).length
 
@@ -77,13 +92,7 @@ export function CobrarVariosDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (open) return
-        // Igual que el modal de un turno: un cierre por error dejaría el resultado sin mirar.
-        if (busy.current.size > 0) return
-        // Al cerrar se refresca: un cobro cortado por la red pudo haber entrado. El
-        // reintento queda guardado con su turno aunque las tarjetas se desmonten.
-        refreshKeepingCharges(onMutated)
-        onClose()
+        if (!open) close(onClose)
       }}
     >
       <DialogContent
@@ -131,6 +140,7 @@ export function CobrarVariosDialog({
                         }}
                         disabled={disabled}
                         onDone={onMutated}
+                        variant="link"
                       />
                     ) : null
                   }
@@ -138,6 +148,18 @@ export function CobrarVariosDialog({
               </li>
             ))}
           </ul>
+          {onPickMany && (
+            <p className="mt-4 border-t border-border pt-3 text-center text-sm text-muted-foreground">
+              ¿Pagaron varios turnos juntos, o ya estaban pagos?{' '}
+              <button
+                type="button"
+                onClick={() => close(onPickMany)}
+                className="font-semibold text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Elegir turnos
+              </button>
+            </p>
+          )}
         </DialogBody>
       </DialogContent>
     </Dialog>

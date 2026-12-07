@@ -1,6 +1,13 @@
 'use client'
 
-import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { CheckCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { computeArtNow, useArtNow } from '@/hooks/use-art-now'
@@ -9,6 +16,11 @@ import { useBookingRealtime } from '@/hooks/use-booking-realtime'
 import { useDismissibleHint } from '@/hooks/use-dismissible-hint'
 import { useOfflineBannerDelay } from '@/hooks/use-offline-banner-delay'
 import { useRealtimePulse } from '@/hooks/use-realtime-pulse'
+import {
+  handleBookingArrival,
+  useNewBookingAlerts,
+  type NewBookingAlert,
+} from '@/hooks/use-new-booking-alerts'
 import { useGridLayout } from '@/hooks/use-grid-layout'
 import { useNowLine } from '@/hooks/use-now-line'
 import { useGridActions } from '@/hooks/use-grid-actions'
@@ -17,6 +29,7 @@ import { FirstBookingHint } from './grid/FirstBookingHint'
 import { GridScroller } from './grid/GridScroller'
 import { GridOverlays } from './grid/GridOverlays'
 import { GridDragGhost } from './grid/GridDragGhost'
+import { NewBookingAlerts } from './grid/NewBookingAlerts'
 import { useOpenChargeIds } from './slot-panel/unconfirmed-charges'
 import { BookingMoveDialog, type MoveRequest } from './BookingMoveDialog'
 import { useGridDrag } from '@/hooks/use-grid-drag'
@@ -25,7 +38,8 @@ import { slotGates } from './slot-panel/slot-gates'
 import { ClosedDayEmptyState, GridOfflineBanner, NoCourtsEmptyState } from './grid/GridEmptyStates'
 import { moveGridFocus } from './grid/grid-keyboard-nav'
 import type { RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
-import { sumPendingCents, type GridBooking } from '@/lib/booking/grid-cells'
+import { addDays, sumPendingCents, type GridBooking } from '@/lib/booking/grid-cells'
+import { alertDisplayName } from '@/lib/booking/new-booking-alert'
 import { operatingTodayOf } from '@/lib/booking/operating-today'
 import type { CourtRow } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -108,10 +122,10 @@ type Props = {
     onMutated: () => void
     onOpenBooking: (bookingId: string) => void
     onClose: () => void
+    /** "Elegir turnos": cierra y prende "Saldar varios". Solo si se puede saldar. */
+    onPickMany?: () => void
   }) => ReactNode
   actions?: React.ReactNode
-  /** "Día | Semana": se reenvía a la barra (GridHeaderBar). */
-  viewToggle?: ReactNode
   /**
    * Turnos manejados por fuera (la demo en memoria): se pintan estos y el hook
    * de Realtime queda apagado (sin canal, sin `/api/bookings`, sin polling).
@@ -140,7 +154,6 @@ export function BookingGrid({
   renderStoryDialog,
   renderChargeMany,
   actions,
-  viewToggle,
   controlledBookings,
   onNavigateDate,
 }: Props) {
@@ -164,6 +177,7 @@ export function BookingGrid({
     date,
     initialBookings,
     enabled: controlledBookings === undefined,
+    onArrival: handleBookingArrival,
   })
   const { status, refetch } = realtime
   const bookings = controlledBookings ?? realtime.bookings
@@ -225,6 +239,7 @@ export function BookingGrid({
   // "Hoy" es el día operativo vigente: en un complejo que cierra pasada la
   // medianoche, a la 01:00 el día que se juega sigue siendo el de ayer.
   const today = operatingTodayOf(artNow, openingHours, closesNextDay)
+  const tomorrow = today ? addDays(today, 1) : ''
   const viewingTonight = today !== '' && date === today
 
   const showOfflineBanner = useOfflineBannerDelay(status)
@@ -290,6 +305,39 @@ export function BookingGrid({
   }, [detailBookingId, bookings, date])
 
   const courtNameById = useMemo(() => new Map(courts.map((c) => [c.id, c.name])), [courts])
+
+  // Cartel de reserva nueva y marca "Nuevo" (decisión del dueño, 2026-12-06).
+  // Abrir el turno, por el camino que sea, lo da por visto.
+  const {
+    alerts: newAlerts,
+    unseenIds: unseenNewIds,
+    dismiss: dismissNewAlert,
+    markSeen,
+  } = useNewBookingAlerts()
+  useEffect(() => {
+    if (detailBookingId) markSeen(detailBookingId)
+  }, [detailBookingId, markSeen])
+  // El canal no trae el nombre del jugador; el reconcile lo completa en `bookings`.
+  const alertsWithNames = useMemo(
+    () =>
+      newAlerts.map((a) => {
+        const found = bookings.find((b) => b.id === a.id)
+        return found ? { ...a, name: alertDisplayName(found) } : a
+      }),
+    [newAlerts, bookings],
+  )
+  const viewAlert = useCallback(
+    (alert: NewBookingAlert) => {
+      if (alert.date === date) {
+        setDetailBookingId(alert.id)
+        return
+      }
+      // Otro día: se va a ese día y el turno queda marcado "Nuevo" hasta abrirlo.
+      dismissNewAlert(alert.id)
+      navigateToDate(alert.date)
+    },
+    [date, setDetailBookingId, dismissNewAlert, navigateToDate],
+  )
 
   // Mover arrastrando: soltar sobre un hueco libre abre la confirmación. Solo
   // con las acciones de reprogramar inyectadas (stories y tests viejos no
@@ -372,10 +420,18 @@ export function BookingGrid({
         batchSelecting={batchSelecting}
         onToggleBatchSelect={canBatchSettle ? toggleBatchMode : undefined}
         onOpenChargeMany={renderChargeMany && viewingTonight ? () => setManyOpen(true) : undefined}
-        viewToggle={viewToggle}
       />
 
       {actions}
+
+      <NewBookingAlerts
+        alerts={alertsWithNames}
+        courtNameById={courtNameById}
+        today={today}
+        tomorrow={tomorrow}
+        onView={viewAlert}
+        onDismiss={dismissNewAlert}
+      />
 
       {courts.length === 0 && <NoCourtsEmptyState />}
 
@@ -404,6 +460,7 @@ export function BookingGrid({
             ariaLabel={`Grilla de turnos del ${dayLabel} ${dateLabel}`}
             isSlotPast={isSlotPast}
             pulseIds={pulseIds}
+            unseenIds={unseenNewIds}
             detailBookingId={detailBookingId}
             onDetailChange={setDetailBookingId}
             onSlotClick={handleSlotClick}
@@ -534,6 +591,12 @@ export function BookingGrid({
           onMutated: () => void refetch(),
           onOpenBooking: setDetailBookingId,
           onClose: () => setManyOpen(false),
+          onPickMany: canBatchSettle
+            ? () => {
+                setManyOpen(false)
+                if (!batchSelecting) toggleBatchMode()
+              }
+            : undefined,
         })}
     </div>
   )

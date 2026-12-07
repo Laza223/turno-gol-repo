@@ -643,7 +643,7 @@ describe('BookingGrid — panel de acciones del turno', () => {
     const panel = await screen.findByRole('dialog')
     expect(within(panel).getByRole('button', { name: 'Sumar cantina al turno' })).toBeTruthy()
     const menu = await openMenu(panel)
-    expect(menu.getByRole('menuitem', { name: 'No pagó' })).toBeTruthy()
+    expect(menu.getByRole('menuitem', { name: /^No pagó/ })).toBeTruthy()
     expect(menu.queryByRole('menuitem', { name: 'Reprogramar' })).toBeNull()
   })
 

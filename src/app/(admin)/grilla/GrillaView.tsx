@@ -166,6 +166,7 @@ export function GrillaView({
                 onMutated={args.onMutated}
                 onOpenBooking={args.onOpenBooking}
                 onClose={args.onClose}
+                onPickMany={args.onPickMany}
               />
             )
           : undefined

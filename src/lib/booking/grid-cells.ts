@@ -40,6 +40,11 @@ export type GridBooking = {
   // payload de Realtime puede no traerlo, y ahí simplemente no se muestra
   // el contador en vez de inventar uno.
   createdAt?: string | Date | null
+  // Quién cargó el turno: `null` = no lo cargó el staff (reserva online o del
+  // bot). Lo usa el cartel de reserva nueva para no avisar de lo que el
+  // encargado acaba de cargar él mismo. Opcional: la carga inicial del servidor
+  // no lo trae (esos turnos ya estaban, no son nuevos).
+  createdByStaff?: string | null
   // Plata efectivamente cobrada del turno (seña contada + cobros de mostrador)
   // y lo que falta, ambos en centavos. Los calcula summarizeBookingCharges en
   // el server. Sin ellos la grilla no puede saber si un turno terminado quedó

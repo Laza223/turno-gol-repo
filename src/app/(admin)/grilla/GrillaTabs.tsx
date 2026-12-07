@@ -4,32 +4,51 @@ import { VIEW_SWITCH_TRACK, viewSwitchItemClass } from '@/components/ui/view-swi
 import Link from 'next/link'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 
-const GRILLA_TABS = [
-  { href: '/grilla', label: 'Grilla' },
-  { href: '/reservas', label: 'Agenda' },
-]
+type GrillaTab = 'day' | 'week' | 'list'
 
 /**
- * Las dos vistas del espacio Grilla (Fase 4). La matriz responde "¿qué cancha
- * está libre ahora?" y la lista ("Agenda", ex-"Reservas") responde "¿qué pasó
- * con ESTE turno?" — mismo hecho, dos lentes (P5), no dos módulos. "Agenda"
- * dejó de ser ítem del sidebar; su URL (`/reservas`) no se movió.
+ * Las tres formas de ver los turnos, en un solo selector: "Día · Semana · Lista"
+ * (decisión del dueño, 2026-12-06, `docs/planning/2026-12-06-grilla-compu/`).
+ * Antes eran dos ("Grilla | Agenda" a la izquierda y "Día | Semana" a la
+ * derecha) y en una notebook de 1366 px el segundo se montaba sobre la fecha
+ * centrada cuando aparecían el aviso de "sin cobrar" y su botón.
  *
- * Vive en la barra superior del panel, no arriba del contenido: era una de las
- * cuatro filas de encabezado que la matriz tenía por encima y que nadie leía —
- * el riel ya dice en qué espacio estás. Por eso el rótulo de la matriz pasó de
- * "Calendario" a "Grilla": el título de la pantalla desapareció y este segmento
- * quedó como el único lugar donde se nombra.
+ * "Lista" es la Agenda (`/reservas`, la URL no se movió). Desde la Agenda no
+ * hay día ni cancha a mano: "Día" abre hoy y "Semana" la primera cancha en
+ * línea, que es lo que resuelve `grilla/page.tsx` sin esos parámetros.
+ *
+ * Vive en la barra superior del panel, no arriba del contenido.
  */
-export function GrillaTabs({ active }: { active: string }) {
+export function GrillaTabs({
+  active,
+  date,
+  courtId,
+}: {
+  active: GrillaTab
+  /** Día que se está mirando: se conserva al pasar de Día a Semana y al revés. */
+  date?: string
+  /** Cancha de la vista por semana. */
+  courtId?: string
+}) {
+  const day = date ? `/grilla?date=${date}` : '/grilla'
+  const weekParams = new URLSearchParams({ view: 'week' })
+  if (date) weekParams.set('date', date)
+  if (courtId) weekParams.set('court', courtId)
+
+  const tabs: Array<{ key: GrillaTab; href: string; label: string }> = [
+    { key: 'day', href: day, label: 'Día' },
+    { key: 'week', href: `/grilla?${weekParams.toString()}`, label: 'Semana' },
+    { key: 'list', href: '/reservas', label: 'Lista' },
+  ]
+
   return (
     <AdminHeaderSlot>
       <nav aria-label="Vistas de la grilla" className={VIEW_SWITCH_TRACK}>
-        {GRILLA_TABS.map((tab) => {
-          const isActive = tab.href === active
+        {tabs.map((tab) => {
+          const isActive = tab.key === active
           return (
             <Link
-              key={tab.href}
+              key={tab.key}
               href={tab.href}
               aria-current={isActive ? 'page' : undefined}
               className={viewSwitchItemClass(isActive)}

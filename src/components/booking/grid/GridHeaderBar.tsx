@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import {
-  Banknote,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -42,10 +41,8 @@ type Props = {
   /** "Saldar varios": prende la selección de turnos para saldarlos juntos. */
   batchSelecting?: boolean
   onToggleBatchSelect?: () => void
-  /** "Cobrar los N": abre las tarjetas de los turnos en rojo. El padre solo lo pasa mirando la noche vigente (día operativo). */
+  /** Abre las tarjetas de los turnos en rojo ("Cobrar varios"). El padre solo lo pasa mirando la noche vigente (día operativo). */
   onOpenChargeMany?: () => void
-  /** "Día | Semana" (lo arma la página): va a la derecha de la barra de escritorio. */
-  viewToggle?: ReactNode
 }
 
 /**
@@ -180,7 +177,6 @@ export function GridHeaderBar({
   batchSelecting = false,
   onToggleBatchSelect,
   onOpenChargeMany,
-  viewToggle,
 }: Props) {
   const isToday = today !== '' && date === today
   const hasPending = !!pendingSummary && pendingSummary.count > 0
@@ -191,12 +187,17 @@ export function GridHeaderBar({
   // antes de hidratar y el desfasaje de hasta 60 s cruzando el cambio de día.
   const goToday = () => onNavigate(resolveToday())
 
+  // El aviso de lo jugado y no cobrado. Mirando la noche vigente es también la
+  // puerta a "Cobrar varios" (decisión del dueño, 2026-12-06: que esté pero sin
+  // hacer ruido); en otro día resalta esos turnos en la matriz, como siempre.
+  const chipOpensCharge = !!onOpenChargeMany
   const pendingChip = hasPending ? (
     <button
       type="button"
-      onClick={onToggleHighlight}
-      aria-pressed={highlightPending}
-      aria-label={`${pendingSummary.count} sin cobrar · ${formatArs(pendingSummary.totalCents)}. Resaltar esos turnos`}
+      onClick={chipOpensCharge ? onOpenChargeMany : onToggleHighlight}
+      aria-pressed={chipOpensCharge ? undefined : highlightPending}
+      aria-haspopup={chipOpensCharge ? 'dialog' : undefined}
+      aria-label={`${pendingSummary.count} sin cobrar · ${formatArs(pendingSummary.totalCents)}. ${chipOpensCharge ? 'Cobrar' : 'Resaltar esos turnos'}`}
       className={cn(
         // 48 px en el teléfono y 40 en la barra de escritorio (rediseño de botones 2026-12-03).
         'inline-flex h-12 shrink-0 items-center gap-2 rounded-full pl-2.5 pr-3 text-sm font-semibold whitespace-nowrap transition-colors lg:h-10',
@@ -207,7 +208,7 @@ export function GridHeaderBar({
         // 2026-09-25 ("por cobrar, no alarma"); el dueño lo volvió a rojo.
         TONE_BADGE[PENDING_CHARGE_BADGE.tone],
         'hover:bg-destructive/15 dark:hover:bg-destructive/20',
-        highlightPending && 'bg-destructive/20 ring-2 dark:bg-destructive/25',
+        !chipOpensCharge && highlightPending && 'bg-destructive/20 ring-2 dark:bg-destructive/25',
       )}
     >
       <PendingIcon aria-hidden className="h-4 w-4 shrink-0" />
@@ -216,24 +217,14 @@ export function GridHeaderBar({
           el texto pierde contraste (axe). */}
       <span className="tabular-nums">{pendingSummary.count} sin cobrar</span>
       <span className="font-medium tabular-nums">· {formatArs(pendingSummary.totalCents)}</span>
+      {chipOpensCharge && (
+        <span className="inline-flex items-center font-bold">
+          · Cobrar
+          <ChevronRight aria-hidden className="h-4 w-4" />
+        </span>
+      )}
     </button>
   ) : null
-
-  // Con 2 o más en rojo y mirando hoy: cobrarlos de una, sin abrir un modal por turno.
-  const chargeManyButton =
-    hasPending && pendingSummary.count >= 2 && onOpenChargeMany ? (
-      // Rojo como el "Cobrar" del tablero de Hoy (avisa que falta cobrar), con el ícono en un
-      // círculo blanco. Solo abre el cobro (rediseño de botones 2026-12-03).
-      <Button
-        type="button"
-        onClick={onOpenChargeMany}
-        aria-haspopup="dialog"
-        className="shrink-0 bg-destructive text-white hover:bg-destructive/90 [&>svg]:text-destructive"
-      >
-        <Banknote aria-hidden />
-        Cobrar los {pendingSummary.count}
-      </Button>
-    ) : null
 
   const storyLabel = 'Compartir turnos libres en una historia'
 
@@ -376,9 +367,7 @@ export function GridHeaderBar({
             </Tooltip>
             {todayButton}
           </div>
-          {viewToggle}
           {pendingChip}
-          {chargeManyButton}
           {storyButton}
           {moreMenu}
         </div>
@@ -433,7 +422,6 @@ export function GridHeaderBar({
         {(hasPending || onOpenStory || onToggleBatchSelect) && (
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
             {pendingChip}
-            {chargeManyButton}
             {storyButtonPhone}
             {batchButton}
           </div>

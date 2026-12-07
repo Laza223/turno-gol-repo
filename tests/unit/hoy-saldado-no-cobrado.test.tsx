@@ -149,7 +149,7 @@ function openEarlier(actions: Partial<SlotPanelActions>, booking: EarlierBooking
 }
 
 /** Radix abre el menú con pointerdown + click; con un cobro en curso el ⋯ está apagado. */
-async function pickMenuItem(name: string) {
+async function pickMenuItem(name: string | RegExp) {
   const trigger = screen.getByRole('button', { name: 'Más acciones del turno' })
   await waitFor(() => expect(trigger).toBeEnabled())
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
@@ -158,8 +158,8 @@ async function pickMenuItem(name: string) {
 }
 
 async function markAlreadySettled() {
-  await pickMenuItem('Marcar como saldado')
-  fireEvent.click(await screen.findByRole('button', { name: 'Sí, marcar saldado' }))
+  await pickMenuItem('Ya lo pagó antes (mes o pack)')
+  fireEvent.click(await screen.findByRole('button', { name: 'Sí, ya lo pagó' }))
 }
 
 /** El resumen del cobro: lo que el modal afirma sobre la plata del turno. */
@@ -357,7 +357,7 @@ const CHARGE = /^Cobrar \$/
 const PARTIAL = /^Sumar pago de \$/
 
 async function writeOff() {
-  await pickMenuItem('No pagó')
+  await pickMenuItem(/^No pagó/)
   fireEvent.click(await screen.findByRole('button', { name: 'Sí, no pagó' }))
 }
 

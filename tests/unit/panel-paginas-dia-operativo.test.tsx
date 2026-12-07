@@ -113,7 +113,6 @@ vi.mock('@/app/(admin)/grilla/GrillaView', () => ({
 vi.mock('@/app/(admin)/grilla/GrillaTabs', () => ({ GrillaTabs: () => null }))
 vi.mock('@/app/(admin)/grilla/GrillaViewSwitch', () => ({
   GrillaViewSwitch: () => null,
-  DayWeekToggle: () => null,
 }))
 vi.mock('@/app/(admin)/settings/SettingsAccessNotice', () => ({
   SettingsAccessNotice: () => null,

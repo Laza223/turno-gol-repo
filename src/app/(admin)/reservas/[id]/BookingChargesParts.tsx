@@ -11,6 +11,7 @@ import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { UndoSettlementDialog } from '@/components/booking/slot-panel/UndoSettlementDialog'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
+import { retryChargeLabel } from '@/components/booking/slot-panel/charge-copy'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 import type { ChargeActions } from './booking-charges-rules'
@@ -109,8 +110,11 @@ export function RetryCharge({
   disabled,
   onRetry,
   onDiscard,
+  writeOffCents = 0,
 }: {
   total: number
+  /** El reintento además anota esto como "No pagó" (un cobro de la Grilla o de Hoy). */
+  writeOffCents?: number
   rejection: string | null
   isPending: boolean
   disabled: boolean
@@ -132,7 +136,7 @@ export function RetryCharge({
         className="w-full"
       >
         {!isPending && <RotateCw aria-hidden />}
-        {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(total)}`}
+        {isPending ? 'Cobrando...' : retryChargeLabel(total, writeOffCents)}
       </Button>
       <DiscardRetry disabled={disabled} onDiscard={onDiscard} />
     </div>
@@ -163,7 +167,7 @@ export function SettlementButtons({
       {onMarkSettled && (
         <Button type="button" variant="outline" disabled={disabled} onClick={onMarkSettled}>
           <CheckCheck aria-hidden />
-          Marcar como saldado
+          Ya lo pagó antes (mes o pack)
         </Button>
       )}
       {onUndoSettlement && (
@@ -210,12 +214,12 @@ export function BookingSettleDialogs({
         <ConfirmDialog
           open={alreadySettledOpen}
           onOpenChange={setAlreadySettledOpen}
-          title="Marcar turno como saldado"
-          description="El turno queda en $ 0 por cobrar."
-          confirmLabel="Sí, marcar saldado"
+          title="¿Ya lo pagó antes?"
+          description="Para un turno que entró en un pago del mes, un pack o un pago anterior. Queda en $ 0 por cobrar."
+          confirmLabel="Sí, ya lo pagó"
           cancelLabel="Volver"
           consequences={[
-            'No suma plata a Caja: usalo solo si ya estaba pago.',
+            'No suma plata a la caja: esa plata ya entró antes.',
             'Podés deshacerlo después.',
           ]}
           onConfirm={async () => {
@@ -227,7 +231,7 @@ export function BookingSettleDialogs({
             })
             if (res.success) {
               settlementKeyRef.current = null
-              toast({ title: 'Turno marcado como saldado', variant: 'success' })
+              toast({ title: 'Anotado: ya lo pagó antes', variant: 'success' })
               router.refresh()
               return { success: true }
             }

@@ -87,7 +87,7 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
     expect(screen.queryByRole('radiogroup', { name: 'Medio de pago' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
     // Tampoco se salda el turno por otro lado.
-    expect(screen.queryByRole('button', { name: 'Marcar como saldado' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ya lo pagó antes (mes o pack)' })).toBeNull()
 
     // Mismo contrato que el caso de abajo: un toque sobre un botón todavía
     // deshabilitado se pierde y el reintento no sale.

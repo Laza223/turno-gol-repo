@@ -19,7 +19,7 @@ import { ListCard, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/hooks/use-toast'
-import { PageHeader } from '@/components/admin/PageHeader'
+import { AdminTitleBar, PhoneContext, TitleBarAction } from '@/components/layout/admin-title-bar'
 import { cn } from '@/lib/utils'
 import { COURT_STATUS_HINT, courtStatusVisual } from './status-visual'
 import { summarizePricing } from './price-setup/price-model'
@@ -91,7 +91,6 @@ type Props = {
   openingHours: OpeningHours
   closesNextDay: boolean
   isAdmin: boolean
-  tenantName: string
   toggleStatusAction: ToggleCourtStatusAction
   getDeactivationImpactAction: GetCourtDeactivationImpactAction
   createAction: CreateCourtAction
@@ -135,7 +134,6 @@ export function CourtList({
   openingHours,
   closesNextDay,
   isAdmin,
-  tenantName,
   toggleStatusAction,
   getDeactivationImpactAction,
   createAction,
@@ -196,25 +194,21 @@ export function CourtList({
     )
   }
 
-  // Verde con el + en un círculo (rediseño de botones 2026-12-03): el "+" dejó de ser texto.
-  const newCourt = isAdmin ? (
-    <Button onClick={() => setEditing({ court: null })}>
-      <Plus aria-hidden="true" />
-      Nueva cancha
-    </Button>
+  const count = courts.length === 1 ? '1 cancha' : `${courts.length} canchas`
+  // Encabezados (2026-12-06): "Nueva cancha" es la acción de la pantalla y va en la barra,
+  // círculo verde con el + en el teléfono y botón con texto en la compu. El nombre del
+  // complejo salió del dato: ya está en el menú y en la barra.
+  const barAction = isAdmin ? (
+    <TitleBarAction label="Nueva cancha" onClick={() => setEditing({ court: null })} />
   ) : (
-    <LockedAction label="Nueva cancha" className="h-12 md:h-10" />
+    <LockedAction label="Nueva cancha" className="h-11 md:h-10" />
   )
 
   return (
     <div className="space-y-3 lg:space-y-5">
-      <PageHeader
-        topBar
-        variant="plain"
-        title="Canchas"
-        subtitle={`${courts.length === 1 ? '1 cancha' : `${courts.length} canchas`} · ${tenantName}`}
-        actions={newCourt}
-      />
+      <h1 className="sr-only">Canchas</h1>
+      <AdminTitleBar title="Canchas" context={count} desk actions={barAction} />
+      <PhoneContext>{count}</PhoneContext>
 
       {courts.length === 0 ? (
         <EmptyState
@@ -225,7 +219,16 @@ export function CourtList({
               ? 'Creá la primera para aparecer en búsquedas públicas.'
               : 'Todavía no hay canchas cargadas. Pedile al dueño que cree la primera.'
           }
-          action={newCourt}
+          action={
+            isAdmin ? (
+              <Button onClick={() => setEditing({ court: null })}>
+                <Plus aria-hidden="true" />
+                Nueva cancha
+              </Button>
+            ) : (
+              <LockedAction label="Nueva cancha" className="h-12 md:h-10" />
+            )
+          }
         />
       ) : (
         <ListCard>

@@ -11,6 +11,7 @@ import {
   type PlayerFixedSlotRow,
 } from '../queries'
 import { JugadorProfileView } from './JugadorProfileView'
+import { withAdminHeader } from '@/test/storybook/with-admin-header'
 
 /**
  * `PlayerProfile`/`PlayerStats`/`PlayerBookingRow` vienen de `../queries.ts`
@@ -127,6 +128,7 @@ const meta = {
         <Story />
       </div>
     ),
+    withAdminHeader,
   ],
 } satisfies Meta<typeof JugadorProfileView>
 

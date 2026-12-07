@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test'
 import { uid } from '@/test/fixtures/ids'
 import type { ClientListRow } from './queries'
 import { JugadoresView, type JugadoresViewProps } from './JugadoresView'
+import { withAdminHeader } from '@/test/storybook/with-admin-header'
 
 /**
  * `ClientListRow` viene de `./queries.ts` (route-local, sin *.types.ts propio,
@@ -108,6 +109,7 @@ const meta = {
         <Story />
       </div>
     ),
+    withAdminHeader,
   ],
 } satisfies Meta<typeof JugadoresView>
 

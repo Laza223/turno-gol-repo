@@ -46,20 +46,12 @@ export default async function SettingsEquipoPage() {
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      {/* El botón de invitar cuelga de la barra superior, al lado del nombre de
-          la página (MASTER §6.8). En el teléfono no entra ahí (tapaba el nombre
-          y el botón de tema), así que baja al principio del contenido. */}
+      {/* Invitar es la acción de la página y va en la barra (encabezados, 2026-12-06): el
+          círculo verde en el teléfono, el botón con texto en la compu. */}
       <SettingsHeader
         title="Vos y tu equipo"
-        actions={
-          <div className="max-sm:hidden">
-            <InviteStaffButton inviteAction={inviteStaffAction} />
-          </div>
-        }
+        actions={<InviteStaffButton inviteAction={inviteStaffAction} bar />}
       />
-      <div className="sm:hidden">
-        <InviteStaffButton inviteAction={inviteStaffAction} />
-      </div>
       <StaffRosterView
         members={members}
         staffUserId={staffUserId}

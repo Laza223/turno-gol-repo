@@ -21,15 +21,21 @@ function weekHref(date: string, courtId: string): string {
   return `/grilla?view=week&date=${date}&court=${courtId}`
 }
 
-/** "9 – 15 nov": los siete días desde el elegido, con el mes del último día. */
+/**
+ * "9 – 15 nov": los siete días desde el elegido. Como la semana arranca en cualquier
+ * día, cruzar de mes es común: ahí van los dos meses ("29 nov – 5 dic").
+ */
 function weekLabel(date: string): string {
   const days = weekDays(date)
-  const first = new Date(`${days[0]}T12:00:00Z`).getUTCDate()
+  const first = new Date(`${days[0]}T12:00:00Z`)
   const last = new Date(`${days[6]}T12:00:00Z`)
-  const month = last
-    .toLocaleDateString('es-AR', { month: 'short', timeZone: 'America/Argentina/Buenos_Aires' })
-    .replace('.', '')
-  return `${first} – ${last.getUTCDate()} ${month}`
+  const month = (d: Date) =>
+    d.toLocaleDateString('es-AR', { month: 'short', timeZone: 'UTC' }).replace('.', '')
+  const from =
+    first.getUTCMonth() === last.getUTCMonth()
+      ? `${first.getUTCDate()}`
+      : `${first.getUTCDate()} ${month(first)}`
+  return `${from} – ${last.getUTCDate()} ${month(last)}`
 }
 
 /** Flechas de la semana: círculo gris (rediseño de botones 2026-12-03, 10A). */

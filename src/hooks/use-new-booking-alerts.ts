@@ -23,10 +23,17 @@ export type NewBookingAlert = {
   name: string
 }
 
-type AlertState = { alerts: NewBookingAlert[]; unseen: string[] }
+/**
+ * `announced`: los turnos que ya sonaron, aunque ya se hayan abierto o cerrado. Una
+ * reserva se avisa UNA vez: un cambio dentro de los 15 min (seña, hora) no la vuelve a
+ * anunciar sobre algo que el encargado ya vio.
+ */
+type AlertState = { alerts: NewBookingAlert[]; unseen: string[]; announced?: string[] }
 
 const STORAGE_KEY = 'tg:new-booking-alerts'
 const MAX_ALERTS = 3
+/** Tope de lo que se recuerda por pestaña: más que las reservas online de una noche. */
+const MAX_REMEMBERED = 100
 const EMPTY: AlertState = { alerts: [], unseen: [] }
 
 let state: AlertState | null = null
@@ -75,7 +82,14 @@ export function handleBookingArrival(
 ): void {
   if (!isNewOutsideBooking(booking, event, nowMs)) return
   const current = read()
-  if (current.unseen.includes(booking.id) || current.alerts.some((a) => a.id === booking.id)) return
+  const announced = current.announced ?? []
+  if (
+    announced.includes(booking.id) ||
+    current.unseen.includes(booking.id) ||
+    current.alerts.some((a) => a.id === booking.id)
+  ) {
+    return
+  }
   const alert: NewBookingAlert = {
     id: booking.id,
     date: booking.date,
@@ -85,7 +99,8 @@ export function handleBookingArrival(
   }
   write({
     alerts: [alert, ...current.alerts].slice(0, MAX_ALERTS),
-    unseen: [...current.unseen, booking.id],
+    unseen: [...current.unseen, booking.id].slice(-MAX_REMEMBERED),
+    announced: [...announced, booking.id].slice(-MAX_REMEMBERED),
   })
   void playNewBookingChime()
 }
@@ -107,6 +122,7 @@ export function useNewBookingAlerts(): {
     const current = read()
     if (!current.unseen.includes(id) && !current.alerts.some((a) => a.id === id)) return
     write({
+      ...current,
       alerts: current.alerts.filter((a) => a.id !== id),
       unseen: current.unseen.filter((u) => u !== id),
     })

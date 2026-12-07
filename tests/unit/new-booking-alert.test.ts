@@ -93,6 +93,12 @@ describe('el cartel: queda hasta que lo cierran y el turno sigue "Nuevo" hasta a
 
     act(() => result.current.markSeen('b1'))
     expect(result.current.unseenIds.has('b1')).toBe(false)
+
+    // Ya visto: un cambio dentro de los 15 min (seña, hora) no lo vuelve a anunciar.
+    act(() => mod.handleBookingArrival(booking(), 'UPDATE', NOW))
+    expect(result.current.alerts).toHaveLength(0)
+    expect(result.current.unseenIds.has('b1')).toBe(false)
+    expect(chime.playNewBookingChime).toHaveBeenCalledTimes(1)
   })
 
   it('sobrevive a que la grilla se remonte (cambiar de día)', async () => {

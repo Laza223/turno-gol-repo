@@ -4,12 +4,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Banknote, CheckCircle2, RotateCw, UserCheck } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
-import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
+import { ChargeCardOtherAmount } from './ChargeCardOtherAmount'
 import { chargeSplit, retryChargeLabel } from '@/components/booking/slot-panel/charge-copy'
-import { QuickChargeRest } from '@/components/booking/slot-panel/QuickCharge'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
@@ -67,9 +66,6 @@ export function ChargeCard({
 }) {
   const [method, setMethod] = useState<MethodKey>('cash')
   const [otherOpen, setOtherOpen] = useState(false)
-  const [otherCents, setOtherCents] = useState<number | null>(null)
-  // "¿Y los $ X que faltan?" de "Otro monto" (G9): arranca en "los cobro después".
-  const [otherRest, setOtherRest] = useState<'later' | 'lost'>('later')
   const [localError, setLocalError] = useState<string | null>(null)
   // La plata del turno cuando se mandó el último cobro: mientras no cambie, los
   // datos nuevos todavía no llegaron. Se compara por plata y no por identidad del
@@ -102,8 +98,6 @@ export function ChargeCard({
         discarded,
       })
       setOtherOpen(false)
-      setOtherCents(null)
-      setOtherRest('later')
       onMutated()
     },
   })
@@ -175,25 +169,6 @@ export function ChargeCard({
   // Todas las tarjetas ya terminaron: con las acciones cableadas, "Otro monto" de menos
   // pregunta qué pasa con el resto, igual que el turno (G9).
   const canWriteOffRest = Boolean(actions.writeOffBookingAction && actions.undoWriteOffAction)
-  const otherRestCents =
-    otherCents !== null && otherCents > 0 && otherCents < pending ? pending - otherCents : 0
-  const offerOtherRest = canWriteOffRest && otherRestCents > 0
-  const otherLost = offerOtherRest && otherRest === 'lost'
-
-  /** `false` = no se mandó: el deslizable vuelve al principio y el error lo muestra la tarjeta. */
-  function submitOther(): boolean {
-    if (otherCents === null || otherCents <= 0) {
-      setLocalError('Ingresá cuánto se cobra.')
-      return false
-    }
-    if (otherCents > pending) {
-      setLocalError(`Ese monto supera lo que falta (${formatArs(pending)}).`)
-      return false
-    }
-    setLocalError(null)
-    charges.submitPartialCharge(otherCents, method, undefined, otherLost)
-    return true
-  }
 
   return (
     <div
@@ -259,42 +234,18 @@ export function ChargeCard({
       )}
 
       {otherOpen && !retryTotal && (
-        <div className="flex flex-col gap-2">
-          <MoneyInput
-            valueCents={otherCents}
-            onValueChange={(cents) => {
-              setLocalError(null)
-              setOtherCents(cents)
-            }}
-            minCents={1}
-            placeholder="Monto"
-            disabled={blocked}
-            aria-label={`Otro monto para ${name}`}
-            className="h-11 md:h-10"
-          />
-          {offerOtherRest && (
-            <QuickChargeRest
-              value={otherRest}
-              onChange={setOtherRest}
-              restCents={otherRestCents}
-              disabled={blocked}
-            />
-          )}
-          <SlideToConfirm
-            key={`otro-${slide.round}`}
-            label={
-              otherLost
-                ? `Cobrar ${formatArs(otherCents ?? 0)} · no pagó ${formatArs(otherRestCents)}`
-                : `Cobrar ${otherCents ? formatArs(otherCents) : 'este monto'}`
-            }
-            icon={<Banknote aria-hidden className="size-4.5" />}
-            disabled={blocked || !otherCents}
-            onConfirm={() => {
-              slide.arm()
-              return submitOther()
-            }}
-          />
-        </div>
+        <ChargeCardOtherAmount
+          name={name}
+          pendingCents={pending}
+          disabled={blocked}
+          slideRound={slide.round}
+          canWriteOffRest={canWriteOffRest}
+          onError={setLocalError}
+          onArm={slide.arm}
+          onSubmit={(cents, writeOffRest) =>
+            charges.submitPartialCharge(cents, method, undefined, writeOffRest)
+          }
+        />
       )}
 
       {retryTotal !== null && (
@@ -329,7 +280,6 @@ export function ChargeCard({
               aria-expanded={otherOpen}
               onClick={() => {
                 setLocalError(null)
-                setOtherRest('later')
                 setOtherOpen((v) => !v)
               }}
             >

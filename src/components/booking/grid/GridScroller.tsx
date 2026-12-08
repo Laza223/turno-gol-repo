@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { BookingCard } from '../BookingCard'
 import { MorningCollapseBand } from './MorningCollapseBand'
+import { phoneColClass } from '@/lib/booking/grid-phone'
 import { hasBookingEnded, isPendingCollection, type GridBooking } from '@/lib/booking/grid-cells'
 import type { DragTarget } from '@/lib/booking/grid-drag'
 import type { GridCells } from '@/hooks/use-grid-layout'
@@ -57,16 +58,6 @@ type Props = {
 }
 
 /** "Cancha 3" → "C3" para la columna angosta del teléfono; otro nombre, igual. */
-/**
- * Ancho mínimo de cada cancha en el celular y la tablet (rediseño mobile,
- * 2026-12-07). Hasta 3 canchas entran todas sin scroll lateral
- * (`minmax(0, 1fr)`); con 4 o más, 112 px cada una y la columna de horas fija
- * mientras se scrollea de costado.
- */
-export function phoneColClass(courtCount: number): string {
-  return courtCount <= 3 ? '[--tg-col:0px]' : '[--tg-col:7rem]'
-}
-
 function shortCourtName(name: string): string {
   return name.replace(/^cancha\s*(?=\d)/i, 'C')
 }

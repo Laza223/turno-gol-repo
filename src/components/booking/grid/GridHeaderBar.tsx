@@ -19,6 +19,7 @@ import { addDays } from '@/lib/booking/grid-cells'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { shortDateLabel } from '@/lib/booking/grid-phone'
 import { WeekStrip } from '../WeekStrip'
 import { GridLegend } from './GridLegend'
 
@@ -60,20 +61,6 @@ function longWeekdayLabel(date: string): string {
   // es-AR escribe "viernes, 25 de septiembre": la coma sobra en un título.
   const clean = raw.replace(',', '')
   return clean.charAt(0).toUpperCase() + clean.slice(1)
-}
-
-/** "Dom 6 dic": la fecha del celular, que comparte la barra de arriba con Hoy, compartir y la vista. */
-export function shortDateLabel(date: string): string {
-  const parts = new Intl.DateTimeFormat('es-AR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'America/Argentina/Buenos_Aires',
-  }).formatToParts(new Date(`${date}T12:00:00Z`))
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    (parts.find((p) => p.type === type)?.value ?? '').replace('.', '')
-  const weekday = get('weekday')
-  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${get('day')} ${get('month')}`
 }
 
 /**

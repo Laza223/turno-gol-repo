@@ -3,8 +3,8 @@
 import { VIEW_SWITCH_TRACK, viewSwitchItemClass } from '@/components/ui/view-switch'
 import Link from 'next/link'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
-
-type GrillaTab = 'day' | 'week' | 'list'
+import { cn } from '@/lib/utils'
+import { GrillaViewMenu, type GrillaTab, type GrillaTabLink } from './GrillaViewMenu'
 
 /**
  * Las tres formas de ver los turnos, en un solo selector: "Día · Semana · Lista"
@@ -17,7 +17,9 @@ type GrillaTab = 'day' | 'week' | 'list'
  * hay día ni cancha a mano: "Día" abre hoy y "Semana" la primera cancha en
  * línea, que es lo que resuelve `grilla/page.tsx` sin esos parámetros.
  *
- * Vive en la barra superior del panel, no arriba del contenido.
+ * Vive en la barra superior del panel, no arriba del contenido. En el celular
+ * y la tablet el segmento no entra al lado de la fecha: ahí va
+ * {@link GrillaViewMenu}.
  */
 export function GrillaTabs({
   active,
@@ -35,7 +37,7 @@ export function GrillaTabs({
   if (date) weekParams.set('date', date)
   if (courtId) weekParams.set('court', courtId)
 
-  const tabs: Array<{ key: GrillaTab; href: string; label: string }> = [
+  const tabs: GrillaTabLink[] = [
     { key: 'day', href: day, label: 'Día' },
     { key: 'week', href: `/grilla?${weekParams.toString()}`, label: 'Semana' },
     { key: 'list', href: '/reservas', label: 'Lista' },
@@ -43,7 +45,7 @@ export function GrillaTabs({
 
   return (
     <AdminHeaderSlot>
-      <nav aria-label="Vistas de la grilla" className={VIEW_SWITCH_TRACK}>
+      <nav aria-label="Vistas de la grilla" className={cn(VIEW_SWITCH_TRACK, 'hidden lg:flex')}>
         {tabs.map((tab) => {
           const isActive = tab.key === active
           return (
@@ -58,6 +60,7 @@ export function GrillaTabs({
           )
         })}
       </nav>
+      <GrillaViewMenu active={active} tabs={tabs} />
     </AdminHeaderSlot>
   )
 }

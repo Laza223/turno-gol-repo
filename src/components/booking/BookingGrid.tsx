@@ -25,6 +25,7 @@ import { useGridLayout } from '@/hooks/use-grid-layout'
 import { useNowLine } from '@/hooks/use-now-line'
 import { useGridActions } from '@/hooks/use-grid-actions'
 import { GridHeaderBar } from './grid/GridHeaderBar'
+import { cn } from '@/lib/utils'
 import { FirstBookingHint } from './grid/FirstBookingHint'
 import { GridScroller } from './grid/GridScroller'
 import { GridOverlays } from './grid/GridOverlays'
@@ -395,6 +396,9 @@ export function BookingGrid({
 
   const { dateLabel, dayLabel } = useMemo(() => gridDateHeading(date, dayKey), [date, dayKey])
 
+  // La tira de "sin cobrar" del celular (GridHeaderBar) ocupa el lugar de arriba.
+  const hasPendingStrip = !!pendingSummary && pendingSummary.count > 0
+
   const showFirstHint =
     !hintDismissed && !closedToday && courts.length > 0 && slots.length > 0 && bookings.length === 0
 
@@ -404,8 +408,6 @@ export function BookingGrid({
       <p aria-live="polite" role="status" className="sr-only">
         {lastArrival}
       </p>
-
-      {showOfflineBanner && <GridOfflineBanner />}
 
       <GridHeaderBar
         date={date}
@@ -421,6 +423,8 @@ export function BookingGrid({
         onToggleBatchSelect={canBatchSettle ? toggleBatchMode : undefined}
         onOpenChargeMany={renderChargeMany && viewingTonight ? () => setManyOpen(true) : undefined}
       />
+
+      {showOfflineBanner && <GridOfflineBanner />}
 
       {actions}
 
@@ -438,7 +442,14 @@ export function BookingGrid({
       {closedToday && courts.length > 0 && <ClosedDayEmptyState />}
 
       {courts.length > 0 && !closedToday && (
-        <div className="flex-1 flex flex-col min-h-0 space-y-4">
+        <div
+          className={cn(
+            'flex-1 flex flex-col min-h-0 space-y-4',
+            // Celular: la matriz pega contra la barra de arriba (o contra la tira
+            // de cobros, que ya se subió sola), sin los 16 px del main.
+            !hasPendingStrip && !showOfflineBanner && !actions && 'max-lg:-mt-4',
+          )}
+        >
           {showFirstHint && <FirstBookingHint onDismiss={dismissHint} />}
 
           <GridScroller

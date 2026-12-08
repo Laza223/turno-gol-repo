@@ -253,8 +253,8 @@ test.describe('grilla — mobile usable (375px)', () => {
 
       // La pantalla ya no tiene título propio: el riel dice en qué espacio
       // estás y el encabezado se fusionó con la barra superior del panel. El
-      // chequeo básico de render pasa a ser la navegación del día.
-      await expect(page.getByRole('navigation', { name: 'Vistas de la grilla' })).toBeVisible({
+      // chequeo básico de render pasa a ser el menú de vista del celular.
+      await expect(page.getByRole('button', { name: /Cambiar vista/ })).toBeVisible({
         timeout: 15_000,
       })
 

@@ -19,6 +19,7 @@ import { addDays } from '@/lib/booking/grid-cells'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { shortDateLabel } from '@/lib/booking/grid-phone'
 import { WeekStrip } from '../WeekStrip'
 import { GridLegend } from './GridLegend'
 
@@ -99,7 +100,7 @@ function DateButton({
           type="button"
           className={cn(
             'flex min-w-0 items-center gap-1.5 rounded-lg transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-            compact ? 'h-12 flex-1 justify-center px-2 py-2' : 'h-10 shrink-0 px-3',
+            compact ? 'h-11 shrink-0 px-2' : 'h-10 shrink-0 px-3',
           )}
         >
           <span
@@ -126,7 +127,13 @@ function DateButton({
           <span className="sr-only">. Elegir otra fecha</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="center" className="w-auto p-3">
+      {/* En el celular la fecha está a la izquierda de la barra: el panel se
+          abre desde ahí y nunca más ancho que la pantalla (los días scrollean). */}
+      <PopoverContent
+        align={compact ? 'start' : 'center'}
+        collisionPadding={compact ? 8 : undefined}
+        className={cn('w-auto p-3', compact && 'max-w-[calc(100vw-1rem)]')}
+      >
         <WeekStrip date={date} todayArt={todayArt} onNavigate={jump} />
         <div className="mt-3 border-t border-border pt-3">
           <label
@@ -191,13 +198,16 @@ export function GridHeaderBar({
   // puerta a "Cobrar varios" (decisión del dueño, 2026-12-06: que esté pero sin
   // hacer ruido); en otro día resalta esos turnos en la matriz, como siempre.
   const chipOpensCharge = !!onOpenChargeMany
+  const pendingAriaLabel = hasPending
+    ? `${pendingSummary.count} sin cobrar · ${formatArs(pendingSummary.totalCents)}. ${chipOpensCharge ? 'Cobrar' : 'Resaltar esos turnos'}`
+    : ''
   const pendingChip = hasPending ? (
     <button
       type="button"
       onClick={chipOpensCharge ? onOpenChargeMany : onToggleHighlight}
       aria-pressed={chipOpensCharge ? undefined : highlightPending}
       aria-haspopup={chipOpensCharge ? 'dialog' : undefined}
-      aria-label={`${pendingSummary.count} sin cobrar · ${formatArs(pendingSummary.totalCents)}. ${chipOpensCharge ? 'Cobrar' : 'Resaltar esos turnos'}`}
+      aria-label={pendingAriaLabel}
       className={cn(
         // 48 px en el teléfono y 40 en la barra de escritorio (rediseño de botones 2026-12-03).
         'inline-flex h-12 shrink-0 items-center gap-2 rounded-full pl-2.5 pr-3 text-sm font-semibold whitespace-nowrap transition-colors lg:h-10',
@@ -245,30 +255,6 @@ export function GridHeaderBar({
       </TooltipTrigger>
       <TooltipContent>Compartir turnos libres</TooltipContent>
     </Tooltip>
-  ) : null
-
-  // Teléfono: no entra en la fila de la fecha (a 375 px el rótulo del día ya
-  // quedaba justo), así que va en la de abajo. Con el chip al lado alcanza el
-  // ícono; solo, lleva el rótulo para que se entienda qué es.
-  const batchButton = onToggleBatchSelect ? (
-    <Button type="button" variant="outline" className="shrink-0" onClick={onToggleBatchSelect}>
-      {batchSelecting ? <X aria-hidden /> : <ListChecks aria-hidden />}
-      {batchSelecting ? 'Cancelar selección' : 'Saldar varios'}
-    </Button>
-  ) : null
-
-  const storyButtonPhone = onOpenStory ? (
-    <Button
-      type="button"
-      variant={hasPending ? 'secondary' : 'outline'}
-      size={hasPending ? 'icon' : 'default'}
-      className="shrink-0"
-      onClick={onOpenStory}
-      aria-label={storyLabel}
-    >
-      <Share2 aria-hidden />
-      {!hasPending && <span>Compartir turnos libres</span>}
-    </Button>
   ) : null
 
   // La leyenda dejó de ser una fila fija al pie de la matriz: la lee alguien
@@ -373,60 +359,90 @@ export function GridHeaderBar({
         </div>
       </AdminHeaderSlot>
 
-      {/* Teléfono: la barra superior ya está ocupada por la marca, así que el día
-          se navega acá arriba de la matriz, donde llega el pulgar. */}
-      <div className="shrink-0 lg:hidden">
-        <div className="flex items-center gap-1">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                onClick={() => onNavigate(addDays(date, -1))}
-                aria-label="Día anterior"
-              >
-                <ChevronLeft aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Día anterior</TooltipContent>
-          </Tooltip>
-
+      {/* Celular y tablet (rediseño mobile, 2026-12-07): la fila de la fecha
+          sube a la barra fija de arriba y la marca se va (`data-title-back`).
+          Sin flechas: la fecha abre los 7 días y "Ir a otra fecha". */}
+      <AdminHeaderSlot>
+        <div data-title-back="" className="flex min-w-0 flex-1 items-center gap-1.5 lg:hidden">
           <DateButton
             date={date}
-            label={dateLabel}
+            label={shortDateLabel(date)}
             todayArt={today}
             isToday={isToday}
             compact
             onNavigate={onNavigate}
           />
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                onClick={() => onNavigate(addDays(date, 1))}
-                aria-label="Día siguiente"
-              >
-                <ChevronRight aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Día siguiente</TooltipContent>
-          </Tooltip>
-
-          {!isToday && todayButton}
+          {!isToday && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 shrink-0 px-3 md:h-9"
+              onClick={goToday}
+            >
+              Hoy
+            </Button>
+          )}
+          {onOpenStory && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="ml-auto size-9 shrink-0 p-0"
+              onClick={onOpenStory}
+              aria-label={storyLabel}
+            >
+              <Share2 aria-hidden />
+            </Button>
+          )}
         </div>
+      </AdminHeaderSlot>
 
-        {(hasPending || onOpenStory || onToggleBatchSelect) && (
-          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-            {pendingChip}
-            {storyButtonPhone}
-            {batchButton}
-          </div>
-        )}
-      </div>
+      {/* La tira de lo jugado y no cobrado: solo si hay algo. A la izquierda el
+          mismo gesto del chip; a la derecha "Saldar varios". De borde a borde,
+          como la matriz (el `-mx` es el `px` del main). */}
+      {hasPending && (
+        <div
+          className={cn(
+            // `mb-0`: pisa el `space-y-4` del padre, la matriz va pegada abajo.
+            '-mx-4 -mt-4 mb-0 flex h-[34px] shrink-0 items-center justify-between gap-2 px-3 text-[13px] sm:-mx-6 lg:hidden',
+            TONE_BADGE[PENDING_CHARGE_BADGE.tone],
+            'ring-0 border-b border-destructive/25',
+          )}
+        >
+          <button
+            type="button"
+            onClick={chipOpensCharge ? onOpenChargeMany : onToggleHighlight}
+            aria-pressed={chipOpensCharge ? undefined : highlightPending}
+            aria-haspopup={chipOpensCharge ? 'dialog' : undefined}
+            aria-label={pendingAriaLabel}
+            className={cn(
+              'inline-flex h-full min-w-0 items-center gap-1.5 font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              !chipOpensCharge && highlightPending && 'underline underline-offset-4',
+            )}
+          >
+            <PendingIcon aria-hidden className="h-4 w-4 shrink-0" />
+            <span className="truncate tabular-nums">
+              {pendingSummary.count} sin cobrar · {formatArs(pendingSummary.totalCents)}
+            </span>
+          </button>
+          {onToggleBatchSelect && (
+            <button
+              type="button"
+              onClick={onToggleBatchSelect}
+              className="inline-flex h-full shrink-0 items-center font-bold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              {batchSelecting ? (
+                'Cancelar selección'
+              ) : (
+                <>
+                  Saldar varios
+                  <ChevronRight aria-hidden className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      )}
     </>
   )
 }

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { gridMoneyVisual } from '@/lib/booking/slot-visual'
 import { TONE_BORDER, TONE_TEXT, TONE_TINT } from '@/lib/status-tone'
 import { holdExpiresAtIso, holdRemainingLabel } from '@/lib/booking/hold'
-import { formatArs } from '@/lib/format'
+import { formatArs, formatArsCompact } from '@/lib/format'
 import { useNowMsAfterHydration } from '@/hooks/use-now'
 import { toast } from '@/hooks/use-toast'
 import { useHasOpenCharge } from './slot-panel/unconfirmed-charges'
@@ -65,6 +65,12 @@ type BookingCardProps = {
   /** Es el turno que se está arrastrando ahora: queda atenuado en su lugar. */
   dragging?: boolean
   onDragPointerDown?: (e: React.PointerEvent<HTMLElement>, booking: GridBooking) => void
+  /**
+   * Cuánto ancho tiene la columna en el celular y la tablet (solo la Grilla
+   * del día lo pasa; la semana no): `roomy` con 1 o 2 canchas, `tight` con 3
+   * o más (nombre más chico y monto corto, `$38k`). Desde `lg` no cambia nada.
+   */
+  density?: 'roomy' | 'tight'
   /** Modo "Saldar varios": el clic marca el turno en vez de abrir el panel. */
   batchSelecting?: boolean
   batchSelected?: boolean
@@ -169,6 +175,7 @@ function BookingCardComponent({
   canDrag = false,
   dragging = false,
   onDragPointerDown,
+  density,
   batchSelecting = false,
   batchSelected = false,
   onToggleBatchSelect,
@@ -335,6 +342,9 @@ function BookingCardComponent({
       <span
         className={cn(
           '@container flex min-w-0 flex-1 flex-col justify-between px-1 py-[3px] lg:px-1.5 lg:py-1',
+          density === 'roomy' && 'max-lg:px-2 max-lg:py-1.5',
+          // Dos renglones de nombre + el monto tienen que entrar en los 50 px de la fila.
+          density === 'tight' && 'max-lg:px-1.5 max-lg:py-1',
           visual.striped && 'slot-blocked-stripes',
           colored ? TONE_TINT[visual.tone] : 'bg-secondary/50 dark:bg-secondary',
         )}
@@ -347,7 +357,13 @@ function BookingCardComponent({
         </span>
         <span
           lang="es"
-          className="truncate text-xs leading-[1.2] font-semibold text-foreground @min-[3.5rem]:line-clamp-2 @min-[3.5rem]:whitespace-normal @min-[3.5rem]:hyphens-auto @min-[8.5rem]:text-sm"
+          className={cn(
+            'truncate text-xs leading-[1.2] font-semibold text-foreground @min-[3.5rem]:line-clamp-2 @min-[3.5rem]:whitespace-normal @min-[3.5rem]:hyphens-auto @min-[8.5rem]:text-sm',
+            // `!`: el tamaño por ancho del contenedor (`@min-[8.5rem]`) le
+            // ganaría a la media query.
+            density === 'roomy' && 'max-lg:text-[13px]!',
+            density === 'tight' && 'max-lg:text-xs! max-lg:leading-[1.15]',
+          )}
         >
           {displayName ?? ' '}
         </span>
@@ -370,16 +386,36 @@ function BookingCardComponent({
               className={cn(
                 'h-3.5 w-3.5 shrink-0',
                 hasAmount && '@min-[3.75rem]:hidden @min-[7rem]:block',
+                // Angosta en el celular: con plata va solo el monto corto; sin
+                // plata, el ícono chico (nunca el renglón con un "$" grande).
+                density === 'tight' && (hasAmount ? 'max-lg:hidden!' : 'max-lg:size-3'),
               )}
             />
           )}
           {hasAmount && (
             <span className="sr-only">{visual.label ? `${visual.label}, ` : ''}falta cobrar </span>
           )}
-          <span className="hidden truncate @min-[3.75rem]:inline @min-[7rem]:hidden">
+          <span
+            className={cn(
+              'hidden truncate @min-[3.75rem]:inline @min-[7rem]:hidden',
+              density === 'tight' && 'max-lg:hidden!',
+            )}
+          >
             {money.short}
           </span>
-          <span className="hidden truncate @min-[7rem]:inline">{money.long}</span>
+          <span
+            className={cn(
+              'hidden truncate @min-[7rem]:inline',
+              density === 'tight' && 'max-lg:hidden!',
+            )}
+          >
+            {money.long}
+          </span>
+          {density === 'tight' && hasAmount && (
+            <span className="truncate text-[11px] leading-none lg:hidden">
+              {formatArsCompact(visual.amountCents!)}
+            </span>
+          )}
           {booking.status === 'pending_payment' && booking.createdAt && (
             <HoldCountdown createdAt={booking.createdAt} />
           )}

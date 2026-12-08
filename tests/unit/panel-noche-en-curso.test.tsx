@@ -36,6 +36,7 @@ import { BookingGrid } from '@/components/booking/BookingGrid'
 import { GrillaView } from '@/app/(admin)/grilla/GrillaView'
 import { toast } from '@/hooks/use-toast'
 import { HoyShell } from '@/app/(admin)/dashboard/_components/HoyShell'
+import { ADMIN_HEADER_SLOT_ID } from '@/components/layout/admin-header-slot'
 import type { HoyCourt } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { useNowLine } from '@/hooks/use-now-line'
@@ -171,8 +172,17 @@ describe('Grilla — botón "Hoy" en la noche en curso', () => {
     )
   }
 
+  // "Hoy" vive en la barra de arriba del panel (portal): se monta el hueco
+  // igual que el armazón, si no el test de "no ofrece Hoy" pasa en vacío.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
+    const host = document.createElement('div')
+    host.id = ADMIN_HEADER_SLOT_ID
+    document.body.appendChild(host)
+  })
+
+  afterEach(() => {
+    document.getElementById(ADMIN_HEADER_SLOT_ID)?.remove()
   })
 
   it.each([

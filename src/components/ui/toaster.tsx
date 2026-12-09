@@ -1,11 +1,11 @@
 'use client'
 
-import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import {
   Toast,
   ToastAction,
   ToastClose,
   ToastDescription,
+  ToastIcon,
   ToastProvider,
   ToastTitle,
   ToastViewport,
@@ -13,9 +13,8 @@ import {
 import { useToast } from '@/hooks/use-toast'
 
 /**
- * Mounts the toast viewport (design-system §6: bottom-right, aria-live polite
- * via Radix, success auto-dismiss 4s / errors persist). Render once in the
- * root layout.
+ * Monta los cartelitos que se van (DESIGN.md › Toast; aria-live polite por Radix; éxito se va a
+ * los 4 s, error queda hasta que se cierra). Va una sola vez, en el layout raíz.
  */
 export function Toaster() {
   const { toasts, dismiss } = useToast()
@@ -32,13 +31,8 @@ export function Toaster() {
             if (!open) dismiss(t.id)
           }}
         >
-          {/* Ícono por variante: hereda el color del texto del toast (ya AA). */}
-          {t.variant === 'success' ? (
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          ) : t.variant === 'destructive' ? (
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          ) : null}
-          <div className="grid flex-1 gap-1">
+          <ToastIcon variant={t.variant} />
+          <div className="grid min-w-0 flex-1 gap-0.5 py-1">
             {t.title ? <ToastTitle>{t.title}</ToastTitle> : null}
             {t.description ? <ToastDescription>{t.description}</ToastDescription> : null}
           </div>

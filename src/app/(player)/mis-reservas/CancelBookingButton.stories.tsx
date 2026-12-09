@@ -19,6 +19,19 @@ async function settleToasts() {
 }
 
 /**
+ * Una story que termina con la hoja abierta espera a que termine de aparecer. Antes de axe,
+ * Storybook congela las animaciones: un `play` rápido dejaba la hoja a medio fundido y el rojo
+ * del deslizable salía casi transparente (contraste 1.5). Se miran solo las que corren: si una
+ * story anterior dejó animaciones pausadas, no se espera para siempre.
+ */
+async function settleSheet() {
+  await waitFor(() => {
+    const running = document.getAnimations().filter((a) => a.playState === 'running')
+    if (running.length > 0) throw new Error('la hoja todavía está apareciendo')
+  })
+}
+
+/**
  * La Server Action entra por prop (ver el comentario en CancelBookingButton.tsx).
  * La hoja de vidrio (Radix) monta en un portal fuera de canvasElement: las
  * assertions post-apertura usan `screen`.
@@ -87,6 +100,7 @@ export const Abierto: Story = {
     await expect(
       screen.getByText(hasText('El complejo te tiene que devolver la seña de $ 1.500.')),
     ).toBeInTheDocument()
+    await settleSheet()
   },
 }
 
@@ -101,6 +115,7 @@ export const AbiertoSinSeña: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Cancelar' }))
     await expect(await screen.findByText(hasText('No hay seña que devolver.'))).toBeInTheDocument()
+    await settleSheet()
   },
 }
 
@@ -119,6 +134,26 @@ export const AbiertoCancelacionTardia: Story = {
     await expect(
       await screen.findByText(hasText('no vas a poder reservar online en El Vagón por 7 días')),
     ).toBeInTheDocument()
+    await settleSheet()
+  },
+}
+
+/** Faltan menos de 24 h y no hay penalidad: el aviso de último momento, sin bloquear. */
+export const AbiertoUltimoMomento: Story = {
+  args: {
+    action: fn(async () => ({ success: true as const, booking: {} as never })),
+    cancellationOutcome: 'no_deposit',
+    depositAmountCents: 0,
+    lastMinuteText:
+      'Faltan 5 horas. A esta altura es difícil que el complejo vuelva a alquilar la cancha.',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancelar' }))
+    await expect(
+      await screen.findByText(hasText('difícil que el complejo vuelva a alquilar la cancha')),
+    ).toBeInTheDocument()
+    await settleSheet()
   },
 }
 
@@ -135,6 +170,7 @@ export const AbiertoFueraDePlazo: Story = {
     await expect(
       await screen.findByText(hasText('El complejo se queda con la seña de $ 1.500.')),
     ).toBeInTheDocument()
+    await settleSheet()
   },
 }
 
@@ -156,6 +192,7 @@ export const ErrorAlCancelar: Story = {
     await expect(alert).toHaveTextContent('Demasiadas solicitudes. Esperá un momento.')
     await expect(parseFloat(getComputedStyle(alert).fontSize)).toBeGreaterThanOrEqual(13)
     await expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await settleSheet()
   },
 }
 

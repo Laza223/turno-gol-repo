@@ -45,7 +45,9 @@ function LowStockDot({ count }: { count: number }) {
  * estos dos destinos son el único lugar donde la vista se nombra en detalle.
  * Se ven como el segmento de "cambiar de vista", igual que "Grilla | Agenda".
  *
- * `actions` cuelga a la derecha, en el mismo hueco.
+ * `actions` cuelga a la derecha, en el mismo hueco (en Cuentas, la noche que se mira). Con
+ * `actions`, el logo del teléfono se va para que entren las pestañas y la píldora
+ * (`data-title-back`, encabezados 2026-12-06).
  *
  * `lowStock` pinta el punto de aviso en "Productos" desde CUALQUIERA de los
  * dos destinos: el dueño que entra a mirar deudas se entera de que hay algo
@@ -82,7 +84,11 @@ export function CajaTabs({
         ariaLabel="Secciones de caja y cantina"
         className="min-w-0"
       />
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && (
+        <div data-title-back="" className="ml-auto flex shrink-0 items-center gap-2">
+          {actions}
+        </div>
+      )}
     </AdminHeaderSlot>
   )
 }

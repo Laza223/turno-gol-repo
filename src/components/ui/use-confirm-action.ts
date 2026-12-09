@@ -41,30 +41,39 @@ export function useConfirmAction({
     onOpenChange(next)
   }
 
-  function handleConfirm() {
+  /**
+   * Corre la confirmación. La promesa dice si salió bien: `false` deja la hoja abierta con el
+   * error ya puesto, y es lo que hace volver al principio el círculo de `SlideToConfirm`.
+   */
+  function handleConfirm(): Promise<boolean> {
     setError(null)
-    startTransition(async () => {
-      try {
-        const res = await onConfirm()
-        if (res && res.success === false) {
-          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-          startTransition(() => setError(res.error ?? 'No se pudo completar la acción.'))
-          return
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        try {
+          const res = await onConfirm()
+          if (res && res.success === false) {
+            // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+            // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+            startTransition(() => setError(res.error ?? 'No se pudo completar la acción.'))
+            resolve(false)
+            return
+          }
+          setTyped('')
+          onOpenChange(false)
+          resolve(true)
+        } catch (err) {
+          // #17: si onConfirm lanza (ej. error DB inesperado, re-throw), sin este
+          // catch la transicion quedaba rechazada y el modal colgado en
+          // "Procesando…". Reportamos a Sentry y mostramos error inline sin cerrar.
+          // El texto NO manda a reintentar a ciegas: si lo que se perdió fue la
+          // respuesta, la acción pudo haberse hecho igual.
+          Sentry.captureException(err)
+          startTransition(() =>
+            setError('No pudimos confirmar si se hizo. Revisá antes de volver a intentar.'),
+          )
+          resolve(false)
         }
-        setTyped('')
-        onOpenChange(false)
-      } catch (err) {
-        // #17: si onConfirm lanza (ej. error DB inesperado, re-throw), sin este
-        // catch la transicion quedaba rechazada y el modal colgado en
-        // "Procesando…". Reportamos a Sentry y mostramos error inline sin cerrar.
-        // El texto NO manda a reintentar a ciegas: si lo que se perdió fue la
-        // respuesta, la acción pudo haberse hecho igual.
-        Sentry.captureException(err)
-        startTransition(() =>
-          setError('No pudimos confirmar si se hizo. Revisá antes de volver a intentar.'),
-        )
-      }
+      })
     })
   }
 

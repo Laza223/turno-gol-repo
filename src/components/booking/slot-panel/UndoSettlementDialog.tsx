@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { Notice } from '@/components/ui/notice'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { SlotPanelActions } from './actions'
@@ -57,9 +58,7 @@ export function UndoSettlementDialog({
         copy ? (
           <p>{copy.description}</p>
         ) : loadError ? (
-          <p role="alert" className="text-red-700 dark:text-red-300">
-            {loadError}
-          </p>
+          <Notice tone="error">{loadError}</Notice>
         ) : (
           <p role="status">Revisando qué se va a deshacer…</p>
         )

@@ -176,7 +176,7 @@ export const ElModalDeHoySoloCobra: Story = {
 
 /**
  * Un turno que se termina de pagar sale de la cola, pero el modal NO se cierra:
- * muestra "Cobrado ✓" y ofrece cobrar el siguiente sin volver a la lista.
+ * muestra "Pagado" y ofrece cobrar el siguiente sin volver a la lista.
  */
 export const UnTurnoPagadoSaleDelTableroPeroElModalSigue: Story = {
   args: { initial: LISTA, controllerRef: { current: null } },
@@ -190,7 +190,7 @@ export const UnTurnoPagadoSaleDelTableroPeroElModalSigue: Story = {
         b.id === 'lucia' ? { ...b, status: 'completed', totalPaid: 6_000_000, pending: 0 } : b,
       ),
     )
-    await waitFor(() => expect(dialog.getByText('Cobrado ✓')).toBeVisible())
+    await waitFor(() => expect(dialog.getByText('Pagado')).toBeVisible())
     // Y ya no figura en la cola de atrás. Con el modal abierto lo de atrás queda
     // aria-hidden, así que se busca por texto y no por rol.
     await expect(within(canvasElement).queryByText(/Lucía Méndez/)).toBeNull()
@@ -236,7 +236,7 @@ export const UnTurnoDeAyerPagadoMuestraCobrado: Story = {
     await userEvent.click(await dialog.findByRole('button', { name: /^Cobrar \$/ }))
 
     args.controllerRef.current?.replaceEarlier([])
-    await waitFor(() => expect(dialog.getByText('Cobrado ✓')).toBeVisible())
+    await waitFor(() => expect(dialog.getByText('Pagado')).toBeVisible())
   },
 }
 
@@ -252,7 +252,7 @@ export const UnTurnoDeAyerQueSaleSinCobroConfirmadoAvisa: Story = {
     args.controllerRef.current?.replaceEarlier([])
     await waitFor(() => expect(dialog.getByText('Ya no figura como no cobrado')).toBeVisible())
     await expect(dialog.getByText(/Revisalo en la Grilla de ayer\./)).toBeVisible()
-    await expect(dialog.queryByText('Cobrado ✓')).toBeNull()
+    await expect(dialog.queryByText('Pagado')).toBeNull()
     await expect(dialog.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
     await expect(dialog.getByRole('button', { name: 'Listo' })).toBeVisible()
   },

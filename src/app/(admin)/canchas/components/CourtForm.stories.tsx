@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { court, courtFutbol7, openingHours } from '@/test/fixtures'
 import { CourtForm } from './CourtForm'
+import { withAdminHeader } from '@/test/storybook/with-admin-header'
 
 const HOURS = openingHours()
 
@@ -14,6 +15,7 @@ const meta = {
   title: 'Admin/Canchas/CourtForm',
   component: CourtForm,
   parameters: { layout: 'padded' },
+  decorators: [withAdminHeader],
   args: {
     court: null,
     openingHours: HOURS,
@@ -78,17 +80,32 @@ export const ConOtrasCanchasParaCopiar: Story = {
   },
 }
 
-/** Guardar con horarios sin precio: gate del lado del cliente, la action no se llama. */
+/** Guardar con horarios sin precio: gate del lado del cliente, la action no se llama.
+ *  El error va al final del form: tiene que quedar a la vista, no debajo de la barra fija. */
 export const ErrorHorariosSinPrecio: Story = {
+  globals: { viewport: { value: 'mobile-primary', isRotated: false } },
+  // El margen de abajo que le pone el panel (AdminLayoutShell) por su barra de navegación.
+  decorators: [
+    (Story) => (
+      <div className="pb-[4.5rem] lg:pb-4">
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.type(canvas.getByLabelText(/nombre/i), 'Cancha nueva')
     await userEvent.click(canvas.getByRole('button', { name: 'Crear cancha' }))
 
-    await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      'No se puede guardar: falta el precio del turno.',
-    )
+    const alert = await canvas.findByRole('alert')
+    await expect(alert).toHaveTextContent('No se puede guardar: falta el precio del turno.')
     await expect(args.createAction).not.toHaveBeenCalled()
+    // Ni fuera de pantalla ni tapado por Cancelar / Crear cancha.
+    await waitFor(async () => {
+      const box = alert.getBoundingClientRect()
+      const hit = alert.ownerDocument.elementFromPoint(box.left + box.width / 2, box.bottom - 2)
+      await expect(alert.contains(hit)).toBe(true)
+    })
   },
 }
 

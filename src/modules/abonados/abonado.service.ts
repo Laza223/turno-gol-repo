@@ -1,4 +1,5 @@
 import { sql, eq, and } from 'drizzle-orm'
+import { activeCashFlowSql } from '@/modules/cashflow/cashflow.service'
 import { abonados, auditLogs, bookings, tenants } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
@@ -803,6 +804,7 @@ export async function updateAbonadoAgreement(
             AND cf.tenant_id = b.tenant_id
             AND cf.type = 'income'
             AND cf.category = 'booking'
+            AND ${activeCashFlowSql('cf')}
         )
       RETURNING b.id
     `)) as unknown as Array<{ id: string }>

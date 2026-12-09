@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GrillaView } from '@/app/(admin)/grilla/GrillaView'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import { booking, toGridBooking } from '@/test/fixtures/booking'
@@ -22,7 +22,23 @@ vi.mock('@/hooks/use-booking-realtime', () => ({
   }),
 }))
 
-afterEach(cleanup)
+// Con mouse (`pointer: fine`) el "Cobrar $ X" deslizable es un clic.
+beforeEach(() => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === '(pointer: fine)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('Grilla — consumos del turno', () => {
   it.each(['Día', 'Semana'] as const)(
@@ -75,7 +91,6 @@ describe('Grilla — consumos del turno', () => {
           }}
           canteen={{
             listCatalogAction: async () => ({ success: true, products: [producto] }),
-            sellTicketAction: vi.fn(),
             createTabAction,
           }}
           week={view === 'Semana' ? { court: cancha } : undefined}
@@ -84,9 +99,10 @@ describe('Grilla — consumos del turno', () => {
 
       const grilla = within(screen.getByTestId(view === 'Semana' ? 'week-grid' : 'booking-grid'))
       fireEvent.click(grilla.getByText('Equipo prueba'))
-      fireEvent.click(await screen.findByRole('button', { name: 'Sumar cantina' }))
-      fireEvent.click(await screen.findByRole('button', { name: /Agua mineral/ }))
-      fireEvent.click(screen.getByRole('button', { name: /^Anotar al turno/ }))
+      // "+ Cantina" cambia la vista del mismo modal al selector: elegir, anotar al turno.
+      fireEvent.click(await screen.findByRole('button', { name: 'Sumar cantina al turno' }))
+      fireEvent.click(await screen.findByRole('button', { name: `Uno más de ${producto.name}` }))
+      fireEvent.click(screen.getByRole('button', { name: /^Sumar \$\s1\.500 a la cuenta$/ }))
 
       expect(createTabAction).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -94,10 +110,12 @@ describe('Grilla — consumos del turno', () => {
           lines: [{ productId: producto.id, qty: 1 }],
         }),
       )
-      expect(await screen.findByRole('group', { name: 'Consumos anotados' })).toHaveTextContent(
+      // De vuelta en el cobro: lo anotado está en la lista de pagos y suma a "Falta cobrar".
+      expect(await screen.findByRole('region', { name: 'Pagos del turno' })).toHaveTextContent(
         producto.name,
       )
-      fireEvent.click(screen.getByRole('button', { name: /^Cobrar .*16\.500/ }))
+      // $15.000 de cancha + $1.500 de cantina, en un solo botón.
+      fireEvent.click(await screen.findByRole('button', { name: /^Cobrar \$\s16\.500$/ }))
 
       await waitFor(() => expect(chargeDebtAction).toHaveBeenCalledTimes(1))
       expect(settleTabAction).toHaveBeenCalledWith(

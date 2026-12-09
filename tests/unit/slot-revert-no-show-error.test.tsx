@@ -14,10 +14,9 @@ import { booking, bookingNoShow, toGridBooking } from '@/test/fixtures/booking'
 import { player } from '@/test/fixtures/player'
 
 /**
- * "Deshacer la ausencia" sólo existe con el turno en `no_show`, y en ese
- * estado el modal no monta la sección de cobro — que era el único lugar que
- * pintaba el `error` del hook. Si la action fallaba, el aviso se perdía y el
- * botón no hacía nada visible.
+ * "Deshacer ausencia" (en el ⋯ del turno) sólo existe con el turno en `no_show`, y en
+ * ese estado el modal no monta el bloque de cobro. Si la action fallaba, el aviso se
+ * perdía y el ítem no hacía nada visible.
  *
  * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/decisions/
  * 2026-09-24-navegacion-panel.md): el panel de la Grilla se borró.
@@ -31,6 +30,14 @@ const COURTS = [
     pricing: { rules: [] } as never,
   },
 ]
+
+/** Abre el ⋯ del turno: Radix abre con pointerdown + click y el menú va en un portal. */
+async function openMenu() {
+  const trigger = await screen.findByRole('button', { name: 'Más acciones del turno' })
+  fireEvent.pointerDown(trigger)
+  fireEvent.click(trigger)
+  return within(await screen.findByRole('menu'))
+}
 
 afterEach(() => {
   cleanup()
@@ -64,13 +71,13 @@ describe('modal de cobro: deshacer la ausencia', () => {
       />,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Deshacer ausencia' }))
+    fireEvent.click((await openMenu()).getByRole('menuitem', { name: 'Deshacer ausencia' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('X')
     expect(revertNoShowAction).toHaveBeenCalledWith(b.id)
   })
 
-  it('un ausente no muestra "Cobrado" (no es deuda, pero tampoco está "cobrado")', async () => {
+  it('un ausente no muestra "Pagado" (no es deuda, pero tampoco está pagado)', async () => {
     const b = toGridBooking(bookingNoShow(), player())
     render(
       <HoyChargeModal
@@ -94,7 +101,10 @@ describe('modal de cobro: deshacer la ausencia', () => {
     )
 
     await screen.findByText('Cancha 1', { exact: false })
-    expect(screen.getAllByText('Cobrado')).toHaveLength(1)
+    // El resumen dice "No vino", nunca "Pagado".
+    const summary = screen.getByRole('region', { name: 'Resumen del cobro' })
+    expect(summary).toHaveTextContent('No vino')
+    expect(screen.queryByText('Pagado')).toBeNull()
   })
 
   it('el "Deshacer" del aviso de ausencia también avisa si falla', async () => {
@@ -123,7 +133,7 @@ describe('modal de cobro: deshacer la ausencia', () => {
       />,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Marcar ausente' }))
+    fireEvent.click((await openMenu()).getByRole('menuitem', { name: 'Marcar ausente' }))
     const dialog = await screen.findByRole('dialog', { name: 'Marcar como ausente' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Marcar ausente' }))
 

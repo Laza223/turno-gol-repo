@@ -4,7 +4,7 @@ import type { ReservaDetail } from '@/app/(admin)/reservas/queries'
 
 /**
  * `toGridBooking` es el único puente entre `getBookingDetail` (SQL crudo de
- * `/reservas/[id]`) y el `GridBooking` que consumen `HoyChargeSection` +
+ * `/reservas/[id]`) y el `GridBooking` que consumen `QuickChargeFields` +
  * `useSlotCharges` (el mismo control de cobro de Hoy y la Grilla). Lo que
  * prueba este archivo es la aritmética de `pending`/`totalPaid` (delegada a
  * `summarizeBookingCharges`, no reinventada acá) y los instantes físicos —

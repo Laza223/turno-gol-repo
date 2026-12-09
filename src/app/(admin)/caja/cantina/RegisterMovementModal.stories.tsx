@@ -64,6 +64,8 @@ const meta = {
         settlementId: null,
         tournamentTeamId: null,
         bookingTeam: null,
+        bookingPlayerCount: null,
+        reversesCashFlowId: null,
         registeredBy: 's-1',
         occurredAt: new Date(),
         createdAt: new Date(),
@@ -144,14 +146,14 @@ export const ErrorDeValidacion: Story = {
   name: 'Campos vacíos — botón "Guardar" deshabilitado (Fase 4 UX)',
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
-    await expect(canvas.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: /^Guardar/ })).toBeDisabled()
 
     await userEvent.type(canvas.getByLabelText('Monto (pesos)'), '4500')
     // Todavía falta la descripción: sigue deshabilitado.
-    await expect(canvas.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: /^Guardar/ })).toBeDisabled()
 
     await userEvent.type(canvas.getByLabelText('Descripción'), 'Seña turno 20:00')
-    await expect(canvas.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: /^Guardar/ })).toBeEnabled()
 
     await expect(args.createCashFlowAction).not.toHaveBeenCalled()
   },
@@ -165,7 +167,7 @@ export const GuardarOk: Story = {
     const dialogEl = await canvas.findByRole('dialog')
     await userEvent.type(canvas.getByLabelText('Monto (pesos)'), '4500')
     await userEvent.type(canvas.getByLabelText('Descripción'), 'Seña turno 20:00')
-    await userEvent.click(canvas.getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Guardar/ }))
 
     await expect(args.createCashFlowAction).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'income', category: 'booking', amount: 450000 }),
@@ -204,7 +206,7 @@ export const ReintentoRechazadoOfreceDescartar: Story = {
     const canvas = within(canvasElement.ownerDocument.body)
     await userEvent.type(canvas.getByLabelText('Monto (pesos)'), '4500')
     await userEvent.type(canvas.getByLabelText('Descripción'), 'Venta cantina')
-    await userEvent.click(canvas.getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Guardar/ }))
     await userEvent.click(await canvas.findByRole('button', { name: /Reintentar/ }))
     await waitFor(() => expect(canvas.getByText(/Demasiadas operaciones/)).toBeVisible())
     await expect(canvas.getByText(/Se cortó la conexión/)).toBeVisible()
@@ -225,7 +227,7 @@ export const ErrorDelServidor: Story = {
     const canvas = within(canvasElement.ownerDocument.body)
     await userEvent.type(canvas.getByLabelText('Monto (pesos)'), '4500')
     await userEvent.type(canvas.getByLabelText('Descripción'), 'Venta cantina')
-    await userEvent.click(canvas.getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Guardar/ }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(/ya fue cerrada/i)
   },
 }

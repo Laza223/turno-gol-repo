@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { TenantMetrics } from '@/modules/metrics/metrics.service'
 import type { SystemStatus } from '@/app/api/admin/system-status/route'
@@ -106,11 +107,7 @@ function Recent({ metrics, staleError }: { metrics: TenantMetrics; staleError: s
       <h2 id="ultimos-30" className="text-sm font-semibold text-foreground">
         Últimos 30 días
       </h2>
-      {staleError && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-          {staleError} Estás viendo datos anteriores.
-        </p>
-      )}
+      {staleError && <Notice tone="warning">{staleError} Estás viendo datos anteriores.</Notice>}
       {metrics.topSlots.length > 0 && (
         <div>
           <h3 className="mb-2 text-xs font-medium text-muted-foreground">Horarios más pedidos</h3>
@@ -271,14 +268,7 @@ export default function MetricsDashboard({
     if (metrics) {
       recent = <Recent metrics={metrics} staleError={error} />
     } else if (error) {
-      recent = (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
-        >
-          {error}
-        </div>
-      )
+      recent = <Notice tone="error">{error}</Notice>
     } else {
       recent = <RecentSkeleton />
     }

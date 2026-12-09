@@ -3,9 +3,18 @@
 import { useState, useTransition } from 'react'
 import { Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 import type { ActionResult } from '@/shared/types/action-result'
 
 /**
@@ -66,64 +75,64 @@ export function EmailVerifyBanner({
   }
 
   return (
-    <div
+    <Notice
+      band
+      tone="warning"
+      icon={Mail}
       role="status"
-      className="flex flex-col gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-900 dark:text-amber-200 sm:flex-row sm:items-center sm:gap-3"
+      title="Confirmá tu mail."
+      action={
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={resend} disabled={pending}>
+            Reenviar mail
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+            ¿Está mal? Cambialo
+          </Button>
+        </>
+      }
     >
-      <div className="flex min-w-0 flex-1 items-start gap-2">
-        <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        <p className="min-w-0">
-          <span className="font-semibold">Confirmá tu mail.</span> Tocá el link que te mandamos a{' '}
-          <span className="break-all font-medium">{email}</span>.
-          {inPanel && ' Tu complejo funciona normal mientras tanto.'}
-          {notice && (
-            <span
-              className={`mt-1 block font-medium ${notice.kind === 'error' ? 'text-red-700 dark:text-red-300' : ''}`}
-            >
-              {notice.text}
-            </span>
-          )}
-        </p>
-      </div>
-      <div className="flex shrink-0 gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={resend} disabled={pending}>
-          Reenviar mail
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          ¿Está mal? Cambialo
-        </Button>
-      </div>
-
+      Tocá el link que te mandamos a <span className="font-medium wrap-anywhere">{email}</span>.
+      {inPanel && ' Tu complejo funciona normal mientras tanto.'}
+      {notice && (
+        <span
+          className={`mt-1 block font-medium ${notice.kind === 'error' ? 'text-red-700 dark:text-red-300' : 'text-foreground'}`}
+        >
+          {notice.text}
+        </span>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cambiar mi mail</DialogTitle>
           </DialogHeader>
-          <form action={change} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="verify-new-email">Mail nuevo</Label>
-              <Input
-                id="verify-new-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                placeholder="vos@complejo.com"
-                required
-                aria-invalid={error ? 'true' : undefined}
-              />
-              {error && (
-                <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-                  {error}
-                </p>
-              )}
-            </div>
-            <Button type="submit" className="w-full" isLoading={pending}>
-              Cambiar y reenviar
-            </Button>
+          {/* El form abarca el cuerpo y el pie del molde. */}
+          <form action={change} className="flex min-h-0 flex-1 flex-col">
+            <DialogBody>
+              <div className="space-y-1.5">
+                <Label htmlFor="verify-new-email">Mail nuevo</Label>
+                <Input
+                  id="verify-new-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  placeholder="vos@complejo.com"
+                  required
+                  aria-invalid={error ? 'true' : undefined}
+                  aria-describedby={error ? 'verify-new-email-error' : undefined}
+                />
+                <FieldError id="verify-new-email-error">{error}</FieldError>
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="submit" className="w-full" isLoading={pending}>
+                Cambiar y reenviar
+              </Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </Notice>
   )
 }

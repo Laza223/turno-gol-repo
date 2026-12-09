@@ -849,14 +849,14 @@
       "isolationNotes": ""
     },
     {
-      "path": "src/app/(admin)/analiticas/MonthStepper.tsx",
-      "name": "MonthStepper",
+      "path": "src/app/(admin)/analiticas/month-period.ts",
+      "name": "monthPeriod",
       "domain": "metricas",
       "rendering": "server",
       "role": "nav",
       "isolationDifficulty": "trivial",
       "classification": "COVERED_BY_PARENT_STORY",
-      "exclusionReason": "Dos links y un label. Analiticas.stories lo monta en la barra y en el teléfono; MesEnCurso verifica que \"Mes siguiente\" queda aria-disabled en el mes en curso.",
+      "exclusionReason": "Arma la píldora del mes (PeriodPicker). Analiticas.stories la monta en la barra; MesEnCurso verifica que dice \"Este mes\" y que no quedan flechas de mes.",
       "relevantStates": [],
       "proposedStoryTitle": "",
       "usesNetwork": false,
@@ -2318,7 +2318,12 @@
       "isolationDifficulty": "medium",
       "classification": "DIRECT_STORY_REQUIRED",
       "exclusionReason": "",
-      "relevantStates": ["sin favoritos (salida a Explorar)", "con favoritos (filas)", "quitar", "error al quitar"],
+      "relevantStates": [
+        "sin favoritos (salida a Explorar)",
+        "con favoritos (filas)",
+        "quitar",
+        "error al quitar"
+      ],
       "proposedStoryTitle": "Player/Configuracion/FavoritesList",
       "usesNetwork": false,
       "usesSession": false,
@@ -2354,12 +2359,7 @@
       "isolationDifficulty": "medium",
       "classification": "DIRECT_STORY_REQUIRED",
       "exclusionReason": "",
-      "relevantStates": [
-        "defaultValues cargados",
-        "error",
-        "éxito (Guardado)",
-        "pending"
-      ],
+      "relevantStates": ["defaultValues cargados", "error", "éxito (Guardado)", "pending"],
       "proposedStoryTitle": "Player/Configuracion/ProfileForm",
       "usesNetwork": false,
       "usesSession": false,
@@ -2408,11 +2408,7 @@
       "isolationDifficulty": "trivial",
       "classification": "DIRECT_STORY_REQUIRED",
       "exclusionReason": "",
-      "relevantStates": [
-        "libres / Queda 1 / Señando / Completo",
-        "hora elegida",
-        "interactiva"
-      ],
+      "relevantStates": ["libres / Queda 1 / Señando / Completo", "hora elegida", "interactiva"],
       "proposedStoryTitle": "Player/TenantProfile/HourGrid",
       "usesNetwork": false,
       "usesSession": false,
@@ -2454,12 +2450,7 @@
       "isolationDifficulty": "easy",
       "classification": "DIRECT_STORY_REQUIRED",
       "exclusionReason": "",
-      "relevantStates": [
-        "abierto",
-        "cierra a la 01:00",
-        "todavía no abrió",
-        "cerrado hoy"
-      ],
+      "relevantStates": ["abierto", "cierra a la 01:00", "todavía no abrió", "cerrado hoy"],
       "proposedStoryTitle": "Player/TenantProfile/OpenStatus",
       "usesNetwork": false,
       "usesSession": false,
@@ -2477,10 +2468,7 @@
       "isolationDifficulty": "easy",
       "classification": "DIRECT_STORY_REQUIRED",
       "exclusionReason": "",
-      "relevantStates": [
-        "ficha completa",
-        "ficha mínima (sin portada, fotos ni reseñas)"
-      ],
+      "relevantStates": ["ficha completa", "ficha mínima (sin portada, fotos ni reseñas)"],
       "proposedStoryTitle": "Player/TenantProfile/Page",
       "usesNetwork": true,
       "usesSession": false,

@@ -1,25 +1,23 @@
 'use client'
 
 import Link from 'next/link'
-import { LayoutGrid, MoonStar } from 'lucide-react'
+import { Clock, LayoutGrid, MoonStar, Plus } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Notice } from '@/components/ui/notice'
 
 /**
  * Realtime se cayó y la grilla pasó a polling.
  *
- * Es un div de warning ámbar y NO `ErrorState`: la degradación es RECUPERABLE, y
+ * Es un aviso de atención y NO `ErrorState`: la degradación es RECUPERABLE, y
  * la paleta roja de `ErrorState` implicaría un error fatal — sobreactuaría la
  * severidad de algo que se arregla solo cuando vuelve el websocket.
  */
 export function GridOfflineBanner() {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="rounded-md border border-warning/30 bg-warning/10 px-4 py-2 text-sm text-amber-800 dark:text-amber-200"
-    >
-      Sin internet. Los turnos que ves pueden estar desactualizados.
-    </div>
+    <Notice tone="warning" role="status" aria-live="polite" title="Sin internet.">
+      Los turnos que ves pueden estar desactualizados.
+    </Notice>
   )
 }
 
@@ -39,10 +37,8 @@ export function NoCourtsEmptyState() {
       title="Todavía no cargaste canchas"
       description="Agregá al menos una cancha para empezar a tomar turnos."
       action={
-        <Link
-          href="/canchas"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-10"
-        >
+        <Link href="/canchas" data-icon-start="" className={buttonVariants()}>
+          <Plus aria-hidden />
           Agregar cancha
         </Link>
       }
@@ -65,10 +61,8 @@ export function ClosedDayEmptyState() {
       title="Cerrado este día"
       description="Según tus horarios, el complejo no abre este día."
       action={
-        <Link
-          href="/settings/horarios"
-          className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-10"
-        >
+        <Link href="/settings/horarios" className={buttonVariants({ variant: 'outline' })}>
+          <Clock aria-hidden />
           Cambiar horarios
         </Link>
       }

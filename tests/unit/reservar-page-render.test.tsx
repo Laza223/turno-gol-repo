@@ -36,6 +36,15 @@ vi.mock('next/navigation', async (importOriginal) => ({
   },
 }))
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), addBreadcrumb: vi.fn() }))
+import type * as PlayerName from '@/modules/players/player-name'
+
+// El nombre del jugador: por defecto ya tiene apellido (no se le piden datos). Los casos sin
+// apellido lo pisan con `mockResolvedValueOnce`.
+vi.mock('@/modules/players/player-name', async (importOriginal) => ({
+  ...(await importOriginal<typeof PlayerName>()),
+  getPlayerLastName: vi.fn(async () => 'Pérez'),
+  updatePlayerName: vi.fn(async () => true),
+}))
 vi.mock('@/shared/db/client', () => ({
   withPlayerContext: async (_id: string, run: (tx: unknown) => unknown) => run({}),
 }))

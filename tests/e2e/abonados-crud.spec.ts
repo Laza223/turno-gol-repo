@@ -9,7 +9,7 @@
  *              booking on one of the candidate dates → preview shows "Ocupado" badge for
  *              that date + "7 turnos libres" + aviso de la fecha en conflicto.
  *   #3  Edge — cancel with future date: pre-create active abonado via service-role → in UI
- *              click "Cancelar" → type "CANCELAR" → pick today+14d as cancel-from date →
+ *              click "Cancelar" → pick today+14d as cancel-from date →
  *              confirm → assert bookings >= cancel-from are gone, earlier ones remain.
  *   #4  Edge — reactivate a legacy paused abonado: "Pausar" se retiró del producto (el dueño
  *              saltea una fecha puntual cancelando ese turno desde la Grilla, sin perder el
@@ -37,19 +37,20 @@ const COURT_ID = '00000000-0000-4000-8000-000000000010'
 const COURT_NAME = 'Cancha E2E 1'
 const STAFF_USER_ID = '00000000-0000-4000-8000-000000000003'
 
+// Con mayúscula, como el encabezado del calendario ("Septiembre de 2026", MonthGrid).
 const MONTH_NAMES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
 ]
 
 /**
@@ -357,7 +358,7 @@ test.describe('Abonados CRUD', () => {
       const cancelBtn = page.getByRole('button', { name: 'Cancelar turno fijo' }).first()
       await cancelBtn.click()
 
-      // Dialog opens; pick date + type CANCELAR.
+      // Dialog opens; pick date and confirm (slide-to-confirm: Enter vale en mouse y en touch).
       // Scopeado por name ("Cancelar turno fijo", el title del ConfirmDialog):
       // el popover del DatePicker anidado también es role="dialog"
       // (aria-label "Elegir fecha") y Radix lo deja montado con
@@ -370,8 +371,7 @@ test.describe('Abonados CRUD', () => {
       // en vez del placeholder "Seleccionar fecha" — hay que ubicarlo por id
       // (`cancel-date-${abonadoId}`, ver AbonadoDialogs.tsx).
       await pickDate(page, cancelFrom, dialog.locator(`#cancel-date-${abonadoId}`))
-      await dialog.locator('input#confirm-phrase').fill('CANCELAR')
-      await dialog.getByRole('button', { name: 'Cancelar turno fijo' }).click()
+      await dialog.getByRole('button', { name: 'Cancelar turno fijo' }).press('Enter')
 
       await expect(dialog).toBeHidden()
 

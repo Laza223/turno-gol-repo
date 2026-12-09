@@ -16,14 +16,17 @@ afterEach(() => {
   document.getElementById(ADMIN_HEADER_SLOT_ID)?.remove()
 })
 
-describe('HoyHeaderSlot — botón Vender', () => {
-  it('con proveedor de Vender: muestra el botón', () => {
+// Rediseño de botones (2026-12-02): "Vender" salió de la cabecera de Hoy. En el teléfono es el
+// botón del medio de la barra de abajo y desde `lg` está en el riel, en todas las vistas.
+describe('HoyHeaderSlot — sin botón Vender', () => {
+  it('con proveedor de Vender: la cabecera solo muestra el día', () => {
     render(
       <VenderContext value={{ open: false, setOpen: vi.fn(), prefetch: vi.fn() }}>
         <HoyHeaderSlot dateLabel="jueves 24 de septiembre" shortDateLabel="jue 24 sep" />
       </VenderContext>,
     )
-    expect(screen.getByRole('button', { name: /vender/i })).toBeTruthy()
+    expect(screen.getByText('jueves 24 de septiembre')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /vender/i })).toBeNull()
   })
 
   it('sin proveedor (canteen_enabled=false): ni botón ni error', () => {

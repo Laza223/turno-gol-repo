@@ -162,7 +162,7 @@ describe('AbonadosList — H054 toast on create', () => {
 })
 
 describe('AbonadosList — Cancel action', () => {
-  it('clicking Cancelar opens the ConfirmDialog with phrase input', async () => {
+  it('clicking Cancelar opens the ConfirmDialog without a phrase to type', async () => {
     renderList([ACTIVE_ABONADO])
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Cancelar turno fijo' })[0]!)
@@ -172,41 +172,23 @@ describe('AbonadosList — Cancel action', () => {
     // Next 16 esa primera resolución se pasa del waitFor default de 1s de RTL
     // (~1.5s medido); los tests siguientes reusan el módulo cacheado y tardan
     // ~70ms. No se relaja el contrato: si el diálogo no abre, igual falla.
+    // 2026-12-03: con el deslizable y las píldoras de decisión el chunk creció y, con la
+    // máquina cargada, el primer import midió ~19 s; de ahí los 25 s (y 30 s del test).
     await waitFor(
       () => {
         // Dialog title is in a heading element
         expect(screen.getByRole('heading', { name: 'Cancelar turno fijo' })).toBeTruthy()
       },
-      { timeout: 5000 },
+      { timeout: 25000 },
     )
 
-    // Phrase input should be present
-    expect(screen.getByLabelText(/Escribí/i)).toBeTruthy()
-  })
-
-  it('type-to-confirm gates the destructive confirm button', async () => {
-    renderList([ACTIVE_ABONADO])
-
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cancelar turno fijo' })[0]!)
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Cancelar turno fijo' })).toBeTruthy()
-    })
-
-    // Find the confirm button inside the dialog (not the row button)
+    // Rediseño de botones 2026-12-03: se confirma deslizando, sin escribir CANCELAR.
+    expect(screen.queryByLabelText(/Escribí/i)).toBeNull()
     const confirmBtn = screen.getByRole('button', {
       name: 'Cancelar turno fijo',
     }) as HTMLButtonElement
-    expect(confirmBtn.disabled).toBe(true)
-
-    // Type the phrase
-    const phraseInput = screen.getByLabelText(/Escribí/i) as HTMLInputElement
-    fireEvent.change(phraseInput, { target: { value: 'CANCELAR' } })
-
-    await waitFor(() => {
-      expect(confirmBtn.disabled).toBe(false)
-    })
-  })
+    expect(confirmBtn.disabled).toBe(false)
+  }, 30000)
 
   it('server error keeps dialog open and shows error message', async () => {
     cancelAbonadoAction.mockResolvedValue({
@@ -220,10 +202,6 @@ describe('AbonadosList — Cancel action', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Cancelar turno fijo' })).toBeTruthy(),
     )
-
-    // Type phrase to enable confirm
-    const phraseInput = screen.getByLabelText(/Escribí/i) as HTMLInputElement
-    fireEvent.change(phraseInput, { target: { value: 'CANCELAR' } })
 
     const confirmBtn = screen.getByRole('button', {
       name: 'Cancelar turno fijo',
@@ -256,10 +234,6 @@ describe('AbonadosList — Cancel action', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Cancelar turno fijo' })).toBeTruthy(),
     )
-
-    // Type phrase
-    const phraseInput = screen.getByLabelText(/Escribí/i) as HTMLInputElement
-    fireEvent.change(phraseInput, { target: { value: 'CANCELAR' } })
 
     const confirmBtn = screen.getByRole('button', {
       name: 'Cancelar turno fijo',

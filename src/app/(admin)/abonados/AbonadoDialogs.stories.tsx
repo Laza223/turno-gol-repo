@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import { uid } from '@/test/fixtures'
 import { AbonadoDialogs } from './AbonadoDialogs'
 
@@ -83,15 +83,15 @@ export const ReactivateNoSlots: Story = {
   },
 }
 
-/** El botón "Cancelar turno fijo" queda deshabilitado hasta tipear la frase exacta. */
-export const CancelRequiresPhrase: Story = {
+/** Cancelar un fijo se confirma deslizando: no pide escribir ninguna frase (2026-12-03). */
+export const CancelSinFrase: Story = {
   args: { dialog: 'cancel' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
     const confirmBtn = canvas.getByRole('button', { name: 'Cancelar turno fijo' })
-    await expect(confirmBtn).toBeDisabled()
-
-    await userEvent.type(canvas.getByLabelText(/escribí/i), 'CANCELAR')
     await expect(confirmBtn).toBeEnabled()
+    await expect(canvas.queryByLabelText(/escribí/i)).toBeNull()
+    // El diálogo entra con un fundido: recién mirado puede estar en opacidad 0.
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Volver' })).toBeVisible())
   },
 }

@@ -50,8 +50,8 @@ export const ConAlertas: Story = {
     // El turno terminado sin cobrar NO es una alerta: se cobra desde "Cobrar
     // ahora" en Hoy (2026-09-25), no desde un link a otra pantalla.
     await expect(canvas.queryByRole('link', { name: /Cobrar/ })).toBeNull()
-    await expect(canvas.getByRole('link', { name: 'Ver reserva' })).toBeVisible()
-    await expect(canvas.getByRole('link', { name: 'Ver devoluciones' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: /^Ver reserva/ })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: /^Ver devoluciones/ })).toBeVisible()
     // `since` ya llegaba en los dos kinds y sólo servía para ordenar; el
     // rediseño lo pinta porque es lo que separa "recién pasó" de "se está
     // yendo hace seis horas".
@@ -72,7 +72,7 @@ export const MercadoPagoDesconectadoDueno: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Mercado Pago se desconectó')).toBeVisible()
     await expect(canvas.getByText('Las reservas online entran sin seña · hace 3 h')).toBeVisible()
-    await expect(canvas.getByRole('link', { name: 'Reconectar' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: /^Reconectar/ })).toHaveAttribute(
       'href',
       '/api/mp/oauth-start',
     )

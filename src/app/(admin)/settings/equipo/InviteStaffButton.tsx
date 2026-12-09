@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { UserPlus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { TitleBarAction } from '@/components/layout/admin-title-bar'
 import type { StaffActionResult } from './actions'
 
 type InviteAction = (formData: FormData) => Promise<StaffActionResult>
@@ -18,22 +20,28 @@ const InviteStaffDialog = dynamic(
 export function InviteStaffButton({
   inviteAction,
   label = 'Invitar al equipo',
+  bar = false,
 }: {
   inviteAction: InviteAction
   /** Override para el empty state ("Invitar al primer miembro"), evita 2 botones con el mismo nombre accesible. */
   label?: string
+  /**
+   * En la barra de arriba (encabezados, 2026-12-06): el círculo verde en el teléfono y el
+   * botón con texto en la compu, como toda acción de pantalla.
+   */
+  bar?: boolean
 }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] motion-reduce:active:scale-100"
-      >
-        <UserPlus className="h-4 w-4" aria-hidden="true" />
-        {label}
-      </button>
+      {bar ? (
+        <TitleBarAction label={label} icon={<UserPlus />} onClick={() => setOpen(true)} />
+      ) : (
+        <Button type="button" onClick={() => setOpen(true)}>
+          <UserPlus aria-hidden="true" />
+          {label}
+        </Button>
+      )}
       {open && <InviteStaffDialog inviteAction={inviteAction} onClose={() => setOpen(false)} />}
     </>
   )

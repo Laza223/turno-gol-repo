@@ -2,8 +2,7 @@ import { redirect } from 'next/navigation'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { listCourts } from '@/modules/courts/court.service'
-import { PageHeader } from '@/components/admin/PageHeader'
-import { BackLink } from '@/components/admin/BackLink'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import AbonadoForm from './AbonadoForm'
 import { submitNewAbonado, previewAbonadoSlotsAction } from './actions'
 import { searchAbonadoPlayersAction } from '../actions'
@@ -18,14 +17,17 @@ export default async function NuevoAbonadoPage() {
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      <PageHeader
-        topBar
-        topBarBack={{ href: '/abonados', label: 'Turnos fijos' }}
-        variant="plain"
+      {/* Encabezados (2026-12-06): "‹ Turnos fijos / Nuevo turno fijo" va en la barra, en el teléfono y
+          en la compu; abajo queda solo la línea que explica qué se hace acá. */}
+      <h1 className="sr-only">Nuevo turno fijo</h1>
+      <AdminTitleBar
         title="Nuevo turno fijo"
-        subtitle="Elegí cancha, día, horario y los datos del cliente."
-        back={<BackLink href="/abonados">Volver a Turnos fijos</BackLink>}
+        back={{ href: '/abonados', label: 'Turnos fijos' }}
+        desk
       />
+      <p className="text-sm text-muted-foreground">
+        Elegí cancha, día, horario y los datos del cliente.
+      </p>
       <AbonadoForm
         courts={courtOptions}
         submitAction={submitNewAbonado}

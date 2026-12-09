@@ -112,7 +112,7 @@ export function ProfileForm({ defaultValues, action }: Props) {
     >
       <div className="pa-fld">
         <Label htmlFor="first_name" className={LABEL}>
-          Nombre
+          Nombre o apodo
         </Label>
         <Input
           id="first_name"
@@ -133,7 +133,7 @@ export function ProfileForm({ defaultValues, action }: Props) {
       </div>
       <div className="pa-fld">
         <Label htmlFor="last_name" className={LABEL}>
-          Apellido <span className="font-normal text-portal-soft">(opcional)</span>
+          Apellido
         </Label>
         <Input
           id="last_name"
@@ -141,6 +141,7 @@ export function ProfileForm({ defaultValues, action }: Props) {
           type="text"
           defaultValue={defaultValues.lastName}
           autoComplete="family-name"
+          required
           className={FIELD}
           aria-invalid={fieldError('last_name') ? true : undefined}
           aria-describedby={fieldError('last_name') ? 'last_name-error' : undefined}

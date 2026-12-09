@@ -3,13 +3,15 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, CalendarClock, LockKeyhole, Minus, Plus } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, LockKeyhole, Minus, Plus } from 'lucide-react'
 import { contactWhatsappUrl } from '@/lib/contact'
 import { formatArs, formatPct } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { EmailVerifyBanner } from '@/components/layout/email-verify-banner'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Notice } from '@/components/ui/notice'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   buildPriceBreakdown,
   canQuoteCourtCount,
@@ -185,10 +187,11 @@ export function CuotaSection({
     buildPriceBreakdown({ billedCourts: n, cycle, plusMonthlyCents, ...pricing })
       .monthlyEffectiveCents
 
-  const chargeLabel =
-    cycle === 'annual'
-      ? `${formatArs(breakdown.chargePerCycleCents)} por año`
-      : `${formatArs(breakdown.monthlyEffectiveCents)} por mes`
+  const chargeAmount = formatArs(
+    cycle === 'annual' ? breakdown.chargePerCycleCents : breakdown.monthlyEffectiveCents,
+  )
+  const chargePeriod = cycle === 'annual' ? 'por año' : 'por mes'
+  const chargeLabel = `${chargeAmount} ${chargePeriod}`
 
   // En `manage` el destino vigente es el agendado si lo hay: volver a él no
   // cambia nada, y volver al número facturado CANCELA lo agendado (el service
@@ -209,7 +212,8 @@ export function CuotaSection({
     setCourts(courts + delta)
   }
 
-  async function submit(target: number) {
+  /** `true` si salió bien (o se fue al pago); `false` si quedó el error a la vista. */
+  async function submit(target: number): Promise<boolean> {
     setPhase('loading')
     setMessage(null)
     setErrorCode(null)
@@ -239,19 +243,19 @@ export function CuotaSection({
             ? `Por ahora el cambio de canchas no se puede hacer solo. Escribinos a ${SUPPORT_EMAIL} y lo ajustamos nosotros en el día.`
             : (body?.error?.message ?? 'No pudimos guardar el cambio. Probá de nuevo.'),
         )
-        return
+        return false
       }
 
       if (mode !== 'manage') {
         const body = await readJson<{ data?: { checkoutUrl?: string } }>(res)
         if (body?.data?.checkoutUrl) {
           window.location.assign(body.data.checkoutUrl)
-          return
+          return true
         }
         // 2xx sin checkout no debería pasar; no dejarlo en silencio.
         setPhase('error')
         setMessage('No se pudo abrir el pago. Intentá de nuevo.')
-        return
+        return false
       }
 
       const body = await readJson<{
@@ -275,18 +279,17 @@ export function CuotaSection({
       }
       // El aviso de cambio agendado lo arma el server con `pending_billed_courts`.
       router.refresh()
+      return true
     } catch {
       setPhase('error')
       setMessage('No se pudo guardar el cambio. Intentá de nuevo.')
+      return false
     }
   }
 
-  const ctaLabel =
-    mode === 'manage'
-      ? 'Guardar'
-      : subscriptionLayout
-        ? 'Activar plan'
-        : `${mode === 'activate' ? 'Activar' : 'Reactivar'} · ${chargeLabel}`
+  // Activar mueve plata: se desliza (rediseño de botones, Lazar 2026-12-03), aunque después
+  // Mercado Pago vuelva a pedir confirmación. El monto arriba y "por mes" abajo, más chico.
+  const slideLabel = `${mode === 'activate' ? 'Activar' : 'Reactivar'} · ${chargeAmount}`
   const price = <PriceBreakdown breakdown={breakdown} receipt={subscriptionLayout} />
   const cycleControl =
     mode === 'manage' ? (
@@ -300,11 +303,8 @@ export function CuotaSection({
         value={cycle}
         onValueChange={setCycle}
         disabled={phase === 'loading'}
-        className={
-          subscriptionLayout
-            ? styles.cycleControl
-            : 'inline-flex w-full items-center gap-1 rounded-full border border-border bg-muted p-1.5 sm:w-auto'
-        }
+        // De a dos, con circulito (9C).
+        className="grid w-full grid-cols-[1fr_1.4fr] gap-2 sm:w-auto"
         options={[
           { value: 'monthly', label: 'Mensual' },
           {
@@ -322,16 +322,7 @@ export function CuotaSection({
               ),
           },
         ]}
-        itemClassName={(active) =>
-          subscriptionLayout
-            ? styles.cycleOption
-            : cn(
-                'inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring',
-                active
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )
-        }
+        itemClassName={(active) => cn(choiceChipClass(active), 'text-sm')}
       />
     )
 
@@ -412,43 +403,38 @@ export function CuotaSection({
         <div
           role="group"
           aria-labelledby="cuota-canchas-label"
-          className={cn(
-            'inline-flex items-center rounded-full border border-border bg-muted',
-            subscriptionLayout ? styles.stepper : 'gap-2 p-1.5',
-          )}
+          className={cn('inline-flex items-center gap-2', subscriptionLayout && styles.stepper)}
         >
           {/* Stepper y no una fila de botones: sin techo, "1 a 7" no escala y
               obliga a inventar un "7+" que miente sobre el precio. */}
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="icon"
-            className="rounded-full"
             disabled={phase === 'loading'}
             onClick={() => step(-1)}
             aria-label="Quitar una cancha"
           >
-            <Minus className="h-4 w-4" aria-hidden />
+            <Minus aria-hidden />
           </Button>
           <span className="w-12 text-center font-display text-2xl font-bold tabular-nums text-foreground">
             {courts}
           </span>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="icon"
-            className="rounded-full"
             disabled={phase === 'loading'}
             onClick={() => step(1)}
             aria-label="Agregar una cancha"
           >
-            <Plus className="h-4 w-4" aria-hidden />
+            <Plus aria-hidden />
           </Button>
         </div>
       </div>
 
       {limitHint && (
-        <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-400">
+        <Notice tone="warning">
           {limitHint === 'floor' && (
             <>
               Tu cuota tiene que cubrir las canchas que tenés activas. Para pagar por menos, pausá
@@ -468,7 +454,7 @@ export function CuotaSection({
             ) : (
               <>{maxCourts} canchas es el máximo.</>
             ))}
-        </p>
+        </Notice>
       )}
 
       {/* El número grande y de dónde sale. */}
@@ -496,67 +482,68 @@ export function CuotaSection({
       )}
 
       {message && (
-        <div
+        <Notice
+          tone={phase === 'error' ? 'error' : 'success'}
           role="alert"
-          className={`flex flex-col gap-3 rounded-lg border p-3.5 text-sm font-medium sm:flex-row sm:items-center sm:justify-between ${
-            phase === 'error'
-              ? 'border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400'
-              : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-          }`}
+          action={
+            phase === 'error' &&
+            (errorCode === 'DOWNGRADE_BLOCKED' || message.toLowerCase().includes('email')) ? (
+              <div className="flex flex-wrap gap-2">
+                {errorCode === 'DOWNGRADE_BLOCKED' && (
+                  <Link
+                    href="/canchas"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    Ir a Canchas <ArrowRight aria-hidden />
+                  </Link>
+                )}
+                {/* El email de la cuenta de MercadoPago del dueño puede estar tomado
+                    en `auth.users` por su propia cuenta de jugador: desde la migr. 078
+                    la salida es declararlo acá abajo, sin tocar el de login. El ancla
+                    `#cuenta-mp` existe en las DOS páginas que montan esta sección. */}
+                {message.toLowerCase().includes('email') && (
+                  <a
+                    href="#cuenta-mp"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    Cargar mi cuenta de Mercado Pago <ArrowRight aria-hidden />
+                  </a>
+                )}
+              </div>
+            ) : undefined
+          }
         >
-          <span>{message}</span>
-          {phase === 'error' && errorCode === 'DOWNGRADE_BLOCKED' && (
-            <Link
-              href="/canchas"
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-red-700"
-            >
-              Ir a Canchas <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          )}
-          {/* El email de la cuenta de MercadoPago del dueño puede estar tomado
-              en `auth.users` por su propia cuenta de jugador: desde la migr. 078
-              la salida es declararlo acá abajo, sin tocar el de login. El ancla
-              `#cuenta-mp` existe en las DOS páginas que montan esta sección. */}
-          {phase === 'error' && message.toLowerCase().includes('email') && (
-            <a
-              href="#cuenta-mp"
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-red-700"
-            >
-              Cargar mi cuenta de Mercado Pago <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </a>
-          )}
-        </div>
+          {message}
+        </Notice>
       )}
 
       {phase === 'error' && errorCode === 'EMAIL_NOT_VERIFIED' && verifyEmail && (
-        <div className="overflow-hidden rounded-lg border border-amber-500/30">
-          <EmailVerifyBanner {...verifyEmail} inPanel={false} />
-        </div>
+        <EmailVerifyBanner {...verifyEmail} inPanel={false} />
       )}
 
       <div className={subscriptionLayout ? 'space-y-2.5' : undefined}>
-        <Button
-          type="button"
-          size="lg"
-          className={cn('w-full', subscriptionLayout && styles.confirm)}
-          onClick={() => void submit(courts)}
-          isLoading={phase === 'loading'}
-          disabled={nothingToSave}
-          aria-describedby={
-            subscriptionLayout && mode === 'activate' ? 'cuota-checkout-help' : undefined
-          }
-        >
-          {phase === 'loading'
-            ? mode === 'manage'
-              ? 'Guardando…'
-              : mode === 'activate'
-                ? 'Activando…'
-                : 'Reactivando…'
-            : ctaLabel}
-          {subscriptionLayout && mode === 'activate' && phase !== 'loading' && (
-            <ArrowRight className="size-4" aria-hidden />
-          )}
-        </Button>
+        {mode === 'manage' ? (
+          <Button
+            type="button"
+            className="w-full"
+            onClick={() => void submit(courts)}
+            isLoading={phase === 'loading'}
+            disabled={nothingToSave}
+          >
+            {phase !== 'loading' && <Check aria-hidden />}
+            {phase === 'loading' ? 'Guardando…' : 'Guardar'}
+          </Button>
+        ) : (
+          <SlideToConfirm
+            label={slideLabel}
+            detail={chargePeriod}
+            icon={<ArrowRight aria-hidden />}
+            onConfirm={() => submit(courts)}
+            aria-describedby={
+              subscriptionLayout && mode === 'activate' ? 'cuota-checkout-help' : undefined
+            }
+          />
+        )}
         {subscriptionLayout && mode === 'activate' && (
           <p
             id="cuota-checkout-help"

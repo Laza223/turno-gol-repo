@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { CheckCircle2, ChevronDown, Circle, Copy, ExternalLink, Rocket } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
 import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks/use-client-value'
 import { usePersistedString } from '@/hooks/use-persisted-flag'
@@ -252,12 +253,7 @@ export function OnboardingChecklist({
             {allDone ? '¡Tu complejo está 100% listo!' : 'Primeros pasos de tu complejo'}
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => toggleMinimized(false)}
-          className="text-xs text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300"
-        >
+        <Button variant="link" size="sm" onClick={() => toggleMinimized(false)}>
           {allDone ? 'Ver checklist' : 'Ver pasos'}
         </Button>
       </div>
@@ -267,7 +263,7 @@ export function OnboardingChecklist({
   function renderItem({ key, label, pendingLabel, linkLabel, href, action }: ChecklistItem) {
     const done = state[key]
     return (
-      <li key={key} className="flex items-center gap-3 py-2.5">
+      <li key={key} className="flex flex-wrap items-center gap-3 py-2.5">
         {done ? (
           <CheckCircle2
             className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400 animate-in zoom-in-50 fade-in duration-300"
@@ -286,27 +282,21 @@ export function OnboardingChecklist({
         </span>
 
         {!done && action === 'copy-link' && (
-          <div className="flex flex-col items-end gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleCopyLink}
-              data-tour-id="tour-share-link"
-              className="h-11 md:h-8 text-xs"
-            >
-              <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              {copied ? 'Copiado!' : 'Copiar link'}
-            </Button>
-            {shareError && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="max-w-48 text-right text-xs text-red-600 dark:text-red-400"
-              >
-                {shareError}
-              </p>
-            )}
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopyLink}
+            data-tour-id="tour-share-link"
+          >
+            <Copy aria-hidden="true" />
+            {copied ? 'Copiado!' : 'Copiar link'}
+          </Button>
+        )}
+        {/* El error va debajo de la fila, a lo ancho: al lado del botón quedaba en tres renglones. */}
+        {!done && action === 'copy-link' && shareError && (
+          <Notice tone="error" role="status" aria-live="polite" className="basis-full">
+            {shareError}
+          </Notice>
         )}
 
         {!done && href && (
@@ -359,38 +349,23 @@ export function OnboardingChecklist({
           </div>
           <span className="text-xs font-medium tabular-nums text-muted-foreground">{pct}%</span>
           {staffRole === 'admin' && (
-            <div className="flex flex-col items-end gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleDismiss}
-                disabled={dismissed}
-                className="h-11 md:h-9 text-xs"
-              >
-                {dismissed ? 'Descartado ✓' : 'Descartar'}
-              </Button>
-              {dismissError && (
-                <p
-                  role="alert"
-                  className="max-w-40 text-right text-xs text-red-600 dark:text-red-400"
-                >
-                  {dismissError}
-                </p>
-              )}
-            </div>
+            <Button variant="link" size="sm" onClick={handleDismiss} disabled={dismissed}>
+              {dismissed ? 'Descartado ✓' : 'Descartar'}
+            </Button>
           )}
           {canAutoMinimize && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => toggleMinimized(true)}
-              className="text-xs"
-            >
+            <Button variant="link" size="sm" onClick={() => toggleMinimized(true)}>
               Minimizar
             </Button>
           )}
         </div>
       </div>
+
+      {staffRole === 'admin' && dismissError && (
+        <Notice tone="error" className="mx-5 mt-3">
+          {dismissError}
+        </Notice>
+      )}
 
       {/* Pendientes: siempre visibles, cada uno con su acción (Zeigarnik). */}
       <ul className="divide-y divide-border px-5">{pendingItems.map(renderItem)}</ul>

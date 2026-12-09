@@ -3,7 +3,7 @@
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
-import { ChevronLeft } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { CourtRow, PricingRule } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -21,6 +21,8 @@ import { CourtPhotoPreview } from './CourtPhotoPreview'
 import { Button } from '@/components/ui/button'
 import { ImageUploader } from '@/components/ui/image-uploader'
 import { Input } from '@/components/ui/input'
+import { FIELD_BOX, FormField, FormSection } from '@/components/ui/form-field'
+import { Notice } from '@/components/ui/notice'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { toast } from '@/hooks/use-toast'
 
@@ -116,6 +118,28 @@ export function CourtForm({
   }, [initialSection])
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  // El precio que falta es un error del campo: va debajo del precio (formularios, 2026-12-04).
+  const [priceError, setPriceError] = useState<string | null>(null)
+  // Sin traer el error a la vista queda fuera de pantalla o debajo de la barra fija de
+  // Cancelar / Guardar. Se cuenta cada falla porque repetir el mismo mensaje no cambia el
+  // estado, y ese segundo toque también tiene que llevar hasta él.
+  const formRef = useRef<HTMLFormElement>(null)
+  const [failures, setFailures] = useState(0)
+  useEffect(() => {
+    // Solo el error de guardar (hijo directo del form) o el del precio: el alert propio del
+    // subidor de fotos no es a donde hay que llevar al dueño.
+    formRef.current
+      ?.querySelector(':scope > [role="alert"], [data-price-error], #price-base-day-error')
+      ?.scrollIntoView({ block: 'center' })
+  }, [failures])
+  function showError(message: string) {
+    setError(message)
+    setFailures((n) => n + 1)
+  }
+  function showPriceError(message: string) {
+    setPriceError(message)
+    setFailures((n) => n + 1)
+  }
   // Aviso de "esta cancha te sube la cuota". El FormData del intento frenado se
   // guarda tal cual para reenviarlo idéntico al confirmar: rearmarlo desde el
   // estado abriría la puerta a que se confirme un monto y se guarde otra cosa.
@@ -151,6 +175,7 @@ export function CourtForm({
     (nextRules: PricingRule[], meta: { emptyCount: number }) => {
       setRules(nextRules)
       setEmptyCount(meta.emptyCount)
+      if (meta.emptyCount === 0) setPriceError(null)
     },
     [],
   )
@@ -164,7 +189,7 @@ export function CourtForm({
     fd.set('file', blob, 'photo.webp')
     const result = await uploadPhotoAction(court.id, fd)
     if (result.success) setPhotos(result.photos)
-    else setError(result.error)
+    else showError(result.error)
   }
 
   async function handlePhotoRemove(url: string) {
@@ -175,7 +200,7 @@ export function CourtForm({
     }
     const result = await removePhotoAction(court.id, url)
     if (result.success) setPhotos(result.photos)
-    else setError(result.error)
+    else showError(result.error)
   }
 
   async function handlePhotoReorder(urls: string[]) {
@@ -185,7 +210,7 @@ export function CourtForm({
     }
     const result = await reorderPhotosAction(court.id, urls)
     if (result.success) setPhotos(result.photos)
-    else setError(result.error)
+    else showError(result.error)
   }
 
   /**
@@ -223,6 +248,7 @@ export function CourtForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
+    setPriceError(null)
     // Gate client-side (el server valida cobertura igual, de backstop): guardar
     // con huecos dejaría horas operativas sin precio → irreservables online.
     // El auto-relleno (PriceSetup) ya completa las celdas al abrir el editor,
@@ -243,7 +269,7 @@ export function CourtForm({
         tags: { tenantId },
         extra: { emptyCount },
       })
-      setError(
+      showPriceError(
         rules.length === 0
           ? 'No se puede guardar: falta el precio del turno.'
           : `No se puede guardar: ${
@@ -268,7 +294,7 @@ export function CourtForm({
         }
         // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
         // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-        startTransition(() => setError(result.error))
+        startTransition(() => showError(result.error))
         return
       }
       await finishSave(result)
@@ -323,33 +349,20 @@ export function CourtForm({
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 lg:space-y-5">
+      {/* Encabezados (2026-12-06): "‹ Canchas / Nombre" va en la barra, en el teléfono y en
+          la compu; el `<h1>` queda para el lector de pantalla. */}
       <AdminTitleBar
         title={isEdit ? court.name : 'Nueva cancha'}
         back={{ label: 'Canchas', onClick: cancel, disabled: isPending }}
+        desk
       />
-      <div className="space-y-2 max-lg:sr-only">
-        <button
-          type="button"
-          onClick={cancel}
-          disabled={isPending}
-          className="-ml-1 inline-flex max-lg:hidden min-h-9 items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-        >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          Canchas
-        </button>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-          {isEdit ? court.name : 'Nueva cancha'}
-        </h1>
-      </div>
+      <h1 className="sr-only">{isEdit ? court.name : 'Nueva cancha'}</h1>
 
-      <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card shadow-xs">
-        <section className="space-y-3 lg:space-y-4 p-4 lg:p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-foreground">La cancha</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="space-y-1.5">
-              <label htmlFor="court-name" className="text-sm font-medium text-foreground">
-                Nombre
-              </label>
+      {/* Un bloque por tema (formularios, 2026-12-04): cada sección es su tarjeta. */}
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-3">
+        <FormSection title="La cancha">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
+            <FormField label="Nombre" htmlFor="court-name">
               <Input
                 id="court-name"
                 name="name"
@@ -358,64 +371,53 @@ export function CourtForm({
                 placeholder="Ej: Cancha 1"
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="court-format" className="text-sm font-medium text-foreground">
-                Formato
-              </label>
+            </FormField>
+            <FormField label="Formato" htmlFor="court-format">
               <SelectMenu
                 id="court-format"
                 name="format"
                 value={String(format)}
                 onChange={(v) => setFormat(Number(v))}
                 options={FORMAT_OPTIONS.map((f) => ({ value: String(f), label: `Fútbol ${f}` }))}
-                className="h-11 rounded-lg bg-card md:h-10"
+                className={FIELD_BOX}
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="court-surface" className="text-sm font-medium text-foreground">
-                Superficie
-              </label>
+            </FormField>
+            <FormField label="Superficie" htmlFor="court-surface">
               <SelectMenu
                 id="court-surface"
                 name="surfaceType"
                 value={surfaceType}
                 onChange={setSurfaceType}
                 options={SURFACE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-                className="h-11 rounded-lg bg-card md:h-10"
+                className={FIELD_BOX}
               />
-            </div>
+            </FormField>
           </div>
-        </section>
+        </FormSection>
 
-        <section className="space-y-3 lg:space-y-4 border-t border-border p-4 lg:p-5 sm:p-6">
-          <div className="space-y-0.5">
-            <h2 className="text-base font-semibold text-foreground">Precio del turno</h2>
-            <p className="text-sm text-muted-foreground">Lo que cobrás por un turno de una hora.</p>
-          </div>
+        <FormSection title="Precio del turno" description="Lo que cobrás por un turno de una hora.">
           <PriceSetup
             openingHours={openingHours}
             closesNextDay={closesNextDay}
             initialRules={initialRules}
             otherCourts={otherCourts}
             onRulesChange={handleRulesChange}
+            error={priceError}
           />
-        </section>
+        </FormSection>
 
-        <section
+        <FormSection
           ref={photosRef}
-          className="scroll-mt-4 space-y-3 lg:space-y-4 border-t border-border p-4 lg:p-5 sm:p-6"
+          className="scroll-mt-4"
+          title="Fotos"
+          description={
+            currentPhotos.length === 0
+              ? 'Sin foto, en tu perfil la cancha sale como un fondo verde.'
+              : undefined
+          }
         >
-          <div className="space-y-0.5">
-            <h2 className="text-base font-semibold text-foreground">Fotos</h2>
-            {currentPhotos.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Sin foto, en tu perfil la cancha sale como un fondo verde.
-              </p>
-            )}
-          </div>
-          <div className="grid grid-cols-1 gap-3 lg:gap-5 md:grid-cols-[minmax(0,1fr)_14rem]">
-            <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_14rem]">
+            <div className="space-y-1.5">
               <ImageUploader
                 preset="court"
                 value={currentPhotos}
@@ -426,7 +428,7 @@ export function CourtForm({
                 disabled={isPending}
                 emptyLabel="Agregar foto"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] leading-snug text-muted-foreground">
                 Hasta {MAX_PHOTOS}. La primera es la que se ve en tu perfil.{' '}
                 {isEdit ? 'Se guardan apenas las elegís.' : 'Se suben cuando creás la cancha.'}
               </p>
@@ -445,25 +447,21 @@ export function CourtForm({
               photos={currentPhotos}
             />
           </div>
-        </section>
+        </FormSection>
 
-        {error && (
-          <p
-            role="alert"
-            className="mx-5 mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-red-700 sm:mx-6 dark:text-red-300"
-          >
-            {error}
-          </p>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
 
-        {/* Guardar queda a la vista sin bajar hasta el final. En el teléfono va
-            arriba de la barra inferior de navegación (mismo corrimiento que el
-            ticket de Vender). */}
-        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-end gap-2 rounded-b-xl border-t border-border bg-card px-5 py-3 lg:bottom-0">
-          <Button type="button" variant="ghost" onClick={cancel} disabled={isPending}>
+        {/* Guardar queda a la vista sin bajar hasta el final: en su propia tarjeta, fija abajo. En
+            el teléfono va arriba de la barra inferior de navegación (mismo corrimiento que el
+            ticket de Vender). Sí o no lado a lado (rediseño de botones 2026-12-03); Guardar un
+            poco más ancho para que "Guardar cambios" no se parta. */}
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_1.4fr] gap-2.5 rounded-xl border border-border bg-card px-5 py-3 shadow-xs sm:flex sm:items-center sm:justify-end lg:bottom-0">
+          <Button type="button" variant="secondary" onClick={cancel} disabled={isPending}>
+            <X aria-hidden="true" />
             Cancelar
           </Button>
           <Button type="submit" isLoading={isPending}>
+            {!isPending && <Check aria-hidden="true" />}
             {isEdit ? 'Guardar cambios' : 'Crear cancha'}
           </Button>
         </div>
@@ -481,6 +479,8 @@ export function CourtForm({
             description={<p>{billingChangeMessage(billingPreview)}</p>}
             confirmLabel="Crear cancha"
             cancelLabel="Volver"
+            // Cambia lo que paga el complejo: se desliza en verde (en la compu, un clic).
+            confirmStyle="slide"
             onConfirm={confirmBillingChange}
           />
         )}

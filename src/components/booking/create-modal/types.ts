@@ -41,6 +41,17 @@ export type CreateMultiDateEventAction = (
   input: CreateMultiDateEventPayload,
 ) => Promise<MultiDateEventActionResult>
 
+type CreateDayBlockActionResult =
+  { success: true; bookings: BookingRow[] } | { success: false; error: string }
+
+/** "Bloquear todo el día": un bloqueo por tramo libre, en una sola transacción. */
+export type CreateDayBlockAction = (input: {
+  courtId: string
+  date: string
+  reason: string
+  runs: Array<{ timeStart: string; timeEnd: string }>
+}) => Promise<CreateDayBlockActionResult>
+
 export type CheckSlotAvailabilityAction = (input: {
   courtId: string
   date: string
@@ -55,6 +66,16 @@ export type SearchBookingPlayersAction = (input: unknown) => Promise<SearchBooki
 /** Props que reciben los 4 forms de tipo — todo lo que necesitan de la grilla ya cargada. */
 export type TypeFormProps = {
   slot: ModalSlot
+  /**
+   * La hora de inicio elegida. Arranca en la del cuadrado tocado, vive en el modal (no en cada
+   * form) para que la cabecera la muestre y se conserve al cambiar de tipo.
+   */
+  timeStart: string
+  onTimeStartChange: (t: string) => void
+  /** Horas de inicio libres de esa cancha ese día (siempre incluye la del cuadrado tocado). */
+  startOptions: string[]
+  /** Bloquear todo el día: la cabecera deja de mostrar la hora. */
+  onWholeDayChange: (wholeDay: boolean) => void
   courtBookings: GridBooking[]
   daySlots: string[]
   pricing: CourtPricingData
@@ -64,6 +85,7 @@ export type TypeFormProps = {
   createBookingAction: CreateBookingAction
   createAbonadoAction: CreateAbonadoAction
   createMultiDateEventAction?: CreateMultiDateEventAction
+  createDayBlockAction?: CreateDayBlockAction
   onClose: () => void
   onSuccess: (booking?: BookingRow) => void
   /**

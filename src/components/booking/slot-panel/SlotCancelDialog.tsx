@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { ActionResult } from '@/shared/types/action-result'
+import { Notice } from '@/components/ui/notice'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import { toast } from '@/hooks/use-toast'
@@ -146,11 +147,7 @@ export function SlotCancelDialog({
             </RadioChip>
           </RadioChipGroup>
         </fieldset>
-        {cancelRefundWarning && (
-          <div className="rounded-md bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20 dark:ring-amber-500/30">
-            {cancelRefundWarning}
-          </div>
-        )}
+        {cancelRefundWarning && <Notice tone="warning">{cancelRefundWarning}</Notice>}
         <CancelReasonPicker
           reasons={CANCEL_REASONS}
           value={cancelReason}

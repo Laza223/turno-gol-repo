@@ -165,7 +165,7 @@ test.describe('Admin mobile smoke', () => {
     expect(box!.height).toBeGreaterThanOrEqual(44)
     expect(box!.width).toBeGreaterThanOrEqual(44)
 
-    // El drawer sigue siendo un Sheet Radix (dialog): abre con el resto de la
+    // El menú "Más" es un dialog Radix (la hoja de abajo del molde): abre con el resto de la
     // nav (sin repetir la barra) y cierra con Esc.
     await mas.click()
     const drawer = page.getByRole('dialog')
@@ -191,9 +191,11 @@ test.describe('Admin mobile smoke', () => {
     await expect(page.getByTestId('booking-grid')).toBeVisible()
     await expect(page.getByTestId('booking-day-list')).toHaveCount(0)
 
-    // La navegación del día vive arriba de la matriz, donde llega el pulgar.
-    await expect(page.getByRole('button', { name: 'Día anterior' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Día siguiente' })).toBeVisible()
+    // La fecha y la vista viven en la barra de arriba (sin flechas en el
+    // celular: la fecha abre la semana y "Ir a otra fecha").
+    await expect(page.getByRole('button', { name: /Elegir otra fecha/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Cambiar vista/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Día anterior' })).toBeHidden()
 
     // La matriz scrollea adentro suyo: el body nunca desborda a lo ancho.
     const noBodyOverflow = await page.evaluate(
@@ -290,10 +292,9 @@ test.describe('Admin mobile smoke', () => {
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible({ timeout: 3000 })
 
-      // Poll, no boundingBox() directo: el dialog entra con `slide-in-from-left-1/2`,
-      // que lo anima desde un translateX(-50%) EXTRA sobre el centrado. Medirlo
-      // apenas es visible lo agarra a mitad de vuelo (x negativo) aunque termine
-      // centrado y dentro del viewport. Mismo motivo por el que el test de cantina
+      // Poll, no boundingBox() directo: en el teléfono el dialog es la hoja de abajo
+      // del molde de modales y entra deslizándose. Medirlo apenas es visible lo
+      // agarra a mitad de vuelo aunque termine dentro del viewport. Mismo motivo por el que el test de cantina
       // de este archivo ya mide con expect.poll.
       await expect
         .poll(async () => (await dialog.boundingBox())?.x ?? -1, { message: 'x del dialog' })

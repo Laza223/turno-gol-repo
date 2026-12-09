@@ -2,10 +2,15 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Minus, Plus, Search, Star } from 'lucide-react'
+import { Banknote, Minus, NotebookPen, Plus, Search, Star } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
+import { Button } from '@/components/ui/button'
 import { DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
+import { choiceChipClass } from '@/components/ui/segmented-control'
 import { formatArs } from '@/lib/format'
 import { normalizeForSearch } from '@/lib/search'
 import { cn } from '@/lib/utils'
@@ -102,6 +107,7 @@ export function VenderDialog({
   const listRef = useRef<HTMLDivElement>(null)
   const sale = useTicketSale({ sellTicketAction, onUnconfirmedChange, onSold })
   const { lines, setLines, locked } = sale
+  const slide = useSlideRound(sale.isPending)
   // Con el reintento rechazado se suman el motivo y "Descartar", que en el celu no
   // entran en el 45 % de la venta: el catálogo (trabado igual) le deja el modal.
   const rejected = sale.retryRejection !== null
@@ -170,19 +176,20 @@ export function VenderDialog({
 
   if (products.length === 0) {
     return (
-      <div className="px-6 py-10 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
         <DialogTitle className="mb-2">Vender</DialogTitle>
         <p className="text-sm text-muted-foreground">
           Cargá los productos de tu cantina (agua, gaseosas, cerveza) para cobrarlos rápido desde
           acá.
         </p>
-        <button
+        <Button
           type="button"
           onClick={() => router.push('/caja/productos?configureCanteen=true')}
-          className="mt-4 h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="mt-4"
         >
+          <Plus aria-hidden />
           Cargar productos
-        </button>
+        </Button>
       </div>
     )
   }
@@ -190,7 +197,7 @@ export function VenderDialog({
   return (
     <div
       onKeyDown={handleKeyDown}
-      className="flex h-full min-h-0 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[184px_minmax(0,1fr)_360px]"
+      className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[184px_minmax(0,1fr)_360px]"
     >
       {/* Rubros: columna desde `lg`; debajo, una tira de chips arriba de la lista. */}
       <nav
@@ -223,8 +230,14 @@ export function VenderDialog({
       </nav>
 
       <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', rejected && 'max-md:hidden')}>
-        <div className="shrink-0 space-y-3 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
-          <p aria-hidden className="text-lg font-semibold lg:hidden">
+        {/* En el teléfono el título queda a la altura de la X de la hoja y desde ahí se la
+            desliza para cerrar, como la cabecera del molde de modales. */}
+        <div className="shrink-0 space-y-3 px-4 pt-1 pb-3 sm:px-5 md:pt-5">
+          <p
+            aria-hidden
+            data-dialog-drag-handle=""
+            className="flex h-12 touch-none items-center text-lg font-semibold md:h-auto lg:hidden"
+          >
             Vender
           </p>
           <div className="relative">
@@ -254,16 +267,15 @@ export function VenderDialog({
             )}
           >
             {sections.map((s) => (
+              // Rubros: son filtros, van sin circulito; el elegido con tilde (decisión 2026-12-03).
               <button
                 key={s.key}
                 type="button"
                 onClick={() => selectSection(s.key)}
                 aria-pressed={s.key === section?.key && !normalizedQuery}
                 className={cn(
-                  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors',
-                  s.key === section?.key && !normalizedQuery
-                    ? 'border-primary bg-primary/5 text-foreground dark:bg-primary/10'
-                    : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
+                  choiceChipClass(s.key === section?.key && !normalizedQuery, { dot: false }),
+                  'shrink-0',
                 )}
               >
                 {s.key === TOP && (
@@ -376,7 +388,7 @@ export function VenderDialog({
           rejected ? 'min-h-0 flex-1 overflow-y-auto' : 'max-h-[45%] shrink-0',
         )}
       >
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 pr-12 pl-5 md:h-14">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-2 pr-5 pl-5 md:h-14 md:pr-16">
           <h3 className="text-sm font-semibold">
             Venta{' '}
             <span className="font-normal tabular-nums text-muted-foreground">
@@ -384,14 +396,15 @@ export function VenderDialog({
             </span>
           </h3>
           {lines.length > 0 && (
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="sm"
               onClick={() => setLines([])}
               disabled={locked}
-              className="h-8 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
             >
               Vaciar
-            </button>
+            </Button>
           )}
         </header>
 
@@ -408,16 +421,20 @@ export function VenderDialog({
             )}
           >
             {lines.map((l) => (
-              <li key={l.productId} className="flex items-center gap-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{l.name}</p>
-                  <p className="text-xs tabular-nums text-muted-foreground">
-                    {l.qty} × {formatArs(l.price)}
-                  </p>
+              // El nombre en su renglón y abajo los − y + en círculos grises de 48 px (10A):
+              // al lado del nombre no entraban sin apretarlo (decisión 2026-12-03).
+              <li key={l.productId} className="flex flex-col gap-1.5 py-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 truncate text-sm font-medium">{l.name}</p>
+                  <span className="shrink-0 text-right text-sm font-medium tabular-nums">
+                    {formatArs(l.price * l.qty)}
+                  </span>
                 </div>
-                <span className="inline-flex shrink-0 items-center rounded-md border border-border bg-background">
-                  <button
+                <div className="flex items-center gap-2">
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="icon"
                     onClick={() =>
                       setLines((prev) =>
                         l.qty === 1
@@ -429,26 +446,26 @@ export function VenderDialog({
                     aria-label={
                       l.qty === 1 ? `Quitar ${l.name} de la venta` : `Restar uno a ${l.name}`
                     }
-                    className="grid h-8 w-8 place-items-center text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
                   >
-                    <Minus className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                  <span className="w-6 text-center text-sm font-semibold tabular-nums">
+                    <Minus aria-hidden />
+                  </Button>
+                  <span className="w-7 text-center text-base font-semibold tabular-nums">
                     {l.qty}
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="icon"
                     onClick={() => setLines((prev) => incrementLine(prev, l.productId))}
                     disabled={locked || l.qty >= maxQtyFor(l.stock)}
                     aria-label={`Sumar uno a ${l.name}`}
-                    className="grid h-8 w-8 place-items-center text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
                   >
-                    <Plus className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                </span>
-                <span className="w-16 shrink-0 text-right text-sm font-medium tabular-nums">
-                  {formatArs(l.price * l.qty)}
-                </span>
+                    <Plus aria-hidden />
+                  </Button>
+                  <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                    {l.qty} × {formatArs(l.price)}
+                  </span>
+                </div>
               </li>
             ))}
           </ul>
@@ -469,36 +486,46 @@ export function VenderDialog({
             disabled={locked}
             className="grid grid-cols-3 gap-2"
           />
-          {sale.retryRejection && (
-            <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
-              {sale.retryRejection}
-            </p>
-          )}
-          {sale.message && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+          {/* Un solo aviso, como `UnconfirmedRetry`: el rechazo del reintento va de título. */}
+          {sale.message ? (
+            <Notice tone="error" title={sale.retryRejection || undefined}>
               {sale.message}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={sale.charge}
+            </Notice>
+          ) : sale.retryRejection ? (
+            <Notice tone="error">{sale.retryRejection}</Notice>
+          ) : null}
+          {/* Cobrar se desliza; con mouse es un clic y F2 sigue cobrando (decisión 2026-12-03). */}
+          <SlideToConfirm
+            key={slide.round}
+            pending={sale.isPending}
+            label={
+              sale.saleRetry
+                ? `Reintentar cobro de ${formatArs(sale.saleRetry.total)}`
+                : lines.length === 0
+                  ? 'Cobrar'
+                  : `Cobrar ${formatArs(sale.total)}`
+            }
+            icon={<Banknote aria-hidden className="size-4.5" />}
             disabled={
               sale.isPending || sale.tabRetry !== null || (lines.length === 0 && !sale.saleRetry)
             }
-            className="h-12 w-full rounded-lg bg-primary text-base font-semibold tabular-nums text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-          >
-            {lines.length === 0 && !sale.saleRetry ? 'Cobrar' : sale.chargeLabel}
-          </button>
-          <button
+            onConfirm={() => {
+              slide.arm()
+              sale.charge()
+            }}
+          />
+          <Button
             type="button"
+            variant="outline"
             onClick={() => sale.setTabDialogOpen(true)}
             disabled={
               sale.isPending || sale.saleRetry !== null || (lines.length === 0 && !sale.tabRetry)
             }
-            className="h-9 w-full rounded-md text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+            className="w-full"
           >
+            <NotebookPen aria-hidden />
             {sale.tabRetry ? 'Reintentar fiado' : 'Anotar como fiado'}
-          </button>
+          </Button>
           {rejected && <DiscardRetry disabled={sale.isPending} onDiscard={discardAttempt} />}
         </div>
       </section>

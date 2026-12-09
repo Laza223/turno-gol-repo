@@ -1,4 +1,6 @@
 import { AlertTriangle, CheckCircle2, CreditCard, ExternalLink, Info } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { DisconnectMpSection } from '../facturacion/DisconnectMpSection'
 import type { DisconnectMpResult } from '../facturacion/actions'
@@ -55,7 +57,7 @@ export function MercadoPagoSenaSection({
     <section
       id="mercado-pago"
       aria-labelledby="mercado-pago-titulo"
-      className="card-premium scroll-mt-24 rounded-lg p-4 lg:p-6"
+      className="scroll-mt-24 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -138,21 +140,18 @@ export function MercadoPagoSenaSection({
       )}
 
       {error && (
-        <div
-          role="alert"
-          className="mt-4 flex max-w-2xl items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <p>{mpErrorMessage(error, conflictTenant)}</p>
-        </div>
+        <Notice tone="warning" role="alert" className="mt-4 max-w-2xl">
+          {mpErrorMessage(error, conflictTenant)}
+        </Notice>
       )}
 
       {connected && disconnected && (
         <a
           href="/api/mp/oauth-start"
-          className="mt-4 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 md:h-10"
+          data-icon-end=""
+          className={buttonVariants({ className: 'mt-4' })}
         >
-          Reconectar Mercado Pago <ExternalLink className="h-4 w-4" aria-hidden />
+          Reconectar Mercado Pago <ExternalLink aria-hidden />
         </a>
       )}
 
@@ -165,9 +164,10 @@ export function MercadoPagoSenaSection({
       ) : (
         <a
           href="/api/mp/oauth-start"
-          className="mt-4 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 md:h-10"
+          data-icon-end=""
+          className={buttonVariants({ className: 'mt-4' })}
         >
-          Conectar Mercado Pago <ExternalLink className="h-4 w-4" aria-hidden />
+          Conectar Mercado Pago <ExternalLink aria-hidden />
         </a>
       )}
     </section>

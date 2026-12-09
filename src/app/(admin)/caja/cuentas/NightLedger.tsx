@@ -11,11 +11,12 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
+import { LIST_CARD, ListRow } from '@/components/ui/list-row'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { choiceChipClass } from '@/components/ui/segmented-control'
 import { formatArs } from '@/lib/format'
 import { METHOD_LABELS } from '@/lib/payment-method'
 import { cn } from '@/lib/utils'
-import { chipClass } from '../caja-lib'
 import { groupByHour, type LedgerKind, type LedgerRow } from './ledger'
 
 const KIND: Record<LedgerKind, { icon: LucideIcon; label: string }> = {
@@ -36,15 +37,9 @@ function matches(row: LedgerRow, filter: Filter): boolean {
   return row.kind === filter
 }
 
-function KindIcon({ kind, className }: { kind: LedgerKind; className?: string }) {
+function KindIcon({ kind }: { kind: LedgerKind }) {
   const { icon: Icon, label } = KIND[kind]
-  return (
-    <Icon
-      role="img"
-      aria-label={label}
-      className={cn('h-4 w-4 shrink-0 text-muted-foreground', className)}
-    />
-  )
+  return <Icon role="img" aria-label={label} className="h-4 w-4 shrink-0 text-muted-foreground" />
 }
 
 /**
@@ -53,6 +48,16 @@ function KindIcon({ kind, className }: { kind: LedgerKind; className?: string })
  * (decisión del dueño, 2026-09-25). El rojo queda para lo que salió.
  */
 function Amount({ row }: { row: LedgerRow }) {
+  // Un cobro anulado queda a la vista (nada desaparece del libro) pero tachado y en
+  // gris, con una sola palabra de estado: no sumó a la noche.
+  if (row.voided) {
+    return (
+      <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+        <span className="mr-1.5 text-xs font-medium">Anulado</span>
+        <span className="line-through">{formatArs(row.cents)}</span>
+      </span>
+    )
+  }
   return (
     <span
       className={cn(
@@ -120,8 +125,8 @@ export function NightLedger({
   ]
 
   return (
-    <section aria-labelledby="movimientos-titulo" className="card-premium overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-5">
+    <section aria-labelledby="movimientos-titulo" className={LIST_CARD}>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3 lg:px-5">
         <h2 id="movimientos-titulo" className="text-base font-semibold text-foreground">
           Movimientos{' '}
           <span className="font-normal tabular-nums text-muted-foreground">{total}</span>
@@ -135,7 +140,8 @@ export function NightLedger({
                   type="button"
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
-                  className={chipClass(filter === value)}
+                  // Filtros de a tres o más: sin circulito, el elegido con tilde (rediseño 2026-12-02).
+                  className={cn(choiceChipClass(filter === value, { dot: false }), 'px-3')}
                 >
                   {label} <span className="tabular-nums">{n}</span>
                 </button>
@@ -207,20 +213,31 @@ export function NightLedger({
 
           <ul className="divide-y divide-border lg:hidden">
             {visible.map((row) => (
-              <li key={row.id} className="flex items-start gap-3 px-4 py-2.5">
-                <KindIcon kind={row.kind} className="mt-0.5" />
-                <div className="min-w-0 flex-1 text-sm">
-                  <p className="flex min-w-0">
-                    <RowText row={row} />
-                  </p>
-                  <p className="text-xs tabular-nums text-muted-foreground">
-                    {row.time} · {METHOD_LABELS[row.method]}
-                  </p>
-                </div>
-                <span className="text-sm">
-                  <Amount row={row} />
-                </span>
-              </li>
+              // Sin franja: los movimientos no tienen estado.
+              <ListRow
+                key={row.id}
+                tone={null}
+                leading={<KindIcon kind={row.kind} />}
+                title={row.detail ? `${row.text} · ${row.detail}` : row.text}
+                subtitle={`${row.time} · ${METHOD_LABELS[row.method]}`}
+                // El anulado se dibuja igual que en la tabla de la compu: "Anulado" y el monto
+                // tachado, en gris (no sumó a la noche).
+                amount={
+                  row.voided
+                    ? undefined
+                    : {
+                        text: `${row.expense ? '−' : '+'}${formatArs(row.cents)}`,
+                        tone: row.expense ? 'destructive' : undefined,
+                      }
+                }
+                aside={
+                  row.voided ? (
+                    <span className="shrink-0 text-sm">
+                      <Amount row={row} />
+                    </span>
+                  ) : undefined
+                }
+              />
             ))}
           </ul>
 
@@ -232,7 +249,7 @@ export function NightLedger({
         </ScrollRegion>
       )}
 
-      {footer && <div className="border-t border-border px-4 py-3 sm:px-5">{footer}</div>}
+      {footer && <div className="border-t border-border px-4 py-3 lg:px-5">{footer}</div>}
     </section>
   )
 }

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { ComponentProps } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { CourtRow } from '@/modules/courts/court.types'
+import { ADMIN_HEADER_SLOT_ID } from '@/components/layout/admin-header-slot'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 
@@ -65,6 +66,13 @@ import type { RenderChargeModal } from '@/components/booking/slot-panel/actions'
 // El modal de cobro llega INYECTADO (paso 3, docs/decisions/
 // 2026-09-24-navegacion-panel.md): se usa el componente real, no un stub —
 // es la misma pieza que monta la app vía GrillaView.
+// "+ Cantina" necesita el catálogo y poder anotar: acá alcanza con acciones vacías, lo
+// que se testea es si el modal OFRECE la acción, no lo que hay adentro del picker.
+const CANTEEN = {
+  listCatalogAction: vi.fn(async () => ({ success: true as const, products: [] })),
+  createTabAction: vi.fn(),
+} as unknown as NonNullable<ComponentProps<typeof HoyChargeModal>['canteen']>
+
 const renderChargeModal: RenderChargeModal = (args) => (
   <HoyChargeModal
     booking={args.booking}
@@ -76,13 +84,48 @@ const renderChargeModal: RenderChargeModal = (args) => (
     isRefreshing={args.isRefreshing}
     hasEnded={args.hasEnded}
     actions={args.actions!}
-    renderCanteenDialog={args.renderCanteenDialog}
+    canteen={CANTEEN}
     onClose={args.onClose}
     onMutated={args.onMutated}
   />
 )
 
-afterEach(() => cleanup())
+/** Con mouse (`pointer: fine`) el "Cobrar $ X" deslizable es un clic. */
+beforeEach(() => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === '(pointer: fine)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  document.getElementById(ADMIN_HEADER_SLOT_ID)?.remove()
+})
+
+/**
+ * La fecha, las flechas y "Saldar varios" viven en la barra de arriba
+ * (portal): el test monta el hueco igual que el armazón del panel.
+ */
+function mountHeaderSlot() {
+  const host = document.createElement('div')
+  host.id = ADMIN_HEADER_SLOT_ID
+  document.body.appendChild(host)
+}
+
+/** Abre el ⋯ del turno (Radix: pointerdown + click; el menú va en un portal, fuera del modal). */
+async function openMenu(panel: HTMLElement) {
+  const trigger = within(panel).getByRole('button', { name: 'Más acciones del turno' })
+  fireEvent.pointerDown(trigger)
+  fireEvent.click(trigger)
+  return within(await screen.findByRole('menu'))
+}
 
 const OPENING: OpeningHours = {
   mon: { open: '08:00', close: '23:00' },
@@ -160,6 +203,10 @@ const panelActions = () => ({
   })),
   rescheduleBookingAction: vi.fn(async () => ({ success: true as const })),
   releaseBlockAction: vi.fn(async () => ({ success: true as const })),
+  // Sin estas tres el modal no ofrece "+ Cantina" (leer lo anotado, cobrarlo y descartarlo).
+  listBookingConsumosAction: vi.fn(async () => ({ success: true as const, consumos: [] })),
+  settleTabAction: vi.fn(async () => ({ success: true as const, total: 0 })),
+  cancelTabAction: vi.fn(async () => ({ success: true as const })),
 })
 
 type GridProps = ComponentProps<typeof BookingGrid>
@@ -192,10 +239,6 @@ function renderGrid(opts?: {
       checkAvailabilityAction={opts?.checkAvailabilityAction}
       searchPlayersAction={opts?.searchPlayersAction}
       slotPanelActions={opts?.slotPanelActions ?? panelActions()}
-      // El diálogo de cantina llega inyectado (vive bajo la ruta porque reusa
-      // el TicketPanel de /caja). Acá alcanza con un stub: lo que se testea es
-      // si el panel OFRECE la acción, no lo que hay adentro del diálogo.
-      renderCanteenDialog={({ open }) => (open ? <div data-testid="canteen-dialog" /> : null)}
       renderChargeModal={renderChargeModal}
       {...opts?.extra}
     />,
@@ -205,14 +248,15 @@ function renderGrid(opts?: {
 describe('BookingGrid — layout CSS Grid', () => {
   it('renderiza un header por cancha (1 y 8 canchas)', () => {
     renderGrid({ courts: [court('c1', 'Única')] })
-    expect(screen.getByText('Única')).toBeTruthy()
+    // Escritorio: "Única · F5" entero. (En el teléfono va "Única" + " · F5" en dos spans.)
+    expect(screen.getByText('Única · F5')).toBeTruthy()
     cleanup()
 
     const eight = Array.from({ length: 8 }, (_, i) => court(`c${i}`, `Cancha ${i + 1}`))
     renderGrid({ courts: eight })
     for (let i = 1; i <= 8; i++) {
       // Desde `lg` el header combina nombre y formato en una sola línea
-      // ("Cancha N · F5"); en el teléfono es "CN" solo (shortCourtName).
+      // ("Cancha N · F5"); en el teléfono es "CN · F5" (shortCourtName).
       expect(screen.getByText(`Cancha ${i} · F5`)).toBeTruthy()
     }
   })
@@ -336,6 +380,10 @@ describe('BookingGrid — panel de acciones del turno', () => {
     depositStatus: 'paid',
     depositAmount: 500000,
     priceSnapshot: 2000000,
+    // Seña de $5.000 ya cobrada: el modal muestra el total y lo cobrado recién cuando
+    // hubo plata (Caja Rápida), y la seña con su medio en la lista de pagos.
+    pending: 1500000,
+    totalPaid: 500000,
   })
 
   it('click/tap en un slot ocupado abre el panel con quién reservó, precio y método', async () => {
@@ -401,17 +449,15 @@ describe('BookingGrid — panel de acciones del turno', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 16:00–17:00/ }))
     const panel = await screen.findByRole('dialog')
 
-    // Con plata ya cobrada en el mostrador el modal abre en "Por jugador"
-    // (chargeTabs): el botón principal vive en "Todo junto".
-    fireEvent.click(within(panel).getByRole('radio', { name: 'Todo junto' }))
+    // Con plata ya cobrada en el mostrador el modal abre con un jugador elegido ("Sumar
+    // pago de $ 2.000"): el botón que cobra todo aparece al elegir "Todo".
+    fireEvent.click(within(panel).getByRole('button', { name: 'Todo' }))
 
     // El monto va EN el botón: es lo que falta, y verlo antes de tocar es el
     // punto del rediseño.
     // `formatArs` separa con NBSP y testing-library no lo normaliza en el
     // matcher de nombre accesible: por eso la expresión y no el string exacto.
-    fireEvent.click(
-      within(panel).getByRole('button', { name: /^Cobrar \$.?15\.000 por adelantado$/ }),
-    )
+    fireEvent.click(within(panel).getByRole('button', { name: /^Cobrar \$\s15\.000$/ }))
 
     await waitFor(() => expect(addBookingChargeAction).toHaveBeenCalledTimes(1))
     expect(addBookingChargeAction.mock.calls[0]![0]).toMatchObject({
@@ -441,8 +487,9 @@ describe('BookingGrid — panel de acciones del turno', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 08:00–09:00/ }))
     const panel = await screen.findByRole('dialog')
-    // En el modal "Marcar ausente" está a la vista, no detrás de un fold.
-    expect(within(panel).getByRole('button', { name: /Marcar ausente/ })).toBeTruthy()
+    // Va en el ⋯ del turno.
+    const menu = await openMenu(panel)
+    expect(menu.getByRole('menuitem', { name: 'Marcar ausente' })).toBeTruthy()
   })
 
   it('un bloqueo que ya terminó no ofrece cobrar ni marcar ausente', async () => {
@@ -453,7 +500,10 @@ describe('BookingGrid — panel de acciones del turno', () => {
           ...YA_TERMINO,
           type: 'block',
           playerFirstName: null,
+          playerLastName: null,
           guestName: null,
+          // Un bloqueo nunca carga plata (con precio, el modal lo leería como pagado).
+          priceSnapshot: 0,
           pending: 0,
           totalPaid: 0,
         }),
@@ -462,8 +512,10 @@ describe('BookingGrid — panel de acciones del turno', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 08:00–09:00/ }))
     const panel = await screen.findByRole('dialog')
     expect(panel.textContent).toContain('Bloqueado')
-    expect(within(panel).queryByRole('button', { name: /Marcar ausente/ })).toBeNull()
     expect(within(panel).queryByRole('button', { name: /Cobrar/ })).toBeNull()
+    // El ⋯ de un bloqueo solo trae "Liberar bloqueo": ni ausente ni cobro.
+    const menu = await openMenu(panel)
+    expect(menu.queryByRole('menuitem', { name: 'Marcar ausente' })).toBeNull()
   })
 
   it('un bloqueo confirmado ofrece liberar el bloqueo (RI G2.1)', async () => {
@@ -480,7 +532,8 @@ describe('BookingGrid — panel de acciones del turno', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 16:00–17:00/ }))
     const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByRole('button', { name: /Liberar bloqueo/ })).toBeTruthy()
+    const menu = await openMenu(panel)
+    expect(menu.getByRole('menuitem', { name: 'Liberar bloqueo' })).toBeTruthy()
   })
 
   it('una hora de torneo que ya terminó tampoco: no hay a quién dar por ausente', async () => {
@@ -501,9 +554,9 @@ describe('BookingGrid — panel de acciones del turno', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 08:00–09:00/ }))
     const panel = await screen.findByRole('dialog')
     expect(panel.textContent).toContain('Torneo')
-    expect(within(panel).queryByRole('button', { name: /Marcar ausente/ })).toBeNull()
-    expect(within(panel).queryByRole('button', { name: /Sumar cantina/ })).toBeNull()
-    expect(within(panel).queryByRole('button', { name: /Reprogramar/ })).toBeNull()
+    // Una hora de torneo no tiene ⋯ (no hay ninguna acción sobre ella), ni cantina.
+    expect(within(panel).queryByRole('button', { name: 'Más acciones del turno' })).toBeNull()
+    expect(within(panel).queryByRole('button', { name: 'Sumar cantina al turno' })).toBeNull()
   })
 
   it('una hora de torneo con tournamentId ofrece el link directo al torneo (RI G2.3)', async () => {
@@ -552,12 +605,10 @@ describe('BookingGrid — panel de acciones del turno', () => {
     renderGrid({ bookings: [booking({ pending: 2000000, totalPaid: 0 })] })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 16:00–17:00/ }))
     const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByRole('button', { name: /Sumar cantina/ })).toBeTruthy()
+    expect(within(panel).getByRole('button', { name: 'Sumar cantina al turno' })).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: 'Reprogramar' })).toBeNull()
-    const trigger = within(panel).getByRole('button', { name: 'Más acciones del turno' })
-    fireEvent.pointerDown(trigger)
-    fireEvent.click(trigger)
-    expect(await screen.findByRole('menuitem', { name: 'Reprogramar' })).toBeTruthy()
+    const menu = await openMenu(panel)
+    expect(menu.getByRole('menuitem', { name: 'Reprogramar' })).toBeTruthy()
   })
 
   /**
@@ -569,12 +620,19 @@ describe('BookingGrid — panel de acciones del turno', () => {
    */
   it('un turno de 3 horas no ofrece reprogramar', async () => {
     renderGrid({
+      // Con "Cancelar reserva" el ⋯ existe igual (si no, el test pasaría sin menú).
+      slotPanelActions: {
+        ...panelActions(),
+        cancelBookingAction: vi.fn(async () => ({ success: true as const })),
+      },
       bookings: [booking({ timeStart: '16:00', timeEnd: '19:00', pending: 2000000, totalPaid: 0 })],
     })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 16:00–19:00/ }))
     const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByRole('button', { name: /Sumar cantina/ })).toBeTruthy()
-    expect(within(panel).queryByRole('button', { name: /Reprogramar/ })).toBeNull()
+    expect(within(panel).getByRole('button', { name: 'Sumar cantina al turno' })).toBeTruthy()
+    const menu = await openMenu(panel)
+    expect(menu.getByRole('menuitem', { name: 'Cancelar reserva' })).toBeTruthy()
+    expect(menu.queryByRole('menuitem', { name: 'Reprogramar' })).toBeNull()
   })
 
   /**
@@ -586,12 +644,20 @@ describe('BookingGrid — panel de acciones del turno', () => {
   it('un turno ya jugado sigue ofreciendo cantina pero no reprogramar', async () => {
     renderGrid({
       date: YA_TERMINO.date,
-      bookings: [booking({ ...YA_TERMINO, status: 'completed', totalPaid: 2000000, pending: 0 })],
+      // Con "No pagó" el ⋯ existe igual (si no, el test pasaría sin menú).
+      slotPanelActions: {
+        ...panelActions(),
+        writeOffBookingAction: vi.fn(async () => ({ success: true as const, amount: 0 })),
+        undoWriteOffAction: vi.fn(async () => ({ success: true as const })),
+      },
+      bookings: [booking({ ...YA_TERMINO, status: 'completed', totalPaid: 0, pending: 2000000 })],
     })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 08:00–09:00/ }))
     const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByRole('button', { name: /Sumar cantina/ })).toBeTruthy()
-    expect(within(panel).queryByRole('button', { name: /Reprogramar/ })).toBeNull()
+    expect(within(panel).getByRole('button', { name: 'Sumar cantina al turno' })).toBeTruthy()
+    const menu = await openMenu(panel)
+    expect(menu.getByRole('menuitem', { name: /^No pagó/ })).toBeTruthy()
+    expect(menu.queryByRole('menuitem', { name: 'Reprogramar' })).toBeNull()
   })
 
   /**
@@ -606,11 +672,9 @@ describe('BookingGrid — panel de acciones del turno', () => {
     renderGrid({ bookings: [booking({ type: 'fixed', pending: 2000000, totalPaid: 0 })] })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 16:00–17:00/ }))
     const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByRole('button', { name: /Sumar cantina/ })).toBeTruthy()
-    const trigger = within(panel).getByRole('button', { name: 'Más acciones del turno' })
-    fireEvent.pointerDown(trigger)
-    fireEvent.click(trigger)
-    expect(await screen.findByRole('menuitem', { name: 'Reprogramar' })).toBeTruthy()
+    expect(within(panel).getByRole('button', { name: 'Sumar cantina al turno' })).toBeTruthy()
+    const menu = await openMenu(panel)
+    expect(menu.getByRole('menuitem', { name: 'Reprogramar' })).toBeTruthy()
   })
 
   it('un bloqueo no ofrece cantina ni reprogramar: no es el turno de nadie', async () => {
@@ -627,18 +691,24 @@ describe('BookingGrid — panel de acciones del turno', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 16:00–17:00/ }))
     const panel = await screen.findByRole('dialog')
-    expect(within(panel).queryByRole('button', { name: /Sumar cantina/ })).toBeNull()
-    expect(within(panel).queryByRole('button', { name: /Reprogramar/ })).toBeNull()
+    expect(within(panel).queryByRole('button', { name: 'Sumar cantina al turno' })).toBeNull()
+    // Lo único del ⋯ de un bloqueo es liberarlo: nada de reprogramar.
+    const menu = await openMenu(panel)
+    expect(menu.queryByRole('menuitem', { name: 'Reprogramar' })).toBeNull()
   })
 
-  it('el diálogo de cantina se monta recién al tocar el botón', async () => {
+  it('el selector de cantina se monta recién al tocar "+ Cantina" (en el mismo modal)', async () => {
     renderGrid({ bookings: [booking({ pending: 2000000, totalPaid: 0 })] })
     fireEvent.click(screen.getByRole('button', { name: /Cancha 1 16:00–17:00/ }))
     const panel = await screen.findByRole('dialog')
-    expect(screen.queryByTestId('canteen-dialog')).toBeNull()
+    expect(CANTEEN.listCatalogAction).not.toHaveBeenCalled()
+    expect(within(panel).queryByRole('button', { name: 'Volver al cobro' })).toBeNull()
 
-    fireEvent.click(within(panel).getByRole('button', { name: /Sumar cantina/ }))
-    expect(await screen.findByTestId('canteen-dialog')).toBeTruthy()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Sumar cantina al turno' }))
+    expect(await within(panel).findByRole('button', { name: 'Volver al cobro' })).toBeTruthy()
+    await waitFor(() => expect(CANTEEN.listCatalogAction).toHaveBeenCalled())
+    // No se abre otro diálogo encima: es la misma ventana, en otra vista.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 })
 
@@ -677,6 +747,7 @@ describe('BookingGrid — modo controlado (demo en memoria)', () => {
   })
 
   it('por defecto, "Día siguiente" navega con router.push', () => {
+    mountHeaderSlot()
     renderGrid()
     fireEvent.click(screen.getAllByRole('button', { name: 'Día siguiente' })[0]!)
     expect(nav.router.push).toHaveBeenCalledWith('/grilla?date=2026-06-13')
@@ -684,6 +755,7 @@ describe('BookingGrid — modo controlado (demo en memoria)', () => {
 
   it('con onNavigateDate, "Día siguiente" lo llama y no navega', () => {
     const onNavigateDate = vi.fn()
+    mountHeaderSlot()
     renderGrid({ extra: { onNavigateDate } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Día siguiente' })[0]!)
     expect(onNavigateDate).toHaveBeenCalledWith('2026-06-13')
@@ -693,12 +765,16 @@ describe('BookingGrid — modo controlado (demo en memoria)', () => {
 
 describe('BookingGrid: "Saldar varios" y un cobro sin confirmar', () => {
   it('un turno tildado antes de quedar en duda sale de la selección', () => {
+    mountHeaderSlot()
     const owed = booking({ pending: 2_000_000, totalPaid: 0 })
     renderGrid({
       bookings: [owed],
       slotPanelActions: { ...panelActions(), settleBookingsBatchAction: vi.fn() },
     })
-    fireEvent.click(screen.getAllByRole('button', { name: /Saldar varios/ })[0]!)
+    // El turno todavía no se jugó: no hay tira de "sin cobrar", así que
+    // "Saldar varios" se prende desde el ⋯ de la barra.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver significado de los colores' }))
+    fireEvent.click(screen.getByRole('button', { name: /Saldar varios turnos/ }))
     const card = () =>
       within(screen.getByTestId('booking-grid')).getByRole('button', { name: /Tomás García/ })
     fireEvent.click(card())

@@ -150,7 +150,8 @@ export const InvitacionPendiente: Story = {
 }
 
 /** Flujo completo de desactivación: abre el menú, el ConfirmDialog exige tipear el email exacto. */
-export const DesactivarRequiereEmailExacto: Story = {
+/** Sacar el acceso tiene vuelta atrás ("Reactivar"): sin tipear el email, dos píldoras con el "sí" en rojo (2026-12-03). */
+export const DesactivarSinEmail: Story = {
   args: { member: ACTIVE_MANAGER },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -165,11 +166,9 @@ export const DesactivarRequiereEmailExacto: Story = {
       }),
     ).toBeInTheDocument()
 
+    await expect(body.queryByLabelText(/Escribí/i)).not.toBeInTheDocument()
+    await expect(body.getByRole('button', { name: 'Volver' })).toBeEnabled()
     const confirmButtons = body.getAllByRole('button', { name: 'Desactivar' })
-    const confirmBtn = confirmButtons[confirmButtons.length - 1]!
-    await expect(confirmBtn).toBeDisabled()
-
-    await userEvent.type(body.getByLabelText(/Escribí/i), ACTIVE_MANAGER.email)
-    await expect(confirmBtn).toBeEnabled()
+    await expect(confirmButtons[confirmButtons.length - 1]!).toBeEnabled()
   },
 }

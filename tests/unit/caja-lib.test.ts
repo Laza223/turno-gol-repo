@@ -247,7 +247,7 @@ describe('chipClass', () => {
   it('es el chip del panel: activo con borde primary, inactivo con tokens neutros', () => {
     expect(chipClass(true)).toBe(filterChipClass(true))
     expect(chipClass(true)).toContain('border-primary')
-    expect(chipClass(false)).toContain('border-border')
+    expect(chipClass(false)).toContain('border-foreground/30')
   })
 })
 

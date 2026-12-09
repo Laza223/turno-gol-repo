@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { CalendarPlus, ChevronDown, HandCoins, XCircle } from 'lucide-react'
+import { LIST_CARD, ListRow } from '@/components/ui/list-row'
 import { useIsDesktop } from '@/hooks/use-is-desktop'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -87,7 +87,7 @@ export function WhileYouWereAway({ items }: { items: WhileAwayItem[] }) {
   const listVisibility = override === null ? 'hidden lg:block' : override ? 'block' : 'hidden'
 
   return (
-    <section aria-labelledby="away-titulo" className="card-premium overflow-hidden rounded-2xl">
+    <section aria-labelledby="away-titulo" className={LIST_CARD}>
       <button
         type="button"
         onClick={() => setOverride(!open)}
@@ -129,23 +129,14 @@ export function WhileYouWereAway({ items }: { items: WhileAwayItem[] }) {
           {items.map((item) => {
             const Icon = ICON_BY_KIND[item.kind]
             return (
-              <li key={`${item.kind}-${item.bookingId}`}>
-                <Link
-                  href={`/reservas/${item.bookingId}`}
-                  className="flex min-h-11 items-center gap-3 px-4 py-2 hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                    {lineFor(item)}
-                  </span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {clockLabel(item.at)}
-                  </span>
-                  <span className="max-w-28 shrink-0 truncate text-xs text-muted-foreground">
-                    {item.contactName}
-                  </span>
-                </Link>
-              </li>
+              <ListRow
+                key={`${item.kind}-${item.bookingId}`}
+                href={`/reservas/${item.bookingId}`}
+                tone={null}
+                leading={<Icon className="size-4" aria-hidden="true" />}
+                title={lineFor(item)}
+                subtitle={`${clockLabel(item.at)} · ${item.contactName}`}
+              />
             )
           })}
         </ul>

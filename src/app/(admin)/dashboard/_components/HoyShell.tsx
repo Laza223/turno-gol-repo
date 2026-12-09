@@ -1,19 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
-import dynamic from 'next/dynamic'
 import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
 import {
   CourtBoard,
   EarlierUnpaidBanner,
   type EarlierBooking,
 } from '@/components/dashboard/CourtBoard'
-import type { RenderCanteenDialog, SlotPanelActions } from '@/components/booking/slot-panel/actions'
-import type {
-  CreateTabForBooking,
-  ListCanteenCatalog,
-  SellTicketForBooking,
-} from '@/app/(admin)/grilla/_components/BookingCanteenDialog'
+import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { useNowMsAfterHydration } from '@/hooks/use-now'
 import { toast } from '@/hooks/use-toast'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
@@ -22,15 +16,7 @@ import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirm
 import type { SettlementRow } from '@/modules/settlements/settlement.types'
 import { CobrarVariosDialog } from './CobrarVariosDialog'
 import { HoyChargeModal, type HoyCourt } from './HoyChargeModal'
-
-// Se carga recién al abrir "Cantina" desde el cobro de un turno (mismo patrón que `GrillaView`).
-const BookingCanteenDialog = dynamic(
-  () =>
-    import('@/app/(admin)/grilla/_components/BookingCanteenDialog').then(
-      (m) => m.BookingCanteenDialog,
-    ),
-  { ssr: false },
-)
+import type { CanteenPickerActions } from './CanteenPicker'
 
 /** Cada cuánto se refresca Hoy solo. Sin esto "Terminó hace N min" y "ahora" quedan
  *  viejos y no aparecen las reservas online que entraron mientras la pantalla
@@ -113,11 +99,7 @@ export function HoyShell({
    * turno y se cobra junto con la cancha (docs/decisions/2026-11-17-consumos-
    * anotados-al-turno.md). Sin esto el modal no ofrece "Cantina".
    */
-  canteen?: {
-    listCatalogAction: ListCanteenCatalog
-    sellTicketAction: SellTicketForBooking
-    createTabAction: CreateTabForBooking
-  }
+  canteen?: CanteenPickerActions
 }) {
   const refresh = useMutationRefresh()
   const [isRefreshing, startRefresh] = useTransition()
@@ -170,19 +152,6 @@ export function HoyShell({
         courtName: courts.find((c) => c.id === nextBooking.courtId)?.name ?? '',
         onOpen: () => setOpenId(nextBooking.id),
       }
-    : undefined
-
-  // El diálogo de cantina del turno: una Server Component no puede pasar un componente
-  // por prop, así que la fábrica se arma acá, del lado del cliente.
-  const renderCanteenDialog: RenderCanteenDialog | undefined = canteen
-    ? ({ canNoteConsumo, ...args }) => (
-        <BookingCanteenDialog
-          {...args}
-          listCatalogAction={canteen.listCatalogAction}
-          sellTicketAction={canteen.sellTicketAction}
-          createTabAction={canNoteConsumo ? canteen.createTabAction : undefined}
-        />
-      )
     : undefined
 
   // Con un modal abierto NO se refresca: revalidar por debajo de alguien que está
@@ -264,10 +233,9 @@ export function HoyShell({
           isRefreshing={isRefreshing}
           actions={actions}
           // En Hoy el modal no ofrece "Marcar ausente" (pedido del dueño, 2026-09-25): se
-          // anota desde la Grilla. La cantina volvió el 2026-11-17, pero ya no como una
-          // segunda caja: "Anotar al turno" deja el consumo en la cuenta de este turno
-          // y el cobro lo suma (docs/decisions/2026-11-17-consumos-anotados-al-turno.md).
-          renderCanteenDialog={renderCanteenDialog}
+          // anota desde la Grilla. "+ Cantina" solo anota al turno y el cobro lo suma
+          // (docs/decisions/2026-12-04-caja-rapida.md).
+          canteen={canteen}
           allowNoShow={false}
           // Fuera de la lista del día es de un día anterior (o lo era al saldarse).
           allowBookingChanges={Boolean(today)}
@@ -297,6 +265,8 @@ export function HoyShell({
           unconfirmedExitDay={gone?.unconfirmedDay}
           onPaidInFull={(id) => noteExit([id], { paidInFull: true })}
           onWrittenOff={(id, writtenOffCents) => noteExit([id], { writtenOffCents })}
+          // Se anuló un pago: el turno vuelve a deber, ya no cuenta como cobrado de acá.
+          onChargeVoided={(id) => noteExit([id], { paidInFull: false })}
           // Un mes o pack puede no cubrir el turno abierto: solo cuenta si lo cubrió.
           onSettled={({ settlement, coveredBookingIds }) =>
             noteExit(coveredBookingIds, { settlement })
@@ -380,8 +350,19 @@ function goneCopy(
       },
     }
   }
-  // Dado por perdido: sin saldo, pero lo que falta NO se cobró.
-  if (writtenOffCents > 0) return { booking: { ...closed, writtenOff: writtenOffCents } }
+  // Dado por perdido: sin saldo, pero lo que falta NO se cobró. Si vino con un cobro
+  // en el mismo toque ("No los van a pagar", G9), lo que se vio faltar y no se perdió
+  // es lo que entró: sin eso diría "Cobrado" con el monto de antes del cobro.
+  if (writtenOffCents > 0) {
+    const charged = Math.max(0, (booking.pending ?? 0) - writtenOffCents)
+    return {
+      booking: {
+        ...closed,
+        writtenOff: writtenOffCents,
+        totalPaid: (booking.totalPaid ?? 0) + charged,
+      },
+    }
+  }
   if (paidInFull) {
     const totalPaid = (booking.totalPaid ?? 0) + (booking.pending ?? 0)
     return { booking: { ...closed, totalPaid } }

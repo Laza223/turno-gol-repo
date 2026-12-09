@@ -1,7 +1,14 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import { listToChargeNow } from '@/lib/dashboard/today-board'
@@ -31,6 +38,7 @@ export function CobrarVariosDialog({
   onMutated,
   onOpenBooking,
   onClose,
+  onPickMany,
 }: {
   /** Los turnos del día, vivos: se actualizan con cada refresco. */
   bookings: readonly GridBooking[]
@@ -42,6 +50,11 @@ export function CobrarVariosDialog({
   /** "Ver todo el turno": abre el modal completo encima de este diálogo. */
   onOpenBooking: (bookingId: string) => void
   onClose: () => void
+  /**
+   * "Elegir turnos" del pie (G8): cierra y prende la selección de "Saldar varios" en la
+   * Grilla (varios turnos pagados juntos, o que ya estaban pagos). Sin esto no se ofrece.
+   */
+  onPickMany?: () => void
 }) {
   const current = listToChargeNow(bookings, courts, nowMs)
   // Tarjetas con un cobro en curso: mientras haya alguna, el diálogo no se cierra.
@@ -63,6 +76,15 @@ export function CobrarVariosDialog({
     // Un turno cancelado o movido mientras tanto ya no es para cobrar.
     .filter((b): b is GridBooking => b !== undefined && !b.status.startsWith('canceled'))
 
+  // Cerrar sin dejar resultados sin mirar: con un cobro en curso no se cierra, y al
+  // cerrar se refresca (un cobro cortado por la red pudo haber entrado; el reintento
+  // queda guardado con su turno aunque las tarjetas se desmonten).
+  function close(then: () => void) {
+    if (busy.current.size > 0) return
+    refreshKeepingCharges(onMutated)
+    then()
+  }
+
   const remaining = cards.reduce((sum, b) => sum + Math.max(0, b.pending ?? 0), 0)
   const remainingCount = cards.filter((b) => (b.pending ?? 0) > 0).length
 
@@ -70,65 +92,75 @@ export function CobrarVariosDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (open) return
-        // Igual que el modal de un turno: un cierre por error dejaría el resultado sin mirar.
-        if (busy.current.size > 0) return
-        // Al cerrar se refresca: un cobro cortado por la red pudo haber entrado. El
-        // reintento queda guardado con su turno aunque las tarjetas se desmonten.
-        refreshKeepingCharges(onMutated)
-        onClose()
+        if (!open) close(onClose)
       }}
     >
       <DialogContent
-        className="max-w-5xl grid-cols-1 gap-0 p-0 focus:outline-hidden md:max-h-[calc(100dvh-2rem)]"
+        size="work"
+        className="focus:outline-hidden md:max-h-[calc(100dvh-2rem)] md:w-[64rem]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
         }}
       >
-        <div className="border-b border-border p-4 pr-14 lg:p-5 lg:pr-14">
-          <DialogTitle className="font-display text-lg leading-tight">Cobrar turnos</DialogTitle>
-          <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+        <DialogHeader>
+          <DialogTitle>Cobrar turnos</DialogTitle>
+          <DialogDescription className="tabular-nums">
             {remainingCount === 0
               ? 'No queda nada por cobrar.'
               : `${remainingCount === 1 ? 'Falta cobrar 1 turno' : `Faltan cobrar ${remainingCount} turnos`} · ${formatArs(remaining)}`}
-          </p>
-        </div>
-        <ul className="grid min-h-0 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:p-5 xl:grid-cols-3">
-          {cards.map((booking) => (
-            <li key={booking.id} className="flex flex-col">
-              <ChargeCard
-                booking={booking}
-                courtName={courts.find((c) => c.id === booking.courtId)?.name ?? 'Cancha'}
-                capacity={courts.find((c) => c.id === booking.courtId)?.capacity}
-                nowMs={nowMs}
-                actions={actions}
-                onMutated={onMutated}
-                onOpenFull={() => onOpenBooking(booking.id)}
-                onBusyChange={onBusyChange}
-                extraActions={(disabled) =>
-                  // Toda tarjeta acá ya terminó y debe plata: solo falta que la
-                  // pantalla haya cableado las acciones (Hoy y la Grilla lo hacen).
-                  actions.writeOffBookingAction &&
-                  actions.undoWriteOffAction &&
-                  (booking.pending ?? 0) > 0 ? (
-                    <WriteOffButton
-                      bookingId={booking.id}
-                      pendingCents={booking.pending ?? 0}
-                      paidCents={booking.totalPaid ?? 0}
-                      actions={{
-                        writeOffBookingAction: actions.writeOffBookingAction,
-                        undoWriteOffAction: actions.undoWriteOffAction,
-                      }}
-                      disabled={disabled}
-                      onDone={onMutated}
-                    />
-                  ) : null
-                }
-              />
-            </li>
-          ))}
-        </ul>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {cards.map((booking) => (
+              <li key={booking.id} className="flex flex-col">
+                <ChargeCard
+                  booking={booking}
+                  courtName={courts.find((c) => c.id === booking.courtId)?.name ?? 'Cancha'}
+                  capacity={courts.find((c) => c.id === booking.courtId)?.capacity}
+                  nowMs={nowMs}
+                  actions={actions}
+                  onMutated={onMutated}
+                  onOpenFull={() => onOpenBooking(booking.id)}
+                  onBusyChange={onBusyChange}
+                  extraActions={(disabled) =>
+                    // Toda tarjeta acá ya terminó y debe plata: solo falta que la
+                    // pantalla haya cableado las acciones (Hoy y la Grilla lo hacen).
+                    actions.writeOffBookingAction &&
+                    actions.undoWriteOffAction &&
+                    (booking.pending ?? 0) > 0 ? (
+                      <WriteOffButton
+                        bookingId={booking.id}
+                        pendingCents={booking.pending ?? 0}
+                        paidCents={booking.totalPaid ?? 0}
+                        actions={{
+                          writeOffBookingAction: actions.writeOffBookingAction,
+                          undoWriteOffAction: actions.undoWriteOffAction,
+                        }}
+                        disabled={disabled}
+                        onDone={onMutated}
+                        variant="link"
+                      />
+                    ) : null
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+          {onPickMany && (
+            <p className="mt-4 border-t border-border pt-3 text-center text-sm text-muted-foreground">
+              ¿Pagaron varios turnos juntos, o ya estaban pagos?{' '}
+              <button
+                type="button"
+                onClick={() => close(onPickMany)}
+                className="font-semibold text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Elegir turnos
+              </button>
+            </p>
+          )}
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

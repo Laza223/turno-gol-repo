@@ -17,6 +17,10 @@ export const staffUsers = pgTable('staff_users', {
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true, mode: 'date' }),
   emailVerifyTokenHash: text('email_verify_token_hash'),
   emailVerifySentAt: timestamp('email_verify_sent_at', { withTimezone: true, mode: 'date' }),
+  // Aceptación de términos del staff (migr. 128). La llena el reclamo del link
+  // de entrega con `CURRENT_TERMS_VERSION`; NULL para el staff anterior.
+  termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true, mode: 'date' }),
+  termsVersion: text('terms_version'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   lastLoginAt: timestamp('last_login_at', {
     withTimezone: true,

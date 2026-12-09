@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm'
 import { getDb, withDisposableWorkerDb, type Db } from '@/shared/db/client'
 import { plans, processedWebhooks, tenants, tenantSubscriptions } from '@/shared/db/schema'
 import { tenantStatusEnum } from '@/shared/db/schema/enums'
@@ -250,6 +250,8 @@ async function getTenantsByStatus(): Promise<Record<TenantStatus, number>> {
   const rows = await db
     .select({ status: tenants.status, total: count() })
     .from(tenants)
+    // Un borrador no es un complejo todavía: no cuenta en las métricas (decisión 2026-11-30, punto 2).
+    .where(ne(tenants.status, 'draft'))
     .groupBy(tenants.status)
 
   const byStatus = Object.fromEntries(
@@ -284,6 +286,14 @@ async function getExpiringTrials(now: Date): Promise<ExpiringTrial[]> {
   return rows.filter((r): r is ExpiringTrial => r.trialEndsAt !== null)
 }
 
+/**
+ * Altas desde una fecha. Un borrador no es un alta: lo arma TurnoGol antes de la
+ * visita y recién cuenta cuando el dueño lo reclama (decisión 2026-11-30, punto 2).
+ */
+function signupsSince(since: Date) {
+  return and(gte(tenants.createdAt, since), ne(tenants.status, 'draft'))
+}
+
 async function getRecentSignups(now: Date): Promise<{ list: RecentSignup[]; total: number }> {
   const db = getDb()
   const sevenDaysAgo = new Date(now.getTime() - SEVEN_DAYS_MS)
@@ -297,10 +307,10 @@ async function getRecentSignups(now: Date): Promise<{ list: RecentSignup[]; tota
         createdAt: tenants.createdAt,
       })
       .from(tenants)
-      .where(gte(tenants.createdAt, sevenDaysAgo))
+      .where(signupsSince(sevenDaysAgo))
       .orderBy(desc(tenants.createdAt))
       .limit(10),
-    db.select({ total: count() }).from(tenants).where(gte(tenants.createdAt, sevenDaysAgo)),
+    db.select({ total: count() }).from(tenants).where(signupsSince(sevenDaysAgo)),
   ])
   return { list, total: totals[0]?.total ?? 0 }
 }

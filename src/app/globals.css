@@ -1837,6 +1837,11 @@ html:has([data-portal-glass]) [data-toast-viewport] {
   max-width: 420px;
   padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
 }
+/* En la demo de venta (super admin), del lado del jugador, bajan debajo de su barra de 3rem:
+   arriba tapaban Salir, Jugador/Dueño y Reiniciar mientras duraba el aviso. */
+html:has([data-demo-root]):has([data-portal-glass]) [data-toast-viewport] {
+  top: 3rem;
+}
 html:has([data-portal-glass]) [data-toast] {
   font-family: var(--font-display);
   border-radius: 24px;

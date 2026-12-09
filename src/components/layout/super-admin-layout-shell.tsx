@@ -11,6 +11,7 @@ import {
   PulseIcon,
   ShieldCheckIcon,
   SignOutIcon,
+  StorefrontIcon,
   SwordIcon,
   UsersIcon,
   XIcon,
@@ -46,6 +47,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: '/super-admin', icon: PulseIcon, label: 'Pulso' },
   { href: '/super-admin/tenants', icon: BuildingsIcon, label: 'Complejos' },
+  { href: '/super-admin/venta', icon: StorefrontIcon, label: 'Venta' },
   { href: '/super-admin/jugadores', icon: UsersIcon, label: 'Jugadores' },
   { href: '/super-admin/whatsapp', icon: WhatsappIcon, label: 'Bot de WhatsApp', plus: true },
   { href: '/super-admin/rival', icon: SwordIcon, label: 'RIVAL' },

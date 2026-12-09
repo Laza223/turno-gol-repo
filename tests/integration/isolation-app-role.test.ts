@@ -84,6 +84,13 @@ const openRead = new Set<string>()
  * la fila ajena SÍ se viera. Un arnés que se adapta a la rotura no mide nada.
  */
 const OPEN_READ_DECLARADA = ['reviews']
+/**
+ * Tablas del sistema que tienen `tenant_id` pero el rol de la app no puede tocar:
+ * RLS + FORCE sin policies y cero permisos, solo el pool worker. No entran a la
+ * grilla de aislamiento (no hay contexto con el que leerlas) y el caso 0.2 exige
+ * `SIN PERMISOS` para cada una, así que sacarlas de la grilla no las deja sin medir.
+ */
+const SISTEMA_CON_TENANT_DECLARADA = ['tenant_handoffs']
 const TENANT_SCOPED_DECLARADA = [
   'abonados',
   'analytics_events',
@@ -270,7 +277,9 @@ beforeAll(async () => {
         )
       ORDER BY c.relname
     `
-  ).map((r) => r.relname)
+  )
+    .map((r) => r.relname)
+    .filter((t) => !SISTEMA_CON_TENANT_DECLARADA.includes(t))
 
   // Clasificación derivada del catálogo, no de una lista a mano: si una policy
   // cambia de forma, la fila se reclasifica sola en la próxima corrida.
@@ -559,6 +568,10 @@ describe('0. controles', () => {
     expect(actual['rival_alert_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
     // Ídem el dedupe de los recordatorios al jugador (migr. 114).
     expect(actual['player_reminder_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
+    // Las del sistema con `tenant_id` (links de entrega, migr. 128): solo el worker.
+    for (const t of SISTEMA_CON_TENANT_DECLARADA) {
+      expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)
+    }
   })
 
   it('0.3 control NEGATIVO: cada fila sembrada SÍ se ve desde su propio contexto', async () => {
@@ -1174,5 +1187,69 @@ describe('4. tablas globales: alcance real del rol de la aplicación', () => {
       aislado: Boolean(mecanismo),
     })
     expect(mecanismo).toContain('42501')
+  })
+
+  describe('4.8 el rol de la app no crea un borrador ni lo saca de borrador (migr. 128)', () => {
+    async function intento(sentencia: ReturnType<typeof drizzleSql>): Promise<string> {
+      try {
+        await tx({ kind: 'tenant', id: tenantA.id }, (x) => x.execute(sentencia))
+        return ''
+      } catch (e) {
+        return `${pgCode(e)} ${pgMessage(e)}`
+      }
+    }
+
+    it('no pasa un complejo propio a borrador', async () => {
+      const mecanismo = await intento(
+        drizzleSql`UPDATE tenants SET status = 'draft' WHERE id = ${tenantA.id}::uuid`,
+      )
+      record({
+        tabla: 'tenants',
+        operacion: 'UPDATE status → draft',
+        resultado: mecanismo ? 'denegado' : 'PERMITIDO',
+        mecanismo,
+        aislado: Boolean(mecanismo),
+      })
+      expect(mecanismo).toContain('tenant_draft_forbidden')
+    })
+
+    it('no saca un borrador de borrador', async () => {
+      const su = adminSql()
+      const [row] = await su<{ id: string }[]>`
+        INSERT INTO tenants (slug, name, address, city, province, phone, email, status)
+        VALUES (${`borrador-${Date.now()}`}, 'Borrador', 'x', 'x', 'x', '1', ${`b${Date.now()}@t.local`}, 'draft')
+        RETURNING id
+      `
+      try {
+        const mecanismo = await intento(
+          drizzleSql`UPDATE tenants SET status = 'trialing' WHERE id = ${row!.id}::uuid`,
+        )
+        record({
+          tabla: 'tenants',
+          operacion: 'UPDATE status draft → trialing',
+          resultado: mecanismo ? 'denegado' : 'PERMITIDO',
+          mecanismo,
+          aislado: Boolean(mecanismo),
+        })
+        expect(mecanismo).toContain('tenant_draft_forbidden')
+      } finally {
+        await su`DELETE FROM tenants WHERE id = ${row!.id}`
+      }
+    })
+
+    it('no inserta un complejo en borrador', async () => {
+      const mecanismo = await intento(
+        drizzleSql`INSERT INTO tenants (slug, name, address, city, province, phone, email, status)
+                   VALUES (${`borrador-app-${Date.now()}`}, 'X', 'x', 'x', 'x', '1', ${`a${Date.now()}@t.local`}, 'draft')`,
+      )
+      expect(mecanismo).toContain('tenant_draft_forbidden')
+    })
+
+    it('control: el mismo rol sí cambia el estado entre dos estados que no son borrador', async () => {
+      const mecanismo = await intento(
+        drizzleSql`UPDATE tenants SET status = 'active' WHERE id = ${tenantA.id}::uuid`,
+      )
+      expect(mecanismo).toBe('')
+    })
   })
 })

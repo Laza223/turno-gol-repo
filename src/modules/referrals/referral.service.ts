@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { and, desc, eq, isNull, ne, notInArray } from 'drizzle-orm'
+import { and, desc, eq, isNull, notInArray } from 'drizzle-orm'
 import { getDb } from '@/shared/db/client'
 import { tenants } from '@/shared/db/schema'
 import { isUniqueViolation } from '@/shared/db/pg-errors'
@@ -74,7 +74,12 @@ export async function ensureReferralCode(tenantId: string): Promise<string> {
 export type ResolvedReferral = { tenantId: string; name: string }
 
 /** Un tenant en estos estados no tiene sentido recomendarlo: ya no existe/operó. */
-const EXCLUDED_REFERRAL_STATUSES: Array<'deleted' | 'churned'> = ['deleted', 'churned']
+// `draft` (migr. 127): un borrador no existe para nadie hasta que el dueño lo reclama.
+const EXCLUDED_REFERRAL_STATUSES: Array<'deleted' | 'churned' | 'draft'> = [
+  'deleted',
+  'churned',
+  'draft',
+]
 
 /**
  * Código de la landing pública `/r/<CODE>` → tenant que lo emitió, o `null` si
@@ -200,6 +205,11 @@ export async function listMyReferrals(tenantId: string): Promise<MyReferral[]> {
       rewardStatus: tenants.referralRewardStatus,
     })
     .from(tenants)
-    .where(and(eq(tenants.referredByTenantId, tenantId), ne(tenants.status, 'deleted')))
+    .where(
+      and(
+        eq(tenants.referredByTenantId, tenantId),
+        notInArray(tenants.status, ['deleted', 'draft']),
+      ),
+    )
     .orderBy(desc(tenants.createdAt))
 }

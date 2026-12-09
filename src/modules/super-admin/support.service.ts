@@ -117,6 +117,8 @@ export const FORCEABLE_TRANSITIONS: Record<TenantStatus, readonly TenantStatus[]
   trial_expired: ['active'],
   // Alias viejo de `trial_expired`: se borra con el PR que migra las filas.
   free: ['active'],
+  // Un borrador sale de `draft` solo cuando el dueño lo reclama (entrega), nunca forzado.
+  draft: [],
 }
 
 /** Estados desde los que `reactivateTenant` (transitionToActiveFromAny) aplica. */

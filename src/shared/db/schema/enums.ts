@@ -15,6 +15,11 @@ export const tenantStatusEnum = pgEnum('tenant_status', [
   // Fin del freemium (migr. 118, docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
   // Reemplaza a `free`, que queda declarado hasta que se migren las filas.
   'trial_expired',
+  // Complejo en borrador, armado por TurnoGol antes de la visita (migr. 127,
+  // docs/decisions/2026-11-30-vendedores.md). Sin dueño ni suscripción: no lo
+  // ve nadie de afuera hasta que el dueño lo reclama. No existe en
+  // `subscription_status`.
+  'draft',
 ])
 
 export const subscriptionStatusEnum = pgEnum('subscription_status', [

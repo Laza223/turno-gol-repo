@@ -113,6 +113,7 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM player_tenant_relationships WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM tenant_staff_members WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${E2E.tenantId}`
+  await sql`DELETE FROM tenant_handoffs WHERE tenant_id = ${E2E.tenantId}`
   // analytics_events (migr. 072) referencia el tenant y su FK NO es CASCADE, así
   // que borrarlo sin limpiar acá revienta con 23503 — pero solo en una máquina
   // donde alguien ABRIÓ la app: si nadie navegó, no hay filas y el seed pasa
@@ -161,6 +162,7 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM player_tenant_relationships WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM tenant_staff_members WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${E2E.depositTenantId}`
+  await sql`DELETE FROM tenant_handoffs WHERE tenant_id = ${E2E.depositTenantId}`
   // Ver la nota del bloque equivalente del tenant principal.
   await sql`DELETE FROM analytics_events WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM player_favorites WHERE tenant_id = ${E2E.depositTenantId}`

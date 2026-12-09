@@ -48,6 +48,11 @@ type LifecycleGate = 'open' | 'read_only' | 'blocked' | 'expired'
  * de que el dueño reactive el pago).
  */
 export async function lifecycleGateForStaff(tenant: TenantRow): Promise<LifecycleGate> {
+  // Un borrador (migr. 127) es solo para mirar, también impersonando: no se
+  // cargan reservas, caja ni clientes hasta que el dueño lo reclama
+  // (docs/decisions/2026-11-30-vendedores.md, decisión 3). Lo edita el modo
+  // venta del super admin por el pool worker, no por estos guards.
+  if (tenant.status === 'draft') return 'read_only'
   const gate: LifecycleGate = BLOCKED_TENANT_STATUSES.has(tenant.status)
     ? 'blocked'
     : READ_ONLY_TENANT_STATUSES.has(tenant.status)
@@ -139,6 +144,10 @@ async function requireStaffWithRole(
     // `deleted` (datos ya borrados) queda afuera.
     if (tenant.status === 'deleted') {
       return { ok: false, error: 'El complejo fue eliminado.' }
+    }
+    // Un borrador no tiene suscripción ni dueño: no se le cobra nada.
+    if (tenant.status === 'draft') {
+      return { ok: false, error: 'El complejo todavía no fue entregado a su dueño.' }
     }
   } else {
     const gate = await lifecycleGateForStaff(tenant)

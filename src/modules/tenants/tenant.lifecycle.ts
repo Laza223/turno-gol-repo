@@ -84,6 +84,9 @@ const PUBLIC_UNAVAILABLE_TENANT_STATUSES: ReadonlySet<string> = new Set([
   'blocked',
   'churned',
   'deleted',
+  // Borrador armado por TurnoGol antes de la visita: nadie de afuera lo ve hasta
+  // que el dueño lo reclama (decisión 2026-11-30, punto 2).
+  'draft',
 ])
 
 /**

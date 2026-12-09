@@ -134,6 +134,13 @@ export function withTenant(
         details: { status },
       })
     }
+    // Borrador (migr. 127): solo para mirar hasta que el dueño lo reclama.
+    if (status === 'draft' && !READ_METHODS.has(req.method)) {
+      return forbidden('El complejo todavía no fue entregado a su dueño.', {
+        code: 'TENANT_DRAFT_READ_ONLY',
+        details: { status },
+      })
+    }
     if (READ_ONLY_TENANT_STATUSES.has(status) && !READ_METHODS.has(req.method)) {
       return forbidden('El complejo está suspendido (solo lectura).', {
         code: 'TENANT_SUSPENDED_READ_ONLY',

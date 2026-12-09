@@ -103,3 +103,15 @@ describe('scrubStreamedSpan', () => {
     expect(() => scrubStreamedSpan({ name: 'GET /', attributes: {} })).not.toThrow()
   })
 })
+
+describe('link de entrega de un complejo', () => {
+  it('tapa el token del path en el nombre y en los atributos del span', () => {
+    const token = 'Zx9_aB-3kQ7mN2pR5tV8wY1cE4hJ6lO0sU3xA9dF2gH'
+    const span = {
+      name: `GET /entrega/${token}`,
+      attributes: { 'url.path': `/entrega/${token}`, 'http.target': `/entrega/${token}` },
+    }
+    scrubStreamedSpan(span)
+    expect(JSON.stringify(span)).not.toContain(token)
+  })
+})

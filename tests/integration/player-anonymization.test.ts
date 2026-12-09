@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeSql, getSql } from '@/shared/db/client'
+import { closeSql, getSql, withTenantContext, type DbTx } from '@/shared/db/client'
+import { createAbonado } from '@/modules/abonados/abonado.service'
+import { PlayerNotClientError } from '@/modules/abonados/abonado.errors'
+import { linkContactToPlayer } from '@/modules/relationships/contact-link.service'
+import { listTenantClients } from '@/app/(admin)/jugadores/queries'
 import {
   anonymizePlayer,
   PlayerAlreadyAnonymizedError,
@@ -593,6 +597,196 @@ describe('anonymizePlayer — turnos fijos', () => {
     for (const s of sessions) {
       expect(s).toEqual({ player_id: null, guest_name: REMOVED, guest_phone: null })
     }
+  })
+
+  const guest = { guestName: 'Nombre Cargado', guestPhone: '+5491100000000' }
+
+  it('saca nombre y teléfono también de las fechas viejas que los guardaban', async () => {
+    const { tenant, player, courtId } = await setup()
+    const fixed = await seedFixed(tenant.id, courtId, player.id)
+    const played = await seedSession(tenant.id, courtId, fixed, null, -21, {
+      ...guest,
+      status: 'completed',
+    })
+    const unclosed = await seedSession(tenant.id, courtId, fixed, player.id, -14, guest)
+    const canceled = await seedSession(tenant.id, courtId, fixed, player.id, 7, guest)
+    await sql`UPDATE bookings SET status = 'canceled_no_refund' WHERE id = ${canceled}`
+    const noShow = await seedSession(tenant.id, courtId, fixed, null, -7, guest)
+    await sql`UPDATE bookings SET status = 'no_show' WHERE id = ${noShow}`
+
+    await anonymizePlayer(player.id)
+
+    for (const id of [played, unclosed, canceled, noShow]) {
+      expect(await sessionRow(id)).toEqual({
+        player_id: null,
+        guest_name: REMOVED,
+        guest_phone: null,
+      })
+    }
+  })
+
+  it('el candado de turnos cerrados solo se abre para vaciar esos datos', async () => {
+    const { tenant, courtId } = await setup()
+    const fixed = await seedFixed(tenant.id, courtId, null)
+    const played = await seedSession(tenant.id, courtId, fixed, null, -7, {
+      ...guest,
+      status: 'completed',
+    })
+    const wipe = `UPDATE bookings SET guest_name = '${REMOVED}', guest_phone = NULL`
+    const attempt = (flag: boolean, statement: string) =>
+      sql.begin(async (tx) => {
+        if (flag) await tx`SELECT set_config('app.player_removal', 'on', true)`
+        await tx.unsafe(`${statement} WHERE id = '${played}'`)
+      })
+
+    await expect(attempt(false, wipe)).rejects.toThrow(/estado terminal/)
+    await expect(
+      attempt(true, `${wipe}, price_snapshot = price_snapshot, type = 'block'`),
+    ).rejects.toThrow(/estado terminal/)
+    await expect(attempt(true, `UPDATE bookings SET guest_name = 'Otra persona'`)).rejects.toThrow(
+      /estado terminal/,
+    )
+    await expect(attempt(true, wipe)).resolves.toBeUndefined()
+  })
+
+  it('borra el texto de sus reseñas y deja las estrellas', async () => {
+    const { tenant, player, courtId } = await setup()
+    const bystander = await createTestPlayer(sql)
+    const review = async (playerId: string, timeStart: string) => {
+      const booking = await seedBooking(tenant.id, courtId, playerId, 800000, timeStart)
+      const [row] = await sql<{ id: string }[]>`
+        INSERT INTO reviews (tenant_id, player_id, booking_id, rating, comment)
+        VALUES (${tenant.id}, ${playerId}, ${booking}, 4, 'Soy Nombre Cargado')
+        RETURNING id
+      `
+      return row!.id
+    }
+    const mine = await review(player.id, '18:00')
+    const theirs = await review(bystander.id, '20:00')
+
+    await anonymizePlayer(player.id)
+
+    const read = async (id: string) =>
+      (await sql`SELECT rating, comment FROM reviews WHERE id = ${id}`)[0]
+    expect(await read(mine)).toEqual({ rating: 4, comment: null })
+    expect(await read(theirs)).toEqual({ rating: 4, comment: 'Soy Nombre Cargado' })
+  })
+
+  it('en /jugadores no aparece el dado de baja y ningún «Jugador eliminado» se vincula', async () => {
+    const { tenant, player, courtId } = await setup()
+    const active = await seedFixed(tenant.id, courtId, player.id)
+    await seedFixed(tenant.id, courtId, player.id, { timeStart: '20:00', status: 'canceled' })
+    await anonymizePlayer(player.id)
+    const other = await createTestPlayer(sql)
+    await linkPlayerToTenant(sql, tenant.id, other.id)
+
+    const { rows } = await withTenantContext(tenant.id, (tx) =>
+      listTenantClients(tenant.id, {}, tx),
+    )
+    expect(rows.filter((r) => r.name === REMOVED).map((r) => r.key)).toEqual([`id:${active}`])
+
+    const result = await withTenantContext(tenant.id, (tx) =>
+      linkContactToPlayer(tenant.id, `id:${active}`, other.id, tx),
+    )
+    expect(result).toEqual({ abonadosLinked: 0, bookingsReassigned: 0 })
+    expect((await fixedRow(active))?.player_id).toBeNull()
+  })
+
+  // ─── Cargas en simultáneo con la baja ─────────────────────────────────────
+
+  const lockWaiters = (count: number) =>
+    vi.waitFor(
+      async () => {
+        const waiting = await sql`
+          SELECT 1 FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND datname = current_database()
+        `
+        expect(waiting.length).toBeGreaterThanOrEqual(count)
+      },
+      { timeout: 8000 },
+    )
+
+  async function attachSetup() {
+    const base = await setup()
+    const staff = await createTestStaffUser(sql)
+    await linkStaffToTenant(sql, base.tenant.id, staff.id)
+    const create = (tx: DbTx) =>
+      createAbonado(
+        base.tenant.id,
+        staff.id,
+        {
+          courtId: base.courtId,
+          playerId: base.player.id,
+          contactName: 'Nombre Cargado',
+          contactPhone: '+5491100000000',
+          dayOfWeek: new Date(`${artDate(7)}T00:00:00Z`).getUTCDay(),
+          timeStart: '18:00',
+          timeEnd: '19:00',
+          pricePerSession: 800000,
+          startsOn: artDate(0),
+          billingMode: 'per_session',
+        },
+        tx,
+      )
+    return { ...base, create }
+  }
+
+  const stillAttached = async (playerId: string) =>
+    (
+      await sql<{ fixed: number; sessions: number; links: number }[]>`
+        SELECT
+          (SELECT COUNT(*)::int FROM abonados WHERE player_id = ${playerId}) AS fixed,
+          (SELECT COUNT(*)::int FROM bookings WHERE player_id = ${playerId}) AS sessions,
+          (SELECT COUNT(*)::int FROM player_tenant_relationships
+            WHERE player_id = ${playerId}) AS links
+      `
+    )[0]
+
+  it.each(['alta', 'vínculo'] as const)(
+    '%s de un fijo con la baja en curso: espera y rechaza',
+    async (kind) => {
+      const { tenant, player, courtId, create } = await attachSetup()
+      const contact = await seedFixed(tenant.id, courtId, null, { timeStart: '21:00' })
+      let removal: Promise<void> | undefined
+      let write: Promise<unknown> | undefined
+
+      // La baja queda frenada en su último paso (el audit log), ya con todo borrado.
+      await sql.begin(async (gate) => {
+        await gate`LOCK TABLE audit_logs IN EXCLUSIVE MODE`
+        removal = anonymizePlayer(player.id)
+        removal.catch(() => {})
+        await lockWaiters(1)
+        write = withTenantContext(tenant.id, async (tx) =>
+          kind === 'alta'
+            ? create(tx)
+            : linkContactToPlayer(tenant.id, `id:${contact}`, player.id, tx),
+        )
+        write.catch(() => {})
+        await lockWaiters(2)
+      })
+      await removal
+
+      if (kind === 'alta') await expect(write).rejects.toThrow(PlayerNotClientError)
+      else await expect(write).resolves.toBeNull()
+      expect(await stillAttached(player.id)).toEqual({ fixed: 0, sessions: 0, links: 0 })
+    },
+  )
+
+  it('la baja espera al alta en curso y también limpia ese fijo', async () => {
+    const { tenant, player, create } = await attachSetup()
+    let removal: Promise<void> | undefined
+
+    const abonadoId = await withTenantContext(tenant.id, async (tx) => {
+      const { abonado } = await create(tx)
+      removal = anonymizePlayer(player.id)
+      removal.catch(() => {})
+      await lockWaiters(1)
+      return abonado.id
+    })
+    await removal
+
+    expect(await fixedRow(abonadoId)).toMatchObject({ player_id: null, contact_name: REMOVED })
+    expect(await stillAttached(player.id)).toEqual({ fixed: 0, sessions: 0, links: 0 })
   })
 
   it('no toca los fijos de otro jugador ni los cargados sin cuenta', async () => {

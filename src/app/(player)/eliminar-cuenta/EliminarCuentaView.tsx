@@ -66,6 +66,10 @@ export function EliminarCuentaView({
               <span className="text-portal-ink">Quedan</span> tus reservas y tus pagos, en el
               registro de cada complejo, sin tu nombre.
             </li>
+            <li>
+              Tus turnos fijos no se cancelan solos: quedan en la grilla como «Jugador eliminado».
+              Si no vas a seguir, avisale al complejo antes.
+            </li>
           </ul>
           <p className="rv-small">Lo hacemos según la Ley 25.326 (derecho de supresión).</p>
           {futureConfirmedCount > 0 && (

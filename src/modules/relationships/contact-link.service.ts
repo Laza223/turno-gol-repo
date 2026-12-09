@@ -1,7 +1,8 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { abonados, bookings } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
-import { significantPhoneSql } from './contact-identity'
+import { REMOVED_CONTACT_NAME, significantPhoneSql } from './contact-identity'
+import { lockPlayerRemoval } from './player-removal-lock'
 import { playerBelongsToTenant } from './ptr.service'
 
 /**
@@ -46,7 +47,9 @@ async function lockContactAbonados(
     SELECT a.id FROM abonados a
     WHERE a.tenant_id = ${tenantId}
       AND a.player_id IS NULL
+      AND a.contact_name <> ${REMOVED_CONTACT_NAME}
       AND ${selector}
+    ORDER BY a.id
     FOR UPDATE
   `)
   return [...rows].map((r) => r.id)
@@ -105,6 +108,7 @@ export async function linkContactToPlayer(
   playerId: string,
   tx: DbTx,
 ): Promise<LinkContactResult | null> {
+  await lockPlayerRemoval(playerId, 'attach', tx)
   if (!(await playerBelongsToTenant(tenantId, playerId, tx))) return null
 
   const abonadoIds = await lockContactAbonados(tenantId, contactKey, tx)
@@ -164,6 +168,7 @@ export async function unlinkContactFromPlayer(
   const locked = await tx.execute<{ id: string }>(sql`
     SELECT a.id FROM abonados a
     WHERE a.tenant_id = ${tenantId} AND a.player_id = ${playerId}
+    ORDER BY a.id
     FOR UPDATE
   `)
   const abonadoIds = [...locked].map((r) => r.id)

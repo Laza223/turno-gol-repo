@@ -85,7 +85,8 @@ export function BatchSettlementDialog({
   // Lo que se vio al abrir, que es cuando se fijó el monto. Si el servidor dice que cambió,
   // pasa a ser el saldo de ahora (`adoptChangedBalance`). Solo lo leen y lo escriben los
   // handlers: en una ref, para que no redibuje la ventana.
-  const seen = useRef<BatchBalance>(seenBalance(bookings))
+  const seen = useRef<BatchBalance | null>(null)
+  if (seen.current === null) seen.current = seenBalance(bookings)
 
   const [paymentOrigin, setPaymentOrigin] = useState<PaymentMode>(
     initialTotal > 0 ? 'caja' : 'already_settled',
@@ -153,8 +154,8 @@ export function BatchSettlementDialog({
         ? {
             charges: lines.map((l) => ({ amount: l.amountCents!, method: l.method })),
             clientIdempotencyKey: idempotencyKey,
-            expectedPendingCents: seen.current.pendingCents,
-            expectedPaidCents: seen.current.paidCents,
+            expectedPendingCents: seen.current!.pendingCents,
+            expectedPaidCents: seen.current!.paidCents,
           }
         : {}),
     })

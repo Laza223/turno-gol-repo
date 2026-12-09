@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { CheckCircleIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import {
@@ -83,8 +83,9 @@ export function BatchSettlementDialog({
   const courtMap = new Map(courts.map((c) => [c.id, c.name]))
   const initialTotal = bookings.reduce((sum, b) => sum + (b.pending ?? b.priceSnapshot ?? 0), 0)
   // Lo que se vio al abrir, que es cuando se fijó el monto. Si el servidor dice que cambió,
-  // pasa a ser el saldo de ahora (`adoptChangedBalance`).
-  const [seen, setSeen] = useState(() => seenBalance(bookings))
+  // pasa a ser el saldo de ahora (`adoptChangedBalance`). Solo lo leen y lo escriben los
+  // handlers: en una ref, para que no redibuje la ventana.
+  const seen = useRef<BatchBalance>(seenBalance(bookings))
 
   const [paymentOrigin, setPaymentOrigin] = useState<PaymentMode>(
     initialTotal > 0 ? 'caja' : 'already_settled',
@@ -127,7 +128,7 @@ export function BatchSettlementDialog({
    */
   function adoptChangedBalance(now: BatchBalance) {
     const target = now.pendingCents > 0 ? now.pendingCents : null
-    setSeen(now)
+    seen.current = now
     setAmountCents(target)
     setLines([newChargeLine(target, lines[0]?.method ?? 'cash')])
   }
@@ -152,8 +153,8 @@ export function BatchSettlementDialog({
         ? {
             charges: lines.map((l) => ({ amount: l.amountCents!, method: l.method })),
             clientIdempotencyKey: idempotencyKey,
-            expectedPendingCents: seen.pendingCents,
-            expectedPaidCents: seen.paidCents,
+            expectedPendingCents: seen.current.pendingCents,
+            expectedPaidCents: seen.current.paidCents,
           }
         : {}),
     })

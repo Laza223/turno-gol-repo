@@ -121,7 +121,7 @@ export default function FavoriteButton({
     >
       <HeartIcon
         weight={fav ? 'fill' : 'regular'}
-        className="h-[18px] w-[18px] transition-all duration-200 group-hover:scale-110"
+        className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110"
         aria-hidden
       />
     </button>

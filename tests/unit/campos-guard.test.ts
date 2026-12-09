@@ -98,6 +98,25 @@ describe('campos de formulario — el detector ve lo que tiene que ver', () => {
     expect(controls[0].signals).toContain('numero-sin-borrador')
   })
 
+  it('también ve las otras formas de leer un número sin borrador (parseInt, +, currentTarget)', () => {
+    const controls = run(`
+      import { Input } from '@/components/ui/input'
+      export const F = () => (
+        <>
+          <Input id="a" type="number" onChange={(e) => set(parseInt(e.target.value))} />
+          <Input id="b" type="number" onChange={(e) => set(+e.target.value)} />
+          <Input id="c" type="number" onChange={(e) => set(Number(e.currentTarget.value))} />
+          <Input id="d" type="number" onChange={(e) => set(e.target.value)} />
+        </>
+      )`)
+    expect(controls.map((c) => c.signals.includes('numero-sin-borrador'))).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ])
+  })
+
   it('marca un campo con letra menor a 16 px en el teléfono (iOS hace zoom al enfocar)', () => {
     const controls = run(`
       import { Input } from '@/components/ui/input'

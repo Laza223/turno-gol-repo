@@ -55,9 +55,10 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
   const router = useRouter()
   if (view !== 'week') return null
 
-  const courtSelect = (
+  // Se dibuja dos veces (la barra de arriba en escritorio y la fila del celular): el `id` no se repite.
+  const courtSelect = (id: string) => (
     <SelectMenu
-      id="grilla-court"
+      id={id}
       aria-label="Cancha"
       value={courtId}
       onChange={(next) => router.push(weekHref(date, next))}
@@ -99,13 +100,13 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
     <>
       <AdminHeaderSlot>
         <div className="hidden min-w-0 items-center gap-2 lg:flex">
-          {courtSelect}
+          {courtSelect('grilla-court-barra')}
           {weekNav}
         </div>
       </AdminHeaderSlot>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 lg:hidden">
-        {courtSelect}
+        {courtSelect('grilla-court')}
         {weekNav}
       </div>
     </>

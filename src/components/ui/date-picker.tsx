@@ -109,7 +109,7 @@ export default function DatePicker({
         </PopoverTrigger>
         {/* Fuera del trigger: <button> dentro de <button> es HTML inválido y
             rompía la hidratación (el "1 error" del dev overlay en la landing). */}
-        {value && clearable && (
+        {value && clearable && !disabled && (
           <button
             type="button"
             onClick={() => onChange('')}

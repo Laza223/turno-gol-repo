@@ -35,6 +35,7 @@ export const PRIMITIVES = [
   'Checkbox',
   'Switch',
   'MoneyInput',
+  'IntegerInput',
   'PhoneInput',
   'Combobox',
   'SelectMenu',
@@ -200,7 +201,9 @@ function signalsFor(c) {
   if (
     isTextual &&
     type === 'number' &&
-    /Number\(\s*e(?:v|vent)?\.target\.value\s*\)/.test(onChangeText)
+    /(?:Number|parseInt|parseFloat)\(\s*\w+\.(?:currentTarget|target)\.value\b|\+\s*\w+\.(?:currentTarget|target)\.value\b/.test(
+      onChangeText,
+    )
   ) {
     out.push('numero-sin-borrador')
   }

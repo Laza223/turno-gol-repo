@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 const { router } = vi.hoisted(() => ({ router: { refresh: vi.fn(), push: vi.fn() } }))
-vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => router,
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }))
 // El diálogo de Cuentas importa sus acciones en vez de recibirlas.
@@ -22,6 +25,10 @@ import type { CanteenPickerActions } from '@/app/(admin)/dashboard/_components/C
 import { HoyChargeModal, type HoyCourt } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
 import { HoyShell } from '@/app/(admin)/dashboard/_components/HoyShell'
 import { VenderDialog } from '@/app/(admin)/dashboard/_components/VenderDialog'
+import {
+  clearSettlementAttempts,
+  sendSettlement,
+} from '@/app/(admin)/abonados/unconfirmed-settlements'
 import BookingActions from '@/app/(admin)/reservas/[id]/BookingActions'
 import BookingCharges from '@/app/(admin)/reservas/[id]/BookingCharges'
 import { BookingCard } from '@/components/booking/BookingCard'
@@ -236,7 +243,10 @@ beforeEach(() => {
     vi.fn(async () => new Response()),
   )
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  clearSettlementAttempts()
+})
 
 describe('Hoy: salir con un cobro sin confirmar', () => {
   it('cerrar el turno y volver a abrirlo no anota dos veces la misma parte', async () => {
@@ -492,6 +502,36 @@ describe('descartar un cobro sin confirmar', () => {
     expect(retryButton()).toBeNull()
     fireEvent.click(closeButton())
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('con un saldado de turno fijo en duda y sin camino al servidor no descarta', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch')
+      }),
+    )
+    await sendSettlement(
+      {
+        abonadoId: 'fijo-1',
+        kind: 'pack',
+        creditsTotal: 4,
+        paymentOrigin: 'already_settled',
+        amount: 0,
+      },
+      async () => {
+        throw new TypeError('Failed to fetch')
+      },
+    )
+    doubt()
+    render(modal(chargeActions()))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    })
+
+    expect(getChargeAttempt('b1')).not.toBeNull()
+    expect(screen.getByText('Sin conexión: descartalo cuando vuelva.')).toBeInTheDocument()
   })
 
   it.each([

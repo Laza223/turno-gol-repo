@@ -65,7 +65,8 @@ export function TurnoFijoForm({
   const [packCredits, setPackCredits] = useState(4)
   const [settlementMonth, setSettlementMonth] = useState(() => slot.date.slice(0, 7))
   const [method, setMethod] = useState<MethodKey>('cash')
-  const [settlementKey] = useState(() => crypto.randomUUID())
+  // La misma mientras dure el formulario: un reintento tras un corte la repite.
+  const [altaKey] = useState(() => crypto.randomUUID())
   const charging =
     billingMode !== 'per_session' && initialSettlement === 'caja' && (agreedAmountCents ?? 0) > 0
 
@@ -156,12 +157,13 @@ export function TurnoFijoForm({
               ...(initialSettlement === 'caja'
                 ? {
                     charges: [{ amount: settledAmount, method }],
-                    clientIdempotencyKey: settlementKey,
                   }
                 : {}),
+              clientIdempotencyKey: altaKey,
             },
           }
         : {}),
+      clientIdempotencyKey: altaKey,
       startsOn,
       ...(endsOn ? { endsOn } : {}),
     }

@@ -333,12 +333,13 @@ export function EventoForm({
                 ...(weeklyInitialSettlement === 'caja'
                   ? {
                       charges: [{ amount: weeklyAmount, method: weeklyMethod }],
-                      clientIdempotencyKey: weeklyKey,
                     }
                   : {}),
+                clientIdempotencyKey: weeklyKey,
               },
             }
           : {}),
+        clientIdempotencyKey: weeklyKey,
         startsOn,
         ...(endsOn ? { endsOn } : {}),
       }

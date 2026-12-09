@@ -523,6 +523,59 @@ describe('Evento', () => {
   })
 })
 
+describe('un alta fija sin respuesta, reintentada desde la Grilla', () => {
+  const forms = {
+    'Turno fijo': { type: 'Turno fijo', nameLabel: 'Nombre de contacto' },
+    'Evento cada semana': { type: 'Evento', nameLabel: 'Nombre del evento' },
+  }
+  // El botón dice "Crear y cobrar $ …" si el pack se cobra ahora.
+  const create = /^Crear (turno fijo|evento semanal|y cobrar)/
+
+  it.each([
+    ['Turno fijo', null],
+    ['Turno fijo', 'cobrado ahora'],
+    ['Turno fijo', 'Ya lo pagó antes'],
+    ['Evento cada semana', null],
+    ['Evento cada semana', 'cobrado ahora'],
+    ['Evento cada semana', 'Ya lo pagó antes'],
+  ] as const)('%s repite la misma clave (pack: %s)', async (kind, packOrigin) => {
+    const form = forms[kind]
+    createAbonadoAction
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ success: true, abonado: { id: 'a1' }, slotsGenerated: 8 })
+    const { onSuccess } = renderModal()
+    pickType(form.type)
+
+    fireEvent.change(await body().findByLabelText(form.nameLabel), {
+      target: { value: 'Julián' },
+    })
+    if (kind === 'Turno fijo') {
+      fireEvent.change(body().getByLabelText('Teléfono'), { target: { value: '11 2233-4455' } })
+    } else {
+      fireEvent.click(body().getByRole('radio', { name: 'Cada semana' }))
+    }
+    if (packOrigin) {
+      fireEvent.click(body().getByRole('radio', { name: 'Pack de turnos' }))
+      if (packOrigin !== 'cobrado ahora') {
+        fireEvent.click(body().getByRole('radio', { name: packOrigin }))
+      }
+    }
+
+    submit(create)
+    await waitFor(() => expect(body().getByRole('alert').textContent).toMatch(/No pudimos crear/))
+    await waitFor(() => expect(body().getByRole('button', { name: create })).toBeEnabled())
+    submit(create)
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+
+    const [first, second] = createAbonadoAction.mock.calls.map((c) => c[0])
+    expect(first.clientIdempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second).toEqual(first)
+    expect(first.initialSettlement?.clientIdempotencyKey).toBe(
+      packOrigin ? first.clientIdempotencyKey : undefined,
+    )
+  })
+})
+
 describe('Bloquear cancha', () => {
   it('arranca en Lluvia, botón oscuro, y nunca manda plata ni contacto', async () => {
     createBookingAction.mockResolvedValueOnce({ success: true, booking: { id: 'b' } })

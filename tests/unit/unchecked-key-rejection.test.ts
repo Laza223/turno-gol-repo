@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // respuesta. Lo que rechazan ANTES de mirar la clave (rol, plan, límite de
 // pedidos, función apagada) tiene que ir marcado: si no, la pantalla da por
 // resuelto un envío que pudo haber entrado y lo próximo se registra dos veces.
-// Una acción nueva que use `useUnconfirmedSubmit` o `useSlotCharges` se suma acá.
+// Una acción nueva que use `useUnconfirmedSubmit`, `useSlotCharges` o
+// `sendSettlement` se suma acá.
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/modules/staff/guards', () => ({
@@ -15,6 +16,7 @@ vi.mock('@/shared/rate-limit/server-action', () => ({ adminRateLimited: vi.fn() 
 vi.mock('@/shared/db/client', () => ({ withTenantContext: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: vi.fn() }))
 
+import { settleAbonadoPeriodAction } from '@/app/(admin)/abonados/actions'
 import { createCashFlowAction } from '@/app/(admin)/caja/actions'
 import {
   createTabAction,
@@ -43,6 +45,19 @@ const lines = [{ productId: ID, qty: 1 }]
 const booking = { bookingId: ID, charges, clientIdempotencyKey: KEY }
 
 const ACTIONS: [string, () => Promise<unknown>][] = [
+  [
+    'settleAbonadoPeriodAction',
+    () =>
+      settleAbonadoPeriodAction({
+        abonadoId: ID,
+        kind: 'pack',
+        creditsTotal: 4,
+        paymentOrigin: 'caja',
+        amount: 6_000_00,
+        charges,
+        clientIdempotencyKey: KEY,
+      }),
+  ],
   ['chargeDebtAction', () => chargeDebtAction(booking)],
   ['addBookingChargeAction', () => addBookingChargeAction(booking)],
   ['completeAndChargeBookingAction', () => completeAndChargeBookingAction(booking)],

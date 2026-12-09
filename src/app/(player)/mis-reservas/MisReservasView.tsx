@@ -71,6 +71,8 @@ export type MisReservasBookingRow = {
   deposit_amount: number
   /** Cancelar AHORA cuenta como tardía (complejo sin seña): qué le pasa y el umbral en horas. */
   late_cancel?: (LateCancelPenalty & { hours: number }) | null
+  /** Faltan menos de 24 h y no hay otra advertencia: el aviso de último momento (`lastMinuteCancelText`). */
+  last_minute_text?: string | null
   /** `deposit_status` de la reserva: decide si "Cancelada" lleva "(sin reembolso)". */
   deposit_status: string
   /** Solo `pending_payment`: qué se ofrece para pagar la seña (`depositPayState`, en page.tsx). */
@@ -356,14 +358,13 @@ function BookingCard({
             {canPayDeposit && (
               <form action={payDepositAction}>
                 <input type="hidden" name="bookingId" value={b.id} />
+                {/* Abre algo (Mercado Pago): verde con el ícono en un círculo (rediseño 2026-12-02, 2B). */}
                 <SubmitButton
-                  variant="pill"
-                  size="pill-sm"
+                  variant="default"
                   aria-describedby={describedBy}
-                  className="min-h-11"
                   pendingLabel="Abriendo Mercado Pago…"
                 >
-                  <CreditCard className="size-4.5 shrink-0" aria-hidden />
+                  <CreditCard aria-hidden />
                   Pagar la seña
                 </SubmitButton>
               </form>
@@ -451,6 +452,7 @@ function BookingCard({
               cancellationOutcome={b.cancellation_outcome}
               depositAmountCents={b.deposit_amount}
               lateCancel={b.late_cancel ?? null}
+              lastMinuteText={b.last_minute_text ?? null}
               tenantName={b.tenant_name}
               policyHours={b.cancellation_policy_hours}
               isFixed={b.type === 'fixed'}

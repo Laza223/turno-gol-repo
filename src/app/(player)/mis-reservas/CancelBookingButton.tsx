@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
-import { buttonVariants } from '@/components/ui/button'
+import { CircleX } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
 import '@/components/world/portal-app.css'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { CancelReasonPicker } from '@/components/booking/CancelReasonPicker'
 import { PLAYER_CANCEL_REASONS, type CancelReason } from '@/shared/cancel-reasons'
 import { lateCancelPlayerText, type LateCancelPenalty } from '@/modules/bookings/late-cancel'
@@ -38,6 +38,8 @@ type Props = {
   depositAmountCents: number
   /** Cancelar AHORA cuenta como tardía (complejo sin seña); `hours` = umbral del complejo. */
   lateCancel?: (LateCancelPenalty & { hours: number }) | null
+  /** Faltan menos de 24 h: aviso de que la cancha difícilmente se vuelva a alquilar. Lo arma el server. */
+  lastMinuteText?: string | null
   /** Nombre del complejo: identifica el turno y arma el aviso de bloqueo. */
   tenantName?: string
   /** Horas de anticipación que pide el complejo para devolver la seña. */
@@ -83,6 +85,7 @@ export function CancelBookingButton({
   cancellationOutcome,
   depositAmountCents,
   lateCancel,
+  lastMinuteText,
   tenantName,
   policyHours,
   isFixed,
@@ -133,22 +136,21 @@ export function CancelBookingButton({
 
   return (
     <>
-      <button
+      {/* Peligroso, pero solo abre la confirmación: contorno rojo con ícono (rediseño 2026-12-02, 5B). */}
+      <Button
         type="button"
+        variant="destructive"
         onClick={() => {
           setReason(null)
           setOpen(true)
         }}
         aria-describedby={describedBy}
         data-ghost
-        className={cn(
-          buttonVariants({ variant: 'pill-link', size: 'pill-sm' }),
-          // `.link--bad` del mockup: el riesgo se dice con el tinte, no con un botón sólido.
-          'pa-push min-h-11 border-portal-bad-line bg-portal-bad-bg px-3.5 text-sm text-portal-bad',
-        )}
+        className="pa-push"
       >
+        <CircleX aria-hidden />
         Cancelar
-      </button>
+      </Button>
 
       <GlassConfirmSheet
         open={open}
@@ -188,11 +190,19 @@ export function CancelBookingButton({
                 </strong>
               </>
             )}
+            {!lateCancel && lastMinuteText && (
+              <>
+                <br />
+                <br />
+                <strong>{lastMinuteText}</strong>
+              </>
+            )}
           </>
         }
         confirmLabel="Cancelar turno"
         cancelLabel="Volver"
         variant="destructive"
+        confirmStyle="slide"
         onConfirm={handleConfirm}
       >
         <CancelReasonPicker

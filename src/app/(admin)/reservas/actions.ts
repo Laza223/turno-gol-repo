@@ -12,6 +12,7 @@ import { adminRateLimited } from '@/shared/rate-limit/server-action'
 import { enforce } from '@/shared/rate-limit/apply'
 import { paidPeriodErrorMessage } from '@/modules/bookings/paid-period.guard'
 import {
+  createDayBlocks,
   createManualBooking,
   createMultiDateEventBookings,
   completeBooking,
@@ -69,6 +70,7 @@ import { dispatchEmail } from '@/modules/notifications/notification.service'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { captureMessage, captureException } from '@/lib/sentry'
 import {
+  createDayBlocksSchema,
   createManualBookingSchema,
   createMultiDateEventSchema,
   rescheduleBookingSchema,
@@ -89,6 +91,15 @@ import { DAY_KEYS } from '@/lib/booking/grid-cells'
 import { formatArs } from '@/lib/format'
 import { withTimeout } from '@/shared/utils/async'
 import { getBookingCharges } from './queries'
+import type { BookingChargeEntry } from '@/components/booking/slot-panel/actions'
+import {
+  chargeVoidBlock,
+  hasWriteOff,
+  voidBookingCharge,
+  type VoidWindow,
+} from '@/modules/bookings/booking.charge-void'
+import { hasAutoCredit } from '@/modules/bookings/booking.auto-credit'
+import { operatingDayRangeUtc } from '@/shared/time/operating-day'
 import {
   SlotTakenError,
   MultiDateSlotConflictError,
@@ -196,6 +207,66 @@ export async function createBookingAction(data: unknown): Promise<CreateBookingA
   revalidatePath('/reservas')
   revalidatePath('/grilla')
   return { success: true, booking }
+}
+
+export type CreateDayBlockActionResult =
+  { success: true; bookings: BookingRow[] } | { success: false; error: string }
+
+/**
+ * "Bloquear todo el día" (decisión del dueño, 2026-12-06): un bloqueo por tramo libre, todos en
+ * una transacción. Mismo guard, límite y mensajes que `createBookingAction`.
+ */
+export async function createDayBlockAction(data: unknown): Promise<CreateDayBlockActionResult> {
+  const auth = await requireOperatorStaff()
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { user, tenant } = auth
+
+  const limited = await adminRateLimited(tenant.id)
+  if (limited) return { success: false, error: limited }
+
+  const staffUserId = user.staffUserId
+  const parsed = createDayBlocksSchema.safeParse(
+    typeof data === 'object' && data !== null
+      ? { ...(data as Record<string, unknown>), staffUserId }
+      : data,
+  )
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
+  }
+
+  let created: BookingRow[]
+  try {
+    created = await withTenantContext(tenant.id, (tx) =>
+      createDayBlocks(tenant.id, { ...parsed.data, staffUserId }, tx),
+    )
+  } catch (err) {
+    if (err instanceof SlotTakenError) {
+      return {
+        success: false,
+        error: 'Entró un turno mientras tanto. Cerrá y volvé a tocar "Todo el día".',
+      }
+    }
+    if (err instanceof CourtOfflineError) {
+      return { success: false, error: 'La cancha no está disponible.' }
+    }
+    if (err instanceof BookingValidationError) {
+      return { success: false, error: err.message }
+    }
+    if (err instanceof BookingDateOutOfRangeError) {
+      return {
+        success: false,
+        error:
+          err.reason === 'after_period_end'
+            ? paidPeriodErrorMessage(err.cutoff)
+            : 'Esa fecha no se puede bloquear.',
+      }
+    }
+    throw err
+  }
+
+  revalidatePath('/reservas')
+  revalidatePath('/grilla')
+  return { success: true, bookings: created }
 }
 
 const checkSlotAvailabilitySchema = z.object({
@@ -868,6 +939,8 @@ const addBookingChargeSchema = z.object({
         method: z.enum(['cash', 'transfer', 'mercadopago', 'other']),
         /** Cobro por equipo (decisión del dueño 2026-09-25): equipo al que se atribuye esta línea. */
         team: z.union([z.literal(1), z.literal(2)]).optional(),
+        // Migr. 125: cuántos jugadores pagó esta línea (Caja Rápida). 22 = fútbol 11.
+        players: z.number().int().min(1).max(22).optional(),
       }),
     )
     .min(1, 'Ingresá al menos un cobro.')
@@ -962,7 +1035,12 @@ export async function addBookingChargeAction(
     // fuente única que chargeDebtAction (caja/deudas/actions.ts).
     const idempotent = await resolveIdempotentCharges(
       tenant.id,
-      charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
+      charges.map((c) => ({
+        amount: c.amount,
+        method: c.method,
+        bookingTeam: c.team,
+        bookingPlayerCount: c.players,
+      })),
       clientIdempotencyKey,
       tx,
     )
@@ -1029,6 +1107,7 @@ export async function addBookingChargeAction(
           description,
           bookingId,
           bookingTeam: charge.team,
+          bookingPlayerCount: charge.players,
           clientIdempotencyKey: lineKey,
         },
         tx,
@@ -1053,6 +1132,8 @@ const chargeLineSchema = z.object({
   method: z.enum(['cash', 'transfer', 'mercadopago', 'other']),
   /** Cobro por equipo (decisión del dueño 2026-09-25): equipo al que se atribuye esta línea. */
   team: z.union([z.literal(1), z.literal(2)]).optional(),
+  // Migr. 125: cuántos jugadores pagó esta línea (Caja Rápida). 22 = fútbol 11.
+  players: z.number().int().min(1).max(22).optional(),
 })
 
 const completeAndChargeSchema = z.object({
@@ -1103,7 +1184,12 @@ export async function completeAndChargeBookingAction(
       const registeredCharges = () =>
         resolveIdempotentCharges(
           tenant.id,
-          charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
+          charges.map((c) => ({
+            amount: c.amount,
+            method: c.method,
+            bookingTeam: c.team,
+            bookingPlayerCount: c.players,
+          })),
           clientIdempotencyKey,
           tx,
           // El replay contesta sin llegar a `createCashFlow`, que es quien ata la
@@ -1182,7 +1268,12 @@ export async function completeAndChargeBookingAction(
         // completación de arriba tiene que deshacerse.
         const idempotent = await resolveIdempotentCharges(
           tenant.id,
-          charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
+          charges.map((c) => ({
+            amount: c.amount,
+            method: c.method,
+            bookingTeam: c.team,
+            bookingPlayerCount: c.players,
+          })),
           clientIdempotencyKey,
           tx,
         )
@@ -1216,6 +1307,7 @@ export async function completeAndChargeBookingAction(
               description,
               bookingId,
               bookingTeam: charge.team,
+              bookingPlayerCount: charge.players,
               clientIdempotencyKey: lineKey,
             },
             tx,
@@ -1503,6 +1595,114 @@ export async function voidSettlementAction(input: unknown): Promise<ActionResult
     ) {
       return { success: false, error: err.message }
     }
+    throw err
+  }
+}
+
+// ── Caja Rápida: historial de pagos del turno y anular uno (migr. 125) ─────────
+
+export type ListBookingChargesResult = ActionResult<{ charges: BookingChargeEntry[] }>
+
+/** La noche operativa de caja en curso: la ventana en la que se puede anular un pago. */
+function currentCajaNight(tenant: {
+  openingHours: Parameters<typeof nightCutoffMins>[0]
+  closesNextDay: boolean
+}): VoidWindow {
+  const cutoff = nightCutoffMins(tenant.openingHours, tenant.closesNextDay)
+  return operatingDayRangeUtc(operatingDateOf(new Date(), cutoff), cutoff)
+}
+
+/**
+ * Los pagos de mostrador del turno que siguen vivos (sin los anulados ni la seña,
+ * que el modal arma desde el turno). Se pide al abrir el cobro y después de cada
+ * cobro o anulación: la grilla no trae cobros por turno a propósito, y "Falta
+ * cobrar" sigue saliendo del saldo del turno, nunca de esta lista.
+ */
+export async function listBookingChargesAction(input: {
+  bookingId: string
+}): Promise<ListBookingChargesResult> {
+  const parsed = z.object({ bookingId: uuid }).safeParse(input)
+  if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
+  const auth = await requireOperatorStaff({ allowExpired: true })
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { tenant } = auth
+  const limited = await adminRateLimited(tenant.id)
+  if (limited) return { success: false, error: limited }
+
+  const { bookingId } = parsed.data
+  const night = currentCajaNight(tenant)
+  return withTenantContext(tenant.id, async (tx) => {
+    const rows = (await tx.execute(sql`
+      SELECT id, status, settlement_id AS "settlementId"
+      FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenant.id}
+    `)) as unknown as Array<{ id: string; status: string; settlementId: string | null }>
+    const booking = rows[0]
+    if (!booking) return { success: false as const, error: 'La reserva no existe.' }
+    const { charges } = await getBookingCharges(tenant.id, bookingId, tx)
+    const state = {
+      ...booking,
+      writtenOff: await hasWriteOff(tenant.id, bookingId, tx),
+      autoCredited: await hasAutoCredit(tenant.id, bookingId, tx),
+    }
+    return {
+      success: true as const,
+      charges: charges.map((c) => ({
+        id: c.id,
+        amount: c.amount,
+        method: c.method as BookingChargeEntry['method'],
+        team: c.bookingTeam ?? null,
+        players: c.bookingPlayerCount ?? null,
+        occurredAt: new Date(c.occurredAt).toISOString(),
+        voidable:
+          chargeVoidBlock(
+            {
+              type: 'income',
+              category: 'booking',
+              description: c.description,
+              reversesCashFlowId: null,
+              settlementId: null,
+              occurredAt: new Date(c.occurredAt),
+              bookingId,
+            },
+            state,
+            night,
+          ) === null,
+      })),
+    }
+  })
+}
+
+export type VoidBookingChargeResult = ActionResult<{ amount: number }>
+
+/**
+ * Anula UN pago del turno (la × de la Caja Rápida). Asiento en contra, nunca un
+ * borrado; solo pagos de esta noche; dueño y encargado (decisión del dueño,
+ * 2026-12-04). Idempotente por el propio pago: un segundo toque responde éxito.
+ */
+export async function voidBookingChargeAction(input: {
+  bookingId: string
+  cashFlowId: string
+}): Promise<VoidBookingChargeResult> {
+  const parsed = z.object({ bookingId: uuid, cashFlowId: uuid }).safeParse(input)
+  if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
+  const auth = await requireOperatorStaff({ allowExpired: true })
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { user, tenant } = auth
+  const limited = await adminRateLimited(tenant.id)
+  if (limited) return { success: false, error: limited }
+
+  const { bookingId, cashFlowId } = parsed.data
+  const night = currentCajaNight(tenant)
+  // El error de dominio ESCAPA de withTenantContext (rollback) y se traduce afuera.
+  try {
+    const { amount } = await withTenantContext(tenant.id, (tx) =>
+      voidBookingCharge(tenant.id, user.staffUserId, { bookingId, cashFlowId, night }, tx),
+    )
+    revalidateBooking(bookingId)
+    revalidatePath('/caja/cuentas')
+    return { success: true, amount }
+  } catch (err) {
+    if (err instanceof BookingValidationError) return { success: false, error: err.message }
     throw err
   }
 }

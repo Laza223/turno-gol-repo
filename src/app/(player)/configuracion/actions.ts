@@ -11,12 +11,13 @@ import { captureException } from '@/lib/sentry'
 
 const profileSchema = z.object({
   // `.trim()` ANTES del `.min(1)`: sin eso, un nombre de 5 espacios tenía length 5, pasaba la
-  // validación y se guardaba tal cual — la UI decía "Guardado" y el avatar de iniciales quedaba
-  // vacío (🟡 QA 2026-08-14).
-  first_name: z.string().trim().min(1, 'Nombre requerido').max(100, 'Máximo 100 caracteres'),
-  // Apellido opcional, como en la reserva (`reservar/actions.ts`): vacío se guarda como '' porque
-  // `players.last_name` es NOT NULL y el checkout también usa ''. El trim evita guardar espacios.
-  last_name: z.string().trim().max(100, 'Máximo 100 caracteres'),
+  // validación y se guardaba tal cual (🟡 QA 2026-08-14).
+  first_name: z.string().trim().min(1, 'Completá tu nombre.').max(100, 'Máximo 100 caracteres'),
+  // Apellido obligatorio desde 2026-12-04: el complejo veía nombres inventados del mail. Acá no se
+  // aplican las reglas estrictas de la reserva (`playerNameSchema`) para no trabar a quien ya tiene
+  // un nombre con números o largo y entra solo a cambiar el teléfono; la reserva le pide el nombre
+  // con esas reglas una sola vez, si no tiene apellido.
+  last_name: z.string().trim().min(1, 'Completá tu apellido.').max(100, 'Máximo 100 caracteres'),
   phone: z.string().min(6, 'Teléfono muy corto').max(30, 'Máximo 30 caracteres').optional(),
   preferred_area: z.string().max(100, 'Máximo 100 caracteres').optional(),
 })

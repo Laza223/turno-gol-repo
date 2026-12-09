@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { Notice } from '@/components/ui/notice'
 import type { PolicyActionResult } from './actions'
 
 /** Firma de `setCanteenEnabledAction`: entra por prop, no por import de valor. */
@@ -58,14 +59,14 @@ export function CanteenSwitch({
         <p id="canteen-switch-label" className="text-sm font-medium text-foreground">
           Vendo en el buffet o kiosco
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-snug text-muted-foreground">
           Si lo apagás, el panel esconde Vender y Productos. Tus productos y ventas quedan
           guardados.
         </p>
         {error && (
-          <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+          <Notice tone="error" className="mt-2">
             {error}
-          </p>
+          </Notice>
         )}
       </div>
     </div>

@@ -6,14 +6,9 @@ import {
   getWrittenOffForMonth,
 } from '@/modules/reports/report.service'
 import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
-import {
-  getMonthBounds,
-  prevMonthStr,
-  nextMonthStr,
-  formatMonthLabel,
-  isReportEmpty,
-} from '@/modules/reports/report.utils'
+import { getMonthBounds, isReportEmpty } from '@/modules/reports/report.utils'
 import { AnaliticasView } from './AnaliticasView'
+import { monthPeriod } from './month-period'
 
 /**
  * Mes actual EN DÍA OPERATIVO del complejo.
@@ -32,7 +27,7 @@ function isValidMonth(s: string): boolean {
 }
 
 /**
- * Métricas (/analiticas): el mes que se elige con las flechas de la barra, en
+ * Métricas (/analiticas): el mes que se elige en la píldora de la barra, en
  * una sola página (variante "Canchas primero", elegida por el dueño el
  * 2026-09-26). Arriba cuánto entró y cada cancha de la que más cobró a la que
  * menos; abajo por dónde entró y, solo en el mes en curso, los últimos 30 días
@@ -91,12 +86,6 @@ export default async function AnaliticasPage(props: {
     .toISOString()
     .slice(0, 10)
 
-  const stepper = {
-    label: formatMonthLabel(month),
-    prevHref: `/analiticas?month=${prevMonthStr(month)}`,
-    nextHref: isCurrent ? null : `/analiticas?month=${nextMonthStr(month)}`,
-  }
-
   return (
     <AnaliticasView
       report={report}
@@ -104,7 +93,7 @@ export default async function AnaliticasPage(props: {
       isCurrent={isCurrent}
       isEmpty={isEmpty}
       canSeeSystem={canSeeSystem}
-      stepper={stepper}
+      period={monthPeriod(month, thisMonth)}
       csv={{ from: csvFrom, to: csvTo }}
       writtenOff={writtenOff}
       cancelReasons={cancelReasons}

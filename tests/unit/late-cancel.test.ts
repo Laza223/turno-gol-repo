@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isLateCancel,
   lateCancelPenalty,
+  lastMinuteCancelText,
   lateCancelPlayerText,
 } from '@/modules/bookings/late-cancel'
 import { getCancellationPreview } from '@/modules/bookings/cancellation-preview'
@@ -117,5 +118,33 @@ describe('getRefundOutcome sin seña', () => {
     expect(getRefundOutcome({ ...base, cancellationType: 'jugador', hasPlayer: false })).toEqual({
       kind: 'no_deposit',
     })
+  })
+})
+
+describe('lastMinuteCancelText — avisar sin bloquear', () => {
+  const now = Date.UTC(2026, 11, 4, 12, 0)
+  const at = (msFromNow: number) =>
+    lastMinuteCancelText({ startsAtMs: now + msFromNow, nowMs: now })
+
+  it('con 24 h o más no dice nada', () => {
+    expect(at(24 * HOUR)).toBeNull()
+    expect(at(30 * HOUR)).toBeNull()
+  })
+
+  it('con menos de 24 h dice las horas que faltan (enteras, para abajo)', () => {
+    expect(at(23 * HOUR + 59 * 60_000)).toBe(
+      'Faltan 23 horas. A esta altura es difícil que el complejo vuelva a alquilar la cancha.',
+    )
+    expect(at(5 * HOUR + 30 * 60_000)).toMatch(/^Faltan 5 horas\./)
+  })
+
+  it('singular y menos de una hora', () => {
+    expect(at(HOUR + 60_000)).toMatch(/^Falta 1 hora\./)
+    expect(at(20 * 60_000)).toMatch(/^Falta menos de 1 hora\./)
+  })
+
+  it('si el turno ya empezó no dice nada', () => {
+    expect(at(0)).toBeNull()
+    expect(at(-10 * 60_000)).toBeNull()
   })
 })

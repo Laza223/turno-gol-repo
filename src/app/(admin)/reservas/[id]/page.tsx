@@ -3,8 +3,10 @@ import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { isUuid } from '@/shared/validation/primitives'
 import { cn } from '@/lib/utils'
-import { PageHeader } from '@/components/admin/PageHeader'
-import { BackLink } from '@/components/admin/BackLink'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
+import { formatDayHeader, formatTime } from '@/lib/format'
+import { shortDateLabel } from '@/app/(admin)/caja/caja-lib'
+import { clientName } from '../client-name'
 import { getBookingDetail, getBookingCharges } from '../queries'
 import {
   addBookingChargeAction,
@@ -12,10 +14,12 @@ import {
   completeAndChargeBookingAction,
   confirmDepositPaymentAction,
   getSettlementVoidScopeAction,
+  listBookingChargesAction,
   markNoShowAction,
   releaseBlockAction,
   revertNoShowAction,
   settleBookingsBatchAction,
+  voidBookingChargeAction,
   voidSettlementAction,
 } from '../actions'
 import {
@@ -71,16 +75,16 @@ export default async function ReservaDetailPage(props: Props) {
     // (turno no cobrable) queda una sola columna: estirar la ficha al ancho
     // completo sería leerla de punta a punta de la pantalla.
     <div className={cn('space-y-3 lg:space-y-6', !charges && 'max-w-3xl')}>
-      <PageHeader
-        topBar
-        topBarBack={{ href: '/reservas', label: 'la pantalla anterior', smart: true }}
-        variant="plain"
-        title="Detalle de la reserva"
-        back={
-          <BackLink href="/reservas" smart>
-            Volver
-          </BackLink>
-        }
+      {/* Encabezados (2026-12-06): la barra dice de quién es el turno y cuándo, en lugar de un
+          "Detalle de la reserva" que se leía igual en todas. El `<h1>` queda para el lector de
+          pantalla y para las pruebas. Vuelve por el historial: se llega desde cinco lados. */}
+      <h1 className="sr-only">Detalle de la reserva</h1>
+      <AdminTitleBar
+        title={clientName(booking)}
+        subtitle={`${shortDateLabel(booking.date)} · ${formatTime(booking.timeStart)} · ${booking.courtName}`}
+        context={`${formatDayHeader(booking.date)} · ${formatTime(booking.timeStart)}–${formatTime(booking.timeEnd)} · ${booking.courtName}`}
+        back={{ href: '/reservas', label: 'la pantalla anterior', smart: true, text: 'Volver' }}
+        desk
       />
 
       {/*
@@ -98,10 +102,18 @@ export default async function ReservaDetailPage(props: Props) {
         {charges && (
           <div>
             <BookingCharges
-              booking={toGridBooking(booking, charges.chargesTotal, charges.writtenOff)}
+              booking={toGridBooking(booking, charges.chargesTotal, charges.writtenOff, {
+                team1: charges.charges
+                  .filter((c) => c.bookingTeam === 1)
+                  .reduce((sum, c) => sum + c.amount, 0),
+                team2: charges.charges
+                  .filter((c) => c.bookingTeam === 2)
+                  .reduce((sum, c) => sum + c.amount, 0),
+              })}
               refundState={booking.refundState}
               charges={charges.charges}
               chargesTotal={charges.chargesTotal}
+              capacity={booking.courtCapacity}
               actions={{
                 addBookingChargeAction,
                 completeAndChargeBookingAction,
@@ -113,6 +125,8 @@ export default async function ReservaDetailPage(props: Props) {
                 getSettlementVoidScopeAction,
                 settleAbonadoPeriodAction,
                 getAbonadoBillingOverviewAction,
+                listBookingChargesAction,
+                voidBookingChargeAction,
               }}
               defaultYearMonth={artTodayStr().slice(0, 7)}
             />

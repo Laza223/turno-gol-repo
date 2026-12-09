@@ -1,5 +1,6 @@
 'use client'
 
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { GlassSheetContent } from '@/components/ui/glass-sheet'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,9 @@ export function GlassConfirmSheet({
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
   variant = 'default',
+  confirmStyle = 'buttons',
+  confirmIcon,
+  confirmDetail,
   confirmationPhrase,
   phraseMatch = 'exact',
   onConfirm,
@@ -39,6 +43,9 @@ export function GlassConfirmSheet({
     handleOpenChange,
     handleConfirm,
   } = useConfirmAction({ onOpenChange, onConfirm, confirmationPhrase, phraseMatch })
+  // Al revés que `ConfirmDialog`, acá el deslizable se pide a mano: en el portal solo lo lleva
+  // cancelar un turno (decisión 2026-12-03). RIVAL y la baja de la cuenta siguen con dos botones.
+  const slide = confirmStyle === 'slide' && !isEmailMatch
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -90,31 +97,54 @@ export function GlassConfirmSheet({
               {error}
             </p>
           ) : null}
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
-            <Button
-              type="button"
-              variant="pill-glass"
-              size="pill"
-              disabled={isPending}
-              onClick={() => handleOpenChange(false)}
-              className={cn('w-full px-4 backdrop-filter-none')}
-            >
-              {cancelLabel}
-            </Button>
-            <Button
-              type="button"
-              variant={variant === 'destructive' ? 'pill-danger' : 'pill'}
-              size="pill"
-              disabled={confirmDisabled}
-              aria-busy={isPending || undefined}
-              onClick={handleConfirm}
-              // Deshabilitado no se desvanece: con el 50 % el texto blanco no llegaba a AA. Lo dice
-              // el cursor y, con la frase, el texto de ayuda.
-              className={cn('w-full px-4 disabled:cursor-not-allowed disabled:opacity-100')}
-            >
-              {isPending ? 'Procesando…' : confirmLabel}
-            </Button>
-          </div>
+          {slide ? (
+            <div className="grid gap-2.5 pt-1">
+              <SlideToConfirm
+                tone={variant === 'destructive' ? 'danger' : 'primary'}
+                label={confirmLabel}
+                detail={confirmDetail}
+                icon={confirmIcon ?? undefined}
+                disabled={confirmDisabled && !isPending}
+                onConfirm={handleConfirm}
+              />
+              <Button
+                type="button"
+                variant="pill-glass"
+                size="pill"
+                disabled={isPending}
+                onClick={() => handleOpenChange(false)}
+                className="w-full px-4 backdrop-filter-none"
+              >
+                {cancelLabel}
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <Button
+                type="button"
+                variant="pill-glass"
+                size="pill"
+                disabled={isPending}
+                onClick={() => handleOpenChange(false)}
+                className={cn('w-full px-4 backdrop-filter-none')}
+              >
+                {cancelLabel}
+              </Button>
+              <Button
+                type="button"
+                variant={variant === 'destructive' ? 'pill-danger' : 'pill'}
+                size="pill"
+                disabled={confirmDisabled}
+                aria-busy={isPending || undefined}
+                onClick={() => void handleConfirm()}
+                // Deshabilitado no se desvanece: con el 50 % el texto blanco no llegaba a AA. Lo dice
+                // el cursor y, con la frase, el texto de ayuda.
+                className={cn('w-full px-4 disabled:cursor-not-allowed disabled:opacity-100')}
+              >
+                {isPending ? 'Procesando…' : confirmLabel}
+              </Button>
+            </div>
+          )}
         </div>
       </GlassSheetContent>
     </Sheet>

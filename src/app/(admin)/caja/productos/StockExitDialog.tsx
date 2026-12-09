@@ -1,7 +1,16 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { chipClass } from '../caja-lib'
@@ -115,85 +124,88 @@ export function StockExitDialog({
 
   return (
     <Dialog open={product !== null} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Salida de stock: {retry ? retry.productName : product?.name}</DialogTitle>
+          {!retry && (
+            <DialogDescription>Esto no toca la caja: solo descuenta stock.</DialogDescription>
+          )}
         </DialogHeader>
         {retry && (
-          <UnconfirmedRetry
-            what={`la salida de ${retry.input.units} × ${retry.productName}`}
-            retryLabel="Reintentar salida"
-            where="Movimientos de stock"
-            isPending={isPending}
-            onRetry={() => run(retry)}
-            rejection={attempt.retryRejection}
-            onDiscard={() => {
-              attempt.discard()
-              setLastProductId(null)
-              onSaved()
-              onClose()
-            }}
-          />
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`la salida de ${retry.input.units} × ${retry.productName}`}
+              retryLabel="Reintentar salida"
+              where="Movimientos de stock"
+              isPending={isPending}
+              onRetry={() => run(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={() => {
+                attempt.discard()
+                setLastProductId(null)
+                onSaved()
+                onClose()
+              }}
+            />
+          </DialogBody>
         )}
-        <div className="space-y-4" hidden={retry !== null}>
-          <p className="text-xs text-muted-foreground">
-            Esto no toca la caja: solo descuenta stock.
-          </p>
-          <fieldset>
-            <legend className="mb-1.5 text-xs font-medium text-foreground">Motivo</legend>
-            <div className="grid grid-cols-3 gap-2">
-              {REASONS.map((r) => (
-                <button
-                  key={r.value}
-                  type="button"
-                  aria-pressed={reason === r.value}
-                  disabled={isPending}
-                  onClick={() => setReason(r.value)}
-                  className={chipClass(reason === r.value)}
-                >
-                  {r.label}
-                </button>
-              ))}
+        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null}>
+          <DialogBody>
+            <fieldset>
+              <legend className="mb-1.5 text-xs font-medium text-foreground">Motivo</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {REASONS.map((r) => (
+                  <button
+                    key={r.value}
+                    type="button"
+                    aria-pressed={reason === r.value}
+                    disabled={isPending}
+                    onClick={() => setReason(r.value)}
+                    className={chipClass(reason === r.value)}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div className="space-y-1">
+              <Label htmlFor="sx-units">Cantidad</Label>
+              <Input
+                id="sx-units"
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={units}
+                onChange={(e) => setUnits(e.target.value)}
+                disabled={isPending}
+              />
             </div>
-          </fieldset>
-          <div className="space-y-1">
-            <Label htmlFor="sx-units">Cantidad</Label>
-            <Input
-              id="sx-units"
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
-              value={units}
-              onChange={(e) => setUnits(e.target.value)}
+            <div className="space-y-1">
+              <Label htmlFor="sx-note">Detalle (obligatorio)</Label>
+              <textarea
+                id="sx-note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={2}
+                disabled={isPending}
+                placeholder="Ej: Latas vencidas, agua para el árbitro"
+                className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
+              />
+            </div>
+          </DialogBody>
+          {/* Personas y Productos llevan el molde con sus botones de antes (Lazar, 2026-12-04). */}
+          <DialogFooter>
+            {error && <Notice tone="error">{error}</Notice>}
+            <button
+              type="button"
+              onClick={submit}
               disabled={isPending}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="sx-note">Detalle (obligatorio)</Label>
-            <textarea
-              id="sx-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={2}
-              disabled={isPending}
-              placeholder="Ej: Latas vencidas, agua para el árbitro"
-              className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
-            />
-          </div>
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={submit}
-            disabled={isPending}
-            className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors"
-          >
-            {isPending ? 'Registrando…' : 'Registrar salida'}
-          </button>
+              className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors"
+            >
+              {isPending ? 'Registrando…' : 'Registrar salida'}
+            </button>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

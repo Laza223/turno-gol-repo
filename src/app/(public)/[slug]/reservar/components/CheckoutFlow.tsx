@@ -52,6 +52,7 @@ export default function CheckoutFlow({
   isPlayer,
   autoConfirmToken,
   intentDegraded = false,
+  askName = false,
   inAppBrowser,
   createAction,
   sendLinkAction,
@@ -78,6 +79,8 @@ export default function CheckoutFlow({
   autoConfirmToken?: string
   /** Vino un vínculo y no valió (vencido, de otro email, de otro turno): la pantalla lo dice. */
   intentDegraded?: boolean
+  /** Con sesión y sin apellido: se piden nombre, apellido y teléfono antes del botón. */
+  askName?: boolean
   inAppBrowser: boolean
   createAction: typeof createBookingAndCheckout
   sendLinkAction: typeof sendPlayerMagicLink
@@ -125,8 +128,10 @@ export default function CheckoutFlow({
         formato={formato}
         pay={pay}
         label={label}
+        detail={withDeposit ? 'Te lleva a Mercado Pago' : undefined}
         autoConfirmToken={autoConfirmToken}
         intentDegraded={intentDegraded}
+        askName={askName}
         action={createAction}
       />
       {notes}

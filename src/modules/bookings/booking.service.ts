@@ -62,6 +62,7 @@ import type {
   AvailableSlot,
   BookingRow,
   BookingStatus,
+  CreateDayBlocksInput,
   CreateManualBookingInput,
   CreateOnlineBookingInput,
   PaymentMethodValue,
@@ -185,6 +186,39 @@ export async function checkOverlapOrThrow(
   if ((result as unknown as unknown[]).length > 0) {
     throw new SlotTakenError()
   }
+}
+
+// ─── createDayBlocks ("Bloquear todo el día", 2026-12-06) ─────────────
+/**
+ * Un bloqueo por tramo, todos dentro de la MISMA transacción del llamador: cada uno pasa por
+ * `createManualBooking` (cancha online, período pago, solapamiento), así que si un tramo choca
+ * con algo que entró mientras el modal estaba abierto, el throw deshace los anteriores y no queda
+ * un día bloqueado a medias. Nunca carga plata (es `type: 'block'`).
+ */
+export async function createDayBlocks(
+  tenantId: string,
+  input: CreateDayBlocksInput,
+  tx: DbTx,
+): Promise<BookingRow[]> {
+  const created: BookingRow[] = []
+  for (const run of input.runs) {
+    created.push(
+      await createManualBooking(
+        tenantId,
+        {
+          courtId: input.courtId,
+          date: input.date,
+          timeStart: run.timeStart,
+          timeEnd: run.timeEnd,
+          type: 'block',
+          staffUserId: input.staffUserId,
+          guestName: input.reason,
+        },
+        tx,
+      ),
+    )
+  }
+  return created
 }
 
 // ─── createManualBooking (Flujo 3) ──────────────────────────────────

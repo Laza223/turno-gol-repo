@@ -30,7 +30,7 @@ describe('ProfileForm', () => {
     guardar()
     const alerta = await screen.findByRole('alert')
     expect(alerta.textContent).toBe('Nombre requerido')
-    const campo = screen.getByLabelText('Nombre')
+    const campo = screen.getByLabelText('Nombre o apodo')
     expect(campo.getAttribute('aria-invalid')).toBe('true')
     expect(campo.getAttribute('aria-describedby')).toBe(alerta.id)
     // El otro campo no se marca.
@@ -50,7 +50,7 @@ describe('ProfileForm', () => {
     renderForm({ success: false, error: 'No encontramos tu perfil.' })
     guardar()
     expect((await screen.findByRole('alert')).textContent).toBe('No encontramos tu perfil.')
-    expect(screen.getByLabelText('Nombre').getAttribute('aria-invalid')).toBeNull()
+    expect(screen.getByLabelText('Nombre o apodo').getAttribute('aria-invalid')).toBeNull()
   })
 
   it('"Guardado" aparece al guardar y desaparece en cuanto se vuelve a editar', async () => {
@@ -64,18 +64,18 @@ describe('ProfileForm', () => {
 
   it('al fallar no pisa lo que el jugador escribió', async () => {
     renderForm({ success: false, error: 'Nombre requerido', field: 'first_name' })
-    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Otro' } })
+    fireEvent.change(screen.getByLabelText('Nombre o apodo'), { target: { value: 'Otro' } })
     guardar()
     await screen.findByRole('alert')
-    expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Otro')
+    expect((screen.getByLabelText('Nombre o apodo') as HTMLInputElement).value).toBe('Otro')
   })
 
-  it('el apellido es opcional: sin required y rotulado', () => {
+  it('nombre y apellido son obligatorios: el complejo tiene que saber quién es', () => {
     renderForm({ success: true })
     const apellido = screen.getByLabelText(/Apellido/) as HTMLInputElement
-    expect(apellido.required).toBe(false)
-    expect(screen.getByText('(opcional)')).toBeTruthy()
-    expect((screen.getByLabelText('Nombre') as HTMLInputElement).required).toBe(true)
+    expect(apellido.required).toBe(true)
+    expect(screen.queryByText('(opcional)')).toBeNull()
+    expect((screen.getByLabelText('Nombre o apodo') as HTMLInputElement).required).toBe(true)
   })
 
   it('manda a la action los valores del form, con el campo vacío incluido', async () => {

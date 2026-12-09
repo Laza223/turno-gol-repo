@@ -50,4 +50,22 @@ describe('CourtForm — gate de precios sin cubrir', () => {
     const [, ctx] = vi.mocked(track.courts).mock.calls[0]!
     expect((ctx as { emptyCount: number }).emptyCount).toBeGreaterThan(0)
   })
+
+  it('trae el error a la vista en cada intento, también si el mensaje se repite', () => {
+    const scrolled: Element[] = []
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      scrolled.push(this)
+    })
+    render(<CourtForm court={null} {...baseProps} />)
+    const form = screen.getByRole('button', { name: 'Crear cancha' }).closest('form')!
+
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+
+    const alert = screen.getByRole('alert')
+    expect(scrolled).toEqual([alert, alert])
+    spy.mockRestore()
+  })
 })

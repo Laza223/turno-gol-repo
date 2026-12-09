@@ -248,7 +248,7 @@ describe('RegisterMovementModal', () => {
 
     fireEvent.change(screen.getByLabelText('Monto (pesos)'), { target: { value: '1234' } })
     fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Hielo' } })
-    fireEvent.submit(screen.getByRole('button', { name: 'Guardar' }).closest('form')!)
+    fireEvent.submit(screen.getByRole('button', { name: /^Guardar/ }).closest('form')!)
     await screen.findByRole('button', { name: 'Reintentar movimiento' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))

@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { RivalFormResult } from '../../actions'
 import { FormError } from '../../FormError'
+import { reportCardFailure } from '../../report-card-failure'
+import { useTopOnLeave } from '../../use-top-on-leave'
 import { WelcomeCard, type WelcomeNeeds } from '../../WelcomeCard'
 
 /** Firmas de las Server Actions (por prop, no por import: ver convenciones-stack). */
@@ -30,7 +32,7 @@ function introFor(needs: WelcomeNeeds, seeksRival: boolean): string | undefined 
   const what = seeksRival ? 'anotar a tu equipo' : 'sumarte'
   return needs.profile
     ? `Para ${what}, contanos quién sos.`
-    : `Para ${what}, confirmá tu nombre y aceptá las reglas.`
+    : `Para ${what}, ${needs.name ? 'decinos' : 'confirmá'} tu nombre y aceptá las reglas.`
 }
 
 /**
@@ -70,9 +72,12 @@ export function RequestPanel({
     buttonRef.current?.focus()
   }, [cardOpen])
 
+  const leave = useTopOnLeave(error)
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    leave()
     run(async () => {
       try {
         const res = await requestAction(matchId)
@@ -95,7 +100,7 @@ export function RequestPanel({
         defaultName={welcome.firstName}
         defaultPosition={welcome.position}
         defaultZone={welcome.zone}
-        action={acceptAndRequestAction}
+        action={reportCardFailure(acceptAndRequestAction, setError)}
         submitLabel={label}
         intro={introFor(welcome.needs, seeksRival)}
         hidden={{ matchId }}
@@ -125,7 +130,7 @@ export function RequestPanel({
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       {/* En el flujo, no en la barra: el alto de la barra es fijo y un error variable la haría tapar el final. */}
-      {error && <FormError error={error.error} code={error.code} />}
+      {error && <FormError error={error.error} code={error.code} revealOn={error} />}
       <FixedCta>
         <Button
           type="submit"

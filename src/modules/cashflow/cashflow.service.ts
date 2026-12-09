@@ -60,6 +60,8 @@ function rowToCashFlowRow(r: typeof cashFlows.$inferSelect): CashFlowRow {
     settlementId: r.settlementId ?? null,
     tournamentTeamId: r.tournamentTeamId ?? null,
     bookingTeam: (r.bookingTeam as 1 | 2 | null) ?? null,
+    bookingPlayerCount: r.bookingPlayerCount ?? null,
+    reversesCashFlowId: r.reversesCashFlowId ?? null,
     registeredBy: r.registeredBy,
     occurredAt: r.occurredAt,
     createdAt: r.createdAt,
@@ -85,6 +87,8 @@ type CashFlowRawRow = {
   settlement_id: string | null
   tournament_team_id: string | null
   booking_team: 1 | 2 | null
+  booking_player_count: number | null
+  reverses_cash_flow_id: string | null
   registered_by: string
   occurred_at: string
   created_at: string
@@ -103,6 +107,8 @@ function rawRowToCashFlowRow(r: CashFlowRawRow): CashFlowRow {
     settlementId: r.settlement_id ?? null,
     tournamentTeamId: r.tournament_team_id,
     bookingTeam: r.booking_team ?? null,
+    bookingPlayerCount: r.booking_player_count ?? null,
+    reversesCashFlowId: r.reverses_cash_flow_id ?? null,
     registeredBy: r.registered_by,
     occurredAt: new Date(r.occurred_at),
     createdAt: new Date(r.created_at),
@@ -110,10 +116,17 @@ function rawRowToCashFlowRow(r: CashFlowRawRow): CashFlowRow {
 }
 
 /** getCashFlows agrega el nombre de la contraparte (jugador/invitado) vía JOIN. */
-type CashFlowListRawRow = CashFlowRawRow & { counterpartName: string | null }
+type CashFlowListRawRow = CashFlowRawRow & {
+  counterpartName: string | null
+  voidedAt: string | null
+}
 
 function rawRowToCashFlowListRow(r: CashFlowListRawRow): CashFlowListRow {
-  return { ...rawRowToCashFlowRow(r), counterpartName: r.counterpartName }
+  return {
+    ...rawRowToCashFlowRow(r),
+    counterpartName: r.counterpartName,
+    voidedAt: r.voidedAt ? new Date(r.voidedAt) : null,
+  }
 }
 
 export async function createCashFlow(
@@ -129,14 +142,21 @@ export async function createCashFlow(
   // Fix #55: si el cliente envía una idempotency key, usar ON CONFLICT DO NOTHING
   // para ignorar el segundo insert en caso de doble-submit o reintento de red.
   if (input.clientIdempotencyKey) {
+    // La columna (migr. 125) se nombra solo con valor: durante el deploy el código
+    // nuevo puede correr un rato contra la base vieja, y la seña del webhook de MP
+    // no puede perder su fila por una columna que no usa.
+    const hasPlayers = input.bookingPlayerCount !== undefined
+    const playerCountColumn = hasPlayers ? sql` booking_player_count,` : sql``
+    const playerCountValue = hasPlayers ? sql` ${input.bookingPlayerCount},` : sql``
     const result = await tx.execute<CashFlowRawRow>(sql`
       INSERT INTO cash_flows (
         tenant_id, type, category, amount, method, description,
-        booking_id, settlement_id, tournament_team_id, booking_team, registered_by, occurred_at, client_idempotency_key
+        booking_id, settlement_id, tournament_team_id, booking_team,${playerCountColumn}
+        registered_by, occurred_at, client_idempotency_key
       ) VALUES (
         ${tenantId}, ${input.type}::cashflow_type, ${input.category}::cashflow_category,
         ${input.amount}, ${input.method}::payment_method, ${input.description},
-        ${input.bookingId ?? null}, ${input.settlementId ?? null}, ${input.tournamentTeamId ?? null}, ${input.bookingTeam ?? null},
+        ${input.bookingId ?? null}, ${input.settlementId ?? null}, ${input.tournamentTeamId ?? null}, ${input.bookingTeam ?? null},${playerCountValue}
         ${staffUserId}, ${occurredAt.toISOString()},
         ${input.clientIdempotencyKey}
       )
@@ -169,10 +189,19 @@ export async function createCashFlow(
       existing.bookingId !== (input.bookingId ?? null) ||
       existing.settlementId !== (input.settlementId ?? null) ||
       existing.tournamentTeamId !== (input.tournamentTeamId ?? null) ||
-      (existing.bookingTeam ?? null) !== (input.bookingTeam ?? null)
+      (existing.bookingTeam ?? null) !== (input.bookingTeam ?? null) ||
+      (existing.bookingPlayerCount ?? null) !== (input.bookingPlayerCount ?? null)
     ) {
       throw new CashFlowIdempotencyConflictError(existing.amount)
     }
+    // Mismo contenido pero ya anulado (migr. 125): devolverlo sería anunciar un cobro
+    // que la caja ya no tiene. El reintento tiene que salir con otra clave.
+    const reversal = await tx.execute(sql`
+      SELECT 1 FROM cash_flows
+      WHERE tenant_id = ${tenantId} AND reverses_cash_flow_id = ${existing.id}
+      LIMIT 1
+    `)
+    if ([...reversal].length > 0) throw new CashFlowIdempotencyConflictError(existing.amount)
     return existing
   }
 
@@ -189,6 +218,7 @@ export async function createCashFlow(
       settlementId: input.settlementId ?? null,
       tournamentTeamId: input.tournamentTeamId ?? null,
       bookingTeam: input.bookingTeam ?? null,
+      bookingPlayerCount: input.bookingPlayerCount ?? null,
       registeredBy: staffUserId,
       occurredAt,
     })
@@ -202,6 +232,8 @@ export type SplitCharge = {
   method: CreateCashFlowInput['method']
   /** Migr. 092. Equipo (1/2) al que se atribuye esta línea de cobro. */
   bookingTeam?: 1 | 2
+  /** Migr. 125. Cuántos jugadores pagó esta línea. */
+  bookingPlayerCount?: number
 }
 
 /**
@@ -243,6 +275,7 @@ export async function chargeSplitPayment(
           amount: charge.amount,
           method: charge.method,
           bookingTeam: charge.bookingTeam,
+          bookingPlayerCount: charge.bookingPlayerCount,
           clientIdempotencyKey: lineKey,
         },
         tx,
@@ -250,6 +283,86 @@ export async function chargeSplitPayment(
     )
   }
   return rows
+}
+
+/**
+ * Fila "viva" de `cash_flows` (migr. 125): ni una anulación ni un cobro anulado.
+ *
+ * Una anulación es un asiento en contra con el monto en NEGATIVO, así que toda
+ * SUMA de `amount` ya da bien sin este filtro (el par suma cero). Este filtro es
+ * para lo que LISTA o CUENTA filas: un listado mostraría el par, un COUNT lo
+ * contaría dos veces. Nunca filtrar `amount > 0` en su lugar.
+ */
+export function activeCashFlowSql(alias: string) {
+  const a = sql.raw(alias)
+  return sql`(${a}.reverses_cash_flow_id IS NULL AND NOT EXISTS (
+    SELECT 1 FROM cash_flows rv
+    WHERE rv.reverses_cash_flow_id = ${a}.id AND rv.tenant_id = ${a}.tenant_id
+  ))`
+}
+
+/**
+ * Anula un cobro de turno con un asiento en contra (migr. 125): fila nueva, espejo
+ * exacto de la original con el monto en negativo y el mismo `occurred_at` (el par cae
+ * en la misma noche, hora y día). La original nunca se toca. Va aparte de
+ * `createCashFlow` porque ese no admite montos negativos ni debe admitirlos.
+ *
+ * Idempotente por clave natural: el índice único de `reverses_cash_flow_id` hace que
+ * un segundo pedido (o uno en paralelo) no inserte nada. Devuelve el id de la
+ * anulación, o `null` si ya existía. El llamador valida antes (lock del turno y del
+ * cobro, ventana, estado): el trigger de la base solo garantiza que sea el espejo.
+ */
+export async function insertCashFlowReversal(
+  original: CashFlowRow,
+  staffUserId: string,
+  tx: DbTx,
+): Promise<string | null> {
+  const rows = await tx.execute<{ id: string }>(sql`
+    INSERT INTO cash_flows (
+      tenant_id, type, category, amount, method, description,
+      booking_id, settlement_id, tournament_team_id, booking_team, booking_player_count,
+      reverses_cash_flow_id, registered_by, occurred_at
+    ) VALUES (
+      ${original.tenantId}, ${original.type}::cashflow_type, ${original.category}::cashflow_category,
+      ${-original.amount}, ${original.method}::payment_method, ${REVERSAL_DESCRIPTION},
+      ${original.bookingId}, NULL, NULL, ${original.bookingTeam}, ${original.bookingPlayerCount},
+      ${original.id}, ${staffUserId}, ${original.occurredAt.toISOString()}
+    )
+    ON CONFLICT (reverses_cash_flow_id) WHERE reverses_cash_flow_id IS NOT NULL DO NOTHING
+    RETURNING id
+  `)
+  return [...rows][0]?.id ?? null
+}
+
+/** Descripción guardada de una anulación. El libro de Caja no la muestra (marca la original). */
+export const REVERSAL_DESCRIPTION = 'Anulación de cobro de turno'
+
+/** Lee un cobro por id, con filtro explícito de complejo, bloqueándolo. */
+export async function lockCashFlow(
+  tenantId: string,
+  cashFlowId: string,
+  tx: DbTx,
+): Promise<CashFlowRow | null> {
+  const rows = await tx.execute<CashFlowRawRow>(sql`
+    SELECT * FROM cash_flows
+    WHERE id = ${cashFlowId} AND tenant_id = ${tenantId}
+    FOR UPDATE
+  `)
+  const row = [...rows][0]
+  return row ? rawRowToCashFlowRow(row) : null
+}
+
+/** Si el cobro ya tiene su anulación. Sentencia aparte, después de los locks. */
+export async function isCashFlowReversed(
+  tenantId: string,
+  cashFlowId: string,
+  tx: DbTx,
+): Promise<boolean> {
+  const rows = await tx.execute<{ n: number }>(sql`
+    SELECT COUNT(*)::int AS n FROM cash_flows
+    WHERE tenant_id = ${tenantId} AND reverses_cash_flow_id = ${cashFlowId}
+  `)
+  return ([...rows][0]?.n ?? 0) > 0
 }
 
 export type ResolvedIdempotentCharges =
@@ -308,10 +421,14 @@ export async function resolveIdempotentCharges(
   const lineKeys = charges.map((_, i) => `${clientIdempotencyKey}-${i}`)
   const committedRows = (await tx.execute(sql`
     SELECT client_idempotency_key AS key, amount, method, booking_team AS "bookingTeam",
-           booking_id AS "bookingId"
-    FROM cash_flows
-    WHERE tenant_id = ${tenantId}
-      AND client_idempotency_key = ANY(ARRAY[${sql.join(
+           booking_player_count AS "bookingPlayerCount", booking_id AS "bookingId",
+           EXISTS (
+             SELECT 1 FROM cash_flows r
+             WHERE r.tenant_id = ${tenantId} AND r.reverses_cash_flow_id = cf.id
+           ) AS reversed
+    FROM cash_flows cf
+    WHERE cf.tenant_id = ${tenantId}
+      AND cf.client_idempotency_key = ANY(ARRAY[${sql.join(
         lineKeys.map((k) => sql`${k}`),
         sql`, `,
       )}])
@@ -320,7 +437,9 @@ export async function resolveIdempotentCharges(
     amount: number
     method: string
     bookingTeam: 1 | 2 | null
+    bookingPlayerCount: number | null
     bookingId: string | null
+    reversed: boolean
   }>
   const committed = new Map(committedRows.map((r) => [r.key, r]))
 
@@ -333,9 +452,11 @@ export async function resolveIdempotentCharges(
       continue
     }
     if (
+      already.reversed ||
       already.amount !== charge.amount ||
       already.method !== charge.method ||
       (already.bookingTeam ?? null) !== (charge.bookingTeam ?? null) ||
+      (already.bookingPlayerCount ?? null) !== (charge.bookingPlayerCount ?? null) ||
       (bookingId !== undefined && already.bookingId !== bookingId)
     ) {
       return {
@@ -398,13 +519,17 @@ export async function getCashFlows(
             NULLIF(TRIM(p.first_name || ' ' || p.last_name), ''),
             b.guest_name,
             sa.contact_name
-          ) AS "counterpartName"
+          ) AS "counterpartName",
+          rv.created_at AS "voidedAt"
         FROM cash_flows cf
+        LEFT JOIN cash_flows rv ON rv.reverses_cash_flow_id = cf.id AND rv.tenant_id = cf.tenant_id
         LEFT JOIN bookings b ON b.id = cf.booking_id AND b.tenant_id = cf.tenant_id
         LEFT JOIN players p ON p.id = b.player_id
         LEFT JOIN booking_settlements bs ON bs.id = cf.settlement_id AND bs.tenant_id = cf.tenant_id
         LEFT JOIN abonados sa ON sa.id = bs.abonado_id AND sa.tenant_id = bs.tenant_id
         WHERE cf.tenant_id = ${tenantId}
+          -- La anulación no es un renglón: la original se muestra anulada (migr. 125).
+          AND cf.reverses_cash_flow_id IS NULL
           AND cf.occurred_at >= ${day.fromUtc.toISOString()}
           AND cf.occurred_at < ${day.toUtc.toISOString()}
         ORDER BY cf.occurred_at DESC, cf.id DESC
@@ -428,6 +553,7 @@ export async function countCashFlows(
     sql`SELECT COUNT(*)::int AS n
         FROM cash_flows
         WHERE tenant_id = ${tenantId}
+          AND reverses_cash_flow_id IS NULL
           AND occurred_at >= ${day.fromUtc.toISOString()}
           AND occurred_at < ${day.toUtc.toISOString()}`,
   )

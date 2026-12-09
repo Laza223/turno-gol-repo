@@ -15,10 +15,10 @@ import { player } from '@/test/fixtures/player'
  * Repro + fix Stream D/A — "no se puede hacer pago parcial en un cobro
  * adelantado desde la grilla seleccionando un turno que no se jugó".
  *
- * Turno confirmado, `hasEnded=false` ⇒ `chargeMode` = 'advance'. Con D3 el
- * monto queda A LA VISTA (ya no hay "Cobrar otro monto"): el campo arranca
- * precargado con el pendiente completo, "para corregir, no para escribir de
- * cero".
+ * Turno confirmado, `hasEnded=false` ⇒ `chargeMode` = 'advance'. En la Caja
+ * Rápida el monto queda A LA VISTA (un solo campo "Monto"): arranca precargado
+ * con el pendiente completo ("Todo"), "para corregir, no para escribir de cero".
+ * Un monto menor a lo que falta pasa el botón a "Sumar pago de $ X" (parcial).
  *
  * Causa raíz confirmada por Stream D (money.ts:27 `splitPesosInput` +
  * money-input.tsx `handleChange`): el parser decide "separador de miles" vs
@@ -28,7 +28,7 @@ import { player } from '@/test/fixtures/player'
  * corrompe el monto en cuanto se toca una tecla al final — el único lugar
  * donde el caret puede estar.
  *
- * Fix aplicado en `SplitPaymentFields`/`money-input.tsx`: seleccionar todo el
+ * Fix aplicado en `QuickChargeFields`/`money-input.tsx`: seleccionar todo el
  * texto al enfocar el campo. La PRIMERA tecla después de eso reemplaza el
  * valor entero en vez de editarlo en el sitio.
  *
@@ -80,7 +80,7 @@ describe('Cobro parcial en modo "advance" (turno confirmado, todavía no jugado)
       />,
     )
 
-    const amountInput = (await screen.findByPlaceholderText('Monto')) as HTMLInputElement
+    const amountInput = (await screen.findByRole('textbox', { name: 'Monto' })) as HTMLInputElement
     expect(amountInput.value).toBe('24.000')
   })
 
@@ -106,7 +106,7 @@ describe('Cobro parcial en modo "advance" (turno confirmado, todavía no jugado)
       />,
     )
 
-    const amountInput = (await screen.findByPlaceholderText('Monto')) as HTMLInputElement
+    const amountInput = (await screen.findByRole('textbox', { name: 'Monto' })) as HTMLInputElement
     fireEvent.focus(amountInput)
 
     // Todo el texto seleccionado: la PRIMERA tecla que venga reemplaza el
@@ -141,7 +141,7 @@ describe('Cobro parcial en modo "advance" (turno confirmado, todavía no jugado)
       />,
     )
 
-    const amountInput = (await screen.findByPlaceholderText('Monto')) as HTMLInputElement
+    const amountInput = (await screen.findByRole('textbox', { name: 'Monto' })) as HTMLInputElement
     expect(amountInput.value).toBe('24.000')
 
     // Enfocar selecciona todo (test de arriba); tipear ENCIMA de una
@@ -154,7 +154,7 @@ describe('Cobro parcial en modo "advance" (turno confirmado, todavía no jugado)
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: /^Cobrar \$.?6\.000 de adelanto · quedan \$.?18\.000$/,
+        name: /^Sumar pago de \$\s6\.000$/,
       }),
     )
 
@@ -196,7 +196,7 @@ describe('Cobro parcial en modo "advance" (turno confirmado, todavía no jugado)
       />,
     )
 
-    const amountInput = (await screen.findByPlaceholderText('Monto')) as HTMLInputElement
+    const amountInput = (await screen.findByRole('textbox', { name: 'Monto' })) as HTMLInputElement
     expect(amountInput.value).toBe('24.000')
 
     // Pegado atómico sobre el campo YA precargado (seleccionar todo + pegar):
@@ -210,7 +210,7 @@ describe('Cobro parcial en modo "advance" (turno confirmado, todavía no jugado)
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: /^Cobrar \$.?50 de adelanto · quedan \$.?23\.950$/,
+        name: /^Sumar pago de \$\s50$/,
       }),
     )
 

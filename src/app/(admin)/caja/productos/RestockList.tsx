@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { classicButtonClass } from '@/components/ui/button'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 import type { CanteenProductRow } from '@/modules/canteen/canteen.types'
@@ -79,15 +79,15 @@ export function RestockList({ products, unitsLast7Days, onRestock }: Props) {
                 )}
                 <span className="text-muted-foreground"> · {paceText(item)}</span>
               </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-11 shrink-0 md:h-9"
+              {/* Como antes del rediseño de botones: el dueño eligió dejar Reposición como estaba. */}
+              <button
+                type="button"
+                className={classicButtonClass('outline', 'sm', 'h-11 shrink-0 md:h-9')}
                 aria-label={`Reponer ${p.name}`}
                 onClick={() => onRestock(p)}
               >
                 Reponer
-              </Button>
+              </button>
             </li>
           )
         })}

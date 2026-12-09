@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { ActionResult } from '@/shared/types/action-result'
 
@@ -23,14 +24,10 @@ function ConnectForm({
   const [state, formAction] = useActionState(action, INITIAL)
   return (
     <form action={formAction} className="space-y-2">
+      {!state.success && <Notice tone="error">{state.error}</Notice>}
       <SubmitButton variant={variant} pendingLabel={pendingLabel}>
         {children}
       </SubmitButton>
-      {!state.success && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {state.error}
-        </p>
-      )}
     </form>
   )
 }

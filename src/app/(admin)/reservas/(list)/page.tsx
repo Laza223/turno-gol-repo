@@ -1,7 +1,10 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { CalendarX, CalendarDays } from 'lucide-react'
+import { CalendarX, CalendarDays, Search } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { LIST_CARD } from '@/components/ui/list-row'
+import { cn } from '@/lib/utils'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { addDays } from '@/shared/dates/art'
@@ -169,16 +172,15 @@ export default async function ReservasPage(props: Props) {
             q ? (
               <Link
                 href={buildHref({ dia: oppositeScope, status, q, cancha: courtId ?? '' })}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                data-icon-start=""
+                className={buttonVariants()}
               >
+                <Search aria-hidden="true" />
                 Buscar en {oppositeScope === 'proximos' ? 'Próximos' : 'Pasados'}
               </Link>
             ) : (
-              <Link
-                href="/grilla"
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              <Link href="/grilla" data-icon-start="" className={buttonVariants()}>
+                <CalendarDays aria-hidden="true" />
                 Ir a la Grilla
               </Link>
             )
@@ -190,24 +192,31 @@ export default async function ReservasPage(props: Props) {
               `min-h-0` solo desde `lg`, donde la lista scrollea adentro con
               encabezados de día pegajosos; en el teléfono scrollea el
               contenedor de afuera. */}
-          <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-border bg-card shadow-xs lg:min-h-0">
-            {groups.map(([date, groupRows]) => (
-              <section key={date} aria-label={agendaDayLabel(date, today, tomorrow, yesterday)}>
-                {/* Sin "N turnos" al lado: la lista está paginada de a 50, así que
-                    el número contaba solo lo de esta página y un día de 130
-                    turnos decía "50". El total real va en el paginador. */}
-                <div className="sticky top-0 z-10 border-b border-border bg-card px-3 py-2">
-                  <h2 className="text-sm font-semibold text-foreground">
-                    {agendaDayLabel(date, today, tomorrow, yesterday)}
-                  </h2>
-                </div>
-                <ul className="divide-y divide-border">
-                  {groupRows.map((r) => (
-                    <BookingListItem key={r.id} booking={r} />
-                  ))}
-                </ul>
-              </section>
-            ))}
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto lg:min-h-0">
+            {groups.map(([date, groupRows]) => {
+              const label = agendaDayLabel(date, today, tomorrow, yesterday)
+              return (
+                // Cada día es una tarjeta con su día de título. `overflow-clip` y no `hidden`: así
+                // el encabezado pegajoso sigue pegándose al scroll de la lista.
+                <section
+                  key={date}
+                  aria-label={label}
+                  className={cn(LIST_CARD, 'shrink-0 overflow-clip')}
+                >
+                  {/* Sin "N turnos" al lado: la lista está paginada de a 50, así que
+                      el número contaba solo lo de esta página y un día de 130
+                      turnos decía "50". El total real va en el paginador. */}
+                  <div className="sticky top-0 z-10 border-b border-border bg-card px-4 py-3 lg:px-5">
+                    <h2 className="text-base font-semibold text-foreground">{label}</h2>
+                  </div>
+                  <ul className="divide-y divide-border">
+                    {groupRows.map((r) => (
+                      <BookingListItem key={r.id} booking={r} />
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
           </div>
 
           <Pager

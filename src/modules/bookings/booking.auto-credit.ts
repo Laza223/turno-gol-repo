@@ -39,9 +39,27 @@ const AUTO_CREDIT_TENANT_STATUSES = [
   'free',
 ] as const
 
+/**
+ * Si el turno ya tiene su fila de acreditación automática. La usa la anulación de un
+ * cobro (no se anulan pagos de un turno acreditado solo) y el propio cron.
+ */
+export async function hasAutoCredit(
+  tenantId: string,
+  bookingId: string,
+  tx: DbTx,
+): Promise<boolean> {
+  const rows = await tx.execute(sql`
+    SELECT COUNT(*)::int AS n FROM cash_flows
+    WHERE tenant_id = ${tenantId} AND client_idempotency_key = ${autoCreditIdempotencyKey(bookingId)}
+  `)
+  return ((rows as unknown as Array<{ n: number }>)[0]?.n ?? 0) > 0
+}
+
+const AUTO_CREDIT_KEY_PREFIX = 'auto-credit-24h-'
+
 /** Una sola acreditación automática por turno, pase lo que pase con los reintentos del cron. */
 export function autoCreditIdempotencyKey(bookingId: string): string {
-  return `auto-credit-24h-${bookingId}`
+  return `${AUTO_CREDIT_KEY_PREFIX}${bookingId}`
 }
 
 export type AutoCreditCandidate = { tenantId: string; bookingId: string }
@@ -69,6 +87,14 @@ export async function findAutoCreditCandidates(tx: DbTx): Promise<AutoCreditCand
       AND t.status::text IN (${tenantStatusList})
       AND b.ends_at < NOW() - make_interval(hours => ${AUTO_CREDIT_AFTER_HOURS})
       AND b.updated_at < NOW() - make_interval(hours => ${AUTO_CREDIT_AFTER_HOURS})
+      -- Un turno ya acreditado solo no se vuelve a acreditar: la clave es fija y un
+      -- segundo intento chocaría con la primera fila cada hora (migr. 125: un cobro
+      -- anulado podría reabrir su saldo). La anulación además lo rechaza.
+      AND NOT EXISTS (
+        SELECT 1 FROM cash_flows ac
+        WHERE ac.tenant_id = b.tenant_id
+          AND ac.client_idempotency_key = ${AUTO_CREDIT_KEY_PREFIX} || b.id::text
+      )
     GROUP BY b.id
     HAVING (
       b.price_snapshot - (
@@ -146,6 +172,9 @@ export async function autoCreditBooking(
 
   const { pending } = summarizeBookingCharges({ ...booking, chargesTotal, writtenOff })
   if (pending <= 0) return 0
+
+  // Ya acreditado solo una vez: no hay segunda acreditación (ver findAutoCreditCandidates).
+  if (await hasAutoCredit(tenantId, bookingId, tx)) return 0
 
   await createCashFlow(
     tenantId,

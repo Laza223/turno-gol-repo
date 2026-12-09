@@ -149,7 +149,8 @@ describe('StaffActions — deactivate dialog', () => {
     )
   })
 
-  it('typing wrong email keeps confirm disabled', async () => {
+  // Tiene vuelta atrás ("Reactivar"): ya no se pide escribir el email (Lazar, 2026-12-03).
+  it('no pide escribir el email: "Desactivar" queda habilitado', async () => {
     const body = await openDropdown(ACTIVE_MEMBER)
     fireEvent.click(body.getByRole('menuitem', { name: 'Desactivar' }))
 
@@ -157,32 +158,10 @@ describe('StaffActions — deactivate dialog', () => {
       expect(screen.getByRole('heading', { name: /Sacar acceso/ })).toBeTruthy()
     })
 
-    const phraseInput = screen.getByLabelText(/Escribí/i) as HTMLInputElement
-    fireEvent.change(phraseInput, { target: { value: 'wrong@email.com' } })
-
-    // The confirm button label inside the dialog is "Desactivar"
+    expect(screen.queryByLabelText(/Escribí/i)).toBeNull()
     const buttons = screen.getAllByRole('button', { name: 'Desactivar' })
-    // The dialog confirm button is the last one rendered
     const confirmBtn = buttons[buttons.length - 1] as HTMLButtonElement
-    expect(confirmBtn.disabled).toBe(true)
-  })
-
-  it('typing exact email enables confirm button', async () => {
-    const body = await openDropdown(ACTIVE_MEMBER)
-    fireEvent.click(body.getByRole('menuitem', { name: 'Desactivar' }))
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Sacar acceso/ })).toBeTruthy()
-    })
-
-    const phraseInput = screen.getByLabelText(/Escribí/i) as HTMLInputElement
-    fireEvent.change(phraseInput, { target: { value: ACTIVE_MEMBER.email } })
-
-    await waitFor(() => {
-      const buttons = screen.getAllByRole('button', { name: 'Desactivar' })
-      const confirmBtn = buttons[buttons.length - 1] as HTMLButtonElement
-      expect(confirmBtn.disabled).toBe(false)
-    })
+    expect(confirmBtn.disabled).toBe(false)
   })
 
   it('server error keeps dialog open and surfaces error message', async () => {
@@ -197,9 +176,6 @@ describe('StaffActions — deactivate dialog', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /Sacar acceso/ })).toBeTruthy()
     })
-
-    const phraseInput = screen.getByLabelText(/Escribí/i) as HTMLInputElement
-    fireEvent.change(phraseInput, { target: { value: ACTIVE_MEMBER.email } })
 
     const buttons = screen.getAllByRole('button', { name: 'Desactivar' })
     const confirmBtn = buttons[buttons.length - 1] as HTMLButtonElement
@@ -229,9 +205,6 @@ describe('StaffActions — deactivate dialog', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /Sacar acceso/ })).toBeTruthy()
     })
-
-    const phraseInput = screen.getByLabelText(/Escribí/i) as HTMLInputElement
-    fireEvent.change(phraseInput, { target: { value: ACTIVE_MEMBER.email } })
 
     const buttons = screen.getAllByRole('button', { name: 'Desactivar' })
     const confirmBtn = buttons[buttons.length - 1] as HTMLButtonElement

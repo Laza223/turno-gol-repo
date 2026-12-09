@@ -3,6 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { court, courtFutbol5, courtOffline, courts, openingHours } from '@/test/fixtures'
 import { CourtList } from './CourtList'
 import type { CourtActionResult, CourtDeactivationImpactResult } from '../actions'
+import { withAdminHeader } from '@/test/storybook/with-admin-header'
 
 /**
  * Las 7 Server Actions llegan por prop (ver el comentario en CourtList.tsx).
@@ -18,6 +19,7 @@ const meta = {
         <Story />
       </main>
     ),
+    withAdminHeader,
   ],
   args: {
     initialCourts: courts(),
@@ -25,7 +27,6 @@ const meta = {
     tenantId: 'tenant-story',
     closesNextDay: false,
     isAdmin: true,
-    tenantName: 'Complejo Fénix',
     toggleStatusAction: fn(async () => ({ success: true as const, courtId: 'court-1' })),
     getDeactivationImpactAction: fn(async () => ({
       success: true as const,
@@ -100,9 +101,9 @@ export const OchoCanchas: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getAllByRole('listitem')).toHaveLength(8)
-    // PageHeader topBar dibuja el subtítulo en el árbol del celu y en el de la
-    // notebook (cada uno oculto en el otro ancho): alcanza con que uno se vea.
-    const subtitles = canvas.getAllByText('8 canchas · Complejo Fénix')
+    // La cuenta va en la barra en la compu ("· 8 canchas") y en una línea gris al principio
+    // del contenido en el teléfono (cada una oculta en el otro ancho): alcanza con que una se vea.
+    const subtitles = canvas.getAllByText(/^(· )?8 canchas$/)
     await expect(subtitles.some((el) => el.checkVisibility())).toBe(true)
   },
 }
@@ -113,14 +114,14 @@ export const SinCanchas: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Sin canchas todavía')).toBeVisible()
     // El CTA aparece 2 veces con el mismo nombre cuando la lista está vacía:
-    // uno persistente en el header (PageHeader) y otro grande dentro del
+    // uno persistente en la barra (AdminTitleBar) y otro grande dentro del
     // EmptyState — patrón intencional, no ambigüedad de query.
-    await expect(canvas.getAllByRole('button', { name: '+ Nueva cancha' })).toHaveLength(2)
+    await expect(canvas.getAllByRole('button', { name: 'Nueva cancha' })).toHaveLength(2)
   },
 }
 
 /**
- * Manager: puede activar/desactivar. "Editar" y "+ Nueva cancha" los VE, con candado
+ * Manager: puede activar/desactivar. "Editar" y "Nueva cancha" los VE, con candado
  * y tooltip, en vez de desaparecer — MASTER §12 CHK-admin: un ítem bloqueado por rol
  * se muestra bloqueado, nunca se esconde, para que el encargado sepa que existe y no
  * crea que la app está rota.
@@ -149,18 +150,18 @@ export const VistaManager: Story = {
   },
 }
 
-/** "+ Nueva cancha" abre el form (code-split); "+ Nueva cancha" se oculta mientras está abierto. */
+/** "Nueva cancha" abre el form (code-split); "Nueva cancha" se oculta mientras está abierto. */
 export const FormularioAbierto: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: '+ Nueva cancha' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Nueva cancha' }))
 
     // CourtForm entra por next/dynamic (el chunk más pesado de la ruta, ver
     // CourtList.tsx): timeout largo para no flakear bajo carga.
     await expect(
       await canvas.findByRole('heading', { name: 'Nueva cancha' }, { timeout: 15_000 }),
     ).toBeVisible()
-    await expect(canvas.queryByRole('button', { name: '+ Nueva cancha' })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Nueva cancha' })).not.toBeInTheDocument()
   },
 }
 

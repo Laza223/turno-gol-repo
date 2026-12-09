@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { capitalizeFirst } from '@/lib/format'
+import { buttonVariants } from '@/components/ui/button'
 import { addDays } from '@/lib/booking/grid-cells'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -95,8 +97,8 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
     setCalendarOpen(false)
   }
 
-  const chevronClass =
-    'flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
+  // Flechas y almanaque: círculo gris (rediseño de botones 2026-12-03, 10A).
+  const chevronClass = buttonVariants({ variant: 'secondary', size: 'icon', className: 'shrink-0' })
 
   return (
     <div className="flex items-center gap-1">
@@ -108,7 +110,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
             aria-label="Semana anterior"
             className={chevronClass}
           >
-            <ChevronLeft aria-hidden className="h-4 w-4" />
+            <ChevronLeft aria-hidden />
           </button>
         </TooltipTrigger>
         <TooltipContent>Semana anterior</TooltipContent>
@@ -160,7 +162,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
             aria-label="Semana siguiente"
             className={chevronClass}
           >
-            <ChevronRight aria-hidden className="h-4 w-4" />
+            <ChevronRight aria-hidden />
           </button>
         </TooltipTrigger>
         <TooltipContent>Semana siguiente</TooltipContent>
@@ -179,7 +181,7 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
               <button type="button" aria-label="Elegir fecha" className={chevronClass}>
-                <CalendarDays aria-hidden className="h-4 w-4" />
+                <CalendarDays aria-hidden />
               </button>
             </PopoverTrigger>
           </TooltipTrigger>
@@ -195,21 +197,22 @@ export function WeekStrip({ date, todayArt, onNavigate }: Props) {
             <button
               type="button"
               onClick={() => setViewMonth(({ year: y, month: m }) => normalizeMonth(y, m - 1))}
-              className="flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-lg border border-border/40 hover:bg-accent hover:text-accent-foreground transition-colors"
+              className={chevronClass}
               aria-label="Mes anterior"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft aria-hidden />
             </button>
-            <span className="text-sm font-semibold capitalize">
-              {MONTH_NAMES[month]} de {year}
+            {/* Mayúscula solo en el mes: el `capitalize` de CSS ponía "Marzo De 2026". */}
+            <span className="text-sm font-semibold">
+              {capitalizeFirst(MONTH_NAMES[month] ?? '')} de {year}
             </span>
             <button
               type="button"
               onClick={() => setViewMonth(({ year: y, month: m }) => normalizeMonth(y, m + 1))}
-              className="flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-lg border border-border/40 hover:bg-accent hover:text-accent-foreground transition-colors"
+              className={chevronClass}
               aria-label="Mes siguiente"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight aria-hidden />
             </button>
           </div>
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { Plus, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { formatArs } from '@/lib/format'
@@ -105,18 +106,16 @@ export function SplitPaymentFields({
   return (
     <div className="space-y-2">
       {quickAllCashCents != null && quickAllCashCents > 0 && (
-        <button
+        // Atajo en contorno (rediseño de botones 2026-12-03): solo completa los campos, no cobra.
+        <Button
           type="button"
+          variant="outline"
           onClick={quickAllCash}
           disabled={disabled}
-          // emerald-800, no emerald-700: a 12px sobre el fondo atenuado de los
-          // contenedores que montan este control (#e2e7ee) el 700 da 4.41:1 y
-          // el 800 da 6.2:1. Sobre blanco puro el 700 pasaría (4.57:1) — el
-          // fondo tintado es lo que lo tira abajo del umbral.
-          className="w-full h-10 rounded-lg border border-dashed border-emerald-500/40 text-xs font-semibold text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors disabled:opacity-60"
+          className="w-full"
         >
           Cobrar todo en efectivo: {formatArs(quickAllCashCents)}
-        </button>
+        </Button>
       )}
 
       {lines.map((line, i) => (
@@ -163,34 +162,35 @@ export function SplitPaymentFields({
             className="h-11 w-[9.75rem] shrink-0 rounded-lg bg-card text-sm max-md:grow md:h-10"
           />
           {lines.length > 1 && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="icon"
               onClick={() => remove(line.id)}
               disabled={disabled}
-              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-60 md:h-10"
+              className="shrink-0 hover:bg-destructive/10 hover:text-destructive"
               aria-label={`Eliminar cobro ${i + 1}${suffix}`}
             >
-              <Trash2 className="h-4 w-4" />
-            </button>
+              <Trash2 aria-hidden="true" />
+            </Button>
           )}
         </div>
       ))}
 
       {lines.length < maxLines && (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           onClick={add}
           disabled={disabled}
           // Con los dos equipos en pantalla hay DOS botones con este mismo
           // texto: sin el sufijo, el nombre accesible no los distingue.
           {...(groupLabel ? { 'aria-label': `Agregar otro medio de pago ${groupLabel}` } : {})}
-          // `text-primary` en claro ES emerald-700 (--primary), así que a 12px
-          // sobre el fondo atenuado daba 4.47:1. Mismo criterio que el atajo de
-          // arriba: un tono más oscuro en claro, emerald-400 en oscuro.
-          className="flex min-h-11 items-center gap-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-400 hover:underline pt-1 md:min-h-0 disabled:opacity-60"
         >
-          <Plus className="h-3.5 w-3.5" /> Agregar otro medio de pago
-        </button>
+          <Plus aria-hidden="true" />
+          Agregar otro medio de pago
+        </Button>
       )}
     </div>
   )

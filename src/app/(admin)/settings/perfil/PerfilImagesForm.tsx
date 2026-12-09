@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import { CheckCircle2, ImagePlus } from 'lucide-react'
 import { ImageUploader } from '@/components/ui/image-uploader'
+import { Notice } from '@/components/ui/notice'
+import { toast } from '@/hooks/use-toast'
 import type { TenantImageActionResult } from './actions'
 
 /** Firmas de setTenantImageAction/removeTenantImageAction — DI, ver ReservasPolicyForm.tsx. */
@@ -128,41 +130,41 @@ export function PerfilImagesForm({
 }: Props) {
   const [logoUrl, setLogoUrl] = useState(initialLogo)
   const [coverUrl, setCoverUrl] = useState(initialCover)
-  // Feedback inline (role="status"/"alert"): mismo patrón que
-  // TenantContactForm/TenantLocationForm, en vez del toast que tenía antes
-  // esta sección — era el único bloque de /settings/perfil que confirmaba el
-  // guardado con un mecanismo distinto al resto de la pantalla (H051).
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  // Lo que salió bien se avisa con un toast; el error queda a la vista abajo.
+  const [error, setError] = useState<string | null>(null)
 
   async function upload(kind: 'logo' | 'cover', blob: Blob) {
-    setFeedback(null)
+    setError(null)
     const fd = new FormData()
     fd.set('file', blob, `${kind}.webp`)
     const previous = kind === 'logo' ? logoUrl : coverUrl
     if (previous) fd.set('previousUrl', previous)
     const result = await setImageAction(kind, fd)
     if (!result.success) {
-      setFeedback({ type: 'error', text: result.error })
+      setError(result.error)
       return
     }
     if (kind === 'logo') setLogoUrl(result.url)
     else setCoverUrl(result.url)
-    setFeedback({
-      type: 'success',
-      text: kind === 'logo' ? 'Logo actualizado' : 'Portada actualizada',
+    toast({
+      title: kind === 'logo' ? 'Logo actualizado' : 'Portada actualizada',
+      variant: 'success',
     })
   }
 
   async function remove(kind: 'logo' | 'cover', url: string) {
-    setFeedback(null)
+    setError(null)
     const result = await removeImageAction(kind, url)
     if (!result.success) {
-      setFeedback({ type: 'error', text: result.error })
+      setError(result.error)
       return
     }
     if (kind === 'logo') setLogoUrl(null)
     else setCoverUrl(null)
-    setFeedback({ type: 'success', text: kind === 'logo' ? 'Logo eliminado' : 'Portada eliminada' })
+    toast({
+      title: kind === 'logo' ? 'Logo eliminado' : 'Portada eliminada',
+      variant: 'success',
+    })
   }
 
   return (
@@ -207,18 +209,7 @@ export function PerfilImagesForm({
         </ImageRow>
       </div>
 
-      {feedback && (
-        <p
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={
-            feedback.type === 'error'
-              ? 'text-sm text-red-600 dark:text-red-400'
-              : 'text-sm text-emerald-700 dark:text-emerald-400'
-          }
-        >
-          {feedback.text}
-        </p>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   )
 }

@@ -46,20 +46,12 @@ export default async function SettingsEquipoPage() {
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      {/* El botón de invitar cuelga de la barra superior, al lado del nombre de
-          la página (MASTER §6.8). En el teléfono no entra ahí (tapaba el nombre
-          y el botón de tema), así que baja al principio del contenido. */}
+      {/* Invitar es la acción de la página y va en la barra (encabezados, 2026-12-06): el
+          círculo verde en el teléfono, el botón con texto en la compu. */}
       <SettingsHeader
         title="Vos y tu equipo"
-        actions={
-          <div className="max-sm:hidden">
-            <InviteStaffButton inviteAction={inviteStaffAction} />
-          </div>
-        }
+        actions={<InviteStaffButton inviteAction={inviteStaffAction} bar />}
       />
-      <div className="sm:hidden">
-        <InviteStaffButton inviteAction={inviteStaffAction} />
-      </div>
       <StaffRosterView
         members={members}
         staffUserId={staffUserId}
@@ -75,7 +67,7 @@ export default async function SettingsEquipoPage() {
       <section
         id="tu-usuario"
         aria-labelledby="tu-usuario-titulo"
-        className="card-premium scroll-mt-24 rounded-lg p-4 lg:p-6"
+        className="scroll-mt-24 space-y-5 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6"
       >
         <header>
           <h2 id="tu-usuario-titulo" className="text-base font-semibold text-foreground">
@@ -84,7 +76,7 @@ export default async function SettingsEquipoPage() {
           <p className="mt-0.5 text-sm text-muted-foreground">Esto no lo ve el jugador.</p>
         </header>
 
-        <div className="mt-4 lg:mt-6 grid grid-cols-1 gap-10 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 xl:grid-cols-2">
           <div className="space-y-3 lg:space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Email para entrar</h3>

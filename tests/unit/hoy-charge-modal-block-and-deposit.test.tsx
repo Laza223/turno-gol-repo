@@ -32,13 +32,21 @@ function makeActions(overrides: Partial<SlotPanelActions> = {}): SlotPanelAction
   }
 }
 
+/** Abre el ⋯ del turno: Radix abre con pointerdown + click y el menú va en un portal. */
+async function openMenu() {
+  const trigger = await screen.findByRole('button', { name: 'Más acciones del turno' })
+  fireEvent.pointerDown(trigger)
+  fireEvent.click(trigger)
+  return within(await screen.findByRole('menu'))
+}
+
 afterEach(() => {
   cleanup()
   vi.mocked(toast).mockClear()
 })
 
 describe('HoyChargeModal — bloqueo', () => {
-  it('muestra "Liberar el bloqueo" y no muestra cobro', async () => {
+  it('ofrece "Liberar bloqueo" en el menú y no muestra cobro', async () => {
     const releaseBlockAction = vi.fn(async () => ({ success: true as const }))
     const b = { ...toGridBooking(bookingBlock()), courtId: 'court-1' }
     render(
@@ -57,9 +65,13 @@ describe('HoyChargeModal — bloqueo', () => {
       />,
     )
 
-    expect(await screen.findByRole('button', { name: 'Liberar bloqueo' })).toBeVisible()
+    // "Liberar bloqueo" vive en el ⋯ del turno (Caja Rápida), no como botón suelto.
+    const menu = await openMenu()
+    expect(menu.getByRole('menuitem', { name: 'Liberar bloqueo' })).toBeVisible()
     expect(screen.queryByText('Falta cobrar')).toBeNull()
-    expect(screen.queryByText('Cobrado ✓')).toBeNull()
+    expect(screen.queryByText('Pagado')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Resumen del cobro' })).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 
   it('confirmar libera el bloqueo, avisa por toast y refresca', async () => {
@@ -82,7 +94,8 @@ describe('HoyChargeModal — bloqueo', () => {
       />,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Liberar bloqueo' }))
+    const menu = await openMenu()
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Liberar bloqueo' }))
     const dialog = await screen.findByRole('dialog', { name: 'Liberar bloqueo' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Liberar cancha' }))
 

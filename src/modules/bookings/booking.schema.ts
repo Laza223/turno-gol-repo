@@ -65,6 +65,27 @@ export const createManualBookingSchema = z
   )
 
 /**
+ * "Bloquear todo el día" (decisión del dueño, 2026-12-06): un bloqueo por cada tramo libre de la
+ * cancha en el día, todos en una sola transacción. Los tramos los calcula el modal
+ * (`freeRunsOfDay`); el servidor los vuelve a validar uno por uno (solapamiento incluido), así que
+ * si alguien reservó en el medio no se crea ninguno.
+ */
+export const createDayBlocksSchema = z
+  .object({
+    courtId: uuid,
+    date: dateStr,
+    reason: boundedText(200).min(1, 'Escribí el motivo del bloqueo.'),
+    staffUserId: uuid,
+    runs: z
+      .array(z.object({ timeStart: hhmm, timeEnd: hhmmEnd }))
+      .min(1, 'No quedan horas libres para bloquear ese día.')
+      .max(24),
+  })
+  .refine((v) => new Set(v.runs.map((r) => r.timeStart)).size === v.runs.length, {
+    message: 'Los tramos del bloqueo se repiten.',
+  })
+
+/**
  * Reprogramar (Fase 3). Sin `type` ni datos de titular: mover un turno cambia
  * dónde y cuándo, nunca de quién es. `priceOverride` es el escape hatch para no
  * pisar un precio pactado a mano — sin él, el precio se recalcula a la franja

@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, Copy, Gift, MessageCircle } from 'lucide-react'
+import { Gift, Link2 } from 'lucide-react'
+import { CopyField } from '@/components/actions/copy-field'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { ListCard, ListRow } from '@/components/ui/list-row'
+import { Notice } from '@/components/ui/notice'
 import { buildReferralWhatsappHref } from '@/lib/dashboard/referral-share'
-import { TONE_BADGE } from '@/lib/status-tone'
-import { cn } from '@/lib/utils'
 import { describeReferralStatus } from '@/modules/referrals/referral-status'
 import { REFERRAL_REWARD_CAP } from '@/shared/constants'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -48,47 +50,33 @@ export function ReferralPanel({ url, tenantName, referrals, months, generateActi
         <ShareBlock url={url} tenantName={tenantName} generateAction={generateAction} />
       </section>
 
-      <section className="card-premium space-y-3 lg:space-y-4 rounded-lg p-4 sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold text-foreground">Tus invitados</h2>
-          <p className="text-sm font-medium text-foreground">
-            {months} de {REFERRAL_REWARD_CAP} meses
-          </p>
-        </div>
-
+      <ListCard
+        title="Tus invitados"
+        meta={`${months} de ${REFERRAL_REWARD_CAP} meses`}
+        bare={referrals.length === 0}
+      >
         {referrals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-4 py-4 text-sm text-muted-foreground lg:px-5">
             Todavía no invitaste a nadie. Cuando alguien se registre con tu link, aparece acá.
           </p>
         ) : (
-          <ul className="divide-y divide-border">
-            {referrals.map((r) => {
-              const status = describeReferralStatus(r.rewardStatus)
-              return (
-                <li
-                  key={r.id}
-                  className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{r.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Se registró el {dateFormatter.format(r.createdAt)} · {status.detail}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      'inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                      TONE_BADGE[status.tone],
-                    )}
-                  >
-                    {status.label}
+          referrals.map((r) => {
+            const status = describeReferralStatus(r.rewardStatus)
+            return (
+              <ListRow
+                key={r.id}
+                title={r.name}
+                subtitle={
+                  <span className="block whitespace-normal">
+                    Se registró el {dateFormatter.format(r.createdAt)} · {status.detail}
                   </span>
-                </li>
-              )
-            })}
-          </ul>
+                }
+                status={{ text: status.label, tone: status.tone }}
+              />
+            )
+          })
         )}
-      </section>
+      </ListCard>
     </div>
   )
 }
@@ -102,16 +90,8 @@ function ShareBlock({
   tenantName: string
   generateAction: GenerateReferralLinkAction
 }) {
-  const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-
-  async function handleCopy() {
-    if (!url) return
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   function handleGenerate() {
     setError(null)
@@ -148,42 +128,25 @@ function ShareBlock({
 
       {url ? (
         <div className="space-y-3">
-          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-sm break-all text-foreground">
-            {url}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={handleCopy}>
-              {copied ? (
-                <Check
-                  className="mr-2 h-4 w-4 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden
-                />
-              ) : (
-                <Copy className="mr-2 h-4 w-4" aria-hidden />
-              )}
-              {copied ? 'Copiado' : 'Copiar link'}
-            </Button>
-            <a
-              href={buildReferralWhatsappHref(tenantName, url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              <MessageCircle className="mr-2 h-4 w-4" aria-hidden />
-              Compartir por WhatsApp
-            </a>
-          </div>
+          {/* El link y "Copiar" en una sola pieza (7A), en lugar del recuadro y el botón aparte. */}
+          <CopyField value={url} display={url.replace(/^https?:\/\//, '')} />
+          <a
+            href={buildReferralWhatsappHref(tenantName, url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: 'whatsapp' })}
+          >
+            <WhatsappIcon />
+            Compartir por WhatsApp
+          </a>
         </div>
       ) : (
         <div className="space-y-2">
+          {error && <Notice tone="error">{error}</Notice>}
           <Button type="button" onClick={handleGenerate} isLoading={pending} disabled={pending}>
+            {!pending && <Link2 aria-hidden />}
             Generar mi link
           </Button>
-          {error && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
-          )}
         </div>
       )}
     </div>

@@ -140,6 +140,11 @@ test.describe('visual — admin', () => {
     // corrida — ver 'settings de reservas @visual' más abajo, mismo síntoma).
     await page.goto('/canchas')
     await expect(page.getByText('Cancha E2E 1', { exact: true })).toBeVisible()
+    // "Nueva cancha" va en la barra (encabezados, 2026-12-06) y llega por portal recién con la
+    // hidratación: misma carrera que waitForHeaderSlot.
+    await expect(page.getByRole('button', { name: 'Nueva cancha' })).toBeVisible({
+      timeout: 15_000,
+    })
     // Shell de lista del admin: si se rompe, se rompen también /staff,
     // /jugadores y /abonados.
     await expect(page).toHaveScreenshot('admin-canchas.png')
@@ -148,14 +153,15 @@ test.describe('visual — admin', () => {
   test('settings de reservas @visual', async ({ page }) => {
     await page.goto('/settings/reservas')
     // Portada de Ajustes (2026-09-25): las pestañas se reemplazaron por
-    // `SettingsHeader`, una barra "‹ Ajustes" que llega por portal recién con
-    // la hidratación (ver waitForHeaderSlot, misma carrera) — por MASTER §6.8
+    // `SettingsHeader`, una barra "‹ Ajustes / Reservas y seña" que llega por portal
+    // recién con la hidratación (ver waitForHeaderSlot, misma carrera) — por MASTER §6.8
     // la sección no abre un `<h1>` visible propio, así que el título real de
-    // la página queda sr-only.
+    // la página queda sr-only. El "‹ Ajustes" se busca en la barra: el menú lateral
+    // tiene otro link "Ajustes".
     await expect(page.getByRole('heading', { name: 'Reservas y seña' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Ajustes' })).toBeVisible({
-      timeout: 15_000,
-    })
+    await expect(
+      page.locator('#admin-header-slot').getByRole('link', { name: 'Ajustes' }),
+    ).toBeVisible({ timeout: 15_000 })
     // Formulario denso (switches, inputs numéricos, help text, botón sticky):
     // representa a todos los formularios del producto.
     await expect(page).toHaveScreenshot('admin-settings-reservas.png', {

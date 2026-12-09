@@ -226,6 +226,20 @@ describe('CourtForm — fotos en el alta', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-1')
   })
 
+  it('si quitar una foto falla dos veces igual, el aviso vuelve a quedar a la vista', async () => {
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {})
+    const removePhotoAction = vi.fn(async () => ({ success: false as const, error: 'No se pudo' }))
+    const existing = courtFixture({ photos: ['https://media.turnogol.com/t1/courts/c1/old.webp'] })
+    render(<CourtForm court={existing} {...baseProps} removePhotoAction={removePhotoAction} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar imagen' }))
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar imagen' }))
+
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(2))
+    scroll.mockRestore()
+  })
+
   it('en edición, onSaved lleva las fotos actuales y no las que vinieron con la cancha', async () => {
     const existing = courtFixture({ photos: ['https://media.turnogol.com/t1/courts/c1/old.webp'] })
     render(

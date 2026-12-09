@@ -32,6 +32,8 @@ const chargeLineSchema = z.object({
   method: z.enum(['cash', 'transfer', 'mercadopago', 'other']),
   /** Cobro por equipo (decisión del dueño 2026-09-25): a qué equipo se atribuye esta línea. */
   team: z.union([z.literal(1), z.literal(2)]).optional(),
+  // Migr. 125: cuántos jugadores pagó esta línea (Caja Rápida).
+  players: z.number().int().min(1).max(22).optional(),
 })
 
 const chargeDebtSchema = z.object({
@@ -64,6 +66,7 @@ export async function chargeDebtAction(input: ChargeDebtInput): Promise<ChargeDe
     amount: c.amount,
     method: c.method,
     bookingTeam: c.team,
+    bookingPlayerCount: c.players,
   }))
 
   const result: ChargeDebtResult = await withTenantContext(tenant.id, async (tx) => {

@@ -17,12 +17,26 @@ import { useWelcomeForm } from './welcome-card/use-welcome-form'
 
 export type { WelcomeNeeds, WelcomePhoto }
 
+/** Sin nada que aceptar ni perfil, el botón solo guarda. */
+function defaultSubmitLabel({ identity, profile }: WelcomeNeeds): string {
+  if (identity && !profile) return 'Aceptar y armar mi partido'
+  return identity || profile ? 'Aceptar y seguir' : 'Guardar y seguir'
+}
+
+function defaultIntro({ identity, name, profile, position }: WelcomeNeeds): string {
+  if (identity) return profile ? INTRO.both : INTRO.identity
+  if (name) return profile ? INTRO.nameAndProfile : INTRO.name
+  return position ? INTRO.profile : INTRO.profileRival
+}
+
 /**
  * La bienvenida RIVAL (spec §7) en dos momentos (decisión 2026-10-28): `identity` pide el nombre y
  * las reglas (alcanza para armar); `profile` pide la posición y la zona (al sumarse o pedir
- * sumarse). Solo se pinta y se manda lo que falta; el servidor decide qué falta de verdad. Una sola
- * tarjeta y un solo botón que acepta: "Voy" y "Pedir sumarme" la reusan con otro `submitLabel`. La
- * foto es opcional (`photo`, solo al armar): se sube al elegirla, aparte del botón que acepta.
+ * sumarse). `name` (2026-12-04) pide nombre o apodo y apellido a quien no tiene apellido, también si
+ * ya había aceptado las reglas. Solo se pinta y se manda lo que falta; el servidor decide qué falta
+ * de verdad. Una sola tarjeta y un solo botón que acepta: "Voy" y "Pedir sumarme" la reusan con otro
+ * `submitLabel`. La foto es opcional (`photo`, solo al armar): se sube al elegirla, aparte del botón
+ * que acepta.
  *
  * `pinSubmit` (al sumarse): el botón que acepta va en la barra fija de abajo, como el "Voy" que abrió
  * la tarjeta, con una línea de consentimiento encima si la tarjeta lo estampa. Las reglas y el
@@ -39,16 +53,9 @@ export function WelcomeCard({
   defaultPosition,
   defaultZone,
   action,
-  submitLabel = needs.identity && !needs.profile
-    ? 'Aceptar y armar mi partido'
-    : 'Aceptar y seguir',
-  intro = needs.identity
-    ? needs.profile
-      ? INTRO.both
-      : INTRO.identity
-    : needs.position
-      ? INTRO.profile
-      : INTRO.profileRival,
+  submitLabel = defaultSubmitLabel(needs),
+  title = 'Un dato más para sumarte',
+  intro = defaultIntro(needs),
   hidden,
   photo,
   pinSubmit = false,
@@ -63,6 +70,8 @@ export function WelcomeCard({
   defaultZone?: string | null
   action: WelcomeAction
   submitLabel?: string
+  /** Título cuando las reglas ya están aceptadas (si no, es la bienvenida). */
+  title?: string
   /** Bajada de la tarjeta: cambia según a qué se llegó ("Pedir sumarme" en vez de "Voy"). */
   intro?: string
   /** Campos ocultos que la action necesita (el código del partido en "Voy"). */
@@ -102,7 +111,7 @@ export function WelcomeCard({
           tabIndex={focusOnMount ? -1 : undefined}
           className={cn('rv-h2 scroll-mt-24', focusOnMount && 'outline-hidden')}
         >
-          {needs.identity ? 'Bienvenido a RIVAL' : 'Un dato más para sumarte'}
+          {needs.identity ? 'Bienvenido a RIVAL' : title}
         </h2>
         <p className="rv-sub mt-1.5">{intro}</p>
       </div>
@@ -116,6 +125,8 @@ export function WelcomeCard({
           needs={needs}
           name={form.name}
           onNameChange={form.setName}
+          lastName={form.lastName}
+          onLastNameChange={form.setLastName}
           photo={photo}
           fe={form.fe}
         />
@@ -142,7 +153,13 @@ export function WelcomeCard({
           pending={form.pending}
           submitLabel={submitLabel}
           pinSubmit={pinSubmit}
-          onDismiss={onDismiss}
+          onDismiss={
+            onDismiss &&
+            (() => {
+              form.leave()
+              onDismiss()
+            })
+          }
           dismissHref={dismissHref}
         />
       </form>

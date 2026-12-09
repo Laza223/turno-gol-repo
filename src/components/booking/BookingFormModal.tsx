@@ -1,16 +1,21 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatDateLong } from '@/lib/format'
 import { track } from '@/shared/observability/breadcrumbs'
-import { cn } from '@/lib/utils'
 import { TypePicker } from './create-modal/TypePicker'
 import { TurnoForm } from './create-modal/TurnoForm'
 import { TurnoFijoForm } from './create-modal/TurnoFijoForm'
 import { EventoForm } from './create-modal/EventoForm'
 import { BloqueoForm } from './create-modal/BloqueoForm'
+import { freeStartTimes } from './create-modal/time-options'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtPricingData } from '@/modules/courts/court.types'
 import type { BookingRow } from '@/modules/bookings/booking.types'
@@ -19,6 +24,7 @@ import type {
   CheckSlotAvailabilityAction,
   CreateAbonadoAction,
   CreateBookingAction,
+  CreateDayBlockAction,
   CreateMultiDateEventAction,
   ModalSlot,
   SearchBookingPlayersAction,
@@ -46,6 +52,7 @@ type Props = {
   createBookingAction: CreateBookingAction
   createAbonadoAction: CreateAbonadoAction
   createMultiDateEventAction?: CreateMultiDateEventAction
+  createDayBlockAction?: CreateDayBlockAction
   checkAvailabilityAction?: CheckSlotAvailabilityAction
   searchPlayersAction?: SearchBookingPlayersAction
 }
@@ -58,14 +65,13 @@ const MODAL_TITLES: Record<BookingKind, string> = {
 }
 
 /**
- * Modal único de alta desde la grilla (pages/grilla.md §3bis, decisión
- * 2026-09-14). Reemplaza al alta rápida (popover) y al modal viejo de chips +
- * "Opciones avanzadas": arranca preguntando "¿Qué vas a agendar?" y cada tipo
- * — Turno / Turno fijo / Evento / Bloquear cancha — muestra sólo sus campos.
+ * Modal único de alta desde la grilla (Día y Semana). Desde el 2026-12-06 es una sola columna de
+ * 480 px, en el molde de Caja Rápida: el título con la cancha, el día y la hora, una barra
+ * `Turno | Turno fijo | Evento | Bloquear` y debajo solo los campos de ese tipo, con un único botón
+ * al pie. Sin menú lateral ni "Resumen" (docs/planning/2026-12-06-grilla-compu, Vista 4).
  *
- * Shell fino: sólo decide el tipo elegido y monta el form correspondiente
- * (`create-modal/`). La lógica de cada tipo —validación, payload, submit—
- * vive en su propio archivo.
+ * Shell fino: decide el tipo y la hora de inicio, y monta el form correspondiente
+ * (`create-modal/`). La validación, el payload y el submit de cada tipo viven en su archivo.
  */
 export function BookingFormModal({
   slot,
@@ -79,10 +85,13 @@ export function BookingFormModal({
   createBookingAction,
   createAbonadoAction,
   createMultiDateEventAction,
+  createDayBlockAction,
   checkAvailabilityAction,
   searchPlayersAction,
 }: Props) {
   const [kind, setKind] = useState<BookingKind>('turno')
+  const [timeStart, setTimeStart] = useState(slot.timeStart)
+  const [wholeDay, setWholeDay] = useState(false)
   const resolvedRef = useRef(false)
   const openedAtRef = useRef(0)
   // `create_modal.abandoned` se emite en el cleanup del efecto de montaje
@@ -124,10 +133,26 @@ export function BookingFormModal({
     [dayBookings, slot.courtId],
   )
 
+  // Las horas libres de esa cancha ese día, más la del cuadrado tocado (que el chequeo del modal
+  // puede encontrar ocupada después: ahí avisa, pero la opción no desaparece del select).
+  const startOptions = useMemo(() => {
+    const free = freeStartTimes({ slots: daySlots, courtBookings, isPast: isSlotPast })
+    const freeSet = new Set(free)
+    if (freeSet.has(slot.timeStart)) return free
+    return daySlots.filter((s) => s === slot.timeStart || freeSet.has(s))
+  }, [daySlots, courtBookings, isSlotPast, slot.timeStart])
+
   function handleSuccess(booking?: BookingRow) {
     resolvedRef.current = true
     onSuccess(booking)
   }
+
+  function handleKindChange(next: BookingKind) {
+    setKind(next)
+    setWholeDay(false)
+  }
+
+  const descriptionId = useId()
 
   function handleOpenChange(next: boolean) {
     if (!next) onClose()
@@ -135,6 +160,10 @@ export function BookingFormModal({
 
   const formProps = {
     slot,
+    timeStart,
+    onTimeStartChange: setTimeStart,
+    startOptions,
+    onWholeDayChange: setWholeDay,
     courtBookings,
     daySlots,
     pricing,
@@ -144,46 +173,38 @@ export function BookingFormModal({
     createBookingAction,
     createAbonadoAction,
     createMultiDateEventAction,
+    createDayBlockAction,
     onClose,
     onSuccess: handleSuccess,
     trackConfirmed,
   }
 
-  return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 dark:bg-black/80" />
-        <Dialog.Content
-          className={cn(
-            'fixed inset-0 z-50 flex flex-col bg-popover text-popover-foreground shadow-2xl outline-hidden',
-            'lg:inset-auto lg:left-1/2 lg:top-1/2 lg:h-[min(48rem,90dvh)] lg:max-h-[90dvh] lg:w-full lg:max-w-6xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-2xl lg:border lg:border-border',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-300',
-          )}
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-border p-4 lg:px-6">
-            <div className="min-w-0">
-              <Dialog.Title className="text-lg font-semibold tracking-tight text-foreground">
-                {MODAL_TITLES[kind]}
-              </Dialog.Title>
-              <Dialog.Description className="truncate text-sm text-muted-foreground">
-                {slot.courtName} · {formatDateLong(slot.date)} · {slot.timeStart}
-              </Dialog.Description>
-            </div>
-            <Dialog.Close className="shrink-0 rounded-lg p-1.5 text-muted-foreground opacity-70 transition-opacity hover:bg-muted hover:text-foreground hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-              <X className="h-4 w-4" />
-              <span className="sr-only">Cerrar</span>
-            </Dialog.Close>
-          </div>
+  const showTime = !(kind === 'bloqueo' && wholeDay)
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-            <TypePicker value={kind} onChange={setKind} />
-            {kind === 'turno' && <TurnoForm key="turno" {...formProps} />}
-            {kind === 'fijo' && <TurnoFijoForm key="fijo" {...formProps} />}
-            {kind === 'evento' && <EventoForm key="evento" {...formProps} />}
-            {kind === 'bloqueo' && <BloqueoForm key="bloqueo" {...formProps} />}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      {/* Es la herramienta principal de la grilla: en una notebook de 1366×768 el 85% de alto del
+          diálogo común no alcanza para el turno fijo con pack; acá puede usar casi toda la altura. Va
+          anclado arriba y no centrado: cambia de alto por modo y así la barra de tipo no salta. */}
+      <DialogContent
+        size="default"
+        aria-describedby={descriptionId}
+        className="md:top-[max(1rem,calc(50dvh-20rem))] md:max-h-[calc(100dvh-max(2rem,calc(50dvh-19rem)))] md:translate-y-0"
+      >
+        <DialogHeader>
+          <DialogTitle>{MODAL_TITLES[kind]}</DialogTitle>
+          <DialogDescription id={descriptionId}>
+            {slot.courtName} · {formatDateLong(slot.date)}
+            {showTime && ` · ${timeStart}`}
+          </DialogDescription>
+        </DialogHeader>
+
+        <TypePicker value={kind} onChange={handleKindChange} />
+        {kind === 'turno' && <TurnoForm key="turno" {...formProps} />}
+        {kind === 'fijo' && <TurnoFijoForm key="fijo" {...formProps} />}
+        {kind === 'evento' && <EventoForm key="evento" {...formProps} />}
+        {kind === 'bloqueo' && <BloqueoForm key="bloqueo" {...formProps} />}
+      </DialogContent>
+    </Dialog>
   )
 }

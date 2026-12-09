@@ -2,7 +2,19 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Banknote } from 'lucide-react'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   SplitPaymentFields,
   newChargeLine,
@@ -98,10 +110,10 @@ function readCharges(
 function OpenChargeNotice({ onGoToBooking }: { onGoToBooking: () => void }) {
   return (
     <div className="space-y-3">
-      <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+      <Notice tone="error">
         Este turno tiene un cobro sin confirmar: todavía no sabemos si entró. Entrá al turno y
         resolvelo antes de cobrar otra cosa.
-      </p>
+      </Notice>
       <button
         type="button"
         onClick={onGoToBooking}
@@ -110,6 +122,27 @@ function OpenChargeNotice({ onGoToBooking }: { onGoToBooking: () => void }) {
         Ir al turno
       </button>
     </div>
+  )
+}
+
+/** Cabecera del molde de modales: a quién se le cobra y, con el formulario a la vista, cuánto debe. */
+function ChargeHeader({
+  debtorName,
+  pending,
+}: {
+  debtorName: string
+  pending: Pick<StreetMoneyRow, 'origin' | 'pendingCents'> | null
+}) {
+  return (
+    <DialogHeader>
+      <DialogTitle>Cobrar a {debtorName}</DialogTitle>
+      {pending && (
+        <DialogDescription>
+          {ORIGIN_LABEL[pending.origin]} · pendiente{' '}
+          <span className="font-semibold text-foreground">{formatArs(pending.pendingCents)}</span>
+        </DialogDescription>
+      )}
+    </DialogHeader>
   )
 }
 
@@ -168,9 +201,9 @@ export function StreetMoneyChargeDialog({
    * pueda invocar con un cargo armado en el momento, sin depender de `lines`
    * (que todavía no se actualizó por el `setLines` de ese mismo click).
    */
-  function runCharge(parsedCharges: ChargeAttempt['charges']) {
-    if (!row) return
-    run({ row, charges: parsedCharges })
+  function runCharge(parsedCharges: ChargeAttempt['charges']): Promise<boolean> {
+    if (!row) return Promise.resolve(false)
+    return run({ row, charges: parsedCharges })
   }
 
   /** La fila que se está mostrando quedó vieja o saldada: se cierra y se relee la lista. */
@@ -180,41 +213,45 @@ export function StreetMoneyChargeDialog({
     router.refresh()
   }
 
-  function run(payload: ChargeAttempt) {
+  /** `false` si el cobro no se registró: el deslizable vuelve al principio. */
+  function run(payload: ChargeAttempt): Promise<boolean> {
     const { row: charged, charges } = payload
     const totalCents = charges.reduce((s, c) => s + c.amount, 0)
     const isRetry = retry !== null
     setError(null)
-    startTransition(async () => {
-      const res = await attempt.send(payload, (sent, key) => sendCharge(sent, key, isRetry))
-      if (!res) return
-      if (res.success) {
-        toast({
-          title: `Cobro registrado a ${charged.debtorName}`,
-          description: `${formatArs(totalCents)} · ${totalCents >= charged.pendingCents ? 'saldado' : 'pago parcial'}.`,
-          variant: 'success',
-        })
-        closeAndRefresh()
-      } else if (isChangedBalanceRejection(res)) {
-        toast({ title: res.error, description: charged.debtorName, variant: 'destructive' })
-        closeAndRefresh()
-      } else {
-        // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-        // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-        startTransition(() => setError(res.error))
-      }
-    })
+    return new Promise((resolve) =>
+      startTransition(async () => {
+        const res = await attempt.send(payload, (sent, key) => sendCharge(sent, key, isRetry))
+        resolve(res?.success === true)
+        if (!res) return
+        if (res.success) {
+          toast({
+            title: `Cobro registrado a ${charged.debtorName}`,
+            description: `${formatArs(totalCents)} · ${totalCents >= charged.pendingCents ? 'saldado' : 'pago parcial'}.`,
+            variant: 'success',
+          })
+          closeAndRefresh()
+        } else if (isChangedBalanceRejection(res)) {
+          toast({ title: res.error, description: charged.debtorName, variant: 'destructive' })
+          closeAndRefresh()
+        } else {
+          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+          startTransition(() => setError(res.error))
+        }
+      }),
+    )
   }
 
-  function submit() {
-    if (!row) return
+  function submit(): Promise<boolean> {
+    if (!row) return Promise.resolve(false)
     setError(null)
     const read = readCharges(row, lines)
     if ('error' in read) {
       setError(read.error)
-      return
+      return Promise.resolve(false)
     }
-    runCharge(read.charges)
+    return runCharge(read.charges)
   }
 
   /** Atajo "Cobrar todo en efectivo": cobra el total pendiente en un solo toque. */
@@ -222,91 +259,89 @@ export function StreetMoneyChargeDialog({
     if (!row || row.pendingCents <= 0) return
     setError(null)
     setLines([newChargeLine(row.pendingCents, 'cash')])
-    runCharge([{ amount: row.pendingCents, method: 'cash' }])
+    void runCharge([{ amount: row.pendingCents, method: 'cash' }])
   }
 
   return (
     <Dialog open={row !== null} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md" onCloseAutoFocus={refocusOpenDialog}>
-        <DialogHeader>
-          <DialogTitle>Cobrar a {(retry?.row ?? row).debtorName}</DialogTitle>
-        </DialogHeader>
+      <DialogContent onCloseAutoFocus={refocusOpenDialog}>
+        <ChargeHeader
+          debtorName={(retry?.row ?? row).debtorName}
+          // Lo pendiente se muestra solo con el formulario de cobro a la vista.
+          pending={retry || openElsewhere ? null : row}
+        />
         {retry && (
-          <UnconfirmedRetry
-            what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} a ${retry.row.debtorName}`}
-            retryLabel="Reintentar cobro"
-            isPending={isPending}
-            onRetry={() => run(retry)}
-            rejection={attempt.retryRejection}
-            onDiscard={() => {
-              attempt.discard()
-              closeAndRefresh()
-            }}
-          />
-        )}
-        {!retry && openElsewhere && (
-          <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
-        )}
-        <div className="space-y-4" hidden={retry !== null || openElsewhere}>
-          <p className="text-sm text-muted-foreground">
-            {ORIGIN_LABEL[row.origin]} · pendiente{' '}
-            <span className="font-semibold text-foreground">{formatArs(row.pendingCents)}</span>
-          </p>
-
-          {row.origin === 'canteen_tab' && (
-            <p className="text-xs text-muted-foreground">Un fiado se cobra entero.</p>
-          )}
-
-          <SplitPaymentFields
-            lines={lines}
-            onChange={setLines}
-            quickAllCashCents={row.pendingCents}
-            onQuickAllCash={submitQuickAllCash}
-            disabled={isPending}
-            methodOptions={row.origin === 'canteen_tab' ? CANTEEN_METHOD_OPTIONS : undefined}
-            idPrefix="deuda"
-          />
-
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
-
-          {/* Solo turnos: lo que no se piensa cobrar se da por perdido y sale de acá. */}
-          {row.origin === 'booking' && (
-            <WriteOffButton
-              bookingId={row.refId}
-              pendingCents={row.pendingCents}
-              paidCents={row.paidCents}
-              actions={{ writeOffBookingAction, undoWriteOffAction }}
-              disabled={isPending}
-              onDone={() => {
-                setLastRefId(null)
-                onClose()
-                router.refresh()
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} a ${retry.row.debtorName}`}
+              retryLabel="Reintentar cobro"
+              isPending={isPending}
+              onRetry={() => run(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={() => {
+                attempt.discard()
+                closeAndRefresh()
               }}
             />
-          )}
+          </DialogBody>
+        )}
+        {!retry && openElsewhere && (
+          <DialogBody>
+            <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
+          </DialogBody>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null || openElsewhere}>
+          <DialogBody>
+            {row.origin === 'canteen_tab' && (
+              <p className="text-sm text-muted-foreground">Un fiado se cobra entero.</p>
+            )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-border/60">
-            <button
+            <SplitPaymentFields
+              lines={lines}
+              onChange={setLines}
+              quickAllCashCents={row.pendingCents}
+              onQuickAllCash={submitQuickAllCash}
+              disabled={isPending}
+              methodOptions={row.origin === 'canteen_tab' ? CANTEEN_METHOD_OPTIONS : undefined}
+              idPrefix="deuda"
+            />
+
+            {/* Solo turnos: lo que no se piensa cobrar se da por perdido y sale de acá. */}
+            {row.origin === 'booking' && (
+              <WriteOffButton
+                bookingId={row.refId}
+                pendingCents={row.pendingCents}
+                paidCents={row.paidCents}
+                actions={{ writeOffBookingAction, undoWriteOffAction }}
+                disabled={isPending}
+                onDone={() => {
+                  closeAndRefresh()
+                }}
+              />
+            )}
+          </DialogBody>
+
+          {/* Mueve plata: se desliza (en la computadora, un clic) y "Cancelar" queda abajo. El
+              error va pegado a los botones (molde de modales). */}
+          <DialogFooter>
+            {error && <Notice tone="error">{error}</Notice>}
+            <SlideToConfirm
+              label={`Cobrar ${formatArs(linesTotal)}`}
+              icon={<Banknote aria-hidden className="size-4.5" />}
+              onConfirm={submit}
+              // Mientras corre "Cobrar todo en efectivo" no se desliza otro cobro.
+              disabled={isPending}
+            />
+            <Button
               type="button"
+              variant="outline"
+              className="w-full"
               onClick={() => handleOpenChange(false)}
               disabled={isPending}
-              className="h-10 px-4 rounded-lg border border-input bg-background text-sm font-semibold text-foreground hover:bg-accent transition-colors disabled:opacity-50"
             >
               Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={isPending}
-              className="h-10 px-5 rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
-            >
-              {isPending ? 'Registrando…' : `Cobrar ${formatArs(linesTotal)}`}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

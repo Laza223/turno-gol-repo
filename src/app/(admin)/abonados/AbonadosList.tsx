@@ -5,7 +5,17 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
-import { FileSpreadsheet, UserPlus, Users, Info } from 'lucide-react'
+import {
+  CalendarX,
+  FileSpreadsheet,
+  Pencil,
+  RotateCcw,
+  SlidersHorizontal,
+  UserPlus,
+  Users,
+  Wallet,
+  XCircle,
+} from 'lucide-react'
 import Link from 'next/link'
 import type { AbonadoRow } from '@/modules/abonados/abonado.types'
 import { formatYearMonthEs } from '@/lib/month-bounds'
@@ -18,11 +28,13 @@ import type {
 } from '@/modules/settlements/settlement.types'
 import type { AbonadoActionResult } from './actions'
 import type { PreviewAbonadoSlotsInput, PreviewAbonadoSlotsResult } from './nuevo/actions'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ResponsiveList } from '@/components/ui/responsive-list'
-import { Th, Td, Tr } from '@/components/ui/table'
+import { ListCard, ListRow } from '@/components/ui/list-row'
+import { PhoneLink } from '@/components/ui/phone-link'
 import { formatArs, formatTime } from '@/lib/format'
-import { AbonadoStatusBadge } from './status-visual'
+import { abonadoStatusVisual } from './status-visual'
 import { toast } from '@/hooks/use-toast'
 import type {
   EditableCourt,
@@ -136,7 +148,20 @@ type Props = {
 const PILL =
   'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
 
-/** Cómo paga el turno fijo y qué parte ya está saldada. */
+/** Lo que cuesta el turno fijo, para el monto de la derecha. */
+function agreementLabel(a: AbonadoRow): string {
+  return a.billingMode === 'monthly'
+    ? a.agreedAmount > 0
+      ? `${formatArs(a.agreedAmount)} por mes`
+      : 'Por mes'
+    : a.billingMode === 'pack'
+      ? a.pricePerSession > 0
+        ? `${formatArs(a.pricePerSession)} por turno`
+        : 'Pack de turnos'
+      : formatArs(a.pricePerSession)
+}
+
+/** Qué parte del turno fijo ya está saldada. */
 function AbonadoAgreementInfo({
   abonado: a,
   coverage,
@@ -148,20 +173,8 @@ function AbonadoAgreementInfo({
   const remainingPack = coverage?.remainingPackSessions ?? 0
   const packTotal = coverage?.activePackTotalCredits ?? 0
 
-  const mainLabel =
-    a.billingMode === 'monthly'
-      ? a.agreedAmount > 0
-        ? `${formatArs(a.agreedAmount)} por mes`
-        : 'Por mes'
-      : a.billingMode === 'pack'
-        ? a.pricePerSession > 0
-          ? `${formatArs(a.pricePerSession)} por turno`
-          : 'Pack de turnos'
-        : formatArs(a.pricePerSession)
-
   return (
-    <div className="space-y-1">
-      <div className="font-medium tabular-nums text-foreground">{mainLabel}</div>
+    <span className="flex flex-wrap gap-1">
       {coveredMonths.length > 0 && (
         <span className={PILL}>Saldado: {coveredMonths.map(formatYearMonthEs).join(', ')}</span>
       )}
@@ -176,7 +189,7 @@ function AbonadoAgreementInfo({
           Mes sin saldar
         </span>
       )}
-    </div>
+    </span>
   )
 }
 
@@ -222,20 +235,14 @@ export function AbonadosList({
         }
         action={
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Link
-              href="/abonados/nuevo"
-              className="inline-flex h-10 items-center gap-2 justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
+            <Link href="/abonados/nuevo" data-icon-start="" className={buttonVariants()}>
+              <UserPlus aria-hidden="true" />
               Nuevo turno fijo
             </Link>
             {/* Un complejo que recién arranca suele traer los fijos en una planilla. */}
             {!filterLabel && (
-              <Link
-                href="/abonados/importar"
-                className="inline-flex h-11 md:h-10 items-center gap-2 justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
-              >
-                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              <Link href="/abonados/importar" className={buttonVariants({ variant: 'outline' })}>
+                <FileSpreadsheet aria-hidden="true" />
                 Importar planilla
               </Link>
             )}
@@ -247,77 +254,38 @@ export function AbonadosList({
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/10 p-3.5 text-xs text-blue-900 dark:text-blue-200">
-        <div className="flex items-center gap-2">
-          <Info className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-          <span>
-            <strong>¿Avisan que no vienen un día?</strong> Cancelá solo ese turno desde la{' '}
-            <strong>Grilla</strong> o la <strong>Agenda</strong>. El turno fijo sigue. Para cambiar
-            todas las fechas, usá <strong>Editar turno fijo</strong>.
-          </span>
-        </div>
-        <Link
-          href="/grilla"
-          className="shrink-0 font-semibold underline text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-100"
-        >
-          Ir a la Grilla
-        </Link>
-      </div>
+      <Notice
+        tone="info"
+        action={
+          <Link href="/grilla" className="shrink-0 font-semibold underline">
+            Ir a la Grilla
+          </Link>
+        }
+      >
+        <strong>¿Avisan que no vienen un día?</strong> Cancelá solo ese turno desde la{' '}
+        <strong>Grilla</strong> o la <strong>Agenda</strong>. El turno fijo sigue. Para cambiar
+        todas las fechas, usá <strong>Editar turno fijo</strong>.
+      </Notice>
 
-      <ResponsiveList
-        scrollLabel="Turnos fijos"
-        table={
-          <table className="w-full min-w-[640px] text-sm">
-            <thead>
-              <tr className="border-b border-border text-left">
-                <Th>Día / horario</Th>
-                <Th>Contacto</Th>
-                <Th align="right">Precio por turno</Th>
-                <Th>Estado</Th>
-                <Th>Acciones</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {abonados.map((a) => (
-                <AbonadoTableRow
-                  key={a.id}
-                  abonado={a}
-                  coverage={coverageById?.[a.id]}
-                  settleAction={settleAction}
-                  updateAgreementAction={updateAgreementAction}
-                  defaultYearMonth={defaultYearMonth}
-                  reactivateAction={reactivateAction}
-                  cancelAction={cancelAction}
-                  previewSlotsAction={previewSlotsAction}
-                  courts={courts}
-                  previewUpdateAction={previewUpdateAction}
-                  updateAction={updateAction}
-                />
-              ))}
-            </tbody>
-          </table>
-        }
-        cards={
-          <ul className="divide-y divide-border">
-            {abonados.map((a) => (
-              <AbonadoCard
-                key={a.id}
-                abonado={a}
-                coverage={coverageById?.[a.id]}
-                settleAction={settleAction}
-                updateAgreementAction={updateAgreementAction}
-                defaultYearMonth={defaultYearMonth}
-                reactivateAction={reactivateAction}
-                cancelAction={cancelAction}
-                previewSlotsAction={previewSlotsAction}
-                courts={courts}
-                previewUpdateAction={previewUpdateAction}
-                updateAction={updateAction}
-              />
-            ))}
-          </ul>
-        }
-      />
+      <ListCard title="Turnos fijos" meta={abonados.length} scrollLabel="Lista de turnos fijos">
+        {abonados.map((a) => (
+          <AbonadoListRow
+            key={a.id}
+            abonado={a}
+            courtName={courts.find((c) => c.id === a.courtId)?.name}
+            coverage={coverageById?.[a.id]}
+            settleAction={settleAction}
+            updateAgreementAction={updateAgreementAction}
+            defaultYearMonth={defaultYearMonth}
+            reactivateAction={reactivateAction}
+            cancelAction={cancelAction}
+            previewSlotsAction={previewSlotsAction}
+            courts={courts}
+            previewUpdateAction={previewUpdateAction}
+            updateAction={updateAction}
+          />
+        ))}
+      </ListCard>
     </div>
   )
 }
@@ -512,103 +480,143 @@ function AbonadoActionDialogs({
   )
 }
 
-function AbonadoTableRow({
+/**
+ * Las acciones de un turno fijo, para la fila de la tabla y la card (rediseño de botones
+ * 2026-12-03): editar y cancelar una fecha en contorno, cancelar el fijo en contorno rojo y
+ * reactivar en verde. Cada una con su ícono y su palabra.
+ */
+function AbonadoRowActions({
   abonado: a,
-  coverage,
-  ...serverActions
-}: { abonado: AbonadoRow; coverage?: AbonadoCoverageSummary } & AbonadoServerActions) {
-  const actions = useAbonadoActions(a, serverActions)
+  actions,
+  server,
+  size,
+}: {
+  abonado: AbonadoRow
+  actions: ReturnType<typeof useAbonadoActions>
+  server: AbonadoServerActions
+  size?: 'sm'
+}) {
   const isActive = a.status === 'active'
   const isPaused = a.status === 'paused'
+  if (!isActive && !isPaused) return null
+  const disabled = actions.isPending
+  return (
+    <>
+      {isActive && (
+        <>
+          {server.settleAction && (
+            <Button
+              type="button"
+              variant="outline"
+              size={size}
+              disabled={disabled}
+              onClick={() => actions.openDialog('settle')}
+            >
+              <Wallet aria-hidden="true" />
+              Cobrar o saldar
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size={size}
+            disabled={disabled}
+            onClick={() => actions.openDialog('edit')}
+          >
+            <Pencil aria-hidden="true" />
+            Editar turno fijo
+          </Button>
+          {server.updateAgreementAction && (
+            <Button
+              type="button"
+              variant="outline"
+              size={size}
+              disabled={disabled}
+              onClick={() => actions.openDialog('agreement')}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Cómo paga
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size={size}
+            disabled={disabled}
+            onClick={() => actions.openDialog('cancel-single')}
+          >
+            <CalendarX aria-hidden="true" />
+            Cancelar una sola fecha
+          </Button>
+        </>
+      )}
+      {isPaused && (
+        <Button
+          type="button"
+          size={size}
+          disabled={disabled}
+          onClick={() => void actions.openReactivate()}
+        >
+          <RotateCcw aria-hidden="true" />
+          Reactivar
+        </Button>
+      )}
+      <Button
+        type="button"
+        variant="destructive"
+        size={size}
+        disabled={disabled}
+        onClick={() => actions.openDialog('cancel')}
+      >
+        <XCircle aria-hidden="true" />
+        Cancelar turno fijo
+      </Button>
+    </>
+  )
+}
+
+/**
+ * Un turno fijo en la lista (tarjetas y listas, 2026-12-05): franja y palabra del estado, el día
+ * y el horario de título, quién y la cancha abajo, el teléfono, el precio a la derecha y los
+ * botones decididos en `actions` (uno por renglón en el teléfono, en fila en la compu).
+ */
+function AbonadoListRow({
+  abonado: a,
+  courtName,
+  coverage,
+  ...serverActions
+}: {
+  abonado: AbonadoRow
+  courtName?: string
+  coverage?: AbonadoCoverageSummary
+} & AbonadoServerActions) {
+  const actions = useAbonadoActions(a, serverActions)
+  const visual = abonadoStatusVisual(a.status)
+  const isOpen = a.status === 'active' || a.status === 'paused'
+  const hasExtras =
+    (coverage?.coveredMonths.length ?? 0) > 0 ||
+    (coverage?.remainingPackSessions ?? 0) > 0 ||
+    a.billingMode === 'monthly'
 
   return (
     <>
-      <Tr className="border-b border-border last:border-0">
-        <Td className="font-medium tabular-nums">
-          {DAY_NAMES[a.dayOfWeek]} {formatTime(a.timeStart)}–{formatTime(a.timeEnd)}
-        </Td>
-        <Td>
-          <div>{a.contactName}</div>
-          <div className="text-muted-foreground text-xs">{a.contactPhone}</div>
-        </Td>
-        <Td numeric>
-          <AbonadoAgreementInfo abonado={a} coverage={coverage} />
-        </Td>
-        <Td>
-          <AbonadoStatusBadge status={a.status} />
-        </Td>
-        <Td className="space-x-3">
-          {isActive && (
-            <>
-              {serverActions.settleAction && (
-                <button
-                  type="button"
-                  disabled={actions.isPending}
-                  onClick={() => actions.openDialog('settle')}
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Cobrar o saldar
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={actions.isPending}
-                onClick={() => actions.openDialog('edit')}
-                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Editar turno fijo
-              </button>
-              {serverActions.updateAgreementAction && (
-                <button
-                  type="button"
-                  disabled={actions.isPending}
-                  onClick={() => actions.openDialog('agreement')}
-                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Cómo paga
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={actions.isPending}
-                onClick={() => actions.openDialog('cancel-single')}
-                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Cancelar una sola fecha
-              </button>
-              <button
-                type="button"
-                disabled={actions.isPending}
-                onClick={() => actions.openDialog('cancel')}
-                className="text-xs font-medium text-red-700 dark:text-red-300 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Cancelar turno fijo
-              </button>
-            </>
-          )}
-          {isPaused && (
-            <>
-              <button
-                type="button"
-                disabled={actions.isPending}
-                onClick={() => void actions.openReactivate()}
-                className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Reactivar
-              </button>
-              <button
-                type="button"
-                disabled={actions.isPending}
-                onClick={() => actions.openDialog('cancel')}
-                className="text-xs font-medium text-red-700 dark:text-red-300 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Cancelar turno fijo
-              </button>
-            </>
-          )}
-        </Td>
-      </Tr>
-
+      <ListRow
+        title={`${DAY_NAMES[a.dayOfWeek]} ${formatTime(a.timeStart)}–${formatTime(a.timeEnd)}`}
+        subtitle={[a.contactName, courtName].filter(Boolean).join(' · ')}
+        below={
+          <>
+            {a.contactPhone && <PhoneLink phone={a.contactPhone} className="text-xs" />}
+            {hasExtras && <AbonadoAgreementInfo abonado={a} coverage={coverage} />}
+          </>
+        }
+        amount={{ text: agreementLabel(a) }}
+        status={{ text: visual.label, tone: visual.tone }}
+        actions={
+          isOpen ? (
+            <AbonadoRowActions abonado={a} actions={actions} server={serverActions} />
+          ) : undefined
+        }
+      />
       <AbonadoActionDialogs
         abonado={a}
         actions={actions}
@@ -616,105 +624,5 @@ function AbonadoTableRow({
         coverage={coverage}
       />
     </>
-  )
-}
-
-/** Card mobile (<640px): mismos datos y acciones que la fila, con touch targets de 44px. */
-function AbonadoCard({
-  abonado: a,
-  coverage,
-  ...serverActions
-}: { abonado: AbonadoRow; coverage?: AbonadoCoverageSummary } & AbonadoServerActions) {
-  const actions = useAbonadoActions(a, serverActions)
-  const isActive = a.status === 'active'
-  const isPaused = a.status === 'paused'
-
-  const actionButtonClass =
-    'min-h-11 flex-1 rounded-md border border-border bg-card px-3 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed'
-
-  return (
-    <li className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-medium tabular-nums text-foreground">
-            {DAY_NAMES[a.dayOfWeek]} {formatTime(a.timeStart)}–{formatTime(a.timeEnd)}
-          </p>
-          <p className="mt-0.5 truncate text-sm text-foreground">{a.contactName}</p>
-          <p className="text-xs text-muted-foreground">{a.contactPhone}</p>
-        </div>
-        <AbonadoStatusBadge status={a.status} />
-      </div>
-      <div className="text-sm text-muted-foreground">
-        <AbonadoAgreementInfo abonado={a} coverage={coverage} />
-      </div>
-      {(isActive || isPaused) && (
-        <div className="flex flex-wrap gap-2">
-          {isActive && (
-            <>
-              {serverActions.settleAction && (
-                <button
-                  type="button"
-                  disabled={actions.isPending}
-                  onClick={() => actions.openDialog('settle')}
-                  className={`${actionButtonClass} font-semibold text-emerald-700 dark:text-emerald-400`}
-                >
-                  Cobrar o saldar
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={actions.isPending}
-                onClick={() => actions.openDialog('edit')}
-                className={`${actionButtonClass} text-blue-600 dark:text-blue-400`}
-              >
-                Editar turno fijo
-              </button>
-              {serverActions.updateAgreementAction && (
-                <button
-                  type="button"
-                  disabled={actions.isPending}
-                  onClick={() => actions.openDialog('agreement')}
-                  className={`${actionButtonClass} text-blue-600 dark:text-blue-400`}
-                >
-                  Cómo paga
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={actions.isPending}
-                onClick={() => actions.openDialog('cancel-single')}
-                className={`${actionButtonClass} text-blue-600 dark:text-blue-400`}
-              >
-                Cancelar una sola fecha
-              </button>
-            </>
-          )}
-          {isPaused && (
-            <button
-              type="button"
-              disabled={actions.isPending}
-              onClick={() => void actions.openReactivate()}
-              className={`${actionButtonClass} text-emerald-700 dark:text-emerald-400`}
-            >
-              Reactivar
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={actions.isPending}
-            onClick={() => actions.openDialog('cancel')}
-            className={`${actionButtonClass} text-red-700 dark:text-red-300`}
-          >
-            Cancelar turno fijo
-          </button>
-        </div>
-      )}
-      <AbonadoActionDialogs
-        abonado={a}
-        actions={actions}
-        server={serverActions}
-        coverage={coverage}
-      />
-    </li>
   )
 }

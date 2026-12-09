@@ -1,10 +1,12 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { Phone } from 'lucide-react'
+import { useActionState } from 'react'
+import { Check, Phone } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PhoneInput } from '@/components/ui/phone-input'
 import type { UpdateTenantContactResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 type UpdateTenantContactAction = (
   prevState: UpdateTenantContactResult,
@@ -33,10 +35,7 @@ export function TenantContactForm({
   action: UpdateTenantContactAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
-  // Mismo patrón que ReservasPolicyForm: sin esto, `state.success` sigue en
-  // `true` desde el estado inicial y el mensaje de éxito aparecería ANTES de
-  // que el dueño toque el form.
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Contacto guardado.')
 
   return (
     <div className="card-premium rounded-xl p-4 lg:p-6">
@@ -52,11 +51,7 @@ export function TenantContactForm({
         </div>
       </div>
 
-      <form
-        action={formAction}
-        onSubmit={() => setDidSubmit(true)}
-        className="mt-4 lg:mt-6 max-w-md space-y-3 lg:space-y-4"
-      >
+      <form action={formAction} className="mt-4 lg:mt-6 max-w-md space-y-3 lg:space-y-4">
         <PhoneInput
           id="tenant-contact-phone"
           name="phone"
@@ -93,20 +88,12 @@ export function TenantContactForm({
           />
         </div>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar contacto</SubmitButton>
+        {!state.success && <Notice tone="error">{state.error}</Notice>}
 
-        <div aria-live="polite">
-          {!state.success && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
-          {didSubmit && state.success && (
-            <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-              Contacto guardado.
-            </p>
-          )}
-        </div>
+        <SubmitButton pendingLabel="Guardando…">
+          <Check aria-hidden="true" />
+          Guardar contacto
+        </SubmitButton>
       </form>
     </div>
   )

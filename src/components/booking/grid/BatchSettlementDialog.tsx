@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, CheckCircle2 } from 'lucide-react'
+import { CheckCircleIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import {
   Dialog,
@@ -258,7 +258,7 @@ export function BatchSettlementDialog({
                 placeholder="0"
               />
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />
+                <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />
                 Marca todos los turnos elegidos como saldados sin crear movimientos en Caja hoy.
               </p>
             </div>
@@ -273,7 +273,7 @@ export function BatchSettlementDialog({
             <>
               <SlideToConfirm
                 label={linesTotal > 0 ? `Cobrar ${formatArs(linesTotal)}` : 'Cobrar'}
-                icon={<Check aria-hidden className="size-4.5" strokeWidth={2.5} />}
+                icon={<CheckIcon aria-hidden className="size-4.5" />}
                 onConfirm={async () => {
                   setCharging(true)
                   try {

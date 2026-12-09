@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { ArrowSquareOutIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { requireAdminStaff } from '@/modules/staff/guards'
 import { getProfileGaps } from '@/modules/tenants/setup-gaps'
@@ -58,7 +58,7 @@ export default async function PerfilPage() {
               className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               Ver mi página
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowSquareOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
           <PerfilImagesForm

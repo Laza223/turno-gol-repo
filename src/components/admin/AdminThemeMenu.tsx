@@ -1,7 +1,7 @@
 'use client'
 
 import { useTheme } from 'next-themes'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react/ssr'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { useHydrated } from '@/hooks/use-client-value'
@@ -21,7 +21,13 @@ export function AdminThemeMenu() {
   const { theme, resolvedTheme } = useTheme()
   const mounted = useHydrated()
 
-  const Icon = !mounted ? Sun : theme === 'system' ? Monitor : resolvedTheme === 'dark' ? Moon : Sun
+  const Icon = !mounted
+    ? SunIcon
+    : theme === 'system'
+      ? MonitorIcon
+      : resolvedTheme === 'dark'
+        ? MoonIcon
+        : SunIcon
 
   return (
     <Popover>

@@ -1,4 +1,4 @@
-import { CalendarClock, MapPin } from 'lucide-react'
+import { CalendarDotsIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -48,7 +48,7 @@ export function ComplexBuildCard({ name, place, courts, hours, fromPrice }: Prop
           key={place}
           className="signup-pop mt-1 flex items-center gap-1.5 truncate text-sm text-muted-foreground"
         >
-          <MapPin className="size-3.5 shrink-0" aria-hidden />
+          <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{place}</span>
         </p>
       ) : (
@@ -67,7 +67,7 @@ export function ComplexBuildCard({ name, place, courts, hours, fromPrice }: Prop
         )}
         {hours ? (
           <Chip key={`${hours.openHour}-${hours.closeHour}`}>
-            <CalendarClock className="size-3.5" aria-hidden />
+            <CalendarDotsIcon className="size-3.5" aria-hidden />
             {hh(hours.openHour)} a {hh(hours.closeHour)}
           </Chip>
         ) : (

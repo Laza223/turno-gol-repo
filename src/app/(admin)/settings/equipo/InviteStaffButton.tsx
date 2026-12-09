@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { UserPlus } from 'lucide-react'
+import { UserPlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { TitleBarAction } from '@/components/layout/admin-title-bar'
 import type { StaffActionResult } from './actions'
@@ -35,10 +35,10 @@ export function InviteStaffButton({
   return (
     <>
       {bar ? (
-        <TitleBarAction label={label} icon={<UserPlus />} onClick={() => setOpen(true)} />
+        <TitleBarAction label={label} icon={<UserPlusIcon />} onClick={() => setOpen(true)} />
       ) : (
         <Button type="button" onClick={() => setOpen(true)}>
-          <UserPlus aria-hidden="true" />
+          <UserPlusIcon aria-hidden="true" />
           {label}
         </Button>
       )}

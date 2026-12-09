@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { Mail } from 'lucide-react'
+import { EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { expect, within } from 'storybook/test'
 import { Button } from './button'
 import { FieldError } from './field-error'
@@ -97,7 +97,7 @@ export const BandaConIcono: Story = {
   args: {
     tone: 'warning',
     band: true,
-    icon: Mail,
+    icon: EnvelopeIcon,
     title: 'Confirmá tu mail.',
     children: 'Tocá el link que te mandamos a marcelo@complejo.com. Tu complejo funciona normal.',
     action: (

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, Plus } from 'lucide-react'
+import { CaretLeftIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { BackLink, BACK_ICON_CLASS } from '@/components/admin/BackLink'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -142,7 +142,7 @@ function BackButton({ back }: { back: AdminTitleBack }) {
       aria-label={`Volver a ${back.label}`}
       className={BACK_ICON_CLASS}
     >
-      <ChevronLeft className="h-6 w-6" aria-hidden />
+      <CaretLeftIcon className="h-6 w-6" aria-hidden />
     </button>
   )
 }
@@ -166,7 +166,7 @@ function DeskBack({ back }: { back: AdminTitleBack }) {
       disabled={back.disabled}
       className={DESK_BACK_CLASS}
     >
-      <ChevronLeft className="h-4 w-4" aria-hidden />
+      <CaretLeftIcon className="h-4 w-4" aria-hidden />
       {text}
     </button>
   )
@@ -178,7 +178,7 @@ function DeskBack({ back }: { back: AdminTitleBack }) {
  */
 export function TitleBarAction({
   label,
-  icon = <Plus />,
+  icon = <PlusIcon />,
   href,
   onClick,
 }: {

@@ -1,7 +1,12 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronsRight, Loader2 } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  CaretDoubleRightIcon,
+  CheckIcon,
+  SpinnerGapIcon,
+} from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import { cn } from '@/lib/utils'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -232,13 +237,13 @@ function useSlideGesture({
 
 /** Lo que lleva el círculo: girando mientras corre, el tilde al terminar, si no la flecha o el ícono. */
 function KnobIcon({ busy, done, icon }: { busy: boolean; done: boolean; icon?: React.ReactNode }) {
-  if (busy) return <Loader2 className="size-6 animate-spin" />
-  if (done) return <Check className="size-7" strokeWidth={2.75} />
+  if (busy) return <SpinnerGapIcon className="size-6 animate-spin" />
+  if (done) return <CheckIcon className="size-7" />
   return (
     <>
-      <ArrowRight className="size-6 pointer-fine:hidden" strokeWidth={2.5} />
+      <ArrowRightIcon className="size-6 pointer-fine:hidden" />
       <span className="hidden pointer-fine:contents">
-        {icon ?? <ArrowRight className="size-4.5" strokeWidth={2.5} />}
+        {icon ?? <ArrowRightIcon className="size-4.5" />}
       </span>
     </>
   )
@@ -458,7 +463,7 @@ export function SlideToConfirm({
           textClassName={t.text}
           detailClassName={t.detail}
         />
-        <ChevronsRight
+        <CaretDoubleRightIcon
           aria-hidden
           className={cn(
             'relative mr-4 size-5 shrink-0 transition-opacity pointer-fine:hidden',

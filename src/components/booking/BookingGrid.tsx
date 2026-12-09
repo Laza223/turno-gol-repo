@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { CheckCheck, X } from 'lucide-react'
+import { ChecksIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { computeArtNow, useArtNow } from '@/hooks/use-art-now'
 import { useNowMs, useNowMsAfterHydration } from '@/hooks/use-now'
@@ -515,7 +515,7 @@ export function BookingGrid({
               </Button>
             )}
             <Button type="button" variant="outline" size="sm" onClick={toggleBatchMode}>
-              <X aria-hidden />
+              <XIcon aria-hidden />
               Salir
             </Button>
             {/* Abre el saldado: verde con el ícono en círculo (rediseño de botones 2026-12-03). */}
@@ -526,7 +526,7 @@ export function BookingGrid({
               disabled={selectedBatchBookings.length === 0}
               onClick={() => setBatchDialogOpen(true)}
             >
-              <CheckCheck aria-hidden />
+              <ChecksIcon aria-hidden />
               Saldar seleccionados
             </Button>
           </div>

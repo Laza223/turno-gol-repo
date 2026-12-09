@@ -1,4 +1,4 @@
-import { ChevronRight, Undo2, Unplug, XCircle } from 'lucide-react'
+import { ArrowUUpLeftIcon, CaretRightIcon, PlugsIcon, XCircleIcon } from '@phosphor-icons/react/ssr'
 import { ListCard, ListRow, LIST_ROW_PAD, rowStripe } from '@/components/ui/list-row'
 import { TONE_BADGE, type StatusTone } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -20,9 +20,9 @@ const TONE_BY_KIND: Record<AttentionItem['kind'], StatusTone> = {
 }
 
 const ICON_BY_KIND = {
-  mp_disconnected: Unplug,
-  failed_deposit: XCircle,
-  pending_refunds: Undo2,
+  mp_disconnected: PlugsIcon,
+  failed_deposit: XCircleIcon,
+  pending_refunds: ArrowUUpLeftIcon,
 } as const
 
 /** Renglón principal: quién y dónde, o cuántas devoluciones (el monto va a la derecha). */
@@ -159,7 +159,7 @@ export function NeedsAttention({
                     {subtitleFor(item, nowMs, isAdmin)}
                   </span>
                 </span>
-                <ChevronRight
+                <CaretRightIcon
                   aria-hidden
                   className="size-5 shrink-0 self-center text-muted-foreground/70"
                 />

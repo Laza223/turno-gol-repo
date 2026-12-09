@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
-import { Minus, Plus } from 'lucide-react'
+import { MinusIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
@@ -126,7 +126,7 @@ export default function CalculadoraClavo({
                 aria-label="Un turno colgado menos por semana"
                 className={cn(buttonVariants({ variant: 'pill-chip', size: 'pill-icon' }))}
               >
-                <Minus className="h-4 w-4" aria-hidden />
+                <MinusIcon className="h-4 w-4" aria-hidden />
               </button>
               <span
                 aria-labelledby="clavos-label"
@@ -144,7 +144,7 @@ export default function CalculadoraClavo({
                 aria-label="Un turno colgado más por semana"
                 className={cn(buttonVariants({ variant: 'pill-chip', size: 'pill-icon' }))}
               >
-                <Plus className="h-4 w-4" aria-hidden />
+                <PlusIcon className="h-4 w-4" aria-hidden />
               </button>
             </div>
           </div>

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
-import { CircleX } from 'lucide-react'
+import { XCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
 import '@/components/world/portal-app.css'
@@ -148,7 +148,7 @@ export function CancelBookingButton({
         data-ghost
         className="pa-push"
       >
-        <CircleX aria-hidden />
+        <XCircleIcon aria-hidden />
         Cancelar
       </Button>
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Plus, X } from 'lucide-react'
+import { PlusIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { MoneyInput } from '@/components/ui/money-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
@@ -33,7 +33,7 @@ export function ChargeToggle({
         disabled={disabled}
         className="inline-flex h-12 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-foreground/30 bg-card px-3.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 md:h-10"
       >
-        <Plus className="size-4" aria-hidden />
+        <PlusIcon className="size-4" aria-hidden />
         Cobrar ahora
       </button>
     )
@@ -50,7 +50,7 @@ export function ChargeToggle({
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
         )}
       >
-        <X className="size-3.5" aria-hidden />
+        <XIcon className="size-3.5" aria-hidden />
       </button>
     </span>
   )

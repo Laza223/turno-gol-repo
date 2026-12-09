@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Check, Plus } from 'lucide-react'
+import { CheckIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { gridMoneyVisual } from '@/lib/booking/slot-visual'
 import { TONE_BORDER, TONE_TEXT, TONE_TINT } from '@/lib/status-tone'
@@ -223,7 +223,7 @@ function BookingCardComponent({
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         )}
       >
-        <Plus
+        <PlusIcon
           aria-hidden
           className={cn(
             'h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors duration-150 lg:h-4 lg:w-4',
@@ -329,7 +329,7 @@ function BookingCardComponent({
               : 'border-border bg-background/90 text-transparent',
           )}
         >
-          <Check className="h-3 w-3" />
+          <CheckIcon className="h-3 w-3" />
         </span>
       )}
       {unseen && !canBatchPick && (

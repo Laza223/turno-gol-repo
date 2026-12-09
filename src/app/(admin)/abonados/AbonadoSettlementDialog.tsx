@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import {
   Dialog,
   DialogBody,
@@ -362,7 +362,7 @@ export function AbonadoSettlementDialog({
                 Cancelar
               </Button>
               <Button type="submit" className="min-w-0 flex-1" disabled={isPending}>
-                <Check aria-hidden />
+                <CheckIcon aria-hidden />
                 {isPending
                   ? 'Guardando…'
                   : paymentOrigin === 'caja'

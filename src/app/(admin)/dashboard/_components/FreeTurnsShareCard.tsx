@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import dynamic from 'next/dynamic'
-import { Download, Share2 } from 'lucide-react'
+import { DownloadSimpleIcon, ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -307,9 +307,9 @@ function FreeTurnsActions({
     <>
       <Button className={FLAT} onClick={image.canShare ? onShare : onDownload}>
         {image.canShare ? (
-          <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
+          <ShareNetworkIcon className="mr-2 h-4 w-4" aria-hidden="true" />
         ) : (
-          <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+          <DownloadSimpleIcon className="mr-2 h-4 w-4" aria-hidden="true" />
         )}
         {image.canShare ? 'Compartir imagen' : 'Descargar imagen'}
       </Button>

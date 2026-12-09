@@ -1,6 +1,6 @@
 /**
- * Glifo de Instagram (cámara de contorno), inline — lucide-react no trae marcas
- * de terceros.
+ * Glifo de Instagram (cámara de contorno), inline — las librerías de íconos
+ * genéricas no traen marcas de terceros.
  *
  * Es el trazo monocromo, no el degradado de la app: va en una fila de links de
  * pie de página donde todo lo demás es del color del texto, y un logo a todo

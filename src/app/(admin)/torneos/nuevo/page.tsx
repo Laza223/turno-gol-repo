@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { ArrowLeftIcon, TrophyIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { isFeatureEnabled } from '@/shared/feature-flags'
@@ -27,7 +27,7 @@ export default async function NuevoTorneoPage() {
         href="/torneos"
         className="inline-flex max-lg:hidden items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
         Volver a Torneos
       </Link>
 
@@ -36,7 +36,7 @@ export default async function NuevoTorneoPage() {
         topBarBack={{ href: '/torneos', label: 'Torneos' }}
         title="Nuevo torneo"
         subtitle="Los horarios y los equipos se cargan después"
-        icon={<Trophy className="h-6 w-6" aria-hidden="true" />}
+        icon={<TrophyIcon className="h-6 w-6" aria-hidden="true" />}
       />
 
       <div className="max-w-2xl">

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { LayoutGrid, Users } from 'lucide-react'
+import { GridFourIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { Button } from './button'
 import { EmptyState } from './empty-state'
 
@@ -28,12 +28,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const ConIcono: Story = { args: { icon: LayoutGrid } }
+export const ConIcono: Story = { args: { icon: GridFourIcon } }
 
 /** `illustration` (SVG decorativo) tiene precedencia sobre `icon` cuando ambos se pasan. */
 export const ConIlustracion: Story = {
   args: {
-    icon: LayoutGrid,
+    icon: GridFourIcon,
     illustration: (
       <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
         <circle
@@ -63,7 +63,7 @@ export const SinDescripcion: Story = { args: { description: undefined } }
 /** `action` es un `ReactNode` inyectado — típicamente un `Link` o `Button`. */
 export const ConAccion: Story = {
   args: {
-    icon: Users,
+    icon: UsersIcon,
     title: 'Sin jugadores vinculados',
     description: 'Aparecen cuando alguien reserva online o lo cargás como abonado.',
     action: <Button size="sm">+ Nuevo abonado</Button>,

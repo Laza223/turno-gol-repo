@@ -8,7 +8,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Search, X } from 'lucide-react'
+import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
@@ -121,7 +121,7 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
     const id = `${searchId}-${idSuffix}`
     return (
       <div className="relative min-w-0 flex-1 lg:max-w-64">
-        <Search
+        <MagnifyingGlassIcon
           aria-hidden
           className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
         />
@@ -146,7 +146,7 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
                 aria-label="Limpiar búsqueda"
                 className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:h-6 lg:w-6"
               >
-                <X aria-hidden className="h-4 w-4" />
+                <XIcon aria-hidden className="h-4 w-4" />
               </button>
             </TooltipTrigger>
             <TooltipContent>Limpiar búsqueda</TooltipContent>

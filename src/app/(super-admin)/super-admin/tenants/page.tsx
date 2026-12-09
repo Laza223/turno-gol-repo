@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Building2, Plus } from 'lucide-react'
+import { BuildingsIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
@@ -65,14 +65,14 @@ export default async function SuperAdminTenantsPage(props: {
         title="Complejos"
         subtitle={`${result.total} complejo${result.total === 1 ? '' : 's'}`}
         icon={
-          <Building2
+          <BuildingsIcon
             className="h-6 w-6 text-emerald-700 dark:text-emerald-400"
             aria-hidden="true"
           />
         }
         actions={
           <Link href="/super-admin/tenants/nuevo" className={buttonVariants()}>
-            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            <PlusIcon className="mr-2 h-4 w-4" aria-hidden="true" />
             Dar de alta
           </Link>
         }

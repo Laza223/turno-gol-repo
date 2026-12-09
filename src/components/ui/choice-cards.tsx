@@ -1,7 +1,7 @@
 'use client'
 
 import type * as React from 'react'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 export type ChoiceOption<V extends string> = {
@@ -93,7 +93,7 @@ export function ChoiceCards<V extends string>({
                   : 'border-input text-transparent',
               )}
             >
-              <Check className="h-4 w-4" />
+              <CheckIcon className="h-4 w-4" />
             </span>
           </button>
         )

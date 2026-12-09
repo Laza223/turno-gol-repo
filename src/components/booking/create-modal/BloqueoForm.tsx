@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Ban } from 'lucide-react'
+import { ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { DialogBody } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -230,7 +230,7 @@ export function BloqueoForm({
 
       <FormFooter
         label={wholeDay ? 'Bloquear todo el día' : 'Bloquear cancha'}
-        icon={<Ban aria-hidden />}
+        icon={<ProhibitIcon aria-hidden />}
         tone="neutral"
         onCancel={onClose}
         isPending={isPending}

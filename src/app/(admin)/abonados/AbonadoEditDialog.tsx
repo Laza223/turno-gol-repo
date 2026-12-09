@@ -15,7 +15,7 @@ import {
 import { FormField, ModalSection, fieldDescription } from '@/components/ui/form-field'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -307,7 +307,7 @@ export function AbonadoEditDialog({
               <details className="group" open={slotChanges}>
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
                   Día, horario y cancha
-                  <ChevronDown
+                  <CaretDownIcon
                     className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
                     aria-hidden="true"
                   />

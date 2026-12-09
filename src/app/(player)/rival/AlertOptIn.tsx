@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { BellRing } from 'lucide-react'
+import { BellRingingIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SelectMenu } from '@/components/ui/select-menu'
@@ -106,7 +106,7 @@ function AlertButtons({
         aria-busy={pending}
         className={RIVAL_GHOST}
       >
-        <BellRing className="size-4" aria-hidden />
+        <BellRingingIcon className="size-4" aria-hidden />
         <SubmitLabel subPending={subPending} alreadyOn={alreadyOn} />
       </Button>
       {alreadyOn && (

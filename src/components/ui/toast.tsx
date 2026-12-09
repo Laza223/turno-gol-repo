@@ -2,7 +2,8 @@
 
 import * as React from 'react'
 import * as ToastPrimitives from '@radix-ui/react-toast'
-import { AlertCircle, CheckCircle2, Info, X, type LucideIcon } from 'lucide-react'
+import { CheckCircleIcon, InfoIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import { buttonVariants } from '@/components/ui/button'
 import { TONE_ICON } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -71,16 +72,16 @@ const Toast = React.forwardRef<
 ))
 Toast.displayName = ToastPrimitives.Root.displayName
 
-const TOAST_ICON: Record<ToastVariant, { icon: LucideIcon; circle: string; ink: string }> = {
-  default: { icon: Info, circle: 'bg-muted', ink: TONE_ICON.neutral },
+const TOAST_ICON: Record<ToastVariant, { icon: Icon; circle: string; ink: string }> = {
+  default: { icon: InfoIcon, circle: 'bg-muted', ink: TONE_ICON.neutral },
   // Tintes opacos en claro: uno translúcido sobre el velo de un diálogo queda turbio.
   success: {
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     circle: 'bg-emerald-50 dark:bg-success/15',
     ink: TONE_ICON.success,
   },
   destructive: {
-    icon: AlertCircle,
+    icon: WarningCircleIcon,
     circle: 'bg-red-50 dark:bg-destructive/15',
     ink: TONE_ICON.destructive,
   },
@@ -132,7 +133,7 @@ const ToastClose = React.forwardRef<
     toast-close=""
     {...props}
   >
-    <X className="h-4 w-4" aria-hidden="true" />
+    <XIcon className="h-4 w-4" aria-hidden="true" />
   </ToastPrimitives.Close>
 ))
 ToastClose.displayName = ToastPrimitives.Close.displayName

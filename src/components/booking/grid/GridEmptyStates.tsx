@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Clock, LayoutGrid, MoonStar, Plus } from 'lucide-react'
+import { ClockIcon, GridFourIcon, MoonStarsIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Notice } from '@/components/ui/notice'
@@ -33,12 +33,12 @@ export function GridOfflineBanner() {
 export function NoCourtsEmptyState() {
   return (
     <EmptyState
-      icon={LayoutGrid}
+      icon={GridFourIcon}
       title="Todavía no cargaste canchas"
       description="Agregá al menos una cancha para empezar a tomar turnos."
       action={
         <Link href="/canchas" data-icon-start="" className={buttonVariants()}>
-          <Plus aria-hidden />
+          <PlusIcon aria-hidden />
           Agregar cancha
         </Link>
       }
@@ -57,12 +57,12 @@ export function NoCourtsEmptyState() {
 export function ClosedDayEmptyState() {
   return (
     <EmptyState
-      icon={MoonStar}
+      icon={MoonStarsIcon}
       title="Cerrado este día"
       description="Según tus horarios, el complejo no abre este día."
       action={
         <Link href="/settings/horarios" className={buttonVariants({ variant: 'outline' })}>
-          <Clock aria-hidden />
+          <ClockIcon aria-hidden />
           Cambiar horarios
         </Link>
       }

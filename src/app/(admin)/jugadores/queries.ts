@@ -3,6 +3,7 @@ import type { DbTx } from '@/shared/db/client'
 import { normalizePlayerTags, type PlayerTag } from '@/modules/relationships/player-tags'
 import {
   PLAYER_PHONE_HINT_COLUMN,
+  REMOVED_CONTACT_NAME,
   significantPhoneSql,
   suggestionPhoneSql,
 } from '@/modules/relationships/contact-identity'
@@ -250,6 +251,8 @@ export async function listTenantClients(
       FROM abonados a
       WHERE a.tenant_id = ${tenantId}
         AND a.player_id IS NULL
+        -- El fijo dado de baja de una cuenta eliminada ya no es nadie: no se lista.
+        AND NOT (a.status = 'canceled' AND a.contact_name = ${REMOVED_CONTACT_NAME})
         ${contactSearchCond(filters.q)}
     ),
     grouped AS (

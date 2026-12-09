@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
-import { Banknote } from 'lucide-react'
+import { MoneyIcon } from '@phosphor-icons/react/ssr'
 import { MetricCard } from './metric-card'
 
 /** Mismo fondo que dashboard/page.tsx: KPIs sobre `content-area-gradient` en un grid de 4. */
@@ -21,7 +21,7 @@ const meta = {
   args: {
     label: 'Caja de hoy',
     value: '$ 45.000',
-    icon: <Banknote className="h-5 w-5" aria-hidden="true" />,
+    icon: <MoneyIcon className="h-5 w-5" aria-hidden="true" />,
     sub: 'Ingresos $ 60.000 · Egresos $ 15.000',
   },
 } satisfies Meta<typeof MetricCard>

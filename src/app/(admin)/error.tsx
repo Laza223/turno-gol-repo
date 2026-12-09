@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { LayoutDashboard } from 'lucide-react'
+import { SquaresFourIcon } from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import { ErrorState } from '@/components/ui/error-state'
 
@@ -29,7 +29,7 @@ export default function AdminError({
       onRetry={reset}
       secondaryHref="/dashboard"
       secondaryLabel="Volver a Hoy"
-      secondaryIcon={LayoutDashboard}
+      secondaryIcon={SquaresFourIcon}
     />
   )
 }

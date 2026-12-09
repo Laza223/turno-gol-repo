@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { DownloadSimpleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -67,7 +67,7 @@ export function ExportCsvButton({ from, to, className }: ExportCsvButtonProps) {
       isLoading={downloading}
       className={cn('gap-1.5', className)}
     >
-      {!downloading && <Download className="h-4 w-4" aria-hidden="true" />}
+      {!downloading && <DownloadSimpleIcon className="h-4 w-4" aria-hidden="true" />}
       Descargar CSV
     </Button>
   )

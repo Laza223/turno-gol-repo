@@ -153,7 +153,7 @@ export default async function OnboardingSummaryPage() {
           </Block>
         </div>
 
-        <div className={ACTION_BAR_CLASS}>
+        <div data-hide-while-typing="" className={ACTION_BAR_CLASS}>
           <SubmitButton className="flex-1" pendingLabel="Abriendo tu complejo…">
             Abrir mi complejo
           </SubmitButton>

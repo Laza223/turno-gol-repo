@@ -3,7 +3,7 @@
 import { Suspense, useActionState, useEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { CheckCircle2, Mail } from 'lucide-react'
+import { CheckCircleIcon, EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -145,7 +145,7 @@ function DeletedNotice() {
       role="status"
       className="pa-auth__alt glass rv-rise flex items-start justify-start gap-3 text-left text-sm"
     >
-      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-portal-green" aria-hidden />
+      <CheckCircleIcon className="mt-0.5 size-5 shrink-0 text-portal-green" aria-hidden />
       <div>
         <p className="font-semibold text-portal-ink">Tu cuenta fue eliminada</p>
         <p className="mt-0.5 text-portal-muted">
@@ -349,7 +349,7 @@ function SentPanel({
   return (
     <div className="rv-swap grid w-full justify-items-center gap-5">
       <span className="rv-badge rv-tap mb-0">
-        <Mail aria-hidden />
+        <EnvelopeIcon aria-hidden />
       </span>
       <div>
         <h1 ref={heading} tabIndex={-1} className="pa-auth__title outline-hidden">

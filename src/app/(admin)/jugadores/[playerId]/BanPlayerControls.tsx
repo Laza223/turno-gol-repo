@@ -2,7 +2,7 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
-import { Ban, LockOpen } from 'lucide-react'
+import { LockOpenIcon, ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BanPlayerDialog, type BanPlayerFn } from '@/components/admin/BanPlayerDialog'
@@ -54,7 +54,7 @@ export function BanPlayerControls({
     return (
       <>
         <Button type="button" variant="outline" onClick={() => setLiftOpen(true)}>
-          <LockOpen aria-hidden="true" />
+          <LockOpenIcon aria-hidden="true" />
           Levantar bloqueo
         </Button>
         <ConfirmDialog
@@ -74,7 +74,7 @@ export function BanPlayerControls({
     <>
       {/* Peligroso: contorno rojo con ícono (rediseño de botones 2026-12-03). */}
       <Button type="button" variant="destructive" onClick={() => setBanOpen(true)}>
-        <Ban aria-hidden="true" />
+        <ProhibitIcon aria-hidden="true" />
         Bloquear jugador
       </Button>
       <BanPlayerDialog

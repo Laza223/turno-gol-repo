@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef } from 'react'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PhoneInput } from '@/components/ui/phone-input'
@@ -71,7 +71,7 @@ export const ContactField = forwardRef<HTMLInputElement, Props>(function Contact
         />
         {playerId && (
           <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">
-            <Check className="h-3 w-3 shrink-0" aria-hidden />
+            <CheckIcon className="h-3 w-3 shrink-0" aria-hidden />
             <span>Jugador registrado.</span>
             <button
               type="button"

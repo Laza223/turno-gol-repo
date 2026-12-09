@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { useActionState, useState } from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { RADIX_DETACHED_FORM_ID } from '@/components/ui/radix-form-detach'
@@ -72,7 +72,7 @@ export function AvisosForm({ s, action }: { s: TenantSettings; action: UpdateAvi
       {!state.success && <Notice tone="error">{state.error}</Notice>}
 
       <SubmitButton>
-        <Check aria-hidden="true" />
+        <CheckIcon aria-hidden="true" />
         Guardar
       </SubmitButton>
     </form>

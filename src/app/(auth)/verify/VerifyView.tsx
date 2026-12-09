@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import { AlertCircle, CheckCircle2, Clock, Info } from 'lucide-react'
+import { CheckCircleIcon, ClockIcon, InfoIcon, WarningCircleIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
@@ -267,7 +267,7 @@ function SuccessState({ next, intent }: { next: string | undefined; intent: Succ
             boxShadow: '0 0 50px rgba(16,185,129,.45)',
           }}
         >
-          <CheckCircle2 className="h-7 w-7" aria-hidden />
+          <CheckCircleIcon className="h-7 w-7" aria-hidden />
         </span>
       </div>
       <h1 className="font-display text-2xl font-black italic tracking-tight text-white">
@@ -307,7 +307,7 @@ function ErrorState({ copy }: { copy: ErrorCopy }) {
   return (
     <>
       <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/15 ring-8 ring-red-500/10">
-        <AlertCircle className="h-7 w-7 text-red-300" aria-hidden />
+        <WarningCircleIcon className="h-7 w-7 text-red-300" aria-hidden />
       </div>
       <h1 className="font-display text-2xl font-black italic tracking-tight text-white">
         {copy.title}
@@ -348,7 +348,7 @@ function PlayerSuccess({ next, intent }: { next: string | undefined; intent: Suc
     <>
       <div className="rv-done rv-rise">
         <span className="rv-badge rv-tap">
-          <CheckCircle2 aria-hidden />
+          <CheckCircleIcon aria-hidden />
         </span>
         <h1 className="pa-auth__title">{copy.title}</h1>
         <p className="pa-auth__lead">{copy.subtitle}</p>
@@ -388,11 +388,11 @@ function PlayerError({
           )}
         >
           {copy.neutral ? (
-            <Info aria-hidden />
+            <InfoIcon aria-hidden data-icon="info" />
           ) : copy.expired ? (
-            <Clock aria-hidden />
+            <ClockIcon aria-hidden />
           ) : (
-            <AlertCircle aria-hidden />
+            <WarningCircleIcon aria-hidden />
           )}
         </span>
         <h1 className="pa-auth__title">{copy.title}</h1>

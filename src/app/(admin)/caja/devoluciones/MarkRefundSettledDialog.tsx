@@ -70,7 +70,7 @@ export function MarkRefundSettledDialog({
       if (result.alreadySettled) {
         toast({ title: 'Esta devolución ya figuraba como devuelta' })
       } else {
-        toast({ title: 'Devolución registrada' })
+        toast({ title: 'Devolución registrada', variant: 'success' })
       }
       router.refresh()
       return result

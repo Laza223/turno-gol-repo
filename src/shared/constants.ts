@@ -58,6 +58,14 @@ export const LATE_CANCEL_WINDOW_DAYS = 60
 export const LATE_CANCEL_BAN_DAYS = [7, 30] as const
 
 /**
+ * Cancelar con menos de estas horas casi nunca deja la cancha vendida: en los datos de producción
+ * (dic 2026) lo cancelado con más de un día de anticipación se volvía a alquilar casi siempre, y lo
+ * de último momento casi nunca. El diálogo de cancelar del jugador lo avisa, sin bloquear
+ * (`lastMinuteCancelText`).
+ */
+export const LAST_MINUTE_CANCEL_HOURS = 24
+
+/**
  * Días de prueba gratuita. Fijado en `createTenantWithTrial`; se declara acá
  * para que los avisos de abajo se lean contra el mismo número.
  *

@@ -8,6 +8,7 @@ import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import { Button } from '@/components/ui/button'
 import { DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
 import { choiceChipClass } from '@/components/ui/segmented-control'
 import { formatArs } from '@/lib/format'
@@ -485,16 +486,14 @@ export function VenderDialog({
             disabled={locked}
             className="grid grid-cols-3 gap-2"
           />
-          {sale.retryRejection && (
-            <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
-              {sale.retryRejection}
-            </p>
-          )}
-          {sale.message && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+          {/* Un solo aviso, como `UnconfirmedRetry`: el rechazo del reintento va de título. */}
+          {sale.message ? (
+            <Notice tone="error" title={sale.retryRejection || undefined}>
               {sale.message}
-            </p>
-          )}
+            </Notice>
+          ) : sale.retryRejection ? (
+            <Notice tone="error">{sale.retryRejection}</Notice>
+          ) : null}
           {/* Cobrar se desliza; con mouse es un clic y F2 sigue cobrando (decisión 2026-12-03). */}
           <SlideToConfirm
             key={slide.round}

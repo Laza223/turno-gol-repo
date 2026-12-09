@@ -9,6 +9,8 @@ import { formatArs } from '@/lib/format'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { BookingConsumo } from '@/modules/canteen/canteen.types'
 import { chargeMode } from './charge-copy'
+import type { QuickChargePlan } from './quick-charge'
+import type { BookingChargeEntry } from './actions'
 import type { ChargeInput, SlotPanelActions } from './actions'
 import { isUncheckedKeyRejection, type ActionResult } from '@/shared/types/action-result'
 import {
@@ -22,6 +24,7 @@ import {
 } from './unconfirmed-charges'
 
 const NO_CONSUMOS: BookingConsumo[] = []
+const NO_HISTORY: BookingChargeEntry[] = []
 
 /**
  * Estado y handlers de "cobrar" del panel del turno: las líneas de pago, el
@@ -42,7 +45,9 @@ export function useSlotCharges({
   resetLastId,
   onRejected,
   onPaidInFull,
+  onWrittenOff,
   withConsumos = false,
+  withHistory = false,
 }: {
   booking: GridBooking | null
   hasEnded: boolean
@@ -68,15 +73,37 @@ export function useSlotCharges({
    */
   onPaidInFull?: (bookingId: string) => void
   /**
+   * Un cobro con "No los van a pagar" (G9, docs/planning/2026-12-06-grilla-compu/)
+   * anotó el resto como "No pagó" (`cents` > 0), o se deshizo desde el aviso (0).
+   * Corre antes de `notifyMutated`.
+   */
+  onWrittenOff?: (bookingId: string, cents: number) => void
+  /**
    * Solo el modal de cobro de Hoy suma los consumos anotados al cobro de "Todo junto".
    * Los demás (la tarjeta de "Cobrar varios", el cobro de /reservas/[id]) comparten
    * este hook pero no los muestran: sin esta marca cada tarjeta leería los consumos
    * del servidor para nada.
    */
   withConsumos?: boolean
+  /**
+   * Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md): trae los pagos ya
+   * registrados del turno para mostrarlos con su × de anular. Solo el bloque de la
+   * Caja Rápida los muestra; sin esta marca no se pide nada.
+   */
+  withHistory?: boolean
 }) {
   const [isPending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
+  // El error queda atado al turno: al pasar a otro se va solo, sin que quien llama
+  // tenga que limpiarlo durante el render.
+  const [errorState, setErrorState] = useState<{
+    bookingId: string | null
+    message: string
+  } | null>(null)
+  const currentBookingId = booking?.id ?? null
+  const error = errorState?.bookingId === currentBookingId ? errorState.message : null
+  function setError(message: string | null) {
+    setErrorState(message === null ? null : { bookingId: currentBookingId, message })
+  }
   const [lines, setLines] = useState<ChargeLine[]>([])
 
   const mode = booking ? chargeMode(booking, hasEnded) : null
@@ -94,7 +121,16 @@ export function useSlotCharges({
    * Sin `mode` no hay dónde reintentar (el turno ya no se cobra): no traba nada.
    */
   const stored = useChargeAttempt(booking?.id ?? null)
-  const attempt = mode !== null ? stored : null
+  // Turno al que todavía se le puede cobrar algo: la cancha (`mode`) o, en la Caja
+  // Rápida, lo anotado de cantina aunque la cancha ya esté paga.
+  const openForConsumos =
+    withConsumos &&
+    booking !== null &&
+    booking.type !== 'block' &&
+    booking.type !== 'tournament' &&
+    !booking.settlementId &&
+    (booking.status === 'confirmed' || booking.status === 'completed')
+  const attempt = mode !== null || openForConsumos ? stored : null
   const retryCharge = attempt?.inDoubt ? attempt : null
   // Con un envío anotado manda el registro: la duda y los botones habilitados salen
   // en el mismo render, y un envío salido de otra pantalla también traba esta.
@@ -113,7 +149,7 @@ export function useSlotCharges({
     )
   const listConsumos = consumosEnabled ? actions?.listBookingConsumosAction : undefined
   const bookingId = booking?.id ?? null
-  const canCharge = mode !== null
+  const canCharge = mode !== null || openForConsumos
   const [consumosState, setConsumosState] = useState<{
     bookingId: string
     items: BookingConsumo[]
@@ -157,6 +193,84 @@ export function useSlotCharges({
     }
   }, [bookingId, listConsumos, canCharge, consumosTick])
 
+  // ── Historial de pagos del turno (Caja Rápida, migr. 125) ──────────────────────
+  const listHistory = withHistory ? actions?.listBookingChargesAction : undefined
+  const [historyState, setHistoryState] = useState<{
+    bookingId: string
+    items: BookingChargeEntry[]
+  } | null>(null)
+  const [historyFailedFor, setHistoryFailedFor] = useState<string | null>(null)
+  const [historyTick, setHistoryTick] = useState(0)
+  const history =
+    historyState && historyState.bookingId === bookingId ? historyState.items : NO_HISTORY
+  const historyLoaded = historyState?.bookingId === bookingId
+  const historyFailed = Boolean(listHistory) && !historyLoaded && historyFailedFor === bookingId
+  const historyLoading = Boolean(listHistory) && !historyLoaded && historyFailedFor !== bookingId
+
+  useEffect(() => {
+    if (!bookingId || !listHistory) return
+    let alive = true
+    listHistory({ bookingId })
+      .then((res) => {
+        if (!alive) return
+        if (res.success) {
+          setHistoryState({ bookingId, items: res.charges })
+          setHistoryFailedFor(null)
+        } else {
+          setHistoryFailedFor(bookingId)
+        }
+      })
+      .catch((err: unknown) => {
+        Sentry.captureException(err)
+        if (alive) setHistoryFailedFor(bookingId)
+      })
+    return () => {
+      alive = false
+    }
+    // `booking?.pending` y `booking?.totalPaid`: un cobro desde otro puesto cambia el
+    // saldo y la lista tiene que acompañar.
+  }, [bookingId, listHistory, historyTick, booking?.pending, booking?.totalPaid])
+
+  function reloadHistory() {
+    setHistoryFailedFor(null)
+    setHistoryTick((t) => t + 1)
+  }
+
+  /**
+   * Anula UN pago (la × de la lista). Devuelve el `ActionResult` para el diálogo de
+   * confirmación, que muestra el error. Con un cobro sin confirmar no se anula nada:
+   * primero hay que resolver esa duda.
+   */
+  async function voidCharge(cashFlowId: string): Promise<ActionResult> {
+    const voidAction = actions?.voidBookingChargeAction
+    if (!booking || !voidAction) return { success: false, error: 'Acción no disponible.' }
+    // Mira el registro entero, no `attempt`: con la cancha ya paga (`mode` null) un
+    // cobro sin confirmar sigue ahí y su reintento podría caer sobre este pago.
+    if (stored?.inDoubt || stored?.sending) {
+      return { success: false, error: 'Primero resolvé el cobro que quedó sin confirmar.' }
+    }
+    const bookingId = booking.id
+    try {
+      const res = await voidAction({ bookingId, cashFlowId })
+      if (!res.success) {
+        reloadHistory()
+        return { success: false, error: res.error }
+      }
+      toast({ title: `Pago anulado de ${formatArs(res.amount)}`, variant: 'success' })
+      reloadHistory()
+      resetLastId?.()
+      notifyMutated()
+      return { success: true }
+    } catch (err) {
+      Sentry.captureException(err)
+      reloadHistory()
+      return {
+        success: false,
+        error: 'No pudimos confirmar si se anuló. Mirá la lista de pagos y probá de nuevo.',
+      }
+    }
+  }
+
   function reloadConsumos() {
     setConsumosFailedFor(null)
     setConsumosTick((t) => t + 1)
@@ -178,9 +292,12 @@ export function useSlotCharges({
     legs: ConsumoLeg[] = [],
     owed = pending,
     retryOf?: ChargeAttempt,
+    writeOffRest = retryOf?.writeOffRest ?? false,
   ) {
     const settleConsumo = actions?.settleTabAction
-    if (!booking || !actions || !mode) return
+    if (!booking || !actions) return
+    // Sin cancha que cobrar solo se puede saldar lo anotado (Caja Rápida).
+    if (charges.length > 0 ? !mode : legs.length === 0) return
     if (legs.length > 0 && !settleConsumo) return
     const bookingId = booking.id
     // Se lee del registro y no del render: dos toques antes de repintar no sacan dos.
@@ -197,6 +314,7 @@ export function useSlotCharges({
       sending: true,
       inDoubt: isRetry,
       rejection: retryOf?.rejection ?? null,
+      ...(writeOffRest ? { writeOffRest: true } : {}),
     }
     setChargeAttempt(bookingId, sent)
     // El aviso lo dibuja SlotChargeSection junto al botón de reintentar.
@@ -236,7 +354,16 @@ export function useSlotCharges({
           settledCents += leg.total
         }
 
-        // 2. El turno, por la acción de siempre.
+        // 2. El turno, por la acción de siempre. Si solo había cantina, ya está.
+        if (charges.length === 0) {
+          setChargeAttempt(bookingId, null)
+          toast({ title: `Cobro registrado de ${formatArs(legsTotal)}`, variant: 'success' })
+          setConsumosState({ bookingId, items: [] })
+          reloadHistory()
+          resetLastId?.()
+          notifyMutated()
+          return
+        }
         const res =
           mode === 'settle'
             ? await actions.chargeDebtAction({
@@ -283,10 +410,21 @@ export function useSlotCharges({
           onRejected?.(message)
           return
         }
-        toast({ title: `Cobro registrado — ${formatArs(total + legsTotal)}`, variant: 'success' })
+        const rest = writeOffRest ? owed - total : 0
+        if (rest > 0) {
+          await writeOffRestAfterCharge(bookingId, total, rest)
+        } else {
+          toast({
+            title: `Cobro registrado de ${formatArs(total + legsTotal)}`,
+            variant: 'success',
+          })
+        }
+        reloadHistory()
         // Lo anotado ya está cobrado: no puede quedar en pantalla hasta la próxima lectura.
         if (legsTotal > 0) setConsumosState({ bookingId, items: [] })
-        if (total >= owed) onPaidInFull?.(bookingId)
+        // La cancha quedó paga pero lo anotado sigue sin cobrar: la cuenta no cerró.
+        const consumosLeft = legs.length === 0 && consumos.length > 0
+        if (total >= owed && !consumosLeft) onPaidInFull?.(bookingId)
         resetLastId?.()
         notifyMutated()
       } catch (err) {
@@ -294,6 +432,65 @@ export function useSlotCharges({
         keepUnconfirmed(null)
       }
     })
+  }
+
+  /**
+   * El segundo paso de "No los van a pagar": el cobro ya entró y el resto se anota
+   * como "No pagó", con el mismo `expectedPendingCents` que el "No pagó" del ⋯ (si el
+   * saldo cambió en el medio, el servidor lo rechaza). Si falla, lo cobrado queda
+   * y se avisa que el resto sigue debiendo: se puede repetir desde el ⋯.
+   */
+  async function writeOffRestAfterCharge(bookingId: string, charged: number, rest: number) {
+    const writeOff = actions?.writeOffBookingAction
+    const undoWriteOff = actions?.undoWriteOffAction
+    let res: ActionResult<{ amount: number }>
+    try {
+      res = writeOff
+        ? await writeOff({ bookingId, expectedPendingCents: rest })
+        : { success: false, error: 'No está disponible.' }
+    } catch (err) {
+      Sentry.captureException(err)
+      res = { success: false, error: 'Revisá tu conexión.' }
+    }
+    if (!res.success) {
+      toast({ title: `Cobro registrado de ${formatArs(charged)}`, variant: 'success' })
+      const reason = res.error
+      startTransition(() =>
+        setError(
+          `Se cobró ${formatArs(charged)}, pero no pudimos anotar que no pagó ${formatArs(rest)} (${reason}). Sigue debiendo: si no lo van a pagar, usá "No pagó" en el ⋯.`,
+        ),
+      )
+      return
+    }
+    const lost = res.amount
+    toast({
+      title: `Cobro registrado de ${formatArs(charged)} · No pagó ${formatArs(lost)}`,
+      variant: 'success',
+      ...(undoWriteOff
+        ? {
+            action: {
+              label: 'Deshacer',
+              onClick: () => {
+                void undoWriteOff({ bookingId })
+                  .then((r) => {
+                    if (!r.success) {
+                      toast({ title: r.error ?? 'No se pudo deshacer.', variant: 'destructive' })
+                      return
+                    }
+                    toast({ title: 'Se deshizo el "No pagó"', variant: 'success' })
+                    onWrittenOff?.(bookingId, 0)
+                    notifyMutated()
+                  })
+                  .catch((err: unknown) => {
+                    Sentry.captureException(err)
+                    toast({ title: 'No se pudo deshacer.', variant: 'destructive' })
+                  })
+              },
+            },
+          }
+        : {}),
+    })
+    onWrittenOff?.(bookingId, lost)
   }
 
   /**
@@ -392,53 +589,74 @@ export function useSlotCharges({
    * error, pero cobrar de más nunca puede depender de que el cliente calcule
    * bien. Con el turno casi saldado, "Pagó uno" cobra lo que queda y no más.
    */
-  function submitPartialCharge(amountCents: number, method: MethodKey, team?: 1 | 2) {
+  function submitPartialCharge(
+    amountCents: number,
+    method: MethodKey,
+    team?: 1 | 2,
+    /** "No los van a pagar" (G9): lo que falta después de este cobro se anota como "No pagó". */
+    writeOffRest = false,
+  ) {
     if (!booking || !mode || pending <= 0 || retryCharge) return
     const amount = Math.min(amountCents, pending)
     if (amount <= 0) return
     setError(null)
     setLines([newChargeLine(amount, method, team)])
-    runCharge([{ amount, method, team }], amount)
+    runCharge(
+      [{ amount, method, team }],
+      amount,
+      [],
+      pending,
+      undefined,
+      writeOffRest && amount < pending,
+    )
   }
 
   /**
-   * Cobra las líneas de UN equipo del pago dividido (el "Cobrar" de su
-   * bloque), sin tocar `lines`.
+   * El cobro de la Caja Rápida, ya planeado por `planQuickCharge`. Devuelve si sale
+   * (para que el deslizable vuelva al principio cuando no). Los anotados viajan solo
+   * cuando el plan cubre todo lo que falta, todos y enteros, con el mismo medio
+   * (`quickMethod`: el elegido, que es el único dato si solo quedaba cantina).
    *
-   * Recibe N líneas y no una sola porque un equipo puede juntar la plata con
-   * más de un medio (mitad efectivo, mitad transferencia): las manda en UN
-   * solo llamado, que es lo que hace la Server Action atómica desde #326 —
-   * dos llamados serían dos movimientos de caja que pueden quedar a medias.
-   *
-   * Por qué no reusa `submitPartialCharge`: ese reemplaza las líneas por una
-   * sola, y si el cobro falla (red, caja cerrada) el admin se queda sin las
-   * filas del otro equipo y con los montos que había corregido pisados. Acá
-   * las filas sobreviven al error; si el cobro sale bien, el refresco del
-   * turno las resincroniza solo.
+   * `writeOffRest`: "No los van a pagar" (G9). Solo con un pago parcial de un turno
+   * que ya se jugó y sin cantina anotada: después del cobro, lo que falta se anota
+   * como "No pagó".
    */
-  function submitTeamCharge(teamLines: ChargeLine[], team?: 1 | 2) {
-    if (!booking || !mode || retryCharge) return
+  function submitQuickCharge(
+    plan: QuickChargePlan,
+    quickMethod: MethodKey,
+    writeOffRest = false,
+  ): boolean {
+    if (!booking || !actions || retryCharge) return false
+    if (plan.kind === 'blocked') {
+      setError(plan.reason)
+      return false
+    }
     setError(null)
-    const charges: ChargeInput[] = []
-    for (const l of teamLines) {
-      if (l.amountCents == null || l.amountCents <= 0) {
-        setError('Todos los cobros deben tener un monto mayor a $0.')
-        return
+    const method = plan.charges[0]?.method
+    let legs: ConsumoLeg[] = []
+    if (plan.kind === 'full' && plan.withConsumos) {
+      const legMethod = method ?? quickMethod
+      if (legMethod === 'other') {
+        setError('La cantina no se cobra con Otro. Elegí efectivo, transferencia o Mercado Pago.')
+        return false
       }
-      charges.push({ amount: l.amountCents, method: l.method, team: team ?? l.team })
+      legs = consumos.map((c) => ({
+        tabId: c.tabId,
+        total: c.totalAmount,
+        key: crypto.randomUUID(),
+        method: legMethod,
+      }))
+      if (legs.length === 0 && plan.charges.length === 0) return false
     }
-    if (charges.length === 0) {
-      setError('Ingresá al menos una línea de cobro.')
-      return
-    }
-    const total = charges.reduce((s, c) => s + c.amount, 0)
+    const total = plan.charges.reduce((sum, c) => sum + c.amount, 0)
     if (total > pending) {
       setError(`El cobro (${formatArs(total)}) supera lo pendiente (${formatArs(pending)}).`)
-      return
+      return false
     }
-    runCharge(charges, total)
+    const rest = writeOffRest && plan.kind === 'partial' && legs.length === 0
+    runCharge(plan.charges, total, legs, pending, undefined, rest)
+    return true
   }
-
   /** Reenvía el cobro que quedó sin confirmar: mismas líneas, misma key. */
   function retryUnconfirmedCharge() {
     if (!retryCharge || retryCharge.sending) return
@@ -548,10 +766,13 @@ export function useSlotCharges({
     pending,
     submitCharge,
     submitPartialCharge,
-    submitTeamCharge,
     retryTotal: retryCharge
       ? retryCharge.total + retryCharge.legs.reduce((s, l) => s + l.total, 0)
       : null,
+    /** Lo que el reintento además anota como "No pagó" (0 si nada). */
+    retryWriteOffCents: retryCharge?.writeOffRest
+      ? Math.max(0, retryCharge.owed - retryCharge.total)
+      : 0,
     retryRejection: retryCharge?.rejection ?? null,
     retryUnconfirmedCharge,
     discardUnconfirmedCharge,
@@ -563,6 +784,13 @@ export function useSlotCharges({
     setIncludeConsumos: (include: boolean) => setLeftOutFor(include ? null : bookingId),
     removeConsumo,
     reloadConsumos,
+    history,
+    historyLoading,
+    historyFailed,
+    reloadHistory,
+    historyEnabled: Boolean(listHistory && actions?.voidBookingChargeAction),
+    voidCharge,
+    submitQuickCharge,
     confirmNoShow,
     revertNoShow,
   }

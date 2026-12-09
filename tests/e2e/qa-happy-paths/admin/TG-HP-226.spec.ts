@@ -59,12 +59,14 @@ test.describe('TG-HP-226 — Equipo: invitar Encargado + gate solo-admin', () =>
       })
       await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 5_000 })
 
-      // Lista dual tabla+cards: .first() = la tabla, visible en desktop (mismo patrón que staff-crud.spec.ts).
       await expect(page.getByText(email).first()).toBeVisible({ timeout: 10_000 })
 
-      const row = page.locator('tr').filter({ hasText: email })
-      await expect(row.getByText('Encargado', { exact: true })).toBeVisible()
-      await expect(row.getByText('Activo', { exact: true })).toBeVisible()
+      // Cada persona es un renglón de lista (tarjetas y listas, 2026-12-05): el rol va en la línea
+      // gris ("Encargado · email"). Recién invitado y sin entrar nunca, dice "Invitación pendiente";
+      // activo y con acceso no lleva palabra de estado.
+      const row = page.getByRole('listitem').filter({ hasText: email })
+      await expect(row.getByText(/^Encargado · /)).toBeVisible()
+      await expect(row.getByText('Sin acceso')).toHaveCount(0)
 
       // ── DB layer ────────────────────────────────────────────────────────
       const [member] = await runSql<{ role: string; is_active: boolean; staff_user_id: string }>(

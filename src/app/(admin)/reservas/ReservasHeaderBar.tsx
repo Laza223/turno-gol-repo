@@ -215,7 +215,7 @@ export function ReservasHeaderBar({ scope, status, q, cancha, courts, counts }: 
 
   return (
     <>
-      <GrillaTabs active="/reservas" />
+      <GrillaTabs active="list" />
       <AdminHeaderSlot>
         <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
           {searchField('slot')}

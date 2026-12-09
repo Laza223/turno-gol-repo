@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { Download, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { computeArtNow } from '@/hooks/use-art-now'
 import { MAX_HOURS, type StoryHour } from '@/lib/story-image/model'
@@ -242,6 +243,12 @@ export function FreeTurnsShareCard({
             </p>
           </div>
 
+          {shareError && (
+            <Notice tone="error" className="col-span-full">
+              {shareError}
+            </Notice>
+          )}
+
           <div
             className={cn(
               'flex flex-col gap-2 sm:col-span-1 sm:flex-row sm:justify-end',
@@ -256,12 +263,6 @@ export function FreeTurnsShareCard({
               onOpenDialog={openDialog}
             />
           </div>
-
-          {shareError && (
-            <p role="alert" className="col-span-full text-sm text-destructive">
-              {shareError}
-            </p>
-          )}
         </div>
       </section>
 

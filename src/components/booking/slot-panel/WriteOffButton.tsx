@@ -19,29 +19,30 @@ import type { WriteOffActions } from './actions'
  *
  * Las acciones llegan por prop, nunca por import: rompe Storybook.
  */
-export function WriteOffButton({
-  bookingId,
-  pendingCents,
-  paidCents,
-  actions,
-  disabled = false,
-  onDone,
-  className,
-}: {
+type WriteOffProps = {
   bookingId: string
   /** Lo que falta: es lo que se manda como `expectedPendingCents`. */
   pendingCents: number
   /** Lo que ya entró: con eso se cierra el turno. */
   paidCents: number
   actions: WriteOffActions
-  disabled?: boolean
-  /** Se dio por perdido (o se deshizo): hay que refrescar la pantalla. */
   /** Se dio por perdido (`cents` > 0) o se deshizo (0): el caller refresca. */
   onDone: (writtenOffCents: number) => void
-  className?: string
-}) {
-  const [open, setOpen] = useState(false)
+}
 
+/**
+ * La confirmación de "No pagó", controlada desde afuera: la abre el botón de abajo
+ * o, en la Caja Rápida, el menú ⋯ del cobro.
+ */
+export function WriteOffConfirm({
+  open,
+  onOpenChange,
+  bookingId,
+  pendingCents,
+  paidCents,
+  actions,
+  onDone,
+}: WriteOffProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   async function undo() {
     try {
       const res = await actions.undoWriteOffAction({ bookingId })
@@ -73,27 +74,44 @@ export function WriteOffButton({
   }
 
   return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`¿No pagó ${formatArs(pendingCents)}?`}
+      description={`El turno se cierra con lo que entró (${formatArs(paidCents)}). Esos ${formatArs(pendingCents)} quedan como pérdida: no se suman a la caja.`}
+      confirmLabel="Sí, no pagó"
+      cancelLabel="Volver"
+      onConfirm={confirm}
+    />
+  )
+}
+
+export function WriteOffButton({
+  disabled = false,
+  className,
+  variant = 'outline',
+  ...props
+}: WriteOffProps & {
+  disabled?: boolean
+  className?: string
+  /** `link`: chico, al lado de "Otro monto" (Cobrar varios, G8). */
+  variant?: 'outline' | 'link'
+}) {
+  const [open, setOpen] = useState(false)
+  return (
     <>
-      {/* Contorno fino (3B): secundario, abre la confirmación. */}
+      {/* Contorno fino (3B) o link: secundario, abre la confirmación. */}
       <Button
         type="button"
-        variant="outline"
+        variant={variant}
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className={cn('w-full', className)}
+        className={cn(variant === 'outline' && 'w-full', className)}
       >
-        <MinusCircle aria-hidden />
+        {variant === 'outline' && <MinusCircle aria-hidden />}
         No pagó
       </Button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`¿No pagó ${formatArs(pendingCents)}?`}
-        description={`El turno se cierra con lo que entró (${formatArs(paidCents)}). Esos ${formatArs(pendingCents)} quedan como pérdida: no se suman a la caja.`}
-        confirmLabel="Sí, no pagó"
-        cancelLabel="Volver"
-        onConfirm={confirm}
-      />
+      <WriteOffConfirm open={open} onOpenChange={setOpen} {...props} />
     </>
   )
 }

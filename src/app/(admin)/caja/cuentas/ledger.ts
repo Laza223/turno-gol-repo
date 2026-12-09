@@ -22,6 +22,12 @@ export type LedgerRow = {
   cents: number
   /** Plata que salió: va en rojo y con "−". Todo lo demás entró. */
   expense: boolean
+  /**
+   * El cobro se anuló esa noche (migr. 125, asiento en contra): queda en su lugar,
+   * tachado y con "Anulado", y no suma al neto de la hora. El asiento en contra no
+   * llega como fila (`getCashFlows` lo saca).
+   */
+  voided: boolean
 }
 
 const FIADO_PREFIX = 'Fiado cobrado — '
@@ -47,6 +53,7 @@ export function toLedgerRow(cf: CashFlowListRow): LedgerRow {
     method: cf.method,
     cents: cf.amount,
     expense: cf.type === 'expense',
+    voided: cf.voidedAt !== null,
   }
 
   if (cf.type === 'expense') {
@@ -126,7 +133,7 @@ export function groupByHour(rows: LedgerRow[]): LedgerHour[] {
   const groups: LedgerHour[] = []
   for (const row of rows) {
     const hour = row.time.slice(0, 2)
-    const signed = row.expense ? -row.cents : row.cents
+    const signed = row.voided ? 0 : row.expense ? -row.cents : row.cents
     const last = groups.at(-1)
     if (last?.hour === hour) {
       last.rows.push(row)

@@ -1,11 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import type {
-  RenderCanteenDialog,
-  RenderChargeModal,
-  SlotPanelActions,
-} from '../slot-panel/actions'
+import type { RenderChargeModal, SlotPanelActions } from '../slot-panel/actions'
 import type { SelectedSlot } from '@/hooks/use-grid-actions'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtRow } from '@/modules/courts/court.types'
@@ -13,6 +9,7 @@ import type {
   CheckSlotAvailabilityAction,
   CreateAbonadoAction,
   CreateBookingAction,
+  CreateDayBlockAction,
   CreateMultiDateEventAction,
   SearchBookingPlayersAction,
 } from '../create-modal/types'
@@ -45,6 +42,7 @@ export function GridOverlays({
   createBookingAction,
   createAbonadoAction,
   createMultiDateEventAction,
+  createDayBlockAction,
   checkAvailabilityAction,
   searchPlayersAction,
   detailBooking,
@@ -53,7 +51,6 @@ export function GridOverlays({
   onMutated,
   hasEnded,
   courts,
-  renderCanteenDialog,
   slotPanelActions,
   nowMs,
   renderChargeModal,
@@ -71,6 +68,7 @@ export function GridOverlays({
   createBookingAction: CreateBookingAction
   createAbonadoAction: CreateAbonadoAction
   createMultiDateEventAction?: CreateMultiDateEventAction
+  createDayBlockAction?: CreateDayBlockAction
   checkAvailabilityAction?: CheckSlotAvailabilityAction
   searchPlayersAction?: SearchBookingPlayersAction
   detailBooking: GridBooking | null
@@ -79,7 +77,6 @@ export function GridOverlays({
   onMutated: () => void
   hasEnded: boolean
   courts: CourtRow[]
-  renderCanteenDialog?: RenderCanteenDialog
   slotPanelActions?: SlotPanelActions
   nowMs: number
   /** El modal de cobro de Hoy (paso 3): sin esto no se ofrece detalle del turno. */
@@ -106,6 +103,7 @@ export function GridOverlays({
           createBookingAction={createBookingAction}
           createAbonadoAction={createAbonadoAction}
           createMultiDateEventAction={createMultiDateEventAction}
+          createDayBlockAction={createDayBlockAction}
           checkAvailabilityAction={checkAvailabilityAction}
           searchPlayersAction={searchPlayersAction}
         />
@@ -130,7 +128,6 @@ export function GridOverlays({
           // instantes físicos (ver el fallback del modal).
           hasEnded,
           actions: slotPanelActions,
-          renderCanteenDialog,
           onClose: onCloseDetail,
           onMutated,
         })}

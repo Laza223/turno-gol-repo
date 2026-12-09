@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
+
 /** La frase de un envío sin respuesta; `what` es qué se mandó ("la venta de $ 3.000"). */
 export function unconfirmedMessage(what: string): string {
   return `Se cortó la conexión y no sabemos si ${what} entró. Reintentá antes de cargar otra cosa: si ya había entrado, no se registra dos veces.`
@@ -27,14 +30,9 @@ export function DiscardRetry({
         Si descartás, fijate en {where} si ya figura antes de cargarlo de nuevo. Podría quedar dos
         veces.
       </p>
-      <button
-        type="button"
-        onClick={onDiscard}
-        disabled={disabled}
-        className="min-h-11 rounded-md px-3 text-sm font-semibold text-foreground underline underline-offset-2 transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:min-h-9"
-      >
+      <Button type="button" variant="link" onClick={onDiscard} disabled={disabled}>
         Descartar
-      </button>
+      </Button>
     </div>
   )
 }
@@ -69,22 +67,14 @@ export function UnconfirmedRetry({
 }) {
   return (
     <div className="space-y-3">
-      {rejection && (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
-          {rejection}
-        </p>
-      )}
-      <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+      {/* Un solo aviso de error (avisos, 2026-12-04): si rechazaron el reintento, el motivo va de
+          título y la frase de siempre abajo. */}
+      <Notice tone="error" title={rejection ?? undefined}>
         {unconfirmedMessage(what)}
-      </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        disabled={isPending}
-        className="h-12 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-      >
+      </Notice>
+      <Button type="button" onClick={onRetry} disabled={isPending} className="w-full">
         {isPending ? 'Reintentando…' : retryLabel}
-      </button>
+      </Button>
       {rejection && <DiscardRetry disabled={isPending} onDiscard={onDiscard} where={where} />}
     </div>
   )

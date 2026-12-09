@@ -2,6 +2,8 @@
 
 import { useActionState } from 'react'
 import { Check, Wallet } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
+import { FormField } from '@/components/ui/form-field'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { UpdateMpPayerEmailResult } from './actions'
 
@@ -81,11 +83,12 @@ export function MpPayerEmailSection({
         </p>
       )}
 
-      <form action={formAction} className="mt-4 max-w-md space-y-3 lg:space-y-4">
-        <div>
-          <label htmlFor="mp-payer-email" className="block text-sm font-medium text-foreground">
-            Email de tu cuenta de Mercado Pago
-          </label>
+      <form action={formAction} className="mt-4 max-w-md space-y-5">
+        <FormField
+          label="Email de tu cuenta de Mercado Pago"
+          htmlFor="mp-payer-email"
+          hint="Dejalo vacío para volver a usar el email de tu cuenta de TurnoGol."
+        >
           <input
             id="mp-payer-email"
             name="mpPayerEmail"
@@ -94,32 +97,28 @@ export function MpPayerEmailSection({
             key={declared ?? ''}
             defaultValue={declared ?? ''}
             placeholder={ownerEmail ?? 'vos@mercadopago.com'}
-            className="mt-1.5 flex h-11 md:h-10 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus:border-emerald-500"
+            aria-describedby="mp-payer-email-ayuda"
+            className="flex h-11 md:h-10 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus:border-emerald-500"
           />
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Dejalo vacío para volver a usar el email de tu cuenta de TurnoGol.
-          </p>
+        </FormField>
+
+        {/* La región vive siempre en el DOM: un aviso que aparece ya con texto no todos los
+            lectores de pantalla lo anuncian. Vacía no suma el espacio del form (`empty:mb-0`). */}
+        <div aria-live="polite" className="empty:mb-0">
+          {!state.success && <Notice tone="error">{state.error}</Notice>}
+          {saved !== undefined && (
+            <Notice tone="success" role="status">
+              {saved
+                ? 'Guardado. Ya podés activar tu cuota con esta cuenta.'
+                : 'Listo: volvemos a cobrarte al email de tu cuenta de TurnoGol.'}
+            </Notice>
+          )}
         </div>
 
         <SubmitButton pendingLabel="Guardando…">
           <Check aria-hidden="true" />
           Guardar
         </SubmitButton>
-
-        <div aria-live="polite">
-          {!state.success && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
-          {saved !== undefined && (
-            <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-              {saved
-                ? 'Guardado. Ya podés activar tu cuota con esta cuenta.'
-                : 'Listo: volvemos a cobrarte al email de tu cuenta de TurnoGol.'}
-            </p>
-          )}
-        </div>
       </form>
     </section>
   )

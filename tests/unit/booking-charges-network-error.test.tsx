@@ -19,8 +19,8 @@ import type { ActionResult } from '@/shared/types/action-result'
  * cobro entraba, el reintento viajaba con otra key y el servidor lo insertaba
  * de nuevo. Mismo problema de fondo que el panel de la grilla (PR #328).
  *
- * Desde 2026-09-24 este componente arma el cobro con el control compartido
- * (`HoyChargeSection` + `useSlotCharges`, el mismo de Hoy y la Grilla): la
+ * Desde la Caja Rápida (2026-12-04) este componente arma el cobro con los mismos
+ * bloques que Hoy y la Grilla (`QuickChargeFields` + `useSlotCharges`): la
  * idempotencia vive en el hook, y este archivo cubre que BookingCharges la
  * enchufe bien (el escenario de red en sí ya lo cubre `HoyChargeModal.stories`).
  */
@@ -77,17 +77,17 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
       .mockResolvedValue(OK)
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
 
     const retry = await screen.findByRole('button', { name: /^Reintentar cobro de/ })
     expect(screen.getByText(/no sabemos si ese cobro entró/i)).toBeInTheDocument()
-    // No se puede cambiar el monto, el método ni sumar líneas: lo único que sale
-    // es ESE cobro.
-    expect(screen.getByLabelText('Monto')).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^Medio de pago/ })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /Agregar otro medio de pago/ })).toBeDisabled()
+    // No se puede cambiar el monto ni el medio: el formulario se va y lo único que
+    // sale es ESE cobro.
+    expect(screen.queryByLabelText('Monto')).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Medio de pago' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
+    // Tampoco se salda el turno por otro lado.
+    expect(screen.queryByRole('button', { name: 'Ya lo pagó antes (mes o pack)' })).toBeNull()
 
     // Mismo contrato que el caso de abajo: un toque sobre un botón todavía
     // deshabilitado se pierde y el reintento no sale.
@@ -102,16 +102,16 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
-  it('con un cobro sin confirmar el formulario no se puede esconder ni armar otro', async () => {
+  it('con un cobro sin confirmar no se puede armar otro', async () => {
     const action = vi.fn<ChargeAction>().mockRejectedValueOnce(new TypeError('Failed to fetch'))
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await screen.findByRole('button', { name: /^Reintentar cobro de/ })
 
-    expect(screen.queryByRole('button', { name: 'Cerrar' })).toBeNull()
+    expect(screen.queryByRole('form', { name: 'Cobrar' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled()
   })
 
   it('cada cobro resuelto (bien o rechazado por el servidor) deja al siguiente con OTRA key', async () => {
@@ -121,7 +121,6 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
       .mockResolvedValue(OK)
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await screen.findByText('Demasiadas solicitudes.')
 
@@ -135,18 +134,15 @@ describe('BookingCharges: un corte de red no convierte el reintento en otro cobr
     expect(second!.clientIdempotencyKey).not.toBe(first!.clientIdempotencyKey)
   })
 
-  it('un cobro que se resuelve bien también rota la key del próximo (el form se cierra solo)', async () => {
+  it('un cobro que se resuelve bien también rota la key del próximo', async () => {
     const action = vi.fn<ChargeAction>().mockResolvedValue(OK)
     renderCharges(action)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
 
-    // El form se cierra solo tras el éxito: vuelve a aparecer el botón de abrirlo.
     await waitFor(() => expect(refresh).toHaveBeenCalled())
-    await screen.findByRole('button', { name: 'Agregar cobro' })
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Cobrar/ })).toBeEnabled())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2))

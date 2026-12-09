@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -244,10 +245,10 @@ export function StockEntryDialog({
                 </div>
 
                 {product?.stock == null && (
-                  <div className="rounded-md bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20 dark:ring-amber-500/30">
+                  <Notice tone="warning">
                     Este producto no lleva control de stock: la reposición queda anotada en el
                     historial, pero no suma unidades.
-                  </div>
+                  </Notice>
                 )}
 
                 <div className="space-y-1">
@@ -336,11 +337,7 @@ export function StockEntryDialog({
 
           {/* Personas y Productos llevan el molde con sus botones de antes (Lazar, 2026-12-04). */}
           <DialogFooter>
-            {error && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <div className="flex justify-end gap-2.5">
               <button
                 type="button"

@@ -110,8 +110,10 @@ export function WelcomeFooter({
 
   return (
     <div className="space-y-3">
-      {!needs.identity && <ConsentNote needs={needs} />}
-      {error && !hasFieldErrors && <FormError error={error.error} code={error.code} />}
+      {!needs.identity && needs.profile && <ConsentNote needs={needs} />}
+      {error && !hasFieldErrors && (
+        <FormError error={error.error} code={error.code} revealOn={error} />
+      )}
       {pinSubmit ? (
         <FixedCta>
           {needs.identity && (

@@ -144,13 +144,13 @@ export const ConexionInestable: Story = {
     const canvas = within(canvasElement)
     // BookingGrid debouncea 1.5s antes de mostrar el banner (blips
     // auto-recuperables no deben alarmar) — findByText espera ese delay.
-    await expect(
-      await canvas.findByText(
-        'Sin internet. Los turnos que ves pueden estar desactualizados.',
-        {},
-        { timeout: 3000 },
-      ),
-    ).toBeInTheDocument()
+    // El aviso lleva "Sin internet." de título y el resto de texto (avisos, 2026-12-04).
+    const title = await canvas.findByText('Sin internet.', {}, { timeout: 3000 })
+    const notice = title.closest('[data-notice]')
+    await expect(notice).toHaveAttribute('role', 'status')
+    await expect(notice).toHaveTextContent(
+      /Sin internet\.\s*Los turnos que ves pueden estar desactualizados\./,
+    )
   },
 }
 
@@ -415,3 +415,27 @@ export const CincoCanchas: Story = {
     })
   },
 }
+
+/**
+ * Complejos chicos en el celular (rediseño mobile, 2026-12-07): con 1 a 3
+ * canchas la matriz entra entera sin scroll de costado; 1–2 canchas llevan la
+ * tarjeta cómoda y 3 la angosta, con el monto corto.
+ */
+function fewCourtsStory(n: number, name: string): Story {
+  return {
+    name,
+    args: { courts: fullGridCourts(n) },
+    globals: { viewport: { value: 'mobile-primary', isRotated: false } },
+    beforeEach: () => {
+      mocked(useBookingRealtime).mockReturnValue({
+        bookings: fullDayBookings(fullGridCourts(n).map((c) => c.id)),
+        status: 'SUBSCRIBED',
+        refetch: fn(async () => {}),
+      })
+    },
+  }
+}
+
+export const UnaCancha = fewCourtsStory(1, '1 cancha — celular')
+export const DosCanchas = fewCourtsStory(2, '2 canchas — celular')
+export const TresCanchas = fewCourtsStory(3, '3 canchas — celular')

@@ -11,6 +11,7 @@ import {
   tenantMetrics,
 } from '@/test/fixtures/metrics'
 import { AnaliticasView } from './AnaliticasView'
+import { monthPeriod } from './month-period'
 
 /**
  * Métricas (`/analiticas`) entera, con la composición real (`AnaliticasView`)
@@ -135,12 +136,13 @@ function Page({
   cancelReasons?: ComponentProps<typeof AnaliticasView>['cancelReasons']
 }) {
   const isEmpty = report.income === 0 && report.adjustment === 0 && report.bookingCount === 0
+  // El mes en curso de la story: el que se mira si `isCurrent`, si no el siguiente.
   const [y, m] = month.split('-').map(Number)
-  const label = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('es-AR', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
+  const thisMonth = isCurrent
+    ? month
+    : m === 12
+      ? `${y + 1}-01`
+      : `${y}-${String(m + 1).padStart(2, '0')}`
   return (
     <AdminLayoutShell
       tenantName="Complejo Fénix"
@@ -161,11 +163,7 @@ function Page({
         isCurrent={isCurrent}
         isEmpty={isEmpty}
         canSeeSystem={canSeeSystem}
-        stepper={{
-          label: label.charAt(0).toUpperCase() + label.slice(1),
-          prevHref: '/analiticas?month=anterior',
-          nextHref: isCurrent ? null : '/analiticas?month=siguiente',
-        }}
+        period={monthPeriod(month, thisMonth)}
         csv={{ from: `${month}-01`, to: `${month}-28` }}
         cancelReasons={cancelReasons}
       />
@@ -235,9 +233,11 @@ export const MesEnCurso: Story = {
     await expect(items[0]).toHaveTextContent('Cancha 7 · Techada')
 
     await expect(await canvas.findByText('Últimos 30 días')).toBeVisible()
-    for (const next of canvas.getAllByRole('button', { name: 'Mes siguiente' })) {
-      await expect(next).toHaveAttribute('aria-disabled', 'true')
-    }
+    // El mes va en la píldora de la barra (encabezados, 2026-12-06), sin flechas.
+    await expect(
+      await canvas.findByRole('button', { name: /^Elegí un mes: Este mes/ }),
+    ).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Mes siguiente' })).not.toBeInTheDocument()
   },
 }
 

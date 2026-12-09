@@ -1,10 +1,10 @@
-import { addDays, DAY_KEYS, mondayOf } from '@/lib/booking/grid-cells'
+import { addDays, DAY_KEYS } from '@/lib/booking/grid-cells'
 import { effectiveCloseMins, hhmmToMins, startLabelFromMins } from '@/shared/time/operating-day'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 
 /**
- * Eje de la vista por semana: siete días (lunes a domingo) contra UNA hilera de
+ * Eje de la vista por semana: siete días desde el elegido contra UNA hilera de
  * horas común. Cada día abre y cierra a su hora, así que el eje es la unión de
  * los días abiertos y cada celda sabe si su día la ofrece.
  *
@@ -21,7 +21,7 @@ type DayHours = {
 }
 
 export type WeekAxis = {
-  /** Lunes a domingo, YYYY-MM-DD. */
+  /** Los siete días desde el elegido, YYYY-MM-DD. */
   days: string[]
   /** Etiquetas HH:MM de cada fila (una por hora). */
   slots: string[]
@@ -31,10 +31,13 @@ export type WeekAxis = {
   startMins: number
 }
 
-/** Los siete días (lunes a domingo) de la semana que contiene a `date`. */
+/**
+ * Los siete días que arrancan en `date` (G5, docs/planning/2026-12-06-grilla-compu/):
+ * la semana empieza hoy y no el lunes, así un domingo no muestra seis días que ya
+ * pasaron. Lo que pasó se mira con la flecha "‹".
+ */
 export function weekDays(date: string): string[] {
-  const monday = mondayOf(date)
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+  return Array.from({ length: 7 }, (_, i) => addDays(date, i))
 }
 
 export function buildWeekAxis(params: {

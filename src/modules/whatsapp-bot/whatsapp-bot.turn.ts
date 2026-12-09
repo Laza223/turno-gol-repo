@@ -1,5 +1,6 @@
 import type { ResponseInputItem } from 'openai/resources/responses/responses'
 import { and, asc, count, desc, eq, gt, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm'
+import { z } from 'zod'
 import { getDb, withTenantContext } from '@/shared/db/client'
 import {
   abonados,
@@ -20,12 +21,14 @@ import { PHONE_HINT_DIGITS } from '@/modules/bookings/guest-late-cancel'
 import { suggestionPhoneSql } from '@/modules/relationships/contact-identity'
 import { getPublicCourtCards, getPublicTenant } from '@/modules/tenants/public.service'
 import { runAgent, type AgentUsage, type OpenAiTracePayload } from './whatsapp-bot.agent'
+import { hasUnseenInbound, listActiveChatBookings } from './whatsapp-bot.chat'
+import { buildDynamicTurnContext, buildStaticComplexContext } from './whatsapp-bot.prompt'
 import {
-  buildDynamicTurnContext,
-  buildStaticComplexContext,
-  type ChatBooking,
-} from './whatsapp-bot.prompt'
-import { buildBotTools, pauseChatForHuman } from './whatsapp-bot.tools'
+  buildBotTools,
+  pauseChatForHuman,
+  type CancelSlot,
+  type ToolContext,
+} from './whatsapp-bot.tools'
 import { BOT_FEATURE_FLAG, isBotTenantOpen } from './whatsapp-bot.connection'
 import { transcribeUnheardAudios } from './whatsapp-bot.audio'
 
@@ -34,6 +37,13 @@ const HISTORY_MAX_MESSAGES = 30
 const MAX_REPLIES_PER_HOUR = 30
 const ONE_HOUR_MS = 60 * 60 * 1000
 const BOT_ERROR_PAUSE_MS = 30 * 60 * 1000
+/**
+ * Hasta cuándo el turno se descarta esperando a que el jugador termine de
+ * escribir. Pasado este plazo desde su primer mensaje sin contestar, contesta
+ * igual (sin escribir reservas con algo sin leer): sin tope, alguien que escribe
+ * sin parar no recibiría nunca nada y el modelo correría sin límite.
+ */
+const MAX_REPLY_DEFER_MS = 90 * 1000
 
 const FALLBACK_REPLY =
   'Perdón, justo no puedo responderte ahora. En un toque te contesto bien por acá.'
@@ -45,6 +55,8 @@ export type TurnOutcome =
   | 'replied'
   | 'handoff'
   | 'silent'
+  /** Llegó otro mensaje mientras pensaba: no salió nada y el próximo turno contesta todo junto. */
+  | 'superseded'
   | 'nothing_pending'
   | 'paused'
   | 'disabled'
@@ -58,7 +70,11 @@ type HistoryRow = {
   createdAt: Date
   toolTrace?: unknown
   pending?: boolean
+  notice?: string | null
 }
+
+/** Respuesta del bot a la charla: los avisos del sistema (seña, vencimiento) no cuentan. */
+const isBotReply = (r: HistoryRow) => r.direction === 'outbound' && !r.notice
 
 /**
  * Valida trazas del nuevo formato OpenAI Responses API.
@@ -88,8 +104,10 @@ function artShortStamp(d: Date, now: Date): string {
   return msgDay === nowDay ? `hoy ${hhmm}` : `${msgDay.slice(8, 10)}/${msgDay.slice(5, 7)} ${hhmm}`
 }
 
-function renderMessage(row: HistoryRow, now: Date): string {
-  const stamp = artShortStamp(row.createdAt, now)
+function renderMessage(row: HistoryRow, now: Date, writtenBeforeReply = false): string {
+  const stamp = writtenBeforeReply
+    ? `${artShortStamp(row.createdAt, now)}, escrito antes de tu última respuesta`
+    : artShortStamp(row.createdAt, now)
   if (row.direction === 'owner') {
     return `[${stamp} | Respondió alguien del complejo]: ${row.body ?? '(sin texto)'}`
   }
@@ -108,7 +126,9 @@ function renderMessage(row: HistoryRow, now: Date): string {
 /**
  * Convierte filas del historial en items de OpenAI Responses API separados en:
  * - `historyBeforePending`: mensajes ya procesados (con su `toolTrace` si es OpenAI v1).
- * - `pendingUserItems`: los mensajes entrantes pendientes agrupados al final.
+ * - `pendingUserItems`: los mensajes entrantes pendientes agrupados al final. Los que
+ *   el jugador escribió antes de la última respuesta van marcados: al quedar después
+ *   de ella parecían su contestación.
  */
 export function toOpenAiHistory(
   rows: HistoryRow[],
@@ -138,15 +158,68 @@ export function toOpenAiHistory(
     })
   }
 
+  const lastReplyAt = Math.max(...prior.filter(isBotReply).map((r) => r.createdAt.getTime()))
   const pendingLines = pending
     .filter((r) => r.direction === 'inbound')
-    .map((r) => renderMessage(r, now))
+    .map((r) => renderMessage(r, now, r.createdAt.getTime() < lastReplyAt))
     .filter(Boolean)
 
   const pendingUserItems: ResponseInputItem[] =
     pendingLines.length > 0 ? [{ role: 'user', content: pendingLines.join('\n') }] : []
 
   return { historyBeforePending, pendingUserItems }
+}
+
+const previewArgs = z.object({
+  cancha: z.string(),
+  fecha: z.string(),
+  hora: z.string(),
+  confirmar: z.literal(false),
+})
+/** Salida exacta de una consulta: ni un error ni el reintento sobre una ya cancelada. */
+const previewOutput = z.strictObject({ consecuencia: z.string(), dias: z.number().optional() })
+
+function parseJson(raw: unknown): unknown {
+  if (typeof raw !== 'string') return null
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+
+function previewsIn(items: ResponseInputItem[]): CancelSlot[] {
+  const quoted = new Map<string, z.infer<typeof previewOutput>>()
+  for (const item of items) {
+    if (item.type !== 'function_call_output' || !item.call_id) continue
+    const output = previewOutput.safeParse(parseJson(item.output))
+    if (output.success) quoted.set(item.call_id, output.data)
+  }
+  return items.flatMap((item) => {
+    if (item.type !== 'function_call' || item.name !== 'cancelar') return []
+    const consequence = quoted.get(item.call_id)
+    const args = previewArgs.safeParse(parseJson(item.arguments))
+    if (!consequence || !args.success) return []
+    const { cancha, fecha, hora } = args.data
+    return [{ cancha, fecha, hora, ...consequence }]
+  })
+}
+
+/**
+ * Consultas de cancelación (`cancelar` con `confirmar: false`) que el jugador está
+ * contestando: las de la última respuesta del bot, y solo si después de ella
+ * escribió. La pregunta caduca si intervino alguien del complejo o si el jugador
+ * ya escribió algo que quedó sin respuesta (un "no" al que el bot calló).
+ */
+export function answeredCancelPreviews(rows: HistoryRow[]): CancelSlot[] {
+  const asked = rows.filter(isBotReply).at(-1)
+  if (!asked) return []
+  const since = rows.filter((r) => r.createdAt.getTime() > asked.createdAt.getTime())
+  const answering = since.some((r) => r.direction === 'inbound' && r.pending)
+  const expired = since.some(
+    (r) => r.direction === 'owner' || (r.direction === 'inbound' && !r.pending),
+  )
+  return answering && !expired ? previewsIn(parseOpenAiTrace(asked.toolTrace) ?? []) : []
 }
 
 async function markProcessed(tenantId: string, ids: string[], now: Date) {
@@ -282,6 +355,7 @@ export async function processWhatsappTurn(
         kind: whatsappMessages.kind,
         body: whatsappMessages.body,
         toolTrace: whatsappMessages.toolTrace,
+        notice: whatsappMessages.notice,
         createdAt: whatsappMessages.createdAt,
       })
       .from(whatsappMessages)
@@ -305,26 +379,7 @@ export async function processWhatsappTurn(
           gte(whatsappMessages.createdAt, new Date(now.getTime() - ONE_HOUR_MS)),
         ),
       )
-    const chatBookings = await tx
-      .select({
-        date: sql<string>`to_char(${bookings.date}, 'YYYY-MM-DD')`,
-        timeStart: bookings.timeStart,
-        courtName: courts.name,
-        status: bookings.status,
-        depositStatus: bookings.depositStatus,
-      })
-      .from(bookings)
-      .innerJoin(courts, eq(courts.id, bookings.courtId))
-      .where(
-        and(
-          eq(bookings.tenantId, tenantId),
-          eq(bookings.whatsappChatId, chatId),
-          inArray(bookings.status, ['confirmed', 'pending_payment']),
-          gt(bookings.endsAt, now),
-        ),
-      )
-      .orderBy(asc(bookings.startsAt))
-      .limit(5)
+    const chatBookings = await listActiveChatBookings(tx, tenantId, chatId, now)
 
     const hint =
       chat && chat.waPhone.length >= PHONE_HINT_DIGITS
@@ -368,10 +423,7 @@ export async function processWhatsappTurn(
     return {
       connection,
       chat,
-      chatBookings: chatBookings.map((b) => ({
-        ...b,
-        status: b.status as ChatBooking['status'],
-      })),
+      chatBookings,
       phoneBookings: phoneBookings.map(({ type, ...b }) => ({ ...b, fixed: type === 'fixed' })),
       priceRules: new Map(
         courtPricing.map((c) => [c.id, (c.pricing as CourtPricingData | null)?.rules ?? []]),
@@ -437,7 +489,9 @@ export async function processWhatsappTurn(
 
   const phoneNumberId = state.connection.phoneNumberId
   const to = state.chat.waPhone
-  const ctx = {
+  const waitingSince = Math.min(...historyRows.filter((r) => r.pending).map((r) => +r.createdAt))
+  const replyOverdue = now.getTime() - waitingSince >= MAX_REPLY_DEFER_MS
+  const ctx: ToolContext = {
     tenant,
     chatId,
     waPhone: to,
@@ -446,6 +500,10 @@ export async function processWhatsappTurn(
     ownerAlertPhone: resolveOwnerAlertPhone(),
     now,
     phoneBookings: state.phoneBookings,
+    seenInboundIds: pendingIds,
+    answeredCancelPreviews: answeredCancelPreviews(historyRows),
+    replyOverdue,
+    wroteBooking: false,
   }
 
   let reply = FALLBACK_REPLY
@@ -480,6 +538,17 @@ export async function processWhatsappTurn(
         pendingUserItems,
         tools: buildBotTools(ctx, courtsData),
       })
+
+      if (result.outcome === 'superseded') {
+        // Los pendientes quedan sin procesar: los toma el job que ya encoló la ingesta.
+        logger.info('whatsapp-bot: llegó un mensaje antes de reservar, se rehace el turno', {
+          module: 'whatsapp-bot',
+          tenantId,
+          usage: result.usage,
+          cacheWriteTokens: result.cacheWriteTokens,
+        })
+        return 'superseded'
+      }
 
       agentOutcome = result.outcome
       usage = result.usage
@@ -522,6 +591,23 @@ export async function processWhatsappTurn(
   if (await ownerTookOver(tenantId, chatId, turnStartedAt)) {
     await markProcessed(tenantId, pendingIds, now)
     return 'paused'
+  }
+
+  // Una respuesta que no escribió nada y ya quedó vieja no sale. Con una reserva
+  // escrita o un pase a humano sale siempre: el jugador tiene que enterarse.
+  if (
+    !failed &&
+    agentOutcome === 'replied' &&
+    !ctx.wroteBooking &&
+    !replyOverdue &&
+    (await withTenantContext(tenantId, (tx) => hasUnseenInbound(tx, tenantId, chatId, pendingIds)))
+  ) {
+    logger.info('whatsapp-bot: llegó un mensaje antes de contestar, se rehace el turno', {
+      module: 'whatsapp-bot',
+      tenantId,
+      usage,
+    })
+    return 'superseded'
   }
 
   let sent: { waMessageId: string } | null = null

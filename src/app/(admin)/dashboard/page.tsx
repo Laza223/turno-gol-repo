@@ -31,6 +31,8 @@ import {
   revertNoShowAction,
   settleBookingsBatchAction,
   voidSettlementAction,
+  listBookingChargesAction,
+  voidBookingChargeAction,
 } from '@/app/(admin)/reservas/actions'
 import { getBookingEditDetailAction } from '@/app/(admin)/reservas/edit-detail-actions'
 import {
@@ -48,7 +50,6 @@ import {
   createTabAction,
   listBookingConsumosAction,
   listCanteenForBookingAction,
-  sellTicketAction,
   settleTabAction,
 } from '@/app/(admin)/caja/cantina/actions'
 import { HoyHeaderSlot } from './HoyHeaderSlot'
@@ -280,12 +281,13 @@ export default async function DashboardPage() {
             listBookingConsumosAction,
             settleTabAction,
             cancelTabAction,
+            listBookingChargesAction,
+            voidBookingChargeAction,
           }}
           // La cantina de un turno: desde el modal se anota un consumo al turno. Las
           // acciones toman `unknown` y validan con Zod: el `bookingId` viaja en el input.
           canteen={{
             listCatalogAction: listCanteenForBookingAction,
-            sellTicketAction,
             createTabAction,
           }}
         />

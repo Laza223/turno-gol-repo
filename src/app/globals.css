@@ -656,6 +656,17 @@ html:has([data-fixed-cta]) {
   box-shadow: 0 -12px 18px -10px rgba(0, 0, 0, 0.7);
 }
 
+/* ─── Avisos del panel (decisión 2026-12-04) ───────────────────────────────
+   En el teléfono los cartelitos salen arriba de la barra de abajo, sin taparla: 56 px de la barra
+   + 24 del círculo de Vender que sobresale + 8 de aire. Sin capa, para ganarle al `bottom-0` del
+   viewport. La regla de abajo (con un modal abierto) es más específica y la pisa. */
+@media (max-width: 1023.98px) {
+  html:has([data-admin-bottom-nav]) [data-toast-viewport] {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: 0;
+  }
+}
+
 /* Con un modal del panel abierto en el teléfono, los avisos bajan desde arriba: abajo tapaban
    los botones fijos del pie. Sin capa, para ganarle al `bottom-0` del viewport de avisos. */
 @media (max-width: 767.98px) {
@@ -1781,10 +1792,39 @@ html:has([data-portal-glass]) [data-toast][data-state='closed'] {
 html:has([data-portal-glass]) [data-toast] [toast-close] {
   color: var(--portal-soft);
 }
-html:has([data-portal-glass]) [data-toast][data-variant='success'] > svg {
+/* El aviso del panel lleva el ícono en un círculo con tinte y la descripción en gris; en el vidrio
+   sigue como antes: rayita de color a la izquierda, ícono suelto arriba (y ninguno en el neutro) y
+   descripción del color del texto. */
+html:has([data-portal-glass]) [data-toast] {
+  align-items: flex-start;
+  padding: 12px 6px 12px 16px;
+}
+html:has([data-portal-glass]) [data-toast]::before {
+  display: block;
+}
+html:has([data-portal-glass]) [data-toast] [data-toast-icon] {
+  width: auto;
+  height: auto;
+  margin-top: 6px;
+  background: transparent;
+}
+html:has([data-portal-glass]) [data-toast][data-variant='default'] [data-toast-icon] {
+  display: none;
+}
+html:has([data-portal-glass]) [data-toast] [data-toast-icon] > svg {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+}
+html:has([data-portal-glass]) [data-toast] [data-toast-description] {
+  font-size: 0.875rem;
+  color: inherit;
+  opacity: 0.9;
+}
+html:has([data-portal-glass]) [data-toast][data-variant='success'] [data-toast-icon] > svg {
   color: var(--portal-slot-ink);
 }
-html:has([data-portal-glass]) [data-toast][data-variant='destructive'] > svg,
+html:has([data-portal-glass]) [data-toast][data-variant='destructive'] [data-toast-icon] > svg,
 html:has([data-portal-glass]) [data-toast][data-variant='destructive'] [data-toast-title] {
   color: var(--portal-bad);
 }

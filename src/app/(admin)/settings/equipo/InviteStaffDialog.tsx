@@ -11,7 +11,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import {
   DEFAULT_INVITE_ROLE,
@@ -96,74 +97,64 @@ export function InviteStaffDialog({
         </DialogHeader>
         {/* El form abarca el cuerpo y el pie del molde: "Enviar invitación" es su submit. */}
         <form action={formAction} className="flex min-h-0 flex-1 flex-col">
-          <DialogBody>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                {/* H050: mismo criterio que TenantContactForm — asterisco visible
-                  en los campos required, no solo la validación nativa del form. */}
-                <Label htmlFor="firstName">
-                  Nombre <span className="text-red-500 dark:text-red-400">*</span>
-                </Label>
-                <Input id="firstName" name="firstName" required className="h-11 md:h-10" />
+          {/* Modal A (formularios, 2026-12-04): los datos y el rol, separados con una línea. Lo
+              obligatorio no lleva marca: son todos obligatorios y la validación del form lo frena. */}
+          <DialogBody className="gap-0 py-0">
+            <ModalSection>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <FormField label="Nombre" htmlFor="firstName">
+                  <Input id="firstName" name="firstName" required />
+                </FormField>
+                <FormField label="Apellido" htmlFor="lastName">
+                  <Input id="lastName" name="lastName" required />
+                </FormField>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="lastName">
-                  Apellido <span className="text-red-500 dark:text-red-400">*</span>
-                </Label>
-                <Input id="lastName" name="lastName" required className="h-11 md:h-10" />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="email">
-                Email <span className="text-red-500 dark:text-red-400">*</span>
-              </Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                className="h-11 md:h-10"
-              />
-              <p className="text-xs text-muted-foreground">
-                Va a poder operar apenas lo invites. Le mandamos un email para que ponga su
-                contraseña.
-              </p>
-            </div>
+              <FormField
+                label="Email"
+                htmlFor="email"
+                hint="Va a poder operar apenas lo invites. Le mandamos un email para que ponga su contraseña."
+              >
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  aria-describedby="email-ayuda"
+                />
+              </FormField>
+            </ModalSection>
 
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium leading-none">Rol</legend>
-              {STAFF_ROLES.map((role) => (
-                <label
-                  key={role}
-                  className="flex cursor-pointer items-start gap-3 rounded-md border border-border px-3 py-2 has-checked:border-emerald-600 has-checked:bg-emerald-50 dark:has-checked:bg-emerald-500/10"
-                >
-                  <input
-                    type="radio"
-                    name="role"
-                    value={role}
-                    defaultChecked={role === DEFAULT_INVITE_ROLE}
-                    className="mt-0.5 h-4 w-4 accent-emerald-600"
-                  />
-                  <span className="space-y-0.5">
-                    <span className="block text-sm font-medium text-foreground">
-                      {STAFF_ROLE_LABELS[role]}
+            <ModalSection>
+              <FormQuestion label="Rol">
+                {STAFF_ROLES.map((role) => (
+                  <label
+                    key={role}
+                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 has-checked:border-emerald-600 has-checked:bg-emerald-50 dark:has-checked:bg-emerald-500/10"
+                  >
+                    <input
+                      type="radio"
+                      name="role"
+                      value={role}
+                      defaultChecked={role === DEFAULT_INVITE_ROLE}
+                      className="mt-0.5 h-4 w-4 accent-emerald-600"
+                    />
+                    <span className="space-y-0.5">
+                      <span className="block text-sm font-medium text-foreground">
+                        {STAFF_ROLE_LABELS[role]}
+                      </span>
+                      <span className="block text-[13px] leading-snug text-muted-foreground">
+                        {STAFF_ROLE_DESCRIPTIONS[role]}
+                      </span>
                     </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {STAFF_ROLE_DESCRIPTIONS[role]}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
+                  </label>
+                ))}
+              </FormQuestion>
+            </ModalSection>
           </DialogBody>
 
           <DialogFooter>
-            {errorMessage && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {errorMessage}
-              </p>
-            )}
+            {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
             <SubmitButton className="w-full" pendingLabel="Enviando…">
               Enviar invitación
             </SubmitButton>

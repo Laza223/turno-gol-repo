@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { TONE_BADGE } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -41,17 +42,13 @@ export function WhatsappBotToggle({
         </span>
       </p>
       <input type="hidden" name="enabled" value={enabled ? 'false' : 'true'} />
+      {!state.success && <Notice tone="error">{state.error}</Notice>}
       <SubmitButton
         variant={enabled ? 'outline' : 'plus'}
         pendingLabel={enabled ? 'Pausando…' : 'Activando…'}
       >
         {enabled ? 'Pausar el asistente' : 'Activar el asistente'}
       </SubmitButton>
-      {!state.success && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {state.error}
-        </p>
-      )}
     </form>
   )
 }

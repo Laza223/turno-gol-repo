@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Phone, Check, AlertTriangle } from 'lucide-react'
+import { Phone, Check } from 'lucide-react'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { buttonVariants } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import { buildWhatsappUrl } from '@/lib/whatsapp'
@@ -134,11 +135,7 @@ export default function CompleteBookingDialog({
 
         {/* Sí o no (rediseño de botones 2026-12-03): cambia el estado, no cobra. */}
         <DialogFooter>
-          {error && (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
           <DecisionButtons
             no={{ label: 'Volver', onClick: () => handleClose(false) }}
             yes={{
@@ -231,11 +228,7 @@ function DebtNotice({
   )
 
   return (
-    <div className="space-y-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/5 p-3">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300">
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        Falta cobrar {formatArs(pendingCents)}
-      </p>
+    <Notice tone="warning" title={`Falta cobrar ${formatArs(pendingCents)}`}>
       {contactName && contactPhone && (
         <div className="space-y-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
@@ -256,6 +249,6 @@ function DebtNotice({
           )}
         </div>
       )}
-    </div>
+    </Notice>
   )
 }

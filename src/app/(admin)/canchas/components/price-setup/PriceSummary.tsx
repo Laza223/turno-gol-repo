@@ -41,9 +41,15 @@ export function PriceSummary({ summary, className }: { summary: Summary; classNa
           {withDays && <span className="text-muted-foreground">{line.days}</span>}
           <span className="flex flex-wrap gap-x-3 gap-y-0.5">
             {line.parts.map((part, j) => (
-              <span key={j} className="whitespace-nowrap">
-                <span className="font-semibold text-foreground">{formatArs(part.price)}</span>
-                {part.label && <span className="ml-1 text-muted-foreground">{part.label}</span>}
+              // El monto y "desde las 18:00" no se parten por dentro, pero sí entre sí: a 360 px,
+              // con los días al lado, el tramo entero no entraba y se salía de la tarjeta.
+              <span key={j}>
+                <span className="whitespace-nowrap font-semibold text-foreground">
+                  {formatArs(part.price)}
+                </span>
+                {part.label && (
+                  <span className="ml-1 whitespace-nowrap text-muted-foreground">{part.label}</span>
+                )}
               </span>
             ))}
           </span>

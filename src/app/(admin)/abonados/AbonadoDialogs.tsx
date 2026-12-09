@@ -2,6 +2,7 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Notice } from '@/components/ui/notice'
 import DatePicker from '@/components/ui/date-picker'
 import { formatDayHeader } from '@/lib/format'
 
@@ -86,9 +87,9 @@ export function AbonadoDialogs({
               El turno fijo pasa a Cancelado y no se puede reactivar. Se borran sus turnos desde la
               fecha elegida. Los anteriores quedan en la grilla.
             </p>
-            <p className="rounded-md bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20 dark:ring-amber-500/30">
+            <Notice tone="warning">
               Un turno con un cobro cargado no se borra. Después lo cancelás desde la Grilla.
-            </p>
+            </Notice>
           </div>
         }
         variant="destructive"
@@ -168,11 +169,7 @@ function ReactivatePreview({
     return <p className="text-sm text-muted-foreground">Cargando fechas disponibles…</p>
   }
   if (error) {
-    return (
-      <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-        No pudimos revisar las fechas. {error}
-      </p>
-    )
+    return <Notice tone="error">No pudimos revisar las fechas. {error}</Notice>
   }
   if (dates.length === 0) {
     return <p className="text-sm text-muted-foreground">No hay fechas futuras para cargar.</p>

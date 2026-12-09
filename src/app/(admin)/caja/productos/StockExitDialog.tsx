@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { chipClass } from '../caja-lib'
@@ -195,11 +196,7 @@ export function StockExitDialog({
           </DialogBody>
           {/* Personas y Productos llevan el molde con sus botones de antes (Lazar, 2026-12-04). */}
           <DialogFooter>
-            {error && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <button
               type="button"
               onClick={submit}

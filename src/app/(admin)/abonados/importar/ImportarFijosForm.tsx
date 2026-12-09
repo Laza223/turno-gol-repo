@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { AlertTriangle, CheckCircle2, ClipboardCopy, Download, FileUp, Moon } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import DatePicker from '@/components/ui/date-picker'
+import { Notice } from '@/components/ui/notice'
+import { FormField, FormSection } from '@/components/ui/form-field'
 import { toast } from '@/hooks/use-toast'
 import { formatArs, formatDayHeader } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
@@ -198,11 +200,8 @@ export function ImportarFijosForm({
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      <section
-        aria-labelledby="importar-planilla"
-        className="space-y-3 lg:space-y-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
-      >
-        <div className="space-y-1.5">
+      <FormSection aria-labelledby="importar-planilla">
+        <div className="space-y-0.5">
           <h2 id="importar-planilla" className="text-base font-semibold text-foreground">
             La planilla
           </h2>
@@ -245,10 +244,11 @@ export function ImportarFijosForm({
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor={textId} className="text-sm font-medium text-foreground">
-            Filas copiadas de Excel o Google Sheets
-          </label>
+        <FormField
+          label="Filas copiadas de Excel o Google Sheets"
+          htmlFor={textId}
+          hint={`Hasta ${maxRows} filas por vez.`}
+        >
           <textarea
             id={textId}
             value={text}
@@ -258,34 +258,29 @@ export function ImportarFijosForm({
             wrap="off"
             spellCheck={false}
             placeholder="Seleccioná la tabla con el encabezado, copiala y pegala acá."
-            className="block min-h-44 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-base text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm"
+            aria-describedby={`${textId}-ayuda`}
+            className="block min-h-44 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm"
           />
-          <p className="text-xs text-muted-foreground">Hasta {maxRows} filas por vez.</p>
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5 sm:max-w-xs">
-          <span className="text-sm font-medium text-foreground">Empiezan el</span>
+        <FormField
+          label="Empiezan el"
+          htmlFor="importar-desde"
+          hint="Cada fijo arranca el primer día suyo desde esta fecha."
+          className="sm:max-w-xs"
+        >
           <DatePicker
+            id="importar-desde"
+            aria-describedby="importar-desde-ayuda"
             value={startsFrom}
             onChange={setStartsFrom}
             // Mismo piso que el alta manual: un fijo son reservas a futuro.
             min={todayART()}
             placeholder="Elegí una fecha"
           />
-          <p className="text-xs text-muted-foreground">
-            Cada fijo arranca el primer día suyo desde esta fecha.
-          </p>
-        </div>
+        </FormField>
 
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-sm text-red-700 dark:text-red-300"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
 
         <Button
           type="button"
@@ -297,7 +292,7 @@ export function ImportarFijosForm({
         >
           {isPreviewing ? 'Revisando…' : current ? 'Revisar de nuevo' : 'Revisar'}
         </Button>
-      </section>
+      </FormSection>
 
       {current && (
         <PreviewPanel
@@ -338,7 +333,7 @@ function PreviewPanel({
   return (
     <section
       aria-labelledby="importar-revision"
-      className="space-y-3 lg:space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
+      className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6"
     >
       <div className="space-y-1">
         <h2
@@ -357,10 +352,10 @@ function PreviewPanel({
             ` ${plural(failed, 'fila tiene', 'filas tienen')} errores y no se carga${failed === 1 ? '' : 'n'}.`}
         </p>
         {ignoredColumns.length > 0 && (
-          <p className={cn('text-sm', TONE_TEXT.warning)}>
+          <Notice tone="warning">
             {ignoredColumns.length === 1 ? 'No se carga la columna' : 'No se cargan las columnas'}{' '}
             {ignoredColumns.map((c) => `"${c}"`).join(', ')}.
-          </p>
+          </Notice>
         )}
       </div>
 
@@ -472,7 +467,7 @@ function ResultPanel({ result }: { result: ImportResult }) {
   return (
     <section
       aria-labelledby="importar-resultado"
-      className="space-y-3 lg:space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
+      className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6"
     >
       <div className="space-y-1">
         <h2

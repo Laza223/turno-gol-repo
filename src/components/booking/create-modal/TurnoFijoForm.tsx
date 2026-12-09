@@ -2,25 +2,29 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Repeat } from 'lucide-react'
+import { Banknote, Repeat } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
-import { formatDateLong } from '@/lib/format'
-import { Label } from '@/components/ui/label'
-import type { ChargeLine } from '@/components/admin/SplitPaymentFields'
+import { formatArs } from '@/lib/format'
+import type { MethodKey } from '@/lib/payment-method'
+import { DialogBody } from '@/components/ui/dialog'
 import { priceForRange } from '@/lib/booking/pricing'
 import type { AbonadoBillingMode } from '@/modules/settlements/settlement.types'
-import { AbonadoBillingFields, type InitialSettlementMode } from './AbonadoBillingFields'
+import type { InitialSettlementMode } from './AbonadoBillingFields'
+import { CompactBillingFields } from './CompactBillingFields'
 import { ContactField } from './ContactField'
-import { DateRangeFields } from './DateRangeFields'
-import { Summary } from './Summary'
+import { FormFooter } from './FormFooter'
+import { TimeRangeRow } from './TimeRangeRow'
+import { VigenciaLine } from './VigenciaLine'
 import { usePlayerSearch } from './use-player-search'
-import { endTimeOptions, weekdayOf, toDdMm, WEEKDAY_NAMES_ES } from './time-options'
-import { readOnlyFieldClass, selectClass } from './styles'
+import { endTimeOptions, everyWeekdayLabel, toDdMm, weekdayOf } from './time-options'
 import type { TypeFormProps } from './types'
 
 /** Turno fijo — abonado semanal (mismo día y hora, todas las semanas). */
 export function TurnoFijoForm({
   slot,
+  timeStart,
+  onTimeStartChange,
+  startOptions,
   courtBookings,
   daySlots,
   pricing,
@@ -30,12 +34,10 @@ export function TurnoFijoForm({
   onSuccess,
   trackConfirmed,
 }: TypeFormProps) {
-  const timeStart = slot.timeStart
   const endOptions = endTimeOptions({ slots: daySlots, startTime: timeStart, courtBookings })
   const [timeEnd, setTimeEnd] = useState(endOptions[0]!)
 
   const dayOfWeek = weekdayOf(slot.date)
-  const dayName = WEEKDAY_NAMES_ES[dayOfWeek]
 
   const {
     name,
@@ -50,7 +52,7 @@ export function TurnoFijoForm({
 
   const suggestedPrice = priceForRange(pricing, slot.date, timeStart, timeEnd)
   const [manualPriceCents, setManualPriceCents] = useState<number | null>(null)
-  const [priceEditing, setPriceEditing] = useState(suggestedPrice == null)
+  const [priceEditing, setPriceEditing] = useState(false)
   const effectivePrice = manualPriceCents ?? suggestedPrice
   const priceMissing = effectivePrice == null || effectivePrice <= 0
 
@@ -62,12 +64,10 @@ export function TurnoFijoForm({
   const [initialSettlement, setInitialSettlement] = useState<InitialSettlementMode>('later')
   const [packCredits, setPackCredits] = useState(4)
   const [settlementMonth, setSettlementMonth] = useState(() => slot.date.slice(0, 7))
-  const [chargeLines, setChargeLines] = useState<ChargeLine[]>([])
+  const [method, setMethod] = useState<MethodKey>('cash')
   const [settlementKey] = useState(() => crypto.randomUUID())
-  const settledSummaryTotal =
-    initialSettlement === 'caja'
-      ? chargeLines.reduce((sum, l) => sum + (l.amountCents ?? 0), 0)
-      : (agreedAmountCents ?? 0)
+  const charging =
+    billingMode !== 'per_session' && initialSettlement === 'caja' && (agreedAmountCents ?? 0) > 0
 
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -76,10 +76,38 @@ export function TurnoFijoForm({
     nameInputRef.current?.focus()
   }, [])
 
+  function resetPrice() {
+    setManualPriceCents(null)
+    setPriceEditing(false)
+  }
+
+  /**
+   * El mes y el pack se calculan con el precio del horario (4 turnos, o los del pack). Si cambia la
+   * hora, ese monto se rehace con el precio nuevo: si no, se cobraba el del horario anterior.
+   */
+  function resyncAgreed(start: string, end: string) {
+    // En "Por cada turno" se borra: al volver a "Por mes" se propone de nuevo con el precio nuevo.
+    if (billingMode === 'per_session') {
+      setAgreedAmountCents(null)
+      return
+    }
+    const unit = priceForRange(pricing, slot.date, start, end)
+    // Sin precio en el horario nuevo, mejor el campo vacío y obligatorio que el monto del anterior.
+    setAgreedAmountCents(unit == null ? null : unit * (billingMode === 'pack' ? packCredits : 4))
+  }
+
+  function handleStartChange(next: string) {
+    onTimeStartChange(next)
+    const nextEnds = endTimeOptions({ slots: daySlots, startTime: next, courtBookings })
+    setTimeEnd(nextEnds[0]!)
+    resetPrice()
+    resyncAgreed(next, nextEnds[0]!)
+  }
+
   function handleEndChange(next: string) {
     setTimeEnd(next)
-    setManualPriceCents(null)
-    setPriceEditing(priceForRange(pricing, slot.date, timeStart, next) == null)
+    resetPrice()
+    resyncAgreed(timeStart, next)
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -99,17 +127,11 @@ export function TurnoFijoForm({
       setError('Ingresá el precio por turno.')
       return
     }
-
-    const linesTotal = chargeLines.reduce((sum, l) => sum + (l.amountCents ?? 0), 0)
-    if (billingMode !== 'per_session' && initialSettlement === 'caja') {
-      const hasInvalid = chargeLines.some((l) => !l.amountCents || l.amountCents <= 0)
-      if (chargeLines.length === 0 || hasInvalid || linesTotal <= 0) {
-        setError('Ingresá el monto cobrado y su medio de pago.')
-        return
-      }
+    const settledAmount = agreedAmountCents ?? 0
+    if (billingMode !== 'per_session' && initialSettlement === 'caja' && settledAmount <= 0) {
+      setError('Ingresá cuánto cobrás.')
+      return
     }
-
-    const settledAmount = initialSettlement === 'caja' ? linesTotal : (agreedAmountCents ?? 0)
 
     const data = {
       courtId: slot.courtId,
@@ -133,10 +155,7 @@ export function TurnoFijoForm({
                 : { month: settlementMonth }),
               ...(initialSettlement === 'caja'
                 ? {
-                    charges: chargeLines.map((l) => ({
-                      amount: l.amountCents!,
-                      method: l.method,
-                    })),
+                    charges: [{ amount: settledAmount, method }],
                     clientIdempotencyKey: settlementKey,
                   }
                 : {}),
@@ -182,83 +201,30 @@ export function TurnoFijoForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden lg:flex-row">
-      <div className="flex-1 space-y-5 overflow-y-auto p-4 lg:space-y-8 lg:p-6">
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Quién
-          </h4>
-          <ContactField
-            ref={nameInputRef}
-            idBase="fijo-contacto"
-            nameLabel="Nombre de contacto"
-            name={name}
-            playerId={playerId}
-            results={results}
-            onNameChange={handleNameChange}
-            onPickPlayer={pickPlayer}
-            onClearPlayer={clearPlayer}
-            phone={phone}
-            onPhoneChange={setPhone}
-            phoneRequired={billingMode !== 'monthly'}
-          />
-        </section>
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DialogBody className="gap-3">
+        <ContactField
+          ref={nameInputRef}
+          idBase="fijo-contacto"
+          nameLabel="Nombre de contacto"
+          name={name}
+          playerId={playerId}
+          results={results}
+          onNameChange={(v) => {
+            handleNameChange(v)
+            // El aviso de "falta el nombre" se va apenas lo escriben, no recién al reenviar.
+            setError(null)
+          }}
+          onPickPlayer={pickPlayer}
+          onClearPlayer={clearPlayer}
+          phone={phone}
+          onPhoneChange={setPhone}
+          phoneRequired={billingMode !== 'monthly'}
+        />
 
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Horario
-          </h4>
-          <p className="text-sm font-medium text-foreground">Todos los {dayName}</p>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Empieza</Label>
-              <p className={readOnlyFieldClass}>{timeStart}</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="fijo-end">Hasta</Label>
-              <select
-                id="fijo-end"
-                className={selectClass}
-                value={timeEnd}
-                onChange={(e) => handleEndChange(e.target.value)}
-              >
-                {endOptions.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </section>
-
-        <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Precio y cobro
-          </h4>
-          <AbonadoBillingFields
-            idPrefix="fijo"
-            billingMode={billingMode}
-            onBillingModeChange={setBillingMode}
-            pricePerSessionCents={manualPriceCents}
-            suggestedPriceCents={suggestedPrice}
-            priceEditing={priceEditing}
-            onPriceEditingChange={setPriceEditing}
-            onPricePerSessionChange={setManualPriceCents}
-            agreedAmountCents={agreedAmountCents}
-            onAgreedAmountChange={setAgreedAmountCents}
-            initialSettlement={initialSettlement}
-            onInitialSettlementChange={setInitialSettlement}
-            packCredits={packCredits}
-            onPackCreditsChange={setPackCredits}
-            month={settlementMonth}
-            onMonthChange={setSettlementMonth}
-            baseYearMonth={startsOn.slice(0, 7)}
-            chargeLines={chargeLines}
-            onChargeLinesChange={setChargeLines}
-          />
-
-          <DateRangeFields
+        <div className="space-y-1.5">
+          <VigenciaLine
+            heading={everyWeekdayLabel(dayOfWeek)}
             idPrefix="fijo"
             startsOn={startsOn}
             onStartsOnChange={(next) => {
@@ -270,27 +236,45 @@ export function TurnoFijoForm({
             min={slot.date}
             dayOfWeek={dayOfWeek}
           />
-        </section>
-      </div>
+          <TimeRangeRow
+            idBase="fijo"
+            timeStart={timeStart}
+            startOptions={startOptions}
+            onStartChange={handleStartChange}
+            timeEnd={timeEnd}
+            endOptions={endOptions}
+            onEndChange={handleEndChange}
+          />
+        </div>
 
-      <Summary
-        courtName={slot.courtName}
-        dateLabel={formatDateLong(slot.date)}
-        timeStart={timeStart}
-        timeEnd={timeEnd}
-        durationLabel={
-          billingMode === 'monthly'
-            ? 'por mes'
-            : billingMode === 'pack'
-              ? `pack de ${packCredits} turnos`
-              : 'por semana'
+        <CompactBillingFields
+          idPrefix="fijo"
+          billingMode={billingMode}
+          onBillingModeChange={setBillingMode}
+          pricePerSessionCents={manualPriceCents}
+          suggestedPriceCents={suggestedPrice}
+          priceEditing={priceEditing}
+          onPriceEditingChange={setPriceEditing}
+          onPricePerSessionChange={setManualPriceCents}
+          agreedAmountCents={agreedAmountCents}
+          onAgreedAmountChange={setAgreedAmountCents}
+          initialSettlement={initialSettlement}
+          onInitialSettlementChange={setInitialSettlement}
+          packCredits={packCredits}
+          onPackCreditsChange={setPackCredits}
+          month={settlementMonth}
+          onMonthChange={setSettlementMonth}
+          baseYearMonth={startsOn.slice(0, 7)}
+          method={method}
+          onMethodChange={setMethod}
+        />
+      </DialogBody>
+
+      <FormFooter
+        label={
+          charging ? `Crear y cobrar ${formatArs(agreedAmountCents ?? 0)}` : 'Crear turno fijo'
         }
-        totalCents={billingMode === 'per_session' ? effectivePrice : settledSummaryTotal}
-        collectedCents={
-          billingMode === 'per_session' || initialSettlement === 'later' ? 0 : settledSummaryTotal
-        }
-        primaryLabel="Crear turno fijo"
-        primaryIcon={<Repeat aria-hidden />}
+        icon={charging ? <Banknote aria-hidden /> : <Repeat aria-hidden />}
         onCancel={onClose}
         isPending={isPending}
         disabled={isPending || (billingMode !== 'monthly' && priceMissing)}

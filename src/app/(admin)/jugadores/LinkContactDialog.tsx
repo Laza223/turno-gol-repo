@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Check, Link2, Search } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { FieldError } from '@/components/ui/field-error'
 import type { LinkCandidate } from './queries'
 
 export type LinkContactDialogProps = {
@@ -144,9 +145,7 @@ export function LinkContactDialog({
             />
           </div>
 
-          {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-              token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-          {searchError && <p className="text-xs text-red-700 dark:text-red-300">{searchError}</p>}
+          <FieldError>{searchError}</FieldError>
           {isSearching && <p className="text-xs text-muted-foreground">Buscando…</p>}
           {!isSearching && !searchError && query.trim().length >= 2 && results.length === 0 && (
             <p className="text-xs text-muted-foreground">

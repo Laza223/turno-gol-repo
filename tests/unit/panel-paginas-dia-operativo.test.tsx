@@ -86,7 +86,7 @@ vi.mock('@/app/(admin)/dashboard/actions', () =>
 )
 vi.mock('@/app/(admin)/reservas/actions', () =>
   actionStubs(
-    'createBookingAction createMultiDateEventAction settleBookingsBatchAction voidSettlementAction getSettlementVoidScopeAction checkSlotAvailabilityAction searchBookingPlayersAction addBookingChargeAction completeAndChargeBookingAction confirmDepositPaymentAction markNoShowAction revertNoShowAction listRescheduleSlotsAction rescheduleBookingAction cancelBookingAction releaseBlockAction editBookingAction',
+    'createBookingAction createMultiDateEventAction createDayBlockAction settleBookingsBatchAction voidSettlementAction getSettlementVoidScopeAction checkSlotAvailabilityAction searchBookingPlayersAction addBookingChargeAction completeAndChargeBookingAction confirmDepositPaymentAction markNoShowAction revertNoShowAction listRescheduleSlotsAction rescheduleBookingAction cancelBookingAction releaseBlockAction editBookingAction listBookingChargesAction voidBookingChargeAction',
   ),
 )
 vi.mock('@/app/(admin)/abonados/actions', () =>
@@ -113,7 +113,6 @@ vi.mock('@/app/(admin)/grilla/GrillaView', () => ({
 vi.mock('@/app/(admin)/grilla/GrillaTabs', () => ({ GrillaTabs: () => null }))
 vi.mock('@/app/(admin)/grilla/GrillaViewSwitch', () => ({
   GrillaViewSwitch: () => null,
-  DayWeekToggle: () => null,
 }))
 vi.mock('@/app/(admin)/settings/SettingsAccessNotice', () => ({
   SettingsAccessNotice: () => null,

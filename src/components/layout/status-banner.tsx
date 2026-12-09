@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { TRIAL_DAYS } from '@/shared/constants'
-import { AlertTriangle, Info, XCircle } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import type { StaffRole } from '@/modules/staff/roles'
 
 /**
@@ -60,14 +61,17 @@ function formatArtDate(iso: string): string {
 }
 
 /**
- * F-015 (QA de producción 2026-08-17): los CTA del banner eran links de texto
- * pelado — 71 × 20 px medidos en 375 px de ancho, menos de la mitad del mínimo
- * de 44 px. Uno de ellos ("Elegir plan") es literalmente el camino por el que el
- * complejo empieza a pagar. `min-h-11` (44 px) solo en mobile: en desktop el
- * puntero no necesita el área y el alto extra desbalancearía la barra.
+ * El botón de la banda (avisos, 2026-12-04): píldora de contorno, a la derecha en la compu y
+ * debajo del texto en el teléfono. Mide 48 px en el teléfono: antes era un link subrayado de
+ * 71 × 20 px (F-015, QA de producción 2026-08-17), y "Activar plan" es el camino por el que el
+ * complejo empieza a pagar.
  */
-function ctaClass(hover: string): string {
-  return `inline-flex min-h-11 items-center px-1 font-semibold underline underline-offset-2 transition-colors duration-150 shrink-0 md:min-h-0 ${hover}`
+function BandCta({ children }: { children: string }) {
+  return (
+    <Link href="/reactivar" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+      {children}
+    </Link>
+  )
 }
 
 export function StatusBanner({
@@ -81,38 +85,25 @@ export function StatusBanner({
   // Priority 1: Service degraded
   if (serviceDegraded) {
     return (
-      <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border-b border-amber-200 text-sm text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/25 dark:text-amber-200">
-        <AlertTriangle
-          className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-          aria-hidden="true"
-        />
-        <span>
-          Estamos teniendo un problema técnico. Algunas funciones pueden fallar mientras lo
-          arreglamos.
-        </span>
-      </div>
+      <Notice band tone="warning" title="Estamos teniendo un problema técnico.">
+        Algunas funciones pueden fallar mientras lo arreglamos.
+      </Notice>
     )
   }
 
   // Priority 2: Past due
   if (tenantStatus === 'past_due' && periodEnd) {
     return (
-      <div className="flex items-center gap-3 px-4 py-3 bg-red-50 border-b border-red-200 text-sm text-red-800 dark:bg-red-500/10 dark:border-red-500/25 dark:text-red-200">
-        <XCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
-        <span className="flex-1">
-          No pudimos cobrar tu último pago. Actualizá el medio de pago antes del{' '}
-          <strong>{formatDate(periodEnd)}</strong> para no perder acceso.
-          {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}
-        </span>
-        {staffRole === 'admin' && (
-          <Link
-            href="/reactivar"
-            className={ctaClass('hover:text-red-900 dark:hover:text-red-300')}
-          >
-            Actualizar pago
-          </Link>
-        )}
-      </div>
+      <Notice
+        band
+        tone="error"
+        title="No pudimos cobrar tu último pago."
+        action={staffRole === 'admin' ? <BandCta>Actualizar pago</BandCta> : undefined}
+      >
+        Actualizá el medio de pago antes del <strong>{formatDate(periodEnd)}</strong> para no perder
+        acceso.
+        {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}
+      </Notice>
     )
   }
 
@@ -122,24 +113,15 @@ export function StatusBanner({
   // período; `blocked` sí sigue en el hard-lock).
   if (tenantStatus === 'canceled' && periodEnd) {
     return (
-      <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border-b border-amber-200 text-sm text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/25 dark:text-amber-200">
-        <XCircle
-          className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-          aria-hidden="true"
-        />
-        <span className="flex-1">
-          Cancelaste tu suscripción. Tenés acceso hasta el <strong>{formatDate(periodEnd)}</strong>.
-          Podés reactivarla cuando quieras.
-        </span>
-        {staffRole === 'admin' && (
-          <Link
-            href="/reactivar"
-            className={ctaClass('hover:text-amber-900 dark:hover:text-amber-300')}
-          >
-            Reactivar
-          </Link>
-        )}
-      </div>
+      <Notice
+        band
+        tone="warning"
+        title="Cancelaste tu suscripción."
+        action={staffRole === 'admin' ? <BandCta>Reactivar</BandCta> : undefined}
+      >
+        Tenés acceso hasta el <strong>{formatDate(periodEnd)}</strong>. Podés reactivarla cuando
+        quieras.
+      </Notice>
     )
   }
 
@@ -150,60 +132,44 @@ export function StatusBanner({
   // avisarle en lugar de un botón que lo rebotaría.
   if (tenantStatus === 'suspended') {
     return (
-      <div
+      <Notice
+        band
+        tone="error"
         role="status"
-        className="flex items-center gap-3 px-4 py-3 bg-red-50 border-b border-red-200 text-sm text-red-800 dark:bg-red-500/10 dark:border-red-500/25 dark:text-red-200"
+        title="Tu cuenta está pausada por falta de pago."
+        action={staffRole === 'admin' ? <BandCta>Actualizar pago</BandCta> : undefined}
       >
-        <XCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
-        <span className="flex-1">
-          Tu cuenta está pausada por falta de pago. Podés ver tus datos, pero no cargar ni modificar
-          nada.
-          {readOnly?.until && (
-            <>
-              {' '}
-              Tenés hasta el <strong>{formatArtDate(readOnly.until)}</strong> para activarlo;
-              después se corta el acceso.
-            </>
-          )}
-          {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}
-        </span>
-        {staffRole === 'admin' && (
-          <Link
-            href="/reactivar"
-            className={ctaClass('hover:text-red-900 dark:hover:text-red-300')}
-          >
-            Actualizar pago
-          </Link>
+        Podés ver tus datos, pero no cargar ni modificar nada.
+        {readOnly?.until && (
+          <>
+            {' '}
+            Tenés hasta el <strong>{formatArtDate(readOnly.until)}</strong> para activarlo; después
+            se corta el acceso.
+          </>
         )}
-      </div>
+        {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}
+      </Notice>
     )
   }
 
   // Priority 5: `trial_expired` (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
   // Banda fija y sobria, sin tono punitivo: dice el estado, tranquiliza sobre los
   // datos y los turnos confirmados, y deja un solo botón. `free` es el alias viejo.
+  // Azul de "dato" (avisos, 2026-12-04): deja el celeste propio, que estaba fuera de los tonos.
   if (tenantStatus === 'trial_expired' || tenantStatus === 'free') {
     const everPaid = expired?.everPaid === true
     return (
-      <div
+      <Notice
+        band
+        tone="info"
         role="status"
-        className="flex items-center gap-3 px-4 py-3 bg-sky-50 border-b border-sky-200 text-sm text-sky-900 dark:bg-sky-500/10 dark:border-sky-500/25 dark:text-sky-100"
+        title={everPaid ? 'Tu plan no está activo.' : `Terminó tu prueba de ${TRIAL_DAYS} días.`}
+        action={staffRole === 'admin' ? <BandCta>Activar plan</BandCta> : undefined}
       >
-        <Info className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-        <span className="flex-1">
-          <strong>
-            {everPaid ? 'Tu plan no está activo.' : `Terminó tu prueba de ${TRIAL_DAYS} días.`}
-          </strong>{' '}
-          Tus datos y los turnos confirmados siguen. Las reservas online y la carga de turnos nuevos
-          están pausadas hasta que actives el plan.
-          {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}
-        </span>
-        {staffRole === 'admin' && (
-          <Link href="/reactivar" className={ctaClass('hover:text-sky-950 dark:hover:text-sky-50')}>
-            Activar plan
-          </Link>
-        )}
-      </div>
+        Tus datos y los turnos confirmados siguen. Las reservas online y la carga de turnos nuevos
+        están pausadas hasta que actives el plan.
+        {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}
+      </Notice>
     )
   }
 

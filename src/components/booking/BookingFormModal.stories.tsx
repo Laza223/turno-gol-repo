@@ -7,18 +7,12 @@ import { generateTimeSlots } from '@/lib/booking/grid-cells'
 import { BookingFormModal } from './BookingFormModal'
 
 /**
- * Modal único por tipo (pages/grilla.md §3bis): "¿Qué vas a agendar?" a la
- * izquierda, campos del tipo elegido al centro, resumen fijo a la derecha.
+ * Nueva reserva en una columna (decisión del dueño, 2026-12-06): barra
+ * `Turno | Turno fijo | Evento | Bloquear` y debajo solo los campos del tipo, con el cobro
+ * cerrado hasta tocar "+ Cobrar ahora".
  *
- * Las Server Actions llegan por PROP (createBookingAction/createAbonadoAction),
- * igual que el modal viejo — es un Radix Dialog portaled a `document.body`, así
- * que los `play` consultan contra `canvasElement.ownerDocument.body`.
- *
- * `TypePicker` duplica sus 4 opciones en DOS controles (chips de teléfono +
- * columna de escritorio), resueltos por CSS — en Storybook (browser real) sólo
- * uno queda visible según el viewport, pero el nombre accesible de cada chip es
- * MÁS CORTO que el de la tarjeta de escritorio (sin la línea de ayuda), así que
- * un `name` exacto ("Turno fijo") selecciona sin ambigüedad en cualquier ancho.
+ * Las Server Actions llegan por PROP. Es un Radix Dialog portaled a `document.body`, así que
+ * los `play` consultan contra `canvasElement.ownerDocument.body`.
  */
 const meta = {
   title: 'Booking/Grid/BookingFormModal',
@@ -32,6 +26,7 @@ const meta = {
       timeStart: '18:00',
     },
     pricing: courtFutbol5().pricing,
+    createDayBlockAction: fn(async () => ({ success: true as const, bookings: [booking()] })),
     dayBookings: [],
     daySlots: generateTimeSlots('08:00', '23:00'),
     isSlotPast: () => false,
@@ -50,7 +45,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Default: Turno ya seleccionado — nombre, horario fijo de 1h, precio de la grilla. */
+/** Default: Turno — nombre, horario de 1 h, precio de la grilla y el cobro cerrado. */
 export const Turno: Story = {
   args: {
     createBookingAction: fn(async () => ({ success: true as const, booking: booking() })),
@@ -96,15 +91,34 @@ export const TurnoFijo: Story = {
   },
 }
 
+export const TurnoCobrandoAhora: Story = {
+  name: 'Turno — "+ Cobrar ahora" abre en Todo y Efectivo',
+  args: {
+    createBookingAction: fn(async () => ({ success: true as const, booking: booking() })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(body.getByLabelText('¿A nombre de quién?'), 'Juan Pérez')
+    await userEvent.click(body.getByRole('button', { name: 'Cobrar ahora' }))
+    await userEvent.click(body.getByRole('button', { name: /Agendar y cobrar/ }))
+    await waitFor(() => expect(args.createBookingAction).toHaveBeenCalled())
+    const payload = (args.createBookingAction as ReturnType<typeof fn>).mock.calls[0]![0] as Record<
+      string,
+      unknown
+    >
+    await expect(payload).toMatchObject({ depositMethod: 'cash', depositStatus: 'paid' })
+  },
+}
+
 export const EventoConPrecio: Story = {
-  name: 'Evento — sugiere el total de la grilla, editable',
+  name: 'Evento — sin nombre se guarda el tipo elegido',
   args: {
     createBookingAction: fn(async () => ({ success: true as const, booking: booking() })),
   },
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(body.getByRole('radio', { name: 'Evento' }))
-    await userEvent.click(await body.findByRole('button', { name: 'Torneo' }))
+    await userEvent.click(await body.findByRole('radio', { name: 'Torneo' }))
     await userEvent.click(body.getByRole('button', { name: /Agendar evento/ }))
     await waitFor(() => expect(args.createBookingAction).toHaveBeenCalled())
     const payload = (args.createBookingAction as ReturnType<typeof fn>).mock.calls[0]![0] as Record<
@@ -124,9 +138,9 @@ export const EventoSinCobro: Story = {
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(body.getByRole('radio', { name: 'Evento' }))
-    await userEvent.type(await body.findByLabelText('Nombre del evento o responsable'), 'Escuelita')
-    await userEvent.click(body.getByRole('radio', { name: 'Sin costo' }))
-    await expect(body.queryByText('¿Cobraste algo ahora?')).not.toBeInTheDocument()
+    await userEvent.type(await body.findByLabelText('Nombre del evento'), 'Escuelita')
+    await userEvent.click(body.getByRole('button', { name: 'Sin costo' }))
+    await expect(body.queryByRole('button', { name: 'Cobrar ahora' })).not.toBeInTheDocument()
     await userEvent.click(body.getByRole('button', { name: 'Agendar evento' }))
     await waitFor(() => expect(args.createBookingAction).toHaveBeenCalled())
     const payload = (args.createBookingAction as ReturnType<typeof fn>).mock.calls[0]![0] as Record<
@@ -139,28 +153,43 @@ export const EventoSinCobro: Story = {
 }
 
 export const Bloqueo: Story = {
-  name: 'Bloquear cancha — nunca manda precio, seña ni contacto',
+  name: 'Bloquear cancha — arranca en Lluvia y nunca manda plata ni contacto',
   args: {
     createBookingAction: fn(async () => ({ success: true as const, booking: booking() })),
   },
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(body.getByRole('radio', { name: 'Bloquear cancha' }))
+    await userEvent.click(body.getByRole('radio', { name: 'Bloquear' }))
     await userEvent.click(body.getByRole('button', { name: 'Bloquear cancha' }))
     await waitFor(() => expect(args.createBookingAction).toHaveBeenCalled())
     const payload = (args.createBookingAction as ReturnType<typeof fn>).mock.calls[0]![0] as Record<
       string,
       unknown
     >
-    await expect(payload).toMatchObject({ type: 'block', guestName: 'Mantenimiento' })
+    await expect(payload).toMatchObject({ type: 'block', guestName: 'Lluvia' })
     await expect(payload).not.toHaveProperty('priceOverride')
     await expect(payload).not.toHaveProperty('depositMethod')
     await expect(payload).not.toHaveProperty('guestPhone')
   },
 }
 
+export const BloqueoTodoElDia: Story = {
+  name: 'Bloquear todo el día — un bloqueo por tramo libre',
+  args: {
+    createBookingAction: fn(async () => ({ success: true as const, booking: booking() })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(body.getByRole('radio', { name: 'Bloquear' }))
+    await userEvent.click(body.getByRole('button', { name: 'Todo el día' }))
+    await userEvent.click(body.getByRole('button', { name: 'Bloquear todo el día' }))
+    await waitFor(() => expect(args.createDayBlockAction).toHaveBeenCalled())
+    await expect(args.createBookingAction).not.toHaveBeenCalled()
+  },
+}
+
 export const TurnoTomado: Story = {
-  name: 'checkAvailabilityAction → available:false — aviso, submit sigue habilitado',
+  name: 'checkAvailabilityAction → available:false — aviso y el botón queda deshabilitado',
   args: {
     createBookingAction: fn(async () => ({ success: true as const, booking: booking() })),
     checkAvailabilityAction: fn(async () => ({ available: false })),

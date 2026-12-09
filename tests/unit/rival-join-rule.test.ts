@@ -20,8 +20,14 @@ describe('shouldAutoJoin: el intent suma solo a quien todavía no está en el pa
 })
 
 describe('welcomeNeeds: la bienvenida pide solo lo que falta', () => {
-  const state = (welcomed: boolean, position: string | null, zone: string | null) => ({
+  const state = (
+    welcomed: boolean,
+    position: string | null,
+    zone: string | null,
+    lastName: string | null = 'Feijoo',
+  ) => ({
     welcomed,
+    lastName,
     position,
     zone,
   })
@@ -30,6 +36,7 @@ describe('welcomeNeeds: la bienvenida pide solo lo que falta', () => {
   it('armar necesita nombre y reglas, nunca posición ni zona', () => {
     expect(welcomeNeeds(state(false, null, null), 'armar')).toEqual({
       identity: true,
+      name: false,
       profile: false,
       position: false,
     })
@@ -40,21 +47,25 @@ describe('welcomeNeeds: la bienvenida pide solo lo que falta', () => {
   it('sumarse necesita además posición y zona si faltan', () => {
     expect(welcomeNeeds(state(false, null, null), 'sumarse')).toEqual({
       identity: true,
+      name: false,
       profile: true,
       position: true,
     })
     expect(welcomeNeeds(state(false, 'any', 'Luján'), 'sumarse')).toEqual({
       identity: true,
+      name: false,
       profile: false,
       position: false,
     })
     expect(welcomeNeeds(state(true, null, null), 'sumarse')).toEqual({
       identity: false,
+      name: false,
       profile: true,
       position: true,
     })
     expect(welcomeNeeds(state(true, 'any', null), 'sumarse')).toEqual({
       identity: false,
+      name: false,
       profile: true,
       position: false,
     })
@@ -64,20 +75,47 @@ describe('welcomeNeeds: la bienvenida pide solo lo que falta', () => {
   it('desafiar (capitán) pide solo la zona: la posición nunca', () => {
     expect(welcomeNeeds(state(false, null, null), 'desafiar')).toEqual({
       identity: true,
+      name: false,
       profile: true,
       position: false,
     })
     expect(welcomeNeeds(state(true, null, null), 'desafiar')).toEqual({
       identity: false,
+      name: false,
       profile: true,
       position: false,
     })
     expect(welcomeNeeds(state(true, null, 'Luján'), 'desafiar')).toBeNull()
     expect(welcomeNeeds(state(false, null, 'Luján'), 'desafiar')).toEqual({
       identity: true,
+      name: false,
       profile: false,
       position: false,
     })
+  })
+
+  it.each(['armar', 'sumarse', 'desafiar'] as const)(
+    'sin apellido se pide nombre y apellido al %s, también con las reglas ya aceptadas',
+    (purpose) => {
+      expect(welcomeNeeds(state(true, 'any', 'Luján', ''), purpose)).toEqual({
+        identity: false,
+        name: true,
+        profile: false,
+        position: false,
+      })
+      expect(welcomeNeeds(state(false, 'any', 'Luján', '  '), purpose)).toMatchObject({
+        identity: true,
+        name: true,
+      })
+      expect(welcomeNeeds(state(true, 'any', 'Luján', null), purpose)).toMatchObject({ name: true })
+    },
+  )
+
+  it('el intent por mail no suma solo a quien no tiene apellido', () => {
+    const needs = welcomeNeeds(state(true, 'any', 'Luján', ''), 'sumarse')
+    expect(shouldAutoJoin({ intentOk: true, welcomeDone: needs === null, myStatus: null })).toBe(
+      false,
+    )
   })
 
   it('el intent por mail no suma solo a quien tiene las reglas pero no el perfil', () => {

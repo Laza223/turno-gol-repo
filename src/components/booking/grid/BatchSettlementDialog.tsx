@@ -15,6 +15,7 @@ import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   SplitPaymentFields,
@@ -219,11 +220,7 @@ export function BatchSettlementDialog({
         {/* Rediseño de botones (2026-12-03): cobrar juntos mueve plata y se desliza (con mouse,
             un clic), con "Cancelar" abajo; marcar como ya saldados es un sí o no. */}
         <DialogFooter>
-          {error && (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
           {paymentOrigin === 'caja' ? (
             <>
               <SlideToConfirm

@@ -24,7 +24,7 @@ const STATUS_VISUALS: Record<CourtStatus, CourtStatusVisual> = {
   },
 }
 
-function courtStatusVisual(status: CourtStatus): CourtStatusVisual {
+export function courtStatusVisual(status: CourtStatus): CourtStatusVisual {
   return STATUS_VISUALS[status]
 }
 

@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { BookingCard } from '../BookingCard'
 import { MorningCollapseBand } from './MorningCollapseBand'
+import { phoneColClass } from '@/lib/booking/grid-phone'
 import { hasBookingEnded, isPendingCollection, type GridBooking } from '@/lib/booking/grid-cells'
 import type { DragTarget } from '@/lib/booking/grid-drag'
 import type { GridCells } from '@/hooks/use-grid-layout'
@@ -39,6 +40,8 @@ type Props = {
   ariaLabel: string
   isSlotPast: (slotTime: string) => boolean
   pulseIds: ReadonlySet<string>
+  /** Reservas de afuera que todavía nadie abrió: llevan la marca "Nuevo". */
+  unseenIds?: ReadonlySet<string>
   detailBookingId: string | null
   onDetailChange: (bookingId: string | null) => void
   onSlotClick: (courtId: string, slotTime: string) => void
@@ -95,6 +98,7 @@ export function GridScroller({
   ariaLabel,
   isSlotPast,
   pulseIds,
+  unseenIds,
   detailBookingId,
   onDetailChange,
   onSlotClick,
@@ -149,22 +153,29 @@ export function GridScroller({
           // mismo punto de encaje y la grilla no avanzaba.
           draggingId ? 'snap-none' : 'snap-x snap-proximity',
           'h-full overflow-auto overscroll-x-contain rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(2,6,23,0.04),0_8px_24px_-12px_rgba(2,6,23,0.10)] dark:shadow-[0_24px_50px_-34px_rgba(0,0,0,0.9)]',
+          // Celular y tablet (rediseño mobile, 2026-12-07): de borde a borde, sin
+          // marco (el `-mx` es el `px` del main). El margen de abajo deja la
+          // última hora por encima del botón Vender de la barra inferior.
+          'max-lg:-mx-4 max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0 max-lg:pb-8 max-lg:shadow-none sm:max-lg:-mx-6',
           'transition-opacity duration-150 motion-reduce:transition-none',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
           isNavPending && 'opacity-90',
         )}
       >
         <div
-          // Las variables son el único lugar donde vive el ancho de la matriz: el
-          // teléfono usa 48 px por cancha (44 tocables) y el escritorio 4.75rem
-          // mínimo — la fila `1fr` reparte lo que sobra entre las canchas.
-          className="grid relative h-full [--tg-col:3rem] [--tg-hours:2.75rem] lg:[--tg-col:4.75rem] lg:[--tg-hours:3.5rem]"
+          // Las variables son el único lugar donde vive el ancho de la matriz: en el
+          // teléfono depende de cuántas canchas hay (phoneColClass) y el
+          // escritorio usa 4.75rem mínimo — `1fr` reparte lo que sobra.
+          className={cn(
+            'grid relative h-full [--tg-head:2rem] [--tg-hours:2.25rem] lg:[--tg-col:4.75rem] lg:[--tg-head:2.75rem] lg:[--tg-hours:3.5rem]',
+            phoneColClass(courts.length),
+          )}
           style={{
             gridTemplateColumns: `var(--tg-hours) repeat(${courts.length}, minmax(var(--tg-col), 1fr))`,
             // Banda de madrugada 2.75rem (44px): touch mínimo MASTER §10 — el
             // botón "Mostrar" ocupa toda la fila. Las horas van `minmax`: solo
             // scrollean si ni el mínimo entra en el alto disponible.
-            gridTemplateRows: `2.75rem ${hasBand ? '2.75rem ' : ''}repeat(${visibleSlots.length}, minmax(${rowHeightRem}rem, 1fr))`,
+            gridTemplateRows: `var(--tg-head) ${hasBand ? '2.75rem ' : ''}repeat(${visibleSlots.length}, minmax(${rowHeightRem}rem, 1fr))`,
             minWidth: `calc(var(--tg-hours) + ${courts.length} * var(--tg-col))`,
           }}
           onKeyDown={onGridKeyDown}
@@ -183,19 +194,17 @@ export function GridScroller({
               <div
                 key={court.id}
                 style={{ gridColumn: ci + 2, gridRow: 1 }}
-                className="sticky top-0 z-20 flex min-w-0 snap-start scroll-ml-11 flex-col items-center justify-center gap-0 border-b border-border bg-card/95 px-1 leading-tight backdrop-blur-sm lg:scroll-ml-14"
+                className="sticky top-0 z-20 flex min-w-0 snap-start scroll-ml-9 flex-col items-center justify-center gap-0 border-b border-border bg-card/95 px-1 leading-tight backdrop-blur-sm lg:scroll-ml-14"
               >
-                {/* Teléfono: "Cancha 3" no entra en 48px y se truncaba a "Canc…",
-                    justo sin el número — ahí va "C3" con el dato corto debajo.
-                    Desde `lg` entra todo en una sola línea: "Cancha 3 · F5". */}
-                <span className="max-w-full truncate text-xs font-bold text-foreground lg:hidden">
-                  {shortCourtName(court.name)}
+                {/* Teléfono: "Cancha 3" no entra y se truncaba a "Canc…", justo
+                    sin el número — ahí va "C3 · F5" en un renglón. Desde `lg`
+                    entra el nombre entero: "Cancha 3 · F5". */}
+                <span className="max-w-full truncate text-xs text-foreground lg:hidden">
+                  <span className="font-bold">{shortCourtName(court.name)}</span>
+                  <span className="font-semibold text-muted-foreground"> · {meta}</span>
                 </span>
                 <span className="hidden max-w-full truncate text-xs font-semibold text-foreground lg:inline">
                   {court.name} · {meta}
-                </span>
-                <span className="max-w-full truncate text-xs font-semibold uppercase tracking-[0.03em] text-muted-foreground lg:hidden">
-                  {meta}
                 </span>
               </div>
             )
@@ -220,7 +229,7 @@ export function GridScroller({
                 key={slotTime}
                 style={{ gridColumn: 1, gridRow: ri + rowOffset }}
                 className={cn(
-                  'sticky left-0 z-10 flex items-start justify-end gap-1 bg-card pr-1 pt-1.5 text-xs tabular-nums lg:pr-2',
+                  'sticky left-0 z-10 flex items-start justify-end gap-1 bg-card pr-1 pt-1.5 text-[11px] tabular-nums lg:pr-2 lg:text-xs',
                   isNowRow ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
                 )}
               >
@@ -230,7 +239,7 @@ export function GridScroller({
                     className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive"
                   />
                 )}
-                {/* Sólo la hora en el teléfono: ":00" es ruido en una columna de 44 px. */}
+                {/* Sólo la hora en el teléfono: ":00" es ruido en una columna de 36 px. */}
                 <span className="lg:hidden">{slotTime.slice(0, 2)}</span>
                 <span className="hidden lg:inline">{slotTime}</span>
               </div>
@@ -271,6 +280,7 @@ export function GridScroller({
                   <BookingCard
                     key={`${court.id}:${slotTime}`}
                     booking={cell.booking}
+                    density={courts.length <= 2 ? 'roomy' : 'tight'}
                     timeStart={slotTime}
                     isPast={isSlotPast(slotTime)}
                     col={ci}
@@ -278,6 +288,7 @@ export function GridScroller({
                     span={cell.rowSpan}
                     rowOffset={rowOffset}
                     isNew={pulseIds.has(cell.booking.id)}
+                    unseen={unseenIds?.has(cell.booking.id) ?? false}
                     ended={hasBookingEnded(cell.booking, nowMs)}
                     spotlighted={highlightPending && isPendingCollection(cell.booking, nowMs)}
                     courtName={court.name}

@@ -1,11 +1,13 @@
 'use client'
 
+import { FormField } from '@/components/ui/form-field'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
 import { ArrowRight, Banknote, X } from 'lucide-react'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import {
   Dialog,
   DialogBody,
@@ -15,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
 import {
   SplitPaymentFields,
   newChargeLine,
@@ -298,11 +299,7 @@ function SettleTabDialog({
           </DialogBody>
           {/* Mueve plata: se desliza (en la computadora, un clic). */}
           <DialogFooter>
-            {error && (
-              <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <SlideToConfirm
               label={`Cobrar ${tab ? formatArs(tab.totalAmount) : ''}`}
               icon={<Banknote aria-hidden className="size-4.5" />}
@@ -389,8 +386,7 @@ function CancelTabDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <div className="space-y-1">
-            <Label htmlFor="tab-cancel-reason">Motivo</Label>
+          <FormField label="Motivo" htmlFor="tab-cancel-reason">
             <textarea
               id="tab-cancel-reason"
               value={reason}
@@ -398,17 +394,13 @@ function CancelTabDialog({
               rows={2}
               disabled={isPending}
               placeholder="Ej: Lo pagó en el momento, error de carga"
-              className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
+              className="min-h-11 w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring md:text-sm"
             />
-          </div>
+          </FormField>
         </DialogBody>
         {/* No tiene vuelta atrás: se desliza el círculo rojo (en la computadora, un clic). */}
         <DialogFooter>
-          {error && (
-            <p role="alert" className="text-[13px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
           <SlideToConfirm
             tone="danger"
             label="Anular fiado"

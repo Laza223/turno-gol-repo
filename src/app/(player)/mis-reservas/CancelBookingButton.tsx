@@ -38,6 +38,8 @@ type Props = {
   depositAmountCents: number
   /** Cancelar AHORA cuenta como tardía (complejo sin seña); `hours` = umbral del complejo. */
   lateCancel?: (LateCancelPenalty & { hours: number }) | null
+  /** Faltan menos de 24 h: aviso de que la cancha difícilmente se vuelva a alquilar. Lo arma el server. */
+  lastMinuteText?: string | null
   /** Nombre del complejo: identifica el turno y arma el aviso de bloqueo. */
   tenantName?: string
   /** Horas de anticipación que pide el complejo para devolver la seña. */
@@ -83,6 +85,7 @@ export function CancelBookingButton({
   cancellationOutcome,
   depositAmountCents,
   lateCancel,
+  lastMinuteText,
   tenantName,
   policyHours,
   isFixed,
@@ -185,6 +188,13 @@ export function CancelBookingButton({
                     tenantName ?? 'este complejo',
                   )}
                 </strong>
+              </>
+            )}
+            {!lateCancel && lastMinuteText && (
+              <>
+                <br />
+                <br />
+                <strong>{lastMinuteText}</strong>
               </>
             )}
           </>

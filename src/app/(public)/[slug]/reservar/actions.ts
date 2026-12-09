@@ -27,6 +27,13 @@ import { tenants, tenantSubscriptions } from '@/shared/db/schema'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { enforce, parseClientIp } from '@/shared/rate-limit'
 import { createOnlineBooking } from '@/modules/bookings/booking.service'
+import {
+  getPlayerLastName,
+  needsPlayerName,
+  optionalPlayerPhone,
+  playerNameSchema,
+  updatePlayerName,
+} from '@/modules/players/player-name'
 import { findOwnLiveBookingOrNull } from './own-booking'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
 import { endLabelFromMins } from '@/shared/time/operating-day'
@@ -374,6 +381,25 @@ export async function createBookingAndCheckout(formData: FormData): Promise<void
       : null
   if (!canTakeOnlineBookings(tenant!.status, canceledPeriodEnd)) replaceTo(`/${slug}`)
 
+  // Nombre de verdad, una sola vez: quien no tiene apellido (el ingreso con mail inventaba el nombre
+  // con el correo) lo carga en esta pantalla antes de reservar. El servidor lo exige aunque el form
+  // no traiga los campos. El nombre nunca viaja en la URL del rebote: solo el código.
+  const askedName = needsPlayerName(await getPlayerLastName(user!.playerId))
+  if (askedName) {
+    const name = playerNameSchema.safeParse({
+      firstName: formData.get('firstName') ?? '',
+      lastName: formData.get('lastName') ?? '',
+    })
+    const phoneParsed = optionalPlayerPhone.safeParse(formData.get('phone') ?? undefined)
+    if (!name.success) replaceTo(`${backTo}&error=name_invalid`)
+    if (!phoneParsed.success) replaceTo(`${backTo}&error=phone_invalid`)
+    const saved = await updatePlayerName(user!.playerId, {
+      ...name.data!,
+      phone: phoneParsed.data ?? null,
+    })
+    if (!saved) replaceTo(backTo)
+  }
+
   const settings = tenant!.settings as TenantSettings
   const timeEnd = addMins(time, dur)
 
@@ -438,7 +464,8 @@ export async function createBookingAndCheckout(formData: FormData): Promise<void
     { slug, court, date, time, dur, pay: parsePay(payRaw, PAY_METHODS) },
   )
   if (cookieToken) cookieStore.delete(BOOKING_INTENT_COOKIE_NAME)
-  const intentValid = intent?.ok === true && !withDeposit
+  // Con el nombre pedido la pantalla no se confirmó sola: el envío fue manual aunque la cookie valga.
+  const intentValid = intent?.ok === true && !withDeposit && !askedName
   if (intent && !intentValid) {
     track.funnel('checkout.intent_degraded', {
       tenantId: tenant!.id,

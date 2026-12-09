@@ -1,6 +1,7 @@
-import { AlertCircle, CheckCircle2, Clock, Receipt, RefreshCw, Undo2, XCircle } from 'lucide-react'
+import { Receipt } from 'lucide-react'
 import { formatArs } from '@/lib/format'
-import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
+import { ListCard, ListRow } from '@/components/ui/list-row'
+import type { StatusTone } from '@/lib/status-tone'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { InvoiceEntry } from '@/modules/billing/billing.types'
 
@@ -21,22 +22,19 @@ export const STATUS_LABELS: Record<InvoiceEntry['status'], string> = {
 }
 
 /**
- * El estado del cobro va al `StatusBadge` del sistema, no a una pastilla
- * propia: es plata, y tiene que leerse (color + ícono + texto, DESIGN.md
- * Chips/StatusBadge) igual que el resto del producto. `refunded` y
- * `cancelled` usaban `bg-muted text-muted-foreground`, que da 4.21:1 y falla
- * AA (`status-tone.ts:5-10`). Íconos con el significado del resto del panel:
- * `XCircle` = cancelado, `AlertCircle` = problema de pago (`past_due`), `Ban`
- * queda para bloqueado.
+ * El estado del cobro va como franja + palabra en el renglón (tarjetas y listas, 2026-12-05):
+ * es plata, y se lee sin depender del color. `refunded` y `cancelled` van en gris
+ * (`TONE_TEXT.neutral`) sobre el blanco de la tarjeta: la pastilla vieja ponía ese gris sobre
+ * `bg-muted` y daba 4.21:1.
  */
-const STATUS_VISUALS: Record<InvoiceEntry['status'], StatusBadgeVisual> = {
-  approved: { icon: CheckCircle2, label: STATUS_LABELS.approved, tone: 'success' },
-  pending: { icon: Clock, label: STATUS_LABELS.pending, tone: 'warning' },
-  in_process: { icon: RefreshCw, label: STATUS_LABELS.in_process, tone: 'warning' },
-  rejected: { icon: AlertCircle, label: STATUS_LABELS.rejected, tone: 'destructive' },
-  refunded: { icon: Undo2, label: STATUS_LABELS.refunded, tone: 'neutral' },
-  cancelled: { icon: XCircle, label: STATUS_LABELS.cancelled, tone: 'neutral' },
-  charged_back: { icon: AlertCircle, label: STATUS_LABELS.charged_back, tone: 'destructive' },
+const STATUS_TONES: Record<InvoiceEntry['status'], StatusTone> = {
+  approved: 'success',
+  pending: 'warning',
+  in_process: 'warning',
+  rejected: 'destructive',
+  refunded: 'neutral',
+  cancelled: 'neutral',
+  charged_back: 'destructive',
 }
 
 function formatDate(d: Date | null): string {
@@ -54,61 +52,44 @@ function formatDate(d: Date | null): string {
  */
 export function InvoiceHistorySection({ invoices }: Props) {
   return (
-    <section className="card-premium rounded-xl p-4 lg:p-6">
-      <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
-        <Receipt className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden /> Historial
-        de pagos
-      </h2>
-      {/* Aclarado a pedido de la verificación adversarial (2026-08-27): sin
-          esto, un cambio de plan pagado (upgrade con proraeo) no aparece acá
-          — usa otra referencia de MercadoPago, ver InvoiceEntry — y se podía
-          leer como un error del sistema en vez de una omisión a propósito. */}
-      <p className="mt-1 text-xs text-muted-foreground">
-        Los cobros de tu cuota. Sumar o sacar canchas nunca genera un cobro aparte. Sumar el
-        Asistente a un pago anual sí: se paga una vez por los meses que faltan.
-      </p>
-
+    <ListCard
+      title={
+        <span className="flex items-center gap-2">
+          <Receipt className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+          Historial de pagos
+        </span>
+      }
+      toolbar={
+        /* Aclarado a pedido de la verificación adversarial (2026-08-27): sin
+           esto, un cambio de plan pagado (upgrade con proraeo) no aparece acá
+           — usa otra referencia de MercadoPago, ver InvoiceEntry — y se podía
+           leer como un error del sistema en vez de una omisión a propósito. */
+        <p className="text-xs text-muted-foreground">
+          Los cobros de tu cuota. Sumar o sacar canchas nunca genera un cobro aparte. Sumar el
+          Asistente a un pago anual sí: se paga una vez por los meses que faltan.
+        </p>
+      }
+      bare={invoices.length === 0}
+    >
       {invoices.length === 0 ? (
-        <EmptyState className="mt-4" icon={Receipt} title="Todavía no hay pagos registrados" />
+        <EmptyState icon={Receipt} title="Todavía no hay pagos registrados" />
       ) : (
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-xs text-muted-foreground">
-                <th scope="col" className="pb-2 pr-4 font-medium">
-                  Fecha
-                </th>
-                <th scope="col" className="pb-2 pr-4 font-medium">
-                  Monto
-                </th>
-                <th scope="col" className="pb-2 font-medium">
-                  Estado
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((invoice) => (
-                <tr key={invoice.mpPaymentId} className="border-b border-border last:border-0">
-                  <td className="py-2.5 pr-4 text-foreground">
-                    {formatDate(invoice.date)}
-                    {invoice.kind === 'plus_prorate' && (
-                      <span className="block text-xs text-muted-foreground">
-                        Asistente de WhatsApp · meses restantes del pago anual
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2.5 pr-4 font-medium tabular-nums text-foreground">
-                    {formatArs(invoice.amount)}
-                  </td>
-                  <td className="py-2.5">
-                    <StatusBadge visual={STATUS_VISUALS[invoice.status]} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        invoices.map((invoice) => (
+          <ListRow
+            key={invoice.mpPaymentId}
+            title={formatDate(invoice.date)}
+            subtitle={
+              invoice.kind === 'plus_prorate' ? (
+                <span className="block whitespace-normal">
+                  Asistente de WhatsApp · meses restantes del pago anual
+                </span>
+              ) : undefined
+            }
+            amount={{ text: formatArs(invoice.amount) }}
+            status={{ text: STATUS_LABELS[invoice.status], tone: STATUS_TONES[invoice.status] }}
+          />
+        ))
       )}
-    </section>
+    </ListCard>
   )
 }

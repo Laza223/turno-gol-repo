@@ -1,6 +1,6 @@
 'use client'
 
-import { Label } from '@/components/ui/label'
+import { FormField, FormQuestion } from '@/components/ui/form-field'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
@@ -96,6 +96,268 @@ export function AbonadoBillingFields({
 }: Props) {
   const monthOptions = listUpcomingYearMonths(baseYearMonth, 6)
 
+  const { handleModeChange, handlePackCount, handleAgreedChange, handleInitialSettlement } =
+    useAbonadoBilling({
+      onBillingModeChange,
+      pricePerSessionCents,
+      suggestedPriceCents,
+      agreedAmountCents,
+      onAgreedAmountChange,
+      initialSettlement,
+      onInitialSettlementChange,
+      packCredits,
+      onPackCreditsChange,
+      chargeLines,
+      onChargeLinesChange,
+    })
+
+  // Formularios (2026-12-04): rótulo arriba, ayuda debajo y sin cajas adentro del bloque; el
+  // mes y el pack suman sus campos sueltos debajo de "¿Cómo paga?".
+  return (
+    <div className="space-y-5">
+      <FormQuestion label="¿Cómo paga?">
+        <SegmentedControl
+          className="grid grid-cols-3 gap-1.5"
+          aria-label="¿Cómo paga?"
+          value={billingMode}
+          onValueChange={handleModeChange}
+          itemClassName={threeInARow}
+          options={BILLING_MODES}
+        />
+      </FormQuestion>
+
+      {billingMode === 'per_session' &&
+        (suggestedPriceCents == null ? (
+          <FormField
+            label={perSessionLabel}
+            htmlFor={`${idPrefix}-precio`}
+            hint={emptyPriceHint ?? undefined}
+          >
+            <MoneyInput
+              id={`${idPrefix}-precio`}
+              valueCents={pricePerSessionCents}
+              onValueChange={onPricePerSessionChange}
+              minCents={1}
+              required
+            />
+          </FormField>
+        ) : priceEditing ? (
+          <FormField label="Precio por turno" htmlFor={`${idPrefix}-precio`}>
+            <MoneyInput
+              id={`${idPrefix}-precio`}
+              valueCents={pricePerSessionCents ?? suggestedPriceCents}
+              onValueChange={onPricePerSessionChange}
+              minCents={1}
+            />
+          </FormField>
+        ) : (
+          <p className="flex items-center gap-2 text-sm">
+            <span className="font-semibold tabular-nums text-foreground">
+              {formatArs(pricePerSessionCents ?? suggestedPriceCents)}
+            </span>
+            <span className="text-[13px] text-muted-foreground">por turno</span>
+            <button
+              type="button"
+              onClick={() => onPriceEditingChange(true)}
+              className={buttonVariants({ variant: 'link', size: 'sm' })}
+            >
+              Cambiar
+            </button>
+          </p>
+        ))}
+
+      {billingMode === 'monthly' && (
+        <>
+          <FormField
+            label={
+              <>
+                Precio del mes{' '}
+                {allowFreeMonthly && (
+                  <span className="font-normal text-muted-foreground">(o $ 0 si no se cobra)</span>
+                )}
+              </>
+            }
+            htmlFor={`${idPrefix}-mes-precio`}
+            hint="Cada fecha semanal queda cubierta por el mes y no pide cobro por separado."
+          >
+            <MoneyInput
+              id={`${idPrefix}-mes-precio`}
+              valueCents={agreedAmountCents}
+              onValueChange={handleAgreedChange}
+              minCents={allowFreeMonthly ? 0 : 1}
+              placeholder="Ej: 250000"
+            />
+          </FormField>
+
+          <FormQuestion
+            label="¿Cómo queda este mes?"
+            hint={
+              initialSettlement === 'already_settled'
+                ? 'Los turnos del mes quedan marcados como saldados sin sumar plata a Caja hoy.'
+                : undefined
+            }
+          >
+            <SegmentedControl
+              className="grid grid-cols-3 gap-1.5"
+              aria-label="¿Cómo queda este mes?"
+              value={initialSettlement}
+              onValueChange={handleInitialSettlement}
+              itemClassName={threeInARow}
+              options={INITIAL_MONTH_MODES}
+            />
+          </FormQuestion>
+
+          {initialSettlement !== 'later' && (
+            <FormField label="Mes que cubre" htmlFor={`${idPrefix}-mes-cubre`}>
+              <select
+                id={`${idPrefix}-mes-cubre`}
+                value={month}
+                onChange={(e) => onMonthChange(e.target.value)}
+                className={selectClass}
+              >
+                {monthOptions.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          )}
+
+          {initialSettlement === 'caja' && (
+            <FormQuestion label="Cómo entra a Caja hoy">
+              <SplitPaymentFields
+                idPrefix={`${idPrefix}-mes`}
+                lines={chargeLines}
+                onChange={onChargeLinesChange}
+                maxLines={5}
+              />
+            </FormQuestion>
+          )}
+        </>
+      )}
+
+      {billingMode === 'pack' && (
+        <>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
+            <FormField label="Cantidad de turnos" htmlFor={`${idPrefix}-pack-cantidad`}>
+              <div className="flex items-center gap-1.5">
+                {PACK_PRESETS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => handlePackCount(n)}
+                    className={choiceChipClass(packCredits === n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+                <input
+                  id={`${idPrefix}-pack-cantidad`}
+                  type="number"
+                  min={1}
+                  max={52}
+                  value={packCredits}
+                  onChange={(e) => handlePackCount(Number(e.target.value))}
+                  className="h-11 w-20 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+                />
+              </div>
+            </FormField>
+
+            <FormField label="Total del pack" htmlFor={`${idPrefix}-pack-total`}>
+              <MoneyInput
+                id={`${idPrefix}-pack-total`}
+                valueCents={agreedAmountCents}
+                onValueChange={handleAgreedChange}
+                minCents={initialSettlement === 'caja' ? 1 : 0}
+                placeholder="Total"
+              />
+            </FormField>
+          </div>
+
+          <FormField
+            label="Precio por turno cuando termine el pack"
+            htmlFor={`${idPrefix}-pack-unitario`}
+          >
+            <MoneyInput
+              id={`${idPrefix}-pack-unitario`}
+              valueCents={pricePerSessionCents ?? suggestedPriceCents}
+              onValueChange={onPricePerSessionChange}
+              minCents={1}
+            />
+          </FormField>
+
+          <FormQuestion
+            label="¿Cómo registrás el pack?"
+            hint={
+              initialSettlement === 'already_settled'
+                ? `Cubre los próximos ${packCredits} turnos como saldados sin sumar plata a Caja hoy. Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se consume.`
+                : undefined
+            }
+          >
+            <SegmentedControl
+              className="grid grid-cols-2 gap-1.5"
+              aria-label="¿Cómo registrás el pack?"
+              value={initialSettlement === 'already_settled' ? 'already_settled' : 'caja'}
+              onValueChange={(v) => handleInitialSettlement(v)}
+              itemClassName={choiceChipClass}
+              options={INITIAL_PACK_MODES}
+            />
+          </FormQuestion>
+
+          {initialSettlement !== 'already_settled' && (
+            <FormQuestion
+              label="Cómo entra a Caja hoy"
+              hint="Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se consume."
+            >
+              <SplitPaymentFields
+                idPrefix={`${idPrefix}-pack`}
+                lines={chargeLines}
+                onChange={onChargeLinesChange}
+                maxLines={5}
+              />
+            </FormQuestion>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Las reglas de "Cómo paga" (por cada turno, por mes o pack), sin la pantalla: el formulario de
+ * `/abonados/nuevo` (`AbonadoBillingFields`) y la Nueva reserva (`CompactBillingFields`) las
+ * comparten, así que el mes propone 4 turnos, el pack se cobra o se marca pago al crearlo, y
+ * volver a "por cada turno" deja el cobro para después en los dos lados por igual.
+ *
+ * `chargeLines`/`onChargeLinesChange` son opcionales: la Nueva reserva cobra con un solo medio
+ * (decisión del dueño, 2026-12-06) y arma la línea al confirmar.
+ */
+export function useAbonadoBilling({
+  onBillingModeChange,
+  pricePerSessionCents,
+  suggestedPriceCents,
+  agreedAmountCents,
+  onAgreedAmountChange,
+  initialSettlement,
+  onInitialSettlementChange,
+  packCredits,
+  onPackCreditsChange,
+  chargeLines = [],
+  onChargeLinesChange = () => {},
+}: {
+  onBillingModeChange: (next: AbonadoBillingMode) => void
+  pricePerSessionCents: number | null
+  suggestedPriceCents: number | null
+  agreedAmountCents: number | null
+  onAgreedAmountChange: (cents: number | null) => void
+  initialSettlement: InitialSettlementMode
+  onInitialSettlementChange: (next: InitialSettlementMode) => void
+  packCredits: number
+  onPackCreditsChange: (n: number) => void
+  chargeLines?: ChargeLine[]
+  onChargeLinesChange?: (lines: ChargeLine[]) => void
+}) {
   function handleModeChange(next: AbonadoBillingMode) {
     onBillingModeChange(next)
     if (next === 'monthly') {
@@ -152,219 +414,5 @@ export function AbonadoBillingFields({
     }
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label>¿Cómo paga?</Label>
-        <SegmentedControl
-          className="grid grid-cols-3 gap-1.5"
-          aria-label="¿Cómo paga?"
-          value={billingMode}
-          onValueChange={handleModeChange}
-          itemClassName={threeInARow}
-          options={BILLING_MODES}
-        />
-      </div>
-
-      {billingMode === 'per_session' && (
-        <div>
-          {suggestedPriceCents == null ? (
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-precio`}>{perSessionLabel}</Label>
-              {emptyPriceHint && <p className="text-xs text-muted-foreground">{emptyPriceHint}</p>}
-              <MoneyInput
-                id={`${idPrefix}-precio`}
-                valueCents={pricePerSessionCents}
-                onValueChange={onPricePerSessionChange}
-                minCents={1}
-                required
-              />
-            </div>
-          ) : priceEditing ? (
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-precio`}>Precio por turno</Label>
-              <MoneyInput
-                id={`${idPrefix}-precio`}
-                valueCents={pricePerSessionCents ?? suggestedPriceCents}
-                onValueChange={onPricePerSessionChange}
-                minCents={1}
-              />
-            </div>
-          ) : (
-            <p className="flex items-center gap-2 text-sm">
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatArs(pricePerSessionCents ?? suggestedPriceCents)}
-              </span>
-              <span className="text-xs text-muted-foreground">por turno</span>
-              <button
-                type="button"
-                onClick={() => onPriceEditingChange(true)}
-                className={buttonVariants({ variant: 'link', size: 'sm' })}
-              >
-                Cambiar
-              </button>
-            </p>
-          )}
-        </div>
-      )}
-
-      {billingMode === 'monthly' && (
-        <div className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-3">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${idPrefix}-mes-precio`}>
-              Precio del mes{' '}
-              {allowFreeMonthly && (
-                <span className="font-normal text-muted-foreground">(o $ 0 si no se cobra)</span>
-              )}
-            </Label>
-            <MoneyInput
-              id={`${idPrefix}-mes-precio`}
-              valueCents={agreedAmountCents}
-              onValueChange={handleAgreedChange}
-              minCents={allowFreeMonthly ? 0 : 1}
-              placeholder="Ej: 250000"
-            />
-            <p className="text-xs text-muted-foreground">
-              Cada fecha semanal queda cubierta por el mes y no pide cobro por separado.
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>¿Cómo queda este mes?</Label>
-            <SegmentedControl
-              className="grid grid-cols-3 gap-1.5"
-              aria-label="¿Cómo queda este mes?"
-              value={initialSettlement}
-              onValueChange={handleInitialSettlement}
-              itemClassName={threeInARow}
-              options={INITIAL_MONTH_MODES}
-            />
-          </div>
-
-          {initialSettlement !== 'later' && (
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-mes-cubre`}>Mes que cubre</Label>
-              <select
-                id={`${idPrefix}-mes-cubre`}
-                value={month}
-                onChange={(e) => onMonthChange(e.target.value)}
-                className={selectClass}
-              >
-                {monthOptions.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {initialSettlement === 'caja' && (
-            <div className="space-y-1.5">
-              <Label>Cómo entra a Caja hoy</Label>
-              <SplitPaymentFields
-                idPrefix={`${idPrefix}-mes`}
-                lines={chargeLines}
-                onChange={onChargeLinesChange}
-                maxLines={5}
-              />
-            </div>
-          )}
-
-          {initialSettlement === 'already_settled' && (
-            <p className="text-xs text-muted-foreground">
-              Los turnos del mes quedan marcados como saldados sin sumar plata a Caja hoy.
-            </p>
-          )}
-        </div>
-      )}
-
-      {billingMode === 'pack' && (
-        <div className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-pack-cantidad`}>Cantidad de turnos</Label>
-              <div className="flex items-center gap-1.5">
-                {PACK_PRESETS.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => handlePackCount(n)}
-                    className={choiceChipClass(packCredits === n)}
-                  >
-                    {n}
-                  </button>
-                ))}
-                <input
-                  id={`${idPrefix}-pack-cantidad`}
-                  type="number"
-                  min={1}
-                  max={52}
-                  value={packCredits}
-                  onChange={(e) => handlePackCount(Number(e.target.value))}
-                  className="h-11 w-20 rounded-md border border-input bg-card px-2.5 text-center text-sm tabular-nums md:h-10"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-pack-total`}>Total del pack</Label>
-              <MoneyInput
-                id={`${idPrefix}-pack-total`}
-                valueCents={agreedAmountCents}
-                onValueChange={handleAgreedChange}
-                minCents={initialSettlement === 'caja' ? 1 : 0}
-                placeholder="Total"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor={`${idPrefix}-pack-unitario`}>
-              Precio por turno cuando termine el pack
-            </Label>
-            <MoneyInput
-              id={`${idPrefix}-pack-unitario`}
-              valueCents={pricePerSessionCents ?? suggestedPriceCents}
-              onValueChange={onPricePerSessionChange}
-              minCents={1}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>¿Cómo registrás el pack?</Label>
-            <SegmentedControl
-              className="grid grid-cols-2 gap-1.5"
-              aria-label="¿Cómo registrás el pack?"
-              value={initialSettlement === 'already_settled' ? 'already_settled' : 'caja'}
-              onValueChange={(v) => handleInitialSettlement(v)}
-              itemClassName={choiceChipClass}
-              options={INITIAL_PACK_MODES}
-            />
-          </div>
-
-          {initialSettlement === 'already_settled' ? (
-            <p className="text-xs text-muted-foreground">
-              Cubre los próximos {packCredits} turnos como saldados sin sumar plata a Caja hoy. Si
-              cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se consume.
-            </p>
-          ) : (
-            <div className="space-y-1.5">
-              <Label>Cómo entra a Caja hoy</Label>
-              <SplitPaymentFields
-                idPrefix={`${idPrefix}-pack`}
-                lines={chargeLines}
-                onChange={onChargeLinesChange}
-                maxLines={5}
-              />
-              <p className="text-xs text-muted-foreground">
-                Si cancelan un turno con aviso, el crédito pasa al siguiente. Si no vienen, se
-                consume.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  )
+  return { handleModeChange, handlePackCount, handleAgreedChange, handleInitialSettlement }
 }

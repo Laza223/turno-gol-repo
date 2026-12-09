@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import { Notice } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
 
 const COPIED_MS = 2000
@@ -81,9 +82,9 @@ export function CopyField({
         {copied ? copiedLabel : ''}
       </p>
       {state === 'failed' ? (
-        <p role="alert" className="mt-2 text-[13px] text-red-700 dark:text-red-300">
+        <Notice tone="error" className="mt-2">
           No pudimos copiarlo. Seleccioná el texto y copialo a mano.
-        </p>
+        </Notice>
       ) : null}
     </div>
   )

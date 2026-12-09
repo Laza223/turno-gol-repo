@@ -506,4 +506,89 @@ export default tseslint.config(
       ],
     },
   },
+
+  // ─── Demo de venta en memoria ──────────────────────────────────────────────
+  //
+  // La demo que el super admin muestra en la visita no escribe en ningún lado
+  // (plan del modo venta, bloque 2, capa 1 de 4): ni base, ni Server Actions, ni
+  // Supabase, ni navegación del router. Lee el borrador una sola vez en la page
+  // (`venta/[id]/demo/page.tsx`, fuera de estas carpetas) y todo lo demás vive
+  // en memoria. Los tipos sí cruzan: `import type` se borra al compilar.
+  ...demoNoWriteBlocks(),
 )
+
+function demoNoWriteBlocks() {
+  const demoPatterns = [
+    {
+      group: [
+        'postgres',
+        'drizzle-orm',
+        'drizzle-orm/*',
+        'pg-boss',
+        'server-only',
+        '@supabase/*',
+        '@/lib/supabase',
+        '@/lib/supabase/*',
+        '@/shared/db',
+        '@/shared/db/*',
+        '@/shared/jobs/*',
+        '@/server/**',
+        '@/modules/*/*.service',
+        '@/modules/*/queries',
+        '@/app/**/queries',
+        '**/actions',
+        '**/actions.ts',
+      ],
+      allowTypeImports: true,
+      message:
+        'La demo de venta no escribe ni lee en ningún lado: nada de base, servicios, Server Actions ni Supabase. Las pantallas reales reciben las acciones del motor en memoria (`@/modules/sales-demo`) por prop.',
+    },
+  ]
+  const demoPaths = [
+    {
+      name: 'next/navigation',
+      importNames: ['useRouter', 'redirect', 'permanentRedirect'],
+      message:
+        'La demo no navega con el router: cambia de pantalla en su propio estado y sale con recarga completa.',
+    },
+  ]
+  return [
+    {
+      name: 'turnogol/demo-de-venta-motor',
+      files: ['src/modules/sales-demo/**/*.ts'],
+      rules: {
+        'no-restricted-imports': 'off',
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: demoPaths,
+            patterns: [
+              ...demoPatterns,
+              // Repetido de `capas-nadie-importa-app-ni-server`: este bloque es
+              // posterior y reemplaza la regla entera para estos archivos.
+              {
+                group: ['@/app/**'],
+                allowTypeImports: true,
+                message: 'Capa de dominio importando la capa de ruteo.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      name: 'turnogol/demo-de-venta-pantallas',
+      files: [
+        'src/app/(super-admin)/super-admin/venta/_demo/**/*.ts',
+        'src/app/(super-admin)/super-admin/venta/_demo/**/*.tsx',
+      ],
+      rules: {
+        'no-restricted-imports': 'off',
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          { paths: demoPaths, patterns: demoPatterns },
+        ],
+      },
+    },
+  ]
+}

@@ -41,6 +41,11 @@ type Props = {
   defaultValues?: TenantValues
   /** Adónde vuelve "Atrás" desde la primera pantalla. Sin esto no hay botón (es el primer paso). */
   backHref?: string
+  /**
+   * Oculta el link del complejo. Lo usa el borrador del modo venta: su dirección
+   * es provisoria y la real se arma recién al entregarlo al dueño.
+   */
+  hideLink?: boolean
 }
 
 /**
@@ -56,7 +61,7 @@ type Props = {
  * `useActionState` pierde la resolución de la primera action: el `next` real se
  * descarta y el paso se queda ahí. Una promesa común no pasa por ningún hook.
  */
-export function StepComplejo({ action, defaultValues, backHref }: Props) {
+export function StepComplejo({ action, defaultValues, backHref, hideLink = false }: Props) {
   const isEdit = defaultValues?.slug !== undefined
   const [screen, setScreen] = useState<'name' | 'place'>('name')
   const [name, setName] = useState(defaultValues?.name ?? '')
@@ -155,7 +160,7 @@ export function StepComplejo({ action, defaultValues, backHref }: Props) {
             {nameError}
           </p>
         )}
-        {(isEdit || name.trim().length >= 2) && (
+        {!hideLink && (isEdit || name.trim().length >= 2) && (
           <div className="mt-4">
             <p className="text-sm text-muted-foreground">
               {isEdit ? 'Tu link. No cambia aunque cambies el nombre.' : 'Tu link va a ser:'}

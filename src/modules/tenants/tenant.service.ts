@@ -39,7 +39,7 @@ export async function generateUniqueSlug(name: string): Promise<string> {
   return `${base}-${Date.now()}`
 }
 
-const DEFAULT_SETTINGS: TenantSettings = {
+export const DEFAULT_SETTINGS: TenantSettings = {
   // Un complejo recién creado todavía no conectó MercadoPago, así que no puede cobrar
   // seña: arranca en "Sin seña". El admin la habilita en Settings → Reservas una vez
   // que conecta MP. (Fix: antes defaulteaba a true y mostraba "Requerir seña" tildado
@@ -71,13 +71,119 @@ const DEFAULT_SETTINGS: TenantSettings = {
  * se elimina la clase de bug de la notación exponencial (`String(1e-7)` da
  * `'1e-7'`).
  */
-function coordinateToColumn(value: number | null): string | null {
+export function coordinateToColumn(value: number | null): string | null {
   return value === null ? null : value.toFixed(7)
 }
 
 /** Idem, lado LECTURA. `Number(null)` es 0, así que el null se preserva antes. */
 function coordinateFromColumn(value: string | null): number | null {
   return value === null ? null : Number(value)
+}
+
+/**
+ * Fila de precio vigente. Desde la migr. 091 `plans` tiene UNA sola activa
+ * (`slug = 'turnogol'`), así que ya no se elige plan: se resuelve. Sin esta
+ * fila, subscribe() no encuentra suscripción y tira SubscriptionNotFoundError
+ * para todo tenant nuevo.
+ */
+export async function resolveActivePlanId(db: Pick<DbTx, 'select'>): Promise<string> {
+  const [activePlan] = await db
+    .select({ id: plans.id })
+    .from(plans)
+    .where(eq(plans.isActive, true))
+    .orderBy(plans.sortOrder)
+    .limit(1)
+  if (!activePlan) {
+    throw new Error('No hay ningún plan activo — no se puede crear el trial')
+  }
+  return activePlan.id
+}
+
+export type TrialScaffolding = {
+  tenantId: string
+  tenantName: string
+  staffUserId: string
+  planId: string
+  trialEndsAt: Date
+  billedCourts: number
+  /** El rastro del alta, en la misma transacción. */
+  audit?: {
+    actorId: string
+    actorType: 'staff' | 'system'
+    action: string
+    metadata?: Record<string, unknown>
+  }
+  /** Solo si el alta fijó los días explícitamente (ver `TrialWelcomeData`). */
+  trialDays?: number
+}
+
+/**
+ * Lo que arranca la prueba de un complejo que ya existe: membresía del dueño,
+ * suscripción en prueba, auditoría y mail de bienvenida. Va adentro de la
+ * transacción del caller: el alta común (`createTenantWithTrial`) y la entrega de
+ * un borrador (`claimHandoff`) comparten esto para no tener dos arranques.
+ */
+export async function insertTrialScaffolding(tx: DbTx, input: TrialScaffolding): Promise<void> {
+  await tx.insert(tenantStaffMembers).values({
+    tenantId: input.tenantId,
+    staffUserId: input.staffUserId,
+    role: 'admin',
+    isActive: true,
+  })
+  await tx.insert(tenantSubscriptions).values({
+    tenantId: input.tenantId,
+    planId: input.planId,
+    billedCourts: input.billedCourts,
+    currentPeriodStart: new Date(),
+    currentPeriodEnd: input.trialEndsAt,
+  })
+
+  if (input.audit) {
+    await insertAuditLog(tx, {
+      tenantId: input.tenantId,
+      actorId: input.audit.actorId,
+      actorType: input.audit.actorType,
+      action: input.audit.action,
+      resourceType: 'tenant',
+      resourceId: input.tenantId,
+      metadata: input.audit.metadata,
+    })
+  }
+
+  // Bienvenida. Va DESPUÉS del insert de tenant_staff_members a propósito:
+  // `enqueueTenantOwnerNotification` resuelve los destinatarios leyendo esa
+  // tabla, así que invertir el orden manda el mail a nadie, en silencio.
+  //
+  // Sin try/catch adentro de la transacción — es una clase de bug ya barrida
+  // en este repo (ver caja/actions.ts:107): tragarse el error dejaría el alta
+  // commiteada a medias. Acá encolar es un INSERT más; si falla, falló la DB
+  // y el alta entera tiene que abortar igual.
+  //
+  // No hace falta `dispatchEmail` post-commit: el worker send-email barre las
+  // notificaciones en `queued` cada minuto.
+  //
+  // El nombre sale de `staff_users` (tabla global, sin RLS): ya está en la base
+  // y así no hay dos fuentes que puedan discrepar.
+  const ownerRows = (await tx.execute(
+    sql`SELECT first_name FROM staff_users WHERE id = ${input.staffUserId} LIMIT 1`,
+  )) as unknown as Array<{ first_name: string | null }>
+
+  await enqueueTenantOwnerNotification(
+    {
+      tenantId: input.tenantId,
+      templateName: 'trial_welcome',
+      triggerEvent: 'tenant.created',
+      content: {
+        ownerName: ownerRows[0]?.first_name ?? 'Hola',
+        tenantName: input.tenantName,
+        // Solo cuando el alta fijó los días explícitamente. El self-signup NO los
+        // manda: su trial de `TRIAL_DAYS` se extiende después desde soporte y el mail ya
+        // salió — ver el comentario de `TrialWelcomeData`.
+        ...(input.trialDays !== undefined ? { trialDays: input.trialDays } : {}),
+      },
+    },
+    tx,
+  )
 }
 
 export async function createTenantWithTrial(
@@ -92,24 +198,9 @@ export async function createTenantWithTrial(
   const trialDays = input.trialDays ?? TRIAL_DAYS
   const trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000)
 
-  // Fila de precio vigente. Desde la migr. 091 `plans` tiene UNA sola activa
-  // (`slug = 'turnogol'`), así que ya no se elige plan: se resuelve. Acá
-  // vivía `slug = 'predio'` hardcodeado, un string mágico que con el precio
-  // por cancha deja de existir como plan vendible y rompe TODA alta nueva.
-  // Sin esta fila, subscribe() no encuentra suscripción y tira
-  // SubscriptionNotFoundError para todo tenant nuevo.
-  //
   // Se resuelve ANTES de insertar el tenant: `db` no es una transacción, así
   // que tirar después dejaba un complejo huérfano, sin suscripción.
-  const [activePlan] = await db
-    .select({ id: plans.id })
-    .from(plans)
-    .where(eq(plans.isActive, true))
-    .orderBy(plans.sortOrder)
-    .limit(1)
-  if (!activePlan) {
-    throw new Error('No hay ningún plan activo — no se puede crear el trial')
-  }
+  const planId = await resolveActivePlanId(db)
 
   const [tenant] = await db
     .insert(tenants)
@@ -136,73 +227,29 @@ export async function createTenantWithTrial(
   // inherit, so RLS on tenant_staff_members / tenant_subscriptions
   // (tenant_id = app.current_tenant_id) needs it set explicitly to this
   // brand-new id before the INSERTs.
-  await withTenantContext(tenant.id, async (tx) => {
-    await tx.insert(tenantStaffMembers).values({
+  await withTenantContext(tenant.id, (tx) =>
+    insertTrialScaffolding(tx, {
       tenantId: tenant.id,
+      tenantName: input.name,
       staffUserId: input.staffUserId,
-      role: 'admin',
-      isActive: true,
-    })
-    await tx.insert(tenantSubscriptions).values({
-      tenantId: tenant.id,
-      planId: activePlan.id,
+      planId,
+      trialEndsAt,
       // Nace facturando por 1 cancha (el piso del modelo). El paso 3 del
       // wizard lo sube a las que el complejo realmente cargó.
       billedCourts: 1,
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: trialEndsAt,
-    })
-
-    // Alta asistida: el audit va en esta transacción para que no exista un
-    // complejo creado desde el super-admin sin su rastro.
-    if (input.assistedBy) {
-      await insertAuditLog(tx, {
-        tenantId: tenant.id,
-        actorId: input.assistedBy.systemAdminId,
-        actorType: 'system',
-        action: 'support.tenant.created',
-        resourceType: 'tenant',
-        resourceId: tenant.id,
-        metadata: input.assistedBy.metadata,
-      })
-    }
-
-    // Bienvenida. Va DESPUÉS del insert de tenant_staff_members a propósito:
-    // `enqueueTenantOwnerNotification` resuelve los destinatarios leyendo esa
-    // tabla, así que invertir el orden manda el mail a nadie, en silencio.
-    //
-    // Sin try/catch adentro de la transacción — es una clase de bug ya barrida
-    // en este repo (ver caja/actions.ts:107): tragarse el error dejaría el alta
-    // commiteada a medias. Acá encolar es un INSERT más; si falla, falló la DB
-    // y el alta entera tiene que abortar igual.
-    //
-    // No hace falta `dispatchEmail` post-commit: el worker send-email barre las
-    // notificaciones en `queued` cada minuto.
-    //
-    // El nombre sale de `staff_users` (tabla global, sin RLS) en vez de sumarlo
-    // a `CreateTenantInput`: ya está en la base y así no hay dos fuentes que
-    // puedan discrepar.
-    const ownerRows = (await tx.execute(
-      sql`SELECT first_name FROM staff_users WHERE id = ${input.staffUserId} LIMIT 1`,
-    )) as unknown as Array<{ first_name: string | null }>
-
-    await enqueueTenantOwnerNotification(
-      {
-        tenantId: tenant.id,
-        templateName: 'trial_welcome',
-        triggerEvent: 'tenant.created',
-        content: {
-          ownerName: ownerRows[0]?.first_name ?? 'Hola',
-          tenantName: input.name,
-          // Solo cuando el alta fijó los días explícitamente. El self-signup NO los
-          // manda: su trial de `TRIAL_DAYS` se extiende después desde soporte y el mail ya
-          // salió — ver el comentario de `TrialWelcomeData`.
-          ...(input.trialDays !== undefined ? { trialDays: input.trialDays } : {}),
-        },
-      },
-      tx,
-    )
-  })
+      // Alta asistida: el audit va en esta transacción para que no exista un
+      // complejo creado desde el super-admin sin su rastro.
+      audit: input.assistedBy
+        ? {
+            actorId: input.assistedBy.systemAdminId,
+            actorType: 'system',
+            action: 'support.tenant.created',
+            metadata: input.assistedBy.metadata,
+          }
+        : undefined,
+      trialDays: input.trialDays,
+    }),
+  )
 
   // Programa de referidos permanente (docs/decisions/2026-10-31-referidos-permanentes.md):
   // todo complejo nace con su código. Best-effort A PROPÓSITO y fuera de la

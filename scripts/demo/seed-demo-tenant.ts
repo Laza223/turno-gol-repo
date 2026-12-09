@@ -79,6 +79,7 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM player_tenant_relationships WHERE tenant_id = ${t}`
   await sql`DELETE FROM tenant_staff_members WHERE tenant_id = ${t}`
   await sql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${t}`
+  await sql`DELETE FROM tenant_handoffs WHERE tenant_id = ${t}`
   await sql`DELETE FROM tenants WHERE id = ${t}`
   // Tenants que el fresh admin creó filmando el wizard en corridas anteriores
   // (cascade completo, mismo helper que usa el seed e2e).

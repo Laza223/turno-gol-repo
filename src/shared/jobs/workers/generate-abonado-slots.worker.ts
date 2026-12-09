@@ -64,6 +64,8 @@ export async function runRollingSlotGeneration(): Promise<void> {
     'deleted',
     'trial_expired',
     'free',
+    // Un borrador no tiene turnos fijos: se cargan después de la entrega.
+    'draft',
   ])
 
   const candidates = abonadoRows.filter((a) => !SKIP_STATUSES.has(a.tenant_status))

@@ -58,6 +58,7 @@ export const createAbonadoSchema = z
     billingMode: z.enum(['per_session', 'monthly', 'pack']).optional(),
     agreedAmount: moneyCents.optional(),
     initialSettlement: initialSettlementSchema.optional(),
+    clientIdempotencyKey: uuid.optional(),
     startsOn: dateStr,
     endsOn: dateStr.optional(),
     paymentMethod: z.enum(['cash', 'transfer']).optional(),

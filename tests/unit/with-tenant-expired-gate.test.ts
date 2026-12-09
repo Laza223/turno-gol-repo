@@ -73,6 +73,24 @@ describe.each(['trial_expired', 'free'])('withTenant con el complejo en %s', (st
   })
 })
 
+describe('withTenant con el complejo en borrador (migr. 127)', () => {
+  beforeEach(() => {
+    h.status.current = 'draft'
+  })
+
+  it('un GET pasa (solo para mirar)', async () => {
+    expect((await withTenant(ok)(req('GET'))).status).toBe(200)
+  })
+
+  it('un POST se rechaza aunque la ruta pida allowExpired', async () => {
+    const res = await withTenant(ok, { allowExpired: true })(req('POST'))
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { error: { code: string } }
+    expect(body.error.code).toBe('TENANT_DRAFT_READ_ONLY')
+    expect(h.withTenantContext).not.toHaveBeenCalled()
+  })
+})
+
 describe('withTenant con el plan activo', () => {
   it('no cambia: un POST pasa sin allowExpired', async () => {
     h.status.current = 'active'

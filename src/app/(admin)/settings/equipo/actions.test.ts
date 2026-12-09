@@ -88,7 +88,7 @@ beforeEach(() => {
 })
 
 describe('staff actions — estado del tenant / kill-switch (#14)', () => {
-  it.each(['suspended', 'blocked', 'churned', 'deleted'])(
+  it.each(['suspended', 'blocked', 'churned', 'deleted', 'draft'])(
     'inviteStaffAction rechaza tenant en estado %s',
     async (status) => {
       vi.mocked(getStaffTenant).mockResolvedValue(mockTenant(status) as never)

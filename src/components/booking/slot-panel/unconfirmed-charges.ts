@@ -97,8 +97,20 @@ export function useOpenChargeIds(): ReadonlySet<string> {
   )
 }
 
+/** Los otros registros en memoria de envíos sin resolver (saldados de turnos fijos). */
+const otherCounts: (() => number)[] = []
+
+export function countAlsoOnRefresh(count: () => number): void {
+  otherCounts.push(count)
+}
+
+/** Todos los envíos sin resolver que una recarga de la página olvidaría. */
+export function countUnresolved(): number {
+  return otherCounts.reduce((total, count) => total + count(), attempts.size)
+}
+
 export function hasOtherAttempts(bookingId: string): boolean {
-  return attempts.size > (attempts.has(bookingId) ? 1 : 0)
+  return countUnresolved() > (attempts.has(bookingId) ? 1 : 0)
 }
 
 /** Solo para tests y stories: el registro sobrevive a los componentes. */
@@ -109,11 +121,12 @@ export function clearChargeAttempts(): void {
 
 /**
  * Refrescar la pantalla sin que el servidor conteste hace que Next la recargue
- * entera, y con eso se olvidan los cobros guardados. Habiendo alguno, antes se
- * comprueba que haya respuesta; sin ninguno, refresca como siempre.
+ * entera, y con eso se olvidan los envíos guardados. Habiendo alguno (de un turno
+ * o de un turno fijo), antes se comprueba que haya respuesta; sin ninguno,
+ * refresca como siempre.
  */
 export function refreshKeepingCharges(refresh: () => void, unreachable?: () => void): void {
-  if (attempts.size === 0) {
+  if (countUnresolved() === 0) {
     refresh()
     return
   }

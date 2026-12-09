@@ -22,6 +22,8 @@ type Props = {
   action: (input: WizardPricesInput) => Promise<WizardActionResult>
   /** "Atrás" desde la primera pantalla. Sin esto vuelve al paso anterior del wizard por ruta. */
   onBack?: () => void
+  /** Link de "Atrás" en la primera pantalla. Por defecto, el paso anterior del alta. */
+  backHref?: string
 }
 
 type Row = { dayPrice: number | null; different: boolean; nightPrice: number | null }
@@ -43,7 +45,14 @@ const NIGHT_OPTIONS = [
  * fijo, así que no se pregunta la duración. Con un solo formato el título no
  * nombra el formato. Al terminar la última pantalla se crean las canchas.
  */
-export function StepPrecios({ formats, initialPrices, initialCutHour, action, onBack }: Props) {
+export function StepPrecios({
+  formats,
+  initialPrices,
+  initialCutHour,
+  action,
+  onBack,
+  backHref,
+}: Props) {
   const [index, setIndex] = useState(0)
   const [rows, setRows] = useState<Row[]>(() =>
     formats.map((f) => {
@@ -129,7 +138,7 @@ export function StepPrecios({ formats, initialPrices, initialCutHour, action, on
       isPending={isPending}
       error={error}
       onBack={index > 0 ? () => setIndex(index - 1) : onBack}
-      backHref={index === 0 ? stepPath(3) : undefined}
+      backHref={index === 0 ? (backHref ?? stepPath(3)) : undefined}
       focusHeading={index > 0}
     >
       <div className="space-y-8">

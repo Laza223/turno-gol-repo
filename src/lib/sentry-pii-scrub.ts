@@ -75,10 +75,15 @@ const PII_QUERY_PATTERN = new RegExp(
 // carácter fuera de ese set.
 const ENCODED_BOOKING_INTENT = /booking_intent(%3D|%253D)[\w.-]*/gi
 
+// El link de entrega de un complejo lleva el token en el PATH (`/entrega/<token>`), no en la
+// query: con él, cualquiera se queda con el complejo mientras no venza. base64url, sin punto.
+const HANDOFF_PATH_TOKEN = /\/entrega\/[\w-]+/gi
+
 export function scrubQueryString(qs: string): string {
   return qs
     .replace(PII_QUERY_PATTERN, '$1$2=[REDACTED]')
     .replace(ENCODED_BOOKING_INTENT, 'booking_intent$1[REDACTED]')
+    .replace(HANDOFF_PATH_TOKEN, '/entrega/[REDACTED]')
 }
 
 // Un query string SIN el `?` inicial (`token=abc&x=1`: así llega `request.query_string` y los

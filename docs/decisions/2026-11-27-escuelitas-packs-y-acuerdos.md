@@ -25,6 +25,7 @@
 
 - **Dar por perdido** (migr. 108): un turno saldado no se da por perdido y uno dado por perdido no se salda. Lo imponen `writeOffBooking` y `settleBookingsBatch`; hay un test de integración.
 - **Consumos anotados** (migr. 116): el cobro de un anotado sigue su propio camino (`canteen_tabs`, categoría de cantina) y no se mezcla con el saldado del turno.
+- **"Cobrar juntos en Caja" y el saldo que cambia** (2026-12-09): el monto sigue siendo libre (el acordado), pero la ventana manda lo que el staff vio, lo que faltaba y lo ya cobrado de esos turnos, y el servidor lo compara con los turnos bloqueados. Si otro puesto cobró, anuló un pago o cambió el precio, no anota nada, avisa lo que falta ahora y pone ese monto para volver a deslizar. Texto aprobado por el dueño: "No anotamos el cobro. El saldo de estos turnos cambió y ahora faltan $ X. Fijate en Caja qué ya entró antes de cobrar de nuevo.".
 - **Prueba vencida** (`trial_expired`): las acciones nuevas de crear y editar acuerdos no tienen `allowExpired`; las de saldar y cobrar tampoco. Quedan fuera de la lista de excepciones hasta decidir lo contrario.
 
 ## Para revisar

@@ -2089,6 +2089,24 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 
 ---
 
+## TG-HP-314 — Mostrar la demo de un borrador del modo venta, sin escribir nada
+- **Rol:** Super-admin (system_admin)
+- **Prerrequisitos:** Setup común 1-4. El spec siembra su propio borrador por SQL (`status='draft'`, sin canchas) y lo borra al terminar. `E2E_SUPERADMIN_EMAIL` pisa el super admin de la fixture para correrlo contra un dev server que tiene otro en `SYSTEM_ADMIN_EMAILS`.
+- **Flujo de navegación (UI steps), a 390 px:**
+  1. `/super-admin/venta/{id}/demo`. Barra de la demo: `Salir de la demo` (X), `Jugador` / `Dueño`, `Reiniciar`. Aviso: `Canchas y precios de ejemplo. Faltan en el borrador.`
+  2. Jugador: ficha real del portal. Elegir mañana y la primera hora libre → `Reservar` en la barra `Tu turno` → pantalla `Confirmá tu turno` → `Tu nombre` → `Confirmar reserva` → `¡Reserva confirmada!`.
+  3. `Ver cómo le llega al dueño` → aviso `Te llegó un mail` con el asunto real del mail al complejo, y el turno en la grilla de ese día.
+  4. Navegación del panel → `Caja` → `Turnos y señas`.
+  5. `Jugador` → `Cómo llegar`: no navega ni abre ventana; aviso `En la demo esto no se abre.` (debajo de la barra de la demo).
+  6. `Reiniciar` → vuelve a la noche de ejemplo, sin la hora elegida en la URL.
+- **Validación de datos:**
+  - Red: mientras se usa la demo, el navegador solo pide archivos propios (`GET` a `/_next/…`, fuentes e imágenes del mismo origen). Ningún `/api`, POST ni otro dominio.
+  - DB: el borrador sigue con 0 filas en `bookings`, `cash_flows` y `audit_logs`.
+  - Negativo: una sesión de staff sin super admin va a `/login`.
+- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/venta/[id]/demo/page.tsx`, `src/app/(super-admin)/super-admin/venta/_demo/DemoApp.tsx`, `src/app/(super-admin)/super-admin/venta/_demo/demo-guard.ts`, `src/modules/sales-demo/`.
+
+---
+
 ## GAPS
 
 1. **Login del super-admin no tiene ruteo propio.** `loginAction` (`src/app/(auth)/login/actions.ts:31-83`) llama `provisionAndRouteStaff(user)` (`auth.service.ts:191-224`) sin chequear `app_metadata.is_system_admin`. Con 0 tenants vinculados, `getOrCreateStaffUser` (`auth.service.ts:160-182`, invocada en `auth.service.ts:205`) crea/reutiliza una fila `staff_users` para ese email y `provisionAndRouteStaff` redirige a `/onboarding` (`auth.service.ts:210-219`) — NO existe un salto directo a `/super-admin` post-login. El acceso real depende de navegar manualmente a la URL. No hay evidencia de que esto sea intencional (el comentario de `scripts/seed-system-admin.ts:71-73` dice "El SuperAdmin sigue passwordless (magic link + MFA TOTP...)" pero `/login` es password-only y `MFA TOTP` no está enforced en ningún guard — ver punto 3 del Setup común). **Decisión de producto, no la resolví**: si el comportamiento esperado es un login dedicado o un redirect automático a `/super-admin`, no está implementado.

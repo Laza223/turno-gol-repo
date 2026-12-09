@@ -41,12 +41,26 @@ export type SettleAbonadoPeriodInput = {
   clientIdempotencyKey?: string
 }
 
+/** La plata de un grupo de turnos: la suma de lo que falta y de lo ya cobrado. */
+export type BatchBalance = {
+  pendingCents: number
+  paidCents: number
+}
+
 export type SettleBookingsBatchInput = {
   bookingIds: string[]
   paymentOrigin: SettlementPaymentOrigin
   amount: number
   charges?: SettlementChargeLine[]
   clientIdempotencyKey?: string
+  /**
+   * Solo con `paymentOrigin === 'caja'` sobre turnos que ya existen: lo que faltaba y
+   * lo ya cobrado cuando el staff armó el cobro (`BatchBalance`). Si el turno bloqueado
+   * dice otra cosa, no se anota (`SettlementBalanceChangedError`). Sin esto no se
+   * compara: lo omiten el alta de turnos nuevos y "Ya estaban saldados".
+   */
+  expectedPendingCents?: number
+  expectedPaidCents?: number
 }
 
 export type SettlementOutcome = {
@@ -98,7 +112,12 @@ type AbonadoBillingOverview = {
 
 export type SettlementActionResult =
   | { success: true; settlement: SettlementRow; coveredBookingIds: string[] }
-  | { success: false; error: string }
+  | {
+      success: false
+      error: string
+      /** "Cobrar juntos" no anotó nada porque el saldo cambió: la plata de esos turnos ahora. */
+      changedBalance?: BatchBalance
+    }
 
 export type UpdateAbonadoAgreementResult =
   { success: true; updatedBookings: number } | { success: false; error: string }

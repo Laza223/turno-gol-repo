@@ -17,7 +17,8 @@ export async function assertOnlineBookingOpen(tenantId: string, tx: DbTx): Promi
     SELECT status::text AS status FROM tenants WHERE id = ${tenantId} LIMIT 1
   `)) as unknown as Array<{ status: string }>
   const status = rows[0]?.status
-  if (status !== undefined && isExpiredStatus(status)) {
+  // Un borrador (sin dueño, decisión 2026-11-30) tampoco toma reservas online.
+  if (status !== undefined && (isExpiredStatus(status) || status === 'draft')) {
     throw new OnlineBookingNotAvailableError(tenantId)
   }
 }

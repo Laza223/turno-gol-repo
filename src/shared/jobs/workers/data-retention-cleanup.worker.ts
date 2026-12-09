@@ -8,6 +8,7 @@ import { isMpAlreadyCancelledPreapprovalError } from '@/modules/payments/mp-toke
 import type { PaymentGateway } from '@/modules/payments/mp-gateway'
 import { isR2Configured } from '@/shared/storage/r2-config'
 import { RIVAL_AVATAR_PREFIX } from '@/modules/players/player-photo.service'
+import { purgeStaleHandoffs } from '@/modules/sales/handoff-purge'
 
 /**
  * Estados que el wipe puede borrar con `scheduled_deletion_at` vencido. LISTA
@@ -595,6 +596,8 @@ export async function wipeTenant(
     await tx.execute(drizzleSql`DELETE FROM abonados WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM courts WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${tenantId}`)
+    // Links de entrega del borrador (migr. 128): guardan el mail del dueño.
+    await tx.execute(drizzleSql`DELETE FROM tenant_handoffs WHERE tenant_id = ${tenantId}`)
 
     // Soft-anonymize tenants row. Preserves audit FKs in any external
     // tables (processed_webhooks has no tenant_id; not affected).
@@ -732,6 +735,16 @@ export async function runDataRetentionCleanup(): Promise<void> {
     await purgeOrphanRivalAvatars()
   } catch (err) {
     logger.error('purge orphan rival avatars failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
+    const count = await purgeStaleHandoffs()
+    logger.info('purged tenant_handoffs', { module: 'data-retention', count })
+  } catch (err) {
+    logger.error('purge tenant_handoffs failed (non-fatal, retried next run)', {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })

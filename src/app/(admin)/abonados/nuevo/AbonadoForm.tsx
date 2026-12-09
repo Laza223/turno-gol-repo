@@ -1,6 +1,8 @@
 'use client'
 
 import { useTransition, useState, useMemo, useRef, useEffect } from 'react'
+import { unstable_rethrow } from 'next/navigation'
+import * as Sentry from '@sentry/nextjs'
 import type {
   NewAbonadoState,
   PreviewAbonadoSlotsInput,
@@ -15,6 +17,7 @@ import { PhoneInput } from '@/components/ui/phone-input'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import DatePicker from '@/components/ui/date-picker'
 import { newChargeLine, type ChargeLine } from '@/components/admin/SplitPaymentFields'
+import { unconfirmedMessage } from '@/components/admin/UnconfirmedRetry'
 import {
   AbonadoBillingFields,
   type InitialSettlementMode,
@@ -116,7 +119,15 @@ type FormValues = {
   pricePerSessionCents: number
   agreedAmountCents: number
   initialSettlementJson?: string
+  clientIdempotencyKey: string
   startsOn: string
+}
+
+/** El aviso de un alta que no volvió; con plata en Caja, que no se sabe si el cobro entró. */
+function lostAltaMessage(contactName: string, cajaCents: number): string {
+  return cajaCents > 0
+    ? unconfirmedMessage(`el cobro de ${formatArs(cajaCents)} a ${contactName}`)
+    : 'No pudimos crear el turno fijo. Revisá tu conexión e intentá de nuevo.'
 }
 
 export function PreviewSlotsView({
@@ -125,12 +136,15 @@ export function PreviewSlotsView({
   onBack,
   onConfirm,
   isConfirming,
+  error = null,
 }: {
   dates: string[]
   conflicts: string[]
   onBack: () => void
   onConfirm: () => void
   isConfirming: boolean
+  /** Por qué no volvió (o rechazaron) la confirmación; "Crear turno fijo" reintenta. */
+  error?: string | null
 }) {
   const conflictSet = new Set(conflicts)
   const goodCount = dates.length - conflicts.length
@@ -197,6 +211,8 @@ export function PreviewSlotsView({
         </ul>
       </FormSection>
 
+      {error && <Notice tone="error">{error}</Notice>}
+
       {/* Crear no cobra: es un sí o no (rediseño de botones 2026-12-03). */}
       <div className="rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
         <DecisionButtons
@@ -229,6 +245,7 @@ export default function AbonadoForm({
   const [previewData, setPreviewData] = useState<PreviewData | null>(null)
   const [formValues, setFormValues] = useState<FormValues | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
+  const [confirmError, setConfirmError] = useState<string | null>(null)
   const [isPreviewing, startPreviewTransition] = useTransition()
   const [isConfirming, startConfirmTransition] = useTransition()
 
@@ -251,7 +268,9 @@ export default function AbonadoForm({
   const [packCredits, setPackCredits] = useState(4)
   const [settlementMonth, setSettlementMonth] = useState(() => todayART().slice(0, 7))
   const [chargeLines, setChargeLines] = useState<ChargeLine[]>(() => [newChargeLine(null, 'cash')])
-  const [settlementKey] = useState(() => crypto.randomUUID())
+  // La misma mientras dure el formulario: si la respuesta del alta se pierde,
+  // reintentar la repite y el servidor devuelve la que ya hizo.
+  const [altaKey] = useState(() => crypto.randomUUID())
 
   // H124: autocomplete de jugador registrado sobre el campo Cliente — mismo
   // patrón que BookingFormModal (searchPlayersAction debounced). Elegir un
@@ -416,7 +435,7 @@ export default function AbonadoForm({
                   })),
                 }
               : {}),
-            clientIdempotencyKey: settlementKey,
+            clientIdempotencyKey: altaKey,
           }
 
     const values: FormValues = {
@@ -433,6 +452,7 @@ export default function AbonadoForm({
       ...(initialSettlementPayload
         ? { initialSettlementJson: JSON.stringify(initialSettlementPayload) }
         : {}),
+      clientIdempotencyKey: altaKey,
       startsOn: startDate,
     }
 
@@ -446,16 +466,25 @@ export default function AbonadoForm({
 
     setPreviewError(null)
     startPreviewTransition(async () => {
-      const result = await previewAction(input)
-      if (!result.success) {
-        // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-        // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-        startPreviewTransition(() => setPreviewError(result.error))
-        return
+      try {
+        const result = await previewAction(input)
+        if (!result.success) {
+          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+          startPreviewTransition(() => setPreviewError(result.error))
+          return
+        }
+        setFormValues(values)
+        setPreviewData({ dates: result.dates, conflicts: result.conflicts })
+        setPhase('preview')
+      } catch (err) {
+        // Sin esto el corte desarmaba la pantalla, y con ella se iba la clave del alta.
+        unstable_rethrow(err)
+        Sentry.captureException(err)
+        startPreviewTransition(() =>
+          setPreviewError('No pudimos revisar el horario. Revisá tu conexión.'),
+        )
       }
-      setFormValues(values)
-      setPreviewData({ dates: result.dates, conflicts: result.conflicts })
-      setPhase('preview')
     })
   }
 
@@ -468,12 +497,32 @@ export default function AbonadoForm({
       if (val == null) continue
       fd.set(key, String(val))
     }
+    const cajaCents =
+      billingMode !== 'per_session' && initialSettlement === 'caja'
+        ? chargeLines.reduce((sum, l) => sum + (l.amountCents ?? 0), 0)
+        : 0
+    const retrying = confirmError !== null
+    setConfirmError(null)
     startConfirmTransition(async () => {
-      const result = await submitAction(initial, fd)
-      if (result.status === 'error') {
+      try {
+        const result = await submitAction(initial, fd)
+        if (result.status !== 'error') return
+        // Reintentando un alta sin respuesta se queda acá: desde el formulario, la
+        // vista previa contesta "ya existe" si el primer envío había entrado.
+        if (retrying) {
+          startConfirmTransition(() => setConfirmError(result.message))
+          return
+        }
         setPhase('form')
         setPreviewData(null)
         setPreviewError(result.message)
+      } catch (err) {
+        // El alta que sale bien termina en `redirect()`, que acá llega como excepción.
+        unstable_rethrow(err)
+        Sentry.captureException(err)
+        startConfirmTransition(() =>
+          setConfirmError(lostAltaMessage(formValues.contactName, cajaCents)),
+        )
       }
     })
   }
@@ -486,9 +535,11 @@ export default function AbonadoForm({
         onBack={() => {
           setPhase('form')
           setPreviewData(null)
+          setConfirmError(null)
         }}
         onConfirm={handleConfirm}
         isConfirming={isConfirming}
+        error={confirmError}
       />
     )
   }

@@ -63,6 +63,7 @@ export const STATUS_LABELS: Record<TenantStatus, string> = {
   deleted: 'Eliminado',
   trial_expired: 'Plan no activo',
   free: 'Gratis (viejo)',
+  draft: 'Borrador',
 }
 
 export const inputCls =

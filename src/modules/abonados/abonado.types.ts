@@ -57,6 +57,12 @@ export type CreateAbonadoInput = {
   billingMode?: AbonadoBillingMode
   agreedAmount?: number
   initialSettlement?: InitialAbonadoSettlementInput
+  /**
+   * La clave del envío: un reenvío (respuesta perdida) la repite y recibe el alta
+   * ya hecha. Es el id del turno fijo; con saldado, la misma va en
+   * `initialSettlement`.
+   */
+  clientIdempotencyKey?: string
   startsOn: string
   endsOn?: string
   paymentMethod?: AbonadoPaymentMethod

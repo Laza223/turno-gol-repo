@@ -22,7 +22,7 @@ export function DiscardRetry({
   disabled: boolean
   onDiscard: () => void
   /** La pantalla donde se ve si lo enviado ya figura. */
-  where?: 'Caja' | 'Movimientos de stock'
+  where?: 'Caja' | 'Movimientos de stock' | 'Turnos fijos'
 }) {
   return (
     <div className="flex flex-col items-center gap-1">
@@ -55,7 +55,7 @@ export function UnconfirmedRetry({
   where,
 }: {
   /** Ver `DiscardRetry`. */
-  where?: 'Caja' | 'Movimientos de stock'
+  where?: 'Caja' | 'Movimientos de stock' | 'Turnos fijos'
   /** Qué se mandó: ver `unconfirmedMessage`. */
   what: string
   retryLabel: string

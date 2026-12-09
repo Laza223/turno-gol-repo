@@ -58,6 +58,7 @@ export function GridOverlays({
   batchSettlementBookings,
   onCloseBatchSettlement,
   onBatchSettlementSuccess,
+  onBatchSettlementStale,
 }: {
   selectedSlot: SelectedSlot | null
   onCloseModal: () => void
@@ -85,6 +86,8 @@ export function GridOverlays({
   batchSettlementBookings?: GridBooking[]
   onCloseBatchSettlement?: () => void
   onBatchSettlementSuccess?: () => void
+  /** "Cobrar juntos" no anotó nada porque el servidor lo rechazó: traer los saldos de ahora. */
+  onBatchSettlementStale?: () => void
 }) {
   const selectedCourt = selectedSlot ? courts.find((c) => c.id === selectedSlot.courtId) : undefined
 
@@ -144,6 +147,7 @@ export function GridOverlays({
             settleAction={slotPanelActions.settleBookingsBatchAction}
             onClose={onCloseBatchSettlement}
             onSuccess={onBatchSettlementSuccess}
+            onStale={onBatchSettlementStale}
           />
         )}
     </>

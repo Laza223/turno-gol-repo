@@ -4,6 +4,7 @@ import { withTenantContext } from '@/shared/db/client'
 import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
 import { addDays } from '@/shared/dates/art'
 import { daySlotsFor } from '@/lib/dashboard/day-bookings'
+import { dayLabelsArt } from '@/lib/dashboard/day-labels'
 import { getHoyData } from '@/modules/home/home.service'
 import { listCourts } from '@/modules/courts/court.service'
 import { OnboardingChecklist } from '@/components/dashboard/onboarding-checklist'
@@ -72,18 +73,6 @@ import {
  * está en Caja › Cuentas.
  */
 const EARLIER_UNPAID_LIMIT = 50
-
-function dayLabelsArt(date: string): { medium: string; short: string } {
-  const noon = new Date(`${date}T12:00:00-03:00`)
-  const tz = { timeZone: 'America/Argentina/Buenos_Aires' } as const
-  const weekday = noon.toLocaleDateString('es-AR', { weekday: 'short', ...tz }).replace('.', '')
-  const day = noon.toLocaleDateString('es-AR', { day: 'numeric', ...tz })
-  const month = noon.toLocaleDateString('es-AR', { month: 'long', ...tz })
-  return {
-    medium: `${weekday} ${day} de ${month}`,
-    short: `${weekday} ${day} ${month.slice(0, 3)}`,
-  }
-}
 
 export default async function DashboardPage() {
   // B10 — `requireOperatorStaff` y no `requireAdminStaff`: `requireAdminStaff`

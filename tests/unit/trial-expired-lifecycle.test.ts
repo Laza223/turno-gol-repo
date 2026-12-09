@@ -34,10 +34,13 @@ describe('isPublicProfileVisible vs canTakeOnlineBookings', () => {
     expect(canTakeOnlineBookings(s, null)).toBe(true)
   })
 
-  it.each(['suspended', 'blocked', 'churned', 'deleted'])('%s: ni se ve ni toma reservas', (s) => {
-    expect(isPublicProfileVisible(s, null)).toBe(false)
-    expect(canTakeOnlineBookings(s, null)).toBe(false)
-  })
+  it.each(['suspended', 'blocked', 'churned', 'deleted', 'draft'])(
+    '%s: ni se ve ni toma reservas',
+    (s) => {
+      expect(isPublicProfileVisible(s, null)).toBe(false)
+      expect(canTakeOnlineBookings(s, null)).toBe(false)
+    },
+  )
 
   it('canceled: depende del período pago, igual para las dos preguntas', () => {
     const now = new Date('2026-12-01T12:00:00Z')

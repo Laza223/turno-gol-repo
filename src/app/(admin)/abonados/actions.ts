@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { and, eq } from 'drizzle-orm'
 import { uuid, dateStr } from '@/shared/validation/primitives'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { adminRateLimited } from '@/shared/rate-limit/server-action'
@@ -339,11 +340,11 @@ export async function settleAbonadoPeriodAction(input: unknown): Promise<Settlem
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   try {
     const outcome = await withTenantContext(tenant.id, (tx) =>

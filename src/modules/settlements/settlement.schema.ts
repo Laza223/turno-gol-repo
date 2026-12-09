@@ -68,6 +68,9 @@ export const settleBookingsBatchSchema = z
     amount: moneyCents,
     charges: z.array(settlementChargeLineSchema).max(10).optional(),
     clientIdempotencyKey: uuid.optional(),
+    // Lo que el staff vio al armar el cobro (ver `SettleBookingsBatchInput`).
+    expectedPendingCents: moneyCents.optional(),
+    expectedPaidCents: moneyCents.optional(),
   })
   .superRefine((data, ctx) => {
     if (data.paymentOrigin === 'caja') {

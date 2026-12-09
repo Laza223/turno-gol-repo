@@ -226,15 +226,21 @@ function agreementOf(input: CreateAbonadoInput) {
   }
 }
 
+function sameContact(abonado: AbonadoRow, input: CreateAbonadoInput): boolean {
+  return (
+    abonado.playerId === (input.playerId ?? null) &&
+    abonado.contactName === input.contactName &&
+    abonado.contactPhone === (input.contactPhone ?? null)
+  )
+}
+
 /** `true` si ese turno fijo es, tal como está hoy, el que pide este alta. */
 function matchesAlta(abonado: AbonadoRow, input: CreateAbonadoInput): boolean {
   const agreement = agreementOf(input)
   return (
     abonado.status === 'active' &&
+    sameContact(abonado, input) &&
     abonado.courtId === input.courtId &&
-    abonado.playerId === (input.playerId ?? null) &&
-    abonado.contactName === input.contactName &&
-    abonado.contactPhone === (input.contactPhone ?? null) &&
     abonado.dayOfWeek === input.dayOfWeek &&
     abonado.timeStart.slice(0, 5) === input.timeStart &&
     abonado.timeEnd.slice(0, 5) === input.timeEnd &&
@@ -247,41 +253,53 @@ function matchesAlta(abonado: AbonadoRow, input: CreateAbonadoInput): boolean {
   )
 }
 
-/**
- * El alta ya hecha si este pedido con cobro por Caja es un reenvío, o `null` si
- * hay que hacerla. Solo se puede reconocer cuando hubo cobro en Caja (la clave
- * vive en `cash_flows`). La misma clave con otro cobro u otro turno fijo (también
- * si el que se creó cambió o se dio de baja desde entonces) es un conflicto. Un
- * `null` solo vale con la cancha ya bloqueada (ver `resolveCajaReplay`).
- */
-async function resolveCreateAbonadoReplay(
+async function findAbonado(
   tenantId: string,
-  input: CreateAbonadoInput,
+  abonadoId: string,
   tx: DbTx,
-): Promise<{ abonado: AbonadoRow; slotsGenerated: number; conflictDates: string[] } | null> {
-  if (!input.initialSettlement) return null
-  const replay = await resolveAbonadoPeriodReplay(
-    tenantId,
-    { ...input.initialSettlement, startsFromDate: input.startsOn },
-    tx,
-  )
-  if (!replay) return null
+): Promise<AbonadoRow | null> {
+  const rows = await tx
+    .select()
+    .from(abonados)
+    .where(and(eq(abonados.id, abonadoId), eq(abonados.tenantId, tenantId)))
+    .limit(1)
+  return rows[0] ? rowToAbonadoRow(rows[0]) : null
+}
 
-  const { abonadoId, amount } = replay.settlement
-  const rows = abonadoId
-    ? await tx
-        .select()
-        .from(abonados)
-        .where(and(eq(abonados.id, abonadoId), eq(abonados.tenantId, tenantId)))
-        .limit(1)
-    : []
-  const abonado = rows[0] ? rowToAbonadoRow(rows[0]) : null
-  if (!abonado || !matchesAlta(abonado, input)) {
-    throw new SettlementConflictError(chargeConflictMessage(amount))
-  }
+/**
+ * La cancha, el horario y el precio que pidió un alta, tal como quedan en su
+ * auditoría: reconocen el reenvío aunque el turno fijo haya cambiado desde entonces.
+ * Sin los datos de la persona: esos se comparan contra el turno fijo, y la baja de
+ * una cuenta los borra.
+ */
+function requestedTerms(input: CreateAbonadoInput): string {
+  const agreement = agreementOf(input)
+  return JSON.stringify([
+    input.courtId,
+    input.dayOfWeek,
+    input.timeStart,
+    input.timeEnd,
+    input.startsOn,
+    input.endsOn ?? null,
+    agreement.billingMode,
+    agreement.pricePerSession,
+    agreement.agreedAmount,
+    agreement.paymentMethod,
+  ])
+}
 
-  // Cuántas fechas entraron y cuáles se saltearon quedó en la auditoría del alta,
-  // escrita en la misma transacción que el cobro: la respuesta repetida dice lo mismo.
+type CreatedAbonado = { abonado: AbonadoRow; slotsGenerated: number; conflictDates: string[] }
+
+/**
+ * Lo que contestó el alta de ese turno fijo. Cuántas fechas entraron, cuáles se
+ * saltearon, qué se pidió y si se creó saldando algo quedó en su auditoría, escrita
+ * en la misma transacción: la respuesta repetida dice lo mismo.
+ */
+async function readAltaOutcome(
+  tenantId: string,
+  abonado: AbonadoRow,
+  tx: DbTx,
+): Promise<{ outcome: CreatedAbonado; settledOrigin: string | null; terms: string | null }> {
   const [log] = await tx
     .select({ metadata: auditLogs.metadata })
     .from(auditLogs)
@@ -294,11 +312,60 @@ async function resolveCreateAbonadoReplay(
       ),
     )
     .limit(1)
-  const { slotsGenerated, conflictDates } = log!.metadata as {
+  const { slotsGenerated, conflictDates, settledOrigin, terms } = log!.metadata as {
     slotsGenerated: number
     conflictDates: string[]
+    settledOrigin?: string | null
+    terms?: string
   }
-  return { abonado, slotsGenerated, conflictDates }
+  return {
+    outcome: { abonado, slotsGenerated, conflictDates },
+    settledOrigin: settledOrigin ?? null,
+    terms: terms ?? null,
+  }
+}
+
+/**
+ * El alta ya hecha si este pedido es un reenvío, o `null` si hay que hacerla.
+ *
+ * Con saldado, la clave lleva al saldado (por su cobro en Caja o por su id): la
+ * misma clave con otro cobro u otro turno fijo (también si el que se creó cambió o
+ * se dio de baja desde entonces) es un conflicto. Sin saldado, la clave es el id
+ * del turno fijo (`sameKey`) y es un reenvío si pide lo mismo que aquel alta, haya
+ * cambiado o no el turno fijo desde entonces. Con otra cancha, horario o precio (el
+ * formulario se editó), o si aquel se creó saldando algo, sigue como alta nueva.
+ * Si lo único distinto es el contacto no se sabe si cambió el formulario o el turno
+ * fijo: es un conflicto, nunca un segundo turno fijo.
+ *
+ * Un `null` solo vale con la cancha ya bloqueada (ver `resolveCajaReplay`).
+ */
+async function resolveCreateAbonadoReplay(
+  tenantId: string,
+  input: CreateAbonadoInput,
+  sameKey: AbonadoRow | null,
+  tx: DbTx,
+): Promise<CreatedAbonado | null> {
+  if (!input.initialSettlement) {
+    if (!sameKey) return null
+    const made = await readAltaOutcome(tenantId, sameKey, tx)
+    if (made.settledOrigin || made.terms !== requestedTerms(input)) return null
+    if (!sameContact(sameKey, input)) throw new AbonadoConflictError()
+    return made.outcome
+  }
+
+  const replay = await resolveAbonadoPeriodReplay(
+    tenantId,
+    { ...input.initialSettlement, startsFromDate: input.startsOn },
+    tx,
+  )
+  if (!replay) return null
+
+  const { abonadoId, amount } = replay.settlement
+  const abonado = abonadoId ? await findAbonado(tenantId, abonadoId, tx) : null
+  if (!abonado || !matchesAlta(abonado, input)) {
+    throw new SettlementConflictError(chargeConflictMessage(amount))
+  }
+  return (await readAltaOutcome(tenantId, abonado, tx)).outcome
 }
 
 export async function createAbonado(
@@ -330,7 +397,9 @@ export async function createAbonado(
 
   // Con la cancha ya bloqueada (el reenvío que llegó con el primer pedido en vuelo
   // esperó acá) y antes del choque de horario: un reenvío choca con su propio alta.
-  const replay = await resolveCreateAbonadoReplay(tenantId, input, tx)
+  const key = input.clientIdempotencyKey
+  const sameKey = key ? await findAbonado(tenantId, key, tx) : null
+  const replay = await resolveCreateAbonadoReplay(tenantId, input, sameKey, tx)
   if (replay) return replay
 
   const hasConflict = await checkAbonadoSlotConflict(
@@ -349,6 +418,9 @@ export async function createAbonado(
   const rows = await tx
     .insert(abonados)
     .values({
+      // La clave del envío es el id del turno fijo. Si ese id ya está usado (el
+      // formulario se editó después de un envío que había entrado), lo pone la base.
+      id: sameKey ? undefined : key,
       tenantId,
       courtId: input.courtId,
       playerId: input.playerId ?? null,
@@ -424,7 +496,14 @@ export async function createAbonado(
     action: 'abonado.created',
     resourceType: 'abonado',
     resourceId: abonado.id,
-    metadata: { slotsGenerated, conflictDates, billingMode, agreedAmount },
+    metadata: {
+      slotsGenerated,
+      conflictDates,
+      billingMode,
+      agreedAmount,
+      settledOrigin: input.initialSettlement?.paymentOrigin ?? null,
+      terms: requestedTerms(input),
+    },
   })
 
   return { abonado, slotsGenerated, conflictDates }

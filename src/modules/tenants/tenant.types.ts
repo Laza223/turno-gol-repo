@@ -189,6 +189,7 @@ export type TenantRow = {
     | 'deleted'
     | 'free'
     | 'trial_expired'
+    | 'draft'
   trialEndsAt: Date | null
   settings: TenantSettings
   openingHours: OpeningHours

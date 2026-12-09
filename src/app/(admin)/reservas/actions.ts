@@ -30,6 +30,7 @@ import {
   voidSettlementSchema,
 } from '@/modules/settlements/settlement.schema'
 import {
+  SettlementBalanceChangedError,
   SettlementConflictError,
   SettlementNotFoundError,
   SettlementValidationError,
@@ -1519,6 +1520,14 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
     // del primer intento se perdió y ya estaba saldado): se la refresca igual.
     if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
       revalidateAfterBatchSettlement(parsed.data.bookingIds)
+    // Va antes del conflicto genérico (lo extiende): además del texto lleva el saldo de ahora.
+    if (err instanceof SettlementBalanceChangedError) {
+      return {
+        success: false,
+        error: err.message,
+        changedBalance: { pendingCents: err.pendingCents, paidCents: err.paidCents },
+      }
+    }
     if (err instanceof SettlementValidationError || err instanceof SettlementConflictError) {
       return { success: false, error: err.message }
     }

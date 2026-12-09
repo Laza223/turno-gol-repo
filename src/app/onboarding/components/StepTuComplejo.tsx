@@ -37,6 +37,8 @@ type Props = {
   action: (input: WizardProfileInput) => Promise<WizardActionResult>
   /** "Atrás" desde la primera pantalla. Sin esto vuelve al paso anterior del wizard por ruta. */
   onBack?: () => void
+  /** Link de "Atrás" en la primera pantalla. Por defecto, el paso anterior del alta. */
+  backHref?: string
 }
 
 const toYesNo = (v: boolean | undefined): YesNo | null =>
@@ -47,7 +49,7 @@ const toYesNo = (v: boolean | undefined): YesNo | null =>
  * equipos fijos y si tiene buffet. Tocar una opción avanza solo; en la última,
  * guarda. "Siguiente" queda para quien vuelve con una respuesta ya elegida.
  */
-export function StepTuComplejo({ initial, action, onBack }: Props) {
+export function StepTuComplejo({ initial, action, onBack, backHref: firstBackHref }: Props) {
   const [screen, setScreen] = useState(0)
   const [intake, setIntake] = useState<Intake | null>(initial?.bookingIntake ?? null)
   const [fixed, setFixed] = useState<YesNo | null>(toYesNo(initial?.hasFixedTeams))
@@ -86,7 +88,7 @@ export function StepTuComplejo({ initial, action, onBack }: Props) {
   }
 
   const back = screen > 0 ? () => setScreen(screen - 1) : onBack
-  const backHref = screen === 0 ? stepPath(4) : undefined
+  const backHref = screen === 0 ? (firstBackHref ?? stepPath(4)) : undefined
 
   if (screen === 0) {
     return (

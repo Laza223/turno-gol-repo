@@ -3,6 +3,7 @@ import {
   ClockIcon,
   GiftIcon,
   PauseCircleIcon,
+  PencilLineIcon,
   ProhibitIcon,
   TrashIcon,
   TrendDownIcon,
@@ -47,6 +48,8 @@ const TENANT_STATUS_VISUALS: Record<TenantStatus, StatusBadgeVisual> = {
   // Prueba vencida, mora terminada o baja al final del período. `free` es el alias viejo.
   trial_expired: { icon: ClockIcon, label: 'Plan no activo', tone: 'warning' },
   free: { icon: GiftIcon, label: 'Gratis (viejo)', tone: 'info' },
+  // Armado por TurnoGol antes de la visita; todavía sin dueño (migr. 127).
+  draft: { icon: PencilLineIcon, label: 'Borrador', tone: 'neutral' },
 }
 
 /**

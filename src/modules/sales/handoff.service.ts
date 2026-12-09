@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { and, count, eq, gt, isNull, lt, or } from 'drizzle-orm'
+import { and, count, eq, gt, isNull } from 'drizzle-orm'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { captureException } from '@/lib/sentry'
 import { getWorkerDb, withDisposableWorkerDb } from '@/shared/db/client'
@@ -30,8 +30,6 @@ import type { TenantSettings } from '@/modules/tenants/tenant.types'
 
 /** El link vale 48 horas. */
 const HANDOFF_TTL_MS = 48 * 60 * 60 * 1000
-/** Un link vencido o cancelado guarda un mail que nunca aceptó nada: se borra a la semana. */
-const HANDOFF_RETENTION_DAYS = 7
 const WORKER_TIMEOUT_MS = 10_000
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -436,23 +434,4 @@ async function undoClaimAccount(
   } catch (err) {
     captureException(err, context)
   }
-}
-
-/**
- * Borra los links vencidos o cancelados hace más de `HANDOFF_RETENTION_DAYS`: guardan
- * el mail de alguien que nunca aceptó nada. Los consumidos quedan (son el rastro de
- * la entrega y el dueño ya aceptó los términos).
- */
-export async function purgeStaleHandoffs(now: Date = new Date()): Promise<number> {
-  const cutoff = new Date(now.getTime() - HANDOFF_RETENTION_DAYS * DAY_MS)
-  const deleted = await getWorkerDb()
-    .delete(tenantHandoffs)
-    .where(
-      and(
-        isNull(tenantHandoffs.consumedAt),
-        or(lt(tenantHandoffs.expiresAt, cutoff), lt(tenantHandoffs.revokedAt, cutoff)),
-      ),
-    )
-    .returning({ id: tenantHandoffs.id })
-  return deleted.length
 }

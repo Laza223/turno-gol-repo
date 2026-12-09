@@ -171,7 +171,8 @@ describe('la demo de venta no escribe en ningún lado', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sumar cantina al turno' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Uno más de Gaseosa 500 ml' }))
     fireEvent.click(screen.getByRole('button', { name: /^Sumar .* a la cuenta$/ }))
-    expect(await screen.findByRole('form', { name: 'Cobrar' })).toBeVisible()
+    // Anotar vuelve al cobro después de la promesa del motor (y de la animación de la hoja).
+    expect(await screen.findByRole('form', { name: 'Cobrar' }, { timeout: 5000 })).toBeVisible()
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
 
     // Hoy: lo que hay para cobrar.

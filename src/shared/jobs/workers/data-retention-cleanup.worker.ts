@@ -8,7 +8,7 @@ import { isMpAlreadyCancelledPreapprovalError } from '@/modules/payments/mp-toke
 import type { PaymentGateway } from '@/modules/payments/mp-gateway'
 import { isR2Configured } from '@/shared/storage/r2-config'
 import { RIVAL_AVATAR_PREFIX } from '@/modules/players/player-photo.service'
-import { purgeStaleHandoffs } from '@/modules/sales/handoff.service'
+import { purgeStaleHandoffs } from '@/modules/sales/handoff-purge'
 
 /**
  * Estados que el wipe puede borrar con `scheduled_deletion_at` vencido. LISTA

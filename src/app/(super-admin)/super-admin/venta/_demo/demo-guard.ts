@@ -122,7 +122,8 @@ export function installDemoGuard(
     })
   }
 
-  const originHost = new URL(origin).host
+  // `location.host` y no `new URL(origin)`: en una página en blanco el origen es "null".
+  const originHost = win.location.host
   for (const name of ['WebSocket', 'EventSource'] as const) {
     const Original = win[name]
     if (!Original) continue

@@ -39,10 +39,10 @@ import {
   getOpenHandoff,
   hashHandoffToken,
   issueHandoff,
-  purgeStaleHandoffs,
   readHandoff,
   revokeHandoff,
 } from '@/modules/sales/handoff.service'
+import { purgeStaleHandoffs } from '@/modules/sales/handoff-purge'
 
 /**
  * Entrega de un borrador (docs/planning/2026-11-30-vendedores-diseno.md §6). Lo que se

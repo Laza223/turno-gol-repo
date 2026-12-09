@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { buttonVariants } from '@/components/ui/button'
+import { IntegerInput } from '@/components/ui/integer-input'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { listUpcomingYearMonths } from '@/lib/month-bounds'
@@ -322,20 +323,17 @@ function PackCount({
           {n}
         </button>
       ))}
-      <input
+      <IntegerInput
         id={inputId}
-        type="number"
         min={1}
         max={52}
         value={value}
-        onChange={(e) => {
-          // Mientras lo borran para escribir otro número, no se toca la cantidad.
-          const n = e.target.value ? Number(e.target.value) : Number.NaN
-          if (Number.isNaN(n)) return
-          onChange(n)
+        // Mientras lo borran para escribir otro número, no se toca la cantidad.
+        onValueChange={(n) => {
+          if (n != null) onChange(n)
         }}
         aria-label="Cantidad de turnos del pack"
-        className="h-12 w-14 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+        className="h-12 w-14 px-2.5 text-center tabular-nums md:h-10"
       />
       <span className="text-sm text-muted-foreground">turnos</span>
     </div>

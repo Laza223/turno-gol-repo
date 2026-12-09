@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { MoneyInput } from '@/components/ui/money-input'
+import { IntegerInput } from '@/components/ui/integer-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   SplitPaymentFields,
@@ -259,15 +260,16 @@ export function AbonadoSettlementDialog({
                         {n} turnos
                       </button>
                     ))}
-                    <input
+                    <IntegerInput
                       id="settle-pack-count"
-                      type="number"
                       min={1}
                       max={52}
                       value={credits}
-                      onChange={(e) => handleCreditsChange(Number(e.target.value))}
+                      onValueChange={(n) => {
+                        if (n != null) handleCreditsChange(n)
+                      }}
                       aria-describedby="settle-pack-count-ayuda"
-                      className="h-11 w-20 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+                      className="w-20 px-2.5 text-center tabular-nums"
                     />
                   </div>
                 </FormField>

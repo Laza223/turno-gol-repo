@@ -3,11 +3,13 @@
 import { useActionState } from 'react'
 import { Check } from 'lucide-react'
 import { FormField, FormQuestion, FormSection } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PhoneInput } from '@/components/ui/phone-input'
 import AddressFinder from '@/components/geo/AddressFinder'
 import type { UpdateTenantProfileResult } from './actions'
+import { useSubmittedValues } from '@/hooks/use-submitted-values'
 import { useSuccessToast } from '../use-success-toast'
 
 type UpdateTenantProfileAction = (
@@ -16,9 +18,6 @@ type UpdateTenantProfileAction = (
 ) => Promise<UpdateTenantProfileResult>
 
 const INITIAL: UpdateTenantProfileResult = { success: true }
-
-const inputClass =
-  'flex h-11 md:h-10 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus:border-emerald-500'
 
 /**
  * Rediseño de Configuración → Perfil: "Datos del complejo" fusiona el
@@ -52,7 +51,16 @@ export function TenantProfileForm({
   currentLongitude: number | null
   action: UpdateTenantProfileAction
 }) {
-  const [state, formAction] = useActionState(action, INITIAL)
+  // React 19 resetea el form al terminar la action, también si el servidor la rechaza: sin esto el
+  // mail corregido volvía al de antes y el error quedaba al lado de un dato que ya no era el tipeado.
+  const [submitted, keepSubmitted] = useSubmittedValues()
+  const [state, formAction] = useActionState(
+    (prev: UpdateTenantProfileResult, formData: FormData) => {
+      keepSubmitted(formData)
+      return action(prev, formData)
+    },
+    INITIAL,
+  )
   useSuccessToast(state, 'Datos guardados.')
   const hasLocation = currentLatitude !== null && currentLongitude !== null
 
@@ -92,15 +100,16 @@ export function TenantProfileForm({
             htmlFor="tenant-contact-email"
             hint="Se lo damos al jugador si cancela y le tenés que devolver la seña."
           >
-            <input
+            <Input
               id="tenant-contact-email"
               name="email"
               type="email"
+              inputMode="email"
               autoComplete="email"
-              defaultValue={currentEmail}
+              autoCapitalize="none"
+              defaultValue={submitted?.email ?? currentEmail}
               required
               aria-describedby="tenant-contact-email-ayuda"
-              className={inputClass}
             />
           </FormField>
 

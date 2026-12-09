@@ -5,12 +5,14 @@ import { CalendarDays, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MonthGrid } from '@/components/ui/month-grid'
+import { artTodayStr, firstAllowedDay } from '@/shared/dates/art'
 
 type Props = {
   id?: string
   value: string // YYYY-MM-DD
   onChange: (value: string) => void
   min?: string // YYYY-MM-DD
+  max?: string // YYYY-MM-DD
   allowedDayOfWeek?: number // 0=Domingo, 1=Lunes, ..., 6=Sábado
   placeholder?: string
   className?: string
@@ -23,6 +25,7 @@ export default function DatePicker({
   value,
   onChange,
   min,
+  max,
   allowedDayOfWeek,
   placeholder = 'Seleccionar fecha',
   className,
@@ -30,6 +33,9 @@ export default function DatePicker({
   'aria-describedby': ariaDescribedBy,
 }: Props) {
   const [open, setOpen] = useState(false)
+  // El día que pone el botón "Hoy": se calcula al abrir (no al renderizar: leer el reloj en el
+  // render no es puro) y puede ser null si ningún día cercano es elegible.
+  const [todayPick, setTodayPick] = useState<string | null>(null)
 
   function selectDay(dateStr: string) {
     onChange(dateStr)
@@ -42,9 +48,10 @@ export default function DatePicker({
     return `${d}/${m}/${y}`
   }, [value])
 
-  // Deshabilitar días menores que 'min' o que no coincidan con allowedDayOfWeek (0=Domingo, 1=Lunes, etc.)
+  // Deshabilitar días fuera de [min, max] o que no coincidan con allowedDayOfWeek (0=Domingo, 1=Lunes, etc.)
   const isDateDisabled = (dateStr: string) => {
     if (min && dateStr < min) return true
+    if (max && dateStr > max) return true
     if (allowedDayOfWeek !== undefined && allowedDayOfWeek !== null && allowedDayOfWeek >= 0) {
       const [y, m, d] = dateStr.split('-').map(Number)
       if (new Date(y, m - 1, d).getDay() !== allowedDayOfWeek) return true
@@ -53,7 +60,19 @@ export default function DatePicker({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        // "Hoy" es el día de Argentina (no el del aparato) y respeta mínimo, máximo y día fijo:
+        // el primero elegible desde hoy. Si hoy no se puede, el botón queda apagado.
+        if (next) {
+          const from = min && artTodayStr() < min ? min : artTodayStr()
+          const pick = firstAllowedDay(from, (d) => !isDateDisabled(d), 7)
+          setTodayPick(pick)
+        }
+      }}
+    >
       <div className="relative w-full">
         <PopoverTrigger asChild>
           <button
@@ -121,31 +140,11 @@ export default function DatePicker({
             </button>
             <button
               type="button"
+              disabled={todayPick == null}
               onClick={() => {
-                const today = new Date()
-                let y = today.getFullYear()
-                let m = today.getMonth()
-                let d = today.getDate()
-
-                if (
-                  allowedDayOfWeek !== undefined &&
-                  allowedDayOfWeek !== null &&
-                  allowedDayOfWeek >= 0
-                ) {
-                  const target = new Date(y, m, d)
-                  while (target.getDay() !== allowedDayOfWeek) {
-                    target.setDate(target.getDate() + 1)
-                  }
-                  y = target.getFullYear()
-                  m = target.getMonth()
-                  d = target.getDate()
-                }
-
-                const formatted = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-                onChange(formatted)
-                setOpen(false)
+                if (todayPick) selectDay(todayPick)
               }}
-              className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-primary hover:underline"
+              className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
             >
               Hoy
             </button>

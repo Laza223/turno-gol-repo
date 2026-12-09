@@ -15,6 +15,7 @@ import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Notice } from '@/components/ui/notice'
+import { useSubmittedValues } from '@/hooks/use-submitted-values'
 import type { ActionResult } from '@/shared/types/action-result'
 
 /**
@@ -36,6 +37,7 @@ export function EmailVerifyBanner({
   inPanel?: boolean
 }) {
   const [pending, startTransition] = useTransition()
+  const [submitted, keepSubmitted] = useSubmittedValues()
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -55,6 +57,7 @@ export function EmailVerifyBanner({
   }
 
   function change(formData: FormData) {
+    keepSubmitted(formData)
     setError(null)
     const value = formData.get('email')
     startTransition(async () => {
@@ -117,6 +120,10 @@ export function EmailVerifyBanner({
                   type="email"
                   autoComplete="email"
                   inputMode="email"
+                  autoCapitalize="none"
+                  // React 19 resetea el form al terminar la action: si el mail no sirve, que el
+                  // campo siga con lo tipeado para corregirlo en vez de empezar de cero.
+                  defaultValue={submitted?.email}
                   placeholder="vos@complejo.com"
                   required
                   aria-invalid={error ? 'true' : undefined}

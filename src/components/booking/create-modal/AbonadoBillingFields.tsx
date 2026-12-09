@@ -2,6 +2,7 @@
 
 import { FormField, FormQuestion } from '@/components/ui/form-field'
 import { MoneyInput } from '@/components/ui/money-input'
+import { IntegerInput } from '@/components/ui/integer-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   SplitPaymentFields,
@@ -252,14 +253,15 @@ export function AbonadoBillingFields({
                     {n}
                   </button>
                 ))}
-                <input
+                <IntegerInput
                   id={`${idPrefix}-pack-cantidad`}
-                  type="number"
                   min={1}
                   max={52}
                   value={packCredits}
-                  onChange={(e) => handlePackCount(Number(e.target.value))}
-                  className="h-11 w-20 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+                  onValueChange={(n) => {
+                    if (n != null) handlePackCount(n)
+                  }}
+                  className="w-20 px-2.5 text-center tabular-nums"
                 />
               </div>
             </FormField>

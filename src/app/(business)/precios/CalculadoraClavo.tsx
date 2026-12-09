@@ -104,7 +104,7 @@ export default function CalculadoraClavo({
                   placeholder="Otro"
                   className={cn(
                     GLASS_INPUT,
-                    'h-11 w-[130px] rounded-full pr-4 pl-8 text-[15px] font-semibold tabular-nums outline-hidden md:h-11 md:text-[15px]',
+                    'h-11 w-[130px] rounded-full pr-4 pl-8 text-base font-semibold tabular-nums outline-hidden md:h-11 md:text-base',
                   )}
                 />
               </div>

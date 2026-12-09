@@ -565,6 +565,7 @@ export function BookingGrid({
           setSelectedBatchIds(new Set())
           void refetch()
         }}
+        onBatchSettlementStale={() => void refetch()}
         renderChargeModal={renderChargeModal}
       />
 

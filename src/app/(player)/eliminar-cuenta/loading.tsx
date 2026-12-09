@@ -31,7 +31,7 @@ export default function Loading() {
         <Skeleton
           variant="glass"
           aria-hidden
-          className="h-[307px] w-full rounded-[28px] min-[352px]:h-[281px] min-[390px]:h-[257px] min-[404px]:h-[233px] min-[448px]:h-[213px] min-[632px]:h-[189px] min-[690px]:h-[165px] md:h-[181px]"
+          className="h-[455px] w-full rounded-[28px] min-[340px]:h-[431px] min-[352px]:h-[381px] min-[390px]:h-[357px] min-[404px]:h-[333px] min-[448px]:h-[289px] min-[628px]:h-[265px] min-[632px]:h-[241px] min-[690px]:h-[217px] md:h-[233px]"
         />
         {/* ¿Querés una copia de tus datos? */}
         <Skeleton

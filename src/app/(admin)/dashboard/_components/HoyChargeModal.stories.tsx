@@ -743,9 +743,7 @@ export const ReintentoConElSaldoCambiado: Story = {
   }),
   play: async ({ args }) => {
     const dialog = await openDialog()
-    await userEvent.click(
-      dialog.getByRole('button', { name: /Cobrar \$\s60\.000 y dar por jugado/ }),
-    )
+    await userEvent.click(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ }))
     await userEvent.click(await dialog.findByRole('button', { name: /Reintentar cobro/ }))
 
     const notice = await waitFor(() => {
@@ -758,7 +756,7 @@ export const ReintentoConElSaldoCambiado: Story = {
       expect.objectContaining({ expectedPendingCents: 6_000_000, expectedPaidCents: 0 }),
     )
     await waitFor(() =>
-      expect(dialog.getByRole('button', { name: /^Cobrar \$\s30\.000/ })).toBeEnabled(),
+      expect(dialog.getByRole('button', { name: /^Cobrar \$\s30\.000$/ })).toBeEnabled(),
     )
     await expect(dialog.queryByRole('button', { name: /Reintentar cobro/ })).toBeNull()
 

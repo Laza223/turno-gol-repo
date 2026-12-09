@@ -125,9 +125,9 @@ async function retryOnce() {
   fireEvent.click(retry)
 }
 
-async function payOnePlayerAndRetry() {
-  fireEvent.click(await screen.findByRole('radio', { name: 'Por jugador' }))
-  fireEvent.click(await screen.findByRole('button', { name: /^Pagó uno/ }))
+async function addPaymentAndRetry() {
+  fireEvent.click(await screen.findByRole('button', { name: /\d+ jug\./ }))
+  fireEvent.click(await screen.findByRole('button', { name: /^Sumar pago de/ }))
   await retryOnce()
 }
 
@@ -152,7 +152,7 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
     const server = changedBalanceServer()
     const view = render(shell(chargeActions(server.action), [ENDED]))
     fireEvent.click(screen.getAllByRole('button', { name: /Lucía Méndez/ })[0]!)
-    await payOnePlayerAndRetry()
+    await addPaymentAndRetry()
 
     await waitFor(() => expect(router.refresh).toHaveBeenCalled())
     expect(server.sent[0]).not.toHaveProperty('expectedPendingCents')
@@ -200,7 +200,7 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
     })
   })
 
-  it('/reservas/[id]: avisa, cierra el formulario viejo y relee', async () => {
+  it('/reservas/[id]: avisa y relee', async () => {
     const server = changedBalanceServer()
     render(
       <BookingCharges
@@ -210,14 +210,12 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
         actions={{ ...chargeActions(server.action), settleTabAction: vi.fn() }}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await retryOnce()
 
     await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1))
     expect(toast).toHaveBeenCalledExactlyOnceWith(notice())
     expect(retryButton()).toBeNull()
-    expect(screen.getByRole('button', { name: '+ Agregar cobro' })).toBeInTheDocument()
   })
 
   // Los datos pueden refrescarse solos entre el corte y el reintento (sondeo de la
@@ -229,7 +227,6 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
       <BookingCharges booking={booking} charges={[]} chargesTotal={0} actions={actions} />
     )
     const view = render(screenFor(ENDED))
-    fireEvent.click(screen.getByRole('button', { name: '+ Agregar cobro' }))
     fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
     await findRetry()
 

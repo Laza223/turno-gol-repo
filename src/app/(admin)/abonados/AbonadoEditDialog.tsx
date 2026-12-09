@@ -12,14 +12,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { FormField, ModalSection, fieldDescription } from '@/components/ui/form-field'
+import { FIELD_BOX, FormField, ModalSection, fieldDescription } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
+import { PhoneInput } from '@/components/ui/phone-input'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
 import { ChevronDown } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { formatTime } from '@/lib/format'
-import { cn } from '@/lib/utils'
-import { selectClass } from '@/components/booking/create-modal/styles'
 import type { AbonadoRow, UpdateAbonadoInput } from '@/modules/abonados/abonado.types'
 import type { PreviewUpdateAbonadoActionResult, UpdateAbonadoActionResult } from './actions'
 
@@ -270,33 +271,31 @@ export function AbonadoEditDialog({
                   hint={nameHint}
                   error={errorOf('name')}
                 >
-                  <input
+                  <Input
                     id="edit-fijo-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     disabled={isPending}
                     maxLength={120}
+                    autoCapitalize="words"
                     aria-invalid={errorOf('name') ? true : undefined}
                     aria-describedby={fieldDescription('edit-fijo-name', {
                       hint: nameHint,
                       error: errorOf('name'),
                     })}
-                    className={cn(selectClass, 'aria-invalid:border-destructive')}
                   />
                 </FormField>
                 <FormField label="Teléfono" htmlFor="edit-fijo-phone" error={errorOf('phone')}>
-                  <input
+                  <PhoneInput
                     id="edit-fijo-phone"
+                    name=""
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={setPhone}
                     disabled={isPending}
-                    maxLength={40}
-                    inputMode="tel"
                     aria-invalid={errorOf('phone') ? true : undefined}
                     aria-describedby={fieldDescription('edit-fijo-phone', {
                       error: errorOf('phone'),
                     })}
-                    className={cn(selectClass, 'aria-invalid:border-destructive')}
                   />
                 </FormField>
               </div>
@@ -314,72 +313,52 @@ export function AbonadoEditDialog({
                 </summary>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
                   <FormField label="Día" htmlFor="edit-fijo-day">
-                    <select
+                    <SelectMenu
                       id="edit-fijo-day"
-                      value={dayOfWeek}
-                      onChange={(e) => setDayOfWeek(Number(e.target.value))}
+                      value={String(dayOfWeek)}
+                      onChange={(v) => setDayOfWeek(Number(v))}
                       disabled={isPending}
-                      className={selectClass}
-                    >
-                      {DAYS_LONG.map((d, i) => (
-                        <option key={d} value={i}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
+                      className={FIELD_BOX}
+                      options={DAYS_LONG.map((d, i) => ({ value: String(i), label: d }))}
+                    />
                   </FormField>
                   {courts.length > 1 && (
                     <FormField label="Cancha" htmlFor="edit-fijo-court">
-                      <select
+                      <SelectMenu
                         id="edit-fijo-court"
                         value={courtId}
-                        onChange={(e) => setCourtId(e.target.value)}
+                        onChange={setCourtId}
                         disabled={isPending}
-                        className={selectClass}
-                      >
-                        {courts.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        className={FIELD_BOX}
+                        options={courts.map((c) => ({ value: c.id, label: c.name }))}
+                      />
                     </FormField>
                   )}
                   <FormField label="Desde" htmlFor="edit-fijo-start">
-                    <select
+                    <SelectMenu
                       id="edit-fijo-start"
                       value={timeStart}
-                      onChange={(e) => setTimeStart(e.target.value)}
+                      onChange={setTimeStart}
                       disabled={isPending}
-                      className={selectClass}
-                    >
-                      {hourOptions(initial.timeStart, 0)
+                      className={FIELD_BOX}
+                      options={hourOptions(initial.timeStart, 0)
                         .filter((t) => t !== '24:00')
-                        .map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                    </select>
+                        .map((t) => ({ value: t, label: t }))}
+                    />
                   </FormField>
                   <FormField label="Hasta" htmlFor="edit-fijo-end" error={errorOf('time')}>
-                    <select
+                    <SelectMenu
                       id="edit-fijo-end"
                       value={timeEnd}
-                      onChange={(e) => setTimeEnd(e.target.value)}
+                      onChange={setTimeEnd}
                       disabled={isPending}
                       aria-invalid={errorOf('time') ? true : undefined}
                       aria-describedby={fieldDescription('edit-fijo-end', {
                         error: errorOf('time'),
                       })}
-                      className={cn(selectClass, 'aria-invalid:border-destructive')}
-                    >
-                      {hourOptions(initial.timeEnd, 1).map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
+                      className={FIELD_BOX}
+                      options={hourOptions(initial.timeEnd, 1).map((t) => ({ value: t, label: t }))}
+                    />
                   </FormField>
                 </div>
               </details>

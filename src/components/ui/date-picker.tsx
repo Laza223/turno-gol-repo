@@ -14,6 +14,9 @@ type Props = {
   min?: string // YYYY-MM-DD
   max?: string // YYYY-MM-DD
   allowedDayOfWeek?: number // 0=Domingo, 1=Lunes, ..., 6=Sábado
+  /** Un dato obligatorio no se puede dejar vacío: sin la X ni "Borrar". Default true. */
+  clearable?: boolean
+  disabled?: boolean
   placeholder?: string
   className?: string
   'aria-invalid'?: boolean
@@ -27,6 +30,8 @@ export default function DatePicker({
   min,
   max,
   allowedDayOfWeek,
+  clearable = true,
+  disabled = false,
   placeholder = 'Seleccionar fecha',
   className,
   'aria-invalid': ariaInvalid,
@@ -78,13 +83,14 @@ export default function DatePicker({
           <button
             type="button"
             id={id}
+            disabled={disabled}
             // `aria-invalid` no vale en un botón (jsx-a11y): el rojo sale de `data-invalid` y el
             // lector de pantalla lee el error por `aria-describedby`.
             data-invalid={ariaInvalid || undefined}
             aria-describedby={ariaDescribedBy}
             className={cn(
               // La caja de un campo del panel (formularios, 2026-12-04): blanca, 44/40 px, esquina de 8 px.
-              'h-11 w-full rounded-lg border border-input bg-card text-base text-foreground text-left flex items-center justify-between transition-colors md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring data-invalid:border-destructive',
+              'h-11 w-full rounded-lg border border-input bg-card text-base text-foreground text-left flex items-center justify-between transition-colors md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring data-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50',
               className,
               // Paddings de íconos: pr-8 (no 10) para que "dd/mm/aaaa" quepa en
               // columnas angostas de mobile sin truncar (§13.5).
@@ -103,7 +109,7 @@ export default function DatePicker({
         </PopoverTrigger>
         {/* Fuera del trigger: <button> dentro de <button> es HTML inválido y
             rompía la hidratación (el "1 error" del dev overlay en la landing). */}
-        {value && (
+        {value && clearable && (
           <button
             type="button"
             onClick={() => onChange('')}
@@ -127,17 +133,24 @@ export default function DatePicker({
           <MonthGrid value={value} onSelect={selectDay} isDisabled={isDateDisabled} />
 
           {/* Acciones del pie */}
-          <div className="flex items-center justify-between border-t border-border/40 mt-3 pt-3">
-            <button
-              type="button"
-              onClick={() => {
-                onChange('')
-                setOpen(false)
-              }}
-              className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
-            >
-              Borrar
-            </button>
+          <div
+            className={cn(
+              'flex items-center border-t border-border/40 mt-3 pt-3',
+              clearable ? 'justify-between' : 'justify-end',
+            )}
+          >
+            {clearable && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange('')
+                  setOpen(false)
+                }}
+                className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
+              >
+                Borrar
+              </button>
+            )}
             <button
               type="button"
               disabled={todayPick == null}

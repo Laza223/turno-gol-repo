@@ -13,7 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FIELD_BOX } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PhoneInput } from '@/components/ui/phone-input'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
@@ -24,7 +28,6 @@ import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtPricingData } from '@/modules/courts/court.types'
 import type { ActionResult } from '@/shared/types/action-result'
 import { durationHours, endTimeOptions } from './create-modal/time-options'
-import { selectClass } from './create-modal/styles'
 
 /**
  * Editar una reserva desde la grilla (D2, 2026-09-15): nombre/teléfono de
@@ -248,22 +251,23 @@ export function BookingEditDialog({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="edit-booking-name">Nombre</Label>
-                    <input
+                    <Input
                       id="edit-booking-name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       disabled={isPending}
-                      className={selectClass}
+                      maxLength={120}
+                      autoCapitalize="words"
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="edit-booking-phone">Teléfono</Label>
-                    <input
+                    <PhoneInput
                       id="edit-booking-phone"
+                      name=""
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={setPhone}
                       disabled={isPending}
-                      className={selectClass}
                     />
                   </div>
                 </div>
@@ -279,28 +283,30 @@ export function BookingEditDialog({
               {canEditDuration && (
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-booking-end">Hasta</Label>
-                  <select
+                  <SelectMenu
                     id="edit-booking-end"
                     value={timeEnd}
-                    onChange={(e) => handleEndChange(e.target.value)}
+                    onChange={handleEndChange}
                     disabled={isPending}
-                    className={selectClass}
-                  >
-                    {/* La duración actual siempre es una opción, aunque `endTimeOptions`
-                      no la incluya (el turno ya la ocupa, así que no aparece como
-                      "libre" en su propia lista). */}
-                    {!endOptions.includes(booking.timeEnd) && (
-                      <option value={booking.timeEnd}>
-                        {booking.timeEnd} · {durationHours(booking.timeStart, booking.timeEnd)} h
-                        (actual)
-                      </option>
-                    )}
-                    {endOptions.map((t) => (
-                      <option key={t} value={t}>
-                        {t} · {durationHours(booking.timeStart, t)} h
-                      </option>
-                    ))}
-                  </select>
+                    className={FIELD_BOX}
+                    options={[
+                      // La duración actual siempre es una opción, aunque `endTimeOptions`
+                      // no la incluya (el turno ya la ocupa, así que no aparece como
+                      // "libre" en su propia lista).
+                      ...(endOptions.includes(booking.timeEnd)
+                        ? []
+                        : [
+                            {
+                              value: booking.timeEnd,
+                              label: `${booking.timeEnd} · ${durationHours(booking.timeStart, booking.timeEnd)} h (actual)`,
+                            },
+                          ]),
+                      ...endOptions.map((t) => ({
+                        value: t,
+                        label: `${t} · ${durationHours(booking.timeStart, t)} h`,
+                      })),
+                    ]}
+                  />
                 </div>
               )}
 

@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-export type SelectMenuOption = { value: string; label: string }
+export type SelectMenuOption = { value: string; label: string; disabled?: boolean }
 
 type Props = {
   id: string
@@ -119,6 +119,7 @@ export function SelectMenu({
             <DropdownMenuRadioItem
               key={o.value}
               value={o.value}
+              disabled={o.disabled}
               className="cursor-pointer break-words"
             >
               {o.label}

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 import { addDays } from '@/lib/booking/grid-cells'
 import { weekDays } from '@/lib/booking/week-grid'
@@ -55,18 +56,15 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
   if (view !== 'week') return null
 
   const courtSelect = (
-    <select
+    <SelectMenu
+      id="grilla-court"
       aria-label="Cancha"
       value={courtId}
-      onChange={(e) => router.push(weekHref(date, e.target.value))}
-      className="h-9 min-w-28 max-w-44 shrink-0 rounded-lg border border-border bg-card px-2 text-sm font-medium text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {courts.map((c) => (
-        <option key={c.id} value={c.id}>
-          {c.name}
-        </option>
-      ))}
-    </select>
+      onChange={(next) => router.push(weekHref(date, next))}
+      // 44 px en el teléfono, 36 con mouse (la barra de arriba es baja).
+      className="h-11 w-auto min-w-28 max-w-44 shrink-0 rounded-lg bg-card pl-3 pr-8 text-sm font-medium md:h-9"
+      options={courts.map((c) => ({ value: c.id, label: c.name }))}
+    />
   )
 
   const weekNav = (

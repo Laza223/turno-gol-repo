@@ -7,7 +7,9 @@ import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { DialogBody } from '@/components/ui/dialog'
+import { FIELD_BOX } from '@/components/ui/form-field'
 import { Label } from '@/components/ui/label'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { Notice } from '@/components/ui/notice'
 import { priceForDateSlot } from '@/lib/booking/pricing'
 import { endLabelFromMins, hhmmToMins } from '@/shared/time/operating-day'
@@ -17,7 +19,7 @@ import { FormFooter } from './FormFooter'
 import { PriceLine } from './PriceLine'
 import { usePlayerSearch } from './use-player-search'
 import { useSlotAvailability } from './use-slot-availability'
-import { readOnlyFieldClass, selectClass, WHO_GRID } from './styles'
+import { readOnlyFieldClass, WHO_GRID } from './styles'
 import type { ChargeChoice, DepositMethod, TypeFormProps } from './types'
 
 /**
@@ -185,18 +187,13 @@ export function TurnoForm({
         <div className={cn(WHO_GRID, 'gap-y-4')}>
           <div className="space-y-1.5">
             <Label htmlFor="turno-start">Empieza</Label>
-            <select
+            <SelectMenu
               id="turno-start"
-              className={selectClass}
+              className={FIELD_BOX}
               value={timeStart}
-              onChange={(e) => handleTimeStartChange(e.target.value)}
-            >
-              {startOptions.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+              onChange={handleTimeStartChange}
+              options={startOptions.map((t) => ({ value: t, label: t }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>Termina</Label>

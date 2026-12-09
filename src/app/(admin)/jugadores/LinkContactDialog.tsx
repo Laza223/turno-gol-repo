@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Check, Link2, Search } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Input } from '@/components/ui/input'
 import { FieldError } from '@/components/ui/field-error'
 import type { LinkCandidate } from './queries'
 
@@ -135,13 +136,14 @@ export function LinkContactDialog({
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <input
+            <Input
               type="search"
               value={query}
               onChange={(e) => runSearch(e.target.value)}
               aria-label="Buscar la cuenta del jugador"
               placeholder="Buscar por nombre, teléfono o email"
-              className="w-full min-h-11 rounded-md border border-border py-2 pl-9 pr-3 text-base md:min-h-0 md:text-sm focus:border-emerald-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+              enterKeyHint="search"
+              className="pl-9"
             />
           </div>
 

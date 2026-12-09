@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CircleOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import type { SubscriptionStatus } from '@/modules/billing/billing.types'
@@ -165,14 +166,13 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
           <label htmlFor="cancel-reason" className="text-xs font-medium text-foreground">
             Motivo (obligatorio)
           </label>
-          <textarea
+          <Textarea
             id="cancel-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             maxLength={500}
             placeholder="Ej: Cerramos por temporada o usamos otro sistema"
-            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-emerald-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
           />
         </div>
       </ConfirmDialog>

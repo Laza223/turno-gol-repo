@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { FormField } from '@/components/ui/form-field'
 import type { UpdateEmailActionResult } from './actions'
@@ -51,14 +52,16 @@ export function AccountEmailForm({
       </FormField>
 
       <FormField label="Nuevo email" htmlFor="newEmail">
-        <input
+        <Input
           id="newEmail"
           type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
           placeholder="nuevo@email.com"
           required
-          className="flex h-11 w-full rounded-lg border border-border bg-card px-3.5 py-2 text-base text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-10 md:text-sm"
         />
       </FormField>
 

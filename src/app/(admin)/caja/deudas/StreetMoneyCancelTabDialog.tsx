@@ -1,6 +1,7 @@
 'use client'
 
 import { FormField } from '@/components/ui/form-field'
+import { Textarea } from '@/components/ui/textarea'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
@@ -105,14 +106,13 @@ export function StreetMoneyCancelTabDialog({
         </DialogHeader>
         <DialogBody>
           <FormField label="Motivo" htmlFor="street-money-cancel-reason">
-            <textarea
+            <Textarea
               id="street-money-cancel-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={2}
               disabled={isPending}
               placeholder="Ej: Lo pagó en el momento, error de carga"
-              className="min-h-11 w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring md:text-sm"
             />
           </FormField>
         </DialogBody>

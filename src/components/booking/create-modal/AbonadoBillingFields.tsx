@@ -1,6 +1,7 @@
 'use client'
 
-import { FormField, FormQuestion } from '@/components/ui/form-field'
+import { FIELD_BOX, FormField, FormQuestion } from '@/components/ui/form-field'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { MoneyInput } from '@/components/ui/money-input'
 import { IntegerInput } from '@/components/ui/integer-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
@@ -12,7 +13,7 @@ import {
 import { formatArs } from '@/lib/format'
 import { listUpcomingYearMonths } from '@/lib/month-bounds'
 import type { AbonadoBillingMode } from '@/modules/settlements/settlement.types'
-import { selectClass, threeInARow } from './styles'
+import { threeInARow } from './styles'
 import { buttonVariants } from '@/components/ui/button'
 
 export type InitialSettlementMode = 'later' | 'caja' | 'already_settled'
@@ -210,18 +211,13 @@ export function AbonadoBillingFields({
 
           {initialSettlement !== 'later' && (
             <FormField label="Mes que cubre" htmlFor={`${idPrefix}-mes-cubre`}>
-              <select
+              <SelectMenu
                 id={`${idPrefix}-mes-cubre`}
                 value={month}
-                onChange={(e) => onMonthChange(e.target.value)}
-                className={selectClass}
-              >
-                {monthOptions.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+                onChange={onMonthChange}
+                className={FIELD_BOX}
+                options={monthOptions}
+              />
             </FormField>
           )}
 

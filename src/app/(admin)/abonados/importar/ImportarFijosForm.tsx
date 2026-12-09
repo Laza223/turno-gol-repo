@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, CheckCircle2, ClipboardCopy, Download, FileUp, Moon } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import DatePicker from '@/components/ui/date-picker'
 import { Notice } from '@/components/ui/notice'
 import { FormField, FormSection } from '@/components/ui/form-field'
@@ -249,7 +250,7 @@ export function ImportarFijosForm({
           htmlFor={textId}
           hint={`Hasta ${maxRows} filas por vez.`}
         >
-          <textarea
+          <Textarea
             id={textId}
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -259,7 +260,7 @@ export function ImportarFijosForm({
             spellCheck={false}
             placeholder="Seleccioná la tabla con el encabezado, copiala y pegala acá."
             aria-describedby={`${textId}-ayuda`}
-            className="block min-h-44 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm"
+            className="min-h-44 resize-y"
           />
         </FormField>
 

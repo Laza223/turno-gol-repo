@@ -4,6 +4,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition } from 'react'
 import { Check, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from '@/hooks/use-toast'
 import {
   EXCLUSIVE_PAIRS,
@@ -90,14 +91,13 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
             <li key={tag}>
               {/* Tarjeta que se tiñe de verde al tildarla; el tilde es la pista que no es color. */}
               <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] border-foreground/30 bg-card p-3 transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/10 dark:has-[:checked]:bg-primary/15">
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="tags"
                   value={tag}
                   checked={checked}
                   disabled={pending}
                   onChange={() => toggle(tag)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary"
+                  className="mt-0.5"
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-foreground">

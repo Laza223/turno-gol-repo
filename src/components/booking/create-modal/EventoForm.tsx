@@ -8,6 +8,7 @@ import { formatArs } from '@/lib/format'
 import type { MethodKey } from '@/lib/payment-method'
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
+import DatePicker from '@/components/ui/date-picker'
 import { DialogBody } from '@/components/ui/dialog'
 import { Notice } from '@/components/ui/notice'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
@@ -102,7 +103,6 @@ export function EventoForm({
 
   // Modo "Varias fechas"
   const [multiDates, setMultiDates] = useState<string[]>(() => [slot.date])
-  const [dateToAdd, setDateToAdd] = useState('')
   const [multiTotalOverride, setMultiTotalOverride] = useState<number | null>(null)
   const [multiTotalEditing, setMultiTotalEditing] = useState(false)
   const [multiPaymentMode, setMultiPaymentMode] = useState<MultiDatePaymentMode>('unpaid')
@@ -209,7 +209,6 @@ export function EventoForm({
   function addMultiDate(dateStr: string) {
     if (!dateStr || multiDates.includes(dateStr) || multiDates.length >= 15) return
     setMultiDates([...multiDates, dateStr].sort())
-    setDateToAdd('')
   }
 
   function removeMultiDate(dateStr: string) {
@@ -576,16 +575,18 @@ export function EventoForm({
                 )}
               </span>
             ))}
-            <input
-              type="date"
-              min={slot.date}
-              value={dateToAdd}
-              onChange={(e) => {
-                if (e.target.value) addMultiDate(e.target.value)
-              }}
-              aria-label="Agregar fecha"
-              className="h-11 w-[8.5rem] rounded-lg border border-input bg-card px-2.5 text-base text-foreground md:h-10 md:text-sm"
-            />
+            <div className="w-40">
+              {/* Siempre vacío: elegir un día lo suma a la lista y el campo vuelve a "Agregar fecha". */}
+              <DatePicker
+                id="evento-agregar-fecha"
+                value=""
+                min={slot.date}
+                clearable={false}
+                disabled={multiDates.length >= 15}
+                placeholder="Agregar fecha"
+                onChange={addMultiDate}
+              />
+            </div>
             <Button
               type="button"
               variant="outline"

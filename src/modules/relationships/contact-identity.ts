@@ -23,7 +23,7 @@
 /**
  * Lo que muestra el complejo en lugar del nombre en los turnos fijos de un jugador
  * que eliminó su cuenta. Esa fila no es una persona: no se puede vincular a nadie.
- * La migración 125 repite este texto.
+ * La migración 126 repite este texto.
  */
 export const REMOVED_CONTACT_NAME = 'Jugador eliminado'
 

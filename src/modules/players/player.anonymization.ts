@@ -34,7 +34,7 @@ export class PlayerAlreadyAnonymizedError extends Error {
  *   5. abonados: sus turnos fijos siguen como estaban pero sin cuenta, con
  *      contact_name 'Jugador eliminado' y sin teléfono. Las fechas que faltan
  *      jugar muestran ese nombre, y las que guardaban nombre o teléfono (fijo
- *      vinculado a mano) los pierden en cualquier estado (migr. 125).
+ *      vinculado a mano) los pierden en cualquier estado (migr. 126).
  *      bookings.player_id → NULL (preserves booking history for financial
  *      metrics without linking back to the anonymized player).
  *      reviews.comment → NULL (quedan las estrellas).
@@ -67,7 +67,7 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
   await db.transaction(async (tx) => {
     // Primero de todo: espera las cargas de fijos en vuelo y frena las nuevas.
     await lockPlayerRemoval(playerId, 'removal', tx)
-    // Habilita la única excepción del candado de turnos cerrados (migr. 125).
+    // Habilita la única excepción del candado de turnos cerrados (migr. 126).
     await tx.execute(sql`SELECT set_config('app.player_removal', 'on', true)`)
 
     // ORDEN DE LOCKS: los turnos fijos ANTES que el jugador. El worker de fijos (y

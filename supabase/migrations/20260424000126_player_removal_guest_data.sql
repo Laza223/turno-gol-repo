@@ -1,5 +1,5 @@
 -- ============================================================
--- 125_player_removal_guest_data.sql
+-- 126_player_removal_guest_data.sql
 -- La baja de cuenta de un jugador tiene que poder sacar nombre y teléfono de las
 -- fechas ya cerradas (jugadas, ausentes, vencidas o canceladas) de sus turnos
 -- fijos. Suma esa única excepción al candado de estados terminales; el resto de
@@ -97,4 +97,4 @@ END;
 $$;
 
 COMMENT ON FUNCTION enforce_booking_invariants_fn() IS
-  'Invariantes de bookings (089 + 121 + 125): terminal-state guard + price_snapshot inmutable, con excepciones P5/RI#1 (24h completed<->no_show), ARCO (player_id NULL; y con app.player_removal, guest_name/guest_phone de un turno fijo), reschedule, booking_edit (confirmed) y booking_settlement (solo settlement_id en completed).';
+  'Invariantes de bookings (089 + 121 + 126): terminal-state guard + price_snapshot inmutable, con excepciones P5/RI#1 (24h completed<->no_show), ARCO (player_id NULL; y con app.player_removal, guest_name/guest_phone de un turno fijo), reschedule, booking_edit (confirmed) y booking_settlement (solo settlement_id en completed).';

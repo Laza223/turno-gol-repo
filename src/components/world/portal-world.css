@@ -34,11 +34,9 @@ html:not(.dark):has([data-world='portal']) {
   --ring: var(--primary);
 }
 
-/* Oscuro: hereda los tokens .dark del panel, menos --input. El del panel (#1D283A) da 1,4:1
-   sobre el fondo y 1,2:1 sobre la tarjeta: el borde de un campo no llega a los 3:1 de
-   WCAG 1.4.11. Va el slate-500 de claro aclarado (#6B7C94): 4,3:1 sobre la tarjeta y 4,7:1
-   sobre el fondo en reposo, y 3,2:1 con hover, donde el borde queda al 80 %
-   (hover:border-input/80); con el slate-500 puro (#64748B) el hover daba 2,9:1.
+/* Oscuro: hereda los tokens .dark del panel, menos --input. El del panel ya llega a los 3:1 de
+   WCAG 1.4.11 (el borde de un campo); el portal usa uno más fuerte, el slate-500 de claro
+   aclarado (#6B7C94): 4,3:1 sobre la tarjeta y 4,7:1 sobre el fondo, como en claro.
    --ring sigue siendo el emerald-500 del panel: 7,8:1 sobre el fondo. */
 html.dark:has([data-world='portal']) {
   --input: 215.4 16.3% 50%; /* #6B7C94 */

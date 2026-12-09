@@ -60,7 +60,7 @@ export function TenantsFilters({ q, status }: { q?: string; status?: TenantStatu
           id="status"
           name="status"
           defaultValue={status ?? ''}
-          className="h-11 rounded-lg border border-input bg-card px-3 text-base text-foreground transition-colors hover:border-input/80 focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm"
+          className="h-11 rounded-lg border border-input bg-card px-3 text-base text-foreground transition-colors hover:border-muted-foreground focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm"
         >
           <option value="">Todos</option>
           {TENANT_STATUSES.map((s) => (

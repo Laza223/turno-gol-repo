@@ -1,74 +1,16 @@
 {
   "files": {
-    "src/app/(admin)/abonados/AbonadoEditDialog.tsx": {
-      "crudo-input:text": 2,
-      "crudo-select": 4,
-      "tel-sin-tipo": 1
-    },
-    "src/app/(admin)/abonados/AbonadoSettlementDialog.tsx": {
-      "crudo-input:number": 1,
-      "crudo-select": 1,
-      "numero-sin-borrador": 1
-    },
     "src/app/(admin)/abonados/importar/ImportarFijosForm.tsx": {
-      "crudo-input:file": 1,
-      "crudo-textarea": 1,
-      "sin-etiqueta": 1
-    },
-    "src/app/(admin)/abonados/nuevo/AbonadoForm.tsx": {
-      "crudo-input:text": 1
+      "crudo-input:file": 1
     },
     "src/app/(admin)/abonados/nuevo/actions.ts": {
       "coerce-number": 4
-    },
-    "src/app/(admin)/caja/cantina/FiadosList.tsx": {
-      "crudo-textarea": 1
-    },
-    "src/app/(admin)/caja/cantina/RegisterMovementModal.tsx": {
-      "crudo-textarea": 1
-    },
-    "src/app/(admin)/caja/deudas/StreetMoneyCancelTabDialog.tsx": {
-      "crudo-textarea": 1
-    },
-    "src/app/(admin)/caja/productos/StockEntryDialog.tsx": {
-      "crudo-input:checkbox": 2,
-      "crudo-textarea": 1
-    },
-    "src/app/(admin)/caja/productos/StockExitDialog.tsx": {
-      "crudo-textarea": 1
-    },
-    "src/app/(admin)/grilla/GrillaViewSwitch.tsx": {
-      "crudo-select": 1
-    },
-    "src/app/(admin)/jugadores/[playerId]/PlayerTagsCard.tsx": {
-      "crudo-input:checkbox": 1
-    },
-    "src/app/(admin)/jugadores/JugadoresView.tsx": {
-      "crudo-input:search": 1
-    },
-    "src/app/(admin)/jugadores/LinkContactDialog.tsx": {
-      "crudo-input:search": 1
     },
     "src/app/(admin)/reservas/ReservasHeaderBar.tsx": {
       "crudo-input:search": 1
     },
     "src/app/(admin)/settings/equipo/InviteStaffDialog.tsx": {
       "crudo-input:radio": 1
-    },
-    "src/app/(admin)/settings/facturacion/CancelSubscriptionSection.tsx": {
-      "crudo-textarea": 1
-    },
-    "src/app/(admin)/settings/facturacion/MpPayerEmailSection.tsx": {
-      "crudo-input:email": 1
-    },
-    "src/app/(admin)/settings/perfil/AccountEmailForm.tsx": {
-      "crudo-input:email": 1
-    },
-    "src/app/(admin)/settings/perfil/TenantContactForm.tsx": {
-      "crudo-input:email": 1
-    },
-    "src/app/(admin)/settings/perfil/TenantProfileForm.tsx": {
-      "crudo-input:email": 1
     },
     "src/app/(auth)/aceptar-terminos/AceptarTerminosForm.tsx": {
       "crudo-input:checkbox": 1
@@ -95,36 +37,8 @@
     "src/app/(super-admin)/super-admin/tenants/_components/tenants-filters.tsx": {
       "crudo-select": 1
     },
-    "src/app/(super-admin)/super-admin/tenants/[id]/_components/assign-referrer-panel.tsx": {
-      "crudo-input:text": 1
-    },
-    "src/app/(super-admin)/super-admin/tenants/[id]/_components/plus-toggle.tsx": {
-      "crudo-input:number": 1
-    },
-    "src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/BilledCourtsSection.tsx": {
-      "crudo-input:number": 2,
-      "numero-sin-borrador": 1
-    },
-    "src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/CancelSection.tsx": {
-      "crudo-input:text": 1,
-      "crudo-textarea": 1
-    },
-    "src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ExtendTrialSection.tsx": {
-      "crudo-input:number": 1,
-      "numero-sin-borrador": 1
-    },
     "src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ForceStatusSection.tsx": {
-      "crudo-input:text": 1,
       "crudo-select": 1
-    },
-    "src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ResetPasswordSection.tsx": {
-      "crudo-input:email": 1
-    },
-    "src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/SettingsSection.tsx": {
-      "crudo-input:checkbox": 1,
-      "crudo-input:number": 3,
-      "dinero-sin-money-input": 1,
-      "numero-sin-borrador": 3
     },
     "src/app/api/public/geo/localidades/route.ts": {
       "coerce-number": 1
@@ -132,43 +46,8 @@
     "src/app/api/public/search/route.ts": {
       "coerce-number": 7
     },
-    "src/components/booking/BookingEditDialog.tsx": {
-      "crudo-input:text": 2,
-      "crudo-select": 1,
-      "tel-sin-tipo": 1
-    },
-    "src/components/booking/BookingRescheduleDialog.tsx": {
-      "crudo-input:date": 1,
-      "crudo-select": 1
-    },
-    "src/components/booking/create-modal/AbonadoBillingFields.tsx": {
-      "crudo-input:number": 1,
-      "crudo-select": 1,
-      "numero-sin-borrador": 1
-    },
-    "src/components/booking/create-modal/CompactBillingFields.tsx": {
-      "crudo-input:number": 1,
-      "crudo-select": 1,
-      "numero-sin-borrador": 1
-    },
-    "src/components/booking/create-modal/EventoForm.tsx": {
-      "crudo-input:date": 1
-    },
-    "src/components/booking/create-modal/TimeRangeRow.tsx": {
-      "crudo-select": 2
-    },
-    "src/components/booking/create-modal/TurnoForm.tsx": {
-      "crudo-select": 1
-    },
-    "src/components/booking/grid/GridHeaderBar.tsx": {
-      "crudo-input:date": 1
-    },
     "src/components/rival/PlayerPhotoField.tsx": {
-      "crudo-input:file": 1,
-      "sin-etiqueta": 1
-    },
-    "src/components/schedule/ScheduleFields.tsx": {
-      "crudo-input:checkbox": 1
+      "crudo-input:file": 1
     },
     "src/components/site/SearchSheets.tsx": {
       "crudo-input:checkbox": 2,

@@ -54,27 +54,6 @@ export const PRIMITIVES = [
 /** Lo que cuenta como "campo crudo": etiquetas del navegador que se saltean los primitivos. */
 const RAW_TAGS = new Set(['input', 'select', 'textarea'])
 
-/** Tipos de `<input>` que son un campo donde se tipea o se elige algo (no `hidden`). */
-const VISIBLE_INPUT_TYPES = new Set([
-  'text',
-  'email',
-  'password',
-  'search',
-  'number',
-  'tel',
-  'url',
-  'date',
-  'time',
-  'datetime-local',
-  'month',
-  'week',
-  'checkbox',
-  'radio',
-  'file',
-  'range',
-  'color',
-])
-
 /** `src/app/<grupo>` → zona del producto. Torneos queda aparte: fuera de alcance (flag apagado). */
 export function zoneOf(file) {
   if (file.startsWith('src/app/(admin)/torneos/')) return 'torneos'
@@ -143,13 +122,34 @@ const MONEY_HINT =
 const EMAIL_HINT = /(?:^|[^a-z])(e-?mail|correo|mail)(?:[^a-z]|$)/i
 const PHONE_HINT = /(?:^|[^a-z])(phone|tel[eé]fono|telefono|celular|whatsapp|wsp)(?:[^a-z]|$)/i
 
+/** Una clase de tamaño de letra sin prefijo de pantalla (`md:text-sm` no cuenta: el prefijo va pegado). */
+const FONT_SMALL = /(?:^|[\s'"`{(])text-(?:sm|xs|\[(?:[0-9]|1[0-5])(?:\.\d+)?px\])(?=[\s'"`})]|$)/
+const FONT_OK =
+  /(?:^|[\s'"`{(])text-(?:base|lg|xl|[2-9]xl|\[(?:1[6-9]|[2-9]\d)(?:\.\d+)?px\])(?=[\s'"`})]|$)/
+
+/** ¿Es un campo donde se escribe texto (no casilla, radio, archivo, color, rango ni oculto)? */
+function textEntry(c) {
+  if (c.kind === 'Input' || c.kind === 'Textarea') {
+    return !['checkbox', 'radio', 'file', 'range', 'color', 'hidden'].includes(c.type ?? 'text')
+  }
+  if (c.kind === 'crudo:textarea' || c.kind === 'crudo:select') return true
+  if (c.kind === 'crudo:input') {
+    return !!c.type && !['checkbox', 'radio', 'file', 'range', 'color', 'hidden'].includes(c.type)
+  }
+  return false
+}
+
 /**
  * Señales de un control. Cada una es un id estable: la línea base las cuenta por archivo.
  * Las que son solo aviso (`info`) se listan en el informe pero no entran al `--check`.
  */
 function signalsFor(c) {
   const out = []
-  const hintSource = [c.props.get('name')?.text, c.props.get('id')?.text, c.props.get('aria-label')?.text]
+  const hintSource = [
+    c.props.get('name')?.text,
+    c.props.get('id')?.text,
+    c.props.get('aria-label')?.text,
+  ]
     .filter(Boolean)
     .join(' ')
   const isRaw = c.kind.startsWith('crudo:')
@@ -175,17 +175,41 @@ function signalsFor(c) {
   }
 
   const labelled =
-    c.props.has('id') || c.props.has('aria-label') || c.props.has('aria-labelledby') || c.insideLabel
-  const isVisible = c.kind !== 'crudo:input' || (type && type !== 'hidden')
-  if (isVisible && !labelled && !c.spread && ['Input', 'Textarea', 'crudo:input', 'crudo:textarea', 'crudo:select'].includes(c.kind)) {
+    c.props.has('id') ||
+    c.props.has('aria-label') ||
+    c.props.has('aria-labelledby') ||
+    c.insideLabel
+  // Un <input type="file" aria-hidden> lo dispara un botón visible (que sí tiene nombre): no es un campo a etiquetar.
+  const ariaHidden = c.props.get('aria-hidden')?.value
+  const isVisible =
+    (c.kind !== 'crudo:input' || (type && type !== 'hidden')) &&
+    ariaHidden !== true &&
+    ariaHidden !== 'true'
+  if (
+    isVisible &&
+    !labelled &&
+    !c.spread &&
+    ['Input', 'Textarea', 'crudo:input', 'crudo:textarea', 'crudo:select'].includes(c.kind)
+  ) {
     out.push('sin-etiqueta')
   }
 
   // `onChange={(e) => set(Number(e.target.value))}` en un campo numérico: al borrar para escribir
   // otro número, `Number('')` es 0 y el valor salta solo (o el campo no se deja vaciar).
   const onChangeText = c.props.get('onChange')?.text ?? ''
-  if (isTextual && type === 'number' && /Number\(\s*e(?:v|vent)?\.target\.value\s*\)/.test(onChangeText)) {
+  if (
+    isTextual &&
+    type === 'number' &&
+    /Number\(\s*e(?:v|vent)?\.target\.value\s*\)/.test(onChangeText)
+  ) {
     out.push('numero-sin-borrador')
+  }
+
+  // iOS hace zoom al enfocar un campo con letra menor a 16 px. `text-sm` / `text-xs` / `text-[14px]`
+  // sueltos (sin prefijo de pantalla) y sin un `text-base` que los pise en el teléfono.
+  const classText = c.props.get('className')?.text ?? ''
+  if (classText && FONT_SMALL.test(classText) && !FONT_OK.test(classText) && textEntry(c)) {
+    out.push('fuente-menor-16')
   }
 
   if (isTextual && type === 'number' && !c.props.has('min')) out.push('info:numero-sin-min')
@@ -209,12 +233,16 @@ export function collectControlsFromSource(file, text) {
   for (const st of sf.statements) {
     if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue
     const mod = st.moduleSpecifier.text
-    if (!mod.startsWith('@/components/ui/') && !mod.startsWith('./') && !mod.startsWith('../')) continue
+    if (!mod.startsWith('@/components/ui/') && !mod.startsWith('./') && !mod.startsWith('../'))
+      continue
     const clause = st.importClause
     if (!clause) continue
-    const isUi = mod.startsWith('@/components/ui/') || (file.startsWith('src/components/ui/') && mod.startsWith('./'))
+    const isUi =
+      mod.startsWith('@/components/ui/') ||
+      (file.startsWith('src/components/ui/') && mod.startsWith('./'))
     if (!isUi) continue
-    if (clause.name && PRIMITIVES.includes(clause.name.text)) fromUi.set(clause.name.text, clause.name.text)
+    if (clause.name && PRIMITIVES.includes(clause.name.text))
+      fromUi.set(clause.name.text, clause.name.text)
     const nb = clause.namedBindings
     if (nb && ts.isNamedImports(nb)) {
       for (const el of nb.elements) {
@@ -254,7 +282,11 @@ export function collectControlsFromSource(file, text) {
         const typeProp = props.get('type')
         let type = null
         if (tagName === 'input') {
-          type = typeProp ? (typeof typeProp.value === 'string' ? typeProp.value : 'dinamico') : 'text'
+          type = typeProp
+            ? typeof typeProp.value === 'string'
+              ? typeProp.value
+              : 'dinamico'
+            : 'text'
         } else if (typeProp) {
           type = typeof typeProp.value === 'string' ? typeProp.value : 'dinamico'
         }
@@ -329,7 +361,10 @@ export function countSignals({ controls, coerce }) {
   return Object.fromEntries(
     Object.entries(byFile)
       .toSorted(([a], [b]) => a.localeCompare(b))
-      .map(([f, v]) => [f, Object.fromEntries(Object.entries(v).toSorted(([a], [b]) => a.localeCompare(b)))]),
+      .map(([f, v]) => [
+        f,
+        Object.fromEntries(Object.entries(v).toSorted(([a], [b]) => a.localeCompare(b))),
+      ]),
   )
 }
 

@@ -98,6 +98,25 @@ describe('campos de formulario — el detector ve lo que tiene que ver', () => {
     expect(controls[0].signals).toContain('numero-sin-borrador')
   })
 
+  it('marca un campo con letra menor a 16 px en el teléfono (iOS hace zoom al enfocar)', () => {
+    const controls = run(`
+      import { Input } from '@/components/ui/input'
+      export const F = () => (
+        <>
+          <Input id="a" className="w-24 text-sm" />
+          <input id="b" type="text" className="h-11 text-[15px] md:text-sm" />
+          <input id="c" type="text" className="h-11 text-base md:text-sm" />
+          <input id="d" type="checkbox" className="text-sm" />
+        </>
+      )`)
+    expect(controls.map((c) => c.signals.includes('fuente-menor-16'))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ])
+  })
+
   it('reconoce un primitivo importado con otro nombre y el default de Combobox / DatePicker', () => {
     const controls = run(`
       import Combo from '@/components/ui/combobox'

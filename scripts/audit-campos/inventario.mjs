@@ -50,7 +50,9 @@ const plain = (c) => ({
 })
 
 if (hasFlag('json')) {
-  console.log(JSON.stringify({ controls: controls.map(plain), coerce: inventory.coerce, counts }, null, 2))
+  console.log(
+    JSON.stringify({ controls: controls.map(plain), coerce: inventory.coerce, counts }, null, 2),
+  )
 } else if (hasFlag('write-baseline')) {
   writeFileSync(CAMPOS_BASELINE, `${JSON.stringify({ files: counts }, null, 2)}\n`)
   console.log(`Línea base escrita en ${CAMPOS_BASELINE}`)
@@ -75,7 +77,13 @@ if (hasFlag('json')) {
   for (const file of Object.values(counts)) {
     for (const [k, v] of Object.entries(file)) bySignal[k] = (bySignal[k] ?? 0) + v
   }
-  console.table(Object.fromEntries(Object.entries(bySignal).toSorted(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, { cantidad: v }])))
+  console.table(
+    Object.fromEntries(
+      Object.entries(bySignal)
+        .toSorted(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => [k, { cantidad: v }]),
+    ),
+  )
 }
 
 if (hasFlag('check')) {
@@ -88,10 +96,14 @@ if (hasFlag('check')) {
   if (added.length > 0) {
     console.error('\nCampos nuevos que se saltean los primitivos (o señales nuevas):')
     for (const a of added) console.error(`  ${a.file}  ${a.key}  ${a.before} → ${a.now}`)
-    console.error('\nUsá el primitivo de src/components/ui/ (Input, MoneyInput, SelectMenu, Textarea…).')
+    console.error(
+      '\nUsá el primitivo de src/components/ui/ (Input, MoneyInput, SelectMenu, Textarea…).',
+    )
     process.exit(1)
   }
   if (fixed.length > 0) {
-    console.log(`\n${fixed.length} señal(es) de la línea base ya no aplican. Para que no puedan volver: pnpm audit:campos --write-baseline`)
+    console.log(
+      `\n${fixed.length} señal(es) de la línea base ya no aplican. Para que no puedan volver: pnpm audit:campos --write-baseline`,
+    )
   }
 }

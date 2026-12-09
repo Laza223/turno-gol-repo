@@ -283,8 +283,10 @@ export async function claimHandoff(token: string, input: ClaimInput): Promise<Cl
   if (collision) return { ok: false, reason: collision }
 
   // El slug real sale del nombre definitivo. Se calcula antes: lee con el rol web.
-  const slug = await generateUniqueSlug(tenantName)
-  const planId = await resolveActivePlanId(workerDb)
+  const [slug, planId] = await Promise.all([
+    generateUniqueSlug(tenantName),
+    resolveActivePlanId(workerDb),
+  ])
   const staffUserId = randomUUID()
   const adminClient = createAdminClient()
 

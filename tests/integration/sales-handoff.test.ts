@@ -23,7 +23,7 @@ vi.mock('@/lib/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.f
 // transacción del reclamo: el caso en que hay que deshacer la cuenta de Auth.
 const scaffoldingFails = vi.hoisted(() => ({ on: false }))
 vi.mock('@/modules/tenants/tenant.service', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/modules/tenants/tenant.service')>()
+  const real = await importOriginal<typeof TenantService>()
   return {
     ...real,
     insertTrialScaffolding: async (...args: Parameters<typeof real.insertTrialScaffolding>) => {
@@ -43,6 +43,7 @@ import {
   revokeHandoff,
 } from '@/modules/sales/handoff.service'
 import { purgeStaleHandoffs } from '@/modules/sales/handoff-purge'
+import type * as TenantService from '@/modules/tenants/tenant.service'
 
 /**
  * Entrega de un borrador (docs/planning/2026-11-30-vendedores-diseno.md §6). Lo que se

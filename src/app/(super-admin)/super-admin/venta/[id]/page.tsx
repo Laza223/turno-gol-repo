@@ -17,7 +17,8 @@ import { WIZARD_FORMATS } from '@/modules/onboarding/onboarding.schema'
 import { hh, INTAKE_LABEL, realPrice } from '@/modules/onboarding/onboarding-summary'
 import { getDraftTenant } from '@/modules/sales/draft.service'
 import { SALES_BASE_PATH, draftStepPath } from '@/modules/sales/draft-steps'
-import type { TenantSettings } from '@/modules/tenants/tenant.types'
+import type { CourtRow } from '@/modules/courts/court.types'
+import type { TenantRow, TenantSettings } from '@/modules/tenants/tenant.types'
 import { withTenantContext } from '@/shared/db/client'
 import { getOpenHandoff } from '@/modules/sales/handoff.service'
 import { formatShortDateTime } from '../../_components/sa-format'
@@ -64,13 +65,9 @@ export default async function DraftPage(props: { params: Promise<{ id: string }>
 
   const settings = tenant.settings as TenantSettings
   const complete = isWizardComplete(settings)
-  const done = settings.onboarding_step ?? 1
   const courts = (await withTenantContext(id, (tx) => listCourts(id, tx))).filter(
     (c) => c.status === 'online',
   )
-  const counts = readDraftCounts(settings, courts)
-  const formats = WIZARD_FORMATS.filter((f) => (counts[String(f)] ?? 0) > 0)
-  const hours = wizardHoursFrom(tenant.openingHours)
   const openHandoff = await getOpenHandoff(id)
 
   return (
@@ -126,60 +123,13 @@ export default async function DraftPage(props: { params: Promise<{ id: string }>
         Mostrar demo
       </Link>
 
-      <div className="space-y-3">
-        <Block title="Complejo" changes={[{ href: draftStepPath(id, 1), label: 'Cambiar' }]}>
-          <p className="font-medium">{tenant.name}</p>
-          <p className="text-muted-foreground">
-            {tenant.address}, {tenant.city}, {tenant.province}
-          </p>
-        </Block>
-
-        {done >= 2 && (
-          <Block title="Canchas" changes={[{ href: draftStepPath(id, 2), label: 'Cambiar' }]}>
-            {formats.map((f) => (
-              <p key={f}>
-                {counts[String(f)]} {counts[String(f)] === 1 ? 'cancha' : 'canchas'} de Fútbol {f}
-              </p>
-            ))}
-          </Block>
-        )}
-
-        {done >= 3 && (
-          <Block
-            title="Horario y precios"
-            changes={[
-              { href: draftStepPath(id, 3), label: 'Cambiar horario' },
-              ...(done >= 4 ? [{ href: draftStepPath(id, 4), label: 'Cambiar precios' }] : []),
-            ]}
-          >
-            <p>
-              Todos los días de {hh(hours.openHour)} a {hh(hours.closeHour)}
-            </p>
-            {formats.map((f) => {
-              const price = realPrice(courts, f)
-              if (!price) return null
-              return (
-                <p key={f} className="text-muted-foreground">
-                  Fútbol {f}: ${centsToInputDisplay(price.day)}
-                  {price.night &&
-                    `, desde las ${price.night.from} $${centsToInputDisplay(price.night.price)}`}
-                </p>
-              )
-            })}
-          </Block>
-        )}
-
-        {complete && (
-          <Block title="Cómo trabaja" changes={[{ href: draftStepPath(id, 5), label: 'Cambiar' }]}>
-            {settings.booking_intake && <p>{INTAKE_LABEL[settings.booking_intake]}</p>}
-            <p className="text-muted-foreground">
-              {settings.has_fixed_teams ? 'Con equipos fijos' : 'Sin equipos fijos'}
-              {', '}
-              {settings.canteen_enabled === false ? 'sin buffet o kiosco' : 'con buffet o kiosco'}
-            </p>
-          </Block>
-        )}
-      </div>
+      <DraftSummary
+        id={id}
+        tenant={tenant}
+        settings={settings}
+        complete={complete}
+        courts={courts}
+      />
 
       {complete && (
         <HandoffPanel
@@ -200,6 +150,82 @@ export default async function DraftPage(props: { params: Promise<{ id: string }>
         action={discardDraftAction.bind(null, id)}
         afterHref={SALES_BASE_PATH}
       />
+    </div>
+  )
+}
+
+/** Lo cargado hasta ahora, bloque por bloque, con "Cambiar" hacia cada paso. */
+function DraftSummary({
+  id,
+  tenant,
+  settings,
+  complete,
+  courts,
+}: {
+  id: string
+  tenant: TenantRow
+  settings: TenantSettings
+  complete: boolean
+  courts: CourtRow[]
+}) {
+  const done = settings.onboarding_step ?? 1
+  const counts = readDraftCounts(settings, courts)
+  const formats = WIZARD_FORMATS.filter((f) => (counts[String(f)] ?? 0) > 0)
+  const hours = wizardHoursFrom(tenant.openingHours)
+  return (
+    <div className="space-y-3">
+      <Block title="Complejo" changes={[{ href: draftStepPath(id, 1), label: 'Cambiar' }]}>
+        <p className="font-medium">{tenant.name}</p>
+        <p className="text-muted-foreground">
+          {tenant.address}, {tenant.city}, {tenant.province}
+        </p>
+      </Block>
+
+      {done >= 2 && (
+        <Block title="Canchas" changes={[{ href: draftStepPath(id, 2), label: 'Cambiar' }]}>
+          {formats.map((f) => (
+            <p key={f}>
+              {counts[String(f)]} {counts[String(f)] === 1 ? 'cancha' : 'canchas'} de Fútbol {f}
+            </p>
+          ))}
+        </Block>
+      )}
+
+      {done >= 3 && (
+        <Block
+          title="Horario y precios"
+          changes={[
+            { href: draftStepPath(id, 3), label: 'Cambiar horario' },
+            ...(done >= 4 ? [{ href: draftStepPath(id, 4), label: 'Cambiar precios' }] : []),
+          ]}
+        >
+          <p>
+            Todos los días de {hh(hours.openHour)} a {hh(hours.closeHour)}
+          </p>
+          {formats.map((f) => {
+            const price = realPrice(courts, f)
+            if (!price) return null
+            return (
+              <p key={f} className="text-muted-foreground">
+                Fútbol {f}: ${centsToInputDisplay(price.day)}
+                {price.night &&
+                  `, desde las ${price.night.from} $${centsToInputDisplay(price.night.price)}`}
+              </p>
+            )
+          })}
+        </Block>
+      )}
+
+      {complete && (
+        <Block title="Cómo trabaja" changes={[{ href: draftStepPath(id, 5), label: 'Cambiar' }]}>
+          {settings.booking_intake && <p>{INTAKE_LABEL[settings.booking_intake]}</p>}
+          <p className="text-muted-foreground">
+            {settings.has_fixed_teams ? 'Con equipos fijos' : 'Sin equipos fijos'}
+            {', '}
+            {settings.canteen_enabled === false ? 'sin buffet o kiosco' : 'con buffet o kiosco'}
+          </p>
+        </Block>
+      )}
     </div>
   )
 }

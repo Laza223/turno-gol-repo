@@ -16,7 +16,8 @@ import { WIZARD_FORMATS } from '@/modules/onboarding/onboarding.schema'
 import { stepFromSlug } from '@/modules/onboarding/onboarding.steps'
 import { getDraftTenant } from '@/modules/sales/draft.service'
 import { draftPath, draftStepPath } from '@/modules/sales/draft-steps'
-import type { TenantSettings } from '@/modules/tenants/tenant.types'
+import type { CourtRow } from '@/modules/courts/court.types'
+import type { TenantRow, TenantSettings } from '@/modules/tenants/tenant.types'
 import { withTenantContext } from '@/shared/db/client'
 import { DraftWizardFrame } from '../../_components/draft-wizard-frame'
 import {
@@ -57,12 +58,43 @@ export default async function DraftStepPage(props: {
   })).filter((f) => f.count > 0)
   if (step === 4 && formatsToPrice.length === 0) redirect(draftStepPath(id, 2))
 
-  const hours = wizardHoursFrom(tenant.openingHours)
-  const back = (n: number) => (n === 0 ? draftPath(id) : draftStepPath(id, n))
-
   return (
     <DraftWizardFrame>
-      {step === 1 ? (
+      <DraftStep
+        id={id}
+        step={step}
+        tenant={tenant}
+        settings={settings}
+        counts={counts}
+        formatsToPrice={formatsToPrice}
+        existingCourts={existingCourts}
+      />
+    </DraftWizardFrame>
+  )
+}
+
+/** El formulario de cada paso: los mismos del alta, con las acciones del borrador. */
+function DraftStep({
+  id,
+  step,
+  tenant,
+  settings,
+  counts,
+  formatsToPrice,
+  existingCourts,
+}: {
+  id: string
+  step: number
+  tenant: TenantRow
+  settings: TenantSettings
+  counts: ReturnType<typeof readDraftCounts>
+  formatsToPrice: Array<{ format: number; count: number }>
+  existingCourts: CourtRow[]
+}) {
+  const back = (n: number) => (n === 0 ? draftPath(id) : draftStepPath(id, n))
+  switch (step) {
+    case 1:
+      return (
         <StepComplejo
           action={updateDraftIdentityAction.bind(null, id)}
           backHref={back(0)}
@@ -77,20 +109,28 @@ export default async function DraftStepPage(props: {
             longitude: tenant.longitude,
           }}
         />
-      ) : step === 2 ? (
+      )
+    case 2:
+      return (
         <StepCanchas
           initialCounts={counts}
           action={saveDraftCourtsAction.bind(null, id)}
           backHref={back(1)}
         />
-      ) : step === 3 ? (
+      )
+    case 3: {
+      const hours = wizardHoursFrom(tenant.openingHours)
+      return (
         <StepHorarios
           initialOpenHour={hours.openHour}
           initialCloseHour={hours.closeHour}
           action={saveDraftScheduleAction.bind(null, id)}
           backHref={back(2)}
         />
-      ) : step === 4 ? (
+      )
+    }
+    case 4:
+      return (
         <StepPrecios
           formats={formatsToPrice}
           initialPrices={readDraftPrices(settings, existingCourts)}
@@ -98,7 +138,9 @@ export default async function DraftStepPage(props: {
           action={saveDraftPricesAction.bind(null, id)}
           backHref={back(3)}
         />
-      ) : (
+      )
+    default:
+      return (
         <StepTuComplejo
           initial={{
             bookingIntake: settings.booking_intake,
@@ -108,7 +150,6 @@ export default async function DraftStepPage(props: {
           action={saveDraftProfileAction.bind(null, id)}
           backHref={back(4)}
         />
-      )}
-    </DraftWizardFrame>
-  )
+      )
+  }
 }

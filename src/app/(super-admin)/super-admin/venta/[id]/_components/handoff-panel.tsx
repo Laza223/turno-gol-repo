@@ -34,51 +34,9 @@ function whatsappHref(tenantName: string, link: string): string {
 export function HandoffPanel({ tenantName, open, issueAction, revokeAction }: Props) {
   const [state, formAction] = useActionState(issueAction, initial)
   const [formOpen, setFormOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [confirmRevoke, setConfirmRevoke] = useState(false)
-  // Controlado: React 19 vacía los campos del form al terminar la action, y ante un
-  // error había que volver a escribir el mail entero.
-  const [email, setEmail] = useState(open?.ownerEmail ?? '')
 
   if (state.status === 'issued') {
-    return (
-      <section className="space-y-3 rounded-xl border border-emerald-600/40 bg-card p-4">
-        <h2 className="text-base font-semibold text-foreground">Link listo</h2>
-        <p className="text-sm text-muted-foreground">
-          Mandáselo a {state.ownerEmail}. Sirve una sola vez y vale 48 horas. Guardalo ahora: no se
-          puede volver a ver.
-        </p>
-        <p className="break-all rounded-lg bg-muted p-3 font-mono text-sm text-foreground">
-          {state.link}
-        </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <a
-            href={whatsappHref(tenantName, state.link)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants(), 'h-12 text-base')}
-          >
-            <MessageCircle className="h-5 w-5" aria-hidden="true" />
-            Mandar por WhatsApp
-          </a>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-12 text-base"
-            onClick={() => {
-              void navigator.clipboard?.writeText(state.link).then(() => setCopied(true))
-            }}
-          >
-            {copied ? (
-              <Check className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Copy className="h-5 w-5" aria-hidden="true" />
-            )}
-            {copied ? 'Copiado' : 'Copiar link'}
-          </Button>
-        </div>
-      </section>
-    )
+    return <IssuedLink tenantName={tenantName} ownerEmail={state.ownerEmail} link={state.link} />
   }
 
   const error = state.status === 'error' ? state.message : null
@@ -87,40 +45,16 @@ export function HandoffPanel({ tenantName, open, issueAction, revokeAction }: Pr
   return (
     <section className="space-y-3 rounded-xl border border-border bg-card p-4">
       <h2 className="text-base font-semibold text-foreground">Entregar al dueño</h2>
-      {open && !showForm ? (
-        <>
-          <p className="text-sm text-muted-foreground">
-            Hay un link para {open.ownerEmail}. Vence el {open.expiresLabel}.
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-12 text-base"
-              onClick={() => setFormOpen(true)}
-            >
-              Armar otro link
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-12 text-base text-destructive hover:text-destructive"
-              onClick={() => setConfirmRevoke(true)}
-            >
-              Cancelar el link
-            </Button>
-          </div>
-          <ConfirmDialog
-            open={confirmRevoke}
-            onOpenChange={setConfirmRevoke}
-            variant="destructive"
-            title="¿Cancelar el link?"
-            description="El dueño ya no va a poder usarlo. Si después dice que sí, armás otro."
-            confirmLabel="Cancelar el link"
-            onConfirm={revokeAction}
-          />
-        </>
-      ) : !showForm ? (
+      {showForm ? (
+        <HandoffForm
+          formAction={formAction}
+          error={error}
+          initialEmail={open?.ownerEmail ?? ''}
+          replacesOpenLink={open !== null}
+        />
+      ) : open ? (
+        <OpenLink open={open} onNewLink={() => setFormOpen(true)} revokeAction={revokeAction} />
+      ) : (
         <>
           <p className="text-sm text-muted-foreground">
             Si dice que sí, le mandás un link para que cree su contraseña. Desde ahí arrancan sus 30
@@ -134,45 +68,154 @@ export function HandoffPanel({ tenantName, open, issueAction, revokeAction }: Pr
             Entregar al dueño
           </Button>
         </>
-      ) : (
-        <form action={formAction} noValidate className="space-y-3">
-          {open && (
-            <p className="text-sm text-muted-foreground">
-              El link anterior deja de valer cuando armás uno nuevo.
-            </p>
-          )}
-          <div className="space-y-1.5">
-            <label htmlFor="handoff-email" className="text-sm font-medium text-foreground">
-              Mail del dueño
-            </label>
-            <Input
-              id="handoff-email"
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nombre@mail.com"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'handoff-error' : 'handoff-help'}
-              className="h-12 text-base"
-            />
-            {error ? (
-              <p id="handoff-error" role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            ) : (
-              <p id="handoff-help" className="text-sm text-muted-foreground">
-                Con este mail entra a su panel.
-              </p>
-            )}
-          </div>
-          <SubmitButton className="h-12 w-full text-base sm:w-auto" pendingLabel="Armando el link…">
-            Armar el link
-          </SubmitButton>
-        </form>
       )}
     </section>
+  )
+}
+
+/** El link recién armado: se ve una sola vez, con WhatsApp y copiar. */
+function IssuedLink({
+  tenantName,
+  ownerEmail,
+  link,
+}: {
+  tenantName: string
+  ownerEmail: string
+  link: string
+}) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <section className="space-y-3 rounded-xl border border-emerald-600/40 bg-card p-4">
+      <h2 className="text-base font-semibold text-foreground">Link listo</h2>
+      <p className="text-sm text-muted-foreground">
+        Mandáselo a {ownerEmail}. Sirve una sola vez y vale 48 horas. Guardalo ahora: no se puede
+        volver a ver.
+      </p>
+      <p className="break-all rounded-lg bg-muted p-3 font-mono text-sm text-foreground">{link}</p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <a
+          href={whatsappHref(tenantName, link)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(buttonVariants(), 'h-12 text-base')}
+        >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+          Mandar por WhatsApp
+        </a>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 text-base"
+          onClick={() => {
+            void navigator.clipboard?.writeText(link).then(() => setCopied(true))
+          }}
+        >
+          {copied ? (
+            <Check className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Copy className="h-5 w-5" aria-hidden="true" />
+          )}
+          {copied ? 'Copiado' : 'Copiar link'}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+/** Hay un link abierto de antes: armar otro o cancelarlo. */
+function OpenLink({
+  open,
+  onNewLink,
+  revokeAction,
+}: {
+  open: NonNullable<Props['open']>
+  onNewLink: () => void
+  revokeAction: Props['revokeAction']
+}) {
+  const [confirmRevoke, setConfirmRevoke] = useState(false)
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        Hay un link para {open.ownerEmail}. Vence el {open.expiresLabel}.
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="button" variant="outline" className="h-12 text-base" onClick={onNewLink}>
+          Armar otro link
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-12 text-base text-destructive hover:text-destructive"
+          onClick={() => setConfirmRevoke(true)}
+        >
+          Cancelar el link
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={confirmRevoke}
+        onOpenChange={setConfirmRevoke}
+        variant="destructive"
+        title="¿Cancelar el link?"
+        description="El dueño ya no va a poder usarlo. Si después dice que sí, armás otro."
+        confirmLabel="Cancelar el link"
+        onConfirm={revokeAction}
+      />
+    </>
+  )
+}
+
+/** El mail del dueño para armar el link. */
+function HandoffForm({
+  formAction,
+  error,
+  initialEmail,
+  replacesOpenLink,
+}: {
+  formAction: (formData: FormData) => void
+  error: string | null
+  initialEmail: string
+  replacesOpenLink: boolean
+}) {
+  // Controlado: React 19 vacía los campos del form al terminar la action, y ante un
+  // error había que volver a escribir el mail entero.
+  const [email, setEmail] = useState(initialEmail)
+  return (
+    <form action={formAction} noValidate className="space-y-3">
+      {replacesOpenLink && (
+        <p className="text-sm text-muted-foreground">
+          El link anterior deja de valer cuando armás uno nuevo.
+        </p>
+      )}
+      <div className="space-y-1.5">
+        <label htmlFor="handoff-email" className="text-sm font-medium text-foreground">
+          Mail del dueño
+        </label>
+        <Input
+          id="handoff-email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="nombre@mail.com"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'handoff-error' : 'handoff-help'}
+          className="h-12 text-base"
+        />
+        {error ? (
+          <p id="handoff-error" role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : (
+          <p id="handoff-help" className="text-sm text-muted-foreground">
+            Con este mail entra a su panel.
+          </p>
+        )}
+      </div>
+      <SubmitButton className="h-12 w-full text-base sm:w-auto" pendingLabel="Armando el link…">
+        Armar el link
+      </SubmitButton>
+    </form>
   )
 }

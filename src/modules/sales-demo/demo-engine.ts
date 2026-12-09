@@ -307,12 +307,17 @@ export function chargeBooking(
   const keys = input.charges.map((_, i) =>
     input.clientIdempotencyKey ? `${input.clientIdempotencyKey}-${i}` : null,
   )
+  const byKey = new Map(
+    state.cashFlows.flatMap((cf) =>
+      cf.clientIdempotencyKey ? [[cf.clientIdempotencyKey, cf]] : [],
+    ),
+  )
   let newCharging = 0
   const fresh: number[] = []
   for (let i = 0; i < input.charges.length; i++) {
     const charge = input.charges[i]!
     const key = keys[i]
-    const already = key ? state.cashFlows.find((cf) => cf.clientIdempotencyKey === key) : undefined
+    const already = key ? byKey.get(key) : undefined
     if (!already) {
       newCharging += charge.amount
       fresh.push(i)
@@ -437,8 +442,9 @@ function resolveTicket(
   if (lines.length === 0) return { ok: false, error: 'El ticket está vacío.' }
   const resolved: Array<{ productId: string; name: string; qty: number; price: number }> = []
   let total = 0
+  const productsById = new Map(state.products.map((p) => [p.id, p]))
   for (const line of lines) {
-    const product = state.products.find((p) => p.id === line.productId)
+    const product = productsById.get(line.productId)
     if (!product) return { ok: false, error: 'Ese producto ya no existe.' }
     if (!product.isActive) return { ok: false, error: `${product.name} no está a la venta.` }
     if (typeof product.stock === 'number' && product.stock < line.qty) {

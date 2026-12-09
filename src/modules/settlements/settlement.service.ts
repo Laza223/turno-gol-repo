@@ -10,8 +10,10 @@ import {
   type SplitCharge,
 } from '@/modules/cashflow/cashflow.service'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
+import { formatArs } from '@/lib/format'
 import { formatYearMonthEs, resolveMonthlyCoverageBounds } from '@/lib/month-bounds'
 import {
+  SettlementBalanceChangedError,
   SettlementConflictError,
   SettlementNotFoundError,
   SettlementValidationError,
@@ -19,6 +21,7 @@ import {
 import type {
   AbonadoBillingMode,
   AbonadoCoverageSummary,
+  BatchBalance,
   SettleAbonadoPeriodInput,
   SettleBookingsBatchInput,
   SettlementOutcome,
@@ -102,6 +105,33 @@ function assertChargesMatchTotal(
     throw new SettlementValidationError('La suma de los cobros no coincide con el total.')
   }
   return [...list]
+}
+
+/**
+ * "Cobrar juntos en Caja" fija el monto al abrir la ventana, y el monto puede ser
+ * cualquiera (un precio acordado, decisión del 2026-11-27): no se lo compara con lo
+ * que falta. Lo que se compara es lo que el staff VIO (lo que faltaba y lo ya cobrado
+ * de esos turnos) contra los turnos ya bloqueados: si otro puesto cobró, anuló un pago
+ * o cambió el precio mientras tanto, el monto armado ya no responde a este saldo y se
+ * anotaría de más. Va después de mirar la clave (un reenvío que ya entró contesta
+ * éxito aunque el saldo haya cambiado por su propio cobro) y antes de escribir nada.
+ * Se compara lo que falta Y lo cobrado: lo que falta puede volver al mismo número
+ * (otro cobra todo y después sube el precio), lo cobrado no.
+ *
+ * Sin lo que el staff vio no hay con qué comparar: pasa. El texto lo aprobó el dueño
+ * (2026-12-09).
+ */
+function assertBalanceUnchanged(
+  seen: Pick<SettleBookingsBatchInput, 'expectedPendingCents' | 'expectedPaidCents'>,
+  now: BatchBalance,
+): void {
+  const { expectedPendingCents = now.pendingCents, expectedPaidCents = now.paidCents } = seen
+  if (expectedPendingCents === now.pendingCents && expectedPaidCents === now.paidCents) return
+  const left = now.pendingCents > 0 ? `faltan ${formatArs(now.pendingCents)}` : 'no falta nada'
+  throw new SettlementBalanceChangedError(
+    `No anotamos el cobro. El saldo de estos turnos cambió y ahora ${left}. Fijate en Caja qué ya entró antes de cobrar de nuevo.`,
+    now,
+  )
 }
 
 type LockedAbonado = {
@@ -679,6 +709,7 @@ export async function settleBookingsBatch(
   const money = new Map(moneyRows.map((m) => [m.id, m]))
 
   const courtIds = new Set<string>()
+  const balance: BatchBalance = { pendingCents: 0, paidCents: 0 }
   for (const r of rows) {
     if (r.type === 'block') {
       throw new SettlementValidationError('Un bloqueo no se puede marcar como saldado.')
@@ -696,7 +727,7 @@ export async function settleBookingsBatch(
         'Alguno de los turnos seleccionados está marcado como "No pagó".',
       )
     }
-    const { pending } = summarizeBookingCharges({
+    const { pending, totalPaid } = summarizeBookingCharges({
       priceSnapshot: r.price_snapshot,
       depositAmount: r.deposit_amount,
       depositStatus: r.deposit_status,
@@ -706,8 +737,11 @@ export async function settleBookingsBatch(
     if (pending <= 0 && r.price_snapshot > 0) {
       throw new SettlementConflictError('Alguno de los turnos seleccionados ya está pago.')
     }
+    balance.pendingCents += pending
+    balance.paidCents += totalPaid
     courtIds.add(r.court_id)
   }
+  if (input.paymentOrigin === 'caja') assertBalanceUnchanged(input, balance)
 
   const singleCourtId = courtIds.size === 1 ? ([...courtIds][0] ?? null) : null
   const ledgerLabel =

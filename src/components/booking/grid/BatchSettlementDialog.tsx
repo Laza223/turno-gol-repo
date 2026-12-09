@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { CheckCircleIcon, CheckIcon } from '@phosphor-icons/react/ssr'
+import * as Sentry from '@sentry/nextjs'
 import {
   Dialog,
   DialogBody,
@@ -11,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
-import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { CONFIRM_UNKNOWN_ERROR, SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -28,6 +29,7 @@ import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtRow } from '@/modules/courts/court.types'
 import type { ActionResult } from '@/shared/types/action-result'
 import type {
+  BatchBalance,
   SettleBookingsBatchInput,
   SettlementActionResult,
 } from '@/modules/settlements/settlement.types'
@@ -38,9 +40,26 @@ type Props = {
   settleAction: (input: SettleBookingsBatchInput) => Promise<SettlementActionResult>
   onClose: () => void
   onSuccess: () => void
+  /**
+   * El servidor rechazó el cobro (el saldo cambió, un turno ya está pago o saldado...): que la
+   * grilla traiga los saldos de ahora, así las filas dicen cuál es el que cambió.
+   */
+  onStale?: () => void
 }
 
 type PaymentMode = 'caja' | 'already_settled'
+
+/**
+ * Lo que la ventana le muestra al staff: lo que falta y lo ya cobrado de estos turnos. Es lo
+ * que se manda con el cobro: el servidor no anota si, con los turnos bloqueados, es otra cosa.
+ * Mismo fallback que el monto inicial (`pending` desconocido = el precio entero).
+ */
+function seenBalance(bookings: GridBooking[]): BatchBalance {
+  return {
+    pendingCents: bookings.reduce((sum, b) => sum + (b.pending ?? b.priceSnapshot ?? 0), 0),
+    paidCents: bookings.reduce((sum, b) => sum + (b.totalPaid ?? 0), 0),
+  }
+}
 
 function bookingLabel(b: GridBooking): string {
   if (b.guestName) return b.guestName
@@ -58,10 +77,15 @@ export function BatchSettlementDialog({
   settleAction,
   onClose,
   onSuccess,
+  onStale,
 }: Props) {
   const { toast } = useToast()
   const courtMap = new Map(courts.map((c) => [c.id, c.name]))
   const initialTotal = bookings.reduce((sum, b) => sum + (b.pending ?? b.priceSnapshot ?? 0), 0)
+  // Lo que se vio al abrir, que es cuando se fijó el monto. Si el servidor dice que cambió,
+  // pasa a ser el saldo de ahora (`adoptChangedBalance`). Solo lo leen y lo escriben los
+  // handlers: en una ref, para que no redibuje la ventana.
+  const seen = useRef<BatchBalance>(seenBalance(bookings))
 
   const [paymentOrigin, setPaymentOrigin] = useState<PaymentMode>(
     initialTotal > 0 ? 'caja' : 'already_settled',
@@ -98,6 +122,18 @@ export function BatchSettlementDialog({
   }
 
   /**
+   * El servidor no anotó nada porque el saldo de estos turnos cambió (otro puesto cobró, anuló un
+   * pago o cambió el precio). El monto armado ya no corresponde: se pone el saldo de ahora y el
+   * staff vuelve a deslizar. Si había pactado otro precio, lo vuelve a escribir.
+   */
+  function adoptChangedBalance(now: BatchBalance) {
+    const target = now.pendingCents > 0 ? now.pendingCents : null
+    seen.current = now
+    setAmountCents(target)
+    setLines([newChargeLine(target, lines[0]?.method ?? 'cash')])
+  }
+
+  /**
    * Valida y salda. Devuelve el resultado en vez de pintarlo: el deslizable de "Cobrar" muestra
    * su propio error y vuelve al principio; "Marcar saldados" lo pinta abajo.
    */
@@ -117,10 +153,16 @@ export function BatchSettlementDialog({
         ? {
             charges: lines.map((l) => ({ amount: l.amountCents!, method: l.method })),
             clientIdempotencyKey: idempotencyKey,
+            expectedPendingCents: seen.current.pendingCents,
+            expectedPaidCents: seen.current.paidCents,
           }
         : {}),
     })
-    if (!res.success) return { success: false, error: res.error }
+    if (!res.success) {
+      if (res.changedBalance) adoptChangedBalance(res.changedBalance)
+      onStale?.()
+      return { success: false, error: res.error }
+    }
     toast({
       title: `${bookings.length} turnos saldados`,
       description:
@@ -138,8 +180,15 @@ export function BatchSettlementDialog({
     if (isPending) return
     setError(null)
     startTransition(async () => {
-      const res = await settle()
-      if (!res.success) startTransition(() => setError(res.error))
+      try {
+        const res = await settle()
+        if (!res.success) startTransition(() => setError(res.error))
+      } catch (err) {
+        // Sin esto, un corte de red tira el error hasta el borde de la pantalla y la grilla entera
+        // se cambia por la de error. Mismo texto que el deslizable: la acción pudo haberse hecho.
+        Sentry.captureException(err)
+        startTransition(() => setError(CONFIRM_UNKNOWN_ERROR))
+      }
     })
   }
 

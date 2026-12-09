@@ -19,6 +19,10 @@ const THRESHOLD = 0.85
 const HINT_MS = 2400
 const DEFAULT_DETAIL = 'Deslizá para confirmar'
 
+/** El texto de un envío cuya respuesta no llegó: la acción pudo haberse hecho igual. */
+export const CONFIRM_UNKNOWN_ERROR =
+  'No pudimos confirmar si se hizo. Revisá antes de volver a intentar.'
+
 type Tone = 'primary' | 'danger'
 
 /**
@@ -72,7 +76,7 @@ async function runConfirm(
     // El texto no manda a reintentar a ciegas: si lo que se perdió fue la respuesta, la acción
     // pudo haberse hecho igual (mismo criterio que `useConfirmAction`).
     Sentry.captureException(err)
-    return 'No pudimos confirmar si se hizo. Revisá antes de volver a intentar.'
+    return CONFIRM_UNKNOWN_ERROR
   }
 }
 

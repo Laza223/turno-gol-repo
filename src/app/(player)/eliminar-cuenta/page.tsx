@@ -36,7 +36,9 @@ export default async function EliminarCuentaPage() {
   return (
     <EliminarCuentaView
       futureConfirmedCount={futureConfirmedCount}
-      confirmEmail={player.email}
+      // Si la baja ya se hizo y falló el cierre del acceso, el mail guardado ya es el
+      // anónimo: la frase tiene que ser el que la persona conoce.
+      confirmEmail={player.status === 'anonymized' ? user.email : player.email}
       action={requestDeleteAccountAction}
     />
   )

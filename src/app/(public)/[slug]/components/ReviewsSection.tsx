@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { BadgeCheck, Star } from 'lucide-react'
+import { SealCheckIcon, StarIcon } from '@phosphor-icons/react/ssr'
 import RatingStars from '@/components/public/RatingStars'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -83,7 +83,7 @@ export default function ReviewsSection({ tenantId, initial, total, average }: Pr
           href="/mis-reservas?tab=historial"
           className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))}
         >
-          <Star aria-hidden />
+          <StarIcon aria-hidden />
           Dejar una reseña
         </Link>
       </div>
@@ -99,7 +99,7 @@ export default function ReviewsSection({ tenantId, initial, total, average }: Pr
             </div>
             {r.comment && <p className="mt-2 text-base leading-6">{r.comment}</p>}
             <p className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-portal-slot-ink">
-              <BadgeCheck className="size-4" aria-hidden />
+              <SealCheckIcon className="size-4" aria-hidden />
               Reseña verificada
             </p>
           </li>

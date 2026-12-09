@@ -1,4 +1,11 @@
-import { Check, Lock, ShieldCheck, UserCog, Users, type LucideIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  LockIcon,
+  ShieldCheckIcon,
+  UserGearIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ListCard, ListRow } from '@/components/ui/list-row'
 import {
@@ -86,12 +93,12 @@ function RoleSpacesCard({ tournamentsEnabled }: { tournamentsEnabled: boolean })
                   return (
                     <li key={space.label} className="flex items-center gap-1.5 text-sm">
                       {accessible ? (
-                        <Check
+                        <CheckIcon
                           className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
                           aria-hidden="true"
                         />
                       ) : (
-                        <Lock
+                        <LockIcon
                           className="h-4 w-4 shrink-0 text-muted-foreground"
                           aria-hidden="true"
                         />
@@ -111,7 +118,7 @@ function RoleSpacesCard({ tournamentsEnabled }: { tournamentsEnabled: boolean })
   )
 }
 
-const ROLE_ICONS: Record<StaffRole, LucideIcon> = { admin: ShieldCheck, manager: Users }
+const ROLE_ICONS: Record<StaffRole, Icon> = { admin: ShieldCheckIcon, manager: UsersIcon }
 
 /** Estado de la cuenta en la lista: solo se dice lo que no es "activo" (F-024). */
 function memberStatus(
@@ -149,7 +156,7 @@ export function StaffRosterView({
 
       {members.length === 0 ? (
         <EmptyState
-          icon={UserCog}
+          icon={UserGearIcon}
           title="Todavía no invitaste a nadie"
           description="Sumá un encargado o a otro dueño para manejar el complejo juntos."
           action={<InviteStaffButton inviteAction={inviteAction} label="Invitar a alguien" />}

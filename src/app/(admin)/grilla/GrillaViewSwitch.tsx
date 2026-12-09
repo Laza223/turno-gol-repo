@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
@@ -74,7 +74,7 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
         aria-label="Semana anterior"
         className={ICON_BTN}
       >
-        <ChevronLeft aria-hidden />
+        <CaretLeftIcon aria-hidden />
       </Link>
       <span className="min-w-24 whitespace-nowrap text-center text-sm font-semibold tabular-nums text-foreground">
         {weekLabel(date)}
@@ -84,7 +84,7 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
         aria-label="Semana siguiente"
         className={ICON_BTN}
       >
-        <ChevronRight aria-hidden />
+        <CaretRightIcon aria-hidden />
       </Link>
       <Link
         href={`/grilla?view=week&court=${courtId}`}

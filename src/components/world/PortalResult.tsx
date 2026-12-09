@@ -1,6 +1,8 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
-import { MessageCircle, Phone, type LucideIcon } from 'lucide-react'
+import { PhoneIcon } from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { StatusTone } from '@/lib/status-tone'
@@ -31,7 +33,7 @@ export function PortalResult({
   turn,
   actions,
 }: {
-  icon: LucideIcon
+  icon: Icon
   tone?: Extract<StatusTone, 'neutral' | 'destructive' | 'success'>
   /** Girando (esperando algo). Con reduce-motion queda quieto. */
   spin?: boolean
@@ -103,7 +105,7 @@ export function PortalResultLink({
 export function PortalResultContact({ contact }: { contact: ReserveRequest | null }) {
   if (!contact) return null
   const whatsapp = contact.channel === 'whatsapp'
-  const Icon = whatsapp ? MessageCircle : Phone
+  const Icon = whatsapp ? WhatsappIcon : PhoneIcon
   return (
     <PortalResultLink href={contact.href} variant="outline" external>
       <Icon className="size-4.5 shrink-0" aria-hidden />

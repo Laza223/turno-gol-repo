@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -249,7 +249,7 @@ export function BookingRescheduleDialog({
               className={buttonVariants({ variant: 'link', size: 'sm', className: 'flex w-fit' })}
             >
               Cambiar todas las fechas
-              <ArrowRight aria-hidden />
+              <ArrowRightIcon aria-hidden />
             </Link>
           )}
 
@@ -319,7 +319,7 @@ export function BookingRescheduleDialog({
                       )}
                     >
                       <span className="inline-flex items-center gap-1">
-                        {isSelected && <Check aria-hidden className="size-3.5" strokeWidth={3} />}
+                        {isSelected && <CheckIcon aria-hidden className="size-3.5" />}
                         {s.timeStart}
                       </span>
                       {/* El precio de la elegida va pleno, como su hora; el de las

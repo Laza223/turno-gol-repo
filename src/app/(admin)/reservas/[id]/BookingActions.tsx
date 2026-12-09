@@ -3,7 +3,13 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarX2, CheckCheck, LockOpen, Undo2, UserX } from 'lucide-react'
+import {
+  ArrowUUpLeftIcon,
+  CalendarXIcon,
+  ChecksIcon,
+  LockOpenIcon,
+  UserMinusIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -167,7 +173,7 @@ function BlockActions({
   return (
     <div className="space-y-2">
       <Button type="button" variant="destructive" onClick={() => setReleaseBlockOpen(true)}>
-        <LockOpen aria-hidden />
+        <LockOpenIcon aria-hidden />
         Liberar bloqueo
       </Button>
 
@@ -261,7 +267,7 @@ function NoShowActions({
   return (
     <div className="space-y-2">
       <Button type="button" variant="outline" onClick={() => setRevertNoShowOpen(true)}>
-        <Undo2 aria-hidden />
+        <ArrowUUpLeftIcon aria-hidden />
         Deshacer ausente
       </Button>
 
@@ -351,7 +357,7 @@ function CompletedActions({
         disabled={chargeOpen}
         onClick={() => setNoShowOpen(true)}
       >
-        <UserX aria-hidden />
+        <UserMinusIcon aria-hidden />
         Marcar ausente
       </Button>
       <p className="text-xs text-muted-foreground">
@@ -511,7 +517,7 @@ function ConfirmedActions({
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setCompleteDialogOpen(true)}
         >
-          <CheckCheck aria-hidden />
+          <ChecksIcon aria-hidden />
           Marcar completada
         </Button>
         <Button
@@ -521,7 +527,7 @@ function ConfirmedActions({
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setNoShowOpen(true)}
         >
-          <UserX aria-hidden />
+          <UserMinusIcon aria-hidden />
           Marcar ausente
         </Button>
         <Button
@@ -534,7 +540,7 @@ function ConfirmedActions({
             setCancelOpen(true)
           }}
         >
-          <CalendarX2 aria-hidden />
+          <CalendarXIcon aria-hidden />
           Cancelar reserva
         </Button>
       </div>

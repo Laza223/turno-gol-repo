@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -350,7 +350,7 @@ export function BookingEditDialog({
                     })}
                   >
                     Cambiar todas las fechas
-                    <ArrowRight aria-hidden />
+                    <ArrowRightIcon aria-hidden />
                   </Link>
                 )}
               </div>
@@ -369,12 +369,12 @@ export function BookingEditDialog({
                   onClick={() => onOpenChange(false)}
                   disabled={isPending}
                 >
-                  <ArrowLeft aria-hidden />
+                  <ArrowLeftIcon aria-hidden />
                   Volver
                 </Button>
                 <Button type="submit" disabled={isPending} aria-busy={isPending || undefined}>
                   <span className="contents">
-                    <Check aria-hidden className="size-4.5 shrink-0" strokeWidth={2.5} />
+                    <CheckIcon aria-hidden className="size-4.5 shrink-0" />
                   </span>
                   {isPending ? 'Guardando…' : 'Guardar cambios'}
                 </Button>

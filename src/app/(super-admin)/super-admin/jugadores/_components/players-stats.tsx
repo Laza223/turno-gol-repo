@@ -1,4 +1,4 @@
-import { LogIn, UserPlus, Users } from 'lucide-react'
+import { SignInIcon, UserPlusIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { StatCard } from '@/components/admin/StatCard'
 import type { PlayerStats } from '@/modules/super-admin/players.service'
 import { DailyBars } from '../../_components/daily-bars'
@@ -13,23 +13,23 @@ export function PlayersStats({ stats }: { stats: PlayerStats }) {
         <StatCard
           label="Nuevos hoy"
           value={stats.newToday}
-          icon={<UserPlus className={ICON} aria-hidden="true" />}
+          icon={<UserPlusIcon className={ICON} aria-hidden="true" />}
         />
         <StatCard
           label="Nuevos en 7 días"
           value={stats.new7d}
-          icon={<UserPlus className={ICON} aria-hidden="true" />}
+          icon={<UserPlusIcon className={ICON} aria-hidden="true" />}
         />
         <StatCard
           label="Nuevos en 30 días"
           value={stats.new30d}
-          icon={<Users className={ICON} aria-hidden="true" />}
+          icon={<UsersIcon className={ICON} aria-hidden="true" />}
         />
         <StatCard
           label="Entraron en 7 días"
           value={stats.active7d}
           sub="Iniciaron sesión"
-          icon={<LogIn className={ICON} aria-hidden="true" />}
+          icon={<SignInIcon className={ICON} aria-hidden="true" />}
         />
       </div>
       <div className="rounded-xl border border-border/60 bg-card p-4 lg:p-5 shadow-xs">

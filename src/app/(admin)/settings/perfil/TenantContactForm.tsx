@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Check, Phone } from 'lucide-react'
+import { CheckIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { SubmitButton } from '@/components/ui/submit-button'
@@ -42,7 +42,7 @@ export function TenantContactForm({
     <div className="card-premium rounded-xl p-4 lg:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <Phone className="h-5 w-5" />
+          <PhoneIcon className="h-5 w-5" />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">Contacto del complejo</h2>
@@ -94,7 +94,7 @@ export function TenantContactForm({
         {!state.success && <Notice tone="error">{state.error}</Notice>}
 
         <SubmitButton pendingLabel="Guardando…">
-          <Check aria-hidden="true" />
+          <CheckIcon aria-hidden="true" />
           Guardar contacto
         </SubmitButton>
       </form>

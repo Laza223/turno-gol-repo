@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ArrowRight, Check, CheckCircle2 } from 'lucide-react'
+import { ArrowRightIcon, CheckCircleIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { usePointerGlow } from '@/components/world/use-pointer-glow'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -204,7 +204,7 @@ function LegacyPlanSelector({ pricing }: { pricing: PricingParams }) {
 
       <div className="mt-8 flex justify-center">
         <p className="glass-painted inline-flex max-w-[680px] items-center gap-3 rounded-3xl px-5 py-4 text-[15px] leading-snug text-portal-muted">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-portal-green" aria-hidden />
+          <CheckCircleIcon className="h-5 w-5 shrink-0 text-portal-green" aria-hidden />
           <span>
             <span className="font-semibold text-portal-ink">
               Probalo 30 días gratis, sin tarjeta.
@@ -222,7 +222,7 @@ function FeatureList({ items }: { items: readonly string[] }) {
     <ul className="bz-ticks">
       {items.map((item) => (
         <li key={item}>
-          <Check aria-hidden />
+          <CheckIcon aria-hidden />
           {item}
         </li>
       ))}
@@ -357,7 +357,7 @@ function PlanCardView({
           className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), CTA_FULL)}
         >
           Probar 30 días gratis
-          <ArrowRight aria-hidden />
+          <ArrowRightIcon aria-hidden />
         </Link>
         <p className="pr-note">No te pedimos tarjeta · Lo dejás cuando quieras</p>
       </div>

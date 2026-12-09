@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 type DisclosureProps = {
@@ -64,7 +64,7 @@ export function Disclosure({
               </span>
             )}
           </span>
-          <ChevronDown
+          <CaretDownIcon
             className={cn(
               'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
               open && 'rotate-180',

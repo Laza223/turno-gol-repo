@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { FormField, FormQuestion, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -147,7 +147,7 @@ export function TenantProfileForm({
 
       <div className="rounded-xl border border-border bg-card px-5 py-4 shadow-xs md:flex md:justify-end">
         <SubmitButton pendingLabel="Guardando…" className="w-full md:w-auto">
-          <Check aria-hidden="true" />
+          <CheckIcon aria-hidden="true" />
           Guardar cambios
         </SubmitButton>
       </div>

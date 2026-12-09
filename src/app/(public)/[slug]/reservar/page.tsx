@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { cookies, headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound, redirect, RedirectType } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
 import { buildMetadata } from '@/lib/seo/metadata'
@@ -243,7 +243,7 @@ export default async function ReservarPage(props: Props) {
   return (
     <ReservaShell className="rv-stack">
       <Link transitionTypes={['nav-back']} href={turnHref} className={cn(PORTAL_LINK, 'rv-back')}>
-        <ArrowLeft aria-hidden />
+        <ArrowLeftIcon aria-hidden />
         Volver
       </Link>
       <h1 className="rv-h2">Confirmá tu reserva</h1>

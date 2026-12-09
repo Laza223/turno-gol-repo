@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -74,7 +74,7 @@ export function AccountEmailForm({
         isLoading={status === 'loading'}
         disabled={!newEmail || newEmail === currentEmail}
       >
-        {status !== 'loading' && <Check aria-hidden="true" />}
+        {status !== 'loading' && <CheckIcon aria-hidden="true" />}
         Actualizar email
       </Button>
     </form>

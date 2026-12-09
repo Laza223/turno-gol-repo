@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { capitalizeFirst } from '@/lib/format'
 import { artTodayStr } from '@/shared/dates/art'
@@ -88,7 +88,7 @@ export function MonthGrid({
           className={navButton}
           aria-label="Mes anterior"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <CaretLeftIcon className="h-4 w-4" />
         </button>
         {/* Mayúscula solo en el mes: el `capitalize` de CSS ponía "Septiembre De 2026". */}
         <span className="text-sm font-semibold">{`${capitalizeFirst(MONTH_NAMES[month] ?? '')} de ${year}`}</span>
@@ -98,7 +98,7 @@ export function MonthGrid({
           className={navButton}
           aria-label="Mes siguiente"
         >
-          <ChevronRight className="h-4 w-4" />
+          <CaretRightIcon className="h-4 w-4" />
         </button>
       </div>
 

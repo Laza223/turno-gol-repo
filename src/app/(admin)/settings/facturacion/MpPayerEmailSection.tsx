@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Check, Wallet } from 'lucide-react'
+import { CheckIcon, WalletIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -69,7 +69,7 @@ export function MpPayerEmailSection({
     <section id={anchorId} className="card-premium rounded-xl p-4 lg:p-6 scroll-mt-24">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <Wallet className="h-5 w-5" aria-hidden />
+          <WalletIcon className="h-5 w-5" aria-hidden />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">
@@ -128,7 +128,7 @@ export function MpPayerEmailSection({
         </div>
 
         <SubmitButton pendingLabel="Guardando…">
-          <Check aria-hidden="true" />
+          <CheckIcon aria-hidden="true" />
           Guardar
         </SubmitButton>
       </form>

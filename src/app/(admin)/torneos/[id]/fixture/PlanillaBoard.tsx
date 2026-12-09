@@ -3,7 +3,14 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
-import { AlertTriangle, ArrowRight, Ban, CalendarClock, Move, X } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  ArrowsOutCardinalIcon,
+  CalendarDotsIcon,
+  ProhibitIcon,
+  WarningIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ResponsiveList } from '@/components/ui/responsive-list'
 import { toast } from '@/hooks/use-toast'
@@ -216,7 +223,7 @@ export function PlanillaBoard({
   if (slots.length === 0) {
     return (
       <EmptyState
-        icon={CalendarClock}
+        icon={CalendarDotsIcon}
         title="El torneo todavía no tiene horas tomadas"
         description="Los partidos se juegan adentro de las horas que el torneo ocupa en la grilla. Tomá horarios y después acomodá el fixture acá."
         action={
@@ -224,7 +231,7 @@ export function PlanillaBoard({
             href={`/torneos/${tournamentId}`}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-10"
           >
-            <CalendarClock className="h-4 w-4" aria-hidden="true" />
+            <CalendarDotsIcon className="h-4 w-4" aria-hidden="true" />
             Tomar horarios
           </Link>
         }
@@ -243,7 +250,7 @@ export function PlanillaBoard({
           role="status"
           className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 dark:border-emerald-400/30 dark:bg-emerald-500/10"
         >
-          <Move
+          <ArrowsOutCardinalIcon
             className="h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400"
             aria-hidden="true"
           />
@@ -257,7 +264,7 @@ export function PlanillaBoard({
             disabled={pending}
             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50 md:min-h-9"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Cancelar
           </button>
         </div>
@@ -268,7 +275,7 @@ export function PlanillaBoard({
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-red-700 dark:text-red-300"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}
@@ -547,7 +554,7 @@ function MatchCard({
           aria-label={`${action} ${matchLabel(match)}`}
           className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-50 dark:text-emerald-300 dark:hover:bg-emerald-500/15 md:min-h-8"
         >
-          <Move className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowsOutCardinalIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {action}
         </button>
       </div>
@@ -581,7 +588,7 @@ function OpeningCell({
   if (opening.occupiedBy && !chip) {
     return (
       <span className="flex items-start gap-1.5 px-1 py-2 text-xs text-muted-foreground">
-        <Ban className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <ProhibitIcon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {opening.reason}
       </span>
     )
@@ -619,7 +626,7 @@ function OpeningCell({
         aria-label={`Mover acá: ${formatArtTime(opening.startsAt)}, ${courtLabel}`}
         className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary bg-primary/5 px-2 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring dark:border-emerald-400/60 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
       >
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Mover acá
       </button>
     )
@@ -627,7 +634,7 @@ function OpeningCell({
 
   return (
     <span className="flex items-start gap-1.5 px-1 py-2 text-xs text-muted-foreground">
-      <Ban className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <ProhibitIcon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {opening.reason}
     </span>
   )

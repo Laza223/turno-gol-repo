@@ -1,7 +1,7 @@
 'use client'
 
 import { ViewTransition, useEffect, useState, type CSSProperties } from 'react'
-import { Calendar, Compass, Swords, UserRound } from 'lucide-react'
+import { CalendarBlankIcon, CompassIcon, SwordIcon, UserIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { usePortalSession } from './PortalSessionProvider'
@@ -9,7 +9,7 @@ import { usePortalSession } from './PortalSessionProvider'
 const RIVAL_ITEM = {
   href: '/rival',
   label: 'Rival',
-  Icon: Swords,
+  Icon: SwordIcon,
   match: (p: string) => p === '/rival' || p.startsWith('/rival/'),
 }
 
@@ -17,19 +17,19 @@ const NAV_ITEMS = [
   {
     href: '/explorar',
     label: 'Canchas',
-    Icon: Compass,
+    Icon: CompassIcon,
     match: (p: string) => p === '/' || p.startsWith('/explorar'),
   },
   {
     href: '/mis-reservas',
     label: 'Reservas',
-    Icon: Calendar,
+    Icon: CalendarBlankIcon,
     match: (p: string) => p.startsWith('/mis-reservas') || p.startsWith('/reserva'),
   },
   {
     href: '/configuracion',
     label: 'Cuenta',
-    Icon: UserRound,
+    Icon: UserIcon,
     // El ingreso del jugador también es Cuenta (`ingresar.html`): sin sesión, Cuenta lleva ahí.
     match: (p: string) =>
       p.startsWith('/configuracion') ||

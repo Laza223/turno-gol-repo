@@ -1,6 +1,13 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Fragment, ViewTransition, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { Compass, CreditCard, MessageCircle, Navigation, RotateCcw, Swords } from 'lucide-react'
+import {
+  ArrowCounterClockwiseIcon,
+  CompassIcon,
+  CreditCardIcon,
+  NavigationArrowIcon,
+  SwordIcon,
+} from '@phosphor-icons/react/ssr'
 import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { formatLabel } from '@/components/public/courtFacets'
 import { buttonVariants } from '@/components/ui/button'
@@ -364,7 +371,7 @@ function BookingCard({
                   aria-describedby={describedBy}
                   pendingLabel="Abriendo Mercado Pago…"
                 >
-                  <CreditCard aria-hidden />
+                  <CreditCardIcon aria-hidden />
                   Pagar la seña
                 </SubmitButton>
               </form>
@@ -393,7 +400,7 @@ function BookingCard({
               aria-describedby={describedBy}
               className={LINK}
             >
-              <Navigation aria-hidden />
+              <NavigationArrowIcon aria-hidden />
               Cómo llegar
             </a>
           )}
@@ -405,7 +412,7 @@ function BookingCard({
               aria-describedby={describedBy}
               className={LINK}
             >
-              <MessageCircle aria-hidden />
+              <WhatsappIcon aria-hidden />
               Avisarle al grupo
             </a>
           )}
@@ -418,7 +425,7 @@ function BookingCard({
               data-ghost
               className={LINK}
             >
-              <MessageCircle aria-hidden />
+              <WhatsappIcon aria-hidden />
               {contact?.whatsappUrl || contact?.mailto === contactHref
                 ? 'Escribir al complejo'
                 : 'Llamar al complejo'}
@@ -439,7 +446,7 @@ function BookingCard({
               data-ghost
               className={LINK}
             >
-              <RotateCcw aria-hidden />
+              <ArrowCounterClockwiseIcon aria-hidden />
               Reservar de nuevo
             </Link>
           )}
@@ -474,7 +481,7 @@ function BookingCard({
             data-ghost
             className={LINK}
           >
-            <Swords aria-hidden />
+            <SwordIcon aria-hidden />
             Armar el partido
           </Link>
           <p id={rivalHintId} className="rv-small">
@@ -605,7 +612,7 @@ export function MisReservasView({
                 href="/explorar"
                 className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'mt-3')}
               >
-                <Compass className="size-5" aria-hidden />
+                <CompassIcon className="size-5" aria-hidden />
                 Explorar complejos
               </Link>
             </section>

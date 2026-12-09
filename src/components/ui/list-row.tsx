@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { useId, type ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { TONE_BORDER, TONE_TEXT, type StatusTone } from '@/lib/status-tone'
 import { ScrollRegion } from './scroll-region'
@@ -197,7 +197,7 @@ export function ListRow({
         <RowEnd amount={amount} status={status} />
         {aside}
         {(href || onClick) && (
-          <ChevronRight
+          <CaretRightIcon
             aria-hidden
             className="size-5 shrink-0 self-center text-muted-foreground/70"
           />

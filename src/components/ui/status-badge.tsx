@@ -1,9 +1,9 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { TONE_BADGE, type StatusTone } from '@/lib/status-tone'
 
 export type StatusBadgeVisual = {
-  icon: LucideIcon
+  icon: Icon
   label: string
   tone: StatusTone
 }

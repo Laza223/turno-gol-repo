@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { History } from 'lucide-react'
+import { ClockCounterClockwiseIcon } from '@phosphor-icons/react/ssr'
 import { ResponsiveList } from '@/components/ui/responsive-list'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Th, Td, Tr } from '@/components/ui/table'
@@ -77,7 +77,7 @@ export function StockLedgerList({
     return (
       <>
         <EmptyState
-          icon={History}
+          icon={ClockCounterClockwiseIcon}
           title="Todavía no hay movimientos de stock"
           className="border-0 py-5 lg:py-8"
         />

@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useState } from 'react'
-import { ChevronDown, Moon } from 'lucide-react'
+import { CaretDownIcon, MoonIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
@@ -348,7 +348,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
         {/* Sin checkbox que activar: esto es la explicación de lo que ya se
             detectó en el horario cargado. */}
         {effectiveClosesNextDay && (
-          <Notice tone="info" icon={Moon}>
+          <Notice tone="info" icon={MoonIcon}>
             Cerrás pasada la medianoche: los turnos de la madrugada aparecen dentro del día
             anterior, en la Grilla y en lo que ve el jugador.
           </Notice>
@@ -372,7 +372,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
                 {describeExceptions(view)}
               </span>
             </span>
-            <ChevronDown
+            <CaretDownIcon
               aria-hidden="true"
               className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
             />

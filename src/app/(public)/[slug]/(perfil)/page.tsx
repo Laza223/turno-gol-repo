@@ -16,7 +16,7 @@ import { listPublicTournaments } from '@/modules/tournaments/tournament-public.s
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import { listBoard } from '@/modules/rival/rival.service'
 import { buildMetadata, absoluteUrl } from '@/lib/seo/metadata'
-import { PauseCircle } from 'lucide-react'
+import { PauseCircleIcon } from '@phosphor-icons/react/ssr'
 import { PortalResult } from '@/components/world/PortalResult'
 import { trackExpiredContactAction, trackProfileViewedAction } from './actions'
 import ComplexHero from '../components/ComplexHero'
@@ -52,7 +52,7 @@ export default async function PublicComplexPage(props: Props) {
   // Con ISR puede servirse stale hasta 300s tras el cambio de estado (aceptable).
   if (!isPublicProfileVisible(tenant.status, tenant.canceledPeriodEnd)) {
     return (
-      <PortalResult icon={PauseCircle} tone="neutral" title={tenant.name}>
+      <PortalResult icon={PauseCircleIcon} tone="neutral" title={tenant.name}>
         <p>Este complejo no está tomando reservas en este momento.</p>
       </PortalResult>
     )

@@ -3,7 +3,7 @@
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 import Link from 'next/link'
-import { Mail } from 'lucide-react'
+import { EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import type { ForgotState } from './actions'
 
@@ -70,7 +70,7 @@ function SentState() {
   return (
     <div className="rounded-2xl border border-border/60 bg-card/90 dark:bg-white/4 dark:border-white/8 p-8 text-center shadow-xl shadow-slate-900/5 dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] backdrop-blur-md">
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 ring-8 ring-emerald-50">
-        <Mail className="h-6 w-6 text-emerald-700 dark:text-emerald-400" aria-hidden />
+        <EnvelopeIcon className="h-6 w-6 text-emerald-700 dark:text-emerald-400" aria-hidden />
       </div>
       <h1 className="text-2xl font-extrabold tracking-tight text-foreground">Revisá tu email</h1>
       <p className="mt-3 text-sm text-muted-foreground">

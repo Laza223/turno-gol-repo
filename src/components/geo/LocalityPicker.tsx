@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import { LocateFixed } from 'lucide-react'
+import { CrosshairIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import Combobox from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
@@ -309,7 +309,7 @@ export default function LocalityPicker({
                   onClick={useMyLocation}
                   isLoading={place.state.status === 'locating'}
                 >
-                  <LocateFixed className="h-4 w-4" aria-hidden />
+                  <CrosshairIcon className="h-4 w-4" aria-hidden />
                 </Button>
               )}
             </div>
@@ -404,7 +404,7 @@ export default function LocalityPicker({
               onClick={useMyLocation}
               isLoading={place.state.status === 'locating'}
             >
-              <LocateFixed className="mr-2 h-4 w-4" aria-hidden />
+              <CrosshairIcon className="mr-2 h-4 w-4" aria-hidden />
               Usar mi ubicación actual
             </Button>
           )}

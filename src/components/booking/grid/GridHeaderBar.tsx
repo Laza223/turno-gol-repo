@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
-  ListChecks,
-  Share2,
-  X,
-} from 'lucide-react'
+  CalendarBlankIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  DotsThreeIcon,
+  ListChecksIcon,
+  ShareNetworkIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatArs } from '@/lib/format'
@@ -124,7 +124,7 @@ function DateButton({
               Hoy
             </span>
           )}
-          <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <CalendarBlankIcon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="sr-only">. Elegir otra fecha</span>
         </button>
       </PopoverTrigger>
@@ -219,7 +219,7 @@ export function GridHeaderBar({
       {chipOpensCharge && (
         <span className="inline-flex items-center font-bold">
           · Cobrar
-          <ChevronRight aria-hidden className="h-4 w-4" />
+          <CaretRightIcon aria-hidden className="h-4 w-4" />
         </span>
       )}
     </button>
@@ -239,7 +239,7 @@ export function GridHeaderBar({
           onClick={onOpenStory}
           aria-label={storyLabel}
         >
-          <Share2 aria-hidden />
+          <ShareNetworkIcon aria-hidden />
         </Button>
       </TooltipTrigger>
       <TooltipContent>Compartir turnos libres</TooltipContent>
@@ -258,7 +258,7 @@ export function GridHeaderBar({
           size="icon"
           aria-label="Ver significado de los colores"
         >
-          <Ellipsis aria-hidden />
+          <DotsThreeIcon aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-auto p-3">
@@ -271,7 +271,7 @@ export function GridHeaderBar({
               className="w-full"
               onClick={onToggleBatchSelect}
             >
-              {batchSelecting ? <X aria-hidden /> : <ListChecks aria-hidden />}
+              {batchSelecting ? <XIcon aria-hidden /> : <ListChecksIcon aria-hidden />}
               <span>{batchSelecting ? 'Salir de selección múltiple' : 'Saldar varios turnos'}</span>
             </Button>
           </div>
@@ -312,7 +312,7 @@ export function GridHeaderBar({
                   onClick={() => onNavigate(addDays(date, -1))}
                   aria-label="Día anterior"
                 >
-                  <ChevronLeft aria-hidden />
+                  <CaretLeftIcon aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Día anterior</TooltipContent>
@@ -335,7 +335,7 @@ export function GridHeaderBar({
                   onClick={() => onNavigate(addDays(date, 1))}
                   aria-label="Día siguiente"
                 >
-                  <ChevronRight aria-hidden />
+                  <CaretRightIcon aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Día siguiente</TooltipContent>
@@ -380,7 +380,7 @@ export function GridHeaderBar({
               onClick={onOpenStory}
               aria-label={storyLabel}
             >
-              <Share2 aria-hidden />
+              <ShareNetworkIcon aria-hidden />
             </Button>
           )}
         </div>
@@ -425,7 +425,7 @@ export function GridHeaderBar({
               ) : (
                 <>
                   Saldar varios
-                  <ChevronRight aria-hidden className="h-4 w-4" />
+                  <CaretRightIcon aria-hidden className="h-4 w-4" />
                 </>
               )}
             </button>

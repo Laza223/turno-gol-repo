@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Check, MinusCircle, Trophy } from 'lucide-react'
+import { ArrowRightIcon, CheckIcon, MinusCircleIcon, TrophyIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { CobrarSenaButton, type ConfirmDepositFn } from '@/components/booking/CobrarSenaButton'
 import { TONE_BADGE } from '@/lib/status-tone'
@@ -73,7 +73,7 @@ function UnconfirmedExit({ day }: { day: string }) {
   return (
     <div role="status" className={cn('rounded-lg px-3 py-2.5 text-sm', TONE_BADGE.neutral)}>
       <p className="flex items-center gap-2 font-semibold">
-        <MinusCircle aria-hidden className="h-4 w-4 shrink-0" />
+        <MinusCircleIcon aria-hidden className="h-4 w-4 shrink-0" />
         Ya no figura como no cobrado
       </p>
       <p className="mt-1">
@@ -109,7 +109,7 @@ function NextOrDone({
             Cobrar el siguiente: {next.name}
             {next.courtName ? ` · ${next.courtName}` : ''}
           </span>
-          <ArrowRight aria-hidden />
+          <ArrowRightIcon aria-hidden />
         </Button>
         <Button
           type="button"
@@ -125,7 +125,7 @@ function NextOrDone({
   }
   return (
     <Button type="button" onClick={onClose} disabled={locked} className="h-12 w-full md:h-12">
-      <Check aria-hidden />
+      <CheckIcon aria-hidden />
       Listo
     </Button>
   )
@@ -147,7 +147,7 @@ function TournamentNote({ tournamentId }: { tournamentId: string | null | undefi
             'flex-none border-border bg-card text-foreground hover:bg-accent',
           )}
         >
-          <Trophy aria-hidden className="h-4 w-4" />
+          <TrophyIcon aria-hidden className="h-4 w-4" />
           Ir al torneo
         </Link>
       )}

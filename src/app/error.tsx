@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { WarningIcon } from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import { buttonVariants } from '@/components/ui/button'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
@@ -25,7 +25,7 @@ export default function Error({
     <div data-portal-glass className="portal-ambient min-h-dvh text-portal-ink">
       <main id="main-content">
         <PortalResult
-          icon={AlertTriangle}
+          icon={WarningIcon}
           tone="destructive"
           title="Algo salió mal"
           actions={

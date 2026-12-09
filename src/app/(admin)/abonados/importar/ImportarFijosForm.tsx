@@ -2,7 +2,14 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, CheckCircle2, ClipboardCopy, Download, FileUp, Moon } from 'lucide-react'
+import {
+  CheckCircleIcon,
+  ClipboardTextIcon,
+  DownloadSimpleIcon,
+  FileArrowUpIcon,
+  MoonIcon,
+  WarningIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import DatePicker from '@/components/ui/date-picker'
@@ -218,11 +225,11 @@ export function ImportarFijosForm({
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Button type="button" variant="outline" onClick={copyTemplate}>
-            <ClipboardCopy aria-hidden="true" />
+            <ClipboardTextIcon aria-hidden="true" />
             Copiar plantilla
           </Button>
           <Button type="button" variant="outline" onClick={downloadTemplate}>
-            <Download aria-hidden="true" />
+            <DownloadSimpleIcon aria-hidden="true" />
             Descargar plantilla (.csv)
           </Button>
           <Button
@@ -231,7 +238,7 @@ export function ImportarFijosForm({
             onClick={() => fileRef.current?.click()}
             disabled={busy}
           >
-            <FileUp aria-hidden="true" />
+            <FileArrowUpIcon aria-hidden="true" />
             Subir un .csv
           </Button>
           <input
@@ -402,12 +409,12 @@ function PreviewRow({ row }: { row: ImportRowPreview }) {
   return (
     <li className="flex gap-3 p-3">
       {ok ? (
-        <CheckCircle2
+        <CheckCircleIcon
           className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
           aria-label="Lista"
         />
       ) : (
-        <AlertTriangle
+        <WarningIcon
           className={cn('mt-0.5 h-4 w-4 shrink-0', TONE_TEXT.destructive)}
           aria-label="Con errores"
         />
@@ -432,7 +439,7 @@ function PreviewRow({ row }: { row: ImportRowPreview }) {
         )}
         {ok && row.physicallyNextDay && day !== undefined && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <MoonIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Se juega el {DAY_LABELS[(day + 1) % 7].toLowerCase()} de madrugada (la noche del{' '}
             {DAY_LABELS[day].toLowerCase()}).
           </p>

@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { useSheetGestures } from './use-sheet-gestures'
 
@@ -161,12 +161,12 @@ const DialogContent = React.forwardRef<
               ref={closeRef}
               className="absolute top-5 right-3 grid size-12 place-items-center rounded-full bg-secondary text-secondary-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none md:top-4 md:right-4 md:size-10"
             >
-              <X aria-hidden className="size-5" />
+              <XIcon aria-hidden className="size-5" />
               <span className="sr-only">Cerrar</span>
             </DialogPrimitive.Close>
           ) : (
             <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1 opacity-70 ring-offset-background transition-opacity hover:bg-muted/40 hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none">
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
               <span className="sr-only">Cerrar</span>
             </DialogPrimitive.Close>
           )}

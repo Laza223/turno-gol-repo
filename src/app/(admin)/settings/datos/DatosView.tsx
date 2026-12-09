@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Download } from 'lucide-react'
+import { DownloadSimpleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ListCard, ListRow } from '@/components/ui/list-row'
 import { toast } from '@/hooks/use-toast'
@@ -132,7 +132,7 @@ export function DatosView({
                   disabled={busy !== null && !running}
                   className="w-full gap-1.5 lg:w-auto"
                 >
-                  {!running && <Download className="h-4 w-4" aria-hidden="true" />}
+                  {!running && <DownloadSimpleIcon className="h-4 w-4" aria-hidden="true" />}
                   {running
                     ? progress > 0
                       ? `Descargando... ${progress.toLocaleString('es-AR')} ${row.unit}`

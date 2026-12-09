@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
-import { X } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -122,7 +122,7 @@ export function StreetMoneyCancelTabDialog({
           <SlideToConfirm
             tone="danger"
             label="Anular fiado"
-            icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
+            icon={<XIcon aria-hidden className="size-4.5" />}
             onConfirm={submit}
           />
           <Button

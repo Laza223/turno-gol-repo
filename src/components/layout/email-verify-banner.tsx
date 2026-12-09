@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Mail } from 'lucide-react'
+import { EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -81,7 +81,7 @@ export function EmailVerifyBanner({
     <Notice
       band
       tone="warning"
-      icon={Mail}
+      icon={EnvelopeIcon}
       role="status"
       title="Confirmá tu mail."
       action={

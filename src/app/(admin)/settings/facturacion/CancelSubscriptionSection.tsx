@@ -4,7 +4,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CircleOff } from 'lucide-react'
+import { ProhibitInsetIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -147,7 +147,7 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
           setOpen(true)
         }}
       >
-        <CircleOff aria-hidden />
+        <ProhibitInsetIcon aria-hidden />
         Dar de baja
       </Button>
 

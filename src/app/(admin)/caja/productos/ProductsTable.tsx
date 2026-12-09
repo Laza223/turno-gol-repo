@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Lock, MoreHorizontal, Package, Plus } from 'lucide-react'
+import { DotsThreeIcon, LockIcon, PackageIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { classicButtonClass } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -178,7 +178,7 @@ export function ProductsTable({
       onClick={openCreate}
       className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent md:h-9"
     >
-      <Plus className="h-4 w-4" aria-hidden="true" />
+      <PlusIcon className="h-4 w-4" aria-hidden="true" />
       Agregar producto
     </button>
   ) : (
@@ -188,7 +188,7 @@ export function ProductsTable({
       className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground md:h-9"
       title="Solo el dueño puede agregar productos"
     >
-      <Lock className="h-4 w-4" aria-hidden="true" />
+      <LockIcon className="h-4 w-4" aria-hidden="true" />
       Agregar producto
       <span className="sr-only">, solo el dueño puede hacerlo</span>
     </span>
@@ -226,7 +226,7 @@ export function ProductsTable({
 
           {products.length === 0 ? (
             <EmptyState
-              icon={Package}
+              icon={PackageIcon}
               title="Todavía no cargaste productos"
               description="Cargá los productos de tu cantina (agua, gaseosas, cerveza) para venderlos rápido desde Vender."
               className="border-0 py-5 lg:py-10"
@@ -246,7 +246,7 @@ export function ProductsTable({
                     className="inline-flex h-11 items-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-muted-foreground"
                     title="Solo el dueño puede agregar productos"
                   >
-                    <Lock className="h-4 w-4" aria-hidden="true" />
+                    <LockIcon className="h-4 w-4" aria-hidden="true" />
                     Cargar el primero
                     <span className="sr-only">, solo el dueño puede hacerlo</span>
                   </span>
@@ -400,7 +400,7 @@ function ProductRowMenu({
               className={classicButtonClass('ghost', 'icon')}
               aria-label={`Opciones para ${product.name}`}
             >
-              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+              <DotsThreeIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
         </TooltipTrigger>

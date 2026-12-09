@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Banknote, CalendarPlus, Plus, Repeat, X } from 'lucide-react'
+import { CalendarPlusIcon, MoneyIcon, PlusIcon, RepeatIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import type { MethodKey } from '@/lib/payment-method'
@@ -448,11 +448,11 @@ export function EventoForm({
     (repeatMode === 'weekly' && weeklyCharging) ||
     (repeatMode === 'dates' && multiCharging) ||
     (repeatMode === 'once' && charging) ? (
-      <Banknote aria-hidden />
+      <MoneyIcon aria-hidden />
     ) : repeatMode === 'weekly' ? (
-      <Repeat aria-hidden />
+      <RepeatIcon aria-hidden />
     ) : (
-      <CalendarPlus aria-hidden />
+      <CalendarPlusIcon aria-hidden />
     )
 
   // "Sin costo" va como link en el renglón del precio y no como un renglón propio: el evento casi
@@ -570,7 +570,7 @@ export function EventoForm({
                     onClick={() => removeMultiDate(d)}
                     className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
                   >
-                    <X className="h-3 w-3" />
+                    <XIcon className="h-3 w-3" />
                   </button>
                 )}
               </span>
@@ -595,7 +595,7 @@ export function EventoForm({
               onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 7))}
               disabled={multiDates.length >= 15}
             >
-              <Plus aria-hidden />1 semana
+              <PlusIcon aria-hidden />1 semana
             </Button>
             <Button
               type="button"
@@ -605,7 +605,7 @@ export function EventoForm({
               onClick={() => addMultiDate(addDays(multiDates[multiDates.length - 1]!, 1))}
               disabled={multiDates.length >= 15}
             >
-              <Plus aria-hidden />1 día
+              <PlusIcon aria-hidden />1 día
             </Button>
           </div>
         )}

@@ -2,7 +2,7 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition } from 'react'
-import { Check, Tag } from 'lucide-react'
+import { CheckIcon, TagIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from '@/hooks/use-toast'
@@ -78,7 +78,7 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
   return (
     <section className="card-premium rounded-xl p-4 lg:p-6">
       <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-        <Tag className="h-4 w-4 text-muted-foreground" aria-hidden /> Etiquetas
+        <TagIcon className="h-4 w-4 text-muted-foreground" aria-hidden /> Etiquetas
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Solo estas cinco. Son las que cambian cómo lo atendés en el mostrador.
@@ -115,7 +115,7 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
 
       <div className="mt-4 flex items-center gap-3">
         <Button type="button" onClick={onSave} disabled={!dirty || pending}>
-          <Check aria-hidden />
+          <CheckIcon aria-hidden />
           {pending ? 'Guardando…' : 'Guardar etiquetas'}
         </Button>
         {dirty && !pending && (

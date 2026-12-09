@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { formatArs } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
@@ -132,7 +132,7 @@ export function ChargeSummary({
           aria-label="Sumar cantina al turno"
           className="shrink-0"
         >
-          <Plus aria-hidden />
+          <PlusIcon aria-hidden />
           Cantina
         </Button>
       )}

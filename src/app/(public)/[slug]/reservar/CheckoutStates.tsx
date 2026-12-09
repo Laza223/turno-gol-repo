@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { AlertTriangle } from 'lucide-react'
+import { WarningIcon } from '@phosphor-icons/react/ssr'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import { buttonVariants } from '@/components/ui/button'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
@@ -41,7 +41,7 @@ function Notice({
 }) {
   return (
     <div role="alert" className="rv-notice">
-      <AlertTriangle aria-hidden />
+      <WarningIcon aria-hidden />
       <div>
         <p className="text-base">{children}</p>
         {href && action && (

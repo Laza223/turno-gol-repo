@@ -1,5 +1,6 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Link from 'next/link'
-import { MessageCircle, Swords } from 'lucide-react'
+import { SwordIcon } from '@phosphor-icons/react/ssr'
 import { RESULT_ALT, RESULT_GO } from '@/components/world/portal-result-classes'
 import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { buildGroupShareHref, buildGroupShareText } from '@/lib/booking/group-share'
@@ -122,7 +123,7 @@ export function BookingSuccessCard({
             aria-describedby="share-hint"
             className={RESULT_GO}
           >
-            <MessageCircle className="size-5 shrink-0" aria-hidden />
+            <WhatsappIcon className="size-5 shrink-0" aria-hidden />
             Avisarle al grupo
           </a>
           <p id="share-hint" className="rv-small">
@@ -137,7 +138,7 @@ export function BookingSuccessCard({
                 aria-describedby="rival-hint"
                 className={RESULT_ALT}
               >
-                <Swords className="size-5 shrink-0" aria-hidden />
+                <SwordIcon className="size-5 shrink-0" aria-hidden />
                 Armar el partido
               </Link>
               <p id="rival-hint" className="rv-small">

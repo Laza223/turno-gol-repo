@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { Trash2 } from 'lucide-react'
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 import { CopyField } from './copy-field'
 import { DecisionButtons } from './decision-buttons'
 import { SlideToConfirm } from './slide-to-confirm'
@@ -43,7 +43,7 @@ export const DeslizarPeligroso: Story = {
   args: {
     label: 'Cancelar reserva',
     tone: 'danger',
-    icon: <Trash2 aria-hidden className="size-4.5" />,
+    icon: <TrashIcon aria-hidden className="size-4.5" />,
   },
 }
 

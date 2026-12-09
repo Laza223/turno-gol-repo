@@ -44,7 +44,7 @@ export const Vacia: Story = {
 export const SinNombre: Story = {
   args: { initials: '', compact: true },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('svg.lucide-user-round')).not.toBeNull()
+    await expect(canvasElement.querySelector('svg[data-icon="user"]')).not.toBeNull()
   },
 }
 

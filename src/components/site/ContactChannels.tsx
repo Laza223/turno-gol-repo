@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react'
+import { EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { InstagramIcon } from '@/components/icons/InstagramIcon'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import {
@@ -57,7 +57,7 @@ export function ContactChannels({ linkClassName }: { linkClassName: string }) {
         title={`Mail ${CONTACT_EMAIL}`}
         className={linkClassName}
       >
-        <Mail aria-hidden className="h-4 w-4" />
+        <EnvelopeIcon aria-hidden className="h-4 w-4" />
       </a>
     </span>
   )

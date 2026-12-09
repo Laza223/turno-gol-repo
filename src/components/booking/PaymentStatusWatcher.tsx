@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { AlertTriangle, CalendarCheck, Clock, Loader2, XCircle } from 'lucide-react'
+import {
+  CalendarCheckIcon,
+  ClockIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import {
   PortalResult,
   PortalResultContact,
@@ -256,7 +262,7 @@ export function PaymentStatusView({
   if (status === 'expired') {
     return (
       <PortalResult
-        icon={XCircle}
+        icon={XCircleIcon}
         title="La reserva expiró"
         actions={
           <>
@@ -276,7 +282,7 @@ export function PaymentStatusView({
   if (status === 'canceled_refunded' || status === 'canceled_no_refund') {
     return (
       <PortalResult
-        icon={XCircle}
+        icon={XCircleIcon}
         title="Reserva cancelada"
         actions={
           <>
@@ -296,7 +302,7 @@ export function PaymentStatusView({
   if (status === 'completed' || status === 'no_show') {
     return (
       <PortalResult
-        icon={CalendarCheck}
+        icon={CalendarCheckIcon}
         title="Esta reserva ya pasó"
         actions={<PortalResultLink href="/mis-reservas">Ver mis reservas</PortalResultLink>}
       >
@@ -310,7 +316,7 @@ export function PaymentStatusView({
     const failed = stalled === 'error'
     return (
       <PortalResult
-        icon={failed ? AlertTriangle : Clock}
+        icon={failed ? WarningIcon : ClockIcon}
         tone={failed ? 'destructive' : 'neutral'}
         title={failed ? 'No pudimos verificar tu pago' : 'Todavía no llegó la confirmación'}
         actions={
@@ -335,7 +341,7 @@ export function PaymentStatusView({
   // el turno a la vista y "Pagar la seña" con la hora límite, mientras se pueda.
   return (
     <PortalResult
-      icon={Loader2}
+      icon={SpinnerGapIcon}
       spin
       title={payOffered ? 'Esperando tu pago…' : 'Confirmando tu pago…'}
       turn={turn ? <ReservaTurnLines {...turn} /> : undefined}

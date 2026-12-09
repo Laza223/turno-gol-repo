@@ -97,6 +97,8 @@ const originals = {
 }
 
 beforeAll(() => {
+  // La suite comparte la página entre archivos: otro test puede dejar su query en la URL.
+  window.history.replaceState(null, '', '/super-admin/venta/x/demo')
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   globalThis.fetch = fetchSpy as unknown as typeof fetch
@@ -193,7 +195,8 @@ describe('la demo de venta no escribe en ningún lado', () => {
     fireEvent.click(screen.getByRole('button', { name: /Reiniciar/ }))
     const hour = await screen.findByRole('button', { name: /^22:00/ })
     expect(screen.queryByRole('complementary', { name: 'Tu turno' })).toBeNull()
-    expect(window.location.search).toBe('')
+    const params = new URLSearchParams(window.location.search)
+    expect(['date', 'hora', 'formato'].filter((k) => params.has(k))).toEqual([])
     fireEvent.click(hour)
     expect(await screen.findByRole('complementary', { name: 'Tu turno' })).toBeVisible()
 

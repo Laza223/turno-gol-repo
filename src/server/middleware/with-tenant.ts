@@ -134,7 +134,7 @@ export function withTenant(
         details: { status },
       })
     }
-    // Borrador (migr. 125): solo para mirar hasta que el dueño lo reclama.
+    // Borrador (migr. 126): solo para mirar hasta que el dueño lo reclama.
     if (status === 'draft' && !READ_METHODS.has(req.method)) {
       return forbidden('El complejo todavía no fue entregado a su dueño.', {
         code: 'TENANT_DRAFT_READ_ONLY',

@@ -1,5 +1,5 @@
 -- ============================================================
--- 125_tenant_draft_status.sql
+-- 126_tenant_draft_status.sql
 -- Complejo en borrador (docs/decisions/2026-11-30-vendedores.md, decisiones 2 y 3):
 -- valor `draft` del lifecycle, solo en tenants. Un borrador lo arma TurnoGol
 -- antes de visitar el complejo: no tiene dueño, no tiene suscripción y no lo

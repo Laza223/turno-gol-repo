@@ -568,7 +568,7 @@ describe('0. controles', () => {
     expect(actual['rival_alert_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
     // Ídem el dedupe de los recordatorios al jugador (migr. 114).
     expect(actual['player_reminder_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
-    // Las del sistema con `tenant_id` (links de entrega, migr. 126): solo el worker.
+    // Las del sistema con `tenant_id` (links de entrega, migr. 127): solo el worker.
     for (const t of SISTEMA_CON_TENANT_DECLARADA) {
       expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)
     }
@@ -1189,7 +1189,7 @@ describe('4. tablas globales: alcance real del rol de la aplicación', () => {
     expect(mecanismo).toContain('42501')
   })
 
-  describe('4.8 el rol de la app no crea un borrador ni lo saca de borrador (migr. 126)', () => {
+  describe('4.8 el rol de la app no crea un borrador ni lo saca de borrador (migr. 127)', () => {
     async function intento(sentencia: ReturnType<typeof drizzleSql>): Promise<string> {
       try {
         await tx({ kind: 'tenant', id: tenantA.id }, (x) => x.execute(sentencia))

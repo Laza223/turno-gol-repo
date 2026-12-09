@@ -40,7 +40,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (READ_ONLY_TENANT_STATUSES.has(tenant.status)) {
     return NextResponse.redirect(new URL('/reactivar', req.url))
   }
-  // Borrador (migr. 125): las credenciales de MP las conecta el dueño, después
+  // Borrador (migr. 126): las credenciales de MP las conecta el dueño, después
   // de reclamarlo. Nunca se escriben sobre un complejo sin dueño.
   if (tenant.status === 'draft') {
     return NextResponse.redirect(new URL('/dashboard?error=mp_forbidden', req.url))

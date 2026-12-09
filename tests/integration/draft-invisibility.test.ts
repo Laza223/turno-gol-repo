@@ -19,7 +19,7 @@ import { addDays, artTodayStr } from '@/shared/dates/art'
 import { cleanupAll, createTestPlayer, ensureRoles } from '../helpers/tenant'
 
 /**
- * Un complejo en borrador (`status = 'draft'`, migr. 125) lo arma TurnoGol antes de la
+ * Un complejo en borrador (`status = 'draft'`, migr. 126) lo arma TurnoGol antes de la
  * visita y no lo ve nadie de afuera hasta que el dueño lo reclama
  * (docs/decisions/2026-11-30-vendedores.md, decisión 2). Cada caso tiene su control
  * positivo: el mismo armado en `trialing` SÍ aparece, así el "no aparece" no pasa por

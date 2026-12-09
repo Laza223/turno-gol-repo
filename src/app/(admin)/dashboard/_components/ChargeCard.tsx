@@ -11,7 +11,7 @@ import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
-import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
+import { DiscardRetry, SettlementInDoubtNotice } from '@/components/admin/UnconfirmedRetry'
 import { ChargeCardOtherAmount } from './ChargeCardOtherAmount'
 import { chargeSplit, retryChargeLabel } from '@/components/booking/slot-panel/charge-copy'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
@@ -106,7 +106,16 @@ export function ChargeCard({
       onMutated()
     },
   })
-  const { isPending, isSubmitting, error, mode, pending, retryTotal, retryWriteOffCents } = charges
+  const {
+    isPending,
+    isSubmitting,
+    error,
+    mode,
+    pending,
+    retryTotal,
+    retryWriteOffCents,
+    settlementOpen,
+  } = charges
   const slide = useSlideRound(isPending)
 
   // Avisa al diálogo que hay un cobro en curso: no se puede cerrar a la mitad. Tras
@@ -169,7 +178,7 @@ export function ChargeCard({
 
   const split = chargeSplit(booking, capacity)
   const locked = isPending || awaiting
-  const blocked = locked || retryTotal !== null
+  const blocked = locked || retryTotal !== null || settlementOpen
   const shown = localError ?? error
   // Todas las tarjetas ya terminaron: con las acciones cableadas, "Otro monto" de menos
   // pregunta qué pasa con el resto, igual que el turno (G9).
@@ -203,7 +212,9 @@ export function ChargeCard({
 
       {shown && <Notice tone="error">{shown}</Notice>}
 
-      {mode !== null && !retryTotal && (
+      {settlementOpen && <SettlementInDoubtNotice />}
+
+      {mode !== null && !retryTotal && !settlementOpen && (
         <div className="flex flex-col gap-2">
           {split.canSplitShare && split.shareCents !== null && (
             // Un toque por jugador: deslizar diez veces cansa (decisión 2026-12-03).
@@ -238,7 +249,7 @@ export function ChargeCard({
         </div>
       )}
 
-      {otherOpen && !retryTotal && (
+      {otherOpen && !retryTotal && !settlementOpen && (
         <ChargeCardOtherAmount
           name={name}
           pendingCents={pending}
@@ -277,7 +288,7 @@ export function ChargeCard({
       {/* G8: los links chicos abajo, "Otro monto" y "No pagó" en un renglón. */}
       <div className="flex flex-col items-start gap-1">
         <div className="flex w-full flex-wrap items-center justify-between gap-x-3">
-          {mode !== null && !retryTotal ? (
+          {mode !== null && !retryTotal && !settlementOpen ? (
             <Button
               type="button"
               variant="link"

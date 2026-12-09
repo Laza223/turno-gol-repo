@@ -6,7 +6,7 @@ import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon } from '@phosphor-ico
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
+import { DiscardRetry, SettlementInDoubtNotice } from '@/components/admin/UnconfirmedRetry'
 import { toast } from '@/hooks/use-toast'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirmed-charges'
@@ -219,6 +219,7 @@ export function HoyChargeModal({
     setError,
     mode,
     retryTotal,
+    settlementOpen,
     retryWriteOffCents,
     retryRejection,
     retryUnconfirmedCharge,
@@ -264,7 +265,7 @@ export function HoyChargeModal({
 
   const locked = isPending || isRefreshing || loadingAbonado
   // Con un cobro sin confirmar tampoco se cambia el turno por otro lado.
-  const turnLocked = locked || retryTotal !== null
+  const turnLocked = locked || retryTotal !== null || settlementOpen
   const awaitingRetry = retryTotal !== null
 
   const baseGates = slotGates({
@@ -305,7 +306,10 @@ export function HoyChargeModal({
   const canAddCanteen = Boolean(canteen) && gates.canSellCanteen && consumosEnabled && openTurn
   // El bloque de cobro: hay cancha por cobrar, o quedó cantina anotada.
   const showCharge =
-    !exitUnconfirmed && !awaitingRetry && (mode !== null || (canteenCents > 0 && openTurn))
+    !exitUnconfirmed &&
+    !awaitingRetry &&
+    !settlementOpen &&
+    (mode !== null || (canteenCents > 0 && openTurn))
 
   // "Cobrar seña $X" (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
   // única puerta a `confirmDepositPaymentAction` desde que se retiran los
@@ -620,6 +624,8 @@ export function HoyChargeModal({
                     disabled={turnLocked || consumosLoading}
                   />
                 )}
+
+                {settlementOpen && !exitUnconfirmed && <SettlementInDoubtNotice />}
 
                 {awaitingRetry && (
                   <>

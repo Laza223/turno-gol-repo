@@ -7,6 +7,20 @@ export function unconfirmedMessage(what: string): string {
 }
 
 /**
+ * Lo que se ve en lugar del cobro de un turno cuyo turno fijo tiene un saldado sin
+ * confirmar: el reintento de ese saldado puede cobrar este turno, y cobrarlo suelto
+ * lo dejaría cobrado dos veces. La salida (reintentar o descartar) está en Turnos fijos.
+ */
+export function SettlementInDoubtNotice() {
+  return (
+    <Notice tone="error">
+      Este turno es de un turno fijo con un saldado sin confirmar. Resolvelo en Turnos fijos
+      (reintentá o descartá) antes de cobrarlo.
+    </Notice>
+  )
+}
+
+/**
  * La otra salida de un envío sin confirmar: va abajo del botón de reintentar y avisa
  * el riesgo. En `/caja` se dibuja solo si rechazaron el reintento sin poder fijarse
  * si el primero había entrado (ese motivo puede no irse nunca: sin permiso, plan

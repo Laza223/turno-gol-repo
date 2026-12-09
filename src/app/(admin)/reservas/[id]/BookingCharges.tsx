@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { SettlementInDoubtNotice } from '@/components/admin/UnconfirmedRetry'
 import { Notice } from '@/components/ui/notice'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import { PaymentsList } from '@/components/booking/slot-panel/PaymentsList'
@@ -72,6 +73,7 @@ export default function BookingCharges({
     setError,
     mode,
     retryTotal,
+    settlementOpen,
     retryWriteOffCents,
     retryRejection,
     retryUnconfirmedCharge,
@@ -112,7 +114,7 @@ export default function BookingCharges({
   )
   const awaitingRetry = retryTotal !== null
   const turnLocked = isPending || loadingAbonado || isRefreshing
-  const chargeLocked = turnLocked || awaitingRetry
+  const chargeLocked = turnLocked || awaitingRetry || settlementOpen
 
   function charge(): boolean {
     if (chargeLocked) return false
@@ -163,7 +165,7 @@ export default function BookingCharges({
         unsettledMonthly={booking.abonadoBillingMode === 'monthly' && !booking.settlementId}
       />
 
-      {mode && !awaitingRetry && (
+      {mode && !awaitingRetry && !settlementOpen && (
         <div className="mt-4 space-y-3 border-t border-border pt-4">
           <QuickChargeFields
             form={form}
@@ -178,6 +180,12 @@ export default function BookingCharges({
             disabled={chargeLocked}
             onConfirm={charge}
           />
+        </div>
+      )}
+
+      {settlementOpen && (
+        <div className="mt-4 border-t border-border pt-4">
+          <SettlementInDoubtNotice />
         </div>
       )}
 

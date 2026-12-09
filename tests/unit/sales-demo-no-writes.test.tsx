@@ -166,6 +166,14 @@ describe('la demo de venta no escribe en ningún lado', () => {
     expect(notice).toHaveTextContent('22:00')
     await waitFor(() => expect(screen.getAllByText(/Tomás/).length).toBeGreaterThan(0))
 
+    // El cobro real de la grilla (Caja Rápida), con "+ Cantina" anotando al turno.
+    fireEvent.click(await screen.findByRole('button', { name: /Los del martes/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sumar cantina al turno' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Uno más de Gaseosa 500 ml' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Sumar .* a la cuenta$/ }))
+    expect(await screen.findByRole('form', { name: 'Cobrar' })).toBeVisible()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
     // Hoy: lo que hay para cobrar.
     fireEvent.click(screen.getAllByRole('button', { name: 'Hoy' })[0]!)
     await waitFor(() => expect(screen.getAllByText(/Los del martes/).length).toBeGreaterThan(0))

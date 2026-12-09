@@ -3,11 +3,7 @@ import type {
   CreateAbonadoAction,
   CreateBookingAction,
 } from '@/components/booking/create-modal/types'
-import type {
-  CreateTabForBooking,
-  ListCanteenCatalog,
-  SellTicketForBooking,
-} from '@/app/(admin)/grilla/_components/BookingCanteenDialog'
+import type { CanteenPickerActions } from '@/app/(admin)/dashboard/_components/CanteenPicker'
 import type { CreateTabAction, SellTicketAction } from '@/app/(admin)/caja/cantina/TicketPanel'
 import type { VenderCatalogActionResult } from '@/app/(admin)/caja/cantina/actions'
 import {
@@ -46,12 +42,8 @@ export type DemoActions = {
   slotPanel: SlotPanelActions
   createBooking: CreateBookingAction
   createAbonado: CreateAbonadoAction
-  /** Cantina desde el cobro de un turno (`BookingCanteenDialog`). */
-  bookingCanteen: {
-    listCatalogAction: ListCanteenCatalog
-    sellTicketAction: SellTicketForBooking
-    createTabAction: CreateTabForBooking
-  }
+  /** "+ Cantina" del cobro de un turno (`CanteenPicker`): anota al turno. */
+  bookingCanteen: CanteenPickerActions
   /** El modal de Vender del panel (`VenderProvider`). */
   vender: {
     loadCatalogAction: () => Promise<VenderCatalogActionResult>
@@ -87,7 +79,6 @@ export function buildDemoActions(store: DemoStore): DemoActions {
 
     bookingCanteen: {
       listCatalogAction: () => later({ success: true, products: catalog(store.getSnapshot()) }),
-      sellTicketAction: (input) => later(store.run((s, now) => sellTicket(s, input, now))),
       createTabAction: (input) => later(store.run((s, now) => createTab(s, input, now))),
     },
 

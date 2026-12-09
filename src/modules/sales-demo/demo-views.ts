@@ -235,6 +235,10 @@ export function cashFlowList(state: DemoState, date: string): CashFlowListRow[] 
       settlementId: null,
       tournamentTeamId: null,
       bookingTeam: cf.bookingTeam,
+      // La demo no cuenta jugadores ni anula cobros (la × de la Caja Rápida no se ofrece).
+      bookingPlayerCount: null,
+      reversesCashFlowId: null,
+      voidedAt: null,
       registeredBy: DEMO_STAFF_ID,
       occurredAt: new Date(cf.occurredAtMs),
       createdAt: new Date(cf.occurredAtMs),

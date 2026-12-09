@@ -6,16 +6,12 @@ import { HoyHeaderSlot } from '@/app/(admin)/dashboard/HoyHeaderSlot'
 import { HoyChargeModal } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
 import { HoyShell } from '@/app/(admin)/dashboard/_components/HoyShell'
 import { VenderProvider } from '@/app/(admin)/dashboard/_components/VenderProvider'
-import { BookingCanteenDialog } from '@/app/(admin)/grilla/_components/BookingCanteenDialog'
 import { StoryShareDialog } from '@/app/(admin)/grilla/_components/StoryShareDialog'
 import { NightLedger } from '@/app/(admin)/caja/cuentas/NightLedger'
 import { NightSummary } from '@/app/(admin)/caja/cuentas/NightSummary'
 import { toLedgerRow } from '@/app/(admin)/caja/cuentas/ledger'
 import { BookingGrid } from '@/components/booking/BookingGrid'
-import type {
-  RenderCanteenDialog,
-  RenderChargeModal,
-} from '@/components/booking/slot-panel/actions'
+import type { RenderChargeModal } from '@/components/booking/slot-panel/actions'
 import { AdminBottomNav } from '@/components/layout/admin-bottom-nav'
 import { AdminHeader } from '@/components/layout/admin-header'
 import { cn } from '@/lib/utils'
@@ -245,17 +241,7 @@ function GridTab({
   nowMs: number
 }) {
   const bookings = useMemo(() => gridBookings(state, date), [state, date])
-  const canteen = state.products.length > 0 ? actions.bookingCanteen : null
-  const renderCanteenDialog: RenderCanteenDialog | undefined = canteen
-    ? ({ canNoteConsumo, ...args }) => (
-        <BookingCanteenDialog
-          {...args}
-          listCatalogAction={canteen.listCatalogAction}
-          sellTicketAction={canteen.sellTicketAction}
-          createTabAction={canNoteConsumo ? canteen.createTabAction : undefined}
-        />
-      )
-    : undefined
+  const canteen = state.products.length > 0 ? actions.bookingCanteen : undefined
   const renderChargeModal: RenderChargeModal = (args) =>
     args.actions && (
       <HoyChargeModal
@@ -268,7 +254,7 @@ function GridTab({
         isRefreshing={args.isRefreshing}
         hasEnded={args.hasEnded}
         actions={args.actions}
-        renderCanteenDialog={args.renderCanteenDialog}
+        canteen={canteen}
         onClose={args.onClose}
         onMutated={args.onMutated}
         cancellationPolicyHours={state.tenant.cancellationHoursBefore}
@@ -290,7 +276,6 @@ function GridTab({
         action={actions.createBooking}
         createAbonadoAction={actions.createAbonado}
         slotPanelActions={actions.slotPanel}
-        renderCanteenDialog={renderCanteenDialog}
         renderChargeModal={renderChargeModal}
         renderStoryDialog={({ onClose }) => (
           <StoryShareDialog

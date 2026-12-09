@@ -2,7 +2,6 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Notice } from '@/components/ui/notice'
 import Link from 'next/link'
-import { CaretLeftIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { capitalizeFirst, formatArs } from '@/lib/format'
@@ -223,21 +222,17 @@ export function JugadorProfileView({
           : 'lg:grid-rows-[auto_auto_1fr]',
       )}
     >
-      <AdminTitleBar title={profile.name} back={{ href: '/jugadores', label: 'Personas' }} />
-      <Link
-        href="/jugadores"
-        className="col-span-full inline-flex items-center gap-1.5 justify-self-start max-lg:hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <CaretLeftIcon className="h-4 w-4" aria-hidden /> Personas
-      </Link>
+      {/* Encabezados (2026-12-06): "‹ Personas / Nombre" va en la barra, en el teléfono y en
+          la compu; un nombre largo baja a un segundo renglón antes de cortarse. */}
+      <AdminTitleBar title={profile.name} back={{ href: '/jugadores', label: 'Personas' }} desk />
 
       <div className="space-y-3 lg:space-y-6">
         <div className={cn(LIST_CARD, 'p-4 lg:p-6')}>
-          {/* En el teléfono el nombre va en la barra superior (AdminTitleBar). */}
-          <h1 className="text-2xl font-semibold text-foreground max-lg:sr-only">{profile.name}</h1>
+          {/* El nombre se lee en la barra de arriba (AdminTitleBar). */}
+          <h1 className="sr-only">{profile.name}</h1>
           {/* `min-w-0` + `break-words`: en media columna un email largo se pisaba con el
               teléfono (las dos columnas de acá son por viewport, no por la card). */}
-          <dl className="grid lg:mt-3 grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:break-words">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:break-words">
             <div>
               <dt className="text-xs uppercase tracking-wide text-muted-foreground">Email</dt>
               <dd className="text-foreground">{profile.email}</dd>

@@ -817,7 +817,7 @@ export const NoPagoDesdeElMenu: Story = {
   play: async ({ args }) => {
     const dialog = await openDialog()
     const menu = await openMenu(dialog)
-    await userEvent.click(menu.getByRole('menuitem', { name: 'No pagó' }))
+    await userEvent.click(menu.getByRole('menuitem', { name: /^No pagó/ }))
 
     const confirm = await within(document.body).findByRole('dialog', { name: /¿No pagó/ })
     await expect(confirm).toHaveTextContent(/El turno se cierra con lo que entró \(\$\s35\.000\)/)
@@ -839,7 +839,7 @@ export const NoPagoOcultoSiNoTermino: Story = {
   play: async () => {
     const dialog = await openDialog()
     const menu = await openMenu(dialog)
-    await expect(menu.queryByRole('menuitem', { name: 'No pagó' })).toBeNull()
+    await expect(menu.queryByRole('menuitem', { name: /^No pagó/ })).toBeNull()
   },
 }
 

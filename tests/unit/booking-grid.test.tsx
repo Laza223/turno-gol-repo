@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import type { ComponentProps } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { CourtRow } from '@/modules/courts/court.types'
+import { ADMIN_HEADER_SLOT_ID } from '@/components/layout/admin-header-slot'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 
@@ -105,7 +106,18 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  document.getElementById(ADMIN_HEADER_SLOT_ID)?.remove()
 })
+
+/**
+ * La fecha, las flechas y "Saldar varios" viven en la barra de arriba
+ * (portal): el test monta el hueco igual que el armazón del panel.
+ */
+function mountHeaderSlot() {
+  const host = document.createElement('div')
+  host.id = ADMIN_HEADER_SLOT_ID
+  document.body.appendChild(host)
+}
 
 /** Abre el ⋯ del turno (Radix: pointerdown + click; el menú va en un portal, fuera del modal). */
 async function openMenu(panel: HTMLElement) {
@@ -236,14 +248,15 @@ function renderGrid(opts?: {
 describe('BookingGrid — layout CSS Grid', () => {
   it('renderiza un header por cancha (1 y 8 canchas)', () => {
     renderGrid({ courts: [court('c1', 'Única')] })
-    expect(screen.getByText('Única')).toBeTruthy()
+    // Escritorio: "Única · F5" entero. (En el teléfono va "Única" + " · F5" en dos spans.)
+    expect(screen.getByText('Única · F5')).toBeTruthy()
     cleanup()
 
     const eight = Array.from({ length: 8 }, (_, i) => court(`c${i}`, `Cancha ${i + 1}`))
     renderGrid({ courts: eight })
     for (let i = 1; i <= 8; i++) {
       // Desde `lg` el header combina nombre y formato en una sola línea
-      // ("Cancha N · F5"); en el teléfono es "CN" solo (shortCourtName).
+      // ("Cancha N · F5"); en el teléfono es "CN · F5" (shortCourtName).
       expect(screen.getByText(`Cancha ${i} · F5`)).toBeTruthy()
     }
   })
@@ -643,7 +656,7 @@ describe('BookingGrid — panel de acciones del turno', () => {
     const panel = await screen.findByRole('dialog')
     expect(within(panel).getByRole('button', { name: 'Sumar cantina al turno' })).toBeTruthy()
     const menu = await openMenu(panel)
-    expect(menu.getByRole('menuitem', { name: 'No pagó' })).toBeTruthy()
+    expect(menu.getByRole('menuitem', { name: /^No pagó/ })).toBeTruthy()
     expect(menu.queryByRole('menuitem', { name: 'Reprogramar' })).toBeNull()
   })
 
@@ -734,6 +747,7 @@ describe('BookingGrid — modo controlado (demo en memoria)', () => {
   })
 
   it('por defecto, "Día siguiente" navega con router.push', () => {
+    mountHeaderSlot()
     renderGrid()
     fireEvent.click(screen.getAllByRole('button', { name: 'Día siguiente' })[0]!)
     expect(nav.router.push).toHaveBeenCalledWith('/grilla?date=2026-06-13')
@@ -741,6 +755,7 @@ describe('BookingGrid — modo controlado (demo en memoria)', () => {
 
   it('con onNavigateDate, "Día siguiente" lo llama y no navega', () => {
     const onNavigateDate = vi.fn()
+    mountHeaderSlot()
     renderGrid({ extra: { onNavigateDate } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Día siguiente' })[0]!)
     expect(onNavigateDate).toHaveBeenCalledWith('2026-06-13')
@@ -750,12 +765,16 @@ describe('BookingGrid — modo controlado (demo en memoria)', () => {
 
 describe('BookingGrid: "Saldar varios" y un cobro sin confirmar', () => {
   it('un turno tildado antes de quedar en duda sale de la selección', () => {
+    mountHeaderSlot()
     const owed = booking({ pending: 2_000_000, totalPaid: 0 })
     renderGrid({
       bookings: [owed],
       slotPanelActions: { ...panelActions(), settleBookingsBatchAction: vi.fn() },
     })
-    fireEvent.click(screen.getAllByRole('button', { name: /Saldar varios/ })[0]!)
+    // El turno todavía no se jugó: no hay tira de "sin cobrar", así que
+    // "Saldar varios" se prende desde el ⋯ de la barra.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver significado de los colores' }))
+    fireEvent.click(screen.getByRole('button', { name: /Saldar varios turnos/ }))
     const card = () =>
       within(screen.getByTestId('booking-grid')).getByRole('button', { name: /Tomás García/ })
     fireEvent.click(card())

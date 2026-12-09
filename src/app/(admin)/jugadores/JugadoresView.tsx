@@ -1,14 +1,9 @@
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Link from 'next/link'
 import { filterChipClass } from '@/components/ui/view-switch'
-import {
-  AddressBookIcon,
-  MagnifyingGlassIcon,
-  UserCheckIcon,
-  UsersIcon,
-} from '@phosphor-icons/react/ssr'
+import { MagnifyingGlassIcon, UserCheckIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { Pager } from '@/components/ui/pager'
-import { PageHeader } from '@/components/admin/PageHeader'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { ListCard, ListRow } from '@/components/ui/list-row'
 import { EmptyState } from '@/components/ui/empty-state'
 import { TONE_BADGE } from '@/lib/status-tone'
@@ -188,15 +183,10 @@ export function JugadoresView({
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      <PageHeader
-        topBar
-        title="Personas"
-        icon={<AddressBookIcon className="h-6 w-6" aria-hidden="true" />}
-      />
-
-      <div className="card-entrance" style={{ animationDelay: '80ms' }}>
-        <ClientesTabs active="/jugadores" />
-      </div>
+      {/* Encabezados (2026-12-06): "Personas · Turnos fijos" nombra la pantalla y va en la barra,
+          en el teléfono y en la compu. Personas no tiene acción principal. */}
+      <h1 className="sr-only">Personas</h1>
+      <AdminTitleBar title="Personas" nav={<ClientesTabs active="/jugadores" />} desk />
 
       <div className="card-entrance space-y-3" style={{ animationDelay: '120ms' }}>
         <form method="GET" className="relative max-w-md">

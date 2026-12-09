@@ -30,6 +30,8 @@ export type ChargeAttempt = {
   inDoubt: boolean
   /** Con qué motivo rechazaron el último reintento sin mirar la clave. */
   rejection: string | null
+  /** "No los van a pagar": al entrar el cobro, el resto se anota como "No pagó". */
+  writeOffRest?: true
 }
 
 /**

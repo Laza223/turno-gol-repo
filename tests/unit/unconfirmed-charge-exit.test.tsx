@@ -454,7 +454,9 @@ describe('descartar un cobro sin confirmar', () => {
     await waitFor(() => expect(more).toBeEnabled())
     fireEvent.pointerDown(more, { button: 0, ctrlKey: false })
     fireEvent.click(more)
-    expect(await screen.findByRole('menuitem', { name: 'Marcar como saldado' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('menuitem', { name: 'Ya lo pagó antes (mes o pack)' }),
+    ).toBeInTheDocument()
     view.unmount()
     render(modal(actions))
     expect(retryButton()).toBeNull()
@@ -578,7 +580,7 @@ describe('/reservas/[id] con un cobro sin confirmar', () => {
     render(page(actions))
     expect(retryButton()).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Cerrar' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Marcar como saldado' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ya lo pagó antes (mes o pack)' })).toBeNull()
   })
 
   it('hasta que llegan los datos nuevos no se puede volver a cobrar', async () => {

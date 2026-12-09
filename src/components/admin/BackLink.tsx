@@ -21,6 +21,8 @@ type Props = {
    * superior del teléfono (`AdminTitleBar`).
    */
   iconOnly?: boolean
+  /** Clases propias del link con texto (la barra de la compu, `AdminTitleBar`). */
+  className?: string
 }
 
 /**
@@ -34,7 +36,7 @@ type Props = {
 export const BACK_ICON_CLASS =
   '-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'
 
-export function BackLink({ href, children, smart = false, iconOnly = false }: Props) {
+export function BackLink({ href, children, smart = false, iconOnly = false, className }: Props) {
   const router = useRouter()
 
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -62,7 +64,10 @@ export function BackLink({ href, children, smart = false, iconOnly = false }: Pr
     <Link
       href={href}
       onClick={handleClick}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+      className={
+        className ??
+        'inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors'
+      }
     >
       <CaretLeftIcon className="h-4 w-4" aria-hidden /> {children}
     </Link>

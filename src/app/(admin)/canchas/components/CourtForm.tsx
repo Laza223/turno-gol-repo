@@ -3,7 +3,7 @@
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
-import { CaretLeftIcon, CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
+import { CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { CourtRow, PricingRule } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -349,24 +349,14 @@ export function CourtForm({
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 lg:space-y-5">
+      {/* Encabezados (2026-12-06): "‹ Canchas / Nombre" va en la barra, en el teléfono y en
+          la compu; el `<h1>` queda para el lector de pantalla. */}
       <AdminTitleBar
         title={isEdit ? court.name : 'Nueva cancha'}
         back={{ label: 'Canchas', onClick: cancel, disabled: isPending }}
+        desk
       />
-      <div className="space-y-2 max-lg:sr-only">
-        <button
-          type="button"
-          onClick={cancel}
-          disabled={isPending}
-          className="-ml-1 inline-flex max-lg:hidden min-h-9 items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-        >
-          <CaretLeftIcon className="h-4 w-4" aria-hidden="true" />
-          Canchas
-        </button>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-          {isEdit ? court.name : 'Nueva cancha'}
-        </h1>
-      </div>
+      <h1 className="sr-only">{isEdit ? court.name : 'Nueva cancha'}</h1>
 
       {/* Un bloque por tema (formularios, 2026-12-04): cada sección es su tarjeta. */}
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-3">

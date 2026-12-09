@@ -285,13 +285,13 @@ function SettleDialogs({
         <ConfirmDialog
           open={alreadySettledOpen}
           onOpenChange={setAlreadySettledOpen}
-          title="Marcar turno como saldado"
-          description={`${name} · ${booking.timeStart}–${booking.timeEnd}.`}
-          confirmLabel="Sí, marcar saldado"
+          title="¿Ya lo pagó antes?"
+          description={`${name} · ${booking.timeStart}–${booking.timeEnd}. Para un turno que entró en un pago del mes, un pack o un pago anterior.`}
+          confirmLabel="Sí, ya lo pagó"
           cancelLabel="Volver"
           consequences={[
             'El turno queda en $ 0 por cobrar.',
-            'No suma plata a Caja: usalo solo si ya estaba pago.',
+            'No suma plata a la caja: esa plata ya entró antes.',
             'Podés deshacerlo después.',
           ]}
           onConfirm={onConfirmAlreadySettled}

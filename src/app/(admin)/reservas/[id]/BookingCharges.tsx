@@ -72,6 +72,7 @@ export default function BookingCharges({
     setError,
     mode,
     retryTotal,
+    retryWriteOffCents,
     retryRejection,
     retryUnconfirmedCharge,
     discardUnconfirmedCharge,
@@ -183,6 +184,7 @@ export default function BookingCharges({
       {awaitingRetry && (
         <RetryCharge
           total={retryTotal}
+          writeOffCents={retryWriteOffCents}
           rejection={retryRejection}
           isPending={isPending}
           disabled={turnLocked}

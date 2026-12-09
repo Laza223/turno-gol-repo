@@ -96,61 +96,20 @@ export function AbonadoBillingFields({
 }: Props) {
   const monthOptions = listUpcomingYearMonths(baseYearMonth, 6)
 
-  function handleModeChange(next: AbonadoBillingMode) {
-    onBillingModeChange(next)
-    if (next === 'monthly') {
-      if (agreedAmountCents == null) {
-        onAgreedAmountChange(suggestedPriceCents != null ? suggestedPriceCents * 4 : 0)
-      }
-      if (initialSettlement === 'caja') {
-        const target =
-          agreedAmountCents ?? (suggestedPriceCents != null ? suggestedPriceCents * 4 : 0)
-        onChargeLinesChange([newChargeLine(target > 0 ? target : null, 'cash')])
-      }
-    } else if (next === 'pack') {
-      const unit = pricePerSessionCents ?? suggestedPriceCents ?? 0
-      const total = unit > 0 ? unit * packCredits : null
-      onAgreedAmountChange(total)
-      if (initialSettlement === 'later') {
-        onInitialSettlementChange('caja')
-      }
-      onChargeLinesChange([newChargeLine(total, 'cash')])
-    } else {
-      onInitialSettlementChange('later')
-    }
-  }
-
-  function handlePackCount(nextCount: number) {
-    const safe = Math.max(1, Math.min(52, Math.trunc(nextCount) || 1))
-    onPackCreditsChange(safe)
-    const unit = pricePerSessionCents ?? suggestedPriceCents ?? 0
-    if (unit > 0) {
-      const nextTotal = unit * safe
-      onAgreedAmountChange(nextTotal)
-      if (initialSettlement === 'caja') {
-        onChargeLinesChange([newChargeLine(nextTotal, chargeLines[0]?.method ?? 'cash')])
-      }
-    }
-  }
-
-  function handleAgreedChange(cents: number | null) {
-    onAgreedAmountChange(cents)
-    if (initialSettlement === 'caja' && chargeLines.length <= 1) {
-      onChargeLinesChange([newChargeLine(cents, chargeLines[0]?.method ?? 'cash')])
-    }
-  }
-
-  function handleInitialSettlement(next: InitialSettlementMode) {
-    onInitialSettlementChange(next)
-    if (next === 'caja') {
-      onChargeLinesChange([
-        newChargeLine(
-          agreedAmountCents && agreedAmountCents > 0 ? agreedAmountCents : null,
-          chargeLines[0]?.method ?? 'cash',
-        ),
-      ])
-    }
-  }
+  const { handleModeChange, handlePackCount, handleAgreedChange, handleInitialSettlement } =
+    useAbonadoBilling({
+      onBillingModeChange,
+      pricePerSessionCents,
+      suggestedPriceCents,
+      agreedAmountCents,
+      onAgreedAmountChange,
+      initialSettlement,
+      onInitialSettlementChange,
+      packCredits,
+      onPackCreditsChange,
+      chargeLines,
+      onChargeLinesChange,
+    })
 
   // Formularios (2026-12-04): rótulo arriba, ayuda debajo y sin cajas adentro del bloque; el
   // mes y el pack suman sus campos sueltos debajo de "¿Cómo paga?".
@@ -363,4 +322,97 @@ export function AbonadoBillingFields({
       )}
     </div>
   )
+}
+
+/**
+ * Las reglas de "Cómo paga" (por cada turno, por mes o pack), sin la pantalla: el formulario de
+ * `/abonados/nuevo` (`AbonadoBillingFields`) y la Nueva reserva (`CompactBillingFields`) las
+ * comparten, así que el mes propone 4 turnos, el pack se cobra o se marca pago al crearlo, y
+ * volver a "por cada turno" deja el cobro para después en los dos lados por igual.
+ *
+ * `chargeLines`/`onChargeLinesChange` son opcionales: la Nueva reserva cobra con un solo medio
+ * (decisión del dueño, 2026-12-06) y arma la línea al confirmar.
+ */
+export function useAbonadoBilling({
+  onBillingModeChange,
+  pricePerSessionCents,
+  suggestedPriceCents,
+  agreedAmountCents,
+  onAgreedAmountChange,
+  initialSettlement,
+  onInitialSettlementChange,
+  packCredits,
+  onPackCreditsChange,
+  chargeLines = [],
+  onChargeLinesChange = () => {},
+}: {
+  onBillingModeChange: (next: AbonadoBillingMode) => void
+  pricePerSessionCents: number | null
+  suggestedPriceCents: number | null
+  agreedAmountCents: number | null
+  onAgreedAmountChange: (cents: number | null) => void
+  initialSettlement: InitialSettlementMode
+  onInitialSettlementChange: (next: InitialSettlementMode) => void
+  packCredits: number
+  onPackCreditsChange: (n: number) => void
+  chargeLines?: ChargeLine[]
+  onChargeLinesChange?: (lines: ChargeLine[]) => void
+}) {
+  function handleModeChange(next: AbonadoBillingMode) {
+    onBillingModeChange(next)
+    if (next === 'monthly') {
+      if (agreedAmountCents == null) {
+        onAgreedAmountChange(suggestedPriceCents != null ? suggestedPriceCents * 4 : 0)
+      }
+      if (initialSettlement === 'caja') {
+        const target =
+          agreedAmountCents ?? (suggestedPriceCents != null ? suggestedPriceCents * 4 : 0)
+        onChargeLinesChange([newChargeLine(target > 0 ? target : null, 'cash')])
+      }
+    } else if (next === 'pack') {
+      const unit = pricePerSessionCents ?? suggestedPriceCents ?? 0
+      const total = unit > 0 ? unit * packCredits : null
+      onAgreedAmountChange(total)
+      if (initialSettlement === 'later') {
+        onInitialSettlementChange('caja')
+      }
+      onChargeLinesChange([newChargeLine(total, 'cash')])
+    } else {
+      onInitialSettlementChange('later')
+    }
+  }
+
+  function handlePackCount(nextCount: number) {
+    const safe = Math.max(1, Math.min(52, Math.trunc(nextCount) || 1))
+    onPackCreditsChange(safe)
+    const unit = pricePerSessionCents ?? suggestedPriceCents ?? 0
+    if (unit > 0) {
+      const nextTotal = unit * safe
+      onAgreedAmountChange(nextTotal)
+      if (initialSettlement === 'caja') {
+        onChargeLinesChange([newChargeLine(nextTotal, chargeLines[0]?.method ?? 'cash')])
+      }
+    }
+  }
+
+  function handleAgreedChange(cents: number | null) {
+    onAgreedAmountChange(cents)
+    if (initialSettlement === 'caja' && chargeLines.length <= 1) {
+      onChargeLinesChange([newChargeLine(cents, chargeLines[0]?.method ?? 'cash')])
+    }
+  }
+
+  function handleInitialSettlement(next: InitialSettlementMode) {
+    onInitialSettlementChange(next)
+    if (next === 'caja') {
+      onChargeLinesChange([
+        newChargeLine(
+          agreedAmountCents && agreedAmountCents > 0 ? agreedAmountCents : null,
+          chargeLines[0]?.method ?? 'cash',
+        ),
+      ])
+    }
+  }
+
+  return { handleModeChange, handlePackCount, handleAgreedChange, handleInitialSettlement }
 }

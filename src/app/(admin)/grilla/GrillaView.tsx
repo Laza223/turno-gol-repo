@@ -129,6 +129,8 @@ export function GrillaView({
         closesNextDay={gridProps.closesNextDay}
         action={gridProps.action}
         createAbonadoAction={gridProps.createAbonadoAction}
+        createMultiDateEventAction={gridProps.createMultiDateEventAction}
+        createDayBlockAction={gridProps.createDayBlockAction}
         checkAvailabilityAction={gridProps.checkAvailabilityAction}
         searchPlayersAction={gridProps.searchPlayersAction}
         slotPanelActions={gridProps.slotPanelActions}
@@ -164,6 +166,7 @@ export function GrillaView({
                 onMutated={args.onMutated}
                 onOpenBooking={args.onOpenBooking}
                 onClose={args.onClose}
+                onPickMany={args.onPickMany}
               />
             )
           : undefined

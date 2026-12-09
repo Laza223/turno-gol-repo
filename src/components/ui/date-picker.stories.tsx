@@ -52,7 +52,7 @@ export const CalendarioAbierto: Story = {
     // waitFor (no un findBy suelto): recién montado, el fade-in-0 de Radix puede
     // dejar opacity:0 en el primer tick y toBeVisible() lo agarra en falso negativo.
     const body = within(canvasElement.ownerDocument.body)
-    await waitFor(() => expect(body.getByText('marzo de 2026')).toBeVisible())
+    await waitFor(() => expect(body.getByText('Marzo de 2026')).toBeVisible())
     await expect(body.getByRole('button', { name: '20' })).toBeVisible()
   },
 }
@@ -79,7 +79,7 @@ export const NavegarMesYElegir: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Seleccionar fecha' }))
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: 'Mes siguiente' }))
-    await waitFor(() => expect(body.getByText('abril de 2026')).toBeVisible())
+    await waitFor(() => expect(body.getByText('Abril de 2026')).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: '10' }))
     await expect(canvas.getByText('10/04/2026')).toBeVisible()
   },

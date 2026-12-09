@@ -350,8 +350,19 @@ function goneCopy(
       },
     }
   }
-  // Dado por perdido: sin saldo, pero lo que falta NO se cobró.
-  if (writtenOffCents > 0) return { booking: { ...closed, writtenOff: writtenOffCents } }
+  // Dado por perdido: sin saldo, pero lo que falta NO se cobró. Si vino con un cobro
+  // en el mismo toque ("No los van a pagar", G9), lo que se vio faltar y no se perdió
+  // es lo que entró: sin eso diría "Cobrado" con el monto de antes del cobro.
+  if (writtenOffCents > 0) {
+    const charged = Math.max(0, (booking.pending ?? 0) - writtenOffCents)
+    return {
+      booking: {
+        ...closed,
+        writtenOff: writtenOffCents,
+        totalPaid: (booking.totalPaid ?? 0) + charged,
+      },
+    }
+  }
   if (paidInFull) {
     const totalPaid = (booking.totalPaid ?? 0) + (booking.pending ?? 0)
     return { booking: { ...closed, totalPaid } }

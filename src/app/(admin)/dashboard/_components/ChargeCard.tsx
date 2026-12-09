@@ -9,11 +9,11 @@ import {
 } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
-import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
-import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
+import { ChargeCardOtherAmount } from './ChargeCardOtherAmount'
+import { chargeSplit, retryChargeLabel } from '@/components/booking/slot-panel/charge-copy'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
@@ -64,14 +64,13 @@ export function ChargeCard({
   /** Avisa si esta tarjeta tiene un cobro en curso (o esperando sus datos nuevos). */
   onBusyChange?: (bookingId: string, busy: boolean) => void
   /**
-   * Hueco para acciones extra bajo "Cobrar" (p. ej. "No pagó"). `disabled` mientras
-   * hay un cobro en curso o sin confirmar.
+   * Hueco para un link más al lado de "Otro monto" (p. ej. "No pagó"). `disabled`
+   * mientras hay un cobro en curso o sin confirmar.
    */
   extraActions?: (disabled: boolean) => ReactNode
 }) {
   const [method, setMethod] = useState<MethodKey>('cash')
   const [otherOpen, setOtherOpen] = useState(false)
-  const [otherCents, setOtherCents] = useState<number | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   // La plata del turno cuando se mandó el último cobro: mientras no cambie, los
   // datos nuevos todavía no llegaron. Se compara por plata y no por identidad del
@@ -104,11 +103,10 @@ export function ChargeCard({
         discarded,
       })
       setOtherOpen(false)
-      setOtherCents(null)
       onMutated()
     },
   })
-  const { isPending, isSubmitting, error, mode, pending, retryTotal } = charges
+  const { isPending, isSubmitting, error, mode, pending, retryTotal, retryWriteOffCents } = charges
   const slide = useSlideRound(isPending)
 
   // Avisa al diálogo que hay un cobro en curso: no se puede cerrar a la mitad. Tras
@@ -173,21 +171,9 @@ export function ChargeCard({
   const locked = isPending || awaiting
   const blocked = locked || retryTotal !== null
   const shown = localError ?? error
-
-  /** `false` = no se mandó: el deslizable vuelve al principio y el error lo muestra la tarjeta. */
-  function submitOther(): boolean {
-    if (otherCents === null || otherCents <= 0) {
-      setLocalError('Ingresá cuánto se cobra.')
-      return false
-    }
-    if (otherCents > pending) {
-      setLocalError(`Ese monto supera lo que falta (${formatArs(pending)}).`)
-      return false
-    }
-    setLocalError(null)
-    charges.submitPartialCharge(otherCents, method)
-    return true
-  }
+  // Todas las tarjetas ya terminaron: con las acciones cableadas, "Otro monto" de menos
+  // pregunta qué pasa con el resto, igual que el turno (G9).
+  const canWriteOffRest = Boolean(actions.writeOffBookingAction && actions.undoWriteOffAction)
 
   return (
     <div
@@ -221,8 +207,10 @@ export function ChargeCard({
         <div className="flex flex-col gap-2">
           {split.canSplitShare && split.shareCents !== null && (
             // Un toque por jugador: deslizar diez veces cansa (decisión 2026-12-03).
+            // Blanco (G8): en la tarjeta, verde es solo "Cobrar".
             <Button
               type="button"
+              variant="outline"
               disabled={blocked}
               onClick={() => {
                 setLocalError(null)
@@ -251,30 +239,18 @@ export function ChargeCard({
       )}
 
       {otherOpen && !retryTotal && (
-        <div className="flex flex-col gap-2">
-          <MoneyInput
-            valueCents={otherCents}
-            onValueChange={(cents) => {
-              setLocalError(null)
-              setOtherCents(cents)
-            }}
-            minCents={1}
-            placeholder="Monto"
-            disabled={blocked}
-            aria-label={`Otro monto para ${name}`}
-            className="h-11 md:h-10"
-          />
-          <SlideToConfirm
-            key={`otro-${slide.round}`}
-            label={`Cobrar ${otherCents ? formatArs(otherCents) : 'este monto'}`}
-            icon={<MoneyIcon aria-hidden className="size-4.5" />}
-            disabled={blocked || !otherCents}
-            onConfirm={() => {
-              slide.arm()
-              return submitOther()
-            }}
-          />
-        </div>
+        <ChargeCardOtherAmount
+          name={name}
+          pendingCents={pending}
+          disabled={blocked}
+          slideRound={slide.round}
+          canWriteOffRest={canWriteOffRest}
+          onError={setLocalError}
+          onArm={slide.arm}
+          onSubmit={(cents, writeOffRest) =>
+            charges.submitPartialCharge(cents, method, undefined, writeOffRest)
+          }
+        />
       )}
 
       {retryTotal !== null && (
@@ -292,31 +268,33 @@ export function ChargeCard({
             className="w-full"
           >
             {!isPending && <ArrowClockwiseIcon aria-hidden />}
-            {isPending ? 'Cobrando…' : `Reintentar cobro de ${formatArs(retryTotal)}`}
+            {isPending ? 'Cobrando…' : retryChargeLabel(retryTotal, retryWriteOffCents)}
           </Button>
           <DiscardRetry disabled={locked} onDiscard={charges.discardUnconfirmedCharge} />
         </>
       )}
 
-      {extraActions?.(blocked)}
-
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        {mode !== null && !retryTotal ? (
-          <Button
-            type="button"
-            variant="link"
-            disabled={blocked}
-            aria-expanded={otherOpen}
-            onClick={() => {
-              setLocalError(null)
-              setOtherOpen((v) => !v)
-            }}
-          >
-            Otro monto
-          </Button>
-        ) : (
-          <span />
-        )}
+      {/* G8: los links chicos abajo, "Otro monto" y "No pagó" en un renglón. */}
+      <div className="flex flex-col items-start gap-1">
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-3">
+          {mode !== null && !retryTotal ? (
+            <Button
+              type="button"
+              variant="link"
+              disabled={blocked}
+              aria-expanded={otherOpen}
+              onClick={() => {
+                setLocalError(null)
+                setOtherOpen((v) => !v)
+              }}
+            >
+              Otro monto
+            </Button>
+          ) : (
+            <span />
+          )}
+          {extraActions?.(blocked)}
+        </div>
         <Button type="button" variant="link" disabled={locked} onClick={onOpenFull}>
           Ver todo el turno
         </Button>

@@ -15,8 +15,11 @@ import { PaymentsList } from '@/components/booking/slot-panel/PaymentsList'
 import {
   QuickChargeCta,
   QuickChargeFields,
+  QuickChargeRest,
   useQuickChargeForm,
 } from '@/components/booking/slot-panel/QuickCharge'
+import { withRestLost } from '@/components/booking/slot-panel/quick-charge'
+import { retryChargeLabel } from '@/components/booking/slot-panel/charge-copy'
 import { VoidChargeDialog } from '@/components/booking/slot-panel/VoidChargeDialog'
 import { WriteOffConfirm } from '@/components/booking/slot-panel/WriteOffButton'
 import { slotGates } from '@/components/booking/slot-panel/slot-gates'
@@ -24,7 +27,6 @@ import type { BookingChargeEntry, SlotPanelActions } from '@/components/booking/
 import { gridSlotVisual } from '@/lib/booking/slot-visual'
 import { hasEndedAt, whenLabel } from '@/lib/dashboard/today-board'
 import { rowDisplayName } from '@/lib/dashboard/day-bookings'
-import { formatArs } from '@/lib/format'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { SettlementOutcome } from '@/modules/settlements/settlement.types'
 import type { CourtPricingData } from '@/modules/courts/court.types'
@@ -217,6 +219,7 @@ export function HoyChargeModal({
     setError,
     mode,
     retryTotal,
+    retryWriteOffCents,
     retryRejection,
     retryUnconfirmedCharge,
     discardUnconfirmedCharge,
@@ -243,6 +246,7 @@ export function HoyChargeModal({
     onRejected: (reason) => (onChargeRejected ? onChargeRejected(booking.id, reason) : onMutated()),
     resetLastId: () => setLastId(null),
     onPaidInFull,
+    onWrittenOff,
     withConsumos: true,
     withHistory: true,
   })
@@ -337,6 +341,13 @@ export function HoyChargeModal({
         }
       : null
 
+  // "¿Y los $ X que faltan?" (G9): un pago de menos en un turno ya jugado. Sin cantina
+  // anotada: el "No pagó" es de la cancha, y la cantina se salda entera o espera.
+  const restCents = form.plan.kind === 'partial' ? cancha - form.plan.total : 0
+  const offerRest = Boolean(writeOffActions) && mode !== null && canteenCents === 0 && restCents > 0
+  const restLost = offerRest && form.rest === 'lost'
+  const ctaPlan = restLost ? withRestLost(form.plan, restCents) : form.plan
+
   const menuItems: HoyChargeMenuItems = {
     writeOff: writeOffActions && cancha > 0 ? { onSelect: () => setWriteOffOpen(true) } : undefined,
     markSettled: canMarkAlreadySettled
@@ -375,7 +386,7 @@ export function HoyChargeModal({
   function charge(): boolean {
     if (turnLocked || consumosLoading) return false
     form.noteSubmitted()
-    return submitQuickCharge(form.plan, form.method)
+    return submitQuickCharge(form.plan, form.method, restLost)
   }
 
   async function onConfirmNoShow() {
@@ -432,7 +443,7 @@ export function HoyChargeModal({
     if (!res.success) return { success: false, error: res.error }
     onSettled?.(res)
     setLastId(null)
-    toast({ title: 'Turno marcado como saldado', variant: 'success' })
+    toast({ title: 'Anotado: ya lo pagó antes', variant: 'success' })
     onMutated()
     return { success: true }
   }
@@ -507,7 +518,11 @@ export function HoyChargeModal({
             menu={
               // Sin saber cómo se cerró el turno no se ofrece cambiarlo (se mira en la Grilla).
               view === 'charge' && !exitUnconfirmed && hasMenuItems(menuItems) ? (
-                <HoyChargeModalMenu items={menuItems} disabled={turnLocked} />
+                <HoyChargeModalMenu
+                  items={menuItems}
+                  disabled={turnLocked}
+                  writeOffCents={cancha}
+                />
               ) : undefined
             }
           />
@@ -593,6 +608,16 @@ export function HoyChargeModal({
                     disabled={turnLocked || consumosLoading}
                     idPrefix={`hoy-cobro-${booking.id}`}
                     onSubmit={() => void charge()}
+                    slideOnly={restLost}
+                  />
+                )}
+
+                {showCharge && offerRest && (
+                  <QuickChargeRest
+                    value={form.rest}
+                    onChange={form.setRest}
+                    restCents={restCents}
+                    disabled={turnLocked || consumosLoading}
                   />
                 )}
 
@@ -611,7 +636,7 @@ export function HoyChargeModal({
                       className="w-full"
                     >
                       {!isPending && <ArrowClockwiseIcon aria-hidden />}
-                      {isPending ? 'Cobrando...' : `Reintentar cobro de ${formatArs(retryTotal)}`}
+                      {isPending ? 'Cobrando...' : retryChargeLabel(retryTotal, retryWriteOffCents)}
                     </Button>
                     <DiscardRetry disabled={locked} onDiscard={discardUnconfirmedCharge} />
                   </>
@@ -641,10 +666,11 @@ export function HoyChargeModal({
               {error && <Notice tone="error">{error}</Notice>}
               {showCharge && (
                 <QuickChargeCta
-                  plan={form.plan}
+                  plan={ctaPlan}
                   isPending={isPending}
                   disabled={turnLocked || consumosLoading}
                   onConfirm={charge}
+                  slide={restLost}
                 />
               )}
               {next && !settled && !exitUnconfirmed && (

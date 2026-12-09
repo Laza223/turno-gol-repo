@@ -191,9 +191,11 @@ test.describe('Admin mobile smoke', () => {
     await expect(page.getByTestId('booking-grid')).toBeVisible()
     await expect(page.getByTestId('booking-day-list')).toHaveCount(0)
 
-    // La navegación del día vive arriba de la matriz, donde llega el pulgar.
-    await expect(page.getByRole('button', { name: 'Día anterior' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Día siguiente' })).toBeVisible()
+    // La fecha y la vista viven en la barra de arriba (sin flechas en el
+    // celular: la fecha abre la semana y "Ir a otra fecha").
+    await expect(page.getByRole('button', { name: /Elegir otra fecha/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Cambiar vista/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Día anterior' })).toBeHidden()
 
     // La matriz scrollea adentro suyo: el body nunca desborda a lo ancho.
     const noBodyOverflow = await page.evaluate(

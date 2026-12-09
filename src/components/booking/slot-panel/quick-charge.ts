@@ -194,6 +194,12 @@ export function planQuickCharge(input: {
   )
 }
 
+/** El plan del botón con "No los van a pagar": cobra lo puesto y cierra el turno. */
+export function withRestLost(plan: QuickChargePlan, restCents: number): QuickChargePlan {
+  if (plan.kind !== 'partial') return plan
+  return { ...plan, label: `Cobrar ${formatArs(plan.total)} · no pagó ${formatArs(restCents)}` }
+}
+
 function cobrarLabel(amountCents: number, faltaCents: number): string {
   return amountCents >= faltaCents
     ? `Cobrar ${formatArs(amountCents)}`

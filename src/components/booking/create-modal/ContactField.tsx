@@ -5,6 +5,8 @@ import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PhoneInput } from '@/components/ui/phone-input'
+import { cn } from '@/lib/utils'
+import { WHO_GRID } from './styles'
 import type { PlayerSearchResult } from '@/modules/players/player-search.service'
 
 /**
@@ -52,7 +54,7 @@ export const ContactField = forwardRef<HTMLInputElement, Props>(function Contact
   const open = results.length > 0 && !playerId
 
   return (
-    <div className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2">
+    <div className={cn(WHO_GRID, 'gap-y-4')}>
       <div className="relative space-y-1.5">
         <Label htmlFor={nameId}>{nameLabel}</Label>
         <Input

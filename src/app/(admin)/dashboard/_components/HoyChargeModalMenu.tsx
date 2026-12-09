@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { formatArs } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
 import type { HoyChargeMenuItems, Item } from './hoy-charge-menu-items'
 
@@ -31,9 +32,12 @@ import type { HoyChargeMenuItems, Item } from './hoy-charge-menu-items'
 export function HoyChargeModalMenu({
   items,
   disabled,
+  writeOffCents,
 }: {
   items: HoyChargeMenuItems
   disabled: boolean
+  /** Lo que se resignaría con "No pagó": va en el texto, para no tocarlo a ciegas. */
+  writeOffCents?: number
 }) {
   const row = (item: Item | undefined, icon: React.ReactNode, label: string, danger = false) =>
     item?.onSelect ? (
@@ -65,15 +69,21 @@ export function HoyChargeModalMenu({
         <DotsThreeIcon aria-hidden className="h-5 w-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
-        {row(items.writeOff, <MinusCircleIcon aria-hidden className={iconClass} />, 'No pagó')}
+        {row(
+          items.writeOff,
+          <MinusCircleIcon aria-hidden className={iconClass} />,
+          writeOffCents ? `No pagó ${formatArs(writeOffCents)}` : 'No pagó',
+        )}
+        {/* "Saldado" no se entendía (dueño, 2026-12-06): se dice qué pasó. */}
         {row(
           items.markSettled,
           <ChecksIcon aria-hidden className={iconClass} />,
-          'Marcar como saldado',
+          'Ya lo pagó antes (mes o pack)',
         )}
         {row(
           items.undoSettled,
           <ArrowUUpLeftIcon aria-hidden className={iconClass} />,
+          // Abre "Deshacer saldado", que también deshace un "Saldar varios".
           'Deshacer saldado',
         )}
         {row(

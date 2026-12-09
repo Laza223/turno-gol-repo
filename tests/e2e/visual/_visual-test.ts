@@ -66,9 +66,14 @@ export async function assertDevOverlayHookExists(page: Page): Promise<void> {
  * que hay que esperar explícitamente en vez de confiar en el orden.
  */
 export async function waitForHeaderSlot(page: Page): Promise<void> {
-  await expect(page.getByRole('navigation', { name: 'Vistas de la grilla' })).toBeVisible({
-    timeout: 15_000,
-  })
+  // Escritorio: el segmento "Día · Semana · Lista". Celular: el menú de vista
+  // (rediseño mobile, 2026-12-07). Los dos están en el DOM; se ve uno.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Vistas de la grilla' })
+      .or(page.getByRole('button', { name: /Cambiar vista/ }))
+      .filter({ visible: true }),
+  ).toBeVisible({ timeout: 15_000 })
   // La fecha centrada de la barra (rediseño "Entra entera", 2026-09-25). La
   // semana ya no vive en la barra sino en el popover de esta fecha.
   await expect(page.getByRole('button', { name: /Elegir otra fecha$/ })).toBeVisible({

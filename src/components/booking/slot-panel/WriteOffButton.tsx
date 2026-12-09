@@ -89,20 +89,26 @@ export function WriteOffConfirm({
 export function WriteOffButton({
   disabled = false,
   className,
+  variant = 'outline',
   ...props
-}: WriteOffProps & { disabled?: boolean; className?: string }) {
+}: WriteOffProps & {
+  disabled?: boolean
+  className?: string
+  /** `link`: chico, al lado de "Otro monto" (Cobrar varios, G8). */
+  variant?: 'outline' | 'link'
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      {/* Contorno fino (3B): secundario, abre la confirmación. */}
+      {/* Contorno fino (3B) o link: secundario, abre la confirmación. */}
       <Button
         type="button"
-        variant="outline"
+        variant={variant}
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className={cn('w-full', className)}
+        className={cn(variant === 'outline' && 'w-full', className)}
       >
-        <MinusCircleIcon aria-hidden />
+        {variant === 'outline' && <MinusCircleIcon aria-hidden />}
         No pagó
       </Button>
       <WriteOffConfirm open={open} onOpenChange={setOpen} {...props} />

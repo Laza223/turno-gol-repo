@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { court, courtFutbol7, openingHours } from '@/test/fixtures'
 import { CourtForm } from './CourtForm'
+import { withAdminHeader } from '@/test/storybook/with-admin-header'
 
 const HOURS = openingHours()
 
@@ -14,6 +15,7 @@ const meta = {
   title: 'Admin/Canchas/CourtForm',
   component: CourtForm,
   parameters: { layout: 'padded' },
+  decorators: [withAdminHeader],
   args: {
     court: null,
     openingHours: HOURS,

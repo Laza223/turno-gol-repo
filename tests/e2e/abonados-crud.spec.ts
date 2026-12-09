@@ -37,19 +37,20 @@ const COURT_ID = '00000000-0000-4000-8000-000000000010'
 const COURT_NAME = 'Cancha E2E 1'
 const STAFF_USER_ID = '00000000-0000-4000-8000-000000000003'
 
+// Con mayúscula, como el encabezado del calendario ("Septiembre de 2026", MonthGrid).
 const MONTH_NAMES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
 ]
 
 /**

@@ -9,6 +9,7 @@ import { hhmmToMins } from '@/shared/time/operating-day'
 import { reservaHasEnded, reservaIsLive } from './status-visual'
 import { agendaMoneyCell } from './money-line'
 import type { ReservaListRow } from './queries'
+import { clientName } from './client-name'
 
 // Función aparte, no `Date.now()` directo en el cuerpo del componente:
 // react-compiler marca como impura una llamada directa a un builtin conocido
@@ -17,11 +18,6 @@ import type { ReservaListRow } from './queries'
 // Component: no hace falta un reloj reactivo, `Date.now()` en el server alcanza.
 function nowMs(): number {
   return Date.now()
-}
-
-function clientName(booking: Pick<ReservaListRow, 'playerName' | 'guestName' | 'type'>): string {
-  if (booking.type === 'block') return 'Bloqueo'
-  return booking.playerName ?? booking.guestName ?? 'Sin nombre'
 }
 
 /**

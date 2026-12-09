@@ -511,6 +511,66 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Teclado del celular (iOS 26, Safari y Chrome: en iPhone los dos son WebKit).
+
+   1) La franja de atrás de los íconos de autocompletar (llave, tarjeta, ubicación). Esos íconos
+      son del sistema y del navegador: ninguna página los puede sacar (`autocomplete="off"` no los
+      apaga). Lo que sí es nuestro es la franja de unos 70 px donde flotan: WebKit la pinta con el
+      color del lienzo (el fondo de `html` y `body`), no con la página. Si ese color no es el de la
+      página, se ve un rectángulo pegado al teclado. Por eso el lienzo va del color de la página:
+      el alta es siempre oscura y el portal tiene su propio fondo.
+
+   2) Lo fijo se corre del medio mientras se escribe. Con el teclado abierto, el header flotante
+      tapa el campo (el navegador sube la página para mostrarlo, pero no sabe que hay un header
+      encima), y una barra fija de abajo se sube arriba de los íconos y forma, con la franja, un
+      bloque que se come media pantalla. Encima, mientras el teclado sube o baja, WebKit dibuja lo
+      fijo en cualquier lado. Lo marcado con `data-hide-while-typing` se esconde al tocar un campo
+      y vuelve recién cuando el teclado ya bajó (la demora de 280 ms es esa animación). Mismo
+      criterio que la barra del portal (`.portal-tabbar`, §5.7). En el alta, Enter es "Siguiente".
+
+   Solo en el celular (`width < 48rem`, el complemento de `md:`): desde ahí la barra del alta
+   fluye con el contenido y no hay que esconder nada. */
+html:has(.signup-frame),
+html:has(.signup-frame) body {
+  background-color: #020617;
+}
+html:has([data-portal-glass]),
+html:has([data-portal-glass]) body {
+  background-color: var(--portal-bg);
+}
+@media (width < 48rem) {
+  [data-hide-while-typing] {
+    transition:
+      opacity 160ms ease-out 280ms,
+      visibility 0s 280ms;
+  }
+  html:has(
+      :is(
+        input:not(
+          [type='checkbox'],
+          [type='radio'],
+          [type='range'],
+          [type='color'],
+          [type='file'],
+          [type='submit'],
+          [type='button'],
+          [type='reset']
+        ),
+        textarea,
+        select,
+        [contenteditable]:not([contenteditable='false'])
+      ):focus
+    )
+    [data-hide-while-typing] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 100ms ease-in,
+      visibility 0s 100ms;
+  }
+}
+
 /* Field texture shell — layout wrapper del panel admin. Theme-adaptive:
    light = campo slate claro con gradiente diagonal + glows emerald + grid sutil;
    dark = campo slate-900 profundo con glows emerald más intensos.

@@ -83,6 +83,9 @@ export function AdminBottomNav({
       // PlayerBottomNav.
       // Los cartelitos del teléfono se paran arriba de esta barra (globals.css, "Avisos del panel").
       data-admin-bottom-nav=""
+      // Con el teclado abierto se subía arriba de los íconos de autocompletar: se corre mientras
+      // se escribe (globals.css, "Teclado del celular").
+      data-hide-while-typing=""
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {primary.map((item, index) => {

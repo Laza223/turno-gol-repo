@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 /**
@@ -63,7 +63,7 @@ export function Pager(props: PagerProps) {
   const step = (dir: 'prev' | 'next') => {
     const enabled = dir === 'prev' ? hasPrev : hasNext
     const text = dir === 'prev' ? 'Anteriores' : 'Siguientes'
-    const Icon = dir === 'prev' ? ChevronLeft : ChevronRight
+    const Icon = dir === 'prev' ? CaretLeftIcon : CaretRightIcon
     const content = (
       <>
         {dir === 'prev' && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}

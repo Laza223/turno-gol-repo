@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import { matchTypeLabel } from '@/modules/rival/rival-display'
 import type { RivalPublicMatch, RivalRosterEntry } from '@/modules/rival/rival.types'
@@ -203,7 +203,7 @@ export function EndedLinks({
     <>
       {signedIn && isOrganizer && (
         <Link href={`/rival/nuevo?desde=${matchId}`} className={RIVAL_ACTION}>
-          <Plus className="size-4" aria-hidden />
+          <PlusIcon className="size-4" aria-hidden />
           Armar el del {repeatDay} que viene
         </Link>
       )}

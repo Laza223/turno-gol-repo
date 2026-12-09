@@ -4,7 +4,7 @@ import { FormField } from '@/components/ui/form-field'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
-import { ArrowRight, Banknote, X } from 'lucide-react'
+import { ArrowRightIcon, MoneyIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -117,7 +117,7 @@ export function FiadosList({
                   botón: el primer toque no debería obligar a leer la fila. */}
               <div className="grid grid-cols-2 gap-2.5">
                 <Button type="button" variant="destructive" onClick={() => setCancelingTab(tab)}>
-                  <X aria-hidden />
+                  <XIcon aria-hidden />
                   Anular
                 </Button>
                 <Button
@@ -126,7 +126,7 @@ export function FiadosList({
                   onClick={() => setSettlingTab(tab)}
                   className="h-auto min-h-12 whitespace-normal pl-1.5 leading-tight tabular-nums md:h-auto md:min-h-10 md:pl-1 [&>svg]:size-9 [&>svg]:rounded-full [&>svg]:bg-primary [&>svg]:p-2 [&>svg]:text-primary-foreground md:[&>svg]:size-8 md:[&>svg]:p-[7px]"
                 >
-                  <ArrowRight aria-hidden strokeWidth={2.5} />
+                  <ArrowRightIcon aria-hidden />
                   Cobrar {formatArs(tab.totalAmount)}
                 </Button>
               </div>
@@ -302,7 +302,7 @@ function SettleTabDialog({
             {error && <Notice tone="error">{error}</Notice>}
             <SlideToConfirm
               label={`Cobrar ${tab ? formatArs(tab.totalAmount) : ''}`}
-              icon={<Banknote aria-hidden className="size-4.5" />}
+              icon={<MoneyIcon aria-hidden className="size-4.5" />}
               onConfirm={submit}
               // Mientras corre "Cobrar todo en efectivo" no se desliza otro cobro.
               disabled={isPending}
@@ -404,7 +404,7 @@ function CancelTabDialog({
           <SlideToConfirm
             tone="danger"
             label="Anular fiado"
-            icon={<X aria-hidden className="size-4.5" strokeWidth={2.5} />}
+            icon={<XIcon aria-hidden className="size-4.5" />}
             onConfirm={submit}
           />
           <Button

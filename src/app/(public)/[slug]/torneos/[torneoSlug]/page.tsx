@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { ChevronLeft } from 'lucide-react'
+import { CaretLeftIcon } from '@phosphor-icons/react/ssr'
 import { getPublicTenant } from '@/modules/tenants/public.service'
 import { isPublicPortalIndexable, canTakeOnlineBookings } from '@/modules/tenants/tenant.lifecycle'
 import { getPublicTournamentView } from '@/modules/tournaments/tournament-public.service'
@@ -49,7 +49,7 @@ export default async function TorneoPublicoPage(props: Props) {
         href={`/${tenant.slug}/torneos`}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Torneos de {tenant.name}
+        <CaretLeftIcon className="h-4 w-4" aria-hidden="true" /> Torneos de {tenant.name}
       </Link>
 
       <header className="space-y-2">

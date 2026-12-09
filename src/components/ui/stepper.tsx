@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { m } from 'motion/react'
 import { cn } from '@/lib/utils'
 
@@ -98,7 +98,7 @@ export function Stepper({ steps, current, tone = 'default', className }: Stepper
                   transition={{ type: 'spring', stiffness: 400, damping: 17 }}
                   className="flex"
                 >
-                  <Check className="h-4 w-4" aria-hidden />
+                  <CheckIcon className="h-4 w-4" aria-hidden />
                 </m.span>
               ) : (
                 step.n

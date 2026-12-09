@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { WarningIcon } from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ export default function RivalError({
 
   return (
     <PortalResult
-      icon={AlertTriangle}
+      icon={WarningIcon}
       tone="destructive"
       title="No pudimos cargar RIVAL"
       actions={

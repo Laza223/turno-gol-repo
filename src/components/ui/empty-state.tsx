@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils'
-import type { LucideIcon } from 'lucide-react'
+import type { Icon } from '@phosphor-icons/react'
 
 export interface EmptyStateProps {
-  icon?: LucideIcon
+  icon?: Icon
   illustration?: React.ReactNode // decorative inline SVG; takes precedence over icon
   title: string
   description?: string

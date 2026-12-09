@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Ban } from 'lucide-react'
+import { ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { LIST_ROW_PAD, ListRow, rowStripe, type ListRowText } from '@/components/ui/list-row'
 import { formatArs, formatTime } from '@/lib/format'
@@ -162,7 +162,7 @@ export function BookingListItem({ booking }: { booking: ReservaListRow }) {
         className="lg:hidden"
         href={`/reservas/${booking.id}`}
         ariaLabel={ariaLabel}
-        leading={isBlock ? <Ban aria-hidden className="h-4 w-4" /> : undefined}
+        leading={isBlock ? <ProhibitIcon aria-hidden className="h-4 w-4" /> : undefined}
         title={name}
         subtitle={subtitle}
         amount={amount}
@@ -195,7 +195,9 @@ export function BookingListItem({ booking }: { booking: ReservaListRow }) {
         </div>
         <div className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
-            {isBlock && <Ban aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+            {isBlock && (
+              <ProhibitIcon aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            )}
             {name}
           </span>
           {!isBlock && booking.phone && (

@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { MoreHorizontal } from 'lucide-react'
+import { DotsThreeIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -164,7 +164,7 @@ export function StaffActions({
             <DropdownMenuTrigger asChild>
               {/* Solo ícono: círculo gris (rediseño de botones 2026-12-02, tipo 10A). */}
               <Button variant="secondary" size="icon" aria-label="Opciones">
-                <MoreHorizontal aria-hidden="true" />
+                <DotsThreeIcon aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>

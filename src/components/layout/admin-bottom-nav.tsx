@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Fragment, type Ref } from 'react'
-import { MoreHorizontal, ShoppingBag } from 'lucide-react'
+import { DotsThreeIcon, ShoppingBagIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import type { StaffRole } from '@/modules/staff/roles'
 import { NO_SETUP_ALERTS, type SetupAlerts } from './setup-alerts'
@@ -134,7 +134,7 @@ export function AdminBottomNav({
             >
               {/* El círculo sobresale de la barra; el borde del color del fondo lo despega del contenido. */}
               <span className="absolute -top-6 grid h-14 w-14 place-items-center rounded-full border-4 border-background bg-foreground text-background transition-[scale] duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-95 motion-reduce:group-active:scale-100">
-                <ShoppingBag aria-hidden className="h-6 w-6" />
+                <ShoppingBagIcon aria-hidden className="h-6 w-6" />
               </span>
               <span className="truncate">Vender</span>
             </button>
@@ -152,7 +152,7 @@ export function AdminBottomNav({
         className={cn(itemClass, 'text-muted-foreground hover:text-foreground')}
       >
         <span className="relative flex">
-          <MoreHorizontal className="h-5 w-5 shrink-0" aria-hidden />
+          <DotsThreeIcon className="h-5 w-5 shrink-0" aria-hidden />
           {moreAlert && <SetupAlertDot className="absolute -right-1 -top-0.5 ring-2 ring-card" />}
         </span>
         <span className="truncate">Más</span>

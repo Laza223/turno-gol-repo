@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Link2 } from 'lucide-react'
+import { LinkSimpleIcon } from '@phosphor-icons/react/ssr'
 import AddressFinder from '@/components/geo/AddressFinder'
 import { Input } from '@/components/ui/input'
 import type { PickedAddress } from '@/modules/geo/geo.types'
@@ -161,7 +161,7 @@ export function StepComplejo({ action, defaultValues, backHref }: Props) {
               {isEdit ? 'Tu link. No cambia aunque cambies el nombre.' : 'Tu link va a ser:'}
             </p>
             <p className="signup-lit mt-2 flex min-h-11 items-center gap-2 break-all rounded-xl border px-3.5 py-2 text-sm text-slate-200">
-              <Link2 className="size-4 shrink-0 text-emerald-300" aria-hidden />
+              <LinkSimpleIcon className="size-4 shrink-0 text-emerald-300" aria-hidden />
               <span>
                 turnogol.app/<strong className="font-semibold text-white">{slug}</strong>
               </span>

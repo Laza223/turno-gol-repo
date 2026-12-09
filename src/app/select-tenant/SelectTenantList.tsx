@@ -1,6 +1,6 @@
 'use client'
 
-import { Building2 } from 'lucide-react'
+import { BuildingsIcon } from '@phosphor-icons/react/ssr'
 import { useActionState, useEffect, useRef } from 'react'
 import type { StaffTenantRow } from '@/modules/auth/auth.service'
 import type { SelectTenantState } from './actions'
@@ -46,7 +46,7 @@ export function SelectTenantList({ tenants, error, action }: Props) {
     <section className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-6 py-12">
       <div className="mb-6 text-center">
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-500/10">
-          <Building2
+          <BuildingsIcon
             className="h-6 w-6 text-emerald-600 dark:text-emerald-400"
             aria-hidden="true"
           />

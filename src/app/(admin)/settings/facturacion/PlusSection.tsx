@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CircleOff, CreditCard } from 'lucide-react'
+import { CreditCardIcon, ProhibitInsetIcon } from '@phosphor-icons/react/ssr'
 import { formatArs } from '@/lib/format'
 import { formatArtDate } from '@/shared/time/art-date'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
@@ -84,7 +84,7 @@ export function PlusSection({ plus, periodEnd, disableAction, payAction }: Props
             className="mt-4 max-w-sm"
             label={`Pagar ${formatArs(quote.amountCents)}`}
             detail="Te lleva a Mercado Pago"
-            icon={<CreditCard aria-hidden />}
+            icon={<CreditCardIcon aria-hidden />}
             onConfirm={pay}
           />
           <p className="mt-2 text-xs text-muted-foreground">
@@ -106,7 +106,7 @@ export function PlusSection({ plus, periodEnd, disableAction, payAction }: Props
             className="mt-3"
             onClick={() => setConfirmOpen(true)}
           >
-            <CircleOff aria-hidden />
+            <ProhibitInsetIcon aria-hidden />
             Dar de baja el Asistente
           </Button>
           <ConfirmDialog

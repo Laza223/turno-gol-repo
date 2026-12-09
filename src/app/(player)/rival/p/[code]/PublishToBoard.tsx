@@ -10,7 +10,7 @@ import {
   type FormEvent,
 } from 'react'
 import { unstable_rethrow } from 'next/navigation'
-import { Megaphone } from 'lucide-react'
+import { MegaphoneIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
@@ -126,7 +126,7 @@ function Published({
   return (
     <div ref={rootRef} tabIndex={-1} className="pa-note rp-place focus-visible:outline-hidden">
       <div className="flex items-start gap-3">
-        <Megaphone className="mt-0.5 size-5 shrink-0 text-portal-slot-ink" aria-hidden />
+        <MegaphoneIcon className="mt-0.5 size-5 shrink-0 text-portal-slot-ink" aria-hidden />
         <div className="grid min-w-0 gap-1">
           <p className="font-semibold text-portal-ink">Publicado en RIVAL</p>
           <p className="rv-small">

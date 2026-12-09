@@ -1,22 +1,22 @@
 import {
-  AlertTriangle,
-  Ban,
-  CalendarClock,
-  CheckCheck,
-  CheckCircle2,
-  Clock,
-  FileEdit,
-  Goal,
-  LogOut,
-  PlayCircle,
-  RectangleVertical,
-  ShieldOff,
-  TrendingUp,
-  UserPlus,
-  UserX,
-  XCircle,
-  type LucideIcon,
-} from 'lucide-react'
+  CalendarDotsIcon,
+  CheckCircleIcon,
+  ChecksIcon,
+  ClockIcon,
+  NotePencilIcon,
+  PlayCircleIcon,
+  ProhibitIcon,
+  RectangleIcon,
+  ShieldSlashIcon,
+  SignOutIcon,
+  SoccerBallIcon,
+  TrendUpIcon,
+  UserMinusIcon,
+  UserPlusIcon,
+  WarningIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import type { StatusTone } from '@/lib/status-tone'
 import type {
   TournamentEventType,
@@ -60,7 +60,7 @@ import type {
  * acepta por tipado estructural.
  */
 export type TournamentBadgeVisual = {
-  icon: LucideIcon
+  icon: Icon
   label: string
   tone: StatusTone
 }
@@ -76,11 +76,11 @@ export const STATUS_LABELS: Record<TournamentStatus, string> = {
 }
 
 export const TOURNAMENT_STATUS_VISUAL: Record<TournamentStatus, TournamentBadgeVisual> = {
-  draft: { label: STATUS_LABELS.draft, icon: FileEdit, tone: 'neutral' },
-  registration: { label: STATUS_LABELS.registration, icon: UserPlus, tone: 'info' },
-  in_progress: { label: STATUS_LABELS.in_progress, icon: PlayCircle, tone: 'success' },
-  finished: { label: STATUS_LABELS.finished, icon: CheckCheck, tone: 'neutral' },
-  canceled: { label: STATUS_LABELS.canceled, icon: XCircle, tone: 'destructive' },
+  draft: { label: STATUS_LABELS.draft, icon: NotePencilIcon, tone: 'neutral' },
+  registration: { label: STATUS_LABELS.registration, icon: UserPlusIcon, tone: 'info' },
+  in_progress: { label: STATUS_LABELS.in_progress, icon: PlayCircleIcon, tone: 'success' },
+  finished: { label: STATUS_LABELS.finished, icon: ChecksIcon, tone: 'neutral' },
+  canceled: { label: STATUS_LABELS.canceled, icon: XCircleIcon, tone: 'destructive' },
 }
 
 // ── Equipo ──────────────────────────────────────────────────────────
@@ -93,10 +93,10 @@ export const TEAM_STATUS_LABELS: Record<TournamentTeamStatus, string> = {
 }
 
 export const TEAM_STATUS_VISUAL: Record<TournamentTeamStatus, TournamentBadgeVisual> = {
-  registered: { label: TEAM_STATUS_LABELS.registered, icon: UserPlus, tone: 'neutral' },
-  confirmed: { label: TEAM_STATUS_LABELS.confirmed, icon: CheckCircle2, tone: 'success' },
-  withdrawn: { label: TEAM_STATUS_LABELS.withdrawn, icon: LogOut, tone: 'warning' },
-  disqualified: { label: TEAM_STATUS_LABELS.disqualified, icon: Ban, tone: 'destructive' },
+  registered: { label: TEAM_STATUS_LABELS.registered, icon: UserPlusIcon, tone: 'neutral' },
+  confirmed: { label: TEAM_STATUS_LABELS.confirmed, icon: CheckCircleIcon, tone: 'success' },
+  withdrawn: { label: TEAM_STATUS_LABELS.withdrawn, icon: SignOutIcon, tone: 'warning' },
+  disqualified: { label: TEAM_STATUS_LABELS.disqualified, icon: ProhibitIcon, tone: 'destructive' },
 }
 
 // ── Partido ─────────────────────────────────────────────────────────
@@ -110,13 +110,13 @@ export const MATCH_STATUS_LABELS: Record<TournamentMatchStatus, string> = {
 }
 
 export const MATCH_STATUS_VISUAL: Record<TournamentMatchStatus, TournamentBadgeVisual> = {
-  scheduled: { label: MATCH_STATUS_LABELS.scheduled, icon: Clock, tone: 'neutral' },
-  played: { label: MATCH_STATUS_LABELS.played, icon: CheckCheck, tone: 'success' },
+  scheduled: { label: MATCH_STATUS_LABELS.scheduled, icon: ClockIcon, tone: 'neutral' },
+  played: { label: MATCH_STATUS_LABELS.played, icon: ChecksIcon, tone: 'success' },
   // `UserX` es el mismo ícono que la ausencia de un turno (`slot-visual.ts`):
   // un walkover es exactamente eso, alguien que no se presentó.
-  walkover: { label: MATCH_STATUS_LABELS.walkover, icon: UserX, tone: 'warning' },
-  postponed: { label: MATCH_STATUS_LABELS.postponed, icon: CalendarClock, tone: 'info' },
-  canceled: { label: MATCH_STATUS_LABELS.canceled, icon: XCircle, tone: 'destructive' },
+  walkover: { label: MATCH_STATUS_LABELS.walkover, icon: UserMinusIcon, tone: 'warning' },
+  postponed: { label: MATCH_STATUS_LABELS.postponed, icon: CalendarDotsIcon, tone: 'info' },
+  canceled: { label: MATCH_STATUS_LABELS.canceled, icon: XCircleIcon, tone: 'destructive' },
 }
 
 // ── Eventos del acta (migr. 065) ────────────────────────────────────
@@ -129,21 +129,21 @@ export const EVENT_TYPE_LABELS: Record<TournamentEventType, string> = {
 }
 
 export const EVENT_TYPE_VISUAL: Record<TournamentEventType, TournamentBadgeVisual> = {
-  goal: { label: EVENT_TYPE_LABELS.goal, icon: Goal, tone: 'success' },
-  own_goal: { label: EVENT_TYPE_LABELS.own_goal, icon: ShieldOff, tone: 'neutral' },
-  yellow_card: { label: EVENT_TYPE_LABELS.yellow_card, icon: RectangleVertical, tone: 'warning' },
+  goal: { label: EVENT_TYPE_LABELS.goal, icon: SoccerBallIcon, tone: 'success' },
+  own_goal: { label: EVENT_TYPE_LABELS.own_goal, icon: ShieldSlashIcon, tone: 'neutral' },
+  yellow_card: { label: EVENT_TYPE_LABELS.yellow_card, icon: RectangleIcon, tone: 'warning' },
   // `Ban` y no otra tarjeta: la roja se lee por lo que hace (deja al jugador
   // afuera), que es lo mismo que comunica el ícono de bloqueo del resto del
   // sistema. El color ya lo separa de la amarilla; la forma no debería
   // depender del color para distinguirlas (MASTER §1.4).
-  red_card: { label: EVENT_TYPE_LABELS.red_card, icon: Ban, tone: 'destructive' },
+  red_card: { label: EVENT_TYPE_LABELS.red_card, icon: ProhibitIcon, tone: 'destructive' },
 }
 
 // ── Marcas de la tabla de posiciones ────────────────────────────────
 
 export const QUALIFICATION_VISUAL: TournamentBadgeVisual = {
   label: 'Clasifica',
-  icon: TrendingUp,
+  icon: TrendUpIcon,
   tone: 'success',
 }
 
@@ -154,6 +154,6 @@ export const QUALIFICATION_VISUAL: TournamentBadgeVisual = {
  */
 export const SUSPENSION_VISUAL: TournamentBadgeVisual = {
   label: 'Suspendido',
-  icon: AlertTriangle,
+  icon: WarningIcon,
   tone: 'warning',
 }

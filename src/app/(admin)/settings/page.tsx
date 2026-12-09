@@ -1,23 +1,21 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import {
-  Banknote,
-  CalendarDays,
-  Clock,
-  CreditCard,
-  Download,
-  Eye,
-  FolderDown,
-  Gift,
-  Globe,
-  HandCoins,
-  LogOut,
-  Mail,
-  MessageCircle,
-  Receipt,
-  Store,
-  Users,
-  UsersRound,
-  Wallet,
-} from 'lucide-react'
+  CalendarBlankIcon,
+  ClockIcon,
+  CreditCardIcon,
+  DownloadSimpleIcon,
+  EnvelopeIcon,
+  EyeIcon,
+  GiftIcon,
+  GlobeIcon,
+  HandCoinsIcon,
+  MoneyIcon,
+  ReceiptIcon,
+  SignOutIcon,
+  StorefrontIcon,
+  UsersIcon,
+  WalletIcon,
+} from '@phosphor-icons/react/ssr'
 import { requireAdminStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { getSubscriptionState, listActivePlans } from '@/modules/billing/billing.service'
@@ -74,7 +72,7 @@ export default async function SettingsPage() {
     {
       title: 'Lo que ve el jugador',
       lead: 'En tu página y cuando reserva.',
-      icon: Eye,
+      icon: EyeIcon,
       items: [
         {
           label: 'Reservas por internet',
@@ -87,7 +85,7 @@ export default async function SettingsPage() {
                     : ''
                 }`
               : 'No',
-          icon: Globe,
+          icon: GlobeIcon,
           tone: s.allow_online_booking !== false ? 'success' : 'neutral',
           href: '/settings/reservas',
         },
@@ -95,7 +93,7 @@ export default async function SettingsPage() {
           label: 'Horarios',
           effect: 'A qué hora abrís cada día y los días que cerrás.',
           value: `${hours.open} a ${hours.close}`,
-          icon: Clock,
+          icon: ClockIcon,
           href: '/settings/horarios',
         },
         {
@@ -104,7 +102,7 @@ export default async function SettingsPage() {
           value:
             gaps > 0 ? (gaps === 1 ? 'Le falta 1 cosa' : `Le faltan ${gaps} cosas`) : undefined,
           alert: gaps > 0,
-          icon: Store,
+          icon: StorefrontIcon,
           tone: 'warning',
           href: '/settings/perfil',
         },
@@ -114,7 +112,7 @@ export default async function SettingsPage() {
     {
       title: 'Cobrarle al jugador',
       lead: 'La seña de las reservas por internet.',
-      icon: Banknote,
+      icon: MoneyIcon,
       items: [
         {
           label: 'Seña',
@@ -124,7 +122,7 @@ export default async function SettingsPage() {
               ? `Cancelar con menos de ${s.late_cancel_hours} h tiene consecuencias.`
               : 'Cancelar a último momento no tiene consecuencias.',
           value: deposit ? `${s.deposit_percentage ?? 30} %` : 'Sin seña',
-          icon: HandCoins,
+          icon: HandCoinsIcon,
           tone: deposit ? 'success' : 'neutral',
           href: '/settings/reservas#sena',
         },
@@ -132,7 +130,7 @@ export default async function SettingsPage() {
           label: 'Mercado Pago para cobrar la seña',
           effect: 'Donde te entra esa plata.',
           value: mpDisconnected ? 'Desconectado' : mpConnected ? 'Conectado' : 'Sin conectar',
-          icon: Wallet,
+          icon: WalletIcon,
           tone: mpConnected && !mpDisconnected ? 'success' : 'warning',
           href: '/settings/reservas#mercado-pago',
         },
@@ -141,7 +139,7 @@ export default async function SettingsPage() {
     {
       title: 'Lo que pagás a TurnoGol',
       lead: 'Tu cuota por cancha.',
-      icon: Receipt,
+      icon: ReceiptIcon,
       items: [
         {
           label: 'Cuota y pagos',
@@ -153,20 +151,20 @@ export default async function SettingsPage() {
                 : `${formatArs(pricing.priceFirstCourtCents)} la primera cancha y ${formatArs(pricing.priceExtraCourtCents)} cada una de las demás.`
               : 'Cuánto pagás y tus pagos.',
           value: cuotaValue(sub, pricing),
-          icon: Receipt,
+          icon: ReceiptIcon,
           tone: cuotaTone(sub),
           href: '/settings/facturacion',
         },
         {
           label: 'Cuenta de Mercado Pago con la que pagás',
           effect: 'A qué cuenta te cobramos.',
-          icon: CreditCard,
+          icon: CreditCardIcon,
           href: '/settings/facturacion#cuenta-mp',
         },
         {
           label: 'Dar de baja TurnoGol',
           effect: 'Qué pasa y hasta cuándo seguís.',
-          icon: LogOut,
+          icon: SignOutIcon,
           href: '/settings/facturacion#baja',
         },
       ],
@@ -174,20 +172,20 @@ export default async function SettingsPage() {
     {
       title: 'Vos y tu equipo',
       lead: 'Quién entra y qué le llega.',
-      icon: UsersRound,
+      icon: UsersIcon,
       items: [
         {
           label: 'Equipo',
           effect: 'Sumar un encargado o sacarlo.',
           value: activeStaff === 1 ? '1 persona' : `${activeStaff} personas`,
-          icon: Users,
+          icon: UsersIcon,
           href: '/settings/equipo',
         },
         {
           label: 'Email para entrar',
           effect: 'Con el que entrás a TurnoGol.',
           value: user.email,
-          icon: Mail,
+          icon: EnvelopeIcon,
           plainValue: true,
           href: '/settings/equipo#tu-usuario',
         },
@@ -195,13 +193,13 @@ export default async function SettingsPage() {
           label: 'Resumen semanal',
           effect: 'Lo que entró en la semana, los lunes a las 8.',
           value: s.weekly_summary_email_opt_in ? 'Por email' : 'Apagado',
-          icon: CalendarDays,
+          icon: CalendarBlankIcon,
           href: '/settings/equipo#tu-usuario',
         },
         {
           label: 'Invitá otro complejo',
           effect: `Obtené hasta ${REFERRAL_REWARD_CAP} meses gratis de TurnoGol.`,
-          icon: Gift,
+          icon: GiftIcon,
           href: '/settings/invitar',
         },
       ],
@@ -209,12 +207,12 @@ export default async function SettingsPage() {
     {
       title: 'Tus datos',
       lead: 'Son tuyos: los bajás cuando quieras.',
-      icon: FolderDown,
+      icon: DownloadSimpleIcon,
       items: [
         {
           label: 'Bajar tus datos',
           effect: 'Reservas, turnos fijos y clientes, para abrir en Excel.',
-          icon: Download,
+          icon: DownloadSimpleIcon,
           href: '/settings/datos',
         },
       ],
@@ -243,7 +241,7 @@ function whatsappItem(w: WhatsappConnectionView | null): SettingsIndexGroup['ite
     value,
     tone,
     plus: true,
-    icon: MessageCircle,
+    icon: WhatsappIcon,
     href: '/settings/whatsapp',
   }
 }

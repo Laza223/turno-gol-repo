@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Banknote } from 'lucide-react'
+import { MoneyIcon } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { MoneyInput } from '@/components/ui/money-input'
 import { QuickChargeRest } from '@/components/booking/slot-panel/QuickCharge'
@@ -86,7 +86,7 @@ export function ChargeCardOtherAmount({
             ? `Cobrar ${formatArs(cents ?? 0)} · no pagó ${formatArs(restCents)}`
             : `Cobrar ${cents ? formatArs(cents) : 'este monto'}`
         }
-        icon={<Banknote aria-hidden className="size-4.5" />}
+        icon={<MoneyIcon aria-hidden className="size-4.5" />}
         disabled={disabled || !cents}
         onConfirm={() => {
           onArm()

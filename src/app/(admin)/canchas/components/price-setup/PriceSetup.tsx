@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronDown, Undo2 } from 'lucide-react'
+import { ArrowUUpLeftIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { PricingRule } from '@/modules/courts/court.types'
 import {
@@ -225,7 +225,7 @@ export function PriceSetup({
                   )}
                 >
                   {active && (
-                    <Check
+                    <CheckIcon
                       aria-hidden="true"
                       className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
                     />
@@ -352,7 +352,7 @@ export function PriceSetup({
             Esta cancha cobra distinto según la hora, así que se ajusta hora por hora.
           </p>
           <Button type="button" variant="outline" size="sm" onClick={backToSimple}>
-            <Undo2 aria-hidden="true" />
+            <ArrowUUpLeftIcon aria-hidden="true" />
             Pasar a un precio simple
           </Button>
         </div>
@@ -382,7 +382,7 @@ export function PriceSetup({
           {simple
             ? '¿Una hora puntual cuesta otra cosa? Ajustar hora por hora'
             : 'Ajustar hora por hora'}
-          <ChevronDown
+          <CaretDownIcon
             aria-hidden="true"
             className={cn('h-4 w-4 transition-transform duration-200', showHourly && 'rotate-180')}
           />

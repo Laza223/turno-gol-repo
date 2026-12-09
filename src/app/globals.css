@@ -305,6 +305,17 @@
   }
 }
 
+/* Tamaño por defecto de los íconos (Phosphor): 24 px, igual que traía la
+   librería anterior. Phosphor dibuja `width="1em"`; esta regla pesa cero
+   (`:where`) y vive en `base`, así que cualquier `size-*` / `h-*` / `w-*` o
+   `[&_svg]:size-*` de las utilities la pisa. */
+@layer base {
+  :where(svg[width='1em'][height='1em']) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
 @layer base {
   :root {
     /* TurnoGol Design System — Slate Surface (no more harsh white) */

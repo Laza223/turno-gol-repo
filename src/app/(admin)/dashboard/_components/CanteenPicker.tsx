@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Minus, Plus, Search } from 'lucide-react'
+import { MagnifyingGlassIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -148,7 +148,7 @@ export function CanteenPicker({
       {products && (
         <>
           <div className="relative">
-            <Search
+            <MagnifyingGlassIcon
               aria-hidden
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             />
@@ -200,7 +200,7 @@ export function CanteenPicker({
                         disabled={n === 0 || pending}
                         onClick={() => bump(p, -1)}
                       >
-                        <Minus aria-hidden />
+                        <MinusIcon aria-hidden />
                       </Button>
                       <output
                         aria-live="polite"
@@ -217,7 +217,7 @@ export function CanteenPicker({
                         disabled={soldOut || pending || (p.stock !== null && n >= p.stock)}
                         onClick={() => bump(p, 1)}
                       >
-                        <Plus aria-hidden />
+                        <PlusIcon aria-hidden />
                       </Button>
                     </span>
                   </li>

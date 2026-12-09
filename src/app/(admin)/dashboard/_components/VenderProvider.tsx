@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
-import { RotateCw } from 'lucide-react'
+import { ArrowClockwiseIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
@@ -172,7 +172,7 @@ export function VenderProvider({
                 <DialogTitle className="sr-only">Vender</DialogTitle>
                 <p className="text-sm text-muted-foreground">{loadError}</p>
                 <Button type="button" onClick={load}>
-                  <RotateCw aria-hidden />
+                  <ArrowClockwiseIcon aria-hidden />
                   Reintentar
                 </Button>
               </div>

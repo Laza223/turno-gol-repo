@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import Reveal from '@/components/site/Reveal'
 
 type Escena = { hora?: string; dolor: string; solucion: string }
@@ -45,9 +45,9 @@ export function Escenas() {
             <p className="pc-scene__pain tg-noche-strike">
               <Dolor hora={e.hora} texto={e.dolor} />
             </p>
-            <ArrowRight className="pc-scene__arrow" aria-hidden />
+            <ArrowRightIcon className="pc-scene__arrow" aria-hidden />
             <p className="pc-scene__fix tg-noche-solution">
-              <Check aria-hidden />
+              <CheckIcon aria-hidden />
               {e.solucion}
             </p>
           </Reveal>

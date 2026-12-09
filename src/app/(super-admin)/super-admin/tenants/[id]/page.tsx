@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Building2 } from 'lucide-react'
+import { ArrowLeftIcon, BuildingsIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { ScrollTabs } from '@/components/ui/scroll-tabs'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
@@ -137,12 +137,12 @@ export default async function SuperAdminTenantDetailPage(props: {
             href="/super-admin/tenants"
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
             Complejos
           </Link>
         }
         icon={
-          <Building2
+          <BuildingsIcon
             className="h-6 w-6 text-emerald-700 dark:text-emerald-400"
             aria-hidden="true"
           />

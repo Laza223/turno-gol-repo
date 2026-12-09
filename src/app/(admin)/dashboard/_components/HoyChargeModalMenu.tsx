@@ -1,17 +1,17 @@
 import { buttonVariants } from '@/components/ui/button'
 import {
-  CalendarCheck2,
-  CalendarClock,
-  CheckCheck,
-  MinusCircle,
-  MoreHorizontal,
-  Pencil,
-  RotateCcw,
-  Trash2,
-  Undo2,
-  UserX,
-  XCircle,
-} from 'lucide-react'
+  ArrowCounterClockwiseIcon,
+  ArrowUUpLeftIcon,
+  CalendarCheckIcon,
+  CalendarDotsIcon,
+  ChecksIcon,
+  DotsThreeIcon,
+  MinusCircleIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  UserMinusIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,45 +66,58 @@ export function HoyChargeModalMenu({
         // Solo ícono: círculo gris (10A), 48 px en el teléfono.
         className={buttonVariants({ variant: 'secondary', size: 'icon' })}
       >
-        <MoreHorizontal aria-hidden className="h-5 w-5" />
+        <DotsThreeIcon aria-hidden className="h-5 w-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
         {row(
           items.writeOff,
-          <MinusCircle aria-hidden className={iconClass} />,
+          <MinusCircleIcon aria-hidden className={iconClass} />,
           writeOffCents ? `No pagó ${formatArs(writeOffCents)}` : 'No pagó',
         )}
         {/* "Saldado" no se entendía (dueño, 2026-12-06): se dice qué pasó. */}
         {row(
           items.markSettled,
-          <CheckCheck aria-hidden className={iconClass} />,
+          <ChecksIcon aria-hidden className={iconClass} />,
           'Ya lo pagó antes (mes o pack)',
         )}
         {row(
           items.undoSettled,
-          <Undo2 aria-hidden className={iconClass} />,
+          <ArrowUUpLeftIcon aria-hidden className={iconClass} />,
           // Abre "Deshacer saldado", que también deshace un "Saldar varios".
           'Deshacer saldado',
         )}
         {row(
           items.manageAbonado,
-          <CalendarCheck2 aria-hidden className={iconClass} />,
+          <CalendarCheckIcon aria-hidden className={iconClass} />,
           'Gestionar mes / pack',
         )}
         {has(charge) && has(turn) && <DropdownMenuSeparator />}
-        {row(items.edit, <Pencil aria-hidden className={iconClass} />, 'Editar')}
-        {row(items.reschedule, <CalendarClock aria-hidden className={iconClass} />, 'Reprogramar')}
-        {row(items.markNoShow, <UserX aria-hidden className={iconClass} />, 'Marcar ausente')}
+        {row(items.edit, <PencilSimpleIcon aria-hidden className={iconClass} />, 'Editar')}
+        {row(
+          items.reschedule,
+          <CalendarDotsIcon aria-hidden className={iconClass} />,
+          'Reprogramar',
+        )}
+        {row(
+          items.markNoShow,
+          <UserMinusIcon aria-hidden className={iconClass} />,
+          'Marcar ausente',
+        )}
         {row(
           items.revertNoShow,
-          <RotateCcw aria-hidden className={iconClass} />,
+          <ArrowCounterClockwiseIcon aria-hidden className={iconClass} />,
           'Deshacer ausencia',
         )}
         {(has(charge) || has(turn)) && has(danger) && <DropdownMenuSeparator />}
-        {row(items.cancel, <XCircle aria-hidden className={iconClass} />, 'Cancelar reserva', true)}
+        {row(
+          items.cancel,
+          <XCircleIcon aria-hidden className={iconClass} />,
+          'Cancelar reserva',
+          true,
+        )}
         {row(
           items.releaseBlock,
-          <Trash2 aria-hidden className={iconClass} />,
+          <TrashIcon aria-hidden className={iconClass} />,
           'Liberar bloqueo',
           true,
         )}

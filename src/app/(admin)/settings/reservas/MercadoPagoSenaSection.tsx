@@ -1,4 +1,10 @@
-import { AlertTriangle, CheckCircle2, CreditCard, ExternalLink, Info } from 'lucide-react'
+import {
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  CreditCardIcon,
+  InfoIcon,
+  WarningIcon,
+} from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -65,7 +71,10 @@ export function MercadoPagoSenaSection({
             id="mercado-pago-titulo"
             className="flex items-center gap-2 text-base font-semibold text-foreground"
           >
-            <CreditCard className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            <CreditCardIcon
+              className="h-5 w-5 text-emerald-600 dark:text-emerald-400"
+              aria-hidden
+            />
             Mercado Pago para cobrar la seña
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -77,8 +86,8 @@ export function MercadoPagoSenaSection({
             className="shrink-0"
             visual={
               disconnected
-                ? { icon: AlertTriangle, label: 'Desconectado', tone: 'warning' }
-                : { icon: CheckCircle2, label: 'Conectado', tone: 'success' }
+                ? { icon: WarningIcon, label: 'Desconectado', tone: 'warning' }
+                : { icon: CheckCircleIcon, label: 'Conectado', tone: 'success' }
             }
           />
         )}
@@ -117,7 +126,7 @@ export function MercadoPagoSenaSection({
               recién aparece una vez conectado, y no mientras no cobra. */}
           {!disconnected && (
             <p className="flex items-start gap-2 text-sm text-muted-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <InfoIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               <span>
                 Por defecto, Mercado Pago tarda 18 días en acreditarte cada seña.{' '}
                 <a
@@ -151,7 +160,7 @@ export function MercadoPagoSenaSection({
           data-icon-end=""
           className={buttonVariants({ className: 'mt-4' })}
         >
-          Reconectar Mercado Pago <ExternalLink aria-hidden />
+          Reconectar Mercado Pago <ArrowSquareOutIcon aria-hidden />
         </a>
       )}
 
@@ -167,7 +176,7 @@ export function MercadoPagoSenaSection({
           data-icon-end=""
           className={buttonVariants({ className: 'mt-4' })}
         >
-          Conectar Mercado Pago <ExternalLink aria-hidden />
+          Conectar Mercado Pago <ArrowSquareOutIcon aria-hidden />
         </a>
       )}
     </section>

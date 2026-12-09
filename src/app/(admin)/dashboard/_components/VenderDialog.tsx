@@ -2,7 +2,14 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Banknote, Minus, NotebookPen, Plus, Search, Star } from 'lucide-react'
+import {
+  MagnifyingGlassIcon,
+  MinusIcon,
+  MoneyIcon,
+  NotePencilIcon,
+  PlusIcon,
+  StarIcon,
+} from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import { Button } from '@/components/ui/button'
@@ -187,7 +194,7 @@ export function VenderDialog({
           onClick={() => router.push('/caja/productos?configureCanteen=true')}
           className="mt-4"
         >
-          <Plus aria-hidden />
+          <PlusIcon aria-hidden />
           Cargar productos
         </Button>
       </div>
@@ -220,7 +227,11 @@ export function VenderDialog({
           >
             <span className="flex min-w-0 items-center gap-1.5">
               {s.key === TOP && (
-                <Star className="h-3.5 w-3.5 shrink-0 fill-current text-amber-500" aria-hidden />
+                <StarIcon
+                  weight="fill"
+                  className="h-3.5 w-3.5 shrink-0 text-amber-500"
+                  aria-hidden
+                />
               )}
               <span className="truncate">{s.label}</span>
             </span>
@@ -241,7 +252,7 @@ export function VenderDialog({
             Vender
           </p>
           <div className="relative">
-            <Search
+            <MagnifyingGlassIcon
               className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
@@ -279,7 +290,7 @@ export function VenderDialog({
                 )}
               >
                 {s.key === TOP && (
-                  <Star className="h-3 w-3 fill-current text-amber-500" aria-hidden />
+                  <StarIcon weight="fill" className="h-3 w-3 text-amber-500" aria-hidden />
                 )}
                 {s.label}
               </button>
@@ -354,7 +365,7 @@ export function VenderDialog({
                         <span className="sr-only"> en la venta</span>
                       </>
                     ) : (
-                      <Plus className="h-3.5 w-3.5" />
+                      <PlusIcon className="h-3.5 w-3.5" />
                     )}
                   </span>
                 </button>
@@ -447,7 +458,7 @@ export function VenderDialog({
                       l.qty === 1 ? `Quitar ${l.name} de la venta` : `Restar uno a ${l.name}`
                     }
                   >
-                    <Minus aria-hidden />
+                    <MinusIcon aria-hidden />
                   </Button>
                   <span className="w-7 text-center text-base font-semibold tabular-nums">
                     {l.qty}
@@ -460,7 +471,7 @@ export function VenderDialog({
                     disabled={locked || l.qty >= maxQtyFor(l.stock)}
                     aria-label={`Sumar uno a ${l.name}`}
                   >
-                    <Plus aria-hidden />
+                    <PlusIcon aria-hidden />
                   </Button>
                   <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                     {l.qty} × {formatArs(l.price)}
@@ -505,7 +516,7 @@ export function VenderDialog({
                   ? 'Cobrar'
                   : `Cobrar ${formatArs(sale.total)}`
             }
-            icon={<Banknote aria-hidden className="size-4.5" />}
+            icon={<MoneyIcon aria-hidden className="size-4.5" />}
             disabled={
               sale.isPending || sale.tabRetry !== null || (lines.length === 0 && !sale.saleRetry)
             }
@@ -523,7 +534,7 @@ export function VenderDialog({
             }
             className="w-full"
           >
-            <NotebookPen aria-hidden />
+            <NotePencilIcon aria-hidden />
             {sale.tabRetry ? 'Reintentar fiado' : 'Anotar como fiado'}
           </Button>
           {rejected && <DiscardRetry disabled={sale.isPending} onDiscard={discardAttempt} />}

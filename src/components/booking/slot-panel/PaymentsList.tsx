@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { formatArs } from '@/lib/format'
@@ -151,7 +151,7 @@ export function PaymentsList({
                 title={row.remove.label}
                 className="h-8 w-8 shrink-0 md:h-8 md:w-8"
               >
-                <X aria-hidden className="h-4 w-4" />
+                <XIcon aria-hidden className="h-4 w-4" />
               </Button>
             )}
           </li>

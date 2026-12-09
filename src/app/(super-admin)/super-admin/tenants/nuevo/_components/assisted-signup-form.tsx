@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Check, Copy } from 'lucide-react'
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import AddressFinder from '@/components/geo/AddressFinder'
 import { Input } from '@/components/ui/input'
@@ -247,9 +247,9 @@ function SignupDone({
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={handleCopy} className={buttonVariants()}>
           {copied ? (
-            <Check className="mr-2 h-4 w-4" aria-hidden />
+            <CheckIcon className="mr-2 h-4 w-4" aria-hidden />
           ) : (
-            <Copy className="mr-2 h-4 w-4" aria-hidden />
+            <CopyIcon className="mr-2 h-4 w-4" aria-hidden />
           )}
           {copied ? 'Mensaje copiado' : 'Copiar mensaje para WhatsApp'}
         </button>

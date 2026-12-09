@@ -1,6 +1,6 @@
 'use client'
 
-import { Minus, Plus } from 'lucide-react'
+import { MinusIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -34,7 +34,7 @@ export function QuantityStepper({ value, onChange, min = 0, max, label, classNam
         disabled={atMin}
         onClick={() => onChange(value - 1)}
       >
-        <Minus className="h-5 w-5" aria-hidden />
+        <MinusIcon className="h-5 w-5" aria-hidden />
       </Button>
       <output
         aria-live="polite"
@@ -51,7 +51,7 @@ export function QuantityStepper({ value, onChange, min = 0, max, label, classNam
         disabled={atMax}
         onClick={() => onChange(value + 1)}
       >
-        <Plus className="h-5 w-5" aria-hidden />
+        <PlusIcon className="h-5 w-5" aria-hidden />
       </Button>
     </div>
   )

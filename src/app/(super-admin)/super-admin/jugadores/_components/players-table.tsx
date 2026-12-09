@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Users } from 'lucide-react'
+import { UsersIcon } from '@phosphor-icons/react/ssr'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pager } from '@/components/ui/pager'
 import { ResponsiveList } from '@/components/ui/responsive-list'
@@ -57,7 +57,7 @@ export function PlayersTable({
     }
     return (
       <EmptyState
-        icon={Users}
+        icon={UsersIcon}
         title={filtered ? 'Ningún jugador coincide' : 'Todavía no hay jugadores'}
         description={
           filtered

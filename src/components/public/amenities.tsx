@@ -1,14 +1,14 @@
 import {
-  Beer,
-  DoorOpen,
-  Flame,
-  Lightbulb,
-  ShowerHead,
-  SquareParking,
-  Umbrella,
-  Wifi,
-  type LucideIcon,
-} from 'lucide-react'
+  BeerBottleIcon,
+  CarIcon,
+  DoorOpenIcon,
+  FireIcon,
+  LightbulbIcon,
+  ShowerIcon,
+  UmbrellaIcon,
+  WifiHighIcon,
+} from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 
 /**
  * Config compartida de amenities/servicios del complejo.
@@ -25,15 +25,15 @@ export type AmenityKey =
   | 'techado'
   | 'iluminacion'
 
-export const AMENITIES: Record<AmenityKey, { label: string; Icon: LucideIcon }> = {
-  techado: { label: 'Techado', Icon: Umbrella },
-  iluminacion: { label: 'Iluminación', Icon: Lightbulb },
-  estacionamiento: { label: 'Estacionamiento', Icon: SquareParking },
-  duchas: { label: 'Duchas', Icon: ShowerHead },
-  vestuario: { label: 'Vestuario', Icon: DoorOpen },
-  parrilla: { label: 'Parrilla', Icon: Flame },
-  bar: { label: 'Bar', Icon: Beer },
-  wifi: { label: 'WiFi', Icon: Wifi },
+export const AMENITIES: Record<AmenityKey, { label: string; Icon: Icon }> = {
+  techado: { label: 'Techado', Icon: UmbrellaIcon },
+  iluminacion: { label: 'Iluminación', Icon: LightbulbIcon },
+  estacionamiento: { label: 'Estacionamiento', Icon: CarIcon },
+  duchas: { label: 'Duchas', Icon: ShowerIcon },
+  vestuario: { label: 'Vestuario', Icon: DoorOpenIcon },
+  parrilla: { label: 'Parrilla', Icon: FireIcon },
+  bar: { label: 'Bar', Icon: BeerBottleIcon },
+  wifi: { label: 'WiFi', Icon: WifiHighIcon },
 }
 
 /** Orden de presentación (los más relevantes para elegir cancha primero). */

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useRef, useId } from 'react'
-import { ChevronDown, Search, Check } from 'lucide-react'
+import { CaretDownIcon, CheckIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { COUNTRIES, formatFullPhone, parsePhoneNumber, type CountryOption } from '@/lib/phone'
@@ -140,7 +140,7 @@ export function PhoneInput({
                 {country.dialCode}
               </span>
               <span className="sr-only">Seleccionar código de país. Actual: {country.name}</span>
-              <ChevronDown
+              <CaretDownIcon
                 className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-200"
                 style={{ transform: isOpen ? 'rotate(180deg)' : undefined }}
               />
@@ -188,7 +188,7 @@ export function PhoneInput({
           >
             <div className="p-2 border-b border-border bg-muted/20">
               <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -244,7 +244,7 @@ export function PhoneInput({
                         {c.dialCode}
                       </span>
                       {isSelected && (
-                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <CheckIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       )}
                     </div>
                   </li>

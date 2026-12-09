@@ -1,7 +1,13 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { ArrowRight, Check, NotebookPen, ReceiptText, X } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  NotePencilIcon,
+  ReceiptIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -151,7 +157,7 @@ export function PendingLines({
         {openCopy && (
           <DialogContent>
             <DialogHeader
-              icon={open === 'canteen_tab' ? <NotebookPen /> : <ReceiptText />}
+              icon={open === 'canteen_tab' ? <NotePencilIcon /> : <ReceiptIcon />}
               tone={openCopy.red ? 'danger' : 'neutral'}
             >
               <DialogTitle>{openCopy.title}</DialogTitle>
@@ -173,7 +179,7 @@ export function PendingLines({
                     TONE_TEXT.success,
                   )}
                 >
-                  <Check aria-hidden className="h-4 w-4" />
+                  <CheckIcon aria-hidden className="h-4 w-4" />
                   No queda nada por cobrar acá.
                 </p>
               ) : (
@@ -227,7 +233,7 @@ export function PendingLines({
                               onClick={() => onCancelTab(row)}
                               aria-label={`Anular el fiado de ${row.debtorName}`}
                             >
-                              <X aria-hidden />
+                              <XIcon aria-hidden />
                               Anular
                             </Button>
                           )}
@@ -241,7 +247,7 @@ export function PendingLines({
                               'col-start-2 h-auto min-h-12 whitespace-normal text-left leading-tight md:h-auto md:min-h-10',
                             )}
                           >
-                            <ArrowRight aria-hidden strokeWidth={2.5} />
+                            <ArrowRightIcon aria-hidden />
                             {/* El fiado dice el monto en el botón; el turno ya lo muestra en rojo arriba. */}
                             {row.origin === 'canteen_tab'
                               ? `Cobrar ${formatArs(row.pendingCents)}`

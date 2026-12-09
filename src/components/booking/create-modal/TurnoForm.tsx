@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Banknote, CalendarPlus } from 'lucide-react'
+import { CalendarPlusIcon, MoneyIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -243,7 +243,7 @@ export function TurnoForm({
 
       <FormFooter
         label={chargeLabel}
-        icon={charging ? <Banknote aria-hidden /> : <CalendarPlus aria-hidden />}
+        icon={charging ? <MoneyIcon aria-hidden /> : <CalendarPlusIcon aria-hidden />}
         onCancel={onClose}
         isPending={isPending}
         disabled={isPending || taken || priceMissing}

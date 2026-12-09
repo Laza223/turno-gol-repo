@@ -1533,6 +1533,32 @@ describe('reenviar un saldado o un alta que no pasan por Caja', () => {
     expect(await counts(tenantId)).toMatchObject({ abonados: 1 })
   })
 
+  // Sin cobro de por medio, el aviso no habla de plata registrada.
+  it.each([
+    ['otro horario', (i: CreateAbonadoInput) => ({ ...i, timeStart: '17:00', timeEnd: '18:00' })],
+    ['otro precio por turno', (i: CreateAbonadoInput) => ({ ...i, pricePerSession: PRICE * 2 })],
+    [
+      'otro monto acordado',
+      (i: CreateAbonadoInput) => ({
+        ...i,
+        initialSettlement: { ...i.initialSettlement!, amount: PRICE * 2 },
+      }),
+    ],
+  ])('un alta "Ya estaba saldado" reenviada con %s no dice que hubo un cobro', async (_l, edit) => {
+    const { tenantId, courtId } = await setupTenant()
+    const input = alta(courtId, 'already_settled')
+    expect((await createAbonadoAction(input)).success).toBe(true)
+
+    const res = await createAbonadoAction(edit(input))
+
+    expect(res).toEqual({
+      success: false,
+      error:
+        'Este turno fijo ya se había registrado antes del corte. Recargá la pantalla y revisalo en Turnos fijos.',
+    })
+    expect(await counts(tenantId)).toMatchObject({ abonados: 1, settlements: 1 })
+  })
+
   it('un alta ya saldada, reenviada como "cobrar después", no responde éxito', async () => {
     const { tenantId, courtId } = await setupTenant()
     const input = alta(courtId, 'already_settled')

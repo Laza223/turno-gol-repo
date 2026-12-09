@@ -213,6 +213,21 @@ describe('Saldar o cobrar un turno fijo con la respuesta perdida', () => {
     expect(screen.queryByRole('radio', { name: 'Todo el mes' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['pack', 'el pack de 4 turnos de Equipo de prueba'],
+    ['monthly', 'el mes de marzo de Equipo de prueba'],
+  ] as const)('un "Ya estaba saldado" sin respuesta dice qué %s es', async (mode, what) => {
+    const server = fakeServer('corte')
+    open(server, newTarget(mode))
+    submit('already_settled')
+    await sentTimes(server, 1)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `Se cortó la conexión y no sabemos si ${what} entró. Reintentá antes de cargar otra cosa: si ya había entrado, no se registra dos veces.`,
+    )
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeEnabled()
+  })
+
   it('el reintento que entra avisa y cierra', async () => {
     const server = fakeServer('corte')
     const target = newTarget()

@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { MapPin } from 'lucide-react'
+import { MapPinIcon } from '@phosphor-icons/react/ssr'
 import {
   CanchaIcon,
   CanchaSheet,
@@ -144,7 +144,7 @@ export default function ExplorarSearch({ cities, formatSets, nearby = false }: P
         <SearchField
           label="Zona"
           value={urlCity || 'Todas'}
-          icon={<MapPin aria-hidden />}
+          icon={<MapPinIcon aria-hidden />}
           onClick={() => setSheet('localidad')}
         />
         <SearchField

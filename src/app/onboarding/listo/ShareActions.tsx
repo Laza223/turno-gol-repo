@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Copy, Share2 } from 'lucide-react'
+import { CopyIcon, ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useClientValue } from '@/hooks/use-client-value'
 import { buildPublicLinkUrl, cn } from '@/lib/utils'
@@ -110,7 +110,7 @@ export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
           onClick={handleShare}
           disabled={!publicUrl}
         >
-          <Share2 className="mr-2 h-4 w-4" aria-hidden />
+          <ShareNetworkIcon className="mr-2 h-4 w-4" aria-hidden />
           Compartir mi link
         </Button>
       ) : (
@@ -126,7 +126,7 @@ export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
             !waHref && 'pointer-events-none opacity-50',
           )}
         >
-          <Share2 className="mr-2 h-4 w-4" aria-hidden />
+          <ShareNetworkIcon className="mr-2 h-4 w-4" aria-hidden />
           Compartir mi link
         </a>
       )}
@@ -137,7 +137,7 @@ export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
         onClick={handleCopy}
         disabled={!publicUrl}
       >
-        <Copy className="mr-2 h-4 w-4" aria-hidden />
+        <CopyIcon className="mr-2 h-4 w-4" aria-hidden />
         {copied ? '¡Copiado!' : 'Copiar link'}
       </Button>
     </div>

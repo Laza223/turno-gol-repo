@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Th, Td, Tr } from '@/components/ui/table'
 import type { TopScorersResult } from '@/modules/tournaments/tournament.types'
@@ -77,7 +77,7 @@ export function GoleadoresTable({ scorers }: { scorers: TopScorersResult }) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-end bg-gradient-to-l from-card to-transparent pr-1"
         >
-          <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <CaretRightIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         </div>
       </div>
       {scorers.unattributedGoals > 0 ? (

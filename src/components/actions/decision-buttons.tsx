@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, Check, X } from 'lucide-react'
+import { ArrowLeftIcon, CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -10,7 +10,7 @@ const HALF =
 
 /** "Volver" lleva la flecha para atrás; cualquier otro "no" ("Cancelar", "Esta vez no"), la cruz. */
 function defaultNoIcon(label: string): React.ReactNode {
-  return label.startsWith('Volver') ? <ArrowLeft aria-hidden /> : <X aria-hidden />
+  return label.startsWith('Volver') ? <ArrowLeftIcon aria-hidden /> : <XIcon aria-hidden />
 }
 
 /**
@@ -42,11 +42,7 @@ export function DecisionButtons({
   className?: string
 }) {
   const yesIcon =
-    yes.icon === undefined ? (
-      <Check aria-hidden className="size-4.5 shrink-0" strokeWidth={2.5} />
-    ) : (
-      yes.icon
-    )
+    yes.icon === undefined ? <CheckIcon aria-hidden className="size-4.5 shrink-0" /> : yes.icon
   return (
     <div className={cn('grid grid-cols-2 gap-2.5', className)}>
       <Button

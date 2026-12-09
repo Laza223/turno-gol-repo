@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, CheckCircle2, Lock, Shuffle } from 'lucide-react'
+import { CheckCircleIcon, LockIcon, ShuffleIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import type { TournamentActionResult } from '../../actions'
@@ -96,7 +96,7 @@ export function CorteZonasCard({
               disabled={!ready || pending}
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100 md:min-h-10"
             >
-              <Shuffle className="h-4 w-4" aria-hidden="true" />
+              <ShuffleIcon className="h-4 w-4" aria-hidden="true" />
               Cerrar zonas y sortear
             </button>
           ) : (
@@ -105,7 +105,7 @@ export function CorteZonasCard({
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground md:min-h-10"
               title="Solo el dueño puede cerrar las zonas"
             >
-              <Lock className="h-4 w-4" aria-hidden="true" />
+              <LockIcon className="h-4 w-4" aria-hidden="true" />
               Cerrar zonas y sortear
               <span className="sr-only">, solo el dueño puede hacerlo</span>
             </span>
@@ -114,7 +114,7 @@ export function CorteZonasCard({
 
       {pendingGroupMatches > 0 && (
         <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground">
-          <AlertTriangle
+          <WarningIcon
             className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
             aria-hidden="true"
           />
@@ -132,7 +132,7 @@ export function CorteZonasCard({
       {tie && (
         <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2.5 dark:bg-amber-500/10">
           <p className="flex items-start gap-2 text-sm text-foreground">
-            <AlertTriangle
+            <WarningIcon
               className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
               aria-hidden="true"
             />
@@ -148,7 +148,7 @@ export function CorteZonasCard({
             disabled={pending}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold text-amber-800 transition-colors hover:bg-warning/10 disabled:pointer-events-none disabled:opacity-50 dark:text-amber-300 dark:hover:bg-amber-500/15 md:min-h-9"
           >
-            <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+            <ShuffleIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Definir el sorteo
           </button>
         </div>
@@ -197,7 +197,7 @@ export function CorteZonasCard({
 
       {alreadySeeded && (
         <p className="flex items-center gap-2 text-sm text-emerald-800 dark:text-emerald-300">
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <CheckCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
           Las zonas están cerradas.
         </p>
       )}

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { filterChipClass } from '@/components/ui/view-switch'
 import { redirect } from 'next/navigation'
-import { Users } from 'lucide-react'
+import { UsersIcon } from '@phosphor-icons/react/ssr'
 import { AdminTitleBar, PhoneContext, TitleBarAction } from '@/components/layout/admin-title-bar'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pager } from '@/components/ui/pager'
@@ -154,7 +154,7 @@ export default async function AbonadosPage(props: {
       <div className="card-entrance space-y-3 lg:space-y-4" style={{ animationDelay: '160ms' }}>
         {pageOutOfRange ? (
           <EmptyState
-            icon={Users}
+            icon={UsersIcon}
             title="Esa página no existe"
             description="No hay tantos turnos fijos en este filtro."
             action={

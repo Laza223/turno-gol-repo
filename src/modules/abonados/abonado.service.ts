@@ -4,6 +4,7 @@ import { abonados, auditLogs, bookings, tenants } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
 import { ensurePTR, playerBelongsToTenant } from '@/modules/relationships/ptr.service'
+import { lockPlayerRemoval } from '@/modules/relationships/player-removal-lock'
 import { getCourtById } from '@/modules/courts/court.service'
 import { generateSlotDates } from './slot-generator'
 import { isExclusionViolation, slotIsPhysicallyNextDay } from '@/modules/bookings/booking.service'
@@ -315,8 +316,11 @@ export async function createAbonado(
   // auditoría de aislamiento del 2026-09-05: sin esto, un abonado a nombre de
   // un jugador ajeno llegaba al `ensurePTR` del final y le fabricaba la
   // relación que destraba leerle nombre, correo y teléfono.
-  if (input.playerId && !(await playerBelongsToTenant(tenantId, input.playerId, tx))) {
-    throw new PlayerNotClientError()
+  if (input.playerId) {
+    await lockPlayerRemoval(input.playerId, 'attach', tx)
+    if (!(await playerBelongsToTenant(tenantId, input.playerId, tx))) {
+      throw new PlayerNotClientError()
+    }
   }
 
   // Cierra la ventana de carrera con OTRA createAbonado/reactivateAbonado (o

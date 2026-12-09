@@ -1,7 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarPlus, ChevronDown, HandCoins, XCircle } from 'lucide-react'
+import {
+  CalendarPlusIcon,
+  CaretDownIcon,
+  HandCoinsIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import { LIST_CARD, ListRow } from '@/components/ui/list-row'
 import { useIsDesktop } from '@/hooks/use-is-desktop'
 import { formatArs } from '@/lib/format'
@@ -26,9 +31,9 @@ function lineFor(item: WhileAwayItem): string {
 }
 
 const ICON_BY_KIND = {
-  booking_online: CalendarPlus,
-  cancellation: XCircle,
-  deposit_paid: HandCoins,
+  booking_online: CalendarPlusIcon,
+  cancellation: XCircleIcon,
+  deposit_paid: HandCoinsIcon,
 } as const
 
 /**
@@ -105,7 +110,7 @@ export function WhileYouWereAway({ items }: { items: WhileAwayItem[] }) {
           {summaryFor(items)}
         </span>
         {hasItems && (
-          <ChevronDown
+          <CaretDownIcon
             className={cn(
               'h-[18px] w-[18px] shrink-0 text-muted-foreground transition-transform duration-200',
               // Mismo criterio que la lista: hasta que el usuario decide, la

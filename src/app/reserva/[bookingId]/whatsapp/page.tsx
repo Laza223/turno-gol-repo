@@ -1,5 +1,5 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import type { Metadata } from 'next'
-import { MessageCircle } from 'lucide-react'
 import { PortalResult } from '@/components/world/PortalResult'
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  */
 export default function ReservaWhatsappPage() {
   return (
-    <PortalResult icon={MessageCircle} title="Volvé a WhatsApp">
+    <PortalResult icon={WhatsappIcon} title="Volvé a WhatsApp">
       <p>Cuando se acredite el pago, te confirmamos el turno en el mismo chat.</p>
       <p>Si el pago no salió, escribinos ahí y lo resolvemos.</p>
     </PortalResult>

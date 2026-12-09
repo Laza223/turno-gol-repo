@@ -1,6 +1,7 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { ViewTransition } from 'react'
 import Image from 'next/image'
-import { MapPin, MessageCircle, Phone } from 'lucide-react'
+import { MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { formatsLabel } from '@/lib/formats-label'
 import FavoriteButton from '@/components/public/FavoriteButton'
 import RatingStars from '@/components/public/RatingStars'
@@ -128,7 +129,7 @@ export default function ComplexHero({
             rel="noopener noreferrer"
             className={LINK}
           >
-            <MapPin aria-hidden />
+            <MapPinIcon aria-hidden />
             Cómo llegar
           </a>
           {whatsappUrl ? (
@@ -138,13 +139,13 @@ export default function ComplexHero({
               onTrack={trackContact}
               className={LINK}
             >
-              <MessageCircle aria-hidden />
+              <WhatsappIcon aria-hidden />
               WhatsApp
             </ContactLink>
           ) : (
             telHref && (
               <ContactLink href={telHref} channel="phone" onTrack={trackContact} className={LINK}>
-                <Phone aria-hidden />
+                <PhoneIcon aria-hidden />
                 Llamar
               </ContactLink>
             )

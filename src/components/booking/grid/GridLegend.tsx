@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { GRID_MONEY_LEGEND_ITEMS, type GridMoneyLegendItem } from '@/lib/booking/slot-visual'
 
@@ -9,7 +9,7 @@ import { GRID_MONEY_LEGEND_ITEMS, type GridMoneyLegendItem } from '@/lib/booking
 const FREE: GridMoneyLegendItem = {
   key: 'free',
   label: 'Libre',
-  icon: Plus,
+  icon: PlusIcon,
   swatch: 'border border-border/60 bg-card',
   iconClass: 'text-muted-foreground',
 }

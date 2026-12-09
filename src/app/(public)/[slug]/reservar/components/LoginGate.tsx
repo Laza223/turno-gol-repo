@@ -11,7 +11,7 @@ import {
   type Ref,
 } from 'react'
 import Link from 'next/link'
-import { Mail } from 'lucide-react'
+import { EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { Button } from '@/components/ui/button'
 import { Title as DialogPrimitiveTitle } from '@radix-ui/react-dialog'
@@ -554,7 +554,7 @@ function SentPanel({
   return (
     <div className="rv-swap grid gap-3">
       <span className="rv-tap grid size-12 place-items-center rounded-full border border-portal-inner-line bg-portal-inner text-portal-green">
-        <Mail className="size-6" aria-hidden />
+        <EnvelopeIcon className="size-6" aria-hidden />
       </span>
       <Title ref={heading} id={titleId} tabIndex={-1} className="rv-h2 outline-hidden">
         Revisá tu email

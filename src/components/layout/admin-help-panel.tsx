@@ -2,7 +2,13 @@
 
 import { useId, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, ChevronDown, CircleHelp, Mail, Search } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  CaretDownIcon,
+  EnvelopeIcon,
+  MagnifyingGlassIcon,
+  QuestionIcon,
+} from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -62,7 +68,7 @@ export function AdminHelpPanel({
           restoreFocus()
         }}
       >
-        <DialogHeader icon={<CircleHelp />}>
+        <DialogHeader icon={<QuestionIcon />}>
           <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
             Ayuda
           </DialogTitle>
@@ -73,7 +79,7 @@ export function AdminHelpPanel({
             ¿Qué querés hacer?
           </label>
           <div className="relative">
-            <Search
+            <MagnifyingGlassIcon
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
@@ -104,7 +110,7 @@ export function AdminHelpPanel({
                   <details className="group">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden [&::-webkit-details-marker]:hidden">
                       {guide.title}
-                      <ChevronDown
+                      <CaretDownIcon
                         aria-hidden="true"
                         className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
                       />
@@ -120,7 +126,7 @@ export function AdminHelpPanel({
                         className={cn(buttonVariants({ variant: 'outline' }), 'gap-2')}
                       >
                         {guide.linkLabel}
-                        <ArrowRight aria-hidden="true" className="size-4" />
+                        <ArrowRightIcon aria-hidden="true" className="size-4" />
                       </Link>
                     </div>
                   </details>
@@ -135,7 +141,7 @@ export function AdminHelpPanel({
             href={getHelpReportHref(pathname)}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
-            <Mail aria-hidden="true" className="size-4" />
+            <EnvelopeIcon aria-hidden="true" className="size-4" />
             Reportar un problema
           </a>
           <p className="text-sm text-muted-foreground">{SUPPORT_EMAIL}</p>

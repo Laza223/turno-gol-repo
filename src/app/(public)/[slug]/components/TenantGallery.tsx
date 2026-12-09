@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { useScrollLock } from '@/hooks/use-scroll-lock'
 import './ficha-rest.css'
 
@@ -67,7 +67,7 @@ export default function TenantGallery({ photos, name }: Props) {
             aria-label="Cerrar galería"
             className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
           >
-            <X className="h-5 w-5" aria-hidden />
+            <XIcon className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
@@ -90,7 +90,7 @@ export default function TenantGallery({ photos, name }: Props) {
               aria-label="Foto anterior"
               className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
             >
-              <ChevronLeft className="h-6 w-6" aria-hidden />
+              <CaretLeftIcon className="h-6 w-6" aria-hidden />
             </button>
             <button
               type="button"
@@ -98,7 +98,7 @@ export default function TenantGallery({ photos, name }: Props) {
               aria-label="Foto siguiente"
               className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
             >
-              <ChevronRight className="h-6 w-6" aria-hidden />
+              <CaretRightIcon className="h-6 w-6" aria-hidden />
             </button>
           </div>
         )}

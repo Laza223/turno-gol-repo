@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { AlertTriangle, ExternalLink, Globe, Lock } from 'lucide-react'
+import { ArrowSquareOutIcon, GlobeIcon, LockIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import type { TournamentStatus } from '@/modules/tournaments/tournament.types'
 import type { TournamentActionResult } from '../actions'
 
@@ -72,12 +72,12 @@ export function PortalPanel({
         <div>
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
             {live ? (
-              <Globe
+              <GlobeIcon
                 className="h-5 w-5 text-emerald-700 dark:text-emerald-400"
                 aria-hidden="true"
               />
             ) : (
-              <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <LockIcon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             )}
             Portal público
           </h2>
@@ -127,7 +127,7 @@ export function PortalPanel({
           className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           {url}
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowSquareOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       )}
 
@@ -142,7 +142,7 @@ export function PortalPanel({
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-red-700 dark:text-red-300"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}

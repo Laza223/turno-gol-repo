@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Banknote } from 'lucide-react'
+import { MoneyIcon } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -327,7 +327,7 @@ export function StreetMoneyChargeDialog({
             {error && <Notice tone="error">{error}</Notice>}
             <SlideToConfirm
               label={`Cobrar ${formatArs(linesTotal)}`}
-              icon={<Banknote aria-hidden className="size-4.5" />}
+              icon={<MoneyIcon aria-hidden className="size-4.5" />}
               onConfirm={submit}
               // Mientras corre "Cobrar todo en efectivo" no se desliza otro cobro.
               disabled={isPending}

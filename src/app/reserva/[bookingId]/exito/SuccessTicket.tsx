@@ -13,7 +13,7 @@ export function SuccessTicket({ summary }: { summary: BookingSummaryData }) {
   return (
     <>
       <span className="rv-badge">
-        {/* El tilde se traza (`pathLength` = 1): es el `Check` de lucide dibujado a mano. */}
+        {/* El tilde se traza (`pathLength` = 1): es el `Check` de Phosphor dibujado a mano. */}
         <svg
           viewBox="0 0 24 24"
           fill="none"

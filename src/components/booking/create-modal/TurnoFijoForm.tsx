@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Banknote, Repeat } from 'lucide-react'
+import { MoneyIcon, RepeatIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import type { MethodKey } from '@/lib/payment-method'
@@ -274,7 +274,7 @@ export function TurnoFijoForm({
         label={
           charging ? `Crear y cobrar ${formatArs(agreedAmountCents ?? 0)}` : 'Crear turno fijo'
         }
-        icon={charging ? <Banknote aria-hidden /> : <Repeat aria-hidden />}
+        icon={charging ? <MoneyIcon aria-hidden /> : <RepeatIcon aria-hidden />}
         onCancel={onClose}
         isPending={isPending}
         disabled={isPending || (billingMode !== 'monthly' && priceMissing)}

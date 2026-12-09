@@ -2,14 +2,14 @@
 
 import { useState, type ReactNode } from 'react'
 import {
-  CalendarClock,
-  CircleDollarSign,
-  CupSoda,
-  NotebookPen,
-  Receipt,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react'
+  CalendarDotsIcon,
+  CoffeeIcon,
+  CurrencyCircleDollarIcon,
+  NotePencilIcon,
+  ReceiptIcon,
+  TrophyIcon,
+} from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LIST_CARD, ListRow } from '@/components/ui/list-row'
 import { ScrollRegion } from '@/components/ui/scroll-region'
@@ -19,13 +19,13 @@ import { METHOD_LABELS } from '@/lib/payment-method'
 import { cn } from '@/lib/utils'
 import { groupByHour, type LedgerKind, type LedgerRow } from './ledger'
 
-const KIND: Record<LedgerKind, { icon: LucideIcon; label: string }> = {
-  turno: { icon: CalendarClock, label: 'Turno' },
-  cantina: { icon: CupSoda, label: 'Cantina' },
-  fiado: { icon: NotebookPen, label: 'Fiado cobrado' },
-  torneo: { icon: Trophy, label: 'Torneo' },
-  gasto: { icon: Receipt, label: 'Gasto' },
-  otro: { icon: CircleDollarSign, label: 'Otro' },
+const KIND: Record<LedgerKind, { icon: Icon; label: string }> = {
+  turno: { icon: CalendarDotsIcon, label: 'Turno' },
+  cantina: { icon: CoffeeIcon, label: 'Cantina' },
+  fiado: { icon: NotePencilIcon, label: 'Fiado cobrado' },
+  torneo: { icon: TrophyIcon, label: 'Torneo' },
+  gasto: { icon: ReceiptIcon, label: 'Gasto' },
+  otro: { icon: CurrencyCircleDollarIcon, label: 'Otro' },
 }
 
 type Filter = 'all' | 'turno' | 'cantina' | 'gasto'
@@ -154,7 +154,7 @@ export function NightLedger({
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={Receipt}
+          icon={ReceiptIcon}
           title={emptyTitle}
           description={emptyDescription}
           className="border-0 py-5 lg:py-10"

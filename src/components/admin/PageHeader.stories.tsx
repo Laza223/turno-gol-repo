@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { ChevronLeft, LayoutDashboard } from 'lucide-react'
+import { CaretLeftIcon, SquaresFourIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from './PageHeader'
 
 /**
@@ -23,7 +23,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 export const ConIcono: Story = {
-  args: { icon: <LayoutDashboard className="h-6 w-6" aria-hidden="true" /> },
+  args: { icon: <SquaresFourIcon className="h-6 w-6" aria-hidden="true" /> },
 }
 
 export const SinSubtitulo: Story = {
@@ -32,7 +32,7 @@ export const SinSubtitulo: Story = {
 
 export const ConAcciones: Story = {
   args: {
-    icon: <LayoutDashboard className="h-6 w-6" aria-hidden="true" />,
+    icon: <SquaresFourIcon className="h-6 w-6" aria-hidden="true" />,
     actions: (
       <button
         type="button"
@@ -52,7 +52,7 @@ export const Plain: Story = {
     subtitle: undefined,
     back: (
       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-        <ChevronLeft className="h-4 w-4" aria-hidden /> Volver
+        <CaretLeftIcon className="h-4 w-4" aria-hidden /> Volver
       </span>
     ),
   },
@@ -63,7 +63,7 @@ export const TituloLargo: Story = {
   args: {
     title: 'Configuración avanzada de políticas de reserva y cancelación',
     subtitle: 'Estos ajustes aplican a todo el complejo',
-    icon: <LayoutDashboard className="h-6 w-6" aria-hidden="true" />,
+    icon: <SquaresFourIcon className="h-6 w-6" aria-hidden="true" />,
   },
   parameters: { viewport: { defaultViewport: 'mobile-primary' } },
 }

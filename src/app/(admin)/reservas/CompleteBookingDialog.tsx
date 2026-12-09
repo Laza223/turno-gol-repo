@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Phone, Check } from 'lucide-react'
+import { CheckIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { buttonVariants } from '@/components/ui/button'
@@ -178,7 +178,7 @@ function AccountSummary({
           <div className="flex items-center justify-between">
             <dt className="text-muted-foreground">
               Seña pagada{' '}
-              <Check
+              <CheckIcon
                 aria-hidden
                 className="inline h-3.5 w-3.5 text-emerald-800 dark:text-emerald-400"
               />
@@ -199,7 +199,7 @@ function AccountSummary({
               formatArs(summary.pending)
             ) : (
               <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-400">
-                <Check className="h-3.5 w-3.5" aria-hidden />
+                <CheckIcon className="h-3.5 w-3.5" aria-hidden />
                 Pagado completo
               </span>
             )}
@@ -232,7 +232,7 @@ function DebtNotice({
       {contactName && contactPhone && (
         <div className="space-y-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <Phone className="h-3.5 w-3.5" aria-hidden />
+            <PhoneIcon className="h-3.5 w-3.5" aria-hidden />
             {contactName} · {contactPhone}
           </span>
           {whatsappUrl && (

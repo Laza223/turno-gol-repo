@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { LocateFixed, MapPin, Search } from 'lucide-react'
+import { CrosshairIcon, MagnifyingGlassIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -248,7 +248,7 @@ export default function AddressFinder({
 
       {picked ? (
         <div className="flex items-start gap-3 rounded-xl border border-border p-4">
-          <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+          <MapPinIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-base font-semibold text-foreground">{picked.address}</p>
             <p className="text-sm text-muted-foreground">
@@ -277,7 +277,7 @@ export default function AddressFinder({
               onClick={useMyLocation}
               isLoading={place.state.status === 'locating'}
             >
-              <LocateFixed className="mr-2 h-5 w-5" aria-hidden />
+              <CrosshairIcon className="mr-2 h-5 w-5" aria-hidden />
               Usar mi ubicación actual
             </Button>
             <div aria-live="polite" className="text-sm text-muted-foreground">
@@ -327,7 +327,7 @@ export default function AddressFinder({
                 isLoading={searchState === 'loading'}
                 disabled={!locality || street.trim().length === 0}
               >
-                <Search className="mr-2 h-4 w-4" aria-hidden />
+                <MagnifyingGlassIcon className="mr-2 h-4 w-4" aria-hidden />
                 Buscar
               </Button>
             </div>
@@ -353,7 +353,7 @@ export default function AddressFinder({
                       onClick={() => chooseCandidate(c)}
                       className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-base text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
                     >
-                      <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <MapPinIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                       {c.label}
                     </button>
                   </li>
@@ -383,7 +383,7 @@ export default function AddressFinder({
             aria-controls={`${idPrefix}-map`}
             onClick={() => setMapOpen((o) => !o)}
           >
-            <MapPin className="mr-2 h-4 w-4" aria-hidden />
+            <MapPinIcon className="mr-2 h-4 w-4" aria-hidden />
             {mapOpen ? 'Ocultar el mapa' : 'Marcarlo en el mapa'}
           </Button>
           {mapOpen && (

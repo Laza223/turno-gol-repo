@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { ArrowLeftIcon, TrophyIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
@@ -79,7 +79,7 @@ export default async function TorneoPosicionesPage(props: { params: Promise<{ id
         href="/torneos"
         className="inline-flex max-lg:hidden items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
         Volver a Torneos
       </Link>
 
@@ -88,7 +88,7 @@ export default async function TorneoPosicionesPage(props: { params: Promise<{ id
         topBarBack={{ href: '/torneos', label: 'Torneos' }}
         title={tournament.name}
         subtitle={`${FORMAT_SHORT[tournament.format]} · ${formatDateRange(tournament.startsOn, tournament.endsOn)}`}
-        icon={<Trophy className="h-6 w-6" aria-hidden="true" />}
+        icon={<TrophyIcon className="h-6 w-6" aria-hidden="true" />}
       />
 
       <TorneoTabs tournamentId={tournament.id} active={`/torneos/${tournament.id}/posiciones`} />

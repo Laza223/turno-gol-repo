@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { ChevronLeft, ChevronRight, Sparkles, Trophy } from 'lucide-react'
+import { CaretLeftIcon, CaretRightIcon, SparkleIcon, TrophyIcon } from '@phosphor-icons/react/ssr'
 import { getPublicTenant } from '@/modules/tenants/public.service'
 import { isPublicPortalIndexable, canTakeOnlineBookings } from '@/modules/tenants/tenant.lifecycle'
 import { listPublicTournaments } from '@/modules/tournaments/tournament-public.service'
@@ -42,7 +42,7 @@ export default async function TorneosPublicosPage(props: Props) {
         href={`/${tenant.slug}`}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ChevronLeft className="h-4 w-4" aria-hidden="true" /> {tenant.name}
+        <CaretLeftIcon className="h-4 w-4" aria-hidden="true" /> {tenant.name}
       </Link>
 
       <h1 className="text-xl font-bold tracking-tight text-foreground">Torneos</h1>
@@ -50,10 +50,10 @@ export default async function TorneosPublicosPage(props: Props) {
       {tournaments.length === 0 ? (
         <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-linear-to-br from-emerald-500/10 via-teal-500/5 to-transparent p-6 text-center sm:p-8">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 ring-1 ring-emerald-500/20">
-            <Trophy className="h-7 w-7 text-emerald-500" />
+            <TrophyIcon className="h-7 w-7 text-emerald-500" />
           </div>
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            <Sparkles className="h-3.5 w-3.5 animate-pulse" />
+            <SparkleIcon className="h-3.5 w-3.5 animate-pulse" />
             Próximamente
           </div>
           <h2 className="text-lg font-bold text-foreground">Torneos</h2>
@@ -84,7 +84,7 @@ export default async function TorneosPublicosPage(props: Props) {
                     {t.inscriptionFee > 0 ? ` · Inscripción ${formatArs(t.inscriptionFee)}` : ''}
                   </p>
                 </div>
-                <ChevronRight
+                <CaretRightIcon
                   className="h-5 w-5 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />

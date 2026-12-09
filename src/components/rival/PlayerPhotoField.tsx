@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { UserRound } from 'lucide-react'
+import { UserIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
@@ -98,7 +98,7 @@ export function PlayerPhotoField({
           ) : initials ? (
             <span aria-hidden>{initials}</span>
           ) : (
-            <UserRound aria-hidden className={compact ? 'size-5' : 'size-9'} />
+            <UserIcon aria-hidden data-icon="user" className={compact ? 'size-5' : 'size-9'} />
           )}
           {busy && (
             <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-xs">

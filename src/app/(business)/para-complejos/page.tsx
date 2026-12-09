@@ -1,17 +1,17 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import {
-  ArrowRight,
-  BarChart3,
-  Check,
-  Globe,
-  Lock,
-  MessageCircle,
-  Repeat,
-  ShieldAlert,
-  Store,
-  UserCog,
-} from 'lucide-react'
+  ArrowRightIcon,
+  ChartBarIcon,
+  CheckIcon,
+  GlobeIcon,
+  LockIcon,
+  RepeatIcon,
+  ShieldWarningIcon,
+  StorefrontIcon,
+  UserGearIcon,
+} from '@phosphor-icons/react/ssr'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { buttonVariants } from '@/components/ui/button'
 import { HeroBackdrop } from '@/components/world/HeroBackdrop'
@@ -36,7 +36,7 @@ function Ctas({ className, style }: { className?: string; style?: CSSProperties 
     <div className={cn('bz-ctas', className)} style={style}>
       <Link href="/register" className={cn(buttonVariants({ variant: 'pill', size: 'pill' }))}>
         Probar 30 días gratis
-        <ArrowRight aria-hidden />
+        <ArrowRightIcon aria-hidden />
       </Link>
       <a
         href={WHATSAPP_URL}
@@ -44,7 +44,7 @@ function Ctas({ className, style }: { className?: string; style?: CSSProperties 
         rel="noopener noreferrer"
         className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }))}
       >
-        <MessageCircle className="text-portal-green" aria-hidden />
+        <WhatsappIcon className="text-portal-green" aria-hidden />
         Escribinos por WhatsApp
       </a>
     </div>
@@ -93,13 +93,13 @@ function Hero() {
 }
 
 const CHIPS = [
-  { icon: Repeat, label: 'Turnos fijos' },
-  { icon: Store, label: 'Cantina con stock' },
-  { icon: Lock, label: 'Cierre de caja' },
-  { icon: UserCog, label: 'Usuario para tu encargado' },
-  { icon: BarChart3, label: 'Estadísticas del mes' },
-  { icon: ShieldAlert, label: 'Freno al que reserva y no viene' },
-  { icon: Globe, label: 'Seña online, si querés' },
+  { icon: RepeatIcon, label: 'Turnos fijos' },
+  { icon: StorefrontIcon, label: 'Cantina con stock' },
+  { icon: LockIcon, label: 'Cierre de caja' },
+  { icon: UserGearIcon, label: 'Usuario para tu encargado' },
+  { icon: ChartBarIcon, label: 'Estadísticas del mes' },
+  { icon: ShieldWarningIcon, label: 'Freno al que reserva y no viene' },
+  { icon: GlobeIcon, label: 'Seña online, si querés' },
 ]
 
 function TeSuena() {
@@ -137,7 +137,7 @@ function Noche() {
         <ul className="bz-feats">
           {CHIPS.map(({ label }) => (
             <li key={label} className="bz-feat">
-              <Check aria-hidden />
+              <CheckIcon aria-hidden />
               {label}
             </li>
           ))}
@@ -166,7 +166,7 @@ function Cierre() {
             className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))}
           >
             Ver precios
-            <ArrowRight aria-hidden />
+            <ArrowRightIcon aria-hidden />
           </Link>
         </Reveal>
       </div>

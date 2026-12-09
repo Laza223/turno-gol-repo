@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Ban, Lock } from 'lucide-react'
+import { LockIcon, ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import type { TournamentActionResult } from '../actions'
@@ -57,7 +57,7 @@ export function CancelarTorneo({
         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground md:min-h-9"
         title="Solo el dueño puede cancelar torneos"
       >
-        <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <LockIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         Cancelar torneo
         <span className="sr-only">, solo el dueño puede hacerlo</span>
       </span>
@@ -71,7 +71,7 @@ export function CancelarTorneo({
         onClick={() => setOpen(true)}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-red-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-red-300 md:min-h-9"
       >
-        <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+        <ProhibitIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Cancelar torneo
       </button>
 

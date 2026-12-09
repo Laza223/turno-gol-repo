@@ -3,7 +3,7 @@
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
-import { Check, X } from 'lucide-react'
+import { CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { CourtRow, PricingRule } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
@@ -457,11 +457,11 @@ export function CourtForm({
             poco más ancho para que "Guardar cambios" no se parta. */}
         <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_1.4fr] gap-2.5 rounded-xl border border-border bg-card px-5 py-3 shadow-xs sm:flex sm:items-center sm:justify-end lg:bottom-0">
           <Button type="button" variant="secondary" onClick={cancel} disabled={isPending}>
-            <X aria-hidden="true" />
+            <XIcon aria-hidden="true" />
             Cancelar
           </Button>
           <Button type="submit" isLoading={isPending}>
-            {!isPending && <Check aria-hidden="true" />}
+            {!isPending && <CheckIcon aria-hidden="true" />}
             {isEdit ? 'Guardar cambios' : 'Crear cancha'}
           </Button>
         </div>

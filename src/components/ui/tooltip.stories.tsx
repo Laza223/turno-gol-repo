@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import { Lock } from 'lucide-react'
+import { LockIcon } from '@phosphor-icons/react/ssr'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 
 /**
@@ -26,7 +26,7 @@ function IconButton() {
         aria-label="Solo el admin puede editar Configuración"
         className="inline-flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Lock className="h-4 w-4" aria-hidden />
+        <LockIcon className="h-4 w-4" aria-hidden />
       </button>
     </TooltipTrigger>
   )

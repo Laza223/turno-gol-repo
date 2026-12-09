@@ -1,15 +1,15 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import Image from 'next/image'
 import {
-  CalendarDays,
-  ChevronDown,
-  CircleOff,
-  CreditCard,
-  MessageCircle,
-  ReceiptText,
-  type LucideIcon,
-} from 'lucide-react'
+  CalendarBlankIcon,
+  CaretDownIcon,
+  CreditCardIcon,
+  ProhibitInsetIcon,
+  ReceiptIcon,
+} from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import { requireAdminStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import {
@@ -72,7 +72,7 @@ function BillingDisclosure({
   children,
 }: {
   id?: string
-  icon: LucideIcon
+  icon: Icon
   title: string
   summary?: ReactNode
   children: ReactNode
@@ -83,7 +83,7 @@ function BillingDisclosure({
         <Icon aria-hidden className={styles.settingIcon} />
         <span className={styles.settingTitle}>{title}</span>
         {summary && <span className={styles.settingSummary}>{summary}</span>}
-        <ChevronDown aria-hidden className={styles.settingChevron} />
+        <CaretDownIcon aria-hidden className={styles.settingChevron} />
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-3 pt-1 pb-4">{children}</CollapsibleContent>
     </HashOpenCollapsible>
@@ -230,7 +230,7 @@ export default async function FacturacionPage() {
               <dl className={styles.planFacts}>
                 <div>
                   <dt>
-                    <CalendarDays aria-hidden className="size-4" />
+                    <CalendarBlankIcon aria-hidden className="size-4" />
                     {trialing
                       ? 'Fin de la prueba'
                       : sub.status === 'canceled'
@@ -303,7 +303,7 @@ export default async function FacturacionPage() {
         <div className={styles.settingList}>
           {showPlus && sub && (
             <BillingDisclosure
-              icon={MessageCircle}
+              icon={WhatsappIcon}
               title="Asistente de WhatsApp"
               summary={
                 sub.plus.quote
@@ -329,7 +329,7 @@ export default async function FacturacionPage() {
             </BillingDisclosure>
           )}
           <BillingDisclosure
-            icon={ReceiptText}
+            icon={ReceiptIcon}
             title="Historial de cobros"
             summary={
               lastInvoice
@@ -339,7 +339,7 @@ export default async function FacturacionPage() {
           >
             {liveMpSubscriptionId && (
               <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                <CreditCard className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <CreditCardIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <span>
                   Ya hay una suscripción de Mercado Pago creada para tu cuota. Revisá el medio de
                   pago conectado en tu cuenta de Mercado Pago.
@@ -351,7 +351,7 @@ export default async function FacturacionPage() {
 
           <BillingDisclosure
             id="cuenta-mp"
-            icon={CreditCard}
+            icon={CreditCardIcon}
             title="Cuenta de Mercado Pago"
             summary={payer.override ?? payer.ownerEmail ?? undefined}
           >
@@ -364,7 +364,7 @@ export default async function FacturacionPage() {
           </BillingDisclosure>
 
           {showBaja && sub && (
-            <BillingDisclosure id="baja" icon={CircleOff} title="Dar de baja TurnoGol">
+            <BillingDisclosure id="baja" icon={ProhibitInsetIcon} title="Dar de baja TurnoGol">
               {sub.status === 'trialing' ? (
                 <p className="py-2 text-sm text-muted-foreground">
                   Para darte de baja antes del primer cobro, escribinos a {SUPPORT_EMAIL}.

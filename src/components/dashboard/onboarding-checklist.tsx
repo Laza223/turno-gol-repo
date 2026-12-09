@@ -1,7 +1,14 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { CheckCircle2, ChevronDown, Circle, Copy, ExternalLink, Rocket } from 'lucide-react'
+import {
+  ArrowSquareOutIcon,
+  CaretDownIcon,
+  CheckCircleIcon,
+  CircleIcon,
+  CopyIcon,
+  RocketIcon,
+} from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks/use-client-value'
@@ -240,7 +247,7 @@ export function OnboardingChecklist({
       <div className="card-entrance flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs shadow-emerald-100 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:shadow-none">
         <div className="flex min-w-0 items-center gap-3">
           {allDone ? (
-            <CheckCircle2
+            <CheckCircleIcon
               className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400"
               aria-hidden="true"
             />
@@ -265,12 +272,12 @@ export function OnboardingChecklist({
     return (
       <li key={key} className="flex flex-wrap items-center gap-3 py-2.5">
         {done ? (
-          <CheckCircle2
+          <CheckCircleIcon
             className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400 animate-in zoom-in-50 fade-in duration-300"
             aria-hidden="true"
           />
         ) : (
-          <Circle className="h-5 w-5 shrink-0 text-muted-foreground/40" aria-hidden="true" />
+          <CircleIcon className="h-5 w-5 shrink-0 text-muted-foreground/40" aria-hidden="true" />
         )}
         <span
           className={cn(
@@ -288,7 +295,7 @@ export function OnboardingChecklist({
             onClick={handleCopyLink}
             data-tour-id="tour-share-link"
           >
-            <Copy aria-hidden="true" />
+            <CopyIcon aria-hidden="true" />
             {copied ? 'Copiado!' : 'Copiar link'}
           </Button>
         )}
@@ -305,7 +312,7 @@ export function OnboardingChecklist({
             className="flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors"
           >
             {linkLabel ?? 'Revisar'}
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <ArrowSquareOutIcon className="h-3 w-3" aria-hidden="true" />
           </a>
         )}
 
@@ -331,7 +338,7 @@ export function OnboardingChecklist({
             className="icon-halo inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
             aria-hidden="true"
           >
-            <Rocket className="h-4.5 w-4.5" />
+            <RocketIcon className="h-4.5 w-4.5" />
           </div>
           <div>
             <h2 className="text-sm font-semibold text-foreground">Primeros pasos de tu complejo</h2>
@@ -379,7 +386,7 @@ export function OnboardingChecklist({
             aria-expanded={showDone}
             className="flex w-full items-center gap-2 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ChevronDown
+            <CaretDownIcon
               className={cn('h-4 w-4 transition-transform duration-200', showDone && 'rotate-180')}
               aria-hidden="true"
             />

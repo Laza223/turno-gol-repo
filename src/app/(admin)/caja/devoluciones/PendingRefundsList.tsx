@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Check, Mail } from 'lucide-react'
+import { ArrowRightIcon, CheckIcon, EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ListCard, ListRow } from '@/components/ui/list-row'
@@ -132,7 +132,7 @@ export function PendingRefundsList({
                       className={buttonVariants({ variant: 'link', className: 'text-xs' })}
                     >
                       Ver el turno
-                      <ArrowRight aria-hidden />
+                      <ArrowRightIcon aria-hidden />
                     </Link>
                   )}
                 </>
@@ -160,7 +160,7 @@ export function PendingRefundsList({
                       href={mailtoUrl(row)}
                       className={buttonVariants({ variant: 'outline', className: TWO_LINES })}
                     >
-                      <Mail aria-hidden />
+                      <EnvelopeIcon aria-hidden />
                       Avisarle por email
                     </a>
                   ) : null}
@@ -173,7 +173,7 @@ export function PendingRefundsList({
                     aria-label={`Ya devolví ${formatArs(row.amountCents)} a ${row.debtorName}`}
                     className="sm:col-start-2 lg:col-start-auto"
                   >
-                    <Check aria-hidden />
+                    <CheckIcon aria-hidden />
                     Ya devolví
                   </Button>
                 </div>

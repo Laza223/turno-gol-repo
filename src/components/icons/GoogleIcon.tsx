@@ -1,4 +1,4 @@
-/** Logomark oficial de Google ("G" multicolor), inline — lucide-react no trae marcas de terceros. */
+/** Logomark oficial de Google ("G" multicolor), inline — las librerías de íconos genéricas no traen marcas de terceros. */
 export function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden focusable="false">

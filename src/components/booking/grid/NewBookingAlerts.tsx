@@ -1,6 +1,6 @@
 'use client'
 
-import { X } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import type { NewBookingAlert } from '@/hooks/use-new-booking-alerts'
 
@@ -62,7 +62,7 @@ export function NewBookingAlerts({
                 aria-label={`Cerrar el aviso de ${alert.name}`}
                 className="-m-1 rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X aria-hidden className="h-4 w-4" />
+                <XIcon aria-hidden className="h-4 w-4" />
               </button>
             </div>
             <p className="mt-1 truncate text-sm">{alert.name}</p>

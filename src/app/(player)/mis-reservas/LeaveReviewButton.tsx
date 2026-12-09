@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Star } from 'lucide-react'
+import { StarIcon } from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { GlassSheetContent } from '@/components/ui/glass-sheet'
 import { Sheet, SheetTrigger } from '@/components/ui/sheet'
@@ -70,7 +70,7 @@ export function LeaveReviewButton({ bookingId, tenantName, describedBy }: Props)
             'min-h-11 px-3.5 text-sm',
           )}
         >
-          <Star aria-hidden />
+          <StarIcon aria-hidden />
           Dejar reseña
         </button>
       </SheetTrigger>
@@ -93,11 +93,9 @@ export function LeaveReviewButton({ bookingId, tenantName, describedBy }: Props)
                 onMouseEnter={() => setHover(n)}
                 className="flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-portal-green"
               >
-                <Star
-                  className={cn(
-                    'h-8 w-8',
-                    n <= shown ? 'fill-portal-green text-portal-green' : 'text-portal-soft',
-                  )}
+                <StarIcon
+                  weight={n <= shown ? 'fill' : 'regular'}
+                  className={cn('h-8 w-8', n <= shown ? 'text-portal-green' : 'text-portal-soft')}
                   aria-hidden
                 />
               </button>

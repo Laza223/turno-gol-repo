@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { AlertTriangle, Clock, Trophy, Users } from 'lucide-react'
+import { ClockIcon, TrophyIcon, UsersIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import DatePicker from '@/components/ui/date-picker'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -120,7 +120,7 @@ export function TorneoForm({ action }: { action: CreateTournamentAction }) {
             value={format}
             onChange={setFormat}
             listboxLabel="Formato del torneo"
-            leadingIcon={<Trophy className="h-4 w-4" aria-hidden="true" />}
+            leadingIcon={<TrophyIcon className="h-4 w-4" aria-hidden="true" />}
           />
         </div>
 
@@ -155,7 +155,7 @@ export function TorneoForm({ action }: { action: CreateTournamentAction }) {
             value={matchDuration}
             onChange={setMatchDuration}
             listboxLabel="Duración de cada partido"
-            leadingIcon={<Clock className="h-4 w-4" aria-hidden="true" />}
+            leadingIcon={<ClockIcon className="h-4 w-4" aria-hidden="true" />}
           />
           <p className="text-xs text-muted-foreground">
             El torneo reserva horas enteras en la grilla. Con partidos de 30 minutos o menos entran
@@ -169,7 +169,7 @@ export function TorneoForm({ action }: { action: CreateTournamentAction }) {
               Cupo de equipos <span className="font-normal text-muted-foreground">(opcional)</span>
             </label>
             <div className="relative">
-              <Users
+              <UsersIcon
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
@@ -205,7 +205,7 @@ export function TorneoForm({ action }: { action: CreateTournamentAction }) {
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-red-700 dark:text-red-300"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}

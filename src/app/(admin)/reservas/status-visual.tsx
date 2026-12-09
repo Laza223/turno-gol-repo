@@ -1,10 +1,10 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon } from '@phosphor-icons/react'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { PENDING_CHARGE_BADGE, bookingBadgeVisual, type SlotFacts } from '@/lib/booking/slot-visual'
 import { TONE_ACCENT, type StatusTone } from '@/lib/status-tone'
 
 export type ReservaStatusVisual = {
-  icon: LucideIcon
+  icon: Icon
   label: string
   tone: StatusTone
   /** Barra de acento (borde/tira lateral) — color sólido del token, MASTER §2.6. */

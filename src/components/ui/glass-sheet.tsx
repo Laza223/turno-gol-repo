@@ -10,7 +10,7 @@ import {
   useMotionValue,
   useReducedMotion,
 } from 'motion/react'
-import { X } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react/ssr'
 import { useMediaQuery } from '@/hooks/use-client-value'
 import { cn } from '@/lib/utils'
 
@@ -108,7 +108,7 @@ const GlassSheetContent = React.forwardRef<HTMLDivElement, GlassSheetContentProp
                     onPointerDown={(e) => e.stopPropagation()}
                     className="grid size-11 shrink-0 place-items-center rounded-full border border-portal-inner-line bg-portal-inner text-portal-ink transition-[scale] duration-(--dur-1) focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-portal-green active:scale-[.96] motion-reduce:active:scale-100"
                   >
-                    <X className="size-5" aria-hidden />
+                    <XIcon className="size-5" aria-hidden />
                   </SheetPrimitive.Close>
                 </div>
               </div>

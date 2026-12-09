@@ -27,7 +27,7 @@ import {
   hhmmToMins,
   startLabelFromMins,
 } from '@/shared/time/operating-day'
-import { CheckCircle2, AlertTriangle, ArrowRight, Check } from 'lucide-react'
+import { ArrowRightIcon, CheckCircleIcon, CheckIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { Button } from '@/components/ui/button'
 import { FormField, FormSection } from '@/components/ui/form-field'
@@ -181,12 +181,12 @@ export function PreviewSlotsView({
                 <span className="text-sm font-medium text-foreground">{formatDayHeader(d)}</span>
                 {isConflict ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-400">
-                    <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                    <WarningIcon className="h-3 w-3" aria-hidden="true" />
                     Ocupado
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-400">
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    <CheckCircleIcon className="h-3 w-3" aria-hidden="true" />
                     Libre
                   </span>
                 )}
@@ -643,7 +643,7 @@ export default function AbonadoForm({
                   />
                   {playerId && (
                     <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">
-                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Vinculado a un jugador registrado.</span>
                       <button
                         type="button"
@@ -742,7 +742,7 @@ export default function AbonadoForm({
           </p>
           <Button type="submit" isLoading={isPreviewing} className="w-full">
             {isPreviewing ? 'Procesando...' : 'Continuar'}
-            {!isPreviewing && <ArrowRight aria-hidden="true" />}
+            {!isPreviewing && <ArrowRightIcon aria-hidden="true" />}
           </Button>
         </FormSection>
       </div>

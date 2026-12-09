@@ -564,7 +564,7 @@ FLUJO DE DEPENDENCIAS (unidireccional):
     "class-variance-authority": "^0.7",
     "clsx": "^2.1",
     "tailwind-merge": "^3.6.0",
-    // Iconos: lucide-react (definido en doc20, master design system)
+    // Iconos: @phosphor-icons/react (ver docs/planning/2026-12-06-iconos)
 
     // Utilidades
     "date-fns": "^3.6",               // Manipulación de fechas

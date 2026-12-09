@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { Activity } from 'lucide-react'
+import { PulseIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import {
   getPlatformActivity,
@@ -133,7 +133,10 @@ export default async function SuperAdminPulsoPage({
         title="Pulso"
         subtitle="Cómo viene la plataforma hoy y esta semana."
         icon={
-          <Activity className="h-6 w-6 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          <PulseIcon
+            className="h-6 w-6 text-emerald-700 dark:text-emerald-400"
+            aria-hidden="true"
+          />
         }
         actions={<WindowSwitch current={window} />}
       />

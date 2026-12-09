@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CalendarPlus } from 'lucide-react'
+import { CalendarPlusIcon } from '@phosphor-icons/react/ssr'
 import type { CSSProperties } from 'react'
 import { formatLabel } from '@/components/public/courtFacets'
 import { cn } from '@/lib/utils'
@@ -152,7 +152,7 @@ export function MyMatchesView({ matches, now }: { matches: RivalMyMatch[]; now: 
 
       {mine.length === 0 ? (
         <RivalDeadEnd
-          icon={CalendarPlus}
+          icon={CalendarPlusIcon}
           title="Todavía no tenés partidos"
           actions={
             <>

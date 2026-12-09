@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff, Mail } from 'lucide-react'
+import { EnvelopeIcon, EyeIcon, EyeSlashIcon } from '@phosphor-icons/react/ssr'
 import { z } from 'zod'
 import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { Input } from '@/components/ui/input'
@@ -171,7 +171,7 @@ export function StepCuenta({
             <div className="space-y-4 rounded-xl border border-white/10 bg-white/3 p-4">
               {!inAppBrowser && (
                 <p className="flex items-center gap-2 text-base font-medium text-foreground">
-                  <Mail className="size-5" aria-hidden />
+                  <EnvelopeIcon className="size-5" aria-hidden />
                   Continuar con email
                 </p>
               )}
@@ -216,9 +216,9 @@ export function StepCuenta({
                     className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
-                      <EyeOff className="size-5" aria-hidden />
+                      <EyeSlashIcon className="size-5" aria-hidden />
                     ) : (
-                      <Eye className="size-5" aria-hidden />
+                      <EyeIcon className="size-5" aria-hidden />
                     )}
                   </button>
                 </div>
@@ -227,7 +227,7 @@ export function StepCuenta({
             </div>
           ) : (
             <button type="button" className={OPTION} onClick={() => setMailOpen(true)}>
-              <Mail className="size-6 shrink-0 text-muted-foreground" aria-hidden />
+              <EnvelopeIcon className="size-6 shrink-0 text-muted-foreground" aria-hidden />
               <span className="text-base font-medium text-foreground">Continuar con email</span>
             </button>
           )}

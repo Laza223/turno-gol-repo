@@ -1,4 +1,10 @@
-import { CheckCircle2, Clock, ShieldCheck, Users, XCircle } from 'lucide-react'
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
 import { STAFF_ROLE_LABELS, type StaffRole } from '@/modules/staff/roles'
 
@@ -9,17 +15,17 @@ type StaffBadgeVisual = StatusBadgeVisual
 // total; encargado (rol por defecto al invitar, roles.ts DEFAULT_INVITE_ROLE)
 // queda en el tono neutro.
 const ROLE_VISUALS: Record<StaffRole, StaffBadgeVisual> = {
-  admin: { icon: ShieldCheck, label: STAFF_ROLE_LABELS.admin, tone: 'brand' },
-  manager: { icon: Users, label: STAFF_ROLE_LABELS.manager, tone: 'neutral' },
+  admin: { icon: ShieldCheckIcon, label: STAFF_ROLE_LABELS.admin, tone: 'brand' },
+  manager: { icon: UsersIcon, label: STAFF_ROLE_LABELS.manager, tone: 'neutral' },
 }
 
 // F-024: un invitado que nunca aceptó nace `isActive=true` (el mismo estado que
 // un empleado activo hace meses) — sin este tercer estado, el badge no distingue
 // "activo de verdad" de "invitación sin aceptar todavía".
 const STATUS_VISUALS: Record<'active' | 'inactive' | 'pending', StaffBadgeVisual> = {
-  active: { icon: CheckCircle2, label: 'Activo', tone: 'success' },
-  inactive: { icon: XCircle, label: 'Inactivo', tone: 'neutral' },
-  pending: { icon: Clock, label: 'Invitación pendiente', tone: 'warning' },
+  active: { icon: CheckCircleIcon, label: 'Activo', tone: 'success' },
+  inactive: { icon: XCircleIcon, label: 'Inactivo', tone: 'neutral' },
+  pending: { icon: ClockIcon, label: 'Invitación pendiente', tone: 'warning' },
 }
 
 /** Badge de rol (§6.5): ícono + texto, admin como único acento emerald del listado. */

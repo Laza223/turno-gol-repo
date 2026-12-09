@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon } from '@phosphor-icons/react'
 import { ListCard, ListRow } from '@/components/ui/list-row'
 import { PlusBadge } from '@/components/ui/plus-badge'
 import type { StatusTone } from '@/lib/status-tone'
@@ -18,14 +18,14 @@ type SettingsIndexItem = {
   /** Es del paquete pago con IA: marca "Plus" al lado del nombre (DESIGN.md). */
   plus?: boolean
   /** Ya no se dibuja (los renglones van sin el cuadradito del ícono). */
-  icon?: LucideIcon
+  icon?: Icon
   href: string
 }
 
 export type SettingsIndexGroup = {
   title: string
   lead: string
-  icon: LucideIcon
+  icon: Icon
   items: SettingsIndexItem[]
 }
 

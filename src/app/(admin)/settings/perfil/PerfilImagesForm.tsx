@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { CheckCircle2, ImagePlus } from 'lucide-react'
+import { CheckCircleIcon, ImageIcon } from '@phosphor-icons/react/ssr'
 import { ImageUploader } from '@/components/ui/image-uploader'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
@@ -56,7 +56,7 @@ function PublicHeaderPreview({
           <img src={coverUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
-            <ImagePlus className="h-5 w-5" />
+            <ImageIcon className="h-5 w-5" />
             <span className="text-xs">Portada · todavía no subiste una</span>
           </div>
         )}
@@ -68,7 +68,7 @@ function PublicHeaderPreview({
             <img src={logoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-muted text-muted-foreground">
-              <ImagePlus className="h-4 w-4" />
+              <ImageIcon className="h-4 w-4" />
             </div>
           )}
         </div>
@@ -105,7 +105,7 @@ function ImageRow({
           <h3 className="text-sm font-semibold text-foreground">{label}</h3>
           {hasImage ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <CheckCircleIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {loadedLabel}
             </span>
           ) : (

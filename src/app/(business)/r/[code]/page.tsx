@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { resolveReferralCode } from '@/modules/referrals/referral.service'
@@ -58,7 +58,7 @@ export default async function ReferralLandingPage({
       >
         {BENEFITS.map((benefit) => (
           <li key={benefit}>
-            <Check aria-hidden />
+            <CheckIcon aria-hidden />
             <span>{benefit}</span>
           </li>
         ))}
@@ -79,7 +79,7 @@ export default async function ReferralLandingPage({
           className={cn(buttonVariants({ variant: 'pill', size: 'pill' }))}
         >
           Hablar por WhatsApp
-          <ArrowRight className="size-4.5" aria-hidden />
+          <ArrowRightIcon className="size-4.5" aria-hidden />
         </a>
         <Link
           href={`/register?ref=${code}`}

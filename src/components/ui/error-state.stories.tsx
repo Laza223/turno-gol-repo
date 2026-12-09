@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { Home, LayoutDashboard } from 'lucide-react'
+import { HouseIcon, SquaresFourIcon } from '@phosphor-icons/react/ssr'
 import { ErrorState } from './error-state'
 
 /**
@@ -30,7 +30,7 @@ export const Full: Story = {
     onRetry: fn(),
     secondaryHref: '/',
     secondaryLabel: 'Volver al inicio',
-    secondaryIcon: Home,
+    secondaryIcon: HouseIcon,
   },
 }
 
@@ -45,7 +45,7 @@ export const Contained: Story = {
     onRetry: fn(),
     secondaryHref: '/dashboard',
     secondaryLabel: 'Ir al dashboard',
-    secondaryIcon: LayoutDashboard,
+    secondaryIcon: SquaresFourIcon,
   },
 }
 

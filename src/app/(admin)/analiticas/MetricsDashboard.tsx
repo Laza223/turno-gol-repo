@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import { ArrowDownRightIcon, ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { TenantMetrics } from '@/modules/metrics/metrics.service'
@@ -52,13 +52,13 @@ function NoShow({ metrics }: { metrics: TenantMetrics }) {
         {trend.kind === 'flat' && 'Igual que los 30 días anteriores.'}
         {trend.kind === 'up' && (
           <span className="inline-flex items-center gap-0.5 font-medium text-red-700 dark:text-red-300">
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />+{pts(trend.deltaPts)} puntos
-            vs. los 30 días anteriores
+            <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />+{pts(trend.deltaPts)}{' '}
+            puntos vs. los 30 días anteriores
           </span>
         )}
         {trend.kind === 'down' && (
           <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700 dark:text-emerald-400">
-            <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />−{pts(trend.deltaPts)}{' '}
+            <ArrowDownRightIcon className="h-3.5 w-3.5" aria-hidden="true" />−{pts(trend.deltaPts)}{' '}
             puntos vs. los 30 días anteriores
           </span>
         )}

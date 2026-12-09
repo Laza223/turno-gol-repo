@@ -1,5 +1,11 @@
 import type { HTMLAttributes, ReactNode } from 'react'
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, type LucideIcon } from 'lucide-react'
+import {
+  CheckCircleIcon,
+  InfoIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import { TONE_ACCENT, TONE_ICON, type StatusTone } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 
@@ -27,11 +33,11 @@ const STATUS: Record<NoticeTone, StatusTone> = {
   success: 'success',
 }
 
-const ICON: Record<NoticeTone, LucideIcon> = {
-  error: AlertCircle,
-  warning: AlertTriangle,
-  info: Info,
-  success: CheckCircle2,
+const ICON: Record<NoticeTone, Icon> = {
+  error: WarningCircleIcon,
+  warning: WarningIcon,
+  info: InfoIcon,
+  success: CheckCircleIcon,
 }
 
 type NoticeProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
@@ -40,7 +46,7 @@ type NoticeProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   /** Un link o un botón del rediseño. En la banda va a la derecha; si no, abajo del texto. */
   action?: ReactNode
   /** Un ícono propio cuando dice más que el del tono (el sobre en "Confirmá tu mail"). */
-  icon?: LucideIcon
+  icon?: Icon
   band?: boolean
 }
 

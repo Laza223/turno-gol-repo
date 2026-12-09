@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { AlertTriangle, CircleCheck, Users, Wallet } from 'lucide-react'
+import { CheckCircleIcon, UsersIcon, WalletIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import type { TeamInscriptionStatus } from '@/modules/tournaments/tournament.types'
 import {
   SplitPaymentFields,
@@ -144,13 +144,13 @@ export function InscripcionesPanel({
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-red-700 dark:text-red-300"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}
 
       {rows.length === 0 ? (
-        <EmptyState icon={Users} title="Todavía no hay equipos anotados" />
+        <EmptyState icon={UsersIcon} title="Todavía no hay equipos anotados" />
       ) : (
         <>
           <ul className="divide-y divide-border">
@@ -177,7 +177,7 @@ export function InscripcionesPanel({
                       {/* Color + texto: el color solo no comunica (MASTER §1.4). */}
                       {settled ? (
                         <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                          <CircleCheck className="h-4 w-4" aria-hidden="true" />
+                          <CheckCircleIcon className="h-4 w-4" aria-hidden="true" />
                           Pagado
                         </span>
                       ) : row.fee === 0 ? (
@@ -195,7 +195,7 @@ export function InscripcionesPanel({
                         disabled={pending || settled || row.fee === 0}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
                       >
-                        <Wallet className="h-4 w-4" aria-hidden="true" />
+                        <WalletIcon className="h-4 w-4" aria-hidden="true" />
                         Cobrar
                       </button>
                     </div>

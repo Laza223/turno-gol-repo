@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { WarningIcon } from '@phosphor-icons/react/ssr'
 
 /**
  * Banner rojo fijo de la sesión impersonada (spec §6). Recordatorio permanente
@@ -24,7 +24,7 @@ export function ImpersonationBanner({
       role="alert"
       className="sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-30 flex items-center gap-3 border-b border-red-800 bg-red-600 px-4 py-2 text-sm text-white shadow-md"
     >
-      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <WarningIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="flex-1 font-semibold">
         Impersonando a {tenantName}: todas las acciones se auditan como super admin.
       </span>

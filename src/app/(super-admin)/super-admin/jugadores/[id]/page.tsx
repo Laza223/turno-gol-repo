@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { UserRound } from 'lucide-react'
+import { UserIcon } from '@phosphor-icons/react/ssr'
 import { BackLink } from '@/components/admin/BackLink'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
@@ -52,10 +52,7 @@ export default async function SuperAdminPlayerDetailPage(props: {
         back={<BackLink href="/super-admin/jugadores">Jugadores</BackLink>}
         title={detail.player.name}
         icon={
-          <UserRound
-            className="h-6 w-6 text-emerald-700 dark:text-emerald-400"
-            aria-hidden="true"
-          />
+          <UserIcon className="h-6 w-6 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
         }
         actions={<PlayerStatusBadge status={detail.player.status} />}
       />

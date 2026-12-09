@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { CalendarX, CalendarDays, Search } from 'lucide-react'
+import { CalendarBlankIcon, CalendarXIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { LIST_CARD } from '@/components/ui/list-row'
 import { cn } from '@/lib/utils'
@@ -161,7 +161,7 @@ export default async function ReservasPage(props: Props) {
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={CalendarX}
+          icon={CalendarXIcon}
           title="Sin turnos"
           description={
             q
@@ -175,12 +175,12 @@ export default async function ReservasPage(props: Props) {
                 data-icon-start=""
                 className={buttonVariants()}
               >
-                <Search aria-hidden="true" />
+                <MagnifyingGlassIcon aria-hidden="true" />
                 Buscar en {oppositeScope === 'proximos' ? 'Próximos' : 'Pasados'}
               </Link>
             ) : (
               <Link href="/grilla" data-icon-start="" className={buttonVariants()}>
-                <CalendarDays aria-hidden="true" />
+                <CalendarBlankIcon aria-hidden="true" />
                 Ir a la Grilla
               </Link>
             )

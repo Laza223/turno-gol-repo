@@ -3,7 +3,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft } from 'lucide-react'
+import { CaretLeftIcon } from '@phosphor-icons/react/ssr'
 
 type Props = {
   href: string
@@ -55,7 +55,7 @@ export function BackLink({ href, children, smart = false, iconOnly = false, clas
         aria-label={typeof children === 'string' ? `Volver a ${children}` : 'Volver'}
         className={BACK_ICON_CLASS}
       >
-        <ChevronLeft className="h-6 w-6" aria-hidden />
+        <CaretLeftIcon className="h-6 w-6" aria-hidden />
       </Link>
     )
   }
@@ -69,7 +69,7 @@ export function BackLink({ href, children, smart = false, iconOnly = false, clas
         'inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors'
       }
     >
-      <ChevronLeft className="h-4 w-4" aria-hidden /> {children}
+      <CaretLeftIcon className="h-4 w-4" aria-hidden /> {children}
     </Link>
   )
 }

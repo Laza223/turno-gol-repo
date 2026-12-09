@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Gift, Link2 } from 'lucide-react'
+import { GiftIcon, LinkSimpleIcon } from '@phosphor-icons/react/ssr'
 import { CopyField } from '@/components/actions/copy-field'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -104,7 +104,7 @@ function ShareBlock({
   return (
     <div className="space-y-3 lg:space-y-4">
       <div className="flex items-start gap-3">
-        <Gift
+        <GiftIcon
           aria-hidden
           className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400"
         />
@@ -144,7 +144,7 @@ function ShareBlock({
         <div className="space-y-2">
           {error && <Notice tone="error">{error}</Notice>}
           <Button type="button" onClick={handleGenerate} isLoading={pending} disabled={pending}>
-            {!pending && <Link2 aria-hidden />}
+            {!pending && <LinkSimpleIcon aria-hidden />}
             Generar mi link
           </Button>
         </div>

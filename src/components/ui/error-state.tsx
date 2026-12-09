@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { ArrowsClockwiseIcon, WarningIcon } from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 
 type ErrorStateVariant = 'full' | 'contained' | 'inline'
@@ -16,7 +16,7 @@ export interface ErrorStateProps {
   retryLabel?: string // default 'Reintentar'
   secondaryHref?: string
   secondaryLabel?: string
-  secondaryIcon?: LucideIcon
+  secondaryIcon?: Icon
 }
 
 export function ErrorState({
@@ -76,7 +76,7 @@ export function ErrorState({
           )}
         >
           <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 ring-1 ring-inset ring-destructive/20 dark:bg-destructive/15">
-            <AlertTriangle className="h-7 w-7 text-destructive" aria-hidden="true" />
+            <WarningIcon className="h-7 w-7 text-destructive" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
           {description ? (
@@ -94,7 +94,7 @@ export function ErrorState({
                 onClick={onRetry}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,scale] hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <ArrowsClockwiseIcon className="h-4 w-4" aria-hidden="true" />
                 {retryLabel}
               </button>
             ) : null}
@@ -122,7 +122,7 @@ export function ErrorState({
         )}
       >
         <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 ring-1 ring-inset ring-destructive/20 dark:bg-destructive/15">
-          <AlertTriangle className="h-7 w-7 text-destructive" aria-hidden="true" />
+          <WarningIcon className="h-7 w-7 text-destructive" aria-hidden="true" />
         </div>
         <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
         {description ? (
@@ -140,7 +140,7 @@ export function ErrorState({
               onClick={onRetry}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,scale] hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <ArrowsClockwiseIcon className="h-4 w-4" aria-hidden="true" />
               {retryLabel}
             </button>
           ) : null}

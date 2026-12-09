@@ -3,7 +3,14 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, CalendarClock, Check, LockKeyhole, Minus, Plus } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  CalendarDotsIcon,
+  CheckIcon,
+  LockKeyIcon,
+  MinusIcon,
+  PlusIcon,
+} from '@phosphor-icons/react/ssr'
 import { contactWhatsappUrl } from '@/lib/contact'
 import { formatArs, formatPct } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -354,7 +361,7 @@ export function CuotaSection({
 
       {pendingBilledCourts !== null && pendingBilledCourts !== billedCourts && periodEnd && (
         <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3.5 text-sm text-muted-foreground">
-          <CalendarClock
+          <CalendarDotsIcon
             className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
             aria-hidden
           />
@@ -415,7 +422,7 @@ export function CuotaSection({
             onClick={() => step(-1)}
             aria-label="Quitar una cancha"
           >
-            <Minus aria-hidden />
+            <MinusIcon aria-hidden />
           </Button>
           <span className="w-12 text-center font-display text-2xl font-bold tabular-nums text-foreground">
             {courts}
@@ -428,7 +435,7 @@ export function CuotaSection({
             onClick={() => step(1)}
             aria-label="Agregar una cancha"
           >
-            <Plus aria-hidden />
+            <PlusIcon aria-hidden />
           </Button>
         </div>
       </div>
@@ -494,7 +501,7 @@ export function CuotaSection({
                     href="/canchas"
                     className={buttonVariants({ variant: 'outline', size: 'sm' })}
                   >
-                    Ir a Canchas <ArrowRight aria-hidden />
+                    Ir a Canchas <ArrowRightIcon aria-hidden />
                   </Link>
                 )}
                 {/* El email de la cuenta de MercadoPago del dueño puede estar tomado
@@ -506,7 +513,7 @@ export function CuotaSection({
                     href="#cuenta-mp"
                     className={buttonVariants({ variant: 'outline', size: 'sm' })}
                   >
-                    Cargar mi cuenta de Mercado Pago <ArrowRight aria-hidden />
+                    Cargar mi cuenta de Mercado Pago <ArrowRightIcon aria-hidden />
                   </a>
                 )}
               </div>
@@ -530,14 +537,14 @@ export function CuotaSection({
             isLoading={phase === 'loading'}
             disabled={nothingToSave}
           >
-            {phase !== 'loading' && <Check aria-hidden />}
+            {phase !== 'loading' && <CheckIcon aria-hidden />}
             {phase === 'loading' ? 'Guardando…' : 'Guardar'}
           </Button>
         ) : (
           <SlideToConfirm
             label={slideLabel}
             detail={chargePeriod}
-            icon={<ArrowRight aria-hidden />}
+            icon={<ArrowRightIcon aria-hidden />}
             onConfirm={() => submit(courts)}
             aria-describedby={
               subscriptionLayout && mode === 'activate' ? 'cuota-checkout-help' : undefined
@@ -549,7 +556,7 @@ export function CuotaSection({
             id="cuota-checkout-help"
             className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"
           >
-            <LockKeyhole className="size-3.5 shrink-0" aria-hidden />
+            <LockKeyIcon className="size-3.5 shrink-0" aria-hidden />
             Confirmás el pago en Mercado Pago.
           </p>
         )}

@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { MapPin } from 'lucide-react'
+import { MapPinIcon } from '@phosphor-icons/react/ssr'
 import Combobox, { type ComboboxOption } from './combobox'
 
 /**
@@ -27,7 +27,7 @@ function ControlledCombobox(props: Partial<ComponentProps<typeof Combobox>>) {
   const [value, setValue] = useState(props.value ?? '')
   return (
     <div className="relative w-80">
-      <MapPin
+      <MapPinIcon
         className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />

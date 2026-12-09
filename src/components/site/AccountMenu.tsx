@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Calendar, ChevronDown, LogOut, Settings } from 'lucide-react'
+import { CalendarBlankIcon, CaretDownIcon, GearIcon, SignOutIcon } from '@phosphor-icons/react/ssr'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { initials } from '@/lib/format'
@@ -69,7 +69,7 @@ export function AccountMenu({ firstName, lastName, email, avatarUrl, signOutActi
           <span className="hidden max-w-32 truncate text-[15px] font-semibold lg:block">
             {firstName}
           </span>
-          <ChevronDown className="h-4 w-4 text-portal-soft" aria-hidden />
+          <CaretDownIcon className="h-4 w-4 text-portal-soft" aria-hidden />
         </button>
       </PopoverTrigger>
 
@@ -100,13 +100,13 @@ export function AccountMenu({ firstName, lastName, email, avatarUrl, signOutActi
         </div>
 
         <Link href="/mis-reservas" className={itemClass}>
-          <Calendar className={iconClass} aria-hidden />
+          <CalendarBlankIcon className={iconClass} aria-hidden />
           <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
             Mis reservas
           </span>
         </Link>
         <Link href="/configuracion" className={itemClass}>
-          <Settings className={iconClass} aria-hidden />
+          <GearIcon className={iconClass} aria-hidden />
           <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
             Cuenta
           </span>
@@ -122,7 +122,7 @@ export function AccountMenu({ firstName, lastName, email, avatarUrl, signOutActi
 
         <form action={signOut}>
           <button type="submit" className={cn(itemClass, 'text-left')}>
-            <LogOut className={iconClass} aria-hidden />
+            <SignOutIcon className={iconClass} aria-hidden />
             <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
               Salir
             </span>

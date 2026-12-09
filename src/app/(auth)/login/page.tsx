@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { Sparkles } from 'lucide-react'
+import { SparkleIcon } from '@phosphor-icons/react/ssr'
 import { loginAction, resendConfirmationAction } from './actions'
 import { LoginCard } from './LoginCard'
 import { SiteHeaderShell } from '@/components/site/SiteHeaderShell'
@@ -36,7 +36,7 @@ function ImagePane() {
         <span aria-hidden />
 
         <div className="max-w-md">
-          <Sparkles className="mb-4 h-6 w-6 text-emerald-300" aria-hidden />
+          <SparkleIcon className="mb-4 h-6 w-6 text-emerald-300" aria-hidden />
           <p className="text-2xl font-semibold leading-snug text-white">
             “Al principio no me acostumbraba a no tocar tanto el celu. A veces extraño contestar
             mensajes, imaginate. Ahora siento que me sobra el tiempo.”

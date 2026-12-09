@@ -3,15 +3,15 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Banknote,
-  ClipboardPlus,
-  Minus,
-  NotebookPen,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from 'lucide-react'
+  ClipboardTextIcon,
+  MagnifyingGlassIcon,
+  MinusIcon,
+  MoneyIcon,
+  NotePencilIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
 import { Button } from '@/components/ui/button'
@@ -43,7 +43,7 @@ export type CreateTabAction = (input: {
   clientIdempotencyKey: string
 }) => Promise<CreateTabActionResult>
 
-const CHARGE_ICON = <Banknote aria-hidden className="size-4.5" />
+const CHARGE_ICON = <MoneyIcon aria-hidden className="size-4.5" />
 
 type GroupFilter = 'all' | 'product' | 'service'
 
@@ -190,7 +190,7 @@ export function TicketPanel({
           onClick={() => router.push('/caja/productos?configureCanteen=true')}
           className="mt-3"
         >
-          <Plus aria-hidden />
+          <PlusIcon aria-hidden />
           Cargar productos
         </Button>
       </div>
@@ -240,7 +240,7 @@ export function TicketPanel({
               chico no estorba: filtra la lista de abajo, no abre nada. */}
           <div className="flex shrink-0 items-center gap-2">
             <div className="relative min-w-0 flex-1">
-              <Search
+              <MagnifyingGlassIcon
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
@@ -266,7 +266,7 @@ export function TicketPanel({
                 disabled={locked}
                 className="shrink-0"
               >
-                <Pencil aria-hidden="true" />
+                <PencilSimpleIcon aria-hidden="true" />
                 Editar productos
               </Button>
             )}
@@ -419,7 +419,7 @@ export function TicketPanel({
                         disabled={locked}
                         aria-label={`Restar uno a ${l.name}`}
                       >
-                        <Minus aria-hidden="true" />
+                        <MinusIcon aria-hidden="true" />
                       </Button>
                       <span className="w-7 text-center text-base font-semibold tabular-nums">
                         {l.qty}
@@ -432,7 +432,7 @@ export function TicketPanel({
                         disabled={locked || l.qty >= maxQtyFor(l.stock)}
                         aria-label={`Sumar uno a ${l.name}`}
                       >
-                        <Plus aria-hidden="true" />
+                        <PlusIcon aria-hidden="true" />
                       </Button>
                       <Button
                         type="button"
@@ -443,7 +443,7 @@ export function TicketPanel({
                         aria-label={`Quitar ${l.name} de la venta`}
                         className="ml-auto hover:text-red-700 dark:hover:text-red-300"
                       >
-                        <Trash2 aria-hidden="true" />
+                        <TrashIcon aria-hidden="true" />
                       </Button>
                     </div>
                   </li>
@@ -477,7 +477,7 @@ export function TicketPanel({
                     disabled={isPending || saleRetry !== null}
                     className="w-full"
                   >
-                    <NotebookPen aria-hidden="true" />
+                    <NotePencilIcon aria-hidden="true" />
                     {tabRetry ? 'Reintentar fiado' : 'Anotar como fiado'}
                   </Button>
                 )}
@@ -494,7 +494,7 @@ export function TicketPanel({
                       disabled={isPending || saleRetry !== null}
                       className="w-full"
                     >
-                      <ClipboardPlus aria-hidden="true" />
+                      <ClipboardTextIcon aria-hidden="true" />
                       {tabRetry ? 'Reintentar anotado' : `Anotar al turno · ${formatArs(total)}`}
                     </Button>
                     <p className="text-center text-xs text-muted-foreground">
@@ -556,7 +556,7 @@ export function TicketPanel({
                 disabled={isPending || saleRetry !== null}
                 className="w-full"
               >
-                <NotebookPen aria-hidden="true" />
+                <NotePencilIcon aria-hidden="true" />
                 {tabRetry ? 'Reintentar fiado' : 'Fiado'}
               </Button>
             )}

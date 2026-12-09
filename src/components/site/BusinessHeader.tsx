@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Menu } from 'lucide-react'
+import { ListIcon } from '@phosphor-icons/react/ssr'
 import { Logo } from '@/components/ui/logo'
 import { buttonVariants } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -112,7 +112,7 @@ export default function BusinessHeader() {
               aria-label="Abrir menú"
               className="glass grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-portal-ink transition-colors duration-(--dur-2) focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-portal-green md:border-transparent md:bg-transparent md:bg-none md:shadow-none md:backdrop-filter-none md:hover:bg-portal-inner lg:hidden"
             >
-              <Menu className="size-5" aria-hidden />
+              <ListIcon className="size-5" aria-hidden />
             </PopoverTrigger>
             <PopoverContent
               align="end"

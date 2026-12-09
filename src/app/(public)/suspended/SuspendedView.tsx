@@ -1,4 +1,4 @@
-import { PauseCircle } from 'lucide-react'
+import { PauseCircleIcon } from '@phosphor-icons/react/ssr'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
 import { RESULT_ALT } from '@/components/world/portal-result-classes'
 import { SUPPORT_EMAIL } from '@/shared/constants'
@@ -20,7 +20,7 @@ type Props = {
 export function SuspendedView({ mostrarCambioDeComplejo }: Props) {
   return (
     <PortalResult
-      icon={PauseCircle}
+      icon={PauseCircleIcon}
       tone="neutral"
       title="Tu cuenta está temporalmente suspendida"
       actions={

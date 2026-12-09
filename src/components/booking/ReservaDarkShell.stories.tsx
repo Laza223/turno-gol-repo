@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import ReservaDarkShell from './ReservaDarkShell'
 
 /**
@@ -23,7 +23,7 @@ const meta = {
     children: (
       <div className="rv-done pt-10">
         <span className="rv-badge">
-          <Check aria-hidden />
+          <CheckIcon aria-hidden />
         </span>
         <h1 className="rv-h1">¡Reserva confirmada!</h1>
       </div>

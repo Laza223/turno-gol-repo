@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 /**
@@ -40,7 +40,7 @@ export const RadioChip = React.forwardRef<
       className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-foreground/30 group-data-[state=checked]:border-primary group-data-[state=checked]:bg-primary"
     >
       <RadioGroupPrimitive.Indicator className="flex text-primary-foreground">
-        <Check className="h-3 w-3" strokeWidth={3.5} />
+        <CheckIcon className="h-3 w-3" />
       </RadioGroupPrimitive.Indicator>
     </span>
     <span className="flex-1">

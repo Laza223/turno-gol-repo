@@ -3,7 +3,7 @@
 import { useEffect, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useTheme } from 'next-themes'
-import { Moon, Sun } from 'lucide-react'
+import { MoonIcon, SunIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 /** Color de la barra del navegador en cada tema (dirección §5.9): el fondo del portal. */
@@ -79,8 +79,8 @@ export function ThemeButton({ className }: { className?: string }) {
         className,
       )}
     >
-      <Moon className="hidden size-5 dark:block" aria-hidden />
-      <Sun className="block size-5 dark:hidden" aria-hidden />
+      <MoonIcon className="hidden size-5 dark:block" aria-hidden />
+      <SunIcon className="block size-5 dark:hidden" aria-hidden />
       <span className="sr-only hidden dark:inline">Cambiar a tema claro</span>
       <span className="sr-only dark:hidden">Cambiar a tema oscuro</span>
     </button>

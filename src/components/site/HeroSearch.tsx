@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
-import { MapPin, Search } from 'lucide-react'
+import { MagnifyingGlassIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import { usePointerGlow } from '@/components/world/use-pointer-glow'
 import { useHydrated } from '@/hooks/use-client-value'
 import { useIpZona } from '@/hooks/use-ip-zona'
@@ -181,7 +181,7 @@ export default function HeroSearch({ cities, onZonaChange, reflejo = false, clas
           label="Zona"
           value={localidadValue}
           placeholder="¿Dónde?"
-          icon={<MapPin aria-hidden />}
+          icon={<MapPinIcon aria-hidden />}
           onClick={openLocalidad}
         />
         <SearchField
@@ -200,7 +200,7 @@ export default function HeroSearch({ cities, onZonaChange, reflejo = false, clas
             aria-hidden
             className="absolute top-2 right-2 grid size-10 place-items-center rounded-full bg-[rgb(2_44_34/.18)] shadow-[inset_0_1px_0_rgb(255_255_255/.28)] md:top-2.5 md:right-2.5"
           >
-            <Search className="size-5" strokeWidth={2.4} />
+            <MagnifyingGlassIcon className="size-5" />
           </span>
         </button>
       </form>

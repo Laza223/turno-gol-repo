@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import type { CSSProperties } from 'react'
 import { formatLabel } from '@/components/public/courtFacets'
 import { cn } from '@/lib/utils'
@@ -220,7 +220,7 @@ export function BoardView({
       <div className="grid md:flex rv-rise" style={rise(1)}>
         {alert.signedIn ? (
           <Link href={arm.next} className={armClass}>
-            <Plus className="size-4" aria-hidden />
+            <PlusIcon className="size-4" aria-hidden />
             {arm.label}
           </Link>
         ) : (

@@ -1,20 +1,20 @@
 'use client'
 
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { useState, useTransition } from 'react'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  Activity,
-  Building2,
-  LogOut,
-  Menu,
-  MessageCircle,
-  ShieldCheck,
-  Swords,
-  Users,
-  X,
-} from 'lucide-react'
+  BuildingsIcon,
+  ListIcon,
+  PulseIcon,
+  ShieldCheckIcon,
+  SignOutIcon,
+  SwordIcon,
+  UsersIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { TONE_BADGE } from '@/lib/status-tone'
 import { Button } from '@/components/ui/button'
@@ -44,11 +44,11 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: '/super-admin', icon: Activity, label: 'Pulso' },
-  { href: '/super-admin/tenants', icon: Building2, label: 'Complejos' },
-  { href: '/super-admin/jugadores', icon: Users, label: 'Jugadores' },
-  { href: '/super-admin/whatsapp', icon: MessageCircle, label: 'Bot de WhatsApp', plus: true },
-  { href: '/super-admin/rival', icon: Swords, label: 'RIVAL' },
+  { href: '/super-admin', icon: PulseIcon, label: 'Pulso' },
+  { href: '/super-admin/tenants', icon: BuildingsIcon, label: 'Complejos' },
+  { href: '/super-admin/jugadores', icon: UsersIcon, label: 'Jugadores' },
+  { href: '/super-admin/whatsapp', icon: WhatsappIcon, label: 'Bot de WhatsApp', plus: true },
+  { href: '/super-admin/rival', icon: SwordIcon, label: 'RIVAL' },
 ]
 
 function SidebarContent({
@@ -72,7 +72,7 @@ function SidebarContent({
           </Link>
           <div className="mt-1">
             <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <ShieldCheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               TurnoGol — SuperAdmin
             </p>
             <p className="text-sm font-medium text-foreground truncate">{adminName}</p>
@@ -86,7 +86,7 @@ function SidebarContent({
             className="ml-2 text-muted-foreground hover:text-foreground hover:bg-accent"
             aria-label="Cerrar menú"
           >
-            <X className="h-5 w-5" />
+            <XIcon className="h-5 w-5" />
           </Button>
         )}
       </div>
@@ -191,7 +191,7 @@ export function SuperAdminLayoutShell({
           className="lg:hidden mr-2"
           aria-label="Abrir menú"
         >
-          <Menu className="h-5 w-5" />
+          <ListIcon className="h-5 w-5" />
         </Button>
 
         {/* Identificador de modo — visible también en mobile */}
@@ -201,7 +201,7 @@ export function SuperAdminLayoutShell({
             TONE_BADGE.brand,
           )}
         >
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          <ShieldCheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
           SuperAdmin
         </span>
 
@@ -218,7 +218,7 @@ export function SuperAdminLayoutShell({
             onClick={handleSignOut}
             aria-label="Salir: cerrar sesión"
           >
-            <LogOut className="h-4 w-4" />
+            <SignOutIcon className="h-4 w-4" />
             <span>Salir</span>
           </Button>
         </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { CheckIcon } from '@phosphor-icons/react/ssr'
 import {
   Dialog,
@@ -20,6 +21,7 @@ import {
   newChargeLine,
   type ChargeLine,
 } from '@/components/admin/SplitPaymentFields'
+import { DiscardRetry, UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { useToast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import { selectClass } from '@/components/booking/create-modal/styles'
@@ -30,6 +32,7 @@ import type {
   SettlementActionResult,
   SettlementOutcome,
 } from '@/modules/settlements/settlement.types'
+import { discardSettlement, sendSettlement, useSettlementAttempt } from './unconfirmed-settlements'
 
 export type AbonadoSettlementTarget = {
   abonadoId: string
@@ -74,6 +77,21 @@ function defaultAmountFor(
   return target.pricePerSession > 0 ? target.pricePerSession * credits : null
 }
 
+/** Cómo se nombra un saldado sin respuesta, según haya entrado plata o no. */
+function retryCopy(input: SettleAbonadoPeriodInput, contactName: string) {
+  return input.paymentOrigin === 'caja'
+    ? ({
+        what: `el cobro de ${formatArs(input.amount)} a ${contactName}`,
+        retryLabel: 'Reintentar cobro',
+        where: 'Caja',
+      } as const)
+    : ({
+        what: `el saldado de ${contactName}`,
+        retryLabel: 'Reintentar',
+        where: 'Turnos fijos',
+      } as const)
+}
+
 /**
  * Diálogo único para cobrar o marcar como saldado un mes completo o un pack de N turnos
  * de un turno fijo existente. Funciona igual desde `/abonados` y desde Grilla/Hoy.
@@ -97,9 +115,15 @@ export function AbonadoSettlementDialog({
   const [lines, setLines] = useState<ChargeLine[]>(() => [
     newChargeLine(defaultAmountFor(initialScope, 4, target), 'cash'),
   ])
-  const [idempotencyKey] = useState(() => crypto.randomUUID())
   const [error, setError] = useState<string | null>(null)
+  const [discardError, setDiscardError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const router = useRouter()
+  const attempt = useSettlementAttempt(target.abonadoId)
+  // Con un envío sin respuesta (o que sigue en camino desde otra apertura) la pantalla
+  // solo ofrece ese: los campos pueden no coincidir con lo que se mandó.
+  const unresolved = attempt && (attempt.inDoubt || !isPending) ? attempt : null
+  const retry = unresolved ? retryCopy(unresolved.input, target.contactName) : null
 
   const monthOptions = listUpcomingYearMonths(defaultYearMonth, 6)
   const coveredSet = new Set(target.coveredMonths ?? [])
@@ -154,24 +178,26 @@ export function AbonadoSettlementDialog({
       }
     }
 
+    send({
+      abonadoId: target.abonadoId,
+      kind: scope,
+      paymentOrigin,
+      amount: finalAmount,
+      ...(scope === 'pack' ? { creditsTotal: credits } : { month }),
+      ...(paymentOrigin === 'caja'
+        ? { charges: lines.map((l) => ({ amount: l.amountCents!, method: l.method })) }
+        : {}),
+    })
+  }
+
+  /** La clave la pone `sendSettlement`: un reintento repite la del envío que no volvió. */
+  function send(input: SettleAbonadoPeriodInput) {
     setError(null)
+    setDiscardError(null)
     startTransition(async () => {
-      const res = await settleAction({
-        abonadoId: target.abonadoId,
-        kind: scope,
-        paymentOrigin,
-        amount: finalAmount,
-        ...(scope === 'pack' ? { creditsTotal: credits } : { month }),
-        ...(paymentOrigin === 'caja'
-          ? {
-              charges: lines.map((l) => ({
-                amount: l.amountCents!,
-                method: l.method,
-              })),
-              clientIdempotencyKey: idempotencyKey,
-            }
-          : {}),
-      })
+      const outcome = await sendSettlement(input, settleAction)
+      if (!outcome) return
+      const { sent, res } = outcome
       if (!res.success) {
         startTransition(() => setError(res.error))
         return
@@ -179,9 +205,9 @@ export function AbonadoSettlementDialog({
       const covered = res.coveredBookingIds.length
       toast({
         title:
-          scope === 'monthly'
-            ? `Mes ${formatYearMonthEs(month)} saldado`
-            : `Pack de ${credits} turnos saldado`,
+          sent.kind === 'monthly'
+            ? `Mes ${formatYearMonthEs(sent.month!)} saldado`
+            : `Pack de ${sent.creditsTotal} turnos saldado`,
         description:
           covered > 0
             ? `${covered} turno${covered === 1 ? '' : 's'} marcado${covered === 1 ? '' : 's'} como saldado${covered === 1 ? '' : 's'}.`
@@ -193,6 +219,18 @@ export function AbonadoSettlementDialog({
     })
   }
 
+  function discard() {
+    setDiscardError(null)
+    discardSettlement(
+      target.abonadoId,
+      () => {
+        onClose()
+        router.refresh()
+      },
+      () => setDiscardError('Sin conexión: descartalo cuando vuelva.'),
+    )
+  }
+
   return (
     <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
       <DialogContent>
@@ -200,8 +238,30 @@ export function AbonadoSettlementDialog({
           <DialogTitle>Saldar o cobrar · {target.contactName}</DialogTitle>
         </DialogHeader>
 
+        {unresolved && retry && (
+          <DialogBody>
+            <UnconfirmedRetry
+              {...retry}
+              isPending={unresolved.sending}
+              onRetry={() => send(unresolved.input)}
+              rejection={unresolved.rejection}
+              onDiscard={discard}
+            />
+            {/* Está desde el primer corte (decisión del dueño, 2026-12-03): nadie queda
+                obligado a reintentar. Con rechazo ya la dibuja `UnconfirmedRetry`. */}
+            {!unresolved.rejection && (
+              <DiscardRetry disabled={unresolved.sending} onDiscard={discard} where={retry.where} />
+            )}
+            {discardError && <Notice tone="error">{discardError}</Notice>}
+          </DialogBody>
+        )}
+
         {/* El form abarca el cuerpo y el pie del molde: el botón verde es su submit. */}
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+          hidden={unresolved !== null}
+        >
           {/* Modal A (formularios, 2026-12-04): qué se cubre y cómo entra a Caja, separados con una
               línea de lado a lado. */}
           <DialogBody className="gap-0 py-0">

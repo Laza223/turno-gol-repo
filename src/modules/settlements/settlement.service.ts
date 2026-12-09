@@ -192,8 +192,15 @@ async function findReplayOutcome(
   `)) as unknown as Array<{ settlementId: string | null }>
 
   const settlementId = cfRows[0]?.settlementId
-  if (!settlementId) return null
+  return settlementId ? findSettlementOutcome(tenantId, settlementId, tx) : null
+}
 
+/** Un saldado del complejo con los turnos que cubre hoy, o `null` si no existe. */
+async function findSettlementOutcome(
+  tenantId: string,
+  settlementId: string,
+  tx: DbTx,
+): Promise<SettlementOutcome | null> {
   const sRows = (await tx.execute(sql`
     SELECT id, tenant_id, abonado_id, court_id, kind, payment_origin, amount,
            credits_total, period_start::text AS period_start, period_end::text AS period_end,
@@ -404,17 +411,48 @@ export async function rebalanceAbonadoPackCoverage(
 }
 
 /**
- * `resolveCajaReplay` para el saldado de un turno fijo: la misma clave con otro
- * tipo, mes o cantidad de turnos tampoco es un reenvío. De qué turno fijo es lo
- * compara cada llamador (en el alta todavía no hay uno que comparar por id).
+ * Lo ya registrado con la clave de un saldado de turno fijo, venga de Caja (la
+ * clave vive en el cobro) o de un "Ya estaba saldado" (sin cobro donde guardarla,
+ * la clave es el id del saldado). La misma clave pidiendo la otra cosa, o sobre un
+ * saldado que ya se anuló, es un conflicto.
+ */
+async function resolveAbonadoKeyReplay(
+  tenantId: string,
+  input: Omit<SettleAbonadoPeriodInput, 'abonadoId'>,
+  tx: DbTx,
+): Promise<SettlementOutcome | null> {
+  const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
+  const key = input.clientIdempotencyKey
+  if (!key) return null
+
+  const marked = await findSettlementOutcome(tenantId, key, tx)
+  if (marked) {
+    const { voidedAt, amount } = marked.settlement
+    if (voidedAt) throw new SettlementConflictError('Este saldado ya fue anulado.')
+    if (input.paymentOrigin !== 'already_settled' || input.amount !== amount) {
+      throw new SettlementConflictError(chargeConflictMessage(amount))
+    }
+    return marked
+  }
+  if (input.paymentOrigin === 'caja') return resolveCajaReplay(tenantId, input, splitCharges, tx)
+
+  const charged = await findReplayOutcome(tenantId, key, tx)
+  if (charged) throw new SettlementConflictError(chargeConflictMessage(charged.settlement.amount))
+  return null
+}
+
+/**
+ * `resolveAbonadoKeyReplay` más el período: la misma clave con otro tipo, mes o
+ * cantidad de turnos tampoco es un reenvío. De qué turno fijo es lo compara cada
+ * llamador (en el alta todavía no hay uno que comparar por id). Un `null` solo
+ * vale con el turno fijo (o la cancha, en el alta) ya bloqueado.
  */
 export async function resolveAbonadoPeriodReplay(
   tenantId: string,
   input: Omit<SettleAbonadoPeriodInput, 'abonadoId'>,
   tx: DbTx,
 ): Promise<SettlementOutcome | null> {
-  const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
-  const replay = await resolveCajaReplay(tenantId, input, splitCharges, tx)
+  const replay = await resolveAbonadoKeyReplay(tenantId, input, tx)
   if (!replay) return null
 
   const { settlement } = replay
@@ -497,6 +535,8 @@ export async function settleAbonadoPeriod(
   const inserted = await tx
     .insert(bookingSettlements)
     .values({
+      // Ver `resolveAbonadoKeyReplay`. `undefined` = el id lo pone la base.
+      id: input.paymentOrigin === 'already_settled' ? input.clientIdempotencyKey : undefined,
       tenantId,
       abonadoId: abonado.id,
       courtId: abonado.court_id,

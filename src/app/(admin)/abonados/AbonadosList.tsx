@@ -6,16 +6,16 @@ import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  CalendarX,
-  FileSpreadsheet,
-  Pencil,
-  RotateCcw,
-  SlidersHorizontal,
-  UserPlus,
-  Users,
-  Wallet,
-  XCircle,
-} from 'lucide-react'
+  ArrowCounterClockwiseIcon,
+  CalendarXIcon,
+  FileXlsIcon,
+  PencilSimpleIcon,
+  SlidersHorizontalIcon,
+  UserPlusIcon,
+  UsersIcon,
+  WalletIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import type { AbonadoRow } from '@/modules/abonados/abonado.types'
 import { formatYearMonthEs } from '@/lib/month-bounds'
@@ -226,7 +226,7 @@ export function AbonadosList({
   if (abonados.length === 0) {
     return (
       <EmptyState
-        icon={Users}
+        icon={UsersIcon}
         title={filterLabel ? `Sin turnos fijos ${filterLabel}` : 'Sin turnos fijos registrados'}
         description={
           filterLabel
@@ -236,13 +236,13 @@ export function AbonadosList({
         action={
           <div className="flex flex-col gap-2 sm:flex-row">
             <Link href="/abonados/nuevo" data-icon-start="" className={buttonVariants()}>
-              <UserPlus aria-hidden="true" />
+              <UserPlusIcon aria-hidden="true" />
               Nuevo turno fijo
             </Link>
             {/* Un complejo que recién arranca suele traer los fijos en una planilla. */}
             {!filterLabel && (
               <Link href="/abonados/importar" className={buttonVariants({ variant: 'outline' })}>
-                <FileSpreadsheet aria-hidden="true" />
+                <FileXlsIcon aria-hidden="true" />
                 Importar planilla
               </Link>
             )}
@@ -512,7 +512,7 @@ function AbonadoRowActions({
               disabled={disabled}
               onClick={() => actions.openDialog('settle')}
             >
-              <Wallet aria-hidden="true" />
+              <WalletIcon aria-hidden="true" />
               Cobrar o saldar
             </Button>
           )}
@@ -523,7 +523,7 @@ function AbonadoRowActions({
             disabled={disabled}
             onClick={() => actions.openDialog('edit')}
           >
-            <Pencil aria-hidden="true" />
+            <PencilSimpleIcon aria-hidden="true" />
             Editar turno fijo
           </Button>
           {server.updateAgreementAction && (
@@ -534,7 +534,7 @@ function AbonadoRowActions({
               disabled={disabled}
               onClick={() => actions.openDialog('agreement')}
             >
-              <SlidersHorizontal aria-hidden="true" />
+              <SlidersHorizontalIcon aria-hidden="true" />
               Cómo paga
             </Button>
           )}
@@ -545,7 +545,7 @@ function AbonadoRowActions({
             disabled={disabled}
             onClick={() => actions.openDialog('cancel-single')}
           >
-            <CalendarX aria-hidden="true" />
+            <CalendarXIcon aria-hidden="true" />
             Cancelar una sola fecha
           </Button>
         </>
@@ -557,7 +557,7 @@ function AbonadoRowActions({
           disabled={disabled}
           onClick={() => void actions.openReactivate()}
         >
-          <RotateCcw aria-hidden="true" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
           Reactivar
         </Button>
       )}
@@ -568,7 +568,7 @@ function AbonadoRowActions({
         disabled={disabled}
         onClick={() => actions.openDialog('cancel')}
       >
-        <XCircle aria-hidden="true" />
+        <XCircleIcon aria-hidden="true" />
         Cancelar turno fijo
       </Button>
     </>

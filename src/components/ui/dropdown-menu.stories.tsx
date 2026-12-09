@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { MoreVertical } from 'lucide-react'
+import { DotsThreeVerticalIcon } from '@phosphor-icons/react/ssr'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,7 +45,7 @@ function Menu({ disabledItem = false }: { disabledItem?: boolean }) {
           aria-label="Más acciones"
           className="inline-flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground"
         >
-          <MoreVertical className="h-4 w-4" aria-hidden />
+          <DotsThreeVerticalIcon className="h-4 w-4" aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

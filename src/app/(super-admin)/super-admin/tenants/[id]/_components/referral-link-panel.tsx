@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react/ssr'
 import type { GenerateReferralLinkResult } from '../actions'
 
 /**
@@ -54,9 +54,9 @@ export function ReferralLinkPanel({ tenantId, initialUrl, action }: Props) {
           className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
         >
           {copied ? (
-            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            <CheckIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />
           ) : (
-            <Copy className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+            <CopyIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
           )}
           {copied ? 'Copiado' : 'Copiar'}
         </button>

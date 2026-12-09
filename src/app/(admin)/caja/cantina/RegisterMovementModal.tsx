@@ -4,7 +4,7 @@ import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-fiel
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -325,7 +325,7 @@ export function RegisterMovementModal({
               label={
                 isValid && amountCents != null ? `Guardar ${formatArs(amountCents)}` : 'Guardar'
               }
-              icon={<Plus aria-hidden className="size-4.5" strokeWidth={2.5} />}
+              icon={<PlusIcon aria-hidden className="size-4.5" />}
               disabled={!isValid}
               onConfirm={save}
             />

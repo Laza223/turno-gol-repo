@@ -596,7 +596,7 @@ export async function wipeTenant(
     await tx.execute(drizzleSql`DELETE FROM abonados WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM courts WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${tenantId}`)
-    // Links de entrega del borrador (migr. 127): guardan el mail del dueño.
+    // Links de entrega del borrador (migr. 128): guardan el mail del dueño.
     await tx.execute(drizzleSql`DELETE FROM tenant_handoffs WHERE tenant_id = ${tenantId}`)
 
     // Soft-anonymize tenants row. Preserves audit FKs in any external

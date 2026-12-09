@@ -16,7 +16,7 @@ import type { TenantRow } from '@/modules/tenants/tenant.types'
  * que arma TurnoGol en la visita, antes de que exista un dueño.
  *
  * Crear un borrador y sacarlo de ese estado va SIEMPRE por el pool worker: el
- * trigger `tenants_draft_guard` (migr. 127) le prohíbe las dos cosas al rol web.
+ * trigger `tenants_draft_guard` (migr. 128) le prohíbe las dos cosas al rol web.
  * Lo que se carga adentro (canchas, horarios, precios, perfil) usa los mismos
  * servicios del alta por toques, que escriben con el rol web y no tocan el estado.
  *

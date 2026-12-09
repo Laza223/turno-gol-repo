@@ -1,4 +1,4 @@
-import { CalendarX } from 'lucide-react'
+import { CalendarXIcon } from '@phosphor-icons/react/ssr'
 import { NotFoundView } from '@/components/world/NotFoundView'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
@@ -12,7 +12,7 @@ export async function MatchNotFound() {
   if (!(await isRivalEnabled())) return <NotFoundView />
   return (
     <PortalResult
-      icon={CalendarX}
+      icon={CalendarXIcon}
       tone="neutral"
       title="Este partido ya no está"
       actions={<PortalResultLink href="/rival">Ver partidos abiertos</PortalResultLink>}

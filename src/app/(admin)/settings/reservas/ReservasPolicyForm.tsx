@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
-import { Eye, ChevronDown } from 'lucide-react'
+import { CaretDownIcon, EyeIcon } from '@phosphor-icons/react/ssr'
 import { Input } from '@/components/ui/input'
 import { FormField, FormQuestion, FormSection } from '@/components/ui/form-field'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
@@ -195,7 +195,7 @@ export function ReservasPolicyForm({
       <div className="order-first lg:sticky lg:top-6 lg:order-2 lg:col-span-1">
         <div className="reserva-receipt-card relative space-y-3 lg:space-y-4 overflow-hidden rounded-2xl p-4 lg:p-5">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Eye className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
+            <EyeIcon className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
             Así lo ve el jugador
           </h3>
 
@@ -600,7 +600,7 @@ export function ReservasPolicyForm({
             <Collapsible>
               <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-medium text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                 Si el jugador falta
-                <ChevronDown
+                <CaretDownIcon
                   aria-hidden="true"
                   className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
                 />

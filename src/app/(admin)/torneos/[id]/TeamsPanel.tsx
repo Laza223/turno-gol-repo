@@ -3,7 +3,15 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, ChevronDown, ChevronUp, Pencil, Plus, Users, X } from 'lucide-react'
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  UsersIcon,
+  WarningIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import type {
   TournamentTeamPlayerRow,
   TournamentTeamRow,
@@ -179,7 +187,7 @@ export function TeamsPanel({
             disabled={pending || name.trim() === '' || isFull}
             className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto md:h-[38px]"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            <PlusIcon className="h-4 w-4" aria-hidden="true" />
             Anotar
           </button>
         </div>
@@ -196,13 +204,13 @@ export function TeamsPanel({
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-red-700 dark:text-red-300"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}
 
       {teams.length === 0 ? (
-        <EmptyState icon={Users} title="Todavía no hay equipos anotados." />
+        <EmptyState icon={UsersIcon} title="Todavía no hay equipos anotados." />
       ) : (
         <ul className="divide-y divide-border">
           {teams.map((t) => {
@@ -218,12 +226,12 @@ export function TeamsPanel({
                     className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   >
                     {isExpanded ? (
-                      <ChevronUp
+                      <CaretUpIcon
                         className="h-4 w-4 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />
                     ) : (
-                      <ChevronDown
+                      <CaretDownIcon
                         className="h-4 w-4 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />
@@ -250,7 +258,7 @@ export function TeamsPanel({
                       aria-label={`Borrar ${t.name}`}
                       className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
                     >
-                      <X className="h-4 w-4" aria-hidden="true" />
+                      <XIcon className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -513,7 +521,7 @@ function TeamEditor({
           onClick={() => setEditing(true)}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-primary/10 dark:text-emerald-300 dark:hover:bg-emerald-500/15 md:min-h-9"
         >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+          <PencilSimpleIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Editar datos
           {team.inscriptionFee > 0 && (
             <span className="text-muted-foreground tabular-nums">
@@ -808,7 +816,7 @@ function TeamRosterEditor({
                 aria-label={`Sacar a ${p.fullName} del plantel`}
                 className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -849,7 +857,7 @@ function TeamRosterEditor({
           disabled={pending || fullName.trim() === ''}
           className="inline-flex h-11 items-center justify-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50 md:h-[34px]"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Agregar
         </button>
       </form>

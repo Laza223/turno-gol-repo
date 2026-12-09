@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react'
+import { ClockIcon } from '@phosphor-icons/react/ssr'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
 import { TONE_TEXT } from '@/lib/status-tone'
@@ -54,7 +54,7 @@ export function HoyChargeModalHeader({
                 cn('flex items-center justify-center gap-1 font-medium', TONE_TEXT.destructive),
             )}
           >
-            {late && <Clock aria-hidden className="h-3.5 w-3.5" />}
+            {late && <ClockIcon aria-hidden className="h-3.5 w-3.5" />}
             {when}
           </span>
         ) : null}

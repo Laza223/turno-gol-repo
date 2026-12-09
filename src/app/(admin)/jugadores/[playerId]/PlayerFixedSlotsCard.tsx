@@ -2,7 +2,7 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
-import { Unlink } from 'lucide-react'
+import { LinkBreakIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
@@ -44,7 +44,7 @@ export function PlayerFixedSlotsCard({
         title="Turnos fijos"
         action={
           <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-            <Unlink aria-hidden="true" />
+            <LinkBreakIcon aria-hidden="true" />
             Desvincular
           </Button>
         }

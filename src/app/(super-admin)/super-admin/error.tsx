@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { ShieldCheck } from 'lucide-react'
+import { ShieldCheckIcon } from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import { ErrorState } from '@/components/ui/error-state'
 
@@ -30,7 +30,7 @@ export default function SuperAdminError({
       onRetry={reset}
       secondaryHref="/super-admin"
       secondaryLabel="Ir al panel"
-      secondaryIcon={ShieldCheck}
+      secondaryIcon={ShieldCheckIcon}
     />
   )
 }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { ReceiptText } from 'lucide-react'
+import { ReceiptIcon } from '@phosphor-icons/react/ssr'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { Button } from './button'
@@ -84,7 +84,7 @@ export const ConIcono: Story = {
   render: () => (
     <Dialog defaultOpen>
       <DialogContent>
-        <DialogHeader icon={<ReceiptText />} tone="danger">
+        <DialogHeader icon={<ReceiptIcon />} tone="danger">
           <DialogTitle>Turnos no cobrados</DialogTitle>
           <DialogDescription>Tocá uno para cobrarlo.</DialogDescription>
         </DialogHeader>

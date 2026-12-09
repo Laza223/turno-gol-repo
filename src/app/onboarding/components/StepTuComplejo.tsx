@@ -1,7 +1,14 @@
 'use client'
 
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { useState, useTransition } from 'react'
-import { MessageCircle, NotebookPen, Smartphone, Sparkles, ThumbsUp, X } from 'lucide-react'
+import {
+  DeviceMobileIcon,
+  NotePencilIcon,
+  SparkleIcon,
+  ThumbsUpIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { ChoiceCards, type ChoiceOption } from '@/components/ui/choice-cards'
 import type { WizardProfileInput } from '@/modules/onboarding/onboarding.schema'
 import { stepPath } from '@/modules/onboarding/onboarding.steps'
@@ -13,15 +20,15 @@ type Intake = WizardProfileInput['bookingIntake']
 type YesNo = 'yes' | 'no'
 
 const INTAKE_OPTIONS: readonly ChoiceOption<Intake>[] = [
-  { value: 'notebook', label: 'En un cuaderno o planilla', icon: <NotebookPen /> },
-  { value: 'whatsapp', label: 'Por WhatsApp', icon: <MessageCircle /> },
-  { value: 'other_app', label: 'Con otra app', icon: <Smartphone /> },
-  { value: 'new', label: 'Recién abro', icon: <Sparkles /> },
+  { value: 'notebook', label: 'En un cuaderno o planilla', icon: <NotePencilIcon /> },
+  { value: 'whatsapp', label: 'Por WhatsApp', icon: <WhatsappIcon /> },
+  { value: 'other_app', label: 'Con otra app', icon: <DeviceMobileIcon /> },
+  { value: 'new', label: 'Recién abro', icon: <SparkleIcon /> },
 ]
 
 const YES_NO: readonly ChoiceOption<YesNo>[] = [
-  { value: 'yes', label: 'Sí', icon: <ThumbsUp /> },
-  { value: 'no', label: 'No', icon: <X /> },
+  { value: 'yes', label: 'Sí', icon: <ThumbsUpIcon /> },
+  { value: 'no', label: 'No', icon: <XIcon /> },
 ]
 
 type Props = {

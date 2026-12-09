@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 import type { DashboardData } from '@/modules/super-admin/dashboard.service'
@@ -16,7 +16,7 @@ export function PulsoTech({
     <details className="group rounded-lg border border-border bg-card shadow-xs">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-semibold text-foreground sm:px-6 [&::-webkit-details-marker]:hidden">
         Salud técnica
-        <ChevronDown
+        <CaretDownIcon
           className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
           aria-hidden="true"
         />

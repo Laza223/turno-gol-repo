@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, Copy, Gift, X } from 'lucide-react'
+import { CheckIcon, CopyIcon, GiftIcon, XIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -64,7 +64,7 @@ export function ReferralShareBanner({ url, tenantName, dismissAction }: Props) {
       role="note"
       className="flex items-start gap-3 rounded-lg border border-emerald-600/25 bg-primary/5 px-3 py-2 text-sm text-foreground sm:items-center dark:border-emerald-400/25 dark:bg-emerald-500/10"
     >
-      <Gift
+      <GiftIcon
         aria-hidden
         className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 sm:mt-0 dark:text-emerald-400"
       />
@@ -97,9 +97,9 @@ export function ReferralShareBanner({ url, tenantName, dismissAction }: Props) {
         <div className="flex shrink-0 items-center gap-1.5">
           <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
             {copied ? (
-              <Check className="text-emerald-600 dark:text-emerald-400" aria-hidden />
+              <CheckIcon className="text-emerald-600 dark:text-emerald-400" aria-hidden />
             ) : (
-              <Copy aria-hidden />
+              <CopyIcon aria-hidden />
             )}
             {copied ? 'Copiado' : 'Copiar link'}
           </Button>
@@ -123,7 +123,7 @@ export function ReferralShareBanner({ url, tenantName, dismissAction }: Props) {
         aria-label="Cerrar aviso de referidos"
         className="-my-1 shrink-0 text-muted-foreground hover:text-foreground"
       >
-        <X aria-hidden />
+        <XIcon aria-hidden />
       </Button>
     </div>
   )

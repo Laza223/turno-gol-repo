@@ -322,11 +322,11 @@ describe('WelcomeCard: sin apellido', () => {
         action={async () => ({ success: true })}
       />,
     )
-    expect(document.querySelector('svg.lucide-user-round')).not.toBeNull()
+    expect(document.querySelector('svg[data-icon="user"]')).not.toBeNull()
     fireEvent.change(screen.getByLabelText('Nombre o apodo'), { target: { value: 'Lucho' } })
     fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'Gómez' } })
     expect(screen.getByText('LG')).toBeTruthy()
-    expect(document.querySelector('svg.lucide-user-round')).toBeNull()
+    expect(document.querySelector('svg[data-icon="user"]')).toBeNull()
   })
 
   it('quien ya estaba en RIVAL ve la tarjeta corta: sin reglas ni nada que aceptar', () => {

@@ -186,7 +186,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     },
   })
 
-  // Un borrador (migr. 126) no existe para el público: ni ficha "no disponible"
+  // Un borrador (migr. 127) no existe para el público: ni ficha "no disponible"
   // con su nombre, ni metadata. Cortarlo acá cubre a todos los callers (ficha,
   // layout, story, API) en vez de confiar en que cada uno mire el estado.
   if (!row || row.status === 'draft') return null

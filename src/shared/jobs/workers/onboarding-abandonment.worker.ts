@@ -48,7 +48,7 @@ export async function runOnboardingAbandonmentSweep(): Promise<void> {
       LIMIT 1
     ) o ON TRUE
     WHERE COALESCE((t.settings->>'onboarding_completed')::boolean, false) = false
-      -- Un borrador no tiene dueño a quien avisarle: lo arma TurnoGol (migr. 126).
+      -- Un borrador no tiene dueño a quien avisarle: lo arma TurnoGol (migr. 127).
       AND t.status <> 'draft'
       AND t.settings->>'onboarding_abandoned_notified_at' IS NULL
       AND t.created_at <= NOW() - (${ABANDONMENT_HOURS} || ' hours')::interval

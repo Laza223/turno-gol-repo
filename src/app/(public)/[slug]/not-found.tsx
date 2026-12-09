@@ -1,10 +1,10 @@
-import { SearchX } from 'lucide-react'
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
 
 export default function NotFound() {
   return (
     <PortalResult
-      icon={SearchX}
+      icon={MagnifyingGlassIcon}
       tone="neutral"
       title="No encontramos este complejo"
       actions={<PortalResultLink href="/explorar">Buscar otros complejos</PortalResultLink>}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Download, Share2 } from 'lucide-react'
+import { DownloadSimpleIcon, ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { CopyField } from '@/components/actions/copy-field'
 import { Button } from '@/components/ui/button'
 import {
@@ -309,7 +309,7 @@ export function StoryShareDialog({
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
-        <DialogHeader icon={<Share2 />}>
+        <DialogHeader icon={<ShareNetworkIcon />}>
           <DialogTitle>Turnos libres para tu historia</DialogTitle>
           <DialogDescription>
             Una imagen lista para Instagram o el estado de WhatsApp, con los turnos que quedan
@@ -431,18 +431,18 @@ export function StoryShareDialog({
             {shareError && <Notice tone="error">{shareError}</Notice>}
             {canShare ? (
               <Button className="w-full" onClick={share}>
-                <Share2 aria-hidden="true" />
+                <ShareNetworkIcon aria-hidden="true" />
                 Compartir imagen
               </Button>
             ) : (
               <Button className="w-full" onClick={download} disabled={!image}>
-                <Download aria-hidden="true" />
+                <DownloadSimpleIcon aria-hidden="true" />
                 Descargar imagen
               </Button>
             )}
             {canShare && (
               <Button variant="outline" className="w-full" onClick={download}>
-                <Download aria-hidden="true" />
+                <DownloadSimpleIcon aria-hidden="true" />
                 Descargar
               </Button>
             )}

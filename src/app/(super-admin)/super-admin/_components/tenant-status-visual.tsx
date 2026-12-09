@@ -1,15 +1,15 @@
 import {
-  Gift,
-  AlertCircle,
-  Ban,
-  CheckCircle2,
-  Clock,
-  PauseCircle,
-  PencilLine,
-  Trash2,
-  TrendingDown,
-  XCircle,
-} from 'lucide-react'
+  CheckCircleIcon,
+  ClockIcon,
+  GiftIcon,
+  PauseCircleIcon,
+  PencilLineIcon,
+  ProhibitIcon,
+  TrashIcon,
+  TrendDownIcon,
+  WarningCircleIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
 import type { TenantStatus } from '@/modules/billing/billing.types'
 
@@ -37,19 +37,19 @@ import type { TenantStatus } from '@/modules/billing/billing.types'
  * atención (warning) → terminal (destructive) → inerte (neutral).
  */
 const TENANT_STATUS_VISUALS: Record<TenantStatus, StatusBadgeVisual> = {
-  trialing: { icon: Clock, label: 'Prueba', tone: 'info' },
-  active: { icon: CheckCircle2, label: 'Activo', tone: 'success' },
-  past_due: { icon: AlertCircle, label: 'Pago vencido', tone: 'warning' },
-  suspended: { icon: PauseCircle, label: 'Suspendido', tone: 'warning' },
-  blocked: { icon: Ban, label: 'Bloqueado', tone: 'destructive' },
-  canceled: { icon: XCircle, label: 'Cancelado', tone: 'neutral' },
-  churned: { icon: TrendingDown, label: 'Perdido', tone: 'destructive' },
-  deleted: { icon: Trash2, label: 'Eliminado', tone: 'neutral' },
+  trialing: { icon: ClockIcon, label: 'Prueba', tone: 'info' },
+  active: { icon: CheckCircleIcon, label: 'Activo', tone: 'success' },
+  past_due: { icon: WarningCircleIcon, label: 'Pago vencido', tone: 'warning' },
+  suspended: { icon: PauseCircleIcon, label: 'Suspendido', tone: 'warning' },
+  blocked: { icon: ProhibitIcon, label: 'Bloqueado', tone: 'destructive' },
+  canceled: { icon: XCircleIcon, label: 'Cancelado', tone: 'neutral' },
+  churned: { icon: TrendDownIcon, label: 'Perdido', tone: 'destructive' },
+  deleted: { icon: TrashIcon, label: 'Eliminado', tone: 'neutral' },
   // Prueba vencida, mora terminada o baja al final del período. `free` es el alias viejo.
-  trial_expired: { icon: Clock, label: 'Plan no activo', tone: 'warning' },
-  free: { icon: Gift, label: 'Gratis (viejo)', tone: 'info' },
-  // Armado por TurnoGol antes de la visita; todavía sin dueño (migr. 126).
-  draft: { icon: PencilLine, label: 'Borrador', tone: 'neutral' },
+  trial_expired: { icon: ClockIcon, label: 'Plan no activo', tone: 'warning' },
+  free: { icon: GiftIcon, label: 'Gratis (viejo)', tone: 'info' },
+  // Armado por TurnoGol antes de la visita; todavía sin dueño (migr. 127).
+  draft: { icon: PencilLineIcon, label: 'Borrador', tone: 'neutral' },
 }
 
 /**

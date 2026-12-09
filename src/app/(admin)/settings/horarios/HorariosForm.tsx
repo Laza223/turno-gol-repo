@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
@@ -123,7 +123,7 @@ export function HorariosForm({
 
       <div className="flex rounded-xl border border-border bg-card px-5 py-4 shadow-xs md:justify-end">
         <SubmitButton className="w-full md:w-auto">
-          <Check aria-hidden="true" />
+          <CheckIcon aria-hidden="true" />
           {needsPrices ? 'Guardar horarios y precios' : 'Guardar horarios'}
         </SubmitButton>
       </div>

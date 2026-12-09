@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, CircleX, Copy, Share2 } from 'lucide-react'
+import { CheckIcon, CopyIcon, ShareNetworkIcon, XCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -34,7 +34,7 @@ export function CancelMatch({
         onClick={() => setOpen(true)}
         className="justify-self-center"
       >
-        <CircleX aria-hidden />
+        <XCircleIcon aria-hidden />
         Cancelar el partido
       </Button>
       <GlassConfirmSheet
@@ -104,7 +104,7 @@ export function OrganizerActions({
         // Con el form de publicar abierto, "Publicar" es el verde y este baja a secundario.
         className={publishOpen ? RIVAL_SECONDARY : RIVAL_ACTION}
       >
-        <Share2 className="size-4 shrink-0" aria-hidden /> Avisar al grupo
+        <ShareNetworkIcon className="size-4 shrink-0" aria-hidden /> Avisar al grupo
       </a>
       <div className="pa-links justify-center">
         <Button
@@ -116,11 +116,11 @@ export function OrganizerActions({
         >
           {copied ? (
             <>
-              <Check className="size-4 shrink-0" aria-hidden /> Link copiado
+              <CheckIcon className="size-4 shrink-0" aria-hidden /> Link copiado
             </>
           ) : (
             <>
-              <Copy className="size-4 shrink-0" aria-hidden /> Copiar link
+              <CopyIcon className="size-4 shrink-0" aria-hidden /> Copiar link
             </>
           )}
         </Button>

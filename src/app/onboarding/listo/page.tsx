@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircleIcon } from '@phosphor-icons/react/ssr'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { getStaffTenant } from '@/modules/tenants/tenant.service'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
@@ -36,7 +36,7 @@ export default async function OnboardingListoPage() {
         <div className="text-center">
           <ListoRevealItem big>
             <span className="reserva-success-badge mx-auto flex h-20 w-20 items-center justify-center rounded-full">
-              <CheckCircle2 className="h-10 w-10 text-emerald-300" aria-hidden />
+              <CheckCircleIcon className="h-10 w-10 text-emerald-300" aria-hidden />
             </span>
           </ListoRevealItem>
 

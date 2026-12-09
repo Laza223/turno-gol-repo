@@ -1,4 +1,4 @@
-import { MessageCircle } from 'lucide-react'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
 import {
@@ -42,7 +42,7 @@ export default async function SuperAdminWhatsappPage() {
         title="Bot de WhatsApp"
         subtitle="Cuánto consume y cómo anda en cada complejo."
         icon={
-          <MessageCircle
+          <WhatsappIcon
             className="h-6 w-6 text-violet-700 dark:text-violet-300"
             aria-hidden="true"
           />

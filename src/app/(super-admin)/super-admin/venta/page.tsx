@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ChevronRight, Plus, Store } from 'lucide-react'
+import { CaretRightIcon, PlusIcon, StorefrontIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -25,7 +25,10 @@ export default async function SalesPage() {
         title="Venta"
         subtitle="Complejos cargados en la visita. No los ve nadie hasta que se los entregás al dueño."
         icon={
-          <Store className="h-6 w-6 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          <StorefrontIcon
+            className="h-6 w-6 text-emerald-700 dark:text-emerald-400"
+            aria-hidden="true"
+          />
         }
       />
 
@@ -33,7 +36,7 @@ export default async function SalesPage() {
         href={`${SALES_BASE_PATH}/nuevo`}
         className={cn(buttonVariants(), 'h-12 w-full text-base sm:w-auto')}
       >
-        <Plus className="h-5 w-5" aria-hidden="true" />
+        <PlusIcon className="h-5 w-5" aria-hidden="true" />
         Nuevo complejo
       </Link>
 
@@ -56,7 +59,7 @@ export default async function SalesPage() {
                     cargado el {formatDateWithYear(d.createdAt)}
                   </p>
                 </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                <CaretRightIcon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
             </li>
           ))}

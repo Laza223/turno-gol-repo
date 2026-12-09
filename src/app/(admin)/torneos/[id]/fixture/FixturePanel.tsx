@@ -3,7 +3,14 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { AlertTriangle, CalendarPlus, LayoutGrid, List, Trash2, Trophy } from 'lucide-react'
+import {
+  CalendarPlusIcon,
+  GridFourIcon,
+  ListIcon,
+  TrashIcon,
+  TrophyIcon,
+  WarningIcon,
+} from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/hooks/use-toast'
@@ -146,7 +153,7 @@ export function FixturePanel({
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-red-700 dark:text-red-300"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}
@@ -239,13 +246,13 @@ export function FixturePanel({
             disabled={pending}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100"
           >
-            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+            <CalendarPlusIcon className="h-4 w-4" aria-hidden="true" />
             {pending ? 'Generando…' : 'Generar fixture'}
           </button>
         </div>
 
         <EmptyState
-          icon={Trophy}
+          icon={TrophyIcon}
           title="Todavía no hay fixture"
           description="Anotá los equipos y tomá los horarios; después generá el calendario de partidos."
         />
@@ -276,7 +283,7 @@ export function FixturePanel({
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              <GridFourIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Planilla
             </button>
             <button
@@ -289,7 +296,7 @@ export function FixturePanel({
                   : 'bg-card text-foreground shadow-xs'
               }`}
             >
-              <List className="h-3.5 w-3.5" aria-hidden="true" />
+              <ListIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Listado
             </button>
           </div>
@@ -299,7 +306,7 @@ export function FixturePanel({
             disabled={pending}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50 md:min-h-9"
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Borrar fixture
           </button>
         </div>

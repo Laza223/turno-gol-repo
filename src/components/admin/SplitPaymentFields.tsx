@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, Trash2 } from 'lucide-react'
+import { PlusIcon, TrashIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { MoneyInput } from '@/components/ui/money-input'
 import { SelectMenu } from '@/components/ui/select-menu'
@@ -171,7 +171,7 @@ export function SplitPaymentFields({
               className="shrink-0 hover:bg-destructive/10 hover:text-destructive"
               aria-label={`Eliminar cobro ${i + 1}${suffix}`}
             >
-              <Trash2 aria-hidden="true" />
+              <TrashIcon aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -188,7 +188,7 @@ export function SplitPaymentFields({
           // texto: sin el sufijo, el nombre accesible no los distingue.
           {...(groupLabel ? { 'aria-label': `Agregar otro medio de pago ${groupLabel}` } : {})}
         >
-          <Plus aria-hidden="true" />
+          <PlusIcon aria-hidden="true" />
           Agregar otro medio de pago
         </Button>
       )}

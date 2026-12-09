@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { LogIn } from 'lucide-react'
+import { SignInIcon } from '@phosphor-icons/react/ssr'
 import * as Sentry from '@sentry/nextjs'
 import { ErrorState } from '@/components/ui/error-state'
 
@@ -26,7 +26,7 @@ export default function AuthError({
       onRetry={reset}
       secondaryHref="/login"
       secondaryLabel="Ir a iniciar sesión"
-      secondaryIcon={LogIn}
+      secondaryIcon={SignInIcon}
     />
   )
 }

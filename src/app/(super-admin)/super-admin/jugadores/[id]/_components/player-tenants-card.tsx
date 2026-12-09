@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Ban } from 'lucide-react'
+import { ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TONE_BADGE } from '@/lib/status-tone'
 import { PLAYER_TAG_LABELS } from '@/modules/relationships/player-tags'
@@ -7,7 +7,7 @@ import type { PlayerTenantLink } from '@/modules/super-admin/players.service'
 import { formatShortDate, formatShortDateTime } from '../../../_components/sa-format'
 
 const BLOCKED_VISUAL = {
-  icon: Ban,
+  icon: ProhibitIcon,
   label: 'Bloqueado por el complejo',
   tone: 'destructive',
 } as const

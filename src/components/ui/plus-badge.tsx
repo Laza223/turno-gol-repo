@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { SparkleIcon } from '@phosphor-icons/react/ssr'
 import { TONE_BADGE } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +15,7 @@ export function PlusBadge({ className }: { className?: string }) {
         className,
       )}
     >
-      <Sparkles className="h-3 w-3" aria-hidden />
+      <SparkleIcon className="h-3 w-3" aria-hidden />
       Plus
     </span>
   )

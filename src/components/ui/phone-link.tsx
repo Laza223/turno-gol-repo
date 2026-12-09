@@ -1,4 +1,4 @@
-import { MessageCircle } from 'lucide-react'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { buildWhatsappUrl } from '@/lib/whatsapp'
 import { cn } from '@/lib/utils'
 
@@ -33,7 +33,7 @@ export function PhoneLink({
         className,
       )}
     >
-      <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />
+      <WhatsappIcon aria-hidden className="h-4 w-4 shrink-0" />
       {phone}
     </a>
   )

@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
-import { Banknote } from 'lucide-react'
+import { MoneyIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 
 export type DepositMethod = 'cash' | 'transfer' | 'other'
@@ -66,7 +66,7 @@ export function CobrarSenaButton({
       {/* Abre el cobro: verde con el ícono en un círculo. El cobro en sí se desliza (rediseño de
           botones 2026-12-03). */}
       <Button type="button" onClick={openDialog} disabled={disabled} className={className}>
-        <Banknote aria-hidden />
+        <MoneyIcon aria-hidden />
         Cobrar seña {formatArs(depositAmount)}
       </Button>
 

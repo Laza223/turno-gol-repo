@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { ArrowSquareOutIcon } from '@phosphor-icons/react/ssr'
 import { ResponsiveList } from '@/components/ui/responsive-list'
 import { TONE_BADGE, TONE_TEXT, type StatusTone } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -53,7 +53,7 @@ function ExternalLinkItem({ href, children }: { href: string; children: string }
       className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-300"
     >
       {children}
-      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+      <ArrowSquareOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
     </a>
   )
 }

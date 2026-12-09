@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, Link2, Search } from 'lucide-react'
+import { CheckIcon, LinkSimpleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { FieldError } from '@/components/ui/field-error'
 import type { LinkCandidate } from './queries'
@@ -95,7 +95,7 @@ export function LinkContactDialog({
         aria-label={`Vincular a ${contactName}`}
         className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5"
       >
-        <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <LinkSimpleIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Vincular
       </button>
 
@@ -131,7 +131,7 @@ export function LinkContactDialog({
           )}
 
           <div className="relative">
-            <Search
+            <MagnifyingGlassIcon
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
@@ -175,9 +175,8 @@ export function LinkContactDialog({
               >
                 <span className="flex min-w-0 items-center gap-1.5">
                   {selectedId === c.playerId && (
-                    <Check
+                    <CheckIcon
                       className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300"
-                      strokeWidth={3}
                       aria-hidden="true"
                     />
                   )}

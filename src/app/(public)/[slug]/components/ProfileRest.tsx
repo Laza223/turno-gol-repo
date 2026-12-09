@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import Link from 'next/link'
-import { Trophy } from 'lucide-react'
+import { TrophyIcon } from '@phosphor-icons/react/ssr'
 import { formatDateRange } from '@/app/(admin)/torneos/torneos-lib'
 import { STATUS_LABELS } from '@/lib/tournaments/status-visual'
 import type { PublicCourtCard, PublicTenant } from '@/modules/tenants/public.service'
@@ -84,7 +84,7 @@ export default function ProfileRest({
                   href={`/${tenant.slug}/torneos/${t.slug}`}
                   className="glass-painted flex min-h-16 items-center gap-3 rounded-3xl px-4 py-2 text-portal-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-green"
                 >
-                  <Trophy className="size-5 shrink-0 text-portal-green" aria-hidden="true" />
+                  <TrophyIcon className="size-5 shrink-0 text-portal-green" aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block truncate text-base font-semibold text-portal-ink">
                       {t.name}

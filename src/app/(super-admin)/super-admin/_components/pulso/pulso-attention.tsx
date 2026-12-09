@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertTriangle } from 'lucide-react'
+import { WarningIcon } from '@phosphor-icons/react/ssr'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 import type { DashboardData } from '@/modules/super-admin/dashboard.service'
@@ -62,7 +62,7 @@ export function PulsoAttention({
         ))}
         {failed.map((f) => (
           <li key={`failed-${f.queue}`} className={row}>
-            <AlertTriangle
+            <WarningIcon
               className={cn('h-4 w-4 shrink-0', TONE_TEXT.destructive)}
               aria-hidden="true"
             />

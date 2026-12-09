@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Check, MapPin } from 'lucide-react'
+import { CheckIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import AddressFinder from '@/components/geo/AddressFinder'
@@ -46,7 +46,7 @@ export function TenantLocationForm({
     <div className="card-premium rounded-xl p-4 lg:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <MapPin className="h-5 w-5" />
+          <MapPinIcon className="h-5 w-5" />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">Ubicación</h2>
@@ -96,7 +96,7 @@ export function TenantLocationForm({
         {!state.success && <Notice tone="error">{state.error}</Notice>}
 
         <SubmitButton pendingLabel="Guardando…">
-          <Check aria-hidden="true" />
+          <CheckIcon aria-hidden="true" />
           Guardar ubicación
         </SubmitButton>
       </form>

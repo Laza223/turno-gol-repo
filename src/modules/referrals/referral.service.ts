@@ -74,7 +74,7 @@ export async function ensureReferralCode(tenantId: string): Promise<string> {
 export type ResolvedReferral = { tenantId: string; name: string }
 
 /** Un tenant en estos estados no tiene sentido recomendarlo: ya no existe/operó. */
-// `draft` (migr. 126): un borrador no existe para nadie hasta que el dueño lo reclama.
+// `draft` (migr. 127): un borrador no existe para nadie hasta que el dueño lo reclama.
 const EXCLUDED_REFERRAL_STATUSES: Array<'deleted' | 'churned' | 'draft'> = [
   'deleted',
   'churned',

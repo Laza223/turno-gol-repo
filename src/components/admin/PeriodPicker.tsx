@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CalendarDays, ChevronDown } from 'lucide-react'
+import { CalendarBlankIcon, CaretDownIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import {
@@ -156,10 +156,10 @@ export function PeriodPicker({
               isCurrent ? 'border-border' : 'border-foreground/40',
             )}
           >
-            <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <CalendarBlankIcon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
             <span className="lg:hidden">{label}</span>
             <span className="max-lg:hidden">{deskLabel ?? label}</span>
-            <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <CaretDownIcon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
           </button>
         </PopoverAnchor>
         <PopoverContent

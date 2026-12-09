@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff } from 'lucide-react'
+import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react/ssr'
 import { Input } from '@/components/ui/input'
 import { PhoneInput } from '@/components/ui/phone-input'
 import { passwordSchema } from '@/modules/auth/password'
@@ -136,9 +136,9 @@ export function ClaimForm({ tenantName, city, ownerEmail, claimAction }: Props) 
               className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
             >
               {showPassword ? (
-                <EyeOff className="size-5" aria-hidden />
+                <EyeSlashIcon className="size-5" aria-hidden />
               ) : (
-                <Eye className="size-5" aria-hidden />
+                <EyeIcon className="size-5" aria-hidden />
               )}
             </button>
           </div>

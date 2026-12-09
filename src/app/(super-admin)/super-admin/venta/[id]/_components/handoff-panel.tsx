@@ -1,12 +1,12 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Check, Copy, MessageCircle } from 'lucide-react'
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react/ssr'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { SubmitButton } from '@/components/ui/submit-button'
-import { cn } from '@/lib/utils'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { IssueHandoffState } from '../../actions'
 
@@ -97,9 +97,9 @@ function IssuedLink({
           href={whatsappHref(tenantName, link)}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(buttonVariants(), 'h-12 text-base')}
+          className={buttonVariants({ variant: 'whatsapp' })}
         >
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+          <WhatsappIcon aria-hidden="true" />
           Mandar por WhatsApp
         </a>
         <Button
@@ -111,9 +111,9 @@ function IssuedLink({
           }}
         >
           {copied ? (
-            <Check className="h-5 w-5" aria-hidden="true" />
+            <CheckIcon className="h-5 w-5" aria-hidden="true" />
           ) : (
-            <Copy className="h-5 w-5" aria-hidden="true" />
+            <CopyIcon className="h-5 w-5" aria-hidden="true" />
           )}
           {copied ? 'Copiado' : 'Copiar link'}
         </Button>

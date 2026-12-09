@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import type { CreateCashFlowAction } from './RegisterMovementModal'
 
@@ -35,7 +35,7 @@ export function AddMovementButton({
       {/* Secundario en contorno con el + (rediseño de botones 2026-12-02, 3B): en el Vagón se usó
           0 veces en diez noches, así que está a mano pero no compite con los movimientos. */}
       <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        <Plus aria-hidden />
+        <PlusIcon aria-hidden />
         {label}
       </Button>
       <RegisterMovementModal

@@ -2,7 +2,7 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
-import { Ban } from 'lucide-react'
+import { ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import type { ManualBanDuration } from '@/modules/bans/ban.schema'
@@ -92,7 +92,7 @@ export function BanPlayerDialog({
       }
       variant="destructive"
       confirmLabel="Bloquear jugador"
-      confirmIcon={<Ban className="size-4.5" strokeWidth={2.5} aria-hidden />}
+      confirmIcon={<ProhibitIcon className="size-4.5" aria-hidden />}
       cancelLabel="Volver"
       onConfirm={handleConfirm}
     >

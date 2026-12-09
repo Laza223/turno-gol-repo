@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
-import { RotateCcw, X } from 'lucide-react'
+import { ArrowCounterClockwiseIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { MutationRefreshProvider } from '@/hooks/use-mutation-refresh'
 import { InMemoryPersistenceProvider } from '@/hooks/use-persisted-flag'
 import { toast } from '@/hooks/use-toast'
@@ -143,7 +143,7 @@ function DemoBar({
         aria-label="Salir de la demo"
         className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
       >
-        <X className="size-5" aria-hidden />
+        <XIcon className="size-5" aria-hidden />
       </a>
       <div
         role="group"
@@ -158,7 +158,7 @@ function DemoBar({
         onClick={onReset}
         className="flex h-9 shrink-0 items-center gap-1 rounded-full px-2 text-sm text-muted-foreground hover:text-foreground"
       >
-        <RotateCcw className="size-4" aria-hidden />
+        <ArrowCounterClockwiseIcon className="size-4" aria-hidden />
         <span className="max-sm:sr-only">Reiniciar</span>
       </button>
     </div>

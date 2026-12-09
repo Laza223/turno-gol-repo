@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react'
+import { StarIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -30,7 +30,7 @@ export default function RatingStars({ rating, count, variant = 'compact', classN
         aria-label={label}
         className={cn('inline-flex items-center gap-1 text-sm', className)}
       >
-        <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" aria-hidden />
+        <StarIcon weight="fill" className="h-4 w-4 shrink-0 text-amber-400" aria-hidden />
         <span className="font-semibold tabular-nums">{rounded.toFixed(1)}</span>
         {typeof count === 'number' && count > 0 && (
           <span className="text-xs tabular-nums">({count})</span>
@@ -47,13 +47,13 @@ export default function RatingStars({ rating, count, variant = 'compact', classN
           const half = !filled && rating > i
           return (
             <span key={i} className="relative inline-flex h-4 w-4">
-              <Star className="absolute inset-0 h-4 w-4 text-amber-400" aria-hidden />
+              <StarIcon className="absolute inset-0 h-4 w-4 text-amber-400" aria-hidden />
               {(filled || half) && (
                 <span
                   className="absolute inset-0 overflow-hidden"
                   style={half ? { width: `${(rating - i) * 100}%` } : undefined}
                 >
-                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden />
+                  <StarIcon weight="fill" className="h-4 w-4 text-amber-400" aria-hidden />
                 </span>
               )}
             </span>

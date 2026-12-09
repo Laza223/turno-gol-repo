@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties, ReactNode, RefObject } from 'react'
-import { Check, Minus, Plus } from 'lucide-react'
+import { CheckIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SelectMenu } from '@/components/ui/select-menu'
@@ -94,7 +94,7 @@ function Stepper({
         aria-disabled={value <= min}
         onClick={() => value > min && onChange(value - 1)}
       >
-        <Minus aria-hidden />
+        <MinusIcon aria-hidden />
       </button>
       <output aria-live="polite">
         {/* El número se reemplaza adentro: la región live sigue siendo el mismo nodo y se anuncia. */}
@@ -109,7 +109,7 @@ function Stepper({
         aria-disabled={value >= max}
         onClick={() => value < max && onChange(value + 1)}
       >
-        <Plus aria-hidden />
+        <PlusIcon aria-hidden />
       </button>
     </div>
   )
@@ -324,7 +324,7 @@ function HourPicker({ form }: Props) {
         >
           {validTime !== '' && !isQuick ? (
             <>
-              <Check className="size-4" aria-hidden />
+              <CheckIcon className="size-4" aria-hidden />
               Otra: {validTime}
             </>
           ) : (
@@ -442,7 +442,7 @@ function CapacityControl({ form }: Props) {
                 fe.clear('capacity')
               }}
             >
-              <Minus aria-hidden />
+              <MinusIcon aria-hidden />
             </button>
             <output aria-live="polite">
               <span key={effectiveCapacity} className="rv-swap">
@@ -459,7 +459,7 @@ function CapacityControl({ form }: Props) {
                 fe.clear('capacity')
               }}
             >
-              <Plus aria-hidden />
+              <PlusIcon aria-hidden />
             </button>
           </div>
         </div>

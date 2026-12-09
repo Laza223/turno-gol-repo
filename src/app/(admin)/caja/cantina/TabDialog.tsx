@@ -3,7 +3,7 @@
 import { FormField } from '@/components/ui/form-field'
 import { useState, useTransition } from 'react'
 import { useMutationRefresh } from '@/hooks/use-mutation-refresh'
-import { NotebookPen } from 'lucide-react'
+import { NotePencilIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import {
@@ -166,7 +166,7 @@ export function TabDialog({
             {tabError && <Notice tone="error">{tabError}</Notice>}
             {/* Anota, no cobra: verde con el ícono en un círculo (rediseño de botones 2026-12-02, 2B). */}
             <Button type="button" onClick={submitTab} disabled={tabPending} className="w-full">
-              <NotebookPen aria-hidden />
+              <NotePencilIcon aria-hidden />
               {tabPending ? 'Anotando…' : `Anotar fiado · ${formatArs(total)}`}
             </Button>
           </DialogFooter>

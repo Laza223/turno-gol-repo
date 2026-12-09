@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Play, Store } from 'lucide-react'
+import { ArrowLeftIcon, PlayIcon, StorefrontIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { buttonVariants } from '@/components/ui/button'
 import { centsToInputDisplay } from '@/lib/money'
@@ -85,12 +85,15 @@ export default async function DraftPage(props: { params: Promise<{ id: string }>
             href={SALES_BASE_PATH}
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
             Venta
           </Link>
         }
         icon={
-          <Store className="h-6 w-6 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          <StorefrontIcon
+            className="h-6 w-6 text-emerald-700 dark:text-emerald-400"
+            aria-hidden="true"
+          />
         }
       />
 
@@ -119,7 +122,7 @@ export default async function DraftPage(props: { params: Promise<{ id: string }>
           'h-12 w-full gap-2 text-base sm:w-auto',
         )}
       >
-        <Play className="h-4 w-4" aria-hidden="true" />
+        <PlayIcon className="h-4 w-4" aria-hidden="true" />
         Mostrar demo
       </Link>
 

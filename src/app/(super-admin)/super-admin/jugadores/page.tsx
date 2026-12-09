@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react'
+import { UsersIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
 import { getPlayerStats, isPlayerFilter, listPlayers } from '@/modules/super-admin/players.service'
@@ -53,7 +53,10 @@ export default async function SuperAdminPlayersPage(props: {
         title="Jugadores"
         subtitle={`${stats.total} ${stats.total === 1 ? 'jugador' : 'jugadores'} en la plataforma`}
         icon={
-          <Users className="h-6 w-6 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          <UsersIcon
+            className="h-6 w-6 text-emerald-700 dark:text-emerald-400"
+            aria-hidden="true"
+          />
         }
       />
       <PlayersStats stats={stats} />

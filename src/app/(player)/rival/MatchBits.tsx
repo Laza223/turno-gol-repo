@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { BadgeCheck, CalendarX, Plus, type LucideIcon } from 'lucide-react'
+import { CalendarXIcon, PlusIcon, SealCheckIcon } from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { formatLabel } from '@/components/public/courtFacets'
 import { cn } from '@/lib/utils'
@@ -14,7 +15,7 @@ import './rival.css'
 export function StampBadge({ className }: { className?: string }) {
   return (
     <span className={cn('pa-tag gap-1', className)}>
-      <BadgeCheck className="size-3.5" aria-hidden />
+      <SealCheckIcon className="size-3.5" aria-hidden />
       Reservada en TurnoGol
     </span>
   )
@@ -93,7 +94,7 @@ export function RivalDeadEnd({
   children,
   actions,
 }: {
-  icon: LucideIcon
+  icon: Icon
   title: string
   children?: ReactNode
   actions: ReactNode
@@ -117,12 +118,12 @@ export function RivalDeadEnd({
 export function CanceledCard({ signedIn }: { signedIn: boolean }) {
   return (
     <RivalDeadEnd
-      icon={CalendarX}
+      icon={CalendarXIcon}
       title="Este partido se cayó."
       actions={
         signedIn ? (
           <Link href="/rival/nuevo" className={RIVAL_ACTION}>
-            <Plus className="size-4" aria-hidden />
+            <PlusIcon className="size-4" aria-hidden />
             Armar otro partido
           </Link>
         ) : (

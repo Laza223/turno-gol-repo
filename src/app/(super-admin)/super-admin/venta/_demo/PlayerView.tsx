@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
-import { ArrowLeft, Bell } from 'lucide-react'
+import { ArrowLeftIcon, BellIcon } from '@phosphor-icons/react/ssr'
 import ComplexHero from '@/app/(public)/[slug]/components/ComplexHero'
 import ReserveSection, { ReserveSkeleton } from '@/app/(public)/[slug]/components/ReserveSection'
 import type { ReservePick } from '@/app/(public)/[slug]/components/ReserveBar'
@@ -64,7 +64,7 @@ export function PlayerView({
             <SuccessTicket summary={summaryOf(state, done)} />
             <div className="rv-acts">
               <button type="button" onClick={onShowOwner} className={RESULT_GO}>
-                <Bell className="size-5 shrink-0" aria-hidden />
+                <BellIcon className="size-5 shrink-0" aria-hidden />
                 Ver cómo le llega al dueño
               </button>
               <button type="button" onClick={() => setDone(null)} className={RESULT_ALT}>
@@ -196,7 +196,7 @@ function ConfirmScreen({
         onClick={onBack}
         className="inline-flex h-11 items-center gap-1 self-start text-sm font-medium"
       >
-        <ArrowLeft className="size-4" aria-hidden />
+        <ArrowLeftIcon className="size-4" aria-hidden />
         Volver
       </button>
       <h1 className="rv-h1">Confirmá tu turno</h1>

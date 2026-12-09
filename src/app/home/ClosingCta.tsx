@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRightIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -23,7 +23,7 @@ export function ClosingCta() {
             className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'group')}
           >
             Ver TurnoGol para complejos
-            <ArrowRight
+            <ArrowRightIcon
               className="size-4.5 transition-transform duration-(--dur-2) group-hover:translate-x-[3px]"
               aria-hidden
             />

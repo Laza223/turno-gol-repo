@@ -4,7 +4,16 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
-import { ImagePlus, LayoutGrid, Lock, Pause, Pencil, Plus, Power, RotateCcw } from 'lucide-react'
+import {
+  ArrowCounterClockwiseIcon,
+  GridFourIcon,
+  ImageIcon,
+  LockIcon,
+  PauseIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  PowerIcon,
+} from '@phosphor-icons/react/ssr'
 import type { CourtRow } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { CourtActionResult, CourtDeactivationImpactResult } from '../actions'
@@ -114,7 +123,7 @@ function LockedAction({ label, className }: { label: string; className?: string 
       )}
       title="Solo el dueño puede hacerlo"
     >
-      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+      <LockIcon className="h-3.5 w-3.5" aria-hidden="true" />
       {label}
       <span className="sr-only">, solo el dueño puede hacerlo</span>
     </span>
@@ -212,7 +221,7 @@ export function CourtList({
 
       {courts.length === 0 ? (
         <EmptyState
-          icon={LayoutGrid}
+          icon={GridFourIcon}
           title="Sin canchas todavía"
           description={
             isAdmin
@@ -222,7 +231,7 @@ export function CourtList({
           action={
             isAdmin ? (
               <Button onClick={() => setEditing({ court: null })}>
-                <Plus aria-hidden="true" />
+                <PlusIcon aria-hidden="true" />
                 Nueva cancha
               </Button>
             ) : (
@@ -282,7 +291,7 @@ function CourtThumb({
   )
   const inner = (
     <>
-      <ImagePlus className="h-4 w-4" aria-hidden="true" />
+      <ImageIcon className="h-4 w-4" aria-hidden="true" />
       <span className="text-[11px] font-medium leading-none lg:sr-only">Sin foto</span>
     </>
   )
@@ -469,13 +478,17 @@ function CourtItem({
       onClick={handleToggleClick}
       disabled={busy}
     >
-      {offline ? <RotateCcw aria-hidden="true" /> : <Pause aria-hidden="true" />}
+      {offline ? (
+        <ArrowCounterClockwiseIcon aria-hidden="true" />
+      ) : (
+        <PauseIcon aria-hidden="true" />
+      )}
       {busy ? '…' : offline ? 'Reactivar' : 'Pausar'}
     </Button>
   )
   const edit = isAdmin ? (
     <Button type="button" size="sm" variant="outline" onClick={() => onEdit()}>
-      <Pencil aria-hidden="true" />
+      <PencilSimpleIcon aria-hidden="true" />
       Editar
     </Button>
   ) : (
@@ -536,7 +549,7 @@ function CourtItem({
           cancelLabel="Volver"
           // Cambia lo que paga el complejo: se desliza en verde (en la compu, un clic).
           confirmStyle="slide"
-          confirmIcon={<Power className="size-4.5" strokeWidth={2.5} aria-hidden />}
+          confirmIcon={<PowerIcon className="size-4.5" aria-hidden />}
           onConfirm={confirmActivateWithBilling}
         />
       )}
@@ -562,7 +575,7 @@ function CourtItem({
           variant="destructive"
           // Tiene vuelta atrás: sí o no mitad y mitad, con Pausar en rojo (sin deslizar).
           confirmStyle="buttons"
-          confirmIcon={<Pause className="size-4.5 shrink-0" strokeWidth={2.5} aria-hidden />}
+          confirmIcon={<PauseIcon className="size-4.5 shrink-0" aria-hidden />}
           confirmLabel="Pausar"
           cancelLabel="Volver"
           onConfirm={onConfirmDeactivate}

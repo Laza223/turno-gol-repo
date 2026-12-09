@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { BellOff, Link2Off as LinkIcon } from 'lucide-react'
+import { BellSlashIcon, LinkBreakIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
 import { contactWhatsappUrl } from '@/lib/contact'
@@ -38,7 +38,7 @@ export default async function BajaPage(props: {
   if (pending && token) {
     return (
       <PortalResult
-        icon={BellOff}
+        icon={BellSlashIcon}
         tone="neutral"
         title={`¿Dejamos de avisarte de partidos en ${pending.tenantName}?`}
         actions={
@@ -62,7 +62,7 @@ export default async function BajaPage(props: {
   if (invalid) {
     return (
       <PortalResult
-        icon={LinkIcon}
+        icon={LinkBreakIcon}
         tone="neutral"
         title="Este link no sirve."
         actions={
@@ -81,7 +81,7 @@ export default async function BajaPage(props: {
   }
   return (
     <PortalResult
-      icon={BellOff}
+      icon={BellSlashIcon}
       tone="neutral"
       title="Listo, no te vamos a avisar más."
       actions={<PortalResultLink href="/rival">Ver partidos abiertos</PortalResultLink>}

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Check, ChevronDown } from 'lucide-react'
+import { ArrowRightIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import Reveal from '@/components/site/Reveal'
@@ -154,7 +154,7 @@ function Hero() {
       <ul className="bz-feats bz-rise justify-center" style={{ '--i': 2 } as CSSProperties}>
         {HERO_CHIPS.map((t) => (
           <li key={t} className="bz-feat">
-            <Check aria-hidden />
+            <CheckIcon aria-hidden />
             {t}
           </li>
         ))}
@@ -212,7 +212,7 @@ function TodoIncluido() {
           <ul className="bz-ticks pr-ticks2">
             {INCLUDED.map((item) => (
               <li key={item}>
-                <Check aria-hidden />
+                <CheckIcon aria-hidden />
                 {item}
               </li>
             ))}
@@ -255,7 +255,7 @@ function Faq() {
             <details className="pr-qa glass-painted">
               <summary>
                 {q}
-                <ChevronDown aria-hidden />
+                <CaretDownIcon aria-hidden />
               </summary>
               <p>{a}</p>
             </details>
@@ -287,7 +287,7 @@ function FinalCta() {
               className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'whitespace-nowrap')}
             >
               Probar 30 días gratis
-              <ArrowRight aria-hidden />
+              <ArrowRightIcon aria-hidden />
             </Link>
             <Link
               href="/para-complejos"

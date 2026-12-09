@@ -48,7 +48,7 @@ export function isTenantStatus(value: string): value is TenantStatus {
   return (TENANT_STATUSES as readonly string[]).includes(value)
 }
 
-/** `draft` no existe en `subscription_status`: un borrador no tiene suscripción (migr. 126). */
+/** `draft` no existe en `subscription_status`: un borrador no tiene suscripción (migr. 127). */
 export type SubscriptionStatus = Exclude<TenantStatus, 'deleted' | 'draft'>
 
 export type BillingCycle = 'monthly' | 'annual'

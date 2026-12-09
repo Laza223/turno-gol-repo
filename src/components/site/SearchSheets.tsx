@@ -1,7 +1,12 @@
 'use client'
 
 import { useId, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, LocateFixed, Search } from 'lucide-react'
+import {
+  CaretDownIcon,
+  CheckIcon,
+  CrosshairIcon,
+  MagnifyingGlassIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { GlassSheetContent } from '@/components/ui/glass-sheet'
 import { Sheet } from '@/components/ui/sheet'
@@ -154,7 +159,7 @@ export function LocalidadSheet({
           Zona o ciudad
         </label>
         <div className="relative">
-          <Search
+          <MagnifyingGlassIcon
             aria-hidden
             className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-portal-soft"
           />
@@ -188,7 +193,7 @@ export function LocalidadSheet({
             onClick={() => onNameSearch(name)}
             className="mt-2 flex min-h-14 w-full items-center gap-3 border-b border-portal-inner-line px-2 text-left text-base text-portal-ink focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-portal-green"
           >
-            <Search className="size-5 shrink-0 text-portal-soft" aria-hidden />
+            <MagnifyingGlassIcon className="size-5 shrink-0 text-portal-soft" aria-hidden />
             <span className="min-w-0 truncate">
               Buscar complejos que se llamen <b className="font-semibold">“{name}”</b>
             </span>
@@ -201,7 +206,7 @@ export function LocalidadSheet({
             disabled={locating}
             className="mt-2 flex min-h-14 w-full items-center gap-3 border-b border-portal-inner-line px-2 text-left text-base font-semibold text-portal-slot-ink focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-portal-green disabled:opacity-60"
           >
-            <LocateFixed className="size-5" aria-hidden />
+            <CrosshairIcon className="size-5" aria-hidden />
             {locating ? 'Buscando…' : 'Usar mi ubicación actual'}
           </button>
         )}
@@ -217,7 +222,7 @@ export function LocalidadSheet({
               onClick={() => city === '' && onCityChange('')}
             />
             Todas las zonas
-            {city === '' && <Check className="ml-auto size-5" aria-hidden />}
+            {city === '' && <CheckIcon className="ml-auto size-5" aria-hidden />}
           </label>
           {visibleCities.map((c) => {
             const value = cityValue(c)
@@ -238,7 +243,7 @@ export function LocalidadSheet({
                 <span className="ml-auto text-sm font-normal text-portal-soft">
                   {countLabel(c.count)}
                 </span>
-                {checked && <Check className="size-5 shrink-0" aria-hidden />}
+                {checked && <CheckIcon className="size-5 shrink-0" aria-hidden />}
               </label>
             )
           })}
@@ -262,7 +267,7 @@ export function LocalidadSheet({
                 <span className="ml-auto shrink-0 text-sm font-normal text-portal-soft">
                   {l.province} · Todavía sin complejos
                 </span>
-                {checked && <Check className="size-5 shrink-0" aria-hidden />}
+                {checked && <CheckIcon className="size-5 shrink-0" aria-hidden />}
               </label>
             )
           })}
@@ -375,10 +380,7 @@ export function CanchaSheet({
                       aria-hidden
                       className="search-fmt__ck absolute top-3 right-3 grid size-5.5 place-items-center rounded-full border-[1.5px] border-portal-soft text-portal-on-green group-has-checked:border-transparent group-has-checked:bg-linear-to-b group-has-checked:from-(--portal-btn-a) group-has-checked:to-(--portal-btn-b)"
                     >
-                      <Check
-                        className="size-3.5 opacity-0 group-has-checked:opacity-100"
-                        strokeWidth={3}
-                      />
+                      <CheckIcon className="size-3.5 opacity-0 group-has-checked:opacity-100" />
                     </span>
                   )}
                 </label>
@@ -449,7 +451,7 @@ export function SearchField({
           {shown}
         </span>
       </span>
-      <ChevronDown className="size-4 text-portal-soft" aria-hidden />
+      <CaretDownIcon className="size-4 text-portal-soft" aria-hidden />
     </button>
   )
 }

@@ -1,7 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { CalendarDays, CalendarRange, Check, ChevronDown, List } from 'lucide-react'
+import {
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  CaretDownIcon,
+  CheckIcon,
+  ListIcon,
+} from '@phosphor-icons/react/ssr'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,7 +20,7 @@ export type GrillaTab = 'day' | 'week' | 'list'
 
 export type GrillaTabLink = { key: GrillaTab; href: string; label: string }
 
-const ICONS = { day: CalendarDays, week: CalendarRange, list: List } as const
+const ICONS = { day: CalendarBlankIcon, week: CalendarDotsIcon, list: ListIcon } as const
 
 /**
  * El selector de vista del celular y la tablet (rediseño mobile, 2026-12-07):
@@ -36,7 +42,7 @@ export function GrillaViewMenu({ active, tabs }: { active: GrillaTab; tabs: Gril
         className="ml-auto inline-flex h-9 shrink-0 items-center gap-0.5 rounded-lg bg-secondary px-2 text-secondary-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-lg:order-last lg:hidden"
       >
         <Icon aria-hidden className="h-4 w-4" />
-        <ChevronDown aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
+        <CaretDownIcon aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
         {tabs.map((tab) => {
@@ -51,7 +57,7 @@ export function GrillaViewMenu({ active, tabs }: { active: GrillaTab; tabs: Gril
               >
                 <TabIcon aria-hidden className="h-4 w-4 text-muted-foreground" />
                 <span className="flex-1">{tab.label}</span>
-                {isActive && <Check aria-hidden className="h-4 w-4" />}
+                {isActive && <CheckIcon aria-hidden className="h-4 w-4" />}
               </Link>
             </DropdownMenuItem>
           )

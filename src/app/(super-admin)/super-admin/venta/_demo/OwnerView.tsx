@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { Mail, X } from 'lucide-react'
+import { EnvelopeIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { HoyHeaderSlot } from '@/app/(admin)/dashboard/HoyHeaderSlot'
 import { HoyChargeModal } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
 import { HoyShell } from '@/app/(admin)/dashboard/_components/HoyShell'
@@ -165,7 +165,7 @@ function NewBookingNotice({
       role="status"
       className="flex items-start gap-3 rounded-xl border border-emerald-600/30 bg-emerald-50 p-3 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-50"
     >
-      <Mail className="mt-0.5 size-5 shrink-0" aria-hidden />
+      <EnvelopeIcon className="mt-0.5 size-5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">Te llegó un mail</p>
         <p className="text-sm">{subject}</p>
@@ -177,7 +177,7 @@ function NewBookingNotice({
         aria-label="Cerrar aviso"
         className="flex size-8 shrink-0 items-center justify-center rounded-full"
       >
-        <X className="size-4" aria-hidden />
+        <XIcon className="size-4" aria-hidden />
       </button>
     </div>
   )

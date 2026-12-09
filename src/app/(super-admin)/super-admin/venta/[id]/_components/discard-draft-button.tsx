@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -26,7 +26,7 @@ export function DiscardDraftButton({ name, action, afterHref }: Props) {
         className="h-12 w-full text-destructive hover:text-destructive sm:w-auto"
         onClick={() => setOpen(true)}
       >
-        <Trash2 className="h-4 w-4" aria-hidden="true" />
+        <TrashIcon className="h-4 w-4" aria-hidden="true" />
         Descartar
       </Button>
       <ConfirmDialog

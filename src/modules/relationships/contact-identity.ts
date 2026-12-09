@@ -20,6 +20,13 @@
  * vincula a la persona con su cuenta. Vincularla la destraba.
  */
 
+/**
+ * Lo que muestra el complejo en lugar del nombre en los turnos fijos de un jugador
+ * que eliminó su cuenta. Esa fila no es una persona: no se puede vincular a nadie.
+ * La migración 126 repite este texto.
+ */
+export const REMOVED_CONTACT_NAME = 'Jugador eliminado'
+
 /** Mínimo de dígitos para que dos contactos se consideren la misma persona. */
 const MIN_SIGNIFICANT_DIGITS = 6
 

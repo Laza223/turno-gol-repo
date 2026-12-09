@@ -91,7 +91,7 @@ export function StepScreen({
         )}
 
         {(onNext || onBack || backHref) && (
-          <div className={ACTION_BAR_CLASS}>
+          <div data-hide-while-typing="" className={ACTION_BAR_CLASS}>
             {onBack ? (
               <Button type="button" variant="ghost" className={backClass} onClick={onBack}>
                 Atrás

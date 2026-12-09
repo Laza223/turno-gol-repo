@@ -28,6 +28,9 @@ export function SiteHeaderShell({
 }: Props) {
   return (
     <header
+      // Fijo, en el celular tapa el campo con el teclado abierto: se corre mientras se escribe
+      // (globals.css, "Teclado del celular"). El `sticky` del portal acompaña el scroll y no tapa.
+      data-hide-while-typing={position === 'fixed' ? '' : undefined}
       className={cn(
         'top-0 z-50 w-full px-3 pt-[calc(12px+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(18px+env(safe-area-inset-top))]',
         position === 'fixed' ? 'fixed' : 'sticky pb-2',

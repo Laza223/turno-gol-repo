@@ -80,7 +80,7 @@ export function LoginCard({
             placeholder="vos@complejo.com"
             defaultValue={state.status === 'error' ? state.email : undefined}
             aria-invalid={isError ? 'true' : undefined}
-            className="h-11 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
+            className="h-11 w-full rounded-lg border border-input bg-card px-3.5 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
           />
         </div>
 
@@ -108,7 +108,7 @@ export function LoginCard({
               required
               placeholder="••••••••"
               aria-invalid={isError ? 'true' : undefined}
-              className="h-11 w-full rounded-lg border border-border bg-card px-3.5 pr-11 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
+              className="h-11 w-full rounded-lg border border-input bg-card px-3.5 pr-11 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
             />
             <button
               type="button"

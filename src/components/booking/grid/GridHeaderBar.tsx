@@ -17,6 +17,7 @@ import { PENDING_CHARGE_BADGE } from '@/lib/booking/slot-visual'
 import { TONE_BADGE } from '@/lib/status-tone'
 import { addDays } from '@/lib/booking/grid-cells'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
+import { MonthGrid } from '@/components/ui/month-grid'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { shortDateLabel } from '@/lib/booking/grid-phone'
@@ -136,21 +137,9 @@ function DateButton({
       >
         <WeekStrip date={date} todayArt={todayArt} onNavigate={jump} />
         <div className="mt-3 border-t border-border pt-3">
-          <label
-            htmlFor="grilla-date-input"
-            className="mb-1 block text-xs font-medium text-muted-foreground"
-          >
-            Ir a otra fecha
-          </label>
-          <input
-            id="grilla-date-input"
-            type="date"
-            value={date}
-            onChange={(e) => {
-              if (e.target.value) jump(e.target.value)
-            }}
-            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          />
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Ir a otra fecha</p>
+          {/* El calendario del sistema (el mismo del selector de fecha), no el del navegador. */}
+          <MonthGrid value={date} onSelect={jump} />
         </div>
       </PopoverContent>
     </Popover>

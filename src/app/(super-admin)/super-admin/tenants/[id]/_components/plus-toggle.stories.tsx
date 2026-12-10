@@ -53,7 +53,7 @@ export const Apagado: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     const input = canvas.getByLabelText('Precio por mes')
-    await expect(input).toHaveValue(null)
+    await expect(input).toHaveValue('')
     await expect(input).toHaveAttribute('placeholder', '50.000 (lista)')
     await userEvent.click(canvas.getByRole('button', { name: 'Prender Plus' }))
     await waitFor(() =>
@@ -81,7 +81,7 @@ export const ApagadoPrecioEspecial: Story = {
     )
     await expect(await canvas.findByRole('status')).toHaveTextContent('Plus prendido')
     // El estado de esta story no cambia (sin recarga real): el campo vuelve a vacío.
-    await waitFor(() => expect(input).toHaveValue(null))
+    await waitFor(() => expect(input).toHaveValue(''))
   },
 }
 
@@ -105,7 +105,7 @@ export const Facturado: Story = {
       canvas.getByText(/Facturado: .*50\.000 por mes \(precio especial\)/),
     ).toBeInTheDocument()
     const input = canvas.getByLabelText('Precio por mes')
-    await expect(input).toHaveValue(50000)
+    await expect(input).toHaveValue('50.000')
     await userEvent.clear(input)
     await userEvent.type(input, '60000')
     await userEvent.click(canvas.getByRole('button', { name: 'Actualizar precio' }))
@@ -124,7 +124,7 @@ export const FacturadoALista: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/Facturado: .*50\.000 por mes \(lista\)/)).toBeInTheDocument()
-    await expect(canvas.getByLabelText('Precio por mes')).toHaveValue(null)
+    await expect(canvas.getByLabelText('Precio por mes')).toHaveValue('')
     await userEvent.click(canvas.getByRole('button', { name: 'Actualizar precio' }))
     await waitFor(() =>
       expect(args.action).toHaveBeenCalledWith(TENANT, { op: 'enable', priceCents: null }),
@@ -182,7 +182,7 @@ export const ApagarYaLimpiaElCampo: Story = {
     await waitFor(() =>
       expect(args.action).toHaveBeenCalledWith(TENANT, { op: 'disable', mode: 'immediate' }),
     )
-    await waitFor(() => expect(input).toHaveValue(null))
+    await waitFor(() => expect(input).toHaveValue(''))
   },
 }
 

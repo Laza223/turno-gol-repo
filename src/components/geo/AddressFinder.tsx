@@ -22,7 +22,11 @@ import type {
 } from '@/modules/geo/geo.types'
 import { resolveMapCenter } from '@/shared/geo/argentina'
 import LocalityPicker from './LocalityPicker'
-import { CURRENT_PLACE_MESSAGES, useCurrentPlace } from './use-current-place'
+import {
+  CURRENT_PLACE_MESSAGES,
+  useCurrentPlace,
+  type CurrentPlaceState,
+} from './use-current-place'
 
 // Leaflet toca window: solo en cliente.
 const LocationPicker = dynamic(() => import('@/components/maps/LocationPicker'), {
@@ -336,6 +340,129 @@ function initialLocality(value: PickedAddress | null): GeoLocality | null {
   }
 }
 
+function resolveFieldNames(names: Props['names']): FieldNames | null {
+  if (!names) return null
+  return names === true ? DEFAULT_NAMES : names
+}
+
+function sameLocality(a: GeoLocality | null, b: GeoLocality | null): boolean {
+  return a !== null && b !== null && a.city === b.city && a.province === b.province
+}
+
+/** El punto del GPS: exacto solo si el error es chico; si no, aproximado hasta que lo ajusten. */
+function gpsPoint(found: GeoReverse, accuracyMeters: number): Point {
+  return {
+    lat: found.lat,
+    lng: found.lng,
+    source: 'gps',
+    exact: accuracyMeters <= GPS_GOOD_ENOUGH_METERS,
+  }
+}
+
+/** Lo que ya escribió el dueño manda sobre la calle que adivina el servicio. */
+function streetAfterGps(typed: string, found: GeoReverse): string {
+  return typed.trim() ? typed : (found.address?.trim() ?? '')
+}
+
+/**
+ * El punto de una dirección encontrada es de ESA dirección: corregir la calle lo invalida. El del
+ * GPS, el mapa o el guardado es la entrada y se queda.
+ */
+function pointAfterStreetEdit(point: Point | null): Point | null {
+  return point?.source === 'search' ? null : point
+}
+
+function locateFailure(status: CurrentPlaceState['status']): string | null {
+  return status === 'idle' || status === 'locating' || status === 'found'
+    ? null
+    : CURRENT_PLACE_MESSAGES[status]
+}
+
+function GpsButton({
+  status,
+  onClick,
+}: {
+  status: CurrentPlaceState['status']
+  onClick: () => void
+}) {
+  const failure = locateFailure(status)
+  return (
+    <div className="space-y-2">
+      <Button
+        type="button"
+        variant="outline"
+        className="h-12 w-full text-base"
+        onClick={onClick}
+        isLoading={status === 'locating'}
+      >
+        <CrosshairIcon className="mr-2 h-5 w-5" aria-hidden />
+        Estoy en el complejo: usar mi ubicación
+      </Button>
+      <div aria-live="polite" className="text-sm text-muted-foreground">
+        {failure && <p>{failure}</p>}
+      </div>
+    </div>
+  )
+}
+
+function StreetField({
+  id,
+  value,
+  inputClassName,
+  canSearch,
+  searching,
+  onChange,
+  onSearch,
+}: {
+  id: string
+  value: string
+  inputClassName?: string
+  canSearch: boolean
+  searching: boolean
+  onChange: (next: string) => void
+  onSearch: () => void
+}) {
+  return (
+    <>
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">
+        Dirección
+      </label>
+      <p className="text-sm text-muted-foreground">
+        Escribila como la conocen tus jugadores. Si no aparece en la búsqueda, igual sirve.
+      </p>
+      <div className="flex gap-2">
+        <Input
+          id={id}
+          value={value}
+          autoComplete="off"
+          enterKeyHint="search"
+          placeholder="Ej.: Av. Corrientes 1234"
+          maxLength={200}
+          className={cn('h-11 flex-1 text-base md:text-sm', inputClassName)}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+            // Dentro de un <form>, Enter busca; no envía.
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            onSearch()
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          onClick={onSearch}
+          isLoading={searching}
+          disabled={!canSearch}
+        >
+          <MagnifyingGlassIcon className="mr-2 h-4 w-4" aria-hidden />
+          Buscar
+        </Button>
+      </div>
+    </>
+  )
+}
+
 /**
  * Dirección del complejo. Tres caminos y ninguno bloquea:
  * 1. "Estoy en el complejo": el GPS del celular marca el punto (y completa la dirección si la
@@ -366,9 +493,7 @@ export default function AddressFinder({
   const [flyTo, setFlyTo] = useState<FlyTarget | null>(null)
   const search = useAddressSearch()
   const place = useCurrentPlace('address')
-
-  const streetId = `${idPrefix}-street`
-  const fieldNames = names ? (names === true ? DEFAULT_NAMES : names) : null
+  const fieldNames = resolveFieldNames(names)
 
   function setStreet(next: string) {
     latestStreet.current = next
@@ -381,27 +506,20 @@ export default function AddressFinder({
     onChange?.(next)
   }
 
-  function movePoint(p: Point | null, fly: boolean) {
+  function flyToPoint(p: Point) {
     setPoint(p)
-    if (p && fly) setFlyTo({ lat: p.lat, lng: p.lng, zoom: 17 })
+    setFlyTo({ lat: p.lat, lng: p.lng, zoom: 17 })
   }
 
   function useMyLocation() {
     place.locate((found, fix) => {
       search.reset()
       const nextLocality = toLocality(found)
-      const p: Point = {
-        lat: found.lat,
-        lng: found.lng,
-        source: 'gps',
-        exact: fix.accuracyMeters <= GPS_GOOD_ENOUGH_METERS,
-      }
-      // Lo que ya escribió el dueño manda sobre lo que adivina el servicio.
-      const typed = latestStreet.current
-      const nextStreet = typed.trim() ? typed : (found.address?.trim() ?? '')
+      const p = gpsPoint(found, fix.accuracyMeters)
+      const nextStreet = streetAfterGps(latestStreet.current, found)
       setLocality(nextLocality)
       setStreet(nextStreet)
-      movePoint(p, true)
+      flyToPoint(p)
       emit({ locality: nextLocality, street: nextStreet, point: p })
     })
   }
@@ -410,47 +528,33 @@ export default function AddressFinder({
     search.reset()
     const p: Point = { lat: c.lat, lng: c.lng, source: 'search', exact: true }
     setStreet(c.address)
-    movePoint(p, true)
+    flyToPoint(p)
     emit({ locality, street: c.address, point: p })
   }
 
   function changeLocality(l: GeoLocality | null) {
-    const same =
-      l !== null &&
-      locality !== null &&
-      l.city === locality.city &&
-      l.province === locality.province
+    // Otra localidad: el punto marcado era de la anterior. La misma (re-elegida): se queda.
+    const keep = sameLocality(l, locality) ? point : null
     setLocality(l)
     search.reset()
-    // Otra localidad: el punto marcado era de la anterior. La misma (re-elegida): se queda.
-    const keep = same ? point : null
-    if (!same) setPoint(null)
+    setPoint(keep)
     emit({ locality: l, street, point: keep })
   }
 
   function changeStreet(next: string) {
+    const keep = pointAfterStreetEdit(point)
     setStreet(next)
     search.reset()
-    // El punto de una dirección encontrada es de ESA dirección: corregir la calle lo invalida.
-    // El del GPS o el mapa es la entrada y se queda.
-    const keep = point?.source === 'search' ? null : point
-    if (keep !== point) setPoint(null)
+    setPoint(keep)
     emit({ locality, street: next, point: keep })
   }
 
-  function onStreetKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    // Dentro de un <form>, Enter busca; no envía.
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      void search.search(locality, street)
-    }
+  function markOnMap(lat: number, lng: number) {
+    const p: Point = { lat, lng, source: 'map', exact: true }
+    setPoint(p)
+    emit({ locality, street, point: p })
   }
 
-  const status = place.state.status
-  const failure =
-    status !== 'idle' && status !== 'locating' && status !== 'found'
-      ? CURRENT_PLACE_MESSAGES[status]
-      : null
   const hidden = fieldNames && <HiddenFields names={fieldNames} picked={picked} />
 
   if (!editing && picked) {
@@ -466,23 +570,7 @@ export default function AddressFinder({
   return (
     <div className={cn('space-y-5', className)}>
       {hidden}
-
-      <div className="space-y-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="h-12 w-full text-base"
-          onClick={useMyLocation}
-          isLoading={status === 'locating'}
-        >
-          <CrosshairIcon className="mr-2 h-5 w-5" aria-hidden />
-          Estoy en el complejo: usar mi ubicación
-        </Button>
-        <div aria-live="polite" className="text-sm text-muted-foreground">
-          {failure && <p>{failure}</p>}
-        </div>
-      </div>
-
+      <GpsButton status={place.state.status} onClick={useMyLocation} />
       <LocalityPicker
         id={`${idPrefix}-locality`}
         label="Localidad"
@@ -491,38 +579,16 @@ export default function AddressFinder({
         inputClassName={inputClassName}
         onChange={changeLocality}
       />
-
       <div className="space-y-2">
-        <label htmlFor={streetId} className="block text-sm font-medium text-foreground">
-          Dirección
-        </label>
-        <p className="text-sm text-muted-foreground">
-          Escribila como la conocen tus jugadores. Si no aparece en la búsqueda, igual sirve.
-        </p>
-        <div className="flex gap-2">
-          <Input
-            id={streetId}
-            value={street}
-            autoComplete="off"
-            enterKeyHint="search"
-            placeholder="Ej.: Av. Corrientes 1234"
-            maxLength={200}
-            className={cn('h-11 flex-1 text-base md:text-sm', inputClassName)}
-            onChange={(e) => changeStreet(e.target.value)}
-            onKeyDown={onStreetKeyDown}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => void search.search(locality, street)}
-            isLoading={search.state === 'loading'}
-            disabled={!locality || street.trim().length < MIN_ADDRESS_LENGTH}
-          >
-            <MagnifyingGlassIcon className="mr-2 h-4 w-4" aria-hidden />
-            Buscar
-          </Button>
-        </div>
+        <StreetField
+          id={`${idPrefix}-street`}
+          value={street}
+          inputClassName={inputClassName}
+          canSearch={locality !== null && street.trim().length >= MIN_ADDRESS_LENGTH}
+          searching={search.state === 'loading'}
+          onChange={changeStreet}
+          onSearch={() => void search.search(locality, street)}
+        />
         {!locality && <p className="text-sm text-muted-foreground">Primero elegí la localidad.</p>}
         <SearchResults
           state={search.state}
@@ -530,21 +596,15 @@ export default function AddressFinder({
           onChoose={chooseCandidate}
         />
       </div>
-
       {showMap && (locality || point) && (
         <EntranceMap
           id={`${idPrefix}-map`}
           locality={locality}
           point={point}
           flyTo={flyTo}
-          onPick={(lat, lng) => {
-            const p: Point = { lat, lng, source: 'map', exact: true }
-            setPoint(p)
-            emit({ locality, street, point: p })
-          }}
+          onPick={markOnMap}
         />
       )}
-
       <TestDirectionsLink picked={picked} />
     </div>
   )

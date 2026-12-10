@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
@@ -10,8 +10,9 @@ import { contrastRatio } from '@/app/(admin)/canchas/components/pricing-grid/cel
  * claro y 1,2:1 en oscuro y no se veía. Este test lee globals.css y falla si alguien lo vuelve a
  * bajar. `--border` (divisores) no entra: separar superficies no necesita 3:1.
  */
-const css = readFileSync(path.resolve(__dirname, '..', '..', 'src/app/globals.css'), 'utf8')
-const read = (rel: string) => readFileSync(path.resolve(__dirname, '..', '..', rel), 'utf8')
+const root = path.resolve(__dirname, '..', '..')
+const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8')
+const css = read('src/app/globals.css')
 
 /** Valor de un token en un bloque de tema (`:root` o `.dark`), sin pasar por el navegador. */
 function token(selector: ':root' | '.dark', name: `--${string}`): string {
@@ -58,11 +59,14 @@ describe('borde de los campos (--input) — WCAG 1.4.11', () => {
 
   it('el hover de un campo no suaviza el borde: ninguna primitiva usa `hover:border-input/NN`', () => {
     // `border-input/80` mezcla el borde con la tarjeta: en claro lo aclara y en oscuro lo apaga,
-    // o sea que en los dos temas baja del 3:1 justo cuando el mouse está encima.
+    // o sea que en los dos temas baja del 3:1 justo cuando el mouse está encima. Se recorre toda
+    // la carpeta de primitivas para que un campo nuevo no lo copie.
+    const primitives = readdirSync(path.join(root, 'src/components/ui'))
+      .filter((name) => name.endsWith('.tsx'))
+      .map((name) => `src/components/ui/${name}`)
+    expect(primitives).toContain('src/components/ui/input.tsx')
     for (const file of [
-      'src/components/ui/input.tsx',
-      'src/components/ui/money-input.tsx',
-      'src/components/ui/phone-input.tsx',
+      ...primitives,
       'src/app/(super-admin)/super-admin/tenants/_components/tenants-filters.tsx',
     ]) {
       expect(read(file), file).not.toMatch(/hover:border-input\//)

@@ -18,7 +18,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-// Color CSS → [r, g, b] en sRGB, resuelto por el navegador (el `/80` del hover sale como
+// Color CSS → [r, g, b] en sRGB, resuelto por el navegador (un modificador `/80` sale como
 // `oklab(… / 0.8)`). Si trae alfa, lo compone sobre `under`.
 const rgb = (css: string, under = [255, 255, 255]) => {
   const ctx = document.createElement('canvas').getContext('2d')!
@@ -148,7 +148,7 @@ export const Tokens: Story = {
       await settled()
       await expect(
         style(input).borderTopColor,
-        'el hover no cambia el borde del Input: ¿falta hover:border-input/80 o la copia de :hover no pegó?',
+        'el hover no cambia el borde del Input: ¿falta hover:border-muted-foreground o la copia de :hover no pegó?',
       ).not.toBe(resting)
       await expectFieldBorder()
     })

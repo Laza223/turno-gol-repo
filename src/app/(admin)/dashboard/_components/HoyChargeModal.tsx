@@ -625,7 +625,10 @@ export function HoyChargeModal({
                   />
                 )}
 
-                {settlementOpen && !exitUnconfirmed && <SettlementInDoubtNotice />}
+                {/* Con un reintento a la vista el motivo va siempre: el botón queda apagado. */}
+                {settlementOpen && (!exitUnconfirmed || awaitingRetry) && (
+                  <SettlementInDoubtNotice />
+                )}
 
                 {awaitingRetry && (
                   <>

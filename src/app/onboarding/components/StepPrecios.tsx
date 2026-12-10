@@ -45,6 +45,66 @@ const NIGHT_OPTIONS = [
   { value: 'yes', label: 'Sí, de noche cobro distinto' },
 ] as const
 
+const isMissing = (cents: number | null) => cents === null || cents <= 0
+
+/** Qué le falta a la pantalla para seguir, o null si está completa. */
+function rowProblem(row: Row): string | null {
+  if (isMissing(row.dayPrice)) return 'Cargá cuánto cobrás el turno.'
+  if (row.different && isMissing(row.nightPrice)) return 'Cargá cuánto cobrás el turno de noche.'
+  return null
+}
+
+/**
+ * El formato siguiente arranca con el precio de este si todavía no tiene uno: casi siempre
+ * cuestan parecido, y corregir un número es más rápido que tipearlo de cero. Si ya era una
+ * copia que nadie tocó, se vuelve a copiar: después de "Atrás" y cambiar este precio, el
+ * aviso "Te dejamos el precio de…" no puede mostrar el viejo.
+ */
+function copyIntoNext(rows: Row[], index: number, format: number | undefined): Row[] {
+  const source = rows[index]
+  if (!source) return rows
+  return rows.map((r, i) =>
+    i === index + 1 && (r.dayPrice === null || r.copiedFrom !== undefined)
+      ? {
+          dayPrice: source.dayPrice,
+          different: source.different,
+          nightPrice: source.nightPrice,
+          copiedFrom: format,
+        }
+      : r,
+  )
+}
+
+/** Lo que se manda al terminar la última pantalla (todas ya validadas). */
+function buildPayload(
+  formats: readonly FormatRow[],
+  rows: readonly Row[],
+  cutHour: number,
+): WizardPricesInput {
+  return {
+    formats: formats.map((f, i) => {
+      const r = rows[i]!
+      return {
+        format: f.format,
+        count: f.count,
+        dayPrice: r.dayPrice!,
+        ...(r.different && r.nightPrice !== null ? { nightPrice: r.nightPrice } : {}),
+      }
+    }),
+    ...(rows.some((r) => r.different) ? { cutHour } : {}),
+  }
+}
+
+/** Con un solo formato el título no lo nombra. */
+function screenText(current: FormatRow, multiple: boolean) {
+  if (!multiple) return { title: '¿Cuánto cobrás el turno?', description: undefined }
+  const courts = current.count === 1 ? 'cancha' : 'canchas'
+  return {
+    title: `¿Cuánto cobrás el turno de Fútbol ${current.format}?`,
+    description: `Es el precio de tus ${current.count} ${courts} de Fútbol ${current.format}.`,
+  }
+}
+
 /**
  * Una pantalla por formato elegido: "¿Cuánto cobrás el turno de Fútbol 5?" con
  * eco en vivo, y debajo "¿A la noche cobrás distinto?". El turno es de 60 minutos
@@ -78,13 +138,12 @@ export function StepPrecios({
   const current = formats[index]
   const row = rows[index]
   if (!current || !row) return null
-  const isLast = index === formats.length - 1
   const multiple = formats.length > 1
   // A cuál de los dos precios apunta el error de la pantalla, para marcar ese campo.
-  const dayMissing = row.dayPrice === null || row.dayPrice <= 0
-  const invalidDay = error !== null && dayMissing
-  const nightMissing = row.different && (row.nightPrice === null || row.nightPrice <= 0)
-  const invalidNight = error !== null && !dayMissing && nightMissing
+  const invalidDay = error !== null && isMissing(row.dayPrice)
+  const invalidNight =
+    error !== null && !isMissing(row.dayPrice) && row.different && isMissing(row.nightPrice)
+  const { title, description } = screenText(current, multiple)
 
   function patch(next: Partial<Row>) {
     setError(null)
@@ -93,55 +152,16 @@ export function StepPrecios({
     )
   }
 
-  function validateCurrent(): string | null {
-    if (!row || row.dayPrice === null || row.dayPrice <= 0) return 'Cargá cuánto cobrás el turno.'
-    if (row.different && (row.nightPrice === null || row.nightPrice <= 0)) {
-      return 'Cargá cuánto cobrás el turno de noche.'
-    }
-    return null
-  }
-
   function submit() {
-    const problem = validateCurrent()
-    if (problem) {
-      setError(problem)
-      return
-    }
-    setError(null)
-    if (!isLast) {
-      // El formato siguiente arranca con este precio si todavía no tiene uno: casi siempre
-      // cuestan parecido, y corregir un número es más rápido que tipearlo de cero. Si ya
-      // era una copia que nadie tocó, se vuelve a copiar: después de "Atrás" y cambiar este
-      // precio, el aviso "Te dejamos el precio de…" no puede mostrar el viejo.
-      setRows((prev) => {
-        const source = prev[index]
-        if (!source) return prev
-        return prev.map((r, i) =>
-          i === index + 1 && (r.dayPrice === null || r.copiedFrom !== undefined)
-            ? {
-                dayPrice: source.dayPrice,
-                different: source.different,
-                nightPrice: source.nightPrice,
-                copiedFrom: formats[index]?.format,
-              }
-            : r,
-        )
-      })
+    const problem = rowProblem(row)
+    setError(problem)
+    if (problem) return
+    if (index < formats.length - 1) {
+      setRows((prev) => copyIntoNext(prev, index, current.format))
       setIndex(index + 1)
       return
     }
-    const payload: WizardPricesInput = {
-      formats: formats.map((f, i) => {
-        const r = rows[i]!
-        return {
-          format: f.format,
-          count: f.count,
-          dayPrice: r.dayPrice!,
-          ...(r.different && r.nightPrice !== null ? { nightPrice: r.nightPrice } : {}),
-        }
-      }),
-      ...(rows.some((r) => r.different) ? { cutHour } : {}),
-    }
+    const payload = buildPayload(formats, rows, cutHour)
     startTransition(async () => {
       const result = await action(payload)
       if (!result.success) {
@@ -154,16 +174,8 @@ export function StepPrecios({
 
   return (
     <StepScreen
-      title={
-        multiple
-          ? `¿Cuánto cobrás el turno de Fútbol ${current.format}?`
-          : '¿Cuánto cobrás el turno?'
-      }
-      description={
-        multiple
-          ? `Es el precio de tus ${current.count} ${current.count === 1 ? 'cancha' : 'canchas'} de Fútbol ${current.format}.`
-          : undefined
-      }
+      title={title}
+      description={description}
       onNext={submit}
       isPending={isPending}
       error={error}
@@ -190,54 +202,86 @@ export function StepPrecios({
           />
         </div>
 
-        <section aria-labelledby={`noche-${current.format}`} className="space-y-3">
-          <h3 id={`noche-${current.format}`} className="text-base font-semibold text-foreground">
-            ¿A la noche cobrás distinto?
-          </h3>
-          <ChoiceCards
-            aria-label="¿A la noche cobrás distinto?"
-            options={NIGHT_OPTIONS}
-            value={row.different ? 'yes' : 'no'}
-            onChange={(v) => patch({ different: v === 'yes' })}
-          />
-          {row.different && (
-            <div className="space-y-4 pt-1">
-              <div>
-                <p className="mb-1.5 text-sm font-medium text-foreground">Precio de noche</p>
-                <PriceInput
-                  key={`night-${current.format}`}
-                  id={`precio-noche-${current.format}`}
-                  label={`Precio de noche del turno de Fútbol ${current.format}`}
-                  valueCents={row.nightPrice}
-                  onChange={(cents) => patch({ nightPrice: cents })}
-                  aria-invalid={invalidNight || undefined}
-                  aria-describedby={invalidNight ? STEP_ERROR_ID : undefined}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor={`corte-${current.format}`}
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Desde las
-                </label>
-                <SelectMenu
-                  id={`corte-${current.format}`}
-                  value={String(cutHour)}
-                  onChange={(v) => setCutHour(Number(v))}
-                  options={CUT_OPTIONS}
-                />
-                {multiple && (
-                  // La hora de corte es una sola: cambiarla acá la cambia en los otros formatos.
-                  <p className="mt-1.5 text-sm text-muted-foreground">
-                    La hora vale para todas tus canchas.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
+        <NightPrice
+          format={current.format}
+          row={row}
+          invalid={invalidNight}
+          cutHour={cutHour}
+          onCutHour={setCutHour}
+          shared={multiple}
+          onPatch={patch}
+        />
       </div>
     </StepScreen>
+  )
+}
+
+/** "¿A la noche cobrás distinto?" y, si sí, el precio de noche y desde qué hora. */
+function NightPrice({
+  format,
+  row,
+  invalid,
+  cutHour,
+  onCutHour,
+  shared,
+  onPatch,
+}: {
+  format: number
+  row: Row
+  invalid: boolean
+  cutHour: number
+  onCutHour: (hour: number) => void
+  /** Hay más de un formato: la hora de corte es una sola para todos. */
+  shared: boolean
+  onPatch: (next: Partial<Row>) => void
+}) {
+  return (
+    <section aria-labelledby={`noche-${format}`} className="space-y-3">
+      <h3 id={`noche-${format}`} className="text-base font-semibold text-foreground">
+        ¿A la noche cobrás distinto?
+      </h3>
+      <ChoiceCards
+        aria-label="¿A la noche cobrás distinto?"
+        options={NIGHT_OPTIONS}
+        value={row.different ? 'yes' : 'no'}
+        onChange={(v) => onPatch({ different: v === 'yes' })}
+      />
+      {row.different && (
+        <div className="space-y-4 pt-1">
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-foreground">Precio de noche</p>
+            <PriceInput
+              key={`night-${format}`}
+              id={`precio-noche-${format}`}
+              label={`Precio de noche del turno de Fútbol ${format}`}
+              valueCents={row.nightPrice}
+              onChange={(cents) => onPatch({ nightPrice: cents })}
+              aria-invalid={invalid || undefined}
+              aria-describedby={invalid ? STEP_ERROR_ID : undefined}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor={`corte-${format}`}
+              className="mb-1.5 block text-sm font-medium text-foreground"
+            >
+              Desde las
+            </label>
+            <SelectMenu
+              id={`corte-${format}`}
+              value={String(cutHour)}
+              onChange={(v) => onCutHour(Number(v))}
+              options={CUT_OPTIONS}
+            />
+            {shared && (
+              // La hora de corte es una sola: cambiarla acá la cambia en los otros formatos.
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                La hora vale para todas tus canchas.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   )
 }

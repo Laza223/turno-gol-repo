@@ -53,8 +53,8 @@ const toYesNo = (v: boolean | undefined): YesNo | null =>
  */
 export function StepTuComplejo({ initial, action, onBack, backHref }: Props) {
   const [intake, setIntake] = useState<Intake | null>(initial?.bookingIntake ?? null)
-  const [fixed, setFixed] = useState<YesNo | null>(toYesNo(initial?.hasFixedTeams))
-  const [canteen, setCanteen] = useState<YesNo | null>(toYesNo(initial?.canteenEnabled))
+  const [fixed, setFixed] = useState<YesNo | null>(() => toYesNo(initial?.hasFixedTeams))
+  const [canteen, setCanteen] = useState<YesNo | null>(() => toYesNo(initial?.canteenEnabled))
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const navigate = useWizardNavigation()

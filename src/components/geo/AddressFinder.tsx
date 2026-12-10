@@ -2,9 +2,16 @@
 
 import dynamic from 'next/dynamic'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { CrosshairIcon, MagnifyingGlassIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
+import {
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  CrosshairIcon,
+  MagnifyingGlassIcon,
+  MapPinIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { buildDirectionsHref } from '@/lib/booking/directions'
 import { cn } from '@/lib/utils'
 import type {
   GeoAddress,
@@ -17,7 +24,7 @@ import { resolveMapCenter } from '@/shared/geo/argentina'
 import LocalityPicker from './LocalityPicker'
 import { CURRENT_PLACE_MESSAGES, useCurrentPlace } from './use-current-place'
 
-// Leaflet toca window: solo en cliente (mismo patrón que `LocationPickerField`).
+// Leaflet toca window: solo en cliente.
 const LocationPicker = dynamic(() => import('@/components/maps/LocationPicker'), {
   ssr: false,
   loading: () => (
@@ -36,6 +43,7 @@ type FieldNames = {
   province: string
   latitude: string
   longitude: string
+  locationIsApproximate: string
 }
 
 const DEFAULT_NAMES: FieldNames = {
@@ -44,19 +52,36 @@ const DEFAULT_NAMES: FieldNames = {
   province: 'province',
   latitude: 'latitude',
   longitude: 'longitude',
+  locationIsApproximate: 'locationIsApproximate',
 }
 
+// Con más error que esto, el GPS no marca la entrada: se pide tocar el mapa.
+const GPS_GOOD_ENOUGH_METERS = 100
+const MIN_ADDRESS_LENGTH = 3
+
 type SearchState = 'idle' | 'loading' | 'done' | 'degraded' | 'error'
+/**
+ * Punto marcado (GPS, mapa, una dirección encontrada o el guardado). Sin esto, el centro de la
+ * localidad. `exact: false` = GPS impreciso: se guarda, pero como aproximado hasta que el dueño lo
+ * toque, así "Cómo llegar" usa la dirección escrita en vez de un punto a cientos de metros.
+ */
+type Point = {
+  lat: number
+  lng: number
+  source: 'gps' | 'map' | 'search' | 'saved'
+  exact: boolean
+}
+type FlyTarget = { lat: number; lng: number; zoom: number }
 
 type Props = {
   idPrefix: string
   /** Valor inicial (revisita): si está completo, arranca en la tarjeta resumen. */
   value?: PickedAddress | null
-  /** `null` mientras la dirección esté incompleta. */
+  /** `null` mientras falte la localidad o la dirección. */
   onChange?: (value: PickedAddress | null) => void
   /** Para usarlo dentro de un `<form>`: `true` = nombres por defecto, o los nombres a usar. */
   names?: boolean | FieldNames
-  /** Muestra "Marcarlo en el mapa" (default false: el mapa es opcional). */
+  /** Muestra el mapa para marcar la entrada (alta y Configuración). */
   showMap?: boolean
   inputClassName?: string
   className?: string
@@ -86,9 +111,20 @@ function toLocality(place: GeoReverse): GeoLocality {
   }
 }
 
+/** El punto guardado es exacto si hay coordenadas y no son el centro de la localidad. */
+function initialPoint(v: PickedAddress | null): Point | null {
+  if (!v || v.latitude === null || v.longitude === null || v.locationIsApproximate) return null
+  return { lat: v.latitude, lng: v.longitude, source: 'saved', exact: true }
+}
+
 /**
- * Dirección del complejo, de arriba hacia abajo: "usar mi ubicación", localidad,
- * calle y altura. Nunca bloquea: si la calle no aparece, se usa tal cual.
+ * Dirección del complejo. Tres caminos y ninguno bloquea:
+ * 1. "Estoy en el complejo": el GPS del celular marca el punto (y completa la dirección si la
+ *    encuentra).
+ * 2. Tocar el mapa en la entrada.
+ * 3. Escribir la dirección a mano, como la conocen los jugadores. Sin punto marcado se guarda el
+ *    centro de la localidad como aproximado y "Cómo llegar" busca la dirección escrita.
+ * "Probá cómo llega un jugador" abre lo mismo que va a ver el jugador.
  */
 export default function AddressFinder({
   idPrefix,
@@ -99,31 +135,56 @@ export default function AddressFinder({
   inputClassName,
   className,
 }: Props) {
-  const [picked, setPicked] = useState<PickedAddress | null>(isComplete(value) ? value : null)
-  // En la revisita el punto guardado es el de la calle, no el de la localidad: sembrarlo
-  // acá haría que otra calle "tal cual" heredara el pin viejo.
+  const startValue = isComplete(value) ? value : null
+  const [editing, setEditing] = useState(startValue === null)
+  const [picked, setPicked] = useState<PickedAddress | null>(startValue)
+  // En la revisita, un punto aproximado ES el centro de la localidad: se conserva como tal. Uno
+  // exacto no se siembra acá (va en `point`), así cambiar la localidad no hereda el pin viejo.
   const [locality, setLocality] = useState<GeoLocality | null>(
     value?.city && value.province
-      ? { city: value.city, province: value.province, lat: null, lng: null, source: 'manual' }
+      ? {
+          city: value.city,
+          province: value.province,
+          lat: value.locationIsApproximate ? value.latitude : null,
+          lng: value.locationIsApproximate ? value.longitude : null,
+          source: 'manual',
+        }
       : null,
   )
   const [street, setStreet] = useState(value?.address ?? '')
-  // Punto del GPS: si hay, "tal cual" lo usa en vez del centro de la localidad.
-  const [gpsPoint, setGpsPoint] = useState<{ lat: number; lng: number } | null>(null)
-  const [confirmStreet, setConfirmStreet] = useState(false)
+  const [point, setPoint] = useState<Point | null>(initialPoint(startValue))
+  const [flyTo, setFlyTo] = useState<FlyTarget | null>(null)
   const [searchState, setSearchState] = useState<SearchState>('idle')
   const [candidates, setCandidates] = useState<GeoAddress[]>([])
-  const [searched, setSearched] = useState('')
-  const [mapOpen, setMapOpen] = useState(false)
   const searchController = useRef<AbortController | null>(null)
   const place = useCurrentPlace('address')
 
   const streetId = `${idPrefix}-street`
   const fieldNames = names ? (names === true ? DEFAULT_NAMES : names) : null
 
-  function commit(next: PickedAddress | null) {
-    setPicked(next)
-    onChange?.(next)
+  /** Arma el valor con lo que hay en pantalla y lo emite. */
+  function emit(next: { locality: GeoLocality | null; street: string; point: Point | null }) {
+    const text = next.street.trim()
+    if (!next.locality || text.length < MIN_ADDRESS_LENGTH) {
+      setPicked(null)
+      onChange?.(null)
+      return
+    }
+    const center =
+      next.locality.lat != null && next.locality.lng != null
+        ? { lat: next.locality.lat, lng: next.locality.lng }
+        : null
+    const where = next.point ?? center
+    const v: PickedAddress = {
+      address: text,
+      city: next.locality.city,
+      province: next.locality.province,
+      latitude: where?.lat ?? null,
+      longitude: where?.lng ?? null,
+      locationIsApproximate: where !== null && !(next.point?.exact ?? false),
+    }
+    setPicked(v)
+    onChange?.(v)
   }
 
   function resetSearch() {
@@ -133,36 +194,31 @@ export default function AddressFinder({
   }
 
   function useMyLocation() {
-    place.locate((found: GeoReverse) => {
+    place.locate((found, fix) => {
       resetSearch()
-      setLocality(toLocality(found))
-      setGpsPoint({ lat: found.lat, lng: found.lng })
-      const address = found.address?.trim() ?? ''
-      setStreet(address)
-      // Sin altura (o sin calle) no se da por buena: se pide revisar.
-      if (address && /\d/.test(address)) {
-        setConfirmStreet(false)
-        commit({
-          address,
-          city: found.city,
-          province: found.province,
-          latitude: found.lat,
-          longitude: found.lng,
-        })
-      } else {
-        setConfirmStreet(true)
-        commit(null)
+      const nextLocality = toLocality(found)
+      const p: Point = {
+        lat: found.lat,
+        lng: found.lng,
+        source: 'gps',
+        exact: fix.accuracyMeters <= GPS_GOOD_ENOUGH_METERS,
       }
+      // Lo que ya escribió el dueño manda sobre lo que adivina el servicio.
+      const nextStreet = street.trim() ? street : (found.address?.trim() ?? '')
+      setLocality(nextLocality)
+      setStreet(nextStreet)
+      setPoint(p)
+      setFlyTo({ lat: p.lat, lng: p.lng, zoom: 17 })
+      emit({ locality: nextLocality, street: nextStreet, point: p })
     })
   }
 
   async function search() {
     const text = street.trim()
-    if (!text || !locality) return
+    if (text.length < MIN_ADDRESS_LENGTH || !locality) return
     searchController.current?.abort()
     const controller = new AbortController()
     searchController.current = controller
-    setSearched(text)
     setCandidates([])
     setSearchState('loading')
     const params = new URLSearchParams({
@@ -187,28 +243,11 @@ export default function AddressFinder({
 
   function chooseCandidate(c: GeoAddress) {
     resetSearch()
+    const p: Point = { lat: c.lat, lng: c.lng, source: 'search', exact: true }
     setStreet(c.address)
-    setConfirmStreet(false)
-    commit({
-      address: c.address,
-      city: c.city,
-      province: c.province,
-      latitude: c.lat,
-      longitude: c.lng,
-    })
-  }
-
-  function useAsTyped() {
-    if (!locality) return
-    resetSearch()
-    setConfirmStreet(false)
-    commit({
-      address: searched,
-      city: locality.city,
-      province: locality.province,
-      latitude: gpsPoint?.lat ?? locality.lat,
-      longitude: gpsPoint?.lng ?? locality.lng,
-    })
+    setPoint(p)
+    setFlyTo({ lat: p.lat, lng: p.lng, zoom: 17 })
+    emit({ locality, street: c.address, point: p })
   }
 
   function onStreetKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -226,27 +265,38 @@ export default function AddressFinder({
       ? CURRENT_PLACE_MESSAGES[place.state.status]
       : null
 
-  const mapCenter = picked
-    ? picked.latitude !== null && picked.longitude !== null
-      ? resolveMapCenter(picked.province, picked.latitude, picked.longitude)
-      : locality?.lat != null && locality.lng != null
-        ? { center: [locality.lat, locality.lng] as [number, number], zoom: 13 }
-        : resolveMapCenter(picked.province, null, null)
-    : null
+  const testHref = picked ? buildDirectionsHref(picked) : null
+  const testLink = testHref && (
+    <a
+      href={testHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-foreground underline underline-offset-4"
+    >
+      <ArrowSquareOutIcon className="h-4 w-4" aria-hidden />
+      Probá cómo llega un jugador
+    </a>
+  )
 
-  return (
-    <div className={cn('space-y-4', className)}>
-      {fieldNames && (
-        <>
-          <input type="hidden" name={fieldNames.address} value={picked?.address ?? ''} />
-          <input type="hidden" name={fieldNames.city} value={picked?.city ?? ''} />
-          <input type="hidden" name={fieldNames.province} value={picked?.province ?? ''} />
-          <input type="hidden" name={fieldNames.latitude} value={picked?.latitude ?? ''} />
-          <input type="hidden" name={fieldNames.longitude} value={picked?.longitude ?? ''} />
-        </>
-      )}
+  const hiddenFields = fieldNames && (
+    <>
+      <input type="hidden" name={fieldNames.address} value={picked?.address ?? ''} />
+      <input type="hidden" name={fieldNames.city} value={picked?.city ?? ''} />
+      <input type="hidden" name={fieldNames.province} value={picked?.province ?? ''} />
+      <input type="hidden" name={fieldNames.latitude} value={picked?.latitude ?? ''} />
+      <input type="hidden" name={fieldNames.longitude} value={picked?.longitude ?? ''} />
+      <input
+        type="hidden"
+        name={fieldNames.locationIsApproximate}
+        value={picked?.locationIsApproximate ? '1' : '0'}
+      />
+    </>
+  )
 
-      {picked ? (
+  if (!editing && picked) {
+    return (
+      <div className={cn('space-y-2', className)}>
+        {hiddenFields}
         <div className="flex items-start gap-3 rounded-xl border border-border p-4">
           <MapPinIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="min-w-0 flex-1">
@@ -254,151 +304,166 @@ export default function AddressFinder({
             <p className="text-sm text-muted-foreground">
               {picked.city}, {picked.province}
             </p>
+            {picked.latitude === null || picked.locationIsApproximate ? (
+              <p className="mt-1 text-sm text-muted-foreground">Sin punto marcado en el mapa.</p>
+            ) : null}
           </div>
           <Button
             type="button"
             variant="ghost"
             className="min-h-11 shrink-0"
-            onClick={() => {
-              setStreet(picked.address)
-              commit(null)
-            }}
+            onClick={() => setEditing(true)}
           >
             Cambiar
           </Button>
         </div>
-      ) : (
-        <>
-          <div className="space-y-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-12 w-full text-base"
-              onClick={useMyLocation}
-              isLoading={place.state.status === 'locating'}
-            >
-              <CrosshairIcon className="mr-2 h-5 w-5" aria-hidden />
-              Usar mi ubicación actual
-            </Button>
-            <div aria-live="polite" className="text-sm text-muted-foreground">
-              {failure && <p>{failure}</p>}
-            </div>
-          </div>
+        {testLink}
+      </div>
+    )
+  }
 
-          <LocalityPicker
-            id={`${idPrefix}-locality`}
-            label="Localidad"
-            value={locality}
-            locate={false}
-            inputClassName={inputClassName}
-            onChange={(l) => {
-              setLocality(l)
-              setGpsPoint(null)
+  const mapView =
+    point !== null
+      ? { center: [point.lat, point.lng] as [number, number], zoom: 17 }
+      : locality?.lat != null && locality.lng != null
+        ? { center: [locality.lat, locality.lng] as [number, number], zoom: 14 }
+        : resolveMapCenter(locality?.province ?? '', null, null)
+
+  return (
+    <div className={cn('space-y-5', className)}>
+      {hiddenFields}
+
+      <div className="space-y-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 w-full text-base"
+          onClick={useMyLocation}
+          isLoading={place.state.status === 'locating'}
+        >
+          <CrosshairIcon className="mr-2 h-5 w-5" aria-hidden />
+          Estoy en el complejo: usar mi ubicación
+        </Button>
+        <div aria-live="polite" className="text-sm text-muted-foreground">
+          {failure && <p>{failure}</p>}
+        </div>
+      </div>
+
+      <LocalityPicker
+        id={`${idPrefix}-locality`}
+        label="Localidad"
+        value={locality}
+        locate={false}
+        inputClassName={inputClassName}
+        onChange={(l) => {
+          setLocality(l)
+          resetSearch()
+          // Otra localidad: el punto marcado era de la anterior.
+          setPoint(null)
+          emit({ locality: l, street, point: null })
+        }}
+      />
+
+      <div className="space-y-2">
+        <label htmlFor={streetId} className="block text-sm font-medium text-foreground">
+          Dirección
+        </label>
+        <p className="text-sm text-muted-foreground">
+          Escribila como la conocen tus jugadores. Si no aparece en la búsqueda, igual sirve.
+        </p>
+        <div className="flex gap-2">
+          <Input
+            id={streetId}
+            value={street}
+            autoComplete="off"
+            enterKeyHint="search"
+            placeholder="Ej.: Av. Corrientes 1234"
+            maxLength={200}
+            className={cn('h-11 flex-1 text-base md:text-sm', inputClassName)}
+            onChange={(e) => {
+              setStreet(e.target.value)
               resetSearch()
+              // El punto de una dirección encontrada es de ESA dirección: corregir la calle lo
+              // invalida. El del GPS o el mapa es la entrada y se queda.
+              const keep = point?.source === 'search' ? null : point
+              if (keep !== point) setPoint(null)
+              emit({ locality, street: e.target.value, point: keep })
             }}
+            onKeyDown={onStreetKeyDown}
           />
-
-          <div className="space-y-2">
-            <label htmlFor={streetId} className="block text-sm font-medium text-foreground">
-              Calle y altura
-            </label>
-            {confirmStreet && (
-              <p className="text-sm text-muted-foreground">Revisá la calle y la altura.</p>
-            )}
-            <div className="flex gap-2">
-              <Input
-                id={streetId}
-                value={street}
-                autoComplete="off"
-                enterKeyHint="search"
-                placeholder="Ej.: Av. Corrientes 1234"
-                className={cn('h-11 flex-1 text-base md:text-sm', inputClassName)}
-                onChange={(e) => {
-                  setStreet(e.target.value)
-                  resetSearch()
-                }}
-                onKeyDown={onStreetKeyDown}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                onClick={() => void search()}
-                isLoading={searchState === 'loading'}
-                disabled={!locality || street.trim().length === 0}
-              >
-                <MagnifyingGlassIcon className="mr-2 h-4 w-4" aria-hidden />
-                Buscar
-              </Button>
-            </div>
-            {!locality && (
-              <p className="text-sm text-muted-foreground">Primero elegí la localidad.</p>
-            )}
-
-            <div aria-live="polite" className="text-sm text-muted-foreground">
-              {searchState === 'done' && candidates.length === 0 && (
-                <p>No encontramos esa dirección.</p>
-              )}
-              {(searchState === 'degraded' || searchState === 'error') && (
-                <p>No pudimos buscar ahora. Podés usarla tal cual.</p>
-              )}
-            </div>
-
-            {(searchState === 'done' || searchState === 'degraded' || searchState === 'error') && (
-              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-                {candidates.map((c) => (
-                  <li key={c.label}>
-                    <button
-                      type="button"
-                      onClick={() => chooseCandidate(c)}
-                      className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-base text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
-                    >
-                      <MapPinIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                      {c.label}
-                    </button>
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={useAsTyped}
-                    className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-base text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
-                  >
-                    Usar «{searched}» tal cual
-                  </button>
-                </li>
-              </ul>
-            )}
-          </div>
-        </>
-      )}
-
-      {showMap && picked && mapCenter && (
-        <div className="space-y-3">
           <Button
             type="button"
-            variant="ghost"
-            className="-ml-3 min-h-11"
-            aria-expanded={mapOpen}
-            aria-controls={`${idPrefix}-map`}
-            onClick={() => setMapOpen((o) => !o)}
+            variant="outline"
+            className="min-h-11"
+            onClick={() => void search()}
+            isLoading={searchState === 'loading'}
+            disabled={!locality || street.trim().length < MIN_ADDRESS_LENGTH}
           >
-            <MapPinIcon className="mr-2 h-4 w-4" aria-hidden />
-            {mapOpen ? 'Ocultar el mapa' : 'Marcarlo en el mapa'}
+            <MagnifyingGlassIcon className="mr-2 h-4 w-4" aria-hidden />
+            Buscar
           </Button>
-          {mapOpen && (
-            <div id={`${idPrefix}-map`}>
-              <LocationPicker
-                latitude={picked.latitude}
-                longitude={picked.longitude}
-                fallbackCenter={mapCenter.center}
-                fallbackZoom={mapCenter.zoom}
-                onPick={(lat, lng) => commit({ ...picked, latitude: lat, longitude: lng })}
-              />
-            </div>
+        </div>
+        {!locality && <p className="text-sm text-muted-foreground">Primero elegí la localidad.</p>}
+
+        <div aria-live="polite" className="text-sm text-muted-foreground">
+          {searchState === 'done' && candidates.length === 0 && (
+            <p>No la encontramos, pero igual sirve. Marcá la entrada en el mapa.</p>
+          )}
+          {(searchState === 'degraded' || searchState === 'error') && (
+            <p>No pudimos buscar ahora. Igual sirve como la escribiste.</p>
+          )}
+        </div>
+
+        {candidates.length > 0 && (
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {candidates.map((c) => (
+              <li key={c.label}>
+                <button
+                  type="button"
+                  onClick={() => chooseCandidate(c)}
+                  className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-base text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+                >
+                  <MapPinIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                  {c.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {showMap && (locality || point) && mapView && (
+        <div className="space-y-2" id={`${idPrefix}-map`}>
+          <p className="text-sm font-medium text-foreground">Entrada del complejo</p>
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {point === null
+              ? 'Tocá el mapa justo en la entrada. Si no lo marcás, "Cómo llegar" busca la dirección que escribiste.'
+              : !point.exact
+                ? 'El GPS marcó con poca precisión: tocá el mapa o arrastrá el punto hasta la entrada.'
+                : 'Si no está justo en la entrada, arrastralo.'}
+          </p>
+          <LocationPicker
+            latitude={point?.lat ?? null}
+            longitude={point?.lng ?? null}
+            fallbackCenter={mapView.center}
+            fallbackZoom={mapView.zoom}
+            flyTo={flyTo}
+            onPick={(lat, lng) => {
+              const p: Point = { lat, lng, source: 'map', exact: true }
+              setPoint(p)
+              emit({ locality, street, point: p })
+            }}
+          />
+          {point?.exact && (
+            <p className="flex items-center gap-2 text-sm text-foreground">
+              <CheckCircleIcon className="h-4 w-4 text-emerald-600" aria-hidden />
+              Punto marcado
+            </p>
           )}
         </div>
       )}
+
+      {testLink}
     </div>
   )
 }

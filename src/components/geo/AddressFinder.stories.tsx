@@ -22,7 +22,10 @@ const MITRE: GeoAddress = {
   source: 'georef',
 }
 
-/** Alta del complejo: localidad + calle y altura, con salida siempre ("tal cual"). */
+/**
+ * Alta del complejo: GPS ("Estoy en el complejo"), localidad + dirección escrita a mano (vale
+ * sin buscar) y el mapa para marcar la entrada. Nunca traba.
+ */
 const meta = {
   title: 'Geo/AddressFinder',
   component: AddressFinder,
@@ -50,9 +53,28 @@ async function elegirLocalidad(canvasElement: HTMLElement, texto: string) {
 export const Vacio: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: /Usar mi ubicación actual/ })).toBeVisible()
-    await expect(canvas.getByLabelText('Calle y altura')).toHaveValue('')
+    await expect(canvas.getByRole('button', { name: /Estoy en el complejo/ })).toBeVisible()
+    await expect(canvas.getByLabelText('Dirección')).toHaveValue('')
     await expect(canvas.getByRole('button', { name: /Buscar/ })).toBeDisabled()
+  },
+}
+
+/** Escrita a mano, sin buscar: vale, y "Cómo llegar" de prueba busca ese texto. */
+export const EscritaAMano: Story = {
+  args: { showMap: true },
+  parameters: {
+    fetchMock: [{ match: '/api/public/geo/localidades', json: { results: [LUJAN] } }],
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await elegirLocalidad(canvasElement, 'lujan')
+    await userEvent.type(canvas.getByLabelText('Dirección'), 'Ruta 5 km 12')
+    await expect(args.onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ address: 'Ruta 5 km 12', locationIsApproximate: true }),
+    )
+    await expect(canvas.getByText(/Tocá el mapa justo en la entrada/)).toBeVisible()
+    const link = canvas.getByRole('link', { name: /Probá cómo llega un jugador/ })
+    await expect(link.getAttribute('href')).toContain('Ruta%205%20km%2012')
   },
 }
 
@@ -67,20 +89,20 @@ export const ConCandidatos: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await elegirLocalidad(canvasElement, 'lujan')
-    await userEvent.type(canvas.getByLabelText('Calle y altura'), 'Bartolomé Mitre 800{Enter}')
+    await userEvent.type(canvas.getByLabelText('Dirección'), 'Bartolomé Mitre 800{Enter}')
     await userEvent.click(await canvas.findByRole('button', { name: MITRE.label }))
-    await expect(canvas.getByText('Luján, Buenos Aires')).toBeVisible()
     await expect(args.onChange).toHaveBeenLastCalledWith({
       address: 'Bartolomé Mitre 800',
       city: 'Luján',
       province: 'Buenos Aires',
       latitude: -34.5701,
       longitude: -59.1049,
+      locationIsApproximate: false,
     })
   },
 }
 
-export const SinResultadosTalCual: Story = {
+export const SinResultados: Story = {
   parameters: {
     fetchMock: [
       { match: '/api/public/geo/localidades', json: { results: [LUJAN] } },
@@ -90,9 +112,8 @@ export const SinResultadosTalCual: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await elegirLocalidad(canvasElement, 'lujan')
-    await userEvent.type(canvas.getByLabelText('Calle y altura'), 'Calle Rara 12{Enter}')
-    await expect(await canvas.findByText('No encontramos esa dirección.')).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Usar «Calle Rara 12» tal cual' }))
+    await userEvent.type(canvas.getByLabelText('Dirección'), 'Calle Rara 12{Enter}')
+    await expect(await canvas.findByText(/No la encontramos, pero igual sirve/)).toBeVisible()
     await expect(args.onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ address: 'Calle Rara 12', city: 'Luján' }),
     )
@@ -109,11 +130,10 @@ export const Degradado: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await elegirLocalidad(canvasElement, 'lujan')
-    await userEvent.type(canvas.getByLabelText('Calle y altura'), 'Mitre 800{Enter}')
+    await userEvent.type(canvas.getByLabelText('Dirección'), 'Mitre 800{Enter}')
     await expect(
-      await canvas.findByText('No pudimos buscar ahora. Podés usarla tal cual.'),
+      await canvas.findByText('No pudimos buscar ahora. Igual sirve como la escribiste.'),
     ).toBeVisible()
-    await expect(canvas.getByRole('button', { name: /tal cual/ })).toBeVisible()
   },
 }
 
@@ -121,12 +141,13 @@ export const GpsDenegado: Story = {
   decorators: [withGeolocation('denied')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /Usar mi ubicación actual/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /Estoy en el complejo/ }))
     await expect(await canvas.findByText(/Tenés bloqueado el permiso de ubicación/)).toBeVisible()
   },
 }
 
 export const GpsEncontrado: Story = {
+  args: { showMap: true },
   decorators: [withGeolocation('found')],
   parameters: {
     fetchMock: [
@@ -146,12 +167,11 @@ export const GpsEncontrado: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /Usar mi ubicación actual/ }))
-    await expect(await canvas.findByText('Bartolomé Mitre 800')).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Cambiar' })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: /Estoy en el complejo/ }))
+    await expect(await canvas.findByDisplayValue('Bartolomé Mitre 800')).toBeVisible()
+    await expect(canvas.getByRole('link', { name: /Probá cómo llega un jugador/ })).toBeVisible()
   },
 }
-
 export const ConValorInicial: Story = {
   args: {
     value: {

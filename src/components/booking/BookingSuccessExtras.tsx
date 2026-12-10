@@ -24,8 +24,10 @@ type Props = {
   timeEnd: string
   address: string
   city: string
+  province?: string
   latitude: number | null
   longitude: number | null
+  locationIsApproximate?: boolean
 }
 
 /** Enlace en píldora (`.link` del mockup): 44 px, con el ícono en verde. */

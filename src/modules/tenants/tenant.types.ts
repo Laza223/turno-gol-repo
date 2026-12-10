@@ -97,6 +97,8 @@ export type CreateTenantInput = {
    *  falta una). */
   latitude?: number | null
   longitude?: number | null
+  /** El punto es el centro de la localidad (migr. 129). Omitido = exacto. */
+  locationIsApproximate?: boolean
   /** Días de prueba gratuita. Omitido = `TRIAL_DAYS`, el default del
    *  self-signup — el wizard de onboarding NO lo pasa y no debe pasarlo.
    *  El alta asistida tampoco: usa los mismos 14 (decisión 2026-11-16). Hoy
@@ -136,6 +138,8 @@ export type UpdateTenantInput = Partial<{
    *  fuerza ahí en vez de dejar que un spread ciego escriba el tipo errado. */
   latitude: number | null
   longitude: number | null
+  /** Ausente lo deja como está; quitar el punto (`latitude: null`) la apaga sola. */
+  locationIsApproximate: boolean
 }>
 
 export type UpdateTenantSettingsInput = Partial<
@@ -206,4 +210,6 @@ export type TenantRow = {
    *  drizzle la devuelve como string). `null` = todavía sin cargar. */
   latitude: number | null
   longitude: number | null
+  /** El punto es el centro de la localidad, no el complejo (migr. 129). Ausente = exacto. */
+  locationIsApproximate?: boolean
 }

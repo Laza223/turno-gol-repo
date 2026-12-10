@@ -29,6 +29,7 @@ export function TenantLocationForm({
   currentProvince,
   currentLatitude,
   currentLongitude,
+  currentLocationIsApproximate,
   action,
 }: {
   currentAddress: string
@@ -36,6 +37,7 @@ export function TenantLocationForm({
   currentProvince: string
   currentLatitude: number | null
   currentLongitude: number | null
+  currentLocationIsApproximate?: boolean
   action: UpdateTenantLocationAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
@@ -87,6 +89,7 @@ export function TenantLocationForm({
                     province: currentProvince,
                     latitude: currentLatitude,
                     longitude: currentLongitude,
+                    locationIsApproximate: currentLocationIsApproximate,
                   }
                 : null
             }

@@ -62,6 +62,7 @@ function AssistedSignupFlow({ action, loginUrl, onAnother }: Props & { onAnother
           province: vals.province,
           latitude: vals.latitude ? Number(vals.latitude) : null,
           longitude: vals.longitude ? Number(vals.longitude) : null,
+          locationIsApproximate: vals.locationIsApproximate === '1',
         }
       : null
 
@@ -71,7 +72,7 @@ function AssistedSignupFlow({ action, loginUrl, onAnother }: Props & { onAnother
         <legend className="px-1 text-sm font-semibold text-foreground">El complejo</legend>
         <Field name="name" label="Nombre" error={errs.name} defaultValue={vals.name} />
         <div className="space-y-1.5">
-          <AddressFinder idPrefix="assisted-location" names value={startAddress} />
+          <AddressFinder idPrefix="assisted-location" names showMap value={startAddress} />
           {locationError && (
             <p role="alert" className="text-xs text-red-700 dark:text-red-400">
               {locationError}

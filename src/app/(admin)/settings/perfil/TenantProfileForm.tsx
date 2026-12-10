@@ -39,6 +39,7 @@ export function TenantProfileForm({
   currentProvince,
   currentLatitude,
   currentLongitude,
+  currentLocationIsApproximate,
   action,
 }: {
   currentPhone: string
@@ -49,6 +50,7 @@ export function TenantProfileForm({
   currentProvince: string
   currentLatitude: number | null
   currentLongitude: number | null
+  currentLocationIsApproximate?: boolean
   action: UpdateTenantProfileAction
 }) {
   // React 19 resetea el form al terminar la action, también si el servidor la rechaza: sin esto el
@@ -135,6 +137,7 @@ export function TenantProfileForm({
                       province: currentProvince,
                       latitude: currentLatitude,
                       longitude: currentLongitude,
+                      locationIsApproximate: currentLocationIsApproximate,
                     }
                   : null
               }

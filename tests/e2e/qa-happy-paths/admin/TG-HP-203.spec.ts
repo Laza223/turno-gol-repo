@@ -16,7 +16,7 @@ const FRESH_STAFF_USER_ID = '00000000-0000-4000-8000-000000000005'
  * Flujo: Paso 1 Complejo (nombre y dirección) → Paso 2 Canchas (Fútbol 5 = 1) →
  *   Paso 3 Horarios (08 a 00) → Paso 4 Precios → Paso 5 Tu complejo (3 toques) →
  *   Resumen → /onboarding/listo → /dashboard.
- * La dirección se carga con `fillAddress` (localidad + "tal cual"), sin depender de Georef.
+ * La dirección se carga con `fillAddress` (localidad + dirección escrita), sin depender de Georef.
  * Evidence anchors: src/app/onboarding/[paso]/page.tsx, actions.ts, resumen/page.tsx,
  *   StepComplejo.tsx, StepCanchas.tsx, StepHorarios.tsx, StepPrecios.tsx, StepTuComplejo.tsx.
  */

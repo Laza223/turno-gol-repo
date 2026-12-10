@@ -197,14 +197,54 @@ async function chooseLujan(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('option', { name: /Luján/ }))
 }
 
+function stubGps(accuracy = 10) {
+  Object.defineProperty(navigator, 'geolocation', {
+    value: {
+      getCurrentPosition: (ok: PositionCallback) =>
+        ok({
+          coords: { latitude: -34.5711, longitude: -59.1022, accuracy },
+        } as GeolocationPosition),
+    },
+    configurable: true,
+  })
+}
+
+function stubReverse(result: Record<string, unknown>) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ result }))),
+  )
+}
+
 describe('AddressFinder', () => {
-  it('candidato elegido: emite PickedAddress completo y muestra la tarjeta', async () => {
+  it('escrita a mano sin buscar: vale, con el centro de la localidad como aproximado', async () => {
+    stubApi({ localidades: { results: [LUJAN] } })
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<Harness onChange={onChange} />)
+    await chooseLujan(user)
+    expect(onChange).toHaveBeenLastCalledWith(null)
+    await user.type(screen.getByLabelText('Dirección'), 'Ruta 5 km 12, al lado de la estación')
+    expect(onChange).toHaveBeenLastCalledWith({
+      address: 'Ruta 5 km 12, al lado de la estación',
+      city: 'Luján',
+      province: 'Buenos Aires',
+      latitude: -34.57,
+      longitude: -59.1,
+      locationIsApproximate: true,
+    })
+    // "Cómo llegar" de prueba: con punto aproximado, busca lo que escribió el dueño.
+    const link = screen.getByRole('link', { name: /Probá cómo llega un jugador/ })
+    expect(link.getAttribute('href')).toContain('destination=Ruta%205%20km%2012')
+  })
+
+  it('candidato elegido: punto exacto y el link de prueba usa el punto', async () => {
     stubApi({ localidades: { results: [LUJAN] }, direcciones: { results: [MITRE] } })
     const onChange = vi.fn()
     const user = userEvent.setup()
     render(<Harness onChange={onChange} />)
     await chooseLujan(user)
-    await user.type(screen.getByLabelText('Calle y altura'), 'Bartolomé Mitre 800{Enter}')
+    await user.type(screen.getByLabelText('Dirección'), 'Mitre 800{Enter}')
     await user.click(await screen.findByRole('button', { name: MITRE.label }))
     expect(onChange).toHaveBeenLastCalledWith({
       address: 'Bartolomé Mitre 800',
@@ -212,33 +252,31 @@ describe('AddressFinder', () => {
       province: 'Buenos Aires',
       latitude: -34.5701,
       longitude: -59.1049,
+      locationIsApproximate: false,
     })
-    expect(screen.getByText('Bartolomé Mitre 800')).toBeTruthy()
-    expect(screen.getByText('Luján, Buenos Aires')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Cambiar' }))
-    expect(onChange).toHaveBeenLastCalledWith(null)
+    const link = screen.getByRole('link', { name: /Probá cómo llega un jugador/ })
+    expect(link.getAttribute('href')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=-34.5701,-59.1049',
+    )
   })
 
-  it('sin resultados: "tal cual" acepta lo escrito con el punto de la localidad', async () => {
+  it('sin resultados: lo dice sin trabar y lo escrito sigue valiendo', async () => {
     stubApi({ localidades: { results: [LUJAN] }, direcciones: { results: [] } })
     const onChange = vi.fn()
     const user = userEvent.setup()
     render(<Harness onChange={onChange} />)
     await chooseLujan(user)
-    await user.type(screen.getByLabelText('Calle y altura'), 'Calle Rara 12{Enter}')
-    expect(await screen.findByText('No encontramos esa dirección.')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Usar «Calle Rara 12» tal cual' }))
-    expect(onChange).toHaveBeenLastCalledWith({
-      address: 'Calle Rara 12',
-      city: 'Luján',
-      province: 'Buenos Aires',
-      latitude: -34.57,
-      longitude: -59.1,
-    })
+    await user.type(screen.getByLabelText('Dirección'), 'Calle Rara 12{Enter}')
+    expect(
+      await screen.findByText('No la encontramos, pero igual sirve. Marcá la entrada en el mapa.'),
+    ).toBeTruthy()
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ address: 'Calle Rara 12', locationIsApproximate: true }),
+    )
   })
 
-  it('localidad manual + tal cual: queda sin punto', async () => {
-    stubApi({ localidades: { results: [] }, direcciones: { results: [], degraded: true } })
+  it('localidad escrita a mano (sin coordenadas): queda sin punto', async () => {
+    stubApi({ localidades: { results: [] } })
     const onChange = vi.fn()
     const user = userEvent.setup()
     render(<Harness onChange={onChange} />)
@@ -246,21 +284,19 @@ describe('AddressFinder', () => {
     await user.click(await screen.findByRole('button', { name: 'Escribirla a mano' }))
     await user.click(screen.getByLabelText('Provincia'))
     await user.click(await screen.findByRole('option', { name: 'Chubut' }))
-    await user.type(screen.getByLabelText('Calle y altura'), 'Ruta 3 km 5')
-    await user.click(screen.getByRole('button', { name: /Buscar/ }))
-    expect(await screen.findByText('No pudimos buscar ahora. Podés usarla tal cual.')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: /tal cual/ }))
+    await user.type(screen.getByLabelText('Dirección'), 'Ruta 3 km 5')
     expect(onChange).toHaveBeenLastCalledWith({
       address: 'Ruta 3 km 5',
       city: 'Pueblo Chico',
       province: 'Chubut',
       latitude: null,
       longitude: null,
+      locationIsApproximate: false,
     })
   })
 
   it('names: hidden inputs vacíos hasta completar y con los valores después', async () => {
-    stubApi({ localidades: { results: [LUJAN] }, direcciones: { results: [MITRE] } })
+    stubApi({ localidades: { results: [LUJAN] } })
     const user = userEvent.setup()
     const { container } = render(<Harness onChange={vi.fn()} names />)
     const form = container.querySelector('form') as HTMLFormElement
@@ -270,99 +306,179 @@ describe('AddressFinder', () => {
       province: '',
       latitude: '',
       longitude: '',
+      locationIsApproximate: '0',
     })
     await chooseLujan(user)
-    await user.type(screen.getByLabelText('Calle y altura'), 'Mitre 800{Enter}')
-    await user.click(await screen.findByRole('button', { name: MITRE.label }))
+    await user.type(screen.getByLabelText('Dirección'), 'Mitre 800')
     await waitFor(() =>
       expect(Object.fromEntries(new FormData(form))).toEqual({
-        address: 'Bartolomé Mitre 800',
+        address: 'Mitre 800',
         city: 'Luján',
         province: 'Buenos Aires',
-        latitude: '-34.5701',
-        longitude: '-59.1049',
+        latitude: '-34.57',
+        longitude: '-59.1',
+        locationIsApproximate: '1',
       }),
     )
   })
 
-  it('valor inicial completo arranca en la tarjeta', () => {
+  it('valor inicial completo arranca en la tarjeta; Cambiar abre la edición con lo cargado', async () => {
+    const onChange = vi.fn()
     render(
       <Harness
-        onChange={vi.fn()}
+        onChange={onChange}
         initial={{
           address: 'Bartolomé Mitre 800',
           city: 'Luján',
           province: 'Buenos Aires',
-          latitude: null,
-          longitude: null,
+          latitude: -34.5701,
+          longitude: -59.1049,
         }}
       />,
     )
     expect(screen.getByText('Luján, Buenos Aires')).toBeTruthy()
-    expect(screen.queryByLabelText('Calle y altura')).toBeNull()
+    expect(screen.queryByLabelText('Dirección')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    expect((screen.getByLabelText('Dirección') as HTMLInputElement).value).toBe(
+      'Bartolomé Mitre 800',
+    )
+    // Abrir la edición no borra lo guardado.
+    expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('usar mi ubicación: completa todo con la calle del GPS', async () => {
-    Object.defineProperty(navigator, 'geolocation', {
-      value: {
-        getCurrentPosition: (ok: PositionCallback) =>
-          ok({ coords: { latitude: -34.57, longitude: -59.1 } } as GeolocationPosition),
-      },
-      configurable: true,
-    })
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            result: {
-              city: 'Luján',
-              province: 'Buenos Aires',
-              address: 'Bartolomé Mitre 800',
-              lat: -34.57,
-              lng: -59.1,
-            },
-          }),
-        ),
-    )
-    vi.stubGlobal('fetch', fetchMock)
+  it('revisita con punto aproximado: editar la dirección conserva el centro de la localidad', async () => {
     const onChange = vi.fn()
-    render(<Harness onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación actual' }))
-    await screen.findByText('Bartolomé Mitre 800')
+    const user = userEvent.setup()
+    render(
+      <Harness
+        onChange={onChange}
+        initial={{
+          address: 'Mitre 800',
+          city: 'Luján',
+          province: 'Buenos Aires',
+          latitude: -34.57,
+          longitude: -59.1,
+          locationIsApproximate: true,
+        }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    await user.type(screen.getByLabelText('Dirección'), 'Mitre 810')
     expect(onChange).toHaveBeenLastCalledWith({
-      address: 'Bartolomé Mitre 800',
+      address: 'Mitre 810',
       city: 'Luján',
       province: 'Buenos Aires',
       latitude: -34.57,
       longitude: -59.1,
+      locationIsApproximate: true,
+    })
+  })
+
+  it('estoy en el complejo: el GPS marca el punto exacto y completa la dirección', async () => {
+    stubGps()
+    stubReverse({
+      city: 'Luján',
+      province: 'Buenos Aires',
+      address: 'Bartolomé Mitre 800',
+      lat: -34.5711,
+      lng: -59.1022,
+    })
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Estoy en el complejo/ }))
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({
+        address: 'Bartolomé Mitre 800',
+        city: 'Luján',
+        province: 'Buenos Aires',
+        latitude: -34.5711,
+        longitude: -59.1022,
+        locationIsApproximate: false,
+      }),
+    )
+    Reflect.deleteProperty(navigator, 'geolocation')
+  })
+
+  it('GPS sin calle: el punto queda y alcanza con escribir la dirección', async () => {
+    stubGps()
+    stubReverse({ city: 'Luján', province: 'Buenos Aires', lat: -34.5711, lng: -59.1022 })
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<Harness onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Estoy en el complejo/ }))
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(null))
+    await user.type(screen.getByLabelText('Dirección'), 'Ruta 6 km 12')
+    expect(onChange).toHaveBeenLastCalledWith({
+      address: 'Ruta 6 km 12',
+      city: 'Luján',
+      province: 'Buenos Aires',
+      latitude: -34.5711,
+      longitude: -59.1022,
+      locationIsApproximate: false,
     })
     Reflect.deleteProperty(navigator, 'geolocation')
   })
 
-  it('usar mi ubicación sin altura: pide revisar la calle', async () => {
-    Object.defineProperty(navigator, 'geolocation', {
-      value: {
-        getCurrentPosition: (ok: PositionCallback) =>
-          ok({ coords: { latitude: -34.57, longitude: -59.1 } } as GeolocationPosition),
-      },
-      configurable: true,
-    })
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              result: { city: 'Luján', province: 'Buenos Aires', lat: -34.57, lng: -59.1 },
-            }),
-          ),
-      ),
-    )
+  it('GPS: lo que el dueño ya escribió manda sobre la calle que adivina el servicio', async () => {
+    stubApi({ localidades: { results: [LUJAN] } })
+    const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación actual' }))
-    expect(await screen.findByText('Revisá la calle y la altura.')).toBeTruthy()
-    expect(onChange).toHaveBeenLastCalledWith(null)
+    await chooseLujan(user)
+    await user.type(screen.getByLabelText('Dirección'), 'Mitre y Belgrano')
+    stubGps()
+    stubReverse({
+      city: 'Luján',
+      province: 'Buenos Aires',
+      address: 'Belgrano 12',
+      lat: -34.5711,
+      lng: -59.1022,
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Estoy en el complejo/ }))
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ address: 'Mitre y Belgrano', locationIsApproximate: false }),
+      ),
+    )
     Reflect.deleteProperty(navigator, 'geolocation')
+  })
+
+  it('GPS impreciso: guarda el punto pero como aproximado, así manda la dirección escrita', async () => {
+    stubGps(800)
+    stubReverse({
+      city: 'Luján',
+      province: 'Buenos Aires',
+      address: 'Bartolomé Mitre 800',
+      lat: -34.5711,
+      lng: -59.1022,
+    })
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Estoy en el complejo/ }))
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ latitude: -34.5711, locationIsApproximate: true }),
+      ),
+    )
+    Reflect.deleteProperty(navigator, 'geolocation')
+  })
+
+  it('corregir la calle después de elegir un resultado descarta el punto de ese resultado', async () => {
+    stubApi({ localidades: { results: [LUJAN] }, direcciones: { results: [MITRE] } })
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<Harness onChange={onChange} />)
+    await chooseLujan(user)
+    await user.type(screen.getByLabelText('Dirección'), 'Mitre 800{Enter}')
+    await user.click(await screen.findByRole('button', { name: MITRE.label }))
+    await user.type(screen.getByLabelText('Dirección'), 'Bartolomé Mitre 1800')
+    expect(onChange).toHaveBeenLastCalledWith({
+      address: 'Bartolomé Mitre 1800',
+      city: 'Luján',
+      province: 'Buenos Aires',
+      latitude: -34.57,
+      longitude: -59.1,
+      locationIsApproximate: true,
+    })
   })
 })

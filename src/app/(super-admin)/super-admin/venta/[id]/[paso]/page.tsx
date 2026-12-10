@@ -107,6 +107,7 @@ function DraftStep({
             slug: tenant.slug,
             latitude: tenant.latitude,
             longitude: tenant.longitude,
+            locationIsApproximate: tenant.locationIsApproximate,
           }}
         />
       )

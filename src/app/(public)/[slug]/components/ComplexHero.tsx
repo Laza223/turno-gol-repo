@@ -2,6 +2,7 @@ import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { ViewTransition } from 'react'
 import Image from 'next/image'
 import { MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
+import { buildDirectionsHref } from '@/lib/booking/directions'
 import { formatsLabel } from '@/lib/formats-label'
 import FavoriteButton from '@/components/public/FavoriteButton'
 import RatingStars from '@/components/public/RatingStars'
@@ -60,10 +61,7 @@ export default function ComplexHero({
     { whatsapp: tenant.whatsapp, phone: tenant.phone },
     `Hola! Quería consultar disponibilidad de canchas en ${tenant.name}.`,
   )
-  const mapsQuery =
-    tenant.latitude != null && tenant.longitude != null
-      ? `${tenant.latitude},${tenant.longitude}`
-      : encodeURIComponent(`${tenant.address}, ${tenant.city}, ${tenant.province}`)
+  const directionsHref = buildDirectionsHref(tenant)
   // Dato, no botón: una línea apagada ("5 canchas · Fútbol 5 y 7"). Sin dato no se pinta.
   const facts = [
     courtCount > 0 ? `${courtCount} ${courtCount === 1 ? 'cancha' : 'canchas'}` : null,
@@ -123,15 +121,12 @@ export default function ComplexHero({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK}
-          >
-            <MapPinIcon aria-hidden />
-            Cómo llegar
-          </a>
+          {directionsHref && (
+            <a href={directionsHref} target="_blank" rel="noopener noreferrer" className={LINK}>
+              <MapPinIcon aria-hidden />
+              Cómo llegar
+            </a>
+          )}
           {whatsappUrl ? (
             <ContactLink
               href={whatsappUrl}

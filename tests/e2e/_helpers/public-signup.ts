@@ -1,15 +1,13 @@
 import { expect, type Page } from '@playwright/test'
 
 /**
- * Pantalla "¿Dónde queda?": localidad del dataset propio (Luján, Buenos Aires) y la calle "tal
- * cual", que aparece haya o no resultados. No depende del resultado de Georef (un tercero).
+ * Pantalla "¿Dónde queda?": localidad del dataset propio (Luján, Buenos Aires) y la dirección
+ * escrita a mano, que vale sin buscar. No depende de Georef (un tercero).
  */
 export async function fillAddress(page: Page, street: string): Promise<void> {
   await page.getByRole('combobox', { name: 'Localidad' }).fill('Luján')
   await page.getByRole('option').filter({ hasText: 'Buenos Aires' }).first().click()
-  await page.getByLabel('Calle y altura').fill(street)
-  await page.getByLabel('Calle y altura').press('Enter')
-  await page.getByRole('button', { name: /tal cual/i }).click()
+  await page.getByLabel('Dirección', { exact: true }).fill(street)
 }
 
 /**

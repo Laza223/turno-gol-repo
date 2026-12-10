@@ -51,6 +51,11 @@ export type PickedAddress = {
   province: string
   latitude: number | null
   longitude: number | null
+  /**
+   * El punto es el centro de la localidad, no el complejo (dirección escrita a mano sin punto
+   * marcado): "Cómo llegar" usa la dirección escrita. Ausente = exacto.
+   */
+  locationIsApproximate?: boolean
 }
 
 /**

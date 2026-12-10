@@ -49,7 +49,7 @@ function isReverseResponse(body: unknown): body is GeoReverseResponse {
  */
 export function useCurrentPlace(precision: CurrentPlacePrecision): {
   state: CurrentPlaceState
-  locate: (onFound?: (place: GeoReverse) => void) => void
+  locate: (onFound?: (place: GeoReverse, fix: { accuracyMeters: number }) => void) => void
   reset: () => void
 } {
   const [state, setState] = useState<CurrentPlaceState>({ status: 'idle' })
@@ -71,7 +71,7 @@ export function useCurrentPlace(precision: CurrentPlacePrecision): {
   }, [cancel])
 
   const locate = useCallback(
-    (onFound?: (place: GeoReverse) => void) => {
+    (onFound?: (place: GeoReverse, fix: { accuracyMeters: number }) => void) => {
       cancel()
       const mine = attempt.current
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -104,7 +104,7 @@ export function useCurrentPlace(precision: CurrentPlacePrecision): {
               if (body.result) {
                 if (attempt.current !== mine) return
                 setState({ status: 'found', place: body.result })
-                onFound?.(body.result)
+                onFound?.(body.result, { accuracyMeters: pos.coords.accuracy })
                 return
               }
               // Sin resultado y con servicios caídos no es "fuera de Argentina".

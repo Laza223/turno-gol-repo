@@ -24,6 +24,8 @@ export const signupDraftSchema = z.object({
     province: z.string().trim().min(2, 'Provincia muy corta').max(100, 'Máximo 100 caracteres'),
     latitude: z.number().min(-90).max(90).nullable(),
     longitude: z.number().min(-180).max(180).nullable(),
+    /** El punto es el centro de la localidad (dirección escrita a mano). Viejos borradores: ausente. */
+    locationIsApproximate: z.boolean().optional(),
   }),
   courts: wizardCourtCountsSchema,
   schedule: wizardScheduleSchema,

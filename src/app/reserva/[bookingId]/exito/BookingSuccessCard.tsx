@@ -17,8 +17,10 @@ export type ConfirmedBooking = {
   courtFormat: number
   address: string
   city: string
+  province?: string
   latitude: number | null
   longitude: number | null
+  locationIsApproximate?: boolean
   /** "YYYY-MM-DD": día CALENDARIO en que se juega (de `starts_at`, ART), no el operativo. */
   startsOn: string
   /** "HH:MM:SS" o "HH:MM" */
@@ -160,6 +162,8 @@ export function BookingSuccessCard({
             city={booking.city}
             latitude={booking.latitude}
             longitude={booking.longitude}
+            province={booking.province}
+            locationIsApproximate={booking.locationIsApproximate}
           />
         </div>
       </CelebrateOnce>

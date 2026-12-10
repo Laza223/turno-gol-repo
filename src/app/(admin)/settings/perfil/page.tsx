@@ -83,6 +83,7 @@ export default async function PerfilPage() {
           currentProvince={tenant.province}
           currentLatitude={tenant.latitude}
           currentLongitude={tenant.longitude}
+          currentLocationIsApproximate={tenant.locationIsApproximate}
           action={updateTenantProfileAction}
         />
       </div>

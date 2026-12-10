@@ -37,6 +37,7 @@ export type DraftIdentity = {
   province: string
   latitude?: number | null
   longitude?: number | null
+  locationIsApproximate?: boolean
 }
 
 export type DraftListItem = {
@@ -69,6 +70,8 @@ export async function createDraftTenant(input: DraftIdentity, actor: Actor): Pro
         email: '',
         latitude: coordinateToColumn(input.latitude ?? null),
         longitude: coordinateToColumn(input.longitude ?? null),
+        locationIsApproximate:
+          input.latitude == null ? false : (input.locationIsApproximate ?? false),
         status: 'draft',
         // Paso 1 (nombre y dirección) hecho: la carga sigue por Canchas.
         settings: { ...DEFAULT_SETTINGS, onboarding_step: 1 } as unknown as Record<string, unknown>,

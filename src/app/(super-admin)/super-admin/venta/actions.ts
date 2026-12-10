@@ -83,6 +83,7 @@ function readIdentity(formData: FormData) {
     province: formData.get('province'),
     latitude: formData.get('latitude') ?? '',
     longitude: formData.get('longitude') ?? '',
+    locationIsApproximate: formData.get('locationIsApproximate') ?? undefined,
   })
 }
 

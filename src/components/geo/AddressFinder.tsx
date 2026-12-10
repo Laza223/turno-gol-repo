@@ -151,7 +151,13 @@ export default function AddressFinder({
         }
       : null,
   )
-  const [street, setStreet] = useState(value?.address ?? '')
+  const [street, setStreetState] = useState(value?.address ?? '')
+  // Lo último escrito, para el GPS: su respuesta tarda y el dueño puede seguir tipeando mientras.
+  const latestStreet = useRef(street)
+  function setStreet(next: string) {
+    latestStreet.current = next
+    setStreetState(next)
+  }
   const [point, setPoint] = useState<Point | null>(initialPoint(startValue))
   const [flyTo, setFlyTo] = useState<FlyTarget | null>(null)
   const [searchState, setSearchState] = useState<SearchState>('idle')
@@ -204,7 +210,8 @@ export default function AddressFinder({
         exact: fix.accuracyMeters <= GPS_GOOD_ENOUGH_METERS,
       }
       // Lo que ya escribió el dueño manda sobre lo que adivina el servicio.
-      const nextStreet = street.trim() ? street : (found.address?.trim() ?? '')
+      const typed = latestStreet.current
+      const nextStreet = typed.trim() ? typed : (found.address?.trim() ?? '')
       setLocality(nextLocality)
       setStreet(nextStreet)
       setPoint(p)
@@ -356,11 +363,17 @@ export default function AddressFinder({
         locate={false}
         inputClassName={inputClassName}
         onChange={(l) => {
+          const same =
+            l !== null &&
+            locality !== null &&
+            l.city === locality.city &&
+            l.province === locality.province
           setLocality(l)
           resetSearch()
-          // Otra localidad: el punto marcado era de la anterior.
-          setPoint(null)
-          emit({ locality: l, street, point: null })
+          // Otra localidad: el punto marcado era de la anterior. La misma (re-elegida): se queda.
+          const keep = same ? point : null
+          if (!same) setPoint(null)
+          emit({ locality: l, street, point: keep })
         }}
       />
 

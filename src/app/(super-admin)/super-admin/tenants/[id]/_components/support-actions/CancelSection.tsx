@@ -3,13 +3,9 @@
 import { useState } from 'react'
 import { SectionCard } from './SectionCard'
 import { FeedbackText } from './FeedbackText'
-import {
-  destructiveBtn,
-  inputCls,
-  type Feedback,
-  type RunAction,
-  type SupportAction,
-} from './constants'
+import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
+import { destructiveBtn, type Feedback, type RunAction, type SupportAction } from './constants'
 
 type Props = {
   tenantId: string
@@ -51,12 +47,11 @@ export function CancelSection({
             <label htmlFor="cancel-reason" className="text-xs font-medium text-foreground">
               Motivo (obligatorio)
             </label>
-            <textarea
+            <Textarea
               id="cancel-reason"
               rows={2}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-emerald-600 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
             />
           </div>
           <div className="space-y-1 rounded-md bg-red-50 dark:bg-red-500/10 p-3 ring-1 ring-inset ring-red-600/20 dark:ring-red-500/30">
@@ -67,13 +62,13 @@ export function CancelSection({
               Acción destructiva. Escribí el nombre exacto del complejo (
               <span className="font-semibold">{tenantName}</span>) para confirmar:
             </label>
-            <input
+            <Input
               id="cancel-confirm"
               type="text"
               value={cancelConfirm}
               onChange={(e) => setCancelConfirm(e.target.value)}
-              className={`${inputCls} w-full`}
-              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
             />
           </div>
           <button

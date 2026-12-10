@@ -10,10 +10,11 @@ import {
 } from '@/modules/billing/pricing'
 import type { BillingCycle } from '@/modules/billing/billing.types'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { IntegerInput } from '@/components/ui/integer-input'
+import { MoneyInput } from '@/components/ui/money-input'
 import { SectionCard } from './SectionCard'
 import { FeedbackText } from './FeedbackText'
 import {
-  inputCls,
   primaryBtn,
   type BilledCourtsPricing,
   type Feedback,
@@ -75,8 +76,7 @@ export function BilledCourtsSection({
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [catalogConfirm, setCatalogConfirm] = useState(false)
-  const [quotePesos, setQuotePesos] = useState('')
-  const quoteCents = Math.round(Number(quotePesos) * 100)
+  const [quoteCents, setQuoteCents] = useState<number | null>(null)
 
   const hasSubscription = currentBilledCourts !== null && billingCycle !== null
   const cycle: BillingCycle = billingCycle ?? 'monthly'
@@ -112,18 +112,14 @@ export function BilledCourtsSection({
             <label htmlFor="billed-courts" className="text-sm font-medium text-foreground">
               Canchas facturadas
             </label>
-            <input
+            <IntegerInput
               id="billed-courts"
-              type="number"
-              min={floor}
-              max={maxCourts}
-              value={target}
-              // Campo vacío o a medio tipear = NaN, nunca 0: `Number('')` es 0 y
-              // se leería como "por debajo de las canchas online".
-              onChange={(e) =>
-                setTarget(e.target.value === '' ? Number.NaN : Number(e.target.value))
-              }
-              className={`${inputCls} w-24 tabular-nums`}
+              min={1}
+              value={Number.isNaN(target) ? null : target}
+              // Campo vacío o a medio tipear = NaN, nunca 0: se leería como "por debajo de las
+              // canchas online". Sin tope a propósito: pasarse muestra el motivo (cotizar).
+              onValueChange={(n) => setTarget(n ?? Number.NaN)}
+              className="w-24 tabular-nums"
             />
             <button
               type="button"
@@ -193,21 +189,24 @@ export function BilledCourtsSection({
               className="flex flex-wrap items-end gap-2"
               onSubmit={(event) => {
                 event.preventDefault()
-                run(() => saveLargeQuote({ tenantId, monthlyCents: quoteCents }), setFeedback)
+                run(() => saveLargeQuote({ tenantId, monthlyCents: quoteCents ?? 0 }), setFeedback)
               }}
             >
-              <label className="grid gap-1 text-sm">
-                Cotización mensual acordada para {onlineCourts} canchas (ARS)
-                <input
-                  className={inputCls}
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={quotePesos}
-                  onChange={(event) => setQuotePesos(event.target.value)}
+              <div className="grid gap-1 text-sm">
+                <label htmlFor="billed-quote">
+                  Cotización mensual acordada para {onlineCourts} canchas (ARS)
+                </label>
+                <MoneyInput
+                  id="billed-quote"
+                  valueCents={quoteCents}
+                  onValueChange={setQuoteCents}
                 />
-              </label>
-              <button type="submit" className={primaryBtn} disabled={pending || !(quoteCents > 0)}>
+              </div>
+              <button
+                type="submit"
+                className={primaryBtn}
+                disabled={pending || !(quoteCents != null && quoteCents > 0)}
+              >
                 Guardar cotización
               </button>
             </form>

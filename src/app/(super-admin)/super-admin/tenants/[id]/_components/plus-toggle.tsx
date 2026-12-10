@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { formatArs } from '@/lib/format'
 import { formatArtDate } from '@/shared/time/art-date'
 import { PlusBadge } from '@/components/ui/plus-badge'
+import { MoneyInput } from '@/components/ui/money-input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { PLUS_LIST_MONTHLY_CENTS } from '@/modules/billing/pricing'
 import type { SetPlusInput, SupportActionResult } from '../actions'
@@ -38,8 +39,6 @@ type Props = {
   action: SetTenantPlusAction
 }
 
-const inputCls =
-  'h-11 w-32 rounded-md border border-border bg-background px-3 text-sm tabular-nums focus:border-emerald-600 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 md:h-9'
 const primaryBtn =
   'h-11 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 md:h-9'
 const secondaryBtn =
@@ -58,14 +57,14 @@ function pesosLabel(cents: number): string {
 }
 
 /**
- * Valor inicial del campo para un estado: vacío = lista. Solo un complejo
+ * Valor inicial del campo para un estado, en centavos: vacío = lista. Solo un complejo
  * facturado con precio especial arranca con ese número (y se puede vaciar para
  * volver a la lista).
  */
-function initialPesos(state: PlusToggleState): string {
+function initialCents(state: PlusToggleState): number | null {
   return state.kind === 'billed' && state.specialPriceCents !== null
-    ? String(state.specialPriceCents / 100)
-    : ''
+    ? state.specialPriceCents
+    : null
 }
 
 function monthsLabel(n: number): string {
@@ -84,14 +83,14 @@ export function PlusToggle({ tenantId, state, action }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const initial = initialPesos(state)
-  const [pesos, setPesos] = useState(initial)
+  const initial = initialCents(state)
+  const [cents, setCents] = useState(initial)
   // Cuando el estado cambia (después de `router.refresh()`) el campo toma el valor
   // del estado nuevo, no lo último que se tipeó.
   const [prevInitial, setPrevInitial] = useState(initial)
   if (prevInitial !== initial) {
     setPrevInitial(initial)
-    setPesos(initial)
+    setCents(initial)
   }
 
   function run(input: SetPlusInput) {
@@ -104,7 +103,7 @@ export function PlusToggle({ tenantId, state, action }: Props) {
       startTransition(() => {
         if (res.success) {
           setDone(res.message ?? 'Listo.')
-          setPesos(initial)
+          setCents(initial)
           router.refresh()
         } else {
           setError(res.error)
@@ -118,14 +117,12 @@ export function PlusToggle({ tenantId, state, action }: Props) {
   }
 
   function enableWithTypedPrice() {
-    // Vacío = lista. El error es solo para un 0 o un negativo escritos.
-    if (pesos.trim() === '') {
+    // Vacío = lista. El error es solo para un 0 escrito.
+    if (cents == null) {
       enable(null)
       return
     }
-    const value = Number(pesos.replace(',', '.'))
-    const cents = Math.round(value * 100)
-    if (!Number.isFinite(value) || !Number.isInteger(cents) || cents <= 0) {
+    if (cents <= 0) {
       setDone(null)
       setError('Ingresá un precio por mes mayor a cero, o dejalo vacío para la lista.')
       return
@@ -138,7 +135,7 @@ export function PlusToggle({ tenantId, state, action }: Props) {
     if (!res.success) return res
     setError(null)
     setDone(res.message ?? 'Listo.')
-    setPesos(initial)
+    setCents(initial)
     router.refresh()
     return { success: true }
   }
@@ -149,21 +146,14 @@ export function PlusToggle({ tenantId, state, action }: Props) {
         <label htmlFor={priceId} className="text-xs font-medium text-foreground">
           Precio por mes
         </label>
-        <div className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="text-sm text-muted-foreground">
-            $
-          </span>
-          <input
+        <div className="w-40">
+          <MoneyInput
             id={priceId}
-            type="number"
-            inputMode="decimal"
-            min={1}
-            step="any"
-            value={pesos}
+            valueCents={cents}
+            onValueChange={setCents}
             placeholder={`${pesosLabel(PLUS_LIST_MONTHLY_CENTS)} (lista)`}
-            onChange={(e) => setPesos(e.target.value)}
             disabled={isPending}
-            className={inputCls}
+            showWords={false}
           />
         </div>
       </div>

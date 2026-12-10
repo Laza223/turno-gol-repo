@@ -1,6 +1,7 @@
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Link from 'next/link'
 import { filterChipClass } from '@/components/ui/view-switch'
+import { Input } from '@/components/ui/input'
 import { MagnifyingGlassIcon, UserCheckIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { Pager } from '@/components/ui/pager'
 import { AdminTitleBar } from '@/components/layout/admin-title-bar'
@@ -196,13 +197,14 @@ export function JugadoresView({
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
-          <input
+          <Input
             type="search"
             name="q"
             aria-label="Buscar personas"
             defaultValue={q ?? ''}
             placeholder="Nombre, teléfono o email"
-            className="w-full min-h-11 rounded-md border border-border py-2 pl-9 pr-3 text-base md:min-h-0 md:text-sm focus:border-emerald-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+            enterKeyHint="search"
+            className="pl-9"
           />
           {/* Buscar no saca el filtro: el form GET manda solo sus campos. */}
           {dormant && <input type="hidden" name="filtro" value={DORMANT_FILTER_PARAM} />}

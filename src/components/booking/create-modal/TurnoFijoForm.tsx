@@ -7,6 +7,7 @@ import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
 import type { MethodKey } from '@/lib/payment-method'
 import { DialogBody } from '@/components/ui/dialog'
+import { lostAltaMessage } from '@/lib/unconfirmed-message'
 import { priceForRange } from '@/lib/booking/pricing'
 import type { AbonadoBillingMode } from '@/modules/settlements/settlement.types'
 import type { InitialSettlementMode } from './AbonadoBillingFields'
@@ -195,9 +196,8 @@ export function TurnoFijoForm({
         onSuccess()
       } catch (err) {
         Sentry.captureException(err)
-        startTransition(() =>
-          setError('No pudimos crear el turno fijo. Revisá tu conexión e intentá de nuevo.'),
-        )
+        const cajaCents = charging ? settledAmount : 0
+        startTransition(() => setError(lostAltaMessage('turno fijo', trimmedName, cajaCents)))
       }
     })
   }

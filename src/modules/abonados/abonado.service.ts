@@ -22,11 +22,11 @@ import {
 import {
   assignSettlementCoverageForAbonado,
   lockAbonadoForCoverage,
+  registeredAlta,
   resolveAbonadoPeriodReplay,
   settleAbonadoPeriod,
 } from '@/modules/settlements/settlement.service'
 import { SettlementConflictError } from '@/modules/settlements/settlement.errors'
-import { chargeConflictMessage } from '@/modules/cashflow/cashflow.service'
 import type {
   AbonadoBillingMode,
   AbonadoRow,
@@ -357,13 +357,14 @@ async function resolveCreateAbonadoReplay(
     tenantId,
     { ...input.initialSettlement, startsFromDate: input.startsOn },
     tx,
+    registeredAlta,
   )
   if (!replay) return null
 
-  const { abonadoId, amount } = replay.settlement
+  const { abonadoId } = replay.settlement
   const abonado = abonadoId ? await findAbonado(tenantId, abonadoId, tx) : null
   if (!abonado || !matchesAlta(abonado, input)) {
-    throw new SettlementConflictError(chargeConflictMessage(amount))
+    throw new SettlementConflictError(registeredAlta(replay.settlement))
   }
   return (await readAltaOutcome(tenantId, abonado, tx)).outcome
 }

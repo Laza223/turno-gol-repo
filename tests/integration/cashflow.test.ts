@@ -315,6 +315,13 @@ describe('cashflow service', () => {
     const staff = await createTestStaffUser(sql)
     await linkStaffToTenant(sql, tenant.id, staff.id)
 
+    // La hora va a mano: con el reloj real dos ventas seguidas pueden caer en el
+    // mismo milisegundo, y ahí el orden lo decide el id, no cuál se cargó antes.
+    // Las ventas 2 a 6 empatan a propósito, repartidas entre las tres páginas.
+    const oldest = new Date(`${TODAY}T11:59:00-03:00`)
+    const tied = new Date(`${TODAY}T12:00:00-03:00`)
+    const newest = new Date(`${TODAY}T12:01:00-03:00`)
+
     for (let i = 1; i <= 7; i++) {
       await withTenantContext(tenant.id, (tx) =>
         createCashFlow(
@@ -326,6 +333,7 @@ describe('cashflow service', () => {
             amount: i * 10000,
             method: 'cash',
             description: `Venta ${i}`,
+            occurredAt: i === 1 ? oldest : i === 7 ? newest : tied,
           },
           tx,
         ),
@@ -347,8 +355,11 @@ describe('cashflow service', () => {
     expect(total).toBe(7)
     expect([p1.length, p2.length, p3.length]).toEqual([3, 3, 1])
     expect([...p1, ...p2, ...p3].map((cf) => cf.id)).toEqual(all.map((cf) => cf.id))
-    // Del más nuevo al más viejo: la primera fila es la última venta cargada.
-    expect(p1[0]!.description).toBe('Venta 7')
+    // Del más nuevo al más viejo.
+    expect(all[0]!.description).toBe('Venta 7')
+    expect(all[6]!.description).toBe('Venta 1')
+    const tiedIds = all.slice(1, 6).map((cf) => cf.id)
+    expect(tiedIds).toEqual([...tiedIds].sort().reverse())
   })
 
   it('P10 regression: cancelByPlayer with paid deposit creates no cashflow rows', async () => {

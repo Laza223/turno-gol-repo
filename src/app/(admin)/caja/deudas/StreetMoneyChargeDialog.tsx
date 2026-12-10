@@ -22,9 +22,12 @@ import {
 } from '@/components/admin/SplitPaymentFields'
 import { toast } from '@/hooks/use-toast'
 import { useUnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
-import { UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
+import { SettlementInDoubtNotice, UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
-import { useHasOpenCharge } from '@/components/booking/slot-panel/unconfirmed-charges'
+import {
+  useHasOpenCharge,
+  useHasOpenSettlement,
+} from '@/components/booking/slot-panel/unconfirmed-charges'
 import { formatArs } from '@/lib/format'
 import { PAYMENT_METHOD_OPTIONS } from '@/lib/payment-method'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
@@ -177,6 +180,8 @@ export function StreetMoneyChargeDialog({
     row?.origin === 'booking' ? row.refId : null,
     row?.pendingCents ?? 0,
   )
+  // Tampoco con el saldado de su turno fijo sin confirmar: el reintento lo cobraría de nuevo.
+  const settlementOpen = useHasOpenSettlement(row?.origin === 'booking' ? row.abonadoId : null)
 
   if (!row) return null
 
@@ -252,7 +257,7 @@ export function StreetMoneyChargeDialog({
         <ChargeHeader
           debtorName={(retry?.row ?? row).debtorName}
           // Lo pendiente se muestra solo con el formulario de cobro a la vista.
-          pending={retry || openElsewhere ? null : row}
+          pending={retry || openElsewhere || settlementOpen ? null : row}
         />
         {retry && (
           <DialogBody>
@@ -276,7 +281,15 @@ export function StreetMoneyChargeDialog({
             <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
           </DialogBody>
         )}
-        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null || openElsewhere}>
+        {!retry && !openElsewhere && settlementOpen && (
+          <DialogBody>
+            <SettlementInDoubtNotice />
+          </DialogBody>
+        )}
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          hidden={retry !== null || openElsewhere || settlementOpen}
+        >
           <DialogBody>
             {row.origin === 'canteen_tab' && (
               <p className="text-sm text-muted-foreground">Un fiado se cobra entero.</p>

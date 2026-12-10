@@ -6,18 +6,17 @@ export function unconfirmedMessage(what: string): string {
   return `Se cortó la conexión y no sabemos si ${what} entró. Reintentá antes de cargar otra cosa: si ya había entrado, no se registra dos veces.`
 }
 
+/** Texto aprobado por el dueño (2026-12-09): el cartel y el aviso de la Grilla. */
+export const SETTLEMENT_IN_DOUBT_TEXT =
+  'Este turno es de un turno fijo con un saldado sin confirmar. Resolvelo en Turnos fijos (reintentá o descartá) antes de cobrarlo.'
+
 /**
  * Lo que se ve en lugar del cobro de un turno cuyo turno fijo tiene un saldado sin
  * confirmar: el reintento de ese saldado puede cobrar este turno, y cobrarlo suelto
  * lo dejaría cobrado dos veces. La salida (reintentar o descartar) está en Turnos fijos.
  */
 export function SettlementInDoubtNotice() {
-  return (
-    <Notice tone="error">
-      Este turno es de un turno fijo con un saldado sin confirmar. Resolvelo en Turnos fijos
-      (reintentá o descartá) antes de cobrarlo.
-    </Notice>
-  )
+  return <Notice tone="error">{SETTLEMENT_IN_DOUBT_TEXT}</Notice>
 }
 
 /**

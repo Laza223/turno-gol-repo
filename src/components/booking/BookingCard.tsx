@@ -9,7 +9,8 @@ import { holdExpiresAtIso, holdRemainingLabel } from '@/lib/booking/hold'
 import { formatArs, formatArsCompact } from '@/lib/format'
 import { useNowMsAfterHydration } from '@/hooks/use-now'
 import { toast } from '@/hooks/use-toast'
-import { useHasOpenCharge } from './slot-panel/unconfirmed-charges'
+import { useHasOpenCharge, useHasOpenSettlement } from './slot-panel/unconfirmed-charges'
+import { SETTLEMENT_IN_DOUBT_TEXT } from '@/components/admin/UnconfirmedRetry'
 import type { GridBooking } from './BookingGrid'
 
 const OPEN_CHARGE_HINT = 'Ese turno tiene un cobro sin confirmar. Abrilo y resolvelo.'
@@ -183,6 +184,8 @@ function BookingCardComponent({
   // Con un cobro sin confirmar el turno no se salda junto con otros ni se arrastra:
   // las dos cosas lo cambian por fuera del reintento.
   const openCharge = useHasOpenCharge(booking?.id ?? null, booking?.pending ?? 0)
+  // Con el saldado de su turno fijo sin confirmar tampoco se cobra junto con otros.
+  const settlementOpen = useHasOpenSettlement(booking?.abonadoId) && (booking?.pending ?? 0) > 0
 
   if (!booking) {
     const interactive = !isPast && !!onSlotClick && !!courtId
@@ -262,6 +265,7 @@ function BookingCardComponent({
   const canBatchPick =
     batchSelecting &&
     !openCharge &&
+    !settlementOpen &&
     booking.type !== 'block' &&
     booking.type !== 'tournament' &&
     !booking.settlementId &&
@@ -286,6 +290,7 @@ function BookingCardComponent({
         if (batchSelecting) {
           if (canBatchPick) onToggleBatchSelect?.(booking.id)
           else if (openCharge) toast({ title: OPEN_CHARGE_HINT })
+          else if (settlementOpen) toast({ title: SETTLEMENT_IN_DOUBT_TEXT })
           return
         }
         onDetailChange?.(booking.id)

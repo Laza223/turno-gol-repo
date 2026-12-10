@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -9,13 +9,25 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }))
+// El diálogo de Cuentas importa sus acciones en vez de recibirlas.
+vi.mock('@/app/(admin)/caja/deudas/actions', () => ({
+  chargeDebtAction: vi.fn(),
+  writeOffBookingAction: vi.fn(),
+  undoWriteOffAction: vi.fn(),
+}))
+vi.mock('@/app/(admin)/caja/cantina/actions', () => ({ settleTabAction: vi.fn() }))
+vi.mock('@/app/(admin)/torneos/actions', () => ({ registerInscriptionPaymentAction: vi.fn() }))
 
 import {
   clearSettlementAttempts,
   discardSettlement,
   sendSettlement,
 } from '@/app/(admin)/abonados/unconfirmed-settlements'
+import BookingActions from '@/app/(admin)/reservas/[id]/BookingActions'
+import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import BookingCharges from '@/app/(admin)/reservas/[id]/BookingCharges'
+import { StreetMoneyChargeDialog } from '@/app/(admin)/caja/deudas/StreetMoneyChargeDialog'
+import { BookingCard } from '@/components/booking/BookingCard'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 
@@ -117,6 +129,100 @@ describe('saldado de un turno fijo en duda y cobro suelto de sus turnos', () => 
       )
     })
     expect(screen.getByRole('button', { name: /^Cobrar/ })).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
+  })
+
+  it('aunque el formulario ya estuviera abierto, ningún camino del hook manda el cobro', async () => {
+    const add = vi.fn<ChargeAction>().mockResolvedValue({ success: true })
+    const { result } = renderHook(() =>
+      useSlotCharges({
+        booking: booking(FIJO),
+        hasEnded: false,
+        actions: { addBookingChargeAction: add } as unknown as SlotPanelActions,
+        notifyMutated: vi.fn(),
+      }),
+    )
+    await act(async () => {
+      await settlementInDoubt(FIJO)
+    })
+    expect(result.current.settlementOpen).toBe(true)
+    await act(async () => {
+      result.current.submitPartialCharge(10_000_00, 'cash')
+    })
+    expect(add).not.toHaveBeenCalled()
+  })
+
+  it('"Marcar completada" (que también cobra) queda deshabilitada', async () => {
+    await settlementInDoubt(FIJO)
+    const props = {
+      bookingId: '11111111-1111-4111-8111-111111111111',
+      status: 'confirmed',
+      type: 'spontaneous',
+      depositStatus: 'not_required',
+      depositAmount: 0,
+      paymentMethod: null,
+      bookingDate: '2026-03-14',
+      timeStart: '19:00',
+      startsAt: '2026-03-14T22:00:00Z',
+      endsAt: '2026-03-14T23:00:00Z',
+      cancellationPolicyHours: 24,
+      priceSnapshot: 10_000_00,
+      chargesTotal: 0,
+      pendingCents: 10_000_00,
+      guestName: 'Juan',
+      guestPhone: null,
+      playerName: null,
+      playerPhone: null,
+      completeAndChargeBookingAction: vi.fn(),
+      markNoShowAction: vi.fn(),
+      revertNoShowAction: vi.fn(),
+      cancelBookingAction: vi.fn(),
+    }
+    render(<BookingActions {...props} abonadoId={FIJO} />)
+    expect(screen.getByRole('button', { name: 'Marcar completada' })).toBeDisabled()
+    cleanup()
+    render(<BookingActions {...props} abonadoId="fijo-2" />)
+    expect(screen.getByRole('button', { name: 'Marcar completada' })).toBeEnabled()
+  })
+
+  it('Caja > Cuentas tampoco cobra (ni da por perdido) un turno de ese fijo', async () => {
+    await settlementInDoubt(FIJO)
+    const row = {
+      origin: 'booking',
+      refId: 'b1',
+      debtorName: 'Juan Pérez',
+      pendingCents: 10_000_00,
+      paidCents: 0,
+      abonadoId: FIJO,
+    }
+    render(<StreetMoneyChargeDialog row={row as never} onClose={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^No pag/ })).toBeNull()
+    expect(screen.getByText(/saldado sin confirmar/i)).toBeInTheDocument()
+    cleanup()
+    const other = { ...row, abonadoId: 'fijo-2' }
+    render(<StreetMoneyChargeDialog row={other as never} onClose={vi.fn()} />)
+    expect(screen.getAllByRole('button', { name: /^Cobrar/ }).length).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ['de ese fijo no se tilda', FIJO, 0],
+    ['de otro fijo se tilda', 'fijo-2', 1],
+  ])('en "Cobrar juntos" de la Grilla, un turno %s', async (_name, abonadoId, times) => {
+    await settlementInDoubt(FIJO)
+    const onToggle = vi.fn()
+    render(
+      <BookingCard
+        booking={booking(abonadoId)}
+        timeStart="19:00"
+        isPast={false}
+        col={0}
+        row={0}
+        courtName="Cancha 1"
+        batchSelecting
+        onToggleBatchSelect={onToggle}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button'))
+    expect(onToggle).toHaveBeenCalledTimes(times)
   })
 })

@@ -265,7 +265,7 @@ export function HoyChargeModal({
 
   const locked = isPending || isRefreshing || loadingAbonado
   // Con un cobro sin confirmar tampoco se cambia el turno por otro lado.
-  const turnLocked = locked || retryTotal !== null || settlementOpen
+  const turnLocked = locked || retryTotal !== null
   const awaitingRetry = retryTotal !== null
 
   const baseGates = slotGates({

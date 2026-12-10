@@ -126,6 +126,15 @@ export function hasOpenSettlement(abonadoId: string | null | undefined): boolean
   return !!abonadoId && settlementIds.has(abonadoId)
 }
 
+/** Los turnos fijos con un saldado sin resolver, para quien filtra una lista entera. */
+export function useOpenSettlementIds(): ReadonlySet<string> {
+  return useSyncExternalStore(
+    subscribe,
+    () => settlementIds,
+    () => NO_IDS,
+  )
+}
+
 export function useHasOpenSettlement(abonadoId: string | null | undefined): boolean {
   return useSyncExternalStore(
     subscribe,

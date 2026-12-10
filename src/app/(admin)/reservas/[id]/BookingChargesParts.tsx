@@ -116,6 +116,7 @@ export function RetryCharge({
   onRetry,
   onDiscard,
   writeOffCents = 0,
+  retryBlocked = false,
 }: {
   total: number
   /** El reintento además anota esto como "No pagó" (un cobro de la Grilla o de Hoy). */
@@ -123,6 +124,8 @@ export function RetryCharge({
   rejection: string | null
   isPending: boolean
   disabled: boolean
+  /** No se puede reintentar todavía (se puede descartar). */
+  retryBlocked?: boolean
   onRetry: () => void
   onDiscard: () => void
 }) {
@@ -136,7 +139,7 @@ export function RetryCharge({
       <Button
         type="button"
         onClick={onRetry}
-        disabled={disabled}
+        disabled={disabled || retryBlocked}
         isLoading={isPending}
         className="w-full"
       >

@@ -13,6 +13,7 @@ import type { BookingChargeEntry } from '@/components/booking/slot-panel/actions
 import {
   clearChargeAttempts,
   getChargeAttempt,
+  publishOpenSettlements,
   setChargeAttempt,
 } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { toast } from '@/hooks/use-toast'
@@ -206,6 +207,26 @@ describe('un turno que no admite cobros nuevos', () => {
     expect(await screen.findByText(error)).toBeInTheDocument()
     expect(retryButton()).toBeNull()
     expect(getChargeAttempt(NO_SHOW.id)).toBeNull()
+  })
+})
+
+describe('con un saldado del turno fijo también sin confirmar', () => {
+  afterEach(() => publishOpenSettlements([]))
+
+  // Ese saldado traba los cobros sueltos porque podrían sumar plata dos veces; sin nada
+  // que cobrar el reintento no suma, y trabarlo dejaría un botón que no hace nada.
+  it.each([
+    ['/reservas/[id]', page],
+    ['el modal de Hoy y Grilla', modal],
+  ])('en %s el reintento de un turno ya pago sale igual', async (_name, open) => {
+    publishOpenSettlements(['fijo-1'])
+    const actions = server()
+    open({ ...PAID, abonadoId: 'fijo-1' }, actions)
+
+    clickRetry()
+
+    await waitFor(() => expect(retryButton()).toBeNull())
+    expect(actions.chargeDebtAction).toHaveBeenCalledExactlyOnceWith(SAME_CHARGE)
   })
 })
 

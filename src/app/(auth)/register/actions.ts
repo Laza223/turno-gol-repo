@@ -235,7 +235,7 @@ export async function finalizeGoogleSignupAction(input: unknown): Promise<Signup
   // Identidad REAL (sin impersonación): un super admin no da de alta complejos acá.
   const user = await extractRealAuthUser()
   if (!user || user.type !== 'staff' || !user.staffUserId || !user.email) {
-    return { ok: false, error: 'Tu sesión venció. Volvé a continuar con Google.', field: 'form' }
+    return { ok: false, error: 'Tu sesión venció. Volvé a ingresar.', field: 'form' }
   }
 
   const rl = await enforce('authRegister', await clientIp())

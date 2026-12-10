@@ -42,7 +42,7 @@ export default async function HandoffPage(props: { params: Promise<{ token: stri
   const view = token.length <= 100 ? await readHandoff(token) : ({ state: 'gone' } as const)
 
   return (
-    <SignupFrame>
+    <SignupFrame darkPortals>
       <SiteHeaderShell />
       {/* El encabezado flota (`fixed`): mismo respiro que el alta (`SignupFlow`). */}
       <div className="pt-20 md:pt-24">

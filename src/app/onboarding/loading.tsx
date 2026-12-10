@@ -1,65 +1,25 @@
 import { Skeleton } from '@/components/ui/skeleton'
+import { WizardShell } from './components/WizardShell'
 
 /**
- * Silueta real del wizard (MASTER §5.3 "Espera"): rail de marca a la izquierda en
- * desktop, header con progreso en mobile, card de contenido con campos.
- *
- * No existía ningún `loading.tsx` en `/onboarding`: cada avance de paso era un
- * salto mudo sin Suspense boundary de segmento.
+ * Espera de un paso del alta. Next la dibuja ADENTRO de `layout.tsx`, o sea adentro del
+ * `<main>` de `WizardChrome`, que ya pone el rail, el progreso y el fondo. Por eso acá va
+ * solo la silueta de la tarjeta de la pregunta: título, bajada, el control y el botón.
+ * (Antes dibujaba el asistente entero de nuevo: un rail y un `<main>` adentro del real.)
  */
 export default function OnboardingLoading() {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[380px_1fr]" aria-busy="true">
-      {/* Rail: el fondo es real (no skeleton) — la marca no "carga". */}
-      <aside className="hidden bg-linear-to-br from-slate-950 via-slate-900 to-emerald-950 lg:flex lg:flex-col lg:justify-between lg:p-10">
-        <Skeleton className="h-8 w-32 bg-white/10" label="Cargando el asistente…" />
-        <div className="space-y-5">
-          <Skeleton className="h-3 w-28 bg-white/10" aria-hidden />
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-start gap-3">
-              <Skeleton className="h-7 w-7 shrink-0 rounded-full bg-white/10" aria-hidden />
-              <div className="space-y-1.5">
-                <Skeleton className="h-4 w-24 bg-white/10" aria-hidden />
-                <Skeleton className="h-3 w-32 bg-white/5" aria-hidden />
-              </div>
-            </div>
-          ))}
+    <WizardShell>
+      <div aria-busy="true">
+        <Skeleton className="h-8 w-4/5" label="Cargando el paso…" />
+        <Skeleton className="mt-3 h-4 w-3/5" aria-hidden />
+        <div className="mt-7 space-y-3">
+          <Skeleton className="h-12 w-full rounded-xl" aria-hidden />
+          <Skeleton className="h-12 w-full rounded-xl" aria-hidden />
         </div>
-        <Skeleton className="h-8 w-full bg-white/5" aria-hidden />
-      </aside>
-
-      <main className="bg-background">
-        {/* Header mobile: logo + progreso + barra segmentada */}
-        <header className="border-b border-border px-4 py-3 lg:hidden">
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-6 w-28" aria-hidden />
-            <Skeleton className="h-3 w-24" aria-hidden />
-          </div>
-          <div className="mt-2.5 flex gap-1">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-1 flex-1 rounded-full" aria-hidden />
-            ))}
-          </div>
-        </header>
-
-        <div className="flex justify-center px-4 py-8 md:py-12">
-          <div className="w-full max-w-lg space-y-6">
-            <div className="space-y-2">
-              <Skeleton className="h-8 w-48" aria-hidden />
-              <Skeleton className="h-4 w-72" aria-hidden />
-            </div>
-            <div className="space-y-4 rounded-2xl border border-border bg-card p-6 md:p-8">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="space-y-1.5">
-                  <Skeleton className="h-4 w-32" aria-hidden />
-                  <Skeleton className="h-11 w-full rounded-lg" aria-hidden />
-                </div>
-              ))}
-              <Skeleton className="h-11 w-full rounded-lg" aria-hidden />
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
+        {/* En el celular el botón real va en la barra fija de abajo, no en la tarjeta. */}
+        <Skeleton className="mt-8 hidden h-12 w-full rounded-lg md:block" aria-hidden />
+      </div>
+    </WizardShell>
   )
 }

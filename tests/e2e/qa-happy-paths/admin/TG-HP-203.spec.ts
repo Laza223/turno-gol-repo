@@ -71,11 +71,18 @@ test.describe('TG-HP-203 — Onboarding wizard 5 pasos', () => {
       await page.getByRole('textbox', { name: /precio del turno/i }).fill('20000')
       await page.getByRole('button', { name: 'Siguiente' }).click()
 
-      // ── Paso 5 — Tu complejo: tres toques, cada opción avanza sola ───
+      // ── Paso 5 — Tu día a día: tres preguntas en una pantalla ────────
       await expect(page.getByText(/Paso 5 de 5/i).first()).toBeVisible({ timeout: 10_000 })
       await page.getByRole('radio', { name: 'En un cuaderno o planilla' }).click()
-      await page.getByRole('radio', { name: 'Sí' }).click()
-      await page.getByRole('radio', { name: 'No' }).click()
+      await page
+        .getByRole('radiogroup', { name: /equipos fijos/i })
+        .getByRole('radio', { name: 'Sí' })
+        .click()
+      await page
+        .getByRole('radiogroup', { name: /buffet o kiosco/i })
+        .getByRole('radio', { name: 'No' })
+        .click()
+      await page.getByRole('button', { name: 'Siguiente' }).click()
 
       // ── Resumen ──────────────────────────────────────────────────────
       await expect(page).toHaveURL(/\/onboarding\/resumen/, { timeout: 15_000 })

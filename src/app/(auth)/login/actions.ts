@@ -10,6 +10,7 @@ import {
 } from '@/modules/auth/auth.service'
 import { isPlayerAccount } from '@/modules/auth/account-kind'
 import { MIN_PASSWORD_LENGTH } from '@/modules/auth/password'
+import { SIGNUP_FINISH_PATH } from '@/modules/onboarding/onboarding.steps'
 import { enforce } from '@/shared/rate-limit/apply'
 import { echoFields } from '@/shared/forms/echo'
 
@@ -108,6 +109,11 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       return { status: 'error', message: 'Tu sesión expiró, volvé a iniciar sesión.', email }
     }
     throw err
+  }
+  // Viene del alta pública con un mail que ya tenía cuenta: si todavía no tiene complejo,
+  // en vez de arrancar el asistente de cero, se crea el que cargó (lo lee del celular).
+  if (path === '/onboarding' && formData.get('next') === SIGNUP_FINISH_PATH) {
+    path = SIGNUP_FINISH_PATH
   }
   return { status: 'success', path }
 }

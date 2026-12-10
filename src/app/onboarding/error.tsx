@@ -2,12 +2,15 @@
 
 import { useEffect } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { ErrorState } from '@/components/ui/error-state'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { SIGNUP_BUTTON_CLASS, SIGNUP_TITLE_CLASS } from './components/signup-style'
+import { WizardShell } from './components/WizardShell'
 
 /**
- * El wizard no tenía boundary propio: cualquier error caía en el `error.tsx` raíz,
- * que no sabe nada del onboarding y no ofrece salida. Acá el copy dice lo único
- * que el dueño necesita oír en ese momento — que lo cargado no se perdió.
+ * Error de un paso del alta. Se dibuja adentro de `layout.tsx` (el marco oscuro, el rail
+ * y el progreso siguen ahí), así que va en la misma tarjeta de vidrio que las preguntas.
+ * El texto dice lo único que el dueño necesita oír en ese momento: lo cargado no se perdió.
  */
 export default function OnboardingError({
   error,
@@ -21,16 +24,22 @@ export default function OnboardingError({
   }, [error])
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-lg">
-        <ErrorState
-          variant="contained"
-          title="Se cortó la configuración"
-          description="No pudimos cargar este paso. Lo que ya guardaste está a salvo: al reintentar volvés donde estabas."
-          digest={error.digest}
-          onRetry={reset}
-        />
-      </div>
-    </div>
+    <WizardShell>
+      <h2 tabIndex={-1} className={SIGNUP_TITLE_CLASS}>
+        Se cortó la configuración
+      </h2>
+      <p role="alert" className="mt-2 text-base text-muted-foreground">
+        No pudimos cargar este paso. Lo que ya guardaste está a salvo. Al reintentar volvés donde
+        estabas.
+      </p>
+      <Button className={cn('mt-6 w-full', SIGNUP_BUTTON_CLASS)} onClick={reset}>
+        Reintentar
+      </Button>
+      {error.digest ? (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Código de referencia <span className="font-mono tabular-nums">{error.digest}</span>
+        </p>
+      ) : null}
+    </WizardShell>
   )
 }

@@ -672,7 +672,7 @@ export default function BookingActions({
   confirmDepositPaymentAction,
 }: Props) {
   const router = useRouter()
-  // Sin saldo no hay dónde reintentar: no traba nada (mismo criterio que el cobro).
+  // Sin saldo no queda plata que anotar dos veces: no traba nada.
   const chargeOpen = useHasOpenCharge(bookingId, pendingCents)
   // Completar cobra: con el saldado del turno fijo sin confirmar, el reintento lo cobraría de nuevo.
   const settlementOpen = useHasOpenSettlement(abonadoId) && pendingCents > 0

@@ -7,6 +7,7 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 import { AbonadoEditDialog } from '@/app/(admin)/abonados/AbonadoEditDialog'
 import { toast } from '@/hooks/use-toast'
+import { pickOption } from '../helpers/select-menu'
 import type { AbonadoRow } from '@/modules/abonados/abonado.types'
 
 const ABONADO: AbonadoRow = {
@@ -105,8 +106,9 @@ describe('AbonadoEditDialog', () => {
     await waitFor(() => expect(save).toBeEnabled())
     fireEvent.click(save)
 
+    // Con el campo de teléfono del sistema el número se guarda con el país, igual que al crearlo.
     await waitFor(() =>
-      expect(updateAction).toHaveBeenCalledWith(ABONADO.id, { contactPhone: '1133445566' }),
+      expect(updateAction).toHaveBeenCalledWith(ABONADO.id, { contactPhone: '+54 1133445566' }),
     )
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
@@ -125,10 +127,10 @@ describe('AbonadoEditDialog', () => {
     expect(previewAction).not.toHaveBeenCalled()
   })
 
-  it('si cambia el horario, el botón dice que mueve todas las fechas', () => {
+  it('si cambia el horario, el botón dice que mueve todas las fechas', async () => {
     setup()
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '20:00' } })
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '21:00' } })
+    await pickOption(screen.getByLabelText('Desde'), '20:00')
+    await pickOption(screen.getByLabelText('Hasta'), '21:00')
     expect(screen.getByRole('button', { name: 'Mover todas las fechas' })).toBeInTheDocument()
   })
 
@@ -144,8 +146,8 @@ describe('AbonadoEditDialog', () => {
         },
       })),
     })
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '20:00' } })
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '21:00' } })
+    await pickOption(screen.getByLabelText('Desde'), '20:00')
+    await pickOption(screen.getByLabelText('Hasta'), '21:00')
 
     expect(
       await screen.findByText(
@@ -175,15 +177,15 @@ describe('AbonadoEditDialog', () => {
         conflictDates: ['2030-01-16'],
       })),
     })
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '20:00' } })
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '21:00' } })
+    await pickOption(screen.getByLabelText('Desde'), '20:00')
+    await pickOption(screen.getByLabelText('Hasta'), '21:00')
     const save = screen.getByRole('button', { name: 'Mover todas las fechas' })
     await waitFor(() => expect(save).toBeEnabled())
     fireEvent.click(save)
     expect(await screen.findByText('16/01')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '19:00' } })
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '20:00' } })
+    await pickOption(screen.getByLabelText('Desde'), '19:00')
+    await pickOption(screen.getByLabelText('Hasta'), '20:00')
     await waitFor(() => expect(screen.queryByText('16/01')).toBeNull())
   })
 

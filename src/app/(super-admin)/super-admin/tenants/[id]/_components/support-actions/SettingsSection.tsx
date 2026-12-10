@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import { SectionCard } from './SectionCard'
 import { FeedbackText } from './FeedbackText'
+import { Checkbox } from '@/components/ui/checkbox'
+import { IntegerInput } from '@/components/ui/integer-input'
 import {
-  inputCls,
   primaryBtn,
   type Feedback,
   type RunAction,
@@ -41,12 +42,10 @@ export function SettingsSection({ tenantId, settings, pending, run, action }: Pr
       <div className="space-y-3 lg:space-y-4">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {boolFields.map(({ key, label }) => (
-            <label key={key} className="flex items-center gap-2 text-sm text-foreground">
-              <input
-                type="checkbox"
+            <label key={key} className="flex min-h-11 items-center gap-2.5 text-sm text-foreground">
+              <Checkbox
                 checked={form[key] as boolean}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.checked }))}
-                className="h-4 w-4 rounded border-border text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500"
               />
               {label}
             </label>
@@ -57,48 +56,45 @@ export function SettingsSection({ tenantId, settings, pending, run, action }: Pr
             <label htmlFor="deposit-pct" className="text-xs font-medium text-foreground">
               % de seña (0–100)
             </label>
-            <input
+            <IntegerInput
               id="deposit-pct"
-              type="number"
               min={0}
               max={100}
               value={form.deposit_percentage}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, deposit_percentage: Number(e.target.value) }))
-              }
-              className={`${inputCls} tabular-nums`}
+              onValueChange={(n) => {
+                if (n != null) setForm((f) => ({ ...f, deposit_percentage: n }))
+              }}
+              className="tabular-nums"
             />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="advance-days" className="text-xs font-medium text-foreground">
               Anticipación (días, 1–60)
             </label>
-            <input
+            <IntegerInput
               id="advance-days"
-              type="number"
               min={1}
               max={60}
               value={form.booking_advance_days}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, booking_advance_days: Number(e.target.value) }))
-              }
-              className={`${inputCls} tabular-nums`}
+              onValueChange={(n) => {
+                if (n != null) setForm((f) => ({ ...f, booking_advance_days: n }))
+              }}
+              className="tabular-nums"
             />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="auto-complete" className="text-xs font-medium text-foreground">
               Auto-completar (min, 0–1440)
             </label>
-            <input
+            <IntegerInput
               id="auto-complete"
-              type="number"
               min={0}
               max={1440}
               value={form.auto_complete_minutes}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, auto_complete_minutes: Number(e.target.value) }))
-              }
-              className={`${inputCls} tabular-nums`}
+              onValueChange={(n) => {
+                if (n != null) setForm((f) => ({ ...f, auto_complete_minutes: n }))
+              }}
+              className="tabular-nums"
             />
           </div>
         </div>

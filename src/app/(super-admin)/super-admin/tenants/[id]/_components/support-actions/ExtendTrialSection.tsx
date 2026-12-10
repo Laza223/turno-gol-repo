@@ -2,15 +2,10 @@
 
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { IntegerInput } from '@/components/ui/integer-input'
 import { SectionCard } from './SectionCard'
 import { FeedbackText } from './FeedbackText'
-import {
-  inputCls,
-  primaryBtn,
-  type Feedback,
-  type RunAction,
-  type SupportAction,
-} from './constants'
+import { primaryBtn, type Feedback, type RunAction, type SupportAction } from './constants'
 
 type Props = {
   tenantId: string
@@ -39,14 +34,15 @@ export function ExtendTrialSection({ tenantId, isTrialing, pending, run, action 
             <label htmlFor="trial-days" className="text-sm font-medium text-foreground">
               Días (1–90)
             </label>
-            <input
+            <IntegerInput
               id="trial-days"
-              type="number"
               min={1}
               max={90}
               value={trialDays}
-              onChange={(e) => setTrialDays(Number(e.target.value))}
-              className={`${inputCls} w-24 tabular-nums`}
+              onValueChange={(n) => {
+                if (n != null) setTrialDays(n)
+              }}
+              className="w-24 tabular-nums"
             />
             <button
               type="button"

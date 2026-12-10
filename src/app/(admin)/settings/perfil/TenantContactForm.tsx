@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 import { CheckIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
+import { Input } from '@/components/ui/input'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PhoneInput } from '@/components/ui/phone-input'
 import type { UpdateTenantContactResult } from './actions'
@@ -77,14 +78,16 @@ export function TenantContactForm({
           >
             Email <span className="text-red-500 dark:text-red-400">*</span>
           </label>
-          <input
+          <Input
             id="tenant-contact-email"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
             defaultValue={currentEmail}
             required
-            className="mt-1.5 flex h-11 md:h-10 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus:border-emerald-500"
+            className="mt-1.5"
           />
         </div>
 

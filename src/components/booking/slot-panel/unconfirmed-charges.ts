@@ -87,7 +87,7 @@ export function useChargeAttempt(bookingId: string | null): ChargeAttempt | null
 /**
  * El turno tiene un cobro sin resolver y plata todavía sin cobrar: no se toca por
  * otro lado (saldar, mover, cancelar, ausente, cobrar desde Caja). Con $ 0 pendiente
- * no hay dónde reintentar, así que no traba nada.
+ * no queda plata que anotar dos veces, así que no traba nada.
  */
 export function useHasOpenCharge(bookingId: string | null, pendingCents: number): boolean {
   return useChargeAttempt(bookingId) !== null && pendingCents > 0

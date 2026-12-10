@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, fireEvent, waitFor, within } from '@testing-library/react'
 import { generateTimeSlots } from '@/lib/booking/grid-cells'
+import { optionsOf, pickOption } from '../helpers/select-menu'
 import { BookingFormModal } from '@/components/booking/BookingFormModal'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 
@@ -96,12 +97,12 @@ describe('Nueva reserva — una columna', () => {
     expect(body().getAllByRole('button', { name: /Agendar turno/ })).toHaveLength(1)
   })
 
-  it('la cabecera muestra la hora elegida y la conserva al cambiar de tipo', () => {
+  it('la cabecera muestra la hora elegida y la conserva al cambiar de tipo', async () => {
     renderModal()
-    fireEvent.change(body().getByLabelText('Empieza'), { target: { value: '15:00' } })
+    await pickOption(body().getByLabelText('Empieza'), '15:00')
     expect(body().getByText(/Cancha 1 · Domingo, 15 de marzo · 15:00/)).toBeTruthy()
     pickType('Turno fijo')
-    expect((body().getByLabelText('Desde') as HTMLSelectElement).value).toBe('15:00')
+    expect(body().getByLabelText('Desde')).toHaveTextContent('15:00')
   })
 })
 
@@ -200,7 +201,7 @@ describe('Turno (por defecto)', () => {
     renderModal()
     fireEvent.change(body().getByLabelText('¿A nombre de quién?'), { target: { value: 'Juan' } })
     fireEvent.click(body().getByRole('button', { name: 'Cobrar ahora' }))
-    fireEvent.change(body().getByLabelText('Empieza'), { target: { value: '15:00' } })
+    await pickOption(body().getByLabelText('Empieza'), '15:00')
     expect(body().getByText('hasta 16:00 · 1 h')).toBeTruthy()
     submit(/Agendar turno/)
 
@@ -217,10 +218,10 @@ describe('Turno (por defecto)', () => {
     expect(body().getByRole('alert').textContent).toMatch(/Poné a nombre de quién/)
   })
 
-  it('no ofrece horas ocupadas', () => {
+  it('no ofrece horas ocupadas', async () => {
     renderModal({ dayBookings: [booking({ timeStart: '19:00', timeEnd: '20:00' })] })
-    const options = Array.from((body().getByLabelText('Empieza') as HTMLSelectElement).options)
-    expect(options.map((o) => o.value)).not.toContain('19:00')
+    const options = await optionsOf(body().getByLabelText('Empieza'))
+    expect(options).not.toContain('19:00')
   })
 
   it('telemetría: kind, withPlayer y withDeposit al confirmar', async () => {
@@ -253,8 +254,8 @@ describe('Turno fijo', () => {
 
     fireEvent.change(body().getByLabelText('Nombre de contacto'), { target: { value: 'Julián' } })
     fireEvent.change(body().getByLabelText('Teléfono'), { target: { value: '11 2233-4455' } })
-    fireEvent.change(body().getByLabelText('Desde'), { target: { value: '20:00' } })
-    fireEvent.change(body().getByLabelText('hasta'), { target: { value: '22:00' } })
+    await pickOption(body().getByLabelText('Desde'), '20:00')
+    await pickOption(body().getByLabelText('hasta'), /^22:00/)
     submit('Crear turno fijo')
 
     await waitFor(() => expect(createAbonadoAction).toHaveBeenCalled())
@@ -318,7 +319,7 @@ describe('Turno fijo', () => {
     fireEvent.change(body().getByLabelText('Teléfono'), { target: { value: '11 2233-4455' } })
     fireEvent.click(body().getByRole('radio', { name: 'Pack de turnos' }))
     // De 1 h a 2 h: el turno pasa de $ 15.000 a $ 30.000 y el pack de 4, de $ 60.000 a $ 120.000.
-    fireEvent.change(body().getByLabelText('hasta'), { target: { value: '20:00' } })
+    await pickOption(body().getByLabelText('hasta'), /^20:00/)
     submit(/Crear y cobrar/)
 
     await waitFor(() => expect(createAbonadoAction).toHaveBeenCalled())
@@ -344,7 +345,7 @@ describe('Turno fijo', () => {
     })
     fireEvent.click(body().getByRole('radio', { name: 'Por mes' }))
     fireEvent.click(body().getByRole('radio', { name: 'Por cada turno' }))
-    fireEvent.change(body().getByLabelText('hasta'), { target: { value: '20:00' } })
+    await pickOption(body().getByLabelText('hasta'), /^20:00/)
     fireEvent.click(body().getByRole('radio', { name: 'Por mes' }))
     submit('Crear turno fijo')
 
@@ -461,7 +462,7 @@ describe('Evento', () => {
     renderModal()
     pickType('Evento')
     fireEvent.change(body().getByLabelText('Nombre del evento'), { target: { value: 'Cumple' } })
-    fireEvent.change(body().getByLabelText('Desde'), { target: { value: '15:00' } })
+    await pickOption(body().getByLabelText('Desde'), '15:00')
     submit(/Agendar evento/)
 
     await waitFor(() => expect(createBookingAction).toHaveBeenCalled())

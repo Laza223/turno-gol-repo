@@ -1,6 +1,7 @@
 'use client'
 
 import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
+import { Textarea } from '@/components/ui/textarea'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -298,7 +299,7 @@ export function RegisterMovementModal({
                 </FormField>
 
                 <FormField label="Descripción" htmlFor="cf-desc">
-                  <textarea
+                  <Textarea
                     id="cf-desc"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -310,7 +311,6 @@ export function RegisterMovementModal({
                           ? 'Ej: Pago de luz, compra de hielo, sueldo del encargado'
                           : 'Ej: Diferencia de caja, corrección'
                     }
-                    className="w-full resize-none rounded-lg border border-input bg-card px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring md:text-sm"
                   />
                 </FormField>
               </ModalSection>

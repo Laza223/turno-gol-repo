@@ -39,3 +39,21 @@ export function addDays(dateStr: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
 }
+
+/**
+ * Primer día desde `from` (incluido) que cumple `isAllowed`, buscando hasta `limit` días hacia
+ * adelante; `null` si ninguno. Lo usa el botón "Hoy" de un selector de fecha con mínimo, máximo o
+ * un día de la semana fijo.
+ */
+export function firstAllowedDay(
+  from: string,
+  isAllowed: (date: string) => boolean,
+  limit = 400,
+): string | null {
+  let date = from
+  for (let i = 0; i < limit; i++) {
+    if (isAllowed(date)) return date
+    date = addDays(date, 1)
+  }
+  return null
+}

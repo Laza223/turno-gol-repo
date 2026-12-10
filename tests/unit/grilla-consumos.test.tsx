@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GrillaView } from '@/app/(admin)/grilla/GrillaView'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import { booking, toGridBooking } from '@/test/fixtures/booking'
@@ -21,6 +21,12 @@ vi.mock('@/hooks/use-booking-realtime', () => ({
     refetch: vi.fn(),
   }),
 }))
+
+// El modal de cobro entra por `next/dynamic`. Se carga acá: si no, lo paga el primer test dentro
+// del segundo que espera `findByRole`, y con la máquina ocupada no llega.
+beforeAll(async () => {
+  await import('@/app/(admin)/dashboard/_components/HoyChargeModal')
+})
 
 // Con mouse (`pointer: fine`) el "Cobrar $ X" deslizable es un clic.
 beforeEach(() => {
@@ -111,8 +117,11 @@ describe('Grilla — consumos del turno', () => {
         }),
       )
       // De vuelta en el cobro: lo anotado está en la lista de pagos y suma a "Falta cobrar".
-      expect(await screen.findByRole('region', { name: 'Pagos del turno' })).toHaveTextContent(
-        producto.name,
+      // Se espera el texto, no la lista: la lista ya está (la seña) antes de releer la cantina.
+      await waitFor(() =>
+        expect(screen.getByRole('region', { name: 'Pagos del turno' })).toHaveTextContent(
+          producto.name,
+        ),
       )
       // $15.000 de cancha + $1.500 de cantina, en un solo botón.
       fireEvent.click(await screen.findByRole('button', { name: /^Cobrar \$\s16\.500$/ }))

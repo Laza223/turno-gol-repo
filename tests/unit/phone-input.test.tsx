@@ -104,3 +104,59 @@ describe('PhoneInput & Helpers', () => {
     })
   })
 })
+
+describe('PhoneInput — buscador de país', () => {
+  const openPicker = () => {
+    const onChange = vi.fn()
+    render(<PhoneInput defaultValue="11 1234 5678" onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Seleccionar código de país/i }))
+    return { onChange, search: screen.getByPlaceholderText('Buscar país o código...') }
+  }
+
+  it('encuentra un país sin importar los acentos ni las mayúsculas', () => {
+    const { search } = openPicker()
+    fireEvent.change(search, { target: { value: 'peru' } })
+    expect(screen.getByText('Perú')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'MEXICO' } })
+    expect(screen.getByText('México')).toBeTruthy()
+    expect(screen.queryByText('Perú')).toBeNull()
+  })
+
+  it('se elige con el teclado: flechas para moverse y Enter para elegir', () => {
+    const { onChange, search } = openPicker()
+    fireEvent.change(search, { target: { value: 'a' } })
+    // Argentina es la primera de la lista filtrada: ↓ pasa a la siguiente y Enter la elige.
+    const options = screen.getAllByRole('option')
+    const second = options[1]!.textContent ?? ''
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    fireEvent.keyDown(search, { key: 'Enter' })
+    const full = onChange.mock.calls.at(-1)?.[0] as string
+    const chosen = COUNTRIES.find((c) => second.includes(c.name))!
+    expect(full.startsWith(chosen.dialCode + ' ')).toBe(true)
+  })
+
+  it('Enter en el buscador elige el país y no envía el formulario', () => {
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <PhoneInput defaultValue="11 1234 5678" />
+      </form>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Seleccionar código de país/i }))
+    const search = screen.getByPlaceholderText('Buscar país o código...')
+    fireEvent.change(search, { target: { value: 'uruguay' } })
+    const notPrevented = fireEvent.keyDown(search, { key: 'Enter' })
+    expect(notPrevented).toBe(false)
+    expect(
+      screen.getByRole('button', { name: /Seleccionar código de país/i }).textContent,
+    ).toContain('+598')
+  })
+
+  it('el error se anuncia y queda asociado al campo', () => {
+    render(<PhoneInput id="tel" error="El teléfono no es válido" />)
+    expect(screen.getByRole('alert').textContent).toBe('El teléfono no es válido')
+    const input = screen.getByRole('textbox')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+  })
+})

@@ -152,7 +152,7 @@ Ningún navegador de escritorio reproduce estas cosas. Con la rama del PR desple
 
 ## El borde de los campos
 
-El borde de `Input` mide cerca de 1,5:1 contra la tarjeta y la regla de contraste de controles (WCAG 1.4.11) pide 3:1. El dueño vio la comparación y decidió subirlo a 3:1. Va en un PR aparte (#705), porque cambia el aspecto de todo el panel y las fotos de regresión visual.
+El borde de `Input` medía cerca de 1,5:1 contra la tarjeta y la regla de contraste de controles (WCAG 1.4.11) pide 3:1. El dueño vio la comparación y decidió subirlo a 3:1. El cambio del token entró en #705; esta rama pasa al borde nuevo los campos que no lo usaban: ingreso, recuperar y cambiar contraseña, y los del super admin.
 
 ## Cómo agregar un campo nuevo sin romper la guarda
 

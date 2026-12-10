@@ -54,6 +54,20 @@ if (typeof window !== 'undefined' && 'happyDOM' in window && !('specSubmitter' i
   globalThis.FormData = SpecFormData
 }
 
+// El `window` de happy-dom también es compartido, y su dirección queda como la dejó
+// el archivo anterior: tocar un link navega (hasta uno de descarga, porque happy-dom
+// ignora `download`: con `blob:…` el origen pasa a ser "null" y todo link relativo
+// deja de resolver) y un `defineProperty` sobre `window.location` la reemplaza. Se
+// guarda como llega a cada archivo y se repone al final.
+const dom =
+  typeof window !== 'undefined' && 'happyDOM' in window
+    ? (window as unknown as Window & { happyDOM: { setURL: (url: string) => void } })
+    : null
+const pristineLocation = dom && {
+  descriptor: Object.getOwnPropertyDescriptor(dom, 'location')!,
+  url: dom.location.href,
+}
+
 // Auto-cleanup DOM after every test to prevent cross-file pollution with a
 // shared worker. cleanup() is a no-op when the test environment has no DOM
 // (default 'node'), so this is safe across all test files.
@@ -72,6 +86,10 @@ afterEach(clearChargeAttempts)
 afterAll(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+  if (dom && pristineLocation) {
+    Object.defineProperty(dom, 'location', pristineLocation.descriptor)
+    dom.happyDOM.setURL(pristineLocation.url)
+  }
   process.env = pristineEnv.object
   for (const key of Object.keys(process.env)) {
     if (!(key in pristineEnv.values)) delete process.env[key]

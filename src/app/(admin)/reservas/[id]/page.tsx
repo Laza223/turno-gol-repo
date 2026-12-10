@@ -193,6 +193,7 @@ export default async function ReservaDetailPage(props: Props) {
                 ? toGridBooking(booking, charges.chargesTotal, charges.writtenOff).pending!
                 : 0
             }
+            abonadoId={booking.abonadoId ?? null}
             settlementId={booking.settlementId}
             completeAndChargeBookingAction={completeAndChargeBookingAction}
             markNoShowAction={markNoShowAction}

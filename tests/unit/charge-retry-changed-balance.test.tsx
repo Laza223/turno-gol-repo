@@ -284,6 +284,7 @@ describe('reintento de un cobro de turno con el saldo cambiado', () => {
       timeStart: '20:00',
       timeEnd: '21:00',
       playerId: null,
+      abonadoId: null,
       contactPhone: null,
     }
     vi.mocked(chargeDebtAction)

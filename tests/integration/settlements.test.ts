@@ -368,6 +368,23 @@ describe('booking_settlements + acuerdos mensuales/packs (migr. 121)', () => {
 
     const debts = await withTenantContext(tenantId, (tx) => getDebts(tenantId, tx))
     expect(debts.some((d) => d.id === settledPast!.id)).toBe(false)
+
+    // Caja › Cuentas necesita saber de qué turno fijo es una deuda: con el saldado
+    // de ese fijo sin confirmar no la deja cobrar.
+    const [owed] = await sql<{ id: string }[]>`
+      INSERT INTO bookings (
+        tenant_id, court_id, abonado_id, date, time_start, time_end, starts_at, ends_at,
+        price_snapshot, deposit_amount, deposit_status, payment_method, status
+      )
+      VALUES (
+        ${tenantId}, ${courtId}, ${abonado.id}, ${addDays(artTodayStr(), -3)}, '14:00', '15:00',
+        NOW() - INTERVAL '72 hours', NOW() - INTERVAL '71 hours',
+        16800000, 0, 'not_required', NULL, 'completed'::booking_status
+      )
+      RETURNING id
+    `
+    const withOwed = await withTenantContext(tenantId, (tx) => getDebts(tenantId, tx))
+    expect(withOwed.find((d) => d.id === owed!.id)?.abonadoId).toBe(abonado.id)
   })
 
   it('eventos multi-fecha atómicos, voidSettlement solo sin Caja y atribución por cancha en reportes', async () => {

@@ -31,7 +31,7 @@ import { GridScroller } from './grid/GridScroller'
 import { GridOverlays } from './grid/GridOverlays'
 import { GridDragGhost } from './grid/GridDragGhost'
 import { NewBookingAlerts } from './grid/NewBookingAlerts'
-import { useOpenChargeIds } from './slot-panel/unconfirmed-charges'
+import { useOpenChargeIds, useOpenSettlementIds } from './slot-panel/unconfirmed-charges'
 import { BookingMoveDialog, type MoveRequest } from './BookingMoveDialog'
 import { useGridDrag } from '@/hooks/use-grid-drag'
 import { isDraggableBooking, slotRange, type DragTarget } from '@/lib/booking/grid-drag'
@@ -221,20 +221,23 @@ export function BookingGrid({
     })
   }, [])
 
-  // Un turno tildado antes de que su cobro quedara en duda sale de la selección.
+  // Un turno tildado antes de que su cobro (o el saldado de su turno fijo) quedara en duda sale de la selección.
   const openChargeIds = useOpenChargeIds()
+  const openSettlementIds = useOpenSettlementIds()
   const selectedBatchBookings = useMemo(
     () =>
       bookings.filter(
         (b) =>
           selectedBatchIds.has(b.id) &&
           !(openChargeIds.has(b.id) && (b.pending ?? 0) > 0) &&
+          // El reintento del saldado de su turno fijo podría cobrarlo de nuevo.
+          !(b.abonadoId && openSettlementIds.has(b.abonadoId) && (b.pending ?? 0) > 0) &&
           !b.status.startsWith('canceled') &&
           b.type !== 'block' &&
           b.type !== 'tournament' &&
           b.status !== 'no_show',
       ),
-    [bookings, selectedBatchIds, openChargeIds],
+    [bookings, selectedBatchIds, openChargeIds, openSettlementIds],
   )
   const [manyOpen, setManyOpen] = useState(false)
   // "Hoy" es el día operativo vigente: en un complejo que cierra pasada la

@@ -46,6 +46,8 @@ type BookingStreetMoneyRow = {
    * lista de deuda no tenía cómo llegar hasta ahí.
    */
   playerId: string | null
+  /** El turno fijo de este turno, si es de uno: un saldado suyo sin confirmar traba el cobro. */
+  abonadoId: string | null
   /**
    * Teléfono de contacto del turno, para el link de WhatsApp. Lo tenía la
    * lista vieja de `/jugadores/deudas` y se habría perdido al absorberla:
@@ -117,6 +119,7 @@ export async function getStreetMoney(
       timeStart: d.timeStart,
       timeEnd: d.timeEnd,
       playerId: d.playerId,
+      abonadoId: d.abonadoId,
       contactPhone: d.contactPhone,
     })),
     ...tabs.map((t): CanteenStreetMoneyRow => ({

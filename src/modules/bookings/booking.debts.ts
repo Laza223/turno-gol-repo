@@ -23,6 +23,8 @@ export type DebtRow = {
   endsAt: string
   courtName: string
   playerId: string | null
+  /** El turno fijo de este turno, si es de uno. */
+  abonadoId: string | null
   playerName: string | null
   playerPhone: string | null
   guestName: string | null
@@ -66,6 +68,7 @@ export async function getDebts(
       b.ends_at::text AS "endsAt",
       c.name AS "courtName",
       b.player_id AS "playerId",
+      b.abonado_id AS "abonadoId",
       CASE WHEN p.id IS NULL THEN NULL ELSE (p.first_name || ' ' || p.last_name) END AS "playerName",
       p.phone AS "playerPhone",
       b.guest_name AS "guestName",
@@ -118,6 +121,7 @@ export async function getDebts(
       endsAt: string
       courtName: string
       playerId: string | null
+      abonadoId: string | null
       playerName: string | null
       playerPhone: string | null
       guestName: string | null

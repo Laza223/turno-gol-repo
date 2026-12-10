@@ -20,10 +20,12 @@ import {
 } from '@/shared/types/action-result'
 import {
   getChargeAttempt,
+  hasOpenSettlement,
   hasOtherAttempts,
   refreshKeepingCharges,
   setChargeAttempt,
   useChargeAttempt,
+  useHasOpenSettlement,
   type ChargeAttempt,
   type ConsumoLeg,
 } from './unconfirmed-charges'
@@ -142,6 +144,12 @@ export function useSlotCharges({
     (booking.status === 'confirmed' || booking.status === 'completed')
   const attempt = mode !== null || openForConsumos ? stored : null
   const retryCharge = attempt?.inDoubt ? attempt : null
+  // Un saldado sin confirmar del turno fijo de este turno: su reintento puede cobrarlo,
+  // así que acá no se cobra suelto. Sin plata que cobrar ni un cobro de la cancha por
+  // reintentar (que `runCharge` no deja salir) no traba nada.
+  const retriesCourt = retryCharge !== null && retryCharge.charges.length > 0
+  const settlementOpen =
+    useHasOpenSettlement(booking?.abonadoId) && ((mode !== null && pending > 0) || retriesCourt)
   // Con un envío anotado manda el registro: la duda y los botones habilitados salen
   // en el mismo render, y un envío salido de otra pantalla también traba esta.
   const isSending = attempt ? attempt.sending : isPending
@@ -306,6 +314,9 @@ export function useSlotCharges({
   ) {
     const settleConsumo = actions?.settleTabAction
     if (!booking || !actions) return
+    // Con el saldado en duda no sale ni el reintento de un cobro anterior: si ese no
+    // había entrado y entra ahora, el saldado reintentado lo cobra de nuevo.
+    if (charges.length > 0 && hasOpenSettlement(booking.abonadoId)) return
     // Un reintento sale aunque a la cancha ya no le falte nada: solo el servidor sabe si
     // había entrado. Si el turno sigue confirmado va como adelanto, que no lo da por jugado.
     const paidUpVia = booking.status === 'completed' ? 'settle' : 'advance'
@@ -591,7 +602,7 @@ export function useSlotCharges({
    * el monto completo salvo que el admin lo haya editado.
    */
   function submitCharge() {
-    if (!booking || !actions || !mode || retryCharge) return
+    if (!booking || !actions || !mode || retryCharge || settlementOpen) return
     setError(null)
 
     const charges: ChargeInput[] = []
@@ -637,7 +648,7 @@ export function useSlotCharges({
     /** "No los van a pagar" (G9): lo que falta después de este cobro se anota como "No pagó". */
     writeOffRest = false,
   ) {
-    if (!booking || !mode || pending <= 0 || retryCharge) return
+    if (!booking || !mode || pending <= 0 || retryCharge || settlementOpen) return
     const amount = Math.min(amountCents, pending)
     if (amount <= 0) return
     setError(null)
@@ -667,7 +678,7 @@ export function useSlotCharges({
     quickMethod: MethodKey,
     writeOffRest = false,
   ): boolean {
-    if (!booking || !actions || retryCharge) return false
+    if (!booking || !actions || retryCharge || settlementOpen) return false
     if (plan.kind === 'blocked') {
       setError(plan.reason)
       return false
@@ -814,6 +825,8 @@ export function useSlotCharges({
     retryWriteOffCents:
       retryCharge?.writeOffRest && mode ? Math.max(0, retryCharge.owed - retryCharge.total) : 0,
     retryRejection: retryCharge?.rejection ?? null,
+    /** El turno es de un fijo con un saldado sin confirmar: no se cobra suelto. */
+    settlementOpen,
     retryUnconfirmedCharge,
     discardUnconfirmedCharge,
     consumosEnabled,

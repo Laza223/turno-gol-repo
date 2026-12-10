@@ -256,7 +256,7 @@ async function listTenantsWith(db: Db, filters: TenantListFilters): Promise<Tena
     .leftJoin(tenantSubscriptions, eq(tenantSubscriptions.tenantId, tenants.id))
     .leftJoin(plans, eq(plans.id, tenantSubscriptions.planId))
     .where(where)
-    .orderBy(desc(tenants.createdAt))
+    .orderBy(desc(tenants.createdAt), desc(tenants.id))
     .limit(filters.pageSize)
     .offset(offset)
 
@@ -624,7 +624,7 @@ export async function getTenantActivity(
       })
       .from(auditLogs)
       .where(eq(auditLogs.tenantId, tenantId))
-      .orderBy(desc(auditLogs.createdAt))
+      .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
       .limit(opts.pageSize)
       .offset(offset)
 

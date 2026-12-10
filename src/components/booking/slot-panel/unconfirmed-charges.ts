@@ -114,6 +114,40 @@ export function countUnresolved(): number {
   return otherCounts.reduce((total, count) => total + count(), attempts.size)
 }
 
+/**
+ * Los turnos fijos con un saldado sin resolver (los publica `unconfirmed-settlements`).
+ * El saldado no nombra turnos: su reintento puede cobrar cualquiera del fijo, así
+ * que mientras dura no se cobra suelto ninguno de ellos (se cobraría dos veces).
+ */
+let settlementIds = NO_IDS
+
+export function publishOpenSettlements(abonadoIds: Iterable<string>): void {
+  settlementIds = new Set(abonadoIds)
+  for (const listener of listeners) listener()
+}
+
+/** El valor de ahora, no el del último render: para decidir antes de mandar. */
+export function hasOpenSettlement(abonadoId: string | null | undefined): boolean {
+  return !!abonadoId && settlementIds.has(abonadoId)
+}
+
+/** Los turnos fijos con un saldado sin resolver, para quien filtra una lista entera. */
+export function useOpenSettlementIds(): ReadonlySet<string> {
+  return useSyncExternalStore(
+    subscribe,
+    () => settlementIds,
+    () => NO_IDS,
+  )
+}
+
+export function useHasOpenSettlement(abonadoId: string | null | undefined): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => hasOpenSettlement(abonadoId),
+    () => false,
+  )
+}
+
 export function hasOtherAttempts(bookingId: string): boolean {
   return countUnresolved() > (attempts.has(bookingId) ? 1 : 0)
 }

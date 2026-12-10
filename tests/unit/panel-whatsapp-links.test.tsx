@@ -41,6 +41,7 @@ function unpaidBooking(contactPhone: string | null): StreetMoneyRow {
     timeStart: '20:00:00',
     timeEnd: '21:00:00',
     playerId: null,
+    abonadoId: null,
     contactPhone,
   }
 }

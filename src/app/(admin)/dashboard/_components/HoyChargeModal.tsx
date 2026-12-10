@@ -6,7 +6,7 @@ import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon } from '@phosphor-ico
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
+import { DiscardRetry, SettlementInDoubtNotice } from '@/components/admin/UnconfirmedRetry'
 import { toast } from '@/hooks/use-toast'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirmed-charges'
@@ -219,6 +219,7 @@ export function HoyChargeModal({
     setError,
     mode,
     retryTotal,
+    settlementOpen,
     retryWriteOffCents,
     retryRejection,
     retryUnconfirmedCharge,
@@ -305,7 +306,10 @@ export function HoyChargeModal({
   const canAddCanteen = Boolean(canteen) && gates.canSellCanteen && consumosEnabled && openTurn
   // El bloque de cobro: hay cancha por cobrar, o quedó cantina anotada.
   const showCharge =
-    !exitUnconfirmed && !awaitingRetry && (mode !== null || (canteenCents > 0 && openTurn))
+    !exitUnconfirmed &&
+    !awaitingRetry &&
+    !settlementOpen &&
+    (mode !== null || (canteenCents > 0 && openTurn))
 
   // "Cobrar seña $X" (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
   // única puerta a `confirmDepositPaymentAction` desde que se retiran los
@@ -621,6 +625,8 @@ export function HoyChargeModal({
                   />
                 )}
 
+                {settlementOpen && !exitUnconfirmed && <SettlementInDoubtNotice />}
+
                 {awaitingRetry && (
                   <>
                     <Notice tone="error" title={retryRejection ?? undefined}>
@@ -631,7 +637,7 @@ export function HoyChargeModal({
                     <Button
                       type="button"
                       onClick={retryUnconfirmedCharge}
-                      disabled={locked}
+                      disabled={locked || settlementOpen}
                       isLoading={isPending}
                       className="w-full"
                     >

@@ -305,6 +305,7 @@ describe('StreetMoneyChargeDialog', () => {
       timeStart: '18:00',
       timeEnd: '19:00',
       playerId: null,
+      abonadoId: null,
       contactPhone: null,
     }
     vi.mocked(chargeDebtAction)

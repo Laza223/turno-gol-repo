@@ -2,6 +2,19 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { unconfirmedMessage } from '@/lib/unconfirmed-message'
 
+/** Texto aprobado por el dueño (2026-12-09): el cartel y el aviso de la Grilla. */
+export const SETTLEMENT_IN_DOUBT_TEXT =
+  'Este turno es de un turno fijo con un saldado sin confirmar. Resolvelo en Turnos fijos (reintentá o descartá) antes de cobrarlo.'
+
+/**
+ * Lo que se ve en lugar del cobro de un turno cuyo turno fijo tiene un saldado sin
+ * confirmar: el reintento de ese saldado puede cobrar este turno, y cobrarlo suelto
+ * lo dejaría cobrado dos veces. La salida (reintentar o descartar) está en Turnos fijos.
+ */
+export function SettlementInDoubtNotice() {
+  return <Notice tone="error">{SETTLEMENT_IN_DOUBT_TEXT}</Notice>
+}
+
 /**
  * La otra salida de un envío sin confirmar: va abajo del botón de reintentar y avisa
  * el riesgo. En `/caja` se dibuja solo si rechazaron el reintento sin poder fijarse

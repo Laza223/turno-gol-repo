@@ -23,9 +23,12 @@ import {
 import { toast } from '@/hooks/use-toast'
 import { useUnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
 import { isChangedBalanceRejection } from '@/shared/types/action-result'
-import { UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
+import { SettlementInDoubtNotice, UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
-import { useHasOpenCharge } from '@/components/booking/slot-panel/unconfirmed-charges'
+import {
+  useHasOpenCharge,
+  useHasOpenSettlement,
+} from '@/components/booking/slot-panel/unconfirmed-charges'
 import { formatArs } from '@/lib/format'
 import { PAYMENT_METHOD_OPTIONS } from '@/lib/payment-method'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
@@ -184,6 +187,12 @@ export function StreetMoneyChargeDialog({
     row?.origin === 'booking' ? row.refId : null,
     row?.pendingCents ?? 0,
   )
+  // Tampoco con el saldado de su turno fijo sin confirmar (ni reintentando un cobro
+  // anterior): el reintento del saldado lo cobraría de nuevo.
+  const target = retry?.row ?? row
+  const settlementOpen = useHasOpenSettlement(
+    target?.origin === 'booking' ? target.abonadoId : null,
+  )
 
   if (!row) return null
 
@@ -268,9 +277,9 @@ export function StreetMoneyChargeDialog({
         <ChargeHeader
           debtorName={(retry?.row ?? row).debtorName}
           // Lo pendiente se muestra solo con el formulario de cobro a la vista.
-          pending={retry || openElsewhere ? null : row}
+          pending={retry || openElsewhere || settlementOpen ? null : row}
         />
-        {retry && (
+        {retry && !settlementOpen && (
           <DialogBody>
             <UnconfirmedRetry
               what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} a ${retry.row.debtorName}`}
@@ -290,7 +299,15 @@ export function StreetMoneyChargeDialog({
             <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
           </DialogBody>
         )}
-        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null || openElsewhere}>
+        {settlementOpen && (retry || !openElsewhere) && (
+          <DialogBody>
+            <SettlementInDoubtNotice />
+          </DialogBody>
+        )}
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          hidden={retry !== null || openElsewhere || settlementOpen}
+        >
           <DialogBody>
             {row.origin === 'canteen_tab' && (
               <p className="text-sm text-muted-foreground">Un fiado se cobra entero.</p>

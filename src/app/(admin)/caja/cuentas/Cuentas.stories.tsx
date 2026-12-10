@@ -203,6 +203,7 @@ const PENDING: StreetMoneyRow[] = [
     timeStart: `${start}:00`,
     timeEnd: `${String((Number(start.slice(0, 2)) + 1) % 24).padStart(2, '0')}:00:00`,
     playerId: null,
+    abonadoId: null,
     contactPhone: i % 3 === 0 ? '+54 9 2323 55-0000' : null,
   })),
 ]

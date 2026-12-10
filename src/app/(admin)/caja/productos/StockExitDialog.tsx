@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Notice } from '@/components/ui/notice'
+import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { chipClass } from '../caja-lib'
@@ -183,14 +184,13 @@ export function StockExitDialog({
             </div>
             <div className="space-y-1">
               <Label htmlFor="sx-note">Detalle (obligatorio)</Label>
-              <textarea
+              <Textarea
                 id="sx-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={2}
                 disabled={isPending}
                 placeholder="Ej: Latas vencidas, agua para el árbitro"
-                className="min-h-11 w-full rounded-md border border-border px-3 py-2 text-sm"
               />
             </div>
           </DialogBody>

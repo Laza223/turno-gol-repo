@@ -1,9 +1,12 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { buttonVariants } from '@/components/ui/button'
+import { FIELD_BOX } from '@/components/ui/form-field'
+import { IntegerInput } from '@/components/ui/integer-input'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { listUpcomingYearMonths } from '@/lib/month-bounds'
 import type { MethodKey } from '@/lib/payment-method'
 import { cn } from '@/lib/utils'
@@ -11,7 +14,7 @@ import type { AbonadoBillingMode } from '@/modules/settlements/settlement.types'
 import { useAbonadoBilling, type InitialSettlementMode } from './AbonadoBillingFields'
 import { ChargeToggle } from './ChargeSection'
 import { PriceLine } from './PriceLine'
-import { METHOD_ROW, selectClass, tickChip } from './styles'
+import { METHOD_ROW, tickChip } from './styles'
 
 const BILLING_MODES: Array<{ value: AbonadoBillingMode; label: string }> = [
   { value: 'per_session', label: 'Por cada turno' },
@@ -251,6 +254,7 @@ function MonthlySettlement({
   methods: ReactNode
 }) {
   const [monthOpen, setMonthOpen] = useState(false)
+  const monthId = useId()
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -266,18 +270,14 @@ function MonthlySettlement({
           ]}
         />
         {monthOpen ? (
-          <select
+          <SelectMenu
+            id={monthId}
             aria-label="Mes que cubre"
             value={month}
-            onChange={(e) => onMonthChange(e.target.value)}
-            className={cn(selectClass, 'ml-auto w-40')}
-          >
-            {monthOptions.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
+            onChange={onMonthChange}
+            className={cn(FIELD_BOX, 'ml-auto w-40')}
+            options={monthOptions}
+          />
         ) : (
           <button
             type="button"
@@ -322,20 +322,17 @@ function PackCount({
           {n}
         </button>
       ))}
-      <input
+      <IntegerInput
         id={inputId}
-        type="number"
         min={1}
         max={52}
         value={value}
-        onChange={(e) => {
-          // Mientras lo borran para escribir otro número, no se toca la cantidad.
-          const n = e.target.value ? Number(e.target.value) : Number.NaN
-          if (Number.isNaN(n)) return
-          onChange(n)
+        // Mientras lo borran para escribir otro número, no se toca la cantidad.
+        onValueChange={(n) => {
+          if (n != null) onChange(n)
         }}
         aria-label="Cantidad de turnos del pack"
-        className="h-12 w-14 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+        className="h-12 w-14 px-2.5 text-center tabular-nums md:h-10"
       />
       <span className="text-sm text-muted-foreground">turnos</span>
     </div>

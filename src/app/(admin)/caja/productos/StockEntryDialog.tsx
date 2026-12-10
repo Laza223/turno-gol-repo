@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { classicButtonClass } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Textarea } from '@/components/ui/textarea'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import {
   Dialog,
@@ -253,14 +255,13 @@ export function StockEntryDialog({
 
                 <div className="space-y-1">
                   <Label htmlFor="se-note">Nota (opcional)</Label>
-                  <textarea
+                  <Textarea
                     id="se-note"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     rows={2}
                     disabled={isPending}
                     placeholder="Ej: Distribuidora Central, factura 123"
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
                   />
                 </div>
               </div>
@@ -282,13 +283,11 @@ export function StockEntryDialog({
                 </div>
 
                 {unitCostCents != null && (
-                  <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
+                  <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-foreground cursor-pointer md:min-h-0 md:text-xs">
+                    <Checkbox
                       checked={updateCost}
                       onChange={(e) => setUpdateCost(e.target.checked)}
                       disabled={isPending}
-                      className="h-4 w-4 rounded border-border text-emerald-600 focus:ring-emerald-500"
                     />
                     Actualizar costo del producto
                   </label>
@@ -296,13 +295,11 @@ export function StockEntryDialog({
 
                 {hasValidCost && (
                   <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
-                    <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer">
-                      <input
-                        type="checkbox"
+                    <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold text-foreground cursor-pointer md:min-h-0 md:text-xs">
+                      <Checkbox
                         checked={payFromCash}
                         onChange={(e) => setPayFromCash(e.target.checked)}
                         disabled={isPending}
-                        className="h-4 w-4 rounded border-border text-emerald-600 focus:ring-emerald-500"
                       />
                       Anotar como gasto en la caja de hoy
                     </label>

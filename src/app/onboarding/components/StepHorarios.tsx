@@ -87,7 +87,6 @@ export function StepHorarios({
   return (
     <StepScreen
       title="¿A qué hora abrís y cerrás?"
-      accent="abrís y cerrás"
       description="Si un día es distinto, lo cambiás después."
       onNext={submit}
       isPending={isPending}

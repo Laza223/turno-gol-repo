@@ -390,6 +390,8 @@ Radios: píldora para botones, chips y barras; 18 a 24 px para piezas internas; 
 
 **Restos de La Previa y La Reserva.** F9 borró el dibujo de cancha (`.player-shell-bg`) y las clases sin uso. Quedan `.overlay-nav` y `.dark-surface` (`SiteHeaderShell` y el alta del complejo), `.card-premium` (el panel) y `PortalWorld` con `portal-world.css`, que todavía da `--input`, `--ring` y `--radius` a los campos de la ficha. Una pantalla nueva del portal no los usa. Lo que no es el portal (el panel, el alta del complejo en `/onboarding` y `/register`, el super admin) no cambia.
 
+**El alta del complejo (`/register` y `/onboarding`).** Siempre oscura (`SIGNUP_FRAME_CLASS`), con la tarjeta `.signup-glass` sin halo verde. Un solo verde sólido por pantalla, el botón principal: los títulos de las preguntas van en blanco, el progreso en blanco apagado, y el degradé de texto (`SIGNUP_ACCENT_CLASS`) queda solo para "¡Tu complejo está online!". Lo elegido (formato, opción, Sí o No) usa una sola receta, `.signup-lit`: borde y tinte esmeralda, sin brillo; lo no elegido, borde que llega a 3:1 (`SIGNUP_IDLE_CLASS`). Listas en renglones con línea fina, no cajas adentro de la tarjeta. La ficha del complejo (`ComplexBuildCard`) va de una línea arriba de cada pregunta en el celular, entera a la derecha en la compu y completa en el final, con el link adentro. Decisión del dueño del 2026-12-09, con las maquetas en `.impeccable/mocks/2026-12-09-alta/`.
+
 ### Status
 
 - **Cobrado** (`success`: hsl(142 72% 29%) = green-700 · `success-dark`: hsl(142 70% 45%)): confirmado, jugado, cobrado, ingreso.

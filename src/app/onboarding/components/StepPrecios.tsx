@@ -8,7 +8,7 @@ import { stepPath } from '@/modules/onboarding/onboarding.steps'
 import type { WizardActionResult } from '../actions'
 import { useWizardNavigation } from './use-wizard-navigation'
 import { PriceInput } from './PriceInput'
-import { StepScreen } from './StepScreen'
+import { STEP_ERROR_ID, StepScreen } from './StepScreen'
 
 type FormatRow = { format: number; count: number }
 type PriceDraft = { dayPrice: number; nightPrice?: number }
@@ -26,7 +26,13 @@ type Props = {
   backHref?: string
 }
 
-type Row = { dayPrice: number | null; different: boolean; nightPrice: number | null }
+type Row = {
+  dayPrice: number | null
+  different: boolean
+  nightPrice: number | null
+  /** Formato del que se copió el precio al llegar a esta pantalla, mientras no lo toque. */
+  copiedFrom?: number
+}
 
 /** Corte "desde las": de las 12 a las 23. */
 const CUT_OPTIONS = Array.from({ length: 12 }, (_, i) => {
@@ -74,10 +80,17 @@ export function StepPrecios({
   if (!current || !row) return null
   const isLast = index === formats.length - 1
   const multiple = formats.length > 1
+  // A cuál de los dos precios apunta el error de la pantalla, para marcar ese campo.
+  const dayMissing = row.dayPrice === null || row.dayPrice <= 0
+  const invalidDay = error !== null && dayMissing
+  const nightMissing = row.different && (row.nightPrice === null || row.nightPrice <= 0)
+  const invalidNight = error !== null && !dayMissing && nightMissing
 
   function patch(next: Partial<Row>) {
     setError(null)
-    setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...next } : r)))
+    setRows((prev) =>
+      prev.map((r, i) => (i === index ? { ...r, ...next, copiedFrom: undefined } : r)),
+    )
   }
 
   function validateCurrent(): string | null {
@@ -96,6 +109,24 @@ export function StepPrecios({
     }
     setError(null)
     if (!isLast) {
+      // El formato siguiente arranca con este precio si todavía no tiene uno: casi siempre
+      // cuestan parecido, y corregir un número es más rápido que tipearlo de cero. Si ya
+      // era una copia que nadie tocó, se vuelve a copiar: después de "Atrás" y cambiar este
+      // precio, el aviso "Te dejamos el precio de…" no puede mostrar el viejo.
+      setRows((prev) => {
+        const source = prev[index]
+        if (!source) return prev
+        return prev.map((r, i) =>
+          i === index + 1 && (r.dayPrice === null || r.copiedFrom !== undefined)
+            ? {
+                dayPrice: source.dayPrice,
+                different: source.different,
+                nightPrice: source.nightPrice,
+                copiedFrom: formats[index]?.format,
+              }
+            : r,
+        )
+      })
       setIndex(index + 1)
       return
     }
@@ -128,7 +159,6 @@ export function StepPrecios({
           ? `¿Cuánto cobrás el turno de Fútbol ${current.format}?`
           : '¿Cuánto cobrás el turno?'
       }
-      accent="turno"
       description={
         multiple
           ? `Es el precio de tus ${current.count} ${current.count === 1 ? 'cancha' : 'canchas'} de Fútbol ${current.format}.`
@@ -142,14 +172,23 @@ export function StepPrecios({
       focusHeading={index > 0}
     >
       <div className="space-y-8">
-        <PriceInput
-          key={`price-${current.format}`}
-          id={`precio-${current.format}`}
-          label={`Precio del turno de Fútbol ${current.format}`}
-          valueCents={row.dayPrice}
-          onChange={(cents) => patch({ dayPrice: cents })}
-          autoFocus={index === 0}
-        />
+        <div>
+          {row.copiedFrom !== undefined && (
+            <p className="mb-2 text-sm text-muted-foreground">
+              Te dejamos el precio de Fútbol {row.copiedFrom}. Si es otro, cambialo.
+            </p>
+          )}
+          <PriceInput
+            key={`price-${current.format}`}
+            id={`precio-${current.format}`}
+            label={`Precio del turno de Fútbol ${current.format}`}
+            valueCents={row.dayPrice}
+            onChange={(cents) => patch({ dayPrice: cents })}
+            autoFocus={index === 0}
+            aria-invalid={invalidDay || undefined}
+            aria-describedby={invalidDay ? STEP_ERROR_ID : undefined}
+          />
+        </div>
 
         <section aria-labelledby={`noche-${current.format}`} className="space-y-3">
           <h3 id={`noche-${current.format}`} className="text-base font-semibold text-foreground">
@@ -171,6 +210,8 @@ export function StepPrecios({
                   label={`Precio de noche del turno de Fútbol ${current.format}`}
                   valueCents={row.nightPrice}
                   onChange={(cents) => patch({ nightPrice: cents })}
+                  aria-invalid={invalidNight || undefined}
+                  aria-describedby={invalidNight ? STEP_ERROR_ID : undefined}
                 />
               </div>
               <div>
@@ -186,6 +227,12 @@ export function StepPrecios({
                   onChange={(v) => setCutHour(Number(v))}
                   options={CUT_OPTIONS}
                 />
+                {multiple && (
+                  // La hora de corte es una sola: cambiarla acá la cambia en los otros formatos.
+                  <p className="mt-1.5 text-sm text-muted-foreground">
+                    La hora vale para todas tus canchas.
+                  </p>
+                )}
               </div>
             </div>
           )}

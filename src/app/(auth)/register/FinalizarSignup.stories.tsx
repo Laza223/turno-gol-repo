@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { pendingAction } from '@/test/pending-action'
 import type { SignupResult } from './actions'
 import { FinalizarSignup } from './FinalizarSignup'
@@ -63,5 +63,37 @@ export const Falla: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Ese mail ya es de una cuenta')
     await userEvent.click(canvas.getByRole('button', { name: 'Intentar de nuevo' }))
+  },
+}
+
+/** Entró con una cuenta que ya tenía y no había cargado el celular: se pide acá y recién ahí crea. */
+export const FaltaElCelular: Story = {
+  args: {
+    action: fn(async (_input: unknown): Promise<SignupResult> => ({
+      ok: false,
+      error: 'x',
+      field: 'form',
+    })),
+  },
+  beforeEach: () => {
+    clearSignupDraft()
+    patchSignupDraft(COMPLEX_ANSWERS)
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('heading', { name: 'Falta tu celular' })).toBeVisible()
+    await expect(args.action).not.toHaveBeenCalled()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Crear mi complejo' }))
+    await expect(await canvas.findByText(/Escribí un celular válido/)).toBeVisible()
+    await expect(args.action).not.toHaveBeenCalled()
+
+    await userEvent.type(canvas.getByLabelText('Tu celular'), '1144556677')
+    await userEvent.click(canvas.getByRole('button', { name: 'Crear mi complejo' }))
+    await waitFor(() =>
+      expect(args.action).toHaveBeenCalledWith(
+        expect.objectContaining({ phone: '+54 1144556677' }),
+      ),
+    )
   },
 }

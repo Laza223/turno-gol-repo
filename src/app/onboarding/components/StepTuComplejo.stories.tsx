@@ -14,26 +14,29 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Un toque por pantalla: cada opción avanza sola y la última guarda las tres respuestas. */
-export const TresToques: Story = {
+/** Las preguntas de Sí o No son un `radiogroup` con nombre: "Sí" se repite en las dos. */
+const yesNo = (canvasElement: HTMLElement, name: RegExp) =>
+  within(within(canvasElement).getByRole('radiogroup', { name }))
+
+/** Las tres preguntas en una pantalla: elegir no avanza, guarda "Siguiente". */
+export const UnaPantalla: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { name: '¿Cómo tomás los turnos hoy?' })).toBeVisible()
+    await expect(canvas.getByRole('heading', { name: '¿Cómo trabajás?' })).toBeVisible()
+    await expect(canvas.getByRole('group', { name: '¿Cómo tomás los turnos hoy?' })).toBeVisible()
     await userEvent.click(canvas.getByRole('radio', { name: 'En un cuaderno o planilla' }))
-
+    await userEvent.click(yesNo(canvasElement, /equipos fijos/).getByRole('radio', { name: 'Sí' }))
+    await userEvent.click(
+      yesNo(canvasElement, /buffet o kiosco/).getByRole('radio', { name: 'No' }),
+    )
+    await expect(canvas.getByText('Juegan todas las semanas.')).toBeVisible()
     await expect(
-      await canvas.findByRole('heading', {
-        name: '¿Tenés equipos que juegan fijo todas las semanas?',
-      }),
-    ).toBeVisible()
-    await userEvent.click(canvas.getByRole('radio', { name: 'Sí' }))
+      canvas.getByRole('radiogroup', { name: /buffet o kiosco/ }),
+    ).toHaveAccessibleDescription('Si no, el panel no te muestra la cantina.')
 
-    await expect(
-      await canvas.findByRole('heading', { name: '¿Tenés buffet o kiosco?' }),
-    ).toBeVisible()
-    await expect(canvas.getByText('Si no, no te lo mostramos.')).toBeVisible()
-    await userEvent.click(canvas.getByRole('radio', { name: 'No' }))
-
+    // Elegir no guarda solo: un toque de más ya no manda las respuestas.
+    await expect(args.action).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
     await waitFor(() =>
       expect(args.action).toHaveBeenCalledWith({
         bookingIntake: 'notebook',
@@ -44,32 +47,35 @@ export const TresToques: Story = {
   },
 }
 
-/** Sin elegir no pasa a la pantalla siguiente. */
+/** Sin contestar las tres no guarda, y dice cuál falta. */
 export const SinElegir: Story = {
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      'Elegí una opción para seguir.',
+      'Elegí cómo tomás los turnos hoy.',
     )
-    await expect(canvas.getByRole('heading', { name: '¿Cómo tomás los turnos hoy?' })).toBeVisible()
+    await userEvent.click(canvas.getByRole('radio', { name: 'Por WhatsApp' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Contanos si tenés equipos fijos.',
+    )
+    await expect(args.action).not.toHaveBeenCalled()
   },
 }
 
-/** Revisita: viene con lo ya elegido, "Siguiente" avanza sin volver a tocar y "Atrás" vuelve. */
+/** Revisita: viene con lo ya elegido y "Siguiente" guarda sin volver a tocar. */
 export const Revisita: Story = {
   args: {
     initial: { bookingIntake: 'whatsapp', hasFixedTeams: false, canteenEnabled: true },
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('radio', { name: 'Por WhatsApp' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    await expect(canvas.getByRole('radio', { name: 'Por WhatsApp' })).toBeChecked()
+    await expect(
+      yesNo(canvasElement, /buffet o kiosco/).getByRole('radio', { name: 'Sí' }),
+    ).toBeChecked()
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
-    await userEvent.click(await canvas.findByRole('button', { name: 'Siguiente' }))
-    await userEvent.click(await canvas.findByRole('button', { name: 'Siguiente' }))
     await waitFor(() =>
       expect(args.action).toHaveBeenCalledWith({
         bookingIntake: 'whatsapp',

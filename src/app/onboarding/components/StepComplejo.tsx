@@ -17,6 +17,8 @@ type CreateTenantAction = (
   formData: FormData,
 ) => Promise<WizardActionResult>
 
+const MAX_NAME_IN_TITLE = 28
+
 // Sin `next`: el estado inicial no debe disparar la navegación al montar.
 const INITIAL: WizardActionResult = { success: true }
 
@@ -84,6 +86,8 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
   const navigate = useWizardNavigation()
 
   const slug = defaultValues?.slug ?? generateSlug(name)
+  // Un nombre largo en el título (28 px, itálica) empujaba el buscador fuera de la pantalla.
+  const shortName = name.trim().length <= MAX_NAME_IN_TITLE ? name.trim() : ''
 
   function goToPlace() {
     if (name.trim().length < 2) {
@@ -126,7 +130,6 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
     return (
       <StepScreen
         title="¿Cómo se llama tu complejo?"
-        accent="complejo"
         description="Así lo van a ver tus jugadores."
         onNext={goToPlace}
         backHref={backHref}
@@ -165,15 +168,14 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
             <p className="text-sm text-muted-foreground">
               {isEdit ? 'Tu link. No cambia aunque cambies el nombre.' : 'Tu link va a ser:'}
             </p>
-            <p className="signup-lit mt-2 flex min-h-11 items-center gap-2 break-all rounded-xl border px-3.5 py-2 text-sm text-slate-200">
-              <LinkSimpleIcon className="size-4 shrink-0 text-emerald-300" aria-hidden />
+            {/* Neutro, no "elegido": el verde queda para lo que se toca. Se corta en los guiones. */}
+            <p className="mt-2 flex min-h-11 items-center gap-2 rounded-xl border border-white/12 bg-white/4 px-3.5 py-2 text-sm wrap-anywhere text-slate-200">
+              <LinkSimpleIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span>
                 turnogol.app/<strong className="font-semibold text-white">{slug}</strong>
               </span>
             </p>
-            {!isEdit && (
-              <p className="mt-2 text-xs text-muted-foreground">Después no se puede cambiar.</p>
-            )}
+            {!isEdit && <p className="mt-2 text-sm text-slate-300">Después no se puede cambiar.</p>}
           </div>
         )}
       </StepScreen>
@@ -182,8 +184,7 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
 
   return (
     <StepScreen
-      title={name.trim() ? `¿Dónde queda ${name.trim()}?` : '¿Dónde queda?'}
-      accent="Dónde queda"
+      title={shortName ? `¿Dónde queda ${shortName}?` : '¿Dónde queda tu complejo?'}
       description="Usá tu ubicación actual o escribí la calle y la altura."
       nextLabel={isEdit ? 'Guardar' : 'Siguiente'}
       onNext={confirm}

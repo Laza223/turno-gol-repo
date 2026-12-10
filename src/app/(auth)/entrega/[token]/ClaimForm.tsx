@@ -70,7 +70,6 @@ export function ClaimForm({ tenantName, city, ownerEmail, claimAction }: Props) 
   return (
     <StepScreen
       title={`${tenantName} ya está en TurnoGol`}
-      accent={tenantName}
       description={`${city}. Creá tu cuenta y arrancan tus 30 días de prueba.`}
       nextLabel="Crear mi cuenta"
       onNext={() => void submit()}

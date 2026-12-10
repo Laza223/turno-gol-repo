@@ -210,23 +210,22 @@ describe('un turno que no admite cobros nuevos', () => {
   })
 })
 
-describe('con un saldado del turno fijo también sin confirmar', () => {
+describe('con el saldado de su turno fijo también sin confirmar', () => {
   afterEach(() => publishOpenSettlements([]))
 
-  // Ese saldado traba los cobros sueltos porque podrían sumar plata dos veces; sin nada
-  // que cobrar el reintento no suma, y trabarlo dejaría un botón que no hace nada.
   it.each([
     ['/reservas/[id]', page],
     ['el modal de Hoy y Grilla', modal],
-  ])('en %s el reintento de un turno ya pago sale igual', async (_name, open) => {
+  ])('en %s el reintento espera y lo dice, y se puede descartar', (_name, open) => {
     publishOpenSettlements(['fijo-1'])
-    const actions = server()
-    open({ ...PAID, abonadoId: 'fijo-1' }, actions)
+    open({ ...SETTLED, abonadoId: 'fijo-1' }, server())
 
-    clickRetry()
+    // Nunca un botón habilitado que no hace nada.
+    expect(screen.getByRole('button', { name: RETRY })).toBeDisabled()
+    expect(screen.getByText(/turno fijo con un saldado sin confirmar/)).toBeInTheDocument()
 
-    await waitFor(() => expect(retryButton()).toBeNull())
-    expect(actions.chargeDebtAction).toHaveBeenCalledExactlyOnceWith(SAME_CHARGE)
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(getChargeAttempt(BASE.id)).toBeNull()
   })
 })
 

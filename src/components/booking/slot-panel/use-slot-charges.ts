@@ -144,8 +144,11 @@ export function useSlotCharges({
     (booking.status === 'confirmed' || booking.status === 'completed')
   const retryCharge = attempt?.inDoubt ? attempt : null
   // Un saldado sin confirmar del turno fijo de este turno: su reintento puede cobrarlo,
-  // así que acá no se cobra suelto. Sin plata que cobrar no traba nada.
-  const settlementOpen = useHasOpenSettlement(booking?.abonadoId) && mode !== null && pending > 0
+  // así que acá no se cobra suelto. Sin plata que cobrar ni un cobro de la cancha por
+  // reintentar (que `runCharge` no deja salir) no traba nada.
+  const retriesCourt = retryCharge !== null && retryCharge.charges.length > 0
+  const settlementOpen =
+    useHasOpenSettlement(booking?.abonadoId) && ((mode !== null && pending > 0) || retriesCourt)
   // Con un envío anotado manda el registro: la duda y los botones habilitados salen
   // en el mismo render, y un envío salido de otra pantalla también traba esta.
   const isSending = attempt ? attempt.sending : isPending
@@ -310,9 +313,8 @@ export function useSlotCharges({
     const settleConsumo = actions?.settleTabAction
     if (!booking || !actions) return
     // Con el saldado en duda no sale ni el reintento de un cobro anterior: si ese no
-    // había entrado y entra ahora, el saldado reintentado lo cobra de nuevo. Sin nada que
-    // cobrar (`mode` null) no puede entrar plata, y los botones están habilitados: sale.
-    if (charges.length > 0 && mode && hasOpenSettlement(booking.abonadoId)) return
+    // había entrado y entra ahora, el saldado reintentado lo cobra de nuevo.
+    if (charges.length > 0 && hasOpenSettlement(booking.abonadoId)) return
     // Un reintento sale aunque a la cancha ya no se le pueda cobrar: solo el servidor sabe
     // si había entrado. Si el turno no está jugado va como adelanto, que no lo da por jugado.
     const paidUpVia = booking.status === 'completed' ? 'settle' : 'advance'

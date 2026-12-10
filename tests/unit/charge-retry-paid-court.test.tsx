@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
@@ -12,6 +12,7 @@ import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import {
   clearChargeAttempts,
   getChargeAttempt,
+  publishOpenSettlements,
   setChargeAttempt,
 } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { toast } from '@/hooks/use-toast'
@@ -145,6 +146,7 @@ const CASES = [
 beforeEach(() => {
   vi.clearAllMocks()
   clearChargeAttempts()
+  publishOpenSettlements([])
 })
 afterEach(cleanup)
 
@@ -217,6 +219,27 @@ describe('"Reintentar cobro" con la cancha ya sin saldo', () => {
       title: expect.stringMatching(/^Cobro registrado de \$\s29\.000$/),
       variant: 'success',
     })
+  })
+
+  it('con el saldado de su turno fijo sin confirmar espera y lo dice; resuelto, sale', async () => {
+    const server = chargeServer(() => ({ success: true }))
+    const fixed = { abonadoId: 'ab-1' }
+    const view = render(modal({ ...UNPAID, ...fixed }, false, server.actions))
+    fireEvent.click(screen.getByRole('button', { name: /^Cobrar .*24\.000/ }))
+    await screen.findByRole('button', { name: RETRY })
+    view.rerender(modal({ ...PAID, ...fixed }, false, server.actions))
+
+    act(() => publishOpenSettlements(['ab-1']))
+
+    // Deshabilitado y con el motivo a la vista: nunca un botón que no hace nada.
+    expect(screen.getByRole('button', { name: RETRY })).toBeDisabled()
+    expect(screen.getByText(/turno fijo con un saldado sin confirmar/)).toBeInTheDocument()
+
+    act(() => publishOpenSettlements([]))
+    await clickRetry()
+
+    await waitFor(() => expect(retryButton()).toBeNull())
+    expect(server.calls).toHaveLength(2)
   })
 
   it('con "No los van a pagar" ya no queda resto: ni lo anuncia ni lo anota', async () => {

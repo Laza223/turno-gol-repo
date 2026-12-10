@@ -4,7 +4,9 @@ import { useActionState } from 'react'
 import { CheckIcon, WalletIcon } from '@phosphor-icons/react/ssr'
 import { Notice } from '@/components/ui/notice'
 import { FormField } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { useSubmittedValues } from '@/hooks/use-submitted-values'
 import type { UpdateMpPayerEmailResult } from './actions'
 
 type UpdateMpPayerEmailAction = (
@@ -41,7 +43,14 @@ export function MpPayerEmailSection({
    */
   anchorId?: string
 }) {
-  const [state, formAction] = useActionState(action, INITIAL)
+  const [submitted, keepSubmitted] = useSubmittedValues()
+  const [state, formAction] = useActionState(
+    (prev: UpdateMpPayerEmailResult, formData: FormData) => {
+      keepSubmitted(formData)
+      return action(prev, formData)
+    },
+    INITIAL,
+  )
 
   // El "guardado" sale del RESULTADO de la action (`state.email`, ya
   // normalizado por el server), no de un `useState` propio puesto en el
@@ -89,16 +98,19 @@ export function MpPayerEmailSection({
           htmlFor="mp-payer-email"
           hint="Dejalo vacío para volver a usar el email de tu cuenta de TurnoGol."
         >
-          <input
+          <Input
             id="mp-payer-email"
             name="mpPayerEmail"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
             key={declared ?? ''}
-            defaultValue={declared ?? ''}
+            // Si el servidor rechaza, React 19 resetea el campo: sin esto volvía al mail de antes
+            // y el error quedaba al lado de un dato que ya no era el que se había tipeado.
+            defaultValue={submitted?.mpPayerEmail ?? declared ?? ''}
             placeholder={ownerEmail ?? 'vos@mercadopago.com'}
             aria-describedby="mp-payer-email-ayuda"
-            className="flex h-11 md:h-10 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus:border-emerald-500"
           />
         </FormField>
 

@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
+import { useSubmittedValues } from '@/hooks/use-submitted-values'
 import {
   DEFAULT_INVITE_ROLE,
   STAFF_ROLES,
@@ -50,10 +51,13 @@ export function InviteStaffDialog({
   inviteAction: InviteAction
   onClose: () => void
 }) {
-  const [state, formAction] = useActionState<FormState, FormData>(
-    (_prev, formData) => inviteAction(formData),
-    INITIAL_STATE,
-  )
+  // Si el servidor rechaza, React 19 resetea el form: sin esto se perdían el nombre, el mail y el
+  // rol elegido (volvía al de arranque, y se reenviaba así sin que nadie lo notara).
+  const [submitted, keepSubmitted] = useSubmittedValues()
+  const [state, formAction] = useActionState<FormState, FormData>((_prev, formData) => {
+    keepSubmitted(formData)
+    return inviteAction(formData)
+  }, INITIAL_STATE)
 
   // En éxito: avisamos con toast y cerramos. El ref evita re-disparar el cierre
   // si el efecto corre de nuevo antes de desmontar.
@@ -103,10 +107,20 @@ export function InviteStaffDialog({
             <ModalSection>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <FormField label="Nombre" htmlFor="firstName">
-                  <Input id="firstName" name="firstName" required />
+                  <Input
+                    id="firstName"
+                    name="firstName"
+                    defaultValue={submitted?.firstName}
+                    required
+                  />
                 </FormField>
                 <FormField label="Apellido" htmlFor="lastName">
-                  <Input id="lastName" name="lastName" required />
+                  <Input
+                    id="lastName"
+                    name="lastName"
+                    defaultValue={submitted?.lastName}
+                    required
+                  />
                 </FormField>
               </div>
               <FormField
@@ -118,6 +132,7 @@ export function InviteStaffDialog({
                   id="email"
                   name="email"
                   type="email"
+                  defaultValue={submitted?.email}
                   required
                   autoComplete="email"
                   aria-describedby="email-ayuda"
@@ -136,7 +151,7 @@ export function InviteStaffDialog({
                       type="radio"
                       name="role"
                       value={role}
-                      defaultChecked={role === DEFAULT_INVITE_ROLE}
+                      defaultChecked={role === (submitted?.role ?? DEFAULT_INVITE_ROLE)}
                       className="mt-0.5 h-4 w-4 accent-emerald-600"
                     />
                     <span className="space-y-0.5">

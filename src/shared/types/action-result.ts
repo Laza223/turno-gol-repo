@@ -49,3 +49,23 @@ export function isUncheckedKeyRejection(res: unknown): res is UncheckedKeyReject
     typeof res === 'object' && res !== null && 'keyUnchecked' in res && res.keyUnchecked === true
   )
 }
+
+/**
+ * Reintento de un cobro de turno que no se anotó porque lo que falta ya no es lo que
+ * faltaba cuando salió el primer envío. La clave se miró y no estaba registrada: no
+ * queda nada en duda, y quien reintentaba tiene que releer el saldo.
+ */
+type ChangedBalanceRejection = { success: false; error: string; balanceChanged: true }
+
+export function rejectChangedBalance(error: string): ChangedBalanceRejection {
+  return { success: false, error, balanceChanged: true }
+}
+
+export function isChangedBalanceRejection(res: unknown): res is ChangedBalanceRejection {
+  return (
+    typeof res === 'object' &&
+    res !== null &&
+    'balanceChanged' in res &&
+    res.balanceChanged === true
+  )
+}

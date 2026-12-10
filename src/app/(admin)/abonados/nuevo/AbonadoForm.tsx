@@ -16,7 +16,7 @@ import { PhoneInput } from '@/components/ui/phone-input'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import DatePicker from '@/components/ui/date-picker'
 import { newChargeLine, type ChargeLine } from '@/components/admin/SplitPaymentFields'
-import { unconfirmedMessage } from '@/components/admin/UnconfirmedRetry'
+import { lostAltaMessage } from '@/lib/unconfirmed-message'
 import {
   AbonadoBillingFields,
   type InitialSettlementMode,
@@ -120,13 +120,6 @@ type FormValues = {
   initialSettlementJson?: string
   clientIdempotencyKey: string
   startsOn: string
-}
-
-/** El aviso de un alta que no volvió; con plata en Caja, que no se sabe si el cobro entró. */
-function lostAltaMessage(contactName: string, cajaCents: number): string {
-  return cajaCents > 0
-    ? unconfirmedMessage(`el cobro de ${formatArs(cajaCents)} a ${contactName}`)
-    : 'No pudimos crear el turno fijo. Revisá tu conexión e intentá de nuevo.'
 }
 
 export function PreviewSlotsView({
@@ -520,7 +513,7 @@ export default function AbonadoForm({
         unstable_rethrow(err)
         Sentry.captureException(err)
         startConfirmTransition(() =>
-          setConfirmError(lostAltaMessage(formValues.contactName, cajaCents)),
+          setConfirmError(lostAltaMessage('turno fijo', formValues.contactName, cajaCents)),
         )
       }
     })

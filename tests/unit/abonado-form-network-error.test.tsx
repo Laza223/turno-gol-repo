@@ -162,7 +162,7 @@ describe('AbonadoForm — confirmar con la respuesta perdida', () => {
     await backToIdle()
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'No pudimos crear el turno fijo. Revisá tu conexión e intentá de nuevo.',
+      'Se cortó la conexión y no sabemos si el alta del turno fijo de Equipo de prueba entró. Reintentá antes de cargar otra cosa: si ya había entrado, no se registra dos veces.',
     )
   })
 
@@ -245,7 +245,7 @@ describe('AbonadoForm — confirmar con la respuesta perdida', () => {
     await clickConfirm()
 
     expect(await screen.findByText('pantalla caída')).toBeInTheDocument()
-    expect(screen.queryByText(/No pudimos crear/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Se cortó la conexión/)).not.toBeInTheDocument()
     vi.mocked(console.error).mockRestore()
   })
 })

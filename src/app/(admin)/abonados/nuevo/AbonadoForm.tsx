@@ -16,7 +16,7 @@ import { PhoneInput } from '@/components/ui/phone-input'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import DatePicker from '@/components/ui/date-picker'
 import { newChargeLine, type ChargeLine } from '@/components/admin/SplitPaymentFields'
-import { lostAltaMessage } from '@/components/admin/UnconfirmedRetry'
+import { lostAltaMessage } from '@/lib/unconfirmed-message'
 import {
   AbonadoBillingFields,
   type InitialSettlementMode,

@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
 import { Component, type ReactNode } from 'react'
+import type * as NextNavigation from 'next/navigation'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
+  ...(await importOriginal<typeof NextNavigation>()),
   useRouter: () => ({ refresh }),
 }))
 const toast = vi.fn()
@@ -211,6 +212,21 @@ describe('Saldar o cobrar un turno fijo con la respuesta perdida', () => {
     )
     expect(screen.getByRole('button', { name: 'Reintentar cobro' })).toBeEnabled()
     expect(screen.queryByRole('radio', { name: 'Todo el mes' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['pack', 'el pack de 4 turnos de Equipo de prueba'],
+    ['monthly', 'el mes de marzo de Equipo de prueba'],
+  ] as const)('un "Ya estaba saldado" sin respuesta dice qué %s es', async (mode, what) => {
+    const server = fakeServer('corte')
+    open(server, newTarget(mode))
+    submit('already_settled')
+    await sentTimes(server, 1)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `Se cortó la conexión y no sabemos si ${what} entró. Reintentá antes de cargar otra cosa: si ya había entrado, no se registra dos veces.`,
+    )
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeEnabled()
   })
 
   it('el reintento que entra avisa y cierra', async () => {

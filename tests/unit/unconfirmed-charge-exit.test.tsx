@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
+import type * as NextNavigation from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 const { router } = vi.hoisted(() => ({ router: { refresh: vi.fn(), push: vi.fn() } }))
 vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
+  ...(await importOriginal<typeof NextNavigation>()),
   useRouter: () => router,
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))

@@ -22,8 +22,13 @@ export type ChargeAttempt = {
   total: number
   /** Los consumos que viajan con ese cobro (vacío en la enorme mayoría). */
   legs: ConsumoLeg[]
-  /** Lo que faltaba del turno cuando se mandó por primera vez. */
+  /**
+   * Lo que faltaba del turno cuando se mandó por primera vez. Viaja en el reintento:
+   * si ya falta otra cosa y el primero no había entrado, el servidor no lo anota.
+   */
   owed: number
+  /** Lo que ya había entrado del turno en ese momento. Viaja junto con `owed`. */
+  paid?: number
   /** Hay un envío en camino, salido de esta pantalla o de otra. */
   sending: boolean
   /** Ya volvió una vez sin respuesta: hasta resolverlo no se cobra otra cosa. */
@@ -82,7 +87,7 @@ export function useChargeAttempt(bookingId: string | null): ChargeAttempt | null
 /**
  * El turno tiene un cobro sin resolver y plata todavía sin cobrar: no se toca por
  * otro lado (saldar, mover, cancelar, ausente, cobrar desde Caja). Con $ 0 pendiente
- * no hay dónde reintentar, así que no traba nada.
+ * no queda plata que anotar dos veces, así que no traba nada.
  */
 export function useHasOpenCharge(bookingId: string | null, pendingCents: number): boolean {
   return useChargeAttempt(bookingId) !== null && pendingCents > 0
@@ -107,6 +112,40 @@ export function countAlsoOnRefresh(count: () => number): void {
 /** Todos los envíos sin resolver que una recarga de la página olvidaría. */
 export function countUnresolved(): number {
   return otherCounts.reduce((total, count) => total + count(), attempts.size)
+}
+
+/**
+ * Los turnos fijos con un saldado sin resolver (los publica `unconfirmed-settlements`).
+ * El saldado no nombra turnos: su reintento puede cobrar cualquiera del fijo, así
+ * que mientras dura no se cobra suelto ninguno de ellos (se cobraría dos veces).
+ */
+let settlementIds = NO_IDS
+
+export function publishOpenSettlements(abonadoIds: Iterable<string>): void {
+  settlementIds = new Set(abonadoIds)
+  for (const listener of listeners) listener()
+}
+
+/** El valor de ahora, no el del último render: para decidir antes de mandar. */
+export function hasOpenSettlement(abonadoId: string | null | undefined): boolean {
+  return !!abonadoId && settlementIds.has(abonadoId)
+}
+
+/** Los turnos fijos con un saldado sin resolver, para quien filtra una lista entera. */
+export function useOpenSettlementIds(): ReadonlySet<string> {
+  return useSyncExternalStore(
+    subscribe,
+    () => settlementIds,
+    () => NO_IDS,
+  )
+}
+
+export function useHasOpenSettlement(abonadoId: string | null | undefined): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => hasOpenSettlement(abonadoId),
+    () => false,
+  )
 }
 
 export function hasOtherAttempts(bookingId: string): boolean {

@@ -12,9 +12,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
+import { FIELD_BOX, FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { Notice } from '@/components/ui/notice'
 import { MoneyInput } from '@/components/ui/money-input'
+import { IntegerInput } from '@/components/ui/integer-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import {
   SplitPaymentFields,
@@ -24,8 +26,7 @@ import {
 import { DiscardRetry, UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { useToast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
-import { selectClass } from '@/components/booking/create-modal/styles'
-import { formatYearMonthEs, listUpcomingYearMonths } from '@/lib/month-bounds'
+import { formatYearMonthEs, listUpcomingYearMonths, monthNameEs } from '@/lib/month-bounds'
 import type {
   AbonadoBillingMode,
   SettleAbonadoPeriodInput,
@@ -86,7 +87,10 @@ function retryCopy(input: SettleAbonadoPeriodInput, contactName: string) {
         where: 'Caja',
       } as const)
     : ({
-        what: `el saldado de ${contactName}`,
+        what:
+          input.kind === 'pack'
+            ? `el pack de ${input.creditsTotal} turnos de ${contactName}`
+            : `el mes de ${monthNameEs(input.month!)} de ${contactName}`,
         retryLabel: 'Reintentar',
         where: 'Turnos fijos',
       } as const)
@@ -319,15 +323,16 @@ export function AbonadoSettlementDialog({
                         {n} turnos
                       </button>
                     ))}
-                    <input
+                    <IntegerInput
                       id="settle-pack-count"
-                      type="number"
                       min={1}
                       max={52}
                       value={credits}
-                      onChange={(e) => handleCreditsChange(Number(e.target.value))}
+                      onValueChange={(n) => {
+                        if (n != null) handleCreditsChange(n)
+                      }}
                       aria-describedby="settle-pack-count-ayuda"
-                      className="h-11 w-20 rounded-lg border border-input bg-card px-2.5 text-center text-base tabular-nums md:h-10 md:text-sm"
+                      className="w-20 px-2.5 text-center tabular-nums"
                     />
                   </div>
                 </FormField>
@@ -337,20 +342,18 @@ export function AbonadoSettlementDialog({
                   htmlFor="settle-month"
                   hint="Cubre todas las fechas del mes elegido, tenga 4 o 5 semanas."
                 >
-                  <select
+                  <SelectMenu
                     id="settle-month"
                     value={month}
-                    onChange={(e) => setMonth(e.target.value)}
+                    onChange={setMonth}
                     aria-describedby="settle-month-ayuda"
-                    className={selectClass}
-                  >
-                    {monthOptions.map((m) => (
-                      <option key={m.value} value={m.value} disabled={coveredSet.has(m.value)}>
-                        {m.label}
-                        {coveredSet.has(m.value) ? ' (ya saldado)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    className={FIELD_BOX}
+                    options={monthOptions.map((m) => ({
+                      value: m.value,
+                      label: coveredSet.has(m.value) ? `${m.label} (ya saldado)` : m.label,
+                      disabled: coveredSet.has(m.value),
+                    }))}
+                  />
                 </FormField>
               )}
             </ModalSection>

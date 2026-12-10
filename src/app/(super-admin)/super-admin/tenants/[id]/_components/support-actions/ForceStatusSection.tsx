@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { TenantStatus } from '@/modules/billing/billing.types'
 import { SectionCard } from './SectionCard'
 import { FeedbackText } from './FeedbackText'
+import { Input } from '@/components/ui/input'
 import {
   STATUS_LABELS,
   destructiveBtn,
@@ -108,13 +109,13 @@ export function ForceStatusSection({
                 Acción destructiva. Escribí el nombre exacto del complejo (
                 <span className="font-semibold">{tenantName}</span>) para confirmar:
               </label>
-              <input
+              <Input
                 id="force-confirm"
                 type="text"
                 value={forceConfirm}
                 onChange={(e) => setForceConfirm(e.target.value)}
-                className={`${inputCls} w-full`}
-                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
               />
             </div>
           )}

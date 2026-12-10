@@ -24,7 +24,10 @@ import { NO_SHOW_CONSEQUENCES } from '@/lib/booking/no-show-consequences'
 import { getRefundOutcome } from '@/modules/bookings/refund-outcome'
 import { refundOutcomeText } from '@/components/booking/slot-panel/refund-outcome-text'
 import { CobrarSenaButton, type ConfirmDepositFn } from '@/components/booking/CobrarSenaButton'
-import { useHasOpenCharge } from '@/components/booking/slot-panel/unconfirmed-charges'
+import {
+  useHasOpenCharge,
+  useHasOpenSettlement,
+} from '@/components/booking/slot-panel/unconfirmed-charges'
 import CompleteBookingDialog from '../CompleteBookingDialog'
 import type {
   BookingActionResult,
@@ -66,6 +69,8 @@ type Props = {
    * "Marcar ausente" y "Cancelar reserva" esperan a que se resuelva.
    */
   pendingCents?: number
+  /** El turno fijo de este turno, si es de uno: un saldado suyo sin confirmar traba el cobro. */
+  abonadoId?: string | null
   /** Turno de un pack, un mes o un "ya estaba saldado": no tiene saldo. */
   settlementId?: string | null
   guestName: string | null
@@ -383,6 +388,7 @@ function CompletedActions({
 function ConfirmedActions({
   bookingId,
   chargeOpen,
+  settlementOpen,
   depositStatus,
   depositAmount,
   paymentMethod,
@@ -409,6 +415,8 @@ function ConfirmedActions({
   bookingId: string
   /** Hay un cobro de este turno sin resolver. */
   chargeOpen: boolean
+  /** El saldado del turno fijo de este turno quedó sin confirmar. */
+  settlementOpen: boolean
   depositStatus: string
   depositAmount: number
   paymentMethod: string | null
@@ -513,7 +521,7 @@ function ConfirmedActions({
       <div className="flex flex-col gap-2 md:max-w-xs">
         <Button
           type="button"
-          disabled={!turnoEnded}
+          disabled={!turnoEnded || settlementOpen}
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setCompleteDialogOpen(true)}
         >
@@ -650,6 +658,7 @@ export default function BookingActions({
   priceSnapshot,
   chargesTotal,
   pendingCents = 0,
+  abonadoId = null,
   settlementId,
   guestName,
   guestPhone,
@@ -663,8 +672,10 @@ export default function BookingActions({
   confirmDepositPaymentAction,
 }: Props) {
   const router = useRouter()
-  // Sin saldo no hay dónde reintentar: no traba nada (mismo criterio que el cobro).
+  // Sin saldo no queda plata que anotar dos veces: no traba nada.
   const chargeOpen = useHasOpenCharge(bookingId, pendingCents)
+  // Completar cobra: con el saldado del turno fijo sin confirmar, el reintento lo cobraría de nuevo.
+  const settlementOpen = useHasOpenSettlement(abonadoId) && pendingCents > 0
   // Reloj reactivo (ver use-now.ts). Lo consumen las ramas `no_show`,
   // `completed` y `confirmed`: si todavía se puede deshacer la ausencia, si la
   // cancelación entra en política, y si el turno ya terminó. Con `Date.now()`
@@ -728,6 +739,7 @@ export default function BookingActions({
     <ConfirmedActions
       bookingId={bookingId}
       chargeOpen={chargeOpen}
+      settlementOpen={settlementOpen}
       depositStatus={depositStatus}
       depositAmount={depositAmount}
       paymentMethod={paymentMethod}

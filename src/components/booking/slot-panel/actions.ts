@@ -66,25 +66,26 @@ export type WriteOffActions = {
   undoWriteOffAction: (input: { bookingId: string }) => Promise<ActionResult>
 }
 
+/** Lo que recibe cualquiera de las tres acciones que cobran un turno. */
+type TurnChargeInput = {
+  bookingId: string
+  charges: ChargeInput[]
+  clientIdempotencyKey?: string
+  /** Solo en un reintento: lo que faltaba del turno cuando se mandó por primera vez. */
+  expectedPendingCents?: number
+  /** Solo en un reintento: lo que ya había entrado del turno en ese momento. */
+  expectedPaidCents?: number
+}
+
 export type SlotPanelActions = Partial<WriteOffActions> & {
   /** Turno ya jugado con saldo: cobra lo que falta. Admite método mixto. */
-  chargeDebtAction: (input: {
-    bookingId: string
-    charges: ChargeInput[]
-    clientIdempotencyKey?: string
-  }) => Promise<{ success: true } | { success: false; error: string }>
+  chargeDebtAction: (
+    input: TurnChargeInput,
+  ) => Promise<{ success: true } | { success: false; error: string }>
   /** Turno confirmado que ya terminó: lo marca jugado y cobra en un solo paso. */
-  completeAndChargeBookingAction: (input: {
-    bookingId: string
-    charges: ChargeInput[]
-    clientIdempotencyKey?: string
-  }) => Promise<ActionResult>
+  completeAndChargeBookingAction: (input: TurnChargeInput) => Promise<ActionResult>
   /** Turno que todavía no empezó: adelanto. Admite método mixto (D3, N líneas). */
-  addBookingChargeAction: (input: {
-    bookingId: string
-    charges: ChargeInput[]
-    clientIdempotencyKey?: string
-  }) => Promise<ActionResult>
+  addBookingChargeAction: (input: TurnChargeInput) => Promise<ActionResult>
   /**
    * Caja Rápida (migr. 125): los pagos del turno y anular uno. Van juntas: sin la
    * lista no hay qué anular, y sin anular la lista no ofrece la ×.

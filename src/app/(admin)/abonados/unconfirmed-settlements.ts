@@ -6,6 +6,7 @@ import * as Sentry from '@sentry/nextjs'
 import {
   countAlsoOnRefresh,
   countUnresolved,
+  publishOpenSettlements,
   refreshKeepingCharges,
 } from '@/components/booking/slot-panel/unconfirmed-charges'
 import { isUncheckedKeyRejection } from '@/shared/types/action-result'
@@ -50,6 +51,7 @@ function store(abonadoId: string, attempt: SettlementAttempt | null): void {
   if (attempt) attempts.set(abonadoId, attempt)
   else attempts.delete(abonadoId)
   for (const listener of listeners) listener()
+  publishOpenSettlements(attempts.keys())
 }
 
 export function useSettlementAttempt(abonadoId: string): SettlementAttempt | null {

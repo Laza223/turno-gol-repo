@@ -6,7 +6,7 @@ import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon } from '@phosphor-ico
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
+import { DiscardRetry, SettlementInDoubtNotice } from '@/components/admin/UnconfirmedRetry'
 import { toast } from '@/hooks/use-toast'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import { refreshKeepingCharges } from '@/components/booking/slot-panel/unconfirmed-charges'
@@ -142,7 +142,7 @@ export function HoyChargeModal({
    * necesita aparte de `onMutated` para no leer como cobrado un turno que sale de
    * la lista. Sin esto (la Grilla) alcanza con refrescar.
    */
-  onChargeRejected?: (bookingId: string, reason: string) => void
+  onChargeRejected?: (bookingId: string, reason: string | null) => void
   /**
    * "¿Ya terminó?" cuando el turno no trae `endsAtMs` (Realtime crudo, ver
    * `ChargeBooking`). Hoy siempre trae el instante y este prop no hace falta;
@@ -219,6 +219,7 @@ export function HoyChargeModal({
     setError,
     mode,
     retryTotal,
+    settlementOpen,
     retryWriteOffCents,
     retryRejection,
     retryUnconfirmedCharge,
@@ -305,7 +306,10 @@ export function HoyChargeModal({
   const canAddCanteen = Boolean(canteen) && gates.canSellCanteen && consumosEnabled && openTurn
   // El bloque de cobro: hay cancha por cobrar, o quedó cantina anotada.
   const showCharge =
-    !exitUnconfirmed && !awaitingRetry && (mode !== null || (canteenCents > 0 && openTurn))
+    !exitUnconfirmed &&
+    !awaitingRetry &&
+    !settlementOpen &&
+    (mode !== null || (canteenCents > 0 && openTurn))
 
   // "Cobrar seña $X" (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
   // única puerta a `confirmDepositPaymentAction` desde que se retiran los
@@ -621,6 +625,11 @@ export function HoyChargeModal({
                   />
                 )}
 
+                {/* Con un reintento a la vista el motivo va siempre: el botón queda apagado. */}
+                {settlementOpen && (!exitUnconfirmed || awaitingRetry) && (
+                  <SettlementInDoubtNotice />
+                )}
+
                 {awaitingRetry && (
                   <>
                     <Notice tone="error" title={retryRejection ?? undefined}>
@@ -631,7 +640,7 @@ export function HoyChargeModal({
                     <Button
                       type="button"
                       onClick={retryUnconfirmedCharge}
-                      disabled={locked}
+                      disabled={locked || settlementOpen}
                       isLoading={isPending}
                       className="w-full"
                     >

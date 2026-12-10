@@ -22,9 +22,13 @@ import {
 } from '@/components/admin/SplitPaymentFields'
 import { toast } from '@/hooks/use-toast'
 import { useUnconfirmedSubmit } from '@/hooks/use-unconfirmed-submit'
-import { UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
+import { isChangedBalanceRejection } from '@/shared/types/action-result'
+import { SettlementInDoubtNotice, UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { WriteOffButton } from '@/components/booking/slot-panel/WriteOffButton'
-import { useHasOpenCharge } from '@/components/booking/slot-panel/unconfirmed-charges'
+import {
+  useHasOpenCharge,
+  useHasOpenSettlement,
+} from '@/components/booking/slot-panel/unconfirmed-charges'
 import { formatArs } from '@/lib/format'
 import { PAYMENT_METHOD_OPTIONS } from '@/lib/payment-method'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
@@ -53,9 +57,15 @@ type ChargeAttempt = {
 }
 
 /** La acción que corresponde a cada tipo de fila. */
-function sendCharge({ row, charges }: ChargeAttempt, clientIdempotencyKey: string) {
+function sendCharge({ row, charges }: ChargeAttempt, clientIdempotencyKey: string, retry: boolean) {
   if (row.origin === 'booking') {
-    return chargeDebtAction({ bookingId: row.refId, charges, clientIdempotencyKey })
+    return chargeDebtAction({
+      bookingId: row.refId,
+      charges,
+      clientIdempotencyKey,
+      // Un reintento dice cómo estaba la plata al salir: si cambió, no se anota.
+      ...(retry && { expectedPendingCents: row.pendingCents, expectedPaidCents: row.paidCents }),
+    })
   }
   if (row.origin === 'canteen_tab') {
     return settleTabAction({
@@ -177,6 +187,12 @@ export function StreetMoneyChargeDialog({
     row?.origin === 'booking' ? row.refId : null,
     row?.pendingCents ?? 0,
   )
+  // Tampoco con el saldado de su turno fijo sin confirmar (ni reintentando un cobro
+  // anterior): el reintento del saldado lo cobraría de nuevo.
+  const target = retry?.row ?? row
+  const settlementOpen = useHasOpenSettlement(
+    target?.origin === 'booking' ? target.abonadoId : null,
+  )
 
   if (!row) return null
 
@@ -199,14 +215,22 @@ export function StreetMoneyChargeDialog({
     return run({ row, charges: parsedCharges })
   }
 
+  /** La fila que se está mostrando quedó vieja o saldada: se cierra y se relee la lista. */
+  function closeAndRefresh() {
+    setLastRefId(null)
+    onClose()
+    router.refresh()
+  }
+
   /** `false` si el cobro no se registró: el deslizable vuelve al principio. */
   function run(payload: ChargeAttempt): Promise<boolean> {
     const { row: charged, charges } = payload
     const totalCents = charges.reduce((s, c) => s + c.amount, 0)
+    const isRetry = retry !== null
     setError(null)
     return new Promise((resolve) =>
       startTransition(async () => {
-        const res = await attempt.send(payload, sendCharge)
+        const res = await attempt.send(payload, (sent, key) => sendCharge(sent, key, isRetry))
         resolve(res?.success === true)
         if (!res) return
         if (res.success) {
@@ -215,9 +239,10 @@ export function StreetMoneyChargeDialog({
             description: `${formatArs(totalCents)} · ${totalCents >= charged.pendingCents ? 'saldado' : 'pago parcial'}.`,
             variant: 'success',
           })
-          setLastRefId(null)
-          onClose()
-          router.refresh()
+          closeAndRefresh()
+        } else if (isChangedBalanceRejection(res)) {
+          toast({ title: res.error, description: charged.debtorName, variant: 'destructive' })
+          closeAndRefresh()
         } else {
           // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
           // render antes de que `pending` bajara, con los controles todavía deshabilitados.
@@ -252,9 +277,9 @@ export function StreetMoneyChargeDialog({
         <ChargeHeader
           debtorName={(retry?.row ?? row).debtorName}
           // Lo pendiente se muestra solo con el formulario de cobro a la vista.
-          pending={retry || openElsewhere ? null : row}
+          pending={retry || openElsewhere || settlementOpen ? null : row}
         />
-        {retry && (
+        {retry && !settlementOpen && (
           <DialogBody>
             <UnconfirmedRetry
               what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} a ${retry.row.debtorName}`}
@@ -264,9 +289,7 @@ export function StreetMoneyChargeDialog({
               rejection={attempt.retryRejection}
               onDiscard={() => {
                 attempt.discard()
-                setLastRefId(null)
-                onClose()
-                router.refresh()
+                closeAndRefresh()
               }}
             />
           </DialogBody>
@@ -276,7 +299,15 @@ export function StreetMoneyChargeDialog({
             <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
           </DialogBody>
         )}
-        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null || openElsewhere}>
+        {settlementOpen && (retry || !openElsewhere) && (
+          <DialogBody>
+            <SettlementInDoubtNotice />
+          </DialogBody>
+        )}
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          hidden={retry !== null || openElsewhere || settlementOpen}
+        >
           <DialogBody>
             {row.origin === 'canteen_tab' && (
               <p className="text-sm text-muted-foreground">Un fiado se cobra entero.</p>
@@ -301,9 +332,7 @@ export function StreetMoneyChargeDialog({
                 actions={{ writeOffBookingAction, undoWriteOffAction }}
                 disabled={isPending}
                 onDone={() => {
-                  setLastRefId(null)
-                  onClose()
-                  router.refresh()
+                  closeAndRefresh()
                 }}
               />
             )}

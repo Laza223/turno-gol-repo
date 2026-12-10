@@ -21,8 +21,11 @@ const read = (rel: string) => readFileSync(path.join(projectRoot, rel), 'utf8')
  *
  * 2026-11-13 (portal de vidrio, F1): `@theme` suma los 18 colores `--color-portal-*`, que apuntan a
  * tokens que solo existen con el marcador `[data-portal-glass]`. Ninguna declaración del panel cambió.
+ *
+ * 2026-12-09 (borde de campo a 3:1, WCAG 1.4.11): `--input` de `:root` y `.dark` sube de contraste
+ * (ya no es el mismo gris que `--border`). El portal redeclara su propio `--input`, no cambia.
  */
-const PANEL_TOKENS_SHA256 = '152b051a779590883ca554dea54579cba7859674c2fa23b25656e01a444a753f'
+const PANEL_TOKENS_SHA256 = 'a6b403d7dac96663ede9493bc571fefd2b6395270b49b6d2047f386d08424fc9'
 
 const PANEL_SELECTORS = [':root', '.dark', '.dark-surface']
 

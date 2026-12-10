@@ -4,7 +4,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { BookingChargeEntry, SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import type { BookingConsumo, CanteenProductRow } from '@/modules/canteen/canteen.types'
 import type { BoardBooking } from '@/lib/dashboard/today-board'
-import { rejectUncheckedKey } from '@/shared/types/action-result'
+import { rejectChangedBalance, rejectUncheckedKey } from '@/shared/types/action-result'
 import { HoyChargeModal, type HoyCourt } from './HoyChargeModal'
 import type { CanteenPickerActions } from './CanteenPicker'
 
@@ -107,6 +107,7 @@ function makeActions(
   fail?: string,
   networkError = false,
   rejectRetry?: string,
+  changedOnRetry?: string,
 ): MockedActions {
   // Por clave, no por cantidad de llamadas: volver a correr la story monta el
   // modal con una clave nueva y arranca otra vez por el corte.
@@ -114,9 +115,14 @@ function makeActions(
   const collect = async (input: { charges: Charged; clientIdempotencyKey?: string }) => {
     // Se corta la conexión: el cobro pudo haber entrado o no, y no se sabe cuál.
     if (networkError) throw new Error('Failed to fetch')
-    if (rejectRetry) {
+    if (rejectRetry || changedOnRetry) {
       const key = input.clientIdempotencyKey ?? ''
-      if (cut.has(key)) return rejectUncheckedKey(rejectRetry)
+      if (cut.has(key)) {
+        if (rejectRetry) return rejectUncheckedKey(rejectRetry)
+        // Lo que cobró el otro dispositivo: llega con el próximo refresco.
+        charged.current = 3_000_000
+        return rejectChangedBalance(changedOnRetry!)
+      }
       cut.add(key)
       throw new Error('Failed to fetch')
     }
@@ -367,6 +373,8 @@ function scenario(
     charges?: BookingChargeEntry[]
     /** Cantina ya anotada al turno. */
     consumos?: BookingConsumo[]
+    /** El reintento llega con el saldo cambiado: el motivo que contesta el servidor. */
+    changedOnRetry?: string
   } = {},
 ): HarnessProps {
   const charged = { current: 0, team1: 0, team2: 0 }
@@ -377,7 +385,14 @@ function scenario(
   return {
     initial,
     charged,
-    actions: makeActions(charged, server, opts.fail, opts.networkError, opts.rejectRetry),
+    actions: makeActions(
+      charged,
+      server,
+      opts.fail,
+      opts.networkError,
+      opts.rejectRetry,
+      opts.changedOnRetry,
+    ),
     canteen: makeCanteen(server),
     onClose: fn(),
     onRefresh: fn(),
@@ -713,6 +728,42 @@ export const ReintentoRechazadoOfreceDescartar: Story = {
     await expect(dialog.getByRole('button', { name: 'Descartar' })).toBeEnabled()
     // No se sabe si entró: la pantalla no se refresca como ante un rechazo común.
     await expect(args.onRefresh).not.toHaveBeenCalled()
+  },
+}
+
+/**
+ * El cobro se corta, otro dispositivo cobra la mitad y acá se reintenta: no se anota.
+ * Se va "Reintentar", llega el saldo nuevo y el motivo queda en un aviso que se
+ * cierra sin cerrar el turno.
+ */
+export const ReintentoConElSaldoCambiado: Story = {
+  args: scenario(terminado(), {
+    changedOnRetry:
+      'No anotamos este reintento: el saldo del turno cambió y ahora faltan $ 30.000. Fijate en Caja si ese cobro ya figura antes de cobrar de nuevo.',
+  }),
+  play: async ({ args }) => {
+    const dialog = await openDialog()
+    await userEvent.click(dialog.getByRole('button', { name: /^Cobrar \$\s60\.000$/ }))
+    await userEvent.click(await dialog.findByRole('button', { name: /Reintentar cobro/ }))
+
+    const notice = await waitFor(() => {
+      const element = document.querySelector<HTMLElement>('[data-toast]')
+      if (!element) throw new Error('Todavía no apareció el aviso.')
+      return element
+    })
+    await expect(notice).toHaveTextContent(/No anotamos este reintento/)
+    await expect(args.actions.completeAndChargeBookingAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ expectedPendingCents: 6_000_000, expectedPaidCents: 0 }),
+    )
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: /^Cobrar \$\s30\.000$/ })).toBeEnabled(),
+    )
+    await expect(dialog.queryByRole('button', { name: /Reintentar cobro/ })).toBeNull()
+
+    // El aviso persiste: se cierra a mano, y no puede quedar para la story que sigue.
+    await userEvent.click(notice.querySelector<HTMLElement>('[toast-close]')!)
+    await waitFor(() => expect(document.querySelector('[data-toast]')).toBeNull())
+    await expect(args.onClose).not.toHaveBeenCalled()
   },
 }
 

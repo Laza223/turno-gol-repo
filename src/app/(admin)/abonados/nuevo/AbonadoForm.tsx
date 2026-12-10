@@ -11,12 +11,13 @@ import type {
 import type { SearchAbonadoPlayersActionResult } from '../actions'
 import type { PlayerSearchResult } from '@/modules/players/player-search.service'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { PhoneInput } from '@/components/ui/phone-input'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import DatePicker from '@/components/ui/date-picker'
 import { newChargeLine, type ChargeLine } from '@/components/admin/SplitPaymentFields'
-import { unconfirmedMessage } from '@/components/admin/UnconfirmedRetry'
+import { lostAltaMessage } from '@/lib/unconfirmed-message'
 import {
   AbonadoBillingFields,
   type InitialSettlementMode,
@@ -120,13 +121,6 @@ type FormValues = {
   initialSettlementJson?: string
   clientIdempotencyKey: string
   startsOn: string
-}
-
-/** El aviso de un alta que no volvió; con plata en Caja, que no se sabe si el cobro entró. */
-function lostAltaMessage(contactName: string, cajaCents: number): string {
-  return cajaCents > 0
-    ? unconfirmedMessage(`el cobro de ${formatArs(cajaCents)} a ${contactName}`)
-    : 'No pudimos crear el turno fijo. Revisá tu conexión e intentá de nuevo.'
 }
 
 export function PreviewSlotsView({
@@ -520,7 +514,7 @@ export default function AbonadoForm({
         unstable_rethrow(err)
         Sentry.captureException(err)
         startConfirmTransition(() =>
-          setConfirmError(lostAltaMessage(formValues.contactName, cajaCents)),
+          setConfirmError(lostAltaMessage('turno fijo', formValues.contactName, cajaCents)),
         )
       }
     })
@@ -664,7 +658,7 @@ export default function AbonadoForm({
                     lector de pantalla anunciaba "Nombre y apellido, requerido"
                     sin decir de quién. `htmlFor`/`id` como los otros seis. */}
                 <FormField label="Cliente" htmlFor="contactName">
-                  <input
+                  <Input
                     id="contactName"
                     name="contactName"
                     required
@@ -690,7 +684,6 @@ export default function AbonadoForm({
                         ? 'abonadoPlayerSearchResults'
                         : undefined
                     }
-                    className={`${fieldBase} px-3.5 placeholder:text-muted-foreground/60`}
                   />
                   {playerId && (
                     <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">

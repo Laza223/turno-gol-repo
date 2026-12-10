@@ -95,6 +95,14 @@ const searchResponseSchema = z.object({
   total: z.number().int().nonnegative(),
 })
 
+/**
+ * Un parámetro numérico vacío (`?lat=`) es "no vino", no un cero: `z.coerce.number()` lee '' como
+ * 0 y el buscador calculaba la distancia hasta (0, 0) o filtraba por "precio máximo 0".
+ */
+function numericParam(value: string | null): string | undefined {
+  return value === null || value.trim() === '' ? undefined : value
+}
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams
   const parsed = querySchema.safeParse({
@@ -105,13 +113,13 @@ export async function GET(req: NextRequest) {
     surfaces: csvAllowed(sp.get('surfaces'), SURFACES),
     formats: csvAllowed(sp.get('formats'), FORMATS),
     amenities: csvAllowed(sp.get('amenities'), AMENITIES),
-    minPrice: sp.get('minPrice') ?? undefined,
-    maxPrice: sp.get('maxPrice') ?? undefined,
+    minPrice: numericParam(sp.get('minPrice')),
+    maxPrice: numericParam(sp.get('maxPrice')),
     sort: sp.get('sort') ?? undefined,
-    lat: sp.get('lat') ?? undefined,
-    lng: sp.get('lng') ?? undefined,
-    limit: sp.get('limit') ?? undefined,
-    offset: sp.get('offset') ?? undefined,
+    lat: numericParam(sp.get('lat')),
+    lng: numericParam(sp.get('lng')),
+    limit: numericParam(sp.get('limit')),
+    offset: numericParam(sp.get('offset')),
     date: sp.get('date') ?? undefined,
     time: sp.get('time') ?? undefined,
   })

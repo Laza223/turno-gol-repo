@@ -11,6 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import DatePicker from '@/components/ui/date-picker'
 import { DialogBody } from '@/components/ui/dialog'
 import { Notice } from '@/components/ui/notice'
+import { lostAltaMessage } from '@/lib/unconfirmed-message'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { priceForRange } from '@/lib/booking/pricing'
@@ -369,9 +370,11 @@ export function EventoForm({
           onSuccess()
         } catch (err) {
           Sentry.captureException(err)
-          startTransition(() =>
-            setError('No pudimos crear el evento semanal. Revisá tu internet y probá de nuevo.'),
-          )
+          const cajaCents =
+            weeklyBillingMode !== 'per_session' && weeklyInitialSettlement === 'caja'
+              ? weeklyAmount
+              : 0
+          startTransition(() => setError(lostAltaMessage('evento semanal', trimmedName, cajaCents)))
         }
       })
       return

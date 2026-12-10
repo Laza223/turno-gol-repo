@@ -26,7 +26,7 @@ import {
 import { DiscardRetry, UnconfirmedRetry } from '@/components/admin/UnconfirmedRetry'
 import { useToast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
-import { formatYearMonthEs, listUpcomingYearMonths } from '@/lib/month-bounds'
+import { formatYearMonthEs, listUpcomingYearMonths, monthNameEs } from '@/lib/month-bounds'
 import type {
   AbonadoBillingMode,
   SettleAbonadoPeriodInput,
@@ -87,7 +87,10 @@ function retryCopy(input: SettleAbonadoPeriodInput, contactName: string) {
         where: 'Caja',
       } as const)
     : ({
-        what: `el saldado de ${contactName}`,
+        what:
+          input.kind === 'pack'
+            ? `el pack de ${input.creditsTotal} turnos de ${contactName}`
+            : `el mes de ${monthNameEs(input.month!)} de ${contactName}`,
         retryLabel: 'Reintentar',
         where: 'Turnos fijos',
       } as const)

@@ -349,7 +349,11 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 32% 83%; /* slate-300 — slightly more visible on slate bg */
-    --input: 214 32% 83%;
+    /* Borde de campo: WCAG 1.4.11 pide 3:1 contra lo que rodea al control. Este gris da 4,0:1
+       sobre la tarjeta y 3,2:1 sobre el fondo de página (hay campos sueltos sobre el gris); el
+       --border de arriba daba 1,5:1 y 1,2:1 y el campo no se veía. Compuerta:
+       tests/unit/input-border-contrast.test.ts. NO lo uses para separar: eso es --border. */
+    --input: 214 20% 52%;
     --ring: 160 84% 39%; /* emerald-500 #10B981 */
 
     --radius: 0.5rem;
@@ -406,7 +410,7 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 217 33% 17%;
-    --input: 217 33% 17%;
+    --input: 217 18% 42%; /* 3,2:1 sobre la tarjeta y 3,5:1 sobre el fondo (el --border daba 1,2:1); ver :root */
     --ring: 160 84% 39%; /* emerald-500 */
 
     --success: 142 70% 45%; /* green más vivo para dark */
@@ -809,8 +813,9 @@ html:has([data-fixed-cta]) {
 }
 
 /* Campos del grupo del jugador (Mi cuenta, Eliminar cuenta, diálogos de Mis reservas): el
-   --input del panel da 1,6:1 en claro y 1,2:1 en oscuro, y WCAG 1.4.11 pide 3:1 para el borde
-   de un control. Mismos valores que portal-world.css, sin el resto del mundo. Se cuelga de
+   --input del panel llega justo a 3:1 (WCAG 1.4.11, borde de un control); acá se sube más para
+   que estos campos se vean igual que los del resto del portal, que usan los valores de
+   portal-world.css (mismos números, sin el resto del mundo). Se cuelga de
    <html> por lo mismo que aquél: los --color-* de @theme se resuelven en :root, y así alcanza
    también lo que Radix monta en <body>. Marcador: `data-portal-fields` en (player)/layout.tsx. */
 html:not(.dark):has([data-portal-fields]) {

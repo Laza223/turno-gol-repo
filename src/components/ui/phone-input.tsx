@@ -200,7 +200,7 @@ export function PhoneInput({
             onChange={handleNumberChange}
             className={cn(
               // text-base en mobile: < 16px dispara el zoom de iOS al enfocar.
-              'flex h-11 md:h-10 w-full rounded-r-lg border border-input bg-card px-3.5 py-2 text-base md:text-sm text-foreground ring-offset-background transition-colors placeholder:text-muted-foreground hover:border-input/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary focus-visible:z-10 disabled:cursor-not-allowed disabled:opacity-50',
+              'flex h-11 md:h-10 w-full rounded-r-lg border border-input bg-card px-3.5 py-2 text-base md:text-sm text-foreground ring-offset-background transition-colors placeholder:text-muted-foreground hover:border-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary focus-visible:z-10 disabled:cursor-not-allowed disabled:opacity-50',
               error &&
                 'border-red-500 dark:border-red-400 focus-visible:ring-red-500 dark:focus-visible:ring-red-400',
               inputClassName,

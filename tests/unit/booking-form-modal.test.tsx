@@ -563,7 +563,17 @@ describe('un alta fija sin respuesta, reintentada desde la Grilla', () => {
     }
 
     submit(create)
-    await waitFor(() => expect(body().getByRole('alert').textContent).toMatch(/No pudimos crear/))
+    const lost =
+      packOrigin === 'cobrado ahora'
+        ? /el cobro de \$\s?[\d.]+ a Julián/
+        : kind === 'Turno fijo'
+          ? /el alta del turno fijo de Julián/
+          : /el alta del evento semanal de Julián/
+    await waitFor(() =>
+      expect(body().getByRole('alert').textContent).toMatch(
+        new RegExp(`no sabemos si ${lost.source} entró`),
+      ),
+    )
     await waitFor(() => expect(body().getByRole('button', { name: create })).toBeEnabled())
     submit(create)
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())

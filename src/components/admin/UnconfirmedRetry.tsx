@@ -1,10 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-
-/** La frase de un envío sin respuesta; `what` es qué se mandó ("la venta de $ 3.000"). */
-export function unconfirmedMessage(what: string): string {
-  return `Se cortó la conexión y no sabemos si ${what} entró. Reintentá antes de cargar otra cosa: si ya había entrado, no se registra dos veces.`
-}
+import { unconfirmedMessage } from '@/lib/unconfirmed-message'
 
 /**
  * La otra salida de un envío sin confirmar: va abajo del botón de reintentar y avisa

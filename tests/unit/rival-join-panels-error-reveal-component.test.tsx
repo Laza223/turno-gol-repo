@@ -159,7 +159,9 @@ describe.each([
     expect((await screen.findByRole('alert')).textContent).toBe('Ya tenés 5 pedidos pendientes.')
     expect(document.getElementById('rival-bienvenida')).toBeNull()
     expect(screen.getByRole('link', { name: 'Ver mis partidos' })).toBeTruthy()
-    expect(errorReveals('Ya tenés 5 pedidos')).not.toHaveLength(0)
+    // El scroll sale de un `useEffect`, que React corre en una tarea aparte: el error puede estar
+    // pintado y el scroll todavía no.
+    await waitFor(() => expect(errorReveals('Ya tenés 5 pedidos')).not.toHaveLength(0))
   })
 })
 

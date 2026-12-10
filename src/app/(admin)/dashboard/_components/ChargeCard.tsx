@@ -273,7 +273,7 @@ export function ChargeCard({
           {/* Reintenta el mismo cobro con la misma clave: no puede cobrar dos veces. */}
           <Button
             type="button"
-            disabled={locked}
+            disabled={locked || settlementOpen}
             isLoading={isPending}
             onClick={charges.retryUnconfirmedCharge}
             className="w-full"

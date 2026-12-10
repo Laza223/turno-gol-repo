@@ -114,7 +114,7 @@ export default function BookingCharges({
   )
   const awaitingRetry = retryTotal !== null
   const turnLocked = isPending || loadingAbonado || isRefreshing
-  const chargeLocked = turnLocked || awaitingRetry || settlementOpen
+  const chargeLocked = turnLocked || awaitingRetry
 
   function charge(): boolean {
     if (chargeLocked) return false
@@ -196,6 +196,7 @@ export default function BookingCharges({
           rejection={retryRejection}
           isPending={isPending}
           disabled={turnLocked}
+          retryBlocked={settlementOpen}
           onRetry={retryUnconfirmedCharge}
           onDiscard={discardUnconfirmedCharge}
         />

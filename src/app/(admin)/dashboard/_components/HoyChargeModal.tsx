@@ -637,7 +637,7 @@ export function HoyChargeModal({
                     <Button
                       type="button"
                       onClick={retryUnconfirmedCharge}
-                      disabled={locked}
+                      disabled={locked || settlementOpen}
                       isLoading={isPending}
                       className="w-full"
                     >

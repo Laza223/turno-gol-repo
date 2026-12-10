@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -26,6 +34,7 @@ import {
 import BookingActions from '@/app/(admin)/reservas/[id]/BookingActions'
 import { useSlotCharges } from '@/components/booking/slot-panel/use-slot-charges'
 import BookingCharges from '@/app/(admin)/reservas/[id]/BookingCharges'
+import { chargeDebtAction } from '@/app/(admin)/caja/deudas/actions'
 import { StreetMoneyChargeDialog } from '@/app/(admin)/caja/deudas/StreetMoneyChargeDialog'
 import { BookingCard } from '@/components/booking/BookingCard'
 import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
@@ -131,7 +140,7 @@ describe('saldado de un turno fijo en duda y cobro suelto de sus turnos', () => 
     expect(screen.getByRole('button', { name: /^Cobrar/ })).toBeEnabled()
   })
 
-  it('aunque el formulario ya estuviera abierto, ningún camino del hook manda el cobro', async () => {
+  it('aunque el formulario ya estuviera abierto, el hook no manda el cobro', async () => {
     const add = vi.fn<ChargeAction>().mockResolvedValue({ success: true })
     const { result } = renderHook(() =>
       useSlotCharges({
@@ -224,5 +233,63 @@ describe('saldado de un turno fijo en duda y cobro suelto de sus turnos', () => 
     )
     fireEvent.click(screen.getByRole('button'))
     expect(onToggle).toHaveBeenCalledTimes(times)
+  })
+
+  it('un cobro que ya estaba en duda tampoco se reintenta mientras dure', async () => {
+    const add = vi
+      .fn<ChargeAction>()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ success: true })
+    const { result } = renderHook(() =>
+      useSlotCharges({
+        booking: booking(FIJO),
+        hasEnded: false,
+        actions: { addBookingChargeAction: add } as unknown as SlotPanelActions,
+        notifyMutated: vi.fn(),
+      }),
+    )
+    await act(async () => {
+      result.current.submitPartialCharge(10_000_00, 'cash')
+    })
+    await waitFor(() => expect(result.current.retryTotal).toBe(10_000_00))
+    await act(async () => {
+      await settlementInDoubt(FIJO)
+    })
+    await act(async () => {
+      result.current.retryUnconfirmedCharge()
+    })
+    expect(add).toHaveBeenCalledTimes(1)
+  })
+
+  it('en el detalle, ese reintento queda deshabilitado y se puede descartar', async () => {
+    const add = vi.fn<ChargeAction>().mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    renderCharges(FIJO, add)
+    fireEvent.click(screen.getByRole('button', { name: /^Cobrar/ }))
+    const retry = await screen.findByRole('button', { name: /^Reintentar cobro de/ })
+    await act(async () => {
+      await settlementInDoubt(FIJO)
+    })
+    expect(retry).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled()
+  })
+
+  it('en Caja > Cuentas ese reintento se esconde mientras dure', async () => {
+    vi.mocked(chargeDebtAction).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const row = {
+      origin: 'booking',
+      refId: 'b1',
+      debtorName: 'Juan Pérez',
+      pendingCents: 10_000_00,
+      paidCents: 0,
+      abonadoId: FIJO,
+    }
+    render(<StreetMoneyChargeDialog row={row as never} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Cobrar todo en efectivo/ }))
+    await screen.findByRole('button', { name: 'Reintentar cobro' })
+    await act(async () => {
+      await settlementInDoubt(FIJO)
+    })
+    expect(screen.queryByRole('button', { name: 'Reintentar cobro' })).toBeNull()
+    expect(screen.getByText(/saldado sin confirmar/i)).toBeInTheDocument()
   })
 })

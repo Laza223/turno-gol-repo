@@ -301,8 +301,9 @@ export function useSlotCharges({
   ) {
     const settleConsumo = actions?.settleTabAction
     if (!booking || !actions) return
-    // Un reintento de un cobro propio sale igual; uno nuevo no, con el saldado en duda.
-    if (!retryOf && charges.length > 0 && hasOpenSettlement(booking.abonadoId)) return
+    // Con el saldado en duda no sale ni el reintento de un cobro anterior: si ese no
+    // había entrado y entra ahora, el saldado reintentado lo cobra de nuevo.
+    if (charges.length > 0 && hasOpenSettlement(booking.abonadoId)) return
     // Sin cancha que cobrar solo se puede saldar lo anotado (Caja Rápida).
     if (charges.length > 0 ? !mode : legs.length === 0) return
     if (legs.length > 0 && !settleConsumo) return

@@ -180,8 +180,12 @@ export function StreetMoneyChargeDialog({
     row?.origin === 'booking' ? row.refId : null,
     row?.pendingCents ?? 0,
   )
-  // Tampoco con el saldado de su turno fijo sin confirmar: el reintento lo cobraría de nuevo.
-  const settlementOpen = useHasOpenSettlement(row?.origin === 'booking' ? row.abonadoId : null)
+  // Tampoco con el saldado de su turno fijo sin confirmar (ni reintentando un cobro
+  // anterior): el reintento del saldado lo cobraría de nuevo.
+  const target = retry?.row ?? row
+  const settlementOpen = useHasOpenSettlement(
+    target?.origin === 'booking' ? target.abonadoId : null,
+  )
 
   if (!row) return null
 
@@ -259,7 +263,7 @@ export function StreetMoneyChargeDialog({
           // Lo pendiente se muestra solo con el formulario de cobro a la vista.
           pending={retry || openElsewhere || settlementOpen ? null : row}
         />
-        {retry && (
+        {retry && !settlementOpen && (
           <DialogBody>
             <UnconfirmedRetry
               what={`el cobro de ${formatArs(retry.charges.reduce((s, c) => s + c.amount, 0))} a ${retry.row.debtorName}`}
@@ -281,7 +285,7 @@ export function StreetMoneyChargeDialog({
             <OpenChargeNotice onGoToBooking={() => router.push(`/reservas/${row.refId}`)} />
           </DialogBody>
         )}
-        {!retry && !openElsewhere && settlementOpen && (
+        {settlementOpen && (retry || !openElsewhere) && (
           <DialogBody>
             <SettlementInDoubtNotice />
           </DialogBody>

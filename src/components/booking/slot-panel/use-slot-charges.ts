@@ -127,7 +127,8 @@ export function useSlotCharges({
    * rechazado sin mirar la clave (`rejectUncheckedKey`) no resuelve la duda: sigue,
    * con el motivo.
    *
-   * Sin `mode` no hay dónde reintentar (el turno ya no se cobra): no traba nada.
+   * Sin `mode` ni cantina por cobrar (`openForConsumos`) no hay dónde reintentar: no
+   * traba nada.
    */
   const stored = useChargeAttempt(booking?.id ?? null)
   // Turno al que todavía se le puede cobrar algo: la cancha (`mode`) o, en la Caja
@@ -305,8 +306,12 @@ export function useSlotCharges({
   ) {
     const settleConsumo = actions?.settleTabAction
     if (!booking || !actions) return
+    // Un reintento sale aunque a la cancha ya no le falte nada: solo el servidor sabe si
+    // había entrado. Si el turno sigue confirmado va como adelanto, que no lo da por jugado.
+    const paidUpVia = booking.status === 'completed' ? 'settle' : 'advance'
+    const via = mode ?? (retryOf ? paidUpVia : null)
     // Sin cancha que cobrar solo se puede saldar lo anotado (Caja Rápida).
-    if (charges.length > 0 ? !mode : legs.length === 0) return
+    if (charges.length > 0 ? !via : legs.length === 0) return
     if (legs.length > 0 && !settleConsumo) return
     const bookingId = booking.id
     // Se lee del registro y no del render: dos toques antes de repintar no sacan dos.
@@ -385,9 +390,9 @@ export function useSlotCharges({
           ...(isRetry && { expectedPendingCents: owed, expectedPaidCents: paid }),
         }
         const res =
-          mode === 'settle'
+          via === 'settle'
             ? await actions.chargeDebtAction(input)
-            : mode === 'finish'
+            : via === 'finish'
               ? await actions.completeAndChargeBookingAction(input)
               : await actions.addBookingChargeAction(input)
         // Sin `onRejected` (ni refresco): si el cobro había entrado, en Hoy el
@@ -422,7 +427,8 @@ export function useSlotCharges({
           onRejected?.(message)
           return
         }
-        const rest = writeOffRest ? owed - total : 0
+        // Con la cancha ya sin saldo (`mode` null) no queda resto para anotar.
+        const rest = writeOffRest && mode ? owed - total : 0
         if (rest > 0) {
           await writeOffRestAfterCharge(bookingId, total, rest)
         } else {
@@ -805,9 +811,8 @@ export function useSlotCharges({
       ? retryCharge.total + retryCharge.legs.reduce((s, l) => s + l.total, 0)
       : null,
     /** Lo que el reintento además anota como "No pagó" (0 si nada). */
-    retryWriteOffCents: retryCharge?.writeOffRest
-      ? Math.max(0, retryCharge.owed - retryCharge.total)
-      : 0,
+    retryWriteOffCents:
+      retryCharge?.writeOffRest && mode ? Math.max(0, retryCharge.owed - retryCharge.total) : 0,
     retryRejection: retryCharge?.rejection ?? null,
     retryUnconfirmedCharge,
     discardUnconfirmedCharge,

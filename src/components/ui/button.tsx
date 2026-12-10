@@ -128,7 +128,9 @@ const CLASSIC_VARIANT = {
   default:
     'bg-primary text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/30 disabled:translate-y-0 disabled:shadow-none',
   outline:
-    'border border-input bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+    // `border-border` y no `border-input`: el borde de los campos subió a 3:1 y el botón de antes
+    // tiene que verse como antes (los dos tokens valían lo mismo hasta entonces).
+    'border border-border bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
   ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
 } as const
 const CLASSIC_SIZE = {

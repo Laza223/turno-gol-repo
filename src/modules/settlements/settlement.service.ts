@@ -440,6 +440,20 @@ export async function rebalanceAbonadoPackCoverage(
   return assignSettlementCoverageForAbonado(tenantId, abonadoId, tx)
 }
 
+/** Cómo se nombra, ante un pedido distinto bajo la misma clave, lo que ya está registrado. */
+type ConflictMessage = (settlement: SettlementRow) => string
+
+const registeredCharge: ConflictMessage = (settlement) => chargeConflictMessage(settlement.amount)
+
+/**
+ * Para un alta de turno fijo: si lo registrado es un "Ya estaba saldado" no hubo cobro, así
+ * que no se habla de plata; si fue por Caja, sí.
+ */
+export const registeredAlta: ConflictMessage = (settlement) =>
+  settlement.paymentOrigin === 'already_settled'
+    ? 'Este turno fijo ya se había registrado antes del corte. Recargá la pantalla y revisalo en Turnos fijos.'
+    : chargeConflictMessage(settlement.amount)
+
 /**
  * Lo ya registrado con la clave de un saldado de turno fijo, venga de Caja (la
  * clave vive en el cobro) o de un "Ya estaba saldado" (sin cobro donde guardarla,
@@ -450,6 +464,7 @@ async function resolveAbonadoKeyReplay(
   tenantId: string,
   input: Omit<SettleAbonadoPeriodInput, 'abonadoId'>,
   tx: DbTx,
+  conflict: ConflictMessage,
 ): Promise<SettlementOutcome | null> {
   const splitCharges = assertChargesMatchTotal(input.paymentOrigin, input.amount, input.charges)
   const key = input.clientIdempotencyKey
@@ -460,14 +475,14 @@ async function resolveAbonadoKeyReplay(
     const { voidedAt, amount } = marked.settlement
     if (voidedAt) throw new SettlementConflictError('Este saldado ya fue anulado.')
     if (input.paymentOrigin !== 'already_settled' || input.amount !== amount) {
-      throw new SettlementConflictError(chargeConflictMessage(amount))
+      throw new SettlementConflictError(conflict(marked.settlement))
     }
     return marked
   }
   if (input.paymentOrigin === 'caja') return resolveCajaReplay(tenantId, input, splitCharges, tx)
 
   const charged = await findReplayOutcome(tenantId, key, tx)
-  if (charged) throw new SettlementConflictError(chargeConflictMessage(charged.settlement.amount))
+  if (charged) throw new SettlementConflictError(conflict(charged.settlement))
   return null
 }
 
@@ -481,8 +496,9 @@ export async function resolveAbonadoPeriodReplay(
   tenantId: string,
   input: Omit<SettleAbonadoPeriodInput, 'abonadoId'>,
   tx: DbTx,
+  conflict: ConflictMessage = registeredCharge,
 ): Promise<SettlementOutcome | null> {
-  const replay = await resolveAbonadoKeyReplay(tenantId, input, tx)
+  const replay = await resolveAbonadoKeyReplay(tenantId, input, tx, conflict)
   if (!replay) return null
 
   const { settlement } = replay
@@ -496,7 +512,7 @@ export async function resolveAbonadoPeriodReplay(
     settlement.periodEnd === (bounds?.periodEnd ?? null) &&
     settlement.creditsTotal === (input.kind === 'pack' ? (input.creditsTotal ?? null) : null)
   if (!samePeriod) {
-    throw new SettlementConflictError(chargeConflictMessage(settlement.amount))
+    throw new SettlementConflictError(conflict(settlement))
   }
   return replay
 }

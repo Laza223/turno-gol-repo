@@ -158,7 +158,7 @@ export default function AddressFinder({
     latestStreet.current = next
     setStreetState(next)
   }
-  const [point, setPoint] = useState<Point | null>(initialPoint(startValue))
+  const [point, setPoint] = useState<Point | null>(() => initialPoint(startValue))
   const [flyTo, setFlyTo] = useState<FlyTarget | null>(null)
   const [searchState, setSearchState] = useState<SearchState>('idle')
   const [candidates, setCandidates] = useState<GeoAddress[]>([])

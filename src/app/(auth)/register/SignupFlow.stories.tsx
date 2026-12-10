@@ -38,7 +38,7 @@ const meta = {
   // El alta vive siempre sobre el marco oscuro (`(auth)/register/layout.tsx`).
   decorators: [
     (Story) => (
-      <SignupFrame>
+      <SignupFrame darkPortals>
         <Story />
       </SignupFrame>
     ),
@@ -73,7 +73,7 @@ export const ArrancaDeCero: Story = {
         await canvas.findByRole('heading', { name: '¿Cómo se llama tu complejo?' }),
       ).toBeVisible(),
     )
-    await expect(canvas.getByText(/Paso 1 de 4/)).toBeVisible()
+    await expect(canvas.getByText(/Paso 1 de 5/)).toBeVisible()
     await expect(canvas.getByRole('link', { name: 'Atrás' })).toBeVisible()
   },
 }
@@ -94,7 +94,7 @@ export const RecorridoCompleto: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
 
     await waitFor(async () => expect(await canvas.findByText('1 de Fútbol 5')).toBeVisible())
-    await expect(canvas.getByText(/Paso 2 de 4/)).toBeVisible()
+    await expect(canvas.getByText(/Paso 2 de 5/)).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Más, canchas de Fútbol 5' }))
     await expect(canvas.getByText('2 de Fútbol 5')).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
@@ -110,14 +110,22 @@ export const RecorridoCompleto: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
 
     await userEvent.click(await canvas.findByRole('radio', { name: 'Por WhatsApp' }))
-    await userEvent.click(await canvas.findByRole('radio', { name: 'No' }))
-    await userEvent.click(await canvas.findByRole('radio', { name: 'Sí' }))
+    await userEvent.click(
+      within(canvas.getByRole('radiogroup', { name: /equipos fijos/ })).getByRole('radio', {
+        name: 'No',
+      }),
+    )
+    await userEvent.click(
+      within(canvas.getByRole('radiogroup', { name: /buffet o kiosco/ })).getByRole('radio', {
+        name: 'Sí',
+      }),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
 
     await waitFor(async () =>
-      expect(await canvas.findByRole('heading', { name: 'Último paso: tu cuenta' })).toBeVisible(),
+      expect(await canvas.findByRole('heading', { name: 'Creá tu cuenta' })).toBeVisible(),
     )
     await userEvent.type(canvas.getByLabelText('Tu celular'), '1144556677')
-    await userEvent.click(canvas.getByRole('button', { name: /Continuar con email/ }))
     await userEvent.type(canvas.getByLabelText('Tu nombre'), 'Marcelo')
     await userEvent.type(canvas.getByLabelText('Tu email'), 'marcelo@complejo.com')
     await userEvent.type(canvas.getByLabelText('Contraseña'), 'clave-segura-1')
@@ -149,13 +157,11 @@ export const RetomaEnLaCuenta: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(async () =>
-      expect(await canvas.findByRole('heading', { name: 'Último paso: tu cuenta' })).toBeVisible(),
+      expect(await canvas.findByRole('heading', { name: 'Creá tu cuenta' })).toBeVisible(),
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Atrás' }))
     await waitFor(async () =>
-      expect(
-        await canvas.findByRole('heading', { name: '¿Cómo tomás los turnos hoy?' }),
-      ).toBeVisible(),
+      expect(await canvas.findByRole('heading', { name: '¿Cómo trabajás?' })).toBeVisible(),
     )
   },
 }

@@ -30,32 +30,16 @@ export function ListoReveal({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Un tramo de la cascada. `big` es solo para el ícono: entra con más scale, es el "check grande". */
+/** Un tramo de la cascada. */
 export function ListoRevealItem({
   children,
-  big,
   className,
 }: {
   children: React.ReactNode
-  big?: boolean
   className?: string
 }) {
   return (
-    <m.div
-      variants={
-        big
-          ? {
-              hidden: { opacity: 0, scale: 0.5 },
-              show: {
-                opacity: 1,
-                scale: 1,
-                transition: { type: 'spring', stiffness: 350, damping: 20 },
-              },
-            }
-          : item
-      }
-      className={className}
-    >
+    <m.div variants={item} className={className}>
       {children}
     </m.div>
   )

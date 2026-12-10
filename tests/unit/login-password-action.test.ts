@@ -34,12 +34,15 @@ vi.mock('@/shared/rate-limit/apply', () => ({
 
 import { loginAction, resendConfirmationAction } from '@/app/(auth)/login/actions'
 
-function fd(password = 'unaClaveSegura'): FormData {
+function fd(password = 'unaClaveSegura', next?: string): FormData {
   const f = new FormData()
   f.set('email', 'marce@complejo.com')
   f.set('password', password)
+  if (next !== undefined) f.set('next', next)
   return f
 }
+
+const FINISH = '/register/finalizar'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -125,6 +128,52 @@ describe('loginAction (email + password)', () => {
     const res = await loginAction({ status: 'idle' }, fd())
     expect(res).toEqual({ status: 'success', path: '/dashboard' })
     expect(signOut).not.toHaveBeenCalled()
+  })
+})
+
+describe('loginAction desde el alta pública (next=/register/finalizar)', () => {
+  const okUser = (app_metadata: Record<string, unknown> = {}) =>
+    signInWithPassword.mockResolvedValueOnce({ ok: true, user: { id: 'u1', app_metadata } })
+
+  it('cuenta sin complejo → sigue a crear el complejo cargado', async () => {
+    okUser()
+    provisionAndRouteStaff.mockResolvedValueOnce({ path: '/onboarding' })
+    const res = await loginAction({ status: 'idle' }, fd(undefined, FINISH))
+    expect(res).toEqual({ status: 'success', path: FINISH })
+  })
+
+  it('cuenta con complejo → al panel, no crea otro', async () => {
+    okUser()
+    provisionAndRouteStaff.mockResolvedValueOnce({ path: '/dashboard' })
+    const res = await loginAction({ status: 'idle' }, fd(undefined, FINISH))
+    expect(res).toEqual({ status: 'success', path: '/dashboard' })
+  })
+
+  it('staff desactivado → /sin-acceso aunque venga del alta', async () => {
+    okUser()
+    provisionAndRouteStaff.mockResolvedValueOnce({ path: '/sin-acceso' })
+    const res = await loginAction({ status: 'idle' }, fd(undefined, FINISH))
+    expect(res).toEqual({ status: 'success', path: '/sin-acceso' })
+  })
+
+  it('cualquier otro next se ignora (sin redirección abierta)', async () => {
+    okUser()
+    provisionAndRouteStaff.mockResolvedValueOnce({ path: '/onboarding' })
+    const res = await loginAction({ status: 'idle' }, fd(undefined, 'https://otro.sitio/x'))
+    expect(res).toEqual({ status: 'success', path: '/onboarding' })
+  })
+
+  it('cambio de contraseña obligatorio gana sobre next', async () => {
+    okUser({ force_password_change: true })
+    const res = await loginAction({ status: 'idle' }, fd(undefined, FINISH))
+    expect(res).toEqual({ status: 'success', path: '/reset-password' })
+  })
+
+  it('super admin gana sobre next', async () => {
+    okUser({ is_system_admin: true })
+    const res = await loginAction({ status: 'idle' }, fd(undefined, FINISH))
+    expect(res).toEqual({ status: 'success', path: '/super-admin' })
+    expect(provisionAndRouteStaff).not.toHaveBeenCalled()
   })
 })
 

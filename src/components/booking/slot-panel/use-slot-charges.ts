@@ -129,10 +129,10 @@ export function useSlotCharges({
    * rechazado sin mirar la clave (`rejectUncheckedKey`) no resuelve la duda: sigue,
    * con el motivo.
    *
-   * Sin `mode` ni cantina por cobrar (`openForConsumos`) no hay dónde reintentar: no
-   * traba nada.
+   * Se ofrece aunque al turno ya no se le pueda cobrar (pago, saldado, ausente): solo
+   * el servidor sabe si había entrado, y mientras siga anotado no se anulan pagos.
    */
-  const stored = useChargeAttempt(booking?.id ?? null)
+  const attempt = useChargeAttempt(booking?.id ?? null)
   // Turno al que todavía se le puede cobrar algo: la cancha (`mode`) o, en la Caja
   // Rápida, lo anotado de cantina aunque la cancha ya esté paga.
   const openForConsumos =
@@ -142,7 +142,6 @@ export function useSlotCharges({
     booking.type !== 'tournament' &&
     !booking.settlementId &&
     (booking.status === 'confirmed' || booking.status === 'completed')
-  const attempt = mode !== null || openForConsumos ? stored : null
   const retryCharge = attempt?.inDoubt ? attempt : null
   // Un saldado sin confirmar del turno fijo de este turno: su reintento puede cobrarlo,
   // así que acá no se cobra suelto. Sin plata que cobrar ni un cobro de la cancha por
@@ -262,9 +261,8 @@ export function useSlotCharges({
   async function voidCharge(cashFlowId: string): Promise<ActionResult> {
     const voidAction = actions?.voidBookingChargeAction
     if (!booking || !voidAction) return { success: false, error: 'Acción no disponible.' }
-    // Mira el registro entero, no `attempt`: con la cancha ya paga (`mode` null) un
-    // cobro sin confirmar sigue ahí y su reintento podría caer sobre este pago.
-    if (stored?.inDoubt || stored?.sending) {
+    // El reintento del cobro sin confirmar podría caer sobre este pago.
+    if (attempt?.inDoubt || attempt?.sending) {
       return { success: false, error: 'Primero resolvé el cobro que quedó sin confirmar.' }
     }
     const bookingId = booking.id
@@ -317,8 +315,8 @@ export function useSlotCharges({
     // Con el saldado en duda no sale ni el reintento de un cobro anterior: si ese no
     // había entrado y entra ahora, el saldado reintentado lo cobra de nuevo.
     if (charges.length > 0 && hasOpenSettlement(booking.abonadoId)) return
-    // Un reintento sale aunque a la cancha ya no le falte nada: solo el servidor sabe si
-    // había entrado. Si el turno sigue confirmado va como adelanto, que no lo da por jugado.
+    // Un reintento sale aunque a la cancha ya no se le pueda cobrar: solo el servidor sabe
+    // si había entrado. Si el turno no está jugado va como adelanto, que no lo da por jugado.
     const paidUpVia = booking.status === 'completed' ? 'settle' : 'advance'
     const via = mode ?? (retryOf ? paidUpVia : null)
     // Sin cancha que cobrar solo se puede saldar lo anotado (Caja Rápida).

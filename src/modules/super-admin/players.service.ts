@@ -196,7 +196,7 @@ export async function listPlayers(opts: {
           (SELECT COUNT(*)::int FROM bookings b WHERE b.player_id = p.id) AS bookings_count
         FROM players p
         ${where}
-        ORDER BY p.created_at DESC
+        ORDER BY p.created_at DESC, p.id DESC
         LIMIT ${opts.pageSize}::int OFFSET ${opts.page * opts.pageSize}::int
       `),
       db.execute(sql`SELECT COUNT(*)::int AS total FROM players p ${where}`),
@@ -248,7 +248,7 @@ async function playerBookings(
       JOIN tenants t ON t.id = b.tenant_id
       LEFT JOIN courts c ON c.id = b.court_id
       WHERE b.player_id = ${playerId}
-      ORDER BY b.starts_at DESC NULLS LAST, b.created_at DESC
+      ORDER BY b.starts_at DESC NULLS LAST, b.created_at DESC, b.id DESC
       LIMIT ${pageSize}::int OFFSET ${page * pageSize}::int
     `),
     db.execute(sql`SELECT COUNT(*)::int AS total FROM bookings WHERE player_id = ${playerId}`),

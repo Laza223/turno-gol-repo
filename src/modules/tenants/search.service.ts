@@ -250,7 +250,9 @@ async function searchPublicTenantsImpl(params: SearchParams): Promise<SearchResu
   }
   // Los complejos con el plan no activo van SIEMPRE al final, ordenen como ordenen
   // los demás (también con `sort=price|rating|distance`).
-  orderBy = sql`${expiredLastSql}, ${orderBy}`
+  // `id` al final: sin él, los empatados (sin reseñas, sin ubicación, mismo
+  // precio) se repiten o se pierden entre una página y la siguiente.
+  orderBy = sql`${expiredLastSql}, ${orderBy}, ${tenants.id}`
 
   const [rows, countRows] = await Promise.all([
     db

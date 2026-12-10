@@ -663,7 +663,7 @@ export default function BookingActions({
   confirmDepositPaymentAction,
 }: Props) {
   const router = useRouter()
-  // Sin saldo no hay dónde reintentar: no traba nada (mismo criterio que el cobro).
+  // Sin saldo no queda plata que anotar dos veces: no traba nada.
   const chargeOpen = useHasOpenCharge(bookingId, pendingCents)
   // Reloj reactivo (ver use-now.ts). Lo consumen las ramas `no_show`,
   // `completed` y `confirmed`: si todavía se puede deshacer la ausencia, si la

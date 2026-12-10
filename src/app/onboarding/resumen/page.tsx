@@ -1,9 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { buttonVariants } from '@/components/ui/button'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { centsToInputDisplay } from '@/lib/money'
-import { cn } from '@/lib/utils'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { getStaffTenant } from '@/modules/tenants/tenant.service'
 import { listCourts } from '@/modules/courts/court.service'
@@ -15,44 +13,48 @@ import {
 } from '@/modules/onboarding/onboarding.service'
 import { WIZARD_FORMATS } from '@/modules/onboarding/onboarding.schema'
 import { hh, INTAKE_LABEL, realPrice } from '@/modules/onboarding/onboarding-summary'
-import { stepPath } from '@/modules/onboarding/onboarding.steps'
+import { CHANGE_LATER_NOTE, stepPath } from '@/modules/onboarding/onboarding.steps'
 import { withTenantContext } from '@/shared/db/client'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 import { finishOnboardingAction } from '../actions'
 import { ACTION_BAR_CLASS } from '../components/action-bar'
 import { WizardShell } from '../components/WizardShell'
-import { SIGNUP_ACCENT_CLASS, SIGNUP_TITLE_CLASS } from '../components/signup-style'
+import { SIGNUP_TITLE_CLASS } from '../components/signup-style'
 
-function Block({
+/** Un renglón del resumen: qué es, cómo quedó y "Cambiar" a la derecha, donde lo encuentra el pulgar. */
+function Row({
   title,
   children,
-  changes,
+  href,
+  changeName,
 }: {
   title: string
   children: React.ReactNode
-  changes: { href: string; label: string }[]
+  href: string
+  /** Nombre completo para lectores de pantalla ("Cambiar canchas"): hay cinco "Cambiar". */
+  changeName: string
 }) {
   return (
-    <section className="rounded-xl border border-white/10 bg-white/3 p-4">
-      <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
-      <div className="mt-1.5 space-y-0.5 text-base text-foreground">{children}</div>
-      <div className="mt-2 flex flex-wrap gap-x-2">
-        {changes.map((c) => (
-          <Link
-            key={c.href}
-            href={c.href}
-            className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 h-11 md:h-9')}
-          >
-            {c.label}
-          </Link>
-        ))}
+    <section className="flex items-start justify-between gap-3 border-b border-white/9 py-3.5">
+      <div className="min-w-0">
+        <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
+        <div className="mt-1 text-base leading-snug text-foreground">{children}</div>
       </div>
+      <Link
+        href={href}
+        aria-label={changeName}
+        className="-mr-3 -mt-1.5 inline-flex h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-foreground underline underline-offset-[3px] hover:bg-white/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400"
+      >
+        Cambiar
+      </Link>
     </section>
   )
 }
 
+const listFormat = new Intl.ListFormat('es', { type: 'conjunction' })
+
 /**
- * "¿Está todo bien?": resumen por bloques, cada uno con "Cambiar" hacia su paso.
+ * "¿Está todo bien?": resumen en renglones, cada uno con "Cambiar" hacia su paso.
  * Solo se llega con los 5 pasos hechos; "Terminar" cierra el wizard y lleva a
  * `/onboarding/listo`.
  */
@@ -78,60 +80,60 @@ export default async function OnboardingSummaryPage() {
   return (
     <WizardShell>
       <h2 tabIndex={-1} className={SIGNUP_TITLE_CLASS}>
-        ¿Está todo <span className={SIGNUP_ACCENT_CLASS}>bien</span>?
+        ¿Está todo bien?
       </h2>
-      <p className="mt-1.5 text-base text-muted-foreground">
-        Revisalo. Todo se puede cambiar después, menos el nombre del link.
-      </p>
+      <p className="mt-1.5 text-base text-muted-foreground">Revisalo. {CHANGE_LATER_NOTE}</p>
 
       <form action={finishOnboardingAction} className="pb-24 md:pb-0">
-        <div className="mt-6 space-y-3">
-          <Block title="Tu complejo" changes={[{ href: stepPath(1), label: 'Cambiar' }]}>
+        <div className="mt-5 border-t border-white/9">
+          <Row title="Tu complejo" href={stepPath(1)} changeName="Cambiar tu complejo">
             <p className="font-medium">{tenant.name}</p>
             <p className="text-muted-foreground">
               {tenant.address}, {tenant.city}, {tenant.province}
             </p>
-          </Block>
+            {/* El link es lo único que no se cambia: acá se ve antes de abrir. Se corta en los guiones. */}
+            <p className="mt-1 wrap-anywhere text-muted-foreground">
+              turnogol.app/<span className="font-semibold text-foreground">{tenant.slug}</span>
+            </p>
+          </Row>
 
-          <Block title="Canchas" changes={[{ href: stepPath(2), label: 'Cambiar' }]}>
-            {formats.map((f) => (
-              <p key={f}>
-                {counts[String(f)]} {counts[String(f)] === 1 ? 'cancha' : 'canchas'} de Fútbol {f}
-              </p>
-            ))}
-          </Block>
+          <Row title="Canchas" href={stepPath(2)} changeName="Cambiar canchas">
+            <p>{listFormat.format(formats.map((f) => `${counts[String(f)]} de Fútbol ${f}`))}</p>
+          </Row>
 
-          <Block
-            title="Horario y precios"
-            changes={[
-              { href: stepPath(3), label: 'Cambiar horario' },
-              { href: stepPath(4), label: 'Cambiar precios' },
-            ]}
-          >
+          <Row title="Horario" href={stepPath(3)} changeName="Cambiar horario">
             <p>
               Todos los días de {hh(hours.openHour)} a {hh(hours.closeHour)}
             </p>
+          </Row>
+
+          <Row title="Precio del turno" href={stepPath(4)} changeName="Cambiar precios">
             {formats.map((f) => {
               const price = realPrice(courts, f)
               if (!price) return null
               return (
-                <p key={f} className="text-muted-foreground">
-                  Fútbol {f}: ${centsToInputDisplay(price.day)}
-                  {price.night &&
-                    `, desde las ${price.night.from} $${centsToInputDisplay(price.night.price)}`}
-                </p>
+                <div key={f}>
+                  <p>
+                    Fútbol {f} · ${centsToInputDisplay(price.day)}
+                  </p>
+                  {price.night && (
+                    <p className="text-muted-foreground">
+                      Desde las {price.night.from}, ${centsToInputDisplay(price.night.price)}
+                    </p>
+                  )}
+                </div>
               )
             })}
-          </Block>
+          </Row>
 
-          <Block title="Cómo trabajás" changes={[{ href: stepPath(5), label: 'Cambiar' }]}>
+          <Row title="Cómo trabajás" href={stepPath(5)} changeName="Cambiar cómo trabajás">
             {settings.booking_intake && <p>{INTAKE_LABEL[settings.booking_intake]}</p>}
             <p className="text-muted-foreground">
               {settings.has_fixed_teams ? 'Con equipos fijos' : 'Sin equipos fijos'}
               {', '}
               {settings.canteen_enabled === false ? 'sin buffet o kiosco' : 'con buffet o kiosco'}
             </p>
-          </Block>
+          </Row>
         </div>
 
         <div data-hide-while-typing="" className={ACTION_BAR_CLASS}>

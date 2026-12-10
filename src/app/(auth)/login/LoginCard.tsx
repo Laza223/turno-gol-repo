@@ -26,9 +26,12 @@ export type ResendConfirmationAction = (
 export function LoginCard({
   loginAction,
   resendAction,
+  next = null,
 }: {
   loginAction: LoginAction
   resendAction: ResendConfirmationAction
+  /** Viene del alta con el mail ya registrado: al entrar se crea el complejo cargado. */
+  next?: string | null
 }) {
   const [state, formAction] = useActionState(loginAction, initial)
   const [show, setShow] = useState(false)
@@ -62,11 +65,14 @@ export function LoginCard({
       <header className="mb-6 space-y-1">
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Iniciá sesión</h1>
         <p className="text-sm text-muted-foreground">
-          Acceso al panel de complejos. Ingresá con tu email y contraseña.
+          {next
+            ? 'Ingresá con tu email y contraseña. Si esa cuenta todavía no tiene complejo, lo creamos con lo que cargaste.'
+            : 'Acceso al panel de complejos. Ingresá con tu email y contraseña.'}
         </p>
       </header>
 
       <form action={formAction} className="space-y-4" noValidate>
+        {next && <input type="hidden" name="next" value={next} />}
         <div className="space-y-1.5">
           <label htmlFor="email" className="text-sm font-medium text-foreground">
             Email

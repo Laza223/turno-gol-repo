@@ -33,11 +33,11 @@ export const Paso3 = {
   args: { children: <StepPlaceholder title="¿A qué hora abrís y cerrás?" /> },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    // El label aparece TRES veces: rail desktop + header mobile (una copia
-    // visible según el viewport vía CSS cada una) + la región viva oculta
-    // (aria-live, plan §J) que anuncia el cambio de paso a un lector de
-    // pantalla sin depender del foco.
-    await expect(canvas.getAllByText('Paso 3 de 5').length).toBe(3)
+    // El rail (desktop) lleva el número solo: los nombres están en su lista de pasos.
+    // El progreso mobile y la región viva oculta (aria-live, plan §J) lo dicen con el
+    // nombre del paso, porque ahí no hay lista.
+    await expect(canvas.getAllByText('Paso 3 de 5').length).toBe(1)
+    await expect(canvas.getAllByText('Paso 3 de 5 · Horarios').length).toBe(2)
     const current = canvas.getByText('Horarios').closest('li')
     await expect(current).toHaveAttribute('aria-current', 'step')
     const done = canvas.getByText('Canchas').closest('li')
@@ -55,7 +55,8 @@ export const Paso5 = {
     const canvas = within(canvasElement)
     const heading = canvas.getByRole('heading', { name: '¿Cómo tomás los turnos hoy?' })
     await expect(heading).toBeVisible()
-    await expect(canvas.getAllByText('Paso 5 de 5').length).toBe(3)
+    await expect(canvas.getAllByText('Paso 5 de 5').length).toBe(1)
+    await expect(canvas.getAllByText('Paso 5 de 5 · Tu día a día').length).toBe(2)
 
     // Fase 8: un montaje inicial (carga dura — login, F5) no le roba el foco
     // al navegador; solo las transiciones DESPUÉS de la primera lo mueven al

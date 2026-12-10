@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { ShareActions } from './ShareActions'
+import { PublicLinkRow, ShareActions } from './ShareActions'
 
 /**
  * La Server Action entra por prop (ver comentario en el componente). Vive
@@ -47,7 +47,6 @@ export const LinkListo: Story = {
   beforeEach: () => stubShare(undefined),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('turnogol.app/complejo-fenix')).toBeInTheDocument()
 
     // CTA primario: WhatsApp con mensaje pre-armado (doc10 §3). Se deja INERTE
     // (no se clickea): es un <a target="_blank"> real, no una Server Action.
@@ -120,5 +119,16 @@ export const CompartirConMenuNativo: Story = {
       ),
     )
     await waitFor(() => expect(args.action).toHaveBeenCalledWith('whatsapp'))
+  },
+}
+
+/** El link abajo de la ficha del final: se ve sin el `https://` y abre la página en otra pestaña. */
+export const LinkDeLaFicha: Story = {
+  render: (args) => <PublicLinkRow appUrl={args.appUrl} slug={args.slug} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const link = canvas.getByRole('link', { name: /turnogol\.app\/complejo-fenix.*ver mi página/i })
+    await expect(link).toHaveAttribute('href', 'https://turnogol.app/complejo-fenix')
+    await expect(link).toHaveAttribute('target', '_blank')
   },
 }

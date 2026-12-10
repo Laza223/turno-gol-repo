@@ -25,13 +25,23 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** Google primero; abajo, "o con tu mail" con los campos a la vista y los términos. */
 export const DosCaminos: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('button', { name: /Continuar con Google/ })).toBeVisible()
-    await expect(canvas.getByText('Recomendado · más rápido, sin contraseña')).toBeVisible()
-    await expect(canvas.getByRole('button', { name: /Continuar con email/ })).toBeVisible()
-    await expect(canvas.queryByRole('button', { name: 'Crear mi cuenta' })).toBeNull()
+    await expect(canvas.getByText('Más rápido, sin contraseña.')).toBeVisible()
+    await expect(canvas.getByText('o con tu mail')).toBeVisible()
+    await expect(canvas.getByLabelText('Tu email')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Crear mi cuenta' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'términos' })).toHaveAttribute(
+      'href',
+      '/terminos',
+    )
+    await expect(canvas.getByRole('link', { name: 'política de privacidad' })).toHaveAttribute(
+      'href',
+      '/privacidad',
+    )
   },
 }
 
@@ -59,7 +69,6 @@ export const MailYaRegistrado: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.type(canvas.getByLabelText('Tu celular'), '1144556677')
-    await userEvent.click(canvas.getByRole('button', { name: /Continuar con email/ }))
     await userEvent.type(canvas.getByLabelText('Tu nombre'), 'Marcelo')
     await userEvent.type(canvas.getByLabelText('Tu email'), 'marcelo@complejo.com')
     await userEvent.type(canvas.getByLabelText('Contraseña'), 'clave-segura-1')
@@ -68,7 +77,10 @@ export const MailYaRegistrado: Story = {
     await expect(canvas.getByLabelText('Contraseña')).toHaveAttribute('type', 'text')
     await userEvent.click(canvas.getByRole('button', { name: 'Crear mi cuenta' }))
     await expect(await canvas.findByText('Ya hay una cuenta con ese mail.')).toBeVisible()
-    await expect(canvas.getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/login')
+    await expect(canvas.getByRole('link', { name: 'Ingresar' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fregister%2Ffinalizar',
+    )
   },
 }
 
@@ -76,7 +88,6 @@ export const CamposVacios: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.type(canvas.getByLabelText('Tu celular'), '1144556677')
-    await userEvent.click(canvas.getByRole('button', { name: /Continuar con email/ }))
     await userEvent.click(canvas.getByRole('button', { name: 'Crear mi cuenta' }))
     await expect(await canvas.findByText('Escribí tu nombre.')).toBeVisible()
   },
@@ -87,7 +98,8 @@ export const NavegadorDeInstagram: Story = {
   args: { inAppBrowser: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.queryByText(/Recomendado/)).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /Continuar con Google/ })).toBeNull()
+    await expect(canvas.queryByText('o con tu mail')).toBeNull()
     await expect(canvas.getByLabelText('Tu email')).toBeVisible()
   },
 }

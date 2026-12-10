@@ -90,7 +90,15 @@ export const VariosFormatos: Story = {
     await expect(
       await canvas.findByRole('heading', { name: '¿Cuánto cobrás el turno de Fútbol 7?' }),
     ).toBeVisible()
-    await userEvent.type(canvas.getByRole('textbox', { name: /precio del turno/i }), '90000')
+    // Arranca con el precio del formato anterior, avisado: el dueño lo corrige.
+    const price = canvas.getByRole('textbox', { name: /precio del turno/i })
+    await expect(price).toHaveValue('60.000')
+    await expect(
+      canvas.getByText('Te dejamos el precio de Fútbol 5. Si es otro, cambialo.'),
+    ).toBeVisible()
+    await userEvent.clear(price)
+    await userEvent.type(price, '90000')
+    await expect(canvas.queryByText(/Te dejamos el precio/)).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
 
     await waitFor(() =>
@@ -121,5 +129,33 @@ export const VolverConservaElPrecio: Story = {
     await expect(await canvas.findByRole('textbox', { name: /precio del turno/i })).toHaveValue(
       '60.000',
     )
+  },
+}
+
+/** Volver y cambiar el precio: el formato siguiente, si nadie lo tocó, se copia de nuevo. */
+export const CopiaSeActualiza: Story = {
+  args: {
+    formats: [
+      { format: 5, count: 1 },
+      { format: 7, count: 1 },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.type(canvas.getByRole('textbox', { name: /precio del turno/i }), '60000')
+    await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
+    await canvas.findByRole('heading', { name: /fútbol 7/i })
+    await userEvent.click(canvas.getByRole('button', { name: 'Atrás' }))
+
+    const price = await canvas.findByRole('textbox', { name: /precio del turno/i })
+    await userEvent.clear(price)
+    await userEvent.type(price, '70000')
+    await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
+
+    await canvas.findByRole('heading', { name: /fútbol 7/i })
+    await expect(canvas.getByRole('textbox', { name: /precio del turno/i })).toHaveValue('70.000')
+    await expect(
+      canvas.getByText('Te dejamos el precio de Fútbol 5. Si es otro, cambialo.'),
+    ).toBeVisible()
   },
 }

@@ -5,18 +5,12 @@ import Link from 'next/link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ACTION_BAR_CLASS } from './action-bar'
-import {
-  SIGNUP_ACCENT_CLASS,
-  SIGNUP_BUTTON_CLASS,
-  SIGNUP_TITLE_CLASS,
-  splitAccent,
-} from './signup-style'
+import { SIGNUP_BUTTON_CLASS, SIGNUP_TITLE_CLASS } from './signup-style'
 import { WizardShell } from './WizardShell'
 
 type Props = {
+  /** Va en blanco: el degradé verde es solo del final del alta. */
   title: string
-  /** Tramo del título que lleva el degradé esmeralda (una o dos palabras que estén en `title`). */
-  accent?: string
   description?: string
   children: React.ReactNode
   /** Texto del botón principal. Default "Siguiente". */
@@ -35,6 +29,9 @@ type Props = {
   focusHeading?: boolean
 }
 
+/** Id del error de la pantalla: los campos lo nombran en `aria-describedby`. Hay una sola pantalla a la vez. */
+export const STEP_ERROR_ID = 'wizard-step-error'
+
 /**
  * Una pregunta por pantalla. Título grande, el control, y abajo "Atrás" y
  * "Siguiente". En el celular la barra de acciones queda fija abajo, con blancos
@@ -45,7 +42,6 @@ type Props = {
  */
 export function StepScreen({
   title,
-  accent,
   description,
   children,
   nextLabel = 'Siguiente',
@@ -62,8 +58,13 @@ export function StepScreen({
     if (focusHeading) headingRef.current?.focus()
   }, [focusHeading])
 
+  // El error va al final del contenido: en una pantalla larga del celular quedaba fuera de vista.
+  const errorRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [error])
+
   const backClass = cn(buttonVariants({ variant: 'ghost' }), SIGNUP_BUTTON_CLASS, 'shrink-0')
-  const parts = splitAccent(title, accent)
 
   return (
     <WizardShell>
@@ -76,22 +77,25 @@ export function StepScreen({
         className="pb-24 md:pb-0"
       >
         <h2 ref={headingRef} tabIndex={-1} className={SIGNUP_TITLE_CLASS}>
-          {parts.before}
-          {parts.accent && <span className={SIGNUP_ACCENT_CLASS}>{parts.accent}</span>}
-          {parts.after}
+          {title}
         </h2>
         {description && <p className="mt-2 text-base text-muted-foreground">{description}</p>}
 
         <div className="mt-7">{children}</div>
 
         {error && (
-          <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+          <p
+            ref={errorRef}
+            id={STEP_ERROR_ID}
+            role="alert"
+            className="mt-4 scroll-mb-28 text-sm text-red-600 dark:text-red-400"
+          >
             {error}
           </p>
         )}
 
         {(onNext || onBack || backHref) && (
-          <div data-hide-while-typing="" className={ACTION_BAR_CLASS}>
+          <div data-hide-while-typing="" data-action-bar="" className={ACTION_BAR_CLASS}>
             {onBack ? (
               <Button type="button" variant="ghost" className={backClass} onClick={onBack}>
                 Atrás

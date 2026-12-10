@@ -23,7 +23,7 @@ test.describe('onboarding', () => {
       await expect(page.getByRole('heading', { name: '¿Cómo se llama tu complejo?' })).toBeVisible({
         timeout: 15_000,
       })
-      await expect(page.getByText(/paso 1 de 4/i)).toBeVisible()
+      await expect(page.getByText(/paso 1 de 5/i)).toBeVisible()
       await expect(page.getByLabel(/nombre del complejo/i)).toBeVisible()
       await expect(page.getByLabel(/contraseña/i)).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Siguiente' })).toBeVisible()
@@ -47,16 +47,14 @@ test.describe('onboarding', () => {
       await expect(page.getByRole('heading', { name: '¿Qué canchas tenés?' })).toBeVisible({
         timeout: 15_000,
       })
-      await expect(page.getByText(/paso 2 de 4/i)).toBeVisible()
+      await expect(page.getByText(/paso 2 de 5/i)).toBeVisible()
     })
 
-    test('la última pantalla ofrece Google (recomendado) y email, y pide el celular', async ({
-      page,
-    }) => {
+    test('la última pantalla ofrece Google y el mail, y pide el celular', async ({ page }) => {
       await answerComplexQuestions(page, 'Complejo Cuenta')
       await expect(page.getByRole('button', { name: /continuar con google/i })).toBeVisible()
-      await expect(page.getByText('Recomendado · más rápido, sin contraseña')).toBeVisible()
-      await expect(page.getByRole('button', { name: /continuar con email/i })).toBeVisible()
+      await expect(page.getByText('Más rápido, sin contraseña.')).toBeVisible()
+      await expect(page.getByLabel('Tu email')).toBeVisible()
 
       // Sin celular no se abre Google.
       await page.getByRole('button', { name: /continuar con google/i }).click()
@@ -67,7 +65,7 @@ test.describe('onboarding', () => {
       await answerComplexQuestions(page, 'Complejo Login')
       const loginLink = page.getByRole('link', { name: /^ingresar$/i })
       await expect(loginLink).toBeVisible()
-      await expect(loginLink).toHaveAttribute('href', '/login')
+      await expect(loginLink).toHaveAttribute('href', '/login?next=%2Fregister%2Ffinalizar')
     })
 
     test('/register/finalizar sin borrador manda a empezar', async ({ page }) => {
@@ -166,19 +164,25 @@ test.describe('onboarding', () => {
       await expect(page.getByText('Un turno de 60 minutos: $20.000')).toBeVisible()
       await page.getByRole('button', { name: 'Siguiente' }).click()
 
-      // Paso 5: tres preguntas de un toque, cada opción avanza sola.
+      // Paso 5: las tres preguntas en una pantalla y un solo "Siguiente".
       await expect(page.getByText(/paso 5 de 5/i).first()).toBeVisible({ timeout: 10_000 })
+      await expect(page.getByRole('heading', { name: '¿Cómo trabajás?' })).toBeVisible()
       await page.getByRole('radio', { name: 'Por WhatsApp' }).click()
-      await expect(page.getByRole('heading', { name: /equipos que juegan fijo/i })).toBeVisible()
-      await page.getByRole('radio', { name: 'Sí' }).click()
-      await expect(page.getByRole('heading', { name: '¿Tenés buffet o kiosco?' })).toBeVisible()
-      await page.getByRole('radio', { name: 'No' }).click()
+      await page
+        .getByRole('radiogroup', { name: /equipos fijos/i })
+        .getByRole('radio', { name: 'Sí' })
+        .click()
+      await page
+        .getByRole('radiogroup', { name: /buffet o kiosco/i })
+        .getByRole('radio', { name: 'No' })
+        .click()
+      await page.getByRole('button', { name: 'Siguiente' }).click()
 
-      // Resumen: bloques con "Cambiar". Corrige el nombre y vuelve al resumen.
+      // Resumen: renglones con "Cambiar". Corrige el nombre y vuelve al resumen.
       await expect(page).toHaveURL(/\/onboarding\/resumen/, { timeout: 15_000 })
       await expect(page.getByRole('heading', { name: '¿Está todo bien?' })).toBeVisible()
       await expect(page.getByText('Complejo Wizard Borrador')).toBeVisible()
-      await page.getByRole('link', { name: 'Cambiar', exact: true }).first().click()
+      await page.getByRole('link', { name: 'Cambiar tu complejo' }).click()
       await expect(page).toHaveURL(/\/onboarding\/complejo/, { timeout: 10_000 })
       await expect(page.getByLabel(/nombre del complejo/i)).toHaveValue('Complejo Wizard Borrador')
 

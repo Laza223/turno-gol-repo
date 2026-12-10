@@ -42,6 +42,8 @@ export function SegmentedControl<T extends string>({
   disabled,
   variant,
   'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
 }: {
   /** `undefined` = ninguna elegida todavía (por ejemplo, el tema antes de hidratar). */
   value: T | undefined
@@ -58,6 +60,9 @@ export function SegmentedControl<T extends string>({
    */
   variant?: 'glass'
   'aria-label'?: string
+  /** Para nombrar el grupo con una pregunta que ya está en pantalla, en vez de repetirla. */
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
 }) {
   const glass = variant === 'glass'
   const index = options.findIndex((opt) => opt.value === value)
@@ -74,6 +79,8 @@ export function SegmentedControl<T extends string>({
       onValueChange={(v) => onValueChange(v as T)}
       disabled={disabled}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
       // Sin esto, el reset automático que React 19 le hace al form al terminar
       // una Server Action devuelve la selección al valor de montaje — el bug de
       // "Requerir seña" que volvía sola a "Sin seña". Ver radix-form-detach.ts:

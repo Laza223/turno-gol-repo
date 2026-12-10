@@ -97,21 +97,25 @@ export function useSignupDraft(): { ready: boolean; draft: SignupDraftData } {
 export type SignupScreen =
   'complejo' | 'canchas' | 'horarios' | 'precios' | 'tu-complejo' | 'cuenta'
 
-/** Orden de las pantallas y a cuál de los 4 tramos de la barra pertenece cada una. */
-export const SIGNUP_SCREENS: readonly { id: SignupScreen; segment: 0 | 1 | 2 | 3 }[] = [
+/**
+ * Orden de las pantallas y a cuál de los 5 tramos de la barra pertenece cada una. La
+ * cuenta tiene su tramo: "Último paso" recién se dice cuando de verdad es el último.
+ */
+export const SIGNUP_SCREENS: readonly { id: SignupScreen; segment: 0 | 1 | 2 | 3 | 4 }[] = [
   { id: 'complejo', segment: 0 },
   { id: 'canchas', segment: 1 },
   { id: 'horarios', segment: 2 },
   { id: 'precios', segment: 2 },
   { id: 'tu-complejo', segment: 3 },
-  { id: 'cuenta', segment: 3 },
+  { id: 'cuenta', segment: 4 },
 ]
 
 export const SIGNUP_SEGMENTS = [
   'Tu complejo',
   'Canchas',
   'Horarios y precios',
-  'Último paso',
+  'Tu día a día',
+  'Tu cuenta',
 ] as const
 
 /**

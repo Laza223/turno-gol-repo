@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import type { AssignReferrerResult } from '../actions'
+import { Input } from '@/components/ui/input'
 
 /**
  * Firma de `assignReferrerAction` (../actions). Entra por PROP, no por import:
@@ -50,13 +51,15 @@ export function AssignReferrerPanel({ tenantId, initialReferrerName, action }: P
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           type="text"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="Código o link /r/…"
           aria-label="Código o link de referidos"
-          className="h-8 w-48 rounded-md border border-border bg-card px-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="w-56"
         />
         <button
           type="button"

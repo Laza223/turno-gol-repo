@@ -5,13 +5,18 @@ import { CalendarBlankIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MonthGrid } from '@/components/ui/month-grid'
+import { artTodayStr, firstAllowedDay } from '@/shared/dates/art'
 
 type Props = {
   id?: string
   value: string // YYYY-MM-DD
   onChange: (value: string) => void
   min?: string // YYYY-MM-DD
+  max?: string // YYYY-MM-DD
   allowedDayOfWeek?: number // 0=Domingo, 1=Lunes, ..., 6=Sábado
+  /** Un dato obligatorio no se puede dejar vacío: sin la X ni "Borrar". Default true. */
+  clearable?: boolean
+  disabled?: boolean
   placeholder?: string
   className?: string
   'aria-invalid'?: boolean
@@ -23,13 +28,19 @@ export default function DatePicker({
   value,
   onChange,
   min,
+  max,
   allowedDayOfWeek,
+  clearable = true,
+  disabled = false,
   placeholder = 'Seleccionar fecha',
   className,
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
 }: Props) {
   const [open, setOpen] = useState(false)
+  // El día que pone el botón "Hoy": se calcula al abrir (no al renderizar: leer el reloj en el
+  // render no es puro) y puede ser null si ningún día cercano es elegible.
+  const [todayPick, setTodayPick] = useState<string | null>(null)
 
   function selectDay(dateStr: string) {
     onChange(dateStr)
@@ -42,9 +53,10 @@ export default function DatePicker({
     return `${d}/${m}/${y}`
   }, [value])
 
-  // Deshabilitar días menores que 'min' o que no coincidan con allowedDayOfWeek (0=Domingo, 1=Lunes, etc.)
+  // Deshabilitar días fuera de [min, max] o que no coincidan con allowedDayOfWeek (0=Domingo, 1=Lunes, etc.)
   const isDateDisabled = (dateStr: string) => {
     if (min && dateStr < min) return true
+    if (max && dateStr > max) return true
     if (allowedDayOfWeek !== undefined && allowedDayOfWeek !== null && allowedDayOfWeek >= 0) {
       const [y, m, d] = dateStr.split('-').map(Number)
       if (new Date(y, m - 1, d).getDay() !== allowedDayOfWeek) return true
@@ -53,19 +65,32 @@ export default function DatePicker({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        // "Hoy" es el día de Argentina (no el del aparato) y respeta mínimo, máximo y día fijo:
+        // el primero elegible desde hoy. Si hoy no se puede, el botón queda apagado.
+        if (next) {
+          const from = min && artTodayStr() < min ? min : artTodayStr()
+          const pick = firstAllowedDay(from, (d) => !isDateDisabled(d), 7)
+          setTodayPick(pick)
+        }
+      }}
+    >
       <div className="relative w-full">
         <PopoverTrigger asChild>
           <button
             type="button"
             id={id}
+            disabled={disabled}
             // `aria-invalid` no vale en un botón (jsx-a11y): el rojo sale de `data-invalid` y el
             // lector de pantalla lee el error por `aria-describedby`.
             data-invalid={ariaInvalid || undefined}
             aria-describedby={ariaDescribedBy}
             className={cn(
               // La caja de un campo del panel (formularios, 2026-12-04): blanca, 44/40 px, esquina de 8 px.
-              'h-11 w-full rounded-lg border border-input bg-card text-base text-foreground text-left flex items-center justify-between transition-colors md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring data-invalid:border-destructive',
+              'h-11 w-full rounded-lg border border-input bg-card text-base text-foreground text-left flex items-center justify-between transition-colors md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring data-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50',
               className,
               // Paddings de íconos: pr-8 (no 10) para que "dd/mm/aaaa" quepa en
               // columnas angostas de mobile sin truncar (§13.5).
@@ -84,7 +109,7 @@ export default function DatePicker({
         </PopoverTrigger>
         {/* Fuera del trigger: <button> dentro de <button> es HTML inválido y
             rompía la hidratación (el "1 error" del dev overlay en la landing). */}
-        {value && (
+        {value && clearable && !disabled && (
           <button
             type="button"
             onClick={() => onChange('')}
@@ -108,44 +133,31 @@ export default function DatePicker({
           <MonthGrid value={value} onSelect={selectDay} isDisabled={isDateDisabled} />
 
           {/* Acciones del pie */}
-          <div className="flex items-center justify-between border-t border-border/40 mt-3 pt-3">
+          <div
+            className={cn(
+              'flex items-center border-t border-border/40 mt-3 pt-3',
+              clearable ? 'justify-between' : 'justify-end',
+            )}
+          >
+            {clearable && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange('')
+                  setOpen(false)
+                }}
+                className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
+              >
+                Borrar
+              </button>
+            )}
             <button
               type="button"
+              disabled={todayPick == null}
               onClick={() => {
-                onChange('')
-                setOpen(false)
+                if (todayPick) selectDay(todayPick)
               }}
-              className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
-            >
-              Borrar
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const today = new Date()
-                let y = today.getFullYear()
-                let m = today.getMonth()
-                let d = today.getDate()
-
-                if (
-                  allowedDayOfWeek !== undefined &&
-                  allowedDayOfWeek !== null &&
-                  allowedDayOfWeek >= 0
-                ) {
-                  const target = new Date(y, m, d)
-                  while (target.getDay() !== allowedDayOfWeek) {
-                    target.setDate(target.getDate() + 1)
-                  }
-                  y = target.getFullYear()
-                  m = target.getMonth()
-                  d = target.getDate()
-                }
-
-                const formatted = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-                onChange(formatted)
-                setOpen(false)
-              }}
-              className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-primary hover:underline"
+              className="min-h-11 md:min-h-8 px-3 text-sm md:text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
             >
               Hoy
             </button>

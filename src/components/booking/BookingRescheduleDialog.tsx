@@ -15,7 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import DatePicker from '@/components/ui/date-picker'
+import { FIELD_BOX } from '@/components/ui/form-field'
 import { Label } from '@/components/ui/label'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -253,32 +256,29 @@ export function BookingRescheduleDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="reschedule-court">Cancha</Label>
-              <select
+              <SelectMenu
                 id="reschedule-court"
                 value={courtId}
-                onChange={(e) => changeCourt(e.target.value)}
+                onChange={changeCourt}
                 disabled={isPending}
-                className="h-11 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10"
-              >
-                {selectableCourts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                className={FIELD_BOX}
+                options={selectableCourts.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="reschedule-date">Día</Label>
-              <input
+              <DatePicker
                 id="reschedule-date"
-                type="date"
                 value={date}
                 min={range?.minDate}
                 max={range?.maxDate}
-                onChange={(e) => changeDate(e.target.value)}
+                // El día es obligatorio: sin "Borrar" ni X, y una fecha vacía nunca llega a pedir horarios.
+                clearable={false}
+                onChange={(v) => {
+                  if (v) changeDate(v)
+                }}
                 disabled={isPending}
-                className="h-11 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10"
               />
             </div>
           </div>

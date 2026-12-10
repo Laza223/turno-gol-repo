@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react'
 import { CaretDownIcon, MoonIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { FormField, FormSection } from '@/components/ui/form-field'
@@ -201,12 +202,10 @@ function DayRow({
             tocable mide 44 px de alto. aria-label en el input sigue siendo el nombre accesible
             (gana sobre el texto del label), sin anuncio duplicado. */}
         <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={!closed}
             onChange={(e) => onToggle(e.target.checked)}
             aria-label={`${label} abierto`}
-            className="h-4 w-4 shrink-0 cursor-pointer rounded border-border text-emerald-600 accent-emerald-600"
           />
           <DayLabel
             label={label}

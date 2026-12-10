@@ -11,6 +11,7 @@ import type {
 import type { SearchAbonadoPlayersActionResult } from '../actions'
 import type { PlayerSearchResult } from '@/modules/players/player-search.service'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { PhoneInput } from '@/components/ui/phone-input'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
@@ -657,7 +658,7 @@ export default function AbonadoForm({
                     lector de pantalla anunciaba "Nombre y apellido, requerido"
                     sin decir de quién. `htmlFor`/`id` como los otros seis. */}
                 <FormField label="Cliente" htmlFor="contactName">
-                  <input
+                  <Input
                     id="contactName"
                     name="contactName"
                     required
@@ -683,7 +684,6 @@ export default function AbonadoForm({
                         ? 'abonadoPlayerSearchResults'
                         : undefined
                     }
-                    className={`${fieldBase} px-3.5 placeholder:text-muted-foreground/60`}
                   />
                   {playerId && (
                     <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">

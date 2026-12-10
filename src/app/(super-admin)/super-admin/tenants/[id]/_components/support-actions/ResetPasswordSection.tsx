@@ -2,15 +2,10 @@
 
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Input } from '@/components/ui/input'
 import { SectionCard } from './SectionCard'
 import { FeedbackText } from './FeedbackText'
-import {
-  inputCls,
-  primaryBtn,
-  type Feedback,
-  type RunAction,
-  type SupportAction,
-} from './constants'
+import { primaryBtn, type Feedback, type RunAction, type SupportAction } from './constants'
 
 type Props = {
   tenantId: string
@@ -35,14 +30,16 @@ export function ResetPasswordSection({ tenantId, pending, run, action }: Props) 
           <label htmlFor="reset-email" className="text-sm font-medium text-foreground">
             Email del staff
           </label>
-          <input
+          <Input
             id="reset-email"
             type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             value={resetEmail}
             onChange={(e) => setResetEmail(e.target.value)}
             placeholder="staff@complejo.com"
-            autoComplete="off"
-            className={`${inputCls} w-64`}
+            className="w-64"
           />
           <button
             type="button"

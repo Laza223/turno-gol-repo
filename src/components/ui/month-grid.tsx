@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { capitalizeFirst } from '@/lib/format'
+import { artTodayStr } from '@/shared/dates/art'
 
 const MONTH_NAMES = [
   'enero',
@@ -24,16 +25,16 @@ const MONTH_NAMES = [
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
 /**
- * Primer día del mes de un `YYYY-MM-DD`, o del mes en curso si no hay valor.
- * Fuera del componente: adentro sería una lectura del reloj en scope de render.
+ * Primer día del mes de un `YYYY-MM-DD`, o del mes en curso (en Argentina, no el del aparato) si
+ * no hay valor. Fuera del componente: adentro sería una lectura del reloj en scope de render.
  */
 function monthStartOf(value: string | undefined): Date {
   if (value) {
     const [y, m] = value.split('-').map(Number)
     return new Date(y, m - 1, 1)
   }
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), 1)
+  const [y, m] = artTodayStr().split('-').map(Number)
+  return new Date(y, m - 1, 1)
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')

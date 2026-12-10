@@ -155,3 +155,28 @@ describe('GET /api/public/search — contrato de salida', () => {
     expect(body.results[0].id).toBe(TENANT_A)
   })
 })
+
+describe('GET /api/public/search — parámetros numéricos vacíos', () => {
+  // `?lat=&lng=` llega como '' y `z.coerce.number()` lo lee como 0: el buscador calculaba la
+  // distancia hasta el punto (0, 0), en pleno Golfo de Guinea, y `?maxPrice=` pasaba a "gratis".
+  it('un valor vacío es "sin filtro", no un cero', async () => {
+    const res = await GET(req('?lat=&lng=&minPrice=&maxPrice=&limit=&offset='))
+    expect(res.status).toBe(200)
+    const arg = searchMock.mock.calls[0]![0]
+    expect(arg.lat).toBeUndefined()
+    expect(arg.lng).toBeUndefined()
+    expect(arg.minPriceCents).toBeUndefined()
+    expect(arg.maxPriceCents).toBeUndefined()
+    // limit y offset vuelven a su valor por defecto.
+    expect(arg.limit).toBe(20)
+    expect(arg.offset).toBe(0)
+  })
+
+  it('un cero escrito de verdad sigue valiendo cero', async () => {
+    await GET(req('?lat=0&lng=0&maxPrice=0'))
+    const arg = searchMock.mock.calls[0]![0]
+    expect(arg.lat).toBe(0)
+    expect(arg.lng).toBe(0)
+    expect(arg.maxPriceCents).toBe(0)
+  })
+})

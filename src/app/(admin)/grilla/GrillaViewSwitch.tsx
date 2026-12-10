@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 import { addDays } from '@/lib/booking/grid-cells'
 import { weekDays } from '@/lib/booking/week-grid'
@@ -54,19 +55,17 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
   const router = useRouter()
   if (view !== 'week') return null
 
-  const courtSelect = (
-    <select
+  // Se dibuja dos veces (la barra de arriba en escritorio y la fila del celular): el `id` no se repite.
+  const courtSelect = (id: string) => (
+    <SelectMenu
+      id={id}
       aria-label="Cancha"
       value={courtId}
-      onChange={(e) => router.push(weekHref(date, e.target.value))}
-      className="h-9 min-w-28 max-w-44 shrink-0 rounded-lg border border-border bg-card px-2 text-sm font-medium text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {courts.map((c) => (
-        <option key={c.id} value={c.id}>
-          {c.name}
-        </option>
-      ))}
-    </select>
+      onChange={(next) => router.push(weekHref(date, next))}
+      // 44 px en el teléfono, 36 con mouse (la barra de arriba es baja).
+      className="h-11 w-auto min-w-28 max-w-44 shrink-0 rounded-lg bg-card pl-3 pr-8 text-sm font-medium md:h-9"
+      options={courts.map((c) => ({ value: c.id, label: c.name }))}
+    />
   )
 
   const weekNav = (
@@ -101,13 +100,13 @@ export function GrillaViewSwitch({ view, date, courtId, courts }: Props) {
     <>
       <AdminHeaderSlot>
         <div className="hidden min-w-0 items-center gap-2 lg:flex">
-          {courtSelect}
+          {courtSelect('grilla-court-barra')}
           {weekNav}
         </div>
       </AdminHeaderSlot>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 lg:hidden">
-        {courtSelect}
+        {courtSelect('grilla-court')}
         {weekNav}
       </div>
     </>

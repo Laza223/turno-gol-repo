@@ -1,7 +1,8 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import { selectClass } from './styles'
+import { FIELD_BOX } from '@/components/ui/form-field'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { durationHours } from './time-options'
 
 /**
@@ -31,33 +32,26 @@ export function TimeRangeRow({
       <label htmlFor={`${idBase}-start`} className="shrink-0 text-sm text-foreground">
         Desde
       </label>
-      <select
+      <SelectMenu
         id={`${idBase}-start`}
-        className={cn(selectClass, 'w-[5.75rem] shrink-0 px-2.5 sm:w-28 sm:px-3')}
+        className={cn(FIELD_BOX, 'w-[6.25rem] shrink-0 pl-3 pr-7 tabular-nums sm:w-28')}
         value={timeStart}
-        onChange={(e) => onStartChange(e.target.value)}
-      >
-        {startOptions.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
+        onChange={onStartChange}
+        options={startOptions.map((t) => ({ value: t, label: t }))}
+      />
       <label htmlFor={`${idBase}-end`} className="shrink-0 text-sm text-foreground">
         hasta
       </label>
-      <select
+      <SelectMenu
         id={`${idBase}-end`}
-        className={cn(selectClass, 'min-w-0 flex-1 px-2.5 sm:px-3')}
+        className={cn(FIELD_BOX, 'min-w-0 flex-1 pl-3 pr-8 tabular-nums')}
         value={timeEnd}
-        onChange={(e) => onEndChange(e.target.value)}
-      >
-        {endOptions.map((t) => (
-          <option key={t} value={t}>
-            {t} · {durationHours(timeStart, t)} h
-          </option>
-        ))}
-      </select>
+        onChange={onEndChange}
+        options={endOptions.map((t) => ({
+          value: t,
+          label: `${t} · ${durationHours(timeStart, t)} h`,
+        }))}
+      />
     </div>
   )
 }

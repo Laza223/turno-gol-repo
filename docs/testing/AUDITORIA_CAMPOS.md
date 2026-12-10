@@ -86,6 +86,7 @@ No son deuda olvidada: cada uno tiene un motivo. Si el motivo deja de valer, se 
 | ------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Login, Recuperar contraseña (mail), Nueva contraseña (ver `crudo-input:email` / `dinamico`) | `<input>` suelto                          | Las pantallas de acceso tienen un sistema visual propio (botón propio, ver `.claude/rules/server-actions.md`). Ya cumplen los 16 px y el `autoComplete` correcto                       |
 | `AceptarTerminosForm`, `RivalCheckbox`, `SearchSheets` (casillas, radios y búsqueda)        | `<input>` suelto                          | Piel de vidrio del portal del jugador (`.pa-checkrow`, `GLASS_INPUT`): el primitivo del panel no combina. Hay guardas de 16 px propias en `tests/unit/mobile-field-font-size.test.tsx` |
+| `ClaimForm` (entrega al dueño, `/entrega/[token]`)                                          | `<input type="checkbox">`                 | Piel oscura del alta (`SIGNUP_INPUT_CLASS`): la casilla del panel usa fondo de tarjeta y no combina. Casilla de 24 px dentro de un rótulo de 44 px                                     |
 | `CalculadoraClavo` (`/precios`)                                                             | `<input type="text" inputMode="numeric">` | Piel del portal; el valor se vuelve número a mano                                                                                                                                      |
 | `LeaveReviewButton`                                                                         | `<textarea>`                              | Piel de vidrio del portal, con contador de 500 caracteres                                                                                                                              |
 | `ReservasHeaderBar`                                                                         | `<input type="search">`                   | Barra densa de escritorio (`lg:h-8`) con botón de limpiar adentro                                                                                                                      |
@@ -113,13 +114,20 @@ Se usa al crear o revisar un campo. Lo que dice **(iPhone)** no se puede probar 
 
 ## Qué se probó
 
-| Qué                           | Cómo                                                                                                                                                                                                                                           | Resultado |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Detector                      | `tests/unit/campos-guard.test.ts`: 11 pruebas (líneas base + qué ve el detector)                                                                                                                                                               | Verde     |
-| Cada dato mal de la tabla 1–9 | Un test por caso, que **falla sin el arreglo** (verificado antes de arreglar los de la tabla 1, 2 y 5): `integer-input`, `forms-keep-values-on-error`, `date-picker-hoy`, `public-search-route`, `phone-input`, `textarea-checkbox-primitives` | Verde     |
-| Formularios que cambiaron     | `booking-form-modal`, `abonado-edit-dialog`, `booking-edit-dialog` (adaptados a `SelectMenu` con `tests/helpers/select-menu.ts`)                                                                                                               | Verde     |
-| Formato, lint, tipos, knip    | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm knip`                                                                                                                                                                                | Ver el PR |
-| Storybook                     | Historias nuevas de `Textarea`, `Checkbox` e `IntegerInput`; las de los formularios cambiados                                                                                                                                                  | Ver el PR |
+El 9 y 10 de diciembre de 2026, sobre la rama de esta auditoría.
+
+| Qué                                  | Cómo                                                                                                                                               | Resultado                                                                                                                                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Formato, lint, tipos, knip           | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm knip`                                                                                    | Verdes                                                                                                                                                                         |
+| Suite unitaria completa              | `pnpm exec vitest run tests/unit src`                                                                                                              | 670 archivos y 8573 tests en verde                                                                                                                                             |
+| Detector y candado                   | `tests/unit/campos-guard.test.ts`                                                                                                                  | Verde                                                                                                                                                                          |
+| Datos mal (filas 1 a 5)              | `integer-input`, `forms-keep-values-on-error`, `date-picker-hoy`, `public-search-route`. Los de las filas 2 y 5 se vieron fallar antes del arreglo | Verdes                                                                                                                                                                         |
+| Formularios que cambiaron de control | `booking-form-modal`, `abonado-edit-dialog`, `booking-edit-dialog`, `phone-input`, `textarea-checkbox-primitives`                                  | Verdes                                                                                                                                                                         |
+| Storybook de las zonas tocadas       | Runner de Vitest con Chrome                                                                                                                        | 160 archivos y 764 pruebas en verde; 1 archivo que no se tocó no llegó a cargar. El CI corre todas                                                                             |
+| En navegador, 375 px, claro y oscuro | `Textarea`, `Checkbox` e `IntegerInput` en Storybook, midiendo lo dibujado                                                                         | Letra de 16 px; casilla de 20 px con rótulo de 44 px y borde de 7:1; borrar el número y escribir 8 deja 8                                                                      |
+| Revisión adversarial                 | Otro agente, sin el contexto de quien programó                                                                                                     | Sin errores de datos ni de plata. Se arreglaron un `id` repetido en la vista semana, un tilde corrido, la X de borrar en un calendario deshabilitado y dos huecos del detector |
+
+Quedó sin cambiar: en "Varias fechas" de un evento, el calendario abre siempre en el mes en curso; para un turno de otro mes hay que avanzar a mano.
 
 ## A probar en iPhone
 
@@ -132,19 +140,19 @@ Ningún navegador de escritorio reproduce estas cosas. Con la rama del PR desple
 5. **Teclado correcto.** En teléfono sale el teclado numérico con `+`; en mail sale el que tiene `@`; en cantidad de turnos y días, el numérico. Plata, el numérico con coma.
 6. **Casillas.** Tocar el texto al lado de la casilla la tilda (no solo el cuadradito). Probar en Facturación → "Dar de baja" y en Horarios.
 7. **Fotos.** Subir el logo desde la galería y desde la cámara: tiene que achicar y subir sin recargar.
+8. **Barras pegadas abajo.** Con el teclado abierto, que no tapen el campo que estás escribiendo: Canchas → editar una cancha (barra de guardar), vender en la cantina (barra de cobro), la reserva online (botón de confirmar) y la grilla con horarios seleccionados. Estas no se esconden solas al escribir (`data-hide-while-typing` lo tienen la barra de navegación, el encabezado y la barra del alta).
 
 ## Lo que esta auditoría NO cubre
 
-- **El teclado que sube las barras flotantes de arriba y abajo** (`data-hide-while-typing`, fondo de `html`/`body`): lo resuelve otra sesión. No se tocó.
+- **El teclado que sube las barras flotantes de arriba y abajo**: lo resolvió aparte el PR #699. No se tocó.
 - **Los íconos de autocompletado** (llave, tarjeta, ubicación): los pone el sistema operativo; no se pueden sacar.
 - **Torneos**: está detrás de un flag apagado.
-- **Las pantallas que arman campos a mano con `<div role="textbox">`** (no hay ninguna al día de hoy; el inventario no las vería).
-- **Otros elementos fijos que tapen un campo** (barras, banners, el botón de WhatsApp): ver el PR; no se encontró ninguno distinto de los que ya maneja la otra sesión.
-- **Regresión visual**: ninguna de las 10 fotos de `VISUAL_REGRESSION.md` pasa por un campo cambiado (los cambios están en modales, popovers y formularios que las fotos no abren). Si la corrida del PR dice otra cosa, se regeneran con el flujo de ese documento.
+- **Lo que el detector no puede ver**: un `className` armado con una constante o con `cn(...)` desde otra variable (si la constante trae `text-sm`, `fuente-menor-16` no lo nota), un `onChange={handler}` con el handler definido aparte (`numero-sin-borrador` solo mira lo que está escrito en el propio `onChange`) y los campos hechos con otro elemento (un `<div role="textbox">`). Hoy no hay ninguno de esos casos en el repo; si aparece uno, se amplía el detector y se agrega la prueba en `tests/unit/campos-guard.test.ts`.
+- **Las pantallas enteras con la app corriendo**: lo visual se miró en Storybook, componente por componente. No se recorrió la app con datos porque no había base local prendida.
 
-## Pendiente de decisión del dueño
+## El borde de los campos
 
-- **Borde de los campos del panel.** El borde de `Input` mide cerca de 1,5:1 contra la tarjeta; la regla de accesibilidad de contraste de controles (WCAG 1.4.11) pide 3:1. Las casillas nuevas ya cumplen. Subir el borde de todos los campos cambia el aspecto de todo el panel: es una decisión de diseño, no se tomó acá.
+El borde de `Input` mide cerca de 1,5:1 contra la tarjeta y la regla de contraste de controles (WCAG 1.4.11) pide 3:1. El dueño vio la comparación y decidió subirlo a 3:1. Va en un PR aparte (#705), porque cambia el aspecto de todo el panel y las fotos de regresión visual.
 
 ## Cómo agregar un campo nuevo sin romper la guarda
 

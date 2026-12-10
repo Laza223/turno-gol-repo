@@ -23,7 +23,9 @@ export const UnaPantalla: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: '¿Cómo trabajás?' })).toBeVisible()
-    await expect(canvas.getByRole('group', { name: '¿Cómo tomás los turnos hoy?' })).toBeVisible()
+    await expect(
+      canvas.getByRole('radiogroup', { name: '¿Cómo tomás los turnos hoy?' }),
+    ).toBeVisible()
     await userEvent.click(canvas.getByRole('radio', { name: 'En un cuaderno o planilla' }))
     await userEvent.click(yesNo(canvasElement, /equipos fijos/).getByRole('radio', { name: 'Sí' }))
     await userEvent.click(

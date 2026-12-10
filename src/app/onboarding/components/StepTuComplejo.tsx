@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { DeviceMobileIcon, NotePencilIcon, SparkleIcon } from '@phosphor-icons/react/ssr'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
 import type { WizardProfileInput } from '@/modules/onboarding/onboarding.schema'
 import { stepPath } from '@/modules/onboarding/onboarding.steps'
@@ -46,8 +47,9 @@ const toYesNo = (v: boolean | undefined): YesNo | null =>
  * tiene buffet (sin buffet, el panel no muestra la cantina). Antes eran tres pantallas
  * que avanzaban solas al tocar, justo antes de la cuenta, y un toque de más guardaba.
  *
- * Radios nativos y no `ChoiceCards`: acá elegir no avanza, así que las flechas pueden
- * cambiar la opción como en cualquier grupo de radios. Guarda recién con "Siguiente".
+ * `SegmentedControl` (grupo de radios de Radix) y no `ChoiceCards`: acá elegir no avanza,
+ * así que las flechas cambian la opción como en cualquier grupo de radios. Guarda recién
+ * con "Siguiente".
  * Diseño elegido el 2026-12-09 (.impeccable/mocks/2026-12-09-alta): cuatro opciones en
  * grilla y las dos de Sí o No en renglones, con el par a la derecha.
  */
@@ -125,10 +127,6 @@ export function StepTuComplejo({ initial, action, onBack, backHref }: Props) {
   )
 }
 
-/** Radio nativo invisible que cubre la opción entera: el toque cae en el radio mismo. */
-const RADIO_COVER =
-  'absolute inset-0 m-0 cursor-pointer appearance-none rounded-[inherit] opacity-0'
-
 /** Cuatro opciones en grilla de dos, con el ícono arriba y el mismo "elegido" que las canchas. */
 function RadioTiles<V extends string>({
   name,
@@ -143,52 +141,45 @@ function RadioTiles<V extends string>({
   value: V | null
   onChange: (value: V) => void
 }) {
+  const legendId = `${name}-question`
   return (
-    <fieldset>
-      <legend className="text-base font-semibold text-foreground">{legend}</legend>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {options.map((option) => {
-          const selected = option.value === value
-          return (
-            <label
-              key={option.value}
-              className={cn(
-                'relative flex min-h-[4.25rem] cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 text-sm font-medium leading-tight text-foreground transition-colors has-focus-visible:ring-2 has-focus-visible:ring-emerald-400',
-                selected ? 'signup-lit' : SIGNUP_IDLE_CLASS,
-              )}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={selected}
-                onChange={() => onChange(option.value)}
-                className={RADIO_COVER}
-              />
+    <div>
+      <p id={legendId} className="text-base font-semibold text-foreground">
+        {legend}
+      </p>
+      <SegmentedControl
+        aria-labelledby={legendId}
+        value={value ?? undefined}
+        onValueChange={onChange}
+        className="mt-3 grid grid-cols-2 gap-2"
+        options={options.map((option) => ({
+          value: option.value,
+          label: (
+            <>
               {option.icon && (
                 <span
                   aria-hidden
-                  className={cn(
-                    '[&_svg]:size-5',
-                    selected ? 'text-emerald-300' : 'text-muted-foreground',
-                  )}
+                  className="text-muted-foreground group-data-[state=checked]:text-emerald-300 [&_svg]:size-5"
                 >
                   {option.icon}
                 </span>
               )}
               <span>{option.label}</span>
-            </label>
+            </>
+          ),
+        }))}
+        itemClassName={(active) =>
+          cn(
+            'group flex min-h-[4.25rem] flex-col items-start justify-between gap-2 rounded-xl border p-3 text-left text-sm font-medium leading-tight text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400',
+            active ? 'signup-lit' : SIGNUP_IDLE_CLASS,
           )
-        })}
-      </div>
-    </fieldset>
+        }
+      />
+    </div>
   )
 }
 
-/**
- * Pregunta de Sí o No en un renglón: la pregunta a la izquierda y el par a la derecha.
- * `radiogroup` con nombre y ayuda (un `legend` no se puede poner al lado de las opciones).
- */
+/** Pregunta de Sí o No en un renglón: la pregunta a la izquierda y el par a la derecha. */
 function YesNoRow({
   name,
   question,
@@ -205,12 +196,7 @@ function YesNoRow({
   const questionId = `${name}-question`
   const hintId = `${name}-hint`
   return (
-    <div
-      role="radiogroup"
-      aria-labelledby={questionId}
-      aria-describedby={hintId}
-      className="flex items-center justify-between gap-3 border-b border-white/9 py-3.5"
-    >
+    <div className="flex items-center justify-between gap-3 border-b border-white/9 py-3.5">
       <div className="min-w-0">
         <p id={questionId} className="text-base font-semibold text-foreground">
           {question}
@@ -219,32 +205,20 @@ function YesNoRow({
           {hint}
         </p>
       </div>
-      <div className="flex shrink-0 gap-0.5 rounded-full border border-white/22 p-[3px]">
-        {YES_NO.map((option) => {
-          const selected = option.value === value
-          return (
-            <label
-              key={option.value}
-              className={cn(
-                'relative grid h-[42px] min-w-14 cursor-pointer place-items-center rounded-full border px-3 text-[15px] font-semibold transition-colors has-focus-visible:ring-2 has-focus-visible:ring-emerald-400',
-                selected
-                  ? 'signup-lit text-white'
-                  : 'border-transparent text-slate-300 hover:bg-white/6',
-              )}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={selected}
-                onChange={() => onChange(option.value)}
-                className={RADIO_COVER}
-              />
-              {option.label}
-            </label>
+      <SegmentedControl
+        aria-labelledby={questionId}
+        aria-describedby={hintId}
+        value={value ?? undefined}
+        onValueChange={onChange}
+        options={YES_NO}
+        className="flex shrink-0 gap-0.5 rounded-full border border-white/22 p-[3px]"
+        itemClassName={(active) =>
+          cn(
+            'grid h-[42px] min-w-14 place-items-center rounded-full border px-3 text-[15px] font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400',
+            active ? 'signup-lit text-white' : 'border-transparent text-slate-300 hover:bg-white/6',
           )
-        })}
-      </div>
+        }
+      />
     </div>
   )
 }

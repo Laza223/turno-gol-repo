@@ -92,7 +92,9 @@ export async function deleteFreshAdminTenants(
     await sql`DELETE FROM rival_participants WHERE tenant_id = ${tid}`
     await sql`DELETE FROM rival_alert_subscriptions WHERE tenant_id = ${tid}`
     await sql`DELETE FROM rival_matches WHERE tenant_id = ${tid}`
-    await deleteTenantMatchdayData(sql, tid)
+    // RIVAL Fase 1: las entradas y los miembros caen por CASCADE; partidos antes que Fijos (FK RESTRICT).
+    await sql`DELETE FROM rival_matchdays WHERE tenant_id = ${tid}`
+    await sql`DELETE FROM rival_fijos WHERE tenant_id = ${tid}`
     // payments.booking_id -> bookings.id es la pata inversa del FK circular que bookings
     // tiene con payments (004_isolated_tables.sql): hay que anularlo antes o el DELETE de
     // bookings viola payments_booking_id_fkey.

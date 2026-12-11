@@ -8,7 +8,6 @@ import { E2E_TEST_PASSWORD } from '../tests/e2e/_helpers/test-credentials'
 import {
   deleteFreshAdminTenants,
   deletePlayerMatchdayData,
-  deleteTenantMatchdayData,
 } from '../tests/e2e/_helpers/fresh-tenant-cleanup'
 
 // This script builds fixtures across MULTIPLE tenants/players in one flat
@@ -94,7 +93,9 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM rival_participants WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM rival_alert_subscriptions WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM rival_matches WHERE tenant_id = ${E2E.tenantId}`
-  await deleteTenantMatchdayData(sql, E2E.tenantId)
+  // RIVAL Fase 1: las entradas y los miembros caen por CASCADE; partidos antes que Fijos (FK RESTRICT).
+  await sql`DELETE FROM rival_matchdays WHERE tenant_id = ${E2E.tenantId}`
+  await sql`DELETE FROM rival_fijos WHERE tenant_id = ${E2E.tenantId}`
   await sql`UPDATE payments SET booking_id = NULL WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM bookings WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM booking_settlements WHERE tenant_id = ${E2E.tenantId}`
@@ -150,7 +151,9 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM rival_participants WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM rival_alert_subscriptions WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM rival_matches WHERE tenant_id = ${E2E.depositTenantId}`
-  await deleteTenantMatchdayData(sql, E2E.depositTenantId)
+  // RIVAL Fase 1: las entradas y los miembros caen por CASCADE; partidos antes que Fijos (FK RESTRICT).
+  await sql`DELETE FROM rival_matchdays WHERE tenant_id = ${E2E.depositTenantId}`
+  await sql`DELETE FROM rival_fijos WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`UPDATE payments SET booking_id = NULL WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM bookings WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM booking_settlements WHERE tenant_id = ${E2E.depositTenantId}`

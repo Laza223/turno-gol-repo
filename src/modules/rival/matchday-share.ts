@@ -64,6 +64,7 @@ export function buildPromotedMessage(
       : `Subieron ${promoted.slice(0, -1).join(', ')} y ${promoted.at(-1)} del banco.`
   return [
     `Me bajé del partido del ${whenOf(m.startsAt)} en ${m.tenantName}. ${who}`,
-    `Estamos ${m.startersCount}/${m.maxStarters}: ${url}`,
+    `Estamos ${m.startersCount}/${m.maxStarters}.`,
+    url,
   ].join('\n')
 }

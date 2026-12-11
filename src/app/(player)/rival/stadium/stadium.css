@@ -306,10 +306,12 @@
     }
   }
 
+  /* Ancho de la ficha: a 360 px entran 4 por fila sin pisarse; la cancha densa (5 y 6 por fila)
+     achica la caja y el apodo se corta con puntos suspensivos. */
   .rs-player {
     position: absolute;
-    width: 74px;
-    margin-left: -37px;
+    width: 64px;
+    margin-left: -32px;
     text-align: center;
   }
   .rs-chip {
@@ -327,6 +329,10 @@
     color: #dfe7e2;
     font-size: 15px;
     font-weight: 700;
+  }
+  .rs-pitch--dense .rs-player {
+    width: 48px;
+    margin-left: -24px;
   }
   .rs-pitch--dense .rs-chip {
     width: 34px;

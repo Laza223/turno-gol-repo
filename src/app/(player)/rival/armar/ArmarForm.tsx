@@ -80,7 +80,12 @@ export function ArmarForm({
 
   const [tenantId, setTenantId] = useState(options.tenants[0]?.id ?? '')
   const days = useMemo(() => daysBetween(today, lastDay), [today, lastDay])
-  const fijoDays = fijo ? days.filter((d) => isoWeekdayOf(d) === fijo.weekday) : days
+  // Hoy solo si la hora del Fijo todavía no pasó (si no, la base lo rechaza como vencido).
+  const fijoDays = fijo
+    ? days.filter(
+        (d) => isoWeekdayOf(d) === fijo.weekday && (d !== today || fijo.localTime > nowTime),
+      )
+    : days
   const [date, setDate] = useState(today)
   const [time, setTime] = useState('')
   const [format, setFormat] = useState<number>(booking?.format ?? 5)

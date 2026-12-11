@@ -120,9 +120,10 @@ export function MatchdayView(props: Props) {
     const timer = window.setTimeout(() => {
       dropUrlParam(props.intentParam)
       dropUrlParam('creado')
-      if (!props.autoJoinRole || !signedIn || match.myStatus || !canJoin) return
-      if (autoStarted.current) return
+      if (!props.autoJoinRole || !signedIn || autoStarted.current) return
       autoStarted.current = true
+      // Se marca aunque ya esté adentro: la cookie de Google sigue viva y, después de un "Me bajo",
+      // una recarga lo volvería a anotar sin que toque nada.
       const key = `${AUTO_JOIN_PREFIX}${code}`
       try {
         if (window.sessionStorage.getItem(key) !== null) return
@@ -130,6 +131,7 @@ export function MatchdayView(props: Props) {
       } catch {
         // Sin sessionStorage (modo privado): queda el guard del ref.
       }
+      if (match.myStatus || !canJoin) return
       join(props.autoJoinRole)
     }, 0)
     return () => window.clearTimeout(timer)

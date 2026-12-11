@@ -53,7 +53,7 @@ describe('texto para el grupo', () => {
 describe('"Subió X del banco"', () => {
   it('uno o varios', () => {
     expect(buildPromotedMessage({ ...base, startersCount: 10 }, ['Juampi'], URL_)).toBe(
-      `Me bajé del partido del Martes 21:00 en Complejo Norte. Subió Juampi del banco.\nEstamos 10/10: ${URL_}`,
+      `Me bajé del partido del Martes 21:00 en Complejo Norte. Subió Juampi del banco.\nEstamos 10/10.\n${URL_}`,
     )
     expect(buildPromotedMessage(base, ['Juampi', 'Fede', 'Rahul'], URL_)).toContain(
       'Subieron Juampi, Fede y Rahul del banco.',

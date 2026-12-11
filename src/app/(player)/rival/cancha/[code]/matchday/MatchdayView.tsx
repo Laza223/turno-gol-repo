@@ -22,7 +22,7 @@ import type {
   LeaveMatchdayAction,
 } from '../../../matchday-actions'
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
-import { dropUrlParam } from '../drop-url-param'
+import { dropUrlParam } from '../../../p/[code]/drop-url-param'
 import { anonStarters, BenchCard, Pitch, StartersList } from './MatchdayRoster'
 import { CancelSheet, PromotedSheet, ShareSheet } from './MatchdaySheets'
 

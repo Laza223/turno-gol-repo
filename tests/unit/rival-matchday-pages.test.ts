@@ -68,9 +68,9 @@ vi.mock('@/app/(player)/rival/stadium/stadium-font', () => ({
 
 import ArmarPage from '@/app/(player)/rival/armar/page'
 import NuevoPartidoPage from '@/app/(player)/rival/nuevo/page'
-import RivalMatchPage from '@/app/(player)/rival/p/[code]/page'
-import { MatchdayPage } from '@/app/(player)/rival/p/[code]/matchday/MatchdayPage'
-import { MatchdayUnavailable } from '@/app/(player)/rival/p/[code]/matchday/MatchdayUnavailable'
+import RivalCanchaPage from '@/app/(player)/rival/cancha/[code]/page'
+import { MatchdayPage } from '@/app/(player)/rival/cancha/[code]/matchday/MatchdayPage'
+import { MatchdayUnavailable } from '@/app/(player)/rival/cancha/[code]/matchday/MatchdayUnavailable'
 
 const PLAYER = { type: 'player', playerId: 'p-1', email: 'alguien@example.com' }
 const CODE = 'K7M2PQRSTVWX'
@@ -181,12 +181,17 @@ describe('/rival/nuevo', () => {
 })
 
 describe('/rival/p/[code] con código de 12', () => {
-  it('despacha a La cancha (el de 10 sigue en v1)', async () => {
-    const el = (await RivalMatchPage({
-      params: Promise.resolve({ code: CODE }),
-      searchParams: Promise.resolve({}),
-    })) as { type: unknown }
+  const cancha = () =>
+    RivalCanchaPage({ params: Promise.resolve({ code: CODE }), searchParams: Promise.resolve({}) })
+
+  it('la ruta reescrita dibuja La cancha', async () => {
+    const el = (await cancha()) as { type: unknown }
     expect(el.type).toBe(MatchdayPage)
+  })
+
+  it('con el flag `rival` apagado, 404 (como v1)', async () => {
+    mocks.isRivalEnabled.mockResolvedValue(false)
+    await expect(cancha()).rejects.toThrow('NOT_FOUND')
   })
 
   it('lista vacía: "no disponible" sin consultar el partido', async () => {

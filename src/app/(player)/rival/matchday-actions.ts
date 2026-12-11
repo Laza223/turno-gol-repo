@@ -46,6 +46,12 @@ type Result<T extends object = Record<never, never>> = ActionResult<T> | Failure
 
 type Guarded = { playerId: string; email: string }
 
+/**
+ * La ruta de verdad de La cancha: `/rival/p/<12>` se reescribe a `/rival/cancha/<12>`
+ * (`next.config.ts`) y `revalidatePath` pide el destino del rewrite, no la URL del navegador.
+ */
+const matchdayRoute = (code: string) => `/rival/cancha/${code}`
+
 async function guard(policy: PolicyName): Promise<Guarded | Failure> {
   if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
@@ -77,7 +83,7 @@ function failure(err: unknown, code?: string): Failure {
   else if (err.code === 'rival_limit_active') out.code = 'limit'
   else if (STALE.has(err.code)) {
     out.code = 'stale'
-    if (code) revalidatePath(`/rival/p/${code}`)
+    if (code) revalidatePath(matchdayRoute(code))
   }
   return out
 }
@@ -126,7 +132,7 @@ export async function acceptCardAction(nickname: string): Promise<Result> {
 /** Gasta el intento de "Voy" (cookie de Google) y refresca La cancha. */
 async function afterJoin(code: string): Promise<void> {
   await clearRivalIntentCookie()
-  revalidatePath(`/rival/p/${code}`)
+  revalidatePath(matchdayRoute(code))
 }
 
 /** "Voy" como jugador o arquero. Idempotente: tocarlo estando adentro no cambia nada. */
@@ -182,7 +188,7 @@ export async function leaveMatchdayAction(code: string): Promise<Result<LeaveRes
   if (!c.success) return notFound()
   try {
     const res = await leaveMatchday(g.playerId, c.data)
-    revalidatePath(`/rival/p/${c.data}`)
+    revalidatePath(matchdayRoute(c.data))
     return { success: true, ...res }
   } catch (err) {
     return failure(err, c.data)
@@ -200,7 +206,7 @@ export async function cancelMatchdayAction(code: string): Promise<Result> {
   } catch (err) {
     return failure(err, c.data)
   }
-  revalidatePath(`/rival/p/${c.data}`)
+  revalidatePath(matchdayRoute(c.data))
   return { success: true }
 }
 

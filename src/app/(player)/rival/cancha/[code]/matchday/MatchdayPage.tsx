@@ -19,8 +19,11 @@ import {
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../../stadium/stadium-font'
-import { sendRivalMagicLinkAction, startGoogleLoginFromRivalAction } from '../login-actions'
-import { readRivalIntent } from '../rival-intent.server'
+import {
+  sendRivalMagicLinkAction,
+  startGoogleLoginFromRivalAction,
+} from '../../../p/[code]/login-actions'
+import { readRivalIntent } from '../../../p/[code]/rival-intent.server'
 import { MatchdayUnavailable } from './MatchdayUnavailable'
 import { MatchdayView } from './MatchdayView'
 

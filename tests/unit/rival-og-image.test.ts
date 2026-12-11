@@ -17,11 +17,19 @@ afterAll(() => {
 
 const mocks = vi.hoisted(() => ({
   enabled: vi.fn<() => Promise<boolean>>(),
+  matchdayEnabled: vi.fn<() => Promise<boolean>>(),
   getPublicMatch: vi.fn(),
+  getMatchdayPublic: vi.fn(),
 }))
 
-vi.mock('@/modules/rival/rival.flags', () => ({ isRivalEnabled: mocks.enabled }))
+vi.mock('@/modules/rival/rival.flags', () => ({
+  isRivalEnabled: mocks.enabled,
+  isMatchdayEnabled: mocks.matchdayEnabled,
+}))
 vi.mock('@/modules/rival/rival.service', () => ({ getPublicMatch: mocks.getPublicMatch }))
+vi.mock('@/modules/rival/matchday.service', () => ({
+  getMatchdayPublic: mocks.getMatchdayPublic,
+}))
 
 import Image, { contentType, size } from '@/app/(player)/rival/p/[code]/opengraph-image'
 
@@ -54,6 +62,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.enabled.mockResolvedValue(true)
   mocks.getPublicMatch.mockResolvedValue(MATCH)
+  mocks.matchdayEnabled.mockResolvedValue(true)
+  mocks.getMatchdayPublic.mockResolvedValue(MATCH)
 })
 
 describe('opengraph-image de /rival/p/[code]', () => {
@@ -110,12 +120,44 @@ describe('opengraph-image de /rival/p/[code]', () => {
     TIMEOUT,
   )
 
+  // RIVAL Fase 1: el código de 12 símbolos lee el partido nuevo, siempre sin sesión.
+  const MD_CODE = 'K7M2PQRSTVWX'
+
+  it(
+    'código de 12: lee el partido nuevo sin sesión (sin personas) y no toca v1',
+    async () => {
+      const generic = await render('ABC234').then(() => {
+        mocks.getPublicMatch.mockResolvedValue(null)
+        return render('ABC234')
+      })
+      const img = await render(MD_CODE)
+      expectPng(img)
+      expect(img.equals(generic)).toBe(false)
+      expect(mocks.getMatchdayPublic).toHaveBeenCalledWith(MD_CODE, null)
+      expect(mocks.getPublicMatch).not.toHaveBeenCalledWith(MD_CODE)
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'código de 12 con la lista de emails vacía: imagen genérica sin consultar el partido',
+    async () => {
+      mocks.getPublicMatch.mockResolvedValue(null)
+      const generic = await render('ABC234')
+      mocks.matchdayEnabled.mockResolvedValue(false)
+      const img = await render(MD_CODE)
+      expect(img.equals(generic)).toBe(true)
+      expect(mocks.getMatchdayPublic).not.toHaveBeenCalled()
+    },
+    TIMEOUT,
+  )
+
   it('no sale a la red y no lleva contador (WhatsApp cachea la vista previa)', async () => {
     const src = readFileSync(
       resolve(__dirname, '../../src/app/(player)/rival/p/[code]/opengraph-image.tsx'),
       'utf8',
     )
-    expect(src).not.toMatch(/confirmedCount|capacity|filledAt/)
+    expect(src).not.toMatch(/confirmedCount|capacity|filledAt|startersCount|benchCount/)
     expect(globalThis.fetch).toBeUndefined()
   })
 })

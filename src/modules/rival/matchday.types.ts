@@ -73,7 +73,7 @@ export type ArmarBooking = {
 }
 
 /** Un complejo donde se puede armar sin turno. */
-export type ArmarTenant = {
+type ArmarTenant = {
   id: string
   name: string
   city: string

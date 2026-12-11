@@ -1,6 +1,8 @@
 import { ImageResponse } from 'next/og'
 import { capitalizeFirst, formatDayHeader } from '@/lib/format'
-import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { isMatchdayCode } from '@/modules/rival/matchday.schema'
+import { getMatchdayPublic } from '@/modules/rival/matchday.service'
+import { isMatchdayEnabled, isRivalEnabled } from '@/modules/rival/rival.flags'
 import { artTimeOf } from '@/modules/rival/rival-display'
 import { getPublicMatch } from '@/modules/rival/rival.service'
 import { sanitizeName } from '@/modules/tenants/story-summary'
@@ -23,9 +25,15 @@ const BACKGROUND = 'linear-gradient(135deg, #059669 0%, #047857 100%)'
  */
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
-  const found = (await isRivalEnabled().catch(() => false))
-    ? await getPublicMatch(code).catch(() => null)
-    : null
+  const found = isMatchdayCode(code)
+    ? // RIVAL Fase 1 (12 símbolos): misma regla, sin sesión (la base no devuelve personas). Con la
+      // lista de emails vacía, la imagen genérica.
+      (await isMatchdayEnabled().catch(() => false))
+      ? await getMatchdayPublic(code, null).catch(() => null)
+      : null
+    : (await isRivalEnabled().catch(() => false))
+      ? await getPublicMatch(code).catch(() => null)
+      : null
   // Un partido cancelado o ya jugado no se anuncia: imagen genérica, igual que si no existiera.
   const match = found && found.status === 'open' && found.startsAt > new Date() ? found : null
 

@@ -211,4 +211,3 @@ export type JoinMatchdayAction = typeof joinMatchdayAction
 export type AcceptCardAndJoinAction = typeof acceptCardAndJoinAction
 export type LeaveMatchdayAction = typeof leaveMatchdayAction
 export type CancelMatchdayAction = typeof cancelMatchdayAction
-export type MatchdayActionResult<T extends object = Record<never, never>> = Result<T>

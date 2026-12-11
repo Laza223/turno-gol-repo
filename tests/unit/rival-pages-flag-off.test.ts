@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
   peekAlertUnsub: vi.fn(),
 }))
 
+// La página del link carga la fuente de Dark Stadium (RIVAL Fase 1): next/font necesita el build.
+vi.mock('next/font/google', () => ({
+  Barlow_Condensed: () => ({ variable: '--font-barlow-condensed', className: 'barlow' }),
+}))
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
     throw new Error('NOT_FOUND')

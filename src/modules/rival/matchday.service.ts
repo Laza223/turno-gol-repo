@@ -1,12 +1,12 @@
 import { and, eq, gt, sql } from 'drizzle-orm'
 import { publicTenantVisibilityConds } from '@/modules/tenants/search.service'
 import { artTodayStr } from '@/shared/dates/art'
-import { artDateOf, artDayRangeUtc } from '@/shared/time/art-date'
+import { artDayRangeUtc } from '@/shared/time/art-date'
 import { getDb, withPlayerContext, type DbTx } from '@/shared/db/client'
 import { bookings, courts, players, tenants } from '@/shared/db/schema'
 import { uuid } from '@/shared/validation/primitives'
+import { isFijoSlot } from './matchday-display'
 import { mapRivalDbError, RivalError } from './rival.errors'
-import { artTimeOf } from './rival-display'
 import { scheduleRivalMail } from './rival-mail.service'
 import { listEligibleTenants } from './rival.service'
 import { rivalLastStartDay } from './rival-window'
@@ -162,17 +162,6 @@ async function readMyFijos(tx: DbTx): Promise<MyFijo[]> {
     localTime: String(r.local_time).slice(0, 5),
     role: r.role === 'admin' ? 'admin' : 'member',
   }))
-}
-
-/** Día ISO (1 = lunes … 7 = domingo) de un instante, en hora argentina. */
-function artIsoWeekday(d: Date): number {
-  const day = new Date(`${artDateOf(d)}T12:00:00Z`).getUTCDay()
-  return day === 0 ? 7 : day
-}
-
-/** ¿El instante cae en el día y la hora del Fijo (ART)? */
-export function isFijoSlot(fijo: Pick<MyFijo, 'weekday' | 'localTime'>, startsAt: Date): boolean {
-  return artIsoWeekday(startsAt) === fijo.weekday && artTimeOf(startsAt) === fijo.localTime
 }
 
 /** Reserva propia, confirmada y futura, con su cancha y complejo. `null` si no cumple. */

@@ -18,7 +18,7 @@ export function isMatchdayCode(code: string): boolean {
 }
 
 /** Jugador o arquero (`rival_matchday_entries.role`). */
-export const MATCHDAY_ROLES = ['field', 'goalkeeper'] as const
+const MATCHDAY_ROLES = ['field', 'goalkeeper'] as const
 export type MatchdayRole = (typeof MATCHDAY_ROLES)[number]
 export const matchdayRoleSchema = z.enum(MATCHDAY_ROLES)
 

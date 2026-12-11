@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { absoluteUrl } from '@/lib/seo/metadata'
+import { isMatchdayCode } from '@/modules/rival/matchday.schema'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import {
   getBoardPublishPrefill,
@@ -26,6 +27,7 @@ import {
   reportPlayerAction,
   unpublishFromBoardAction,
 } from '../../actions'
+import { MatchdayPage } from './matchday/MatchdayPage'
 import { MatchView } from './MatchView'
 import { sendRivalMagicLinkAction, startGoogleLoginFromRivalAction } from './login-actions'
 import { readRivalIntent } from './rival-intent.server'
@@ -53,6 +55,10 @@ export default async function RivalMatchPage(props: {
     props.searchParams,
     extractAuthUser(),
   ])
+  // RIVAL Fase 1: el código de 12 símbolos es La cancha. El de 10 sigue siendo v1, intacto.
+  if (isMatchdayCode(code)) {
+    return <MatchdayPage code={code} creado={creado} linkToken={linkToken} user={user} />
+  }
   const playerId = user && user.type === 'player' ? user.playerId : null
 
   // Oculto o inexistente: 404 real (la base ya lo filtra, salvo para el organizador).

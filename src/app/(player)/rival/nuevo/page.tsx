@@ -2,7 +2,12 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { buildMetadata } from '@/lib/seo/metadata'
-import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { listMyFijos } from '@/modules/rival/matchday.service'
+import {
+  canCreateAnyMatchday,
+  isMatchdayEnabled,
+  isRivalEnabled,
+} from '@/modules/rival/rival.flags'
 import {
   getBoardPublishPrefill,
   getRepeatPrefill,
@@ -52,6 +57,12 @@ export default async function NuevoPartidoPage(props: {
     redirect(`/ingresar?next=${encodeURIComponent(loginBackPath({ reserva, desde, necesito }))}`)
   }
 
+  // RIVAL Fase 1: quien puede armar el partido del grupo va a la pantalla nueva. Con `desde` o
+  // `necesito` (repetir o buscar rival de v1) se queda acá.
+  if (!desde && !necesito && (await canArmarMatchday(user.playerId, user.email))) {
+    redirect(reserva ? `/rival/armar?reserva=${encodeURIComponent(reserva)}` : '/rival/armar')
+  }
+
   const welcome = await getRivalWelcomeState(user.playerId)
   if (!welcome) notFound()
   // Para armar alcanzan el nombre y las reglas: la posición y la zona se piden al sumarse.
@@ -90,6 +101,13 @@ export default async function NuevoPartidoPage(props: {
       )}
     </RivalScreen>
   )
+}
+
+/** Lista de emails prendida y está en ella, o es miembro de un Fijo. */
+async function canArmarMatchday(playerId: string, email: string | null): Promise<boolean> {
+  if (!(await isMatchdayEnabled())) return false
+  if (canCreateAnyMatchday(email)) return true
+  return (await listMyFijos(playerId)).length > 0
 }
 
 async function NewMatchSection({

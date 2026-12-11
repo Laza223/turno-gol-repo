@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Sin sesión de jugador: cada page del grupo `(player)` tiene que mandar a /ingresar con SU `next`
 // (el layout no puede: no conoce el pathname y antes mandaba todo a /mis-reservas).
+// La página del link carga la fuente de Dark Stadium (RIVAL Fase 1): next/font necesita el build.
+vi.mock('next/font/google', () => ({
+  Barlow_Condensed: () => ({ variable: '--font-barlow-condensed', className: 'barlow' }),
+}))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`)

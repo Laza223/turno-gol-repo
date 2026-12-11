@@ -215,6 +215,8 @@ export async function createTenantWithTrial(
       email: input.email,
       latitude: coordinateToColumn(input.latitude ?? null),
       longitude: coordinateToColumn(input.longitude ?? null),
+      locationIsApproximate:
+        input.latitude == null ? false : (input.locationIsApproximate ?? false),
       status: 'trialing',
       trialEndsAt,
       settings: DEFAULT_SETTINGS as unknown as Record<string, unknown>,
@@ -292,6 +294,7 @@ function rowToTenantRow(t: typeof tenants.$inferSelect): TenantRow {
     mpDisconnectedAt: t.mpDisconnectedAt,
     latitude: coordinateFromColumn(t.latitude),
     longitude: coordinateFromColumn(t.longitude),
+    locationIsApproximate: t.locationIsApproximate,
   }
 }
 
@@ -358,13 +361,16 @@ export async function updateTenant(tenantId: string, data: UpdateTenantInput): P
   // semántica de update parcial que el resto del objeto ya tenía — quien no
   // manda coordenadas (el wizard, el form de contacto) no las pisa; quien
   // manda `null` explícito (el form de ubicación, botón "Quitar") las borra.
-  const { latitude, longitude, ...rest } = data
+  const { latitude, longitude, locationIsApproximate, ...rest } = data
+  // Sin punto no hay punto aproximado: quitarlo apaga la marca.
+  const approximate = latitude === null ? false : locationIsApproximate
   await db
     .update(tenants)
     .set({
       ...rest,
       ...(latitude !== undefined ? { latitude: coordinateToColumn(latitude) } : {}),
       ...(longitude !== undefined ? { longitude: coordinateToColumn(longitude) } : {}),
+      ...(approximate !== undefined ? { locationIsApproximate: approximate } : {}),
       updatedAt: new Date(),
     })
     .where(eq(tenants.id, tenantId))

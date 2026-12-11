@@ -149,7 +149,7 @@ export const SinCoordenadas: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const href = canvas.getByRole('link', { name: 'Cómo llegar' }).getAttribute('href')!
-    await expect(href).toContain('query=Av.%20Rivadavia%204820')
+    await expect(href).toContain('destination=Av.%20Rivadavia%204820')
   },
 }
 

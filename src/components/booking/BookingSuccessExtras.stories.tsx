@@ -72,7 +72,7 @@ export const ComoLlegar: Story = {
     const link = canvas.getByRole('link', { name: 'Cómo llegar' })
     await expect(link).toHaveAttribute(
       'href',
-      'https://www.google.com/maps/search/?api=1&query=-34.6083,-58.4386',
+      'https://www.google.com/maps/dir/?api=1&destination=-34.6083,-58.4386',
     )
   },
 }

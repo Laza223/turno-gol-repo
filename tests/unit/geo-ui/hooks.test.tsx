@@ -207,7 +207,11 @@ describe('useCurrentPlace', () => {
     const opts = (getCurrentPosition.mock.calls[0] as unknown[])[2]
     expect(opts).toMatchObject({ enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 })
     expect(result.current.state.status).toBe('found')
-    expect(onFound).toHaveBeenCalledWith(expect.objectContaining({ city: 'Luján' }))
+    // Segundo argumento: la precisión del GPS, que el alta usa para pedir ajustar el punto.
+    expect(onFound).toHaveBeenCalledWith(
+      expect.objectContaining({ city: 'Luján' }),
+      expect.objectContaining({}),
+    )
   })
 
   it('address: alta precisión y 6 decimales', async () => {

@@ -136,7 +136,7 @@ test.describe('onboarding', () => {
       await page.getByLabel(/nombre del complejo/i).fill('Complejo Wizard Borrador')
       await page.getByRole('button', { name: 'Siguiente' }).click()
 
-      // Paso 1, pantalla 2: la dirección. Sin depender de Georef: localidad + "tal cual".
+      // Paso 1, pantalla 2: la dirección. Sin depender de Georef: localidad + dirección escrita.
       await expect(page.getByRole('heading', { name: /¿dónde queda/i })).toBeVisible()
       await fillAddress(page, 'Av. Test 123')
       await page.getByRole('button', { name: 'Siguiente' }).click()

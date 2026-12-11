@@ -81,7 +81,7 @@ export const NombreVacio: Story = {
   },
 }
 
-/** Pantalla 2: localidad, calle y altura; se elige un resultado y se guarda con su ciudad y provincia. */
+/** Pantalla 2: localidad y dirección; se elige un resultado y se guarda con su punto exacto. */
 export const BuscarYElegirDireccion: Story = {
   parameters: {
     fetchMock: [
@@ -97,9 +97,8 @@ export const BuscarYElegirDireccion: Story = {
     ).toBeVisible()
 
     await elegirLocalidad(canvasElement)
-    await userEvent.type(canvas.getByLabelText('Calle y altura'), 'Mitre 800{Enter}')
+    await userEvent.type(canvas.getByLabelText('Dirección'), 'Mitre 800{Enter}')
     await userEvent.click(await canvas.findByRole('button', { name: MITRE.label }))
-    await expect(canvas.getByText('Luján, Buenos Aires')).toBeVisible()
 
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
     await waitFor(() => expect(args.action).toHaveBeenCalledTimes(1))
@@ -109,25 +108,20 @@ export const BuscarYElegirDireccion: Story = {
     await expect(formData.get('city')).toBe('Luján')
     await expect(formData.get('province')).toBe('Buenos Aires')
     await expect(formData.get('latitude')).toBe(String(MITRE.lat))
+    await expect(formData.get('locationIsApproximate')).toBe('0')
   },
 }
 
-/** La calle no aparece: se usa "tal cual", con el centro de la localidad. */
-export const SinResultadosTalCual: Story = {
+/** Escrita a mano, sin buscar: se guarda con el centro de la localidad, marcado como aproximado. */
+export const EscritaAMano: Story = {
   parameters: {
-    fetchMock: [
-      { match: '/api/public/geo/localidades', json: { results: [LUJAN] } },
-      { match: '/api/public/geo/direcciones', json: { results: [] } },
-    ],
+    fetchMock: [{ match: '/api/public/geo/localidades', json: { results: [LUJAN] } }],
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await typeName(canvasElement)
     await elegirLocalidad(canvasElement)
-    await userEvent.type(await canvas.findByLabelText('Calle y altura'), 'Calle Rara 12{Enter}')
-    await userEvent.click(
-      await canvas.findByRole('button', { name: 'Usar «Calle Rara 12» tal cual' }),
-    )
+    await userEvent.type(await canvas.findByLabelText('Dirección'), 'Calle Rara 12')
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
 
     await waitFor(() => expect(args.action).toHaveBeenCalledTimes(1))
@@ -135,10 +129,11 @@ export const SinResultadosTalCual: Story = {
     await expect(formData.get('address')).toBe('Calle Rara 12')
     await expect(formData.get('city')).toBe('Luján')
     await expect(formData.get('latitude')).toBe(String(LUJAN.lat))
+    await expect(formData.get('locationIsApproximate')).toBe('1')
   },
 }
 
-/** "Usar mi ubicación actual": el GPS completa la dirección. */
+/** "Estoy en el complejo": el GPS marca el punto y completa la dirección. */
 export const UsarMiUbicacion: Story = {
   decorators: [withGeolocation('found')],
   parameters: {
@@ -160,8 +155,8 @@ export const UsarMiUbicacion: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await typeName(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: /Usar mi ubicación actual/ }))
-    await expect(await canvas.findByText('Bartolomé Mitre 800')).toBeVisible()
+    await userEvent.click(await canvas.findByRole('button', { name: /Estoy en el complejo/ }))
+    await expect(await canvas.findByDisplayValue('Bartolomé Mitre 800')).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
 
     await waitFor(() => expect(args.action).toHaveBeenCalledTimes(1))
@@ -175,7 +170,7 @@ export const SinElegirDireccion: Story = {
     const canvas = within(canvasElement)
     await typeName(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: 'Siguiente' }))
-    await expect(await canvas.findByRole('alert')).toHaveTextContent(/buscá tu dirección/i)
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(/escribí la dirección/i)
     await expect(args.action).not.toHaveBeenCalled()
   },
 }

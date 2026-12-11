@@ -123,6 +123,7 @@ function Flow({
       province: formData.get('province'),
       latitude: numberOrNull(formData.get('latitude')),
       longitude: numberOrNull(formData.get('longitude')),
+      locationIsApproximate: formData.get('locationIsApproximate') === '1',
     })
     if (!complex.success) {
       return { success: false, error: complex.error.issues[0]?.message ?? 'Revisá los datos.' }

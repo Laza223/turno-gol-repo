@@ -89,8 +89,7 @@ export const RecorridoCompleto: Story = {
     await userEvent.click(
       await within(canvasElement.ownerDocument.body).findByRole('option', { name: /Luján/ }),
     )
-    await userEvent.type(canvas.getByLabelText('Calle y altura'), 'Mitre 800{Enter}')
-    await userEvent.click(await canvas.findByRole('button', { name: /tal cual/ }))
+    await userEvent.type(canvas.getByLabelText('Dirección'), 'Mitre 800')
     await userEvent.click(canvas.getByRole('button', { name: 'Siguiente' }))
 
     await waitFor(async () => expect(await canvas.findByText('1 de Fútbol 5')).toBeVisible())

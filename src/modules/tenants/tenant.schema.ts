@@ -75,6 +75,14 @@ function optionalCoordinate(min: number, max: number, label: string) {
 const coordinateFields = {
   latitude: optionalCoordinate(-90, 90, 'Latitud'),
   longitude: optionalCoordinate(-180, 180, 'Longitud'),
+  /**
+   * '1' = el punto es el centro de la localidad (dirección escrita a mano que ningún
+   * buscador encontró): "Cómo llegar" usa el texto. Ausente = no se toca lo guardado.
+   */
+  locationIsApproximate: z
+    .enum(['0', '1'])
+    .transform((v) => v === '1')
+    .optional(),
 }
 
 /**

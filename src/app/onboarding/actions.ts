@@ -114,6 +114,7 @@ export async function createTenantAction(
     email: contact.email,
     latitude: formData.get('latitude') ?? '',
     longitude: formData.get('longitude') ?? '',
+    locationIsApproximate: formData.get('locationIsApproximate') ?? undefined,
   }
 
   const parsed = createTenantWithLocationSchema.safeParse(raw)
@@ -199,6 +200,7 @@ export async function updateWizardTenantAction(
     province: formData.get('province'),
     latitude: formData.get('latitude') ?? '',
     longitude: formData.get('longitude') ?? '',
+    locationIsApproximate: formData.get('locationIsApproximate') ?? undefined,
   })
   if (!parsed.success) {
     const error = parsed.error.issues[0]?.message ?? 'Datos inválidos'

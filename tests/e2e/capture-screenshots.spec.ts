@@ -322,7 +322,7 @@ test.describe('UX Audit Screenshot Capturer', () => {
     await freshAdminPage.getByRole('button', { name: 'Siguiente' }).click()
     await expect(freshAdminPage.getByRole('heading', { name: /¿dónde queda/i })).toBeVisible()
     await takeShot(freshAdminPage, 'auth_onboarding', 'onboarding_paso_1_direccion')
-    // Localidad + "tal cual": no depende de Georef (un tercero) en el e2e.
+    // Localidad + dirección escrita: no depende de Georef (un tercero) en el e2e.
     await fillAddress(freshAdminPage, 'Calle Audit 555')
     await freshAdminPage.getByRole('button', { name: 'Siguiente' }).click()
 

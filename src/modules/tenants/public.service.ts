@@ -86,6 +86,8 @@ export type PublicTenant = {
   amenities: Record<string, boolean>
   latitude: number | null
   longitude: number | null
+  /** El punto es el centro de la localidad (migr. 129): "Cómo llegar" usa la dirección. */
+  locationIsApproximate?: boolean
 }
 
 // Tarjeta pública de cancha para el perfil del complejo.
@@ -180,6 +182,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
       amenities: true,
       latitude: true,
       longitude: true,
+      locationIsApproximate: true,
       // Instante, no credencial: dice si la seña online se puede cobrar.
       mpDisconnectedAt: true,
       // NEVER: email, mpAccessToken, mpRefreshToken, mpUserId, mpPublicKey
@@ -252,6 +255,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     amenities: (row.amenities ?? {}) as Record<string, boolean>,
     latitude: row.latitude == null ? null : Number(row.latitude),
     longitude: row.longitude == null ? null : Number(row.longitude),
+    locationIsApproximate: row.locationIsApproximate,
   }
 }
 

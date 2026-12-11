@@ -28,6 +28,8 @@ export const tenants = pgTable(
     province: text('province').notNull(),
     latitude: numeric('latitude', { precision: 10, scale: 7 }),
     longitude: numeric('longitude', { precision: 10, scale: 7 }),
+    /** El punto es el centro de la localidad, no el complejo (migr. 129): "Cómo llegar" usa la dirección escrita. */
+    locationIsApproximate: boolean('location_is_approximate').notNull().default(false),
     phone: text('phone').notNull(),
     whatsapp: text('whatsapp'),
     email: text('email').notNull(),

@@ -32,6 +32,7 @@ type TenantValues = {
   slug?: string
   latitude: number | null
   longitude: number | null
+  locationIsApproximate?: boolean
 }
 
 type Props = {
@@ -77,6 +78,7 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
           province: defaultValues.province,
           latitude: defaultValues.latitude,
           longitude: defaultValues.longitude,
+          locationIsApproximate: defaultValues.locationIsApproximate,
         }
       : null,
   )
@@ -101,7 +103,7 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
   function confirm() {
     setError(null)
     if (!place) {
-      setError('Buscá tu dirección y elegila de la lista, o usá tu ubicación actual.')
+      setError('Elegí la localidad y escribí la dirección, o usá tu ubicación.')
       return
     }
 
@@ -112,6 +114,7 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
     formData.set('province', place.province)
     formData.set('latitude', place.latitude === null ? '' : String(place.latitude))
     formData.set('longitude', place.longitude === null ? '' : String(place.longitude))
+    formData.set('locationIsApproximate', place.locationIsApproximate ? '1' : '0')
 
     startTransition(async () => {
       const result = await action(INITIAL, formData)
@@ -185,7 +188,7 @@ export function StepComplejo({ action, defaultValues, backHref, hideLink = false
   return (
     <StepScreen
       title={shortName ? `¿Dónde queda ${shortName}?` : '¿Dónde queda tu complejo?'}
-      description="Usá tu ubicación actual o escribí la calle y la altura."
+      description="Si estás en el complejo, usá tu ubicación. Si no, escribí la dirección."
       nextLabel={isEdit ? 'Guardar' : 'Siguiente'}
       onNext={confirm}
       onBack={() => setScreen('name')}

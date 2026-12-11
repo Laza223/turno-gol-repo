@@ -19,7 +19,7 @@ Tres palabras para decidir cualquier duda: **calmo, preciso, físico**.
 **Inspirarse en:**
 
 - **iOS 26 (Liquid Glass).** La barra de pestañas flotante en píldora, las hojas que suben desde abajo con peso y los materiales que dejan ver lo que pasa por detrás.
-- **Apple Wallet.** El pase. De ahí sale el ticket de la reserva confirmada: una tarjeta que se imprime, con su corte punteado y su código.
+- **Apple Wallet.** El pase. De ahí sale el pase de la reserva confirmada: una tarjeta con su corte punteado y el talón de la plata (sin código: decisión del 2026-11-19).
 - **Apple Sports.** Oscuro, tipografía grande, números tabulares y cero adorno.
 - **Playtomic.** Solo el patrón: la fila de días, la grilla de horas y el botón que sube al elegir. Su look no.
 - **Airbnb.** La foto de la tarjeta que se convierte en la portada de la ficha al entrar.
@@ -161,7 +161,8 @@ Cada pantalla se arma combinando estas piezas. No se inventan otras sin escribir
 | **Escalonado** | Varias piezas iguales entran en orden | 24 a 40 ms entre una y otra, tope de 10. Las demás entran con la décima | Todas juntas |
 | **Trazo** | Se dibuja una línea: el tilde, el tachado | `stroke-dashoffset` o `scaleX` desde la izquierda, 320 ms, `--ease-out` | Ya dibujado |
 | **Brillo de carga** | El esqueleto mientras llegan los datos | Una banda de luz que cruza la pieza de vidrio cada 1,4 s. Es el único bucle permitido en la app | Pieza quieta, más opaca |
-| **Transformación** | Un elemento de una pantalla se convierte en otro de la siguiente | `<ViewTransition name share>`. Solo foto de tarjeta a portada y nombre del complejo | Fundido |
+| **Transformación** | Un elemento de una pantalla se convierte en otro de la siguiente | `<ViewTransition name share>`. Foto de tarjeta a portada y nombre del complejo. Donde la navegación no arranca una transición de vista (el `redirect` de una Server Action), la pantalla anterior anota dónde estaba la pieza y la nueva sale volando desde ahí: el resumen de confirmar al pase de la reserva confirmada (`CelebrateOnce`) | Fundido |
+| **Gota de vidrio** | Un círculo que espera (el del deslizable, el que gira) se vuelve la gota verde de la reserva confirmada | La gota arranca con el tamaño y en el lugar del círculo y vuela a su lugar con `--ease-toque` en 600 ms: se pasa un 6 % y vuelve. Si el círculo era de vidrio blanco (la espera del pago), la gota arranca vestida de él y se lo saca entre los 140 y los 340 ms. Sin círculo del que salir, aparece en su lugar con el resorte toque (escala de 0,6 a 1) | Fundido de 150 ms |
 | **Floración** | El resplandor verde crece una vez detrás de algo importante | Opacidad de 0 a 0,5 y baja a su valor de reposo en 900 ms | Resplandor fijo |
 | **Reflejo** | Una banda de luz cruza un vidrio una sola vez | Degradé diagonal que se traslada en 900 ms, opacidad máxima 0,18 | No va |
 
@@ -208,18 +209,20 @@ Los tiempos son desde que la pantalla ya tiene sus datos.
 - Al mandar el enlace, el formulario se va y entra "Revisá tu email" por reemplazo, con el sobre haciendo su toque.
 - El botón de pagar o reservar, al tocarlo, pasa a "Procesando…" con el brillo de carga dentro del botón.
 
-**Reserva confirmada.** Es el momento de la app. Línea de tiempo en milisegundos:
+**Reserva confirmada.** Es el momento de la app (rediseño del 2026-12-11, maquetas y decisiones en `.impeccable/mocks/2026-12-11-reserva-confirmada/`). La pantalla tiene la gota de vidrio, "¡Reserva confirmada!", el día y la hora grandes y el pase: el complejo, la dirección con "Cómo llegar" y, después del corte, el talón con la plata. Corta (~1 s) y con continuidad: lo que el jugador estaba mirando se convierte en su turno confirmado. Línea de tiempo en milisegundos, desde que aparece la pantalla:
 
 | Momento | Qué pasa |
 | --- | --- |
-| 0 | La insignia verde entra con el resorte toque (escala de 0,6 a 1) y su resplandor florece |
-| 120 | Se traza el tilde |
-| 200 | Sube el título |
-| 320 | Sube la bajada |
-| 420 | El ticket se imprime: se descubre de arriba hacia abajo en 520 ms y baja 8 px |
-| 900 | Suben los botones |
+| 0 | Llega la gota (pieza Gota de vidrio). Desde "Confirmá tu reserva", el círculo del deslizable vuela hasta arriba y el pase sale de donde estaba el resumen (560 ms). Desde "Confirmando tu pago…", vuela el círculo que gira. Llegando directo, la gota aparece en su lugar con el resorte toque |
+| 140 | Sube el título |
+| 210 | Sube el día; la hora, a los 270 |
+| 300 | Si no vino transformándose desde el resumen, el pase sube como una hoja (28 px, 380 ms) |
+| 380 | El resplandor de la gota florece (a los 260 llegando directo) |
+| 420 | Se traza el tilde (a los 300 llegando directo) |
+| 580 | El talón se suelta del pase: baja 24 px desde atrás del corte |
+| 740 | Sube "Avisarle al grupo" |
 
-En Android, una vibración corta doble al llegar. Sin confeti. "Falta la seña" y "Pago rechazado" usan solo la insignia y el título: no celebran.
+En Android, una vibración corta doble al llegar. Sin confeti. Una vez por visita: al volver o recargar queda quieta. Con movimiento reducido, nada vuela ni sube: la pantalla nueva aparece con un fundido de 150 ms. "Falta la seña" y "Pago rechazado" usan solo la insignia y el título: no celebran.
 
 **Mis reservas**
 

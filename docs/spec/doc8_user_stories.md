@@ -374,7 +374,7 @@ para asegurar mi turno sin tener que llamar al complejo.
 - [ ] Dado que me autentiqué, cuando el sistema procesa mi reserva, entonces se crea un Booking con status=`pending_payment` y un timer de 6 minutos empieza.
 - [ ] Dado que el booking está en `pending_payment`, cuando soy redirigido al checkout de MercadoPago, entonces el monto es exactamente `deposit_amount` y la referencia es el `booking.id`.
 - [ ] Dado que pago exitosamente en MP, cuando el webhook llega a TurnoGol, entonces el booking pasa a `confirmed`, el deposit_status pasa a `paid`, y recibo email de confirmación.
-- [ ] Dado que mi reserva está confirmada, cuando veo la pantalla de éxito, entonces veo: cancha, fecha, hora, seña pagada, monto restante para pagar en el complejo, y botón "Agregar al calendario".
+- [ ] Dado que mi reserva está confirmada, cuando veo la pantalla de éxito, entonces veo: cancha, fecha, hora, seña pagada, monto restante para pagar en el complejo, "Cómo llegar" y "Avisarle al grupo". ("Agregar al calendario" se sacó en el rediseño del 2026-12-11, por decisión del dueño.)
 
 ❌ Edge Cases
 - [ ] Si el slot fue tomado por otro jugador mientras me autenticaba → error: "¡Ups! Este turno acaba de ser tomado." + sugerencia de horarios alternativos libres en la misma cancha (o en otras).

@@ -31,7 +31,7 @@ El criterio original para endurecer o borrar esta pieza está en
 | `visual` | `admin-settings-reservas.png` | admin | Formulario denso — representa todos los formularios |
 | `visual-mobile` | `perfil-publico-mobile.png` | — | El 70% del tráfico público es mobile |
 | `visual-mobile` | `admin-grilla-mobile.png` | admin | Layout propio (GridScroller, banda de madrugada): la que más se rompe y la que menos se mira |
-| `visual` | `reserva-confirmada.png` | jugador | La pantalla de cierre del portal (La Previa, `ReservaDarkShell`): resumen, "Avisarle al grupo" y secundarias |
+| `visual` | `reserva-confirmada.png` | jugador | La pantalla de cierre del portal (`ReservaDarkShell`): la gota, el día y la hora grandes, el pase con su talón y "Avisarle al grupo" (rediseño del 2026-12-11) |
 | `visual-mobile` | `reserva-confirmada-mobile.png` | jugador | La misma, en el celular: donde el jugador la ve de verdad |
 
 Las dos últimas (PR 2.3c) usan la sesión del jugador `…0020` (`tests/e2e/.auth/player.json`, la que escribe

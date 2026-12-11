@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 import { uid } from '@/test/fixtures/ids'
+import { RESULT_GO } from '@/components/world/portal-result-classes'
 import { BookingSuccessCard, type ConfirmedBooking } from './BookingSuccessCard'
 
 const base: ConfirmedBooking = {
@@ -22,9 +23,10 @@ const base: ConfirmedBooking = {
 }
 
 /**
- * La reserva confirmada vive en `reserva/[bookingId]/exito/page.tsx`, dentro de `PortalShell`: el
- * cascarón de La Previa (glow esmeralda), la insignia con brillo y una sola acción verde
- * ("Avisarle al grupo"). Las stories la montan sobre el fondo del tema.
+ * La reserva confirmada vive en `reserva/[bookingId]/exito/page.tsx`, dentro de `PortalShell`: la
+ * gota de vidrio, el día y la hora grandes, el pase con su talón y una sola acción verde ("Avisarle
+ * al grupo"). Diseño del 2026-12-11 (`.impeccable/mocks/2026-12-11-reserva-confirmada/`). Las
+ * stories la montan sobre el fondo del tema, quieta (`celebrated`): la coreografía se ve en la app.
  */
 const meta = {
   title: 'Player/BookingResult/BookingSuccessCard',
@@ -34,6 +36,7 @@ const meta = {
     bookingId: uid(1001),
     complexUrl: 'https://turnogol.test/complejo-fenix',
     booking: base,
+    celebrated: true,
   },
   decorators: [
     (Story) => (
@@ -54,19 +57,22 @@ function sharedText(canvas: ReturnType<typeof within>): string {
   return decodeURIComponent(href.slice(href.indexOf('?text=') + '?text='.length))
 }
 
-/** Con seña pagada: el resumen muestra la seña y lo que resta abonar en el complejo. */
+/** Con seña pagada: el talón muestra la seña y lo que resta abonar en el complejo. */
 export const ConSena: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeInTheDocument()
     const summary = within(canvas.getByRole('region', { name: 'Tu turno' }))
-    await expect(summary.getByText('Complejo Fénix')).toBeInTheDocument()
+    await expect(summary.getByText('Sábado 14 de marzo')).toBeInTheDocument()
     await expect(summary.getByText('18:00 a 19:00')).toBeInTheDocument()
+    await expect(summary.getByText('Complejo Fénix')).toBeInTheDocument()
     await expect(summary.getByText(/^Cancha 1/)).toHaveTextContent('Cancha 1 · Fútbol 5')
     // formatArs separa "$" del monto con NBSP; getByText normaliza a espacio común.
     await expect(summary.getByText('Seña pagada')).toBeInTheDocument()
     await expect(summary.getByText('$ 4.500')).toBeInTheDocument()
     await expect(summary.getByText('$ 10.500')).toBeInTheDocument()
+    // El precio total ya no va: lo dicen la seña y el resto.
+    await expect(summary.queryByText('$ 15.000')).not.toBeInTheDocument()
     // Sin código de reserva, sin comprobante y sin QR: el panel del complejo no los usa.
     await expect(canvas.queryByText(/Código de reserva/i)).not.toBeInTheDocument()
     await expect(canvas.queryByText('00000000')).not.toBeInTheDocument()
@@ -105,12 +111,16 @@ export const ConArmarElPartido: Story = {
   },
 }
 
-/** Sin seña (`requires_deposit: false` o pago 100% presencial): se abona el total en el complejo. */
+/**
+ * Sin seña (la mayoría de los complejos): el talón arranca con "Turno a tu nombre" y se abona el
+ * total en el complejo.
+ */
 export const SinSena: Story = {
   args: { booking: { ...base, depositAmount: 0, depositStatus: 'not_required' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const summary = within(canvas.getByRole('region', { name: 'Tu turno' }))
+    await expect(summary.getByText('Turno a tu nombre')).toBeInTheDocument()
     await expect(summary.getByText('Pagás en el complejo')).toBeInTheDocument()
     await expect(summary.getByText('$ 15.000')).toBeInTheDocument()
     await expect(summary.queryByText('Seña pagada')).not.toBeInTheDocument()
@@ -143,23 +153,56 @@ export const PreciosOcultosSinSena: Story = {
   },
 }
 
+/** "Cómo llegar" es el renglón de la dirección en el pase; con coordenadas va al punto marcado. */
+export const ComoLlegar: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const link = canvas.getByRole('link', { name: /^Av\. Rivadavia 4820.* Cómo llegar$/ })
+    await expect(link.getAttribute('href')).toContain('destination=-34.6083,-58.4386')
+    await expect(link).toHaveAttribute('target', '_blank')
+    // Sin calendario, sin "Ver mis reservas" (está en la barra de abajo) y sin mapa.
+    await expect(canvas.queryByText('Agregar al calendario')).not.toBeInTheDocument()
+    await expect(canvas.queryByText('Ver mis reservas')).not.toBeInTheDocument()
+  },
+}
+
 /** Sin coordenadas: "Cómo llegar" busca la dirección escrita en Google Maps. */
 export const SinCoordenadas: Story = {
   args: { booking: { ...base, latitude: null, longitude: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const href = canvas.getByRole('link', { name: 'Cómo llegar' }).getAttribute('href')!
+    const href = canvas.getByRole('link', { name: /Cómo llegar$/ }).getAttribute('href')!
     await expect(href).toContain('destination=Av.%20Rivadavia%204820')
   },
 }
 
-/** Ni dirección ni coordenadas: no hay a dónde mandarlo, así que no hay "Cómo llegar". */
+/** Ni dirección ni coordenadas: no hay a dónde mandarlo. Queda la ciudad, sin "Cómo llegar". */
 export const SinUbicacion: Story = {
   args: { booking: { ...base, address: '', latitude: null, longitude: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.queryByRole('link', { name: 'Cómo llegar' })).not.toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Agregar al calendario' })).toBeInTheDocument()
+    await expect(canvas.queryByRole('link', { name: /Cómo llegar/ })).not.toBeInTheDocument()
+    const summary = within(canvas.getByRole('region', { name: 'Tu turno' }))
+    await expect(summary.getByText('Ciudad Autónoma de Buenos Aires')).toBeInTheDocument()
+  },
+}
+
+/**
+ * El lugar de la acción principal es intercambiable (`primaryAction`): RIVAL lo ocupa cuando el
+ * turno ya tiene partido. Reemplaza el bloque entero, "Avisarle al grupo" incluido.
+ */
+export const AccionPropia: Story = {
+  args: {
+    primaryAction: (
+      <a href="#partido" className={RESULT_GO}>
+        Ver el partido
+      </a>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('link', { name: 'Ver el partido' })).toBeInTheDocument()
+    await expect(canvas.queryByRole('link', { name: 'Avisarle al grupo' })).not.toBeInTheDocument()
   },
 }
 

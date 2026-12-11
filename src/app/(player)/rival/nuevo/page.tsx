@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
@@ -24,6 +25,7 @@ import { welcomeNeeds } from '@/modules/rival/rival-join-rule'
 import { artNowParts } from '@/shared/dates/art'
 import { acceptRivalWelcomeAction, createMatchAction } from '../actions'
 import { NewMatchForm } from './NewMatchForm'
+import { RIVAL_GHOST } from '../rival-classes'
 import { RivalScreen } from '../RivalScreen'
 import { WelcomeCard } from '../WelcomeCard'
 import { loadWelcomePhoto } from '../welcome-photo'
@@ -57,9 +59,11 @@ export default async function NuevoPartidoPage(props: {
     redirect(`/ingresar?next=${encodeURIComponent(loginBackPath({ reserva, desde, necesito }))}`)
   }
 
-  // RIVAL Fase 1: quien puede armar el partido del grupo va a la pantalla nueva. Con `desde` o
-  // `necesito` (repetir o buscar rival de v1) se queda acá.
-  if (!desde && !necesito && (await canArmarMatchday(user.playerId, user.email))) {
+  // RIVAL Fase 1: quien está en la lista va a la pantalla nueva (con `desde` o `necesito`, repetir o
+  // buscar rival de v1, se queda acá). El miembro de un Fijo fuera de la lista sigue armando v1 y
+  // ve un link a la fecha de su Fijo.
+  const matchday = await matchdayAccess(user.playerId, user.email)
+  if (matchday === 'any' && !desde && !necesito) {
     redirect(reserva ? `/rival/armar?reserva=${encodeURIComponent(reserva)}` : '/rival/armar')
   }
 
@@ -73,6 +77,11 @@ export default async function NuevoPartidoPage(props: {
       <header className="rv-rise grid gap-1.5">
         <p className="pa-eyebrow">RIVAL powered by TurnoGol</p>
         <h1 className="rv-h1">Armá tu partido</h1>
+        {matchday === 'fijo' ? (
+          <Link href="/rival/armar" className={RIVAL_GHOST}>
+            Armar la fecha de tu Fijo
+          </Link>
+        ) : null}
       </header>
       {needs ? (
         <WelcomeCard
@@ -103,11 +112,17 @@ export default async function NuevoPartidoPage(props: {
   )
 }
 
-/** Lista de emails prendida y está en ella, o es miembro de un Fijo. */
-async function canArmarMatchday(playerId: string, email: string | null): Promise<boolean> {
-  if (!(await isMatchdayEnabled())) return false
-  if (canCreateAnyMatchday(email)) return true
-  return (await listMyFijos(playerId)).length > 0
+/**
+ * Qué puede armar en RIVAL Fase 1: `any` si está en la lista, `fijo` si solo es miembro de un Fijo,
+ * `null` si nada (o la lista está vacía).
+ */
+async function matchdayAccess(
+  playerId: string,
+  email: string | null,
+): Promise<'any' | 'fijo' | null> {
+  if (!(await isMatchdayEnabled())) return null
+  if (canCreateAnyMatchday(email)) return 'any'
+  return (await listMyFijos(playerId)).length > 0 ? 'fijo' : null
 }
 
 async function NewMatchSection({

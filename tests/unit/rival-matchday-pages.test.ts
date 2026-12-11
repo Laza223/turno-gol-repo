@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   getMatchdayRoster: vi.fn(async () => []),
   getNicknameDefault: vi.fn(async () => 'Nico'),
   listMyFijos: vi.fn(async (): Promise<unknown[]> => []),
-  getRivalWelcomeState: vi.fn(async () => null),
+  getRivalWelcomeState: vi.fn(async (): Promise<unknown> => null),
 }))
 
 vi.mock('next/navigation', () => ({
@@ -83,6 +83,7 @@ beforeEach(() => {
   mocks.canCreateAnyMatchday.mockReturnValue(false)
   mocks.extractAuthUser.mockResolvedValue(PLAYER)
   mocks.listMyFijos.mockResolvedValue([])
+  mocks.getRivalWelcomeState.mockResolvedValue(null)
   mocks.getArmarOptions.mockResolvedValue({
     canCreateAny: false,
     fijos: [],
@@ -140,9 +141,33 @@ describe('/rival/nuevo', () => {
     await expect(nuevo({ reserva: 'r-1' })).rejects.toThrow('REDIRECT:/rival/armar?reserva=r-1')
   })
 
-  it('miembro de un Fijo también va a /rival/armar', async () => {
+  it('miembro de un Fijo fuera de la lista se queda en v1 (con el link a su Fijo)', async () => {
     mocks.listMyFijos.mockResolvedValue([{ id: 'f-1' }])
-    await expect(nuevo({})).rejects.toThrow('REDIRECT:/rival/armar')
+    // `getRivalWelcomeState` null → notFound: llegó a v1 sin redirigir.
+    await expect(nuevo({})).rejects.toThrow('NOT_FOUND')
+    expect(mocks.getRivalWelcomeState).toHaveBeenCalled()
+  })
+
+  it('el link "Armar la fecha de tu Fijo" sale solo para el miembro de un Fijo', async () => {
+    // Bienvenida completa: la página dibuja v1 (el form es un Server Component aparte, no se corre).
+    mocks.getRivalWelcomeState.mockResolvedValue({
+      welcomed: true,
+      firstName: 'Nico',
+      lastName: 'Pérez',
+      position: 'any',
+      zone: 'Centro',
+    })
+    const hasFijoLink = (node: unknown): boolean => {
+      if (Array.isArray(node)) return node.some(hasFijoLink)
+      if (!node || typeof node !== 'object') return false
+      const props = (node as { props?: { href?: unknown; children?: unknown } }).props
+      if (!props) return false
+      return props.href === '/rival/armar' || hasFijoLink(props.children)
+    }
+    mocks.listMyFijos.mockResolvedValue([{ id: 'f-1' }])
+    expect(hasFijoLink(await nuevo({}))).toBe(true)
+    mocks.listMyFijos.mockResolvedValue([])
+    expect(hasFijoLink(await nuevo({}))).toBe(false)
   })
 
   it('con la lista vacía, o repitiendo un partido de v1, se queda en v1', async () => {

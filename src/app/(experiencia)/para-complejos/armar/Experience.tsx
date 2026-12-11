@@ -10,7 +10,15 @@ import {
   type ReactNode,
 } from 'react'
 import { track } from '@vercel/analytics'
-import { ArrowLeft, ArrowRight, Pause, Play, UserRound, Volume2, VolumeX } from 'lucide-react'
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  PauseIcon,
+  PlayIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { COURT_BUCKETS, type LeadDraft, type LeadStep } from '@/modules/leads/lead.schema'
 import { firstIncompleteStep, nextStep, prevStep, stepSegment } from '@/modules/leads/lead-machine'
@@ -167,7 +175,7 @@ function Notebook() {
 
 /**
  * Audios reales de un dueño que usa TurnoGol, sin su nombre ni el de su complejo (así lo pidió).
- * Van en `public/experiencia/dueno/`.
+ * Van en `public/audios/dueno/`.
  * Sin audio se ve solo el texto: no se muestra un botón de reproducir que no reproduce nada.
  */
 const OWNER_AUDIO: Record<'reserva' | 'caja', string | undefined> = {
@@ -203,11 +211,11 @@ function Voice({ moment, children }: { moment: keyof typeof OWNER_AUDIO; childre
           aria-label={playing ? 'Pausar el audio del dueño' : 'Escuchar el audio del dueño'}
           onClick={toggle}
         >
-          {playing ? <Pause aria-hidden size={18} /> : <Play aria-hidden size={18} />}
+          {playing ? <PauseIcon aria-hidden size={18} /> : <PlayIcon aria-hidden size={18} />}
         </button>
       ) : (
         <span className="xp-voice__av" aria-hidden>
-          <UserRound size={20} />
+          <UserIcon size={20} />
         </span>
       )}
       {src && (
@@ -257,7 +265,7 @@ function VoiceButton() {
       aria-pressed={on}
       onClick={() => (on ? setOn(false) : activate())}
     >
-      {on ? <Volume2 aria-hidden size={18} /> : <VolumeX aria-hidden size={18} />}
+      {on ? <SpeakerHighIcon aria-hidden size={18} /> : <SpeakerSlashIcon aria-hidden size={18} />}
       {on ? 'Voz activada' : 'Activar voz'}
     </button>
   )
@@ -279,7 +287,7 @@ function Entrada({ onStart }: { onStart: () => void }) {
       </div>
       <button type="button" className="xp-btn xp-btn--go" onClick={onStart}>
         Empezar
-        <ArrowRight aria-hidden size={20} />
+        <ArrowRightIcon aria-hidden size={20} />
       </button>
       <Link href="/register" className="xp-link">
         Prefiero crear mi cuenta solo
@@ -586,7 +594,7 @@ function Noche({ draft, onDone }: { draft: LeadDraft; onDone: () => void }) {
         onClick={advance}
       >
         {last ? 'Ver cómo empezar' : 'Seguir'}
-        <ArrowRight aria-hidden size={20} />
+        <ArrowRightIcon aria-hidden size={20} />
       </button>
     </div>
   )
@@ -696,7 +704,7 @@ function VoiceToggle() {
       aria-pressed={on}
       onClick={() => (on ? setOn(false) : activate())}
     >
-      {on ? <Volume2 aria-hidden size={20} /> : <VolumeX aria-hidden size={20} />}
+      {on ? <SpeakerHighIcon aria-hidden size={20} /> : <SpeakerSlashIcon aria-hidden size={20} />}
     </button>
   )
 }
@@ -731,7 +739,7 @@ export function Experience() {
               aria-label="Volver"
               onClick={() => go(prevStep(step))}
             >
-              <ArrowLeft aria-hidden size={22} />
+              <ArrowLeftIcon aria-hidden size={22} />
             </button>
             <div className="xp-progress" aria-hidden>
               {[0, 1, 2, 3, 4].map((n) => (

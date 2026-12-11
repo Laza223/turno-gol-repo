@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { track } from '@vercel/analytics'
 
 /**
- * Voz del personaje. Cada frase es un archivo en `public/experiencia/guia/` con el mismo texto que
+ * Voz del personaje. Cada frase es un archivo en `public/audios/guia/` con el mismo texto que
  * su globo (dicho, no leído: "23:40" se dice "las once y cuarenta").
  *
  * Arranca en silencio: suena solo si el dueño toca "Activar voz". Un único elemento de audio para
@@ -40,7 +40,7 @@ function getPlayer(): HTMLAudioElement {
 
 function playLine(line: GuideLine): void {
   const el = getPlayer()
-  el.src = `/experiencia/guia/${line}.mp3`
+  el.src = `/audios/guia/${line}.mp3`
   // Si el navegador no lo deja sonar, queda el globo escrito: no hay nada que avisar.
   void el.play().catch(() => {})
 }

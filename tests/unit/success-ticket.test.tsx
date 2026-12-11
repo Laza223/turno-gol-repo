@@ -81,4 +81,16 @@ describe('SuccessTicket', () => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveTextContent('Calle 1, Rosario')
   })
+
+  it('sin dirección y sin a dónde mandarlo no hay renglón de dirección (ni el pin solo)', () => {
+    const { container } = render(<SuccessTicket pass={pass({ where: '' })} />)
+    expect(container.querySelector('.rv-pass__addr')).toBeNull()
+    expect(screen.queryByRole('link', { name: /Cómo llegar/ })).toBeNull()
+  })
+
+  it('sin coordenadas pero con dirección, la dirección queda escrita sin link', () => {
+    const { container } = render(<SuccessTicket pass={pass()} />)
+    expect(container.querySelector('.rv-pass__addr')).toHaveTextContent('Calle 1, Rosario')
+    expect(screen.queryByRole('link', { name: /Cómo llegar/ })).toBeNull()
+  })
 })

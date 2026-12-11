@@ -5,6 +5,7 @@ import { SwordIcon } from '@phosphor-icons/react/ssr'
 import { RESULT_ALT, RESULT_GO } from '@/components/world/portal-result-classes'
 import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { buildDirectionsHref } from '@/lib/booking/directions'
+import { slotArrivalKey } from '@/lib/booking/celebrate-arrival'
 import { buildGroupShareHref, buildGroupShareText } from '@/lib/booking/group-share'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import CelebrateOnce from '@/components/booking/CelebrateOnce'
@@ -97,6 +98,7 @@ export function BookingSuccessCard({
     <ReservaShell>
       <CelebrateOnce
         bookingId={bookingId}
+        slotKey={slotArrivalKey(booking.tenantSlug, booking.timeStart)}
         seen={celebrated}
         className="rv-done rv-celebrate pt-2 md:pt-8"
       >

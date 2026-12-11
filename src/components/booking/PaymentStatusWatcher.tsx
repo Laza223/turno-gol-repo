@@ -114,12 +114,12 @@ export default function PaymentStatusWatcher({
     if (status !== 'confirmed') return
     let frame = 0
     const mark = () => {
-      markCelebrateArrival({ badge: rectOf(box.current?.querySelector('.rv-badge')) })
+      markCelebrateArrival(bookingId, { badge: rectOf(box.current?.querySelector('.rv-badge')) })
       frame = requestAnimationFrame(mark)
     }
     mark()
     return () => cancelAnimationFrame(frame)
-  }, [status])
+  }, [status, bookingId])
   useEffect(() => {
     if (status !== 'confirmed' || navigatedRef.current) return
     navigatedRef.current = true

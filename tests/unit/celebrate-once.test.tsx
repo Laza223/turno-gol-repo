@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import CelebrateOnce from '@/components/booking/CelebrateOnce'
 import { CELEBRATED_COOKIE } from '@/lib/booking/celebrate'
-import { markCelebrateArrival, takeCelebrateArrival } from '@/lib/booking/celebrate-arrival'
+import {
+  markCelebrateArrival,
+  slotArrivalKey,
+  takeCelebrateArrival,
+} from '@/lib/booking/celebrate-arrival'
 
 const ID = '11111111-2222-4333-8444-555555555555'
 
@@ -116,7 +120,7 @@ describe('CelebrateOnce: de dónde se llegó (data-arrival)', () => {
     installJar()
     media()
     // Una marca que quedó de otro test no tiene que contar acá.
-    takeCelebrateArrival()
+    takeCelebrateArrival([ID])
   })
   afterEach(() => {
     cleanup()
@@ -144,41 +148,68 @@ describe('CelebrateOnce: de dónde se llegó (data-arrival)', () => {
   })
 
   it('desde "Confirmá tu reserva" (círculo y resumen) es "confirm" y la marca se consume', () => {
-    markCelebrateArrival({ badge: KNOB, turn: SUMMARY })
+    markCelebrateArrival(ID, { badge: KNOB, turn: SUMMARY })
     const { container } = render(<CelebrateOnce bookingId={ID}>x</CelebrateOnce>)
     expect(box(container).getAttribute('data-arrival')).toBe('confirm')
-    expect(takeCelebrateArrival()).toBeNull()
+    expect(takeCelebrateArrival([ID])).toBeNull()
   })
 
   it('desde "Confirmando tu pago…" (solo el círculo) es "wait"', () => {
-    markCelebrateArrival({ badge: KNOB })
+    markCelebrateArrival(ID, { badge: KNOB })
     const { container } = render(<CelebrateOnce bookingId={ID}>x</CelebrateOnce>)
     expect(box(container).getAttribute('data-arrival')).toBe('wait')
   })
 
   it('sin el círculo no vuela nada: la gota rebota en su lugar', () => {
-    markCelebrateArrival({ turn: SUMMARY })
+    markCelebrateArrival(ID, { turn: SUMMARY })
+    const { container } = render(<CelebrateOnce bookingId={ID}>x</CelebrateOnce>)
+    expect(box(container).hasAttribute('data-arrival')).toBe(false)
+  })
+
+  it('desde "Confirmá tu reserva" la marca nombra el turno: vuela si es el turno de esta reserva', () => {
+    markCelebrateArrival(slotArrivalKey('club-x', '21:00'), { badge: KNOB, turn: SUMMARY })
+    const { container } = render(
+      <CelebrateOnce bookingId={ID} slotKey={slotArrivalKey('club-x', '21:00:00')}>
+        x
+      </CelebrateOnce>,
+    )
+    expect(box(container).getAttribute('data-arrival')).toBe('confirm')
+  })
+
+  it('una marca de otro turno (un envío que no llegó) no vuela y se descarta', () => {
+    markCelebrateArrival(slotArrivalKey('club-x', '19:00'), { badge: KNOB, turn: SUMMARY })
+    const { container } = render(
+      <CelebrateOnce bookingId={ID} slotKey={slotArrivalKey('club-x', '21:00')}>
+        x
+      </CelebrateOnce>,
+    )
+    expect(box(container).hasAttribute('data-arrival')).toBe(false)
+    expect(takeCelebrateArrival([slotArrivalKey('club-x', '19:00')])).toBeNull()
+  })
+
+  it('una marca de otra reserva (la espera de otro pago) no vuela', () => {
+    markCelebrateArrival('otra-reserva', { badge: KNOB })
     const { container } = render(<CelebrateOnce bookingId={ID}>x</CelebrateOnce>)
     expect(box(container).hasAttribute('data-arrival')).toBe(false)
   })
 
   it('una marca vieja (el envío falló hace rato) no cuenta', () => {
     vi.useFakeTimers()
-    markCelebrateArrival({ badge: KNOB, turn: SUMMARY })
+    markCelebrateArrival(ID, { badge: KNOB, turn: SUMMARY })
     vi.advanceTimersByTime(16_000)
     const { container } = render(<CelebrateOnce bookingId={ID}>x</CelebrateOnce>)
     expect(box(container).hasAttribute('data-arrival')).toBe(false)
   })
 
   it('ya festejada: queda quieta y la marca igual se consume', () => {
-    markCelebrateArrival({ badge: KNOB, turn: SUMMARY })
+    markCelebrateArrival(ID, { badge: KNOB, turn: SUMMARY })
     const { container } = render(
       <CelebrateOnce bookingId={ID} seen>
         x
       </CelebrateOnce>,
     )
     expect(box(container).hasAttribute('data-arrival')).toBe(false)
-    expect(takeCelebrateArrival()).toBeNull()
+    expect(takeCelebrateArrival([ID])).toBeNull()
   })
 
   describe('el vuelo', () => {
@@ -213,13 +244,15 @@ describe('CelebrateOnce: de dónde se llegó (data-arrival)', () => {
     }
 
     it('la gota arranca encima del círculo, con su tamaño, y el pase encima del resumen', () => {
-      markCelebrateArrival({ badge: KNOB, turn: SUMMARY })
+      markCelebrateArrival(ID, { badge: KNOB, turn: SUMMARY })
       render(
         <CelebrateOnce bookingId={ID}>
           <Screen />
         </CelebrateOnce>,
       )
       // Centro del círculo (326, 726) menos centro de la gota (195, 99); 52 / 78 de tamaño.
+      // Arriba del pase mientras vuela (y solo mientras vuela: no hay z-index en el CSS).
+      expect(firstFrame('rv-drop')?.zIndex).toBe(2)
       expect(firstFrame('rv-drop')?.transform).toBe(`translate(131px, 627px) scale(${52 / 78})`)
       // Esquina con esquina, sin cambiar de tamaño ni de opacidad: el nombre del complejo arranca en
       // el renglón donde estaba en el resumen.
@@ -227,7 +260,7 @@ describe('CelebrateOnce: de dónde se llegó (data-arrival)', () => {
     })
 
     it('desde la espera del pago vuela solo la gota', () => {
-      markCelebrateArrival({ badge: KNOB })
+      markCelebrateArrival(ID, { badge: KNOB })
       render(
         <CelebrateOnce bookingId={ID}>
           <Screen />
@@ -239,7 +272,7 @@ describe('CelebrateOnce: de dónde se llegó (data-arrival)', () => {
 
     it('con "reducir movimiento" no vuela nada: entra con el fundido (data-arrival igual)', () => {
       media({ reduce: true })
-      markCelebrateArrival({ badge: KNOB, turn: SUMMARY })
+      markCelebrateArrival(ID, { badge: KNOB, turn: SUMMARY })
       const { container } = render(
         <CelebrateOnce bookingId={ID}>
           <Screen />

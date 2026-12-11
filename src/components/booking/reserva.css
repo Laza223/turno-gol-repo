@@ -618,10 +618,6 @@
   .rv-celebrate:not([data-arrival]) .rv-drop {
     animation: rv-pop var(--spring-toque) both;
   }
-  /* En vuelo, la gota pasa por encima del pase. */
-  .rv-celebrate[data-arrival] .rv-drop {
-    z-index: 2;
-  }
   /* Desde "Confirmando tu pago…" el círculo que giraba es de vidrio blanco: la gota arranca
      vestida de él y se lo saca a mitad del vuelo. Solo con movimiento: quieto taparía la gota. */
   @media (prefers-reduced-motion: no-preference) {

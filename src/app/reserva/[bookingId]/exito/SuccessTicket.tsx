@@ -131,12 +131,12 @@ export function SuccessTicket({ pass }: { pass: SuccessPassData }) {
                   Cómo llegar
                 </span>
               </a>
-            ) : (
+            ) : pass.where ? (
               <p className="rv-pass__addr">
                 <MapPinIcon className="rv-pass__pin" aria-hidden />
                 <span className="rv-pass__where-text">{pass.where}</span>
               </p>
-            )}
+            ) : null}
           </div>
           <PassStub pass={pass} />
         </div>

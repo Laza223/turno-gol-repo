@@ -7,7 +7,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { GLASS_INPUT } from '@/components/world/portal-auth-styles'
 import { BOOKING_INTENT_PARAM, type PayMethod } from '@/lib/booking/reserve-url'
-import { markCelebrateArrival, rectOf } from '@/lib/booking/celebrate-arrival'
+import {
+  clearCelebrateArrival,
+  markCelebrateArrival,
+  rectOf,
+  slotArrivalKey,
+} from '@/lib/booking/celebrate-arrival'
 import { cn } from '@/lib/utils'
 import type { createBookingAndCheckout } from '../actions'
 import AutoConfirm from './AutoConfirm'
@@ -41,14 +46,25 @@ export function FixedCta({ children }: { children: ReactNode }) {
  * y el resumen del turno (`.rv-sum`): sin seña, la reserva confirmada hace volar su gota desde el
  * círculo y su pase desde el resumen (`CelebrateOnce`). El último cuadro anotado es lo que el
  * jugador vio antes del cambio de pantalla. Con seña se va a Mercado Pago (una navegación completa)
- * y la marca se pierde sola.
+ * y la marca se pierde sola. Si el envío termina y la pantalla sigue acá (el turno ya estaba tomado,
+ * un error), la marca se borra: otra reserva confirmada no tiene que volar desde este círculo.
  */
-function useMarkCelebrateOrigin(pending: boolean, box: RefObject<HTMLDivElement | null>) {
+function useMarkCelebrateOrigin(
+  pending: boolean,
+  box: RefObject<HTMLDivElement | null>,
+  arrivalKey: string,
+) {
+  const marked = useRef(false)
   useEffect(() => {
-    if (!pending) return
+    if (!pending) {
+      if (marked.current) clearCelebrateArrival()
+      marked.current = false
+      return
+    }
+    marked.current = true
     let frame = 0
     const mark = () => {
-      markCelebrateArrival({
+      markCelebrateArrival(arrivalKey, {
         badge: rectOf(box.current?.querySelector('[data-slide-knob]')),
         turn: rectOf(document.querySelector('.rv-sum')),
       })
@@ -56,7 +72,7 @@ function useMarkCelebrateOrigin(pending: boolean, box: RefObject<HTMLDivElement 
     }
     mark()
     return () => cancelAnimationFrame(frame)
-  }, [pending, box])
+  }, [pending, box, arrivalKey])
 }
 
 /**
@@ -65,10 +81,19 @@ function useMarkCelebrateOrigin(pending: boolean, box: RefObject<HTMLDivElement 
  * form de siempre (`requestSubmit`, la misma action que manda a Mercado Pago o a la confirmación).
  * Si el envío termina y la pantalla sigue acá, el círculo vuelve al principio.
  */
-function SlideSubmit({ label, detail }: { label: string; detail?: string }) {
+function SlideSubmit({
+  label,
+  detail,
+  arrivalKey,
+}: {
+  label: string
+  detail?: string
+  /** El turno que se confirma (`slotArrivalKey`): la reserva confirmada vuela solo si es el suyo. */
+  arrivalKey: string
+}) {
   const { pending } = useFormStatus()
   const box = useRef<HTMLDivElement>(null)
-  useMarkCelebrateOrigin(pending, box)
+  useMarkCelebrateOrigin(pending, box, arrivalKey)
   const settle = useRef<((result: SlideConfirmResult) => void) | null>(null)
   const wasPending = useRef(false)
   /** El envío lo arrancó el deslizable (no `AutoConfirm`): él mismo muestra "Procesando…". */
@@ -231,7 +256,11 @@ export default function ConfirmBookingButton(props: {
       {props.askName && <NameFields />}
 
       {/* En el flujo, debajo del resumen (`reservar.html`): no va fijo abajo. */}
-      <SlideSubmit label={props.label} detail={props.detail} />
+      <SlideSubmit
+        label={props.label}
+        detail={props.detail}
+        arrivalKey={slotArrivalKey(props.slug, props.time)}
+      />
     </form>
   )
 }

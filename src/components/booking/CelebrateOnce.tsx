@@ -24,7 +24,9 @@ function portalEase(token: string, fallback: string): string {
  * Hace volar `el` desde `from` (donde estaba la pieza en la pantalla anterior) hasta su lugar:
  * arranca encima de aquello, opaca, y se acomoda. Devuelve la animación, o `null` si no hay con
  * qué.
- * - `center`: centro con centro y con el tamaño de aquello (el círculo que se vuelve la gota).
+ * - `center`: centro con centro y con el tamaño de aquello (el círculo que se vuelve la gota). En
+ *   vuelo pasa por encima del pase (`z-index` solo mientras vuela: quieta, el resplandor de la gota
+ *   tiene que quedar detrás de ella, y un `z-index` fijo lo subiría encima).
  * - `top`: esquina con esquina y sin cambiar de tamaño (el pase sale del resumen con el nombre del
  *   complejo en el mismo renglón, aunque los dos no midan lo mismo de alto).
  */
@@ -43,7 +45,11 @@ function flyFrom(
           from.y + from.height / 2 - (to.y + to.height / 2)
         }px) scale(${from.width / to.width})`
       : `translate(${from.x - to.x}px, ${from.y - to.y}px)`
-  const keyframes: Keyframe[] = [{ transform: start }, { transform: 'none' }]
+  const lift = anchor === 'center' ? { zIndex: 2 } : {}
+  const keyframes: Keyframe[] = [
+    { transform: start, ...lift },
+    { transform: 'none', ...lift },
+  ]
   try {
     return el.animate(keyframes, { fill: 'backwards', ...timing })
   } catch {
@@ -92,7 +98,8 @@ function flyIn(root: HTMLElement, from: CelebrateArrival): void {
  * la cookie y pone `data-seen` antes de pintar. La coreografía es CSS (`.rv-celebrate` en
  * `reserva.css`): sin JS se ve igual.
  *
- * Si se llegó desde la pantalla anterior sin recargar (`takeCelebrateArrival`), la gota y el pase
+ * Si se llegó desde la pantalla anterior sin recargar, con una marca de esta reserva
+ * (`takeCelebrateArrival`: su id o su turno, `slotKey`), la gota y el pase
  * salen volando desde donde estaban el círculo y el resumen (`flyIn`), y `data-arrival` le dice
  * al CSS que no los vuelva a hacer entrar: `confirm` (vuelan los dos) o `wait` (vuela la gota).
  * Con "reducir movimiento" no vuela nada: `data-arrival` va igual y la pantalla nueva entra con un
@@ -100,11 +107,14 @@ function flyIn(root: HTMLElement, from: CelebrateArrival): void {
  */
 export default function CelebrateOnce({
   bookingId,
+  slotKey,
   seen = false,
   className,
   children,
 }: {
   bookingId: string
+  /** El turno de esta reserva (`slotArrivalKey`): la marca de "Confirmá tu reserva" lo nombra así. */
+  slotKey?: string
   /** La cookie ya decía esta reserva cuando el servidor armó la página. */
   seen?: boolean
   className?: string
@@ -119,7 +129,7 @@ export default function CelebrateOnce({
     if (ran.current) return
     ran.current = true
     // Se levanta siempre: una marca que quedó sin usar no tiene que caerle a otra visita.
-    const arrival = takeCelebrateArrival()
+    const arrival = takeCelebrateArrival(slotKey ? [bookingId, slotKey] : [bookingId])
     if (seen) return
     if (readCelebrated() === bookingId) {
       ref.current?.setAttribute('data-seen', '')
@@ -134,7 +144,7 @@ export default function CelebrateOnce({
       if (!calm) flyIn(root, arrival)
     }
     if (touch && !calm) navigator.vibrate?.([12, 70, 12])
-  }, [bookingId, seen])
+  }, [bookingId, slotKey, seen])
 
   return (
     <div ref={ref} className={className} data-seen={seen ? '' : undefined}>

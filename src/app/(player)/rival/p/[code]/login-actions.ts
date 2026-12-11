@@ -7,6 +7,7 @@ import { signInWithPlayerMagicLink, signInWithGooglePlayer } from '@/modules/aut
 import { RIVAL_DISABLED_MESSAGE } from '@/modules/rival/rival-copy'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import { inviteCodeSchema } from '@/modules/rival/rival.schema'
+import { matchdayCodeSchema } from '@/modules/rival/matchday.schema'
 import {
   buildGoogleTermsCookie,
   GOOGLE_TERMS_COOKIE_NAME,
@@ -41,22 +42,32 @@ import type { GateState } from '@/app/(public)/[slug]/reservar/actions'
 
 const INVALID_MATCH = 'El link del partido no es válido.'
 
-/** A dónde vuelve el jugador; `code` solo en "Voy": es lo que firma el vínculo. */
-type GateTarget = { next: string; code: string | null }
+/**
+ * A dónde vuelve el jugador; `code` solo en "Voy": es lo que firma el vínculo. `role` solo en un
+ * partido de RIVAL Fase 1 (código de 12): "Voy" de arquero viaja como `?rol=arquero`.
+ */
+type GateTarget = { next: string; code: string | null; role?: 'field' | 'goalkeeper' }
 
 /**
- * Del `next` del form al destino, o `null` si no es `/rival/p/<code>` (código válido), `/rival/nuevo`
- * ni `/rival/partido/<uuid>`. El `next` se rearma desde el path: la query no viaja.
+ * Del `next` del form al destino, o `null` si no es `/rival/p/<code>` (código válido de 10 o de 12),
+ * `/rival/nuevo` ni `/rival/partido/<uuid>`. El `next` se rearma desde el path: la query no viaja
+ * (salvo `?rol=arquero` de un partido de 12, que va firmado en el vínculo y no en la URL).
  */
 function targetFromNext(rawNext: unknown): GateTarget | null {
   const next = sanitizeNext(typeof rawNext === 'string' ? rawNext : null)
   if (!isRivalReturnPath(next)) return null
-  const path = new URL(next, 'http://localhost').pathname
+  const url = new URL(next, 'http://localhost')
+  const path = url.pathname
   const [, , section, id] = path.split('/')
   if (section === 'nuevo' || section === 'partido') return { next: path, code: null }
   if (section !== 'p') return null
   const code = inviteCodeSchema.safeParse(id)
-  return code.success ? { next: `/rival/p/${code.data}`, code: code.data } : null
+  if (code.success) return { next: `/rival/p/${code.data}`, code: code.data }
+  // RIVAL Fase 1: el rol es lo único de la query que se conserva, y va firmado en el vínculo.
+  const md = matchdayCodeSchema.safeParse(id)
+  if (!md.success) return null
+  const role = url.searchParams.get('rol') === 'arquero' ? 'goalkeeper' : 'field'
+  return { next: `/rival/p/${md.data}`, code: md.data, role }
 }
 
 const GATE_ECHO = ['email'] as const
@@ -111,7 +122,10 @@ export async function sendRivalMagicLinkAction(
   let next = target.next
   if (target.code) {
     try {
-      const token = signEmailRivalIntent({ code: target.code }, parsed.data.email)
+      const token = signEmailRivalIntent(
+        { code: target.code, ...(target.role ? { role: target.role } : {}) },
+        parsed.data.email,
+      )
       next = `${next}?${RIVAL_INTENT_PARAM}=${encodeURIComponent(token)}`
     } catch {
       captureMessage('rival: no se pudo firmar el vínculo de "Voy"', 'warning')
@@ -170,7 +184,10 @@ export async function startGoogleLoginFromRivalAction(
       sameSite: 'lax',
       path: '/',
       name: RIVAL_INTENT_COOKIE_NAME,
-      value: signCookieRivalIntent({ code: target.code }),
+      value: signCookieRivalIntent({
+        code: target.code,
+        ...(target.role ? { role: target.role } : {}),
+      }),
       maxAge: Math.floor(RIVAL_INTENT_COOKIE_TTL_MS / 1000),
     })
   }

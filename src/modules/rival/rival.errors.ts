@@ -9,7 +9,7 @@ import {
   rivalErrorCode,
 } from '@/shared/db/pg-errors'
 
-/** Los `RAISE EXCEPTION` de la migración 099 (el código es el MESSAGE, SQLSTATE P0001). */
+/** Los `RAISE EXCEPTION` de las migraciones 099 y 130 (el código es el MESSAGE, SQLSTATE P0001). */
 const DB_ERROR_CODES = [
   'rival_not_found',
   'rival_no_session',
@@ -28,6 +28,22 @@ const DB_ERROR_CODES = [
   'rival_contact_required',
   'rival_invalid_report',
   'rival_captain_taken',
+  // RIVAL Fase 1 (migr. 130, funciones rival_md_*). `rival_welcome_required` y
+  // `rival_tenant_unavailable` también salen de la base desde la 130 (antes solo
+  // los lanzaba el service): si quedaran como códigos de service, `mapRivalDbError`
+  // los trataría como una caída de infraestructura.
+  'rival_welcome_required',
+  'rival_tenant_unavailable',
+  'rival_gk_full',
+  'rival_booking_lost',
+  'rival_booking_has_match',
+  'rival_fijo_forbidden',
+  'rival_guest_host_required',
+  'rival_guest_limit',
+  'rival_guest_taken',
+  'rival_already_in',
+  'rival_invalid_input',
+  'rival_conflict',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */
@@ -41,8 +57,6 @@ const SERVICE_ERROR_CODES = [
   'rival_already_participant',
   'rival_already_reported',
   // Chequeos del service (no salen de la base).
-  'rival_tenant_unavailable',
-  'rival_welcome_required',
   // Para sumarse o pedir sumarse hacen falta posición y zona (armar un partido no las pide).
   'rival_profile_required',
   // Armar, sumarse o pedir sumarse muestran el nombre a otros: sin apellido no se puede.

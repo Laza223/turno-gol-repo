@@ -205,3 +205,37 @@ describe('checkRivalIntent', () => {
     ).toEqual({ ok: false, reason: 'expired' })
   })
 })
+
+describe('RIVAL Fase 1: el rol pendiente', () => {
+  const MD = { code: 'ABCDEFGH23KM' }
+
+  it('el rol viaja firmado y vuelve en el check (los dos canales)', () => {
+    const email = signEmailRivalIntent({ ...MD, role: 'goalkeeper' }, EMAIL, NOW)
+    const cookie = signCookieRivalIntent({ ...MD, role: 'goalkeeper' }, NOW)
+    expect(checkRivalIntent({ linkToken: email, email: EMAIL }, MD, NOW + MIN)).toEqual({
+      ok: true,
+      role: 'goalkeeper',
+    })
+    expect(checkRivalIntent({ cookieToken: cookie }, MD, NOW + MIN)).toEqual({
+      ok: true,
+      role: 'goalkeeper',
+    })
+  })
+
+  it('un token sin rol (los de v1 o de antes) sigue valiendo, sin rol', () => {
+    const old = signCookieRivalIntent(FIELDS, NOW)
+    expect(checkRivalIntent({ cookieToken: old }, FIELDS, NOW + MIN)).toEqual({ ok: true })
+  })
+
+  it('cambiar el rol del token no pasa (la firma no cierra); un rol inventado tampoco', () => {
+    const token = signCookieRivalIntent({ ...MD, role: 'field' }, NOW)
+    const forged = tamper(token, (p) => {
+      p.role = 'goalkeeper'
+    })
+    expect(checkRivalIntent({ cookieToken: forged }, MD, NOW + MIN)).toMatchObject({ ok: false })
+    const weird = tamper(token, (p) => {
+      p.role = 'captain'
+    })
+    expect(checkRivalIntent({ cookieToken: weird }, MD, NOW + MIN)).toMatchObject({ ok: false })
+  })
+})

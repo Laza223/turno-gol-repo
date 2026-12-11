@@ -1,0 +1,391 @@
+import { and, eq, gt, sql } from 'drizzle-orm'
+import { publicTenantVisibilityConds } from '@/modules/tenants/search.service'
+import { artTodayStr } from '@/shared/dates/art'
+import { artDateOf, artDayRangeUtc } from '@/shared/time/art-date'
+import { getDb, withPlayerContext, type DbTx } from '@/shared/db/client'
+import { bookings, courts, players, tenants } from '@/shared/db/schema'
+import { uuid } from '@/shared/validation/primitives'
+import { mapRivalDbError, RivalError } from './rival.errors'
+import { artTimeOf } from './rival-display'
+import { scheduleRivalMail } from './rival-mail.service'
+import { listEligibleTenants } from './rival.service'
+import { rivalLastStartDay } from './rival-window'
+import {
+  isMatchdayCode,
+  maxStartersRange,
+  type CreateMatchdayInput,
+  type MatchdayRole,
+} from './matchday.schema'
+import type {
+  ArmarBooking,
+  ArmarOptions,
+  JoinResult,
+  LeaveResult,
+  MatchdayBookingState,
+  MatchdayPublic,
+  MatchdayRosterEntry,
+  MyFijo,
+} from './matchday.types'
+
+/**
+ * RIVAL Fase 1 (partido del grupo, "La cancha"). Las cinco tablas de la migración 130 son
+ * deny-all para la app: todo pasa por las funciones SECURITY DEFINER `rival_md_*`, que exigen
+ * sesión de jugador (`app.current_player_id`, la setea `withPlayerContext`), lockean la fila del
+ * partido y son la única barrera de cupo, banco y permisos.
+ *
+ * Lo que la base NO conoce y se decide acá:
+ * - si el complejo es visible al público (`publicTenantVisibilityConds`, igual que v1);
+ * - quién puede armar (la lista de emails la resuelve la Server Action y llega como
+ *   `canCreateAny`; un miembro de Fijo fuera de la lista arma solo fechas de su Fijo);
+ * - que la fecha de un Fijo existente caiga en su día y hora.
+ *
+ * Quién está habilitado a ver el modelo nuevo (flag + lista no vacía) lo decide quien llama.
+ */
+
+/** Versión de las reglas de RIVAL Fase 1 que se graba con el apodo (`rival_player_cards`). */
+export const RIVAL_CARD_TERMS_VERSION = 'rival-fase1-2026-12-11'
+
+type Row = Record<string, unknown>
+
+/** Contexto de jugador + error de la base → `RivalError` (lo que no es de RIVAL sube tal cual). */
+async function inPlayerContext<T>(playerId: string, fn: (tx: DbTx) => Promise<T>): Promise<T> {
+  try {
+    return await withPlayerContext(playerId, fn)
+  } catch (err) {
+    throw mapRivalDbError(err) ?? err
+  }
+}
+
+async function rowsOf(tx: Pick<DbTx, 'execute'>, query: ReturnType<typeof sql>): Promise<Row[]> {
+  return (await tx.execute(query)) as unknown as Row[]
+}
+
+// `tx.execute` devuelve timestamptz como string (ver client.ts).
+const toDate = (v: unknown): Date => new Date(String(v))
+const strOrNull = (v: unknown): string | null => (v == null ? null : String(v))
+
+async function isTenantVisible(tx: Pick<DbTx, 'select'>, tenantId: string): Promise<boolean> {
+  const [t] = await tx
+    .select({ id: tenants.id })
+    .from(tenants)
+    .where(and(eq(tenants.id, tenantId), ...publicTenantVisibilityConds()))
+    .limit(1)
+  return Boolean(t)
+}
+
+function toPublic(r: Row): MatchdayPublic {
+  return {
+    id: String(r.matchday_id),
+    code: String(r.invite_code),
+    tenantName: String(r.tenant_name),
+    tenantSlug: String(r.tenant_slug),
+    tenantCity: strOrNull(r.tenant_city),
+    courtName: strOrNull(r.court_name),
+    startsAt: toDate(r.starts_at),
+    format: Number(r.format),
+    maxStarters: Number(r.max_starters),
+    startersCount: Number(r.starters_count),
+    goalkeepersCount: Number(r.goalkeepers_count),
+    benchCount: Number(r.bench_count),
+    status: r.status === 'canceled' ? 'canceled' : 'open',
+    bookingState: r.booking_state as MatchdayBookingState,
+    kind: r.kind === 'fijo' ? 'fijo' : 'casual',
+    fijoName: strOrNull(r.fijo_name),
+    myStatus: r.my_status === 'starter' || r.my_status === 'bench' ? r.my_status : null,
+    myRole: r.my_role === 'goalkeeper' || r.my_role === 'field' ? r.my_role : null,
+    canManage: r.can_manage === true,
+  }
+}
+
+/**
+ * El partido por su link, visible solo si el complejo lo es. Sin `playerId` no trae personas (lo
+ * garantiza `rival_md_public`); con sesión suma mi lugar y si lo gestiono. `null` = no existe, el
+ * código no tiene la forma del modelo nuevo o el complejo no está visible.
+ */
+export async function getMatchdayPublic(
+  code: string,
+  playerId: string | null,
+): Promise<MatchdayPublic | null> {
+  if (!isMatchdayCode(code)) return null
+  const read = async (tx: DbTx): Promise<MatchdayPublic | null> => {
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_public(${code})`)
+    if (!r) return null
+    if (!(await isTenantVisible(tx, String(r.tenant_id)))) return null
+    return toPublic(r)
+  }
+  if (playerId) return inPlayerContext(playerId, read)
+  try {
+    return await getDb().transaction(read)
+  } catch (err) {
+    throw mapRivalDbError(err) ?? err
+  }
+}
+
+/** El plantel con apodos y fotos: solo con sesión (lo exige la base). Titulares primero. */
+export async function getMatchdayRoster(
+  playerId: string,
+  code: string,
+): Promise<MatchdayRosterEntry[]> {
+  if (!isMatchdayCode(code)) return []
+  return inPlayerContext(playerId, async (tx) =>
+    (await rowsOf(tx, sql`SELECT * FROM rival_md_roster(${code})`)).map(toRosterEntry),
+  )
+}
+
+function toRosterEntry(r: Row): MatchdayRosterEntry {
+  return {
+    entryId: String(r.entry_id),
+    origin: r.origin === 'guest' ? 'guest' : 'self',
+    role: r.role === 'goalkeeper' ? 'goalkeeper' : 'field',
+    status: r.status === 'bench' ? 'bench' : 'starter',
+    benchPosition: r.bench_position == null ? null : Number(r.bench_position),
+    displayName: String(r.display_name),
+    avatarUrl: strOrNull(r.avatar_url),
+    guestRelation: (r.guest_relation ?? null) as MatchdayRosterEntry['guestRelation'],
+    hostName: strOrNull(r.host_name),
+    isMe: r.is_me === true,
+  }
+}
+
+/** Mis Fijos activos (`rival_fijos_mine()`), ordenados por día y hora. */
+export async function listMyFijos(playerId: string): Promise<MyFijo[]> {
+  return inPlayerContext(playerId, (tx) => readMyFijos(tx))
+}
+
+async function readMyFijos(tx: DbTx): Promise<MyFijo[]> {
+  return (await rowsOf(tx, sql`SELECT * FROM rival_fijos_mine()`)).map((r) => ({
+    id: String(r.fijo_id),
+    tenantId: String(r.tenant_id),
+    tenantName: String(r.tenant_name),
+    name: String(r.name),
+    weekday: Number(r.weekday),
+    localTime: String(r.local_time).slice(0, 5),
+    role: r.role === 'admin' ? 'admin' : 'member',
+  }))
+}
+
+/** Día ISO (1 = lunes … 7 = domingo) de un instante, en hora argentina. */
+function artIsoWeekday(d: Date): number {
+  const day = new Date(`${artDateOf(d)}T12:00:00Z`).getUTCDay()
+  return day === 0 ? 7 : day
+}
+
+/** ¿El instante cae en el día y la hora del Fijo (ART)? */
+export function isFijoSlot(fijo: Pick<MyFijo, 'weekday' | 'localTime'>, startsAt: Date): boolean {
+  return artIsoWeekday(startsAt) === fijo.weekday && artTimeOf(startsAt) === fijo.localTime
+}
+
+/** Reserva propia, confirmada y futura, con su cancha y complejo. `null` si no cumple. */
+async function readOwnBooking(
+  tx: DbTx,
+  playerId: string,
+  bookingId: string,
+): Promise<ArmarBooking | null> {
+  const [b] = await tx
+    .select({
+      id: bookings.id,
+      tenantId: bookings.tenantId,
+      tenantName: tenants.name,
+      courtName: courts.name,
+      format: courts.format,
+      startsAt: bookings.startsAt,
+    })
+    .from(bookings)
+    .innerJoin(courts, eq(courts.id, bookings.courtId))
+    .innerJoin(tenants, eq(tenants.id, bookings.tenantId))
+    .where(
+      and(
+        eq(bookings.id, bookingId),
+        eq(bookings.playerId, playerId),
+        eq(bookings.status, 'confirmed'),
+        gt(bookings.startsAt, sql`now()`),
+      ),
+    )
+    .limit(1)
+  return b ?? null
+}
+
+/** El nombre de la cuenta, recortado al largo del apodo: la precarga de la hoja de apodo. */
+async function readNicknameDefault(tx: DbTx, playerId: string): Promise<string> {
+  const [p] = await tx
+    .select({ firstName: players.firstName })
+    .from(players)
+    .where(eq(players.id, playerId))
+    .limit(1)
+  return (p?.firstName ?? '').trim().slice(0, 18).trim()
+}
+
+/** Precarga del apodo para la hoja de primer ingreso. */
+export async function getNicknameDefault(playerId: string): Promise<string> {
+  return inPlayerContext(playerId, (tx) => readNicknameDefault(tx, playerId))
+}
+
+/**
+ * Lo que necesita la pantalla Armar. `canCreateAny` lo resolvió la action con la lista de emails.
+ * Con `reservaId` propia, confirmada, futura y dentro de la ventana, la pantalla abre con ella.
+ */
+export async function getArmarOptions(
+  playerId: string,
+  canCreateAny: boolean,
+  reservaId: string | null,
+): Promise<ArmarOptions> {
+  const { toUtc } = artDayRangeUtc(artTodayStr(), rivalLastStartDay())
+  const [inner, eligible] = await Promise.all([
+    inPlayerContext(playerId, async (tx) => {
+      const fijos = await readMyFijos(tx)
+      const booking =
+        reservaId && uuid.safeParse(reservaId).success
+          ? await readOwnBooking(tx, playerId, reservaId)
+          : null
+      const nicknameDefault = await readNicknameDefault(tx, playerId)
+      return { fijos, booking, nicknameDefault }
+    }),
+    canCreateAny ? listEligibleTenants() : Promise.resolve([]),
+  ])
+  const booking = inner.booking && inner.booking.startsAt < toUtc ? inner.booking : null
+  return {
+    canCreateAny,
+    fijos: inner.fijos,
+    booking,
+    tenants: eligible.map((t) => ({
+      id: t.id,
+      name: t.name,
+      city: t.city,
+      openingHours: t.openingHours,
+      closedDates: t.closedDates,
+      closesNextDay: t.closesNextDay,
+    })),
+    nicknameDefault: inner.nicknameDefault,
+  }
+}
+
+/** Guarda el apodo y la aceptación de las reglas de RIVAL Fase 1. */
+export async function acceptRivalCard(playerId: string, nickname: string): Promise<void> {
+  await inPlayerContext(playerId, (tx) =>
+    tx.execute(sql`SELECT rival_card_accept(${nickname}, ${RIVAL_CARD_TERMS_VERSION})`),
+  )
+}
+
+/**
+ * Arma el partido (o devuelve el que ya existe para esa reserva o fecha del Fijo). Sin la lista,
+ * solo una fecha de un Fijo propio. Con reserva, complejo, hora y formato salen de ella.
+ */
+export async function createMatchday(
+  playerId: string,
+  canCreateAny: boolean,
+  input: CreateMatchdayInput,
+): Promise<{ code: string; created: boolean }> {
+  if (!canCreateAny && (input.kind !== 'fijo' || input.fijoId === null)) {
+    throw new RivalError('rival_fijo_forbidden')
+  }
+  return inPlayerContext(playerId, async (tx) => {
+    let tenantId = input.tenantId
+    let startsAt = input.startsAt
+    let format = input.format
+    if (input.bookingId) {
+      const b = await readOwnBooking(tx, playerId, input.bookingId)
+      if (!b) throw new RivalError('rival_booking_mismatch')
+      tenantId = b.tenantId
+      startsAt = b.startsAt
+      format = b.format
+    }
+    if (!tenantId || !startsAt || format === null) throw new RivalError('rival_invalid_input')
+    if (!(await isTenantVisible(tx, tenantId))) throw new RivalError('rival_tenant_unavailable')
+
+    const { min, max } = maxStartersRange(format)
+    if (input.maxStarters < min || input.maxStarters > max) {
+      throw new RivalError('rival_invalid_input')
+    }
+
+    if (input.kind === 'fijo' && input.fijoId) {
+      const fijo = (await readMyFijos(tx)).find((f) => f.id === input.fijoId)
+      if (!fijo || fijo.tenantId !== tenantId) throw new RivalError('rival_fijo_forbidden')
+      // "Solo fechas de ese Fijo": el día y la hora tienen que ser los del Fijo.
+      if (!isFijoSlot(fijo, startsAt)) throw new RivalError('rival_invalid_input')
+    }
+
+    const [r] = await rowsOf(
+      tx,
+      sql`SELECT * FROM rival_md_create(
+        ${tenantId}::uuid, ${input.kind}, ${input.fijoId}::uuid, ${input.bookingId}::uuid,
+        ${startsAt.toISOString()}::timestamptz, ${format}::int, ${input.maxStarters}::int,
+        ${input.creatorRole})`,
+    )
+    if (!r) throw new RivalError('rival_conflict')
+    return { code: String(r.invite_code), created: r.created === true }
+  })
+}
+
+/** El partido como lo ve quien pregunta (sin chequear el complejo). */
+async function readPublic(tx: DbTx, code: string): Promise<{ row: Row; pub: MatchdayPublic }> {
+  const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_public(${code})`)
+  if (!r) throw new RivalError('rival_not_found')
+  return { row: r, pub: toPublic(r) }
+}
+
+/** Para anotarse, el partido tiene que estar en un complejo visible (bajarse anda igual). */
+async function requireVisible(tx: DbTx, code: string): Promise<void> {
+  const { row } = await readPublic(tx, code)
+  if (!(await isTenantVisible(tx, String(row.tenant_id)))) throw new RivalError('rival_not_found')
+}
+
+/** "Voy" como jugador o arquero: titular si hay lugar, banco si no. Idempotente. */
+export async function joinMatchday(
+  playerId: string,
+  code: string,
+  role: MatchdayRole,
+): Promise<JoinResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireVisible(tx, code)
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_join(${code}, ${role})`)
+    if (!r) throw new RivalError('rival_conflict')
+    const status = r.status === 'bench' ? 'bench' : 'starter'
+    const { pub: after } = await readPublic(tx, code)
+    return {
+      status,
+      completedQuota:
+        r.joined === true && status === 'starter' && after.startersCount === after.maxStarters,
+    }
+  })
+}
+
+/**
+ * "Me bajo". Devuelve los apodos de los que subieron del banco (para la hoja "Subió X") y, ya
+ * commiteado, encola el mail a cada uno que tenga cuenta. Un mail que no se pudo encolar no
+ * deshace la baja (`scheduleRivalMail` nunca lanza).
+ */
+export async function leaveMatchday(playerId: string, code: string): Promise<LeaveResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  const out = await inPlayerContext(playerId, async (tx) => {
+    const promotedRows = await rowsOf(tx, sql`SELECT * FROM rival_md_leave(${code})`)
+    const { pub } = await readPublic(tx, code)
+    let names: string[] = []
+    if (promotedRows.length > 0) {
+      const roster = (await rowsOf(tx, sql`SELECT * FROM rival_md_roster(${code})`)).map(
+        toRosterEntry,
+      )
+      const byId = new Map(roster.map((e) => [e.entryId, e.displayName]))
+      names = promotedRows.map((p) => byId.get(String(p.entry_id)) ?? 'Invitado')
+    }
+    return {
+      matchdayId: pub.id,
+      mailTo: promotedRows.filter((p) => p.player_id != null).map((p) => String(p.entry_id)),
+      result: {
+        promoted: names,
+        startersCount: pub.startersCount,
+        maxStarters: pub.maxStarters,
+      },
+    }
+  })
+  for (const entryId of out.mailTo) {
+    await scheduleRivalMail({ type: 'md_promoted', matchdayId: out.matchdayId, entryId })
+  }
+  return out.result
+}
+
+/** Cancelar el partido: el creador o el admin del Fijo (lo valida la base). */
+export async function cancelMatchday(playerId: string, code: string): Promise<void> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  await inPlayerContext(playerId, (tx) => tx.execute(sql`SELECT rival_md_cancel(${code})`))
+}

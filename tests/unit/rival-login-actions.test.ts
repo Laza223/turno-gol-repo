@@ -204,3 +204,51 @@ describe('armar y pedir sumarme: crean la cuenta pero no se auto-envían', () =>
     expect(names).toEqual([GOOGLE_TERMS_COOKIE_NAME, RIVAL_INTENT_COOKIE_NAME])
   })
 })
+
+describe('RIVAL Fase 1: partido de 12 símbolos', () => {
+  const MD = 'ABCDEFGH23KM'
+
+  it('Google: la cookie lleva el rol de ?rol=arquero y vuelve al partido sin query', async () => {
+    await expect(
+      startGoogleLoginFromRivalAction(
+        idle,
+        fd({ next: `/rival/p/${MD}?rol=arquero`, terms: 'on' }),
+      ),
+    ).rejects.toThrow('NEXT_REDIRECT:https://accounts.google.com/o')
+    const intent = cookieSet.mock.calls
+      .map((c) => c[0] as Record<string, unknown>)
+      .find((c) => c.name === RIVAL_INTENT_COOKIE_NAME)
+    expect(checkRivalIntent({ cookieToken: String(intent!.value) }, { code: MD })).toEqual({
+      ok: true,
+      role: 'goalkeeper',
+    })
+    expect(signInWithGooglePlayer).toHaveBeenCalledWith(
+      `http://localhost:3000/api/auth/callback?next=${encodeURIComponent(`/rival/p/${MD}`)}`,
+    )
+  })
+
+  it('el mail: sin ?rol el vínculo es de jugador', async () => {
+    await sendRivalMagicLinkAction(
+      idle,
+      fd({ next: `/rival/p/${MD}`, terms: 'on', email: 'a@b.co' }),
+    )
+    const redirectTo = signInWithPlayerMagicLink.mock.calls[0]![1] as string
+    const next = new URL(new URL(redirectTo).searchParams.get('next')!, 'http://localhost')
+    expect(next.pathname).toBe(`/rival/p/${MD}`)
+    const token = next.searchParams.get('rival_intent')!
+    expect(checkRivalIntent({ linkToken: token, email: 'a@b.co' }, { code: MD })).toEqual({
+      ok: true,
+      role: 'field',
+    })
+  })
+
+  it('11 o 13 símbolos no son un partido', async () => {
+    for (const bad of ['ABCDEFGH23K', 'ABCDEFGH23KMN']) {
+      const r = await sendRivalMagicLinkAction(
+        idle,
+        fd({ next: `/rival/p/${bad}`, terms: 'on', email: 'a@b.co' }),
+      )
+      expect(r).toMatchObject({ status: 'error' })
+    }
+  })
+})

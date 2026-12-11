@@ -31,6 +31,19 @@ describe('mapRivalDbError', () => {
     'rival_contact_required',
     'rival_invalid_report',
     'rival_captain_taken',
+    // RIVAL Fase 1 (migr. 130).
+    'rival_welcome_required',
+    'rival_tenant_unavailable',
+    'rival_gk_full',
+    'rival_booking_lost',
+    'rival_booking_has_match',
+    'rival_fijo_forbidden',
+    'rival_guest_host_required',
+    'rival_guest_limit',
+    'rival_guest_taken',
+    'rival_already_in',
+    'rival_invalid_input',
+    'rival_conflict',
   ]
 
   it.each(DB_CODES)('mapea el RAISE %s a un RivalError con ese código', (code) => {

@@ -232,6 +232,16 @@ export async function createMatch(
       .limit(1)
     if (!tenant) throw new RivalError('rival_tenant_unavailable')
 
+    // Una reserva, un solo partido: el modelo nuevo (migr. 130) ya mira v1 al armar, pero la base
+    // de v1 no mira el modelo nuevo y no se toca. La app no lee `rival_matchdays`: pregunta por la
+    // función, que solo responde por reservas propias (las de v1 también lo son, lo exige la 099).
+    if (draft.bookingId) {
+      const taken = (await tx.execute(
+        sql`SELECT 1 FROM rival_md_for_booking(${draft.bookingId}::uuid) WHERE source = 'matchday'`,
+      )) as unknown as Row[]
+      if (taken.length > 0) throw new RivalError('rival_booking_has_match')
+    }
+
     const [created] = await tx
       .insert(rivalMatches)
       .values({

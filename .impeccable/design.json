@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-20T00:00:00Z",
+  "generatedAt": "2026-12-11T18:05:13.037Z",
   "title": "Design System: TurnoGol",
   "extensions": {
     "colorMeta": {
@@ -454,154 +454,454 @@
           "#f1f5f9"
         ]
       },
-      "portal-background": {
+      "portal-bg": {
         "role": "neutral",
-        "displayName": "Blanco de página (portal, claro)",
-        "canonical": "hsl(0 0% 100%)",
+        "displayName": "Fondo del portal (claro)",
+        "canonical": "#f3f6f3",
         "tonalRamp": [
-          "#020617",
-          "#0f172a",
-          "#1e293b",
-          "#475569",
-          "#64748b",
-          "#94a3b8",
-          "#cbd5e1",
-          "#f1f5f9"
+          "#0b0b0b",
+          "#262726",
+          "#444544",
+          "#646764",
+          "#878a87",
+          "#adaead",
+          "#d0d1d0",
+          "#eeeeee"
         ]
       },
-      "portal-surface": {
+      "portal-bg-dark": {
         "role": "neutral",
-        "displayName": "Slate de superficie (portal, claro)",
-        "canonical": "hsl(210 40% 96.1%)",
+        "displayName": "Fondo del portal (oscuro)",
+        "canonical": "#020617",
         "tonalRamp": [
-          "#020617",
-          "#0f172a",
-          "#1e293b",
-          "#475569",
-          "#64748b",
-          "#94a3b8",
-          "#cbd5e1",
-          "#f1f5f9"
+          "#0a0b0e",
+          "#22262f",
+          "#3d4555",
+          "#5b667e",
+          "#7e89a1",
+          "#a6aebf",
+          "#ccd1db",
+          "#eceef3"
         ]
       },
-      "portal-muted-foreground": {
+      "portal-ink": {
         "role": "neutral",
-        "displayName": "Texto secundario (portal, claro)",
-        "canonical": "hsl(215.3 19.3% 34.5%)",
+        "displayName": "Tinta del portal (claro)",
+        "canonical": "#0b1220",
         "tonalRamp": [
-          "#020617",
-          "#0f172a",
-          "#1e293b",
-          "#475569",
-          "#64748b",
-          "#94a3b8",
-          "#cbd5e1",
-          "#f1f5f9"
+          "#0a0b0d",
+          "#23272d",
+          "#3f4551",
+          "#5d6678",
+          "#80899b",
+          "#a8aebb",
+          "#cdd1d8",
+          "#edeef2"
         ]
       },
-      "portal-border": {
+      "portal-ink-dark": {
         "role": "neutral",
-        "displayName": "Línea de superficie (portal, claro)",
-        "canonical": "hsl(214.3 31.8% 91.4%)",
+        "displayName": "Tinta del portal (oscuro)",
+        "canonical": "#f8fafc",
         "tonalRamp": [
-          "#020617",
-          "#0f172a",
-          "#1e293b",
-          "#475569",
-          "#64748b",
-          "#94a3b8",
-          "#cbd5e1",
-          "#f1f5f9"
+          "#0b0b0b",
+          "#262627",
+          "#444546",
+          "#646668",
+          "#88898b",
+          "#adaeaf",
+          "#d0d1d2",
+          "#eeeeef"
         ]
       },
-      "portal-input": {
+      "portal-muted": {
         "role": "neutral",
-        "displayName": "Borde de campo (portal, claro)",
-        "canonical": "hsl(215.4 16.3% 46.9%)",
+        "displayName": "Texto secundario del portal (claro)",
+        "canonical": "#2c3848",
         "tonalRamp": [
-          "#020617",
-          "#0f172a",
-          "#1e293b",
-          "#475569",
-          "#64748b",
-          "#94a3b8",
-          "#cbd5e1",
-          "#f1f5f9"
+          "#0a0b0d",
+          "#22272d",
+          "#3d4652",
+          "#5a6779",
+          "#7d8a9c",
+          "#a6afbb",
+          "#ccd1d9",
+          "#eceff2"
         ]
       },
-      "portal-input-dark": {
+      "portal-muted-dark": {
         "role": "neutral",
-        "displayName": "Borde de campo (portal, oscuro)",
-        "canonical": "hsl(215.4 16.3% 50%)",
+        "displayName": "Texto secundario del portal (oscuro)",
+        "canonical": "#d5dce6",
         "tonalRamp": [
-          "#020617",
-          "#0f172a",
-          "#1e293b",
-          "#475569",
-          "#64748b",
-          "#94a3b8",
-          "#cbd5e1",
-          "#f1f5f9"
+          "#0a0b0c",
+          "#24272a",
+          "#41454b",
+          "#60676f",
+          "#848a92",
+          "#aaaeb4",
+          "#cfd1d5",
+          "#edeef0"
         ]
       },
-      "portal-last-fill": {
+      "portal-soft": {
+        "role": "neutral",
+        "displayName": "Texto terciario y borde de campo del portal (claro)",
+        "canonical": "#4d5868",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#23272d",
+          "#3e4651",
+          "#5c6777",
+          "#7f8a9a",
+          "#a7afba",
+          "#cdd1d8",
+          "#edeff1"
+        ]
+      },
+      "portal-soft-dark": {
+        "role": "neutral",
+        "displayName": "Texto terciario y borde de campo del portal (oscuro)",
+        "canonical": "#b6c0cf",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#23272b",
+          "#3f454f",
+          "#5e6774",
+          "#818a97",
+          "#a8aeb8",
+          "#ced1d7",
+          "#edeef1"
+        ]
+      },
+      "portal-green": {
+        "role": "primary",
+        "displayName": "Verde del portal (marca, acento, foco) (claro)",
+        "canonical": "#04775b",
+        "tonalRamp": [
+          "#050d0a",
+          "#0d2d23",
+          "#0c513e",
+          "#07785c",
+          "#479b7f",
+          "#86bba7",
+          "#bcd9cd",
+          "#e5f2ed"
+        ]
+      },
+      "portal-green-dark": {
+        "role": "primary",
+        "displayName": "Verde del portal (marca, acento, foco) (oscuro)",
+        "canonical": "#34d399",
+        "tonalRamp": [
+          "#030e08",
+          "#00301d",
+          "#005633",
+          "#007f4c",
+          "#00a370",
+          "#71c19d",
+          "#b2ddc7",
+          "#e1f4ea"
+        ]
+      },
+      "portal-btn-a": {
+        "role": "primary",
+        "displayName": "Botón del portal, arriba del degradé (claro)",
+        "canonical": "#058467",
+        "tonalRamp": [
+          "#050d0a",
+          "#092d23",
+          "#00523f",
+          "#00795d",
+          "#3f9c80",
+          "#83bca8",
+          "#bad9cd",
+          "#e5f2ed"
+        ]
+      },
+      "portal-btn-a-dark": {
+        "role": "primary",
+        "displayName": "Botón del portal, arriba del degradé (oscuro)",
+        "canonical": "#43e0a3",
+        "tonalRamp": [
+          "#030e08",
+          "#00301c",
+          "#005732",
+          "#00804a",
+          "#00a36f",
+          "#70c29c",
+          "#b1ddc7",
+          "#e1f4ea"
+        ]
+      },
+      "portal-btn-b": {
+        "role": "primary",
+        "displayName": "Botón del portal, abajo del degradé (claro)",
+        "canonical": "#046b52",
+        "tonalRamp": [
+          "#060d0a",
+          "#102d23",
+          "#16503f",
+          "#1c775d",
+          "#4e9a81",
+          "#8abaa8",
+          "#bdd8cd",
+          "#e6f2ed"
+        ]
+      },
+      "portal-btn-b-dark": {
+        "role": "primary",
+        "displayName": "Botón del portal, abajo del degradé (oscuro)",
+        "canonical": "#10b981",
+        "tonalRamp": [
+          "#030e08",
+          "#00301d",
+          "#005633",
+          "#007f4b",
+          "#00a270",
+          "#74c19c",
+          "#b3dcc7",
+          "#e2f3ea"
+        ]
+      },
+      "portal-on-green": {
+        "role": "primary",
+        "displayName": "Texto sobre el botón del portal (claro)",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "portal-on-green-dark": {
+        "role": "primary",
+        "displayName": "Texto sobre el botón del portal (oscuro)",
+        "canonical": "#022c22",
+        "tonalRamp": [
+          "#080c0b",
+          "#1c2a25",
+          "#314b43",
+          "#486f63",
+          "#6d9286",
+          "#9bb5ac",
+          "#c6d5d0",
+          "#eaf0ee"
+        ]
+      },
+      "portal-slot-bg": {
+        "role": "primary",
+        "displayName": "Horario libre, relleno",
+        "canonical": "#e4f3ed",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#232826",
+          "#3f4744",
+          "#5d6a64",
+          "#808d88",
+          "#a7b0ad",
+          "#cdd2d0",
+          "#edefee"
+        ]
+      },
+      "portal-slot-line": {
+        "role": "primary",
+        "displayName": "Horario libre, borde",
+        "canonical": "#a3d3c1",
+        "tonalRamp": [
+          "#080c0b",
+          "#1a2a25",
+          "#2e4c42",
+          "#447161",
+          "#699484",
+          "#99b6aa",
+          "#c5d5cf",
+          "#e9f0ed"
+        ]
+      },
+      "portal-slot-ink": {
+        "role": "primary",
+        "displayName": "Horario libre, texto (claro)",
+        "canonical": "#04674f",
+        "tonalRamp": [
+          "#060d0a",
+          "#112c23",
+          "#18503f",
+          "#20765e",
+          "#519a81",
+          "#8bbaa8",
+          "#bed8ce",
+          "#e6f2ed"
+        ]
+      },
+      "portal-slot-ink-dark": {
+        "role": "primary",
+        "displayName": "Horario libre, texto (oscuro)",
+        "canonical": "#6ee7b7",
+        "tonalRamp": [
+          "#040e09",
+          "#022f20",
+          "#005438",
+          "#007c53",
+          "#29a077",
+          "#7bbfa1",
+          "#b6dbca",
+          "#e3f3eb"
+        ]
+      },
+      "portal-glass": {
+        "role": "neutral",
+        "displayName": "Relleno del vidrio (claro)",
+        "canonical": "rgb(255 255 255 / 0.82)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "portal-glass-dark": {
+        "role": "neutral",
+        "displayName": "Relleno del vidrio (oscuro)",
+        "canonical": "rgb(255 255 255 / 0.14)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "portal-glass-line": {
+        "role": "neutral",
+        "displayName": "Borde del vidrio (claro)",
+        "canonical": "rgb(255 255 255 / 0.95)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "portal-glass-line-dark": {
+        "role": "neutral",
+        "displayName": "Borde del vidrio (oscuro)",
+        "canonical": "rgb(255 255 255 / 0.17)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "portal-inner": {
+        "role": "neutral",
+        "displayName": "Pieza dentro de un vidrio (claro)",
+        "canonical": "rgb(255 255 255 / 0.74)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "portal-inner-dark": {
+        "role": "neutral",
+        "displayName": "Pieza dentro de un vidrio (oscuro)",
+        "canonical": "rgb(255 255 255 / 0.07)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "portal-warn": {
         "role": "status",
-        "displayName": "Fondo de \"Queda 1\" (portal, claro)",
-        "canonical": "#fffbeb",
+        "displayName": "Aviso del portal (\"Queda 1\") (claro)",
+        "canonical": "#7c4a03",
         "tonalRamp": [
-          "#451a03",
-          "#78350f",
-          "#b45309",
-          "#d97706",
-          "#f59e0b",
-          "#fbbf24",
-          "#fde68a",
-          "#fffbeb"
+          "#100a05",
+          "#34220e",
+          "#5f3c14",
+          "#8c591b",
+          "#af7e49",
+          "#caa784",
+          "#e1cdb9",
+          "#f6ede4"
         ]
       },
-      "portal-last-border": {
+      "portal-warn-dark": {
         "role": "status",
-        "displayName": "Borde de \"Queda 1\" (portal, claro)",
+        "displayName": "Aviso del portal (\"Queda 1\") (oscuro)",
         "canonical": "#fcd34d",
         "tonalRamp": [
-          "#451a03",
-          "#78350f",
-          "#b45309",
-          "#d97706",
-          "#f59e0b",
-          "#fbbf24",
-          "#fde68a",
-          "#fffbeb"
+          "#0f0b02",
+          "#322500",
+          "#5b4100",
+          "#866000",
+          "#a88400",
+          "#c4ac64",
+          "#ded1aa",
+          "#f4eede"
         ]
       },
-      "portal-last-text": {
+      "portal-bad": {
         "role": "status",
-        "displayName": "Texto de \"Queda 1\" (portal, claro)",
-        "canonical": "#92400e",
+        "displayName": "Error del portal (claro)",
+        "canonical": "#a3122d",
         "tonalRamp": [
-          "#451a03",
-          "#78350f",
-          "#b45309",
-          "#d97706",
-          "#f59e0b",
-          "#fbbf24",
-          "#fde68a",
-          "#fffbeb"
+          "#150707",
+          "#441417",
+          "#7b1e28",
+          "#b4293b",
+          "#d95960",
+          "#eb9192",
+          "#f7c2c1",
+          "#ffe8e7"
         ]
       },
-      "portal-last-text-dark": {
+      "portal-bad-dark": {
         "role": "status",
-        "displayName": "Texto de \"Queda 1\" (portal, oscuro)",
-        "canonical": "#fcd34d",
+        "displayName": "Error del portal (oscuro)",
+        "canonical": "#fda4af",
         "tonalRamp": [
-          "#451a03",
-          "#78350f",
-          "#b45309",
-          "#d97706",
-          "#f59e0b",
-          "#fbbf24",
-          "#fde68a",
-          "#fffbeb"
+          "#110809",
+          "#391d21",
+          "#68323a",
+          "#994a56",
+          "#bc6f7a",
+          "#d49da3",
+          "#e8c8cb",
+          "#f9eaec"
         ]
       }
     },
@@ -638,6 +938,10 @@
         "displayName": "Microlabel",
         "purpose": "Rótulo en mayúsculas de una o dos palabras (nombre del complejo en la barra)."
       },
+      "portal-title": {
+        "displayName": "Titular del portal",
+        "purpose": "Titulares del portal: Archivo 700 con font-stretch 104% (The Glass Title Rule)."
+      },
       "portal-body": {
         "displayName": "Portal body",
         "purpose": "Cuerpo del portal, 16 px."
@@ -646,10 +950,6 @@
         "displayName": "Portal label",
         "purpose": "Botones y rótulos de campo del portal."
       },
-      "portal-section": {
-        "displayName": "Portal section",
-        "purpose": "Título de cada bloque de una página del portal (Canchas libres, Fotos, Horarios, Reseñas), Archivo 800 recta de 20 px."
-      },
       "portal-hour": {
         "displayName": "Portal hour",
         "purpose": "La hora dentro de su botón en la reserva: Inter 600 de 16 px, tabular; el estado va debajo en 13 px."
@@ -657,10 +957,6 @@
       "portal-note": {
         "displayName": "Portal note",
         "purpose": "Estado de una hora, formato de una cancha, ayudas y conteos de la ficha: 13 px, el mínimo del portal."
-      },
-      "portal-strong": {
-        "displayName": "Portal strong",
-        "purpose": "Rótulos de 16 px semibold del portal: filas de acción secundaria, opciones de pago, nombre de la cancha, \"Volver\"."
       }
     },
     "shadows": [
@@ -680,14 +976,29 @@
         "purpose": ".card-premium-interactive al hover (sube 4 px). Solo tarjetas clickeables."
       },
       {
-        "name": "button-primary",
-        "value": "0 4px 6px -1px hsl(163 94% 24% / .2), 0 2px 4px -2px hsl(163 94% 24% / .2)",
-        "purpose": "shadow-md shadow-primary/20 del botón primario; al hover shadow-lg shadow-primary/30."
-      },
-      {
         "name": "floating",
         "value": "0 25px 50px -12px rgba(0,0,0,.25)",
         "purpose": "shadow-2xl de diálogo y sheet (popover shadow-lg, menú shadow-xl)."
+      },
+      {
+        "name": "glass-light",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 1), 0 0 0 1px rgb(15 23 42 / 0.05), 0 30px 60px -34px rgb(15 23 42 / 0.45)",
+        "purpose": "Receta .glass del portal en claro (brillo interior + --glass-shadow)."
+      },
+      {
+        "name": "portal-btn-glow",
+        "value": "0 10px 24px -10px rgb(4 119 91 / 0.45)",
+        "purpose": "Resplandor bajo la píldora verde del portal (--portal-btn-glow)."
+      },
+      {
+        "name": "glass-light",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 1), 0 0 0 1px rgb(15 23 42 / 0.05), 0 30px 60px -34px rgb(15 23 42 / 0.45)",
+        "purpose": "Receta .glass del portal en claro (brillo interior + --glass-shadow)."
+      },
+      {
+        "name": "portal-btn-glow",
+        "value": "0 10px 24px -10px rgb(4 119 91 / 0.45)",
+        "purpose": "Resplandor bajo la píldora verde del portal (--portal-btn-glow)."
       }
     ],
     "motion": [
@@ -725,6 +1036,51 @@
         "name": "reduced-motion",
         "value": "@media (prefers-reduced-motion: reduce) → 0.01ms",
         "purpose": "Contrato global en globals.css."
+      },
+      {
+        "name": "dur-1",
+        "value": "120ms",
+        "purpose": "Portal: toque y color."
+      },
+      {
+        "name": "dur-2",
+        "value": "200ms",
+        "purpose": "Portal: fundidos, chips y transición entre pantallas."
+      },
+      {
+        "name": "dur-3",
+        "value": "320ms",
+        "purpose": "Portal: entradas de bloque."
+      },
+      {
+        "name": "dur-4",
+        "value": "700ms",
+        "purpose": "Portal: entrada del hero."
+      },
+      {
+        "name": "portal-ease-out",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Portal: lo que entra."
+      },
+      {
+        "name": "portal-ease-in",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Portal: lo que se va."
+      },
+      {
+        "name": "spring-hoja",
+        "value": "380ms var(--ease-hoja)",
+        "purpose": "Hojas, barra de \"Reservar\" y avisos del portal."
+      },
+      {
+        "name": "spring-pildora",
+        "value": "440ms var(--ease-pildora)",
+        "purpose": "La píldora que se traslada en la barra de abajo."
+      },
+      {
+        "name": "spring-toque",
+        "value": "480ms var(--ease-toque)",
+        "purpose": "Vuelta al soltar una píldora apretada."
       }
     ],
     "breakpoints": [
@@ -753,241 +1109,144 @@
         "value": "1600px"
       },
       {
-        "name": "container-hours-4",
-        "value": "328px (20.5rem, contenedor de la reserva)"
-      },
-      {
-        "name": "container-hours-6",
-        "value": "640px (40rem, contenedor de la reserva)"
-      },
-      {
         "name": "reserve-column",
-        "value": "384px (24rem) desde lg, pegajosa bajo la barra de 56 px"
+        "value": "480px desde lg (ficha) y columna única de 480 px en confirmar (.rv-col)"
       }
     ]
   },
   "components": [
     {
-      "name": "Botón primario",
+      "name": "Botón principal (panel)",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "La acción principal de la vista; uno por vista. En plata, el rótulo dice efecto y monto.",
-      "html": "<button class=\"ds-btn-primary\">Cobrar $&nbsp;12.500</button>",
-      "css": ".ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; height:40px; padding:8px 16px; border:0; border-radius:8px; background:hsl(var(--primary, 163 94% 24%)); color:hsl(var(--primary-foreground, 0 0% 100%)); font:500 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; box-shadow:0 4px 6px -1px hsl(163 94% 24% / .2), 0 2px 4px -2px hsl(163 94% 24% / .2); transition:background-color 200ms, translate 200ms, scale 200ms; cursor:pointer; } .ds-btn-primary:hover { background:hsl(var(--primary, 163 94% 24%) / .9); translate:0 -2px; box-shadow:0 10px 15px -3px hsl(163 94% 24% / .3), 0 4px 6px -4px hsl(163 94% 24% / .3); } .ds-btn-primary:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--card, 0 0% 100%)), 0 0 0 4px hsl(var(--ring, 160 84% 39%)); } .ds-btn-primary:active { scale:.97; }"
+      "description": "Abre algo o pasa de paso: píldora verde, ícono en un círculo blanco pegado al borde. 48 px en el teléfono, 40 px desde 768 px.",
+      "html": "<button class=\"ds-btn-primary\"><span class=\"ds-btn-primary__icon\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg></span>Nueva reserva</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border-radius:9999px;font:600 14px/1 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,transform .2s;padding:0 16px 0 6px;background:hsl(var(--primary, 163 94% 24%));color:#fff;border:none}.ds-btn-primary__icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9999px;background:#fff;color:hsl(var(--primary, 163 94% 24%))}.ds-btn-primary:hover{background:hsl(163 94% 24% / .9)}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid hsl(var(--ring, 160 84% 39%));outline-offset:2px;}"
     },
     {
       "name": "Botón secundario (outline)",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "La segunda acción importante de una vista.",
+      "description": "Blanca con contorno fino de 1,5 px en foreground al 30 %.",
       "html": "<button class=\"ds-btn-outline\">Ver detalle</button>",
-      "css": ".ds-btn-outline { display:inline-flex; align-items:center; height:40px; padding:8px 16px; border:1px solid hsl(var(--border, 214 32% 83%)); border-radius:8px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font:500 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; box-shadow:0 1px 2px rgba(0,0,0,.05); transition:background-color 200ms; cursor:pointer; } .ds-btn-outline:hover { background:hsl(var(--accent, 214 32% 85%)); } .ds-btn-outline:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--card, 0 0% 100%)), 0 0 0 4px hsl(var(--ring, 160 84% 39%)); }"
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border-radius:9999px;font:600 14px/1 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,transform .2s;background:hsl(var(--card, 0 0% 100%));color:hsl(var(--foreground, 224 71% 4%));border:1.5px solid hsl(224 71% 4% / .3);box-shadow:0 1px 2px rgb(0 0 0 / .05)}.ds-btn-outline:hover{background:hsl(214 32% 85%)}.ds-btn-outline:active{transform:scale(.97)}.ds-btn-outline:focus-visible{outline:2px solid hsl(var(--ring, 160 84% 39%));outline-offset:2px;}"
+    },
+    {
+      "name": "Botón peligroso (destructive)",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Blanca con contorno rojo y texto red-700, con ícono. Solo abre la confirmación.",
+      "html": "<button class=\"ds-btn-danger\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18\"/><path d=\"M8 6V4h8v2\"/><path d=\"M19 6l-1 14H6L5 6\"/></svg>Cancelar turno</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border-radius:9999px;font:600 14px/1 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,transform .2s;background:hsl(var(--card, 0 0% 100%));color:hsl(0 74% 42%);border:1.5px solid hsl(0 72% 51%)}.ds-btn-danger:hover{background:hsl(0 86% 97%)}.ds-btn-danger:active{transform:scale(.97)}.ds-btn-danger:focus-visible{outline:2px solid hsl(var(--ring, 160 84% 39%));outline-offset:2px;}"
     },
     {
       "name": "Campo de texto",
       "kind": "input",
       "refersTo": "input",
-      "description": "Rótulo siempre visible arriba; 16 px en el teléfono, 14 px desde 768 px.",
-      "html": "<label class=\"ds-field\"><span>Nombre</span><input class=\"ds-input\" placeholder=\"Ej: Copados FC\" /></label>",
-      "css": ".ds-field { display:grid; gap:6px; font:500 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); } .ds-input { height:40px; padding:8px 14px; border:1px solid hsl(var(--border, 214 32% 83%)); border-radius:8px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font:400 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-input::placeholder { color:hsl(var(--muted-foreground, 215 20% 36%) / .6); } .ds-input:focus-visible { outline:none; border-color:hsl(var(--primary, 163 94% 24%)); box-shadow:0 0 0 2px hsl(var(--card, 0 0% 100%)), 0 0 0 4px hsl(var(--ring, 160 84% 39%)); }"
+      "description": "Borde input a 3:1 o más; 16 px en el teléfono (sin zoom de iOS), 14 px desde 768 px.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Nombre</span><input class=\"ds-input\" placeholder=\"Tomás Ibáñez\"></label>",
+      "css": ".ds-field{display:grid;gap:6px;font:500 14px/1.43 Inter,ui-sans-serif,system-ui,sans-serif;color:hsl(var(--foreground, 224 71% 4%))}.ds-input{height:40px;padding:8px 14px;border-radius:8px;border:1px solid hsl(var(--input, 214 20% 52%));background:hsl(var(--card, 0 0% 100%));color:hsl(var(--foreground, 224 71% 4%));font:400 16px/1.43 Inter,ui-sans-serif,system-ui,sans-serif;transition:border-color .15s}.ds-input::placeholder{color:hsl(var(--muted-foreground, 215 20% 36%))}.ds-input:hover{border-color:hsl(var(--muted-foreground, 215 20% 36%))}.ds-input:focus-visible{outline:2px solid hsl(var(--ring, 160 84% 39%));outline-offset:2px}"
     },
     {
       "name": "Badge de estado",
       "kind": "chip",
       "refersTo": "status-badge",
-      "description": "Color + ícono + texto, desde status-tone.ts. Nunca color solo.",
-      "html": "<span class=\"ds-badge\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/></svg>Jugada</span>",
-      "css": ".ds-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:9999px; font:500 12px/1.333 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:#065f46; background:hsl(var(--success, 142 72% 29%) / .1); box-shadow:inset 0 0 0 1px hsl(var(--success, 142 72% 29%) / .25); }"
+      "description": "Color + ícono + texto, desde src/lib/status-tone.ts. Tinte al 10 %, rótulo en la escala 800 y anillo inset de 1 px.",
+      "html": "<span class=\"ds-badge ds-badge--ok\">✓ Cobrado</span> <span class=\"ds-badge ds-badge--warn\">◷ Esperando seña</span> <span class=\"ds-badge ds-badge--bad\">! No cobrado</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:9999px;font:500 12px/1.333 Inter,ui-sans-serif,system-ui,sans-serif}.ds-badge--ok{background:hsl(142 72% 29% / .1);color:#166534;box-shadow:inset 0 0 0 1px hsl(142 72% 29% / .2)}.ds-badge--warn{background:hsl(32 95% 44% / .1);color:#92400e;box-shadow:inset 0 0 0 1px hsl(32 95% 44% / .2)}.ds-badge--bad{background:hsl(0 72% 51% / .1);color:#b91c1c;box-shadow:inset 0 0 0 1px hsl(0 72% 51% / .2)}"
+    },
+    {
+      "name": "Tarjeta destacada (card-premium)",
+      "kind": "card",
+      "refersTo": "card-premium",
+      "description": "Superficie destacada del panel: blanca, sombras en capas y borde superior esmeralda tenue.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card__label\">Cobrado hoy</div><div class=\"ds-card__value\">$ 184.500</div></div>",
+      "css": ".ds-card{background:hsl(var(--card, 0 0% 100%));border-radius:12px;padding:20px;border:1px solid hsl(var(--border, 214 32% 83%));border-top:2px solid rgba(5,150,105,.2);box-shadow:0 1px 2px rgba(2,6,23,.05),0 4px 12px -4px rgba(2,6,23,.08),0 12px 32px -12px rgba(2,6,23,.12);transition:transform .25s,box-shadow .25s}.ds-card:hover{transform:translateY(-4px);box-shadow:0 1px 2px rgba(2,6,23,.06),0 8px 20px -8px rgba(16,185,129,.14),0 20px 44px -16px rgba(16,185,129,.2)}.ds-card__label{font:500 14px/1.43 Inter,sans-serif;color:hsl(var(--muted-foreground, 215 20% 36%))}.ds-card__value{font:700 30px/1.2 Archivo,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:hsl(var(--foreground, 224 71% 4%))}"
     },
     {
       "name": "Ítem del riel",
       "kind": "nav",
       "refersTo": "nav-rail-item-active",
-      "description": "Riel de 72 px: ícono arriba, rótulo abajo, siempre visible. Activo en esmeralda al 10 %.",
-      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item is-active\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h18\"/></svg><span>Grilla</span></a><a class=\"ds-rail-item\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/></svg><span>Caja</span></a></nav>",
-      "css": ".ds-rail { display:flex; flex-direction:column; align-items:center; gap:4px; width:72px; padding:12px 0; background:hsl(var(--card, 0 0% 100%)); border-right:1px solid hsl(var(--border, 214 32% 83%)); } .ds-rail-item { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; width:60px; min-height:52px; border-radius:10px; font:600 10px/1.2 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215 20% 36%)); text-decoration:none; transition:background-color 150ms, color 150ms; } .ds-rail-item:hover { background:hsl(var(--accent, 214 32% 85%)); color:hsl(var(--foreground, 224 71% 4%)); } .ds-rail-item.is-active { background:hsl(var(--primary, 163 94% 24%) / .1); color:#065f46; } .ds-rail-item.is-active svg { color:#047857; } .ds-rail-item:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--ring, 160 84% 39%)); }"
-    },
-    {
-      "name": "KPI (StatCard)",
-      "kind": "card",
-      "refersTo": "card-premium",
-      "description": "Único formato de KPI: rótulo, cifra en Archivo tabular, ícono en cuadrado tintado.",
-      "html": "<div class=\"ds-stat\"><div class=\"ds-stat-head\"><p>Cobrado hoy</p><span class=\"ds-stat-icon\">$</span></div><p class=\"ds-stat-value\">$&nbsp;186.000</p><p class=\"ds-stat-sub\">14 cobros</p></div>",
-      "css": ".ds-stat { max-width:260px; padding:20px; background:hsl(var(--card, 0 0% 100%)); border:1px solid hsl(var(--border, 214 32% 83%)); border-top:2px solid rgba(5,150,105,.2); border-radius:12px; box-shadow:0 1px 2px rgba(2,6,23,.05), 0 4px 12px -4px rgba(2,6,23,.08), 0 12px 32px -12px rgba(2,6,23,.12); transition:transform 250ms cubic-bezier(0.33,1,0.68,1), box-shadow 250ms cubic-bezier(0.33,1,0.68,1); } .ds-stat:hover { transform:translateY(-4px); border-color:rgba(16,185,129,.35); } .ds-stat-head { display:flex; justify-content:space-between; align-items:center; font:500 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215 20% 36%)); } .ds-stat-head p { margin:0; } .ds-stat-icon { display:inline-flex; width:36px; height:36px; align-items:center; justify-content:center; border-radius:8px; background:rgba(16,185,129,.1); color:#059669; box-shadow:inset 0 0 0 1px rgba(16,185,129,.2); font-weight:700; } .ds-stat-value { margin:12px 0 0; font:700 30px/1.2 var(--font-archivo, Archivo), ui-sans-serif, system-ui, sans-serif; letter-spacing:-.025em; font-variant-numeric:tabular-nums; color:hsl(var(--foreground, 224 71% 4%)); } .ds-stat-sub { margin:6px 0 0; font:400 12px/1.333 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215 20% 36%)); }"
-    },
-    {
-      "name": "Pestañas (ScrollTabs)",
-      "kind": "nav",
-      "refersTo": "nav-tab-active",
-      "description": "Subrayado de 2 px; la activa en esmeralda. Se deslizan si no entran.",
-      "html": "<div class=\"ds-tabs\" role=\"tablist\"><a class=\"ds-tab is-active\" href=\"#\">Vender</a><a class=\"ds-tab\" href=\"#\">Cuentas</a><a class=\"ds-tab\" href=\"#\">Productos</a></div>",
-      "css": ".ds-tabs { display:flex; gap:4px; border-bottom:1px solid hsl(var(--border, 214 32% 83%)); overflow-x:auto; } .ds-tab { display:flex; align-items:center; min-height:36px; padding:0 16px; border-bottom:2px solid transparent; font:500 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215 20% 36%)); text-decoration:none; transition:color 150ms; } .ds-tab:hover { color:hsl(var(--foreground, 224 71% 4%)); } .ds-tab.is-active { border-bottom-color:#059669; color:#065f46; }"
+      "description": "Riel de 72 px desde lg. Activo: tinte primary al 10 % y texto brand-text-strong.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail__item ds-rail__item--on\" href=\"#\">▦<span>Grilla</span></a><a class=\"ds-rail__item\" href=\"#\">$<span>Caja</span></a></nav>",
+      "css": ".ds-rail{display:grid;gap:4px;width:72px;padding:6px}.ds-rail__item{display:grid;place-items:center;width:60px;height:52px;border-radius:10px;color:hsl(var(--muted-foreground, 215 20% 36%));font:500 11px/1 Inter,sans-serif;text-decoration:none;transition:background-color .15s,color .15s}.ds-rail__item:hover{background:hsl(214 32% 85%);color:hsl(var(--foreground, 224 71% 4%))}.ds-rail__item--on{background:hsl(163 94% 24% / .1);color:#065f46;font-weight:600}.ds-rail__item:focus-visible{outline:2px solid hsl(var(--ring, 160 84% 39%));outline-offset:2px;}"
     },
     {
       "name": "Turno en la grilla",
       "kind": "custom",
       "refersTo": "grid-slot",
-      "description": "Firma del panel: borde izquierdo de 3 px del tono del estado + tinte suave; el ícono y el rótulo dicen qué es.",
-      "html": "<div class=\"ds-slot-grid\"><button class=\"ds-slot is-paid\"><strong>20:00</strong><span>Copados FC · Jugada</span></button><button class=\"ds-slot is-pending\"><strong>21:00</strong><span>Los Pibes · Esperando seña</span></button><button class=\"ds-slot-free\" aria-label=\"Cargar turno a las 22:00\">+</button></div>",
-      "css": ".ds-slot-grid { display:grid; gap:4px; max-width:240px; } .ds-slot { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:6px 8px; border:0; border-left:3px solid; border-radius:6px; font:600 11px/1.2 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); text-align:left; cursor:pointer; } .ds-slot strong { font:700 13px/1.2 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; font-variant-numeric:tabular-nums; } .ds-slot.is-paid { border-left-color:hsl(var(--success, 142 72% 29%)); background:hsl(var(--success, 142 72% 29%) / .15); } .ds-slot.is-pending { border-left-color:hsl(var(--warning, 32 95% 44%)); background:hsl(var(--warning, 32 95% 44%) / .1); } .ds-slot-free { height:36px; border:1px solid hsl(var(--border, 214 32% 83%) / .6); border-radius:6px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--muted-foreground, 215 20% 36%) / .4); font:600 14px/1 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; cursor:pointer; transition:border-color 150ms, color 150ms; } .ds-slot-free:hover { border-color:#10b981; color:#059669; background:rgba(16,185,129,.05); } .ds-slot:focus-visible, .ds-slot-free:focus-visible { outline:none; box-shadow:inset 0 0 0 2px hsl(var(--ring, 160 84% 39%)); }"
+      "description": "Borde izquierdo de 3 px con el tono del estado; el verde marca lo cobrado.",
+      "html": "<div class=\"ds-slot\"><strong>Tomás I.</strong><span>19:00–20:00</span></div>",
+      "css": ".ds-slot{display:grid;gap:2px;padding:6px 8px;border-radius:6px;border-left:3px solid hsl(142 72% 29%);background:hsl(142 72% 29% / .1);font:500 12px/1.333 Inter,sans-serif;color:hsl(var(--foreground, 224 71% 4%));font-variant-numeric:tabular-nums}.ds-slot strong{font-weight:600}"
     },
     {
-      "name": "Botón primario del portal",
+      "name": "Píldora verde del portal",
       "kind": "button",
       "refersTo": "button-portal-primary",
-      "description": "La única acción verde de la pantalla: plano, 48 px, a todo el ancho. Pendiente conserva relleno y etiqueta.",
-      "html": "<button class=\"ds-pbtn ds-pbtn-primary\">Mandame el enlace</button>",
-      "css": ".ds-pbtn { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; padding:12px 16px; border-radius:12px; font:500 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; cursor:pointer; transition:background-color 200ms, color 200ms, border-color 200ms; } .ds-pbtn-primary { border:0; background:hsl(var(--primary, 163 94% 24%)); color:hsl(var(--primary-foreground, 0 0% 100%)); } .ds-pbtn-primary:hover { background:hsl(var(--primary, 163 94% 24%) / .9); } .ds-pbtn:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--background, 0 0% 100%)), 0 0 0 4px hsl(var(--primary, 163 94% 24%)); }"
+      "description": "Acción principal del portal: degradé --portal-btn-a → --portal-btn-b, 52 px, apretar scale(.985).",
+      "html": "<button class=\"ds-pill\">Reservar</button>",
+      "css": ".ds-pill{font-family:Archivo,ui-sans-serif,system-ui,sans-serif;height:52px;padding:0 26px;border:none;border-radius:9999px;background:linear-gradient(180deg,#058467,#046b52);color:#fff;font-weight:600;font-size:16px;box-shadow:0 10px 24px -10px rgb(4 119 91 / .45);cursor:pointer;transition:transform 120ms cubic-bezier(.2,.8,.2,1)}.ds-pill:active{transform:scale(.985)}.ds-pill:focus-visible{outline:2px solid #04775b;outline-offset:3px}"
     },
     {
-      "name": "Botón outline del portal",
+      "name": "Píldora de vidrio del portal",
       "kind": "button",
-      "refersTo": "button-portal-outline",
-      "description": "La alternativa (Continuar con Google, Reenviar): borde input a 3:1. Deshabilitado sin opacidad: texto muted y borde border.",
-      "html": "<div style=\"display:grid;gap:12px;max-width:384px\"><button class=\"ds-pbtn ds-pbtn-outline\">Continuar con Google</button><button class=\"ds-pbtn ds-pbtn-outline\" disabled>Reenviar en 42 s</button></div>",
-      "css": ".ds-pbtn { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; padding:12px 16px; border-radius:12px; font:500 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; cursor:pointer; transition:background-color 200ms, color 200ms, border-color 200ms; } .ds-pbtn-outline { border:1px solid hsl(var(--input, 215.4 16.3% 46.9%)); background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); } .ds-pbtn-outline:hover { background:hsl(var(--accent, 210 40% 96.1%)); } .ds-pbtn-outline:disabled { cursor:not-allowed; border-color:hsl(var(--border, 214.3 31.8% 91.4%)); color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); background:hsl(var(--card, 0 0% 100%)); font-variant-numeric:tabular-nums; } .ds-pbtn:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--background, 0 0% 100%)), 0 0 0 4px hsl(var(--primary, 163 94% 24%)); }"
+      "refersTo": "button-portal-glass",
+      "description": "Acción secundaria del portal (pill-glass): misma receta de vidrio, sin relleno de acción.",
+      "html": "<button class=\"ds-pill-glass\">Cancelar</button>",
+      "css": ".ds-pill-glass{font-family:Archivo,ui-sans-serif,system-ui,sans-serif;background:linear-gradient(180deg,rgb(255 255 255 / .82),rgb(255 255 255 / .58));border:1px solid rgb(255 255 255 / .95);box-shadow:inset 0 1px 0 rgb(255 255 255 / 1),0 0 0 1px rgb(15 23 42 / .05),0 30px 60px -34px rgb(15 23 42 / .45);backdrop-filter:blur(26px) saturate(180%);height:52px;padding:0 26px;border-radius:9999px;color:#0b1220;font-weight:600;font-size:16px;cursor:pointer;transition:transform 120ms}.ds-pill-glass:active{transform:scale(.985)}.ds-pill-glass:focus-visible{outline:2px solid #04775b;outline-offset:3px}"
     },
     {
-      "name": "Barra del portal",
+      "name": "Barra de abajo del portal",
       "kind": "nav",
-      "refersTo": "nav-portal-header",
-      "description": "Cromo plano de La Reserva: 56 px, borde inferior de 1 px, destinos en muted y una sola acción en texto verde. Foco primary separado con el color de la barra.",
-      "html": "<header class=\"ds-pbar\"><a class=\"ds-pbar-logo ds-pfocus\" href=\"#\">Turno<span>Gol</span></a><nav class=\"ds-pbar-nav\"><a class=\"ds-pbar-link ds-pfocus\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>Explorar</a><a class=\"ds-pbar-cta ds-pfocus\" href=\"#\">Ingresar</a></nav></header>",
-      "css": ".ds-pbar { display:flex; align-items:center; justify-content:space-between; gap:12px; height:56px; padding:0 16px; background:hsl(var(--card, 0 0% 100%)); border-bottom:1px solid hsl(var(--border, 214 32% 83%)); } .ds-pbar-logo { display:inline-flex; align-items:center; min-height:44px; font:italic 900 24px/1 var(--font-archivo, Archivo), ui-sans-serif, system-ui, sans-serif; letter-spacing:-0.05em; text-transform:uppercase; color:hsl(var(--foreground, 224 71% 4%)); text-decoration:none; border-radius:6px; } .ds-pbar-logo span { color:#047857; } .ds-pbar-nav { display:flex; align-items:center; gap:16px; } .ds-pbar-link { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 4px; font:600 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215 20% 36%)); text-decoration:none; border-radius:6px; transition:color 150ms; } .ds-pbar-link:hover { color:hsl(var(--foreground, 224 71% 4%)); } .ds-pbar-cta { display:inline-flex; align-items:center; justify-content:flex-end; min-height:44px; min-width:44px; padding:0 4px; font:600 15px/1.4 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:#047857; text-decoration:none; text-underline-offset:4px; border-radius:6px; } .ds-pbar-cta:hover { text-decoration:underline; } .ds-pfocus:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--card, 0 0% 100%)), 0 0 0 4px hsl(var(--primary, 163 94% 24%)); }"
-    },
-    {
-      "name": "Barra inferior del portal",
-      "kind": "nav",
-      "refersTo": "nav-portal-bottom-item-active",
-      "description": "Navegación del jugador debajo de md: ítems de 56 px; el activo va en verde, semibold y con una marca primary de 2 px arriba del ícono.",
-      "html": "<nav class=\"ds-pbottom\"><a class=\"ds-pbottom-item is-active\" href=\"#\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>Explorar</span></a><a class=\"ds-pbottom-item\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h18\"/></svg><span>Reservas</span></a></nav>",
-      "css": ".ds-pbottom { display:flex; max-width:390px; background:hsl(var(--card, 0 0% 100%)); border-top:1px solid hsl(var(--border, 214 32% 83%)); } .ds-pbottom-item { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:56px; padding:0 4px; font:500 13px/1.3 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; white-space:nowrap; color:hsl(var(--muted-foreground, 215 20% 36%)); text-decoration:none; transition:color 150ms; } .ds-pbottom-item:hover { color:hsl(var(--foreground, 224 71% 4%)); } .ds-pbottom-item.is-active { font-weight:600; color:#047857; } .ds-pbottom-item.is-active::before { content:''; position:absolute; top:0; left:50%; width:40px; height:2px; margin-left:-20px; border-radius:9999px; background:hsl(var(--primary, 163 94% 24%)); } .ds-pbottom-item:focus-visible { outline:none; box-shadow:inset 0 0 0 2px hsl(var(--primary, 163 94% 24%)); }"
+      "refersTo": "nav-portal-tabbar",
+      "description": "Píldora flotante de vidrio real de 66 px; el activo va semibold sobre una píldora que se traslada.",
+      "html": "<nav class=\"ds-tabbar\"><a class=\"ds-tab ds-tab--on\" href=\"#\">Explorar</a><a class=\"ds-tab\" href=\"#\">Reservas</a><a class=\"ds-tab\" href=\"#\">Cuenta</a></nav>",
+      "css": ".ds-tabbar{font-family:Archivo,ui-sans-serif,system-ui,sans-serif;display:flex;gap:4px;padding:6px;height:66px;box-sizing:border-box;border-radius:9999px;background:linear-gradient(180deg,rgb(255 255 255 / .96),rgb(255 255 255 / .9));border:1px solid rgb(255 255 255 / .95);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(15 23 42 / .05),0 30px 60px -34px rgb(15 23 42 / .45)}.ds-tab{flex:1;display:grid;place-items:center;border-radius:9999px;color:#2c3848;font-size:13px;text-decoration:none}.ds-tab--on{background:rgb(4 119 91 / .1);color:#04775b;font-weight:600}.ds-tab:focus-visible{outline:2px solid #04775b;outline-offset:2px}"
     },
     {
       "name": "Campo del portal",
       "kind": "input",
       "refersTo": "input-portal",
-      "description": "48 px, borde input (slate-500) a 3:1, esquina de 12 px; el error va sobre el campo, con el mensaje debajo.",
-      "html": "<label class=\"ds-pfield\"><span>Email</span><input class=\"ds-pinput\" type=\"email\" placeholder=\"vos@email.com\" /><small>Sin contraseña: te mandamos un enlace para entrar.</small></label>",
-      "css": ".ds-pfield { display:grid; gap:8px; max-width:384px; font:500 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); } .ds-pfield small { font:400 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-pinput { height:48px; padding:8px 14px; border:1px solid hsl(var(--input, 215.4 16.3% 46.9%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font:400 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-pinput::selection { background:hsl(var(--primary, 163 94% 24%) / .25); } .ds-pinput::placeholder { color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%) / .6); } .ds-pinput:focus-visible { outline:none; border-color:hsl(var(--primary, 163 94% 24%)); box-shadow:0 0 0 2px hsl(var(--background, 0 0% 100%)), 0 0 0 4px hsl(var(--primary, 163 94% 24%)); } .ds-pinput[aria-invalid=\"true\"] { border-color:hsl(var(--destructive, 0 72% 51%)); }"
+      "description": "GLASS_INPUT: pieza interna de vidrio, 52 px, radio 18 px, borde portal-soft al 70 % (3:1 o más).",
+      "html": "<input class=\"ds-input-portal\" placeholder=\"Tu teléfono\">",
+      "css": ".ds-input-portal{font-family:Archivo,ui-sans-serif,system-ui,sans-serif;height:52px;padding:0 16px;border-radius:18px;border:1px solid rgb(77 88 104 / .7);background:rgb(255 255 255 / .74);color:#0b1220;font-size:16px}.ds-input-portal::placeholder{color:#4d5868}.ds-input-portal:focus-visible{outline:2px solid #04775b;outline-offset:2px}"
     },
     {
-      "name": "Chips de día y de formato (portal)",
-      "kind": "chip",
-      "refersTo": "chip-portal",
-      "description": "Opción única en pastilla de 44 px. La elegida lleva relleno verde y tilde; un día cerrado se ve deshabilitado y dice \"Cerrado\". El de formato solo aparece con más de un formato.",
-      "html": "<div class=\"ds-chips\" role=\"radiogroup\" aria-label=\"Día\"><button class=\"ds-chip is-on\" role=\"radio\" aria-checked=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Hoy jue 15</button><button class=\"ds-chip\" role=\"radio\" aria-checked=\"false\">Vie 16</button><button class=\"ds-chip\" role=\"radio\" aria-checked=\"false\" disabled><span>Sáb 17</span><small>Cerrado</small></button></div>",
-      "css": ".ds-chips { display:flex; gap:8px; padding:4px; } .ds-chip { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:0; min-height:44px; padding:0 16px; border:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius:9999px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font:500 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; white-space:nowrap; } .ds-chip.is-on { border-color:hsl(var(--primary, 163 94% 24%)); background:hsl(var(--primary, 163 94% 24%)); color:hsl(var(--primary-foreground, 0 0% 100%)); font-weight:600; } .ds-chip.is-on svg { display:inline-block; vertical-align:-3px; margin-right:4px; } .ds-chip:disabled { background:hsl(var(--muted, 210 40% 96.1%)); color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-chip small { font:400 13px/16px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; }"
-    },
-    {
-      "name": "Grilla de horas (portal)",
+      "name": "Horas de la reserva (portal)",
       "kind": "custom",
       "refersTo": "hour-slot",
-      "description": "Cinco estados con palabra: \"N libres\", \"Queda 1\" (único ámbar), \"Libre\", \"Señando\" (borde punteado) y \"Completo\" (tachado). La elegida lleva relleno verde y tilde. Columnas por contenedor: 3, 4 y 6.",
-      "html": "<div class=\"ds-hours\"><button class=\"ds-hour\"><b>18:00</b><span>3 libres</span></button><button class=\"ds-hour is-last\"><b>19:00</b><span>Queda 1</span></button><button class=\"ds-hour is-on\"><svg width=\"16\" height=\"16\" style=\"vertical-align:-3px\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg><b>20:00</b><span>2 libres</span></button><button class=\"ds-hour is-held\" disabled><b>21:00</b><span>Señando</span></button><button class=\"ds-hour is-full\" disabled><b><s>22:00</s></b><span>Completo</span></button><button class=\"ds-hour\"><b>23:00</b><span>Libre</span></button></div>",
-      "css": ".ds-hours { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; max-width:376px; padding:4px; container-type:inline-size; } .ds-hour { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:50px; padding:4px; border:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font:inherit; } .ds-hour b { font:600 16px/20px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; font-variant-numeric:tabular-nums; } .ds-hour span { font:400 13px/16px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-hour.is-last { border-color:#fcd34d; background:#fffbeb; } .ds-hour.is-last span { color:#92400e; font-weight:600; } .ds-hour.is-held { border-style:dotted; border-color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-hour.is-held span { color:hsl(var(--foreground, 224 71% 4%)); font-weight:600; } .ds-hour.is-full { background:hsl(var(--muted, 210 40% 96.1%)); } .ds-hour.is-full b { color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-hour.is-on { border-color:hsl(var(--primary, 163 94% 24%)); background:hsl(var(--primary, 163 94% 24%)); color:hsl(var(--primary-foreground, 0 0% 100%)); } .ds-hour.is-on span { color:hsl(var(--primary-foreground, 0 0% 100%)); font-weight:600; }"
+      "description": "Cuadrados de 4 por fila, 64 px, radio 20. Libre en verde suave, elegida en verde lleno con tilde, \"Queda 1\" en ámbar.",
+      "html": "<div class=\"ds-hours\"><button class=\"ds-hour\">18:00<small>2 libres</small></button><button class=\"ds-hour ds-hour--on\" aria-pressed=\"true\">19:00<small>✓ Elegida</small></button><button class=\"ds-hour ds-hour--last\">20:00<small>Queda 1</small></button><button class=\"ds-hour\" disabled>21:00<small>Completo</small></button></div>",
+      "css": ".ds-hours{font-family:Archivo,ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ds-hour{display:grid;place-content:center;height:64px;border-radius:20px;border:1px solid #a3d3c1;background:#e4f3ed;color:#0b1220;font:600 16px/20px Archivo,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform 120ms}.ds-hour small{font:400 13px/16px Archivo,sans-serif;color:#04674f}.ds-hour:active{transform:scale(.985)}.ds-hour--on{background:linear-gradient(180deg,#058467,#046b52);border-color:transparent;color:#fff}.ds-hour--on small{color:#fff}.ds-hour--last{background:#fdf3d7;border-color:#e9c877}.ds-hour--last small{color:#7c4a03}.ds-hour:disabled{background:rgb(255 255 255 / .74);border-color:rgb(15 23 42 / .09);color:#4d5868;cursor:not-allowed}.ds-hour:disabled small{color:#4d5868}.ds-hour:focus-visible{outline:2px solid #04775b;outline-offset:3px}"
     },
     {
-      "name": "Fila de cancha (portal)",
+      "name": "Tarjeta de vidrio (portal)",
       "kind": "card",
-      "refersTo": "court-row",
-      "description": "Cancha libre a la hora elegida: nombre, formato como línea de apoyo, precio tabular si se ve y chevron. Toda la fila lleva a confirmar; 64 px o más.",
-      "html": "<a class=\"ds-court\" href=\"#\"><span class=\"ds-court-body\"><strong>Cancha 2</strong><small>Fútbol 7</small></span><b>$&nbsp;84.000</b><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></a>",
-      "css": ".ds-court { display:flex; align-items:center; gap:12px; min-height:64px; max-width:376px; padding:8px 16px; border:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); text-decoration:none; font-family:var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-court-body { flex:1; min-width:0; } .ds-court-body strong { display:block; font:600 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-court-body small { display:block; font:400 13px/20px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-court b { font:600 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; font-variant-numeric:tabular-nums; } .ds-court svg { color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); }"
+      "refersTo": "glass-card",
+      "description": "Receta .glass: degradé translúcido, borde de 1 px, brillo interior y sombra difusa; radio 28 px.",
+      "html": "<div class=\"ds-glass\"><strong>Cancha 2 · Fútbol 5</strong><span>sáb 14 mar · 21:00 a 22:00</span></div>",
+      "css": ".ds-glass{font-family:Archivo,ui-sans-serif,system-ui,sans-serif;background:linear-gradient(180deg,rgb(255 255 255 / .82),rgb(255 255 255 / .58));border:1px solid rgb(255 255 255 / .95);box-shadow:inset 0 1px 0 rgb(255 255 255 / 1),0 0 0 1px rgb(15 23 42 / .05),0 30px 60px -34px rgb(15 23 42 / .45);backdrop-filter:blur(26px) saturate(180%);display:grid;gap:4px;padding:16px;border-radius:28px;color:#0b1220;font-size:16px}.ds-glass span{color:#2c3848;font-variant-numeric:tabular-nums}"
     },
     {
-      "name": "Aviso del portal (vacío del día, error de confirmar)",
-      "kind": "card",
-      "refersTo": "notice-portal",
-      "description": "Aviso plano (muted, borde de 1 px, 12 px de esquina) que dice qué pasó y deja una salida arriba del pliegue: reintentar, el próximo día con lugar, hablar con el complejo o, en confirmar, \"Elegir otro turno\". Nunca ámbar: el ámbar es de \"Queda 1\".",
-      "html": "<div class=\"ds-notice\"><p class=\"ds-notice-title\">No quedan horarios el jueves 15</p><p class=\"ds-notice-hint\">Hay lugar otro día.</p><button class=\"ds-notice-btn\">Ver el viernes 16</button></div>",
-      "css": ".ds-notice { max-width:376px; padding:16px; border:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius:12px; background:hsl(var(--muted, 210 40% 96.1%)); font-family:var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); } .ds-notice-title { margin:0; font:600 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-notice-hint { margin:4px 0 0; font:400 14px/1.43 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-notice-btn { margin-top:12px; width:100%; min-height:48px; padding:12px 16px; border:1px solid hsl(var(--input, 215.4 16.3% 46.9%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font:500 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; }"
-    },
-    {
-      "name": "Resumen del turno (portal)",
-      "kind": "card",
-      "refersTo": "summary-portal",
-      "description": "Confirmar la reserva: el complejo, día, hora (\"21:00 a 22:00\") y cancha con su formato, y la plata solo si el complejo la muestra. Plano, borde de 1 px, divisores de 1 px.",
-      "html": "<section class=\"ds-sum\"><h2>El Vagón</h2><p class=\"ds-sum-where\">Av. Siempreviva 742, Moreno</p><div class=\"ds-sum-rows\"><div><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/></svg><span>Sábado, 14 de marzo</span></div><div><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg><span class=\"ds-tnum\">21:00 a 22:00</span></div><div><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/></svg><span>Cancha 2 · Fútbol 5</span></div></div><div class=\"ds-sum-money\"><div><span>Precio del turno</span><b>$&nbsp;60.000</b></div><div class=\"ds-sum-strong\"><span>Seña a pagar ahora</span><b>$&nbsp;18.000</b></div><div class=\"ds-sum-small\"><span>Resto en el complejo</span><b>$&nbsp;42.000</b></div></div></section>",
-      "css": ".ds-sum { max-width:376px; padding:16px; border:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font-family:var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-sum h2 { margin:0; font:800 20px/28px var(--font-archivo, Archivo), ui-sans-serif, system-ui, sans-serif; letter-spacing:-0.01em; } .ds-sum-where { margin:4px 0 0; font:400 14px/20px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-sum-rows, .ds-sum-money { margin-top:16px; padding-top:16px; border-top:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); display:flex; flex-direction:column; gap:12px; font:400 16px/24px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-sum-rows > div { display:flex; gap:12px; align-items:flex-start; } .ds-sum-rows svg { flex-shrink:0; margin-top:2px; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-tnum, .ds-sum-money b { font-variant-numeric:tabular-nums; } .ds-sum-money { gap:8px; } .ds-sum-money > div { display:flex; justify-content:space-between; gap:16px; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-sum-money b { font-weight:400; color:hsl(var(--foreground, 224 71% 4%)); } .ds-sum-strong, .ds-sum-strong b { font-weight:600 !important; color:hsl(var(--foreground, 224 71% 4%)) !important; } .ds-sum-small { font-size:14px; } .ds-sum-small b { color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); }"
-    },
-    {
-      "name": "Opción de pago (portal)",
+      "name": "Barra de \"Reservar\" (portal)",
       "kind": "custom",
-      "refersTo": "pay-option",
-      "description": "Efectivo o transferencia, solo cuando el complejo acepta los dos: radio nativo de 24 px, la fila entera de 48 px es el blanco; la elegida con borde verde, fondo muted y tilde.",
-      "html": "<fieldset class=\"ds-pay\"><legend>Cómo pagás en el complejo</legend><label class=\"ds-pay-opt\"><input type=\"radio\" name=\"ds-pay\" checked><span><b>Efectivo</b><small>Pagás al llegar al complejo</small></span></label><label class=\"ds-pay-opt\"><input type=\"radio\" name=\"ds-pay\"><span><b>Transferencia</b><small>Coordinás los datos con el complejo</small></span></label><p class=\"ds-pay-note\">Podés cancelar desde Mis reservas.</p></fieldset>",
-      "css": ".ds-pay { max-width:376px; margin:0; padding:0; border:0; font-family:var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); display:flex; flex-direction:column; gap:8px; } .ds-pay legend { margin-bottom:12px; padding:0; font:800 20px/28px var(--font-archivo, Archivo), ui-sans-serif, system-ui, sans-serif; letter-spacing:-0.01em; } .ds-pay-opt { display:flex; align-items:flex-start; gap:12px; min-height:48px; padding:12px 16px; border:1px solid hsl(var(--input, 215.4 16.3% 46.9%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); cursor:pointer; transition:background-color 150ms; } .ds-pay-opt:hover { background:hsl(var(--accent, 210 40% 96.1%)); } .ds-pay-opt:has(input:checked) { border-color:hsl(var(--primary, 163 94% 24%)); background:hsl(var(--muted, 210 40% 96.1%)); } .ds-pay-opt input { appearance:none; flex-shrink:0; width:24px; height:24px; margin:2px 0 0; border:2px solid hsl(var(--input, 215.4 16.3% 46.9%)); border-radius:9999px; background:hsl(var(--background, 0 0% 100%)); cursor:pointer; } .ds-pay-opt input:checked { border-color:hsl(var(--primary, 163 94% 24%)); background:hsl(var(--primary, 163 94% 24%)) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E\") center/16px no-repeat; } .ds-pay-opt input:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--background, 0 0% 100%)), 0 0 0 4px hsl(var(--primary, 163 94% 24%)); } .ds-pay-opt b { display:block; font:600 16px/24px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-pay-opt small { display:block; font:400 14px/20px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-pay-note { margin:0; font:400 14px/20px var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); }"
-    },
-    {
-      "name": "Botón fijo de confirmar (portal)",
-      "kind": "button",
-      "refersTo": "button-portal-fixed",
-      "description": "Con sesión y debajo de md: barra fija de 77 px (borde de 1 px + 12 + 52 + 12) apoyada sobre la barra inferior, con el botón verde de 52 px. Lleva data-fixed-cta para que PortalFrame reserve su alto. Desde md, botón en la columna.",
-      "html": "<div class=\"ds-fixed\" data-fixed-cta><button class=\"ds-fixed-btn\">Confirmar reserva</button></div>",
-      "css": ".ds-fixed { max-width:390px; padding:12px 16px; border-top:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); background:hsl(var(--card, 0 0% 100%)); } .ds-fixed-btn { display:flex; align-items:center; justify-content:center; width:100%; min-height:52px; padding:12px 16px; border:0; border-radius:12px; background:hsl(var(--primary, 163 94% 24%)); color:hsl(var(--primary-foreground, 0 0% 100%)); font:500 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; cursor:pointer; transition:background-color 200ms; } .ds-fixed-btn:hover { background:hsl(var(--primary, 163 94% 24%) / .9); } .ds-fixed-btn:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--background, 0 0% 100%)), 0 0 0 4px hsl(var(--primary, 163 94% 24%)); } .ds-fixed-btn:disabled { opacity:1; cursor:default; }"
-    },
-    {
-      "name": "Resultado del portal (PortalResult)",
-      "kind": "card",
-      "refersTo": "result-portal",
-      "description": "La vuelta de la reserva (pendiente, error, no encontrada, error de carga): ícono de estado de 32 px (rojo solo si algo falló, gris si no es una falla, verde confirmada; nunca ámbar), el título del portal 16 px debajo, qué pasó en 16 px muted a 8 px y la salida a 32 px: botones de 48 px a todo el ancho, 12 px entre sí, una sola verde. Plano, sin tarjeta, centrado en el alto (min-h 50dvh) y con aria-live.",
-      "html": "<div class=\"ds-result\"><svg class=\"ds-result-icon\" width=\"32\" height=\"32\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4M12 17h.01\"/></svg><h1>El pago no se procesó</h1><p>El pago no se completó a tiempo y el turno ya no está guardado.</p><p>Elegí un horario de nuevo.</p><div class=\"ds-result-actions\"><a class=\"ds-result-btn\">Reservar de nuevo</a><a class=\"ds-result-btn ds-result-btn-outline\">Ver mis reservas</a></div></div>",
-      "css": ".ds-result { max-width:376px; padding:16px 16px 48px; font-family:var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); } .ds-result-icon { display:block; color:#b91c1c; } .ds-result h1 { margin:16px 0 0; font:800 28px/36px var(--font-archivo, Archivo), ui-sans-serif, system-ui, sans-serif; letter-spacing:-0.01em; text-wrap:balance; } .ds-result p { margin:8px 0 0; font:400 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); } .ds-result-actions { margin-top:32px; display:flex; flex-direction:column; gap:12px; } .ds-result-btn { display:flex; align-items:center; justify-content:center; min-height:48px; padding:12px 16px; border-radius:12px; background:hsl(var(--primary, 163 94% 24%)); color:hsl(var(--primary-foreground, 0 0% 100%)); font:500 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; text-decoration:none; } .ds-result-btn-outline { background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); border:1px solid hsl(var(--input, 215.4 16.3% 46.9%)); }"
-    },
-    {
-      "name": "Fila de acción secundaria (portal)",
-      "kind": "custom",
-      "refersTo": "action-row-portal",
-      "description": "Las secundarias de la reserva confirmada (Cómo llegar, Agregar al calendario, Ver mis reservas): una lista plana en un contenedor de 12 px de esquina, borde y divisores de 1 px. Fila de 48 px, 12×16 de relleno, ícono propio de 20 px muted a 12 px y rótulo de 16 px semibold; hover accent y foco con anillo hacia adentro. Nunca verde: no compite con la acción principal.",
-      "html": "<div class=\"ds-rows\"><a class=\"ds-row\"><svg class=\"ds-row-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 11 22 2l-9 19-2-8-8-2z\"/></svg>Cómo llegar</a><button class=\"ds-row\"><svg class=\"ds-row-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v4M16 2v4M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8M3 10h18M16 19h6M19 16v6\"/></svg>Agregar al calendario</button><a class=\"ds-row\"><svg class=\"ds-row-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2M13 17v2M13 11v2\"/></svg>Ver mis reservas</a></div>",
-      "css": ".ds-rows { max-width:376px; overflow:hidden; border:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); } .ds-row { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; box-sizing:border-box; padding:12px 16px; border:0; background:transparent; text-align:left; font:600 16px/1.5 var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); text-decoration:none; cursor:pointer; } .ds-row + .ds-row { border-top:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); } .ds-row:hover { background:hsl(var(--accent, 210 40% 96.1%)); } .ds-row:focus-visible { outline:none; box-shadow:inset 0 0 0 2px hsl(var(--ring, 160 84% 39%)); } .ds-row-icon { flex-shrink:0; color:hsl(var(--muted-foreground, 215.3 19.3% 34.5%)); }"
-    },
-    {
-      "name": "Tarjeta de reserva del jugador (portal)",
-      "kind": "card",
-      "refersTo": "booking-card-portal",
-      "description": "Mis reservas. Tarjeta de 12 px de esquina, borde y 16 px de relleno; día en 14 px muted y rango '18:00 a 19:00' tabular (18 px, 24 px la próxima), badge de estado, cancha, complejo, línea de seña y pago, nota de qué pasó (quién canceló) y, bajo un filete, acciones sin borde. Las confirmadas se abren con un vínculo extendido (::after sobre la tarjeta, acciones en z-10). La próxima suma dirección, 'Avisarle al grupo' (verde) y 'Cómo llegar' (outline). Ausente y Esperando seña van en neutro.",
-      "html": "<ul class=\"ds-bk-list\"><li class=\"ds-bk\"><div class=\"ds-bk-top\"><a class=\"ds-bk-link\" href=\"#\"><span class=\"ds-bk-day\">Mañana</span><span class=\"ds-bk-time\">18:00 a 19:00</span></a><span class=\"ds-bk-badge\">Confirmada</span></div><p class=\"ds-bk-court\">Cancha 2 · Fútbol 5</p><p class=\"ds-bk-sub\">Complejo Los Pinos</p><p class=\"ds-bk-sub\">Señada, $ 15.000 · Turno $ 50.000</p><div class=\"ds-bk-actions\"><button class=\"ds-bk-ghost ds-bk-cancel\">Cancelar</button></div></li></ul>",
-      "css": ".ds-bk-list { list-style:none; margin:0; padding:0; max-width:390px; } .ds-bk { position:relative; padding:16px; border:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); font-family:var(--font-inter, Inter, sans-serif); transition:background-color .2s; } .ds-bk:hover { background:hsl(var(--accent, 210 40% 96.1%)); } .ds-bk-top { display:flex; justify-content:space-between; gap:8px 12px; align-items:flex-start; } .ds-bk-link { color:inherit; text-decoration:none; border-radius:4px; } .ds-bk-link::after { content:''; position:absolute; inset:0; border-radius:12px; } .ds-bk-link:focus-visible { outline:none; } .ds-bk-link:focus-visible::after { box-shadow:0 0 0 2px hsl(var(--ring, 163 94% 24%)); } .ds-bk-day { display:block; font-size:14px; font-weight:500; line-height:20px; color:hsl(var(--muted-foreground, 215 16% 47%)); } .ds-bk-time { display:block; font-size:18px; font-weight:600; line-height:28px; font-variant-numeric:tabular-nums; } .ds-bk-badge { padding:2px 8px; border-radius:9999px; font-size:13px; font-weight:500; background:#ecfdf5; color:#065f46; white-space:nowrap; } .ds-bk-court { margin:8px 0 0; font-size:16px; font-weight:500; } .ds-bk-sub { margin:0; font-size:14px; color:hsl(var(--muted-foreground, 215 16% 47%)); font-variant-numeric:tabular-nums; } .ds-bk-actions { position:relative; z-index:10; margin-top:12px; padding-top:12px; border-top:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); display:flex; gap:8px; } .ds-bk-ghost { display:inline-flex; align-items:center; min-height:44px; margin-left:-12px; padding:0 12px; border:0; border-radius:6px; background:transparent; font:500 14px/20px var(--font-inter, Inter, sans-serif); cursor:pointer; transition:background-color .2s; } .ds-bk-cancel { color:#b91c1c; } .ds-bk-ghost:hover { background:hsl(var(--accent, 210 40% 96.1%)); } .ds-bk-ghost:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--ring, 163 94% 24%)); }"
-    },
-    {
-      "name": "Pestañas de Mis reservas (portal)",
-      "kind": "nav",
-      "refersTo": "tabs-nav-portal",
-      "description": "Dos links a partes iguales dentro de un <nav aria-label> con aria-current='page' (navegación, no tablist). 44 px de alto, 16 px, borde inferior de 2 px: primary y semibold la activa, transparente y muted la otra; filete de 1 px debajo. Foco con anillo hacia adentro.",
-      "html": "<nav class=\"ds-pt\" aria-label=\"Tus reservas\"><a class=\"ds-pt-tab ds-pt-on\" aria-current=\"page\" href=\"#\">Próximos</a><a class=\"ds-pt-tab\" href=\"#\">Historial</a></nav>",
-      "css": ".ds-pt { display:flex; max-width:390px; border-bottom:1px solid hsl(var(--border, 214.3 31.8% 91.4%)); font-family:var(--font-inter, Inter, sans-serif); } .ds-pt-tab { flex:1; display:flex; align-items:center; justify-content:center; min-height:44px; margin-bottom:-1px; padding:0 8px; border-bottom:2px solid transparent; font-size:16px; font-weight:500; color:hsl(var(--muted-foreground, 215 16% 47%)); text-decoration:none; transition:color .2s; } .ds-pt-tab:hover { color:hsl(var(--foreground, 222 47% 11%)); } .ds-pt-on { border-bottom-color:hsl(var(--primary, 163 94% 24%)); font-weight:600; color:hsl(var(--foreground, 222 47% 11%)); } .ds-pt-tab:focus-visible { outline:none; box-shadow:inset 0 0 0 2px hsl(var(--ring, 163 94% 24%)); }"
-    },
-    {
-      "name": "Tarjeta de cancha cerca (home)",
-      "kind": "card",
-      "refersTo": "nearby-card-home",
-      "description": "Home. La cancha más cercana: portada 3:1, nombre en Archivo 800 de 20 px (vínculo extendido a la ficha), localidad · distancia · formatos en 14 px, 'Turno desde' solo si hay precio y 'Libre hoy' con horarios de 44 px que reservan. Sin verde: el verde es de 'Buscar canchas'.",
-      "html": "<article class=\"ds-nc\"><div class=\"ds-nc-cover\"></div><h2 class=\"ds-nc-name\"><a class=\"ds-nc-link\" href=\"#\">Complejo San Martín</a></h2><p class=\"ds-nc-meta\">Luján · <b>a 4,2 km</b> · Fútbol 5 y 7</p><p class=\"ds-nc-meta\">Turno desde <b class=\"ds-tab\">$&nbsp;60.000</b></p><p class=\"ds-nc-label\">Libre hoy</p><div class=\"ds-nc-slots\"><a class=\"ds-nc-slot\" href=\"#\" aria-label=\"Reservar hoy a las 18:00\">18:00</a><a class=\"ds-nc-slot\" href=\"#\" aria-label=\"Reservar hoy a las 19:00\">19:00</a><a class=\"ds-nc-slot\" href=\"#\" aria-label=\"Reservar hoy a las 20:00\">20:00</a><a class=\"ds-nc-slot\" href=\"#\" aria-label=\"Reservar hoy a las 21:00\">21:00</a></div></article>",
-      "css": ".ds-nc { position:relative; max-width:560px; padding:16px; border:1px solid hsl(var(--border, 214 32% 91%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); font-family:var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; color:hsl(var(--foreground, 224 71% 4%)); } .ds-nc-cover { aspect-ratio:3/1; border-radius:12px; background:linear-gradient(160deg, #14532d, #052e16); } .ds-nc-name { margin:16px 0 0; font:800 20px/28px var(--font-archivo, Archivo), ui-sans-serif, system-ui, sans-serif; letter-spacing:-0.01em; } .ds-nc-link { color:inherit; text-decoration:none; border-radius:4px; } .ds-nc-link::after { content:''; position:absolute; inset:0; border-radius:12px; } .ds-nc-link:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--ring, 163 94% 24%)); } .ds-nc-meta { margin:4px 0 0; font-size:14px; color:hsl(var(--muted-foreground, 215 19% 35%)); } .ds-nc-meta b { font-weight:500; color:hsl(var(--foreground, 224 71% 4%)); } .ds-tab { font-variant-numeric:tabular-nums; font-weight:600 !important; } .ds-nc-label { margin:16px 0 0; font-size:14px; font-weight:600; } .ds-nc-slots { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .ds-nc-slot { position:relative; z-index:10; display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:72px; padding:0 12px; border:1px solid hsl(var(--input, 215 16% 47%)); border-radius:12px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; text-decoration:none; transition:background-color .2s; } .ds-nc-slot:hover { background:hsl(var(--accent, 210 40% 96%)); } .ds-nc-slot:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--card, 0 0% 100%)), 0 0 0 4px hsl(var(--ring, 163 94% 24%)); }"
-    },
-    {
-      "name": "Chips de zona (home)",
-      "kind": "chip",
-      "refersTo": "zone-chip-home",
-      "description": "Home, la salida sin ubicación (sin permiso, sin soporte, error o nada a 40 km): las seis localidades con más canchas, pastillas de 44 px con borde input y el conteo tabular en muted, a /explorar.",
-      "html": "<ul class=\"ds-zc\" aria-label=\"Zonas con canchas en TurnoGol\"><li><a class=\"ds-zc-chip\" href=\"#\">Luján <span>12</span></a></li><li><a class=\"ds-zc-chip\" href=\"#\">Mercedes <span>7</span></a></li><li><a class=\"ds-zc-chip\" href=\"#\">Pilar <span>5</span></a></li></ul>",
-      "css": ".ds-zc { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; font-family:var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif; } .ds-zc-chip { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid hsl(var(--input, 215 16% 47%)); border-radius:9999px; background:hsl(var(--card, 0 0% 100%)); color:hsl(var(--foreground, 224 71% 4%)); font-size:14px; font-weight:600; text-decoration:none; transition:background-color .2s; } .ds-zc-chip span { font-weight:400; font-variant-numeric:tabular-nums; color:hsl(var(--muted-foreground, 215 19% 35%)); } .ds-zc-chip:hover { background:hsl(var(--accent, 210 40% 96%)); } .ds-zc-chip:focus-visible { outline:none; box-shadow:0 0 0 2px hsl(var(--card, 0 0% 100%)), 0 0 0 4px hsl(var(--ring, 163 94% 24%)); }"
+      "refersTo": "reserve-bar",
+      "description": "Sube sobre la ficha al tocar una hora: cancha, precio y la píldora verde. Vidrio real, radio 28 px.",
+      "html": "<div class=\"ds-rbar\"><div><strong>Cancha 2 · 19:00</strong><span>$ 48.000</span></div><button class=\"ds-rbar__go\">Reservar</button></div>",
+      "css": ".ds-rbar{font-family:Archivo,ui-sans-serif,system-ui,sans-serif;background:linear-gradient(180deg,rgb(255 255 255 / .82),rgb(255 255 255 / .58));border:1px solid rgb(255 255 255 / .95);box-shadow:inset 0 1px 0 rgb(255 255 255 / 1),0 0 0 1px rgb(15 23 42 / .05),0 30px 60px -34px rgb(15 23 42 / .45);backdrop-filter:blur(26px) saturate(180%);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:28px;color:#0b1220}.ds-rbar div{display:grid}.ds-rbar span{color:#2c3848;font-variant-numeric:tabular-nums}.ds-rbar__go{height:52px;padding:0 26px;border:none;border-radius:9999px;background:linear-gradient(180deg,#058467,#046b52);color:#fff;font:600 16px Archivo,sans-serif;cursor:pointer}.ds-rbar__go:focus-visible{outline:2px solid #04775b;outline-offset:3px}"
     }
   ],
   "narrative": {
-    "northStar": "El Mostrador y La Reserva",
-    "overview": "TurnoGol es un solo sistema con dos personalidades. Comparten el verde de marca, las tipografías, el logo y las primitivas de `src/components/ui/`; cada una tiene su mundo. **El Mostrador** es el panel del complejo: una herramienta que el encargado usa toda la noche en una notebook con mouse, mientras atiende gente y contesta el WhatsApp. Es denso pero obvio, con los datos primero, un solo verde que grita por vista y movimiento corto. **La Reserva** es el portal del jugador: el estándar de las apps de reservas de canchas, con el flujo de ATC y una terminación más linda y moderna, sin perder accesibilidad (compromiso de marca de `PRODUCT.md`). Es plano: fondo blanco en claro, bordes de 1 px, un solo verde para lo elegido y la acción principal, títulos en Archivo 800 recta. Sin mundo temático, sin resplandores y sin vidrio.\n\nEl mundo del panel es césped de noche sobre slate. En claro, tarjetas blancas que flotan con sombras en capas sobre un fondo slate frío; en oscuro, losas slate-950 con superficies de vidrio (relleno blanco al 3 %, desenfoque y un resplandor esmeralda). Los dos temas son de primera: ninguna vista se diseña para uno y \"después se verá\" el otro; arranca el del sistema (`next-themes`, `defaultTheme=\"system\"`). El estado nunca se comunica solo con color: siempre va color, ícono y texto, y lo resuelve una sola tabla de tonos.\n\nEste documento describe el estilo tal como está en el código al 2026-09-23 y es la única autoridad de diseño del repo. El panel se **refina** sobre este estilo; no se reemplaza. Donde los documentos anteriores (hoy en `docs/archive/design-system/`) y el código no coincidían, ganó el código. Rechazo confirmado por el dueño el 2026-09-23: cambiar este mundo por uno austero de papel y tinta, sin fondos ni sombras (la dirección \"Tablero de partidas\"). Ese rechazo es del panel; el portal plano es otra decisión del dueño (2026-10-15) y no lo reabre.\n\n**La Reserva reemplaza a \"La Previa\"** (la vidriera con resplandores, vidrio, fotos de fondo y titulares en negra itálica) y se migra página por página. Hoy están en el mundo nuevo `/ingresar`, `/aceptar-terminos` y los estados de jugador de `/verify` (PR 2.1), el cromo de todo el portal (PR 2.2; la barra, el pie, la barra inferior y el menú de cuenta), la página pública del complejo `/[slug]` con su reserva de horas (PR 2.3a), la pantalla de confirmar `/[slug]/reservar` con el ingreso del jugador adentro (PR 2.3b1) y la vuelta del ingreso directo a esa pantalla, sin pasar por `/verify` (PR 2.3b2), la vuelta de la reserva `/reserva/[bookingId]/{exito,pendiente,error}` (PR 2.3c) y todo el grupo del jugador `(player)`: Mis reservas `/mis-reservas` (PR 2.4a), Mi cuenta `/configuracion` y Eliminar la cuenta `/eliminar-cuenta` (PR 2.4b; `/perfil` ya no existe como pantalla, redirige a Mi cuenta). El cromo usa solo tokens semánticos y se ve igual con los del panel y con los del mundo, porque `PortalWorld` todavía se monta por página y no en el cascarón (la ficha lo monta en el layout de `(perfil)`, confirmar en `reservar/layout.tsx`, la vuelta en `reserva/layout.tsx` y el grupo del jugador en `(player)/layout.tsx`, que cubre sus páginas, sus `loading.tsx` y sus `error.tsx`). La home `/` está en el mundo nuevo desde el PR 2.5: vive en la raíz de `app/`, sin layout de grupo, así que `src/app/page.tsx` monta `PortalWorld` y el mismo cromo (`PortalShell`); la barra `overlay` (la pastilla de vidrio sobre el hero) y las recetas `.landing-hero`, `.overlay-nav` y `.cta-band` se eliminaron. El resto del portal conserva el aspecto saliente hasta su PR: Explorar (2.6). Las páginas de torneos (`/[slug]/torneos/*`) quedan afuera de `PortalWorld` a propósito. **El aspecto saliente no se extiende a nada nuevo**: una superficie o pieza nueva del portal se construye en La Reserva aunque la página que la rodea todavía no haya migrado. Las recetas de La Previa que siguen en el código (`PlayerHeroBand`, `.hero-accent-text`, la losa nocturna, el vidrio y los resplandores del portal) se describen acá solo como saliente, no como reglas.",
+    "northStar": "El Mostrador y el Vidrio",
+    "overview": "TurnoGol es un solo sistema con dos personalidades. Comparten el verde de marca, el logo y las primitivas de `src/components/ui/`; cada una tiene su mundo. **El Mostrador** es el panel del complejo: una herramienta que el encargado usa toda la noche en una notebook con mouse, mientras atiende gente y contesta el WhatsApp. Es denso pero obvio, con los datos primero, un solo verde que grita por vista y movimiento corto. **El Vidrio** es el portal del jugador y la web para complejos: atrás está la cancha iluminada y adelante la app es una lámina de vidrio que responde al dedo (superficies translúcidas con desenfoque, borde claro de 1 px, brillo interior y radios grandes sobre un resplandor verde suave). Calmo, preciso, físico. Cero fricción, tipo ecommerce, sin perder accesibilidad (compromiso de marca de `PRODUCT.md`).\n\nEl mundo del panel es césped de noche sobre slate. En claro, tarjetas blancas que flotan con sombras en capas sobre un fondo slate frío; en oscuro, losas slate-950 con superficies de vidrio (relleno blanco al 3 %, desenfoque y un resplandor esmeralda). Los dos temas son de primera, en las dos superficies: ninguna vista se diseña para uno y \"después se verá\" el otro; arranca el del sistema (`next-themes`, `defaultTheme=\"system\"`). El estado nunca se comunica solo con color: siempre va color, ícono y texto, y lo resuelve una sola tabla de tonos.\n\nEste documento describe el estilo tal como está en el código al 2026-11-16 y es la única autoridad de diseño del repo. El panel se **refina** sobre este estilo; no se reemplaza. Donde los documentos anteriores (sacados del árbol; están en el historial de git) y el código no coincidían, ganó el código. Rechazo confirmado por el dueño el 2026-09-23: cambiar el mundo del panel por uno austero de papel y tinta, sin fondos ni sombras (la dirección \"Tablero de partidas\"). Ese rechazo es del panel.\n\n**Dónde rige el vidrio.** En todo lo que no es el panel del complejo: la home, `/explorar`, la ficha del complejo `/[slug]`, confirmar `/[slug]/reservar`, la vuelta de la reserva `/reserva/[bookingId]/*`, Mis reservas, Cuenta y Eliminar la cuenta (`(player)`), `/ingresar`, `/aceptar-terminos` y `/verify` (`PortalAuthFrame`), Rival, las páginas para complejos (`/para-complejos`, `/precios`, el blog y los legales, en `(business)`) y las pantallas de error. **Fuera del vidrio:** el panel (`(admin)`), el alta del complejo (`/onboarding` y `/register`, que conserva La Previa siempre oscura) y el super admin. **Una pantalla nueva del portal se construye en vidrio.**",
     "keyCharacteristics": [
       "Esmeralda sobre slate, con claro y oscuro como temas de primera.",
-      "Panel: claro = elevación (sombras en capas), oscuro = vidrio (blanco al 3 % + blur + resplandor). Portal: plano en los dos temas.",
-      "Inter trabaja; Archivo titula, pone las cifras clave y firma el logo. Toda cifra es tabular.",
+      "Panel: claro = elevación (sombras en capas), oscuro = vidrio (blanco al 3 % + blur + resplandor). Portal: vidrio en los dos temas sobre `.portal-ambient` y, en el hero, una foto (de noche en oscuro, de día en claro). La profundidad del portal es la receta `.glass`, no la del panel.",
+      "Panel: Inter trabaja; Archivo titula, pone las cifras clave y firma el logo. Portal: Archivo en todo, titulares en 700 con `font-stretch: 104%`. Toda cifra es tabular.",
       "Estado = color + ícono + texto, siempre desde `src/lib/status-tone.ts`.",
-      "Panel denso y movimiento corto (200 ms en los controles). Lo único largo es un pulso de 600 ms, una sola vez: el turno que entra a la grilla.",
+      "Panel denso y movimiento corto (200 ms en los controles). Lo único largo es un pulso de 600 ms, una sola vez: el turno que entra a la grilla. El portal se mueve más (resortes, hojas, transiciones de vista) pero con reglas: Components › Portal de vidrio.",
       "Un solo primario por vista.",
-      "El portal se pinta con tokens propios, colgados de `html` cuando hay un `[data-world='portal']` en la página; el panel no cambia.",
-      "La reserva de la ficha dice lo elegido con relleno verde y tilde, y cada hora con palabra: \"N libres\", \"Queda 1\" (el único ámbar), \"Libre\", \"Señando\" (borde punteado) y \"Completo\" (tachado)."
+      "El portal usa tokens propios `--portal-*` / `--glass-*`, que solo existen con el marcador `data-portal-glass` en la página. El grupo del jugador conserva `data-portal-fields` para subir `--input` y `--ring` a los valores del portal (borde de campo a 4,8:1 en claro) en lo que todavía usa los tokens del panel (diálogos y primitivas compartidas)."
     ],
     "rules": [
       {
@@ -997,17 +1256,17 @@
       },
       {
         "name": "The Reserved Hues Rule",
-        "body": "`success`, `warning`, `info` y `destructive` son estado, no decoración. Lo que entra va en verde y lo que sale en rojo, siempre con signo y rótulo.",
+        "body": "`success`, `warning`, `info` y `destructive` son estado, no decoración. Lo que entra va en verde y lo que sale en rojo, siempre con signo y rótulo. La excepción es el libro de Caja › Cuentas, donde casi todo entra y cuarenta montos verdes por noche eran ruido: ahí el ingreso va en el color del texto con \"+\" y solo lo que sale va en rojo con \"−\" (decisión del dueño del 2026-09-25).",
         "section": "colors"
       },
       {
         "name": "The Component Border Rule",
-        "body": "En el portal, lo que delimita un control que se toca o se tipea (campo, casilla, botón `outline`) lleva `border-input` (3:1 o más contra el fondo); `border-border` es solo para separar superficies.",
+        "body": "En el portal, lo que delimita un control que se toca o se tipea (campo, casilla) lleva `border-portal-soft/70` (`GLASS_INPUT`, 3:1 o más contra el panel: medido da 3,39:1 en claro y 5,47:1 en oscuro); `--portal-inner-line` es solo para separar piezas dentro de un vidrio (1,2:1 no delimita un control). En las primitivas del panel que el portal todavía comparte (diálogos), `data-portal-fields` en el grupo del jugador sube `--input` y `--ring` a los valores del portal (el `--input` del panel ya llega a 3:1 solo).",
         "section": "colors"
       },
       {
         "name": "The Scarcity Amber Rule",
-        "body": "En la reserva del portal, el ámbar es solo de \"Queda 1\": la única escasez que es un dato real. No se usa para \"Señando\" (es una espera y va con borde punteado), ni para avisos, ni para decorar. Va únicamente sobre la hora sin elegir: la elegida es verde.",
+        "body": "En la reserva de la ficha, el ámbar (`--portal-warn*`) es solo de \"Queda 1\": la única escasez que es un dato real. No se usa para \"Señando\" (es una espera y va con borde punteado), ni para decorar. Va únicamente sobre la hora sin elegir: la elegida es verde.",
         "section": "colors"
       },
       {
@@ -1026,13 +1285,13 @@
         "section": "typography"
       },
       {
-        "name": "The 16px Field Rule",
-        "body": "Todo campo donde se tipea mide 16 px por debajo de 768 px y 14 px desde ahí (`text-base md:text-sm`); si no, iOS hace zoom al enfocar. No hay escape hacia abajo; hacia arriba existe `.field-lg` (18 px). `globals.css` tiene una red de seguridad fuera de `@layer`, que no reemplaza escribir la clase.",
+        "name": "The Glass Title Rule",
+        "body": "En el portal el titular va en Archivo 700 con `font-stretch: 104%` y `letter-spacing` de -0,035 a -0,04 em; un tramo (una o dos palabras) puede ir en verde (\"a un toque.\") y nunca en degradé de texto nuevo. Las horas, los precios y los contadores del portal van tabulares (The Tabular Rule); lo que se cuenta hacia atrás (\"Reenviar en 42 s\") también. La clase `.hero-accent-text` y el titular en negra itálica son de La Previa y del alta del complejo (`/onboarding`, `/register`), que no cambia.",
         "section": "typography"
       },
       {
-        "name": "The Upright Title Rule",
-        "body": "En el portal el título es Archivo 800 recta de 28 px con -0.01em; el h1 de la home cambia el tamaño (hasta 44 px), no la voz. La itálica es del logo; un título nuevo del portal en negra itálica es aspecto saliente. Las cifras que cuentan hacia atrás (\"Reenviar en 42 s\") y las horas y precios del portal van tabulares (The Tabular Rule).",
+        "name": "The 16px Field Rule",
+        "body": "Todo campo donde se tipea mide 16 px por debajo de 768 px y 14 px desde ahí (`text-base md:text-sm`); si no, iOS hace zoom al enfocar. No hay escape hacia abajo. `globals.css` tiene una red de seguridad fuera de `@layer`, que no reemplaza escribir la clase.",
         "section": "typography"
       },
       {
@@ -1047,47 +1306,50 @@
       },
       {
         "name": "The Quiet Ghost Rule",
-        "body": "Las acciones de una tarjeta del portal que no son la principal (Cancelar, Dejar reseña, Reservar de nuevo) van sin borde ni relleno: 44 px de alto, 14 px medium, hover `accent`. Solo la próxima lleva verde (\"Avisarle al grupo\") y una `outline` (\"Cómo llegar\"). \"Ausente\" y \"Esperando seña\" son neutros: el rojo del panel y el ámbar de \"Queda 1\" no se prestan.",
+        "body": "Las acciones de una tarjeta del portal que no son la principal (Cancelar, Dejar reseña, Reservar de nuevo) van sin relleno de acción: píldora de vidrio o de tinta (`pill-link`, `pill-glass`), 44 px. Solo la próxima lleva verde (\"Avisarle al grupo\"). \"Ausente\" y \"Esperando seña\" son neutros: el rojo de error y el ámbar de \"Queda 1\" no se prestan.",
         "section": "components"
       }
     ],
     "dos": [
-      "**Do** usar solo tokens semánticos en las primitivas (`bg-card`, `text-foreground`, `border-border`, `bg-primary`, `ring-ring`). La paleta cruda de Tailwind entra solo para semántica de dominio, y a través de `src/lib/status-tone.ts`.",
-      "**Do** pintar cada estado con color, ícono y texto (`StatusBadge`, `slot-visual.ts`), con el vocabulario único de estados: el panel y el portal dicen lo mismo.",
-      "**Do** probar cada pantalla en claro y en oscuro, con contraste medido: 4,5:1 en texto y 3:1 en componentes (la suite a11y de Storybook corre en los dos temas).",
-      "**Do** mantener el movimiento de los controles del panel en 200 ms o menos, animando transform, opacidad, color o sombra, nunca ancho, alto ni posición. Las excepciones de hoy: la sheet al abrir (300 ms), el levante de `.card-premium-interactive` (250 ms) y el pulso de un turno nuevo (600 ms, una vez). `prefers-reduced-motion` congela todo desde `globals.css`: una animación nueva tiene que verse bien congelada.",
-      "**Do** colgar los controles de una vista en el hueco de la barra superior (`AdminHeaderSlot`) en vez de sumar filas de encabezado.",
-      "**Do** reservar 44 px de blanco táctil debajo de 768 px (`h-11 md:h-10`) y dejar la fila entera clickeable cuando abre un detalle.",
-      "**Do** escribir en voseo, en sentence case y con el vocabulario de pantalla de `PRODUCT.md`; mayúsculas solo en microrrótulos de una o dos palabras con `tracking`.",
-      "**Do** construir todo lo nuevo del portal en La Reserva, aunque la página que lo rodea todavía no haya migrado: superficies planas, fondo `background`, bordes de 1 px, botones planos de 48 px y una sola acción verde por pantalla.",
-      "**Do** colgar los tokens del portal de `html:has([data-world='portal'])` (`portal-world.css` + `PortalWorld`), para que alcancen a los portales de Radix en `body` (diálogos, Toaster). Un token del portal nunca se escribe en `:root`, `.dark`, `.dark-surface` ni `src/components/ui/*`.",
-      "**Do** mantener las compuertas del portal en verde: `tests/unit/portal-world-tokens.test.ts` hashea los tokens del panel (cambiarlos a propósito actualiza el hash en el mismo PR) y la story de `PortalWorld` mide 9 tokens en claro y en oscuro.",
-      "**Do** marcar el error en el campo o la casilla que falló, con el mensaje debajo.",
-      "**Do** decir lo elegido en la reserva con relleno verde y tilde (chips de día y de formato, horas): nunca solo color. Es la excepción a The One Voice Rule que fija el brief de la ficha (2026-10-15): lo elegido es un estado, no una acción. Cada estado de una hora se dice con palabra (\"N libres\", \"Queda 1\", \"Libre\", \"Señando\", \"Completo\") y lo que no se puede elegir se ve y se explica en vez de desaparecer.",
-      "**Do** resolver las columnas de una pieza que vive en una columna angosta con `@container`, no con un breakpoint de viewport.",
-      "**Do** darle a cada vacío o error del portal su causa, qué hacer y una salida (reintentar, otro día, hablar con el complejo) arriba del pliegue.",
-      "**Do** dejar el estado que depende del reloj del visitante (hoy, abierto o cerrado, qué horas quedan) en una isla de cliente con un esqueleto del mismo alto, y marcar la sección de reserva con `data-state` (`loading`, `ready`, `closed`, `error`).",
-      "**Do** marcar con `data-fixed-cta` todo botón fijo abajo del portal y sumar su alto real a la cuenta de `PortalFrame` en el mismo PR; nunca medirlo con JS ni colgarlo de la sesión.",
-      "**Do** montar `PortalWorld` en el layout de la ruta que migra (`(perfil)`, `reservar`, `reserva`, `(player)`) y en su `not-found`, o en la página cuando no tiene layout propio (la home, `src/app/page.tsx`). Solo ahí la regla `html:has([data-world='portal']) .player-shell-bg` de `globals.css` apaga el fondo de cancha de La Previa y pinta `--color-background`; sin el marcador el cascarón conserva su fondo."
+      "Do usar solo tokens semánticos en las primitivas (`bg-card`, `text-foreground`, `border-border`, `bg-primary`, `ring-ring`). La paleta cruda de Tailwind entra solo para semántica de dominio, y a través de `src/lib/status-tone.ts`.",
+      "Do pintar cada estado con color, ícono y texto (`StatusBadge`, `slot-visual.ts`), con el vocabulario único de estados: el panel y el portal dicen lo mismo. En una lista, el estado es franja más palabra (`ListRow`), no pastilla; la pastilla queda para el detalle. En Hoy, la Grilla y la Agenda el color es de la plata (rojo lo jugado y no cobrado, verde lo pagado) y lo que todavía no se jugó va en gris, sin franja.",
+      "Do ponerle tope de alto y scroll propio a una lista que puede ser larga (`ScrollRegion`, o `scrollLabel` en `ResponsiveList`): hasta 36 rem o el 65 % de la pantalla, con el encabezado de la tabla pegado arriba y el paginador afuera, a la vista. Una página que se estira con cuarenta filas deja lo que viene abajo a metros (pedido del dueño, 2026-09-26). Hoy lo tienen el catálogo, lo que más salió y los movimientos de stock de Productos, los movimientos de Cuentas, Personas, Turnos fijos y el historial de un jugador; la Agenda scrollea adentro desde `lg` con su propio armado.",
+      "Do probar cada pantalla en claro y en oscuro, con contraste medido: 4,5:1 en texto y 3:1 en componentes (la suite a11y de Storybook corre en los dos temas).",
+      "Do mantener el movimiento de los controles del panel en 200 ms o menos, animando transform, opacidad, color o sombra, nunca ancho, alto ni posición. Las excepciones de hoy: la hoja al abrir (300 ms; también la de los modales en el teléfono), el levante de `.card-premium-interactive` (250 ms), el pulso de un turno nuevo (600 ms, una vez) y el punto que late en el botón \"Cobrar $X\" de Hoy (pedido del dueño, 2026-09-25). `prefers-reduced-motion` congela todo desde `globals.css`: una animación nueva tiene que verse bien congelada.",
+      "Do colgar el nombre, los controles y la acción de una vista en la barra superior (`AdminTitleBar` o `AdminHeaderSlot`) en vez de sumar filas de encabezado.",
+      "Do reservar 48 px de blanco táctil debajo de 768 px en botones y chips (`h-12 md:h-10`; campos y filas, 44 px) y dejar la fila entera clickeable cuando abre un detalle.",
+      "Do escribir en voseo, en sentence case y con el vocabulario de pantalla de `PRODUCT.md`; mayúsculas solo en microrrótulos de una o dos palabras con `tracking`.",
+      "Do construir todo lo nuevo del portal en vidrio (ver Colors › Portal de vidrio y Components › Portal de vidrio), con las recetas y las piezas que ya existen en `globals.css`, `src/components/world/` y `src/components/ui/glass-sheet.tsx`, y una sola acción verde por pantalla.",
+      "Do dejar `PortalWorld` y `portal-world.css` donde están: siguen montados en `src/app/(public)/[slug]/(perfil)/layout.tsx` y dan los tokens de los campos de la ficha. Ninguna pantalla nueva los usa.",
+      "Do mantener las compuertas del portal en verde: `tests/unit/portal-world-tokens.test.ts` hashea los tokens del panel (cambiarlos a propósito actualiza el hash en el mismo PR; `@theme` suma los `portal-*`), `tests/unit/hero-accent-contrast.test.ts` y la suite a11y de Storybook en los dos temas. El contraste del vidrio se mide sobre el píxel ya renderizado, nunca sobre el token.",
+      "Do marcar el error en el campo o la casilla que falló, con el mensaje debajo.",
+      "Do decir lo elegido en la reserva con relleno verde y tilde o estado: nunca solo color. Cada estado de una hora se dice con palabra (\"N libres\", \"Queda 1\", \"Libre\", \"Señando\", \"Completo\") y lo que no se puede elegir se ve y se explica en vez de desaparecer.",
+      "Do resolver las columnas de una pieza que vive en una columna angosta con `@container`, no con un breakpoint de viewport.",
+      "Do darle a cada vacío o error del portal su causa, qué hacer y una salida (reintentar, otro día, hablar con el complejo) arriba del pliegue.",
+      "Do marcar con `data-fixed-cta` todo botón fijo abajo del portal (hoy `ConfirmBookingButton` y la barra fija de Rival) y sumar su alto real (78 px) a la cuenta de `PortalFrame` y al `scroll-padding-bottom` de `globals.css` en el mismo PR; nunca medirlo con JS ni colgarlo de la sesión.",
+      "Do dejar el estado que depende del reloj del visitante (hoy, abierto o cerrado, qué horas quedan) en una isla de cliente con un esqueleto del mismo alto, y marcar la sección de reserva con `data-state`.",
+      "Do poner `data-portal-glass` (lo ponen `PortalFrame`, la home, `src/app/(business)/layout.tsx` y `PortalAuthFrame`) en toda pantalla del portal: sin el marcador no hay tokens `--portal-*` ni `--glass-*`. Los tokens cuelgan de `html:has([data-portal-glass])` y `html.dark:has([data-portal-glass])`, nunca de `:root` ni de `.dark`: el panel no los ve. En Tailwind son `portal-*` (`text-portal-ink`, `bg-portal-inner`)."
     ],
     "donts": [
-      "**Don't** reemplazar este mundo por uno austero de papel y tinta, sin fondos ni sombras (la dirección \"Tablero de partidas\", descartada por el dueño el 2026-09-23).",
-      "**Don't** mostrar el turno terminado y sin cobrar como alarma ni como deuda: es \"por cobrar\" (principio 3 de `PRODUCT.md`). El anillo rojo actual (`.slot-alarm-ring`) es lo primero que corrige el refinamiento.",
-      "**Don't** usar emerald-500 o emerald-600 como texto sobre claro, ni texto blanco de 14 px sobre emerald-600 o amber-600.",
-      "**Don't** escribir hex inline en JSX, ni sombras, degradés o vidrio inline; tampoco `dark:` sueltos para arreglar una primitiva: se arregla el token.",
-      "**Don't** poner `bg-white` como fondo de página, ni `text-black`/`bg-black`. El blanco del portal sale del token (`bg-background` bajo `PortalWorld`), no de la clase.",
-      "**Don't** agregar librerías de animación (la única excepción es `/onboarding`, con `motion` en `LazyMotion`) ni loops infinitos fuera del skeleton y de la web comercial.",
-      "**Don't** usar el placeholder como rótulo, emojis como íconos estructurales ni fechas ISO o anglicismos de dashboard (\"Revenue\", \"Booking\") frente al usuario.",
-      "**Don't** mostrar un número verificable que no salga de datos reales (prueba social, escasez, contadores): lo trucho descubierto destruye la confianza para pagar la seña y es publicidad engañosa (Ley 24.240).",
-      "**Don't** extender La Previa: nada nuevo del portal con resplandores, vidrio, fotos de fondo, sombras de color, levante al hover, titulares en negra itálica ni disfraz temático.",
-      "**Don't** deshabilitar un botón del portal con opacidad ni dejarlo deshabilitado sin explicación.",
-      "**Don't** delimitar un campo, una casilla o un `outline` del portal con `border-border`: con 1,2:1 no llega a los 3:1 de WCAG 1.4.11.",
-      "**Don't** poner dos acciones verdes en una pantalla del portal. La hora o el chip elegidos son estado y no cuentan; el botón verde de confirmar vive en `reservar` y, en la vuelta de la reserva, el verde es la salida principal (\"Avisarle al grupo\" en el éxito; las secundarias son filas planas).",
-      "**Don't** mostrar una cuenta regresiva ni prometer una confirmación a quien vuelve de pagar: los cortes de la espera dicen dónde mirar (Mis reservas) y a quién escribir (el complejo). Lo que el jugador comparte (el mensaje al grupo) nunca lleva montos.",
-      "**Don't** usar ámbar en la reserva del portal para otra cosa que \"Queda 1\": ni \"Señando\", ni \"Libre\", ni un aviso, ni la hora elegida.",
-      "**Don't** esconder las horas completas ni los días cerrados: se ven, deshabilitados y dichos (\"Completo\" tachado, \"Cerrado\").",
-      "**Don't** usar `CourtCard` en una página del portal: es la tarjeta del panel y del onboarding; la ficha usa `CourtTile`.",
-      "**Don't** elegir las columnas de las horas con `md:grid-cols-*`: la reserva mide 384 px en escritorio y seis columnas no entran."
+      "Don't reemplazar este mundo por uno austero de papel y tinta, sin fondos ni sombras (la dirección \"Tablero de partidas\", descartada por el dueño el 2026-09-23).",
+      "Don't llamar \"deuda\" a un turno no cobrado, ni pintar de rojo un turno que todavía se está jugando: el rojo es de lo jugado y no cobrado (principio 3 de `PRODUCT.md`). La urgencia se dice con color y texto; el único movimiento es el punto que late en el botón \"Cobrar $X\" de Hoy (pedido del dueño, 2026-09-25). El anillo que respiraba alrededor de toda la celda de la Grilla (`.slot-alarm-ring`) se eliminó el 2026-09-24 y no vuelve.",
+      "Don't usar emerald-500 o emerald-600 como texto sobre claro, ni texto blanco de 14 px sobre emerald-600 o amber-600.",
+      "Don't escribir hex inline en JSX, ni sombras, degradés o vidrio inline; tampoco `dark:` sueltos para arreglar una primitiva: se arregla el token.",
+      "Don't poner `bg-white` como fondo de página, ni `text-black`/`bg-black`. En el portal el fondo sale de `.portal-ambient` (sobre `--portal-bg`); en el panel, de `bg-background`.",
+      "Don't armar vidrio de portal con valores inline ni inventar uno: `.glass`, `.glass-painted`, `.glass-pop` y los tokens `--glass-*` / `--portal-*` de `globals.css` son la receta. Un vidrio armado con utilidades (una barra fija, un menú) lleva `glass-pop` para entrar en las listas de respaldo de accesibilidad.",
+      "Don't apilar más de tres capas de vidrio real visibles en el celu (presupuesto de la dirección §3.3), ni poner `backdrop-filter` en lo que se repite en una lista, ni alrededor de un `position: fixed`: el `backdrop-filter` hace de bloque contenedor y el `fixed` se ubica contra el vidrio. Lo fijo (la barra de \"Reservar\", la hoja, el menú de la cuenta, los avisos) va en portal de Radix o a `<body>`.",
+      "Don't deshabilitar un botón del portal con opacidad ni dejarlo deshabilitado sin explicación.",
+      "Don't delimitar un campo, una casilla o un `outline` del portal con `portal-inner-line`: con 1,2:1 no llega a los 3:1 de WCAG 1.4.11. Va `border-portal-soft/70` (`GLASS_INPUT`).",
+      "Don't delimitar un campo del panel con `border-border` ni con `border-input/NN`: el primero da 1,5:1 y el segundo se mezcla con la tarjeta y baja del 3:1 de WCAG 1.4.11. Va `border-input` entero, y el hover va a `hover:border-muted-foreground`.",
+      "Don't poner dos acciones verdes en una pantalla del portal. La hora, el día o el chip elegidos son estado y no cuentan; el verde de acción es la píldora principal (la barra de \"Reservar\", \"Pagar seña\", \"Avisarle al grupo\" en el éxito). Un verde que no es acción ni lugar disponible es decoración: no va.",
+      "Don't mostrar una cuenta regresiva ni prometer una confirmación a quien vuelve de pagar: los cortes de la espera dicen dónde mirar (Mis reservas) y a quién escribir (el complejo). Lo que el jugador comparte (el mensaje al grupo) nunca lleva montos.",
+      "Don't usar el ámbar del portal (`--portal-warn*`) para otra cosa que \"Queda 1\" y los avisos: ni para \"Señando\" (es una espera, va con borde punteado), ni para decorar, ni para la hora elegida.",
+      "Don't esconder las horas completas ni los días cerrados: se ven, deshabilitados y dichos (\"Completo\" tachado, \"Cerrado\").",
+      "Don't usar `CourtCard` en una página del portal: es la tarjeta del panel y del onboarding; la ficha usa `CourtTile`.",
+      "Don't elegir las columnas de las horas con un breakpoint de viewport donde la reserva vive en una columna angosta: la fila de horas es una grilla de cuadrados (`.hgrid`, 4 por fila) y la de días se desliza.",
+      "Don't agregar librerías de animación (las excepciones son `/onboarding` y, desde el 2026-11-13, el portal: `motion` en `LazyMotion`, con los límites de [`docs/planning/2026-11-13-portal-vidrio-direccion.md`](docs/planning/2026-11-13-portal-vidrio-direccion.md); el panel sigue sin librería) ni loops infinitos fuera del skeleton, de la web comercial y del punto de \"Cobrar $X\" en Hoy.",
+      "Don't usar el placeholder como rótulo, emojis como íconos estructurales ni fechas ISO o anglicismos de dashboard (\"Revenue\", \"Booking\") frente al usuario.",
+      "Don't mostrar un número verificable que no salga de datos reales (prueba social, escasez, contadores): lo trucho descubierto destruye la confianza para pagar la seña y es publicidad engañosa (Ley 24.240)."
     ]
   }
 }

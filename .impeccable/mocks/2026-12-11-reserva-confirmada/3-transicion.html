@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista 3 · Transición al confirmar (maqueta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* La transición entre "Confirmá tu reserva" y "¡Reserva confirmada!", con la View Transitions
+     API del navegador: lo mismo que hace <ViewTransition> de React en la app (la prueba técnica
+     del 2026-12-11 confirmó que corre con el redirect de la Server Action).
+     ?v=a  la gota sube: el círculo del deslizable vuela y se convierte en la gota.
+     ?v=b  la gota cae: el círculo se apaga con la pantalla y la gota cae desde arriba.
+     ?calmo=1  como con "reducir movimiento".  ?auto=1  arranca solo (para grabar). */
+
+  .top { view-transition-name: cromo-top; }
+  .tabbar { view-transition-name: cromo-tabbar; }
+
+  /* ── Confirmá tu reserva (lo de hoy, sin cambios) ── */
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    margin-left: -10px;
+    padding: 0 14px 0 10px;
+    border-radius: 999px;
+    color: var(--portal-ink);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .back svg { width: 18px; height: 18px; }
+  .h2 {
+    margin: 4px 0 12px;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-stretch: 104%;
+    letter-spacing: -0.03em;
+  }
+  .sum {
+    display: grid;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 32px;
+  }
+  .head { display: flex; align-items: center; gap: 14px; }
+  .head img { width: 64px; height: 64px; border-radius: 18px; object-fit: cover; }
+  .head b { display: block; font-size: 19px; font-weight: 600; line-height: 1.2; }
+  .head span { display: block; font-size: 14px; color: var(--portal-soft); }
+  .kv { display: grid; gap: 10px; }
+  .kv div { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; }
+  .kv dt { color: var(--portal-soft); }
+  .kv dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .kv .key dd { color: var(--portal-slot-ink); font-size: 18px; }
+  .rule { height: 1px; border: 0; background: var(--portal-inner-line); }
+
+  .slide {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 64px;
+    margin-top: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    border: 1.5px solid rgb(11 18 32 / 0.3);
+    background: #fff;
+  }
+  .dark .slide { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.3); }
+  .slide__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    border-radius: 999px;
+    background: rgb(4 119 91 / 0.15);
+  }
+  .knob {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-left: 3px;
+    border-radius: 50%;
+    color: var(--portal-on-green);
+    background: linear-gradient(180deg, var(--portal-btn-a), var(--portal-btn-b));
+    box-shadow: 0 4px 10px -2px rgb(4 119 91 / 0.45);
+  }
+  .knob svg { width: 24px; height: 24px; }
+  .knob .spin { display: none; animation: spin 0.8s linear infinite; }
+  .busy .knob .arrow { display: none; }
+  .busy .knob .spin { display: block; }
+  @keyframes spin { to { rotate: 1turn; } }
+  .slide__text {
+    position: relative;
+    flex: 1;
+    margin: 0 14px;
+    line-height: 1.2;
+  }
+  .slide__text b { display: block; font-size: 16px; font-weight: 700; }
+  .slide__text span { display: block; font-size: 13px; font-weight: 600; color: var(--portal-soft); }
+  .slide__chev { position: relative; width: 20px; height: 20px; margin-right: 16px; opacity: 0.3; }
+  .note { margin-top: 12px; font-size: 14px; text-align: center; color: var(--portal-soft); }
+
+  /* ── ¡Reserva confirmada! (lo elegido en las vistas 1 y 2) ── */
+  .hero {
+    display: grid;
+    justify-items: center;
+    padding: 8px 0 22px;
+    text-align: center;
+  }
+  .drop {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 78px;
+    height: 78px;
+    margin-bottom: 16px;
+    border-radius: 50%;
+    background:
+      radial-gradient(80% 55% at 50% 0%, rgb(255 255 255 / 0.32), transparent 70%),
+      radial-gradient(90% 60% at 50% 105%, rgb(110 231 183 / 0.55), transparent 65%),
+      linear-gradient(165deg, #0fa985, #047857 58%, #035a44);
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.75),
+      inset 0 -1px 1px rgb(255 255 255 / 0.25),
+      inset 0 0 0 1px rgb(255 255 255 / 0.28),
+      0 18px 36px -14px rgb(4 119 91 / 0.6),
+      0 0 0 9px rgb(var(--portal-glow) / 0.12);
+  }
+  .drop svg {
+    width: 48px;
+    height: 48px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1.5px 1.5px rgb(2 44 34 / 0.3));
+  }
+  /* Floración: el resplandor crece una vez detrás de la gota y queda en su reposo. */
+  .drop::before {
+    content: '';
+    position: absolute;
+    inset: -34px;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(var(--portal-glow) / 0.55), transparent);
+    opacity: 0.2;
+  }
+  .hero h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--portal-slot-ink); }
+  .hero .day,
+  .hero .hour {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.04;
+    font-stretch: 104%;
+    letter-spacing: -0.035em;
+  }
+  .hero .day { margin-top: 8px; }
+  .hero .hour { color: var(--portal-muted); }
+
+  .pass { position: relative; filter: drop-shadow(0 22px 28px rgb(15 23 42 / 0.13)) drop-shadow(0 1px 1px rgb(15 23 42 / 0.06)); }
+  .pass__body,
+  .pass__stub { --notch: 13px; background: linear-gradient(180deg, var(--glass-a), var(--glass-b)); }
+  .pass__body {
+    position: relative;
+    z-index: 1;
+    padding: 20px 20px 18px;
+    border-radius: 30px 30px 0 0;
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-line);
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+  }
+  .pass__stub {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 18px 20px 20px;
+    border-radius: 0 0 30px 30px;
+    background: linear-gradient(180deg, var(--glass-b), var(--glass-a));
+    box-shadow: inset 0 0 0 1px var(--glass-line);
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+  }
+  .pass__stub::before { content: ''; position: absolute; top: 0; left: 22px; right: 22px; border-top: 2px dashed var(--portal-inner-line); }
+  .where { display: flex; align-items: center; gap: 12px; }
+  .where img { width: 52px; height: 52px; border-radius: 15px; object-fit: cover; }
+  .where b { display: block; font-size: 19px; font-weight: 600; line-height: 1.2; }
+  .where span { display: block; margin-top: 2px; font-size: 15px; color: var(--portal-soft); }
+  .addr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--portal-inner-line);
+    color: var(--portal-ink);
+    text-decoration: none;
+  }
+  .addr .pin { flex: none; width: 20px; height: 20px; color: var(--portal-soft); }
+  .addr p { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; color: var(--portal-muted); }
+  .addr .go { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--portal-green); }
+  .addr .go svg { width: 16px; height: 16px; }
+  .pass__stub div { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; }
+  .pass__stub dt { color: var(--portal-soft); }
+  .pass__stub dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pass__stub .ok dt { display: inline-flex; align-items: center; gap: 8px; color: var(--portal-slot-ink); font-weight: 600; }
+  .pass__stub .ok svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .acts { display: grid; gap: 10px; margin-top: 22px; }
+
+  /* ── Los nombres compartidos: lo que se transforma de una pantalla a la otra. ── */
+  .sum, .pass { view-transition-name: turno; }
+  [data-v='a'] .knob, [data-v='a'] .drop { view-transition-name: insignia; }
+
+  ::view-transition-group(root) { animation-duration: 260ms; }
+  ::view-transition-group(turno) {
+    animation-duration: 560ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  ::view-transition-image-pair(turno) { overflow: clip; border-radius: 30px; }
+  ::view-transition-old(turno),
+  ::view-transition-new(turno) { height: auto; }
+  ::view-transition-old(turno) { animation-duration: 140ms; }
+  ::view-transition-new(turno) { animation-duration: 300ms; animation-delay: 40ms; }
+  /* La gota sube: el resorte "toque" se pasa un 6 % y vuelve. Eso es el rebote al llegar. El
+     círculo se vuelve gota a mitad del vuelo (fundido corto, con la misma duración para los dos:
+     así nunca se ven los dos opacos a la vez). */
+  ::view-transition-group(insignia) {
+    animation-duration: 600ms;
+    animation-timing-function: var(--ease-toque);
+  }
+  ::view-transition-old(insignia),
+  ::view-transition-new(insignia) { animation-duration: 200ms; animation-delay: 140ms; }
+  ::view-transition-group(cromo-top),
+  ::view-transition-group(cromo-tabbar) { animation: none; }
+
+  /* ── La coreografía de la pantalla nueva, desde que aparece (t = 0). ── */
+  .play .rise { animation: rise var(--dur-3) var(--portal-ease-out) both; }
+  @keyframes rise { from { opacity: 0; translate: 0 12px; } }
+  .play h1.rise { animation-delay: 140ms; }
+  .play .day.rise { animation-delay: 210ms; }
+  .play .hour.rise { animation-delay: 270ms; }
+  .play .acts.rise { animation-delay: 720ms; }
+
+  /* El tilde se traza cuando la gota ya llegó. */
+  .play .drop path { stroke-dasharray: 1; animation: trace var(--dur-3) var(--portal-ease-out) 420ms both; }
+  @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .play .drop::before { animation: bloom 900ms var(--portal-ease-out) 380ms both; }
+  @keyframes bloom { 0% { opacity: 0; scale: 0.6; } 40% { opacity: 0.6; scale: 1.05; } 100% { opacity: 0.2; scale: 1; } }
+
+  /* b · La gota cae sobre la pantalla: llega desde adelante (grande y transparente), golpea y
+     rebota. No pasa por encima de la cabecera. */
+  [data-v='b'] .play .drop { animation: fall 640ms both; }
+  @keyframes fall {
+    0% { scale: 1.7; opacity: 0; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.5); }
+    40% { scale: 0.92; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+    62% { scale: 1.05; }
+    82% { scale: 0.985; }
+    100% { scale: 1; }
+  }
+  [data-v='b'] .play .drop path { animation-delay: 380ms; }
+  [data-v='b'] .play .drop::before { animation-delay: 320ms; }
+
+  /* El talón se suelta del pase: baja desde atrás del corte. */
+  .play .pass__stub { animation: stub 360ms var(--portal-ease-out) 560ms both; }
+  @keyframes stub { from { translate: 0 -24px; opacity: 0; } }
+
+  /* "Reducir movimiento": sin vuelo ni caída, todo en su lugar; queda un fundido corto. */
+  .calm::view-transition-group(*) { animation-duration: 160ms !important; }
+  .calm .play *,
+  .calm .play *::before { animation: none !important; }
+
+  /* Controles de la maqueta (no son parte de la pantalla). */
+  .mockbar {
+    position: fixed;
+    z-index: 60;
+    top: 70px;
+    right: 8px;
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 16px;
+    background: rgb(11 18 32 / 0.85);
+    color: #fff;
+    font: 600 12px/1.2 system-ui, sans-serif;
+  }
+  .mockbar button { padding: 6px 10px; border: 0; border-radius: 999px; background: #fff; color: #0b1220; font: inherit; cursor: pointer; }
+  .mockbar button[aria-pressed='true'] { background: #34d399; }
+  .auto .mockbar { display: none; }
+</style>
+</head>
+<body>
+<div class="ambient">
+  <header class="top">
+    <span class="logo">TURNO<span>GOL</span></span>
+    <span class="theme glass" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+  </header>
+  <main class="col" id="screen"></main>
+  <nav class="tabbar" aria-label="Principal">
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.5"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>Canchas</a>
+    <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect width="18" height="17" x="3" y="4.5" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>Reservas</a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8.5" r="4.5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Cuenta</a>
+  </nav>
+</div>
+
+<div class="mockbar" role="group" aria-label="Controles de la maqueta">
+  <button type="button" id="replay">Repetir</button>
+  <button type="button" data-set-v="a">a · La gota sube</button>
+  <button type="button" data-set-v="b">b · La gota cae</button>
+  <button type="button" id="calm">Reducir movimiento</button>
+</div>
+
+<template id="t-confirm">
+  <a class="back" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Volver</a>
+  <h1 class="h2">Confirmá tu reserva</h1>
+  <section class="sum glass-painted" aria-label="Tu turno">
+    <div class="head"><img src="cancha.webp" alt=""><div><b>Complejo Fénix</b><span>Av. Rivadavia 4820, Ciudad Autónoma de Buenos Aires</span></div></div>
+    <dl class="kv">
+      <div><dt>Cancha</dt><dd>Cancha 1 · Fútbol 5</dd></div>
+      <div><dt>Día</dt><dd>Sábado 14 de marzo</dd></div>
+      <div><dt>Hora</dt><dd>18:00 a 19:00</dd></div>
+    </dl>
+    <hr class="rule">
+    <dl class="kv"><div class="key"><dt>Precio del turno</dt><dd>$ 15.000</dd></div></dl>
+  </section>
+  <div class="slide" id="slide">
+    <span class="slide__fill" id="fill"></span>
+    <span class="knob" id="knob">
+      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 1-9 9"/></svg>
+    </span>
+    <span class="slide__text" id="slideText"><b>Reservar</b><span>Deslizá para confirmar</span></span>
+    <svg class="slide__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 6 6-6 6M12 6l6 6-6 6"/></svg>
+  </div>
+  <p class="note">Podés cancelar desde Mis reservas.</p>
+</template>
+
+<template id="t-done">
+  <div class="hero">
+    <span class="drop" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5.6 12.7 9.9 16.9 18.4 7.6"/></svg></span>
+    <h1 class="rise">¡Reserva confirmada!</h1>
+    <p class="day rise">Sábado 14 de marzo</p>
+    <p class="hour num rise">18:00 a 19:00</p>
+  </div>
+  <section class="pass" aria-label="Tu turno">
+    <div class="pass__body">
+      <div class="where"><img src="cancha.webp" alt=""><div><b>Complejo Fénix</b><span>Cancha 1 · Fútbol 5</span></div></div>
+      <a class="addr" href="#">
+        <svg class="pin" viewBox="0 0 256 256" fill="currentColor"><path d="M128,64a40,40,0,1,0,40,40A40,40,0,0,0,128,64Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,128Zm0-112a88.1,88.1,0,0,0-88,88c0,31.4,14.51,64.68,42,96.25a254.19,254.19,0,0,0,41.45,38.3,8,8,0,0,0,9.18,0A254.19,254.19,0,0,0,174,200.25c27.45-31.57,42-64.85,42-96.25A88.1,88.1,0,0,0,128,16Zm0,206c-16.53-13-72-60.75-72-118a72,72,0,0,1,144,0C200,161.23,144.53,209,128,222Z"/></svg>
+        <p>Av. Rivadavia 4820, Ciudad Autónoma de Buenos Aires</p>
+        <span class="go"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M237.33,106.21,61.41,41l-.16-.05A16,16,0,0,0,40.9,61.25a1,1,0,0,0,.05.16l65.26,175.92A15.77,15.77,0,0,0,121.28,248h.3a15.77,15.77,0,0,0,15-11.29l.06-.2,21.84-78,78-21.84.2-.06a16,16,0,0,0,.62-30.38ZM149.84,144.3a8,8,0,0,0-5.54,5.54L121.3,232l-.06-.17L56,56l175.82,65.22.16.06Z"/></svg>Cómo llegar</span>
+      </a>
+    </div>
+    <dl class="pass__stub">
+      <div class="ok"><dt><svg viewBox="0 0 24 24"><path d="M5 12.5 9.8 17.2 19 7.4"/></svg>Turno a tu nombre</dt><dd></dd></div>
+      <div><dt>Pagás en el complejo</dt><dd>$ 15.000</dd></div>
+    </dl>
+  </section>
+  <div class="acts rise">
+    <a class="btn" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.817 11.817 0 018.413 3.488 11.824 11.824 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.86 9.86 0 001.51 5.26l-.999 3.648 3.978-1.027zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>Avisarle al grupo</a>
+  </div>
+</template>
+
+<script>
+  const q = new URLSearchParams(location.search)
+  const root = document.documentElement
+  const screen = document.getElementById('screen')
+  let v = q.get('v') === 'b' ? 'b' : 'a'
+  let calm = q.get('calmo') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (q.get('auto') === '1') root.classList.add('auto')
+  if (q.get('tema') === 'oscuro') root.classList.add('dark')
+
+  function paintControls() {
+    root.dataset.v = v
+    root.classList.toggle('calm', calm)
+    document.querySelectorAll('[data-set-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setV === v)))
+    document.getElementById('calm').setAttribute('aria-pressed', String(calm))
+  }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+  function showConfirm() {
+    screen.replaceChildren(document.getElementById('t-confirm').content.cloneNode(true))
+    screen.classList.remove('play')
+  }
+
+  async function confirmFlow() {
+    const slide = document.getElementById('slide')
+    const knob = document.getElementById('knob')
+    const fill = document.getElementById('fill')
+    const text = document.getElementById('slideText')
+    const max = slide.clientWidth - 56 - 6
+    // El dedo arrastra el círculo hasta el final.
+    if (!calm) {
+      knob.animate([{ translate: '0 0' }, { translate: `${max}px 0` }], { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' })
+      fill.animate([{ width: '0px' }, { width: `${max + 62}px` }], { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' })
+      text.animate([{ opacity: 1 }, { opacity: 0.15 }], { duration: 520, fill: 'forwards' })
+      await wait(540)
+    } else {
+      knob.style.translate = `${max}px 0`
+    }
+    // "Procesando…": el círculo gira mientras el servidor confirma.
+    slide.classList.add('busy')
+    text.innerHTML = '<b>Procesando…</b>'
+    text.getAnimations().forEach((a) => a.cancel())
+    await wait(900)
+    // Llega la confirmación: la pantalla nueva, con lo que se transforma.
+    const swap = () => {
+      screen.replaceChildren(document.getElementById('t-done').content.cloneNode(true))
+      screen.classList.add('play')
+      window.scrollTo(0, 0)
+    }
+    if (document.startViewTransition) {
+      await document.startViewTransition(swap).finished
+    } else {
+      swap()
+    }
+    if (!calm && navigator.vibrate) navigator.vibrate([12, 70, 12])
+  }
+
+  async function run() {
+    paintControls()
+    showConfirm()
+    await wait(q.get('auto') === '1' ? 900 : 700)
+    await confirmFlow()
+  }
+
+  document.getElementById('replay').addEventListener('click', run)
+  document.querySelectorAll('[data-set-v]').forEach((b) => b.addEventListener('click', () => { v = b.dataset.setV; run() }))
+  document.getElementById('calm').addEventListener('click', () => { calm = !calm; run() })
+
+  // Captura cuadro por cuadro (`?captura=1`): el grabador sin ventana no dibuja bien las
+  // transiciones de vista, así que se frena todo y se avanza a mano, de a 40 ms.
+  if (q.get('captura') === '1') {
+    root.classList.add('auto')
+    paintControls()
+    showConfirm()
+    const knob = () => document.getElementById('knob')
+    window.__cap = {
+      slideAt(t) {
+        const slide = document.getElementById('slide')
+        const max = slide.clientWidth - 56 - 6
+        const p = Math.min(1, t / 520)
+        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2
+        knob().style.translate = `${(calm ? 1 : e) * max}px 0`
+        document.getElementById('fill').style.width = `${e * (max + 62)}px`
+        document.getElementById('slideText').style.opacity = String(1 - 0.85 * e)
+      },
+      busyAt(t) {
+        const slide = document.getElementById('slide')
+        if (!slide.classList.contains('busy')) {
+          slide.classList.add('busy')
+          const text = document.getElementById('slideText')
+          text.innerHTML = '<b>Procesando…</b>'
+          text.style.opacity = '1'
+        }
+        const spin = slide.querySelector('.spin')
+        spin.style.animation = 'none'
+        spin.style.rotate = `${(t / 800) % 1}turn`
+      },
+      swap() {
+        return new Promise((resolve) => {
+          const t = document.startViewTransition(() => {
+            screen.replaceChildren(document.getElementById('t-done').content.cloneNode(true))
+            screen.classList.add('play')
+          })
+          t.ready.then(() => {
+            document.getAnimations().forEach((a) => a.pause())
+            resolve()
+          })
+        })
+      },
+      at(t) {
+        document.getAnimations().forEach((a) => {
+          const end = a.effect.getComputedTiming().endTime
+          if (t >= end) {
+            a.finish()
+            return
+          }
+          a.pause()
+          a.currentTime = t
+        })
+      },
+    }
+  } else {
+    document.fonts.ready.then(run)
+  }
+</script>
+</body>
+</html>

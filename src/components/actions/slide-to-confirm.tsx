@@ -439,6 +439,9 @@ export function SlideToConfirm({
         <span
           key={nudge}
           aria-hidden
+          // Quien necesite saber dónde quedó el círculo (la reserva confirmada lo hace volar
+          // desde acá hasta su gota) lo busca por esta marca.
+          data-slide-knob=""
           {...knobHandlers}
           className={cn(
             // `touch-pan-y`: el arrastre horizontal es nuestro y el vertical sigue scrolleando la página.

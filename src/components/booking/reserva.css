@@ -283,19 +283,262 @@
     width: 100%;
     margin-top: 20px;
   }
-  .rv-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 16px;
+
+  /* ── La reserva confirmada (diseño del 2026-12-11): la gota, el título, el día y la hora grandes y
+     el pase con su talón. */
+  /* La gota de vidrio: verde con luz arriba, un reflejo suave abajo y el borde de luz, sin brillo
+     duro. El tilde blanco y grueso se traza al llegar. */
+  .rv-drop {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 78px;
+    height: 78px;
+    margin-bottom: 16px;
+    border-radius: 50%;
+    background:
+      radial-gradient(80% 55% at 50% 0%, rgb(255 255 255 / 0.32), transparent 70%),
+      radial-gradient(90% 60% at 50% 105%, rgb(110 231 183 / 0.55), transparent 65%),
+      linear-gradient(165deg, #0fa985, #047857 58%, #035a44);
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.75),
+      inset 0 -1px 1px rgb(255 255 255 / 0.25),
+      inset 0 0 0 1px rgb(255 255 255 / 0.28),
+      0 18px 36px -14px rgb(4 119 91 / 0.6),
+      0 0 0 9px rgb(var(--portal-glow) / 0.12);
   }
-  .rv-map {
+  html.dark .rv-drop {
+    background:
+      radial-gradient(80% 55% at 50% 0%, rgb(255 255 255 / 0.3), transparent 70%),
+      radial-gradient(90% 60% at 50% 105%, rgb(167 243 208 / 0.45), transparent 65%),
+      linear-gradient(165deg, #43e0a3, #10b981 58%, #047857);
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.7),
+      inset 0 -1px 1px rgb(255 255 255 / 0.2),
+      inset 0 0 0 1px rgb(255 255 255 / 0.25),
+      0 18px 40px -14px rgb(16 185 129 / 0.55),
+      0 0 0 9px rgb(var(--portal-glow) / 0.16);
+  }
+  .rv-drop__tick {
+    width: 48px;
+    height: 48px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1.5px 1.5px rgb(2 44 34 / 0.3));
+  }
+  /* Floración: el resplandor crece una vez detrás de la gota y queda en su reposo. */
+  .rv-drop::before {
+    content: '';
+    position: absolute;
+    inset: -34px;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(var(--portal-glow) / 0.55), transparent);
+    opacity: 0.2;
+    pointer-events: none;
+  }
+  .rv-ok-title {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--portal-slot-ink);
+  }
+  .rv-turn {
+    display: grid;
     width: 100%;
-    margin-top: 20px;
-    overflow: hidden;
-    border-radius: 28px;
+  }
+  /* El turno es el protagonista: el día y la hora, grandes. */
+  .rv-when {
+    display: grid;
+    margin: 8px 0 22px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.04;
+    font-stretch: 104%;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .rv-when__hour {
+    color: var(--portal-muted);
+  }
+  @media (min-width: 768px) {
+    .rv-when {
+      font-size: 40px;
+    }
+  }
+
+  /* El pase: el cuerpo y el talón, separados por un corte punteado con dos muescas. Vidrio pintado
+     (las muescas son máscaras, así que el borde va por dentro y la sombra la pone el contenedor). */
+  .rv-pass {
+    --rv-notch: 13px;
+    filter: drop-shadow(0 22px 28px rgb(15 23 42 / 0.13))
+      drop-shadow(0 1px 1px rgb(15 23 42 / 0.06));
+    text-align: left;
+  }
+  html.dark .rv-pass {
+    filter: drop-shadow(0 24px 30px rgb(0 0 0 / 0.55));
+  }
+  .rv-pass__body,
+  .rv-pass__stub {
+    position: relative;
+    background: linear-gradient(180deg, var(--glass-a), var(--glass-b));
+  }
+  .rv-pass__body {
+    z-index: 1;
+    padding: 20px 20px 18px;
+    border-radius: 30px 30px 0 0;
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      inset 0 0 0 1px var(--glass-line);
+    mask:
+      radial-gradient(circle var(--rv-notch) at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--rv-notch) at 100% 100%, #0000 97%, #000) right / 51% 100%
+        no-repeat;
+  }
+  .rv-pass__stub {
+    display: grid;
+    gap: 8px;
+    padding: 18px 20px 20px;
+    border-radius: 0 0 30px 30px;
+    background: linear-gradient(180deg, var(--glass-b), var(--glass-a));
+    box-shadow: inset 0 0 0 1px var(--glass-line);
+    mask:
+      radial-gradient(circle var(--rv-notch) at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--rv-notch) at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+  }
+  .rv-pass__stub::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 22px;
+    left: 22px;
+    border-top: 2px dashed var(--portal-inner-line);
+  }
+  .rv-pass__where {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .rv-pass__where img {
+    flex: none;
+    display: block;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    object-fit: cover;
+  }
+  .rv-pass__where > div {
+    min-width: 0;
+  }
+  .rv-pass__where h2 {
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .rv-pass__where span {
+    display: block;
+    margin-top: 2px;
+    font-size: 15px;
+    color: var(--portal-soft);
+  }
+  .rv-pass__where span span {
+    display: inline;
+  }
+  /* La dirección con "Cómo llegar": todo el renglón es el link (44 px como mínimo). */
+  .rv-pass__addr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--portal-inner-line);
+    color: var(--portal-ink);
+    text-decoration: none;
+  }
+  /* El anillo se separa del texto: "Cómo llegar" toca el borde derecho del renglón. */
+  a.rv-pass__addr:focus-visible {
+    border-radius: 14px;
+    outline: 2px solid var(--portal-green);
+    outline-offset: 6px;
+  }
+  .rv-pass__pin {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--portal-soft);
+  }
+  .rv-pass__where-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--portal-muted);
+    overflow-wrap: anywhere;
+  }
+  .rv-pass__go {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--portal-green);
+  }
+  .rv-pass__go svg {
+    width: 16px;
+    height: 16px;
+  }
+  @media (hover: hover) {
+    a.rv-pass__addr:hover .rv-pass__go {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+  .rv-pass__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 16px;
+    color: var(--portal-soft);
+  }
+  .rv-pass__row .num {
+    font-weight: 600;
+    color: var(--portal-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .rv-pass__row.is-ok,
+  .rv-pass__row.is-ok .num {
+    font-weight: 600;
+    color: var(--portal-slot-ink);
+  }
+  .rv-pass__row.is-ok > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rv-pass__tick {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rv-pass__note {
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--portal-muted);
+    text-wrap: pretty;
   }
 
   /* ── Entradas (pieza Subir): un bloque entra desde 14 px abajo con fundido. */
@@ -350,16 +593,7 @@
     pointer-events: none;
   }
 
-  /* ── La reserva confirmada (dirección §4.5): la línea de tiempo, una vez por visita. */
-  .rv-celebrate .rv-badge {
-    animation: rv-badge var(--spring-toque) both;
-  }
-  @keyframes rv-badge {
-    from {
-      scale: 0.6;
-    }
-  }
-  /* Floración: el resplandor crece una vez detrás de la insignia y queda en su reposo. */
+  /* Floración de las demás insignias de festejo: el resplandor queda en su reposo detrás. */
   .rv-badge::before {
     content: '';
     position: absolute;
@@ -374,21 +608,55 @@
   .rv-badge--neutral::before {
     content: none;
   }
-  .rv-celebrate .rv-badge::before {
-    animation: rv-bloom 900ms var(--portal-ease-out) both;
+
+  /* ── La reserva confirmada (dirección §4.5): la línea de tiempo, una vez por visita, en ~1 s.
+     t = 0 es cuando aparece la pantalla. Llegando desde "Confirmá tu reserva"
+     (`data-arrival="confirm"`) la gota y el pase vienen volando de la pantalla anterior
+     (`CelebrateOnce`): acá no vuelven a entrar. Desde "Confirmando tu pago…"
+     (`wait`) vuela la gota y el pase sube. Llegando directo (sin marca, lo que pinta el servidor)
+     la gota aparece en su lugar con el rebote del toque y el pase sube. */
+  .rv-celebrate:not([data-arrival]) .rv-drop {
+    animation: rv-pop var(--spring-toque) both;
   }
-  @keyframes rv-bloom {
-    0% {
+  /* En vuelo, la gota pasa por encima del pase. */
+  .rv-celebrate[data-arrival] .rv-drop {
+    z-index: 2;
+  }
+  /* Desde "Confirmando tu pago…" el círculo que giraba es de vidrio blanco: la gota arranca
+     vestida de él y se lo saca a mitad del vuelo. Solo con movimiento: quieto taparía la gota. */
+  @media (prefers-reduced-motion: no-preference) {
+    .rv-celebrate[data-arrival='wait']:not([data-seen]) .rv-drop::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--portal-inner);
+      border: 1px solid var(--portal-inner-line);
+      box-shadow: 0 0 0 10px var(--portal-inner);
+      animation: rv-unveil 200ms linear 140ms both;
+    }
+  }
+  @keyframes rv-unveil {
+    to {
       opacity: 0;
     }
-    40% {
-      opacity: 0.5;
+  }
+  @keyframes rv-pop {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+    30% {
+      opacity: 1;
     }
   }
-  /* Trazo: el tilde se dibuja (el path lleva `pathLength="1"`). */
-  .rv-celebrate .rv-tick {
+  /* Trazo: el tilde se dibuja cuando la gota ya llegó. */
+  .rv-celebrate .rv-drop__tick path {
     stroke-dasharray: 1;
-    animation: rv-trace var(--dur-3) var(--portal-ease-out) 120ms both;
+    animation: rv-trace var(--dur-3) var(--portal-ease-out) 420ms both;
+  }
+  .rv-celebrate:not([data-arrival]) .rv-drop__tick path {
+    animation-delay: 300ms;
   }
   @keyframes rv-trace {
     from {
@@ -398,34 +666,54 @@
       stroke-dashoffset: 0;
     }
   }
-  .rv-celebrate .rv-at-title {
-    animation: rv-rise var(--dur-4) var(--portal-ease-out) 200ms both;
+  /* Floración: el resplandor crece una vez detrás de la gota y queda en su reposo. */
+  .rv-celebrate .rv-drop::before {
+    animation: rv-bloom 900ms var(--portal-ease-out) 380ms both;
   }
-  /* El ticket se imprime: sale de una ranura (`.rv-slot` recorta) de arriba hacia abajo y baja
-     8 px. Solo `transform`: no se anima el recorte. */
-  /* La ranura deja aire a los costados (16 px, menos que el margen de la columna) y abajo para que no corte la sombra del ticket. */
-  .rv-slot {
-    width: calc(100% + 32px);
-    margin: 24px -16px -48px;
-    padding: 0 16px 48px;
-    overflow: hidden;
+  .rv-celebrate:not([data-arrival]) .rv-drop::before {
+    animation-delay: 260ms;
   }
-  .rv-slot > .rv-ticket {
-    margin-top: 0;
-  }
-  .rv-celebrate .rv-slot > .rv-ticket {
-    animation: rv-print 520ms var(--portal-ease-out) 420ms both;
-  }
-  @keyframes rv-print {
+  @keyframes rv-bloom {
     0% {
-      translate: 0 calc(-100% - 8px);
+      opacity: 0;
+      scale: 0.6;
     }
-    100% {
-      translate: 0 0;
+    40% {
+      opacity: 0.6;
+      scale: 1.05;
+    }
+  }
+  .rv-celebrate .rv-ok-title {
+    animation: rv-rise var(--dur-3) var(--portal-ease-out) 140ms both;
+  }
+  .rv-celebrate .rv-when__day {
+    animation: rv-rise var(--dur-3) var(--portal-ease-out) 210ms both;
+  }
+  .rv-celebrate .rv-when__hour {
+    animation: rv-rise var(--dur-3) var(--portal-ease-out) 270ms both;
+  }
+  /* El pase sube como una hoja, salvo que venga transformándose desde el resumen. */
+  .rv-celebrate:not([data-arrival='confirm']) .rv-pass {
+    animation: rv-sheet 380ms var(--ease-hoja) 300ms both;
+  }
+  @keyframes rv-sheet {
+    from {
+      opacity: 0;
+      translate: 0 28px;
+    }
+  }
+  /* El talón se suelta del pase: baja desde atrás del corte. */
+  .rv-celebrate .rv-pass__stub {
+    animation: rv-stub 360ms var(--portal-ease-out) 580ms both;
+  }
+  @keyframes rv-stub {
+    from {
+      opacity: 0;
+      translate: 0 -24px;
     }
   }
   .rv-celebrate .rv-at-acts {
-    animation: rv-rise var(--dur-4) var(--portal-ease-out) 900ms both;
+    animation: rv-rise var(--dur-3) var(--portal-ease-out) 740ms both;
   }
   /* Ya la vio en esta visita: queda en el estado final, sin volver a festejar. */
   .rv-celebrate[data-seen] *,
@@ -434,8 +722,17 @@
   }
 }
 
-/* "Reducir movimiento": todo en su estado final, sin desplazarse (§4.4, última columna). */
+/* "Reducir movimiento": todo en su estado final, sin desplazarse (§4.4, última columna). Al llegar
+   desde la pantalla anterior, la nueva entra con un fundido corto en vez de volar. */
 @media (prefers-reduced-motion: reduce) {
+  .rv-celebrate[data-arrival]:not([data-seen]) {
+    animation: rv-fade-in 150ms linear both;
+  }
+  @keyframes rv-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
   .rv-rise,
   .rv-swap,
   .rv-tap,
@@ -445,5 +742,21 @@
   }
   .rv-go[aria-busy='true']::after {
     display: none;
+  }
+}
+
+/* El pase es vidrio pintado armado a mano (las muescas son máscaras): con "reducir transparencia"
+   y con "más contraste" sigue a `.glass-painted` (globals.css). */
+@media (prefers-reduced-transparency: reduce) {
+  .rv-pass__body,
+  .rv-pass__stub {
+    background: color-mix(in srgb, var(--portal-bg) 86%, var(--portal-ink));
+  }
+}
+@media (prefers-contrast: more) {
+  .rv-pass__body,
+  .rv-pass__stub {
+    background: var(--portal-bg);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--portal-ink) 55%, transparent);
   }
 }

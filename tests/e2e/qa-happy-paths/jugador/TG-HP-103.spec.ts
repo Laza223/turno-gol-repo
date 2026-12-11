@@ -58,10 +58,11 @@ test.describe('TG-HP-103 — Reserva online SIN seña → confirma instantáneo'
       await expect(page.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeVisible({
         timeout: 10_000,
       })
-      await expect(
-        page.getByRole('region', { name: 'Tu turno' }).getByText('Pagás en el complejo'),
-      ).toBeVisible()
-      await expect(page.getByRole('link', { name: 'Ver mis reservas' })).toBeVisible()
+      // Sin seña, el talón del pase arranca con "Turno a tu nombre" y dice que se paga allá.
+      const turn = page.getByRole('region', { name: 'Tu turno' })
+      await expect(turn.getByText('Turno a tu nombre')).toBeVisible()
+      await expect(turn.getByText('Pagás en el complejo')).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Avisarle al grupo' })).toBeVisible()
 
       // DB: estado EXACTO — confirmed de una, sin seña, montos en centavos.
       const sb = makeServiceClient()

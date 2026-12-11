@@ -16,6 +16,7 @@ import {
 } from '@/components/world/PortalResult'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { ReservaTurnLines } from '@/components/booking/ReservaTurnLines'
+import { markCelebrateArrival, rectOf } from '@/lib/booking/celebrate-arrival'
 import {
   buildReservaHref,
   buildReserveAgainHref,
@@ -106,6 +107,19 @@ export default function PaymentStatusWatcher({
   const router = useRouter()
   const pathname = usePathname()
   const navigatedRef = useRef(false)
+  // Hasta que aparece la reserva confirmada se anota, cuadro a cuadro, dónde está el círculo que
+  // gira: la gota sale volando desde ahí (`CelebrateOnce`), en vez de rebotar en su lugar.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (status !== 'confirmed') return
+    let frame = 0
+    const mark = () => {
+      markCelebrateArrival({ badge: rectOf(box.current?.querySelector('.rv-badge')) })
+      frame = requestAnimationFrame(mark)
+    }
+    mark()
+    return () => cancelAnimationFrame(frame)
+  }, [status])
   useEffect(() => {
     if (status !== 'confirmed' || navigatedRef.current) return
     navigatedRef.current = true
@@ -213,17 +227,20 @@ export default function PaymentStatusWatcher({
   }, [bookingId, status, stalled])
 
   return (
-    <PaymentStatusView
-      bookingId={bookingId}
-      status={status}
-      stalled={stalled}
-      showDelayNote={showDelayNote}
-      tenantSlug={tenantSlug}
-      date={date}
-      turn={turn}
-      pay={payOpen ? pay : null}
-      contact={contact}
-    />
+    // `contents`: la caja no ocupa lugar, solo sirve para encontrar el círculo que gira.
+    <div ref={box} className="contents">
+      <PaymentStatusView
+        bookingId={bookingId}
+        status={status}
+        stalled={stalled}
+        showDelayNote={showDelayNote}
+        tenantSlug={tenantSlug}
+        date={date}
+        turn={turn}
+        pay={payOpen ? pay : null}
+        contact={contact}
+      />
+    </div>
   )
 }
 

@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useFormStatus } from 'react-dom'
 import { SlideToConfirm, type SlideConfirmResult } from '@/components/actions/slide-to-confirm'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { GLASS_INPUT } from '@/components/world/portal-auth-styles'
 import { BOOKING_INTENT_PARAM, type PayMethod } from '@/lib/booking/reserve-url'
+import { markCelebrateArrival, rectOf } from '@/lib/booking/celebrate-arrival'
 import { cn } from '@/lib/utils'
 import type { createBookingAndCheckout } from '../actions'
 import AutoConfirm from './AutoConfirm'
@@ -36,6 +37,29 @@ export function FixedCta({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Mientras se envía (el deslizable o `AutoConfirm`), anota cuadro a cuadro dónde están el círculo
+ * y el resumen del turno (`.rv-sum`): sin seña, la reserva confirmada hace volar su gota desde el
+ * círculo y su pase desde el resumen (`CelebrateOnce`). El último cuadro anotado es lo que el
+ * jugador vio antes del cambio de pantalla. Con seña se va a Mercado Pago (una navegación completa)
+ * y la marca se pierde sola.
+ */
+function useMarkCelebrateOrigin(pending: boolean, box: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    if (!pending) return
+    let frame = 0
+    const mark = () => {
+      markCelebrateArrival({
+        badge: rectOf(box.current?.querySelector('[data-slide-knob]')),
+        turn: rectOf(document.querySelector('.rv-sum')),
+      })
+      frame = requestAnimationFrame(mark)
+    }
+    mark()
+    return () => cancelAnimationFrame(frame)
+  }, [pending, box])
+}
+
+/**
  * El gesto de confirmar adentro del form (rediseño de botones 2026-12-02): reservar y pagar la seña
  * se deslizan en el celular y son un clic con mouse (`SlideToConfirm`). Al llegar al final envía el
  * form de siempre (`requestSubmit`, la misma action que manda a Mercado Pago o a la confirmación).
@@ -44,6 +68,7 @@ export function FixedCta({ children }: { children: ReactNode }) {
 function SlideSubmit({ label, detail }: { label: string; detail?: string }) {
   const { pending } = useFormStatus()
   const box = useRef<HTMLDivElement>(null)
+  useMarkCelebrateOrigin(pending, box)
   const settle = useRef<((result: SlideConfirmResult) => void) | null>(null)
   const wasPending = useRef(false)
   /** El envío lo arrancó el deslizable (no `AutoConfirm`): él mismo muestra "Procesando…". */

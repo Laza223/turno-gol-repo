@@ -43,9 +43,6 @@ const ALLOWLIST: Record<string, string> = {
   'src/app/onboarding/listo/ShareActions.stories.tsx':
     'El link de wa.me se deja INERTE a propósito (comentario en el archivo): la story ' +
     'solo lee el atributo href, nunca lo clickea.',
-  'src/components/booking/BookingSuccessExtras.stories.tsx':
-    '`ComoLlegar` solo lee el atributo href del link a Google Maps, sin clickearlo — nunca ' +
-    'navega ni se renderiza como recurso.',
   'src/app/reserva/[bookingId]/exito/BookingSuccessCard.stories.tsx':
     '`complexUrl` solo se arma dentro del texto del href de "Avisarle al grupo" (un wa.me que la ' +
     'story lee, nunca clickea); el link de Google Maps de "Cómo llegar" tampoco se sigue.',

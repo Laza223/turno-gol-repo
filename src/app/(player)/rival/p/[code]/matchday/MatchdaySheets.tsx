@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { buildGroupShareHref } from '@/lib/booking/group-share'
 import { initialOf } from '@/modules/rival/matchday-display'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
@@ -135,6 +135,7 @@ export function CancelSheet({
 }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const backRef = useRef<HTMLButtonElement>(null)
 
   function confirm() {
     setError(null)
@@ -154,6 +155,11 @@ export function CancelSheet({
       onOpenChange={(next) => {
         if (!next) setError(null)
         onOpenChange(next)
+      }}
+      // El foco arranca en "Volver": un Enter apurado no cancela el partido.
+      onOpenAutoFocus={(e) => {
+        e.preventDefault()
+        backRef.current?.focus()
       }}
       title="¿Cancelar el partido?"
       description={
@@ -177,7 +183,12 @@ export function CancelSheet({
         >
           {pending ? 'Cancelando…' : 'Sí, cancelar partido'}
         </button>
-        <button type="button" className="rs-ghost" onClick={() => onOpenChange(false)}>
+        <button
+          ref={backRef}
+          type="button"
+          className="rs-ghost"
+          onClick={() => onOpenChange(false)}
+        >
           Volver
         </button>
       </div>

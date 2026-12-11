@@ -206,7 +206,7 @@
     background: var(--rs-surface);
   }
   .rs-seg button {
-    min-height: 32px;
+    min-height: 44px;
     padding: 0 12px;
     border-radius: 999px;
     font-size: 13px;
@@ -549,7 +549,7 @@
   .rs-pill {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 14px;
     border-radius: 999px;
     border: 1px solid var(--rs-line-strong);
@@ -630,7 +630,24 @@
   .rs-sheet {
     border-color: var(--rs-line) !important;
     background: var(--rs-surface) !important;
-    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    padding: 20px 16px;
+    /* El Sheet base trae `pb-[env(...)]` como utilidad, que gana sobre la capa de componentes. */
+    padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
+  }
+  .rs-sheet h2 {
+    padding-right: 44px;
+  }
+  .rs-sheet-close {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: var(--rs-secondary);
   }
   .rs-sheet h2 {
     font: 700 24px/1.1 var(--rs-display);
@@ -654,6 +671,9 @@
     text-align: center;
   }
   .rs-legal a {
+    display: inline-block;
+    padding: 12px 0;
+    margin: -12px 0;
     color: var(--rs-text);
     text-decoration: underline;
   }

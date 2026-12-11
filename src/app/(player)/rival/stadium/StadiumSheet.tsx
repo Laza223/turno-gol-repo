@@ -1,5 +1,7 @@
 'use client'
 
+import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { XIcon } from '@phosphor-icons/react/ssr'
 import type { ReactNode } from 'react'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
@@ -15,7 +17,10 @@ export function StadiumSheet({
   title,
   description,
   children,
+  onOpenAutoFocus,
 }: {
+  /** Para mandar el foco inicial a otro lado (p. ej. "Volver" en una confirmación destructiva). */
+  onOpenAutoFocus?: (event: Event) => void
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
@@ -29,7 +34,14 @@ export function StadiumSheet({
         side="bottom"
         className={cn(stadium, 'rs-sheet mx-auto max-w-[480px]')}
         overlayClassName="bg-black/60"
+        // Cierre propio de 44 px (el del Sheet base mide 24).
+        hideClose
+        {...(onOpenAutoFocus ? { onOpenAutoFocus } : {})}
       >
+        <DialogPrimitive.Close className="rs-sheet-close">
+          <XIcon className="size-5" aria-hidden="true" />
+          <span className="sr-only">Cerrar</span>
+        </DialogPrimitive.Close>
         <SheetTitle asChild>
           <h2>{title}</h2>
         </SheetTitle>

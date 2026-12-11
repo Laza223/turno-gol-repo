@@ -235,8 +235,8 @@ export function MatchdayView(props: Props) {
       ) : null}
 
       <div className="rs-count">
-        <b className={cn(full && 'rs-full')}>
-          {full ? <span aria-hidden="true">● </span> : null}
+        <b className={cn(full && open && 'rs-full')}>
+          {full && open ? <span aria-hidden="true">● </span> : null}
           {quotaLabel(match)}
         </b>
         <div className="rs-seg" role="group" aria-label="Cómo ver el plantel">

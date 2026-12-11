@@ -271,3 +271,25 @@ export const RecienArmado: Story = {
     await expect(d.getByRole('link', { name: 'Pasar al grupo por WhatsApp' })).toBeInTheDocument()
   },
 }
+
+/** Cancelar: el foco arranca en "Volver", la hoja deja aire abajo y su cierre mide 44 px. */
+export const CancelarArrancaEnVolver: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: { ...base, myStatus: 'starter', myRole: 'field', canManage: true },
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cancelar partido' }))
+    const dialog = await screen.findByRole('dialog')
+    const d = within(dialog)
+    await waitFor(() => expect(d.getByRole('button', { name: 'Volver' })).toHaveFocus())
+    const close = d.getByRole('button', { name: 'Cerrar' }).getBoundingClientRect()
+    await expect(close.height).toBeGreaterThanOrEqual(44)
+    await expect(parseFloat(getComputedStyle(dialog).paddingBottom)).toBeGreaterThanOrEqual(20)
+    await userEvent.click(d.getByRole('button', { name: 'Volver' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(args.cancelAction).not.toHaveBeenCalled()
+  },
+}

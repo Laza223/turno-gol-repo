@@ -629,12 +629,10 @@ export async function wipeTenant(
     await tx.execute(
       drizzleSql`DELETE FROM rival_alert_subscriptions WHERE tenant_id = ${tenantId}`,
     )
-    // RIVAL Fase 1 (migr. 130), mismo criterio: antes que `bookings` y de hijo a padre. Los
-    // partidos van antes que los Fijos porque `rival_matchdays.fijo_id` es ON DELETE RESTRICT.
-    await tx.execute(drizzleSql`
-      DELETE FROM rival_matchday_entries
-      WHERE matchday_id IN (SELECT id FROM rival_matchdays WHERE tenant_id = ${tenantId})
-    `)
+    // RIVAL Fase 1 (migr. 130), antes que `bookings`. Se borran los partidos y las entradas caen
+    // por CASCADE: así el wipe toma los candados en el mismo orden que `rival_md_*` (partido →
+    // entradas) y no se cruza en deadlock con una baja o un "Voy" en curso. Los partidos van antes
+    // que los Fijos porque `rival_matchdays.fijo_id` es ON DELETE RESTRICT.
     await tx.execute(drizzleSql`DELETE FROM rival_matchdays WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`
       DELETE FROM rival_fijo_members

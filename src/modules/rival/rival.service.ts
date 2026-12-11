@@ -18,6 +18,7 @@ import {
   tenants,
 } from '@/shared/db/schema'
 import { mapRivalDbError, RivalError } from './rival.errors'
+import { isMatchdayEnabled } from './rival.flags'
 import {
   inviteCodeSchema,
   type RivalBoardDraft,
@@ -219,6 +220,8 @@ export async function createMatch(
   draft: RivalMatchDraft,
   board: RivalBoardDraft | null = null,
 ): Promise<{ id: string; inviteCode: string }> {
+  // Con la lista vacía el modelo nuevo está apagado y su partido "no disponible": no frena a v1.
+  const checkMatchday = draft.bookingId !== null && (await isMatchdayEnabled())
   const match = await inPlayerContext(playerId, async (tx) => {
     await requireWelcome(tx, playerId)
     await requireName(tx, playerId)
@@ -235,7 +238,7 @@ export async function createMatch(
     // Una reserva, un solo partido: el modelo nuevo (migr. 130) ya mira v1 al armar, pero la base
     // de v1 no mira el modelo nuevo y no se toca. La app no lee `rival_matchdays`: pregunta por la
     // función, que solo responde por reservas propias (las de v1 también lo son, lo exige la 099).
-    if (draft.bookingId) {
+    if (draft.bookingId && checkMatchday) {
       const taken = (await tx.execute(
         sql`SELECT 1 FROM rival_md_for_booking(${draft.bookingId}::uuid) WHERE source = 'matchday'`,
       )) as unknown as Row[]

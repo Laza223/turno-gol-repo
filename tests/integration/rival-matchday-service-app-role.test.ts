@@ -525,6 +525,29 @@ describe('4. una reserva, un solo partido', () => {
     const v1 = await createMatch(a.id, draft)
     expect((await getPublicMatch(v1.inviteCode, a.id))?.id).toBe(v1.id)
   })
+
+  it('con la lista vacía el partido nuevo no frena el alta de v1 (quedó "no disponible")', async () => {
+    const a = await player()
+    await acceptRivalWelcome(a.id, { firstName: 'Nico', position: 'midfielder', zone: 'Luján' })
+    const b = await booking(a.id)
+    await createMatchday(
+      a.id,
+      true,
+      casual({ bookingId: b.id, tenantId: null, startsAt: null, format: null }),
+    )
+    const draft = createRivalMatchSchema.parse({
+      tenantId,
+      startsAt: b.startsAt.toISOString(),
+      format: 5,
+      level: 'parejo',
+      bookingId: b.id,
+    })
+    // Control positivo: con la lista cargada, el mismo alta se rechaza.
+    await rejectsRival('rival_booking_has_match', createMatch(a.id, draft))
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
+    const v1 = await createMatch(a.id, draft)
+    expect((await getPublicMatch(v1.inviteCode, a.id))?.id).toBe(v1.id)
+  })
 })
 
 // ─── 5. Server Actions de punta a punta ──────────────────────────────────

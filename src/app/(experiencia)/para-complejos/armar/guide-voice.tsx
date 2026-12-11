@@ -1,55 +1,21 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import { track } from '@vercel/analytics'
+import { onSpeaking, playLine, stopGuide, type GuideLine } from './guide-player'
 
 /**
- * Voz del personaje. Cada frase es un archivo en `public/audios/guia/` con el mismo texto que
- * su globo (dicho, no leído: "23:40" se dice "las once y cuarenta").
- *
- * Arranca en silencio: suena solo si el dueño toca "Activar voz". Un único elemento de audio para
- * todas las frases, porque iOS solo deja reproducir sin un toque de por medio a un elemento que
- * ya sonó una vez desde un toque; el que lo destraba es el de "Activar voz".
+ * Voz del personaje: arranca en silencio y suena solo si el dueño toca "Activar voz".
+ * El reproductor está en `guide-player.ts`.
  */
-export type GuideLine =
-  | '00-hola'
-  | '01-mensajes'
-  | '02-canchas'
-  | '03-abre'
-  | '04-cierra'
-  | '05-nombre'
-  | '06-cobrar'
-  | '07-cobrado'
-  | '08-reserva'
-  | '09-caja'
-
-let player: HTMLAudioElement | null = null
-const speakingListeners = new Set<(speaking: boolean) => void>()
-
-function getPlayer(): HTMLAudioElement {
-  if (!player) {
-    player = new Audio()
-    player.preload = 'auto'
-    const notify = (speaking: boolean) => () => speakingListeners.forEach((l) => l(speaking))
-    player.addEventListener('playing', notify(true))
-    player.addEventListener('pause', notify(false))
-    player.addEventListener('ended', notify(false))
-  }
-  return player
-}
-
-function playLine(line: GuideLine): void {
-  const el = getPlayer()
-  el.src = `/audios/guia/${line}.mp3`
-  // Si el navegador no lo deja sonar, queda el globo escrito: no hay nada que avisar.
-  void el.play().catch(() => {})
-}
-
-/** Corta la frase que esté sonando (al sonar el audio del dueño, al cambiar de pantalla o al apagar). */
-export function stopGuide(): void {
-  player?.pause()
-}
-
 const GuideVoiceContext = createContext<{ on: boolean; setOn: (on: boolean) => void }>({
   on: false,
   setOn: () => {},
@@ -57,12 +23,13 @@ const GuideVoiceContext = createContext<{ on: boolean; setOn: (on: boolean) => v
 
 export function GuideVoiceProvider({ children }: { children: ReactNode }) {
   const [on, setOnState] = useState(false)
-  const setOn = (next: boolean) => {
+  const setOn = useCallback((next: boolean) => {
     track('experiencia_voz', { prendida: next })
     if (!next) stopGuide()
     setOnState(next)
-  }
-  return <GuideVoiceContext.Provider value={{ on, setOn }}>{children}</GuideVoiceContext.Provider>
+  }, [])
+  const value = useMemo(() => ({ on, setOn }), [on, setOn])
+  return <GuideVoiceContext.Provider value={value}>{children}</GuideVoiceContext.Provider>
 }
 
 export function useGuideVoice() {
@@ -87,10 +54,10 @@ export function useGuideLine(line: GuideLine | undefined): boolean {
   const [speaking, setSpeaking] = useState(false)
   useEffect(() => {
     if (!on || !line) return
-    speakingListeners.add(setSpeaking)
+    const unsubscribe = onSpeaking(setSpeaking)
     playLine(line)
     return () => {
-      speakingListeners.delete(setSpeaking)
+      unsubscribe()
       stopGuide()
       setSpeaking(false)
     }

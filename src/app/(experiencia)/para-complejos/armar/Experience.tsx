@@ -28,14 +28,8 @@ import { contactWhatsappUrl } from '@/lib/contact'
 import { patchSignupDraft } from '@/app/(auth)/register/signup-draft'
 import { clearLeadDraft, patchLeadDraft, useLeadDraft } from './lead-draft-store'
 import { Mascot, type MascotState } from './Mascot'
-import {
-  GuideVoiceProvider,
-  stopGuide,
-  useActivateVoice,
-  useGuideLine,
-  useGuideVoice,
-  type GuideLine,
-} from './guide-voice'
+import { stopGuide, type GuideLine } from './guide-player'
+import { GuideVoiceProvider, useActivateVoice, useGuideLine, useGuideVoice } from './guide-voice'
 import './experiencia.css'
 
 const OPEN_HOURS = [8, 9, 10, 12, 14, 15, 16, 17, 18, 19, 20, 21]
@@ -474,38 +468,130 @@ function Nombre({
 type Beat = {
   time: string
   say: string
+  line: GuideLine
   focus?: GridFocus
   mascot: MascotState
+  /** Momento que espera un toque del dueño: qué dice después de hacerlo. */
+  done?: { say: string; line: GuideLine }
 }
 
 const BEATS: Beat[] = [
   {
     time: '21:00',
     say: 'Este turno lo pagan entre diez. Un equipo ya pagó y el otro no. Cobrale vos.',
+    line: '06-cobrar',
     focus: { hour: 21, col: 0, kind: 'debe', name: 'Los Pibes' },
     mascot: 'habla',
+    done: {
+      say: 'Cobrado. Así de fácil lo hace tu encargado desde el celular.',
+      line: '07-cobrado',
+    },
   },
   {
     time: '23:40',
     say: '¿Te acordás del mensaje de las 23:40? Ahora reservan solos desde tu link, sin bajar ninguna app.',
+    line: '08-reserva',
     mascot: 'festeja',
   },
   {
     time: '01:00',
     say: 'Cerró la noche. Desde tu casa ves cuánto entró por turnos y cuánto por la cantina.',
+    line: '09-caja',
     mascot: 'habla',
   },
 ]
+
+function ChargeCard({ charged, onCharge }: { charged: boolean; onCharge: () => void }) {
+  return (
+    <div className="xp-card">
+      <div className="xp-card__sub">Cancha 1 · 21:00</div>
+      <div className="xp-card__title">Turno de Los Pibes</div>
+      <div className="xp-row">
+        Equipo de Fede <span className="xp-tag xp-tag--ok">Pagó en efectivo</span>
+      </div>
+      <div className="xp-row">
+        Equipo de Nico
+        {charged ? (
+          <span className="xp-tag xp-tag--ok">Pagó por transferencia</span>
+        ) : (
+          <button type="button" className="xp-mini" onClick={onCharge}>
+            Cobrar
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function BookingCard() {
+  return (
+    <div className="xp-card">
+      <div className="xp-card__sub">Turno nuevo · reservó desde tu link</div>
+      <div className="xp-card__title">Nico · mañana 9:00 · Cancha 2</div>
+    </div>
+  )
+}
+
+function CashCard() {
+  return (
+    <div className="xp-card">
+      <div className="xp-card__sub">Ejemplo</div>
+      <div className="xp-card__title">Caja de la noche</div>
+      <div className="xp-bars">
+        <div className="xp-bar">
+          Turnos <i style={{ '--w': '78%' } as CSSProperties} />
+        </div>
+        <div className="xp-bar">
+          Cantina <i data-tone="b" style={{ '--w': '58%' } as CSSProperties} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Lo que agrega cada momento arriba de la grilla y, en dos de ellos, el audio del dueño. */
+function NightExtras({
+  step,
+  charged,
+  onCharge,
+}: {
+  step: number
+  charged: boolean
+  onCharge: () => void
+}) {
+  if (step === 0) return <ChargeCard charged={charged} onCharge={onCharge} />
+  if (step === 1) return <BookingCard />
+  return <CashCard />
+}
+
+function NightVoice({ step }: { step: number }) {
+  if (step === 1)
+    return (
+      <Voice moment="reserva">
+        Yo pensaba que mis clientes no iban a reservar por una página ni locos. Son medio duros con
+        la tecnología. Y nada que ver, aprietan tres botones y listo.
+      </Voice>
+    )
+  if (step === 2)
+    return (
+      <Voice moment="caja">
+        Yo no tenía idea de cuánta plata hacía el complejo. Cuando lo vi todo junto no lo podía
+        creer. Y la cantina, que antes no anotaba ni en el cuaderno, a veces me deja más que las
+        canchas.
+      </Voice>
+    )
+  return null
+}
 
 function Noche({ draft, onDone }: { draft: LeadDraft; onDone: () => void }) {
   const [i, setI] = useState(0)
   const [charged, setCharged] = useState(false)
   const beat = BEATS[i] ?? BEATS[0]!
   const last = i === BEATS.length - 1
-  const waitingCharge = i === 0 && !charged
+  const done = charged ? beat.done : undefined
   // El turno del primer momento pasa de "Falta cobrar" a "Pagó" cuando el dueño lo cobra.
   const focus: GridFocus | undefined =
-    i === 0 && charged && beat.focus ? { ...beat.focus, kind: 'turno' } : beat.focus
+    done && beat.focus ? { ...beat.focus, kind: 'turno' } : beat.focus
   const advance = () => {
     if (last) return onDone()
     track('experiencia_paso', { paso: `noche-${i + 2}` })
@@ -526,71 +612,16 @@ function Noche({ draft, onDone }: { draft: LeadDraft; onDone: () => void }) {
       </div>
       <div className="xp-board" data-built="true" key={i}>
         <Grid draft={draft} focus={focus} />
-        {i === 0 && (
-          <div className="xp-card">
-            <div className="xp-card__sub">Cancha 1 · 21:00</div>
-            <div className="xp-card__title">Turno de Los Pibes</div>
-            <div className="xp-row">
-              Equipo de Fede <span className="xp-tag xp-tag--ok">Pagó en efectivo</span>
-            </div>
-            <div className="xp-row">
-              Equipo de Nico
-              {charged ? (
-                <span className="xp-tag xp-tag--ok">Pagó por transferencia</span>
-              ) : (
-                <button type="button" className="xp-mini" onClick={() => setCharged(true)}>
-                  Cobrar
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-        {i === 1 && (
-          <div className="xp-card">
-            <div className="xp-card__sub">Turno nuevo · reservó desde tu link</div>
-            <div className="xp-card__title">Nico · mañana 9:00 · Cancha 2</div>
-          </div>
-        )}
-        {i === 2 && (
-          <div className="xp-card">
-            <div className="xp-card__sub">Ejemplo</div>
-            <div className="xp-card__title">Caja de la noche</div>
-            <div className="xp-bars">
-              <div className="xp-bar">
-                Turnos <i style={{ '--w': '78%' } as CSSProperties} />
-              </div>
-              <div className="xp-bar">
-                Cantina <i data-tone="b" style={{ '--w': '58%' } as CSSProperties} />
-              </div>
-            </div>
-          </div>
-        )}
+        <NightExtras step={i} charged={charged} onCharge={() => setCharged(true)} />
       </div>
-      {i === 1 && (
-        <Voice moment="reserva">
-          Yo pensaba que mis clientes no iban a reservar por una página ni locos. Son medio duros
-          con la tecnología. Y nada que ver, aprietan tres botones y listo.
-        </Voice>
-      )}
-      {i === 2 && (
-        <Voice moment="caja">
-          Yo no tenía idea de cuánta plata hacía el complejo. Cuando lo vi todo junto no lo podía
-          creer. Y la cantina, que antes no anotaba ni en el cuaderno, a veces me deja más que las
-          canchas.
-        </Voice>
-      )}
-      <Talk
-        state={i === 0 && charged ? 'festeja' : beat.mascot}
-        line={i === 0 ? (charged ? '07-cobrado' : '06-cobrar') : i === 1 ? '08-reserva' : '09-caja'}
-      >
-        {i === 0 && charged
-          ? 'Cobrado. Así de fácil lo hace tu encargado desde el celular.'
-          : beat.say}
+      <NightVoice step={i} />
+      <Talk state={done ? 'festeja' : beat.mascot} line={done?.line ?? beat.line}>
+        {done?.say ?? beat.say}
       </Talk>
       <button
         type="button"
         className="xp-btn xp-btn--go"
-        disabled={waitingCharge}
+        disabled={Boolean(beat.done) && !charged}
         onClick={advance}
       >
         {last ? 'Ver cómo empezar' : 'Seguir'}

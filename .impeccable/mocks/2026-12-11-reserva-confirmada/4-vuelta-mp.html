@@ -286,7 +286,7 @@
   const root = document.documentElement
   const screen = document.getElementById('screen')
   let caso = q.get('caso') === 'directa' ? 'directa' : 'espera'
-  let calm = q.get('calmo') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  let calm = q.get('calmo') === '1' || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
   if (q.get('auto') === '1') root.classList.add('auto')
   if (q.get('tema') === 'oscuro') root.classList.add('dark')
 
@@ -328,7 +328,7 @@
     if (caso === 'espera') show('t-wait', false)
     else screen.replaceChildren()
     const pauseAll = () => document.getAnimations().forEach((a) => a.pause())
-    window.__cap = {
+    globalThis.__cap = {
       spinAt(t) {
         const s = screen.querySelector('.badge svg')
         if (!s) return

@@ -73,8 +73,9 @@
   .dark .slide { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.3); }
   .slide__fill {
     position: absolute;
-    inset: 0 auto 0 0;
-    width: 0;
+    inset: 0;
+    transform-origin: left center;
+    scale: 0 1;
     border-radius: 999px;
     background: rgb(4 119 91 / 0.15);
   }
@@ -381,7 +382,7 @@
   const root = document.documentElement
   const screen = document.getElementById('screen')
   let v = q.get('v') === 'b' ? 'b' : 'a'
-  let calm = q.get('calmo') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  let calm = q.get('calmo') === '1' || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
   if (q.get('auto') === '1') root.classList.add('auto')
   if (q.get('tema') === 'oscuro') root.classList.add('dark')
 
@@ -408,7 +409,7 @@
     // El dedo arrastra el círculo hasta el final.
     if (!calm) {
       knob.animate([{ translate: '0 0' }, { translate: `${max}px 0` }], { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' })
-      fill.animate([{ width: '0px' }, { width: `${max + 62}px` }], { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' })
+      fill.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' })
       text.animate([{ opacity: 1 }, { opacity: 0.15 }], { duration: 520, fill: 'forwards' })
       await wait(540)
     } else {
@@ -451,14 +452,14 @@
     paintControls()
     showConfirm()
     const knob = () => document.getElementById('knob')
-    window.__cap = {
+    globalThis.__cap = {
       slideAt(t) {
         const slide = document.getElementById('slide')
         const max = slide.clientWidth - 56 - 6
         const p = Math.min(1, t / 520)
         const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2
         knob().style.translate = `${(calm ? 1 : e) * max}px 0`
-        document.getElementById('fill').style.width = `${e * (max + 62)}px`
+        document.getElementById('fill').style.scale = `${e} 1`
         document.getElementById('slideText').style.opacity = String(1 - 0.85 * e)
       },
       busyAt(t) {

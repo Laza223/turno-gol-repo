@@ -17,7 +17,7 @@ import type { TemplateName } from '@/modules/notifications/templates'
 import { artTimeOf, dayLabel } from './rival-display'
 
 /**
- * Mails de RIVAL (fase 6): solo los 4 que importan. Un rechazo, una baja del plantel o "entraste
+ * Mails de RIVAL (fase 6): solo los 4 que importan, más el de RIVAL Fase 1 al que sube del banco. Un rechazo, una baja del plantel o "entraste
  * al partido" NO mandan nada (decisión del dueño: poco mail).
  *
  * Flujo: la acción commitea -> `scheduleRivalMail` (post-commit, nunca lanza) encola un job de
@@ -328,6 +328,51 @@ async function processAlertPublish(
 }
 
 /**
+ * RIVAL Fase 1: "Subiste del banco". Revalida al despertar: la entrada sigue viva, es titular y de
+ * una cuenta activa; el partido sigue abierto, con el turno vigente (no `lost`) y todavía no
+ * empezó. La hora sale de la reserva si está viva, como `rival_md_booking_state` (migr. 130).
+ */
+async function processMatchdayPromoted(
+  tx: DbTx,
+  job: Extract<RivalMailJobData, { type: 'md_promoted' }>,
+  now: Date,
+): Promise<Insertion> {
+  const [r] = toRows(
+    await tx.execute(sql`
+      SELECT m.tenant_id, m.invite_code, e.player_id, t.name AS tenant_name,
+             CASE WHEN b.status IN ('confirmed', 'completed') THEN b.starts_at ELSE m.starts_at END
+               AS starts_at
+      FROM rival_matchday_entries e
+      JOIN rival_matchdays m ON m.id = e.matchday_id
+      JOIN tenants t ON t.id = m.tenant_id
+      JOIN players pl ON pl.id = e.player_id AND pl.status = 'active'
+      LEFT JOIN bookings b ON b.id = m.booking_id
+      WHERE e.id = ${job.entryId}::uuid
+        AND e.matchday_id = ${job.matchdayId}::uuid
+        AND e.status = 'starter'
+        AND m.status = 'open'
+        AND (NOT m.booking_linked OR b.status IN ('confirmed', 'completed'))
+        AND CASE WHEN b.status IN ('confirmed', 'completed') THEN b.starts_at ELSE m.starts_at END
+          > ${asTs(now)}
+    `),
+  )
+  if (!r) return { ids: [] }
+  const id = await enqueueOnce(tx, {
+    tenantId: String(r.tenant_id),
+    recipientId: String(r.player_id),
+    templateName: 'rival_md_promoted',
+    event: 'rival_md_promoted',
+    ref: job.entryId,
+    content: {
+      tenantName: String(r.tenant_name),
+      dateLabel: whenLabel(new Date(String(r.starts_at))),
+      url: appLink(`/rival/p/${String(r.invite_code)}`),
+    },
+  })
+  return { ids: id ? [id] : [] }
+}
+
+/**
  * Lo que hace el worker `rival-mail` al despertar. `now` se inyecta para poder probar la ventana
  * sin tocar el reloj. Lanza solo ante fallas de infraestructura (pg-boss reintenta); que el mundo
  * haya cambiado (partido cancelado, pedido retirado…) NO es un error: simplemente no manda nada.
@@ -354,6 +399,8 @@ export async function processRivalMailJob(
         return processCanceled(tx, job, now)
       case 'alert_publish':
         return processAlertPublish(tx, job, now)
+      case 'md_promoted':
+        return processMatchdayPromoted(tx, job, now)
     }
   })
 

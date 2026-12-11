@@ -56,7 +56,9 @@ export const addGuestSchema = z.object({
     .trim()
     .min(1, 'Escribí el nombre.')
     .max(18, 'Hasta 18 letras.')
-    .refine((v) => !/\p{Cc}/u.test(v), 'Usá solo letras, números y espacios.'),
+    .refine((v) => !/\p{Cc}/u.test(v), 'Usá solo letras, números y espacios.')
+    // Un nombre hecho solo de caracteres invisibles pasaría el CHECK y dejaría una ficha en blanco.
+    .refine((v) => /[\p{L}\p{N}]/u.test(v), 'Escribí el nombre.'),
   relation: z.enum(GUEST_RELATIONS, 'Elegí de dónde lo conocés.'),
   role: matchdayRoleSchema,
 })

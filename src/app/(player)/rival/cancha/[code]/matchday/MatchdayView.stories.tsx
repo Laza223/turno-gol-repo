@@ -478,3 +478,60 @@ export const VueltaDelLoginReclama: Story = {
     await expect(args.joinAction).not.toHaveBeenCalled()
   },
 }
+
+/** "Me bajo" con invitados míos sin reclamar: avisa que salen conmigo antes de bajarme. */
+export const MeBajoConInvitados: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: [meIn, rahul, tincho],
+    match: { ...base, startersCount: 3, myStatus: 'starter', myRole: 'field' },
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Me bajo' }))
+    const dialog = await screen.findByRole('dialog')
+    const d = within(dialog)
+    await expect(d.getByRole('heading', { name: '¿Te bajás del partido?' })).toBeInTheDocument()
+    // Tincho reclamó su lugar: se queda. Rahul (sin reclamar) sale conmigo.
+    await expect(d.getByText(/Rahul también sale/)).toBeInTheDocument()
+    await waitFor(() => expect(d.getByRole('button', { name: 'Volver' })).toHaveFocus())
+    await expect(args.leaveAction).not.toHaveBeenCalled()
+    await userEvent.click(d.getByRole('button', { name: 'Sí, me bajo' }))
+    await waitFor(() => expect(args.leaveAction).toHaveBeenCalledWith('K7M2PQRSTVWX'))
+  },
+}
+
+/** Otro reclamó el mismo lugar antes: la hoja se cierra y el aviso queda en la vista. */
+export const ReclamoYaTomado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: [
+      entry('Nico'),
+      entry('Rahul', {
+        origin: 'guest',
+        guestRelation: 'family',
+        hostName: 'Nico',
+        canClaim: true,
+      }),
+    ],
+    match: { ...base, startersCount: 2 },
+    claimGuestAction: fn<ClaimGuestAction>(async () => ({
+      success: false,
+      error: 'Otra persona ya reclamó ese lugar.',
+      code: 'taken',
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Reclamar mi lugar' }))
+    const list = await screen.findByRole('dialog')
+    await userEvent.click(within(list).getByRole('button', { name: /Rahul/ }))
+    const no = await screen.findByRole('button', { name: 'No soy yo' })
+    await waitFor(() => expect(no).toHaveFocus())
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, reclamar mi lugar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(
+      'Otra persona ya reclamó ese lugar.',
+    )
+  },
+}

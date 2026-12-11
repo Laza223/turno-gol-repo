@@ -148,6 +148,8 @@ describe('invitado (CHECK rival_md_entries_guest_name_check y guest_shape)', () 
       { name: 'Ra\nhul', relation: 'friend', role: 'field' },
       { name: 'Rahul', relation: 'novio', role: 'field' },
       { name: 'Rahul', relation: 'friend', role: 'dt' },
+      // Solo caracteres invisibles (U+200B): pasaría el CHECK y dejaría la ficha en blanco.
+      { name: '\u200b\u200b', relation: 'friend', role: 'field' },
     ]) {
       expect(addGuestSchema.safeParse(bad).success).toBe(false)
     }

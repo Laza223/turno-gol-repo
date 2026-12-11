@@ -28,7 +28,7 @@ import type {
 } from '../../../matchday-actions'
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
 import { dropUrlParam } from '../../../p/[code]/drop-url-param'
-import { AddGuestSheet, ClaimSheet, GuestChangeSheet } from './GuestSheets'
+import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveWithGuestsSheet } from './GuestSheets'
 import { anonStarters, BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
 import { CancelSheet, PromotedSheet, ShareSheet } from './MatchdaySheets'
 
@@ -95,6 +95,7 @@ export function MatchdayView(props: Props) {
     kind: 'remove' | 'revert'
   } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [leaveOpen, setLeaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(props.justCreated)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [promoted, setPromoted] = useState<Promoted | null>(null)
@@ -192,6 +193,12 @@ export function MatchdayView(props: Props) {
       setPendingCard({ kind: 'claim', entryId })
       return null
     }
+    if ('code' in res && res.code === 'taken') {
+      // Otro se quedó con ese lugar: la hoja se cierra y la vista (ya refrescada) lo muestra.
+      setClaimOpen(false)
+      setError(res.error)
+      return null
+    }
     return { error: res.error }
   }
 
@@ -230,6 +237,9 @@ export function MatchdayView(props: Props) {
 
   async function addGuest(input: Parameters<AddGuestAction>[1]) {
     const res = await props.addGuestAction(code, input)
+    if (!res.success && 'code' in res && res.code === 'gk_full') {
+      return { error: 'Ya hay dos arqueros. Anotalo de jugador.' }
+    }
     if (!res.success)
       return { error: res.error, ...('field' in res && res.field ? { field: res.field } : {}) }
     setGuestOpen(false)
@@ -262,6 +272,8 @@ export function MatchdayView(props: Props) {
   const myGuests = roster.filter((r) => r.isMyGuest).length
   const canAddGuest = canJoin && match.myStatus !== null && myGuests < MAX_GUESTS_PER_HOST
   const manageableGuests = roster.filter((r) => r.canRemove || r.canRevert)
+  // Los que salen conmigo si me bajo (`rival_md_leave`): mis invitados sin reclamar.
+  const leavingWithMe = roster.filter((r) => r.isMyGuest && !r.claimed).map((r) => r.displayName)
   const claimable = roster.filter((r) => r.canClaim)
   const canClaim = canJoin && match.myStatus === null
 
@@ -416,7 +428,7 @@ export function MatchdayView(props: Props) {
         pending={pending}
         entryGates={props.entryGates}
         onJoin={join}
-        onLeave={leave}
+        onLeave={() => (leavingWithMe.length > 0 ? setLeaveOpen(true) : leave())}
       />
 
       <ShareSheet
@@ -442,6 +454,11 @@ export function MatchdayView(props: Props) {
         onSubmit={async (nickname) => {
           if (pendingCard?.kind === 'claim') {
             const res = await props.acceptCardAndClaimAction(code, pendingCard.entryId, nickname)
+            if (!res.success && 'code' in res && res.code === 'taken') {
+              setPendingCard(null)
+              setError(res.error)
+              return null
+            }
             if (!res.success) return { error: res.error }
             setPendingCard(null)
             return null
@@ -463,7 +480,14 @@ export function MatchdayView(props: Props) {
           onSubmit={addGuest}
         />
       ) : null}
-      {signedIn ? (
+      <LeaveWithGuestsSheet
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        guestNames={leavingWithMe}
+        onConfirm={leave}
+      />
+      {/* Se desmonta al cerrar: la próxima vez arranca de la lista, no del "¿Sos X?" viejo. */}
+      {signedIn && claimOpen ? (
         <ClaimSheet
           open={claimOpen}
           onOpenChange={setClaimOpen}

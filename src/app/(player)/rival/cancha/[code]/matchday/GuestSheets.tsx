@@ -1,7 +1,7 @@
 'use client'
 
 import { unstable_rethrow } from 'next/navigation'
-import { useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { entrySubLabel, GUEST_RELATION_LABEL } from '@/modules/rival/matchday-display'
 import {
   GUEST_RELATIONS,
@@ -74,6 +74,8 @@ export function AddGuestSheet({
     setError(null)
   }
 
+  // Si se llenaron los dos arcos con la hoja abierta, el invitado va de jugador.
+  const effectiveRole: MatchdayRole = goalkeeperFull ? 'field' : role
   const shownName = name.trim() || 'Rahul'
   const nameError = error && (error.field === 'name' || !error.field) ? error : null
 
@@ -93,7 +95,7 @@ export function AddGuestSheet({
         onSubmit={(e) => {
           e.preventDefault()
           run(async () => {
-            const res = await onSubmit({ name, relation, role })
+            const res = await onSubmit({ name, relation, role: effectiveRole })
             if (!res) reset()
             return res
           })
@@ -143,7 +145,7 @@ export function AddGuestSheet({
             <button
               type="button"
               className="rs-pill"
-              aria-pressed={role === 'field'}
+              aria-pressed={effectiveRole === 'field'}
               onClick={() => setRole('field')}
             >
               Jugador
@@ -151,7 +153,7 @@ export function AddGuestSheet({
             <button
               type="button"
               className="rs-pill"
-              aria-pressed={role === 'goalkeeper'}
+              aria-pressed={effectiveRole === 'goalkeeper'}
               disabled={goalkeeperFull}
               onClick={() => setRole('goalkeeper')}
             >
@@ -196,6 +198,12 @@ export function ClaimSheet({
   const [picked, setPicked] = useState<MatchdayRosterEntry | null>(null)
   const { error, setError, pending, run } = useSheetAction()
   const backRef = useRef<HTMLButtonElement>(null)
+
+  // El diálogo es el mismo al pasar a "¿Sos X?" (no se vuelve a abrir): el foco va a "No soy yo"
+  // a mano, así un Enter apurado no reclama un lugar ajeno.
+  useEffect(() => {
+    if (picked) backRef.current?.focus()
+  }, [picked])
 
   function close(next: boolean) {
     if (!next) {
@@ -319,7 +327,7 @@ export function GuestChangeSheet({
       description={
         kind === 'remove'
           ? 'Su lugar queda libre. Si hay alguien en el banco, sube solo.'
-          : 'Es por si reclamó un lugar que no era suyo. La ficha vuelve a ser un invitado sin cuenta. Si quien lo anotó ya no está en el partido, el lugar queda libre.'
+          : 'Es por si reclamó un lugar que no era suyo. Vuelve a figurar como invitado, sin cuenta. Si quien lo anotó ya se bajó, ese lugar queda libre.'
       }
     >
       {error ? (
@@ -342,6 +350,58 @@ export function GuestChangeSheet({
             : kind === 'remove'
               ? `Sí, sacar a ${name}`
               : 'Sí, volver a invitado'}
+        </button>
+        <button
+          ref={backRef}
+          type="button"
+          className="rs-ghost"
+          onClick={() => onOpenChange(false)}
+        >
+          Volver
+        </button>
+      </div>
+    </StadiumSheet>
+  )
+}
+
+/** "Me bajo" con invitados míos sin reclamar: avisa que salen conmigo antes de bajarme. */
+export function LeaveWithGuestsSheet({
+  open,
+  onOpenChange,
+  guestNames,
+  onConfirm,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  guestNames: string[]
+  onConfirm: () => void
+}) {
+  const backRef = useRef<HTMLButtonElement>(null)
+  const who =
+    guestNames.length === 1
+      ? `${guestNames[0]} también sale`
+      : `${guestNames.slice(0, -1).join(', ')} y ${guestNames.at(-1)} también salen`
+  return (
+    <StadiumSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenAutoFocus={(e) => {
+        e.preventDefault()
+        backRef.current?.focus()
+      }}
+      title="¿Te bajás del partido?"
+      description={`Los anotaste vos, así que ${who} del partido. Si hay gente en el banco, sube sola.`}
+    >
+      <div className="rs-stack">
+        <button
+          type="button"
+          className="rs-ghost rs-ghost--danger"
+          onClick={() => {
+            onOpenChange(false)
+            onConfirm()
+          }}
+        >
+          Sí, me bajo
         </button>
         <button
           ref={backRef}

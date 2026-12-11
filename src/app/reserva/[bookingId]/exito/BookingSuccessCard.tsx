@@ -38,6 +38,26 @@ export type ConfirmedBooking = {
 }
 
 /**
+ * "Avisarle al grupo": el turno escrito para WhatsApp, sin montos. Lo usa también el puente de
+ * RIVAL (`RivalBridge`), que ocupa el lugar de las acciones y repite este mismo link.
+ */
+export function groupShareHrefFor(booking: ConfirmedBooking, complexUrl: string): string {
+  return buildGroupShareHref(
+    buildGroupShareText({
+      tenantName: booking.tenantName,
+      courtName: booking.courtName,
+      courtFormat: booking.courtFormat,
+      date: booking.startsOn,
+      timeStart: booking.timeStart.slice(0, 5),
+      timeEnd: booking.timeEnd.slice(0, 5),
+      address: booking.address,
+      city: booking.city,
+      complexUrl,
+    }),
+  )
+}
+
+/**
  * La reserva confirmada, en vidrio (diseño del 2026-12-11): la gota con el tilde, "¡Reserva
  * confirmada!", el día y la hora grandes y el pase del turno (`SuccessTicket`). Abajo, una sola
  * acción principal: "Avisarle al grupo" (un link a WhatsApp con el turno escrito, sin montos). Con
@@ -80,19 +100,7 @@ export function BookingSuccessCard({
   const timeStart = booking.timeStart.slice(0, 5)
   const timeEnd = booking.timeEnd.slice(0, 5)
   const withDeposit = booking.depositStatus !== 'not_required'
-  const shareHref = buildGroupShareHref(
-    buildGroupShareText({
-      tenantName: booking.tenantName,
-      courtName: booking.courtName,
-      courtFormat: booking.courtFormat,
-      date: booking.startsOn,
-      timeStart,
-      timeEnd,
-      address: booking.address,
-      city: booking.city,
-      complexUrl,
-    }),
-  )
+  const shareHref = groupShareHrefFor(booking, complexUrl)
 
   return (
     <ReservaShell>

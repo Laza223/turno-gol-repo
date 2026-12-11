@@ -120,3 +120,11 @@ export type AddGuestResult = { status: 'starter' | 'bench' }
 
 /** Resultado de sacar a un invitado o revertir un reclamo: quién subió del banco. */
 export type GuestRemovalResult = { promoted: string[] }
+
+/**
+ * Lo que la reserva confirmada muestra de RIVAL Fase 1 (el puente). `none` = la reserva no tiene
+ * partido y quien la mira puede armarlo; `matchday` = tiene uno del modelo nuevo; `v1` = tiene uno
+ * de v1 (se linkea a ese).
+ */
+export type BookingBridge =
+  { kind: 'none' } | { kind: 'matchday'; match: MatchdayPublic } | { kind: 'v1'; code: string }

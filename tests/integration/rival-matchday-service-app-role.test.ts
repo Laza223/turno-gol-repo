@@ -51,6 +51,7 @@ import {
   claimGuest,
   createMatchday,
   getArmarOptions,
+  getBookingBridge,
   getMatchdayPublic,
   getMatchdayRoster,
   joinMatchday,
@@ -946,5 +947,89 @@ describe('8. invitados', () => {
       WHERE d.invite_code = ${m.code} AND e.origin = 'guest'
     `
     expect(roster[0]?.n).toBe(0)
+  })
+})
+
+// ─── 9. Puente en la reserva confirmada ─────────────────────────────────
+
+describe('9. puente de la reserva confirmada', () => {
+  const ref = (b: { id: string; startsAt: Date }) => ({ id: b.id, tenantId, startsAt: b.startsAt })
+
+  it('sin partido: "none" para quien está en la lista; null para quien no y no tiene Fijo', async () => {
+    const a = await player()
+    const b = await booking(a.id)
+    expect(await getBookingBridge(a.id, true, ref(b))).toEqual({ kind: 'none' })
+    expect(await getBookingBridge(a.id, false, ref(b))).toBeNull()
+  })
+
+  it('miembro de un Fijo fuera de la lista: "none" solo si el turno cae en el día y hora del Fijo', async () => {
+    const admin = await player()
+    const member = await player()
+    const b = await booking(member.id)
+    // Un Fijo en el día y la hora del turno del miembro.
+    const m = await createMatchday(admin.id, true, casual({ kind: 'fijo', startsAt: b.startsAt }))
+    await joinMatchday(member.id, m.code, 'field')
+    expect(await getBookingBridge(member.id, false, ref(b))).toEqual({ kind: 'none' })
+    // Otro turno, a otra hora: no es fecha del Fijo.
+    const other = await booking(member.id)
+    expect(await getBookingBridge(member.id, false, ref(other))).toBeNull()
+  })
+
+  it('con partido nuevo: el cupo real; si se cancela, vuelve a "none"', async () => {
+    const a = await player()
+    const b = await booking(a.id)
+    const md = await createMatchday(
+      a.id,
+      true,
+      casual({ bookingId: b.id, tenantId: null, startsAt: null, format: null }),
+    )
+    await joinMatchday((await player()).id, md.code, 'field')
+    const bridge = await getBookingBridge(a.id, true, ref(b))
+    expect(bridge?.kind).toBe('matchday')
+    if (bridge?.kind !== 'matchday') throw new Error('esperaba matchday')
+    expect(bridge.match).toMatchObject({ code: md.code, startersCount: 2, maxStarters: 10 })
+    await cancelMatchday(a.id, md.code)
+    expect(await getBookingBridge(a.id, true, ref(b))).toEqual({ kind: 'none' })
+  })
+
+  it('con partido de v1: el código de ese', async () => {
+    const a = await player()
+    await acceptRivalWelcome(a.id, { firstName: 'Nico', position: 'midfielder', zone: 'Luján' })
+    const b = await booking(a.id)
+    const v1 = await createMatch(
+      a.id,
+      createRivalMatchSchema.parse({
+        tenantId,
+        startsAt: b.startsAt.toISOString(),
+        format: 5,
+        level: 'parejo',
+        bookingId: b.id,
+      }),
+    )
+    expect(await getBookingBridge(a.id, true, ref(b))).toEqual({
+      kind: 'v1',
+      code: v1.inviteCode,
+    })
+    // Quien no puede armar (fuera de la lista y sin Fijo) ve la pantalla de siempre.
+    expect(await getBookingBridge(a.id, false, ref(b))).toBeNull()
+  })
+
+  it('la reserva de otro no muestra su partido; un complejo oculto tampoco', async () => {
+    const a = await player()
+    const b = await booking(a.id)
+    await createMatchday(
+      a.id,
+      true,
+      casual({ bookingId: b.id, tenantId: null, startsAt: null, format: null }),
+    )
+    // La reserva de otro: aunque esté en la lista, no ve el partido ajeno (la base no lo devuelve).
+    const stranger = await player()
+    expect(await getBookingBridge(stranger.id, true, ref(b))).toEqual({ kind: 'none' })
+    await adminSql()`UPDATE tenants SET marketplace_visible = false WHERE id = ${tenantId}`
+    try {
+      expect(await getBookingBridge(a.id, true, ref(b))).toBeNull()
+    } finally {
+      await adminSql()`UPDATE tenants SET marketplace_visible = true WHERE id = ${tenantId}`
+    }
   })
 })

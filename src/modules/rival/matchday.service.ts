@@ -21,6 +21,7 @@ import type {
   AddGuestResult,
   ArmarBooking,
   ArmarOptions,
+  BookingBridge,
   GuestRemovalResult,
   JoinResult,
   LeaveResult,
@@ -485,4 +486,36 @@ export async function claimGuest(
 export async function cancelMatchday(playerId: string, code: string): Promise<void> {
   if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
   await inPlayerContext(playerId, (tx) => tx.execute(sql`SELECT rival_md_cancel(${code})`))
+}
+
+/**
+ * El puente de la reserva confirmada, solo para quien puede armar desde ahí: está en la lista, o es
+ * miembro de un Fijo de ese complejo cuyo día y hora son los del turno. Para él: si la reserva
+ * PROPIA ya tiene partido (nuevo o de v1), ese; si no, `none` ("Armar partido"). `null` = nada que
+ * mostrar: la pantalla queda como sin RIVAL Fase 1. Quién tiene prendido el modelo nuevo (flag +
+ * lista) lo decide quien llama.
+ */
+export async function getBookingBridge(
+  playerId: string,
+  canCreateAny: boolean,
+  booking: { id: string; tenantId: string; startsAt: Date },
+): Promise<BookingBridge | null> {
+  return inPlayerContext(playerId, async (tx) => {
+    if (!canCreateAny) {
+      const fijos = await readMyFijos(tx)
+      const fits = fijos.some(
+        (f) => f.tenantId === booking.tenantId && isFijoSlot(f, booking.startsAt),
+      )
+      if (!fits) return null
+    }
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_for_booking(${booking.id}::uuid)`)
+    if (r?.source === 'v1') return { kind: 'v1', code: String(r.invite_code) }
+    if (r?.source === 'matchday') {
+      const code = String(r.invite_code)
+      const [row] = await rowsOf(tx, sql`SELECT * FROM rival_md_public(${code})`)
+      if (!row || !(await isTenantVisible(tx, String(row.tenant_id)))) return null
+      return { kind: 'matchday', match: toPublic(row) }
+    }
+    return { kind: 'none' }
+  })
 }

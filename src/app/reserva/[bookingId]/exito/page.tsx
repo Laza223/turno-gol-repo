@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { sql } from 'drizzle-orm'
@@ -7,11 +8,20 @@ import { isUuid } from '@/shared/validation/primitives'
 import { holdExpiresAtIso } from '@/lib/booking/hold'
 import { buildIngresarForReservaHref } from '@/lib/booking/reserve-url'
 import { absoluteUrl } from '@/lib/seo/metadata'
-import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { captureException } from '@/lib/sentry'
+import {
+  canCreateAnyMatchday,
+  isMatchdayEnabled,
+  isRivalEnabled,
+} from '@/modules/rival/rival.flags'
+import { getBookingBridge } from '@/modules/rival/matchday.service'
+import { buildMatchdayInviteMessage } from '@/modules/rival/matchday-share'
+import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { CELEBRATED_COOKIE } from '@/lib/booking/celebrate'
 import PaymentStatusWatcher from '@/components/booking/PaymentStatusWatcher'
 import { ReservaNotFound } from '../ReservaNotFound'
-import { BookingSuccessCard } from './BookingSuccessCard'
+import { BookingSuccessCard, groupShareHrefFor, type ConfirmedBooking } from './BookingSuccessCard'
+import { RivalBridge } from './RivalBridge'
 
 type Props = { params: Promise<{ bookingId: string }> }
 
@@ -19,6 +29,8 @@ export const dynamic = 'force-dynamic'
 
 type BookingRow = {
   status: string
+  tenantId: string
+  startsAt: string
   createdAt: Date
   depositAmount: number
   depositStatus: string
@@ -46,6 +58,8 @@ async function loadBooking(bookingId: string, playerId: string): Promise<Booking
   return withPlayerContext(playerId, async (tx) => {
     const rows = (await tx.execute(sql`
       SELECT b.status, b.created_at AS "createdAt",
+             b.tenant_id AS "tenantId",
+             b.starts_at AS "startsAt",
              b.deposit_amount AS "depositAmount",
              b.deposit_status AS "depositStatus",
              b.price_snapshot AS "priceSnapshot",
@@ -112,33 +126,94 @@ export default async function ReservaExitoPage(props: Props) {
 
   const rivalEnabled = await isRivalEnabled().catch(() => false)
   const celebrated = (await cookies()).get(CELEBRATED_COOKIE)?.value === params.bookingId
+  const complexUrl = absoluteUrl(`/${booking.tenantSlug}`)
+  const confirmed: ConfirmedBooking = {
+    tenantName: booking.tenantName,
+    tenantSlug: booking.tenantSlug,
+    courtName: booking.courtName,
+    courtFormat: booking.courtFormat,
+    address: booking.address,
+    city: booking.city,
+    province: booking.province,
+    latitude: booking.latitude == null ? null : Number(booking.latitude),
+    longitude: booking.longitude == null ? null : Number(booking.longitude),
+    locationIsApproximate: booking.locationIsApproximate,
+    startsOn: booking.startsOn,
+    timeStart: booking.timeStart,
+    timeEnd: booking.timeEnd,
+    priceSnapshot: booking.priceSnapshot,
+    depositAmount: booking.depositAmount,
+    depositStatus: booking.depositStatus,
+    hidePrices: booking.hidePrices,
+    imageUrl: booking.coverUrl ?? booking.logoUrl ?? null,
+  }
+  const rivalAction = rivalEnabled
+    ? await rivalBridgeFor({
+        playerId: user.playerId,
+        email: user.email,
+        bookingId: params.bookingId,
+        tenantId: booking.tenantId,
+        startsAt: new Date(booking.startsAt),
+        startsOn: booking.startsOn,
+        groupShareHref: groupShareHrefFor(confirmed, complexUrl),
+      })
+    : undefined
 
   return (
     <BookingSuccessCard
       bookingId={params.bookingId}
-      complexUrl={absoluteUrl(`/${booking.tenantSlug}`)}
+      complexUrl={complexUrl}
       rivalEnabled={rivalEnabled}
       celebrated={celebrated}
-      booking={{
-        tenantName: booking.tenantName,
-        tenantSlug: booking.tenantSlug,
-        courtName: booking.courtName,
-        courtFormat: booking.courtFormat,
-        address: booking.address,
-        city: booking.city,
-        province: booking.province,
-        latitude: booking.latitude == null ? null : Number(booking.latitude),
-        longitude: booking.longitude == null ? null : Number(booking.longitude),
-        locationIsApproximate: booking.locationIsApproximate,
-        startsOn: booking.startsOn,
-        timeStart: booking.timeStart,
-        timeEnd: booking.timeEnd,
-        priceSnapshot: booking.priceSnapshot,
-        depositAmount: booking.depositAmount,
-        depositStatus: booking.depositStatus,
-        hidePrices: booking.hidePrices,
-        imageUrl: booking.coverUrl ?? booking.logoUrl ?? null,
-      }}
+      booking={confirmed}
+      {...(rivalAction ? { primaryAction: rivalAction } : {})}
     />
   )
+}
+
+/**
+ * El puente de RIVAL Fase 1 (`RivalBridge`), o `undefined` para dejar la pantalla como sin él: con
+ * la lista vacía, para quien no puede armar, con un turno fuera de la ventana de RIVAL sin
+ * partido, o si la lectura falla (la reserva confirmada nunca se cae por RIVAL).
+ */
+async function rivalBridgeFor(b: {
+  playerId: string
+  email: string
+  bookingId: string
+  tenantId: string
+  startsAt: Date
+  startsOn: string
+  groupShareHref: string
+}): Promise<ReactNode | undefined> {
+  try {
+    if (!(await isMatchdayEnabled())) return undefined
+    const bridge = await getBookingBridge(b.playerId, canCreateAnyMatchday(b.email), {
+      id: b.bookingId,
+      tenantId: b.tenantId,
+      startsAt: b.startsAt,
+    })
+    if (!bridge) return undefined
+    // Sin partido, "Armar partido" solo si se puede armar sobre este turno (igual que hoy).
+    if (
+      bridge.kind === 'none' &&
+      (b.startsAt.getTime() <= Date.now() || !isInRivalStartWindow(b.startsOn))
+    ) {
+      return undefined
+    }
+    const inviteMessage =
+      bridge.kind === 'matchday'
+        ? buildMatchdayInviteMessage(bridge.match, absoluteUrl(`/rival/p/${bridge.match.code}`))
+        : null
+    return (
+      <RivalBridge
+        bridge={bridge}
+        bookingId={b.bookingId}
+        groupShareHref={b.groupShareHref}
+        inviteMessage={inviteMessage}
+      />
+    )
+  } catch (err) {
+    captureException(err, { tags: { module: 'rival-bridge' } })
+    return undefined
+  }
 }

@@ -1028,6 +1028,8 @@ describe('9. puente de la reserva confirmada', () => {
     await adminSql()`UPDATE tenants SET marketplace_visible = false WHERE id = ${tenantId}`
     try {
       expect(await getBookingBridge(a.id, true, ref(b))).toBeNull()
+      // Sin partido tampoco ofrece armar: crearlo daría rival_tenant_unavailable.
+      expect(await getBookingBridge(a.id, true, ref(await booking(a.id)))).toBeNull()
     } finally {
       await adminSql()`UPDATE tenants SET marketplace_visible = true WHERE id = ${tenantId}`
     }

@@ -516,6 +516,7 @@ export async function getBookingBridge(
       if (!row || !(await isTenantVisible(tx, String(row.tenant_id)))) return null
       return { kind: 'matchday', match: toPublic(row) }
     }
-    return { kind: 'none' }
+    // Sin partido: "Armar partido" solo si el complejo es visible (si no, armar lo rechaza).
+    return (await isTenantVisible(tx, booking.tenantId)) ? { kind: 'none' } : null
   })
 }

@@ -37,8 +37,18 @@
     "src/app/(player)/mis-reservas/LeaveReviewButton.tsx": {
       "crudo-textarea": 1
     },
+    "src/app/(player)/rival/armar/ArmarForm.tsx": {
+      "crudo-input:radio": 2,
+      "crudo-select": 4
+    },
+    "src/app/(player)/rival/cancha/[code]/matchday/GuestSheets.tsx": {
+      "crudo-input:text": 1
+    },
     "src/app/(player)/rival/RivalCheckbox.tsx": {
       "crudo-input:checkbox": 1
+    },
+    "src/app/(player)/rival/stadium/NicknameSheet.tsx": {
+      "crudo-input:text": 1
     },
     "src/app/(super-admin)/super-admin/tenants/_components/tenants-filters.tsx": {
       "crudo-select": 1

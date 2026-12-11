@@ -98,10 +98,12 @@ describe('runDataRetentionCleanup — usa el pool worker (bypass-capable), nunca
     // whatsapp_messages/whatsapp_chats/whatsapp_connections, el bot de
     // WhatsApp; la 099 sumó los 6 DELETE de RIVAL, antes de whatsapp/bookings; la 108
     // sumó booking_write_offs, antes de bookings; la 121 sumó booking_settlements, después de
-    // bookings y antes de abonados; la 128 sumó tenant_handoffs, los links de entrega del borrador.)
+    // bookings y antes de abonados; la 128 sumó tenant_handoffs, los links de entrega del borrador;
+    // la 130 sumó los 3 DELETE de RIVAL Fase 1 (partidos, con sus entradas por CASCADE, miembros
+    // y Fijos), antes de bookings.)
     // Este número es el gate: si agregás una tabla tenant-aislada y no la
     // purgás acá, este test va rojo. Actualizalo SOLO junto con el DELETE nuevo.
-    expect(txExecute.mock.calls.length).toBe(44)
+    expect(txExecute.mock.calls.length).toBe(47)
     expect(h.getSql).not.toHaveBeenCalled()
     expect(h.getDb).not.toHaveBeenCalled()
     expect(h.withTenantContext).not.toHaveBeenCalled()

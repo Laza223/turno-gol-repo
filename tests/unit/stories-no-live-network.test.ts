@@ -43,6 +43,12 @@ const ALLOWLIST: Record<string, string> = {
   'src/app/onboarding/listo/ShareActions.stories.tsx':
     'El link de wa.me se deja INERTE a propósito (comentario en el archivo): la story ' +
     'solo lee el atributo href, nunca lo clickea.',
+  'src/app/reserva/[bookingId]/exito/RivalBridge.stories.tsx':
+    'Las URLs solo van dentro del texto de los href a wa.me ("Avisarle al grupo" y "Pasar link"), ' +
+    'que la story lee y nunca clickea.',
+  'src/app/(player)/rival/cancha/[code]/matchday/MatchdayView.stories.tsx':
+    '`shareUrl` y el mensaje del partido solo arman el href a wa.me de "Pasar al grupo" y el ' +
+    'texto de `navigator.clipboard.writeText()`: la story los lee, nunca los fetchea ni clickea.',
   'src/app/reserva/[bookingId]/exito/BookingSuccessCard.stories.tsx':
     '`complexUrl` solo se arma dentro del texto del href de "Avisarle al grupo" (un wa.me que la ' +
     'story lee, nunca clickea); el link de Google Maps de "Cómo llegar" tampoco se sigue.',

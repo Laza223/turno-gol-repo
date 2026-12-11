@@ -35,7 +35,10 @@ export default async function Image({ params }: { params: Promise<{ code: string
       ? await getPublicMatch(code).catch(() => null)
       : null
   // Un partido cancelado o ya jugado no se anuncia: imagen genérica, igual que si no existiera.
-  const match = found && found.status === 'open' && found.startsAt > new Date() ? found : null
+  // Tampoco uno de 12 cuyo turno canceló el complejo: el día y la hora ya no valen.
+  const lost = found !== null && 'bookingState' in found && found.bookingState === 'lost'
+  const match =
+    found && !lost && found.status === 'open' && found.startsAt > new Date() ? found : null
 
   const headline = match ? sanitizeName(match.tenantName, 'Tu complejo') : 'Armá el partido'
   const detail = match

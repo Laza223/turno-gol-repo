@@ -152,6 +152,19 @@ describe('opengraph-image de /rival/p/[code]', () => {
     TIMEOUT,
   )
 
+  it(
+    'código de 12 con el turno cancelado por el complejo: imagen genérica',
+    async () => {
+      mocks.getPublicMatch.mockResolvedValue(null)
+      const generic = await render('ABC234')
+      mocks.getMatchdayPublic.mockResolvedValue({ ...MATCH, bookingState: 'verified' })
+      expect((await render(MD_CODE)).equals(generic)).toBe(false)
+      mocks.getMatchdayPublic.mockResolvedValue({ ...MATCH, bookingState: 'lost' })
+      expect((await render(MD_CODE)).equals(generic)).toBe(true)
+    },
+    TIMEOUT,
+  )
+
   it('no sale a la red y no lleva contador (WhatsApp cachea la vista previa)', async () => {
     const src = readFileSync(
       resolve(__dirname, '../../src/app/(player)/rival/p/[code]/opengraph-image.tsx'),

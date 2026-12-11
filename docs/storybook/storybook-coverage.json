@@ -1,6 +1,6 @@
 {
   "generatedFrom": "auditoría de 6 agentes sobre src/** + regeneración tras las extracciones presentacionales y el merge de contenido SEO + fase 4 de Torneos (portal público y cobro de inscripción)",
-  "total": 334,
+  "total": 333,
   "components": [
     {
       "path": "src/app/(admin)/abonados/AbonadoDialogs.tsx",
@@ -4789,28 +4789,6 @@
       "usesServerAction": false,
       "providers": [],
       "isolationNotes": "Ninguno relevante — es el contenido puro del Popover (el portal/posicionamiento vive en ui/popover.tsx desde BookingCard); reexporta bookingDisplayName de BookingCard.tsx."
-    },
-    {
-      "path": "src/components/booking/BookingSuccessExtras.tsx",
-      "name": "BookingSuccessExtras",
-      "domain": "player-facing",
-      "rendering": "client",
-      "role": "presentational",
-      "isolationDifficulty": "medium",
-      "classification": "DIRECT_STORY_REQUIRED",
-      "exclusionReason": "",
-      "relevantStates": [
-        "con dirección o coordenadas: Cómo llegar (Google Maps link) en la lista",
-        "sin dirección ni coordenadas: sin Cómo llegar",
-        "acciones: Agregar al calendario (descarga .ics) y Ver mis reservas"
-      ],
-      "proposedStoryTitle": "Player/BookingSuccess/BookingSuccessExtras",
-      "usesNetwork": false,
-      "usesSession": false,
-      "usesRouter": false,
-      "usesServerAction": false,
-      "providers": [],
-      "isolationNotes": "Blob+URL.createObjectURL+<a download> para el .ics (browser-only); next/link para Ver mis reservas. Sin mapa ni window.open desde el PR 2.3c."
     },
     {
       "path": "src/components/booking/grid/FirstBookingHint.tsx",

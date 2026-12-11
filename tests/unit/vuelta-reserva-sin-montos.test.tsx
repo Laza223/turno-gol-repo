@@ -71,7 +71,7 @@ describe('reserva confirmada con los precios ocultos', () => {
     },
   )
 
-  it('control: con los precios a la vista el resumen sí muestra los montos, pero el mensaje al grupo nunca', () => {
+  it('control: con los precios a la vista el pase sí muestra los montos, pero el mensaje al grupo nunca', () => {
     const { container } = render(
       <BookingSuccessCard
         bookingId={BOOKING_ID}
@@ -80,7 +80,9 @@ describe('reserva confirmada con los precios ocultos', () => {
       />,
     )
     const summary = screen.getByRole('region', { name: 'Tu turno' })
-    expect(summary.textContent).toContain('12.345')
+    // La seña pagada y el resto ($ 12.345 − $ 3.456): el precio total ya no va en el pase.
+    expect(summary.textContent).toContain('3.456')
+    expect(summary.textContent).toContain('8.889')
     expect(summary.textContent).toContain('Seña pagada')
     const share = screen.getByRole('link', { name: 'Avisarle al grupo' })
     expect(decodeURIComponent(share.getAttribute('href')!)).not.toMatch(MONTO)

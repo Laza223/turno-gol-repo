@@ -31,6 +31,9 @@
     "src/app/(business)/precios/CalculadoraClavo.tsx": {
       "crudo-input:text": 1
     },
+    "src/app/(experiencia)/para-complejos/armar/Experience.tsx": {
+      "crudo-input:text": 1
+    },
     "src/app/(player)/mis-reservas/LeaveReviewButton.tsx": {
       "crudo-textarea": 1
     },

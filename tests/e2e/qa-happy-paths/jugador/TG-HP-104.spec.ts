@@ -16,7 +16,7 @@ import { tomorrowDateIsoArt } from '../../_helpers/booking-seed'
  * Evidence anchors: reservar/page.tsx:62-80, reservar/actions.ts:190-226,
  * mock-mp/checkout/MockCheckoutView.tsx:35-45,80-86, mock-mp/checkout/actions.ts:43-98,
  * payment.service.ts:224-241,280-315, booking.concurrency.ts:21-57,
- * BookingSuccessCard.tsx (resumen con "Seña pagada" y "Resto en el complejo"),
+ * BookingSuccessCard.tsx (talón del pase con "Seña pagada" y "Pagás en el complejo"),
  * PaymentStatusWatcher.tsx (navega a /exito al confirmarse).
  */
 
@@ -60,10 +60,10 @@ async function runFlow(page: Page, date: string): Promise<void> {
   await expect(page.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeVisible({
     timeout: 10_000,
   })
-  // Copy con seña, en el resumen: "Seña pagada $ 50" + "Resto en el complejo $ 50".
+  // Copy con seña, en el talón del pase: "Seña pagada $ 50" + "Pagás en el complejo $ 50".
   const summary = page.getByRole('region', { name: 'Tu turno' })
   await expect(summary.getByText('Seña pagada')).toBeVisible()
-  await expect(summary.getByText('Resto en el complejo')).toBeVisible()
+  await expect(summary.getByText('Pagás en el complejo')).toBeVisible()
   // La acción principal de la pantalla: avisarle al grupo.
   await expect(page.getByRole('link', { name: 'Avisarle al grupo' })).toBeVisible()
 

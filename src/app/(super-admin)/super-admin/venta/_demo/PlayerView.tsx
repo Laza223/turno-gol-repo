@@ -9,7 +9,7 @@ import type { AvailabilitySource } from '@/app/(public)/[slug]/components/reserv
 import BookingSummary, {
   type BookingSummaryData,
 } from '@/app/(public)/[slug]/reservar/components/BookingSummary'
-import { SuccessTicket } from '@/app/reserva/[bookingId]/exito/SuccessTicket'
+import { SuccessTicket, type SuccessPassData } from '@/app/reserva/[bookingId]/exito/SuccessTicket'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -61,7 +61,7 @@ export function PlayerView({
       <PortalWorld>
         <GlassFrame>
           <ReservaShell className="rv-done pt-6">
-            <SuccessTicket summary={summaryOf(state, done)} />
+            <SuccessTicket pass={passOf(state, done)} />
             <div className="rv-acts">
               <button type="button" onClick={onShowOwner} className={RESULT_GO}>
                 <BellIcon className="size-5 shrink-0" aria-hidden />
@@ -164,6 +164,24 @@ function summaryOf(
     price: b.priceSnapshot,
     depositAmount: 0,
     payNote: 'Pagás en el complejo',
+  }
+}
+
+/** El pase de la reserva confirmada: sin seña y sin "Cómo llegar" (la demo no saca a nadie de la pantalla). */
+function passOf(state: DemoState, b: DemoBooking): SuccessPassData {
+  const summary = summaryOf(state, b)
+  return {
+    tenantName: summary.tenantName,
+    courtName: summary.courtName,
+    courtFormat: summary.courtFormat,
+    where: [summary.address, summary.city].filter(Boolean).join(', '),
+    directionsHref: null,
+    date: summary.date,
+    timeStart: summary.timeStart,
+    timeEnd: summary.timeEnd,
+    price: summary.price,
+    depositPaid: 0,
+    hidePrices: false,
   }
 }
 

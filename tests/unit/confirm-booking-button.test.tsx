@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { slotArrivalKey, takeCelebrateArrival } from '@/lib/booking/celebrate-arrival'
 import ConfirmBookingButton from '@/app/(public)/[slug]/reservar/components/ConfirmBookingButton'
 
 afterEach(() => cleanup())
@@ -76,5 +77,38 @@ describe('ConfirmBookingButton — lo que viaja y lo que dice', () => {
     rerender(<ConfirmBookingButton {...props} label="Pagar seña" />)
     expect(screen.getByRole('button', { name: 'Pagar seña' })).toBeTruthy()
     expect(document.body.textContent).not.toContain('$')
+  })
+})
+
+// La reserva confirmada hace volar su gota desde el círculo del deslizable (`celebrate-arrival.ts`).
+// Si el envío termina y la pantalla sigue acá (el turno ya estaba tomado), la marca no puede
+// quedar viva: la próxima reserva confirmada volaría desde un círculo que ya no está.
+describe('ConfirmBookingButton — la marca del vuelo', () => {
+  const KEY = [slotArrivalKey(props.slug, props.time)]
+
+  afterEach(() => {
+    takeCelebrateArrival(KEY)
+  })
+
+  it('mientras se envía queda anotada, y si el envío termina acá se borra', async () => {
+    let finish = () => {}
+    const action = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const { container } = render(<ConfirmBookingButton {...props} action={action} />)
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(action).toHaveBeenCalled())
+    // Enviando: la marca existe (la reserva confirmada sabría de dónde volar).
+    await waitFor(() => expect(takeCelebrateArrival(KEY)).not.toBeNull())
+
+    await act(async () => finish())
+    // El envío terminó sin navegar: no queda de dónde volar.
+    await waitFor(() =>
+      expect(container.querySelector('button[aria-label^="Reservar"]')).toBeEnabled(),
+    )
+    expect(takeCelebrateArrival(KEY)).toBeNull()
   })
 })

@@ -21,9 +21,7 @@ export type BookingSummaryData = {
   depositAmount: number
   /** El complejo oculta sus precios: se dice CÓMO se paga, sin montos. */
   hidePrices?: boolean
-  /** Ya se pagó la seña (pantalla de reserva confirmada): "Seña pagada" en vez de "Seña a pagar ahora". */
-  depositPaid?: boolean
-  /** Cómo se paga, en palabras, como una fila más (reserva confirmada); va aunque los precios estén ocultos. */
+  /** Cómo se paga, en palabras, como una fila más (la demo de venta); va aunque los precios estén ocultos. */
   payNote?: string
 }
 
@@ -31,7 +29,7 @@ export type BookingSummaryData = {
  * Miniatura, nombre y dirección del complejo (`.sum__top` del mockup). El nombre es un h2: la
  * pantalla tiene su propio h1. La foto es decorativa: el nombre ya está escrito al lado.
  */
-export function SummaryHead({ data }: { data: BookingSummaryData }) {
+function SummaryHead({ data }: { data: BookingSummaryData }) {
   const where = [data.address, data.city].filter(Boolean).join(', ')
   return (
     <div className="rv-head">
@@ -49,9 +47,9 @@ export function SummaryHead({ data }: { data: BookingSummaryData }) {
 /**
  * QUÉ y CUÁNDO, y la plata si el complejo la muestra, en pares de clave y valor (`.kv`). Con
  * `hidePrices` no sale ningún monto, en ningún texto ni atributo, y tampoco dice cómo se paga en
- * confirmar: eso lo dice la nota que va junto al botón. En la reserva confirmada lo dice `payNote`.
+ * confirmar: eso lo dice la nota que va junto al botón. En la demo de venta lo dice `payNote`.
  */
-export function SummaryRows({ data }: { data: BookingSummaryData }) {
+function SummaryRows({ data }: { data: BookingSummaryData }) {
   const rest = Math.max(data.price - data.depositAmount, 0)
   const withDeposit = data.depositAmount > 0
   return (
@@ -98,7 +96,7 @@ export function SummaryRows({ data }: { data: BookingSummaryData }) {
             {withDeposit && (
               <>
                 <div className="is-key">
-                  <dt>{data.depositPaid ? 'Seña pagada' : 'Seña a pagar ahora'}</dt>
+                  <dt>Seña a pagar ahora</dt>
                   <dd>{formatArs(data.depositAmount)}</dd>
                 </div>
                 <div>
@@ -116,7 +114,7 @@ export function SummaryRows({ data }: { data: BookingSummaryData }) {
 
 /**
  * Resumen del turno en la pantalla de confirmar (`.sum` del mockup): vidrio pintado, porque detrás
- * no pasa nada que desenfocar. La reserva confirmada arma su ticket con las mismas dos piezas.
+ * no pasa nada que desenfocar. La reserva confirmada tiene su propio pase (`SuccessTicket`).
  */
 export default function BookingSummary({
   data,

@@ -1,7 +1,7 @@
 // RIVAL Fase 1 (La cancha): formas que devuelve `matchday.service.ts`. Los nombres de columna de
 // las funciones `rival_md_*` (migr. 130) se traducen acá a camelCase.
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
-import type { MatchdayRole } from './matchday.schema'
+import type { GuestRelation, MatchdayRole } from './matchday.schema'
 
 /** verified = reserva viva; unlinked = armado sin reserva; lost = el complejo la canceló o borró. */
 export type MatchdayBookingState = 'verified' | 'unlinked' | 'lost'
@@ -44,9 +44,17 @@ export type MatchdayRosterEntry = {
   displayName: string
   avatarUrl: string | null
   /** "Familiar de Nico": vínculo del invitado y apodo de quien lo anotó. */
-  guestRelation: 'friend' | 'family' | 'teammate' | 'guest' | null
+  guestRelation: GuestRelation | null
   hostName: string | null
   isMe: boolean
+  /** Lo anoté yo. */
+  isMyGuest: boolean
+  /** Era invitado y alguien reclamó el lugar con su cuenta. */
+  claimed: boolean
+  /** Lo que la base deja hacer a quien mira (anfitrión o quien gestiona; reclamar si no estoy). */
+  canRemove: boolean
+  canRevert: boolean
+  canClaim: boolean
 }
 
 /** Un Fijo del que soy miembro activo (`rival_fijos_mine()`). */
@@ -106,3 +114,9 @@ export type JoinResult = {
   /** Mi toque completó el cupo: la vista prende los reflectores. */
   completedQuota: boolean
 }
+
+/** Resultado de anotar a un invitado. */
+export type AddGuestResult = { status: 'starter' | 'bench' }
+
+/** Resultado de sacar a un invitado o revertir un reclamo: quién subió del banco. */
+export type GuestRemovalResult = { promoted: string[] }

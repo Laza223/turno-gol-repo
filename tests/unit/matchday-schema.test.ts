@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  addGuestSchema,
   isMatchdayCode,
   maxStartersRange,
   nicknameSchema,
@@ -128,5 +129,27 @@ describe('parseCreateMatchdayForm', () => {
   it('un horario que ya pasó no arma', () => {
     vi.useFakeTimers({ now: new Date('2030-01-16T01:00:00Z') })
     expect(parseCreateMatchdayForm(base)).toMatchObject({ ok: false, field: 'time' })
+  })
+})
+
+describe('invitado (CHECK rival_md_entries_guest_name_check y guest_shape)', () => {
+  it('recorta el nombre y acepta 1 a 18; vínculo y puesto cerrados', () => {
+    expect(
+      addGuestSchema.parse({ name: ' Rahul ', relation: 'family', role: 'goalkeeper' }),
+    ).toEqual({ name: 'Rahul', relation: 'family', role: 'goalkeeper' })
+    expect(
+      addGuestSchema.safeParse({ name: 'X'.repeat(18), relation: 'guest', role: 'field' }).success,
+    ).toBe(true)
+  })
+  it('vacío, largo, con control, vínculo o puesto inventado: no', () => {
+    for (const bad of [
+      { name: '  ', relation: 'friend', role: 'field' },
+      { name: 'X'.repeat(19), relation: 'friend', role: 'field' },
+      { name: 'Ra\nhul', relation: 'friend', role: 'field' },
+      { name: 'Rahul', relation: 'novio', role: 'field' },
+      { name: 'Rahul', relation: 'friend', role: 'dt' },
+    ]) {
+      expect(addGuestSchema.safeParse(bad).success).toBe(false)
+    }
   })
 })

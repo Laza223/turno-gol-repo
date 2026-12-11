@@ -13,12 +13,15 @@ import { rivalLastStartDay } from './rival-window'
 import {
   isMatchdayCode,
   maxStartersRange,
+  type AddGuestInput,
   type CreateMatchdayInput,
   type MatchdayRole,
 } from './matchday.schema'
 import type {
+  AddGuestResult,
   ArmarBooking,
   ArmarOptions,
+  GuestRemovalResult,
   JoinResult,
   LeaveResult,
   MatchdayBookingState,
@@ -144,6 +147,11 @@ function toRosterEntry(r: Row): MatchdayRosterEntry {
     guestRelation: (r.guest_relation ?? null) as MatchdayRosterEntry['guestRelation'],
     hostName: strOrNull(r.host_name),
     isMe: r.is_me === true,
+    isMyGuest: r.is_my_guest === true,
+    claimed: r.claimed === true,
+    canRemove: r.can_remove === true,
+    canRevert: r.can_revert === true,
+    canClaim: r.can_claim === true,
   }
 }
 
@@ -347,30 +355,130 @@ export async function joinMatchday(
 export async function leaveMatchday(playerId: string, code: string): Promise<LeaveResult> {
   if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
   const out = await inPlayerContext(playerId, async (tx) => {
-    const promotedRows = await rowsOf(tx, sql`SELECT * FROM rival_md_leave(${code})`)
+    const settled = await rowsOf(tx, sql`SELECT * FROM rival_md_leave(${code})`)
     const { pub } = await readPublic(tx, code)
-    let names: string[] = []
-    if (promotedRows.length > 0) {
-      const roster = (await rowsOf(tx, sql`SELECT * FROM rival_md_roster(${code})`)).map(
-        toRosterEntry,
-      )
-      const byId = new Map(roster.map((e) => [e.entryId, e.displayName]))
-      names = promotedRows.map((p) => byId.get(String(p.entry_id)) ?? 'Invitado')
-    }
+    const promoted = await promotionsOf(tx, code, settled)
     return {
       matchdayId: pub.id,
-      mailTo: promotedRows.filter((p) => p.player_id != null).map((p) => String(p.entry_id)),
+      mailTo: promoted.mailTo,
       result: {
-        promoted: names,
+        promoted: promoted.names,
         startersCount: pub.startersCount,
         maxStarters: pub.maxStarters,
       },
     }
   })
-  for (const entryId of out.mailTo) {
-    await scheduleRivalMail({ type: 'md_promoted', matchdayId: out.matchdayId, entryId })
-  }
+  await mailPromoted(out.matchdayId, out.mailTo)
   return out.result
+}
+
+/**
+ * Los que subieron del banco (filas de `rival_md_settle`): sus apodos, leídos del plantel en la
+ * misma transacción, y las entradas con cuenta a las que va el mail.
+ */
+async function promotionsOf(
+  tx: DbTx,
+  code: string,
+  settled: Row[],
+): Promise<{ names: string[]; mailTo: string[] }> {
+  if (settled.length === 0) return { names: [], mailTo: [] }
+  const roster = (await rowsOf(tx, sql`SELECT * FROM rival_md_roster(${code})`)).map(toRosterEntry)
+  const byId = new Map(roster.map((e) => [e.entryId, e.displayName]))
+  return {
+    names: settled.map((p) => byId.get(String(p.entry_id)) ?? 'Invitado'),
+    mailTo: settled.filter((p) => p.player_id != null).map((p) => String(p.entry_id)),
+  }
+}
+
+/** Ya commiteado: un mail por ascendido con cuenta. Nunca lanza (`scheduleRivalMail`). */
+async function mailPromoted(matchdayId: string, entryIds: string[]): Promise<void> {
+  for (const entryId of entryIds) {
+    await scheduleRivalMail({ type: 'md_promoted', matchdayId, entryId })
+  }
+}
+
+/**
+ * Anotar a un invitado: solo quien ya está anotado, hasta 3 por persona (lo valida la base). Entra
+ * de titular si hay lugar y al banco si no, igual que un "Voy".
+ */
+export async function addGuest(
+  playerId: string,
+  code: string,
+  input: AddGuestInput,
+): Promise<AddGuestResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireVisible(tx, code)
+    const [r] = await rowsOf(
+      tx,
+      sql`SELECT * FROM rival_md_add_guest(${code}, ${input.name}, ${input.relation}, ${input.role})`,
+    )
+    if (!r) throw new RivalError('rival_conflict')
+    return { status: r.status === 'bench' ? 'bench' : 'starter' }
+  })
+}
+
+/** Sacar a un invitado sin reclamar: su anfitrión o quien gestiona. Puede subir alguien del banco. */
+export async function removeGuest(
+  playerId: string,
+  code: string,
+  entryId: string,
+): Promise<GuestRemovalResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return settleWith(
+    playerId,
+    code,
+    sql`SELECT * FROM rival_md_remove_guest(${code}, ${entryId}::uuid)`,
+  )
+}
+
+/**
+ * "Revertir a invitado": el anfitrión o quien gestiona deshace un reclamo equivocado. Si el
+ * anfitrión ya no está, el lugar se libera y puede subir alguien del banco.
+ */
+export async function revertGuestClaim(
+  playerId: string,
+  code: string,
+  entryId: string,
+): Promise<GuestRemovalResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return settleWith(
+    playerId,
+    code,
+    sql`SELECT * FROM rival_md_revert_claim(${code}, ${entryId}::uuid)`,
+  )
+}
+
+async function settleWith(
+  playerId: string,
+  code: string,
+  query: ReturnType<typeof sql>,
+): Promise<GuestRemovalResult> {
+  const out = await inPlayerContext(playerId, async (tx) => {
+    const settled = await rowsOf(tx, query)
+    const { pub } = await readPublic(tx, code)
+    return { matchdayId: pub.id, ...(await promotionsOf(tx, code, settled)) }
+  })
+  await mailPromoted(out.matchdayId, out.mailTo)
+  return { promoted: out.names }
+}
+
+/**
+ * "Reclamar mi lugar": el invitado entra con su cuenta y se queda con esa misma ficha (lugar,
+ * orden y puesto). Solo si todavía no estoy anotado; en un Fijo, me suma como miembro.
+ */
+export async function claimGuest(
+  playerId: string,
+  code: string,
+  entryId: string,
+): Promise<AddGuestResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireVisible(tx, code)
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_claim_guest(${code}, ${entryId}::uuid)`)
+    if (!r) throw new RivalError('rival_conflict')
+    return { status: r.status === 'bench' ? 'bench' : 'starter' }
+  })
 }
 
 /** Cancelar el partido: el creador o el admin del Fijo (lo valida la base). */

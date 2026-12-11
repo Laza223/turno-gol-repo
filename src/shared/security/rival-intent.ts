@@ -33,13 +33,14 @@ type Channel = 'email' | 'cookie'
  * Fase 1): "Voy" como jugador o como arquero; va dentro del payload firmado. Un token sin `role`
  * (los de v1, o uno emitido antes de este campo) sigue valiendo y cuenta como jugador.
  */
-export type RivalIntentFields = { code: string; role?: RivalIntentRole }
+export type RivalIntentFields = { code: string; role?: RivalIntentRole; claim?: true }
 
 type RivalIntentRole = 'field' | 'goalkeeper'
 
 type RivalIntentFailure = 'invalid' | 'expired' | 'email_mismatch' | 'fields_mismatch'
+/** `claim`: tocó "Reclamar mi lugar" (invitado), no "Voy": al volver elige cuál es su ficha. */
 export type RivalIntentCheck =
-  { ok: true; role?: RivalIntentRole } | { ok: false; reason: RivalIntentFailure }
+  { ok: true; role?: RivalIntentRole; claim?: true } | { ok: false; reason: RivalIntentFailure }
 
 const INVALID: RivalIntentCheck = { ok: false, reason: 'invalid' }
 
@@ -71,6 +72,7 @@ function issue(
     JSON.stringify({
       code: fields.code,
       ...(fields.role ? { role: fields.role } : {}),
+      ...(fields.claim ? { claim: true } : {}),
       exp: nowMs + ttlMs,
     }),
     'utf8',
@@ -78,7 +80,9 @@ function issue(
   return `${payload}.${sign(channel, payload, email)}`
 }
 
-function parsePayload(raw: string): { code: string; exp: number; role?: RivalIntentRole } | null {
+type Payload = { code: string; exp: number; role?: RivalIntentRole; claim?: true }
+
+function parsePayload(raw: string): Payload | null {
   let parsed: unknown
   try {
     parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'))
@@ -86,10 +90,11 @@ function parsePayload(raw: string): { code: string; exp: number; role?: RivalInt
     return null
   }
   if (typeof parsed !== 'object' || parsed === null) return null
-  const { code, exp, role } = parsed as Record<string, unknown>
+  const { code, exp, role, claim } = parsed as Record<string, unknown>
   if (typeof code !== 'string' || typeof exp !== 'number' || !Number.isFinite(exp)) return null
   if (role !== undefined && role !== 'field' && role !== 'goalkeeper') return null
-  return role ? { code, exp, role } : { code, exp }
+  if (claim !== undefined && claim !== true) return null
+  return { code, exp, ...(role ? { role } : {}), ...(claim ? { claim: true } : {}) }
 }
 
 function check(
@@ -117,7 +122,11 @@ function check(
 
     if (payload.exp <= nowMs) return { ok: false, reason: 'expired' }
     if (payload.code !== expected.code) return { ok: false, reason: 'fields_mismatch' }
-    return payload.role ? { ok: true, role: payload.role } : { ok: true }
+    return {
+      ok: true,
+      ...(payload.role ? { role: payload.role } : {}),
+      ...(payload.claim ? { claim: true } : {}),
+    }
   } catch {
     return INVALID
   }

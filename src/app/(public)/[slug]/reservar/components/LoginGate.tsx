@@ -38,8 +38,8 @@ export type StartGoogleLoginFromReservar = (
   formData: FormData,
 ) => Promise<GateState>
 
-/** A qué entra quien pasa por el ingreso RIVAL: sumarse con "Voy", armar un partido, pedir sumarse o pedir jugar con su equipo. */
-export type RivalGatePurpose = 'voy' | 'armar' | 'pedir' | 'pedir_equipo'
+/** A qué entra quien pasa por el ingreso RIVAL: sumarse con "Voy", reclamar su lugar de invitado, armar un partido, pedir sumarse o pedir jugar con su equipo. */
+export type RivalGatePurpose = 'voy' | 'reclamar' | 'armar' | 'pedir' | 'pedir_equipo'
 
 /**
  * `reservar` (default): el ingreso de la pantalla de confirmar, donde `withDeposit` es obligatorio.
@@ -58,6 +58,12 @@ const RIVAL_COPY: Record<
     accent: 'sumarte',
     after: ' al partido',
     lead: 'Entrás y volvés a este partido.',
+    sent: 'Cuando lo toques, volvés a este partido con tu cuenta.',
+  },
+  reclamar: {
+    accent: 'reclamar',
+    after: ' tu lugar',
+    lead: 'Entrás y volvés a este partido para elegir cuál es tu lugar.',
     sent: 'Cuando lo toques, volvés a este partido con tu cuenta.',
   },
   armar: {

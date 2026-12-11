@@ -13,6 +13,10 @@ const h = vi.hoisted(() => ({
   enforce: vi.fn(async () => ({ ok: true })),
   join: vi.fn(),
   create: vi.fn(),
+  addGuest: vi.fn(),
+  claimGuest: vi.fn(),
+  removeGuest: vi.fn(),
+  clearIntent: vi.fn(async () => {}),
 }))
 vi.mock('@/modules/rival/rival.flags', () => ({
   isMatchdayEnabled: h.enabled,
@@ -24,7 +28,7 @@ vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 vi.mock('@/app/(player)/rival/p/[code]/rival-intent.server', () => ({
-  clearRivalIntentCookie: vi.fn(async () => {}),
+  clearRivalIntentCookie: h.clearIntent,
 }))
 vi.mock('@/modules/rival/matchday.service', () => ({
   joinMatchday: h.join,
@@ -32,9 +36,19 @@ vi.mock('@/modules/rival/matchday.service', () => ({
   acceptRivalCard: vi.fn(),
   leaveMatchday: vi.fn(),
   cancelMatchday: vi.fn(),
+  addGuest: h.addGuest,
+  claimGuest: h.claimGuest,
+  removeGuest: h.removeGuest,
+  revertGuestClaim: vi.fn(),
 }))
 
-import { createMatchdayAction, joinMatchdayAction } from '@/app/(player)/rival/matchday-actions'
+import {
+  addGuestAction,
+  claimGuestAction,
+  createMatchdayAction,
+  joinMatchdayAction,
+  removeGuestAction,
+} from '@/app/(player)/rival/matchday-actions'
 import { RivalError } from '@/modules/rival/rival.errors'
 
 const CODE = 'ABCDEFGH23KM'
@@ -93,5 +107,61 @@ describe('entrada', () => {
     await createMatchdayAction({ success: true }, fd)
     expect(h.canAny).toHaveBeenCalledWith('a@b.co')
     expect(h.create).toHaveBeenCalledWith('p1', true, expect.objectContaining({ kind: 'casual' }))
+  })
+})
+
+describe('invitados', () => {
+  const ENTRY = '3f2b8c1e-5d4a-4e6f-9a7b-0c1d2e3f4a5b'
+
+  it('anotar: valida nombre y vínculo antes del service y manda el nombre recortado', async () => {
+    expect(
+      await addGuestAction(CODE, { name: '', relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: false, field: 'name' })
+    expect(
+      await addGuestAction(CODE, { name: 'Ra\u0007hul', relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: false, field: 'name' })
+    expect(
+      await addGuestAction(CODE, { name: 'Rahul', relation: 'novio', role: 'field' }),
+    ).toMatchObject({ success: false, field: 'relation' })
+    expect(
+      await addGuestAction(CODE, { name: 'Rahul', relation: 'friend', role: 'captain' }),
+    ).toMatchObject({ success: false, field: 'role' })
+    expect(h.addGuest).not.toHaveBeenCalled()
+    h.addGuest.mockResolvedValue({ status: 'bench' })
+    expect(
+      await addGuestAction(CODE, { name: '  Rahul ', relation: 'family', role: 'field' }),
+    ).toEqual({ success: true, status: 'bench' })
+    expect(h.addGuest).toHaveBeenCalledWith('p1', CODE, {
+      name: 'Rahul',
+      relation: 'family',
+      role: 'field',
+    })
+  })
+
+  it('el tope y "primero anotate" salen con su mensaje', async () => {
+    h.addGuest.mockRejectedValueOnce(new RivalError('rival_guest_limit'))
+    expect(
+      await addGuestAction(CODE, { name: 'Rahul', relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: false, error: 'Ya anotaste a 3 personas en este partido.' })
+    h.addGuest.mockRejectedValueOnce(new RivalError('rival_guest_host_required'))
+    expect(
+      await addGuestAction(CODE, { name: 'Rahul', relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: false, error: 'Para anotar a alguien, primero anotate vos.' })
+  })
+
+  it('sacar o reclamar con un id que no es uuid no llega al service', async () => {
+    expect(await removeGuestAction(CODE, 'x')).toMatchObject({ success: false })
+    expect(await claimGuestAction(CODE, "1' OR '1'='1")).toMatchObject({ success: false })
+    expect(h.removeGuest).not.toHaveBeenCalled()
+    expect(h.claimGuest).not.toHaveBeenCalled()
+  })
+
+  it('reclamar gasta el intento del login; un lugar ya tomado sale como taken', async () => {
+    h.claimGuest.mockResolvedValueOnce({ status: 'starter' })
+    expect(await claimGuestAction(CODE, ENTRY)).toEqual({ success: true, status: 'starter' })
+    expect(h.clearIntent).toHaveBeenCalledTimes(1)
+    h.claimGuest.mockRejectedValueOnce(new RivalError('rival_guest_taken'))
+    expect(await claimGuestAction(CODE, ENTRY)).toMatchObject({ code: 'taken' })
+    expect(h.clearIntent).toHaveBeenCalledTimes(1)
   })
 })

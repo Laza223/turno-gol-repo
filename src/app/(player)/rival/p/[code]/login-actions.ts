@@ -19,6 +19,7 @@ import {
   RIVAL_INTENT_PARAM,
   signCookieRivalIntent,
   signEmailRivalIntent,
+  type RivalIntentFields,
 } from '@/shared/security/rival-intent'
 import { isRivalReturnPath } from '@/lib/auth-success'
 import { sanitizeNext } from '@/lib/safe-redirect'
@@ -35,7 +36,7 @@ import type { GateState } from '@/app/(public)/[slug]/reservar/actions'
  * intención es el del PARTIDO (`rival-intent.ts`) y no el de una reserva. El estado de la respuesta
  * es el mismo `GateState`, así que el `LoginGate` no se entera de cuál de los flujos lo llama.
  *
- * Solo "Voy" (`/rival/p/<code>`) lleva el vínculo firmado y puede sumarse solo al volver. Armar y
+ * Solo "Voy" y "Reclamar mi lugar" (`/rival/p/<code>`) llevan el vínculo firmado y puede sumarse solo al volver. Armar y
  * pedir sumarme crean la cuenta igual (clickwrap +18) y vuelven a su pantalla SIN vínculo: el toque
  * que sigue es del jugador.
  */
@@ -46,12 +47,19 @@ const INVALID_MATCH = 'El link del partido no es válido.'
  * A dónde vuelve el jugador; `code` solo en "Voy": es lo que firma el vínculo. `role` solo en un
  * partido de RIVAL Fase 1 (código de 12): "Voy" de arquero viaja como `?rol=arquero`.
  */
-type GateTarget = { next: string; code: string | null; role?: 'field' | 'goalkeeper' }
+type GateTarget = {
+  next: string
+  code: string | null
+  role?: 'field' | 'goalkeeper'
+  /** "Reclamar mi lugar" (`?reclamar=1`): al volver elige su ficha de invitado. */
+  claim?: true
+}
 
 /**
  * Del `next` del form al destino, o `null` si no es `/rival/p/<code>` (código válido de 10 o de 12),
  * `/rival/nuevo` ni `/rival/partido/<uuid>`. El `next` se rearma desde el path: la query no viaja
- * (salvo `?rol=arquero` de un partido de 12, que va firmado en el vínculo y no en la URL).
+ * (salvo `?rol=arquero` o `?reclamar=1` de un partido de 12, que van firmados en el vínculo y no
+ * en la URL).
  */
 function targetFromNext(rawNext: unknown): GateTarget | null {
   const next = sanitizeNext(typeof rawNext === 'string' ? rawNext : null)
@@ -66,8 +74,17 @@ function targetFromNext(rawNext: unknown): GateTarget | null {
   // RIVAL Fase 1: el rol es lo único de la query que se conserva, y va firmado en el vínculo.
   const md = matchdayCodeSchema.safeParse(id)
   if (!md.success) return null
+  if (url.searchParams.get('reclamar') === '1') {
+    return { next: `/rival/p/${md.data}`, code: md.data, claim: true }
+  }
   const role = url.searchParams.get('rol') === 'arquero' ? 'goalkeeper' : 'field'
   return { next: `/rival/p/${md.data}`, code: md.data, role }
+}
+
+/** Lo que se firma: el partido y qué tocó (el rol del "Voy" o "Reclamar mi lugar"). */
+function intentFields(target: GateTarget, code: string): RivalIntentFields {
+  if (target.claim) return { code, claim: true }
+  return { code, ...(target.role ? { role: target.role } : {}) }
 }
 
 const GATE_ECHO = ['email'] as const
@@ -122,10 +139,7 @@ export async function sendRivalMagicLinkAction(
   let next = target.next
   if (target.code) {
     try {
-      const token = signEmailRivalIntent(
-        { code: target.code, ...(target.role ? { role: target.role } : {}) },
-        parsed.data.email,
-      )
+      const token = signEmailRivalIntent(intentFields(target, target.code), parsed.data.email)
       next = `${next}?${RIVAL_INTENT_PARAM}=${encodeURIComponent(token)}`
     } catch {
       captureMessage('rival: no se pudo firmar el vínculo de "Voy"', 'warning')
@@ -184,10 +198,7 @@ export async function startGoogleLoginFromRivalAction(
       sameSite: 'lax',
       path: '/',
       name: RIVAL_INTENT_COOKIE_NAME,
-      value: signCookieRivalIntent({
-        code: target.code,
-        ...(target.role ? { role: target.role } : {}),
-      }),
+      value: signCookieRivalIntent(intentFields(target, target.code)),
       maxAge: Math.floor(RIVAL_INTENT_COOKIE_TTL_MS / 1000),
     })
   }

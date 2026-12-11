@@ -42,6 +42,26 @@ export const nicknameSchema = z
   .max(18, 'Hasta 18 letras.')
   .refine((v) => !/\p{Cc}/u.test(v), 'Usá solo letras, números y espacios.')
 
+/** Vínculo del invitado con quien lo anota (CHECK `rival_md_entries_guest_shape`). */
+export const GUEST_RELATIONS = ['friend', 'family', 'teammate', 'guest'] as const
+export type GuestRelation = (typeof GUEST_RELATIONS)[number]
+
+/** Hasta cuántos invitados anota cada persona (lo corta `rival_md_add_guest`). */
+export const MAX_GUESTS_PER_HOST = 3
+
+/** El invitado: nombre (mismo CHECK que `guest_name`), vínculo y puesto. */
+export const addGuestSchema = z.object({
+  name: z
+    .string('Escribí el nombre.')
+    .trim()
+    .min(1, 'Escribí el nombre.')
+    .max(18, 'Hasta 18 letras.')
+    .refine((v) => !/\p{Cc}/u.test(v), 'Usá solo letras, números y espacios.'),
+  relation: z.enum(GUEST_RELATIONS, 'Elegí de dónde lo conocés.'),
+  role: matchdayRoleSchema,
+})
+export type AddGuestInput = z.infer<typeof addGuestSchema>
+
 /** Lo que el service necesita para armar el partido. */
 export type CreateMatchdayInput = {
   kind: 'casual' | 'fijo'

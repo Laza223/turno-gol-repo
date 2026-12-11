@@ -239,3 +239,33 @@ describe('RIVAL Fase 1: el rol pendiente', () => {
     expect(checkRivalIntent({ cookieToken: weird }, MD, NOW + MIN)).toMatchObject({ ok: false })
   })
 })
+
+describe('RIVAL Fase 1: "Reclamar mi lugar" pendiente', () => {
+  const MD = { code: 'ABCDEFGH23KM' }
+
+  it('el reclamo viaja firmado y vuelve en el check, sin rol (los dos canales)', () => {
+    const email = signEmailRivalIntent({ ...MD, claim: true }, EMAIL, NOW)
+    const cookie = signCookieRivalIntent({ ...MD, claim: true }, NOW)
+    expect(checkRivalIntent({ linkToken: email, email: EMAIL }, MD, NOW + MIN)).toEqual({
+      ok: true,
+      claim: true,
+    })
+    expect(checkRivalIntent({ cookieToken: cookie }, MD, NOW + MIN)).toEqual({
+      ok: true,
+      claim: true,
+    })
+  })
+
+  it('agregar el reclamo a un token de "Voy" no pasa; un valor que no es true tampoco', () => {
+    const token = signCookieRivalIntent({ ...MD, role: 'field' }, NOW)
+    const forged = tamper(token, (p) => {
+      p.claim = true
+    })
+    expect(checkRivalIntent({ cookieToken: forged }, MD, NOW + MIN)).toMatchObject({ ok: false })
+    const claimToken = signCookieRivalIntent({ ...MD, claim: true }, NOW)
+    const weird = tamper(claimToken, (p) => {
+      p.claim = 'yes'
+    })
+    expect(checkRivalIntent({ cookieToken: weird }, MD, NOW + MIN)).toMatchObject({ ok: false })
+  })
+})

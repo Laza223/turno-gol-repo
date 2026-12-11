@@ -46,7 +46,9 @@ import { acceptRivalWelcome, createMatch, getPublicMatch } from '@/modules/rival
 import { createRivalMatchSchema } from '@/modules/rival/rival.schema'
 import {
   acceptRivalCard,
+  addGuest,
   cancelMatchday,
+  claimGuest,
   createMatchday,
   getArmarOptions,
   getMatchdayPublic,
@@ -54,15 +56,21 @@ import {
   joinMatchday,
   leaveMatchday,
   listMyFijos,
+  removeGuest,
+  revertGuestClaim,
   RIVAL_CARD_TERMS_VERSION,
 } from '@/modules/rival/matchday.service'
 import type { CreateMatchdayInput } from '@/modules/rival/matchday.schema'
 import {
+  acceptCardAndClaimAction,
   acceptCardAndJoinAction,
+  addGuestAction,
   cancelMatchdayAction,
+  claimGuestAction,
   createMatchdayAction,
   joinMatchdayAction,
   leaveMatchdayAction,
+  removeGuestAction,
 } from '@/app/(player)/rival/matchday-actions'
 import { adminSql } from '../helpers/admin-db'
 import { cleanupAll, createTestPlayer, createTestTenant } from '../helpers/tenant'
@@ -691,5 +699,252 @@ describe('7. baja de cuenta', () => {
     expect(roster).toHaveLength(8)
     const card = await adminSql()`SELECT 1 FROM rival_player_cards WHERE player_id = ${leaving.id}`
     expect(card).toHaveLength(0)
+  })
+})
+
+// ─── 8. Invitados ────────────────────────────────────────────────────────
+
+const guest = (
+  name: string,
+  o: Partial<{
+    relation: 'friend' | 'family' | 'teammate' | 'guest'
+    role: 'field' | 'goalkeeper'
+  }> = {},
+) => ({
+  name,
+  relation: o.relation ?? 'friend',
+  role: o.role ?? 'field',
+})
+
+async function guestEntry(viewer: string, code: string, name: string) {
+  const e = (await getMatchdayRoster(viewer, code)).find(
+    (r) => r.origin === 'guest' && r.displayName === name,
+  )
+  expect(e, `invitado ${name}`).toBeTruthy()
+  return e!
+}
+
+describe('8. invitados', () => {
+  it('solo quien está anotado, hasta 3; se ve "Familiar de <apodo>" y con la cancha llena va al banco', async () => {
+    const org = await player()
+    const m = await createMatchday(org.id, true, casual({ format: 4, maxStarters: 8 }))
+    const outsider = await player()
+    await rejectsRival('rival_guest_host_required', addGuest(outsider.id, m.code, guest('Rahul')))
+
+    const host = await player()
+    await joinMatchday(host.id, m.code, 'field')
+    expect(await addGuest(host.id, m.code, guest('Rahul', { relation: 'family' }))).toEqual({
+      status: 'starter',
+    })
+    await addGuest(host.id, m.code, guest('Beto'))
+    await addGuest(host.id, m.code, guest('Cacho'))
+    await rejectsRival('rival_guest_limit', addGuest(host.id, m.code, guest('Dani')))
+
+    const rahul = await guestEntry(host.id, m.code, 'Rahul')
+    expect(rahul).toMatchObject({
+      guestRelation: 'family',
+      hostName: `J${host.id.slice(0, 6)}`,
+      isMyGuest: true,
+      canRemove: true,
+      canRevert: false,
+      canClaim: false,
+    })
+    // Quien gestiona también puede sacarlo; un tercero anotado no.
+    expect((await guestEntry(org.id, m.code, 'Rahul')).canRemove).toBe(true)
+    const third = await player()
+    await joinMatchday(third.id, m.code, 'field')
+    expect((await guestEntry(third.id, m.code, 'Rahul')).canRemove).toBe(false)
+
+    // 7 en cancha (org, host, 3 invitados, third + 1): el siguiente invitado de otro va al banco.
+    await joinMatchday((await player()).id, m.code, 'field')
+    const late = await player()
+    await joinMatchday(late.id, m.code, 'field')
+    expect((await getMatchdayPublic(m.code, null))?.startersCount).toBe(8)
+    expect(await addGuest(late.id, m.code, guest('Eze'))).toEqual({ status: 'bench' })
+  })
+
+  it('un nombre inválido o un vínculo fuera del enum no entran (action y base)', async () => {
+    const org = await player()
+    const m = await createMatchday(org.id, true, casual())
+    asPlayer(org)
+    expect(
+      await addGuestAction(m.code, { name: '   ', relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: false, field: 'name' })
+    expect(
+      await addGuestAction(m.code, { name: 'X'.repeat(19), relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: false, field: 'name' })
+    expect(
+      await addGuestAction(m.code, { name: 'Rahul', relation: 'novio', role: 'field' }),
+    ).toMatchObject({ success: false, field: 'relation' })
+    await rejectsRival(
+      'rival_invalid_input',
+      addGuest(org.id, m.code, { name: 'Rahul', relation: 'novio' as never, role: 'field' }),
+    )
+    expect(
+      await addGuestAction(m.code, { name: ' Rahul ', relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: true, status: 'starter' })
+    expect((await guestEntry(org.id, m.code, 'Rahul')).displayName).toBe('Rahul')
+  })
+
+  it('sacar a un invitado: el anfitrión o quien gestiona; sube el banco y encola el mail', async () => {
+    const org = await player()
+    const m = await createMatchday(org.id, true, casual({ format: 4, maxStarters: 8 }))
+    const host = await player()
+    await joinMatchday(host.id, m.code, 'field')
+    await addGuest(host.id, m.code, guest('Rahul'))
+    for (let i = 0; i < 5; i++) await joinMatchday((await player()).id, m.code, 'field')
+    const waiting = await player()
+    expect((await joinMatchday(waiting.id, m.code, 'field')).status).toBe('bench')
+
+    const rahul = await guestEntry(host.id, m.code, 'Rahul')
+    const stranger = await player()
+    await rejectsRival(
+      'rival_forbidden_transition',
+      removeGuest(stranger.id, m.code, rahul.entryId),
+    )
+    h.bossSend.mockClear()
+    expect(await removeGuest(org.id, m.code, rahul.entryId)).toEqual({
+      promoted: [`J${waiting.id.slice(0, 6)}`],
+    })
+    expect(sentJobs()).toHaveLength(1)
+    expect((await getMatchdayRoster(waiting.id, m.code)).find((r) => r.isMe)?.status).toBe(
+      'starter',
+    )
+    await rejectsRival('rival_not_found', removeGuest(host.id, m.code, rahul.entryId))
+  })
+
+  it('reclamar: se queda con la misma ficha; uno anotado o un segundo reclamo no pueden', async () => {
+    const org = await player()
+    const m = await createMatchday(org.id, true, casual({ format: 4, maxStarters: 8 }))
+    const host = await player()
+    await joinMatchday(host.id, m.code, 'field')
+    await addGuest(host.id, m.code, guest('Rahul', { role: 'goalkeeper' }))
+    const before = await guestEntry(host.id, m.code, 'Rahul')
+
+    // Quien ya está anotado no ve "reclamar" ni puede hacerlo.
+    expect(before.canClaim).toBe(false)
+    await rejectsRival('rival_already_in', claimGuest(host.id, m.code, before.entryId))
+
+    const rahulAccount = await player()
+    const seen = await guestEntry(rahulAccount.id, m.code, 'Rahul')
+    expect(seen.canClaim).toBe(true)
+    expect(await claimGuest(rahulAccount.id, m.code, seen.entryId)).toEqual({ status: 'starter' })
+
+    const after = (await getMatchdayRoster(rahulAccount.id, m.code)).find((r) => r.isMe)!
+    expect(after).toMatchObject({
+      entryId: before.entryId,
+      origin: 'guest',
+      role: 'goalkeeper',
+      claimed: true,
+      displayName: `J${rahulAccount.id.slice(0, 6)}`,
+    })
+    expect((await getMatchdayPublic(m.code, null))?.startersCount).toBe(3)
+
+    const other = await player()
+    await rejectsRival('rival_guest_taken', claimGuest(other.id, m.code, before.entryId))
+    // El anfitrión ya no puede sacarlo (reclamado), pero sí revertirlo.
+    const fromHost = await guestEntry(host.id, m.code, after.displayName)
+    expect(fromHost).toMatchObject({ canRemove: false, canRevert: true })
+  })
+
+  it('reclamar en un Fijo lo suma como miembro', async () => {
+    const admin = await player()
+    const m = await createMatchday(admin.id, true, casual({ kind: 'fijo', startsAt: slot(96) }))
+    await addGuest(admin.id, m.code, guest('Rahul'))
+    const rahulAccount = await player()
+    expect(await listMyFijos(rahulAccount.id)).toHaveLength(0)
+    const e = await guestEntry(rahulAccount.id, m.code, 'Rahul')
+    await claimGuest(rahulAccount.id, m.code, e.entryId)
+    expect(await listMyFijos(rahulAccount.id)).toHaveLength(1)
+  })
+
+  it('revertir: con el anfitrión adentro vuelve a invitado; sin él, el lugar se libera y sube el banco', async () => {
+    const org = await player()
+    const m = await createMatchday(org.id, true, casual({ format: 4, maxStarters: 8 }))
+    const host = await player()
+    await joinMatchday(host.id, m.code, 'field')
+    await addGuest(host.id, m.code, guest('Rahul'))
+    await addGuest(host.id, m.code, guest('Beto'))
+    const wrong = await player()
+    const rahul = await guestEntry(wrong.id, m.code, 'Rahul')
+    await claimGuest(wrong.id, m.code, rahul.entryId)
+
+    await rejectsRival(
+      'rival_forbidden_transition',
+      revertGuestClaim(wrong.id, m.code, rahul.entryId),
+    )
+    expect(await revertGuestClaim(host.id, m.code, rahul.entryId)).toEqual({ promoted: [] })
+    const back = await guestEntry(host.id, m.code, 'Rahul')
+    expect(back).toMatchObject({ entryId: rahul.entryId, claimed: false, canRemove: true })
+    expect((await getMatchdayRoster(wrong.id, m.code)).some((r) => r.isMe)).toBe(false)
+
+    // Beto lo reclama, el anfitrión se baja (sus invitados sin reclamar se van con él) y el banco
+    // espera. Quien gestiona revierte a Beto: sin anfitrión, el lugar se libera.
+    const beto = await player()
+    const betoEntry = await guestEntry(beto.id, m.code, 'Beto')
+    await claimGuest(beto.id, m.code, betoEntry.entryId)
+    for (let i = 0; i < 4; i++) await joinMatchday((await player()).id, m.code, 'field')
+    const waiting = await player()
+    expect((await joinMatchday(waiting.id, m.code, 'field')).status).toBe('bench')
+    const leave = await leaveMatchday(host.id, m.code)
+    // Se van el anfitrión y Rahul (sin reclamar): quedan dos lugares y el único del banco sube.
+    expect(leave.promoted).toEqual([`J${waiting.id.slice(0, 6)}`])
+    const late = await player()
+    expect((await joinMatchday(late.id, m.code, 'field')).status).toBe('starter')
+    const waiting2 = await player()
+    expect((await joinMatchday(waiting2.id, m.code, 'field')).status).toBe('bench')
+    h.bossSend.mockClear()
+    expect(await revertGuestClaim(org.id, m.code, betoEntry.entryId)).toEqual({
+      promoted: [`J${waiting2.id.slice(0, 6)}`],
+    })
+    expect(sentJobs()).toHaveLength(1)
+    expect(
+      (await getMatchdayRoster(org.id, m.code)).some((r) => r.entryId === betoEntry.entryId),
+    ).toBe(false)
+  })
+
+  it('actions: sin sesión no_session; reclamar sin apodo pide la carta y la hoja reclama en un toque', async () => {
+    const org = await player()
+    const m = await createMatchday(org.id, true, casual())
+    await addGuest(org.id, m.code, guest('Rahul'))
+    const e = await guestEntry(org.id, m.code, 'Rahul')
+    expect(await claimGuestAction(m.code, e.entryId)).toMatchObject({
+      success: false,
+      code: 'no_session',
+    })
+    expect(await removeGuestAction(m.code, 'no-es-uuid')).toMatchObject({ success: false })
+
+    const fresh = await player(false)
+    asPlayer(fresh)
+    expect(await claimGuestAction(m.code, e.entryId)).toMatchObject({
+      success: false,
+      code: 'welcome_required',
+    })
+    expect(await acceptCardAndClaimAction(m.code, e.entryId, 'Rahul')).toMatchObject({
+      success: true,
+      status: 'starter',
+    })
+    const other = await player()
+    asPlayer(other)
+    expect(await claimGuestAction(m.code, e.entryId)).toMatchObject({
+      success: false,
+      code: 'taken',
+    })
+  })
+
+  it('con la lista vacía las actions de invitados rechazan', async () => {
+    const org = await player()
+    const m = await createMatchday(org.id, true, casual())
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
+    asPlayer(org)
+    expect(
+      await addGuestAction(m.code, { name: 'Rahul', relation: 'friend', role: 'field' }),
+    ).toMatchObject({ success: false })
+    const roster = await adminSql()<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM rival_matchday_entries e
+      JOIN rival_matchdays d ON d.id = e.matchday_id
+      WHERE d.invite_code = ${m.code} AND e.origin = 'guest'
+    `
+    expect(roster[0]?.n).toBe(0)
   })
 })

@@ -43,10 +43,11 @@ const GUARD_PATTERNS = [
  * Route groups públicos por diseño. `(public)` y `(business)` son el portal y
  * las páginas comerciales; `(auth)` es login/registro (guardarlo sería un
  * bucle); `reserva/` es el retorno de MercadoPago, que llega sin sesión; la
- * `page.tsx` de la raíz es el landing. Enumerados a mano a propósito: un grupo
- * nuevo NO hereda esta excepción.
+ * `page.tsx` de la raíz es el landing; `(experiencia)` es la experiencia de
+ * venta para dueños, a la que se llega desde un anuncio y sin cuenta.
+ * Enumerados a mano a propósito: un grupo nuevo NO hereda esta excepción.
  */
-const PUBLIC_ROOTS = ['(public)', '(business)', '(auth)', 'reserva'] as const
+const PUBLIC_ROOTS = ['(public)', '(business)', '(auth)', '(experiencia)', 'reserva'] as const
 const PUBLIC_FILES = ['page.tsx'] as const
 
 /**

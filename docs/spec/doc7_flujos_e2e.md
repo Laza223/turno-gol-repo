@@ -261,7 +261,7 @@ PASO 6 — Pantalla de éxito + notificaciones
   │     ├── Cancha + fecha + horario
   │     ├── Seña pagada: $Y
   │     ├── Resta abonar en el complejo: $X - $Y
-  │     └── Botón: "Agregar al calendario" (genera .ics)
+  │     └── "Cómo llegar" y "Avisarle al grupo" (sin calendario desde el 2026-12-11)
   └── Disparar efectos secundarios (ver abajo)
 ```
 

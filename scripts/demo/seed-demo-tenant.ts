@@ -7,7 +7,11 @@ import postgres from 'postgres'
 import { formatInTimeZone } from 'date-fns-tz'
 import { E2E_TEST_PASSWORD } from '../../tests/e2e/_helpers/test-credentials'
 import { bookingInstants } from '../../tests/e2e/_helpers/booking-instants'
-import { deleteFreshAdminTenants } from '../../tests/e2e/_helpers/fresh-tenant-cleanup'
+import {
+  deleteFreshAdminTenants,
+  deletePlayerMatchdayData,
+  deleteTenantMatchdayData,
+} from '../../tests/e2e/_helpers/fresh-tenant-cleanup'
 
 // Tenant demo "Complejo La Redonda" para GRABAR videos de producto
 // (scripts/demo/record.ts). No lo usan los tests: los e2e tienen su propio
@@ -65,6 +69,7 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM cash_flows WHERE tenant_id = ${t}`
   await sql`DELETE FROM daily_cash_closes WHERE tenant_id = ${t}`
   await sql`UPDATE payments SET booking_id = NULL WHERE tenant_id = ${t}`
+  await deleteTenantMatchdayData(sql, t)
   await sql`DELETE FROM bookings WHERE tenant_id = ${t}`
   await sql`DELETE FROM payments WHERE tenant_id = ${t}`
   await sql`DELETE FROM tournament_match_events WHERE tenant_id = ${t}`
@@ -84,6 +89,7 @@ async function cleanup(sql: SqlClient): Promise<void> {
   // Tenants que el fresh admin creó filmando el wizard en corridas anteriores
   // (cascade completo, mismo helper que usa el seed e2e).
   await deleteFreshAdminTenants(sql, DEMO.freshStaffUserId)
+  await deletePlayerMatchdayData(sql, DEMO.playerId, DEMO.playerEmail)
   await sql`DELETE FROM players WHERE id = ${DEMO.playerId} OR email = ${DEMO.playerEmail}`
   await sql`DELETE FROM staff_users WHERE id = ${DEMO.staffUserId} OR email = ${DEMO.adminEmail}`
   await sql`DELETE FROM staff_users WHERE id = ${DEMO.freshStaffUserId} OR email = ${DEMO.freshEmail}`

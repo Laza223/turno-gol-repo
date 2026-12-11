@@ -11,6 +11,41 @@ type SqlClient = ReturnType<typeof postgres>
 export const SEED_ADMIN_URL = 'postgres://postgres:postgres@127.0.0.1:54322/postgres'
 
 /**
+ * RIVAL Fase 1 (migr. 130) de un complejo, antes de `bookings` y de `tenants`. Los partidos
+ * primero (las entradas caen por CASCADE) porque `rival_matchdays.fijo_id` es ON DELETE RESTRICT;
+ * después los Fijos (los miembros caen por CASCADE).
+ */
+export async function deleteTenantMatchdayData(sql: SqlClient, tenantId: string): Promise<void> {
+  await sql`DELETE FROM rival_matchdays WHERE tenant_id = ${tenantId}`
+  await sql`DELETE FROM rival_fijos WHERE tenant_id = ${tenantId}`
+}
+
+/**
+ * RIVAL Fase 1 de un jugador de fixture, antes de `DELETE FROM players` (ninguna FK a `players`
+ * cascadea): lo que armó o canceló en cualquier complejo, sus lugares y los que anotó, sus Fijos
+ * y su carta.
+ */
+export async function deletePlayerMatchdayData(
+  sql: SqlClient,
+  playerId: string,
+  email: string,
+): Promise<void> {
+  const ids = sql`SELECT id FROM players WHERE id = ${playerId} OR email = ${email}`
+  await sql`
+    DELETE FROM rival_matchdays
+    WHERE creator_player_id IN (${ids}) OR canceled_by IN (${ids})
+       OR fijo_id IN (SELECT id FROM rival_fijos WHERE created_by_player_id IN (${ids}))
+  `
+  await sql`
+    DELETE FROM rival_matchday_entries
+    WHERE player_id IN (${ids}) OR added_by_player_id IN (${ids})
+  `
+  await sql`DELETE FROM rival_fijo_members WHERE player_id IN (${ids})`
+  await sql`DELETE FROM rival_fijos WHERE created_by_player_id IN (${ids})`
+  await sql`DELETE FROM rival_player_cards WHERE player_id IN (${ids})`
+}
+
+/**
  * Borra todos los tenants que el "fresh admin" haya creado, con el orden de FK inverso.
  *
  * POR QUÉ EXISTE COMO HELPER COMPARTIDO Y NO COMO BLOQUE INLINE EN EL SEED:
@@ -57,6 +92,7 @@ export async function deleteFreshAdminTenants(
     await sql`DELETE FROM rival_participants WHERE tenant_id = ${tid}`
     await sql`DELETE FROM rival_alert_subscriptions WHERE tenant_id = ${tid}`
     await sql`DELETE FROM rival_matches WHERE tenant_id = ${tid}`
+    await deleteTenantMatchdayData(sql, tid)
     // payments.booking_id -> bookings.id es la pata inversa del FK circular que bookings
     // tiene con payments (004_isolated_tables.sql): hay que anularlo antes o el DELETE de
     // bookings viola payments_booking_id_fkey.

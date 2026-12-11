@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Maqueta · Armar partido (RIVAL Fase 1)</title>
+<!-- Maqueta sin internet: Bahnschrift condensada (Windows) hace de Barlow Condensed y
+     Segoe UI de Inter. En la app van Barlow Condensed e Inter con next/font. -->
+<style>
+  [style*="Bahnschrift"], .brand, .badge, h2, .count b, .card h3 { font-stretch: condensed; }
+  :root {
+    --bg-base: #0a0c0b; --bg-surface: #121614; --bg-elevated: #1a201d;
+    --border-subtle: #242a27; --border-strong: #333c38;
+    --text-primary: #f3f5f4; --text-secondary: #9aa39e; --text-muted: #7d8782;
+    --pitch: #22e568; --on-pitch: #07130c; --gold: #f5b82e;
+    --bench: #f59e0b; --danger: #ef4444; --turf: #0d2116; --lines: rgba(255,255,255,.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b2f2d; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: var(--text-primary); padding: 28px; }
+  h1.page { font: 700 22px Inter, 'Segoe UI'; color: #fff; margin-bottom: 4px; }
+  p.page { color: #c9d0cc; font-size: 14px; margin-bottom: 22px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .label { font: 700 15px Inter, 'Segoe UI'; color: #fff; }
+  .label small { display: block; font: 400 13px Inter, 'Segoe UI'; color: #c9d0cc; margin-top: 2px; max-width: 390px; }
+  .phone { width: 390px; height: 844px; background: var(--bg-base); border-radius: 36px; overflow: hidden; position: relative; border: 1px solid #000; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+  .scroll { height: 100%; overflow: hidden; padding: 0 16px 110px; }
+  .top { height: 56px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); margin: 0 -16px 14px; padding: 0 16px; }
+  .brand { font: 800 20px 'Barlow Condensed', Bahnschrift; letter-spacing: .06em; }
+  .brand span { color: var(--text-muted); font: 500 11px Inter, 'Segoe UI'; letter-spacing: 0; margin-left: 6px; }
+  .ghost { height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-primary); font: 600 13px Inter, 'Segoe UI'; display: inline-flex; align-items: center; gap: 6px; }
+  .badges { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .badge { font: 700 12px 'Barlow Condensed', Bahnschrift; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-secondary); }
+  .verif { font: 600 12px Inter, 'Segoe UI'; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pitch); }
+  .dot.amber { background: var(--bench); }
+  h2 { font: 700 26px 'Barlow Condensed', Bahnschrift; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; }
+  .when { font: 500 14px Inter, 'Segoe UI'; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .manage { display: flex; gap: 8px; margin: 14px 0; }
+  .manage .ghost { flex: 1; justify-content: center; }
+  .manage .ghost.red { color: #fca5a5; }
+  .count { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; }
+  .count b { font: 700 15px 'Barlow Condensed', Bahnschrift; letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  .count b em { font-style: normal; color: var(--bench); }
+  .count b.full { color: var(--pitch); }
+  .seg { display: flex; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 2px; }
+  .seg span { font: 600 12px Inter, 'Segoe UI'; padding: 5px 10px; border-radius: 999px; color: var(--text-secondary); }
+  .seg span.on { background: var(--bg-elevated); color: var(--text-primary); }
+  .pitch { position: relative; background: var(--turf); border-radius: 16px; height: 392px; overflow: hidden; border: 1px solid #12301f; }
+  .pitch::before { content: ''; position: absolute; inset: 12px; border: 1.5px solid var(--lines); border-radius: 6px; }
+  .mid { position: absolute; left: 12px; right: 12px; top: 50%; border-top: 1.5px solid var(--lines); }
+  .circ { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px; border: 1.5px solid var(--lines); border-radius: 50%; }
+  .box { position: absolute; left: 50%; width: 150px; height: 46px; margin-left: -75px; border: 1.5px solid var(--lines); }
+  .box.t { top: 12px; border-top: 0; } .box.b { bottom: 12px; border-bottom: 0; }
+  .p { position: absolute; width: 74px; margin-left: -37px; text-align: center; }
+  .chip { width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 4px; background: #2a3a31; border: 1.5px solid rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; font: 700 15px Inter, 'Segoe UI'; color: #dfe7e2; position: relative; }
+  .chip.me { border: 2px solid var(--pitch); }
+  .chip.guest { background: #1c2621; border-style: dashed; color: var(--text-secondary); }
+  .chip.anon { background: #24332b; color: transparent; }
+  .chip.empty { background: transparent; border: 1.5px dashed rgba(255,255,255,.35); color: rgba(255,255,255,.6); font-weight: 400; font-size: 20px; }
+  .chip .gk { position: absolute; right: -10px; bottom: -6px; font: 700 9px Inter, 'Segoe UI'; letter-spacing: .04em; background: #e9eeeb; color: #0a0c0b; border-radius: 6px; padding: 1px 4px; }
+  .p .n { font: 600 12px Inter, 'Segoe UI'; color: var(--text-primary); white-space: nowrap; }
+  .p .s { font: 500 10px Inter, 'Segoe UI'; color: var(--text-secondary); white-space: nowrap; }
+  .p.anon .n { color: transparent; background: rgba(255,255,255,.08); border-radius: 4px; height: 10px; width: 42px; margin: 3px auto 0; }
+  .lights::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 0 0, rgba(235,245,255,.28), transparent 45%), radial-gradient(circle at 100% 0, rgba(235,245,255,.28), transparent 45%),
+                radial-gradient(circle at 0 100%, rgba(235,245,255,.22), transparent 45%), radial-gradient(circle at 100% 100%, rgba(235,245,255,.22), transparent 45%); }
+  .card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 12px 14px; margin-top: 12px; }
+  .card h3 { font: 700 13px 'Barlow Condensed', Bahnschrift; letter-spacing: .1em; text-transform: uppercase; color: var(--bench); margin-bottom: 8px; }
+  .card .li { display: flex; justify-content: space-between; font: 500 14px Inter, 'Segoe UI'; padding: 4px 0; font-variant-numeric: tabular-nums; }
+  .card .li span { color: var(--text-secondary); }
+  .claim { display: flex; justify-content: space-between; align-items: center; font: 500 14px Inter, 'Segoe UI'; }
+  .claim a { color: var(--pitch); font-weight: 600; text-decoration: none; }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 26px; background: rgba(10,12,11,.88); backdrop-filter: blur(10px); border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; }
+  .cta { flex: 3; height: 52px; border-radius: 12px; background: var(--pitch); color: var(--on-pitch); font: 700 16px Inter, 'Segoe UI'; display: flex; align-items: center; justify-content: center; border: 0; }
+  .cta2 { flex: 1; height: 52px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-primary); font: 600 14px Inter, 'Segoe UI'; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .cta2.wide { flex: 1; }
+  .status-in { flex: 3; height: 52px; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border-strong); display: flex; flex-direction: column; justify-content: center; padding: 0 14px; }
+  .status-in b { font: 700 15px Inter, 'Segoe UI'; color: var(--pitch); }
+  .status-in span { font: 500 12px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .danger-ghost { flex: 1.3; height: 52px; border-radius: 12px; background: transparent; border: 1px solid #5b2525; color: #fca5a5; font: 600 14px Inter, 'Segoe UI'; display: flex; align-items: center; justify-content: center; }
+  .login-note { font: 500 12px Inter, 'Segoe UI'; color: var(--text-secondary); text-align: center; margin-top: 10px; }
+
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.62); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg-surface); border-top: 1px solid var(--border-strong); border-radius: 22px 22px 0 0; padding: 10px 18px 28px; }
+  .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--border-strong); margin: 0 auto 14px; }
+  .sheet h4 { font: 700 24px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; text-transform: uppercase; letter-spacing: .02em; margin-bottom: 4px; }
+  .sheet p { font: 400 14px Inter, 'Segoe UI'; color: var(--text-secondary); line-height: 1.45; margin-bottom: 14px; }
+  .fl { font: 600 12px Inter, 'Segoe UI'; color: var(--text-secondary); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .input { height: 48px; border-radius: 12px; background: var(--bg-base); border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font: 500 16px Inter, 'Segoe UI'; }
+  .input span { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips span { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); display: inline-flex; align-items: center; font: 600 13px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .chips span.on { background: #12301f; border-color: var(--pitch); color: var(--text-primary); }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; font: 500 14px Inter, 'Segoe UI'; line-height: 1.4; }
+  .box2 { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--pitch); background: var(--pitch); color: var(--on-pitch); display: flex; align-items: center; justify-content: center; font: 800 14px Inter; flex: none; }
+  .box2.off { background: transparent; border-color: var(--border-strong); }
+  .check a { color: var(--text-primary); text-decoration: underline; }
+  .btn { height: 52px; border-radius: 12px; background: var(--pitch); color: var(--on-pitch); font: 700 16px Inter, 'Segoe UI'; display: flex; align-items: center; justify-content: center; margin-top: 8px; }
+  .btn.sec { background: transparent; border: 1px solid var(--border-strong); color: var(--text-primary); font-weight: 600; }
+  .fine { font: 400 12px Inter, 'Segoe UI'; color: var(--text-muted); text-align: center; margin-top: 10px; line-height: 1.4; }
+  .up { display: flex; align-items: center; gap: 12px; background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .up .chip { margin: 0; }
+  .up b { font: 600 15px Inter, 'Segoe UI'; } .up small { display: block; font: 500 12px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .wa { background: #25d366; color: #052e16; }
+</style>
+
+<style>
+  .back { display:flex; align-items:center; gap:10px; height:56px; border-bottom:1px solid var(--border-subtle); margin:0 -16px 14px; padding:0 16px; }
+  .back b { font: 700 24px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; text-transform: uppercase; }
+  .back i { font-style:normal; font-size:22px; color: var(--text-secondary); }
+  .pill { background: var(--bg-surface); border:1px solid var(--border-subtle); border-radius:14px; padding:12px 14px; display:flex; gap:10px; align-items:flex-start; }
+  .pill .dot { margin-top:6px; flex:none; }
+  .pill b { font: 600 15px Inter, 'Segoe UI'; display:block; }
+  .pill span { font: 500 13px Inter, 'Segoe UI'; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .sect { font: 600 12px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing:.1em; text-transform:uppercase; color: var(--text-secondary); margin:18px 0 8px; }
+  .opt { border:1px solid var(--border-subtle); background: var(--bg-surface); border-radius:14px; padding:12px 14px; margin-bottom:8px; }
+  .opt.on { border-color: var(--pitch); background: var(--bg-elevated); }
+  .opt .t { display:flex; align-items:center; gap:10px; font: 600 15px Inter, 'Segoe UI'; }
+  .radio { width:18px; height:18px; border-radius:50%; border:2px solid var(--border-strong); flex:none; }
+  .opt.on .radio { border-color: var(--pitch); box-shadow: inset 0 0 0 3px var(--bg-elevated); background: var(--pitch); }
+  .opt .d { font: 400 13px Inter, 'Segoe UI'; color: var(--text-secondary); margin: 2px 0 0 28px; }
+  .opt .chips { margin: 10px 0 0 28px; }
+  .tune { background: var(--bg-surface); border:1px solid var(--border-subtle); border-radius:14px; }
+  .tune .r { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; font: 500 14px Inter, 'Segoe UI'; }
+  .tune .r + .r { border-top:1px solid var(--border-subtle); }
+  .step { display:flex; align-items:center; gap:12px; font: 700 16px Inter, 'Segoe UI'; font-variant-numeric: tabular-nums; }
+  .step span { width:34px; height:34px; border-radius:10px; border:1px solid var(--border-strong); display:flex; align-items:center; justify-content:center; color: var(--text-secondary); font-weight:600; }
+  .seg3 { display:flex; gap:4px; } .seg3 span { padding:6px 10px; border-radius:10px; border:1px solid var(--border-strong); font: 600 12px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .seg3 span.on { background:#12301f; border-color: var(--pitch); color: var(--text-primary); }
+  .warn { border:1px solid #5a4210; background:#1d1709; color:#f8d48a; border-radius:12px; padding:10px 12px; font: 500 13px Inter, 'Segoe UI'; line-height:1.4; margin-top:10px; }
+  .field { height:46px; border-radius:12px; background: var(--bg-surface); border:1px solid var(--border-strong); display:flex; align-items:center; justify-content:space-between; padding:0 14px; font: 500 15px Inter, 'Segoe UI'; margin-bottom:8px; font-variant-numeric: tabular-nums; }
+  .field small { color: var(--text-muted); font-size: 12px; }
+  .msg { background:#0b1a12; border:1px solid #1f3a2a; border-radius:12px; padding:10px 12px; font: 400 13px Inter, 'Segoe UI'; color:#d7e3dc; line-height:1.5; margin-bottom:12px; white-space:pre-line; }
+</style>
+</head><body>
+<h1 class="page">RIVAL Fase 1 · Maqueta 3 de 4 · Armar partido</h1>
+<p class="page">Se llega desde la reserva confirmada o desde RIVAL → "Armar un partido". Sin "Partido de Mi Club" en este sprint.</p>
+<div class="row">
+
+<div class="col">
+  <div class="label">A · Con turno reservado<small>Complejo, cancha, día, hora y formato salen de la reserva. Si ya tiene un Fijo de ese día, abre con ese Fijo elegido. El nombre del Fijo se arma solo.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Armar partido</b></div>
+    <div class="pill"><i class="dot"></i><div><b>Complejo Norte · Cancha 2 · F5</b><span>Martes 15 dic · 21:00 · Turno reservado</span></div></div>
+    <div class="sect">¿Qué partido es?</div>
+    <div class="opt"><div class="t"><i class="radio"></i>Partido suelto</div><div class="d">Una sola fecha.</div></div>
+    <div class="opt on"><div class="t"><i class="radio"></i>Un Fijo</div><div class="d">El mismo grupo todas las semanas.</div>
+      <div class="chips"><span class="on">✓ Martes 21:00 · Complejo Norte</span><span>+ Nuevo</span></div></div>
+    <div class="sect">Ajuste rápido</div>
+    <div class="tune">
+      <div class="r">En cancha<div class="step"><span>−</span>10<span>+</span></div></div>
+      <div class="r">Tu lugar<div class="seg3"><span class="on">Jugador</span><span>Arquero</span><span>No juego</span></div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Crear partido y pasar el link</div></div></div>
+</div>
+
+<div class="col">
+  <div class="label">B · Sin turno reservado<small>Para el grupo que reserva por WhatsApp con el encargado. Elige complejo, día, hora y formato. Sirve para juntar los "Voy"; queda marcado como "sin turno vinculado".</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Armar partido</b></div>
+    <div class="field">Complejo Norte <small>Cambiar</small></div>
+    <div class="field">Martes 15 dic · 21:00 <small>Día y hora</small></div>
+    <div class="field">Fútbol 5 <small>Formato</small></div>
+    <div class="warn">Sin turno reservado en TurnoGol: sirve para juntar los "Voy". Reservalo con el complejo como siempre.</div>
+    <div class="sect">¿Qué partido es?</div>
+    <div class="opt on"><div class="t"><i class="radio"></i>Partido suelto</div><div class="d">Una sola fecha.</div></div>
+    <div class="opt"><div class="t"><i class="radio"></i>Un Fijo</div><div class="d">El mismo grupo todas las semanas.</div></div>
+    <div class="tune" style="margin-top:10px">
+      <div class="r">En cancha<div class="step"><span>−</span>10<span>+</span></div></div>
+      <div class="r">Tu lugar<div class="seg3"><span class="on">Jugador</span><span>Arquero</span><span>No juego</span></div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Crear partido y pasar el link</div></div></div>
+</div>
+
+<div class="col">
+  <div class="label">C · Recién creado<small>Cae directo en La cancha con esta hoja. El botón abre WhatsApp con el mensaje armado (sin precios). Al volver, ya está parado en su partido, 1/10.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="pitch" style="height:300px;margin-top:16px"><div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div></div>
+  </div><div class="dim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <h4>¡Partido armado!</h4>
+      <p>Pasale el link al grupo: confirman con un toque y el banco se arma solo.</p>
+      <div class="msg">⚽ *Martes 21:00 · Complejo Norte*
+📍 Complejo Norte · Cancha 2 (F5)
+🗓️ Martes 15/12 · 21:00
+Ya estamos 1/10. Confirmá con "Voy" acá:
+turnogol.app/rival/p/K7M2…</div>
+      <div class="btn wa">Pasar al grupo por WhatsApp</div>
+      <div class="btn sec">Copiar link</div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

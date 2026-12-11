@@ -90,7 +90,12 @@ const OPEN_READ_DECLARADA = ['reviews']
  * grilla de aislamiento (no hay contexto con el que leerlas) y el caso 0.2 exige
  * `SIN PERMISOS` para cada una, así que sacarlas de la grilla no las deja sin medir.
  */
-const SISTEMA_CON_TENANT_DECLARADA = ['tenant_handoffs']
+const SISTEMA_CON_TENANT_DECLARADA = [
+  // RIVAL Fase 1 (migr. 130): la app llega solo por funciones rival_md_*.
+  'rival_fijos',
+  'rival_matchdays',
+  'tenant_handoffs',
+]
 const TENANT_SCOPED_DECLARADA = [
   'abonados',
   'analytics_events',
@@ -568,6 +573,10 @@ describe('0. controles', () => {
     expect(actual['rival_alert_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
     // Ídem el dedupe de los recordatorios al jugador (migr. 114).
     expect(actual['player_reminder_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
+    // RIVAL Fase 1 (migr. 130), las que no tienen `tenant_id`: solo por funciones.
+    for (const t of ['rival_fijo_members', 'rival_matchday_entries', 'rival_player_cards']) {
+      expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)
+    }
     // Las del sistema con `tenant_id` (links de entrega, migr. 128): solo el worker.
     for (const t of SISTEMA_CON_TENANT_DECLARADA) {
       expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)

@@ -409,12 +409,12 @@ function Horario({
                 {h}
               </button>
             ))
-          : CLOSE_HOURS.map((h) => (
+          : CLOSE_HOURS.filter((h) => h !== open).map((h) => (
               <button
                 key={h}
                 type="button"
                 className="xp-btn xp-btn--num"
-                aria-label={h === 0 ? 'Hasta las 12 de la noche' : `Hasta las ${h}`}
+                aria-label={h === 0 ? 'Hasta las 00, medianoche' : `Hasta las ${h}`}
                 onClick={() => pickClose(h)}
               >
                 {String(h).padStart(2, '0')}
@@ -720,8 +720,8 @@ export function Experience() {
   }
   // Un evento por pantalla vista: muestra en qué paso se va la gente. Nunca manda el nombre.
   useEffect(() => {
-    if (ready) track('experiencia_paso', { paso: step })
-  }, [ready, step])
+    if (ready && (picked !== null || step === 'entrada')) track('experiencia_paso', { paso: step })
+  }, [ready, step, picked])
   const save = (patch: LeadDraft) => {
     patchLeadDraft(patch)
     go(nextStep(step))
@@ -771,7 +771,7 @@ export function Experience() {
               <Nombre
                 draft={draft}
                 onDone={(name) => save({ name })}
-                onSkip={() => save({ nameSkipped: true })}
+                onSkip={() => save({ name: undefined, nameSkipped: true })}
               />
             )}
             {step === 'noche' && <Noche draft={draft} onDone={() => save({ nightSeen: true })} />}

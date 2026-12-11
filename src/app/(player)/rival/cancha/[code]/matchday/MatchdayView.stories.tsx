@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { MatchdayPublic, MatchdayRosterEntry } from '@/modules/rival/matchday.types'
-import type { JoinMatchdayAction } from '../../../matchday-actions'
+import type {
+  AddGuestAction,
+  ClaimGuestAction,
+  JoinMatchdayAction,
+  RemoveGuestAction,
+} from '../../../matchday-actions'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { MatchdayView } from './MatchdayView'
 
@@ -44,6 +49,11 @@ function entry(name: string, extra: Partial<MatchdayRosterEntry> = {}): Matchday
     guestRelation: null,
     hostName: null,
     isMe: false,
+    isMyGuest: false,
+    claimed: false,
+    canRemove: false,
+    canRevert: false,
+    canClaim: false,
     ...extra,
   }
 }
@@ -74,6 +84,7 @@ const meta = {
       '⚽ *Martes 21:00 · Complejo Norte*\n📍 Complejo Norte · Cancha 2 (F5)\nYa estamos 8/10. Confirmá con "Voy" acá:\nhttps://turnogol.app/rival/p/K7M2PQRSTVWX',
     justCreated: false,
     autoJoinRole: null,
+    autoClaim: false,
     intentParam: 'rival_intent',
     nicknameDefault: 'Nico',
     entryGates: {
@@ -85,6 +96,11 @@ const meta = {
       goalkeeper: (
         <button type="button" className="rs-ghost">
           Arquero
+        </button>
+      ),
+      claim: (
+        <button type="button" className="rs-link">
+          Reclamar mi lugar
         </button>
       ),
     },
@@ -100,6 +116,11 @@ const meta = {
     })),
     leaveAction: fn(async () => ({ ...ok, promoted: [], startersCount: 7, maxStarters: 10 })),
     cancelAction: fn(async () => ok),
+    addGuestAction: fn<AddGuestAction>(async () => ({ ...ok, status: 'starter' })),
+    removeGuestAction: fn<RemoveGuestAction>(async () => ({ ...ok, promoted: [] })),
+    revertGuestClaimAction: fn(async () => ({ ...ok, promoted: [] })),
+    claimGuestAction: fn<ClaimGuestAction>(async () => ({ ...ok, status: 'starter' })),
+    acceptCardAndClaimAction: fn(async () => ({ ...ok, status: 'starter' as const })),
   },
   decorators: [
     (Story) => (
@@ -123,6 +144,8 @@ export const SinSesion: Story = {
     await expect(c.getAllByRole('listitem', { name: 'Lugar libre' })).toHaveLength(2)
     await expect(c.queryByText('Lucho')).not.toBeInTheDocument()
     await expect(c.getByRole('button', { name: 'Voy · Jugador' })).toBeVisible()
+    await expect(c.getByText('¿Te anotaron como invitado?')).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Reclamar mi lugar' })).toBeVisible()
   },
 }
 
@@ -140,7 +163,9 @@ export const AnotadoOrganizador: Story = {
     await expect(c.getByText('Familiar de Nico')).toBeVisible()
     await expect(c.getByText('✓ Vas · Jugador')).toBeVisible()
     await expect(c.getByRole('button', { name: 'Cancelar partido' })).toBeVisible()
-    await expect(c.queryByRole('button', { name: /Invitado/ })).not.toBeInTheDocument()
+    await expect(c.getByRole('button', { name: '+ Invitado' })).toBeVisible()
+    // Anotado: no se ofrece reclamar un lugar de invitado.
+    await expect(c.queryByText('¿Te anotaron como invitado?')).not.toBeInTheDocument()
   },
 }
 
@@ -291,5 +316,165 @@ export const CancelarArrancaEnVolver: Story = {
     await userEvent.click(d.getByRole('button', { name: 'Volver' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await expect(args.cancelAction).not.toHaveBeenCalled()
+  },
+}
+
+const rahul = entry('Rahul', {
+  origin: 'guest',
+  guestRelation: 'family',
+  hostName: 'Nico',
+  isMyGuest: true,
+  canRemove: true,
+})
+const tincho = entry('Tincho', {
+  origin: 'guest',
+  guestRelation: 'friend',
+  hostName: 'Nico',
+  isMyGuest: true,
+  claimed: true,
+  canRevert: true,
+})
+const meIn = entry('Nico', { isMe: true })
+
+/** "+ Invitado": nombre, vínculo y puesto. La línea de abajo es la declaración (sin casilla). */
+export const AnotarInvitado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: [meIn, ...starters8.slice(2)],
+    match: { ...base, myStatus: 'starter', myRole: 'field' },
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '+ Invitado' }))
+    const dialog = await screen.findByRole('dialog')
+    const d = within(dialog)
+    await expect(d.getByRole('heading', { name: 'Anotar a un invitado' })).toBeInTheDocument()
+    await userEvent.type(d.getByLabelText('Nombre o apodo'), 'Rahul')
+    await userEvent.click(d.getByRole('button', { name: 'Familiar' }))
+    await expect(
+      d.getByText(
+        /Al anotarlo confirmás que es mayor de 18 y que sabe\. Se ve como "Rahul · Familiar de Nico"/,
+      ),
+    ).toBeInTheDocument()
+    await expect(d.queryByRole('checkbox')).not.toBeInTheDocument()
+    await userEvent.click(d.getByRole('button', { name: 'Anotarlo' }))
+    await waitFor(() =>
+      expect(args.addGuestAction).toHaveBeenCalledWith('K7M2PQRSTVWX', {
+        name: 'Rahul',
+        relation: 'family',
+        role: 'field',
+      }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  },
+}
+
+/** Con 3 invitados anotados no aparece "+ Invitado". */
+export const TopeDeInvitados: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: [
+      meIn,
+      rahul,
+      tincho,
+      entry('Fede', { origin: 'guest', hostName: 'Nico', isMyGuest: true, canRemove: true }),
+    ],
+    match: { ...base, startersCount: 4, myStatus: 'starter', myRole: 'field' },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('heading', { name: 'Invitados' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: '+ Invitado' })).not.toBeInTheDocument()
+  },
+}
+
+/** Sacar a mi invitado: confirma con el foco en "Volver" y avisa quién subió del banco. */
+export const SacarInvitado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: [meIn, rahul, tincho],
+    match: { ...base, startersCount: 3, myStatus: 'starter', myRole: 'field' },
+    removeGuestAction: fn<RemoveGuestAction>(async () => ({ ...ok, promoted: ['Juampi'] })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Entró con su cuenta')).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Volver a invitado' })).toBeVisible()
+    await userEvent.click(c.getByRole('button', { name: 'Sacar' }))
+    const dialog = await screen.findByRole('dialog')
+    const d = within(dialog)
+    await expect(
+      d.getByRole('heading', { name: '¿Sacar a Rahul del partido?' }),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(d.getByRole('button', { name: 'Volver' })).toHaveFocus())
+    await userEvent.click(d.getByRole('button', { name: 'Sí, sacar a Rahul' }))
+    await waitFor(() =>
+      expect(args.removeGuestAction).toHaveBeenCalledWith('K7M2PQRSTVWX', rahul.entryId),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-rs-notice]')).toHaveTextContent(
+        'Subió Juampi del banco.',
+      ),
+    )
+  },
+}
+
+/** Me anotaron como invitado y entro con mi cuenta: elijo mi nombre y confirmo. */
+export const ReclamarMiLugar: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: [
+      entry('Nico'),
+      entry('Rahul', {
+        origin: 'guest',
+        guestRelation: 'family',
+        hostName: 'Nico',
+        canClaim: true,
+      }),
+    ],
+    match: { ...base, startersCount: 2 },
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Reclamar mi lugar' }))
+    const list = await screen.findByRole('dialog')
+    await userEvent.click(within(list).getByRole('button', { name: /Rahul/ }))
+    const title = await screen.findByRole('heading', { name: '¿Sos Rahul, familiar de Nico?' })
+    const d = within(title.closest('[role="dialog"]') as HTMLElement)
+    await userEvent.click(d.getByRole('button', { name: 'Sí, reclamar mi lugar' }))
+    await waitFor(() => expect(args.claimGuestAction).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  },
+}
+
+/** Vuelta del login con "Reclamar mi lugar": la elección se abre sola. */
+export const VueltaDelLoginReclama: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    autoClaim: true,
+    roster: [
+      entry('Nico'),
+      entry('Rahul', {
+        origin: 'guest',
+        guestRelation: 'friend',
+        hostName: 'Nico',
+        canClaim: true,
+      }),
+    ],
+    match: { ...base, startersCount: 2 },
+  },
+  beforeEach: () => {
+    window.sessionStorage.removeItem('tg-rival-md-auto-claim:K7M2PQRSTVWX')
+  },
+  play: async ({ args }) => {
+    const dialog = await screen.findByRole('dialog')
+    await expect(
+      within(dialog).getByRole('heading', { name: '¿Te anotaron como invitado?' }),
+    ).toBeInTheDocument()
+    await expect(args.joinAction).not.toHaveBeenCalled()
   },
 }

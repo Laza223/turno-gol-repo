@@ -1,0 +1,357 @@
+'use client'
+
+import { unstable_rethrow } from 'next/navigation'
+import { useId, useRef, useState, useTransition } from 'react'
+import { entrySubLabel, GUEST_RELATION_LABEL } from '@/modules/rival/matchday-display'
+import {
+  GUEST_RELATIONS,
+  type GuestRelation,
+  type MatchdayRole,
+} from '@/modules/rival/matchday.schema'
+import type { MatchdayRosterEntry } from '@/modules/rival/matchday.types'
+import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { StadiumSheet } from '../../../stadium/StadiumSheet'
+
+const MAX_NAME = 18
+
+/** "Familiar de Nico" → "familiar de Nico": el apodo del anfitrión no se toca. */
+const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('es-AR') + s.slice(1)
+
+type SheetResult = { error: string; field?: string } | null
+
+/** Corre la acción de una hoja y deja el error pintado con los controles ya habilitados. */
+function useSheetAction() {
+  const [error, setError] = useState<{ error: string; field?: string } | null>(null)
+  const [pending, startTransition] = useTransition()
+  function run(fn: () => Promise<SheetResult>) {
+    setError(null)
+    startTransition(async () => {
+      try {
+        const res = await fn()
+        if (res) startTransition(() => setError(res))
+      } catch (err) {
+        unstable_rethrow(err)
+        startTransition(() => setError({ error: RIVAL_OFFLINE_MESSAGE }))
+      }
+    })
+  }
+  return { error, setError, pending, run }
+}
+
+/**
+ * Anotar a un invitado (maqueta 2B): el amigo sin cuenta, como en la lista de WhatsApp. Sin
+ * casilla: la línea debajo del botón es la declaración de quien lo anota (mayor de 18 y avisado).
+ */
+export function AddGuestSheet({
+  open,
+  onOpenChange,
+  hostName,
+  goalkeeperFull,
+  onSubmit,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Mi apodo: "Rahul · Familiar de Nico". */
+  hostName: string
+  /** Con dos arqueros titulares y lugar en la cancha, no se puede anotar otro arquero. */
+  goalkeeperFull: boolean
+  onSubmit: (input: {
+    name: string
+    relation: GuestRelation
+    role: MatchdayRole
+  }) => Promise<SheetResult>
+}) {
+  const ids = useId()
+  const [name, setName] = useState('')
+  const [relation, setRelation] = useState<GuestRelation>('friend')
+  const [role, setRole] = useState<MatchdayRole>('field')
+  const { error, setError, pending, run } = useSheetAction()
+
+  function reset() {
+    setName('')
+    setRelation('friend')
+    setRole('field')
+    setError(null)
+  }
+
+  const shownName = name.trim() || 'Rahul'
+  const nameError = error && (error.field === 'name' || !error.field) ? error : null
+
+  return (
+    <StadiumSheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) reset()
+        onOpenChange(next)
+      }}
+      title="Anotar a un invitado"
+      description="Para el amigo que no tiene cuenta. Si después entra con la suya, reclama este lugar."
+    >
+      <form
+        className="rs-stack"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          run(async () => {
+            const res = await onSubmit({ name, relation, role })
+            if (!res) reset()
+            return res
+          })
+        }}
+      >
+        <div className="rs-field">
+          <div className="flex items-baseline justify-between">
+            <label htmlFor={`${ids}-name`}>Nombre o apodo</label>
+            <span className="rs-label" aria-hidden="true">
+              {name.length}/{MAX_NAME}
+            </span>
+          </div>
+          <input
+            id={`${ids}-name`}
+            className="rs-input"
+            value={name}
+            maxLength={MAX_NAME}
+            autoComplete="off"
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? `${ids}-error` : undefined}
+          />
+        </div>
+        <div>
+          <span id={`${ids}-rel`} className="rs-label">
+            Es tu…
+          </span>
+          <div className="rs-chips" role="group" aria-labelledby={`${ids}-rel`}>
+            {GUEST_RELATIONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className="rs-pill"
+                aria-pressed={relation === r}
+                onClick={() => setRelation(r)}
+              >
+                {GUEST_RELATION_LABEL[r]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <span id={`${ids}-role`} className="rs-label">
+            Juega de
+          </span>
+          <div className="rs-chips" role="group" aria-labelledby={`${ids}-role`}>
+            <button
+              type="button"
+              className="rs-pill"
+              aria-pressed={role === 'field'}
+              onClick={() => setRole('field')}
+            >
+              Jugador
+            </button>
+            <button
+              type="button"
+              className="rs-pill"
+              aria-pressed={role === 'goalkeeper'}
+              disabled={goalkeeperFull}
+              onClick={() => setRole('goalkeeper')}
+            >
+              {goalkeeperFull ? 'Arquero · 2/2' : 'Arquero'}
+            </button>
+          </div>
+        </div>
+        {error ? (
+          <p id={`${ids}-error`} role="alert" className="rs-error">
+            {error.error}
+          </p>
+        ) : null}
+        <button type="submit" className="rs-cta" disabled={pending} aria-busy={pending}>
+          {pending ? 'Anotando…' : 'Anotarlo'}
+        </button>
+        <p className="rs-legal">
+          Al anotarlo confirmás que es mayor de 18 y que sabe. Se ve como &quot;{shownName} ·{' '}
+          {GUEST_RELATION_LABEL[relation]} de {hostName}&quot;.
+        </p>
+      </form>
+    </StadiumSheet>
+  )
+}
+
+/**
+ * "Reclamar mi lugar": me anotaron como invitado y entro con mi cuenta. Primero elijo cuál de los
+ * invitados soy y confirmo en un toque ("¿Sos Rahul, familiar de Nico?"). Me quedo con esa misma
+ * ficha: el lugar, el orden en el banco y el puesto.
+ */
+export function ClaimSheet({
+  open,
+  onOpenChange,
+  guests,
+  onClaim,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Los invitados sin reclamar que puedo reclamar (`canClaim`). */
+  guests: MatchdayRosterEntry[]
+  onClaim: (entryId: string) => Promise<SheetResult>
+}) {
+  const [picked, setPicked] = useState<MatchdayRosterEntry | null>(null)
+  const { error, setError, pending, run } = useSheetAction()
+  const backRef = useRef<HTMLButtonElement>(null)
+
+  function close(next: boolean) {
+    if (!next) {
+      setPicked(null)
+      setError(null)
+    }
+    onOpenChange(next)
+  }
+
+  if (picked) {
+    const sub = entrySubLabel(picked)
+    return (
+      <StadiumSheet
+        open={open}
+        onOpenChange={close}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          backRef.current?.focus()
+        }}
+        title={`¿Sos ${picked.displayName}${sub ? `, ${lowerFirst(sub)}` : ''}?`}
+        description="Te quedás con su lugar en el partido. Entrás con tu cuenta y dejás de figurar como invitado."
+      >
+        {error ? (
+          <p role="alert" className="rs-error">
+            {error.error}
+          </p>
+        ) : null}
+        <div className="rs-stack">
+          <button
+            type="button"
+            className="rs-cta"
+            disabled={pending}
+            aria-busy={pending}
+            onClick={() => run(() => onClaim(picked.entryId))}
+          >
+            {pending ? 'Reclamando…' : 'Sí, reclamar mi lugar'}
+          </button>
+          <button
+            ref={backRef}
+            type="button"
+            className="rs-ghost"
+            onClick={() => {
+              setPicked(null)
+              setError(null)
+            }}
+          >
+            No soy yo
+          </button>
+        </div>
+      </StadiumSheet>
+    )
+  }
+
+  return (
+    <StadiumSheet
+      open={open}
+      onOpenChange={close}
+      title="¿Te anotaron como invitado?"
+      description={
+        guests.length > 0
+          ? 'Elegí tu nombre y te quedás con ese lugar.'
+          : 'En este partido no hay invitados para reclamar. Si vas, anotate con "Voy".'
+      }
+    >
+      <div className="rs-stack">
+        {guests.map((g) => {
+          const sub = entrySubLabel(g)
+          return (
+            <button
+              key={g.entryId}
+              type="button"
+              className="rs-option"
+              onClick={() => setPicked(g)}
+            >
+              <b>{g.displayName}</b>
+              <small>
+                {[sub, g.status === 'bench' ? `En el banco, ${g.benchPosition}º` : 'En cancha']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </button>
+          )
+        })}
+        <button type="button" className="rs-ghost" onClick={() => close(false)}>
+          Volver
+        </button>
+      </div>
+    </StadiumSheet>
+  )
+}
+
+/** Confirmación de sacar a un invitado o de revertir un reclamo. */
+export function GuestChangeSheet({
+  open,
+  onOpenChange,
+  entry,
+  kind,
+  onConfirm,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  entry: MatchdayRosterEntry
+  kind: 'remove' | 'revert'
+  onConfirm: () => Promise<SheetResult>
+}) {
+  const { error, setError, pending, run } = useSheetAction()
+  const backRef = useRef<HTMLButtonElement>(null)
+  const name = entry.displayName
+  return (
+    <StadiumSheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setError(null)
+        onOpenChange(next)
+      }}
+      onOpenAutoFocus={(e) => {
+        e.preventDefault()
+        backRef.current?.focus()
+      }}
+      title={kind === 'remove' ? `¿Sacar a ${name} del partido?` : `¿Volver a ${name} a invitado?`}
+      description={
+        kind === 'remove'
+          ? 'Su lugar queda libre. Si hay alguien en el banco, sube solo.'
+          : 'Es por si reclamó un lugar que no era suyo. La ficha vuelve a ser un invitado sin cuenta. Si quien lo anotó ya no está en el partido, el lugar queda libre.'
+      }
+    >
+      {error ? (
+        <p role="alert" className="rs-error">
+          {error.error}
+        </p>
+      ) : null}
+      <div className="rs-stack">
+        <button
+          type="button"
+          className="rs-ghost rs-ghost--danger"
+          disabled={pending}
+          aria-busy={pending}
+          onClick={() => run(onConfirm)}
+        >
+          {pending
+            ? kind === 'remove'
+              ? 'Sacando…'
+              : 'Revirtiendo…'
+            : kind === 'remove'
+              ? `Sí, sacar a ${name}`
+              : 'Sí, volver a invitado'}
+        </button>
+        <button
+          ref={backRef}
+          type="button"
+          className="rs-ghost"
+          onClick={() => onOpenChange(false)}
+        >
+          Volver
+        </button>
+      </div>
+    </StadiumSheet>
+  )
+}

@@ -182,7 +182,7 @@ export function BenchCard({
                 {e.benchPosition}. {e.displayName}
               </b>
               <span>
-                {[e.role === 'goalkeeper' ? 'Arquero' : 'Jugador', e.isMe ? 'Vos' : null]
+                {[e.role === 'goalkeeper' ? 'Arquero' : 'Jugador', entrySubLabel(e)]
                   .filter(Boolean)
                   .join(' · ')}
               </span>
@@ -190,6 +190,57 @@ export function BenchCard({
           ))}
         </ol>
       )}
+    </section>
+  )
+}
+
+/**
+ * Los invitados sobre los que puedo hacer algo: los que anoté yo o, si gestiono el partido, todos.
+ * Sin reclamar se pueden sacar; reclamados, volver a invitado (por si alguien eligió mal).
+ */
+export function GuestsCard({
+  guests,
+  onRemove,
+  onRevert,
+}: {
+  guests: MatchdayRosterEntry[]
+  onRemove: (entry: MatchdayRosterEntry) => void
+  onRevert: (entry: MatchdayRosterEntry) => void
+}) {
+  if (guests.length === 0) return null
+  return (
+    <section className="rs-card" aria-labelledby="rs-guests-title">
+      <h2 id="rs-guests-title">Invitados</h2>
+      <ul>
+        {guests.map((e) => (
+          <li key={e.entryId} className="rs-row rs-row--action">
+            <div className="min-w-0">
+              <b className="block truncate font-medium">{e.displayName}</b>
+              <span>
+                {[
+                  e.claimed ? 'Entró con su cuenta' : entrySubLabel(e),
+                  e.status === 'bench' ? 'En el banco' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </div>
+            {e.canRevert ? (
+              <button type="button" className="rs-ghost" onClick={() => onRevert(e)}>
+                Volver a invitado
+              </button>
+            ) : e.canRemove ? (
+              <button
+                type="button"
+                className="rs-ghost rs-ghost--danger"
+                onClick={() => onRemove(e)}
+              >
+                Sacar
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

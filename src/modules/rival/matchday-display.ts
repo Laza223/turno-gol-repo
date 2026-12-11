@@ -65,7 +65,10 @@ export function quotaLabel(m: Pick<MatchdayPublic, 'startersCount' | 'maxStarter
   return `${m.startersCount}/${m.maxStarters} en cancha · ${tail}`
 }
 
-const RELATION: Record<NonNullable<MatchdayRosterEntry['guestRelation']>, string> = {
+export const GUEST_RELATION_LABEL: Record<
+  NonNullable<MatchdayRosterEntry['guestRelation']>,
+  string
+> = {
   friend: 'Amigo',
   family: 'Familiar',
   teammate: 'Compañero',
@@ -78,7 +81,7 @@ export function entrySubLabel(
 ): string | null {
   if (e.isMe) return 'Vos'
   if (e.origin === 'guest') {
-    const rel = RELATION[e.guestRelation ?? 'guest']
+    const rel = GUEST_RELATION_LABEL[e.guestRelation ?? 'guest']
     return e.hostName ? `${rel} de ${e.hostName}` : rel
   }
   return null

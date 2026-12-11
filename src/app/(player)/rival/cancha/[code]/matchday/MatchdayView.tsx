@@ -12,24 +12,34 @@ import {
 } from '@/modules/rival/matchday-display'
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
 import { buildPromotedMessage } from '@/modules/rival/matchday-share'
-import type { MatchdayRole } from '@/modules/rival/matchday.schema'
+import { MAX_GUESTS_PER_HOST, type MatchdayRole } from '@/modules/rival/matchday.schema'
 import type { MatchdayPublic, MatchdayRosterEntry } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type {
+  AcceptCardAndClaimAction,
   AcceptCardAndJoinAction,
+  AddGuestAction,
   CancelMatchdayAction,
+  ClaimGuestAction,
   JoinMatchdayAction,
   LeaveMatchdayAction,
+  RemoveGuestAction,
+  RevertGuestClaimAction,
 } from '../../../matchday-actions'
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
 import { dropUrlParam } from '../../../p/[code]/drop-url-param'
-import { anonStarters, BenchCard, Pitch, StartersList } from './MatchdayRoster'
+import { AddGuestSheet, ClaimSheet, GuestChangeSheet } from './GuestSheets'
+import { anonStarters, BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
 import { CancelSheet, PromotedSheet, ShareSheet } from './MatchdaySheets'
 
 const AUTO_JOIN_PREFIX = 'tg-rival-md-auto-join:'
+const AUTO_CLAIM_PREFIX = 'tg-rival-md-auto-claim:'
 
-/** Los "Voy" del que no tiene sesión: el ingreso de RIVAL, armado en el servidor. */
-type MatchdayEntryGates = { field: ReactNode; goalkeeper: ReactNode | null }
+/** Los "Voy" y "Reclamar mi lugar" del que no tiene sesión: el ingreso de RIVAL, del servidor. */
+type MatchdayEntryGates = { field: ReactNode; goalkeeper: ReactNode | null; claim: ReactNode }
+
+/** Lo que estaba por hacer cuando la base pidió el apodo. */
+type PendingCard = { kind: 'join'; role: MatchdayRole } | { kind: 'claim'; entryId: string }
 
 type Props = {
   match: MatchdayPublic
@@ -44,6 +54,8 @@ type Props = {
   justCreated: boolean
   /** Vuelta del login con "Voy" firmado: el rol que tocó. `null` = visita normal. */
   autoJoinRole: MatchdayRole | null
+  /** Vuelta del login con "Reclamar mi lugar" firmado: abre la elección de invitado. */
+  autoClaim: boolean
   /** Param del intento en la URL (`RIVAL_INTENT_PARAM`): se saca al entrar. */
   intentParam: string
   nicknameDefault: string
@@ -53,6 +65,11 @@ type Props = {
   acceptCardAndJoinAction: AcceptCardAndJoinAction
   leaveAction: LeaveMatchdayAction
   cancelAction: CancelMatchdayAction
+  addGuestAction: AddGuestAction
+  removeGuestAction: RemoveGuestAction
+  revertGuestClaimAction: RevertGuestClaimAction
+  claimGuestAction: ClaimGuestAction
+  acceptCardAndClaimAction: AcceptCardAndClaimAction
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -70,11 +87,19 @@ export function MatchdayView(props: Props) {
   const [animateLights, setAnimateLights] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startAction] = useTransition()
-  const [nicknameRole, setNicknameRole] = useState<MatchdayRole | null>(null)
+  const [pendingCard, setPendingCard] = useState<PendingCard | null>(null)
+  const [guestOpen, setGuestOpen] = useState(false)
+  const [claimOpen, setClaimOpen] = useState(false)
+  const [change, setChange] = useState<{
+    entry: MatchdayRosterEntry
+    kind: 'remove' | 'revert'
+  } | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [shareOpen, setShareOpen] = useState(props.justCreated)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [promoted, setPromoted] = useState<Promoted | null>(null)
   const autoStarted = useRef(false)
+  const autoClaimStarted = useRef(false)
 
   const full = match.startersCount >= match.maxStarters
   const past = match.startsAt.getTime() <= now.getTime()
@@ -104,8 +129,9 @@ export function MatchdayView(props: Props) {
         }
         const fail = res
         startTransition(() => {
-          if ('code' in fail && fail.code === 'welcome_required') setNicknameRole(role)
-          else setError(fail.error)
+          if ('code' in fail && fail.code === 'welcome_required') {
+            setPendingCard({ kind: 'join', role })
+          } else setError(fail.error)
         })
       } catch (err) {
         unstable_rethrow(err)
@@ -137,6 +163,37 @@ export function MatchdayView(props: Props) {
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar: es la vuelta del login
   }, [])
+
+  // Vuelta del login con "Reclamar mi lugar": abre la elección UNA vez (mismo guard que el Voy).
+  useEffect(() => {
+    if (!props.autoClaim || !signedIn || autoClaimStarted.current) return
+    autoClaimStarted.current = true
+    const key = `${AUTO_CLAIM_PREFIX}${code}`
+    try {
+      if (window.sessionStorage.getItem(key) !== null) return
+      window.sessionStorage.setItem(key, '1')
+    } catch {
+      // Sin sessionStorage: queda el guard del ref.
+    }
+    if (match.myStatus || !canJoin) return
+    setClaimOpen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar: es la vuelta del login
+  }, [])
+
+  /** Reclamar: si la base pide el apodo, cierra la elección y abre la hoja de apodo. */
+  async function claim(entryId: string): Promise<{ error: string } | null> {
+    const res = await props.claimGuestAction(code, entryId)
+    if (res.success) {
+      setClaimOpen(false)
+      return null
+    }
+    if ('code' in res && res.code === 'welcome_required') {
+      setClaimOpen(false)
+      setPendingCard({ kind: 'claim', entryId })
+      return null
+    }
+    return { error: res.error }
+  }
 
   function leave() {
     setError(null)
@@ -170,6 +227,43 @@ export function MatchdayView(props: Props) {
     setCancelOpen(false)
     return null
   }
+
+  async function addGuest(input: Parameters<AddGuestAction>[1]) {
+    const res = await props.addGuestAction(code, input)
+    if (!res.success)
+      return { error: res.error, ...('field' in res && res.field ? { field: res.field } : {}) }
+    setGuestOpen(false)
+    setNotice(
+      res.status === 'bench'
+        ? `${input.name.trim()} quedó en el banco. Si alguien se baja, sube solo.`
+        : null,
+    )
+    return null
+  }
+
+  async function confirmChange(): Promise<{ error: string } | null> {
+    if (!change) return null
+    const run = change.kind === 'remove' ? props.removeGuestAction : props.revertGuestClaimAction
+    const res = await run(code, change.entry.entryId)
+    if (!res.success) return { error: res.error }
+    setChange(null)
+    const up = res.promoted
+    setNotice(
+      up.length === 0
+        ? null
+        : up.length === 1
+          ? `Subió ${up[0]} del banco.`
+          : `Subieron ${up.slice(0, -1).join(', ')} y ${up.at(-1)} del banco.`,
+    )
+    return null
+  }
+
+  const me = roster.find((r) => r.isMe)
+  const myGuests = roster.filter((r) => r.isMyGuest).length
+  const canAddGuest = canJoin && match.myStatus !== null && myGuests < MAX_GUESTS_PER_HOST
+  const manageableGuests = roster.filter((r) => r.canRemove || r.canRevert)
+  const claimable = roster.filter((r) => r.canClaim)
+  const canClaim = canJoin && match.myStatus === null
 
   const starters = roster.filter((r) => r.status === 'starter')
   const bench = roster.filter((r) => r.status === 'bench')
@@ -222,15 +316,22 @@ export function MatchdayView(props: Props) {
         </p>
       ) : null}
 
-      {match.canManage && open ? (
-        <div className="mt-3 flex">
-          <button
-            type="button"
-            className="rs-ghost rs-ghost--danger flex-1"
-            onClick={() => setCancelOpen(true)}
-          >
-            Cancelar partido
-          </button>
+      {canAddGuest || (match.canManage && open) ? (
+        <div className="mt-3 flex gap-2">
+          {canAddGuest ? (
+            <button type="button" className="rs-ghost flex-1" onClick={() => setGuestOpen(true)}>
+              + Invitado
+            </button>
+          ) : null}
+          {match.canManage && open ? (
+            <button
+              type="button"
+              className="rs-ghost rs-ghost--danger flex-1"
+              onClick={() => setCancelOpen(true)}
+            >
+              Cancelar partido
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -264,6 +365,30 @@ export function MatchdayView(props: Props) {
         />
       )}
       <BenchCard bench={bench} anonCount={signedIn ? null : match.benchCount} />
+      {open ? (
+        <GuestsCard
+          guests={manageableGuests}
+          onRemove={(entry) => setChange({ entry, kind: 'remove' })}
+          onRevert={(entry) => setChange({ entry, kind: 'revert' })}
+        />
+      ) : null}
+      {canClaim && signedIn && claimable.length > 0 ? (
+        <section className="rs-card" aria-labelledby="rs-claim-title">
+          <h2 id="rs-claim-title">¿Te anotaron como invitado?</h2>
+          <p className="rs-row">
+            <span>Si tu nombre está en la lista, quedate con ese lugar.</span>
+          </p>
+          <button type="button" className="rs-ghost mt-2 w-full" onClick={() => setClaimOpen(true)}>
+            Reclamar mi lugar
+          </button>
+        </section>
+      ) : null}
+      {canClaim && !signedIn && props.entryGates ? (
+        <div className="rs-claim-anon">
+          <span>¿Te anotaron como invitado?</span>
+          {props.entryGates.claim}
+        </div>
+      ) : null}
 
       {!signedIn && canJoin ? (
         <p className="rs-note">Entrás con Google o con tu mail. Es la misma cuenta de TurnoGol.</p>
@@ -276,6 +401,10 @@ export function MatchdayView(props: Props) {
           </p>
         </div>
       ) : null}
+      {/* Siempre montado: un lector de pantalla anuncia el cambio (quién subió, quién quedó en el banco). */}
+      <p className={notice ? 'rs-note' : 'sr-only'} role="status" data-rs-notice="">
+        {notice}
+      </p>
 
       <Dock
         match={match}
@@ -298,21 +427,61 @@ export function MatchdayView(props: Props) {
         url={props.shareUrl}
       />
       <NicknameSheet
-        open={nicknameRole !== null}
+        open={pendingCard !== null}
         onOpenChange={(o) => {
-          if (!o) setNicknameRole(null)
+          if (!o) setPendingCard(null)
         }}
         defaultNickname={props.nicknameDefault}
-        submitLabel={full ? 'Listo, voy al banco' : 'Listo, voy'}
+        submitLabel={
+          pendingCard?.kind === 'claim'
+            ? 'Listo, reclamar mi lugar'
+            : full
+              ? 'Listo, voy al banco'
+              : 'Listo, voy'
+        }
         onSubmit={async (nickname) => {
-          const role = nicknameRole ?? 'field'
+          if (pendingCard?.kind === 'claim') {
+            const res = await props.acceptCardAndClaimAction(code, pendingCard.entryId, nickname)
+            if (!res.success) return { error: res.error }
+            setPendingCard(null)
+            return null
+          }
+          const role = pendingCard?.role ?? 'field'
           const res = await props.acceptCardAndJoinAction(code, role, nickname)
           if (!res.success) return { error: res.error }
-          setNicknameRole(null)
+          setPendingCard(null)
           if (res.completedQuota) setAnimateLights(true)
           return null
         }}
       />
+      {canAddGuest ? (
+        <AddGuestSheet
+          open={guestOpen}
+          onOpenChange={setGuestOpen}
+          hostName={me?.displayName ?? 'vos'}
+          goalkeeperFull={!full && gkFull}
+          onSubmit={addGuest}
+        />
+      ) : null}
+      {signedIn ? (
+        <ClaimSheet
+          open={claimOpen}
+          onOpenChange={setClaimOpen}
+          guests={claimable}
+          onClaim={claim}
+        />
+      ) : null}
+      {change ? (
+        <GuestChangeSheet
+          open
+          onOpenChange={(o) => {
+            if (!o) setChange(null)
+          }}
+          entry={change.entry}
+          kind={change.kind}
+          onConfirm={confirmChange}
+        />
+      ) : null}
       {promoted ? (
         <PromotedSheet
           open

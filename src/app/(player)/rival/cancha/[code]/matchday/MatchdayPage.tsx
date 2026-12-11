@@ -11,10 +11,15 @@ import {
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { RIVAL_INTENT_PARAM } from '@/shared/security/rival-intent'
 import {
+  acceptCardAndClaimAction,
   acceptCardAndJoinAction,
+  addGuestAction,
   cancelMatchdayAction,
+  claimGuestAction,
   joinMatchdayAction,
   leaveMatchdayAction,
+  removeGuestAction,
+  revertGuestClaimAction,
 } from '../../../matchday-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
@@ -58,16 +63,24 @@ export async function MatchdayPage({
       : Promise.resolve(null),
     headers().then((h) => h.get('user-agent')),
   ])
-  const autoJoinRole = intent?.ok ? (intent.role ?? 'field') : null
+  // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
+  const autoClaim = intent?.ok === true && intent.claim === true
+  const autoJoinRole = intent?.ok && !autoClaim ? (intent.role ?? 'field') : null
 
   const shareUrl = absoluteUrl(`/rival/p/${code}`)
   const full = match.startersCount >= match.maxStarters
   const inAppBrowser = isInAppBrowser(ua)
-  const gate = (role: 'field' | 'goalkeeper', label: string, className: string) => (
+  const gate = (to: 'field' | 'goalkeeper' | 'claim', label: string, className: string) => (
     <RivalEntryGate
-      next={role === 'goalkeeper' ? `/rival/p/${code}?rol=arquero` : `/rival/p/${code}`}
+      next={
+        to === 'goalkeeper'
+          ? `/rival/p/${code}?rol=arquero`
+          : to === 'claim'
+            ? `/rival/p/${code}?reclamar=1`
+            : `/rival/p/${code}`
+      }
       label={label}
-      purpose="voy"
+      purpose={to === 'claim' ? 'reclamar' : 'voy'}
       sendMagicLink={sendRivalMagicLinkAction}
       startGoogle={startGoogleLoginFromRivalAction}
       inAppBrowser={inAppBrowser}
@@ -84,6 +97,7 @@ export async function MatchdayPage({
           'rs-cta rs-grow',
         ),
         goalkeeper: showGk ? gate('goalkeeper', 'Arquero', 'rs-ghost') : null,
+        claim: gate('claim', 'Reclamar mi lugar', 'rs-link'),
       }
 
   return (
@@ -97,6 +111,7 @@ export async function MatchdayPage({
         inviteMessage={buildMatchdayInviteMessage(match, shareUrl)}
         justCreated={creado === '1' && match.canManage}
         autoJoinRole={autoJoinRole}
+        autoClaim={autoClaim}
         intentParam={RIVAL_INTENT_PARAM}
         nicknameDefault={nicknameDefault}
         entryGates={entryGates}
@@ -104,6 +119,11 @@ export async function MatchdayPage({
         acceptCardAndJoinAction={acceptCardAndJoinAction}
         leaveAction={leaveMatchdayAction}
         cancelAction={cancelMatchdayAction}
+        addGuestAction={addGuestAction}
+        removeGuestAction={removeGuestAction}
+        revertGuestClaimAction={revertGuestClaimAction}
+        claimGuestAction={claimGuestAction}
+        acceptCardAndClaimAction={acceptCardAndClaimAction}
       />
     </StadiumRoot>
   )

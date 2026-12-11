@@ -133,6 +133,12 @@
   .rs-ghost:disabled {
     opacity: 0.6;
   }
+  /* El arquero lleno (2/2): punteado y apagado, sin bajar la opacidad del texto. */
+  .rs-pill:disabled {
+    border-style: dashed;
+    color: var(--rs-muted);
+    cursor: not-allowed;
+  }
   .rival-stadium :focus-visible {
     outline: 2px solid var(--rs-pitch);
     outline-offset: 2px;
@@ -426,6 +432,32 @@
     min-height: 40px;
     font-size: 14px;
     font-weight: 500;
+  }
+  /* "¿Te anotaron como invitado? Reclamar mi lugar" sin sesión: un link, no compite con el Voy. */
+  .rs-claim-anon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 6px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--rs-secondary);
+  }
+  .rs-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--rs-pitch);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rs-row--action {
+    padding: 6px 0;
+  }
+  .rs-row--action > button {
+    flex-shrink: 0;
   }
   .rs-row + .rs-row {
     border-top: 1px solid var(--rs-line);

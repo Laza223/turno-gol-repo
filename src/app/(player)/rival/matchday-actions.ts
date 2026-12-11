@@ -227,7 +227,7 @@ export async function cancelMatchdayAction(code: string): Promise<Result> {
 
 /**
  * Anotar a un invitado (solo quien ya está anotado, hasta 3). Quien lo anota declara que es mayor
- * de 18 y que sabe: lo dice la línea debajo del botón (sin casilla, como el resto de RIVAL).
+ * de 18 y que sabe que lo anota: lo dice la línea debajo del botón (sin casilla, como el resto de RIVAL).
  */
 export async function addGuestAction(
   code: string,

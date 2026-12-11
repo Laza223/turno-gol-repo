@@ -170,8 +170,8 @@ export function AddGuestSheet({
           {pending ? 'Anotando…' : 'Anotarlo'}
         </button>
         <p className="rs-legal">
-          Al anotarlo confirmás que es mayor de 18 y que sabe. Se ve como &quot;{shownName} ·{' '}
-          {GUEST_RELATION_LABEL[relation]} de {hostName}&quot;.
+          Al anotarlo confirmás que es mayor de 18 y que sabe que lo anotás. Se ve como &quot;
+          {shownName} · {GUEST_RELATION_LABEL[relation]} de {hostName}&quot;.
         </p>
       </form>
     </StadiumSheet>

@@ -353,7 +353,7 @@ export const AnotarInvitado: Story = {
     await userEvent.click(d.getByRole('button', { name: 'Familiar' }))
     await expect(
       d.getByText(
-        /Al anotarlo confirmás que es mayor de 18 y que sabe\. Se ve como "Rahul · Familiar de Nico"/,
+        /Al anotarlo confirmás que es mayor de 18 y que sabe que lo anotás\. Se ve como "Rahul · Familiar de Nico"/,
       ),
     ).toBeInTheDocument()
     await expect(d.queryByRole('checkbox')).not.toBeInTheDocument()

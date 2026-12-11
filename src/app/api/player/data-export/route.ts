@@ -25,6 +25,8 @@ export const dynamic = 'force-dynamic'
  *   - rival (migr. 099): perfil RIVAL, partidos organizados (con SU WhatsApp
  *     guardado mientras exista), participaciones, denuncias hechas y suscripciones
  *     a alertas. Nunca el WhatsApp, el email ni el nombre de otra persona.
+ *   - rival Fase 1 (migr. 130): apodo y aceptación, Fijos, partidos creados,
+ *     entradas propias e invitados que anotó.
  *
  * Compliance traceability (ARCO Art. 22): audit_logs requires tenant_id NOT
  * NULL so cross-tenant exports are tracked via Sentry instead. A dedicated
@@ -120,6 +122,50 @@ export const GET = withPlayer(async (_req, user, tx) => {
     WHERE player_id = ${user.playerId}
   `
 
+  // RIVAL Fase 1 (migr. 130). Mismo criterio: solo lo del jugador. El `invite_code` queda afuera
+  // (credencial del link); de las entradas, nunca quién lo anotó (es dato de OTRO); de los
+  // invitados que anotó, el nombre que escribió él y si alguien lo reclamó, nunca quién.
+  const rivalCard = await adminSql<Record<string, unknown>[]>`
+    SELECT nickname, accepted_at, terms_version, created_at, updated_at
+    FROM rival_player_cards
+    WHERE player_id = ${user.playerId}
+  `
+
+  const rivalFijos = await adminSql<Record<string, unknown>[]>`
+    SELECT f.id, f.tenant_id, f.name, f.weekday, f.local_time, f.archived_at,
+           fm.role, fm.joined_at, fm.left_at
+    FROM rival_fijo_members fm
+    JOIN rival_fijos f ON f.id = fm.fijo_id
+    WHERE fm.player_id = ${user.playerId}
+    ORDER BY fm.joined_at DESC
+  `
+
+  const rivalMatchdaysCreated = await adminSql<Record<string, unknown>[]>`
+    SELECT id, tenant_id, kind, fijo_id, booking_id, booking_linked, starts_at, format,
+           max_starters, status, starters_count, canceled_at, created_at
+    FROM rival_matchdays
+    WHERE creator_player_id = ${user.playerId}
+    ORDER BY starts_at DESC
+  `
+
+  const rivalMatchdayEntries = await adminSql<Record<string, unknown>[]>`
+    SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.origin, e.role, e.status,
+           e.claimed_at, e.created_at
+    FROM rival_matchday_entries e
+    JOIN rival_matchdays m ON m.id = e.matchday_id
+    WHERE e.player_id = ${user.playerId}
+    ORDER BY m.starts_at DESC
+  `
+
+  const rivalGuestsAdded = await adminSql<Record<string, unknown>[]>`
+    SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.guest_name, e.guest_relation,
+           e.role, e.status, (e.player_id IS NOT NULL) AS claimed, e.created_at
+    FROM rival_matchday_entries e
+    JOIN rival_matchdays m ON m.id = e.matchday_id
+    WHERE e.added_by_player_id = ${user.playerId}
+    ORDER BY m.starts_at DESC
+  `
+
   const bundle = {
     exported_at: new Date().toISOString(),
     retention_policy: {
@@ -131,6 +177,8 @@ export const GET = withPlayer(async (_req, user, tx) => {
       // Mantener en sync con purgeOldRivalData (worker de retención).
       rival_matches:
         '12 months after the match; saved WhatsApp deleted when it starts or is canceled',
+      // Mantener en sync con purgeOldMatchdayData (worker de retención).
+      rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
     },
     profile: {
       id: profile.id,
@@ -169,6 +217,11 @@ export const GET = withPlayer(async (_req, user, tx) => {
       participations: rivalParticipations,
       reports_made: rivalReports,
       alert_subscriptions: rivalAlertSubscriptions,
+      card: rivalCard[0] ?? null,
+      fijos: rivalFijos,
+      matchdays_created: rivalMatchdaysCreated,
+      matchday_entries: rivalMatchdayEntries,
+      guests_added: rivalGuestsAdded,
     },
   }
 

@@ -240,6 +240,41 @@ export async function setupTenant(
     VALUES (${rivalMatch!.id}, ${player.id}, CURRENT_DATE)
   `
 
+  // RIVAL Fase 1 (migr. 130): un Fijo con su miembro y un partido de ese Fijo vinculado a la
+  // reserva, con una entrada propia y un invitado. `rival_matchdays.fijo_id` es RESTRICT y
+  // `booking_id` es SET NULL: sin estas filas, el orden del wipe (entradas → partidos → miembros
+  // → Fijos, antes de `bookings`) nunca se ejercita. Por el pool admin (las tablas son deny-all).
+  const [fijo] = await sql<{ id: string }[]>`
+    INSERT INTO rival_fijos (tenant_id, created_by_player_id, name, weekday, local_time)
+    VALUES (${tenant.id}, ${player.id}, 'Martes 21:00 · Complejo', 2, '21:00')
+    RETURNING id
+  `
+  await sql`
+    INSERT INTO rival_fijo_members (fijo_id, player_id, role)
+    VALUES (${fijo!.id}, ${player.id}, 'admin')
+  `
+  const [matchday] = await sql<{ id: string }[]>`
+    INSERT INTO rival_matchdays (
+      invite_code, tenant_id, creator_player_id, kind, fijo_id, booking_id, booking_linked,
+      starts_at, format, max_starters, entry_seq
+    )
+    VALUES (
+      rival_md_generate_code(), ${tenant.id}, ${player.id}, 'fijo', ${fijo!.id}, ${bookingId}, true,
+      NOW() + INTERVAL '2 days', 5, 10, 2
+    )
+    RETURNING id
+  `
+  await sql`
+    INSERT INTO rival_matchday_entries (matchday_id, origin, player_id, role, status, queue_seq)
+    VALUES (${matchday!.id}, 'self', ${player.id}, 'field', 'starter', 1)
+  `
+  await sql`
+    INSERT INTO rival_matchday_entries (
+      matchday_id, origin, added_by_player_id, guest_name, guest_relation, role, status, queue_seq
+    )
+    VALUES (${matchday!.id}, 'guest', ${player.id}, 'Rahul', 'family', 'field', 'starter', 2)
+  `
+
   // Hybrid / operational tenant-scoped rows the wipe must also clear.
   // reviews.booking_id is a RESTRICT FK to bookings: the wipe deletes reviews
   // before bookings or the bookings DELETE fails the FK check.
@@ -340,6 +375,10 @@ export type ChildCounts = {
   rivalReports: number
   rivalAlertSubscriptions: number
   rivalAlertSends: number
+  rivalFijos: number
+  rivalFijoMembers: number
+  rivalMatchdays: number
+  rivalMatchdayEntries: number
 }
 
 export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCounts> {
@@ -377,7 +416,11 @@ export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCo
       (SELECT COUNT(*) FROM rival_match_contacts c JOIN rival_matches m ON m.id = c.match_id WHERE m.tenant_id = ${tenantId})::text AS "rivalContacts",
       (SELECT COUNT(*) FROM rival_reports r JOIN rival_matches m ON m.id = r.match_id WHERE m.tenant_id = ${tenantId})::text AS "rivalReports",
       (SELECT COUNT(*) FROM rival_alert_subscriptions WHERE tenant_id = ${tenantId})::text AS "rivalAlertSubscriptions",
-      (SELECT COUNT(*) FROM rival_alert_sends a JOIN rival_matches m ON m.id = a.match_id WHERE m.tenant_id = ${tenantId})::text AS "rivalAlertSends"
+      (SELECT COUNT(*) FROM rival_alert_sends a JOIN rival_matches m ON m.id = a.match_id WHERE m.tenant_id = ${tenantId})::text AS "rivalAlertSends",
+      (SELECT COUNT(*) FROM rival_fijos WHERE tenant_id = ${tenantId})::text AS "rivalFijos",
+      (SELECT COUNT(*) FROM rival_fijo_members fm JOIN rival_fijos f ON f.id = fm.fijo_id WHERE f.tenant_id = ${tenantId})::text AS "rivalFijoMembers",
+      (SELECT COUNT(*) FROM rival_matchdays WHERE tenant_id = ${tenantId})::text AS "rivalMatchdays",
+      (SELECT COUNT(*) FROM rival_matchday_entries e JOIN rival_matchdays m ON m.id = e.matchday_id WHERE m.tenant_id = ${tenantId})::text AS "rivalMatchdayEntries"
   `
   return {
     bookings: Number(r.bookings),
@@ -413,6 +456,10 @@ export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCo
     rivalReports: Number(r.rivalReports),
     rivalAlertSubscriptions: Number(r.rivalAlertSubscriptions),
     rivalAlertSends: Number(r.rivalAlertSends),
+    rivalFijos: Number(r.rivalFijos),
+    rivalFijoMembers: Number(r.rivalFijoMembers),
+    rivalMatchdays: Number(r.rivalMatchdays),
+    rivalMatchdayEntries: Number(r.rivalMatchdayEntries),
   }
 }
 
@@ -450,6 +497,10 @@ export const ZERO: ChildCounts = {
   rivalReports: 0,
   rivalAlertSubscriptions: 0,
   rivalAlertSends: 0,
+  rivalFijos: 0,
+  rivalFijoMembers: 0,
+  rivalMatchdays: 0,
+  rivalMatchdayEntries: 0,
 }
 
 export const FULL: ChildCounts = {
@@ -489,4 +540,9 @@ export const FULL: ChildCounts = {
   rivalReports: 1,
   rivalAlertSubscriptions: 1,
   rivalAlertSends: 1,
+  // RIVAL Fase 1: el Fijo, su miembro, el partido y dos entradas (propia e invitado).
+  rivalFijos: 1,
+  rivalFijoMembers: 1,
+  rivalMatchdays: 1,
+  rivalMatchdayEntries: 2,
 }

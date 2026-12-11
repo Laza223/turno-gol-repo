@@ -347,6 +347,48 @@ async function purgeOldRivalData(): Promise<void> {
 }
 
 /**
+ * RIVAL Fase 1 (migr. 130), purga GLOBAL por antigüedad, pool worker BYPASSRLS. Sentencias
+ * separadas: si una falla, las anteriores ya quedaron.
+ *
+ *  1. El nombre de los invitados (texto libre sobre una persona sin cuenta) se anula a los 30
+ *     días del partido (decisión 2026-12-11). La fila queda: el lugar existió.
+ *  2. El partido entero a los 12 meses, como v1. Las entradas caen por el ON DELETE CASCADE.
+ *  3. Un Fijo vive mientras tenga miembros activos: sin miembros activos y sin partidos que lo
+ *     referencien (la FK es RESTRICT), se borra con sus membresías (CASCADE).
+ *
+ * La hora es la que se guardó al armar (`rival_matchdays.starts_at`): si el complejo movió la
+ * reserva, la diferencia es de horas o días contra ventanas de 30 días y 12 meses.
+ */
+async function purgeOldMatchdayData(): Promise<void> {
+  const sql = getWorkerSql()
+  const guests = await sql`
+    UPDATE rival_matchday_entries e
+    SET guest_name = NULL
+    FROM rival_matchdays m
+    WHERE m.id = e.matchday_id
+      AND e.guest_name IS NOT NULL
+      AND m.starts_at < NOW() - INTERVAL '30 days'
+  `
+  logger.info('anonymized rival_matchday_entries guest names', {
+    module: 'data-retention',
+    count: guests.count,
+  })
+  const matchdays = await sql`
+    DELETE FROM rival_matchdays
+    WHERE starts_at < NOW() - INTERVAL '12 months'
+  `
+  logger.info('purged rival_matchdays', { module: 'data-retention', count: matchdays.count })
+  const fijos = await sql`
+    DELETE FROM rival_fijos f
+    WHERE NOT EXISTS (
+        SELECT 1 FROM rival_fijo_members fm WHERE fm.fijo_id = f.id AND fm.left_at IS NULL
+      )
+      AND NOT EXISTS (SELECT 1 FROM rival_matchdays m WHERE m.fijo_id = f.id)
+  `
+  logger.info('purged rival_fijos', { module: 'data-retention', count: fijos.count })
+}
+
+/**
  * Red de seguridad de las fotos de RIVAL en R2: la saga de `player-photo.service`
  * (compensación que falla, proceso que muere entre el commit y el borrado) puede dejar
  * un objeto sin jugador que lo apunte, y es una foto pública de una persona. Lista
@@ -587,6 +629,18 @@ export async function wipeTenant(
     await tx.execute(
       drizzleSql`DELETE FROM rival_alert_subscriptions WHERE tenant_id = ${tenantId}`,
     )
+    // RIVAL Fase 1 (migr. 130), mismo criterio: antes que `bookings` y de hijo a padre. Los
+    // partidos van antes que los Fijos porque `rival_matchdays.fijo_id` es ON DELETE RESTRICT.
+    await tx.execute(drizzleSql`
+      DELETE FROM rival_matchday_entries
+      WHERE matchday_id IN (SELECT id FROM rival_matchdays WHERE tenant_id = ${tenantId})
+    `)
+    await tx.execute(drizzleSql`DELETE FROM rival_matchdays WHERE tenant_id = ${tenantId}`)
+    await tx.execute(drizzleSql`
+      DELETE FROM rival_fijo_members
+      WHERE fijo_id IN (SELECT id FROM rival_fijos WHERE tenant_id = ${tenantId})
+    `)
+    await tx.execute(drizzleSql`DELETE FROM rival_fijos WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM whatsapp_messages WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM bookings WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM whatsapp_chats WHERE tenant_id = ${tenantId}`)
@@ -729,6 +783,18 @@ export async function runDataRetentionCleanup(): Promise<void> {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })
+  }
+
+  try {
+    await purgeOldMatchdayData()
+  } catch (err) {
+    logger.error(
+      'purge rival fase 1 (guests/matchdays/fijos) failed (non-fatal, retried next run)',
+      {
+        module: 'data-retention',
+        error: err instanceof Error ? err.message : String(err),
+      },
+    )
   }
 
   try {

@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { withDisposableWorkerDb } from '@/shared/db/client'
-import { courts, tenantHandoffs, tenants } from '@/shared/db/schema'
+import {
+  analyticsEvents,
+  auditLogs,
+  courts,
+  featureFlags,
+  notifications,
+  tenantHandoffs,
+  tenants,
+} from '@/shared/db/schema'
 import { insertAuditLog } from '@/shared/db/audit'
 import {
   DEFAULT_SETTINGS,
@@ -126,37 +134,52 @@ export async function listDraftTenants(): Promise<DraftListItem[]> {
 }
 
 /**
- * "Descartar": el borrador pasa a `deleted`, como cualquier baja (la baja de un
- * complejo es un estado, no un DELETE). Solo actúa sobre un borrador: devuelve
- * `false` si ya no lo era (entregado o descartado en otra pestaña).
+ * "Descartar": borra el borrador de verdad, con lo que se le cargó (canchas, link de
+ * entrega y su rastro de auditoría). La excepción a "la baja de un complejo es un
+ * estado, no un DELETE" es a propósito y vale SOLO acá: un borrador no tiene
+ * reservas, cobros, jugadores, dueño ni suscripción, así que no hay nada que retener
+ * (Ley 25.326) ni nada de MercadoPago que cancelar.
+ *
+ * Solo actúa sobre un borrador: devuelve `false` si ya no lo era (entregado o
+ * descartado en otra pestaña). La fila se lockea primero: si en ese instante el dueño
+ * canjea el link de entrega, uno de los dos espera al otro y no pasa los dos.
+ *
+ * Si el borrador tuviera algo más colgado (una tabla nueva con FK a `tenants`), el
+ * DELETE falla por la FK y la transacción se deshace entera: no deja un borrador a
+ * medio borrar. El rastro (`sales.draft.discarded`) queda sin `tenant_id` porque el
+ * complejo ya no existe; el id va en `resource_id`.
  */
 export async function discardDraftTenant(id: string, actor: Actor): Promise<boolean> {
   return withDisposableWorkerDb(WORKER_TIMEOUT_MS, (db) =>
     db.transaction(async (tx) => {
-      const updated = await tx
-        .update(tenants)
-        .set({ status: 'deleted', updatedAt: new Date() })
+      const [draft] = await tx
+        .select({ name: tenants.name })
+        .from(tenants)
         .where(and(eq(tenants.id, id), eq(tenants.status, 'draft')))
-        .returning({ id: tenants.id })
-      if (updated.length === 0) return false
-      // Un link de entrega abierto deja de valer con el borrador.
-      await tx
-        .update(tenantHandoffs)
-        .set({ revokedAt: new Date() })
-        .where(
-          and(
-            eq(tenantHandoffs.tenantId, id),
-            isNull(tenantHandoffs.consumedAt),
-            isNull(tenantHandoffs.revokedAt),
-          ),
-        )
-      await insertAuditLog(tx, {
-        tenantId: id,
+        .for('update')
+      if (!draft) return false
+
+      const [{ n: courtCount } = { n: 0 }] = await tx
+        .select({ n: count() })
+        .from(courts)
+        .where(eq(courts.tenantId, id))
+
+      await tx.delete(tenantHandoffs).where(eq(tenantHandoffs.tenantId, id))
+      await tx.delete(courts).where(eq(courts.tenantId, id))
+      await tx.delete(featureFlags).where(eq(featureFlags.tenantId, id))
+      await tx.delete(analyticsEvents).where(eq(analyticsEvents.tenantId, id))
+      await tx.delete(notifications).where(eq(notifications.tenantId, id))
+      await tx.delete(auditLogs).where(eq(auditLogs.tenantId, id))
+      await tx.delete(tenants).where(eq(tenants.id, id))
+
+      await tx.insert(auditLogs).values({
+        tenantId: null,
         actorId: actor.systemAdminId,
         actorType: 'system',
         action: 'sales.draft.discarded',
         resourceType: 'tenant',
         resourceId: id,
+        metadata: { name: draft.name, court_count: courtCount },
       })
       return true
     }),

@@ -34,7 +34,7 @@ export function DiscardDraftButton({ name, action, afterHref }: Props) {
         onOpenChange={setOpen}
         variant="destructive"
         title={`¿Descartar ${name}?`}
-        description="Se borra de la lista y no se puede recuperar. Si después el dueño dice que sí, lo cargás de nuevo."
+        description="Se borra del todo, con las canchas y los datos que cargaste, y no se puede recuperar. Si después el dueño dice que sí, lo cargás de nuevo."
         confirmLabel="Descartar"
         onConfirm={async () => {
           const result = await action()

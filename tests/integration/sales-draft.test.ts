@@ -19,7 +19,8 @@ import { asApp, cleanupAll, createTestSystemAdmin, ensureRoles } from '../helper
  * Modo venta (docs/decisions/2026-11-30-vendedores.md): el super admin carga un
  * complejo como borrador con los mismos servicios del alta por toques. Lo que se
  * afirma: nace en borrador y sin suscripción, la carga no lo saca de ese estado, y
- * descartarlo es una baja (estado `deleted`), no un DELETE.
+ * descartarlo lo borra de verdad (la excepción a "la baja es un estado": un borrador
+ * no tiene nada que retener).
  */
 
 const IDENTITY = {
@@ -126,17 +127,41 @@ describe('con el rol de la app (el de producción para los pasos 2 a 5)', () => 
 })
 
 describe('descartar', () => {
-  it('pasa a deleted con su auditoría, y una segunda vez no hace nada', async () => {
+  it('borra el borrador con sus canchas y su link, deja su rastro, y una segunda vez no hace nada', async () => {
     const id = await createDraftTenant(IDENTITY, { systemAdminId: adminId })
+    const sql = adminSql()
+    await sql`INSERT INTO courts (tenant_id, name, format, capacity, status)
+              VALUES (${id}, 'Cancha 1', 5, 10, 'online'), (${id}, 'Cancha 2', 5, 10, 'online')`
+    await sql`INSERT INTO tenant_handoffs (tenant_id, owner_email, token_hash, expires_at)
+              VALUES (${id}, 'dueno@example.com', ${`hash-${id}`}, now() + interval '1 day')`
 
     expect(await discardDraftTenant(id, { systemAdminId: adminId })).toBe(true)
-    const t = await row(id)
-    expect(t.status).toBe('deleted')
-    expect(t.audits).toEqual(['sales.draft.created', 'sales.draft.discarded'])
+
+    const [left] = await sql<{ tenants: number; courts: number; handoffs: number }[]>`
+      SELECT (SELECT count(*)::int FROM tenants WHERE id = ${id}) AS tenants,
+             (SELECT count(*)::int FROM courts WHERE tenant_id = ${id}) AS courts,
+             (SELECT count(*)::int FROM tenant_handoffs WHERE tenant_id = ${id}) AS handoffs`
+    expect(left).toEqual({ tenants: 0, courts: 0, handoffs: 0 })
     expect(await getDraftTenant(id)).toBeNull()
+    expect((await listDraftTenants()).map((d) => d.id)).not.toContain(id)
+
+    // El complejo ya no existe: el rastro queda sin tenant_id y con el id en resource_id.
+    const audits = await sql<
+      { action: string; tenant_id: string | null; actor_id: string; metadata: unknown }[]
+    >`SELECT action, tenant_id, actor_id, metadata FROM audit_logs WHERE resource_id = ${id}`
+    expect(audits).toEqual([
+      {
+        action: 'sales.draft.discarded',
+        tenant_id: null,
+        actor_id: adminId,
+        metadata: { name: IDENTITY.name, court_count: 2 },
+      },
+    ])
 
     expect(await discardDraftTenant(id, { systemAdminId: adminId })).toBe(false)
-    expect((await row(id)).audits).toHaveLength(2)
+    const again = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM audit_logs WHERE resource_id = ${id}`
+    expect(again[0]!.n).toBe(1)
   })
 
   it('no toca un complejo que no es borrador', async () => {

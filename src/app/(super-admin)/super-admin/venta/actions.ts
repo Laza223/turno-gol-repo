@@ -227,7 +227,7 @@ export async function saveDraftProfileAction(
   })
 }
 
-/** "Descartar": el borrador pasa a `deleted`. No se deshace desde acá. */
+/** "Descartar": borra el borrador de verdad. No se deshace. */
 export async function discardDraftAction(id: string): Promise<ActionResult> {
   const draft = await loadDraft(id)
   if (!draft.ok) return { success: false, error: draft.error }

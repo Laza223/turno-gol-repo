@@ -208,7 +208,8 @@ describe('emitir el link', () => {
     const other = await completeDraft('Otro')
     const token2 = await issued(other)
     await discardDraftTenant(other, { systemAdminId: adminId })
-    expect((await handoffRows(other))[0]!.revoked).toBe(true)
+    // Descartar borra el borrador y su link junto con él: no queda ni la fila.
+    expect(await handoffRows(other)).toEqual([])
     expect(await claimHandoff(token2, CLAIM)).toEqual({ ok: false, reason: 'gone' })
     expect(createUser).not.toHaveBeenCalled()
   })

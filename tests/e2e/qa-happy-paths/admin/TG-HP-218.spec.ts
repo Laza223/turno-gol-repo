@@ -12,21 +12,21 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures'
 import { dateIsoArtIn, E2E_TENANT_ID, E2E_COURT_ID } from '../../_helpers/booking-seed'
 import { runSql, writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
+// Con mayúscula, como el encabezado del calendario ("Septiembre de 2026", MonthGrid).
 const MONTH_NAMES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
 ]
 
 /** Próximo lunes a partir de mañana (ART). "Empieza el" solo habilita el día semanal elegido. */
@@ -79,7 +79,6 @@ test.describe('TG-HP-218 — crear abonado', () => {
     let abonadoId: string | null = null
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

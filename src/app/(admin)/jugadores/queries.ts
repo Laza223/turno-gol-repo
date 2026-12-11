@@ -3,11 +3,12 @@ import type { DbTx } from '@/shared/db/client'
 import { normalizePlayerTags, type PlayerTag } from '@/modules/relationships/player-tags'
 import {
   PLAYER_PHONE_HINT_COLUMN,
+  REMOVED_CONTACT_NAME,
   significantPhoneSql,
   suggestionPhoneSql,
 } from '@/modules/relationships/contact-identity'
 import { sumBookingChargesByBooking } from '@/app/(admin)/reservas/queries'
-import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
+import { shownSettlementSql, summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import type { RefundState } from '@/app/(admin)/reservas/deposit-display'
 import type { AbonadoStatus } from '@/modules/abonados/abonado.types'
 import { DORMANT_AFTER_DAYS, DORMANT_MIN_BOOKINGS } from '@/modules/relationships/dormant'
@@ -250,6 +251,8 @@ export async function listTenantClients(
       FROM abonados a
       WHERE a.tenant_id = ${tenantId}
         AND a.player_id IS NULL
+        -- El fijo dado de baja de una cuenta eliminada ya no es nadie: no se lista.
+        AND NOT (a.status = 'canceled' AND a.contact_name = ${REMOVED_CONTACT_NAME})
         ${contactSearchCond(filters.q)}
     ),
     grouped AS (
@@ -563,10 +566,13 @@ export async function getPlayerBookingHistory(
              WHERE pr.booking_id = b.id AND pr.type = 'refund'
                AND pr.status IN ('approved', 'pending')
            ) AS "refundState",
-           b.settlement_id AS "settlementId",
+           bs.id AS "settlementId",
            c.name AS "courtName"
     FROM bookings b
     JOIN courts c ON c.id = b.court_id
+    LEFT JOIN booking_settlements bs
+      ON bs.id = b.settlement_id AND bs.tenant_id = b.tenant_id
+      AND ${shownSettlementSql(sql`bs.voided_at`, sql`b.status`)}
     WHERE b.tenant_id = ${tenantId} AND b.player_id = ${playerId}
     -- "b.id" como desempate: dos turnos del mismo día y hora no deberían
     -- existir, pero el orden tiene que ser determinista igual — si no, una

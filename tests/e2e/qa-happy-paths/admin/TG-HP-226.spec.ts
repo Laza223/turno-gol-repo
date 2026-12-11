@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test'
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql } from '../_qa/evidence'
-import { newAuthedContext, suppressPushPrompt } from '../_qa/session'
+import { newAuthedContext } from '../_qa/session'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
 
 /**
@@ -33,7 +33,6 @@ test.describe('TG-HP-226 — Equipo: invitar Encargado + gate solo-admin', () =>
   }) => {
     const email = `e2e-qa-hp226-${Date.now()}@turnogol.test`
     const adminContext = await browser.newContext()
-    await suppressPushPrompt(adminContext)
     let managerContext: BrowserContext | null = null
 
     try {
@@ -60,12 +59,14 @@ test.describe('TG-HP-226 — Equipo: invitar Encargado + gate solo-admin', () =>
       })
       await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 5_000 })
 
-      // Lista dual tabla+cards: .first() = la tabla, visible en desktop (mismo patrón que staff-crud.spec.ts).
       await expect(page.getByText(email).first()).toBeVisible({ timeout: 10_000 })
 
-      const row = page.locator('tr').filter({ hasText: email })
-      await expect(row.getByText('Encargado', { exact: true })).toBeVisible()
-      await expect(row.getByText('Activo', { exact: true })).toBeVisible()
+      // Cada persona es un renglón de lista (tarjetas y listas, 2026-12-05): el rol va en la línea
+      // gris ("Encargado · email"). Recién invitado y sin entrar nunca, dice "Invitación pendiente";
+      // activo y con acceso no lleva palabra de estado.
+      const row = page.getByRole('listitem').filter({ hasText: email })
+      await expect(row.getByText(/^Encargado · /)).toBeVisible()
+      await expect(row.getByText('Sin acceso')).toHaveCount(0)
 
       // ── DB layer ────────────────────────────────────────────────────────
       const [member] = await runSql<{ role: string; is_active: boolean; staff_user_id: string }>(
@@ -80,7 +81,6 @@ test.describe('TG-HP-226 — Equipo: invitar Encargado + gate solo-admin', () =>
 
       // ── Gate: mintear sesión para el manager recién invitado ──────────────
       managerContext = await newAuthedContext(browser, email)
-      await suppressPushPrompt(managerContext)
       const managerPage = await managerContext.newPage()
 
       // inviteUserByEmail deja force_password_change=true (staff/actions.ts:241):

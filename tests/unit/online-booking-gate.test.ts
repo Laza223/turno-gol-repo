@@ -11,11 +11,14 @@ function txWithStatus(status: string | null): DbTx {
 }
 
 describe('assertOnlineBookingOpen', () => {
-  it.each(['trial_expired', 'free'])('%s: tira OnlineBookingNotAvailableError', async (status) => {
-    await expect(assertOnlineBookingOpen('t-1', txWithStatus(status))).rejects.toBeInstanceOf(
-      OnlineBookingNotAvailableError,
-    )
-  })
+  it.each(['trial_expired', 'free', 'draft'])(
+    '%s: tira OnlineBookingNotAvailableError',
+    async (status) => {
+      await expect(assertOnlineBookingOpen('t-1', txWithStatus(status))).rejects.toBeInstanceOf(
+        OnlineBookingNotAvailableError,
+      )
+    },
+  )
 
   it.each(['active', 'trialing', 'past_due', 'canceled'])('%s: deja pasar', async (status) => {
     await expect(assertOnlineBookingOpen('t-1', txWithStatus(status))).resolves.toBeUndefined()

@@ -7,8 +7,7 @@ import {
   MAX_IMPORT_ROWS,
   serializeTable,
 } from '@/modules/abonados/abonado-import.parse'
-import { PageHeader } from '@/components/admin/PageHeader'
-import { BackLink } from '@/components/admin/BackLink'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { ImportarFijosForm } from './ImportarFijosForm'
 import { importAbonadosAction, previewAbonadoImportAction } from './actions'
 
@@ -24,12 +23,17 @@ export default async function ImportarFijosPage() {
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      <PageHeader
-        variant="plain"
+      {/* Encabezados (2026-12-06): "‹ Turnos fijos / Importar turnos fijos" va en la barra, en el teléfono y
+          en la compu; abajo queda solo la línea que explica qué se hace acá. */}
+      <h1 className="sr-only">Importar turnos fijos</h1>
+      <AdminTitleBar
         title="Importar turnos fijos"
-        subtitle="Cargá de una vez los fijos que hoy tenés en una planilla."
-        back={<BackLink href="/abonados">Volver a Turnos fijos</BackLink>}
+        back={{ href: '/abonados', label: 'Turnos fijos' }}
+        desk
       />
+      <p className="text-sm text-muted-foreground">
+        Cargá de una vez los fijos que hoy tenés en una planilla.
+      </p>
       <ImportarFijosForm
         courtNames={courts.map((c) => c.name)}
         templateTsv={serializeTable(header, example)}

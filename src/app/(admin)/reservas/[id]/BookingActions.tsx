@@ -3,6 +3,15 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  ArrowUUpLeftIcon,
+  CalendarXIcon,
+  ChecksIcon,
+  LockOpenIcon,
+  UserMinusIcon,
+} from '@phosphor-icons/react/ssr'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import { toast } from '@/hooks/use-toast'
@@ -15,6 +24,10 @@ import { NO_SHOW_CONSEQUENCES } from '@/lib/booking/no-show-consequences'
 import { getRefundOutcome } from '@/modules/bookings/refund-outcome'
 import { refundOutcomeText } from '@/components/booking/slot-panel/refund-outcome-text'
 import { CobrarSenaButton, type ConfirmDepositFn } from '@/components/booking/CobrarSenaButton'
+import {
+  useHasOpenCharge,
+  useHasOpenSettlement,
+} from '@/components/booking/slot-panel/unconfirmed-charges'
 import CompleteBookingDialog from '../CompleteBookingDialog'
 import type {
   BookingActionResult,
@@ -51,6 +64,13 @@ type Props = {
   paymentMethod: string | null
   priceSnapshot: number
   chargesTotal: number
+  /**
+   * Lo que falta cobrar, en centavos. Con un cobro sin confirmar y plata pendiente,
+   * "Marcar ausente" y "Cancelar reserva" esperan a que se resuelva.
+   */
+  pendingCents?: number
+  /** El turno fijo de este turno, si es de uno: un saldado suyo sin confirmar traba el cobro. */
+  abonadoId?: string | null
   /** Turno de un pack, un mes o un "ya estaba saldado": no tiene saldo. */
   settlementId?: string | null
   guestName: string | null
@@ -157,13 +177,10 @@ function BlockActions({
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={() => setReleaseBlockOpen(true)}
-        className="h-11 md:h-9 rounded-lg border border-red-200 dark:border-red-500/30 bg-card px-4 text-sm font-semibold text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-60"
-      >
+      <Button type="button" variant="destructive" onClick={() => setReleaseBlockOpen(true)}>
+        <LockOpenIcon aria-hidden />
         Liberar bloqueo
-      </button>
+      </Button>
 
       <ConfirmDialog
         open={releaseBlockOpen}
@@ -254,13 +271,10 @@ function NoShowActions({
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={() => setRevertNoShowOpen(true)}
-        className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
-      >
+      <Button type="button" variant="outline" onClick={() => setRevertNoShowOpen(true)}>
+        <ArrowUUpLeftIcon aria-hidden />
         Deshacer ausente
-      </button>
+      </Button>
 
       <ConfirmDialog
         open={revertNoShowOpen}
@@ -293,6 +307,7 @@ function NoShowActions({
  */
 function CompletedActions({
   bookingId,
+  chargeOpen,
   updatedAt,
   nowMs,
   markNoShowAction,
@@ -300,6 +315,8 @@ function CompletedActions({
   router,
 }: {
   bookingId: string
+  /** Hay un cobro de este turno sin resolver. */
+  chargeOpen: boolean
   updatedAt: string | null | undefined
   nowMs: number
   markNoShowAction: SimpleBookingFn
@@ -339,13 +356,15 @@ function CompletedActions({
 
   return (
     <div className="space-y-2">
-      <button
+      <Button
         type="button"
+        variant="destructive"
+        disabled={chargeOpen}
         onClick={() => setNoShowOpen(true)}
-        className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
       >
+        <UserMinusIcon aria-hidden />
         Marcar ausente
-      </button>
+      </Button>
       <p className="text-xs text-muted-foreground">
         El turno figura como jugado. Si el equipo no vino, se puede corregir hasta 24 h después.
       </p>
@@ -368,6 +387,8 @@ function CompletedActions({
 /** Las acciones de un turno `confirmed`: completar, marcar ausente, cancelar. */
 function ConfirmedActions({
   bookingId,
+  chargeOpen,
+  settlementOpen,
   depositStatus,
   depositAmount,
   paymentMethod,
@@ -392,6 +413,10 @@ function ConfirmedActions({
   router,
 }: {
   bookingId: string
+  /** Hay un cobro de este turno sin resolver. */
+  chargeOpen: boolean
+  /** El saldado del turno fijo de este turno quedó sin confirmar. */
+  settlementOpen: boolean
   depositStatus: string
   depositAmount: number
   paymentMethod: string | null
@@ -491,39 +516,41 @@ function ConfirmedActions({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <button
+      {/* Rediseño de botones (2026-12-03): uno por renglón. "Marcar completada" abre el cobro (verde
+          con ícono); "Marcar ausente" y "Cancelar reserva", en contorno rojo. */}
+      <div className="flex flex-col gap-2 md:max-w-xs">
+        <Button
           type="button"
-          disabled={!turnoEnded}
+          disabled={!turnoEnded || settlementOpen}
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setCompleteDialogOpen(true)}
-          // H078: "Marcar completada" es un estado del SISTEMA, no de la
-          // plata — el primario (sólido) de la vista es "+ Agregar cobro"
-          // (BookingCharges.tsx). Regla del dueño §8.4 + BONUS-62.
-          className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
+          <ChecksIcon aria-hidden />
           Marcar completada
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          disabled={!turnoEnded}
+          variant="destructive"
+          disabled={!turnoEnded || chargeOpen}
           title={turnoEnded ? undefined : 'El turno todavía no terminó'}
           onClick={() => setNoShowOpen(true)}
-          className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
+          <UserMinusIcon aria-hidden />
           Marcar ausente
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="destructive"
+          disabled={chargeOpen}
           onClick={() => {
             setReason(null)
             setCancelType(null)
             setCancelOpen(true)
           }}
-          className="h-11 md:h-9 rounded-lg border border-red-200 dark:border-red-500/30 bg-card px-4 text-sm font-semibold text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-60"
         >
+          <CalendarXIcon aria-hidden />
           Cancelar reserva
-        </button>
+        </Button>
       </div>
 
       <ConfirmDialog
@@ -563,9 +590,7 @@ function ConfirmedActions({
             </RadioChipGroup>
           </fieldset>
 
-          <div className="rounded-md bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20 dark:ring-amber-500/30">
-            {refundPreview}
-          </div>
+          <Notice tone="warning">{refundPreview}</Notice>
 
           <CancelReasonPicker reasons={CANCEL_REASONS} value={reason} onChange={setReason} />
         </div>
@@ -632,6 +657,8 @@ export default function BookingActions({
   lateCancelHours = 0,
   priceSnapshot,
   chargesTotal,
+  pendingCents = 0,
+  abonadoId = null,
   settlementId,
   guestName,
   guestPhone,
@@ -645,6 +672,10 @@ export default function BookingActions({
   confirmDepositPaymentAction,
 }: Props) {
   const router = useRouter()
+  // Sin saldo no queda plata que anotar dos veces: no traba nada.
+  const chargeOpen = useHasOpenCharge(bookingId, pendingCents)
+  // Completar cobra: con el saldado del turno fijo sin confirmar, el reintento lo cobraría de nuevo.
+  const settlementOpen = useHasOpenSettlement(abonadoId) && pendingCents > 0
   // Reloj reactivo (ver use-now.ts). Lo consumen las ramas `no_show`,
   // `completed` y `confirmed`: si todavía se puede deshacer la ausencia, si la
   // cancelación entra en política, y si el turno ya terminó. Con `Date.now()`
@@ -692,6 +723,7 @@ export default function BookingActions({
     return (
       <CompletedActions
         bookingId={bookingId}
+        chargeOpen={chargeOpen}
         updatedAt={updatedAt}
         nowMs={nowMs}
         markNoShowAction={markNoShowAction}
@@ -706,6 +738,8 @@ export default function BookingActions({
   return (
     <ConfirmedActions
       bookingId={bookingId}
+      chargeOpen={chargeOpen}
+      settlementOpen={settlementOpen}
       depositStatus={depositStatus}
       depositAmount={depositAmount}
       paymentMethod={paymentMethod}

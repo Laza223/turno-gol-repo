@@ -33,7 +33,6 @@ export default async function CanchasPage() {
           openingHours={tenant.openingHours}
           closesNextDay={tenant.closesNextDay}
           isAdmin
-          tenantName={tenant.name}
           toggleStatusAction={toggleCourtStatusAction}
           getDeactivationImpactAction={getCourtDeactivationImpactAction}
           createAction={createCourtAction}

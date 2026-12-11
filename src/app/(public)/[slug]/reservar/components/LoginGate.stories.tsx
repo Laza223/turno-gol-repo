@@ -88,7 +88,7 @@ export const Reposo: Story = {
     await expect(modal.queryByLabelText('Nombre')).not.toBeInTheDocument()
     await expect(modal.queryByRole('checkbox')).not.toBeInTheDocument()
     // Sin seña, una línea de apoyo antes de los botones: entrar deja la reserva confirmada.
-    await expect(modal.getByText('Entrás y la reserva queda confirmada.')).toBeVisible()
+    await expect(modal.getByText('Entrás y volvés acá para terminar tu reserva.')).toBeVisible()
     // Clickwrap: el link va a una pestaña nueva y se toca con 44 px de alto.
     await expect(modal.getByText(/declarás que sos mayor de 18 años/)).toBeVisible()
     const terms = modal.getByRole('link', { name: /términos y condiciones/i })
@@ -145,7 +145,9 @@ export const ConSena: Story = {
   args: { withDeposit: true },
   play: async () => {
     const modal = within(await dialog())
-    await expect(modal.queryByText('Entrás y la reserva queda confirmada.')).not.toBeInTheDocument()
+    await expect(
+      modal.queryByText('Entrás y volvés acá para terminar tu reserva.'),
+    ).not.toBeInTheDocument()
     await expect(modal.getByRole('button', { name: 'Continuar con mi email' })).toBeEnabled()
   },
 }
@@ -188,7 +190,9 @@ export const Enviado: Story = {
     await expect(modal.getByText('tomas.ibanez@example.com').closest('p')).toHaveTextContent(
       'Te mandamos un link a tomas.ibanez@example.com.',
     )
-    await expect(modal.getByText('Cuando lo toques, tu reserva queda confirmada.')).toBeVisible()
+    await expect(
+      modal.getByText('Cuando lo toques, volvés a esta pantalla para terminar tu reserva.'),
+    ).toBeVisible()
     const resend = modal.getByRole('button', { name: /^Reenviar en \d+ s$/ })
     await expect(resend).toBeDisabled()
     // Deshabilitado no es ilegible: axe no mide los controles deshabilitados, esto sí.

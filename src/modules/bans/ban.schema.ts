@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { BAN_REASONS } from '@/shared/ban-reasons'
 import { uuid } from '@/shared/validation/primitives'
 
 /**
@@ -12,7 +13,7 @@ export type ManualBanDuration = (typeof BAN_DURATIONS)[number]
 
 export const banPlayerInputSchema = z.object({
   playerId: uuid,
-  reason: z.string().trim().min(1, 'El motivo es obligatorio.').max(500, 'Máximo 500 caracteres'),
+  reasonCode: z.enum(BAN_REASONS, { error: 'Elegí un motivo.' }),
   duration: z.enum(BAN_DURATIONS),
 })
 

@@ -75,7 +75,11 @@ describe('BookingEditDialog', () => {
     const name = (await screen.findByLabelText('Nombre')) as HTMLInputElement
     const phone = (await screen.findByLabelText('Teléfono')) as HTMLInputElement
     expect(name.value).toBe('Fernando Bianchi')
-    expect(phone.value).toBe('+54 9 11 4444-5555')
+    // El campo del sistema separa el país del número: Argentina (+54) y "11 4444-5555".
+    expect(phone.value).toBe('11 4444-5555')
+    expect(screen.getByRole('button', { name: /Seleccionar código de país/i })).toHaveTextContent(
+      '+54',
+    )
   })
 
   it('jugador registrado: no ofrece editar nombre ni teléfono', async () => {
@@ -202,7 +206,7 @@ describe('BookingEditDialog', () => {
     )
 
     const phone = (await screen.findByLabelText('Teléfono')) as HTMLInputElement
-    expect(phone.value).toBe(guest.guestPhone)
+    expect(phone.value).toBe('11 4444-5555')
     fireEvent.change(phone, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 

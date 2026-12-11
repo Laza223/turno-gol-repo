@@ -8,6 +8,7 @@ import { isMpAlreadyCancelledPreapprovalError } from '@/modules/payments/mp-toke
 import type { PaymentGateway } from '@/modules/payments/mp-gateway'
 import { isR2Configured } from '@/shared/storage/r2-config'
 import { RIVAL_AVATAR_PREFIX } from '@/modules/players/player-photo.service'
+import { purgeStaleHandoffs } from '@/modules/sales/handoff-purge'
 
 /**
  * Estados que el wipe puede borrar con `scheduled_deletion_at` vencido. LISTA
@@ -170,13 +171,13 @@ export async function purgeProcessedWebhooks(): Promise<void> {
  * F3 (hallazgo D4, 2026-07-24): purga GLOBAL de `push_send_log` — misma
  * mecánica y mismo horizonte que `purgeProcessedWebhooks` (su gemela
  * semántica: idempotencia por INSERT ... ON CONFLICT DO NOTHING). La tabla
- * no tiene `tenant_id` (dedupeKey de push, ver `push.service.ts` /
- * `push.worker.ts`), así que corre UNA sola vez por corrida del job, fuera
+ * no tiene `tenant_id` (dedupeKey del push web, retirado el 2026-12-01; la
+ * tabla se baja en una migración aparte), así que corre UNA sola vez por corrida del job, fuera
  * del loop por-tenant — un solo DELETE ya es atómico. Deny-all para
  * turnogol_app (migr. 059): corre en el pool worker (BYPASSRLS), único rol
  * con GRANT sobre esta tabla.
  */
-export async function purgePushSendLog(): Promise<void> {
+async function purgePushSendLog(): Promise<void> {
   const sql = getWorkerSql()
   const result = await sql`
     DELETE FROM push_send_log
@@ -595,6 +596,8 @@ export async function wipeTenant(
     await tx.execute(drizzleSql`DELETE FROM abonados WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM courts WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${tenantId}`)
+    // Links de entrega del borrador (migr. 128): guardan el mail del dueño.
+    await tx.execute(drizzleSql`DELETE FROM tenant_handoffs WHERE tenant_id = ${tenantId}`)
 
     // Soft-anonymize tenants row. Preserves audit FKs in any external
     // tables (processed_webhooks has no tenant_id; not affected).
@@ -732,6 +735,16 @@ export async function runDataRetentionCleanup(): Promise<void> {
     await purgeOrphanRivalAvatars()
   } catch (err) {
     logger.error('purge orphan rival avatars failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
+    const count = await purgeStaleHandoffs()
+    logger.info('purged tenant_handoffs', { module: 'data-retention', count })
+  } catch (err) {
+    logger.error('purge tenant_handoffs failed (non-fatal, retried next run)', {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })

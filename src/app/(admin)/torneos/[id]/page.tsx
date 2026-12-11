@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Lock, Trophy } from 'lucide-react'
+import { ArrowLeftIcon, LockIcon, TrophyIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { formatArs } from '@/lib/format'
 import { requireOperatorStaff } from '@/modules/staff/guards'
@@ -78,16 +78,18 @@ export default async function TorneoDetailPage(props: { params: Promise<{ id: st
     <div className="space-y-3 lg:space-y-6">
       <Link
         href="/torneos"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex max-lg:hidden items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
         Volver a Torneos
       </Link>
 
       <PageHeader
+        topBar
+        topBarBack={{ href: '/torneos', label: 'Torneos' }}
         title={tournament.name}
         subtitle={`${FORMAT_SHORT[tournament.format]} · ${formatDateRange(tournament.startsOn, tournament.endsOn)}`}
-        icon={<Trophy className="h-6 w-6" aria-hidden="true" />}
+        icon={<TrophyIcon className="h-6 w-6" aria-hidden="true" />}
         actions={
           <div className="flex items-center gap-3">
             {tournament.inscriptionFee > 0 && (
@@ -166,7 +168,7 @@ export default async function TorneoDetailPage(props: { params: Promise<{ id: st
               className="inline-flex items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground"
               title="Solo el dueño puede borrar torneos"
             >
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <LockIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Borrar este torneo
               <span className="sr-only">, solo el dueño puede hacerlo</span>
             </span>

@@ -54,10 +54,31 @@ if (typeof window !== 'undefined' && 'happyDOM' in window && !('specSubmitter' i
   globalThis.FormData = SpecFormData
 }
 
+// El `window` de happy-dom también es compartido, y su dirección queda como la dejó
+// el archivo anterior: tocar un link navega (hasta uno de descarga, porque happy-dom
+// ignora `download`: con `blob:…` el origen pasa a ser "null" y todo link relativo
+// deja de resolver) y un `defineProperty` sobre `window.location` la reemplaza. Se
+// guarda como llega a cada archivo y se repone al final.
+const dom =
+  typeof window !== 'undefined' && 'happyDOM' in window
+    ? (window as unknown as Window & { happyDOM: { setURL: (url: string) => void } })
+    : null
+const pristineLocation = dom && {
+  descriptor: Object.getOwnPropertyDescriptor(dom, 'location')!,
+  url: dom.location.href,
+}
+
 // Auto-cleanup DOM after every test to prevent cross-file pollution with a
 // shared worker. cleanup() is a no-op when the test environment has no DOM
 // (default 'node'), so this is safe across all test files.
 afterEach(cleanup)
+
+// El registro de cobros sin resolver vive fuera de React: sin vaciarlo, el cobro
+// en duda de un test traba el mismo turno en el siguiente. Se importa acá arriba,
+// después del `resetModules`, para que sea la misma copia que ve el test; adentro
+// del hook no se puede: hay tests que reemplazan `URL` y ahí importar falla.
+const { clearChargeAttempts } = await import('@/components/booking/slot-panel/unconfirmed-charges')
+afterEach(clearChargeAttempts)
 
 // `unstubGlobals`/`unstubEnvs` deshacen antes de cada test, no después del
 // último: lo que stubea el último test de un archivo seguiría vivo cuando el
@@ -65,6 +86,10 @@ afterEach(cleanup)
 afterAll(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+  if (dom && pristineLocation) {
+    Object.defineProperty(dom, 'location', pristineLocation.descriptor)
+    dom.happyDOM.setURL(pristineLocation.url)
+  }
   process.env = pristineEnv.object
   for (const key of Object.keys(process.env)) {
     if (!(key in pristineEnv.values)) delete process.env[key]

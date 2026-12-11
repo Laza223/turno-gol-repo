@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm'
 import { getWorkerDb } from '@/shared/db/client'
 import { insertSystemAuditLog } from '@/shared/db/audit'
 import { track } from '@/shared/observability'
+import { REMOVED_CONTACT_NAME } from '@/modules/relationships/contact-identity'
+import { lockPlayerRemoval } from '@/modules/relationships/player-removal-lock'
 import { deletePlayerPhotoObject } from './player-photo.service'
 
 export class PlayerNotFoundError extends Error {
@@ -29,8 +31,13 @@ export class PlayerAlreadyAnonymizedError extends Error {
  *   2. Status → 'anonymized'; ban fields cleared.
  *   3. player_tenant_relationships → deleted (all tenants).
  *   4. tenant_player_bans → deleted (all tenants).
- *   5. bookings.player_id → NULL (preserves booking history for financial
+ *   5. abonados: sus turnos fijos siguen como estaban pero sin cuenta, con
+ *      contact_name 'Jugador eliminado' y sin teléfono. Las fechas que faltan
+ *      jugar muestran ese nombre, y las que guardaban nombre o teléfono (fijo
+ *      vinculado a mano) los pierden en cualquier estado (migr. 126).
+ *      bookings.player_id → NULL (preserves booking history for financial
  *      metrics without linking back to the anonymized player).
+ *      reviews.comment → NULL (quedan las estrellas).
  *   6. payments.player_id → NULL (same reasoning).
  *   7. RIVAL (migr. 099): su WhatsApp guardado se borra de TODOS sus partidos; los
  *      partidos abiertos que organiza quedan cancelados; sus participaciones en
@@ -39,6 +46,9 @@ export class PlayerAlreadyAnonymizedError extends Error {
  *      rival_accepted_at, rival_terms_version y signup_source. Las filas
  *      históricas (plantel, denuncias) siguen apuntando al jugador anonimizado.
  *   8. Audit logs created per-tenant for traceability.
+ *
+ * La cuenta de acceso (Supabase Auth) es un efecto externo: la borra quien llama,
+ * después del commit (`deletePlayerAuthAccount`).
  *
  * Does NOT delete: bookings, payments, cash_flows — financial records stay
  * intact for the complexes' accounting/metrics.
@@ -55,6 +65,18 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
   let avatarUrl: string | null = null
 
   await db.transaction(async (tx) => {
+    // Primero de todo: espera las cargas de fijos en vuelo y frena las nuevas.
+    await lockPlayerRemoval(playerId, 'removal', tx)
+    // Habilita la única excepción del candado de turnos cerrados (migr. 126).
+    await tx.execute(sql`SELECT set_config('app.player_removal', 'on', true)`)
+
+    // ORDEN DE LOCKS: los turnos fijos ANTES que el jugador. El worker de fijos (y
+    // reactivar o editar un fijo) toman el fijo y después insertan o tocan fechas,
+    // que por la FK piden la fila del jugador: al revés, Postgres corta a uno.
+    await tx.execute(sql`
+      SELECT id FROM abonados WHERE player_id = ${playerId} ORDER BY id FOR UPDATE
+    `)
+
     const rows = await tx.execute(sql`
       SELECT id, status, email, avatar_url FROM players WHERE id = ${playerId} FOR UPDATE
     `)
@@ -87,6 +109,37 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
       DELETE FROM player_tenant_relationships WHERE player_id = ${playerId}
     `)
 
+    // Turnos fijos (activos o no): quedan sin cuenta y sin los datos de contacto.
+    // Va ANTES del UPDATE de `bookings` por el orden de locks del repo (primero el
+    // fijo, después sus fechas: ver `lockAbonadoForCoverage`). Se vuelven a leer
+    // por si apareció alguno después del lock de arriba.
+    const fixedRows = await tx.execute(sql`
+      SELECT id FROM abonados WHERE player_id = ${playerId} ORDER BY id FOR UPDATE
+    `)
+    for (const { id } of fixedRows as unknown as Array<{ id: string }>) {
+      await tx.execute(sql`
+        UPDATE abonados
+        SET player_id = NULL, contact_name = ${REMOVED_CONTACT_NAME}, contact_phone = NULL,
+            updated_at = NOW()
+        WHERE id = ${id}
+      `)
+      // Sin cuenta, cada fecha muestra el nombre del fijo: se escribe en las que
+      // faltan jugar y se pisa el nombre y teléfono en las que los guardaban.
+      // `player_id` se anula en la misma sentencia: tocar la fecha dos veces vuelve
+      // a chequear sus FK y pide la cancha, que otra carga puede tener tomada.
+      await tx.execute(sql`
+        UPDATE bookings
+        SET guest_name = ${REMOVED_CONTACT_NAME}, guest_phone = NULL, updated_at = NOW(),
+            player_id = CASE WHEN player_id = ${playerId} THEN NULL ELSE player_id END
+        WHERE abonado_id = ${id}
+          AND (
+            (status IN ('confirmed', 'pending_payment') AND ends_at > NOW())
+            OR guest_name IS NOT NULL
+            OR guest_phone IS NOT NULL
+          )
+      `)
+    }
+
     await tx.execute(sql`
       UPDATE bookings SET player_id = NULL, updated_at = NOW()
       WHERE player_id = ${playerId}
@@ -95,6 +148,12 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
     await tx.execute(sql`
       UPDATE payments SET player_id = NULL
       WHERE player_id = ${playerId}
+    `)
+
+    // El texto de sus reseñas es público y puede nombrarlo; el puntaje queda.
+    await tx.execute(sql`
+      UPDATE reviews SET comment = NULL
+      WHERE player_id = ${playerId} AND comment IS NOT NULL
     `)
 
     // RIVAL (migr. 099). Esta tx corre SIN `app.current_player_id` (pool worker),

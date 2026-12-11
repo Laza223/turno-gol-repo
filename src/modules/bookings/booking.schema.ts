@@ -30,7 +30,6 @@ export const createManualBookingSchema = z
     depositMethod: z.enum(['cash', 'transfer', 'mercadopago', 'other']).optional(),
     depositStatus: z.enum(['not_required', 'pending', 'paid', 'refunded', 'captured']).optional(),
     markAlreadySettled: z.boolean().optional(),
-    notesInternal: boundedText(1000).optional(),
     notesPlayer: boundedText(1000).optional(),
   })
   .refine(
@@ -64,6 +63,27 @@ export const createManualBookingSchema = z
       message: 'Un bloqueo no puede tener precio ni seña.',
     },
   )
+
+/**
+ * "Bloquear todo el día" (decisión del dueño, 2026-12-06): un bloqueo por cada tramo libre de la
+ * cancha en el día, todos en una sola transacción. Los tramos los calcula el modal
+ * (`freeRunsOfDay`); el servidor los vuelve a validar uno por uno (solapamiento incluido), así que
+ * si alguien reservó en el medio no se crea ninguno.
+ */
+export const createDayBlocksSchema = z
+  .object({
+    courtId: uuid,
+    date: dateStr,
+    reason: boundedText(200).min(1, 'Escribí el motivo del bloqueo.'),
+    staffUserId: uuid,
+    runs: z
+      .array(z.object({ timeStart: hhmm, timeEnd: hhmmEnd }))
+      .min(1, 'No quedan horas libres para bloquear ese día.')
+      .max(24),
+  })
+  .refine((v) => new Set(v.runs.map((r) => r.timeStart)).size === v.runs.length, {
+    message: 'Los tramos del bloqueo se repiten.',
+  })
 
 /**
  * Reprogramar (Fase 3). Sin `type` ni datos de titular: mover un turno cambia
@@ -161,7 +181,6 @@ export const createMultiDateEventSchema = z
     totalAmount: z.number().int().nonnegative().optional(),
     paymentMode: z.enum(['unpaid', 'caja', 'already_settled']),
     charges: z.array(settlementChargeLineSchema).max(10).optional(),
-    notesInternal: boundedText(1000).optional(),
     clientIdempotencyKey: uuid.optional(),
   })
   .superRefine((data, ctx) => {

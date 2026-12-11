@@ -21,11 +21,14 @@ function cf(over: Partial<CashFlowListRow>): CashFlowListRow {
     bookingId: 'b-1',
     tournamentTeamId: null,
     bookingTeam: null,
+    bookingPlayerCount: null,
+    reversesCashFlowId: null,
     settlementId: null,
     registeredBy: 's-1',
     occurredAt: AT,
     createdAt: AT,
     counterpartName: 'Franco Díaz',
+    voidedAt: null,
     ...over,
   }
 }
@@ -41,7 +44,13 @@ describe('toLedgerRow', () => {
       method: 'cash',
       cents: 4_200_000,
       expense: false,
+      voided: false,
     })
+  })
+
+  it('un cobro anulado queda en su lugar, marcado como anulado', () => {
+    const row = toLedgerRow(cf({ voidedAt: AT }))
+    expect(row).toMatchObject({ kind: 'turno', cents: 4_200_000, voided: true })
   })
 
   it('nunca muestra "deuda": el cobro de un turno ya terminado dice quién pagó', () => {
@@ -136,6 +145,7 @@ describe('groupByHour', () => {
     method: 'cash',
     cents,
     expense,
+    voided: false,
   })
 
   it('junta las filas consecutivas de la misma hora y resta lo que salió', () => {
@@ -149,6 +159,14 @@ describe('groupByHour', () => {
       ['21', ['a', 'b', 'c'], 850_000],
       ['20', ['d'], 300_000],
     ])
+  })
+
+  it('un cobro anulado no suma al neto de la hora', () => {
+    const groups = groupByHour([
+      row('a', '21:40', 700_000),
+      { ...row('b', '21:05', 250_000), voided: true },
+    ])
+    expect(groups[0]?.netCents).toBe(700_000)
   })
 
   it('lo de pasada la medianoche queda arriba, en el orden en que llega', () => {

@@ -1,4 +1,4 @@
-import { Swords } from 'lucide-react'
+import { SwordIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
 import {
@@ -49,7 +49,10 @@ export default async function SuperAdminRivalPage() {
         title="RIVAL"
         subtitle="Cómo anda y qué hay que moderar."
         icon={
-          <Swords className="h-6 w-6 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+          <SwordIcon
+            className="h-6 w-6 text-emerald-700 dark:text-emerald-300"
+            aria-hidden="true"
+          />
         }
       />
       {data ? (

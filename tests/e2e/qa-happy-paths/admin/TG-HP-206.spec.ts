@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql } from '../_qa/evidence'
 import { makeServiceClient, E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-206 — Crear cancha + subir FOTOS a R2 (≤6, upload real).
@@ -30,17 +29,16 @@ test.describe('TG-HP-206 — Crear cancha + subir fotos a R2', () => {
     let createdCourtId: string | null = null
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()
 
-      // Step 1-2: /canchas → "+ Nueva cancha". networkidle: el uploader de
+      // Step 1-2: /canchas → "Nueva cancha". networkidle: el uploader de
       // fotos es un componente cliente — setInputFiles antes de hidratar es
       // un no-op silencioso (mismo gotcha de admin-create-booking-ui.spec.ts).
       await page.goto('/canchas', { waitUntil: 'networkidle' })
       await expect(page.getByRole('heading', { name: 'Canchas' })).toBeVisible({ timeout: 15_000 })
-      await page.getByRole('button', { name: '+ Nueva cancha' }).click()
+      await page.getByRole('button', { name: 'Nueva cancha' }).click()
       await expect(page.getByRole('heading', { name: 'Nueva cancha' })).toBeVisible()
 
       // Step 3-4: nombre + precio (el MoneyInput cubre la semana entera al instante).

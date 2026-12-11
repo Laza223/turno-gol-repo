@@ -146,7 +146,7 @@ async function getReviewsByTenantImpl(
       })
       .from(reviews)
       .where(eq(reviews.tenantId, tenantId))
-      .orderBy(desc(reviews.createdAt))
+      .orderBy(desc(reviews.createdAt), desc(reviews.id))
       .limit(lim)
       .offset(off),
     db.select({ c: count() }).from(reviews).where(eq(reviews.tenantId, tenantId)),

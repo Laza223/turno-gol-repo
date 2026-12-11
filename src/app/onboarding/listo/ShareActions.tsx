@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Copy, Share2 } from 'lucide-react'
+import { ArrowSquareOutIcon, CopyIcon, ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useClientValue } from '@/hooks/use-client-value'
 import { buildPublicLinkUrl, cn } from '@/lib/utils'
@@ -92,25 +92,14 @@ export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
   }
 
   return (
-    <div className="mt-6 space-y-3">
-      {publicUrl && (
-        <div className="reserva-receipt-card rounded-xl px-4 py-3.5 text-left">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-300">
-            Tu link para reservar
-          </p>
-          <p className="mt-1 break-all text-base font-semibold text-foreground">
-            {publicUrl.replace(/^https?:\/\//, '')}
-          </p>
-        </div>
-      )}
-
+    <div className="mt-5 space-y-3">
       {canShare ? (
         <Button
           className="h-12 w-full text-base md:h-12"
           onClick={handleShare}
           disabled={!publicUrl}
         >
-          <Share2 className="mr-2 h-4 w-4" aria-hidden />
+          <ShareNetworkIcon className="mr-2 h-4 w-4" aria-hidden />
           Compartir mi link
         </Button>
       ) : (
@@ -126,7 +115,7 @@ export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
             !waHref && 'pointer-events-none opacity-50',
           )}
         >
-          <Share2 className="mr-2 h-4 w-4" aria-hidden />
+          <ShareNetworkIcon className="mr-2 h-4 w-4" aria-hidden />
           Compartir mi link
         </a>
       )}
@@ -137,9 +126,42 @@ export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
         onClick={handleCopy}
         disabled={!publicUrl}
       >
-        <Copy className="mr-2 h-4 w-4" aria-hidden />
+        <CopyIcon className="mr-2 h-4 w-4" aria-hidden />
         {copied ? '¡Copiado!' : 'Copiar link'}
       </Button>
+      {/* El cambio de texto de un botón no se anuncia solo. */}
+      <span aria-live="polite" className="sr-only">
+        {copied ? 'Link copiado' : ''}
+      </span>
     </div>
+  )
+}
+
+/**
+ * El link del complejo, abajo de la ficha del final: abre la página en otra pestaña para
+ * que el dueño vea lo que va a compartir antes de mandarlo.
+ */
+export function PublicLinkRow({ appUrl, slug }: { appUrl: string | null; slug: string }) {
+  const origin = useClientValue(readOrigin, null)
+  const publicUrl = buildPublicLinkUrl(appUrl, origin, slug)
+  if (!publicUrl) {
+    return <p className="text-[15px] font-semibold wrap-anywhere text-foreground">{slug}</p>
+  }
+  return (
+    <a
+      href={publicUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center justify-between gap-3 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400"
+    >
+      <span className="min-w-0 text-[15px] font-semibold wrap-anywhere text-foreground">
+        {publicUrl.replace(/^https?:\/\//, '')}
+      </span>
+      <span className="flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-white underline underline-offset-[3px]">
+        Ver
+        <ArrowSquareOutIcon className="size-4" aria-hidden />
+        <span className="sr-only">mi página, en otra pestaña</span>
+      </span>
+    </a>
   )
 }

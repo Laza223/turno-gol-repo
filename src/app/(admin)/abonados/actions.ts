@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { and, eq } from 'drizzle-orm'
 import { uuid, dateStr } from '@/shared/validation/primitives'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { adminRateLimited } from '@/shared/rate-limit/server-action'
@@ -31,6 +32,7 @@ import {
   SettlementValidationError,
 } from '@/modules/settlements/settlement.errors'
 import { CashFlowIdempotencyConflictError } from '@/modules/cashflow/cashflow.errors'
+import { rejectChargeConflict } from '@/modules/cashflow/cashflow.service'
 import type {
   AbonadoBillingOverviewResult,
   SettlementActionResult,
@@ -90,6 +92,9 @@ export async function createAbonadoAction(input: CreateAbonadoInput): Promise<Ab
       createAbonado(tenant.id, user.staffUserId!, parsed.data, tx),
     )
   } catch (err) {
+    // Un conflicto con el cobro inicial dice que la pantalla quedó vieja.
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
+      revalidateAfterPeriodSettlement()
     if (err instanceof AbonadoConflictError) {
       return { success: false, error: err.message }
     }
@@ -100,14 +105,10 @@ export async function createAbonadoAction(input: CreateAbonadoInput): Promise<Ab
       return { success: false, error: err.message }
     }
     // Primer mes o pack cobrado al dar de alta: el alta entera se deshace.
-    if (
-      err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
-    ) {
+    if (err instanceof SettlementValidationError || err instanceof SettlementConflictError) {
       return { success: false, error: err.message }
     }
-    throw err
+    return rejectChargeConflict(err)
   }
 
   revalidatePath('/abonados')
@@ -339,38 +340,42 @@ export async function settleAbonadoPeriodAction(input: unknown): Promise<Settlem
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
   const auth = await requireOperatorStaff()
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   try {
     const outcome = await withTenantContext(tenant.id, (tx) =>
       settleAbonadoPeriod(tenant.id, user.staffUserId!, parsed.data, tx),
     )
-    revalidatePath('/abonados')
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/reservas')
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterPeriodSettlement()
     return {
       success: true,
       settlement: outcome.settlement,
       coveredBookingIds: outcome.coveredBookingIds,
     }
   } catch (err) {
-    if (
-      err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
-    ) {
+    // "Ese mes ya está cubierto": la pantalla quedó vieja (el caso típico: la
+    // respuesta del primer intento se perdió).
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
+      revalidateAfterPeriodSettlement()
+    if (err instanceof SettlementValidationError || err instanceof SettlementConflictError) {
       return { success: false, error: err.message }
     }
-    throw err
+    return rejectChargeConflict(err)
   }
+}
+
+function revalidateAfterPeriodSettlement(): void {
+  revalidatePath('/abonados')
+  revalidatePath('/grilla')
+  revalidatePath('/dashboard')
+  revalidatePath('/reservas')
+  revalidatePath('/caja')
+  revalidatePath('/caja/cuentas')
+  revalidatePath('/analiticas')
 }
 
 export async function updateAbonadoAgreementAction(

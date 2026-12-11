@@ -105,6 +105,7 @@ export async function createComplexFromDraft(params: {
         // Se cargan las dos o ninguna.
         latitude: draft.complex.longitude === null ? null : draft.complex.latitude,
         longitude: draft.complex.latitude === null ? null : draft.complex.longitude,
+        locationIsApproximate: draft.complex.locationIsApproximate,
         referredByTenantId: await resolveReferrer(staffUserId, draft.referralCode, newTenantId),
       })
       tenantId = tenant.id

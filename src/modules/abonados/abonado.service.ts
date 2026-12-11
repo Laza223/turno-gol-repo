@@ -1,8 +1,10 @@
 import { sql, eq, and } from 'drizzle-orm'
-import { abonados, bookings, tenants } from '@/shared/db/schema'
+import { activeCashFlowSql } from '@/modules/cashflow/cashflow.service'
+import { abonados, auditLogs, bookings, tenants } from '@/shared/db/schema'
 import type { DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
 import { ensurePTR, playerBelongsToTenant } from '@/modules/relationships/ptr.service'
+import { lockPlayerRemoval } from '@/modules/relationships/player-removal-lock'
 import { getCourtById } from '@/modules/courts/court.service'
 import { generateSlotDates } from './slot-generator'
 import { isExclusionViolation, slotIsPhysicallyNextDay } from '@/modules/bookings/booking.service'
@@ -19,8 +21,12 @@ import {
 } from './abonado.errors'
 import {
   assignSettlementCoverageForAbonado,
+  lockAbonadoForCoverage,
+  registeredAlta,
+  resolveAbonadoPeriodReplay,
   settleAbonadoPeriod,
 } from '@/modules/settlements/settlement.service'
+import { SettlementConflictError } from '@/modules/settlements/settlement.errors'
 import type {
   AbonadoBillingMode,
   AbonadoRow,
@@ -209,6 +215,160 @@ async function insertBookingsForSlots(
   }
 }
 
+/** Los datos del acuerdo tal como se guardan: lo que no viene toma su valor por defecto. */
+function agreementOf(input: CreateAbonadoInput) {
+  const billingMode: AbonadoBillingMode = input.billingMode ?? 'per_session'
+  return {
+    billingMode,
+    pricePerSession: billingMode === 'monthly' ? 0 : input.pricePerSession,
+    agreedAmount: input.agreedAmount ?? 0,
+    paymentMethod: input.paymentMethod ?? 'cash',
+  }
+}
+
+function sameContact(abonado: AbonadoRow, input: CreateAbonadoInput): boolean {
+  return (
+    abonado.playerId === (input.playerId ?? null) &&
+    abonado.contactName === input.contactName &&
+    abonado.contactPhone === (input.contactPhone ?? null)
+  )
+}
+
+/** `true` si ese turno fijo es, tal como está hoy, el que pide este alta. */
+function matchesAlta(abonado: AbonadoRow, input: CreateAbonadoInput): boolean {
+  const agreement = agreementOf(input)
+  return (
+    abonado.status === 'active' &&
+    sameContact(abonado, input) &&
+    abonado.courtId === input.courtId &&
+    abonado.dayOfWeek === input.dayOfWeek &&
+    abonado.timeStart.slice(0, 5) === input.timeStart &&
+    abonado.timeEnd.slice(0, 5) === input.timeEnd &&
+    abonado.startsOn.toISOString().slice(0, 10) === input.startsOn &&
+    (abonado.endsOn?.toISOString().slice(0, 10) ?? null) === (input.endsOn ?? null) &&
+    abonado.billingMode === agreement.billingMode &&
+    abonado.pricePerSession === agreement.pricePerSession &&
+    abonado.agreedAmount === agreement.agreedAmount &&
+    abonado.paymentMethod === agreement.paymentMethod
+  )
+}
+
+async function findAbonado(
+  tenantId: string,
+  abonadoId: string,
+  tx: DbTx,
+): Promise<AbonadoRow | null> {
+  const rows = await tx
+    .select()
+    .from(abonados)
+    .where(and(eq(abonados.id, abonadoId), eq(abonados.tenantId, tenantId)))
+    .limit(1)
+  return rows[0] ? rowToAbonadoRow(rows[0]) : null
+}
+
+/**
+ * La cancha, el horario y el precio que pidió un alta, tal como quedan en su
+ * auditoría: reconocen el reenvío aunque el turno fijo haya cambiado desde entonces.
+ * Sin los datos de la persona: esos se comparan contra el turno fijo, y la baja de
+ * una cuenta los borra.
+ */
+function requestedTerms(input: CreateAbonadoInput): string {
+  const agreement = agreementOf(input)
+  return JSON.stringify([
+    input.courtId,
+    input.dayOfWeek,
+    input.timeStart,
+    input.timeEnd,
+    input.startsOn,
+    input.endsOn ?? null,
+    agreement.billingMode,
+    agreement.pricePerSession,
+    agreement.agreedAmount,
+    agreement.paymentMethod,
+  ])
+}
+
+type CreatedAbonado = { abonado: AbonadoRow; slotsGenerated: number; conflictDates: string[] }
+
+/**
+ * Lo que contestó el alta de ese turno fijo. Cuántas fechas entraron, cuáles se
+ * saltearon, qué se pidió y si se creó saldando algo quedó en su auditoría, escrita
+ * en la misma transacción: la respuesta repetida dice lo mismo.
+ */
+async function readAltaOutcome(
+  tenantId: string,
+  abonado: AbonadoRow,
+  tx: DbTx,
+): Promise<{ outcome: CreatedAbonado; settledOrigin: string | null; terms: string | null }> {
+  const [log] = await tx
+    .select({ metadata: auditLogs.metadata })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.tenantId, tenantId),
+        eq(auditLogs.resourceType, 'abonado'),
+        eq(auditLogs.resourceId, abonado.id),
+        eq(auditLogs.action, 'abonado.created'),
+      ),
+    )
+    .limit(1)
+  const { slotsGenerated, conflictDates, settledOrigin, terms } = log!.metadata as {
+    slotsGenerated: number
+    conflictDates: string[]
+    settledOrigin?: string | null
+    terms?: string
+  }
+  return {
+    outcome: { abonado, slotsGenerated, conflictDates },
+    settledOrigin: settledOrigin ?? null,
+    terms: terms ?? null,
+  }
+}
+
+/**
+ * El alta ya hecha si este pedido es un reenvío, o `null` si hay que hacerla.
+ *
+ * Con saldado, la clave lleva al saldado (por su cobro en Caja o por su id): la
+ * misma clave con otro cobro u otro turno fijo (también si el que se creó cambió o
+ * se dio de baja desde entonces) es un conflicto. Sin saldado, la clave es el id
+ * del turno fijo (`sameKey`) y es un reenvío si pide lo mismo que aquel alta, haya
+ * cambiado o no el turno fijo desde entonces. Con otra cancha, horario o precio (el
+ * formulario se editó), o si aquel se creó saldando algo, sigue como alta nueva.
+ * Si lo único distinto es el contacto no se sabe si cambió el formulario o el turno
+ * fijo: es un conflicto, nunca un segundo turno fijo.
+ *
+ * Un `null` solo vale con la cancha ya bloqueada (ver `resolveCajaReplay`).
+ */
+async function resolveCreateAbonadoReplay(
+  tenantId: string,
+  input: CreateAbonadoInput,
+  sameKey: AbonadoRow | null,
+  tx: DbTx,
+): Promise<CreatedAbonado | null> {
+  if (!input.initialSettlement) {
+    if (!sameKey) return null
+    const made = await readAltaOutcome(tenantId, sameKey, tx)
+    if (made.settledOrigin || made.terms !== requestedTerms(input)) return null
+    if (!sameContact(sameKey, input)) throw new AbonadoConflictError()
+    return made.outcome
+  }
+
+  const replay = await resolveAbonadoPeriodReplay(
+    tenantId,
+    { ...input.initialSettlement, startsFromDate: input.startsOn },
+    tx,
+    registeredAlta,
+  )
+  if (!replay) return null
+
+  const { abonadoId } = replay.settlement
+  const abonado = abonadoId ? await findAbonado(tenantId, abonadoId, tx) : null
+  if (!abonado || !matchesAlta(abonado, input)) {
+    throw new SettlementConflictError(registeredAlta(replay.settlement))
+  }
+  return (await readAltaOutcome(tenantId, abonado, tx)).outcome
+}
+
 export async function createAbonado(
   tenantId: string,
   staffUserId: string,
@@ -224,14 +384,24 @@ export async function createAbonado(
   // auditoría de aislamiento del 2026-09-05: sin esto, un abonado a nombre de
   // un jugador ajeno llegaba al `ensurePTR` del final y le fabricaba la
   // relación que destraba leerle nombre, correo y teléfono.
-  if (input.playerId && !(await playerBelongsToTenant(tenantId, input.playerId, tx))) {
-    throw new PlayerNotClientError()
+  if (input.playerId) {
+    await lockPlayerRemoval(input.playerId, 'attach', tx)
+    if (!(await playerBelongsToTenant(tenantId, input.playerId, tx))) {
+      throw new PlayerNotClientError()
+    }
   }
 
   // Cierra la ventana de carrera con OTRA createAbonado/reactivateAbonado (o
   // con createManualBooking/createOnlineBooking) concurrente sobre la misma
   // cancha: ver lockCourtRow arriba.
   await lockCourtRow(input.courtId, tx)
+
+  // Con la cancha ya bloqueada (el reenvío que llegó con el primer pedido en vuelo
+  // esperó acá) y antes del choque de horario: un reenvío choca con su propio alta.
+  const key = input.clientIdempotencyKey
+  const sameKey = key ? await findAbonado(tenantId, key, tx) : null
+  const replay = await resolveCreateAbonadoReplay(tenantId, input, sameKey, tx)
+  if (replay) return replay
 
   const hasConflict = await checkAbonadoSlotConflict(
     input.courtId,
@@ -244,13 +414,14 @@ export async function createAbonado(
   )
   if (hasConflict) throw new AbonadoConflictError()
 
-  const billingMode: AbonadoBillingMode = input.billingMode ?? 'per_session'
-  const effectivePricePerSession = billingMode === 'monthly' ? 0 : input.pricePerSession
-  const agreedAmount = input.agreedAmount ?? 0
+  const { billingMode, pricePerSession, agreedAmount, paymentMethod } = agreementOf(input)
 
   const rows = await tx
     .insert(abonados)
     .values({
+      // La clave del envío es el id del turno fijo. Si ese id ya está usado (el
+      // formulario se editó después de un envío que había entrado), lo pone la base.
+      id: sameKey ? undefined : key,
       tenantId,
       courtId: input.courtId,
       playerId: input.playerId ?? null,
@@ -259,13 +430,13 @@ export async function createAbonado(
       dayOfWeek: input.dayOfWeek,
       timeStart: input.timeStart,
       timeEnd: input.timeEnd,
-      pricePerSession: effectivePricePerSession,
+      pricePerSession,
       billingMode,
       agreedAmount,
       startsOn: new Date(`${input.startsOn}T00:00:00Z`),
       endsOn: input.endsOn ? new Date(`${input.endsOn}T00:00:00Z`) : null,
       status: 'active' as const,
-      paymentMethod: input.paymentMethod ?? 'cash',
+      paymentMethod,
     })
     .returning()
 
@@ -326,7 +497,14 @@ export async function createAbonado(
     action: 'abonado.created',
     resourceType: 'abonado',
     resourceId: abonado.id,
-    metadata: { slotsGenerated, conflictDates, billingMode, agreedAmount },
+    metadata: {
+      slotsGenerated,
+      conflictDates,
+      billingMode,
+      agreedAmount,
+      settledOrigin: input.initialSettlement?.paymentOrigin ?? null,
+      terms: requestedTerms(input),
+    },
   })
 
   return { abonado, slotsGenerated, conflictDates }
@@ -417,14 +595,11 @@ export async function cancelAbonado(
   staffUserId: string,
   tx: DbTx,
 ): Promise<{ abonado: AbonadoRow; keptDates: string[] }> {
-  const existing = await tx
-    .select()
-    .from(abonados)
-    .where(and(eq(abonados.id, abonadoId), eq(abonados.tenantId, tenantId)))
-    .limit(1)
-
-  if (existing.length === 0) throw new AbonadoNotFoundError(abonadoId)
-  const current = existing[0]!
+  // ORDEN DE LOCKS (ver `lockAbonadoForCoverage`): primero el turno fijo y
+  // después sus fechas. Al revés, la baja se cruzaba con saldar y con la
+  // cobertura automática y Postgres cortaba a una de las dos.
+  const current = await lockAbonadoForCoverage(tenantId, abonadoId, tx)
+  if (!current) throw new AbonadoNotFoundError(abonadoId)
   if (current.status === 'canceled') throw new AbonadoAlreadyCanceledError()
 
   // Corte por instante físico ADEMÁS de date >= fromDate (hallazgo #4, campaña
@@ -435,6 +610,23 @@ export async function cancelAbonado(
   // simule el tiempo: vi.setSystemTime congela el de JS y no el del server).
   const nowIso = new Date().toISOString()
 
+  // Las fechas se bloquean en una sentencia y se borran en la SIGUIENTE: un
+  // `NOT EXISTS` dentro de la misma que espera el lock mira la foto de antes, así
+  // que un cobro que commiteó mientras tanto quedaba invisible y el DELETE
+  // reventaba contra la FK. Las ya saldadas no se toman: no se borran, y
+  // "Deshacer saldado" las bloquea en otro orden.
+  await tx.execute(sql`
+    SELECT b.id FROM bookings b
+    WHERE b.tenant_id = ${tenantId}
+      AND b.abonado_id = ${abonadoId}
+      AND b.date >= ${fromDate}::date
+      AND b.starts_at >= ${nowIso}::timestamptz
+      AND b.status IN ('confirmed','pending_payment')
+      AND b.settlement_id IS NULL
+    ORDER BY b.starts_at ASC, b.id ASC
+    FOR UPDATE
+  `)
+
   // Una sesión con plata cargada (cobro en caja o pago) NO se borra: `cash_flows`
   // y `payments` apuntan a `bookings` sin ON DELETE, así que el DELETE entero
   // reventaba con una violación de FK y el fijo no se cancelaba. Esas fechas
@@ -443,7 +635,8 @@ export async function cancelAbonado(
   // tiene plata cargada, aunque el cobro cuelgue del acuerdo y no del turno: se queda.
   await tx.execute(sql`
     DELETE FROM bookings b
-    WHERE b.abonado_id = ${abonadoId}
+    WHERE b.tenant_id = ${tenantId}
+      AND b.abonado_id = ${abonadoId}
       AND b.date >= ${fromDate}::date
       AND b.starts_at >= ${nowIso}::timestamptz
       AND b.status IN ('confirmed','pending_payment')
@@ -456,7 +649,8 @@ export async function cancelAbonado(
   const keptRows = await tx.execute<{ date_str: string }>(sql`
     SELECT b.date::text AS date_str
     FROM bookings b
-    WHERE b.abonado_id = ${abonadoId}
+    WHERE b.tenant_id = ${tenantId}
+      AND b.abonado_id = ${abonadoId}
       AND b.date >= ${fromDate}::date
       AND b.starts_at >= ${nowIso}::timestamptz
       AND b.status IN ('confirmed','pending_payment')
@@ -660,6 +854,21 @@ export async function updateAbonadoAgreement(
     // app.booking_edit permite actualizar `price_snapshot` en turnos `confirmed` futuros sin cobros.
     await tx.execute(sql`SET LOCAL app.booking_edit = 'on'`)
     const nowIso = new Date().toISOString()
+    // Primero se bloquean las fechas y en OTRA sentencia se miran sus cobros: un
+    // `NOT EXISTS` dentro del UPDATE que espera el lock mira la foto de antes, y
+    // al turno que se estaba cobrando le pisaba el precio (ver
+    // `filterUnpaidBookings`, settlement.service.ts). Las ya saldadas no se toman:
+    // no cambian de precio, y "Deshacer saldado" las bloquea en otro orden.
+    await tx.execute(sql`
+      SELECT b.id FROM bookings b
+      WHERE b.tenant_id = ${tenantId}
+        AND b.abonado_id = ${input.abonadoId}
+        AND b.status = 'confirmed'
+        AND b.settlement_id IS NULL
+        AND b.starts_at >= ${nowIso}::timestamptz
+      ORDER BY b.starts_at ASC, b.id ASC
+      FOR UPDATE
+    `)
     const touched = (await tx.execute(sql`
       UPDATE bookings b
       SET price_snapshot = ${nextPricePerSession}, updated_at = NOW()
@@ -675,6 +884,7 @@ export async function updateAbonadoAgreement(
             AND cf.tenant_id = b.tenant_id
             AND cf.type = 'income'
             AND cf.category = 'booking'
+            AND ${activeCashFlowSql('cf')}
         )
       RETURNING b.id
     `)) as unknown as Array<{ id: string }>

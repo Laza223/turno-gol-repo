@@ -74,6 +74,7 @@ describe('MP OAuth start — lifecycle del complejo', () => {
     ['suspended', '/reactivar'],
     ['blocked', '/suspended'],
     ['churned', '/suspended'],
+    ['draft', '/dashboard'],
   ])('%s → %s, nunca a MercadoPago', async (status, destino) => {
     vi.mocked(getStaffTenant).mockResolvedValue({ id: TENANT, status } as never)
     const res = await oauthStart(new NextRequest(`${APP_URL}/api/mp/oauth-start`))

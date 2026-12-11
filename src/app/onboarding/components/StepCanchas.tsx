@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import PitchLines from '@/components/public/PitchLines'
 import { QuantityStepper } from '@/components/ui/quantity-stepper'
 import { cn } from '@/lib/utils'
 import { MAX_WIZARD_COURTS, WIZARD_FORMATS } from '@/modules/onboarding/onboarding.schema'
@@ -9,6 +8,7 @@ import { stepPath } from '@/modules/onboarding/onboarding.steps'
 import type { WizardActionResult } from '../actions'
 import { useWizardNavigation } from './use-wizard-navigation'
 import { StepScreen } from './StepScreen'
+import { SIGNUP_IDLE_CLASS } from './signup-style'
 
 type Props = {
   /** Cantidad ya elegida por formato (`{ "5": 2 }`). Sin esto arranca con 1 de Fútbol 5. */
@@ -16,6 +16,8 @@ type Props = {
   action: (counts: Record<string, number>) => Promise<WizardActionResult>
   /** "Atrás" desde la primera pantalla. Sin esto vuelve al paso anterior del wizard por ruta. */
   onBack?: () => void
+  /** Link de "Atrás" en la primera pantalla. Por defecto, el paso anterior del alta. */
+  backHref?: string
 }
 
 const DEFAULT_COUNTS: Record<string, number> = { '5': 1 }
@@ -26,7 +28,7 @@ const DEFAULT_COUNTS: Record<string, number> = { '5': 1 }
  * así que un complejo de una sola cancha toca "Siguiente". Las canchas se crean recién
  * en Precios, cuando ya están los horarios.
  */
-export function StepCanchas({ initialCounts, action, onBack }: Props) {
+export function StepCanchas({ initialCounts, action, onBack, backHref }: Props) {
   const [counts, setCounts] = useState<Record<string, number>>(
     initialCounts && Object.keys(initialCounts).length > 0 ? initialCounts : DEFAULT_COUNTS,
   )
@@ -72,13 +74,12 @@ export function StepCanchas({ initialCounts, action, onBack }: Props) {
   return (
     <StepScreen
       title="¿Qué canchas tenés?"
-      accent="canchas"
       description="Tocá los tipos que tenés y elegí cuántas hay de cada uno."
       onNext={submit}
       isPending={isPending}
       error={error}
       onBack={onBack}
-      backHref={stepPath(1)}
+      backHref={backHref ?? stepPath(1)}
     >
       <ul aria-label="Formatos" className="grid grid-cols-4 gap-2">
         {WIZARD_FORMATS.map((format) => {
@@ -91,12 +92,12 @@ export function StepCanchas({ initialCounts, action, onBack }: Props) {
                 onClick={() => toggle(format)}
                 className={cn(
                   'relative flex h-16 w-full flex-col items-center justify-center overflow-hidden rounded-xl border transition-[background-color,border-color,scale] duration-150 active:scale-[0.96] motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400',
-                  on ? 'signup-lit' : 'border-white/10 bg-white/3 hover:bg-white/6',
+                  on ? 'signup-lit' : SIGNUP_IDLE_CLASS,
                 )}
               >
                 <span
                   className={cn(
-                    'text-[11px] font-medium leading-none',
+                    'text-xs font-medium leading-none',
                     on ? 'text-emerald-200' : 'text-muted-foreground',
                   )}
                 >
@@ -116,22 +117,18 @@ export function StepCanchas({ initialCounts, action, onBack }: Props) {
         })}
       </ul>
 
+      {/* Renglones con una línea fina, sin cajas: la cantidad de cada formato elegido. */}
       {chosen.length > 0 && (
-        <ul className="mt-4 space-y-2.5">
+        <ul className="mt-5 border-t border-white/9">
           {chosen.map((format) => (
             <li
               key={format}
-              className="signup-pop relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-white/10 bg-white/3 py-2 pl-4 pr-2"
+              className="signup-pop flex items-center justify-between gap-3 border-b border-white/9 py-2"
             >
-              <PitchLines className="pointer-events-none absolute inset-y-0 left-0 h-full w-40 text-emerald-300/15" />
-              <span className="relative text-sm text-muted-foreground">
-                Canchas de{' '}
-                <span className="font-display text-lg font-black italic text-white">
-                  Fútbol {format}
-                </span>
+              <span className="font-display text-lg font-black italic text-white">
+                Fútbol {format}
               </span>
               <QuantityStepper
-                className="relative"
                 label={`canchas de Fútbol ${format}`}
                 value={counts[String(format)] ?? 0}
                 onChange={(v) => set(format, v)}
@@ -144,7 +141,7 @@ export function StepCanchas({ initialCounts, action, onBack }: Props) {
       )}
 
       <p aria-live="polite" className="mt-4 flex items-baseline gap-2 text-base text-foreground">
-        <span className="font-display text-3xl font-black italic tabular-nums text-emerald-300">
+        <span className="font-display text-3xl font-black italic tabular-nums text-white">
           {total}
         </span>
         <span>

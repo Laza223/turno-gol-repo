@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { Banknote } from 'lucide-react'
+import { MoneyIcon } from '@phosphor-icons/react/ssr'
 import { StatCard } from './StatCard'
 
 /**
@@ -21,7 +21,7 @@ const meta = {
   args: {
     label: 'Caja de hoy',
     value: '$ 45.000',
-    icon: <Banknote className="h-5 w-5" aria-hidden="true" />,
+    icon: <MoneyIcon className="h-5 w-5" aria-hidden="true" />,
   },
 } satisfies Meta<typeof StatCard>
 
@@ -58,31 +58,31 @@ export const Accents: Story = {
         label="Emerald"
         value="42"
         accent="emerald"
-        icon={<Banknote className="h-5 w-5" aria-hidden="true" />}
+        icon={<MoneyIcon className="h-5 w-5" aria-hidden="true" />}
       />
       <StatCard
         label="Amber"
         value="42"
         accent="amber"
-        icon={<Banknote className="h-5 w-5" aria-hidden="true" />}
+        icon={<MoneyIcon className="h-5 w-5" aria-hidden="true" />}
       />
       <StatCard
         label="Sky"
         value="42"
         accent="sky"
-        icon={<Banknote className="h-5 w-5" aria-hidden="true" />}
+        icon={<MoneyIcon className="h-5 w-5" aria-hidden="true" />}
       />
       <StatCard
         label="Red"
         value="42"
         accent="red"
-        icon={<Banknote className="h-5 w-5" aria-hidden="true" />}
+        icon={<MoneyIcon className="h-5 w-5" aria-hidden="true" />}
       />
       <StatCard
         label="Slate"
         value="42"
         accent="slate"
-        icon={<Banknote className="h-5 w-5" aria-hidden="true" />}
+        icon={<MoneyIcon className="h-5 w-5" aria-hidden="true" />}
       />
     </div>
   ),

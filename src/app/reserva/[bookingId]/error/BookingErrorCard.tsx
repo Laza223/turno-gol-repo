@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarCheck, Clock, XCircle } from 'lucide-react'
+import { CalendarCheckIcon, ClockIcon, WarningIcon, XCircleIcon } from '@phosphor-icons/react/ssr'
 import { SubmitButton } from '@/components/ui/submit-button'
 import {
   PortalResult,
@@ -79,7 +79,7 @@ export function BookingErrorCard({
   if (view === 'canceled') {
     return (
       <PortalResult
-        icon={XCircle}
+        icon={XCircleIcon}
         title="Reserva cancelada"
         actions={
           <>
@@ -98,7 +98,7 @@ export function BookingErrorCard({
   if (view === 'past') {
     return (
       <PortalResult
-        icon={CalendarCheck}
+        icon={CalendarCheckIcon}
         title="Esta reserva ya pasó"
         actions={<PortalResultLink href="/mis-reservas">Ver mis reservas</PortalResultLink>}
       >
@@ -110,7 +110,7 @@ export function BookingErrorCard({
   if (view === 'processing') {
     return (
       <PortalResult
-        icon={Clock}
+        icon={ClockIcon}
         title="Tenés un pago en revisión"
         turn={turnLines}
         actions={
@@ -129,7 +129,7 @@ export function BookingErrorCard({
   if (view === 'unavailable') {
     return (
       <PortalResult
-        icon={AlertTriangle}
+        icon={WarningIcon}
         tone="destructive"
         title="No se pudo completar el pago"
         turn={turnLines}
@@ -149,7 +149,7 @@ export function BookingErrorCard({
   if (view === 'released') {
     return (
       <PortalResult
-        icon={AlertTriangle}
+        icon={WarningIcon}
         tone="destructive"
         title="Se venció el tiempo para pagar la seña"
         actions={
@@ -167,7 +167,7 @@ export function BookingErrorCard({
 
   return (
     <PortalResult
-      icon={AlertTriangle}
+      icon={WarningIcon}
       tone="destructive"
       title="El pago no se aprobó"
       turn={turnLines}

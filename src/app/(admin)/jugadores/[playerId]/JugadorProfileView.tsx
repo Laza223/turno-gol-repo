@@ -1,15 +1,20 @@
 import type { ActionResult } from '@/shared/types/action-result'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Notice } from '@/components/ui/notice'
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
 import { capitalizeFirst, formatArs } from '@/lib/format'
 import { bookingBadgeVisual } from '@/lib/booking/slot-visual'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { LIST_CARD, ListCard, ListRow, type ListRowText } from '@/components/ui/list-row'
+import { TONE_TEXT, type StatusTone } from '@/lib/status-tone'
+import { PhoneLink } from '@/components/ui/phone-link'
+import { artTodayStr } from '@/shared/dates/art'
 import { Pager } from '@/components/ui/pager'
-import { ScrollRegion } from '@/components/ui/scroll-region'
 import { resolveDepositDisplayStatus } from '@/app/(admin)/reservas/deposit-display'
 import type { BanCheckResult } from '@/modules/bans/ban.service'
 import type { ManualBanDuration } from '@/modules/bans/ban.schema'
+import type { BanReason } from '@/shared/ban-reasons'
 import {
   PLAYER_HISTORY_PAGE_SIZE,
   type PlayerProfile,
@@ -56,25 +61,63 @@ function paymentStatus(
   if (b.status === 'no_show' || b.status === 'expired') return null
   if (b.pending > 0) return { text: 'Pendiente', tone: 'pending' }
   // Dado por perdido: nunca el verde de cobrado.
-  if (b.writtenOff > 0) return { text: 'Perdido', tone: 'neutral' }
+  if (b.writtenOff > 0) return { text: 'No pagó', tone: 'neutral' }
   if (b.totalPaid > 0) return { text: 'Cobrado', tone: 'paid' }
   return null
 }
 
-const PAYMENT_TONE_CLASS: Record<'paid' | 'pending' | 'neutral', string> = {
-  paid: 'text-emerald-700 dark:text-emerald-400',
-  pending: 'text-amber-700 dark:text-amber-400',
-  neutral: 'text-muted-foreground',
+/**
+ * La palabra de la derecha del renglón del historial: la plata si hay algo que
+ * decir de ella; si no, el estado del turno (Ausente, Cancelada, Confirmada).
+ * Antes iban las dos apiladas debajo del precio.
+ */
+function historyStatus(
+  status: string,
+  money: ReturnType<typeof paymentStatus>,
+  visual: ReturnType<typeof bookingBadgeVisual>,
+): ListRowText {
+  if (!money)
+    return visual.tone === 'destructive'
+      ? { text: visual.label, tone: 'destructive' }
+      : { text: visual.label }
+  // Cancelada o esperando seña: el estado no se pierde detrás de la plata
+  // ("Cancelada · A devolver" no es lo mismo que un turno vivo con saldo).
+  const keepState =
+    status === 'canceled_refunded' ||
+    status === 'canceled_no_refund' ||
+    status === 'pending_payment'
+  const text = keepState ? `${visual.label} · ${money.text}` : money.text
+  if (money.tone === 'paid') return { text, tone: 'success' }
+  if (money.tone === 'pending') return { text, tone: 'warning' }
+  return { text }
 }
 
+/**
+ * La franja del renglón del historial: la de la palabra si tiene color; si no, la del estado del
+ * turno cuando dice algo (ausente, cancelada, esperando seña). Confirmada y jugada van sin franja.
+ */
+function historyStripe(
+  status: ListRowText,
+  visual: ReturnType<typeof bookingBadgeVisual>,
+): StatusTone | null {
+  if (status.tone) return status.tone
+  const t = visual.tone
+  return t === 'destructive' || t === 'neutral' || t === 'warning' ? t : null
+}
+
+/** "4 dic" este año, "4 dic 2025" otro: el año repetido en cada renglón no dice nada. */
 function formatDate(dateStr: string): string {
+  const sameYear = dateStr.slice(0, 4) === artTodayStr().slice(0, 4)
   return capitalizeFirst(
-    new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('es-AR', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }),
+    new Date(`${dateStr}T12:00:00Z`)
+      .toLocaleDateString('es-AR', {
+        day: 'numeric',
+        month: 'short',
+        ...(sameYear ? {} : { year: 'numeric' }),
+        timeZone: 'UTC',
+      })
+      .replace(' de ', ' ')
+      .replace(' de ', ' '),
   )
 }
 
@@ -110,7 +153,7 @@ type Props = {
   fixedSlots: PlayerFixedSlotRow[]
   banPlayerAction: (
     playerId: string,
-    reason: string,
+    reasonCode: BanReason,
     duration: ManualBanDuration,
   ) => Promise<ActionResult>
   liftPlayerBanAction: (playerId: string) => Promise<ActionResult>
@@ -179,26 +222,26 @@ export function JugadorProfileView({
           : 'lg:grid-rows-[auto_auto_1fr]',
       )}
     >
-      <Link
-        href="/jugadores"
-        className="col-span-full inline-flex items-center gap-1.5 justify-self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronLeft className="h-4 w-4" aria-hidden /> Personas
-      </Link>
+      {/* Encabezados (2026-12-06): "‹ Personas / Nombre" va en la barra, en el teléfono y en
+          la compu; un nombre largo baja a un segundo renglón antes de cortarse. */}
+      <AdminTitleBar title={profile.name} back={{ href: '/jugadores', label: 'Personas' }} desk />
 
       <div className="space-y-3 lg:space-y-6">
-        <div className="card-premium rounded-xl p-4 lg:p-6">
-          <h1 className="text-2xl font-semibold text-foreground">{profile.name}</h1>
+        <div className={cn(LIST_CARD, 'p-4 lg:p-6')}>
+          {/* El nombre se lee en la barra de arriba (AdminTitleBar). */}
+          <h1 className="sr-only">{profile.name}</h1>
           {/* `min-w-0` + `break-words`: en media columna un email largo se pisaba con el
               teléfono (las dos columnas de acá son por viewport, no por la card). */}
-          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:break-words">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:break-words">
             <div>
               <dt className="text-xs uppercase tracking-wide text-muted-foreground">Email</dt>
               <dd className="text-foreground">{profile.email}</dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wide text-muted-foreground">Teléfono</dt>
-              <dd className="text-foreground">{derivedPhone ?? '—'}</dd>
+              <dd className="text-foreground">
+                <PhoneLink phone={derivedPhone} />
+              </dd>
             </div>
             {profile.firstSeenAt && (
               <div>
@@ -212,15 +255,10 @@ export function JugadorProfileView({
         </div>
 
         {ban.banned && (
-          <div className="card-premium rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-            <p className="text-sm font-semibold text-amber-800 dark:text-amber-400">
-              Bloqueado para reservar online
-            </p>
-            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400/80">
-              {ban.reason}
-              {ban.until ? ` Hasta el ${formatDateArt(ban.until)}.` : ' Sin fecha de fin.'}
-            </p>
-          </div>
+          <Notice tone="warning" title="Bloqueado para reservar online">
+            {ban.reason.replace(/\.$/, '')}.
+            {ban.until ? ` Hasta el ${formatDateArt(ban.until)}.` : ' Sin fecha de fin.'}
+          </Notice>
         )}
 
         <BanPlayerControls
@@ -239,70 +277,54 @@ export function JugadorProfileView({
         acá arriba; los 4 KPIs analíticos (regla #1: "ocasionales") bajan al
         final de la ficha.
       */}
-      <section
+      <div
         className={cn(
-          'card-premium rounded-xl p-4 lg:p-6 lg:col-start-2 lg:row-start-2',
+          'lg:col-start-2 lg:row-start-2',
           fixedSlots.length > 0 ? 'lg:row-span-3' : 'lg:row-span-2',
         )}
       >
-        <h2 className="text-sm font-semibold text-foreground">Historial de reservas</h2>
         {history.length === 0 ? (
-          historyPage > 0 ? (
-            // Página fuera de rango (un link viejo, o el historial se achicó):
-            // no es "nunca jugó acá" — decirlo igual mentiría con un
-            // historial que en realidad tiene filas en otra página.
-            <p className="mt-2 text-sm text-muted-foreground">
-              Esa página no existe.{' '}
-              <Link
-                href={historyHref(profile.playerId, 0)}
-                className="font-medium text-foreground underline"
-              >
-                Volver al principio
-              </Link>
-            </p>
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Sin reservas registradas.</p>
-          )
+          <ListCard title="Historial de reservas" bare>
+            {historyPage > 0 ? (
+              // Página fuera de rango (un link viejo, o el historial se achicó):
+              // no es "nunca jugó acá" — decirlo igual mentiría con un
+              // historial que en realidad tiene filas en otra página.
+              <p className="p-4 text-sm text-muted-foreground lg:px-5">
+                Esa página no existe.{' '}
+                <Link
+                  href={historyHref(profile.playerId, 0)}
+                  className="font-medium text-foreground underline"
+                >
+                  Volver al principio
+                </Link>
+              </p>
+            ) : (
+              <EmptyState compact className="p-4" title="Todavía no tiene reservas." />
+            )}
+          </ListCard>
         ) : (
           <>
-            {/* `-mx-2 px-2`: el hover de cada fila sale 8 px a los costados y
-                el scroll lo recortaría. */}
-            <ScrollRegion label="Historial de reservas" className="-mx-2 mt-4 px-2">
-              <ul className="divide-y divide-slate-100 text-sm">
-                {history.map((b) => {
-                  const visual = bookingBadgeVisual(b)
-                  const money = paymentStatus(b)
-                  return (
-                    <li key={b.id}>
-                      <Link
-                        href={`/reservas/${b.id}`}
-                        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      >
-                        <div>
-                          <p className="font-medium text-foreground">
-                            {formatDate(b.date)} · {b.timeStart.slice(0, 5)}–{b.timeEnd.slice(0, 5)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {b.courtName} · {TYPE_LABELS[b.type] ?? b.type}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <p className="text-foreground">{formatArs(b.priceSnapshot)}</p>
-                          <StatusBadge visual={visual} />
-                          {money && (
-                            <p
-                              className={cn('text-xs font-medium', PAYMENT_TONE_CLASS[money.tone])}
-                            >
-                              {money.text}
-                            </p>
-                          )}
-                        </div>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            </ScrollRegion>
+            <ListCard
+              title="Historial de reservas"
+              meta={historyTotal}
+              scrollLabel="Lista del historial de reservas"
+            >
+              {history.map((b) => {
+                const visual = bookingBadgeVisual(b)
+                const status = historyStatus(b.status, paymentStatus(b), visual)
+                return (
+                  <ListRow
+                    key={b.id}
+                    href={`/reservas/${b.id}`}
+                    tone={historyStripe(status, visual)}
+                    title={`${formatDate(b.date)} · ${b.timeStart.slice(0, 5)}–${b.timeEnd.slice(0, 5)}`}
+                    subtitle={`${b.courtName} · ${TYPE_LABELS[b.type] ?? b.type}`}
+                    amount={{ text: formatArs(b.priceSnapshot) }}
+                    status={status}
+                  />
+                )
+              })}
+            </ListCard>
             {/* Antes el historial se cortaba en 20 SIN forma de ver las
                 reservas anteriores — el Pager en modo total dice cuántas hay
                 en total y numera. */}
@@ -317,7 +339,7 @@ export function JugadorProfileView({
             />
           </>
         )}
-      </section>
+      </div>
 
       <PlayerTagsCard
         playerId={profile.playerId}
@@ -332,27 +354,25 @@ export function JugadorProfileView({
         unlinkContactAction={unlinkContactAction}
       />
 
-      <div className="col-span-full grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Una sola tarjeta con las cuatro cifras separadas por líneas finas (`gap-px` sobre el
+          borde): 2×2 en el teléfono, en fila desde `sm`. La alerta se dice con el color del
+          número, sin fondo. */}
+      <div
+        className={cn(LIST_CARD, 'col-span-full grid grid-cols-2 gap-px bg-border sm:grid-cols-4')}
+      >
         {statCards.map((card) => (
-          <div
-            key={card.label}
-            className={cn(
-              'card-premium rounded-xl p-4',
-              card.warn &&
-                'border border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10',
-            )}
-          >
+          <div key={card.label} className="bg-card p-4 lg:px-5">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{card.label}</p>
             <p
               className={cn(
                 'mt-1 text-xl font-semibold',
-                card.warn ? 'text-amber-800 dark:text-amber-400' : 'text-foreground',
+                card.warn ? TONE_TEXT.warning : 'text-foreground',
               )}
             >
               {card.value}
             </p>
             {card.subtitle && (
-              <p className="mt-0.5 text-[11px] text-muted-foreground">{card.subtitle}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{card.subtitle}</p>
             )}
           </div>
         ))}

@@ -44,8 +44,8 @@ import {
 function row(over: Record<string, unknown> = {}) {
   return {
     id: '11111111-1111-1111-1111-111111111111',
-    name: 'push-send',
-    data_json: '{"subscription_id":"s1"}',
+    name: 'rival-mail',
+    data_json: '{"booking_id":"b1"}',
     priority: 2,
     retrylimit: 3,
     retrycount: 1,
@@ -90,13 +90,7 @@ describe('drainLegacyV9Once', () => {
   it('selecciona solo las colas con datos, sin crons ni whatsapp-turn, y excluye los ticks de send-email', async () => {
     await drainLegacyV9Once(makeBoss() as never)
     expect([...LEGACY_DRAIN_QUEUES].sort()).toEqual(
-      [
-        'expire-pending-booking',
-        'process-mp-webhook',
-        'push-send',
-        'rival-mail',
-        'send-email',
-      ].sort(),
+      ['expire-pending-booking', 'process-mp-webhook', 'rival-mail', 'send-email'].sort(),
     )
     expect(LEGACY_DRAIN_QUEUES).not.toContain('whatsapp-turn')
     expect(h.selectText).toContain('FOR UPDATE SKIP LOCKED')
@@ -115,11 +109,11 @@ describe('drainLegacyV9Once', () => {
       Record<string, unknown>[],
       { db: unknown },
     ]
-    expect(name).toBe('push-send')
+    expect(name).toBe('rival-mail')
     expect(jobs).toEqual([
       {
         id: '11111111-1111-1111-1111-111111111111',
-        data: { subscription_id: 's1' },
+        data: { booking_id: 'b1' },
         priority: 2,
         retryLimit: 2, // retrylimit - retrycount
         retryDelay: 30,
@@ -155,7 +149,7 @@ describe('drainLegacyV9Once', () => {
     expect(await drainLegacyV9Once(boss as never)).toBe(3)
     expect(h.log).toEqual([
       'select',
-      'insert:push-send',
+      'insert:rival-mail',
       'insert:send-email',
       'delete',
       'delete-ids:["a","b","c"]',

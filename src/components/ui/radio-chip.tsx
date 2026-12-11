@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 /**
@@ -28,16 +29,19 @@ export const RadioChip = React.forwardRef<
   <RadioGroupPrimitive.Item
     ref={ref}
     className={cn(
-      'group flex min-h-11 w-full items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 dark:data-[state=checked]:bg-primary/10',
+      // Mismo look que `choiceChipClass` (contorno que se rellena), en renglón: acá entra una descripción.
+      'group flex min-h-12 w-full items-start gap-2.5 rounded-3xl border-[1.5px] border-foreground/30 bg-card px-3.5 py-3 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=checked]:border-primary data-[state=checked]:bg-primary/10 md:min-h-10 md:py-2.5 dark:data-[state=checked]:bg-primary/15',
       className,
     )}
     {...props}
   >
     <span
       aria-hidden="true"
-      className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-border group-data-[state=checked]:border-primary"
+      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-foreground/30 group-data-[state=checked]:border-primary group-data-[state=checked]:bg-primary"
     >
-      <RadioGroupPrimitive.Indicator className="h-2 w-2 rounded-full bg-primary" />
+      <RadioGroupPrimitive.Indicator className="flex text-primary-foreground">
+        <CheckIcon className="h-3 w-3" />
+      </RadioGroupPrimitive.Indicator>
     </span>
     <span className="flex-1">
       <span className="font-medium text-foreground">{children}</span>

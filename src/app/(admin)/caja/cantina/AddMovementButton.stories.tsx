@@ -44,11 +44,11 @@ export const AbreModal: Story = {
   },
 }
 
-/** Header de /caja: mismo componente, otro label. */
-export const HeaderAgregarMovimiento: Story = {
-  args: { label: '+ Agregar movimiento' },
+/** El libro de Cuentas: mismo componente, otro label. */
+export const LibroDeCuentas: Story = {
+  args: { label: 'Registrar movimiento' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: '+ Agregar movimiento' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Registrar movimiento' })).toBeVisible()
   },
 }

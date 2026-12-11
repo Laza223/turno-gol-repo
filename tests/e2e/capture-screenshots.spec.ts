@@ -322,7 +322,7 @@ test.describe('UX Audit Screenshot Capturer', () => {
     await freshAdminPage.getByRole('button', { name: 'Siguiente' }).click()
     await expect(freshAdminPage.getByRole('heading', { name: /¿dónde queda/i })).toBeVisible()
     await takeShot(freshAdminPage, 'auth_onboarding', 'onboarding_paso_1_direccion')
-    // Localidad + "tal cual": no depende de Georef (un tercero) en el e2e.
+    // Localidad + dirección escrita: no depende de Georef (un tercero) en el e2e.
     await fillAddress(freshAdminPage, 'Calle Audit 555')
     await freshAdminPage.getByRole('button', { name: 'Siguiente' }).click()
 
@@ -342,12 +342,19 @@ test.describe('UX Audit Screenshot Capturer', () => {
     await takeShot(freshAdminPage, 'auth_onboarding', 'onboarding_paso_4')
     await freshAdminPage.getByRole('button', { name: 'Siguiente' }).click()
 
-    // Paso 5: tres preguntas de un toque
+    // Paso 5: las tres preguntas en una pantalla
     await expect(progress(5)).toBeVisible({ timeout: 15000 })
     await takeShot(freshAdminPage, 'auth_onboarding', 'onboarding_paso_5')
     await freshAdminPage.getByRole('radio', { name: 'Por WhatsApp' }).click()
-    await freshAdminPage.getByRole('radio', { name: 'Sí' }).click()
-    await freshAdminPage.getByRole('radio', { name: 'No' }).click()
+    await freshAdminPage
+      .getByRole('radiogroup', { name: /equipos fijos/i })
+      .getByRole('radio', { name: 'Sí' })
+      .click()
+    await freshAdminPage
+      .getByRole('radiogroup', { name: /buffet o kiosco/i })
+      .getByRole('radio', { name: 'No' })
+      .click()
+    await freshAdminPage.getByRole('button', { name: 'Siguiente' }).click()
 
     // Resumen: "¿Está todo bien?"
     await expect(freshAdminPage).toHaveURL(/\/onboarding\/resumen/, { timeout: 20000 })

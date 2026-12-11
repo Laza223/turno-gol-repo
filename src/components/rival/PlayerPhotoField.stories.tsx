@@ -40,6 +40,14 @@ export const Vacia: Story = {
   },
 }
 
+/** Todavía sin nombre (la bienvenida que lo pide vacío): silueta en vez de un círculo pelado. */
+export const SinNombre: Story = {
+  args: { initials: '', compact: true },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('svg[data-icon="user"]')).not.toBeNull()
+  },
+}
+
 export const ConFoto: Story = {
   args: { url: SAMPLE },
   play: async ({ canvasElement }) => {

@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, lt, sql } from 'drizzle-orm'
 import { buildWhatsappUrl } from '@/lib/whatsapp'
+import { needsPlayerName } from '@/modules/players/player-name'
 import { publicTenantVisibilityConds } from '@/modules/tenants/search.service'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import { uuid } from '@/shared/validation/primitives'
@@ -147,6 +148,20 @@ async function requireWelcome(tx: DbTx, playerId: string): Promise<void> {
 }
 
 /**
+ * Armar, sumarse y pedir sumarse muestran el nombre a otros (plantel, mensaje de WhatsApp, mail al
+ * organizador), así que exigen apellido: sin él, el nombre es el que se inventó con el correo. Es el
+ * cierre del servidor de la tarjeta de bienvenida, que lo pide antes.
+ */
+async function requireName(tx: DbTx, playerId: string): Promise<void> {
+  const [row] = await tx
+    .select({ lastName: players.lastName })
+    .from(players)
+    .where(eq(players.id, playerId))
+    .limit(1)
+  if (!row || needsPlayerName(row.lastName)) throw new RivalError('rival_name_required')
+}
+
+/**
  * Para sumarse o pedir sumarse hacen falta la posición y la zona: el organizador las usa para armar
  * el equipo. Es el cierre del servidor de la decisión 2 (el intent por mail nunca deja adentro sin
  * ellas); armar un partido NO las pide. Pedir como capitán de un equipo rival (decisión 15) exige
@@ -206,6 +221,7 @@ export async function createMatch(
 ): Promise<{ id: string; inviteCode: string }> {
   const match = await inPlayerContext(playerId, async (tx) => {
     await requireWelcome(tx, playerId)
+    await requireName(tx, playerId)
 
     // Mismo filtro de visibilidad que la búsqueda pública: nada de partidos en
     // complejos que un jugador no podría encontrar.
@@ -302,6 +318,7 @@ export async function joinByInvite(playerId: string, code: string): Promise<Riva
   if (!parsed.success) throw new RivalError('rival_not_found')
   return inPlayerContext(playerId, async (tx) => {
     await requireWelcome(tx, playerId)
+    await requireName(tx, playerId)
     await requireProfile(tx, playerId, 'sumarse')
     const rows = (await tx.execute(
       sql`SELECT * FROM rival_join_by_invite(${parsed.data})`,
@@ -327,6 +344,7 @@ export async function requestToJoin(
 ): Promise<{ participantId: string }> {
   const result = await inPlayerContext(playerId, async (tx) => {
     await requireWelcome(tx, playerId)
+    await requireName(tx, playerId)
     // El rol lo da el partido, no el cliente: si busca rival, el que pide es capitán (solo zona).
     const seekingRows = (await tx.execute(
       sql`SELECT seeking FROM rival_board_match(${input.matchId}::uuid)`,
@@ -799,11 +817,12 @@ export async function getRepeatPrefill(
 }
 
 /**
- * Lo que la bienvenida necesita: el nombre actual, si ya aceptó la versión vigente (`welcomed`) y
- * la posición y zona guardadas. Qué pide la tarjeta lo decide `welcomeNeeds`.
+ * Lo que la bienvenida necesita: el nombre y apellido actuales, si ya aceptó la versión vigente
+ * (`welcomed`) y la posición y zona guardadas. Qué pide la tarjeta lo decide `welcomeNeeds`.
  */
 export async function getRivalWelcomeState(playerId: string): Promise<{
   firstName: string
+  lastName: string | null
   welcomed: boolean
   position: RivalPosition | null
   zone: string | null
@@ -812,6 +831,7 @@ export async function getRivalWelcomeState(playerId: string): Promise<{
     const [row] = await tx
       .select({
         firstName: players.firstName,
+        lastName: players.lastName,
         at: players.rivalAcceptedAt,
         version: players.rivalTermsVersion,
         position: players.position,
@@ -823,6 +843,7 @@ export async function getRivalWelcomeState(playerId: string): Promise<{
     if (!row) return null
     return {
       firstName: row.firstName,
+      lastName: row.lastName,
       welcomed: row.at !== null && row.version === RIVAL_TERMS_VERSION,
       position: row.position,
       zone: row.zone,

@@ -2,13 +2,15 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
+import { ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioChip, RadioChipGroup } from '@/components/ui/radio-chip'
 import type { ManualBanDuration } from '@/modules/bans/ban.schema'
+import { BAN_REASONS, BAN_REASON_LABELS, type BanReason } from '@/shared/ban-reasons'
 
 export type BanPlayerFn = (
   playerId: string,
-  reason: string,
+  reasonCode: BanReason,
   duration: ManualBanDuration,
 ) => Promise<ActionResult>
 
@@ -27,7 +29,8 @@ const DURATIONS: ManualBanDuration[] = ['7d', '30d', 'indefinite']
  * su propia action sin audit log y precargaba "Deuda incobrable de reserva" +
  * 30 días — reintroducía con un click el modelo no-show=deuda revertido el
  * 2026-07-11). Decisión del dueño 2026-08-01: motivo vacío obligatorio +
- * default 7 días; "Permanente" sigue disponible, nunca sugerido.
+ * default 7 días; "Permanente" sigue disponible, nunca sugerido. Desde el
+ * 2026-12-01 el motivo es una lista cerrada, sin ninguno preelegido.
  */
 export function BanPlayerDialog({
   open,
@@ -44,7 +47,7 @@ export function BanPlayerDialog({
   banPlayerAction: BanPlayerFn
   onBanned?: () => void
 }) {
-  const [reason, setReason] = useState('')
+  const [reasonCode, setReasonCode] = useState<BanReason | ''>('')
   const [duration, setDuration] = useState<ManualBanDuration>('7d')
 
   // El reset vivía en el handler que Radix invoca cuando el DIÁLOGO cambia su
@@ -60,14 +63,14 @@ export function BanPlayerDialog({
   if (open !== prevOpen) {
     setPrevOpen(open)
     if (open) {
-      setReason('')
+      setReasonCode('')
       setDuration('7d')
     }
   }
 
   async function handleConfirm(): Promise<ActionResult> {
-    if (!reason.trim()) return { success: false, error: 'Ingresá un motivo.' }
-    const res = await banPlayerAction(playerId, reason.trim(), duration)
+    if (!reasonCode) return { success: false, error: 'Elegí un motivo.' }
+    const res = await banPlayerAction(playerId, reasonCode, duration)
     if (res.success) onBanned?.()
     return res
   }
@@ -89,6 +92,7 @@ export function BanPlayerDialog({
       }
       variant="destructive"
       confirmLabel="Bloquear jugador"
+      confirmIcon={<ProhibitIcon className="size-4.5" aria-hidden />}
       cancelLabel="Volver"
       onConfirm={handleConfirm}
     >
@@ -107,19 +111,26 @@ export function BanPlayerDialog({
           </RadioChipGroup>
         </fieldset>
 
-        <div className="space-y-1">
-          <label htmlFor="ban-reason" className="text-xs font-medium text-foreground">
-            Motivo (obligatorio)
-          </label>
-          <textarea
-            id="ban-reason"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Ej: Reservó dos veces y no vino"
-            rows={2}
-            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs font-medium text-foreground">Motivo</legend>
+          <RadioChipGroup
+            aria-label="Motivo"
+            value={reasonCode}
+            onValueChange={(v) => setReasonCode(v as BanReason)}
+            // Dos columnas también en el celular: en una sola, el diálogo queda más
+            // alto que la pantalla.
+            className="grid grid-cols-2 gap-1.5 space-y-0"
+          >
+            {BAN_REASONS.map((r) => (
+              <RadioChip key={r} value={r}>
+                {BAN_REASON_LABELS[r]}
+              </RadioChip>
+            ))}
+          </RadioChipGroup>
+          <p className="text-xs text-muted-foreground">
+            Si intenta reservar online, ve este motivo. “Otro motivo” no se muestra.
+          </p>
+        </fieldset>
       </div>
     </ConfirmDialog>
   )

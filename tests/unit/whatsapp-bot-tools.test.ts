@@ -13,10 +13,11 @@ const mocks = vi.hoisted(() => ({
   getPublicAvailability: vi.fn(),
   createDepositPayment: vi.fn(),
   resolveTenantGateway: vi.fn(),
-  notifyAdminPush: vi.fn(),
-  notifyAdminBookingConfirmed: vi.fn(),
-  notifyAdminBookingCanceled: vi.fn(),
+  enqueueTenantOwnerNotification: vi.fn(),
+  dispatchEmail: vi.fn(),
   sendWhatsappTemplate: vi.fn(),
+  hasUnseenInbound: vi.fn(),
+  listActiveChatBookings: vi.fn(),
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
@@ -28,6 +29,10 @@ vi.mock('@/shared/lib/logger', () => ({ logger: mocks.logger }))
 vi.mock('@/lib/kapso/client', () => ({
   sendWhatsappText: vi.fn(),
   sendWhatsappTemplate: mocks.sendWhatsappTemplate,
+}))
+vi.mock('@/modules/whatsapp-bot/whatsapp-bot.chat', () => ({
+  hasUnseenInbound: mocks.hasUnseenInbound,
+  listActiveChatBookings: mocks.listActiveChatBookings,
 }))
 vi.mock('@/modules/bookings/booking.whatsapp', () => ({
   createWhatsappBooking: mocks.createWhatsappBooking,
@@ -50,10 +55,9 @@ vi.mock('@/modules/payments/payment.service', () => ({
 vi.mock('@/modules/payments/mp-oauth', () => ({
   resolveTenantGateway: mocks.resolveTenantGateway,
 }))
-vi.mock('@/modules/notifications/push.service', () => ({
-  notifyAdminPush: mocks.notifyAdminPush,
-  notifyAdminBookingConfirmed: mocks.notifyAdminBookingConfirmed,
-  notifyAdminBookingCanceled: mocks.notifyAdminBookingCanceled,
+vi.mock('@/modules/notifications/notification.service', () => ({
+  enqueueTenantOwnerNotification: mocks.enqueueTenantOwnerNotification,
+  dispatchEmail: mocks.dispatchEmail,
 }))
 
 import { ToolInputError, type BotTool } from '@/modules/whatsapp-bot/whatsapp-bot.agent'
@@ -133,6 +137,11 @@ function makeTenant(overrides: Partial<PublicTenant> = {}): PublicTenant {
   }
 }
 
+const SEEN_ID = '55555555-5555-4555-8555-555555555555'
+/** Por defecto el jugador ya respondió a la consulta de cancelar este turno. */
+const ASKED_SLOT = { cancha: 'Cancha 1', fecha: '2026-10-25', hora: '21:00' }
+const ANSWERED = [{ ...ASKED_SLOT, consecuencia: 'sin_consecuencia' }]
+
 function makeContext(overrides: Partial<ToolContext> = {}): ToolContext {
   return {
     tenant: makeTenant(),
@@ -143,6 +152,10 @@ function makeContext(overrides: Partial<ToolContext> = {}): ToolContext {
     ownerAlertPhone: null,
     now: NOW,
     phoneBookings: [],
+    seenInboundIds: [SEEN_ID],
+    answeredCancelPreviews: ANSWERED,
+    replyOverdue: false,
+    wroteBooking: false,
     ...overrides,
   }
 }
@@ -172,7 +185,14 @@ const TX = { select: () => ({ from: () => ({ where: () => ({ for: lockChat }) })
 const setSpy = vi.fn()
 const updateSpy = vi.fn()
 const whereSpy = vi.fn()
-const fakeUpdateTx = { update: updateSpy }
+const fakeUpdateTx: {
+  update: typeof updateSpy
+  transaction: (cb: (sp: unknown) => unknown) => unknown
+} = {
+  update: updateSpy,
+  // Savepoint del aviso: corre sobre la misma tx falsa.
+  transaction: (cb) => cb(fakeUpdateTx),
+}
 
 let mpTokenRows: { mpAccessToken: string | null }[] = []
 
@@ -180,6 +200,8 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.unstubAllEnvs()
   lockChat.mockResolvedValue([{ pausedUntil: null }])
+  mocks.hasUnseenInbound.mockResolvedValue(false)
+  mocks.listActiveChatBookings.mockResolvedValue([])
   vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.test')
   mpTokenRows = [{ mpAccessToken: 'encrypted-token' }]
 
@@ -189,7 +211,8 @@ beforeEach(() => {
   mocks.getDb.mockImplementation(() => ({
     select: () => ({ from: () => ({ where: () => ({ limit: async () => mpTokenRows }) }) }),
   }))
-  mocks.notifyAdminPush.mockResolvedValue({ enqueued: 1 })
+  mocks.enqueueTenantOwnerNotification.mockResolvedValue(['n-1'])
+  mocks.dispatchEmail.mockResolvedValue(undefined)
   mocks.resolveTenantGateway.mockReturnValue({ gateway: 'mock' })
   mocks.sendWhatsappTemplate.mockResolvedValue({ waMessageId: 'wamid-template' })
 
@@ -634,35 +657,6 @@ describe('reservar — con seña', () => {
   })
 })
 
-describe('reservar — aviso push al admin', () => {
-  const BOOKING_ID = '44444444-4444-4444-8444-444444444444'
-
-  it('sin seña: la reserva queda confirmada y se avisa al admin con el tenant del contexto', async () => {
-    mocks.createWhatsappBooking.mockResolvedValue(bookingResult())
-    const out = JSON.parse(await runContinue(toolNamed(makeContext(), 'reservar'), validBooking))
-    expect(out).toMatchObject({ estado: 'confirmada' })
-    expect(mocks.notifyAdminBookingConfirmed).toHaveBeenCalledTimes(1)
-    expect(mocks.notifyAdminBookingConfirmed).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID)
-  })
-
-  it('con seña: no avisa todavía (avisa al confirmarse el pago, por el webhook)', async () => {
-    mocks.createWhatsappBooking.mockResolvedValue(bookingResult({ requiresPayment: true }))
-    mocks.createDepositPayment.mockResolvedValue({
-      initPoint: 'https://mp.test/checkout/abc',
-      expiresAt: new Date(Date.now() + 270_000),
-    })
-    const out = JSON.parse(await runContinue(toolNamed(makeContext(), 'reservar'), validBooking))
-    expect(out).not.toHaveProperty('link_para_reservar')
-    expect(mocks.notifyAdminBookingConfirmed).not.toHaveBeenCalled()
-  })
-
-  it('si la reserva falla, no se avisa nada', async () => {
-    mocks.createWhatsappBooking.mockRejectedValue(new Error('boom'))
-    await outcomeOf(toolNamed(makeContext(), 'reservar'), validBooking)
-    expect(mocks.notifyAdminBookingConfirmed).not.toHaveBeenCalled()
-  })
-})
-
 describe('cancelar — dos pasos, solo reservas de este chat', () => {
   const BOOKING_ID = '44444444-4444-4444-8444-444444444444'
   const cancelInputOk = { cancha: 'Cancha 1', fecha: '2026-10-25', hora: '21:00' }
@@ -750,7 +744,12 @@ describe('cancelar — dos pasos, solo reservas de este chat', () => {
       inPolicy: false,
       depositStatus: 'not_required',
     })
-    const out = await runContinue(toolNamed(makeContext({ tenant: lateTenant() }), 'cancelar'), {
+    mocks.guestLateCancelStatus.mockResolvedValue({ count: 1, bannedUntil: null })
+    const ctx = makeContext({
+      tenant: lateTenant(),
+      answeredCancelPreviews: [{ ...ASKED_SLOT, consecuencia: 'bloqueo', dias: 7 }],
+    })
+    const out = await runContinue(toolNamed(ctx, 'cancelar'), {
       ...cancelInputOk,
       confirmar: true,
     })
@@ -763,6 +762,7 @@ describe('cancelar — dos pasos, solo reservas de este chat', () => {
       consecuencia: 'bloqueo',
       dias: 7,
       hasta: '09/11 21:00',
+      turnos_que_le_quedan_en_este_chat: [],
     })
   })
 
@@ -788,60 +788,6 @@ describe('cancelar — dos pasos, solo reservas de este chat', () => {
       expect(mocks.guestLateCancelStatus).not.toHaveBeenCalled()
     },
   )
-
-  describe('aviso push al admin', () => {
-    const outcome = (overrides: Record<string, unknown> = {}) => ({
-      booking: {},
-      notificationIds: [],
-      guestPenalty: null,
-      inPolicy: true,
-      depositStatus: 'not_required',
-      ...overrides,
-    })
-
-    it('cancelación hecha: avisa después del commit, con el tenant del contexto y late: false', async () => {
-      mocks.cancelByGuest.mockResolvedValue(outcome())
-      await runContinue(toolNamed(makeContext(), 'cancelar'), { ...cancelInputOk, confirmar: true })
-      expect(mocks.notifyAdminBookingCanceled).toHaveBeenCalledTimes(1)
-      expect(mocks.notifyAdminBookingCanceled).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, {
-        late: false,
-      })
-    })
-
-    it('cancelación tardía: el aviso sale con late: true', async () => {
-      mocks.cancelByGuest.mockResolvedValue(
-        outcome({ lateCancel: true, guestPenalty: { count: 1, bannedUntil: null } }),
-      )
-      await runContinue(toolNamed(makeContext({ tenant: lateTenant() }), 'cancelar'), {
-        ...cancelInputOk,
-        confirmar: true,
-      })
-      expect(mocks.notifyAdminBookingCanceled).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, {
-        late: true,
-      })
-    })
-
-    it('replay de una cancelación ya hecha: no vuelve a avisar', async () => {
-      mocks.cancelByGuest.mockResolvedValue(outcome({ replayed: true }))
-      await runContinue(toolNamed(makeContext(), 'cancelar'), { ...cancelInputOk, confirmar: true })
-      expect(mocks.notifyAdminBookingCanceled).not.toHaveBeenCalled()
-    })
-
-    it('la preview (confirmar:false) no cancela ni avisa', async () => {
-      await runContinue(toolNamed(makeContext(), 'cancelar'), {
-        ...cancelInputOk,
-        confirmar: false,
-      })
-      expect(mocks.cancelByGuest).not.toHaveBeenCalled()
-      expect(mocks.notifyAdminBookingCanceled).not.toHaveBeenCalled()
-    })
-
-    it('si cancelByGuest falla, no avisa', async () => {
-      mocks.cancelByGuest.mockRejectedValue(new BookingAlreadyEndedError('x'))
-      await runContinue(toolNamed(makeContext(), 'cancelar'), { ...cancelInputOk, confirmar: true })
-      expect(mocks.notifyAdminBookingCanceled).not.toHaveBeenCalled()
-    })
-  })
 
   it('confirmar:true con seña devuelta → se_devuelve_la_sena', async () => {
     mocks.cancelByGuest.mockResolvedValue({
@@ -968,6 +914,147 @@ describe('cancelar — dos pasos, solo reservas de este chat', () => {
   })
 })
 
+describe('mensajes cruzados: no se escribe con un entrante sin leer', () => {
+  const BOOKING_ID = '44444444-4444-4444-8444-444444444444'
+  const cancelOk = { cancha: 'Cancha 1', fecha: '2026-10-25', hora: '21:00', confirmar: true }
+  const reschedule = {
+    cancha_actual: 'Cancha 1',
+    fecha_actual: '2026-10-25',
+    hora_actual: '21:00',
+    nueva_cancha: 'Cancha 1',
+    nueva_fecha: '2026-10-25',
+    nueva_hora: '22:00',
+    confirmado_por_jugador: true,
+  }
+  const confirmed = {
+    id: BOOKING_ID,
+    status: 'confirmed',
+    depositStatus: 'not_required',
+    depositAmount: 0,
+    startsAt: new Date('2026-10-26T00:00:00Z'),
+    endsAt: new Date('2026-10-26T01:00:00Z'),
+    guestPhone: WA_PHONE,
+  }
+  const canceled = {
+    booking: {},
+    notificationIds: [],
+    guestPenalty: null,
+    inPolicy: true,
+    depositStatus: 'not_required',
+  }
+  const writes = [
+    ['reservar', validBooking],
+    ['cancelar', cancelOk],
+    ['reprogramar', reschedule],
+  ] as const
+
+  beforeEach(() => {
+    mocks.findChatBookingForCancel.mockResolvedValue(confirmed)
+    mocks.guestLateCancelStatus.mockResolvedValue({ count: 0, bannedUntil: null })
+    mocks.cancelByGuest.mockResolvedValue(canceled)
+    mocks.createWhatsappBooking.mockResolvedValue(bookingResult())
+    mocks.rescheduleWhatsappBooking.mockResolvedValue({
+      booking: { priceSnapshot: 1_200_000 },
+      priceChanged: false,
+    })
+  })
+
+  it.each(writes)('%s corta el turno sin escribir nada', async (name, input) => {
+    mocks.hasUnseenInbound.mockResolvedValue(true)
+    const ctx = makeContext()
+
+    expect(await toolNamed(ctx, name).run(input)).toEqual({
+      kind: 'superseded',
+      output: '{"error":"llego_un_mensaje_nuevo"}',
+    })
+
+    expect(mocks.hasUnseenInbound).toHaveBeenCalledWith(TX, TENANT_ID, CHAT_ID, [SEEN_ID])
+    expect(mocks.createWhatsappBooking).not.toHaveBeenCalled()
+    expect(mocks.cancelByGuest).not.toHaveBeenCalled()
+    expect(mocks.rescheduleWhatsappBooking).not.toHaveBeenCalled()
+    expect(ctx.wroteBooking).toBe(false)
+  })
+
+  it.each(writes)('%s marca que el turno ya escribió', async (name, input) => {
+    const ctx = makeContext()
+    await toolNamed(ctx, name).run(input)
+    expect(ctx.wroteBooking).toBe(true)
+  })
+
+  describe.each([
+    ['el turno ya escribió', { wroteBooking: true }],
+    ['el jugador ya espera de más', { replyOverdue: true }],
+  ])('si %s', (_n, state) => {
+    it.each(writes)('%s no escribe, pero el turno contesta', async (name, input) => {
+      mocks.hasUnseenInbound.mockResolvedValue(true)
+      const out = await runContinue(toolNamed(makeContext(state), name), input)
+      expect(JSON.parse(out).error).toBe('llego_un_mensaje_nuevo')
+      expect(mocks.createWhatsappBooking).not.toHaveBeenCalled()
+      expect(mocks.cancelByGuest).not.toHaveBeenCalled()
+      expect(mocks.rescheduleWhatsappBooking).not.toHaveBeenCalled()
+    })
+  })
+
+  it('volver a reservar un turno que ya era del chat no cuenta como escritura', async () => {
+    mocks.createWhatsappBooking.mockResolvedValue(bookingResult({ alreadyExisted: true }))
+    const ctx = makeContext()
+    await runContinue(toolNamed(ctx, 'reservar'), validBooking)
+    expect(ctx.wroteBooking).toBe(false)
+  })
+
+  it('consultar la consecuencia no escribe: no mira mensajes nuevos ni marca el turno', async () => {
+    mocks.hasUnseenInbound.mockResolvedValue(true)
+    const ctx = makeContext()
+    await runContinue(toolNamed(ctx, 'cancelar'), { ...cancelOk, confirmar: false })
+    expect(mocks.hasUnseenInbound).not.toHaveBeenCalled()
+    expect(ctx.wroteBooking).toBe(false)
+  })
+
+  it.each([
+    ['nunca se consultó', []],
+    ['se consultó otra hora', [{ ...ANSWERED[0]!, hora: '22:00' }]],
+    ['se consultó otro día', [{ ...ANSWERED[0]!, fecha: '2026-10-26' }]],
+    ['se consultó otra cancha', [{ ...ANSWERED[0]!, cancha: 'Cancha 2' }]],
+    ['se le contó otra consecuencia', [{ ...ASKED_SLOT, consecuencia: 'aviso' }]],
+    ['se le contaron otros días', [{ ...ANSWERED[0]!, dias: 7 }]],
+  ])('confirmar:true sin un sí válido (%s) no cancela', async (_n, previews) => {
+    const ctx = makeContext({ answeredCancelPreviews: previews })
+    const out = JSON.parse(await runContinue(toolNamed(ctx, 'cancelar'), cancelOk))
+    expect(out.error).toBe('falta_confirmacion_del_jugador')
+    expect(mocks.cancelByGuest).not.toHaveBeenCalled()
+    expect(ctx.wroteBooking).toBe(false)
+  })
+
+  it('al cancelar dice qué turnos le quedan al chat, para que el modelo no lo suponga', async () => {
+    const left = (date: string, status: string) => ({
+      date,
+      timeStart: '20:00:00',
+      courtName: 'Cancha 1',
+      status,
+      depositStatus: status === 'confirmed' ? 'not_required' : 'pending',
+    })
+    mocks.listActiveChatBookings.mockResolvedValue([
+      left('2026-10-26', 'confirmed'),
+      left('2026-10-27', 'pending_payment'),
+    ])
+    const out = JSON.parse(await runContinue(toolNamed(makeContext(), 'cancelar'), cancelOk))
+    expect(out.turnos_que_le_quedan_en_este_chat).toEqual([
+      { cancha: 'Cancha 1', fecha: '2026-10-26', hora: '20:00' },
+      { cancha: 'Cancha 1', fecha: '2026-10-27', hora: '20:00', falta_pagar_la_sena: true },
+    ])
+    expect(mocks.listActiveChatBookings).toHaveBeenCalledWith(TX, TENANT_ID, CHAT_ID, NOW)
+  })
+
+  it('el reintento sobre una ya cancelada no pide un sí nuevo ni cuenta como escritura', async () => {
+    mocks.findChatBookingForCancel.mockResolvedValue({ ...confirmed, status: 'canceled_no_refund' })
+    mocks.cancelByGuest.mockResolvedValue({ ...canceled, replayed: true })
+    const ctx = makeContext({ answeredCancelPreviews: [] })
+    const out = JSON.parse(await runContinue(toolNamed(ctx, 'cancelar'), cancelOk))
+    expect(out.estado).toBe('cancelada')
+    expect(ctx.wroteBooking).toBe(false)
+  })
+})
+
 describe('no_responder', () => {
   it('devuelve kind silent con el motivo', async () => {
     const out = await toolNamed(makeContext(), 'no_responder').run({
@@ -1033,7 +1120,7 @@ describe('pasar_a_humano — pausa 6h, alerta Utility y corte', () => {
     expect(new PgDialect().sqlToQuery(arg.pauseReason).params).toContain(expectedReason)
   })
 
-  it('pausa el chat 6 h con el motivo mapeado, avisa por push y devuelve kind handoff', async () => {
+  it('pausa el chat 6 h con el motivo mapeado, avisa por mail y devuelve kind handoff', async () => {
     mocks.withTenantContext.mockImplementation(
       async (_t: string, fn: (tx: unknown) => Promise<unknown>) => fn(fakeUpdateTx),
     )
@@ -1049,13 +1136,20 @@ describe('pasar_a_humano — pausa 6h, alerta Utility y corte', () => {
     const until = new Date(NOW.getTime() + HANDOFF_PAUSE_MS).toISOString()
     expect(new PgDialect().sqlToQuery(arg.pausedUntil).params).toContain(until)
     expect(new PgDialect().sqlToQuery(arg.pauseReason).params).toContain('handoff_other')
-    expect(mocks.notifyAdminPush).toHaveBeenCalledWith(TENANT_ID, {
-      type: 'whatsapp_handoff',
-      title: 'WhatsApp: te necesitan en un chat',
-      body: 'Derivación desde WhatsApp',
-      summaryLabel: 'Derivación desde WhatsApp',
-      url: '/settings/whatsapp',
-    })
+    expect(mocks.enqueueTenantOwnerNotification).toHaveBeenCalledWith(
+      {
+        tenantId: TENANT_ID,
+        templateName: 'staff_alert',
+        triggerEvent: 'whatsapp.handoff',
+        content: {
+          title: 'WhatsApp: te necesitan en un chat',
+          body: 'Derivación desde WhatsApp',
+          url: '/settings/whatsapp',
+        },
+      },
+      fakeUpdateTx,
+    )
+    expect(mocks.dispatchEmail).toHaveBeenCalledWith('n-1')
     expect(mocks.sendWhatsappTemplate).not.toHaveBeenCalled()
     expect(mocks.logger.warn).toHaveBeenCalled()
   })
@@ -1084,11 +1178,11 @@ describe('pasar_a_humano — pausa 6h, alerta Utility y corte', () => {
     })
   })
 
-  it('si sendWhatsappTemplate o notifyAdminPush fallan, no rompe la derivación', async () => {
+  it('si sendWhatsappTemplate o el mail fallan, no rompe la derivación', async () => {
     mocks.withTenantContext.mockImplementation(
       async (_t: string, fn: (tx: unknown) => Promise<unknown>) => fn(fakeUpdateTx),
     )
-    mocks.notifyAdminPush.mockRejectedValue(new Error('push down'))
+    mocks.dispatchEmail.mockRejectedValue(new Error('pg-boss down'))
     mocks.sendWhatsappTemplate.mockRejectedValue(new Error('kapso 500'))
 
     const out = await toolNamed(
@@ -1104,6 +1198,19 @@ describe('pasar_a_humano — pausa 6h, alerta Utility y corte', () => {
     expect(mocks.logger.warn).toHaveBeenCalledTimes(2)
   })
 
+  it('si encolar el mail falla, la pausa igual queda y la derivación sigue', async () => {
+    mocks.withTenantContext.mockImplementation(
+      async (_t: string, fn: (tx: unknown) => Promise<unknown>) => fn(fakeUpdateTx),
+    )
+    mocks.enqueueTenantOwnerNotification.mockRejectedValue(new Error('insert failed'))
+
+    const out = await toolNamed(makeContext(), 'pasar_a_humano').run(validHandoff)
+
+    expect(out).toMatchObject({ kind: 'handoff' })
+    expect(updateSpy).toHaveBeenCalledTimes(1)
+    expect(mocks.dispatchEmail).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['tipo inválido', { ...validHandoff, tipo: 'libre' }],
     ['motivo_corto vacío', { ...validHandoff, motivo_corto: '' }],
@@ -1114,7 +1221,7 @@ describe('pasar_a_humano — pausa 6h, alerta Utility y corte', () => {
     const out = await outcomeOf(toolNamed(makeContext(), 'pasar_a_humano'), input)
     expect(out).toBeInstanceOf(ToolInputError)
     expect(mocks.withTenantContext).not.toHaveBeenCalled()
-    expect(mocks.notifyAdminPush).not.toHaveBeenCalled()
+    expect(mocks.enqueueTenantOwnerNotification).not.toHaveBeenCalled()
   })
 
   it('el chat que se pausa es el del contexto (filtro por id de chat y tenant)', async () => {
@@ -1395,7 +1502,7 @@ describe('reprogramar — confirmación, límites y errores', () => {
     expect(mocks.rescheduleWhatsappBooking).not.toHaveBeenCalled()
   })
 
-  it('reprograma con éxito, notifica push al admin y oculta precio si hidePrices=true', async () => {
+  it('reprograma con éxito y oculta precio si hidePrices=true', async () => {
     mocks.rescheduleWhatsappBooking.mockResolvedValue({
       booking: { id: 'bk-1', priceSnapshot: 1_500_000 },
       from: { courtId: COURT_ID, date: '2026-10-25', timeStart: '20:00' },
@@ -1413,10 +1520,6 @@ describe('reprogramar — confirmación, límites y errores', () => {
       precio: expect.stringMatching(/15\.000/),
       precio_cambio: true,
     })
-    expect(mocks.notifyAdminPush).toHaveBeenCalledWith(
-      TENANT_ID,
-      expect.objectContaining({ type: 'booking.rescheduled', bookingId: 'bk-1' }),
-    )
 
     const hiddenOut = JSON.parse(
       await runContinue(

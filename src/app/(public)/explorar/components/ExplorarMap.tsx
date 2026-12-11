@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import Link from 'next/link'
-import { MapPin } from 'lucide-react'
+import { MapPinIcon } from '@phosphor-icons/react/ssr'
 import type { PublicTenantCard } from '@/modules/tenants/search.service'
 import { formatArs, formatPerPlayerArs } from '@/lib/format'
 import RatingStars from '@/components/public/RatingStars'
@@ -105,7 +105,7 @@ export default function ExplorarMap({
   if (located.length === 0) {
     return (
       <div className="glass-painted flex h-[60vh] flex-col items-center justify-center gap-3 rounded-[28px] text-portal-soft">
-        <MapPin className="h-10 w-10" aria-hidden />
+        <MapPinIcon className="h-10 w-10" aria-hidden />
         <p className="max-w-xs text-center text-[15px]">
           Los complejos de esta búsqueda todavía no tienen ubicación cargada en el mapa.
         </p>

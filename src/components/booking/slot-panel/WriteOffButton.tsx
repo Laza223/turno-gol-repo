@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { MinusCircleIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -17,29 +19,30 @@ import type { WriteOffActions } from './actions'
  *
  * Las acciones llegan por prop, nunca por import: rompe Storybook.
  */
-export function WriteOffButton({
-  bookingId,
-  pendingCents,
-  paidCents,
-  actions,
-  disabled = false,
-  onDone,
-  className,
-}: {
+type WriteOffProps = {
   bookingId: string
   /** Lo que falta: es lo que se manda como `expectedPendingCents`. */
   pendingCents: number
   /** Lo que ya entró: con eso se cierra el turno. */
   paidCents: number
   actions: WriteOffActions
-  disabled?: boolean
-  /** Se dio por perdido (o se deshizo): hay que refrescar la pantalla. */
   /** Se dio por perdido (`cents` > 0) o se deshizo (0): el caller refresca. */
   onDone: (writtenOffCents: number) => void
-  className?: string
-}) {
-  const [open, setOpen] = useState(false)
+}
 
+/**
+ * La confirmación de "No pagó", controlada desde afuera: la abre el botón de abajo
+ * o, en la Caja Rápida, el menú ⋯ del cobro.
+ */
+export function WriteOffConfirm({
+  open,
+  onOpenChange,
+  bookingId,
+  pendingCents,
+  paidCents,
+  actions,
+  onDone,
+}: WriteOffProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   async function undo() {
     try {
       const res = await actions.undoWriteOffAction({ bookingId })
@@ -62,7 +65,7 @@ export function WriteOffButton({
     })
     if (!res.success) return res
     toast({
-      title: `Se dio por perdido ${formatArs(res.amount)}`,
+      title: `Anotado: no pagó ${formatArs(res.amount)}`,
       variant: 'success',
       action: { label: 'Deshacer', onClick: () => void undo() },
     })
@@ -71,27 +74,44 @@ export function WriteOffButton({
   }
 
   return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`¿No pagó ${formatArs(pendingCents)}?`}
+      description={`El turno se cierra con lo que entró (${formatArs(paidCents)}). Esos ${formatArs(pendingCents)} quedan como pérdida: no se suman a la caja.`}
+      confirmLabel="Sí, no pagó"
+      cancelLabel="Volver"
+      onConfirm={confirm}
+    />
+  )
+}
+
+export function WriteOffButton({
+  disabled = false,
+  className,
+  variant = 'outline',
+  ...props
+}: WriteOffProps & {
+  disabled?: boolean
+  className?: string
+  /** `link`: chico, al lado de "Otro monto" (Cobrar varios, G8). */
+  variant?: 'outline' | 'link'
+}) {
+  const [open, setOpen] = useState(false)
+  return (
     <>
-      <button
+      {/* Contorno fino (3B) o link: secundario, abre la confirmación. */}
+      <Button
         type="button"
+        variant={variant}
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className={cn(
-          'h-11 w-full rounded-lg border border-border bg-transparent text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-10',
-          className,
-        )}
+        className={cn(variant === 'outline' && 'w-full', className)}
       >
-        Dar por perdido
-      </button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`¿Dar por perdidos ${formatArs(pendingCents)}?`}
-        description={`El turno se cierra con lo que entró (${formatArs(paidCents)}). Esos ${formatArs(pendingCents)} no se cuentan como cobrados.`}
-        confirmLabel="Dar por perdido"
-        cancelLabel="Volver"
-        onConfirm={confirm}
-      />
+        {variant === 'outline' && <MinusCircleIcon aria-hidden />}
+        No pagó
+      </Button>
+      <WriteOffConfirm open={open} onOpenChange={setOpen} {...props} />
     </>
   )
 }

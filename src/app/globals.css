@@ -70,6 +70,8 @@
   --color-plus: hsl(var(--plus));
   --color-plus-foreground: hsl(var(--plus-foreground));
 
+  --color-whatsapp: hsl(var(--whatsapp));
+
   /* ─── Paleta semántica pineada a los valores de Tailwind 3 ─────────────────
    *
    * Tailwind 4 reescribió su paleta default en OKLCH. Los colores quedan un
@@ -303,6 +305,17 @@
   }
 }
 
+/* Tamaño por defecto de los íconos (Phosphor): 24 px, igual que traía la
+   librería anterior. Phosphor dibuja `width="1em"`; esta regla pesa cero
+   (`:where`) y vive en `base`, así que cualquier `size-*` / `h-*` / `w-*` o
+   `[&_svg]:size-*` de las utilities la pisa. */
+@layer base {
+  :where(svg[width='1em'][height='1em']) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
 @layer base {
   :root {
     /* TurnoGol Design System — Slate Surface (no more harsh white) */
@@ -336,7 +349,11 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 32% 83%; /* slate-300 — slightly more visible on slate bg */
-    --input: 214 32% 83%;
+    /* Borde de campo: WCAG 1.4.11 pide 3:1 contra lo que rodea al control. Este gris da 4,0:1
+       sobre la tarjeta y 3,2:1 sobre el fondo de página (hay campos sueltos sobre el gris); el
+       --border de arriba daba 1,5:1 y 1,2:1 y el campo no se veía. Compuerta:
+       tests/unit/input-border-contrast.test.ts. NO lo uses para separar: eso es --border. */
+    --input: 214 20% 52%;
     --ring: 160 84% 39%; /* emerald-500 #10B981 */
 
     --radius: 0.5rem;
@@ -350,6 +367,9 @@
     --info-foreground: 0 0% 100%; /* white — 5.2:1 on blue-600 */
     --plus: 262 83% 58%; /* violet-600 #7C3AED — TurnoGol Plus (lo pago con IA), nunca un estado */
     --plus-foreground: 0 0% 100%; /* white — 5.7:1 on violet-600 */
+    /* Verde de WhatsApp (#25D366): solo el círculo del ícono en los botones que mandan un
+       mensaje. Igual en los dos temas; nunca fondo de texto (blanco encima da 2:1). */
+    --whatsapp: 142 70% 49%;
 
     /* Layout shell — field texture overlay */
     --shell-bg: 221 32% 14%; /* slate-900 #1E2535 — dark shell bg */
@@ -390,7 +410,7 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 217 33% 17%;
-    --input: 217 33% 17%;
+    --input: 217 18% 42%; /* 3,2:1 sobre la tarjeta y 3,5:1 sobre el fondo (el --border daba 1,2:1); ver :root */
     --ring: 160 84% 39%; /* emerald-500 */
 
     --success: 142 70% 45%; /* green más vivo para dark */
@@ -504,6 +524,90 @@
 /* iOS infla el texto al rotar a landscape si no se fija. */
 html {
   -webkit-text-size-adjust: 100%;
+}
+
+/* Teclado del celular (iOS 26, Safari y Chrome: en iPhone los dos son WebKit).
+
+   1) La franja de atrás de los íconos de autocompletar (llave, tarjeta, ubicación). Esos íconos
+      son del sistema y del navegador: ninguna página los puede sacar (`autocomplete="off"` no los
+      apaga). Lo que sí es nuestro es la franja de unos 70 px donde flotan: WebKit la pinta con el
+      color del lienzo (el fondo de `html` y `body`), no con la página. Si ese color no es el de la
+      página, se ve un rectángulo pegado al teclado. Por eso el lienzo va del color de la página:
+      el alta es siempre oscura y el portal tiene su propio fondo.
+
+   2) Lo fijo se corre del medio mientras se escribe. Con el teclado abierto, el header flotante
+      tapa el campo (el navegador sube la página para mostrarlo, pero no sabe que hay un header
+      encima), y una barra fija de abajo se sube arriba de los íconos y forma, con la franja, un
+      bloque que se come media pantalla. Encima, mientras el teclado sube o baja, WebKit dibuja lo
+      fijo en cualquier lado. Lo marcado con `data-hide-while-typing` se esconde al tocar un campo
+      y vuelve recién cuando el teclado ya bajó (la demora de 280 ms es esa animación). Mismo
+      criterio que la barra del portal (`.portal-tabbar`, §5.7). En el alta, Enter es "Siguiente".
+
+   Solo en el celular (`width < 48rem`, el complemento de `md:`): desde ahí la barra del alta
+   fluye con el contenido y no hay que esconder nada. */
+html:has(.signup-frame),
+html:has(.signup-frame) body {
+  background-color: #020617;
+}
+html:has([data-portal-glass]),
+html:has([data-portal-glass]) body {
+  background-color: var(--portal-bg);
+}
+@media (width < 48rem) {
+  [data-hide-while-typing] {
+    transition:
+      opacity 160ms ease-out 280ms,
+      visibility 0s 280ms;
+  }
+  html:has(
+      :is(
+        input:not(
+          [type='checkbox'],
+          [type='radio'],
+          [type='range'],
+          [type='color'],
+          [type='file'],
+          [type='submit'],
+          [type='button'],
+          [type='reset']
+        ),
+        textarea,
+        select,
+        [contenteditable]:not([contenteditable='false'])
+      ):focus
+    )
+    [data-hide-while-typing] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 100ms ease-in,
+      visibility 0s 100ms;
+  }
+  /* 3) El teclado numérico del iPhone (precio, celular) no tiene tecla Enter: si la barra se
+     esconde, "Siguiente" no aparece hasta cerrar el teclado. Con esos campos la barra del alta
+     (`data-action-bar`) no se esconde ni queda fija: pasa a fluir al final del formulario,
+     como desde `md:`, así se llega con el dedo sin que WebKit la dibuje en cualquier lado. */
+  html:has(
+      :is(
+        input[inputmode='numeric'],
+        input[inputmode='decimal'],
+        input[inputmode='tel'],
+        input[type='tel']
+      ):focus
+    )
+    [data-action-bar] {
+    position: static;
+    margin-top: 2rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: none;
+  }
 }
 
 /* Field texture shell — layout wrapper del panel admin. Theme-adaptive:
@@ -641,6 +745,37 @@ html:has([data-fixed-cta]) {
     0 0 44px -8px rgba(16, 185, 129, 0.35);
 }
 
+/* ─── Pie de los modales (molde 2026-12-04) ───────────────────────────────
+   Los botones fijos abajo se separan del contenido con una sombra suave hacia arriba, sin línea
+   ni franja gris (la parte de abajo de la variante A, elegida por el dueño). */
+.dialog-footer {
+  box-shadow: 0 -10px 16px -10px rgba(2, 6, 23, 0.18);
+}
+.dark .dialog-footer {
+  box-shadow: 0 -12px 18px -10px rgba(0, 0, 0, 0.7);
+}
+
+/* ─── Avisos del panel (decisión 2026-12-04) ───────────────────────────────
+   En el teléfono los cartelitos salen arriba de la barra de abajo, sin taparla: 56 px de la barra
+   + 24 del círculo de Vender que sobresale + 8 de aire. Sin capa, para ganarle al `bottom-0` del
+   viewport. La regla de abajo (con un modal abierto) es más específica y la pisa. */
+@media (max-width: 1023.98px) {
+  html:has([data-admin-bottom-nav]) [data-toast-viewport] {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: 0;
+  }
+}
+
+/* Con un modal del panel abierto en el teléfono, los avisos bajan desde arriba: abajo tapaban
+   los botones fijos del pie. Sin capa, para ganarle al `bottom-0` del viewport de avisos. */
+@media (max-width: 767.98px) {
+  html:has([data-dialog-sheet][data-state='open']) [data-toast-viewport] {
+    top: 0;
+    bottom: auto;
+    padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
+  }
+}
+
 /* ─── Banda de page-header premium (theme-adaptive) ────────────────────────
    Light = gradiente con tinte emerald visible + shimmer diagonal lento + borde
    inferior accent. Dark = fondo profundo + glow emerald intenso + shimmer.
@@ -702,8 +837,9 @@ html:has([data-fixed-cta]) {
 }
 
 /* Campos del grupo del jugador (Mi cuenta, Eliminar cuenta, diálogos de Mis reservas): el
-   --input del panel da 1,6:1 en claro y 1,2:1 en oscuro, y WCAG 1.4.11 pide 3:1 para el borde
-   de un control. Mismos valores que portal-world.css, sin el resto del mundo. Se cuelga de
+   --input del panel llega justo a 3:1 (WCAG 1.4.11, borde de un control); acá se sube más para
+   que estos campos se vean igual que los del resto del portal, que usan los valores de
+   portal-world.css (mismos números, sin el resto del mundo). Se cuelga de
    <html> por lo mismo que aquél: los --color-* de @theme se resuelven en :root, y así alcanza
    también lo que Radix monta en <body>. Marcador: `data-portal-fields` en (player)/layout.tsx. */
 html:not(.dark):has([data-portal-fields]) {
@@ -846,6 +982,25 @@ html.dark:has([data-portal-fields]) {
   background-size: 200% 100%;
 }
 
+/* Deslizable de confirmación (`SlideToConfirm`): un toque solo no confirma nada; el círculo
+   amaga hacia la derecha para mostrar el gesto. Con "reducir movimiento" lo corta el bloque de abajo. */
+@keyframes slide-confirm-nudge {
+  0%,
+  100% {
+    translate: 0;
+  }
+  35% {
+    translate: 18px;
+  }
+  65% {
+    translate: 6px;
+  }
+}
+
+.slide-confirm-nudge {
+  animation: slide-confirm-nudge 420ms ease-out 1;
+}
+
 /* ─── Accessibility: prefers-reduced-motion ─────────────────────────────
    Desactiva todas las animaciones custom (bounce, stagger, shimmer, sidebar
    transitions) cuando el usuario pide movimiento reducido. Las transiciones
@@ -922,16 +1077,16 @@ html.dark:has([data-portal-fields]) {
 .signup-glass {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.72), rgba(2, 6, 23, 0.85));
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    0 0 60px rgba(16, 185, 129, 0.12),
-    0 40px 80px -42px rgba(0, 0, 0, 0.9);
+  /* Sombra con caída, sin halo verde alrededor: el verde es de lo elegido y del botón. */
+  box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.95);
   /* Sin backdrop-filter: haría de contenedor de la barra fija de "Siguiente" y la metería en la tarjeta. */
 }
-/* Una opción encendida del alta (cancha con cantidad, dato nuevo de la ficha). */
+/* Lo elegido en el alta (formato de cancha, opción, chip de canchas en la ficha): un solo
+   estilo para todo, borde y tinte esmeralda, sin brillo. Decisión 2026-12-09
+   (.impeccable/mocks/2026-12-09-alta/DECISIONES.md). */
 .signup-lit {
-  border-color: rgba(52, 211, 153, 0.55);
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.04));
-  box-shadow: 0 0 28px -6px rgba(16, 185, 129, 0.45);
+  border-color: rgba(52, 211, 153, 0.6);
+  background: rgba(16, 185, 129, 0.12);
 }
 /* El dato que entra a la ficha: un pulso corto, una vez. */
 @keyframes signup-pop {
@@ -1711,6 +1866,11 @@ html:has([data-portal-glass]) [data-toast-viewport] {
   max-width: 420px;
   padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
 }
+/* En la demo de venta (super admin), del lado del jugador, bajan debajo de su barra de 3rem:
+   arriba tapaban Salir, Jugador/Dueño y Reiniciar mientras duraba el aviso. */
+html:has([data-demo-root]):has([data-portal-glass]) [data-toast-viewport] {
+  top: 3rem;
+}
 html:has([data-portal-glass]) [data-toast] {
   font-family: var(--font-display);
   border-radius: 24px;
@@ -1732,10 +1892,39 @@ html:has([data-portal-glass]) [data-toast][data-state='closed'] {
 html:has([data-portal-glass]) [data-toast] [toast-close] {
   color: var(--portal-soft);
 }
-html:has([data-portal-glass]) [data-toast][data-variant='success'] > svg {
+/* El aviso del panel lleva el ícono en un círculo con tinte y la descripción en gris; en el vidrio
+   sigue como antes: rayita de color a la izquierda, ícono suelto arriba (y ninguno en el neutro) y
+   descripción del color del texto. */
+html:has([data-portal-glass]) [data-toast] {
+  align-items: flex-start;
+  padding: 12px 6px 12px 16px;
+}
+html:has([data-portal-glass]) [data-toast]::before {
+  display: block;
+}
+html:has([data-portal-glass]) [data-toast] [data-toast-icon] {
+  width: auto;
+  height: auto;
+  margin-top: 6px;
+  background: transparent;
+}
+html:has([data-portal-glass]) [data-toast][data-variant='default'] [data-toast-icon] {
+  display: none;
+}
+html:has([data-portal-glass]) [data-toast] [data-toast-icon] > svg {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+}
+html:has([data-portal-glass]) [data-toast] [data-toast-description] {
+  font-size: 0.875rem;
+  color: inherit;
+  opacity: 0.9;
+}
+html:has([data-portal-glass]) [data-toast][data-variant='success'] [data-toast-icon] > svg {
   color: var(--portal-slot-ink);
 }
-html:has([data-portal-glass]) [data-toast][data-variant='destructive'] > svg,
+html:has([data-portal-glass]) [data-toast][data-variant='destructive'] [data-toast-icon] > svg,
 html:has([data-portal-glass]) [data-toast][data-variant='destructive'] [data-toast-title] {
   color: var(--portal-bad);
 }

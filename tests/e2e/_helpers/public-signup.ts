@@ -1,15 +1,13 @@
 import { expect, type Page } from '@playwright/test'
 
 /**
- * Pantalla "¿Dónde queda?": localidad del dataset propio (Luján, Buenos Aires) y la calle "tal
- * cual", que aparece haya o no resultados. No depende del resultado de Georef (un tercero).
+ * Pantalla "¿Dónde queda?": localidad del dataset propio (Luján, Buenos Aires) y la dirección
+ * escrita a mano, que vale sin buscar. No depende de Georef (un tercero).
  */
 export async function fillAddress(page: Page, street: string): Promise<void> {
   await page.getByRole('combobox', { name: 'Localidad' }).fill('Luján')
   await page.getByRole('option').filter({ hasText: 'Buenos Aires' }).first().click()
-  await page.getByLabel('Calle y altura').fill(street)
-  await page.getByLabel('Calle y altura').press('Enter')
-  await page.getByRole('button', { name: /tal cual/i }).click()
+  await page.getByLabel('Dirección', { exact: true }).fill(street)
 }
 
 /**
@@ -23,7 +21,7 @@ export async function answerComplexQuestions(page: Page, complexName: string): P
   await expect(page.getByRole('heading', { name: '¿Cómo se llama tu complejo?' })).toBeVisible({
     timeout: 15_000,
   })
-  await expect(page.getByText(/paso 1 de 4/i)).toBeVisible()
+  await expect(page.getByText(/paso 1 de 5/i)).toBeVisible()
   await page.getByLabel(/nombre del complejo/i).fill(complexName)
   await page.getByRole('button', { name: 'Siguiente' }).click()
 
@@ -42,20 +40,27 @@ export async function answerComplexQuestions(page: Page, complexName: string): P
   await page.getByRole('textbox', { name: /precio del turno/i }).fill('20000')
   await page.getByRole('button', { name: 'Siguiente' }).click()
 
+  await expect(page.getByRole('heading', { name: '¿Cómo trabajás?' })).toBeVisible()
   await page.getByRole('radio', { name: 'Por WhatsApp' }).click()
-  await page.getByRole('radio', { name: 'No' }).click()
-  await page.getByRole('radio', { name: 'No' }).click()
+  await page
+    .getByRole('radiogroup', { name: /equipos fijos/i })
+    .getByRole('radio', { name: 'No' })
+    .click()
+  await page
+    .getByRole('radiogroup', { name: /buffet o kiosco/i })
+    .getByRole('radio', { name: 'No' })
+    .click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Último paso: tu cuenta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Creá tu cuenta' })).toBeVisible()
 }
 
-/** Pantalla de cuenta por mail: celular, "Continuar con email", datos y "Crear mi cuenta". */
+/** Pantalla de cuenta por mail: celular, datos (a la vista, abajo de Google) y "Crear mi cuenta". */
 export async function createAccountWithMail(
   page: Page,
   account: { name: string; email: string; phone: string; password: string },
 ): Promise<void> {
   await page.locator('#signup-phone').fill(account.phone)
-  await page.getByRole('button', { name: /continuar con email/i }).click()
   await page.getByLabel('Tu nombre').fill(account.name)
   await page.getByLabel('Tu email').fill(account.email)
   await page.getByLabel('Contraseña').fill(account.password)

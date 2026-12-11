@@ -2,6 +2,8 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
+import { LockOpenIcon, ProhibitIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BanPlayerDialog, type BanPlayerFn } from '@/components/admin/BanPlayerDialog'
 import { toast } from '@/hooks/use-toast'
@@ -51,13 +53,10 @@ export function BanPlayerControls({
   if (ban.banned) {
     return (
       <>
-        <button
-          type="button"
-          onClick={() => setLiftOpen(true)}
-          className="h-11 md:h-9 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
-        >
+        <Button type="button" variant="outline" onClick={() => setLiftOpen(true)}>
+          <LockOpenIcon aria-hidden="true" />
           Levantar bloqueo
-        </button>
+        </Button>
         <ConfirmDialog
           open={liftOpen}
           onOpenChange={setLiftOpen}
@@ -73,13 +72,11 @@ export function BanPlayerControls({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setBanOpen(true)}
-        className="h-11 md:h-9 rounded-lg border border-red-200 dark:border-red-500/30 bg-card px-4 text-sm font-semibold text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
-      >
+      {/* Peligroso: contorno rojo con ícono (rediseño de botones 2026-12-03). */}
+      <Button type="button" variant="destructive" onClick={() => setBanOpen(true)}>
+        <ProhibitIcon aria-hidden="true" />
         Bloquear jugador
-      </button>
+      </Button>
       <BanPlayerDialog
         open={banOpen}
         onOpenChange={setBanOpen}

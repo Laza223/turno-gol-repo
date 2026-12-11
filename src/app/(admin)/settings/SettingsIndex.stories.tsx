@@ -1,23 +1,21 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 import {
-  Banknote,
-  BellRing,
-  CalendarDays,
-  Clock,
-  CreditCard,
-  Eye,
-  Globe,
-  HandCoins,
-  LogOut,
-  Mail,
-  MessageCircle,
-  Receipt,
-  Store,
-  Users,
-  UsersRound,
-  Wallet,
-} from 'lucide-react'
+  CalendarBlankIcon,
+  ClockIcon,
+  CreditCardIcon,
+  EnvelopeIcon,
+  EyeIcon,
+  GlobeIcon,
+  HandCoinsIcon,
+  MoneyIcon,
+  ReceiptIcon,
+  SignOutIcon,
+  StorefrontIcon,
+  UsersIcon,
+  WalletIcon,
+} from '@phosphor-icons/react/ssr'
 import { SettingsIndex, type SettingsIndexGroup } from './SettingsIndex'
 
 /**
@@ -34,13 +32,13 @@ function groups({
     {
       title: 'Lo que ve el jugador',
       lead: 'En tu página y cuando reserva.',
-      icon: Eye,
+      icon: EyeIcon,
       items: [
         {
           label: 'Reservas por internet',
           effect: 'Si puede reservar solo y con cuánta anticipación.',
           value: 'Sí · 6 días',
-          icon: Globe,
+          icon: GlobeIcon,
           tone: 'success',
           href: '/settings/reservas',
         },
@@ -48,7 +46,7 @@ function groups({
           label: 'Horarios',
           effect: 'A qué hora abrís cada día y los días que cerrás.',
           value: '08:00 a 01:00',
-          icon: Clock,
+          icon: ClockIcon,
           href: '/settings/horarios',
         },
         {
@@ -57,7 +55,7 @@ function groups({
           value: 'Contesta solo',
           tone: 'success',
           plus: true,
-          icon: MessageCircle,
+          icon: WhatsappIcon,
           href: '/settings/whatsapp',
         },
         {
@@ -70,7 +68,7 @@ function groups({
                 : `Le faltan ${profileGaps} cosas`
               : undefined,
           alert: profileGaps > 0,
-          icon: Store,
+          icon: StorefrontIcon,
           tone: 'warning',
           href: '/settings/perfil',
         },
@@ -79,13 +77,13 @@ function groups({
     {
       title: 'Cobrarle al jugador',
       lead: 'La seña de las reservas por internet.',
-      icon: Banknote,
+      icon: MoneyIcon,
       items: [
         {
           label: 'Seña',
           effect: 'Cuánto paga al reservar y cuándo se le devuelve.',
           value: '30 %',
-          icon: HandCoins,
+          icon: HandCoinsIcon,
           tone: 'success',
           href: '/settings/reservas#sena',
         },
@@ -93,7 +91,7 @@ function groups({
           label: 'Mercado Pago para cobrar la seña',
           effect: 'Donde te entra esa plata.',
           value: problems ? 'Sin conectar' : 'Conectado',
-          icon: Wallet,
+          icon: WalletIcon,
           tone: problems ? 'warning' : 'success',
           href: '/settings/reservas#mercado-pago',
         },
@@ -102,26 +100,26 @@ function groups({
     {
       title: 'Lo que pagás a TurnoGol',
       lead: 'Tu cuota por cancha.',
-      icon: Receipt,
+      icon: ReceiptIcon,
       items: [
         {
           label: 'Cuota y pagos',
           effect: '$ 30.000 por cancha por mes.',
           value: problems ? 'Te diste de baja' : '$ 150.000 por mes',
-          icon: Receipt,
+          icon: ReceiptIcon,
           tone: problems ? 'destructive' : 'success',
           href: '/settings/facturacion',
         },
         {
           label: 'Cuenta de Mercado Pago con la que pagás',
           effect: 'A qué cuenta te cobramos.',
-          icon: CreditCard,
+          icon: CreditCardIcon,
           href: '/settings/facturacion#cuenta-mp',
         },
         {
           label: 'Dar de baja TurnoGol',
           effect: 'Qué pasa y hasta cuándo seguís.',
-          icon: LogOut,
+          icon: SignOutIcon,
           href: '/settings/facturacion#baja',
         },
       ],
@@ -129,35 +127,28 @@ function groups({
     {
       title: 'Vos y tu equipo',
       lead: 'Quién entra y qué le llega.',
-      icon: UsersRound,
+      icon: UsersIcon,
       items: [
         {
           label: 'Equipo',
           effect: 'Sumar un encargado o sacarlo.',
           value: '2 personas',
-          icon: Users,
+          icon: UsersIcon,
           href: '/settings/equipo',
         },
         {
           label: 'Email para entrar',
           effect: 'Con el que entrás a TurnoGol.',
           value: 'dueno@elvagon.com.ar',
-          icon: Mail,
+          icon: EnvelopeIcon,
           plainValue: true,
-          href: '/settings/equipo#tu-usuario',
-        },
-        {
-          label: 'Resumen semanal',
-          effect: 'Lo que entró la semana pasada, los lunes.',
-          value: 'Por email',
-          icon: BellRing,
           href: '/settings/equipo#tu-usuario',
         },
         {
           label: 'Resumen semanal',
           effect: 'Lo que entró en la semana, los lunes a las 8.',
           value: 'Por email',
-          icon: CalendarDays,
+          icon: CalendarBlankIcon,
           href: '/settings/equipo#tu-usuario',
         },
       ],
@@ -209,7 +200,7 @@ export const Problemas: Story = {
   },
 }
 
-/** A la página pública le falta algo: el renglón lo dice con el punto del riel. */
+/** A la página pública le falta algo: el renglón lleva franja ámbar y lo dice a la derecha. */
 export const PaginaIncompleta: Story = {
   args: { groups: groups({ profileGaps: 2 }) },
   play: async ({ canvasElement }) => {

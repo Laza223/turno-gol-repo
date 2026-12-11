@@ -19,7 +19,6 @@ import { randomUUID } from 'node:crypto'
 import { test, expect } from '../../fixtures'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
 import { runSql, writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 test.describe('TG-HP-219 — ficha jugador + indicador de softban', () => {
   test('admin ve el indicador de bloqueo activo y lo levanta desde la ficha', async ({
@@ -50,7 +49,6 @@ test.describe('TG-HP-219 — ficha jugador + indicador de softban', () => {
     )
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

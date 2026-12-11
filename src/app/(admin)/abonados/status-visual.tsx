@@ -1,17 +1,17 @@
-import { CheckCircle2, PauseCircle, XCircle } from 'lucide-react'
+import { CheckCircleIcon, PauseCircleIcon, XCircleIcon } from '@phosphor-icons/react/ssr'
 import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
 import type { AbonadoStatus } from '@/modules/abonados/abonado.types'
 
 export type AbonadoStatusVisual = StatusBadgeVisual
 
 const STATUS_VISUALS: Record<AbonadoStatus, AbonadoStatusVisual> = {
-  active: { icon: CheckCircle2, label: 'Activo', tone: 'success' },
-  paused: { icon: PauseCircle, label: 'Pausado', tone: 'warning' },
-  canceled: { icon: XCircle, label: 'Cancelado', tone: 'neutral' },
+  active: { icon: CheckCircleIcon, label: 'Activo', tone: 'success' },
+  paused: { icon: PauseCircleIcon, label: 'Pausado', tone: 'warning' },
+  canceled: { icon: XCircleIcon, label: 'Cancelado', tone: 'neutral' },
 }
 
 /** Estado visual del abonado: color + ícono + texto siempre juntos (MASTER §2.6). */
-function abonadoStatusVisual(status: AbonadoStatus): AbonadoStatusVisual {
+export function abonadoStatusVisual(status: AbonadoStatus): AbonadoStatusVisual {
   return STATUS_VISUALS[status]
 }
 

@@ -1,14 +1,19 @@
 'use client'
 
 import React from 'react'
-import { Check, Plus } from 'lucide-react'
+import { CheckIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { gridMoneyVisual } from '@/lib/booking/slot-visual'
 import { TONE_BORDER, TONE_TEXT, TONE_TINT } from '@/lib/status-tone'
 import { holdExpiresAtIso, holdRemainingLabel } from '@/lib/booking/hold'
-import { formatArs } from '@/lib/format'
+import { formatArs, formatArsCompact } from '@/lib/format'
 import { useNowMsAfterHydration } from '@/hooks/use-now'
+import { toast } from '@/hooks/use-toast'
+import { useHasOpenCharge, useHasOpenSettlement } from './slot-panel/unconfirmed-charges'
+import { SETTLEMENT_IN_DOUBT_TEXT } from '@/components/admin/UnconfirmedRetry'
 import type { GridBooking } from './BookingGrid'
+
+const OPEN_CHARGE_HINT = 'Ese turno tiene un cobro sin confirmar. Abrilo y resolvelo.'
 
 /** Un tick por segundo: el contador muestra mm:ss. */
 const ONE_SECOND = 1000
@@ -36,6 +41,11 @@ type BookingCardProps = {
   /** Pulso de atención (MASTER §5.3): la reserva acaba de entrar por Realtime. */
   isNew?: boolean
   /**
+   * Reserva de afuera (online o bot) que todavía nadie abrió: borde verde y
+   * "Nuevo" hasta que la abren (decisión del dueño, 2026-12-06).
+   */
+  unseen?: boolean
+  /**
    * ¿Ya terminó este turno? (`hasBookingEnded`, GridScroller). Solo cambia algo
    * para `confirmed`: con `pending>0` y `ended`, la celda pasa a "No cobrado"
    * aunque el auto-complete todavía no lo pasó a `completed` (tarda ~30 min).
@@ -56,6 +66,12 @@ type BookingCardProps = {
   /** Es el turno que se está arrastrando ahora: queda atenuado en su lugar. */
   dragging?: boolean
   onDragPointerDown?: (e: React.PointerEvent<HTMLElement>, booking: GridBooking) => void
+  /**
+   * Cuánto ancho tiene la columna en el celular y la tablet (solo la Grilla
+   * del día lo pasa; la semana no): `roomy` con 1 o 2 canchas, `tight` con 3
+   * o más (nombre más chico y monto corto, `$38k`). Desde `lg` no cambia nada.
+   */
+  density?: 'roomy' | 'tight'
   /** Modo "Saldar varios": el clic marca el turno en vez de abrir el panel. */
   batchSelecting?: boolean
   batchSelected?: boolean
@@ -150,6 +166,7 @@ function BookingCardComponent({
   rowOffset = 2,
   spotlighted = false,
   isNew = false,
+  unseen = false,
   ended = false,
   courtId,
   courtName,
@@ -159,10 +176,17 @@ function BookingCardComponent({
   canDrag = false,
   dragging = false,
   onDragPointerDown,
+  density,
   batchSelecting = false,
   batchSelected = false,
   onToggleBatchSelect,
 }: BookingCardProps) {
+  // Con un cobro sin confirmar el turno no se salda junto con otros ni se arrastra:
+  // las dos cosas lo cambian por fuera del reintento.
+  const openCharge = useHasOpenCharge(booking?.id ?? null, booking?.pending ?? 0)
+  // Con el saldado de su turno fijo sin confirmar tampoco se cobra junto con otros.
+  const settlementOpen = useHasOpenSettlement(booking?.abonadoId) && (booking?.pending ?? 0) > 0
+
   if (!booking) {
     const interactive = !isPast && !!onSlotClick && !!courtId
 
@@ -202,7 +226,7 @@ function BookingCardComponent({
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         )}
       >
-        <Plus
+        <PlusIcon
           aria-hidden
           className={cn(
             'h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors duration-150 lg:h-4 lg:w-4',
@@ -237,12 +261,16 @@ function BookingCardComponent({
   // Tinte + borde de color solo en rojo/verde/ámbar; lo neutral usa la receta
   // fija de la hoja (DESIGN.md §Grilla de turnos).
   const colored = visual.tone !== 'neutral'
+  const draggable = canDrag && !openCharge
   const canBatchPick =
     batchSelecting &&
+    !openCharge &&
+    !settlementOpen &&
     booking.type !== 'block' &&
     booking.type !== 'tournament' &&
     !booking.settlementId &&
     (booking.status === 'confirmed' || booking.status === 'completed')
+  const picked = batchSelected && canBatchPick
 
   // Click/tap/Enter abre el panel lateral (Fase 3) con el detalle Y las
   // acciones. Antes esto abría un popover de sólo-lectura por hover: se sacó
@@ -261,22 +289,24 @@ function BookingCardComponent({
       onClick={() => {
         if (batchSelecting) {
           if (canBatchPick) onToggleBatchSelect?.(booking.id)
+          else if (openCharge) toast({ title: OPEN_CHARGE_HINT })
+          else if (settlementOpen) toast({ title: SETTLEMENT_IN_DOUBT_TEXT })
           return
         }
         onDetailChange?.(booking.id)
       }}
       onPointerDown={
-        canDrag && !batchSelecting && onDragPointerDown
+        draggable && !batchSelecting && onDragPointerDown
           ? (e) => onDragPointerDown(e, booking)
           : undefined
       }
       aria-haspopup={batchSelecting ? undefined : 'dialog'}
       aria-expanded={batchSelecting ? undefined : detailOpen}
-      aria-pressed={canBatchPick ? batchSelected : undefined}
+      aria-pressed={canBatchPick ? picked : undefined}
       className={cn(
         // Arrastrable: sin selección de texto ni menú de "mantener apretado" de
         // iOS/Android, que se comerían el long-press del arrastre táctil.
-        canDrag && 'select-none [-webkit-touch-callout:none]',
+        draggable && 'select-none [-webkit-touch-callout:none]',
         dragging && 'opacity-40',
         // `bg-card` abajo y el tinte en el `<span>` de adentro: los tintes son
         // translúcidos, y sobre la grilla la línea de "ahora" (que pasa por
@@ -286,9 +316,11 @@ function BookingCardComponent({
         colored ? TONE_BORDER[visual.tone] : 'border-l-slate-400 dark:border-l-slate-500',
         isNew && 'animate-slot-pulse',
         batchSelecting && !canBatchPick && 'opacity-45 cursor-not-allowed',
-        batchSelected
+        picked
           ? 'ring-2 ring-inset ring-primary'
-          : spotlighted && 'ring-2 ring-inset ring-destructive',
+          : spotlighted
+            ? 'ring-2 ring-inset ring-destructive'
+            : unseen && 'ring-2 ring-inset ring-primary',
         'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
       )}
     >
@@ -297,12 +329,17 @@ function BookingCardComponent({
           aria-hidden
           className={cn(
             'absolute top-1 right-1 z-10 flex h-4 w-4 items-center justify-center rounded-sm border',
-            batchSelected
+            picked
               ? 'border-primary bg-primary text-primary-foreground'
               : 'border-border bg-background/90 text-transparent',
           )}
         >
-          <Check className="h-3 w-3" />
+          <CheckIcon className="h-3 w-3" />
+        </span>
+      )}
+      {unseen && !canBatchPick && (
+        <span className="absolute top-1 right-1 z-10 rounded-full bg-primary px-1.5 py-px text-[10px] leading-4 font-bold text-primary-foreground lg:text-[11px]">
+          Nuevo
         </span>
       )}
       {/* El contenedor de la consulta por ancho es este `<span>` y no el
@@ -310,6 +347,9 @@ function BookingCardComponent({
       <span
         className={cn(
           '@container flex min-w-0 flex-1 flex-col justify-between px-1 py-[3px] lg:px-1.5 lg:py-1',
+          density === 'roomy' && 'max-lg:px-2 max-lg:py-1.5',
+          // Dos renglones de nombre + el monto tienen que entrar en los 50 px de la fila.
+          density === 'tight' && 'max-lg:px-1.5 max-lg:py-1',
           visual.striped && 'slot-blocked-stripes',
           colored ? TONE_TINT[visual.tone] : 'bg-secondary/50 dark:bg-secondary',
         )}
@@ -322,7 +362,13 @@ function BookingCardComponent({
         </span>
         <span
           lang="es"
-          className="truncate text-xs leading-[1.2] font-semibold text-foreground @min-[3.5rem]:line-clamp-2 @min-[3.5rem]:whitespace-normal @min-[3.5rem]:hyphens-auto @min-[8.5rem]:text-sm"
+          className={cn(
+            'truncate text-xs leading-[1.2] font-semibold text-foreground @min-[3.5rem]:line-clamp-2 @min-[3.5rem]:whitespace-normal @min-[3.5rem]:hyphens-auto @min-[8.5rem]:text-sm',
+            // `!`: el tamaño por ancho del contenedor (`@min-[8.5rem]`) le
+            // ganaría a la media query.
+            density === 'roomy' && 'max-lg:text-[13px]!',
+            density === 'tight' && 'max-lg:text-xs! max-lg:leading-[1.15]',
+          )}
         >
           {displayName ?? ' '}
         </span>
@@ -345,16 +391,36 @@ function BookingCardComponent({
               className={cn(
                 'h-3.5 w-3.5 shrink-0',
                 hasAmount && '@min-[3.75rem]:hidden @min-[7rem]:block',
+                // Angosta en el celular: con plata va solo el monto corto; sin
+                // plata, el ícono chico (nunca el renglón con un "$" grande).
+                density === 'tight' && (hasAmount ? 'max-lg:hidden!' : 'max-lg:size-3'),
               )}
             />
           )}
           {hasAmount && (
             <span className="sr-only">{visual.label ? `${visual.label}, ` : ''}falta cobrar </span>
           )}
-          <span className="hidden truncate @min-[3.75rem]:inline @min-[7rem]:hidden">
+          <span
+            className={cn(
+              'hidden truncate @min-[3.75rem]:inline @min-[7rem]:hidden',
+              density === 'tight' && 'max-lg:hidden!',
+            )}
+          >
             {money.short}
           </span>
-          <span className="hidden truncate @min-[7rem]:inline">{money.long}</span>
+          <span
+            className={cn(
+              'hidden truncate @min-[7rem]:inline',
+              density === 'tight' && 'max-lg:hidden!',
+            )}
+          >
+            {money.long}
+          </span>
+          {density === 'tight' && hasAmount && (
+            <span className="truncate text-[11px] leading-none lg:hidden">
+              {formatArsCompact(visual.amountCents!)}
+            </span>
+          )}
           {booking.status === 'pending_payment' && booking.createdAt && (
             <HoldCountdown createdAt={booking.createdAt} />
           )}

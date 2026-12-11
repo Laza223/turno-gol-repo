@@ -55,9 +55,6 @@ vi.mock('@/components/layout/admin-layout-shell', () => ({
   ),
 }))
 vi.mock('@/components/layout/impersonation-banner', () => ({ ImpersonationBanner: () => null }))
-vi.mock('@/components/admin/PushNotificationManagerLoader', () => ({
-  PushNotificationManagerLoader: () => null,
-}))
 vi.mock('@/app/(admin)/actions/auth', () => ({ signOutAction: vi.fn() }))
 vi.mock('@/app/(super-admin)/super-admin/tenants/[id]/actions', () => ({
   stopImpersonationAction: vi.fn(),

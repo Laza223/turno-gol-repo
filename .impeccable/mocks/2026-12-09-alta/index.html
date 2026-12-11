@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alta del complejo · maquetas de diseño (9/12)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Inter:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <!-- Íconos (trazo de 1,6 como Phosphor regular) -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8 12.3 2.8 2.8L16.2 9.6" /></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M12 5v14" /></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6" /><circle cx="17.5" cy="5.5" r="2.6" /><circle cx="17.5" cy="18.5" r="2.6" /><path d="m8.3 10.7 6.9-3.9M8.3 13.3l6.9 3.9" /></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="1.5" /><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" /></symbol>
+        <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" /></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3.2" /></symbol>
+        <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 4.5h11.5L19 7v12.5H5Z" /><path d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4" stroke-linecap="round" /></symbol>
+        <symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4.2 19.8 5.3 16A8.2 8.2 0 1 1 8.1 18.7Z" /><path d="M9 8.6c.3-.6.6-.6.9-.6h.4c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .4-.1.6l-.5.6c.6 1.1 1.4 1.9 2.5 2.5l.6-.5c.2-.1.4-.2.6-.1l1.4.6c.3.1.4.3.4.5v.4c0 .3 0 .6-.6.9-.7.4-1.6.5-2.6.1-2.2-.9-3.9-2.6-4.8-4.8-.4-1-.3-1.9.1-2.6Z" stroke-width="1.2" /></symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2" /><path d="M10.5 18.5h3" /></symbol>
+        <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5 13.9 9.6 20 11.5l-6.1 1.9L12 19.5l-1.9-6.1L4 11.5l6.1-1.9Z" /></symbol>
+        <symbol id="i-thumb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7.5 10.5V20H4.5v-9.5Z" /><path d="M7.5 10.5 11 4a2 2 0 0 1 2.5 2.4l-.7 3.1h5.4a1.8 1.8 0 0 1 1.8 2.1l-1.2 6.8a1.8 1.8 0 0 1-1.8 1.6H7.5" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+        <symbol id="i-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="1.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /><circle cx="8.5" cy="14" r=".6" fill="currentColor" /><circle cx="12" cy="14" r=".6" fill="currentColor" /><circle cx="15.5" cy="14" r=".6" fill="currentColor" /></symbol>
+        <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.48a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.56-5.17 3.56-8.82Z" /><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3a7.4 7.4 0 0 1-4.07 1.14c-3.13 0-5.78-2.11-6.73-4.96H1.25v3.1A12 12 0 0 0 12 24Z" /><path fill="#FBBC05" d="M5.27 14.27a7.2 7.2 0 0 1 0-4.54v-3.1H1.25a12 12 0 0 0 0 10.74l4.02-3.1Z" /><path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.25 6.63l4.02 3.1c.95-2.85 3.6-4.96 6.73-4.96Z" /></symbol>
+        <symbol id="i-pitch" viewBox="0 0 400 200" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="200" y1="0" x2="200" y2="200" /><circle cx="200" cy="100" r="42" /><circle cx="200" cy="100" r="2.5" fill="currentColor" /><path d="M0 60 H44 V140 H0" /><path d="M400 60 H356 V140 H400" /></symbol>
+      </defs>
+    </svg>
+
+    <main class="page">
+      <h1>Alta del complejo, antes y después</h1>
+      <p class="intro">
+        <b>A</b> es como está hoy (con los arreglos de esta semana). <b>B</b> y <b>C</b> son propuestas que
+        refinan el mismo estilo. Fondo oscuro, líneas de cancha, títulos en itálica. No cambia el mundo, cambia
+        cuánto verde hay, cuántas cajas hay y dónde va la ficha. Elegís por pantalla. Las líneas punteadas
+        naranjas marcan hasta dónde se ve al llegar a la pantalla en un iPhone, antes de scrollear (abajo de esa línea queda la barra con el botón).
+      </p>
+      <ul class="toc">
+        <li><a href="#v1">1 · Canchas</a></li>
+        <li><a href="#v2">2 · Tu día a día</a></li>
+        <li><a href="#v3">3 · Tu cuenta</a></li>
+        <li><a href="#v4">4 · Resumen</a></li>
+        <li><a href="#v5">5 · Final</a></li>
+        <li><a href="#v6">6 · En la compu</a></li>
+      </ul>
+
+      <!-- ═══════════════════════ 1 · CANCHAS ═══════════════════════ -->
+      <section class="view" id="v1">
+        <h2>1 · La pregunta de las canchas (celular)</h2>
+        <p class="lead">
+          Es la pantalla con más cosas del alta. Mirá dónde arranca la pregunta en cada columna y cuántos
+          elementos verdes compiten con el botón.
+        </p>
+        <div class="cols">
+          <!-- A -->
+          <div class="col a">
+            <p class="col-label">A · Hoy</p>
+            <div class="phone" data-measure="v1a">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel">Paso 2 de 5 · Canchas</p>
+                    <div class="seg"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+                    <section class="build glass">
+                      <p class="k">Tu complejo</p>
+                      <p class="name">La Bombonera de Luján</p>
+                      <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                      <div class="chips">
+                        <span class="chip lit">2 × Fútbol 5</span><span class="chip lit">1 × Fútbol 7</span>
+                        <span class="chip ghost">Horario</span><span class="chip ghost">Precio</span>
+                      </div>
+                    </section>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass">
+                      <h3 class="q">¿Qué <span class="acc">canchas</span> tenés?</h3>
+                      <p class="desc">Tocá los tipos que tenés y elegí cuántas hay de cada uno.</p>
+                      <div class="body">
+                        <ul class="fmt">
+                          <li class="tile"><span class="f">Fútbol</span><span class="n">4</span></li>
+                          <li class="tile lit"><span class="f">Fútbol</span><span class="n">5</span></li>
+                          <li class="tile"><span class="f">Fútbol</span><span class="n">6</span></li>
+                          <li class="tile lit"><span class="f">Fútbol</span><span class="n">7</span></li>
+                          <li class="tile"><span class="f">Fútbol</span><span class="n">8</span></li>
+                          <li class="tile"><span class="f">Fútbol</span><span class="n">9</span></li>
+                          <li class="tile"><span class="f">Fútbol</span><span class="n">10</span></li>
+                          <li class="tile"><span class="f">Fútbol</span><span class="n">11</span></li>
+                        </ul>
+                        <div class="rows">
+                          <div class="row">
+                            <svg class="rp" preserveAspectRatio="xMidYMid slice"><use href="#i-pitch" /></svg>
+                            <span class="rlabel">Canchas de <b>Fútbol 5</b></span>
+                            <span class="stp"><span class="sbtn"><svg><use href="#i-minus" /></svg></span><span class="sval">2</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span>
+                          </div>
+                          <div class="row">
+                            <svg class="rp" preserveAspectRatio="xMidYMid slice"><use href="#i-pitch" /></svg>
+                            <span class="rlabel">Canchas de <b>Fútbol 7</b></span>
+                            <span class="stp"><span class="sbtn off"><svg><use href="#i-minus" /></svg></span><span class="sval">1</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span>
+                          </div>
+                        </div>
+                        <p class="total"><span class="num">3</span><span><b>canchas</b><small>2 de Fútbol 5, 1 de Fútbol 7</small></span></p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+              </div>
+            </div>
+            <p class="note">
+              Verdes a la vez. La etiqueta del paso, la barra, la ficha y sus chips con brillo, el título en
+              degradé, los tipos elegidos con brillo, el total y el botón. El botón es uno más.
+              <br /><span class="measure" data-out="v1a">…</span>
+            </p>
+          </div>
+
+          <!-- B -->
+          <div class="col b">
+            <p class="col-label">B · Propuesta</p>
+            <div class="phone" data-measure="v1b">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel neutral">Paso 2 de 5 · Canchas</p>
+                    <div class="seg neutral"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+                    <div class="strip glass-b" aria-label="Tu complejo hasta ahora">
+                      <span class="nm">La Bombonera de Luján</span>
+                      <span class="chip">3 canchas</span>
+                    </div>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass-b">
+                      <h3 class="q">¿Qué canchas tenés?</h3>
+                      <p class="desc">Tocá los tipos que tenés y elegí cuántas hay de cada uno.</p>
+                      <div class="body">
+                        <ul class="fmt">
+                          <li class="tile b"><span class="f">Fútbol</span><span class="n">4</span></li>
+                          <li class="tile b picked"><span class="f">Fútbol</span><span class="n">5</span></li>
+                          <li class="tile b"><span class="f">Fútbol</span><span class="n">6</span></li>
+                          <li class="tile b picked"><span class="f">Fútbol</span><span class="n">7</span></li>
+                          <li class="tile b"><span class="f">Fútbol</span><span class="n">8</span></li>
+                          <li class="tile b"><span class="f">Fútbol</span><span class="n">9</span></li>
+                          <li class="tile b"><span class="f">Fútbol</span><span class="n">10</span></li>
+                          <li class="tile b"><span class="f">Fútbol</span><span class="n">11</span></li>
+                        </ul>
+                        <div class="list">
+                          <div class="lrow">
+                            <span class="rlabel"><b>Fútbol 5</b></span>
+                            <span class="stp"><span class="sbtn"><svg><use href="#i-minus" /></svg></span><span class="sval">2</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span>
+                          </div>
+                          <div class="lrow">
+                            <span class="rlabel"><b>Fútbol 7</b></span>
+                            <span class="stp"><span class="sbtn off"><svg><use href="#i-minus" /></svg></span><span class="sval">1</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span>
+                          </div>
+                        </div>
+                        <p class="total"><span class="num w">3</span><span><b>canchas</b><small>2 de Fútbol 5, 1 de Fútbol 7</small></span></p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+              </div>
+            </div>
+            <p class="note">
+              <b>Menos verde.</b> El título va en blanco y el verde queda en lo que elegiste y en el botón.
+              <b>Ficha de una línea.</b> El nombre y lo que ya cargaste; el resto aparece a medida que contestás.
+              <b>Sin cajas adentro.</b> Las cantidades son renglones con una línea fina.
+              <br /><span class="measure" data-out="v1b">…</span>
+            </p>
+          </div>
+
+          <!-- C -->
+          <div class="col c">
+            <p class="col-label">C · Propuesta sin tarjeta</p>
+            <div class="phone" data-measure="v1c">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel neutral">Paso 2 de 5 · Canchas</p>
+                    <div class="seg neutral"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+                    <div class="strip glass-b">
+                      <span class="nm">La Bombonera de Luján</span>
+                      <span class="chip">3 canchas</span>
+                    </div>
+                  </div>
+                  <div class="bare">
+                    <h3 class="q">¿Qué canchas tenés?</h3>
+                    <p class="desc">Tocá los tipos que tenés y elegí cuántas hay de cada uno.</p>
+                    <div class="body">
+                      <ul class="fmt">
+                        <li class="tile b"><span class="f">Fútbol</span><span class="n">4</span></li>
+                        <li class="tile b picked"><span class="f">Fútbol</span><span class="n">5</span></li>
+                        <li class="tile b"><span class="f">Fútbol</span><span class="n">6</span></li>
+                        <li class="tile b picked"><span class="f">Fútbol</span><span class="n">7</span></li>
+                        <li class="tile b"><span class="f">Fútbol</span><span class="n">8</span></li>
+                        <li class="tile b"><span class="f">Fútbol</span><span class="n">9</span></li>
+                        <li class="tile b"><span class="f">Fútbol</span><span class="n">10</span></li>
+                        <li class="tile b"><span class="f">Fútbol</span><span class="n">11</span></li>
+                      </ul>
+                      <div class="list">
+                        <div class="lrow">
+                          <span class="rlabel"><b>Fútbol 5</b></span>
+                          <span class="stp"><span class="sbtn"><svg><use href="#i-minus" /></svg></span><span class="sval">2</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span>
+                        </div>
+                        <div class="lrow">
+                          <span class="rlabel"><b>Fútbol 7</b></span>
+                          <span class="stp"><span class="sbtn off"><svg><use href="#i-minus" /></svg></span><span class="sval">1</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span>
+                        </div>
+                      </div>
+                      <p class="total"><span class="num w">3</span><span><b>canchas</b><small>2 de Fútbol 5, 1 de Fútbol 7</small></span></p>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+              </div>
+            </div>
+            <p class="note">
+              Igual que B, pero en el celular la pregunta va directo sobre el fondo, sin la tarjeta de vidrio.
+              Gana ancho y un marco menos; la tarjeta queda para la compu. Se aplicaría a todas las pantallas.
+              <br /><span class="measure" data-out="v1c">…</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════ 2 · TU DÍA A DÍA ═══════════════════════ -->
+      <section class="view" id="v2">
+        <h2>2 · Tu día a día (celular)</h2>
+        <p class="lead">
+          Hoy son tres pantallas de un toque, y tocar una opción avanza sola. La propuesta las junta en una,
+          con un solo Siguiente. Se ve lo que elegiste antes de seguir y un toque de más no guarda nada.
+        </p>
+        <div class="cols">
+          <div class="col a wide">
+            <p class="col-label">A · Hoy (3 pantallas, a la mitad del tamaño)</p>
+            <div class="minis">
+              <div class="mini-wrap">
+                <div class="phone">
+                  <div class="frame" data-world>
+                    <div class="scroll">
+                      <div class="top">
+                        <p class="plabel">Paso 4 de 5 · Tu día a día</p>
+                        <div class="seg"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+                        <section class="build glass">
+                          <p class="k">Tu complejo</p>
+                          <p class="name">La Bombonera de Luján</p>
+                          <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                          <div class="chips">
+                            <span class="chip lit">2 × Fútbol 5</span><span class="chip lit">1 × Fútbol 7</span>
+                            <span class="chip"><svg><use href="#i-cal" /></svg>08:00 a 00:00</span><span class="chip">Turno desde $60.000</span>
+                          </div>
+                        </section>
+                      </div>
+                      <div class="shell">
+                        <div class="card glass">
+                          <h3 class="q">¿Cómo tomás los <span class="acc">turnos</span> hoy?</h3>
+                          <p class="desc">Así te decimos por dónde arrancar.</p>
+                          <div class="body cc">
+                            <div class="ccard"><span class="ic"><svg><use href="#i-note" /></svg></span><span class="lb">En un cuaderno o planilla</span><span class="rd"></span></div>
+                            <div class="ccard"><span class="ic"><svg><use href="#i-wa" /></svg></span><span class="lb">Por WhatsApp</span><span class="rd"></span></div>
+                            <div class="ccard"><span class="ic"><svg><use href="#i-phone" /></svg></span><span class="lb">Con otra app</span><span class="rd"></span></div>
+                            <div class="ccard"><span class="ic"><svg><use href="#i-sparkle" /></svg></span><span class="lb">Recién abro</span><span class="rd"></span></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="mini-wrap">
+                <div class="phone">
+                  <div class="frame" data-world>
+                    <div class="scroll">
+                      <div class="top">
+                        <p class="plabel">Paso 4 de 5 · Tu día a día</p>
+                        <div class="seg"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+                        <section class="build glass">
+                          <p class="k">Tu complejo</p>
+                          <p class="name">La Bombonera de Luján</p>
+                          <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                          <div class="chips">
+                            <span class="chip lit">2 × Fútbol 5</span><span class="chip lit">1 × Fútbol 7</span>
+                            <span class="chip"><svg><use href="#i-cal" /></svg>08:00 a 00:00</span><span class="chip">Turno desde $60.000</span>
+                          </div>
+                        </section>
+                      </div>
+                      <div class="shell">
+                        <div class="card glass">
+                          <h3 class="q">¿Tenés equipos que <span class="acc">juegan fijo</span> todas las semanas?</h3>
+                          <div class="body cc">
+                            <div class="ccard"><span class="ic"><svg><use href="#i-thumb" /></svg></span><span class="lb">Sí</span><span class="rd"></span></div>
+                            <div class="ccard"><span class="ic"><svg><use href="#i-x" /></svg></span><span class="lb">No</span><span class="rd"></span></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="mini-wrap">
+                <div class="phone">
+                  <div class="frame" data-world>
+                    <div class="scroll">
+                      <div class="top">
+                        <p class="plabel">Paso 4 de 5 · Tu día a día</p>
+                        <div class="seg"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+                        <section class="build glass">
+                          <p class="k">Tu complejo</p>
+                          <p class="name">La Bombonera de Luján</p>
+                          <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                          <div class="chips">
+                            <span class="chip lit">2 × Fútbol 5</span><span class="chip lit">1 × Fútbol 7</span>
+                            <span class="chip"><svg><use href="#i-cal" /></svg>08:00 a 00:00</span><span class="chip">Turno desde $60.000</span>
+                          </div>
+                        </section>
+                      </div>
+                      <div class="shell">
+                        <div class="card glass">
+                          <h3 class="q">¿Tenés <span class="acc">buffet o kiosco</span>?</h3>
+                          <p class="desc">Si no, no te lo mostramos.</p>
+                          <div class="body cc">
+                            <div class="ccard"><span class="ic"><svg><use href="#i-thumb" /></svg></span><span class="lb">Sí</span><span class="rd"></span></div>
+                            <div class="ccard"><span class="ic"><svg><use href="#i-x" /></svg></span><span class="lb">No</span><span class="rd"></span></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="note" style="max-width: 640px">
+              Tres pantallas, tres títulos, y las opciones con el estilo del panel claro (borde gris, tilde
+              redondo), distinto al de las canchas. El "Siguiente" convive con el avance solo.
+            </p>
+          </div>
+
+          <div class="col b">
+            <p class="col-label">B · Propuesta (una pantalla)</p>
+            <div class="phone" data-measure="v2b">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel neutral">Paso 4 de 5 · Tu día a día</p>
+                    <div class="seg neutral"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+                    <div class="strip glass-b">
+                      <span class="nm">La Bombonera de Luján</span>
+                      <span class="chip">3 canchas</span>
+                    </div>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass-b">
+                      <h3 class="q">¿Cómo trabajás?</h3>
+                      <p class="desc">Con esto te mostramos solo lo que usás.</p>
+                      <div class="body">
+                        <p class="sub-q">¿Cómo tomás los turnos hoy?</p>
+                        <div class="grid2">
+                          <div class="opt2"><svg><use href="#i-note" /></svg>En un cuaderno o planilla</div>
+                          <div class="opt2 picked"><svg><use href="#i-wa" /></svg>Por WhatsApp</div>
+                          <div class="opt2"><svg><use href="#i-phone" /></svg>Con otra app</div>
+                          <div class="opt2"><svg><use href="#i-sparkle" /></svg>Recién abro</div>
+                        </div>
+                        <div class="yn-row">
+                          <span class="t">¿Tenés equipos fijos?<span class="h">Juegan todas las semanas.</span></span>
+                          <span class="seg2"><span class="picked">Sí</span><span>No</span></span>
+                        </div>
+                        <div class="yn-row">
+                          <span class="t">¿Tenés buffet o kiosco?<span class="h">Si no, no te lo mostramos.</span></span>
+                          <span class="seg2"><span>Sí</span><span>No</span></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+              </div>
+            </div>
+            <p class="note">
+              Las tres preguntas en una pantalla que entra sin scrollear. Lo elegido tiene el mismo estilo que
+              las canchas (borde y tinte verde). Sí y No van juntos a la derecha, como un interruptor de dos
+              lados. Para seguir tienen que estar las tres contestadas.
+              <br /><span class="measure" data-out="v2b">…</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════ 3 · TU CUENTA ═══════════════════════ -->
+      <section class="view" id="v3">
+        <h2>3 · Tu cuenta (celular, con el mail abierto)</h2>
+        <p class="lead">
+          Pantalla entera, con lo que queda abajo del scroll. En las dos el formulario de mail está abierto
+          para comparar igual con igual.
+        </p>
+        <div class="cols">
+          <div class="col a">
+            <p class="col-label">A · Hoy</p>
+            <div class="phone tall">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel">Paso 5 de 5 · Tu cuenta</p>
+                    <div class="seg"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+                    <section class="build glass">
+                      <p class="k">Tu complejo</p>
+                      <p class="name">La Bombonera de Luján</p>
+                      <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                      <div class="chips">
+                        <span class="chip lit">2 × Fútbol 5</span><span class="chip lit">1 × Fútbol 7</span>
+                        <span class="chip"><svg><use href="#i-cal" /></svg>08:00 a 00:00</span><span class="chip">Turno desde $60.000</span>
+                      </div>
+                    </section>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass">
+                      <h3 class="q">Último paso: <span class="acc">tu cuenta</span></h3>
+                      <p class="desc">Con tu cuenta entrás al panel de tu complejo. Empezás con 30 días gratis, sin tarjeta.</p>
+                      <div class="body">
+                        <div class="field">
+                          <label>Tu celular</label>
+                          <div class="phonefield"><span class="cty"><span class="flag">🇦🇷</span>+54<svg><use href="#i-caret" /></svg></span><span class="inp">11 5555-1234</span></div>
+                          <span class="help">Es el WhatsApp de tu complejo.</span>
+                        </div>
+                        <div style="margin-top: 20px; display: grid; gap: 12px">
+                          <div class="opt lit"><svg class="g"><use href="#i-google" /></svg><span><span class="t1">Continuar con Google</span><span class="t2">Recomendado · más rápido, sin contraseña</span></span></div>
+                        </div>
+                        <div class="mailbox">
+                          <p class="hd"><svg><use href="#i-mail" /></svg>Continuar con email</p>
+                          <div class="field"><label>Tu nombre</label><span class="inp">Marcelo</span></div>
+                          <div class="field"><label>Tu email</label><span class="inp ph">vos@micomplejo.com</span></div>
+                          <div class="field"><label>Contraseña</label><span class="pwd"><span class="inp"></span><svg><use href="#i-eye" /></svg></span><span class="help">Mínimo 8 caracteres.</span></div>
+                        </div>
+                        <p class="small" style="margin-top: 20px">¿Ya tenés cuenta? <span class="green-link">Ingresar</span></p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Crear mi cuenta</span></div>
+                <div class="fold"><span>al llegar se ve hasta acá; abajo va el botón</span></div>
+              </div>
+            </div>
+            <p class="note">
+              Dos cosas gritan en verde (el botón de Google con brillo y Crear mi cuenta), más "Recomendado" e
+              "Ingresar" en verde. El mail va en una caja adentro de la tarjeta. No hay términos.
+            </p>
+          </div>
+
+          <div class="col b">
+            <p class="col-label">B · Propuesta</p>
+            <div class="phone tall">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel neutral">Paso 5 de 5 · Tu cuenta</p>
+                    <div class="seg neutral"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+                    <div class="strip glass-b">
+                      <span class="nm">La Bombonera de Luján</span>
+                      <span class="chip">3 canchas</span>
+                    </div>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass-b">
+                      <h3 class="q">Creá tu cuenta</h3>
+                      <p class="desc">Con tu cuenta entrás al panel de tu complejo. Empezás con 30 días gratis, sin tarjeta.</p>
+                      <div class="body">
+                        <div class="field">
+                          <label>Tu celular</label>
+                          <div class="phonefield"><span class="cty"><span class="flag">🇦🇷</span>+54<svg><use href="#i-caret" /></svg></span><span class="inp">11 5555-1234</span></div>
+                          <span class="help">Es el WhatsApp de tu complejo.</span>
+                        </div>
+                        <div style="margin-top: 20px">
+                          <span class="btn btn-white full"><svg class="g"><use href="#i-google" /></svg>Continuar con Google</span>
+                          <p class="help" style="margin: 8px 0 0; text-align: center">Más rápido, sin contraseña.</p>
+                        </div>
+                        <p class="or">o con tu mail</p>
+                        <div class="field"><label>Tu nombre</label><span class="inp">Marcelo</span></div>
+                        <div class="field"><label>Tu email</label><span class="inp ph">vos@micomplejo.com</span></div>
+                        <div class="field"><label>Contraseña</label><span class="pwd"><span class="inp"></span><svg><use href="#i-eye" /></svg></span><span class="help">Mínimo 8 caracteres.</span></div>
+                        <p class="small" style="margin-top: 20px">
+                          Al crear tu cuenta aceptás los <a>términos</a> y la <a>política de privacidad</a>.
+                        </p>
+                        <p class="small" style="margin-top: 12px">¿Ya tenés cuenta? <span class="white-link">Ingresar</span></p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Crear mi cuenta</span></div>
+                <div class="fold"><span>al llegar se ve hasta acá; abajo va el botón</span></div>
+              </div>
+            </div>
+            <p class="note">
+              <b>Un solo verde,</b> el de Crear mi cuenta. Google va en blanco, como lo reconoce cualquiera, y sigue
+              siendo lo primero que se ve. El mail va suelto, separado por "o con tu mail", sin caja adentro de
+              la caja. Abajo, la línea de términos con los dos links, e "Ingresar" subrayado en blanco.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════ 4 · RESUMEN ═══════════════════════ -->
+      <section class="view" id="v4">
+        <h2>4 · Resumen "¿Está todo bien?" (celular)</h2>
+        <p class="lead">
+          Lo ve quien hace el alta asistida o retoma un complejo a medias. Pantalla entera.
+        </p>
+        <div class="cols">
+          <div class="col a">
+            <p class="col-label">A · Hoy</p>
+            <div class="phone tall">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel">Revisá y terminá</p>
+                    <div class="seg"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass">
+                      <h3 class="q">¿Está todo <span class="acc">bien</span>?</h3>
+                      <p class="desc">Revisalo. Casi todo se puede cambiar después en Ajustes. El link no.</p>
+                      <div class="blocks">
+                        <div class="sblock">
+                          <h3>Tu complejo</h3>
+                          <div class="v"><p style="font-weight: 500">La Bombonera de Luján</p><p class="mut">Av. Constitución 1450, Luján, Buenos Aires</p><p class="mut" style="word-break: break-all">turnogol.app/<span style="color: #f8fafc; font-weight: 500">la-bombonera-de-lujan</span></p></div>
+                          <div class="changes"><span>Cambiar</span></div>
+                        </div>
+                        <div class="sblock">
+                          <h3>Canchas</h3>
+                          <div class="v"><p>2 canchas de Fútbol 5</p><p>1 cancha de Fútbol 7</p></div>
+                          <div class="changes"><span>Cambiar</span></div>
+                        </div>
+                        <div class="sblock">
+                          <h3>Horario y precios</h3>
+                          <div class="v"><p>Todos los días de 08:00 a 00:00</p><p class="mut">Fútbol 5: $60.000</p><p class="mut">Fútbol 7: $75.000</p></div>
+                          <div class="changes"><span>Cambiar horario</span><span>Cambiar precios</span></div>
+                        </div>
+                        <div class="sblock">
+                          <h3>Cómo trabajás</h3>
+                          <div class="v"><p>Por WhatsApp</p><p class="mut">Con equipos fijos, sin buffet o kiosco</p></div>
+                          <div class="changes"><span>Cambiar</span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-primary grow">Abrir mi complejo</span></div>
+                <div class="fold"><span>al llegar se ve hasta acá; abajo va el botón</span></div>
+              </div>
+            </div>
+            <p class="note">Cuatro tarjetas adentro de la tarjeta, cada una con su "Cambiar" abajo a la izquierda.</p>
+          </div>
+
+          <div class="col b">
+            <p class="col-label">B · Propuesta</p>
+            <div class="phone tall">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel neutral">Revisá y terminá</p>
+                    <div class="seg neutral"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass-b">
+                      <h3 class="q">¿Está todo bien?</h3>
+                      <p class="desc">Revisalo. Casi todo se puede cambiar después en Ajustes. El link no.</p>
+                      <div class="slist">
+                        <div class="srow">
+                          <div><span class="k">Tu complejo</span><div class="v"><p style="font-weight: 500">La Bombonera de Luján</p><p class="mut">Av. Constitución 1450, Luján</p><p class="slug" style="margin-top: 4px">turnogol.app/<b>la-bombonera-de-lujan</b></p></div></div>
+                          <span class="chg">Cambiar</span>
+                        </div>
+                        <div class="srow">
+                          <div><span class="k">Canchas</span><div class="v"><p>2 de Fútbol 5 y 1 de Fútbol 7</p></div></div>
+                          <span class="chg">Cambiar</span>
+                        </div>
+                        <div class="srow">
+                          <div><span class="k">Horario</span><div class="v"><p>Todos los días de 08:00 a 00:00</p></div></div>
+                          <span class="chg">Cambiar</span>
+                        </div>
+                        <div class="srow">
+                          <div><span class="k">Precio del turno</span><div class="v"><p>Fútbol 5 · $60.000</p><p>Fútbol 7 · $75.000</p></div></div>
+                          <span class="chg">Cambiar</span>
+                        </div>
+                        <div class="srow">
+                          <div><span class="k">Cómo trabajás</span><div class="v"><p>Por WhatsApp</p><p class="mut">Con equipos fijos, sin buffet o kiosco</p></div></div>
+                          <span class="chg">Cambiar</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="bar"><span class="btn btn-primary grow">Abrir mi complejo</span></div>
+                <div class="fold"><span>al llegar se ve hasta acá; abajo va el botón</span></div>
+              </div>
+            </div>
+            <p class="note">
+              Una lista con renglones y "Cambiar" a la derecha de cada uno, donde el pulgar lo encuentra.
+              Horario y precios pasan a ser dos renglones con su propio "Cambiar". El link se ve en blanco.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════ 5 · FINAL ═══════════════════════ -->
+      <section class="view" id="v5">
+        <h2>5 · El final "¡Tu complejo está online!" (celular)</h2>
+        <p class="lead">
+          Es el momento que más se recuerda del alta. Pantalla entera.
+        </p>
+        <div class="cols">
+          <div class="col a">
+            <p class="col-label">A · Hoy</p>
+            <div class="phone tall">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel">¡Listo!</p>
+                    <div class="seg"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+                  </div>
+                  <div class="shell">
+                    <div class="card glass center">
+                      <div class="badge"><svg><use href="#i-check-circle" /></svg></div>
+                      <h3 class="q" style="margin-top: 20px">¡Tu complejo está <span class="acc">online</span>!</h3>
+                      <p class="desc">La Bombonera de Luján ya puede recibir reservas. Mandale el link a tus jugadores.</p>
+                      <div class="stack" style="margin-top: 24px">
+                        <div class="receipt glass">
+                          <span><span class="k">Tu link para reservar</span><span class="u2">turnogol.app/la-bombonera-de-lujan</span></span>
+                          <span class="ver">Ver<svg><use href="#i-out" /></svg></span>
+                        </div>
+                        <span class="btn btn-primary full"><span class="disc"><svg><use href="#i-share" /></svg></span>Compartir mi link</span>
+                        <span class="btn btn-outline full"><svg class="i"><use href="#i-copy" /></svg>Copiar link</span>
+                      </div>
+                      <p class="small" style="margin-top: 24px">Los nombres de las canchas, tu logo y los precios por día los cambiás cuando quieras.</p>
+                      <span class="btn btn-ghost full" style="margin-top: 8px">Ir a mi panel</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="fold nobar"><span>al llegar se ve hasta acá</span></div>
+              </div>
+            </div>
+            <p class="note">
+              El protagonista es un tilde en un círculo con brillo, que podría ser de cualquier app. La ficha que
+              acompañó todo el alta desaparece justo cuando está completa.
+            </p>
+          </div>
+
+          <div class="col b">
+            <p class="col-label">B · Propuesta, la ficha completa</p>
+            <div class="phone tall">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel neutral">¡Listo!</p>
+                    <div class="seg neutral"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+                  </div>
+                  <div class="bare center">
+                    <h3 class="q">¡Tu complejo está <span class="acc">online</span>!</h3>
+                    <p class="desc">Ya puede recibir reservas. Mandale el link a tus jugadores.</p>
+                    <p class="eyelabel">Así te ven tus jugadores</p>
+                    <div class="ficha glass">
+                      <p class="nm">La Bombonera de Luján</p>
+                      <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                      <div class="chips">
+                        <span class="chip picked" style="border: 1px solid">2 × Fútbol 5</span><span class="chip picked" style="border: 1px solid">1 × Fútbol 7</span>
+                        <span class="chip"><svg><use href="#i-cal" /></svg>08:00 a 00:00</span><span class="chip">Turno desde $60.000</span>
+                      </div>
+                      <div class="linkrow">
+                        <span class="u2">turnogol.app/la-bombonera-de-lujan</span>
+                        <span class="ver">Ver<svg><use href="#i-out" /></svg></span>
+                      </div>
+                    </div>
+                    <div class="stack" style="margin-top: 20px">
+                      <span class="btn btn-primary full"><span class="disc"><svg><use href="#i-share" /></svg></span>Compartir mi link</span>
+                      <span class="btn btn-outline full"><svg class="i"><use href="#i-copy" /></svg>Copiar link</span>
+                      <span class="btn btn-ghost full">Ir a mi panel</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="fold nobar"><span>al llegar se ve hasta acá</span></div>
+              </div>
+            </div>
+            <p class="note">
+              La misma ficha que se fue armando pregunta por pregunta llega completa y es lo que se festeja. El
+              degradé verde aparece una sola vez en todo el alta, acá. El link va adentro de la ficha, con
+              "Ver" para abrir la página antes de mandarla.
+            </p>
+          </div>
+
+          <div class="col c">
+            <p class="col-label">C · Propuesta, como la ve el jugador</p>
+            <div class="phone tall">
+              <div class="frame" data-world>
+                <div class="scroll">
+                  <div class="top">
+                    <p class="plabel neutral">¡Listo!</p>
+                    <div class="seg neutral"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+                  </div>
+                  <div class="bare center">
+                    <h3 class="q">¡Tu complejo está <span class="acc">online</span>!</h3>
+                    <p class="desc">Ya puede recibir reservas. Mandale el link a tus jugadores.</p>
+                    <p class="eyelabel">Así ven tu página tus jugadores</p>
+                    <div class="portal-card">
+                      <p class="nm">La Bombonera de Luján</p>
+                      <p class="ad">Av. Constitución 1450, Luján<br />3 canchas · Fútbol 5 y 7</p>
+                      <p class="open"><i></i>Abierto ahora · hasta las 00:00</p>
+                      <p class="slots-k">Horarios de hoy</p>
+                      <div class="slots"><span>19:00</span><span>20:00</span><span>22:00</span><span>23:00</span></div>
+                    </div>
+                    <div class="stack" style="margin-top: 20px">
+                      <span class="btn btn-primary full"><span class="disc"><svg><use href="#i-share" /></svg></span>Compartir mi link</span>
+                      <span class="btn btn-outline full"><svg class="i"><use href="#i-copy" /></svg>Copiar link</span>
+                      <span class="btn btn-ghost full">Ir a mi panel</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="fold nobar"><span>al llegar se ve hasta acá</span></div>
+              </div>
+            </div>
+            <p class="note">
+              En vez de la ficha del alta, un pedacito de la página real del complejo, con el vidrio claro del
+              portal y los horarios libres de hoy. Es lo más concreto ("esto es lo que reciben"), pero mezcla dos
+              estilos en la misma pantalla y el link queda solo en el botón.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════ 6 · COMPU ═══════════════════════ -->
+      <section class="view" id="v6">
+        <h2>6 · El alta en la compu (1280 × 800, a la mitad)</h2>
+        <p class="lead">
+          Hoy es la misma columna del celular en el medio de la pantalla. La propuesta usa el costado para la
+          ficha, que se va completando a la vista mientras contestás.
+        </p>
+        <div class="cols" style="flex-direction: column; gap: 28px">
+          <div class="col a wide">
+            <p class="col-label">A · Hoy</p>
+            <div class="desk-wrap">
+              <div class="desk">
+                <div class="frame" data-world>
+                  <div class="col512">
+                    <div class="top">
+                      <p class="plabel">Paso 2 de 5 · Canchas</p>
+                      <div class="seg"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+                      <section class="build glass">
+                        <p class="k">Tu complejo</p>
+                        <p class="name">La Bombonera de Luján</p>
+                        <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                        <div class="chips">
+                          <span class="chip lit">2 × Fútbol 5</span><span class="chip lit">1 × Fútbol 7</span>
+                          <span class="chip ghost">Horario</span><span class="chip ghost">Precio</span>
+                        </div>
+                      </section>
+                    </div>
+                    <div class="shell">
+                      <div class="card glass">
+                        <h3 class="q">¿Qué <span class="acc">canchas</span> tenés?</h3>
+                        <p class="desc">Tocá los tipos que tenés y elegí cuántas hay de cada uno.</p>
+                        <div class="body">
+                          <ul class="fmt">
+                            <li class="tile"><span class="f">Fútbol</span><span class="n">4</span></li>
+                            <li class="tile lit"><span class="f">Fútbol</span><span class="n">5</span></li>
+                            <li class="tile"><span class="f">Fútbol</span><span class="n">6</span></li>
+                            <li class="tile lit"><span class="f">Fútbol</span><span class="n">7</span></li>
+                            <li class="tile"><span class="f">Fútbol</span><span class="n">8</span></li>
+                            <li class="tile"><span class="f">Fútbol</span><span class="n">9</span></li>
+                            <li class="tile"><span class="f">Fútbol</span><span class="n">10</span></li>
+                            <li class="tile"><span class="f">Fútbol</span><span class="n">11</span></li>
+                          </ul>
+                          <div class="rows">
+                            <div class="row"><svg class="rp" preserveAspectRatio="xMidYMid slice"><use href="#i-pitch" /></svg><span class="rlabel">Canchas de <b>Fútbol 5</b></span><span class="stp"><span class="sbtn"><svg><use href="#i-minus" /></svg></span><span class="sval">2</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span></div>
+                            <div class="row"><svg class="rp" preserveAspectRatio="xMidYMid slice"><use href="#i-pitch" /></svg><span class="rlabel">Canchas de <b>Fútbol 7</b></span><span class="stp"><span class="sbtn off"><svg><use href="#i-minus" /></svg></span><span class="sval">1</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="note" style="max-width: 640px">
+              Dos tercios de la pantalla son fondo vacío. La ficha empuja la pregunta hacia abajo y el botón
+              Siguiente queda fuera de la vista.
+            </p>
+          </div>
+
+          <div class="col b wide">
+            <p class="col-label">B · Propuesta</p>
+            <div class="desk-wrap">
+              <div class="desk">
+                <div class="frame" data-world>
+                  <div class="split">
+                    <div>
+                      <p class="plabel neutral">Paso 2 de 5 · Canchas</p>
+                      <div class="seg neutral"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+                      <div class="shell">
+                        <div class="card glass-b">
+                          <h3 class="q">¿Qué canchas tenés?</h3>
+                          <p class="desc">Tocá los tipos que tenés y elegí cuántas hay de cada uno.</p>
+                          <div class="body">
+                            <ul class="fmt">
+                              <li class="tile b"><span class="f">Fútbol</span><span class="n">4</span></li>
+                              <li class="tile b picked"><span class="f">Fútbol</span><span class="n">5</span></li>
+                              <li class="tile b"><span class="f">Fútbol</span><span class="n">6</span></li>
+                              <li class="tile b picked"><span class="f">Fútbol</span><span class="n">7</span></li>
+                              <li class="tile b"><span class="f">Fútbol</span><span class="n">8</span></li>
+                              <li class="tile b"><span class="f">Fútbol</span><span class="n">9</span></li>
+                              <li class="tile b"><span class="f">Fútbol</span><span class="n">10</span></li>
+                              <li class="tile b"><span class="f">Fútbol</span><span class="n">11</span></li>
+                            </ul>
+                            <div class="list">
+                              <div class="lrow"><span class="rlabel"><b>Fútbol 5</b></span><span class="stp"><span class="sbtn"><svg><use href="#i-minus" /></svg></span><span class="sval">2</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span></div>
+                              <div class="lrow"><span class="rlabel"><b>Fútbol 7</b></span><span class="stp"><span class="sbtn off"><svg><use href="#i-minus" /></svg></span><span class="sval">1</span><span class="sbtn"><svg><use href="#i-plus" /></svg></span></span></div>
+                            </div>
+                            <div class="inline-bar"><span class="btn btn-ghost">Atrás</span><span class="btn btn-primary grow">Siguiente</span></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <aside class="side">
+                      <p class="eyelabel">Así te van a ver tus jugadores</p>
+                      <div class="ficha glass">
+                        <p class="nm">La Bombonera de Luján</p>
+                        <p class="place"><svg><use href="#i-pin" /></svg>Av. Constitución 1450, Luján</p>
+                        <div class="chips">
+                          <span class="chip picked" style="border: 1px solid">2 × Fútbol 5</span><span class="chip picked" style="border: 1px solid">1 × Fútbol 7</span>
+                          <span class="chip ghost">Horario</span><span class="chip ghost">Precio</span>
+                        </div>
+                        <div class="linkrow"><span class="u2 mut">turnogol.app/la-bombonera-de-lujan</span></div>
+                      </div>
+                    </aside>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="note" style="max-width: 640px">
+              La pregunta a la izquierda, con el botón a la vista, y la ficha fija a la derecha. Cada respuesta
+              aparece en la ficha en el momento; es la misma ficha que festeja el final (vista 5 B).
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Fondo del alta en cada marco: resplandores, líneas de cancha y el header pill.
+      document.querySelectorAll('[data-world]').forEach((frame) => {
+        frame.insertAdjacentHTML(
+          'afterbegin',
+          '<div class="glow-top"></div><div class="glow-bottom"></div>' +
+            '<svg class="pitch" preserveAspectRatio="xMidYMid slice"><use href="#i-pitch"/></svg>' +
+            '<header class="site-header"><div class="pill"><span class="logo">Turno<b>Gol</b></span></div></header>',
+        )
+      })
+      // Dónde arranca la pregunta (px desde arriba de la pantalla del teléfono).
+      document.fonts.ready.then(() => {
+        document.querySelectorAll('[data-measure]').forEach((phone) => {
+          const q = phone.querySelector('.q')
+          const out = document.querySelector(`[data-out="${phone.dataset.measure}"]`)
+          if (!q || !out) return
+          const top = Math.round(q.getBoundingClientRect().top - phone.getBoundingClientRect().top)
+          const bar = phone.querySelector('.bar')
+          const box = phone.querySelector('.card, .bare')
+          const last = box.getBoundingClientRect().bottom - phone.getBoundingClientRect().top
+          const barTop = bar ? bar.getBoundingClientRect().top - phone.getBoundingClientRect().top : 844
+          const hidden = Math.max(0, Math.round(last - barTop))
+          out.textContent = `La pregunta arranca a ${top} px` + (hidden > 0 ? ` · quedan ${hidden} px abajo del botón` : ' · entra entera')
+        })
+      })
+    </script>
+  </body>
+</html>

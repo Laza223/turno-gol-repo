@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, EyeOff } from 'lucide-react'
+import { CheckCircleIcon, EyeSlashIcon, ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
 import type { PlayerStatus } from '@/modules/super-admin/players.service'
 
@@ -7,9 +7,9 @@ import type { PlayerStatus } from '@/modules/super-admin/players.service'
  * bloqueo de TODA la plataforma; el de un complejo va aparte, en su relación.
  */
 const PLAYER_STATUS_VISUALS: Record<PlayerStatus, StatusBadgeVisual> = {
-  active: { icon: CheckCircle2, label: 'Activo', tone: 'success' },
-  banned: { icon: Ban, label: 'Bloqueado', tone: 'destructive' },
-  anonymized: { icon: EyeOff, label: 'Anonimizado', tone: 'neutral' },
+  active: { icon: CheckCircleIcon, label: 'Activo', tone: 'success' },
+  banned: { icon: ProhibitIcon, label: 'Bloqueado', tone: 'destructive' },
+  anonymized: { icon: EyeSlashIcon, label: 'Anonimizado', tone: 'neutral' },
 }
 
 export function PlayerStatusBadge({

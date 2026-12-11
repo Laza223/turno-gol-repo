@@ -1,0 +1,172 @@
+{
+  "files": {
+    "src/lib/booking/pricing.ts": {
+      "score": 90.9,
+      "total": 55,
+      "detected": 50,
+      "survived": 4,
+      "noCoverage": 1
+    },
+    "src/modules/billing/cancelable-statuses.ts": {
+      "score": 0,
+      "total": 4,
+      "detected": 0,
+      "survived": 0,
+      "noCoverage": 4
+    },
+    "src/modules/billing/pricing.ts": {
+      "score": 90.4,
+      "total": 94,
+      "detected": 85,
+      "survived": 9,
+      "noCoverage": 0
+    },
+    "src/modules/billing/subscription-reconcile.service.ts": {
+      "score": 92.8,
+      "total": 111,
+      "detected": 103,
+      "survived": 8,
+      "noCoverage": 0
+    },
+    "src/modules/bookings/booking.overlap.ts": {
+      "score": 0,
+      "total": 12,
+      "detected": 0,
+      "survived": 0,
+      "noCoverage": 12
+    },
+    "src/modules/bookings/booking.state-machine.ts": {
+      "score": 96.4,
+      "total": 55,
+      "detected": 53,
+      "survived": 1,
+      "noCoverage": 1
+    },
+    "src/modules/bookings/cancellation-preview.ts": {
+      "score": 96.8,
+      "total": 31,
+      "detected": 30,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/modules/bookings/guest-late-cancel.ts": {
+      "score": 0,
+      "total": 24,
+      "detected": 0,
+      "survived": 0,
+      "noCoverage": 24
+    },
+    "src/modules/bookings/late-cancel.ts": {
+      "score": 85.3,
+      "total": 34,
+      "detected": 29,
+      "survived": 5,
+      "noCoverage": 0
+    },
+    "src/modules/bookings/paid-period.guard.ts": {
+      "score": 66.7,
+      "total": 33,
+      "detected": 22,
+      "survived": 3,
+      "noCoverage": 8
+    },
+    "src/modules/bookings/refund-outcome.ts": {
+      "score": 95.5,
+      "total": 89,
+      "detected": 85,
+      "survived": 4,
+      "noCoverage": 0
+    },
+    "src/modules/bookings/refund-policy.ts": {
+      "score": 100,
+      "total": 18,
+      "detected": 18,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/modules/cashflow/street-money-window.ts": {
+      "score": 0,
+      "total": 9,
+      "detected": 0,
+      "survived": 1,
+      "noCoverage": 8
+    },
+    "src/modules/cashflow/totals.ts": {
+      "score": 100,
+      "total": 4,
+      "detected": 4,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/modules/payments/money.ts": {
+      "score": 90.9,
+      "total": 11,
+      "detected": 10,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/modules/payments/mp-circuit-breaker.ts": {
+      "score": 93.6,
+      "total": 78,
+      "detected": 73,
+      "survived": 5,
+      "noCoverage": 0
+    },
+    "src/modules/payments/mp-token-refresh.ts": {
+      "score": 77,
+      "total": 196,
+      "detected": 151,
+      "survived": 44,
+      "noCoverage": 1
+    },
+    "src/modules/payments/webhook-auth.ts": {
+      "score": 79.6,
+      "total": 98,
+      "detected": 78,
+      "survived": 19,
+      "noCoverage": 1
+    },
+    "src/shared/time/art-date.ts": {
+      "score": 100,
+      "total": 17,
+      "detected": 17,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/shared/time/operating-day.ts": {
+      "score": 93.5,
+      "total": 107,
+      "detected": 100,
+      "survived": 7,
+      "noCoverage": 0
+    },
+    "src/shared/time/physical-range.ts": {
+      "score": 88,
+      "total": 25,
+      "detected": 22,
+      "survived": 3,
+      "noCoverage": 0
+    },
+    "src/shared/time/week-days.ts": {
+      "score": 81.1,
+      "total": 74,
+      "detected": 60,
+      "survived": 14,
+      "noCoverage": 0
+    },
+    "src/modules/bookings/booking-balance.ts": {
+      "score": 100,
+      "total": 18,
+      "detected": 18,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/modules/cashflow/day-summary.ts": {
+      "score": 97.3,
+      "total": 37,
+      "detected": 36,
+      "survived": 1,
+      "noCoverage": 0
+    }
+  }
+}

@@ -1,8 +1,12 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Wallet } from 'lucide-react'
+import { CheckIcon, WalletIcon } from '@phosphor-icons/react/ssr'
+import { Notice } from '@/components/ui/notice'
+import { FormField } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { useSubmittedValues } from '@/hooks/use-submitted-values'
 import type { UpdateMpPayerEmailResult } from './actions'
 
 type UpdateMpPayerEmailAction = (
@@ -39,7 +43,14 @@ export function MpPayerEmailSection({
    */
   anchorId?: string
 }) {
-  const [state, formAction] = useActionState(action, INITIAL)
+  const [submitted, keepSubmitted] = useSubmittedValues()
+  const [state, formAction] = useActionState(
+    (prev: UpdateMpPayerEmailResult, formData: FormData) => {
+      keepSubmitted(formData)
+      return action(prev, formData)
+    },
+    INITIAL,
+  )
 
   // El "guardado" sale del RESULTADO de la action (`state.email`, ya
   // normalizado por el server), no de un `useState` propio puesto en el
@@ -58,7 +69,7 @@ export function MpPayerEmailSection({
     <section id={anchorId} className="card-premium rounded-xl p-4 lg:p-6 scroll-mt-24">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <Wallet className="h-5 w-5" aria-hidden />
+          <WalletIcon className="h-5 w-5" aria-hidden />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">
@@ -81,42 +92,45 @@ export function MpPayerEmailSection({
         </p>
       )}
 
-      <form action={formAction} className="mt-4 max-w-md space-y-3 lg:space-y-4">
-        <div>
-          <label htmlFor="mp-payer-email" className="block text-sm font-medium text-foreground">
-            Email de tu cuenta de Mercado Pago
-          </label>
-          <input
+      <form action={formAction} className="mt-4 max-w-md space-y-5">
+        <FormField
+          label="Email de tu cuenta de Mercado Pago"
+          htmlFor="mp-payer-email"
+          hint="Dejalo vacío para volver a usar el email de tu cuenta de TurnoGol."
+        >
+          <Input
             id="mp-payer-email"
             name="mpPayerEmail"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
             key={declared ?? ''}
-            defaultValue={declared ?? ''}
+            // Si el servidor rechaza, React 19 resetea el campo: sin esto volvía al mail de antes
+            // y el error quedaba al lado de un dato que ya no era el que se había tipeado.
+            defaultValue={submitted?.mpPayerEmail ?? declared ?? ''}
             placeholder={ownerEmail ?? 'vos@mercadopago.com'}
-            className="mt-1.5 flex h-11 md:h-10 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus:border-emerald-500"
+            aria-describedby="mp-payer-email-ayuda"
           />
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Dejalo vacío para volver a usar el email de tu cuenta de TurnoGol.
-          </p>
-        </div>
+        </FormField>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar</SubmitButton>
-
-        <div aria-live="polite">
-          {!state.success && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
+        {/* La región vive siempre en el DOM: un aviso que aparece ya con texto no todos los
+            lectores de pantalla lo anuncian. Vacía no suma el espacio del form (`empty:mb-0`). */}
+        <div aria-live="polite" className="empty:mb-0">
+          {!state.success && <Notice tone="error">{state.error}</Notice>}
           {saved !== undefined && (
-            <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+            <Notice tone="success" role="status">
               {saved
                 ? 'Guardado. Ya podés activar tu cuota con esta cuenta.'
                 : 'Listo: volvemos a cobrarte al email de tu cuenta de TurnoGol.'}
-            </p>
+            </Notice>
           )}
         </div>
+
+        <SubmitButton pendingLabel="Guardando…">
+          <CheckIcon aria-hidden="true" />
+          Guardar
+        </SubmitButton>
       </form>
     </section>
   )

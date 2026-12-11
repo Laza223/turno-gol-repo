@@ -3,7 +3,9 @@ import { notifications } from './notifications'
 
 // Idempotencia del worker push-send (F3, hallazgo D4, migr. 059). Sin
 // tenant_id: tabla operacional interna, RLS deny-all (sin policies) — solo
-// turnogol_worker (BYPASSRLS) la toca. Ver push.worker.ts / push.service.ts.
+// turnogol_worker (BYPASSRLS) la toca. El push web se retiró el 2026-12-01
+// (docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md): la tabla
+// queda sin escritores y se baja en una migración aparte.
 export const pushSendLog = pgTable(
   'push_send_log',
   {

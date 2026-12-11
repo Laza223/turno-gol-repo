@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql, jsonParam } from '../_qa/evidence'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-223 — Settings horarios `/settings/horarios` (+ día operativo
@@ -37,13 +36,13 @@ test.describe('TG-HP-223 — Settings horarios: general + Sábado madrugada + d�
       throw new Error('No se pudo leer tenants.opening_hours antes del test')
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()
 
       await page.goto('/settings/horarios')
-      await expect(page.getByRole('heading', { name: 'Horario de la semana' })).toBeVisible({
+      // El primer bloque de Horarios (formularios, 2026-12-04: un bloque por tema).
+      await expect(page.getByRole('heading', { name: 'Todos los días' })).toBeVisible({
         timeout: 15_000,
       })
 
@@ -83,7 +82,10 @@ test.describe('TG-HP-223 — Settings horarios: general + Sábado madrugada + d�
         // solo porque Sábado 02:00 ≤ 20:00 (ver comentario del describe, arriba).
 
         await page.getByRole('button', { name: 'Guardar horarios' }).click()
-        await expect(page.getByText('Horarios guardados.')).toBeVisible({ timeout: 10_000 })
+        // exact: el anuncio de Radix ("Notification Horarios guardados.") también lo contiene (es un toast).
+        await expect(page.getByText('Horarios guardados.', { exact: true })).toBeVisible({
+          timeout: 10_000,
+        })
 
         // DB layer.
         ;[row] = await runSql<{

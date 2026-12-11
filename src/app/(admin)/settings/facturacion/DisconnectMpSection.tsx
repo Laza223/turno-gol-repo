@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon, PlugsIcon } from '@phosphor-icons/react/ssr'
 import type { ActionResult } from '@/shared/types/action-result'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
@@ -58,11 +59,12 @@ export function DisconnectMpSection({ nickname, requiresDeposit, disconnectActio
 
   return (
     <Collapsible className="mt-4 border-t border-border pt-3">
-      <CollapsibleTrigger className="group inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
+      {/* Botón de texto subrayado (11A): solo abre la explicación. */}
+      <CollapsibleTrigger className={buttonVariants({ variant: 'link', className: 'group' })}>
         Desconectar Mercado Pago
-        <ChevronDown
+        <CaretDownIcon
           aria-hidden="true"
-          className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
+          className="transition-transform duration-200 group-data-[state=open]:rotate-180"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-3 pt-2">
@@ -71,13 +73,10 @@ export function DisconnectMpSection({ nickname, requiresDeposit, disconnectActio
             <li key={c}>{c}</li>
           ))}
         </ul>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex h-11 items-center rounded-lg border border-red-200 bg-card px-4 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 md:h-10 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
-        >
+        <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
+          <PlugsIcon aria-hidden="true" />
           Desconectar
-        </button>
+        </Button>
       </CollapsibleContent>
 
       <ConfirmDialog

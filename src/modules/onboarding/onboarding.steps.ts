@@ -26,6 +26,12 @@ export const WIZARD_STEPS = [
   { n: 5, slug: 'tu-complejo', label: 'Tu día a día', hint: 'Cómo trabajás' },
 ] as const
 
+/**
+ * Lo único que no se cambia después. Una sola frase para el asistente y el resumen: antes
+ * decían "el nombre y el link no", y el nombre sí se cambia desde Ajustes.
+ */
+export const CHANGE_LATER_NOTE = 'Casi todo se puede cambiar después en Ajustes. El link no.'
+
 /** Número de paso a partir del slug de la URL. `null` si el slug no existe. */
 export function stepFromSlug(slug: string): WizardStep | null {
   const found = WIZARD_STEPS.find((s) => s.slug === slug)
@@ -37,6 +43,13 @@ export function stepPath(n: number): string {
   const step = WIZARD_STEPS.find((s) => s.n === n)
   return step ? `/onboarding/${step.slug}` : '/onboarding'
 }
+
+/**
+ * Cierre del alta pública con sesión ya abierta: lee el borrador del celular y crea el
+ * complejo. Llegan la vuelta de Google y quien ingresó con una cuenta que ya tenía
+ * (`/login?next=`), para no perder lo que cargó.
+ */
+export const SIGNUP_FINISH_PATH = '/register/finalizar'
 
 /** Resumen "¿Está todo bien?": solo se llega con los 5 pasos hechos. */
 export const SUMMARY_PATH = '/onboarding/resumen'

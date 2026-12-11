@@ -9,35 +9,15 @@ import type {
   SettleAbonadoPeriodInput,
   SettleBookingsBatchInput,
   SettlementActionResult,
+  SettlementVoidScopeResult,
 } from '@/modules/settlements/settlement.types'
 import type { ListRescheduleSlots, RescheduleBooking } from '../BookingRescheduleDialog'
-
-/**
- * El diálogo de cantina llega INYECTADO, no importado: reusa el `TicketPanel`
- * real de /caja/cantina, y un componente de `@/components` no puede importar de
- * `@/app` (regla de lint: o pertenece a la ruta, o es genérico). Vive en
- * `app/(admin)/grilla/_components/` y lo enchufa `GrillaView`.
- */
-export type RenderCanteenDialog = (args: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  bookingId: string
-  displayName: string | null
-  /** Se anotó un consumo al turno: el modal de cobro vuelve a leer lo anotado. */
-  onNoted?: () => void
-  /**
-   * El modal de este turno puede cobrar lo anotado (todavía queda saldo por cobrar): solo
-   * entonces se ofrece "Anotar al turno". En un turno ya saldado no hay dónde cobrarlo.
-   */
-  canNoteConsumo?: boolean
-}) => React.ReactNode
 
 /**
  * El modal de cobro de Hoy llega INYECTADO, no importado (paso 3, docs/
  * decisions/2026-09-24-navegacion-panel.md): vive en
  * `app/(admin)/dashboard/_components/HoyChargeModal.tsx` y `@/components` no
- * puede importar de `@/app` — mismo motivo que `RenderCanteenDialog`. Lo
- * enchufa `GrillaView` (dynamic import, mismo patrón que `BookingCanteenDialog`).
+ * puede importar de `@/app`. Lo enchufa `GrillaView` (dynamic import).
  */
 export type RenderChargeModal = (args: {
   booking: GridBooking
@@ -49,16 +29,29 @@ export type RenderChargeModal = (args: {
   isRefreshing: boolean
   hasEnded: boolean
   actions?: SlotPanelActions
-  renderCanteenDialog?: RenderCanteenDialog
   onClose: () => void
   onMutated: () => void
 }) => React.ReactNode
+
+/** Un pago ya registrado del turno, tal como lo muestra la Caja Rápida. */
+export type BookingChargeEntry = {
+  id: string
+  amount: number
+  method: 'cash' | 'transfer' | 'mercadopago' | 'other'
+  team: 1 | 2 | null
+  players: number | null
+  occurredAt: string
+  /** La × se ofrece solo si el servidor lo dejaría anular (misma regla que la escritura). */
+  voidable: boolean
+}
 
 export type ChargeInput = {
   amount: number
   method: ChargeLine['method']
   /** Cobro por equipo (decisión del dueño 2026-09-25): equipo al que se atribuye esta línea. */
   team?: 1 | 2
+  /** Caja Rápida (migr. 125): cuántos jugadores pagó esta línea. */
+  players?: number
 }
 
 /**
@@ -73,25 +66,37 @@ export type WriteOffActions = {
   undoWriteOffAction: (input: { bookingId: string }) => Promise<ActionResult>
 }
 
+/** Lo que recibe cualquiera de las tres acciones que cobran un turno. */
+type TurnChargeInput = {
+  bookingId: string
+  charges: ChargeInput[]
+  clientIdempotencyKey?: string
+  /** Solo en un reintento: lo que faltaba del turno cuando se mandó por primera vez. */
+  expectedPendingCents?: number
+  /** Solo en un reintento: lo que ya había entrado del turno en ese momento. */
+  expectedPaidCents?: number
+}
+
 export type SlotPanelActions = Partial<WriteOffActions> & {
   /** Turno ya jugado con saldo: cobra lo que falta. Admite método mixto. */
-  chargeDebtAction: (input: {
-    bookingId: string
-    charges: ChargeInput[]
-    clientIdempotencyKey?: string
-  }) => Promise<{ success: true } | { success: false; error: string }>
+  chargeDebtAction: (
+    input: TurnChargeInput,
+  ) => Promise<{ success: true } | { success: false; error: string }>
   /** Turno confirmado que ya terminó: lo marca jugado y cobra en un solo paso. */
-  completeAndChargeBookingAction: (input: {
-    bookingId: string
-    charges: ChargeInput[]
-    clientIdempotencyKey?: string
-  }) => Promise<ActionResult>
+  completeAndChargeBookingAction: (input: TurnChargeInput) => Promise<ActionResult>
   /** Turno que todavía no empezó: adelanto. Admite método mixto (D3, N líneas). */
-  addBookingChargeAction: (input: {
+  addBookingChargeAction: (input: TurnChargeInput) => Promise<ActionResult>
+  /**
+   * Caja Rápida (migr. 125): los pagos del turno y anular uno. Van juntas: sin la
+   * lista no hay qué anular, y sin anular la lista no ofrece la ×.
+   */
+  listBookingChargesAction?: (input: {
     bookingId: string
-    charges: ChargeInput[]
-    clientIdempotencyKey?: string
-  }) => Promise<ActionResult>
+  }) => Promise<ActionResult<{ charges: BookingChargeEntry[] }>>
+  voidBookingChargeAction?: (input: {
+    bookingId: string
+    cashFlowId: string
+  }) => Promise<ActionResult<{ amount: number }>>
   markNoShowAction: (bookingId: string) => Promise<ActionResult>
   revertNoShowAction?: (bookingId: string) => Promise<ActionResult>
   /** Reprogramar. Las dos van juntas o ninguna (T5). */
@@ -165,6 +170,10 @@ export type SlotPanelActions = Partial<WriteOffActions> & {
   settleBookingsBatchAction?: (input: SettleBookingsBatchInput) => Promise<SettlementActionResult>
   /** Deshacer un "ya estaba saldado" (solo el que no movió Caja). */
   voidSettlementAction?: (input: { settlementId: string }) => Promise<ActionResult>
+  /** Qué se va a deshacer. Va junto con `voidSettlementAction`: sin ella no se ofrece. */
+  getSettlementVoidScopeAction?: (input: {
+    settlementId: string
+  }) => Promise<SettlementVoidScopeResult>
   /** Cobrar o saldar el mes o el pack de un turno fijo desde la Grilla o Hoy. */
   settleAbonadoPeriodAction?: (input: SettleAbonadoPeriodInput) => Promise<SettlementActionResult>
   /** Precarga el acuerdo y la cobertura actual del turno fijo. */

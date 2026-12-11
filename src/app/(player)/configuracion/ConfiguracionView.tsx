@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import { LogOut } from 'lucide-react'
+import { SignOutIcon } from '@phosphor-icons/react/ssr'
 import {
   PlayerPhotoField,
   type PhotoRemoveAction,
@@ -190,7 +190,7 @@ export function ConfiguracionView({
             <div className="pa-links">
               <form action={signOutAction}>
                 <Button type="submit" variant="pill-link" size="pill-sm">
-                  <LogOut aria-hidden />
+                  <SignOutIcon aria-hidden />
                   Salir
                 </Button>
               </form>

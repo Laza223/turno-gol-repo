@@ -10,7 +10,6 @@ import { QUEUE_PROCESS_MP_WEBHOOK } from './queue-names'
 // ─── Queue names ─────────────────────────────────────────────────────────────
 
 export const QUEUE_SEND_EMAIL = 'send-email'
-export const QUEUE_PUSH_SEND = 'push-send'
 export const QUEUE_EXPIRE_TRIALS = 'expire-trials'
 export const QUEUE_AUTO_COMPLETE = 'auto-complete-bookings'
 export const QUEUE_AUTO_CREDIT_UNPAID = 'auto-credit-unpaid'
@@ -24,7 +23,6 @@ export const QUEUE_RETRY_PENDING_REFUNDS = 'retry-pending-refunds'
 export const QUEUE_HEALTH_PING = 'health-ping'
 export const QUEUE_RECONCILE_ACCOUNTING_DRIFT = 'reconcile-accounting-drift'
 export const QUEUE_DAILY_SUMMARY = 'daily-summary'
-export const QUEUE_PLAYER_REMINDERS = 'player-reminders'
 export const QUEUE_ONBOARDING_ABANDONMENT = 'onboarding-abandonment-sweep'
 export const QUEUE_RECONCILE_SUBSCRIPTIONS = 'reconcile-subscriptions'
 export const QUEUE_WHATSAPP_TURN = 'whatsapp-turn'
@@ -68,10 +66,8 @@ export const QUEUE_DEFINITIONS: readonly QueueDefinition[] = [
   { name: QUEUE_RECONCILE_PENDING_PAYMENTS, options: NO_RETRY },
   { name: QUEUE_RECONCILE_ACCOUNTING_DRIFT, options: NO_RETRY },
   { name: QUEUE_RETRY_PENDING_REFUNDS, options: NO_RETRY },
-  { name: QUEUE_PUSH_SEND, options: NO_RETRY },
   { name: QUEUE_HEALTH_PING, options: NO_RETRY },
   { name: QUEUE_DAILY_SUMMARY, options: NO_RETRY },
-  { name: QUEUE_PLAYER_REMINDERS, options: NO_RETRY },
   { name: QUEUE_ONBOARDING_ABANDONMENT, options: NO_RETRY },
   { name: QUEUE_RECONCILE_SUBSCRIPTIONS, options: NO_RETRY },
   {
@@ -89,6 +85,17 @@ export const QUEUE_DEFINITIONS: readonly QueueDefinition[] = [
   { name: QUEUE_WHATSAPP_OPS_ALERTS, options: NO_RETRY },
   { name: QUEUE_RIVAL_MAIL, options: NO_RETRY },
 ]
+
+/**
+ * Colas dadas de baja que pueden seguir existiendo en `pgboss_v12` de un deploy
+ * anterior. `registerAllWorkers` las borra al arrancar: `deleteQueue` se lleva
+ * sus jobs pendientes y, en cascada, el cron agendado. Sin esto,
+ * `player-reminders` seguiría creando un job por minuto que nadie procesa.
+ *
+ * - `push-send` y `player-reminders`: fin del push web (2026-12-01,
+ *   docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md).
+ */
+export const RETIRED_QUEUES = ['push-send', 'player-reminders'] as const
 
 // ─── Job payload types ────────────────────────────────────────────────────────
 
@@ -139,40 +146,6 @@ export const RECONCILE_SUBSCRIPTIONS_SEND_OPTIONS = {
   retryDelay: 120,
   retryBackoff: true,
   expireInSeconds: 2 * 3600,
-} satisfies SendOptions
-
-// ─── Push notifications ───────────────────────────────────────────────────────
-
-export type PushSendJobData = {
-  subscription_id: string
-  /** `player`: el id es de `player_push_subscriptions` (migr. 114). Sin él, staff. */
-  audience?: 'player'
-  /** Durable v2 intention and per-device delivery; absent on legacy jobs. */
-  notificationId?: string
-  deliveryId?: string
-  payload: {
-    type: string
-    bookingId?: string
-    courtName?: string
-    dateLabel?: string
-    timeLabel?: string
-    url?: string
-    /** whatsapp_handoff: copy pre-armado del cuerpo. */
-    summaryLabel?: string
-    [k: string]: unknown
-  }
-  // F3 (hallazgo D4): clave determinística de idempotencia. Si viene, el
-  // worker reclama la fila en push_send_log (INSERT ... ON CONFLICT DO
-  // NOTHING) ANTES de enviar — sin ella el job se comporta como antes
-  // (at-least-once, sin guard). Ver push.service.ts / push.worker.ts.
-  dedupeKey?: string
-}
-
-export const PUSH_SEND_SEND_OPTIONS = {
-  retryLimit: 3,
-  retryDelay: 30,
-  retryBackoff: true,
-  expireInSeconds: 3600,
 } satisfies SendOptions
 
 // ─── Bot de WhatsApp ──────────────────────────────────────────────────────────
@@ -233,7 +206,7 @@ export const RIVAL_MAIL_SEND_OPTIONS = {
 // `boss.schedule` (cron) no necesitan esa latencia: la más frecuente corre cada
 // 5 minutos, así que 30s de polling no le agrega demora perceptible al primer job
 // pero corta el volumen de sondeos ~15x.
-// Aplicar SOLO a colas cron — las latency-sensitive (webhooks de MP, push,
+// Aplicar SOLO a colas cron — las latency-sensitive (webhooks de MP,
 // email, expiración directa de reservas por-booking) quedan en el default.
 export const CRON_WORK_OPTIONS = {
   pollingIntervalSeconds: 30,

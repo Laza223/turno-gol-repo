@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, Copy, Gift, MessageCircle, X } from 'lucide-react'
+import { CheckIcon, CopyIcon, GiftIcon, XIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { buildReferralWhatsappHref } from '@/lib/dashboard/referral-share'
 import { REFERRAL_REWARD_CAP } from '@/shared/constants'
 import type { MarkReferralBannerDismissedResult } from '@/app/(admin)/dashboard/actions'
@@ -62,7 +64,7 @@ export function ReferralShareBanner({ url, tenantName, dismissAction }: Props) {
       role="note"
       className="flex items-start gap-3 rounded-lg border border-emerald-600/25 bg-primary/5 px-3 py-2 text-sm text-foreground sm:items-center dark:border-emerald-400/25 dark:bg-emerald-500/10"
     >
-      <Gift
+      <GiftIcon
         aria-hidden
         className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 sm:mt-0 dark:text-emerald-400"
       />
@@ -93,37 +95,36 @@ export function ReferralShareBanner({ url, tenantName, dismissAction }: Props) {
           </Link>
         </p>
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+              <CheckIcon className="text-emerald-600 dark:text-emerald-400" aria-hidden />
             ) : (
-              <Copy className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+              <CopyIcon aria-hidden />
             )}
             {copied ? 'Copiado' : 'Copiar link'}
-          </button>
+          </Button>
+          {/* WhatsApp: blanca con el ícono en un círculo verde (6A). */}
           <a
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            className={buttonVariants({ variant: 'whatsapp', size: 'sm' })}
           >
-            <MessageCircle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+            <WhatsappIcon />
             WhatsApp
           </a>
         </div>
       </div>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={handleDismiss}
         aria-label="Cerrar aviso de referidos"
-        className="shrink-0 rounded-md p-1 text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="-my-1 shrink-0 text-muted-foreground hover:text-foreground"
       >
-        <X className="h-4 w-4" aria-hidden />
-      </button>
+        <XIcon aria-hidden />
+      </Button>
     </div>
   )
 }

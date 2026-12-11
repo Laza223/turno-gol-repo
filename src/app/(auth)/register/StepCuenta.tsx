@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff, Mail } from 'lucide-react'
+import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react/ssr'
 import { z } from 'zod'
 import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { Input } from '@/components/ui/input'
 import { PhoneInput } from '@/components/ui/phone-input'
-import { passwordSchema } from '@/modules/auth/password'
+import { MIN_PASSWORD_LENGTH, passwordSchema } from '@/modules/auth/password'
 import { signupDraftSchema } from '@/modules/onboarding/signup-draft.schema'
-import { cn } from '@/lib/utils'
+import { SIGNUP_FINISH_PATH } from '@/modules/onboarding/onboarding.steps'
 import { StepScreen } from '@/app/onboarding/components/StepScreen'
 import { SIGNUP_INPUT_CLASS } from '@/app/onboarding/components/signup-style'
 import type { SignupResult } from './actions'
@@ -32,15 +32,19 @@ type Props = {
   initialError?: string | null
 }
 
-const OPTION =
-  'flex min-h-16 w-full items-center gap-3 rounded-xl border border-input bg-white/4 p-4 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60'
+/** Google en blanco, como lo reconoce cualquiera: el único verde de la pantalla es "Crear mi cuenta". */
+const GOOGLE_BUTTON =
+  'flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-slate-50 px-4 text-base font-semibold text-slate-950 transition-colors hover:bg-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:opacity-60'
+
+const LINK_CLASS = 'underline underline-offset-[3px] hover:text-foreground'
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email())
 
 /**
  * Última pantalla del alta: celular (obligatorio, es el WhatsApp del complejo) y dos
- * caminos para crear la cuenta. Google es lo más corto (sin contraseña); el mail queda
- * siempre. Ninguno guarda la contraseña: viaja en el submit y no toca el borrador.
+ * caminos para crear la cuenta. Google es lo más corto (sin contraseña) y va primero; el
+ * mail va abajo, con los campos a la vista y "Crear mi cuenta" como botón principal.
+ * Ninguno guarda la contraseña: viaja en el submit y no toca el borrador.
  *
  * Éxito de mail: `window.location.assign`, nunca `router.push` ni `redirect()` (la
  * cookie de sesión recién puesta perdía la carrera contra WebKit móvil, #158).
@@ -55,7 +59,6 @@ export function StepCuenta({
   initialError = null,
 }: Props) {
   const [phone, setPhone] = useState(draft.phone ?? '')
-  const [mailOpen, setMailOpen] = useState(inAppBrowser)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -116,23 +119,28 @@ export function StepCuenta({
     setErrors({})
     setPending('mail')
     patchSignupDraft({ phone: complete.phone, referralCode })
-    const result = await signUpAction({ draft: complete, name: name.trim(), email, password })
-    if (result.ok) {
-      clearSignupDraft()
-      window.location.assign(result.path)
-      return
+    try {
+      const result = await signUpAction({ draft: complete, name: name.trim(), email, password })
+      if (result.ok) {
+        clearSignupDraft()
+        window.location.assign(result.path)
+        return
+      }
+      setExisting(result.existing === true)
+      fail(result.field ?? 'form', result.error)
+    } catch {
+      // Sin esto el botón quedaba girando para siempre. La cuenta pudo haberse creado igual:
+      // el reintento cae en "ese mail ya tiene una cuenta", que ofrece ingresar.
+      fail('form', 'Se cortó la conexión. Tus respuestas están guardadas. Probá de nuevo.')
     }
-    setExisting(result.existing === true)
-    fail(result.field ?? 'form', result.error)
   }
 
   return (
     <StepScreen
-      title="Último paso: tu cuenta"
-      accent="tu cuenta"
-      description="Con tu cuenta entrás al panel de tu complejo."
+      title="Creá tu cuenta"
+      description="Con tu cuenta entrás al panel de tu complejo. Empezás con 30 días gratis, sin tarjeta."
       nextLabel="Crear mi cuenta"
-      onNext={mailOpen ? () => void createWithMail() : undefined}
+      onNext={() => void createWithMail()}
       isPending={pending === 'mail'}
       onBack={onBack}
       focusHeading
@@ -145,100 +153,120 @@ export function StepCuenta({
           value={phone}
           onChange={setPhone}
           error={errors.phone}
+          aria-invalid={errors.phone ? true : undefined}
+          inputClassName={SIGNUP_INPUT_CLASS}
+          // Mismo alto que el resto de los campos del alta (48 px) y la ayuda en 14 px.
+          className="[&_button]:h-12 md:[&_button]:h-12 [&_p]:text-sm"
         />
 
-        <div className="space-y-3">
-          {!inAppBrowser && (
+        {!inAppBrowser && (
+          <div>
             <button
               type="button"
-              className={cn(OPTION, 'signup-lit')}
+              className={GOOGLE_BUTTON}
               disabled={pending !== null}
               onClick={() => void continueWithGoogle()}
             >
-              <GoogleIcon className="size-6 shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-base font-medium text-foreground">
-                  {pending === 'google' ? 'Abriendo Google…' : 'Continuar con Google'}
-                </span>
-                <span className="block text-sm text-emerald-300">
-                  Recomendado · más rápido, sin contraseña
-                </span>
-              </span>
+              <GoogleIcon className="size-5 shrink-0" />
+              {pending === 'google' ? 'Abriendo Google…' : 'Continuar con Google'}
             </button>
-          )}
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              Más rápido, sin contraseña.
+            </p>
+          </div>
+        )}
 
-          {mailOpen ? (
-            <div className="space-y-4 rounded-xl border border-white/10 bg-white/3 p-4">
-              {!inAppBrowser && (
-                <p className="flex items-center gap-2 text-base font-medium text-foreground">
-                  <Mail className="size-5" aria-hidden />
-                  Continuar con email
-                </p>
+        {!inAppBrowser && (
+          <p className="flex items-center gap-3 text-sm text-muted-foreground before:flex-1 before:border-t before:border-white/12 after:flex-1 after:border-t after:border-white/12">
+            o con tu mail
+          </p>
+        )}
+
+        <TextField
+          id="signup-name"
+          label="Tu nombre"
+          value={name}
+          onChange={setName}
+          error={errors.name}
+          autoComplete="given-name"
+          autoCapitalize="words"
+          enterKeyHint="next"
+        />
+        <TextField
+          id="signup-email"
+          label="Tu email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          error={errors.email}
+          autoComplete="email"
+          enterKeyHint="next"
+          placeholder="vos@micomplejo.com"
+        />
+        <div className="space-y-1.5">
+          <label htmlFor="signup-password" className="text-sm font-medium text-foreground">
+            Contraseña
+          </label>
+          <div className="relative">
+            <Input
+              id="signup-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              enterKeyHint="done"
+              aria-invalid={errors.password ? true : undefined}
+              aria-describedby={errors.password ? 'signup-password-error' : 'signup-password-help'}
+              className={`pr-12 ${SIGNUP_INPUT_CLASS}`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
+            >
+              {showPassword ? (
+                <EyeSlashIcon className="size-5" aria-hidden />
+              ) : (
+                <EyeIcon className="size-5" aria-hidden />
               )}
-              <TextField
-                id="signup-name"
-                label="Tu nombre"
-                value={name}
-                onChange={setName}
-                error={errors.name}
-                autoComplete="given-name"
-                autoCapitalize="words"
-              />
-              <TextField
-                id="signup-email"
-                label="Tu email"
-                type="email"
-                value={email}
-                onChange={setEmail}
-                error={errors.email}
-                autoComplete="email"
-                placeholder="vos@micomplejo.com"
-              />
-              <div className="space-y-1.5">
-                <label htmlFor="signup-password" className="text-sm font-medium text-foreground">
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <Input
-                    id="signup-password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="new-password"
-                    placeholder="Mínimo 8 caracteres"
-                    aria-invalid={errors.password ? true : undefined}
-                    className={`pr-12 ${SIGNUP_INPUT_CLASS}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-5" aria-hidden />
-                    ) : (
-                      <Eye className="size-5" aria-hidden />
-                    )}
-                  </button>
-                </div>
-                {errors.password && <FieldError>{errors.password}</FieldError>}
-              </div>
-            </div>
-          ) : (
-            <button type="button" className={OPTION} onClick={() => setMailOpen(true)}>
-              <Mail className="size-6 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="text-base font-medium text-foreground">Continuar con email</span>
             </button>
+          </div>
+          {errors.password ? (
+            <FieldError id="signup-password-error">{errors.password}</FieldError>
+          ) : (
+            // Fija, no como placeholder: la regla tiene que seguir a la vista mientras se escribe.
+            <p id="signup-password-help" className="text-sm text-muted-foreground">
+              Mínimo {MIN_PASSWORD_LENGTH} caracteres.
+            </p>
           )}
         </div>
 
         {errors.form && <FieldError>{errors.form}</FieldError>}
+        {/* En otra pestaña: el celular tipeado acá todavía no está en el borrador. */}
+        <p className="text-sm text-muted-foreground">
+          Al crear tu cuenta aceptás los{' '}
+          <Link href="/terminos" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+            términos
+          </Link>{' '}
+          y la{' '}
+          <Link href="/privacidad" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+            política de privacidad
+          </Link>
+          .
+        </p>
         <p className="text-sm text-muted-foreground">
           {existing ? 'Entrá con esa cuenta. ' : '¿Ya tenés cuenta? '}
           <Link
-            href="/login"
-            className="inline-flex min-h-11 items-center font-semibold text-emerald-300 hover:underline"
+            href={`/login?next=${encodeURIComponent(SIGNUP_FINISH_PATH)}`}
+            // Lo cargado no se pierde: al entrar con esa cuenta se crea este complejo. El
+            // celular tipeado acá todavía no estaba en el borrador.
+            onClick={() => {
+              if (signupDraftSchema.shape.phone.safeParse(phone).success) {
+                patchSignupDraft({ phone, referralCode })
+              }
+            }}
+            className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-[3px]"
           >
             Ingresar
           </Link>
@@ -248,9 +276,9 @@ export function StepCuenta({
   )
 }
 
-function FieldError({ children }: { children: React.ReactNode }) {
+function FieldError({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+    <p id={id} role="alert" className="text-sm text-red-700 dark:text-red-400">
       {children}
     </p>
   )
@@ -273,6 +301,7 @@ function TextField({
   autoComplete?: string
   autoCapitalize?: string
   placeholder?: string
+  enterKeyHint?: 'next' | 'done'
 }) {
   return (
     <div className="space-y-1.5">
@@ -284,10 +313,11 @@ function TextField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={SIGNUP_INPUT_CLASS}
         {...input}
       />
-      {error && <FieldError>{error}</FieldError>}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   )
 }

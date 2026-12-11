@@ -2,11 +2,24 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import {
+  ClipboardTextIcon,
+  MagnifyingGlassIcon,
+  MinusIcon,
+  MoneyIcon,
+  NotePencilIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
+import { useSlideRound } from '@/components/booking/slot-panel/use-slide-round'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
+import { choiceChipClass } from '@/components/ui/segmented-control'
 import {
-  chipClass,
   canteenStockBadge,
   stockBadgeToneClass,
   METHOD_OPTIONS,
@@ -19,6 +32,7 @@ import type { CanteenProductRow } from '@/modules/canteen/canteen.types'
 import type { CreateTabActionResult } from './actions'
 import { decrementLine, incrementLine, maxQtyFor, removeLine } from './ticket-lib'
 import { TabDialog } from './TabDialog'
+import { DiscardRetry } from '@/components/admin/UnconfirmedRetry'
 import { useTicketSale, type SellTicketAction } from './use-ticket-sale'
 
 export type { SellTicketAction } from './use-ticket-sale'
@@ -28,6 +42,8 @@ export type CreateTabAction = (input: {
   lines: { productId: string; qty: number }[]
   clientIdempotencyKey: string
 }) => Promise<CreateTabActionResult>
+
+const CHARGE_ICON = <MoneyIcon aria-hidden className="size-4.5" />
 
 type GroupFilter = 'all' | 'product' | 'service'
 
@@ -114,6 +130,8 @@ export function TicketPanel({
     total,
     count,
     message,
+    retryRejection,
+    discard,
     isPending,
     locked,
     saleRetry,
@@ -121,13 +139,13 @@ export function TicketPanel({
     tab,
     add: handleAdd,
     charge: handleCharge,
-    chargeLabel,
     tabDialogOpen,
     setTabDialogOpen,
     onTabSuccess: handleTabSuccess,
     noteToBooking,
   } = useTicketSale({ sellTicketAction, onUnconfirmedChange, onSold: () => setQuery('') })
   const searchRef = useRef<HTMLInputElement>(null)
+  const slide = useSlideRound(isPending)
 
   // Foco automático SOLO con mouse y teclado. Un `autoFocus` pelado abre el
   // teclado del teléfono apenas entrás y tapa medio catálogo, justo en la
@@ -167,13 +185,14 @@ export function TicketPanel({
           Cargá los productos de tu cantina (agua, gaseosas, cerveza) para cobrarlos rápido desde
           acá.
         </p>
-        <button
+        <Button
           type="button"
           onClick={() => router.push('/caja/productos?configureCanteen=true')}
-          className="mt-3 h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="mt-3"
         >
+          <PlusIcon aria-hidden />
           Cargar productos
-        </button>
+        </Button>
       </div>
     )
   }
@@ -191,10 +210,24 @@ export function TicketPanel({
     />
   )
 
+  // El deslizable dice su propio "Procesando…": el texto no cambia mientras cobra.
+  const slideLabel = saleRetry
+    ? `Reintentar cobro de ${formatArs(saleRetry.total)}`
+    : `Cobrar ${formatArs(total)}`
+
   const alert = message ? (
-    <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+    <Notice tone="error" title={retryRejection || undefined}>
       {message}
-    </p>
+    </Notice>
+  ) : null
+
+  /** En un turno, además de vaciar el ticket se cierra y se relee lo anotado. */
+  function discardAttempt() {
+    discard()
+    bookingTab?.onNoted()
+  }
+  const discardRetry = retryRejection ? (
+    <DiscardRetry disabled={isPending} onDiscard={discardAttempt} />
   ) : null
 
   return (
@@ -207,7 +240,7 @@ export function TicketPanel({
               chico no estorba: filtra la lista de abajo, no abre nada. */}
           <div className="flex shrink-0 items-center gap-2">
             <div className="relative min-w-0 flex-1">
-              <Search
+              <MagnifyingGlassIcon
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
@@ -224,14 +257,18 @@ export function TicketPanel({
               />
             </div>
             {isInDialog && (
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="sm"
                 onClick={() => router.push('/caja/productos?configureCanteen=true')}
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:h-10"
+                // Irse con una venta sin confirmar desmonta el ticket y su clave.
+                disabled={locked}
+                className="shrink-0"
               >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                <PencilSimpleIcon aria-hidden="true" />
                 Editar productos
-              </button>
+              </Button>
             )}
           </div>
 
@@ -243,7 +280,8 @@ export function TicketPanel({
                   type="button"
                   onClick={() => setGroup(f.value)}
                   aria-pressed={group === f.value}
-                  className={cn(chipClass(group === f.value), 'flex-1')}
+                  // Filtros: sin circulito, el elegido con tilde (decisión 2026-12-03).
+                  className={cn(choiceChipClass(group === f.value, { dot: false }), 'flex-1')}
                 >
                   {f.label}
                 </button>
@@ -341,14 +379,16 @@ export function TicketPanel({
                 </TicketHeading>
                 {/* En el teléfono (`page`) "Vaciar" ya vive en la barra pegada abajo. */}
                 {!isPage && (
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
+                    size="sm"
                     onClick={() => setLines([])}
                     disabled={locked}
-                    className="h-11 shrink-0 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 md:h-9"
+                    className="shrink-0"
                   >
                     Vaciar
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -359,47 +399,52 @@ export function TicketPanel({
                 )}
               >
                 {lines.map((l) => (
-                  <li
-                    key={l.productId}
-                    className="flex items-center justify-between gap-2 px-4 py-2.5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{l.name}</p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
+                  // El nombre en su renglón y abajo los − y + en círculos grises de 48 px
+                  // (10A): al lado del nombre no entraban sin apretarlo (decisión 2026-12-03).
+                  <li key={l.productId} className="flex flex-col gap-1.5 px-4 py-2.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="min-w-0 truncate text-sm font-medium text-foreground">
+                        {l.name}
+                      </p>
+                      <p className="shrink-0 text-sm tabular-nums text-muted-foreground">
                         {formatArs(l.price * l.qty)}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
+                    <div className="flex items-center gap-2">
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="icon"
                         onClick={() => setLines((prev) => decrementLine(prev, l.productId))}
                         disabled={locked}
                         aria-label={`Restar uno a ${l.name}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-accent disabled:opacity-40"
                       >
-                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <span className="w-6 text-center text-sm font-semibold tabular-nums">
+                        <MinusIcon aria-hidden="true" />
+                      </Button>
+                      <span className="w-7 text-center text-base font-semibold tabular-nums">
                         {l.qty}
                       </span>
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="icon"
                         onClick={() => setLines((prev) => incrementLine(prev, l.productId))}
                         disabled={locked || l.qty >= maxQtyFor(l.stock)}
                         aria-label={`Sumar uno a ${l.name}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-accent disabled:opacity-40"
                       >
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
+                        <PlusIcon aria-hidden="true" />
+                      </Button>
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="icon"
                         onClick={() => setLines((prev) => removeLine(prev, l.productId))}
                         disabled={locked}
                         aria-label={`Quitar ${l.name} de la venta`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-red-600 disabled:opacity-40 dark:hover:text-red-400"
+                        className="ml-auto hover:text-red-700 dark:hover:text-red-300"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                        <TrashIcon aria-hidden="true" />
+                      </Button>
                     </div>
                   </li>
                 ))}
@@ -410,45 +455,54 @@ export function TicketPanel({
               <div className="shrink-0 space-y-2.5 border-t border-border p-4">
                 {methodChips}
                 {alert}
-                <button
-                  type="button"
-                  onClick={handleCharge}
+                {/* Cobrar se desliza; con mouse es un clic (decisión 2026-12-03). */}
+                <SlideToConfirm
+                  key={slide.round}
+                  pending={isPending}
+                  label={slideLabel}
+                  icon={CHARGE_ICON}
                   disabled={isPending || tabRetry !== null}
-                  className="h-12 w-full rounded-lg bg-primary text-base font-semibold tabular-nums text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
-                >
-                  {chargeLabel}
-                </button>
+                  onConfirm={() => {
+                    slide.arm()
+                    handleCharge()
+                  }}
+                />
                 {/* El fiado es de cada tanto (7 en 8 días en el Vagón): va como acción
                     secundaria, sin borde, así el único botón que se ve es Cobrar. */}
                 {createTabAction && !bookingTab && (
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={() => setTabDialogOpen(true)}
                     disabled={isPending || saleRetry !== null}
-                    className="h-11 w-full rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-10"
+                    className="w-full"
                   >
+                    <NotePencilIcon aria-hidden="true" />
                     {tabRetry ? 'Reintentar fiado' : 'Anotar como fiado'}
-                  </button>
+                  </Button>
                 )}
                 {/* En un turno el consumo se anota y se cobra con la cancha: con borde,
                     porque es lo que se viene a hacer acá (cobrar ahora es lo raro). */}
                 {createTabAction && bookingTab && (
                   <>
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
                       onClick={() =>
                         noteToBooking(createTabAction, bookingTab.label, bookingTab.onNoted)
                       }
                       disabled={isPending || saleRetry !== null}
-                      className="h-11 w-full rounded-lg border border-border bg-card text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-10"
+                      className="w-full"
                     >
+                      <ClipboardTextIcon aria-hidden="true" />
                       {tabRetry ? 'Reintentar anotado' : `Anotar al turno · ${formatArs(total)}`}
-                    </button>
+                    </Button>
                     <p className="text-center text-xs text-muted-foreground">
                       Se cobra junto con la cancha. El stock sale ahora.
                     </p>
                   </>
                 )}
+                {discardRetry}
               </div>
             </>
           )}
@@ -466,44 +520,48 @@ export function TicketPanel({
               {count} {count === 1 ? 'producto' : 'productos'} ·{' '}
               {lines.map((l) => `${l.name} ×${l.qty}`).join(', ')}
             </p>
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="sm"
               onClick={() => setLines([])}
               disabled={locked}
-              className="h-11 shrink-0 px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+              className="shrink-0"
             >
               Vaciar
-            </button>
+            </Button>
           </div>
           <fieldset>
             <legend className="sr-only">Medio de pago</legend>
             {methodChips}
           </fieldset>
-          {message && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {message}
-            </p>
-          )}
-          <div className="grid grid-cols-[1fr_auto] gap-2">
-            <button
-              type="button"
-              onClick={handleCharge}
+          {alert}
+          <div className="flex flex-col gap-2">
+            <SlideToConfirm
+              key={slide.round}
+              pending={isPending}
+              label={slideLabel}
+              icon={CHARGE_ICON}
               disabled={isPending || tabRetry !== null}
-              className="h-12 rounded-lg bg-primary text-base font-semibold tabular-nums text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-            >
-              {chargeLabel}
-            </button>
+              onConfirm={() => {
+                slide.arm()
+                handleCharge()
+              }}
+            />
             {createTabAction && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setTabDialogOpen(true)}
                 disabled={isPending || saleRetry !== null}
-                className="h-12 rounded-lg border border-border text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
+                className="w-full"
               >
+                <NotePencilIcon aria-hidden="true" />
                 {tabRetry ? 'Reintentar fiado' : 'Fiado'}
-              </button>
+              </Button>
             )}
           </div>
+          {discardRetry}
         </div>
       )}
 
@@ -516,6 +574,7 @@ export function TicketPanel({
           createTabAction={createTabAction}
           attempt={tab}
           onSuccess={handleTabSuccess}
+          onDiscard={discardAttempt}
         />
       )}
     </>

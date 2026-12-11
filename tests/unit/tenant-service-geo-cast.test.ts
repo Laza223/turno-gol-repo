@@ -114,3 +114,27 @@ describe('escritura — el dominio manda número y la columna quiere texto', () 
     expect(written.latitude).toBe('0.0000001')
   })
 })
+
+describe('punto aproximado (migr. 129) — "Cómo llegar" depende de esta marca', () => {
+  it('escribe la marca cuando viene', async () => {
+    const { updateTenant } = await import('@/modules/tenants/tenant.service')
+    await updateTenant('t1', { latitude: -34.57, longitude: -59.1, locationIsApproximate: true })
+    expect(setMock).toHaveBeenCalledWith(expect.objectContaining({ locationIsApproximate: true }))
+  })
+
+  // Sin punto no hay punto aproximado: una marca vieja en `true` sobre coordenadas NULL no la
+  // lee nadie hoy, pero dejaría mintiendo a la fila.
+  it('quitar el punto apaga la marca aunque el input diga lo contrario', async () => {
+    const { updateTenant } = await import('@/modules/tenants/tenant.service')
+    await updateTenant('t1', { latitude: null, longitude: null, locationIsApproximate: true })
+    expect(setMock).toHaveBeenCalledWith(expect.objectContaining({ locationIsApproximate: false }))
+  })
+
+  // Mismo update parcial que las coordenadas: guardar el horario no puede pisar la marca.
+  it('no toca la marca cuando el input no la trae', async () => {
+    const { updateTenant } = await import('@/modules/tenants/tenant.service')
+    await updateTenant('t1', { name: 'Complejo Nuevo' })
+    const written = setMock.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(written).not.toHaveProperty('locationIsApproximate')
+  })
+})

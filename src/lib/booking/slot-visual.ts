@@ -1,19 +1,19 @@
 import {
-  Ban,
-  CheckCheck,
-  CheckCircle2,
-  Clock,
-  CircleDollarSign,
-  Gift,
-  HandCoins,
-  HelpCircle,
-  MinusCircle,
-  Repeat,
-  Trophy,
-  UserX,
-  XCircle,
-  type LucideIcon,
-} from 'lucide-react'
+  CheckCircleIcon,
+  ChecksIcon,
+  ClockIcon,
+  CurrencyCircleDollarIcon,
+  GiftIcon,
+  HandCoinsIcon,
+  MinusCircleIcon,
+  ProhibitIcon,
+  QuestionIcon,
+  RepeatIcon,
+  TrophyIcon,
+  UserMinusIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react/ssr'
+import type { Icon } from '@phosphor-icons/react'
 import {
   TONE_ACCENT,
   TONE_BORDER,
@@ -91,7 +91,7 @@ export type SlotFacts = {
 
 type SlotStateMeta = {
   label: string
-  icon: LucideIcon
+  icon: Icon
   tone: StatusTone
   /** Rayado diagonal: "esto no es la reserva de un jugador". */
   striped?: boolean
@@ -111,25 +111,25 @@ const SLOT_STATES: Record<SlotStateKey, SlotStateMeta> = {
     // La urgencia de la ventana de 6 minutos la comunica el contador de la celda,
     // no el rótulo. El jugador ve la misma palabra: por eso se entienden por teléfono.
     label: 'Esperando seña',
-    icon: Clock,
+    icon: ClockIcon,
     tone: 'warning',
     inLegend: true,
   },
   confirmed: {
     label: 'Confirmada',
-    icon: HandCoins,
+    icon: HandCoinsIcon,
     tone: 'info',
     inLegend: true,
   },
   deposit_paid: {
     label: 'Señada',
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     tone: 'success',
     inLegend: true,
   },
   completed: {
     label: 'Jugada',
-    icon: CheckCheck,
+    icon: ChecksIcon,
     tone: 'success',
     strongTint: true,
     inLegend: true,
@@ -145,32 +145,32 @@ const SLOT_STATES: Record<SlotStateKey, SlotStateMeta> = {
   // "No-show NO es deuda" sigue intacto: esto es plata de un turno cobrable).
   pending_charge: {
     label: 'No cobrado',
-    icon: CircleDollarSign,
+    icon: CurrencyCircleDollarIcon,
     tone: 'destructive',
     inLegend: true,
   },
   no_show: {
     label: 'Ausente',
-    icon: UserX,
+    icon: UserMinusIcon,
     tone: 'destructive',
     inLegend: true,
   },
   fixed: {
     label: 'Turno fijo',
-    icon: Repeat,
+    icon: RepeatIcon,
     tone: 'info',
     inLegend: true,
   },
   tournament: {
     label: 'Torneo',
-    icon: Trophy,
+    icon: TrophyIcon,
     tone: 'warning',
     striped: true,
     inLegend: true,
   },
   block: {
     label: 'Bloqueado',
-    icon: Ban,
+    icon: ProhibitIcon,
     tone: 'neutral',
     striped: true,
     inLegend: true,
@@ -180,9 +180,9 @@ const SLOT_STATES: Record<SlotStateKey, SlotStateMeta> = {
   // acto (es re-reservable, así que "libre" es lo correcto). Viven acá porque
   // el listado de /reservas sí los muestra, y ese historial es el único lugar
   // donde queda rastro de la cancelación.
-  canceled: { label: 'Cancelada', icon: XCircle, tone: 'neutral' },
-  expired: { label: 'Expirada', icon: XCircle, tone: 'neutral' },
-  unknown: { label: 'Estado desconocido', icon: HelpCircle, tone: 'neutral' },
+  canceled: { label: 'Cancelada', icon: XCircleIcon, tone: 'neutral' },
+  expired: { label: 'Expirada', icon: XCircleIcon, tone: 'neutral' },
+  unknown: { label: 'Estado desconocido', icon: QuestionIcon, tone: 'neutral' },
 }
 
 /**
@@ -251,7 +251,7 @@ export function slotStateKey(facts: SlotFacts): SlotStateKey {
 export type GridSlotVisual = {
   key: SlotStateKey
   label: string
-  icon: LucideIcon
+  icon: Icon
   tone: StatusTone
   /** Tinte de fondo de la celda (+ rayado si corresponde). */
   cell: string
@@ -307,7 +307,7 @@ export function slotPendingCents(facts: SlotFacts): number | null {
 export type BookingBadgeVisual = {
   key: SlotStateKey
   label: string
-  icon: LucideIcon
+  icon: Icon
   tone: StatusTone
   /** Barra de acento sólida (tira lateral del ítem). */
   accent: string
@@ -390,7 +390,7 @@ export function bookingBadgeVisual(facts: SlotFacts): BookingBadgeVisual {
 export type LegendItem = {
   key: SlotStateKey | 'free'
   label: string
-  icon: LucideIcon
+  icon: Icon
   swatch: string
   iconClass: string
 }
@@ -459,7 +459,7 @@ export type GridMoneyFacts = SlotFacts & {
 export type GridMoneyVisual = {
   key: GridMoneyStateKey
   label: string
-  icon: LucideIcon | null
+  icon: Icon | null
   tone: StatusTone
   /** Rayado diagonal: bloqueo y torneo, igual que en `gridSlotVisual`. */
   striped: boolean
@@ -484,7 +484,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'tournament',
       label: 'Torneo',
-      icon: Trophy,
+      icon: TrophyIcon,
       tone: 'warning',
       striped: true,
       amountCents: null,
@@ -495,7 +495,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'block',
       label: 'Bloqueado',
-      icon: Ban,
+      icon: ProhibitIcon,
       tone: 'neutral',
       striped: true,
       amountCents: null,
@@ -506,7 +506,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'pending_payment',
       label: 'Esperando seña',
-      icon: Clock,
+      icon: ClockIcon,
       tone: 'warning',
       striped: false,
       amountCents: null,
@@ -517,7 +517,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'no_show',
       label: 'Ausente',
-      icon: UserX,
+      icon: UserMinusIcon,
       tone: 'neutral',
       striped: false,
       amountCents: null,
@@ -528,7 +528,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'paid',
       label: 'Saldado',
-      icon: CheckCheck,
+      icon: ChecksIcon,
       tone: 'success',
       striped: false,
       amountCents: null,
@@ -539,7 +539,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'fixed',
       label: facts.ended ? 'Mes sin saldar' : 'Por mes',
-      icon: Repeat,
+      icon: RepeatIcon,
       tone: facts.ended ? 'warning' : 'neutral',
       striped: false,
       amountCents: null,
@@ -550,7 +550,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'free_event',
       label: 'No se cobra',
-      icon: Gift,
+      icon: GiftIcon,
       tone: 'neutral',
       striped: false,
       amountCents: null,
@@ -574,8 +574,8 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     // nunca el verde de "Pagado".
     return {
       key: 'written_off',
-      label: `Perdido ${formatArs(facts.writtenOff ?? 0)}`,
-      icon: MinusCircle,
+      label: `No pagó ${formatArs(facts.writtenOff ?? 0)}`,
+      icon: MinusCircleIcon,
       tone: 'neutral',
       striped: false,
       amountCents: null,
@@ -586,7 +586,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'paid',
       label: 'Pagado',
-      icon: CheckCheck,
+      icon: ChecksIcon,
       tone: 'success',
       striped: false,
       amountCents: null,
@@ -597,7 +597,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
     return {
       key: 'pending_charge',
       label: 'No cobrado',
-      icon: CircleDollarSign,
+      icon: CurrencyCircleDollarIcon,
       tone: 'destructive',
       striped: false,
       amountCents: facts.pending,
@@ -607,7 +607,7 @@ export function gridMoneyVisual(facts: GridMoneyFacts): GridMoneyVisual {
   return {
     key: facts.type === 'fixed' ? 'fixed' : facts.started ? 'live' : 'upcoming',
     label: facts.type === 'fixed' ? 'Turno fijo' : facts.started ? 'Se juega' : '',
-    icon: facts.type === 'fixed' ? Repeat : null,
+    icon: facts.type === 'fixed' ? RepeatIcon : null,
     tone: 'neutral',
     striped: false,
     amountCents: facts.pending,
@@ -620,7 +620,7 @@ export type GridMoneyLegendItem = {
   key: GridMoneyStateKey | 'free'
   label: string
   /** `null` cuando la celda real no pinta ícono (el turno por jugar): la leyenda no enseña lo que no se ve. */
-  icon: LucideIcon | null
+  icon: Icon | null
   swatch: string
   iconClass: string
 }
@@ -628,15 +628,20 @@ export type GridMoneyLegendItem = {
 const GRID_MONEY_LEGEND: readonly {
   key: GridMoneyStateKey
   label: string
-  icon: LucideIcon | null
+  icon: Icon | null
   tone: StatusTone
   striped?: boolean
 }[] = [
-  { key: 'pending_charge', label: 'No cobrado', icon: CircleDollarSign, tone: 'destructive' },
-  { key: 'paid', label: 'Pagado / Saldado', icon: CheckCheck, tone: 'success' },
-  { key: 'pending_payment', label: 'Esperando seña', icon: Clock, tone: 'warning' },
+  {
+    key: 'pending_charge',
+    label: 'No cobrado',
+    icon: CurrencyCircleDollarIcon,
+    tone: 'destructive',
+  },
+  { key: 'paid', label: 'Pagado / Saldado', icon: ChecksIcon, tone: 'success' },
+  { key: 'pending_payment', label: 'Esperando seña', icon: ClockIcon, tone: 'warning' },
   { key: 'upcoming', label: 'Por jugar', icon: null, tone: 'neutral' },
-  { key: 'block', label: 'Bloqueado', icon: Ban, tone: 'neutral', striped: true },
+  { key: 'block', label: 'Bloqueado', icon: ProhibitIcon, tone: 'neutral', striped: true },
 ]
 
 /**

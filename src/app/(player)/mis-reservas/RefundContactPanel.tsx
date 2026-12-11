@@ -1,6 +1,7 @@
 'use client'
 
-import { MessageCircle, Phone, Mail } from 'lucide-react'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
+import { EnvelopeIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -117,19 +118,19 @@ export function RefundContactPanel({ refund }: { refund: RefundContactInfo }) {
             rel="noopener noreferrer"
             className={outlineClass}
           >
-            <MessageCircle aria-hidden />
+            <WhatsappIcon aria-hidden />
             Escribir por WhatsApp
           </a>
         )}
         {contact.telHref && (
           <a href={contact.telHref} className={outlineClass}>
-            <Phone aria-hidden />
+            <PhoneIcon aria-hidden />
             {contact.phoneLabel}
           </a>
         )}
         {contact.mailto && (
           <a href={contact.mailto} className={outlineClass}>
-            <Mail aria-hidden />
+            <EnvelopeIcon aria-hidden />
             Email
           </a>
         )}

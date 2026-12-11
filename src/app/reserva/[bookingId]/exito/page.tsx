@@ -30,8 +30,10 @@ type BookingRow = {
   tenantSlug: string
   address: string
   city: string
+  province: string
   latitude: string | null
   longitude: string | null
+  locationIsApproximate: boolean
   coverUrl: string | null
   logoUrl: string | null
   timeStart: string
@@ -57,8 +59,10 @@ async function loadBooking(bookingId: string, playerId: string): Promise<Booking
              t.slug AS "tenantSlug",
              t.address AS "address",
              t.city AS "city",
+             t.province AS "province",
              t.latitude AS "latitude",
              t.longitude AS "longitude",
+             t.location_is_approximate AS "locationIsApproximate",
              t.cover_url AS "coverUrl",
              t.logo_url AS "logoUrl",
              COALESCE((t.settings ->> 'hide_public_prices')::boolean, false) AS "hidePrices"
@@ -122,8 +126,10 @@ export default async function ReservaExitoPage(props: Props) {
         courtFormat: booking.courtFormat,
         address: booking.address,
         city: booking.city,
+        province: booking.province,
         latitude: booking.latitude == null ? null : Number(booking.latitude),
         longitude: booking.longitude == null ? null : Number(booking.longitude),
+        locationIsApproximate: booking.locationIsApproximate,
         startsOn: booking.startsOn,
         timeStart: booking.timeStart,
         timeEnd: booking.timeEnd,

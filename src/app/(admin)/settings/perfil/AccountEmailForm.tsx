@@ -1,8 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckCircle2, AlertCircle } from 'lucide-react'
-import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
+import { FormField } from '@/components/ui/form-field'
 import type { UpdateEmailActionResult } from './actions'
 
 type UpdateUserEmailAction = (newEmail: string) => Promise<UpdateEmailActionResult>
@@ -42,54 +45,38 @@ export function AccountEmailForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-md space-y-3 lg:space-y-4">
-      <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Email actual
-        </label>
-        <p className="mt-1 text-sm font-medium text-foreground">{currentEmail}</p>
-      </div>
+    <form onSubmit={handleSubmit} className="max-w-md space-y-5">
+      {/* Un dato que no se tipea: el rótulo queda como texto (formularios, 2026-12-04). */}
+      <FormField label="Email actual">
+        <p className="text-sm text-foreground">{currentEmail}</p>
+      </FormField>
 
-      <div>
-        <label
-          htmlFor="newEmail"
-          className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-        >
-          Nuevo email
-        </label>
-        <input
+      <FormField label="Nuevo email" htmlFor="newEmail">
+        <Input
           id="newEmail"
           type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
           placeholder="nuevo@email.com"
           required
-          className="mt-1 flex h-11 md:h-10 w-full rounded-lg border border-border bg-background px-3 py-2 text-base md:text-sm text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
         />
-      </div>
+      </FormField>
 
-      {status === 'success' && message && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>{message}</span>
-        </div>
-      )}
+      {status === 'success' && message && <Notice tone="success">{message}</Notice>}
 
-      {status === 'error' && message && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-xs font-medium text-red-600 dark:text-red-400">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>{message}</span>
-        </div>
-      )}
+      {status === 'error' && message && <Notice tone="error">{message}</Notice>}
 
-      <button
+      <Button
         type="submit"
-        disabled={status === 'loading' || !newEmail || newEmail === currentEmail}
-        className="inline-flex h-11 md:h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+        isLoading={status === 'loading'}
+        disabled={!newEmail || newEmail === currentEmail}
       >
-        {status === 'loading' && <TgBallSpinner size="xs" aria-hidden />}
+        {status !== 'loading' && <CheckIcon aria-hidden="true" />}
         Actualizar email
-      </button>
+      </Button>
     </form>
   )
 }

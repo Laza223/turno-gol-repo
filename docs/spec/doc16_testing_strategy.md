@@ -975,12 +975,10 @@ export default defineConfig({
 > 2026-08-27):**
 > - Hay un job más: **Stories (BLOCKING)** — corre `pnpm test:storybook:ci` (render + play + axe
 >   en Storybook) en una matriz de 3 shards × 2 temas (light/dark), agregados por un job
->   `stories` que falla si cualquier shard falló. Es required status check junto con Lint & Types,
->   Unit Tests e Integration & Isolation.
-> - **`e2e-tests` y `visual-regression` NO corren en Pull Requests desde el 2026-08-10.** Corren
->   solo en `push` a `main` (antes del deploy a Vercel) o por `workflow_dispatch` manual — no son
->   required status check. La condición real es
->   `(push a main) || workflow_dispatch`, no `github.base_ref == 'main'` sobre un `pull_request`.
+>   `stories` que falla si cualquier shard falló.
+> - **`e2e-tests` y `visual-regression` corren en cada Pull Request, en `push` a `main` y por
+>   `workflow_dispatch`** (2026-12-03). Desde ese día `main` exige seis checks para mergear
+>   (`CONTRIBUTING.md` §3); el deploy de producción sigue sin esperar al CI de `main`.
 > - El job de e2e en CI corre **solo `--grep @critical` en `chromium`** (no las 3 suites de
 >   `test:e2e:ci`): el runner estándar de 2 cores no las banca encima del stack de Supabase. La
 >   suite completa (mobile, axe, cross-browser) corre local o en un futuro job nightly.
@@ -1092,6 +1090,10 @@ jobs:
 ```
 
 ### 10.3 Reglas de deploy
+
+> [!WARNING]
+> Estado real al 2026-12-03: lo que se bloquea es el **merge**, con seis checks obligatorios
+> (`CONTRIBUTING.md` §3). El deploy no vuelve a esperar al CI de `main`.
 
 ```
 ┌──────────────────────────────────────────────────────┐

@@ -11,15 +11,17 @@ import { safeDateParam } from '@/shared/validation/calendar-date'
 import type { GridBooking } from '@/components/booking/BookingGrid'
 import { GrillaView } from './GrillaView'
 import { GrillaTabs } from './GrillaTabs'
-import { DayWeekToggle, GrillaViewSwitch } from './GrillaViewSwitch'
-import { addDays, mondayOf } from '@/lib/booking/grid-cells'
+import { GrillaViewSwitch } from './GrillaViewSwitch'
+import { addDays } from '@/lib/booking/grid-cells'
 import { trackStoryExportAction } from './actions'
 import { SettingsAccessNotice } from '@/app/(admin)/settings/SettingsAccessNotice'
 import {
   createBookingAction,
   createMultiDateEventAction,
+  createDayBlockAction,
   settleBookingsBatchAction,
   voidSettlementAction,
+  getSettlementVoidScopeAction,
   checkSlotAvailabilityAction,
   searchBookingPlayersAction,
   addBookingChargeAction,
@@ -32,6 +34,8 @@ import {
   cancelBookingAction,
   releaseBlockAction,
   editBookingAction,
+  listBookingChargesAction,
+  voidBookingChargeAction,
 } from '@/app/(admin)/reservas/actions'
 import { getBookingEditDetailAction } from '@/app/(admin)/reservas/edit-detail-actions'
 import {
@@ -49,11 +53,10 @@ import {
   createTabAction,
   listBookingConsumosAction,
   listCanteenForBookingAction,
-  sellTicketAction,
   settleTabAction,
 } from '@/app/(admin)/caja/cantina/actions'
 import { listCourtRangeGridBookings, listDayGridBookings } from '@/app/(admin)/reservas/queries'
-import { artTodayStr } from '@/shared/dates/art'
+import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
 import { DEFAULT_CANCELLATION_HOURS_BEFORE } from '@/shared/constants'
 
 export default async function GrillaPage(props: {
@@ -66,8 +69,13 @@ export default async function GrillaPage(props: {
   if (!auth.ok) redirect(auth.reason === 'plan' ? '/reactivar' : '/onboarding')
   const { tenant } = auth
 
-  const todayArt = artTodayStr()
-  const dateStr = safeDateParam(searchParams.date, todayArt)
+  // Sin `?date` abre en la noche que se está trabajando, no en el día del
+  // calendario: igual que Hoy y Caja.
+  const today = operatingDateOf(
+    new Date(),
+    nightCutoffMins(tenant.openingHours, tenant.closesNextDay),
+  )
+  const dateStr = safeDateParam(searchParams.date, today)
 
   // H163: `?notice=` viene del rebote de settings/layout.tsx cuando un
   // manager entra a Configuración. Único código soportado por ahora — si
@@ -77,7 +85,8 @@ export default async function GrillaPage(props: {
   // Vista por semana (`?view=week&court=<id>`): UNA cancha, siete días. La cancha
   // sale del link si es una de las del complejo; si no, la primera en línea.
   const wantsWeek = searchParams.view === 'week'
-  const weekMonday = mondayOf(dateStr)
+  // La semana arranca en el día elegido (hoy, si no vino fecha), no en el lunes (G5).
+  const weekStart = dateStr
 
   const { courts, dayBookings, weekCourt } = await withTenantContext(tenant.id, async (tx) => {
     const courtList = await listCourts(tenant.id, tx)
@@ -90,8 +99,8 @@ export default async function GrillaPage(props: {
       ? await listCourtRangeGridBookings(
           tenant.id,
           weekCourt.id,
-          weekMonday,
-          addDays(weekMonday, 6),
+          weekStart,
+          addDays(weekStart, 6),
           tx,
         )
       : await listDayGridBookings(tenant.id, dateStr, tx)
@@ -117,7 +126,7 @@ export default async function GrillaPage(props: {
         title={showAdminOnlyNotice ? SETTINGS_ADMIN_ONLY_NOTICE_TITLE : undefined}
         description={showAdminOnlyNotice ? SETTINGS_ADMIN_ONLY_NOTICE_DESCRIPTION : undefined}
       />
-      <GrillaTabs active="/grilla" />
+      <GrillaTabs active={weekCourt ? 'week' : 'day'} date={dateStr} courtId={switchCourtId} />
       {switchCourtId && (
         <GrillaViewSwitch
           view={weekCourt ? 'week' : 'day'}
@@ -127,13 +136,8 @@ export default async function GrillaPage(props: {
         />
       )}
       <GrillaView
-        key={weekCourt ? `week:${weekCourt.id}:${weekMonday}` : dateStr}
+        key={weekCourt ? `week:${weekCourt.id}:${weekStart}` : dateStr}
         week={weekCourt ? { court: weekCourt } : undefined}
-        viewToggle={
-          switchCourtId ? (
-            <DayWeekToggle view="day" date={dateStr} courtId={switchCourtId} />
-          ) : undefined
-        }
         courts={courts}
         initialBookings={initialBookings}
         date={dateStr}
@@ -148,6 +152,7 @@ export default async function GrillaPage(props: {
         action={createBookingAction}
         createAbonadoAction={createAbonadoAction}
         createMultiDateEventAction={createMultiDateEventAction}
+        createDayBlockAction={createDayBlockAction}
         checkAvailabilityAction={checkSlotAvailabilityAction}
         searchPlayersAction={searchBookingPlayersAction}
         slotPanelActions={{
@@ -164,12 +169,15 @@ export default async function GrillaPage(props: {
           listBookingConsumosAction,
           settleTabAction,
           cancelTabAction,
+          listBookingChargesAction,
+          voidBookingChargeAction,
           cancelBookingAction,
           releaseBlockAction,
           editBookingAction,
           getBookingEditDetailAction,
           settleBookingsBatchAction,
           voidSettlementAction,
+          getSettlementVoidScopeAction,
           settleAbonadoPeriodAction,
           getAbonadoBillingOverviewAction,
         }}
@@ -180,9 +188,6 @@ export default async function GrillaPage(props: {
         }}
         canteen={{
           listCatalogAction: listCanteenForBookingAction,
-          // sellTicketAction toma `unknown` y valida con Zod: el bookingId
-          // extra que le agrega el diálogo entra por el mismo schema.
-          sellTicketAction,
           createTabAction,
         }}
       />

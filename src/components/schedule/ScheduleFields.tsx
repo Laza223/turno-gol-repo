@@ -1,15 +1,15 @@
 'use client'
 
 import { Fragment, useState } from 'react'
-import { ChevronDown, Info, Moon } from 'lucide-react'
+import { CaretDownIcon, MoonIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { FormField, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
-import { TONE_BADGE } from '@/lib/status-tone'
-import { TONE_TEXT, TONE_TINT } from '@/lib/status-tone'
 import { DAY_KEYS, DAY_LABELS_LONG, type DayKey } from '@/shared/time/week-days'
 import { effectiveCloseMins, END_OF_DAY_MINS } from '@/shared/time/operating-day'
 import { effectiveDay, needsNextDayHint, type ScheduleView } from '@/lib/schedule/schedule-view'
@@ -19,22 +19,21 @@ type Props = {
   onViewChange: (view: ScheduleView) => void
 }
 
+/** Abre === cierra: se guarda como 24 horas (no se bloquea, solo se avisa). Texto de ayuda. */
+function SameTimeHint({ className }: { className?: string }) {
+  return (
+    <p className={cn('text-[13px] leading-snug text-muted-foreground', className)}>
+      Abre y cierra a la misma hora: queda abierto las 24 horas.
+    </p>
+  )
+}
+
 /**
  * Resumen legible de las excepciones por día respecto al horario general —
  * summary del Collapsible en modo derivado (/settings/horarios):
  * "Sábado 15:00–02:00 · Domingo cerrado". Sin excepciones, avisa que rige el
  * horario general para los 7 días.
  */
-/** Abre === cierra: se guarda como 24 horas (no se bloquea, solo se avisa). */
-function SameTimeNotice() {
-  return (
-    <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-xs text-foreground">
-      <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <span>Abre y cierra a la misma hora: queda abierto las 24 horas.</span>
-    </p>
-  )
-}
-
 function describeExceptions(view: ScheduleView): string {
   const exceptions = DAY_KEYS.filter((day) => view.days[day].mode !== 'general')
   if (exceptions.length === 0) return 'Todos los días con el horario general'
@@ -45,6 +44,198 @@ function describeExceptions(view: ScheduleView): string {
       return d.mode === 'closed' ? `${label} cerrado` : `${label} ${d.open}–${d.close}`
     })
     .join(' · ')
+}
+
+type DayRowProps = {
+  day: DayKey
+  view: ScheduleView
+  /** Alguna jornada de la semana cierra pasada la medianoche (se deriva de los horarios). */
+  closesNextDay: boolean
+  /** Con el editor "Horario propio" abierto. */
+  expanded: boolean
+  onToggle: (open: boolean) => void
+  onPersonalize: () => void
+  onReset: () => void
+  onChange: (patch: Partial<ScheduleView['days'][DayKey]>) => void
+}
+
+/** Badge del cierre que cruza a la madrugada del día siguiente. */
+function NextDayBadge() {
+  return (
+    <Badge
+      variant="outline"
+      className="whitespace-nowrap text-xs"
+      title="Este cierre cruza a la madrugada del día siguiente"
+    >
+      +1 día
+    </Badge>
+  )
+}
+
+/**
+ * ¿La jornada de este día termina pasada la medianoche? Mismo criterio que effectiveCloseMins
+ * (operating-day.ts): con "Cierra después de medianoche" activo, un cierre <= apertura (excepto
+ * '00:00', que YA es fin de día) cruza a la madrugada del día calendario siguiente.
+ */
+function crossesIntoNextDay(view: ScheduleView, day: DayKey, closesNextDay: boolean): boolean {
+  const eff = effectiveDay(view, day)
+  return (
+    view.days[day].mode !== 'closed' &&
+    closesNextDay &&
+    effectiveCloseMins(eff.open, eff.close, closesNextDay) > END_OF_DAY_MINS
+  )
+}
+
+/** Lo que dice debajo del nombre del día: "Cerrado", "Horario propio" o su horario. */
+function dayStatus(view: ScheduleView, day: DayKey, expanded: boolean): string {
+  const d = view.days[day]
+  if (d.mode === 'closed') return 'Cerrado'
+  if (expanded) return 'Horario propio'
+  return d.mode === 'custom'
+    ? `${d.open} a ${d.close}`
+    : `${view.general.open} a ${view.general.close}`
+}
+
+/** Un día con horario propio que abre y cierra a la misma hora (queda abierto las 24 horas). */
+function isOwnAllDay(view: ScheduleView, day: DayKey): boolean {
+  const eff = effectiveDay(view, day)
+  return view.days[day].mode === 'custom' && eff.open !== '' && eff.open === eff.close
+}
+
+/** El editor "Horario propio" de un día: abre, cierra y el "+1 día" si cruza la medianoche. */
+function DayEditor({
+  label,
+  day,
+  nextDay,
+  onChange,
+}: {
+  label: string
+  day: ScheduleView['days'][DayKey]
+  nextDay: boolean
+  onChange: (patch: Partial<ScheduleView['days'][DayKey]>) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1 pb-1 pl-7 animate-in fade-in slide-in-from-top-1 duration-200">
+      <Input
+        type="time"
+        value={day.open}
+        onChange={(e) => onChange({ open: e.target.value })}
+        aria-label={`${label}: abre`}
+        className="w-28 px-2 text-center"
+      />
+      <span className="text-sm text-muted-foreground">a</span>
+      <Input
+        type="time"
+        value={day.close}
+        onChange={(e) => onChange({ close: e.target.value })}
+        aria-label={`${label}: cierra`}
+        className="w-28 px-2 text-center"
+      />
+      {nextDay && <NextDayBadge />}
+    </div>
+  )
+}
+
+/** El nombre del día y, debajo, su horario (o "Cerrado"), con "+1 día" si cruza la medianoche. */
+function DayLabel({
+  label,
+  closed,
+  status,
+  nextDay,
+}: {
+  label: string
+  closed: boolean
+  status: string
+  nextDay: boolean
+}) {
+  return (
+    <span className="min-w-0">
+      <span
+        className={cn(
+          'block text-sm font-medium',
+          closed ? 'text-muted-foreground' : 'text-foreground',
+        )}
+      >
+        {label}
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5 text-[13px] leading-snug text-muted-foreground tabular-nums">
+        {status}
+        {/* Texto y no badge: a 390 px el badge no entraba al lado del horario. */}
+        {nextDay && (
+          <span
+            className="font-medium text-foreground"
+            title="Este cierre cruza a la madrugada del día siguiente"
+          >
+            +1 día
+          </span>
+        )}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * Renglón de un día en "Días con otro horario" (formularios, 2026-12-04: un renglón por día,
+ * separados por una línea fina, sin una caja por día): abierto o cerrado y, si se abre, su editor.
+ * El nombre y el horario van en dos líneas, así "Miércoles", el horario y "Personalizar" entran a
+ * 390 px sin partirse.
+ */
+function DayRow({
+  day,
+  view,
+  closesNextDay,
+  expanded,
+  onToggle,
+  onPersonalize,
+  onReset,
+  onChange,
+}: DayRowProps) {
+  const d = view.days[day]
+  const label = DAY_LABELS_LONG[day]
+  const closed = d.mode === 'closed'
+  const crossesMidnight = crossesIntoNextDay(view, day, closesNextDay)
+
+  return (
+    <li className="py-2 first:pt-0 last:pb-0">
+      <div className="flex items-center justify-between gap-3">
+        {/* Envuelto en <label>: tocar el nombre del día también lo abre o lo cierra, y el área
+            tocable mide 44 px de alto. aria-label en el input sigue siendo el nombre accesible
+            (gana sobre el texto del label), sin anuncio duplicado. */}
+        <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+          <Checkbox
+            checked={!closed}
+            onChange={(e) => onToggle(e.target.checked)}
+            aria-label={`${label} abierto`}
+          />
+          <DayLabel
+            label={label}
+            closed={closed}
+            status={dayStatus(view, day, expanded)}
+            nextDay={crossesMidnight && !expanded}
+          />
+        </label>
+
+        {!closed && (
+          <Button
+            type="button"
+            // Botón de texto, subrayado (rediseño de botones 2026-12-03, 11A).
+            variant="link"
+            size="sm"
+            onClick={expanded ? onReset : onPersonalize}
+          >
+            {expanded ? 'Restablecer' : 'Personalizar'}
+          </Button>
+        )}
+      </div>
+
+      {/* El editor de este día, solo abierto (H165 — el disclosure ya no lo decide el `mode`,
+          sino `expanded`; "Personalizar" siempre lleva a mode 'custom'). */}
+      {!closed && expanded && (
+        <DayEditor label={label} day={d} nextDay={crossesMidnight} onChange={onChange} />
+      )}
+      {isOwnAllDay(view, day) && <SameTimeHint className="pt-1 pl-7" />}
+    </li>
+  )
 }
 
 /**
@@ -131,223 +322,81 @@ export function ScheduleFields({ view, onViewChange }: Props) {
       })}
 
       {/* Horario general: el caso común son 2 campos, no 14. */}
-      <div className="space-y-3 rounded-lg border border-border p-4">
-        <div>
-          <p className="text-sm font-semibold text-foreground">Todos los días</p>
-          <p className="text-xs text-muted-foreground">Salvo los días con otro horario, abajo.</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="general-open">Abre</Label>
+      <FormSection
+        title="Todos los días"
+        description="Lo que ve el jugador y las horas que muestra la Grilla. Salvo los días con otro horario, abajo."
+      >
+        <div className="grid max-w-xs grid-cols-2 gap-3">
+          <FormField label="Abre" htmlFor="general-open">
             <Input
               id="general-open"
               type="time"
               value={view.general.open}
               onChange={(e) => setGeneral('open', e.target.value)}
-              className="h-11 w-32 md:h-10"
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="general-close">Cierra</Label>
+          </FormField>
+          <FormField label="Cierra" htmlFor="general-close">
             <Input
               id="general-close"
               type="time"
               value={view.general.close}
               onChange={(e) => setGeneral('close', e.target.value)}
-              className="h-11 w-32 md:h-10"
             />
-          </div>
+          </FormField>
         </div>
-        {view.general.open !== '' && view.general.open === view.general.close && <SameTimeNotice />}
+        {view.general.open !== '' && view.general.open === view.general.close && <SameTimeHint />}
         {/* Sin checkbox que activar: esto es la explicación de lo que ya se
             detectó en el horario cargado. */}
         {effectiveClosesNextDay && (
-          <p
-            className={cn(
-              'flex items-start gap-2 rounded-md px-3 py-2 text-xs',
-              TONE_TINT.info,
-              TONE_TEXT.info,
-            )}
-          >
-            <Moon aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>
-              Cerrás pasada la medianoche: los turnos de la madrugada aparecen dentro del día
-              anterior, en la Grilla y en lo que ve el jugador.
-            </span>
-          </p>
+          <Notice tone="info" icon={MoonIcon}>
+            Cerrás pasada la medianoche: los turnos de la madrugada aparecen dentro del día
+            anterior, en la Grilla y en lo que ve el jugador.
+          </Notice>
         )}
-      </div>
+      </FormSection>
 
       {/* Secundarios (Fase 3 UX, progressive disclosure): el caso común es el
-          horario general solo — las excepciones por día (y, en modo manual, el
-          día operativo) se colapsan bajo un trigger. Los hidden inputs de arriba
-          (valores efectivos por día) quedan FUERA de este bloque a propósito:
-          son el contrato de persistencia con horariosFormDataToInput() y tienen
+          horario general solo — las excepciones por día se pliegan bajo el título del bloque.
+          Los hidden inputs de arriba (valores efectivos por día) quedan FUERA de este bloque a
+          propósito: son el contrato de persistencia con horariosFormDataToInput() y tienen
           que serializar sin depender de que el usuario haya abierto el panel. */}
-      <Collapsible defaultOpen={hasAdvancedConfig}>
-        <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">
-          <span className="flex min-w-0 flex-col items-start gap-0.5 text-left">
-            <span>Días con otro horario</span>
-            <span className="truncate text-xs font-normal text-muted-foreground">
-              {describeExceptions(view)}
+      <FormSection>
+        <Collapsible defaultOpen={hasAdvancedConfig}>
+          <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="min-w-0 space-y-0.5">
+              <span className="block text-base font-semibold text-foreground">
+                Días con otro horario
+              </span>
+              {/* `block` + `truncate`: el resumen no se sale de la tarjeta. */}
+              <span className="block truncate text-sm text-muted-foreground">
+                {describeExceptions(view)}
+              </span>
             </span>
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
-          />
-        </CollapsibleTrigger>
-        <CollapsibleContent className="space-y-4 pt-4">
-          {/* Días: excepciones al general (Personalizar) o cerrados. */}
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
-            {DAY_KEYS.map((day) => {
-              const d = view.days[day]
-              const label = DAY_LABELS_LONG[day]
-              const closed = d.mode === 'closed'
-              const expanded = expandedDays.has(day)
-              // Mismo criterio que effectiveCloseMins (operating-day.ts): con
-              // "Cierra después de medianoche" activo, un cierre <= apertura
-              // (excepto '00:00', que YA es fin de día) cruza a la madrugada
-              // del día calendario siguiente.
-              const eff = effectiveDay(view, day)
-              const crossesMidnight =
-                !closed &&
-                effectiveClosesNextDay &&
-                effectiveCloseMins(eff.open, eff.close, effectiveClosesNextDay) > END_OF_DAY_MINS
-              return (
-                <li
+            <CaretDownIcon
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-3">
+            {/* Días: excepciones al general (Personalizar) o cerrados. */}
+            <ul className="divide-y divide-border">
+              {DAY_KEYS.map((day) => (
+                <DayRow
                   key={day}
-                  className={cn(
-                    'flex flex-col justify-center gap-2 rounded-xl border p-3.5 shadow-xs transition-all duration-200 min-h-16',
-                    closed
-                      ? // Sin opacity-70: diluía --muted-foreground (ya al límite, 4.24:1
-                        // sobre --muted sólido) por debajo de AA (3.21:1/2.67:1 medidos).
-                        // bg-muted/30 solo alcanza para transmitir "cerrado".
-                        'border-border bg-muted/30'
-                      : 'border-border bg-card hover:border-emerald-600/30 hover:shadow-md',
-                  )}
-                >
-                  {/* Fila Principal */}
-                  <div className="flex items-center justify-between gap-2">
-                    {/* Envuelto en <label> (no <div>): el área tocable pasa de
-                        16x16 (el <input> solo) a 44px de alto en mobile, y
-                        clickear el nombre del día también togglea (semántica
-                        correcta de <label>). aria-label en el input sigue
-                        siendo el nombre accesible (gana sobre el texto del
-                        label), sin anuncio duplicado. */}
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 md:min-h-0">
-                      <input
-                        type="checkbox"
-                        checked={!closed}
-                        onChange={(e) => toggleOpen(day, e.target.checked)}
-                        aria-label={`${label} abierto`}
-                        className="h-4 w-4 rounded border-border text-emerald-600 accent-emerald-600 cursor-pointer"
-                      />
-                      <span
-                        className={cn(
-                          'text-sm font-semibold transition-colors',
-                          closed ? 'text-muted-foreground' : 'text-foreground',
-                        )}
-                      >
-                        {label}
-                      </span>
-                    </label>
-
-                    <div className="flex items-center gap-2">
-                      {closed ? (
-                        <span
-                          className={cn(
-                            'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
-                            TONE_BADGE.neutral,
-                          )}
-                        >
-                          Cerrado
-                        </span>
-                      ) : expanded ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-11 md:h-7 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
-                          onClick={() => resetDay(day)}
-                        >
-                          Restablecer
-                        </Button>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-medium text-muted-foreground bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-600/10">
-                            {d.mode === 'custom'
-                              ? `${d.open} a ${d.close}`
-                              : `${view.general.open} a ${view.general.close}`}
-                          </span>
-                          {crossesMidnight && (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px]"
-                              title="Este cierre cruza a la madrugada del día siguiente"
-                            >
-                              +1 día
-                            </Badge>
-                          )}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-11 md:h-7 px-2 text-xs font-semibold text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
-                            onClick={() => personalizeDay(day)}
-                          >
-                            Personalizar
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Fila Secundaria: solo con el editor de este día abierto
-                      (H165 — el disclosure ya no lo decide el `mode`, sino
-                      `expanded`; "Personalizar" siempre lleva a mode 'custom'). */}
-                  {!closed && expanded && (
-                    <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2 mt-1 animate-in fade-in slide-in-from-top-1 duration-200">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        Horario propio:
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <Input
-                          type="time"
-                          value={d.open}
-                          onChange={(e) => setDay(day, { open: e.target.value })}
-                          aria-label={`${label}: abre`}
-                          className="h-11 md:h-8 w-[92px] md:w-[76px] text-xs px-2 py-1 text-center"
-                        />
-                        <span className="text-xs text-muted-foreground">a</span>
-                        <Input
-                          type="time"
-                          value={d.close}
-                          onChange={(e) => setDay(day, { close: e.target.value })}
-                          aria-label={`${label}: cierra`}
-                          className="h-11 md:h-8 w-[92px] md:w-[76px] text-xs px-2 py-1 text-center"
-                        />
-                        {crossesMidnight && (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px]"
-                            title="Este cierre cruza a la madrugada del día siguiente"
-                          >
-                            +1 día
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  {d.mode === 'custom' && eff.open !== '' && eff.open === eff.close && (
-                    <SameTimeNotice />
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </CollapsibleContent>
-      </Collapsible>
+                  day={day}
+                  view={view}
+                  closesNextDay={effectiveClosesNextDay}
+                  expanded={expandedDays.has(day)}
+                  onToggle={(open) => toggleOpen(day, open)}
+                  onPersonalize={() => personalizeDay(day)}
+                  onReset={() => resetDay(day)}
+                  onChange={(patch) => setDay(day, patch)}
+                />
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      </FormSection>
     </>
   )
 }

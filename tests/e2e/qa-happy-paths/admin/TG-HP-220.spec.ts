@@ -19,7 +19,6 @@
 import { test, expect } from '../../fixtures'
 import { E2E_TENANT_ID, E2E_STAFF_USER_ID } from '../../_helpers/booking-seed'
 import { runSql, writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 test.describe('TG-HP-220 — reportes + exportar CSV', () => {
   test('admin ve KPIs del mes y exporta el CSV con el movimiento sembrado', async ({
@@ -38,7 +37,6 @@ test.describe('TG-HP-220 — reportes + exportar CSV', () => {
     const cashFlowId = seeded[0]!.id
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

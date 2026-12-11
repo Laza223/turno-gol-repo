@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql, jsonParam } from '../_qa/evidence'
 import { E2E_COURT_ID, E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-207 — Editar cancha / desactivar-activar (court_status online/offline).
@@ -29,7 +28,6 @@ test.describe('TG-HP-207 — Editar cancha / desactivar-activar', () => {
     const editedName = `${originalName} Editado QA-207`
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

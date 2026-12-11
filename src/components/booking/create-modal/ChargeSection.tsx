@@ -1,34 +1,73 @@
 'use client'
 
 import { useEffect } from 'react'
+import { PlusIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { MoneyInput } from '@/components/ui/money-input'
-import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { PaymentMethodChips } from '@/components/ui/payment-method-chips'
+import { cn } from '@/lib/utils'
+import { METHOD_ROW, tickChip } from './styles'
 import type { ChargeChoice, DepositMethod } from './types'
 
-const CHOICES: Array<{ value: ChargeChoice; label: string }> = [
-  { value: 'none', label: 'No cobré todavía' },
-  { value: 'partial', label: 'Cobré una parte' },
-  { value: 'full', label: 'Cobré todo' },
-  { value: 'already_settled', label: 'Ya saldado' },
+/**
+ * "+ Cobrar ahora": cerrado es un botón chico al lado del precio; abierto, una píldora verde con
+ * su × para volver a "sin cobrar". Casi siempre el turno se anota sin cobrar (regla 80/20 del
+ * dueño, 2026-12-06), así que el cobro no ocupa lugar hasta que hace falta.
+ */
+export function ChargeToggle({
+  open,
+  onOpen,
+  onClose,
+  disabled,
+}: {
+  open: boolean
+  onOpen: () => void
+  onClose: () => void
+  disabled?: boolean
+}) {
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        disabled={disabled}
+        className="inline-flex h-12 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-foreground/30 bg-card px-3.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 md:h-10"
+      >
+        <PlusIcon className="size-4" aria-hidden />
+        Cobrar ahora
+      </button>
+    )
+  }
+  return (
+    <span className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border-[1.5px] border-primary bg-primary/10 pr-1.5 pl-3.5 text-[13px] font-semibold text-emerald-800 md:h-10 dark:bg-primary/15 dark:text-emerald-300">
+      Cobrar ahora
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="No cobrar ahora"
+        className={cn(
+          'grid size-9 cursor-pointer place-items-center rounded-full bg-primary/15 transition-colors hover:bg-primary/25 md:size-7',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+        )}
+      >
+        <XIcon className="size-3.5" aria-hidden />
+      </button>
+    </span>
+  )
+}
+
+const CHOICES: Array<{ value: Exclude<ChargeChoice, 'none'>; label: string }> = [
+  { value: 'partial', label: 'Una parte' },
+  { value: 'full', label: 'Todo' },
+  { value: 'already_settled', label: 'Ya lo pagó antes' },
 ]
 
 /**
- * "¿Cobraste algo ahora?" — No cobré (default) / Una parte / Todo / Ya saldado, con
- * medio y monto sólo cuando corresponde. "Ya saldado" marca el turno como cubierto sin
- * mover Caja (se pagó antes, fuera del sistema). "Todo" precarga el total; "Una parte" arranca
- * vacío (nunca se inventa un monto). Turno y Evento la comparten tal cual.
+ * El cobro abierto de Turno y Evento: "Una parte · Todo · Ya lo pagó antes" y el medio en un
+ * toque. "Todo" toma el total; "Una parte" arranca sin monto (nunca se inventa uno) y se anota como
+ * seña. "Ya lo pagó antes" deja el turno pago sin sumar plata a Caja hoy. Se monta solo con el
+ * cobro abierto (`choice !== 'none'`).
  */
-type Props = {
-  totalCents: number
-  choice: ChargeChoice
-  method: DepositMethod | null
-  amountCents: number | null
-  onChoiceChange: (c: ChargeChoice) => void
-  onMethodChange: (m: DepositMethod) => void
-  onAmountChange: (cents: number | null) => void
-}
-
 export function ChargeSection({
   totalCents,
   choice,
@@ -37,7 +76,15 @@ export function ChargeSection({
   onChoiceChange,
   onMethodChange,
   onAmountChange,
-}: Props) {
+}: {
+  totalCents: number
+  choice: Exclude<ChargeChoice, 'none'>
+  method: DepositMethod | null
+  amountCents: number | null
+  onChoiceChange: (c: ChargeChoice) => void
+  onMethodChange: (m: DepositMethod) => void
+  onAmountChange: (cents: number | null) => void
+}) {
   function handleChoice(next: ChargeChoice) {
     onChoiceChange(next)
     if (next === 'full') {
@@ -51,13 +98,9 @@ export function ChargeSection({
     }
   }
 
-  // Hallazgo #1 (redesign booking modal, 2026-09-14): "Todo" precarga el
-  // monto con el total DE ESE MOMENTO, pero el precio se puede editar después
-  // con "Cambiar" — sin este resync, bajar el precio dejaba un
-  // `depositAmount` mayor al `priceOverride` que se manda al server (MoneyInput
-  // sólo clampea su PROPIO valor al perder foco, nunca vuelve a mirar el total
-  // ajeno). Vive acá — no en cada form — porque los dos (Turno/Evento) la
-  // comparten.
+  // Hallazgo #1 (redesign booking modal, 2026-09-14): "Todo" toma el total DE ESE MOMENTO, pero
+  // el precio se puede cambiar después. Sin este resync, bajar el precio dejaba una seña mayor al
+  // precio que se manda al servidor (MoneyInput sólo topea su PROPIO valor al perder foco).
   useEffect(() => {
     if (choice === 'full' && amountCents !== totalCents) {
       onAmountChange(totalCents)
@@ -67,47 +110,38 @@ export function ChargeSection({
   }, [choice, totalCents, amountCents, onAmountChange])
 
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-foreground">¿Cobraste algo ahora?</legend>
+    <div className="space-y-2">
       <SegmentedControl
-        className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
-        aria-label="¿Cobraste algo ahora?"
+        className="flex flex-wrap gap-1.5"
+        aria-label="Cuánto cobrás ahora"
         value={choice}
         onValueChange={handleChoice}
-        // El mismo chip que el método de pago de abajo: lo elegido es un estado,
-        // no una acción, y el verde sólido es del botón "Reservar".
-        itemClassName={choiceChipClass}
+        itemClassName={tickChip}
         options={CHOICES}
       />
       {choice === 'partial' && (
-        <p className="text-xs text-muted-foreground">Se anota como seña de este turno.</p>
+        <MoneyInput
+          aria-label="Monto cobrado"
+          valueCents={amountCents}
+          onValueChange={onAmountChange}
+          minCents={1}
+          maxCents={totalCents}
+          placeholder="Cuánto te dieron"
+        />
       )}
-      {(choice === 'partial' || choice === 'full') && (
-        // Sin caja propia: el método y el monto quedan pegados a la elección por
-        // cercanía. Una caja más adentro de la columna era ruido, y su padding
-        // dejaba el monto debajo del pliegue en la notebook del mostrador.
-        <div className="space-y-2">
-          <PaymentMethodChips<DepositMethod>
-            className="grid grid-cols-4 gap-1.5"
-            aria-label="Método de cobro"
-            value={method ?? 'cash'}
-            onValueChange={onMethodChange}
-          />
-          <MoneyInput
-            aria-label="Monto cobrado"
-            valueCents={amountCents}
-            onValueChange={onAmountChange}
-            minCents={1}
-            maxCents={totalCents}
-            placeholder="Monto"
-          />
-        </div>
-      )}
-      {choice === 'already_settled' && (
-        <p className="text-xs text-muted-foreground">
-          Queda saldado y no suma plata a Caja hoy. Podés deshacerlo después.
+      {choice === 'already_settled' ? (
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          Queda pago y no suma plata a Caja hoy.
         </p>
+      ) : (
+        <PaymentMethodChips<DepositMethod>
+          aria-label="Medio de pago"
+          value={method ?? 'cash'}
+          onValueChange={onMethodChange}
+          dot={false}
+          className={METHOD_ROW}
+        />
       )}
-    </fieldset>
+    </div>
   )
 }

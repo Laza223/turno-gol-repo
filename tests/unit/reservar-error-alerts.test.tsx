@@ -165,6 +165,13 @@ describe('CheckoutErrorBanner — alertas de error de checkout (#22)', () => {
     expect(text).not.toContain('por ausencias')
   })
 
+  it('error=banned con "Otro motivo" avisa el bloqueo sin motivo: no le dice nada a la persona', () => {
+    render(<CheckoutErrorBanner turnHref={TURN} error="banned" reason="Otro motivo" />)
+    const text = screen.getByRole('alert').textContent
+    expect(text).toContain('No podés reservar en este complejo.')
+    expect(text).not.toContain('Motivo')
+  })
+
   it('error=banned con `reason` de ban global (sin `until`) igual muestra el motivo', () => {
     render(
       <CheckoutErrorBanner

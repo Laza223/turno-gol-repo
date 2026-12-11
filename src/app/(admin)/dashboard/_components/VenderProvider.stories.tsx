@@ -7,6 +7,7 @@ import type {
   VenderCatalogActionResult,
 } from '@/app/(admin)/caja/cantina/actions'
 import { useVender } from '@/components/layout/vender-context'
+import { rejectUncheckedKey } from '@/shared/types/action-result'
 import { VenderProvider } from './VenderProvider'
 
 /**
@@ -269,7 +270,11 @@ export const NoSeCierraConLaVentaEnVuelo: Story = {
     const dialog = await openDialog(canvasElement)
     await userEvent.click(catalog(dialog).getByRole('button', { name: /Agua 500 ml/ }))
     await userEvent.click(dialog.getByRole('button', { name: /^Cobrar/ }))
-    await expect(dialog.getByRole('button', { name: /Cobrando/ })).toBeInTheDocument()
+    // En vuelo: el deslizable dice "Procesando…" (no el tilde de hecho) hasta saber si salió.
+    await expect(dialog.getByRole('button', { name: /Procesando/ })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
 
     await userEvent.keyboard('{Escape}')
     await expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -280,6 +285,78 @@ export const NoSeCierraConLaVentaEnVuelo: Story = {
   },
 }
 let rejectInFlight: ((err: Error) => void) | undefined
+
+let sends = 0
+/** Se corta la red y al reintento lo rechazan sin mirar la clave. */
+const cutThenRejected = fn(async (): Promise<SellTicketActionResult> => {
+  sends += 1
+  if (sends === 1) throw new Error('Failed to fetch')
+  return rejectUncheckedKey(
+    'Demasiadas operaciones en poco tiempo. Esperá unos segundos e intentá de nuevo.',
+  )
+})
+
+async function sellUntilRejected(canvasElement: HTMLElement) {
+  const dialog = await openDialog(canvasElement)
+  await userEvent.click(catalog(dialog).getByRole('button', { name: /Agua 500 ml/ }))
+  await userEvent.click(dialog.getByRole('button', { name: /^Cobrar/ }))
+  await userEvent.click(await dialog.findByRole('button', { name: /^Reintentar cobro/ }))
+  const discard = await dialog.findByRole('button', { name: 'Descartar' })
+  await waitFor(() => expect(discard).toBeVisible())
+  await waitFor(() => expect(discard).toBeEnabled())
+  return { dialog, discard }
+}
+
+/**
+ * El reintento rechazado: el modal sigue sin poder cerrarse y la salida es
+ * "Descartar", que tiene que quedar a la vista también en el celu.
+ */
+export const ReintentoRechazadoOfreceDescartar: Story = {
+  beforeEach: () => {
+    sends = 0
+  },
+  args: { sellTicketAction: cutThenRejected },
+  play: async ({ canvasElement }) => {
+    const { dialog } = await sellUntilRejected(canvasElement)
+    await userEvent.keyboard('{Escape}')
+    await expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await expect(dialog.getByRole('button', { name: /^Reintentar cobro/ })).toBeVisible()
+  },
+}
+
+/**
+ * "Descartar" cierra la venta. Al reabrir se vuelve a pedir el catálogo (el stock
+ * pudo haber cambiado) y el modal se puede cerrar, aun si esa carga falla.
+ */
+export const DescartarCierraYPideElCatalogoDeNuevo: Story = {
+  beforeEach: () => {
+    sends = 0
+  },
+  args: {
+    sellTicketAction: cutThenRejected,
+    loadCatalogAction: (() => {
+      let calls = 0
+      return fn(async (): Promise<VenderCatalogActionResult> => {
+        calls += 1
+        return calls % 2 === 1
+          ? { success: true, products: PRODUCTS, topProductIds: [QUILMES.id, AGUA.id] }
+          : { success: false, error: 'No se pudieron cargar los productos.' }
+      })
+    })(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const { discard } = await sellUntilRejected(canvasElement)
+    await userEvent.click(discard)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Abrir venta' }))
+    const reopened = within(await screen.findByRole('dialog', { name: 'Vender' }))
+    await reopened.findByText('No se pudieron cargar los productos.')
+    await expect(args.loadCatalogAction).toHaveBeenCalledTimes(2)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  },
+}
 
 /** Tocar el fondo nunca cierra: un toque de más no puede borrar una venta armada. */
 export const TocarAfueraNoCierra: Story = {

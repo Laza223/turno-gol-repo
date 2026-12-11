@@ -354,25 +354,25 @@ describe('StoryShareDialog', () => {
       renderDialog()
       await screen.findByText('No quedan turnos libres.')
 
-      fireEvent.click(screen.getByRole('button', { name: /Copiar link/ }))
+      // El link se ve adentro y "Copiar" va al final (rediseño de botones 2026-12-03).
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar' }))
 
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
       expect(writeText.mock.calls[0][0]).toMatch(/^https?:\/\/.+\/m10$/)
-      expect(await screen.findByText('Link copiado')).toBeTruthy()
+      expect(await screen.findByRole('button', { name: 'Copiado' })).toBeTruthy()
       expect(trackAction).toHaveBeenCalledWith({ method: 'link', daysAhead: 0 })
     })
 
-    it('si el portapapeles no está, muestra el link para copiarlo a mano', async () => {
-      // happy-dom 21 ya no define `window.prompt`: no hay nada que espiar.
-      const prompt = vi.fn<(message?: string, defaultValue?: string) => string | null>(() => null)
-      vi.stubGlobal('prompt', prompt)
+    it('si el portapapeles no está, el link queda a la vista para copiarlo a mano', async () => {
+      setNavigator({ clipboard: undefined })
       renderDialog()
       await screen.findByRole('img')
+      // El link siempre se ve, sin tocar nada.
+      expect(screen.getByText(/\/m10$/)).toBeTruthy()
 
-      fireEvent.click(screen.getByRole('button', { name: /Copiar link/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar' }))
 
-      await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1))
-      expect(prompt.mock.calls[0][1]).toMatch(/\/m10$/)
+      expect(await screen.findByText(/copialo a mano/)).toBeTruthy()
     })
   })
 
@@ -392,5 +392,72 @@ describe('StoryShareDialog', () => {
     await screen.findByRole('img')
     unmount()
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:placa')
+  })
+})
+
+describe('StoryShareDialog — source (demo en memoria)', () => {
+  function sourceWith(times: string[]) {
+    return {
+      tenant: { name: 'Complejo Demo', slug: 'm10', allowOnlineBooking: true },
+      day: vi.fn((date: string) => ({
+        date,
+        courts: [
+          {
+            id: 'c1',
+            name: 'Cancha 1',
+            surfaceType: 'synthetic_grass',
+            isCovered: false,
+            hasLighting: true,
+            format: 5,
+            slots: times.map((time) => ({
+              time,
+              duration: 60,
+              status: 'free' as const,
+              price: 100,
+            })),
+          },
+        ],
+      })),
+    }
+  }
+
+  it('no pide nada a la red, dibuja la placa en el DOM y no ofrece compartir ni descargar', () => {
+    const source = sourceWith(['20:00', '21:00', '22:00'])
+    const { container } = render(
+      <StoryShareDialog slug="m10" bookingAdvanceDays={6} onClose={onClose} source={source} />,
+    )
+    expect(source.day).toHaveBeenCalledWith('2026-09-29')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(availabilityMock).not.toHaveBeenCalled()
+    // Los horarios para elegir salen de la fuente.
+    expect(screen.getByRole('button', { name: '20:00' }).getAttribute('aria-pressed')).toBe('true')
+    // La placa, con el nombre del complejo y su link.
+    const text = container.ownerDocument.body.textContent ?? ''
+    expect(text).toMatch(/complejo demo/i)
+    expect(text).toContain('/m10')
+    expect(screen.queryByText('Armando la imagen...')).toBeNull()
+    expect(screen.queryByRole('button', { name: /compartir imagen/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /descargar/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^copiar/i })).toBeNull()
+  })
+
+  it('sin horas libres muestra el motivo, sin red', () => {
+    render(
+      <StoryShareDialog
+        slug="m10"
+        bookingAdvanceDays={6}
+        onClose={onClose}
+        source={sourceWith([])}
+      />,
+    )
+    expect(screen.getByText('El complejo está cerrado ese día.')).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('por defecto (sin source) pide la placa a la red y ofrece descargarla', async () => {
+    renderDialog()
+    await screen.findByRole('img')
+    expect(fetchMock).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /descargar imagen/i })).toBeTruthy()
   })
 })

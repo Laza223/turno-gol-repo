@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
 import Reveal from '@/components/site/Reveal'
 import { buttonVariants } from '@/components/ui/button'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
@@ -35,7 +35,7 @@ export function EliminarCuentaView({
       <div className="pa-col rv-stack gap-3.5">
         <header className="rv-rise grid justify-items-start gap-1.5">
           <Link href="/configuracion" className={cn(PORTAL_LINK, 'rv-back')}>
-            <ArrowLeft aria-hidden />
+            <ArrowLeftIcon aria-hidden />
             Volver a Mi cuenta
           </Link>
           <h1 className="rv-h1">Eliminar mi cuenta</h1>
@@ -65,6 +65,10 @@ export function EliminarCuentaView({
             <li>
               <span className="text-portal-ink">Quedan</span> tus reservas y tus pagos, en el
               registro de cada complejo, sin tu nombre.
+            </li>
+            <li>
+              Tus turnos fijos no se cancelan solos: quedan en la grilla como «Jugador eliminado».
+              Si no vas a seguir, avisale al complejo antes.
             </li>
           </ul>
           <p className="rv-small">Lo hacemos según la Ley 25.326 (derecho de supresión).</p>

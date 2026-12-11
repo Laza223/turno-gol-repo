@@ -1345,7 +1345,6 @@ describe('createManualBooking — type=block', () => {
           timeEnd: '22:00',
           type: 'block',
           staffUserId: staff.id,
-          notesInternal: 'Mantenimiento',
         },
         tx,
       ),

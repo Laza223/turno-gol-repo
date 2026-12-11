@@ -2,12 +2,12 @@
 
 import { startTransition, useState, useTransition } from 'react'
 import { unstable_rethrow } from 'next/navigation'
+import { UserMinusIcon, XIcon } from '@phosphor-icons/react/ssr'
+import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { Button } from '@/components/ui/button'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
-import { cn } from '@/lib/utils'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { ActionResult } from '@/shared/types/action-result'
-import { RIVAL_GHOST } from '../../rival-classes'
 
 /** Firmas de las Server Actions (por prop, no por import: ver convenciones-stack). */
 type DecideAction = (participantId: string, decision: 'accept' | 'decline') => Promise<ActionResult>
@@ -44,32 +44,36 @@ export function RequestRowActions({
     })
   }
 
+  const noLabel = running === 'decline' ? 'Un momento…' : 'Esta vez no'
   return (
     <>
-      {canAccept && (
+      {/* Sí o no (rediseño de botones 2026-12-02, 4B): dos píldoras mitad y mitad; "Aceptar" va
+          verde y sin ícono (Lazar, 2026-12-03). Sin lugar, queda solo "Esta vez no". */}
+      {canAccept ? (
+        <DecisionButtons
+          className="w-full sm:w-80"
+          no={{ label: noLabel, onClick: () => decide('decline'), disabled: pending }}
+          yes={{
+            label: 'Aceptar',
+            onClick: () => decide('accept'),
+            disabled: pending,
+            pending: running === 'accept',
+            pendingLabel: 'Aceptando…',
+            icon: null,
+          }}
+        />
+      ) : (
         <Button
           type="button"
-          variant="pill-link"
-          size="pill-sm"
+          variant="secondary"
           disabled={pending}
-          aria-busy={running === 'accept'}
-          onClick={() => decide('accept')}
-          className={cn(RIVAL_GHOST, running === 'accept' && 'disabled:opacity-100')}
+          aria-busy={running === 'decline'}
+          onClick={() => decide('decline')}
         >
-          {running === 'accept' ? 'Aceptando…' : 'Aceptar'}
+          <XIcon aria-hidden />
+          {noLabel}
         </Button>
       )}
-      <Button
-        type="button"
-        variant="pill-link"
-        size="pill-sm"
-        disabled={pending}
-        aria-busy={running === 'decline'}
-        onClick={() => decide('decline')}
-        className={cn(RIVAL_GHOST, running === 'decline' && 'disabled:opacity-100')}
-      >
-        {running === 'decline' ? 'Un momento…' : 'Esta vez no'}
-      </Button>
       {error && (
         <p role="alert" className="rv-err w-full">
           {error}
@@ -92,14 +96,14 @@ export function RemoveRowAction({
   const [open, setOpen] = useState(false)
   return (
     <>
+      {/* Peligroso, solo abre la confirmación: contorno rojo con ícono (rediseño 2026-12-02, 5B). */}
       <Button
         type="button"
-        variant="pill-link"
-        size="pill-sm"
+        variant="destructive"
         onClick={() => setOpen(true)}
-        className={RIVAL_GHOST}
         aria-label={`Sacar a ${name}`}
       >
+        <UserMinusIcon aria-hidden />
         Sacar
       </Button>
       <GlassConfirmSheet

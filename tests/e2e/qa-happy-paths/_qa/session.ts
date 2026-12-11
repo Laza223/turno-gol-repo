@@ -1,6 +1,5 @@
 import type { Browser, BrowserContext } from '@playwright/test'
 import { buildStorageState } from '../../_helpers/auth-state'
-import { markPushPromptSeen } from '../../_helpers/push-prompt'
 
 /**
  * Session minting for QA specs. Reuses the exact cookie-mint the E2E harness uses
@@ -22,14 +21,6 @@ export async function newAuthedContext(browser: Browser, email: string): Promise
   const context = await browser.newContext()
   await context.addCookies(state.cookies)
   return context
-}
-
-/**
- * Suprime el modal propio del permiso de push (decisión 2026-11-16): lo marca como
- * visto antes de que corran los scripts de página, para que no tape los clicks. Llamalo tras browser.newContext(), antes del goto.
- */
-export async function suppressPushPrompt(context: BrowserContext): Promise<void> {
-  await context.addInitScript(markPushPromptSeen)
 }
 
 export const QA_EMAILS = {

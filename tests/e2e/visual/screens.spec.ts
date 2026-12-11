@@ -16,7 +16,6 @@ import {
   expect,
   assertDevOverlayHookExists,
   waitForHeaderSlot,
-  suppressPushBanner,
   waitForPlayerSession,
   ADMIN_STORAGE_STATE,
   PLAYER_STORAGE_STATE,
@@ -32,7 +31,6 @@ import {
 
 test.describe('visual — público', () => {
   test('login @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     await page.goto('/login')
     // El canario perfecto: cero datos, cero fechas, cero auth. Si se rompe un
     // token de diseño, una fuente de next/font o el CSS base, esta foto lo grita
@@ -45,7 +43,6 @@ test.describe('visual — público', () => {
   })
 
   test('landing @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     // viewport-only (el default de toHaveScreenshot): la landing es larguísima y
@@ -60,7 +57,6 @@ test.describe('visual — público', () => {
   })
 
   test('ficha pública del complejo @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     // Mañana, no hoy: hoy puede no tener horas (ya pasaron) y eso cambia la altura de la reserva y
     // dónde cae el resto de la ficha. Mañana nunca tiene horas pasadas (como TG-HP-003).
     await page.goto(`/${VISUAL_TENANT_SLUG}?date=${tomorrowDateIsoArt()}`)
@@ -102,7 +98,6 @@ test.describe('visual — jugador', () => {
     // La reserva `…0903` del seed: confirmada, con seña pagada, en un día FIJO (`VISUAL_DATE`) —
     // el resumen y el mensaje al grupo salen de la fila, no del reloj. Del jugador `…0020`, el
     // mismo de `player.json`.
-    await suppressPushBanner(page)
     await page.goto(`/reserva/${VISUAL_PLAYER_BOOKING_ID}/exito`)
     await expect(page.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeVisible()
     await waitForPlayerSession(page)
@@ -118,7 +113,6 @@ test.describe('visual — admin', () => {
   })
 
   test('grilla del día @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     // Congela el reloj del BROWSER: afecta useArtNow, que sí
     // lee Date.now() en el cliente. NO afecta lo que renderiza el servidor —
     // para eso está VISUAL_DATE en la URL.
@@ -137,7 +131,6 @@ test.describe('visual — admin', () => {
   })
 
   test('canchas @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     // '/canchas' es un redirect permanente a '/canchas' (ver su
     // page.tsx) — navegar directo a la URL canónica, igual que
     // canchas-crud.spec.ts. Ir por el redirect hace que este sea el PRIMER
@@ -147,23 +140,28 @@ test.describe('visual — admin', () => {
     // corrida — ver 'settings de reservas @visual' más abajo, mismo síntoma).
     await page.goto('/canchas')
     await expect(page.getByText('Cancha E2E 1', { exact: true })).toBeVisible()
+    // "Nueva cancha" va en la barra (encabezados, 2026-12-06) y llega por portal recién con la
+    // hidratación: misma carrera que waitForHeaderSlot.
+    await expect(page.getByRole('button', { name: 'Nueva cancha' })).toBeVisible({
+      timeout: 15_000,
+    })
     // Shell de lista del admin: si se rompe, se rompen también /staff,
     // /jugadores y /abonados.
     await expect(page).toHaveScreenshot('admin-canchas.png')
   })
 
   test('settings de reservas @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     await page.goto('/settings/reservas')
     // Portada de Ajustes (2026-09-25): las pestañas se reemplazaron por
-    // `SettingsHeader`, una barra "‹ Ajustes" que llega por portal recién con
-    // la hidratación (ver waitForHeaderSlot, misma carrera) — por MASTER §6.8
+    // `SettingsHeader`, una barra "‹ Ajustes / Reservas y seña" que llega por portal
+    // recién con la hidratación (ver waitForHeaderSlot, misma carrera) — por MASTER §6.8
     // la sección no abre un `<h1>` visible propio, así que el título real de
-    // la página queda sr-only.
+    // la página queda sr-only. El "‹ Ajustes" se busca en la barra: el menú lateral
+    // tiene otro link "Ajustes".
     await expect(page.getByRole('heading', { name: 'Reservas y seña' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Ajustes' })).toBeVisible({
-      timeout: 15_000,
-    })
+    await expect(
+      page.locator('#admin-header-slot').getByRole('link', { name: 'Ajustes' }),
+    ).toBeVisible({ timeout: 15_000 })
     // Formulario denso (switches, inputs numéricos, help text, botón sticky):
     // representa a todos los formularios del producto.
     await expect(page).toHaveScreenshot('admin-settings-reservas.png', {

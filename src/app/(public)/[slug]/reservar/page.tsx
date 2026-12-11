@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { cookies, headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound, redirect, RedirectType } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
 import { buildMetadata } from '@/lib/seo/metadata'
@@ -20,6 +20,7 @@ import { canTakeOnlineBookings } from '@/modules/tenants/tenant.lifecycle'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
 import { endLabelFromMins } from '@/shared/time/operating-day'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { getPlayerLastName, needsPlayerName } from '@/modules/players/player-name'
 import { withPlayerContext } from '@/shared/db/client'
 import { getActiveBanReason } from '@/modules/bans/ban.service'
 import { BOOKING_INTENT_COOKIE_NAME, checkBookingIntent } from '@/shared/security/booking-intent'
@@ -201,9 +202,17 @@ export default async function ReservarPage(props: Props) {
   // (otro email, vencido, otro turno), la pantalla es la normal con el botón: degradar, nunca romper.
   // La razón se registra solo si VINO un vínculo, no en cada visita. Un vínculo que no valió (y sin
   // seña) deja una línea que pide tocar el botón: la promesa de "queda confirmada" no se cumplió.
+  // Sin apellido (entró con mail y el nombre salía del correo): primero carga su nombre, así que la
+  // reserva no se confirma sola aunque el vínculo valga. El servidor lo exige igual.
+  const askName = player ? needsPlayerName(await getPlayerLastName(player.playerId)) : false
+
   let autoConfirmToken: string | undefined
   let intentDegraded = false
-  if (intent) {
+  // La razón 'name' solo cuando el vínculo habría confirmado (válido y sin seña): si no valía o hay
+  // seña, esa es la razón real y se registra como siempre.
+  if (intent?.ok && depositAmount === 0 && askName) {
+    track.funnel('checkout.intent_degraded', { tenantId: tenant.id, reason: 'name' })
+  } else if (intent) {
     if (!intent.ok) {
       track.funnel('checkout.intent_degraded', { tenantId: tenant.id, reason: intent.reason })
       intentDegraded = depositAmount === 0
@@ -234,7 +243,7 @@ export default async function ReservarPage(props: Props) {
   return (
     <ReservaShell className="rv-stack">
       <Link transitionTypes={['nav-back']} href={turnHref} className={cn(PORTAL_LINK, 'rv-back')}>
-        <ArrowLeft aria-hidden />
+        <ArrowLeftIcon aria-hidden />
         Volver
       </Link>
       <h1 className="rv-h2">Confirmá tu reserva</h1>
@@ -280,6 +289,7 @@ export default async function ReservarPage(props: Props) {
         isPlayer={isPlayer}
         autoConfirmToken={autoConfirmToken}
         intentDegraded={intentDegraded}
+        askName={askName}
         inAppBrowser={inAppBrowser}
         createAction={createBookingAndCheckout}
         sendLinkAction={sendPlayerMagicLink}

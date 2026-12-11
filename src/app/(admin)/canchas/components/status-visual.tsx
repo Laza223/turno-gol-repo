@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2 } from 'lucide-react'
+import { CheckCircleIcon, ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { StatusBadge, type StatusBadgeVisual } from '@/components/ui/status-badge'
 import type { CourtRow } from '@/modules/courts/court.types'
 
@@ -12,19 +12,19 @@ export type CourtStatusVisual = StatusBadgeVisual
  * botón que cambia entre las dos dice "Pausar" / "Reactivar". */
 const STATUS_VISUALS: Record<CourtStatus, CourtStatusVisual> = {
   online: {
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     label: 'Activa',
     tone: 'success',
   },
   offline: {
     // Ban: mismo ícono que MASTER §2.6 asigna a "Bloqueado / cancha offline".
-    icon: Ban,
+    icon: ProhibitIcon,
     label: 'Pausada',
     tone: 'neutral',
   },
 }
 
-function courtStatusVisual(status: CourtStatus): CourtStatusVisual {
+export function courtStatusVisual(status: CourtStatus): CourtStatusVisual {
   return STATUS_VISUALS[status]
 }
 

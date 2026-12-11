@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
+import { adminSql } from '../helpers/admin-db'
 import { MockGateway } from '@/modules/payments/mp-gateway.mock'
 import {
   createDepositPayment,
@@ -495,15 +496,60 @@ describe('createDepositPayment — pedir el link de nuevo reusa la preferencia v
     const { tenant, bookingId } = await setup('19:00')
     const gateway = new MockGateway()
     const original = gateway.createPreference.bind(gateway)
+    let answerMp!: () => void
+    const mpAnswers = new Promise<void>((resolve) => (answerMp = resolve))
+    let markMpCalled!: () => void
+    const mpCalled = new Promise<void>((resolve) => (markMpCalled = resolve))
     gateway.createPreference = async (input) => {
-      await new Promise((r) => setTimeout(r, 1200))
+      markMpCalled()
+      await mpAnswers // MP lento: no contesta hasta que el test lo suelta
       return original(input)
     }
 
-    const [a, b] = await Promise.all([
+    // Se fuerza el peor orden: otra conexión retiene el lock de la reserva hasta
+    // que LOS DOS pedidos están esperándolo, o sea que ninguno pudo ver la fila
+    // del otro antes de pedir el lock.
+    let releaseLock!: () => void
+    const release = new Promise<void>((resolve) => (releaseLock = resolve))
+    let markLocked!: () => void
+    const locked = new Promise<void>((resolve) => (markLocked = resolve))
+    // Pool aparte: con el de la app, el que retiene y los dos pedidos lo agotan.
+    const admin = adminSql()
+    const holder = admin.begin(async (tx) => {
+      await tx`SELECT 1 FROM bookings WHERE id = ${bookingId} FOR UPDATE`
+      markLocked()
+      await release
+    })
+    await locked
+
+    const both = Promise.all([
       createDepositPayment(bookingId, gateway, tenant.id, 'https://app.test'),
       createDepositPayment(bookingId, gateway, tenant.id, 'https://app.test'),
     ])
+    try {
+      await expect
+        .poll(
+          async () => {
+            const rows = await admin<Array<{ n: number }>>`
+              SELECT count(*)::int AS n FROM pg_stat_activity
+              WHERE datname = current_database()
+                AND wait_event_type = 'Lock' AND query ILIKE '%FROM bookings%FOR UPDATE%'
+            `
+            return rows[0]!.n
+          },
+          { timeout: 5_000 },
+        )
+        .toBe(2)
+    } finally {
+      releaseLock()
+      await holder
+    }
+    await mpCalled
+    // Margen para que el otro pedido tome el lock con la preferencia todavía sin
+    // escribir. Si la máquina va lenta y no llega, el test pasa igual: no da rojo falso.
+    await new Promise((r) => setTimeout(r, 700))
+    answerMp()
+    const [a, b] = await both
 
     expect(b.initPoint).toBe(a.initPoint)
     expect(gateway.preferenceCalls).toHaveLength(1)

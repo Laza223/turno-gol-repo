@@ -3,9 +3,23 @@
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { FIELD_BOX } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PhoneInput } from '@/components/ui/phone-input'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Notice } from '@/components/ui/notice'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { toast } from '@/hooks/use-toast'
 import { priceForRange } from '@/lib/booking/pricing'
@@ -14,7 +28,6 @@ import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtPricingData } from '@/modules/courts/court.types'
 import type { ActionResult } from '@/shared/types/action-result'
 import { durationHours, endTimeOptions } from './create-modal/time-options'
-import { selectClass } from './create-modal/styles'
 
 /**
  * Editar una reserva desde la grilla (D2, 2026-09-15): nombre/teléfono de
@@ -219,145 +232,155 @@ export function BookingEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !isPending && onOpenChange(v)}>
-      <DialogContent className="max-w-lg">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Editar reserva</DialogTitle>
         </DialogHeader>
 
-        {loading && <p className="text-sm text-muted-foreground">Cargando…</p>}
-
-        {!loading && (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {isGuest && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-booking-name">Nombre</Label>
-                  <input
-                    id="edit-booking-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    disabled={isPending}
-                    className={selectClass}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-booking-phone">Teléfono</Label>
-                  <input
-                    id="edit-booking-phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    disabled={isPending}
-                    className={selectClass}
-                  />
-                </div>
-              </div>
-            )}
-
-            {isGuest && isAbonadoSession && (
-              <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
-                Turno fijo. Este nombre vale solo para el {formatDayHeader(booking.date)}. No cambia
-                el contacto del turno fijo.
-              </p>
-            )}
-
-            {canEditDuration && (
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-booking-end">Hasta</Label>
-                <select
-                  id="edit-booking-end"
-                  value={timeEnd}
-                  onChange={(e) => handleEndChange(e.target.value)}
-                  disabled={isPending}
-                  className={selectClass}
-                >
-                  {/* La duración actual siempre es una opción, aunque `endTimeOptions`
-                      no la incluya (el turno ya la ocupa, así que no aparece como
-                      "libre" en su propia lista). */}
-                  {!endOptions.includes(booking.timeEnd) && (
-                    <option value={booking.timeEnd}>
-                      {booking.timeEnd} · {durationHours(booking.timeStart, booking.timeEnd)} h
-                      (actual)
-                    </option>
-                  )}
-                  {endOptions.map((t) => (
-                    <option key={t} value={t}>
-                      {t} · {durationHours(booking.timeStart, t)} h
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label>Precio</Label>
-              <SegmentedControl
-                className="grid grid-cols-2 gap-1.5"
-                aria-label="Precio del turno"
-                value={priceMode}
-                onValueChange={setPriceMode}
-                // Lo elegido con borde y tinte: el verde sólido es de "Guardar cambios".
-                itemClassName={choiceChipClass}
-                options={[
-                  { value: 'priced', label: 'Tiene precio' },
-                  { value: 'free', label: 'Sin costo' },
-                ]}
-              />
-              {priceMode === 'priced' && (
-                <MoneyInput
-                  id="edit-booking-price"
-                  aria-label="Precio del turno"
-                  valueCents={priceCents}
-                  onValueChange={setPriceCents}
-                  minCents={0}
-                  disabled={isPending}
-                />
-              )}
-              {isAbonadoSession && (
-                <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
-                  Turno fijo. Este precio vale solo para el {formatDayHeader(booking.date)}. Las
-                  otras semanas siguen con el precio de siempre.
-                </p>
-              )}
-              {isAbonadoSession && (
-                <Link
-                  href="/abonados"
-                  className="inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  Cambiar todas las fechas
-                </Link>
-              )}
-            </div>
-
-            {error && (
-              <p role="alert" className="text-xs text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                disabled={isPending}
-                className="h-11 rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60 md:h-10"
-              >
-                Volver
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:h-10"
-              >
-                {isPending ? 'Guardando…' : 'Guardar cambios'}
-              </button>
-            </div>
-          </form>
+        {loading && (
+          <DialogBody>
+            <p className="text-sm text-muted-foreground">Cargando…</p>
+          </DialogBody>
         )}
 
-        {!loading && detailError && !detail && (
-          <p role="alert" className="text-xs text-red-700 dark:text-red-300">
-            {detailError}
-          </p>
+        {!loading && (
+          // El form abarca el cuerpo y el pie del molde: "Guardar cambios" es su submit.
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <DialogBody>
+              {isGuest && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-booking-name">Nombre</Label>
+                    <Input
+                      id="edit-booking-name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={isPending}
+                      maxLength={120}
+                      autoCapitalize="words"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-booking-phone">Teléfono</Label>
+                    <PhoneInput
+                      id="edit-booking-phone"
+                      name=""
+                      value={phone}
+                      onChange={setPhone}
+                      disabled={isPending}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {isGuest && isAbonadoSession && (
+                <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+                  Turno fijo. Este nombre vale solo para el {formatDayHeader(booking.date)}. No
+                  cambia el contacto del turno fijo.
+                </p>
+              )}
+
+              {canEditDuration && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-booking-end">Hasta</Label>
+                  <SelectMenu
+                    id="edit-booking-end"
+                    value={timeEnd}
+                    onChange={handleEndChange}
+                    disabled={isPending}
+                    className={FIELD_BOX}
+                    options={[
+                      // La duración actual siempre es una opción, aunque `endTimeOptions`
+                      // no la incluya (el turno ya la ocupa, así que no aparece como
+                      // "libre" en su propia lista).
+                      ...(endOptions.includes(booking.timeEnd)
+                        ? []
+                        : [
+                            {
+                              value: booking.timeEnd,
+                              label: `${booking.timeEnd} · ${durationHours(booking.timeStart, booking.timeEnd)} h (actual)`,
+                            },
+                          ]),
+                      ...endOptions.map((t) => ({
+                        value: t,
+                        label: `${t} · ${durationHours(booking.timeStart, t)} h`,
+                      })),
+                    ]}
+                  />
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label>Precio</Label>
+                <SegmentedControl
+                  className="grid grid-cols-2 gap-1.5"
+                  aria-label="Precio del turno"
+                  value={priceMode}
+                  onValueChange={setPriceMode}
+                  // Lo elegido con borde y tinte: el verde sólido es de "Guardar cambios".
+                  itemClassName={choiceChipClass}
+                  options={[
+                    { value: 'priced', label: 'Tiene precio' },
+                    { value: 'free', label: 'Sin costo' },
+                  ]}
+                />
+                {priceMode === 'priced' && (
+                  <MoneyInput
+                    id="edit-booking-price"
+                    aria-label="Precio del turno"
+                    valueCents={priceCents}
+                    onValueChange={setPriceCents}
+                    minCents={0}
+                    disabled={isPending}
+                  />
+                )}
+                {isAbonadoSession && (
+                  <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+                    Turno fijo. Este precio vale solo para el {formatDayHeader(booking.date)}. Las
+                    otras semanas siguen con el precio de siempre.
+                  </p>
+                )}
+                {isAbonadoSession && (
+                  <Link
+                    href="/abonados"
+                    className={buttonVariants({
+                      variant: 'link',
+                      size: 'sm',
+                      className: 'flex w-fit',
+                    })}
+                  >
+                    Cambiar todas las fechas
+                    <ArrowRightIcon aria-hidden />
+                  </Link>
+                )}
+              </div>
+            </DialogBody>
+
+            <DialogFooter>
+              {!detail && detailError && <Notice tone="error">{detailError}</Notice>}
+              {error && <Notice tone="error">{error}</Notice>}
+
+              {/* Sí o no mitad y mitad (rediseño de botones 2026-12-03), con el submit del form: por eso
+                no usa `DecisionButtons`, que es de botones sueltos. */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => onOpenChange(false)}
+                  disabled={isPending}
+                >
+                  <ArrowLeftIcon aria-hidden />
+                  Volver
+                </Button>
+                <Button type="submit" disabled={isPending} aria-busy={isPending || undefined}>
+                  <span className="contents">
+                    <CheckIcon aria-hidden className="size-4.5 shrink-0" />
+                  </span>
+                  {isPending ? 'Guardando…' : 'Guardar cambios'}
+                </Button>
+              </div>
+            </DialogFooter>
+          </form>
         )}
       </DialogContent>
     </Dialog>

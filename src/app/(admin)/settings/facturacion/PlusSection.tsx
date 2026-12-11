@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CreditCardIcon, ProhibitInsetIcon } from '@phosphor-icons/react/ssr'
 import { formatArs } from '@/lib/format'
 import { formatArtDate } from '@/shared/time/art-date'
+import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
@@ -44,24 +46,18 @@ function formatDayMonth(iso: string): string {
  */
 export function PlusSection({ plus, periodEnd, disableAction, payAction }: Props) {
   const router = useRouter()
-  const [isPending, startTransition] = useTransition()
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [payError, setPayError] = useState<string | null>(null)
 
   const quote = plus.quote
   const ending = !plus.enabled && !quote && plus.accessUntil !== null
   if (!quote && !plus.enabled && !ending) return null
 
-  function pay() {
-    setPayError(null)
-    startTransition(async () => {
-      const res = await payAction()
-      if (res.success) {
-        window.location.assign(res.checkoutUrl)
-        return
-      }
-      startTransition(() => setPayError(res.error))
-    })
+  /** Pagar mueve plata: se desliza (rediseño de botones 2026-12-03); el error queda debajo. */
+  async function pay() {
+    const res = await payAction()
+    if (!res.success) return { success: false as const, error: res.error }
+    window.location.assign(res.checkoutUrl)
+    return true
   }
 
   async function onConfirmDisable() {
@@ -84,17 +80,16 @@ export function PlusSection({ plus, periodEnd, disableAction, payAction }: Props
             Para sumarlo a tu plan anual, pagá los {quote.months}{' '}
             {quote.months === 1 ? 'mes' : 'meses'} que faltan: {formatArs(quote.amountCents)}.
           </p>
-          <Button type="button" className="mt-4" disabled={isPending} onClick={pay}>
-            {isPending ? 'Abriendo el pago…' : `Pagar ${formatArs(quote.amountCents)}`}
-          </Button>
+          <SlideToConfirm
+            className="mt-4 max-w-sm"
+            label={`Pagar ${formatArs(quote.amountCents)}`}
+            detail="Te lleva a Mercado Pago"
+            icon={<CreditCardIcon aria-hidden />}
+            onConfirm={pay}
+          />
           <p className="mt-2 text-xs text-muted-foreground">
             Cuando se acredite el pago, el Asistente se activa solo.
           </p>
-          {payError && (
-            <p role="alert" className="mt-3 text-sm font-medium text-red-700 dark:text-red-400">
-              {payError}
-            </p>
-          )}
         </>
       ) : ending && plus.accessUntil ? (
         <p className="text-sm text-muted-foreground">
@@ -107,11 +102,11 @@ export function PlusSection({ plus, periodEnd, disableAction, payAction }: Props
           </p>
           <Button
             type="button"
-            variant="outline"
-            className="mt-3 min-h-11"
-            disabled={isPending}
+            variant="destructive"
+            className="mt-3"
             onClick={() => setConfirmOpen(true)}
           >
+            <ProhibitInsetIcon aria-hidden />
             Dar de baja el Asistente
           </Button>
           <ConfirmDialog

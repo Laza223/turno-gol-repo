@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import { ArrowDownRightIcon, ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
+import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { TenantMetrics } from '@/modules/metrics/metrics.service'
 import type { SystemStatus } from '@/app/api/admin/system-status/route'
@@ -51,13 +52,13 @@ function NoShow({ metrics }: { metrics: TenantMetrics }) {
         {trend.kind === 'flat' && 'Igual que los 30 días anteriores.'}
         {trend.kind === 'up' && (
           <span className="inline-flex items-center gap-0.5 font-medium text-red-700 dark:text-red-300">
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />+{pts(trend.deltaPts)} puntos
-            vs. los 30 días anteriores
+            <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />+{pts(trend.deltaPts)}{' '}
+            puntos vs. los 30 días anteriores
           </span>
         )}
         {trend.kind === 'down' && (
           <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700 dark:text-emerald-400">
-            <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />−{pts(trend.deltaPts)}{' '}
+            <ArrowDownRightIcon className="h-3.5 w-3.5" aria-hidden="true" />−{pts(trend.deltaPts)}{' '}
             puntos vs. los 30 días anteriores
           </span>
         )}
@@ -106,11 +107,7 @@ function Recent({ metrics, staleError }: { metrics: TenantMetrics; staleError: s
       <h2 id="ultimos-30" className="text-sm font-semibold text-foreground">
         Últimos 30 días
       </h2>
-      {staleError && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-          {staleError} Estás viendo datos anteriores.
-        </p>
-      )}
+      {staleError && <Notice tone="warning">{staleError} Estás viendo datos anteriores.</Notice>}
       {metrics.topSlots.length > 0 && (
         <div>
           <h3 className="mb-2 text-xs font-medium text-muted-foreground">Horarios más pedidos</h3>
@@ -271,14 +268,7 @@ export default function MetricsDashboard({
     if (metrics) {
       recent = <Recent metrics={metrics} staleError={error} />
     } else if (error) {
-      recent = (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
-        >
-          {error}
-        </div>
-      )
+      recent = <Notice tone="error">{error}</Notice>
     } else {
       recent = <RecentSkeleton />
     }

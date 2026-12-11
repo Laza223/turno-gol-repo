@@ -7,7 +7,6 @@ import {
   E2E_TENANT_ID,
   E2E_COURT_ID,
 } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 import { openCreateModal } from '../../_helpers/grid'
 
 /**
@@ -30,7 +29,6 @@ test.describe('TG-HP-208 — Reserva manual desde grilla (de palabra)', () => {
     let bookingId: string | null = null
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

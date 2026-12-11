@@ -26,6 +26,21 @@ export function formatArs(cents: number): string {
   return arsFormatter.format(Math.round(cents) / 100)
 }
 
+const compactFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
+
+/**
+ * Monto corto para una tarjeta angosta de la grilla en el celular: `$38k`,
+ * `$1,2M`, `$900`. Redondea, así que nunca va donde se cobra o se suma: ahí
+ * va {@link formatArs}.
+ */
+export function formatArsCompact(cents: number): string {
+  const pesos = Math.round(cents / 100)
+  const abs = Math.abs(pesos)
+  if (abs >= 1_000_000) return `$${compactFormatter.format(pesos / 1_000_000)}M`
+  if (abs >= 1_000) return `$${compactFormatter.format(pesos / 1_000)}k`
+  return `$${pesos}`
+}
+
 const pctFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 
 /**

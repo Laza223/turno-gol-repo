@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy, Share2 } from 'lucide-react'
+import { CheckIcon, CopyIcon, ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,7 +68,7 @@ export default function ShareButton({
             className,
           )}
         >
-          <Share2
+          <ShareNetworkIcon
             className="h-4 w-4 transition-transform duration-200 group-hover:scale-110"
             aria-hidden
           />
@@ -78,9 +78,9 @@ export default function ShareButton({
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={copyLink} className="cursor-pointer gap-2">
           {copied ? (
-            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            <CheckIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
           ) : (
-            <Copy className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <CopyIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
           )}
           {copied ? 'Copiado' : 'Copiar link'}
         </DropdownMenuItem>

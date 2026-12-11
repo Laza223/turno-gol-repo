@@ -17,7 +17,16 @@ export function artTodayStr(): string {
  * answer "is this slot already past?" with the SAME clock the grid uses.
  */
 export function artNowParts(): { date: string; time: string } {
-  const d = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
+  return artPartsAt(Date.now())
+}
+
+/**
+ * `{ date: 'YYYY-MM-DD', time: 'HH:MM' }` in ART for a given instant (epoch ms).
+ * Same math as `artNowParts`, with the clock passed in so pure code (and the
+ * in-memory demo) can answer "what time is it in ART" without reading `Date.now()`.
+ */
+export function artPartsAt(ms: number): { date: string; time: string } {
+  const d = new Date(ms - 3 * 60 * 60 * 1000).toISOString()
   return { date: d.slice(0, 10), time: d.slice(11, 16) }
 }
 
@@ -29,4 +38,22 @@ export function addDays(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Primer día desde `from` (incluido) que cumple `isAllowed`, buscando hasta `limit` días hacia
+ * adelante; `null` si ninguno. Lo usa el botón "Hoy" de un selector de fecha con mínimo, máximo o
+ * un día de la semana fijo.
+ */
+export function firstAllowedDay(
+  from: string,
+  isAllowed: (date: string) => boolean,
+  limit = 400,
+): string | null {
+  let date = from
+  for (let i = 0; i < limit; i++) {
+    if (isAllowed(date)) return date
+    date = addDays(date, 1)
+  }
+  return null
 }

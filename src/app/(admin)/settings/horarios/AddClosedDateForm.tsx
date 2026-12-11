@@ -2,9 +2,10 @@
 
 import { useActionState, useState } from 'react'
 import DatePicker from '@/components/ui/date-picker'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/ui/form-field'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { HorariosActionResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 const INITIAL: HorariosActionResult = { success: true }
 
@@ -23,7 +24,7 @@ export function AddClosedDateForm({
   action: AddClosedDateAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Día agregado.')
   const [date, setDate] = useState('')
 
   const [lastState, setLastState] = useState(state)
@@ -33,10 +34,16 @@ export function AddClosedDateForm({
   }
 
   return (
-    <form action={formAction} onSubmit={() => setDidSubmit(true)} className="space-y-2">
-      <div className="flex items-end gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="closedDate">Agregar día cerrado</Label>
+    <form action={formAction} className="space-y-2">
+      {/* "Agregar" en su renglón, verde y sin ícono (rediseño de botones, Lazar 2026-12-03): al
+          lado de la fecha quedaba apretado. */}
+      <div className="flex flex-col items-start gap-3">
+        {/* El error es de la fecha: va debajo del campo (formularios, 2026-12-04). */}
+        <FormField
+          label="Agregar día cerrado"
+          htmlFor="closedDate"
+          error={state.success ? undefined : state.error}
+        >
           <DatePicker
             id="closedDate"
             value={date}
@@ -44,24 +51,14 @@ export function AddClosedDateForm({
             min={minDate}
             placeholder="Elegí una fecha"
             className="w-56"
+            aria-invalid={state.success ? undefined : true}
+            aria-describedby={state.success ? undefined : 'closedDate-error'}
           />
           <input type="hidden" name="date" value={date} />
-        </div>
-        <SubmitButton variant="outline" pendingLabel="Agregando…" disabled={!date}>
+        </FormField>
+        <SubmitButton pendingLabel="Agregando…" disabled={!date}>
           Agregar
         </SubmitButton>
-      </div>
-      <div aria-live="polite" className="min-h-5">
-        {!state.success && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {state.error}
-          </p>
-        )}
-        {didSubmit && state.success && (
-          <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-            Día agregado.
-          </p>
-        )}
       </div>
     </form>
   )

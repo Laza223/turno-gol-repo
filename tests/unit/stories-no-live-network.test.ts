@@ -40,9 +40,6 @@ const ALLOWLIST: Record<string, string> = {
   'src/components/ui/image-uploader.stories.tsx':
     'http://www.w3.org/2000/svg es el namespace del <svg> del placeholder, no una URL ' +
     'que se fetchea.',
-  'src/components/admin/PushNotificationManager.stories.tsx':
-    'https://fcm.googleapis.com/fake/abc123 es un string fijo dentro del `pushManager.' +
-    'getSubscription()` stubeado (stubPushApis) — vive en memoria, no se fetchea.',
   'src/app/onboarding/listo/ShareActions.stories.tsx':
     'El link de wa.me se deja INERTE a propósito (comentario en el archivo): la story ' +
     'solo lee el atributo href, nunca lo clickea.',

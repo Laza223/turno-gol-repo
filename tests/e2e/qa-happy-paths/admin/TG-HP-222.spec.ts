@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures'
 import { writeEvidence, runSql, jsonParam } from '../_qa/evidence'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * TG-HP-222 — Settings reservas `/settings/reservas`: activar/desactivar seña
@@ -29,7 +28,6 @@ test.describe('TG-HP-222 — Settings reservas: seña + reservas online + antici
     if (!originalSettings) throw new Error('No se pudo leer tenants.settings antes del test')
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()
@@ -69,7 +67,10 @@ test.describe('TG-HP-222 — Settings reservas: seña + reservas online + antici
         await page.getByRole('button', { name: '24 hs' }).click()
 
         await page.getByRole('button', { name: 'Guardar cambios' }).click()
-        await expect(page.getByText('Cambios guardados.')).toBeVisible({ timeout: 10_000 })
+        // exact: el anuncio de Radix ("Notification Cambios guardados.") también lo contiene (es un toast).
+        await expect(page.getByText('Cambios guardados.', { exact: true })).toBeVisible({
+          timeout: 10_000,
+        })
 
         // DB layer.
         ;[row] = await runSql<{

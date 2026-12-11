@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import * as RadioGroup from '@radix-ui/react-radio-group'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { formatLabel } from '@/components/public/courtFacets'
 import { capitalizeFirst } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -117,7 +117,7 @@ export function ChipGroup({
         >
           <span className="inline-flex items-center gap-1">
             <RadioGroup.Indicator>
-              <Check className="size-4" aria-hidden />
+              <CheckIcon className="size-4" aria-hidden />
             </RadioGroup.Indicator>
             {o.label}
           </span>

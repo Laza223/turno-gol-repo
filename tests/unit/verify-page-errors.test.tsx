@@ -165,7 +165,7 @@ describe('VerifyView — errores solo de jugador', () => {
 
     // El ícono vive dentro de la insignia que precede al título: de vidrio neutro, no la roja.
     const badge = screen.getByRole('heading', { level: 1 }).previousElementSibling!
-    expect(badge.firstElementChild!.getAttribute('class')).toContain('lucide-info')
+    expect(badge.firstElementChild!.getAttribute('data-icon')).toBe('info')
     expect(badge.className).toContain('rv-badge--neutral')
     expect(badge.className).not.toContain('rv-badge--bad')
   })
@@ -182,7 +182,7 @@ describe('VerifyView — errores solo de jugador', () => {
     // El ícono vive dentro de la insignia que precede al título: la roja.
     const badge = screen.getByRole('heading', { level: 1 }).previousElementSibling!
     expect(badge.className).toContain('rv-badge--bad')
-    expect(badge.firstElementChild!.getAttribute('class')).not.toContain('lucide-info')
+    expect(badge.firstElementChild!.getAttribute('data-icon')).toBeNull()
   })
 
   it.each([

@@ -3,7 +3,7 @@
 import { useFormStatus } from 'react-dom'
 import { useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff } from 'lucide-react'
+import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react/ssr'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import type { LoginState, ResendState } from './actions'
 
@@ -26,9 +26,12 @@ export type ResendConfirmationAction = (
 export function LoginCard({
   loginAction,
   resendAction,
+  next = null,
 }: {
   loginAction: LoginAction
   resendAction: ResendConfirmationAction
+  /** Viene del alta con el mail ya registrado: al entrar se crea el complejo cargado. */
+  next?: string | null
 }) {
   const [state, formAction] = useActionState(loginAction, initial)
   const [show, setShow] = useState(false)
@@ -62,11 +65,14 @@ export function LoginCard({
       <header className="mb-6 space-y-1">
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Iniciá sesión</h1>
         <p className="text-sm text-muted-foreground">
-          Acceso al panel de complejos. Ingresá con tu email y contraseña.
+          {next
+            ? 'Ingresá con tu email y contraseña. Si esa cuenta todavía no tiene complejo, lo creamos con lo que cargaste.'
+            : 'Acceso al panel de complejos. Ingresá con tu email y contraseña.'}
         </p>
       </header>
 
       <form action={formAction} className="space-y-4" noValidate>
+        {next && <input type="hidden" name="next" value={next} />}
         <div className="space-y-1.5">
           <label htmlFor="email" className="text-sm font-medium text-foreground">
             Email
@@ -80,7 +86,7 @@ export function LoginCard({
             placeholder="vos@complejo.com"
             defaultValue={state.status === 'error' ? state.email : undefined}
             aria-invalid={isError ? 'true' : undefined}
-            className="h-11 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
+            className="h-11 w-full rounded-lg border border-input bg-card px-3.5 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
           />
         </div>
 
@@ -108,7 +114,7 @@ export function LoginCard({
               required
               placeholder="••••••••"
               aria-invalid={isError ? 'true' : undefined}
-              className="h-11 w-full rounded-lg border border-border bg-card px-3.5 pr-11 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
+              className="h-11 w-full rounded-lg border border-input bg-card px-3.5 pr-11 text-base md:text-sm text-foreground placeholder:text-muted-foreground shadow-xs transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500 aria-invalid:border-red-500"
             />
             <button
               type="button"
@@ -120,9 +126,9 @@ export function LoginCard({
               className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
             >
               {show ? (
-                <EyeOff className="h-4 w-4" aria-hidden />
+                <EyeSlashIcon className="h-4 w-4" aria-hidden />
               ) : (
-                <Eye className="h-4 w-4" aria-hidden />
+                <EyeIcon className="h-4 w-4" aria-hidden />
               )}
             </button>
           </div>

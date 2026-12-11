@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Gift } from 'lucide-react'
+import { GiftIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -86,7 +86,7 @@ function RewardRow({
   return (
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Gift className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <GiftIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         {reward.referrerTenantId ? (
           <Link href={`/super-admin/tenants/${reward.referrerTenantId}`} className={rowLink}>
             {referrerName}

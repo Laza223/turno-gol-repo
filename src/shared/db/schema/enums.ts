@@ -15,6 +15,11 @@ export const tenantStatusEnum = pgEnum('tenant_status', [
   // Fin del freemium (migr. 118, docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
   // Reemplaza a `free`, que queda declarado hasta que se migren las filas.
   'trial_expired',
+  // Complejo en borrador, armado por TurnoGol antes de la visita (migr. 127,
+  // docs/decisions/2026-11-30-vendedores.md). Sin dueño ni suscripción: no lo
+  // ve nadie de afuera hasta que el dueño lo reclama. No existe en
+  // `subscription_status`.
+  'draft',
 ])
 
 export const subscriptionStatusEnum = pgEnum('subscription_status', [
@@ -227,6 +232,18 @@ export const notificationStatusEnum = pgEnum('notification_status', [
 
 // ─── Audit ──────────────────────────────────────────────────────
 export const auditActorTypeEnum = pgEnum('audit_actor_type', ['staff', 'player', 'system'])
+
+// ─── Motivo de bloqueo manual (migr. 123) ───────────────────────
+// Set CERRADO: sin texto libre sobre personas (Ley 25.326). Los labels en
+// español viven en `src/shared/ban-reasons.ts`.
+export const banReasonEnum = pgEnum('ban_reason', [
+  'no_show',
+  'late_cancel',
+  'unpaid',
+  'misconduct',
+  'property_damage',
+  'other',
+])
 
 // ─── Etiquetas de cliente (B12 / decisión v2 D3, migr. 074) ─────
 // Set CERRADO a propósito: sin texto libre sobre personas (Ley 25.326). Los

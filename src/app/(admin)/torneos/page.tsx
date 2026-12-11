@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { Lock, Plus, Trophy } from 'lucide-react'
+import { LockIcon, PlusIcon, TrophyIcon } from '@phosphor-icons/react/ssr'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { EmptyState } from '@/components/ui/empty-state'
 import { requireOperatorStaff } from '@/modules/staff/guards'
@@ -37,16 +37,17 @@ export default async function TorneosPage() {
   return (
     <div className="space-y-3 lg:space-y-6">
       <PageHeader
+        topBar
         title="Torneos"
         subtitle={total === 1 ? '1 torneo' : `${total} torneos`}
-        icon={<Trophy className="h-6 w-6" aria-hidden="true" />}
+        icon={<TrophyIcon className="h-6 w-6" aria-hidden="true" />}
         actions={
           role === 'admin' ? (
             <Link
               href="/torneos/nuevo"
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] motion-reduce:active:scale-100"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <PlusIcon className="h-4 w-4" aria-hidden="true" />
               Nuevo torneo
             </Link>
           ) : undefined
@@ -55,7 +56,7 @@ export default async function TorneosPage() {
 
       {total === 0 ? (
         <EmptyState
-          icon={Trophy}
+          icon={TrophyIcon}
           title="Todavía no hay torneos"
           description="Creá un torneo para reservarle los horarios en la grilla, anotar los equipos y armar el fixture."
           action={
@@ -64,7 +65,7 @@ export default async function TorneosPage() {
                 href="/torneos/nuevo"
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
               >
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <PlusIcon className="h-4 w-4" aria-hidden="true" />
                 Crear el primero
               </Link>
             ) : (
@@ -78,7 +79,7 @@ export default async function TorneosPage() {
                 className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground"
                 title="Solo el dueño puede crear torneos"
               >
-                <Lock className="h-4 w-4" aria-hidden="true" />
+                <LockIcon className="h-4 w-4" aria-hidden="true" />
                 Crear el primero
                 <span className="sr-only">, solo el dueño puede hacerlo</span>
               </span>

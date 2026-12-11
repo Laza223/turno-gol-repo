@@ -4,6 +4,9 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { ProhibitInsetIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
 import type { SubscriptionStatus } from '@/modules/billing/billing.types'
@@ -135,16 +138,18 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
       <h2 className="text-base font-semibold text-foreground">Dar de baja TurnoGol</h2>
       <p className="mt-1 text-sm text-muted-foreground">{intro}</p>
 
-      <button
+      <Button
         type="button"
+        variant="destructive"
+        className="mt-4"
         onClick={() => {
           setReason('')
           setOpen(true)
         }}
-        className="mt-4 h-11 md:h-9 rounded-lg border border-red-200 dark:border-red-500/30 bg-card px-4 text-sm font-semibold text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
       >
+        <ProhibitInsetIcon aria-hidden />
         Dar de baja
-      </button>
+      </Button>
 
       <ConfirmDialog
         open={open}
@@ -161,14 +166,13 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
           <label htmlFor="cancel-reason" className="text-xs font-medium text-foreground">
             Motivo (obligatorio)
           </label>
-          <textarea
+          <Textarea
             id="cancel-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             maxLength={500}
             placeholder="Ej: Cerramos por temporada o usamos otro sistema"
-            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-emerald-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
           />
         </div>
       </ConfirmDialog>

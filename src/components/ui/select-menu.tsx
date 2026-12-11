@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-export type SelectMenuOption = { value: string; label: string }
+export type SelectMenuOption = { value: string; label: string; disabled?: boolean }
 
 type Props = {
   id: string
@@ -98,7 +98,7 @@ export function SelectMenu({
           <span className={cn('truncate', !selected && 'text-muted-foreground')}>
             {visibleText}
           </span>
-          <ChevronDown
+          <CaretDownIcon
             className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
             aria-hidden
           />
@@ -119,6 +119,7 @@ export function SelectMenu({
             <DropdownMenuRadioItem
               key={o.value}
               value={o.value}
+              disabled={o.disabled}
               className="cursor-pointer break-words"
             >
               {o.label}

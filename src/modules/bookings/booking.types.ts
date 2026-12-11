@@ -74,6 +74,15 @@ export type CreateOnlineBookingInput = {
   paymentMethod?: 'cash' | 'transfer'
 }
 
+/** "Bloquear todo el día": un bloqueo por tramo libre (`createDayBlocks`). */
+export type CreateDayBlocksInput = {
+  courtId: string
+  date: string
+  reason: string
+  staffUserId: string
+  runs: Array<{ timeStart: string; timeEnd: string }>
+}
+
 export type CreateManualBookingInput = {
   courtId: string
   date: string
@@ -90,7 +99,6 @@ export type CreateManualBookingInput = {
   depositStatus?: DepositStatus
   /** Migr. 108: marca el turno recién creado como saldado sin mover Caja. */
   markAlreadySettled?: boolean
-  notesInternal?: string
   notesPlayer?: string
 }
 

@@ -1,5 +1,5 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import type { ReactNode } from 'react'
-import { MessageCircle } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { contactWhatsappUrl } from '@/lib/contact'
 import { cn } from '@/lib/utils'
@@ -63,7 +63,7 @@ export function ArticleShell({
             rel="noopener noreferrer"
             className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'mt-1')}
           >
-            <MessageCircle className="size-4.5" aria-hidden />
+            <WhatsappIcon className="size-4.5" aria-hidden />
             Escribinos por WhatsApp
           </a>
         </div>

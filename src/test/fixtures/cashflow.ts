@@ -17,6 +17,8 @@ export const cashFlow = (overrides: Partial<CashFlowRow> = {}): CashFlowRow => (
   bookingId: uid(1001),
   tournamentTeamId: null,
   bookingTeam: null,
+  bookingPlayerCount: null,
+  reversesCashFlowId: null,
   settlementId: null,
   registeredBy: staffMember().id,
   occurredAt: hoursFromNow(-26),

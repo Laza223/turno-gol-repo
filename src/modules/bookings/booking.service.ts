@@ -15,8 +15,6 @@ import {
   enqueueTenantOwnerNotification,
 } from '@/modules/notifications/notification.service'
 import { assertWithinPaidPeriod } from './paid-period.guard'
-import { enqueueBookingStaffNotification } from '@/modules/notifications/booking-staff-notification.service'
-import { isStaffNotificationsEnabled } from '@/modules/notifications/staff-notification.service'
 import {
   BookingDateOutOfRangeError,
   BookingNotInConfirmedError,
@@ -33,6 +31,7 @@ import {
   SlotTakenError,
   TooManyActiveHoldsError,
 } from './booking.errors'
+import { assertSlotDuration, assertWholeHours, slotDurationMins } from './booking-duration'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import { MAX_ACTIVE_HOLDS_PER_PLAYER, SLOT_DURATION_MINUTES } from '@/shared/constants'
 import {
@@ -41,14 +40,19 @@ import {
   normalizeRangeToOpenDay,
 } from '@/shared/time/operating-day'
 import { formatArtDate } from '@/shared/time/art-date'
-import { physicalRange } from '@/shared/time/physical-range'
+import { isPhysicallyNextDay, physicalRange } from '@/shared/time/physical-range'
 import { isValidCalendarDate } from '@/shared/validation/calendar-date'
 import { rawRowToBookingRow, rowToBookingRow, type BookingRawRow } from './booking.mappers'
 import { depositCashFlowDescription } from './booking.charges'
 import { findAbonadoBookingOverlaps } from './booking.overlap'
-import { findReplayOutcome, settleBookingsBatch } from '@/modules/settlements/settlement.service'
+import {
+  lockBookingSettlementVoided,
+  resolveCajaReplay,
+  settleBookingsBatch,
+} from '@/modules/settlements/settlement.service'
+import { SettlementConflictError } from '@/modules/settlements/settlement.errors'
 import type { SettlementChargeLine } from '@/modules/settlements/settlement.types'
-import { createCashFlow } from '@/modules/cashflow/cashflow.service'
+import { chargeConflictMessage, createCashFlow } from '@/modules/cashflow/cashflow.service'
 import { captureMessage } from '@/lib/sentry'
 import { calcDepositCents } from './deposit'
 import { assertTransition } from './booking.state-machine'
@@ -58,6 +62,7 @@ import type {
   AvailableSlot,
   BookingRow,
   BookingStatus,
+  CreateDayBlocksInput,
   CreateManualBookingInput,
   CreateOnlineBookingInput,
   PaymentMethodValue,
@@ -87,50 +92,9 @@ export function artDateAt(dateStr: string, hhmm: string): Date {
   return new Date(Date.UTC(y!, (mo ?? 1) - 1, d ?? 1, (h ?? 0) + 3, m ?? 0))
 }
 
-/**
- * Tarea #6: duración de un turno en minutos a partir de time_start/time_end.
- * El cierre a medianoche ('00:00') cuenta como fin del día (1440) para que
- * 23:00→00:00 dé 60 min. Tolera strings con segundos (HH:MM:SS).
- */
-export function slotDurationMins(timeStart: string, timeEnd: string): number {
-  const start = timeToMins(timeStart.slice(0, 5))
-  let end = timeToMins(timeEnd.slice(0, 5))
-  if (end === 0) end = 24 * 60
-  return end - start
-}
-
-/**
- * Tarea #6: el sistema solo ofrece turnos de 60 minutos. Para arreglos
- * especiales (2 horas seguidas, escuelitas) se reservan turnos separados o el
- * admin usa un `block`. Los `block` (mantenimiento) sí pueden abarcar varias
- * horas, así que se excluyen de esta validación.
- */
-export function assertSlotDuration(timeStart: string, timeEnd: string): void {
-  if (slotDurationMins(timeStart, timeEnd) !== SLOT_DURATION_MINUTES) {
-    throw new BookingValidationError(`Los turnos son de ${SLOT_DURATION_MINUTES} minutos.`)
-  }
-}
-
-/**
- * Rediseño 2026-09-14 (alta desde la grilla): la carga manual NO-`block` ya no
- * exige exactamente 60 min — admite un evento de N horas ENTERAS (mínimo 60,
- * múltiplo de 60). Reemplaza a `assertSlotDuration` SOLO en `createManualBooking`;
- * ese helper sigue siendo el gate estricto de 60 min de la reserva online
- * (`createOnlineBookingImpl`) y de la reprogramación (`booking.reschedule.ts`),
- * que el contrato de este rediseño deja intactas a propósito.
- *
- * `export` (D2, 2026-09-15): `booking.edit.ts` la reusa para validar la
- * duración editada de un evento `spontaneous` cargado por el staff — el mismo
- * gate de "horas enteras, mínimo 60" que ya vale al crearlo.
- */
-export function assertWholeHours(timeStart: string, timeEnd: string): void {
-  const duration = slotDurationMins(timeStart, timeEnd)
-  if (duration < SLOT_DURATION_MINUTES || duration % SLOT_DURATION_MINUTES !== 0) {
-    throw new BookingValidationError(
-      `La duración tiene que ser un múltiplo de ${SLOT_DURATION_MINUTES} minutos.`,
-    )
-  }
-}
+// Duración del turno: lógica pura en `booking-duration.ts` (la usa también la
+// demo en memoria). Se re-exporta para no cambiar los imports existentes.
+export { assertSlotDuration, assertWholeHours, slotDurationMins }
 
 /**
  * Día operativo: ¿este slot ocurre FÍSICAMENTE el día calendario siguiente?
@@ -158,8 +122,7 @@ export async function slotIsPhysicallyNextDay(
   const [y, mo, d] = dateStr.split('-').map(Number)
   const dayKey = DAY_KEYS[new Date(Date.UTC(y!, (mo ?? 1) - 1, d ?? 1)).getUTCDay()]!
   const dayHours = (tenant.openingHours as OpeningHours)[dayKey as keyof OpeningHours]
-  const openMins = timeToMins(dayHours?.open ?? '08:00')
-  return timeToMins(timeStart.slice(0, 5)) < openMins
+  return isPhysicallyNextDay(timeStart, dayHours?.open ?? '08:00')
 }
 
 // Misma forma naive que la que rompió en cashflow (hallazgo #2, campaña de
@@ -223,6 +186,39 @@ export async function checkOverlapOrThrow(
   if ((result as unknown as unknown[]).length > 0) {
     throw new SlotTakenError()
   }
+}
+
+// ─── createDayBlocks ("Bloquear todo el día", 2026-12-06) ─────────────
+/**
+ * Un bloqueo por tramo, todos dentro de la MISMA transacción del llamador: cada uno pasa por
+ * `createManualBooking` (cancha online, período pago, solapamiento), así que si un tramo choca
+ * con algo que entró mientras el modal estaba abierto, el throw deshace los anteriores y no queda
+ * un día bloqueado a medias. Nunca carga plata (es `type: 'block'`).
+ */
+export async function createDayBlocks(
+  tenantId: string,
+  input: CreateDayBlocksInput,
+  tx: DbTx,
+): Promise<BookingRow[]> {
+  const created: BookingRow[] = []
+  for (const run of input.runs) {
+    created.push(
+      await createManualBooking(
+        tenantId,
+        {
+          courtId: input.courtId,
+          date: input.date,
+          timeStart: run.timeStart,
+          timeEnd: run.timeEnd,
+          type: 'block',
+          staffUserId: input.staffUserId,
+          guestName: input.reason,
+        },
+        tx,
+      ),
+    )
+  }
+  return created
 }
 
 // ─── createManualBooking (Flujo 3) ──────────────────────────────────
@@ -337,7 +333,6 @@ export async function createManualBooking(
         paymentMethod,
         guestName: input.playerId ? null : (input.guestName ?? null),
         guestPhone: input.playerId ? null : (input.guestPhone ?? null),
-        notesInternal: input.notesInternal ?? null,
         notesPlayer: input.notesPlayer ?? null,
       })
       .returning()
@@ -396,8 +391,53 @@ export type CreateMultiDateEventInput = {
   totalAmount?: number
   paymentMode: 'unpaid' | 'caja' | 'already_settled'
   charges?: SettlementChargeLine[]
-  notesInternal?: string
   clientIdempotencyKey?: string
+}
+
+/**
+ * El evento ya creado si este pedido cobrado por Caja es un reenvío, o `null` si
+ * hay que crearlo. Solo se puede reconocer cuando hubo cobro en Caja (la clave vive
+ * en `cash_flows`): un evento "por cobrar" o "ya saldado" no deja la clave en ningún
+ * lado sin agregar una columna. La misma clave con otro cobro, otra cancha, otras
+ * fechas u otro horario es un conflicto. Un `null` solo vale con la cancha ya
+ * bloqueada (ver `resolveCajaReplay`).
+ */
+async function resolveMultiDateReplay(
+  tenantId: string,
+  input: CreateMultiDateEventInput,
+  dates: readonly string[],
+  tx: DbTx,
+): Promise<{ bookings: BookingRow[]; settlementId: string } | null> {
+  const replay = await resolveCajaReplay(
+    tenantId,
+    {
+      paymentOrigin: input.paymentMode === 'caja' ? 'caja' : 'already_settled',
+      clientIdempotencyKey: input.clientIdempotencyKey,
+    },
+    input.charges ?? [],
+    tx,
+  )
+  if (!replay) return null
+
+  const rows = await tx
+    .select()
+    .from(bookings)
+    .where(and(eq(bookings.tenantId, tenantId), inArray(bookings.id, replay.coveredBookingIds)))
+    .orderBy(bookings.startsAt, bookings.id)
+  const replayed = rows.map(rowToBookingRow)
+
+  const sameEvent =
+    replayed.map((b) => b.date.toISOString().slice(0, 10)).join() === dates.join() &&
+    replayed.every(
+      (b) =>
+        b.courtId === input.courtId &&
+        b.timeStart.slice(0, 5) === input.timeStart &&
+        b.timeEnd.slice(0, 5) === input.timeEnd,
+    )
+  if (!sameEvent) {
+    throw new SettlementConflictError(chargeConflictMessage(replay.settlement.amount))
+  }
+  return { bookings: replayed, settlementId: replay.settlement.id }
 }
 
 /**
@@ -411,28 +451,14 @@ export async function createMultiDateEventBookings(
 ): Promise<{ bookings: BookingRow[]; settlementId: string | null }> {
   assertWholeHours(input.timeStart, input.timeEnd)
 
-  // Reintento después de una respuesta perdida: el primer intento ya commiteó los
-  // turnos y el cobro en Caja con esta misma clave. Sin esto, el reintento chocaba
-  // con sus propios turnos (`MultiDateSlotConflictError`). Se devuelve lo ya creado.
-  // Solo se puede reconocer cuando hubo cobro en Caja (la clave vive en `cash_flows`):
-  // un evento "por cobrar" o "ya saldado" no deja la clave en ningún lado sin
-  // agregar una columna.
-  if (input.paymentMode === 'caja' && input.clientIdempotencyKey) {
-    const replay = await findReplayOutcome(tenantId, input.clientIdempotencyKey, tx)
-    if (replay) {
-      const replayed = await tx
-        .select()
-        .from(bookings)
-        .where(and(eq(bookings.tenantId, tenantId), inArray(bookings.id, replay.coveredBookingIds)))
-        .orderBy(bookings.startsAt, bookings.id)
-      return {
-        bookings: replayed.map(rowToBookingRow),
-        settlementId: replay.settlement.id,
-      }
-    }
-  }
-
   const uniqueDates = [...new Set(input.dates)].sort()
+
+  // Reintento después de una respuesta perdida: sin esto chocaba con sus propios
+  // turnos (`MultiDateSlotConflictError`). Va antes de validar: lo ya creado se
+  // devuelve aunque después la cancha o el período pago hayan cambiado.
+  const replay = await resolveMultiDateReplay(tenantId, input, uniqueDates, tx)
+  if (replay) return replay
+
   if (uniqueDates.length === 0 || uniqueDates.length > 15) {
     throw new BookingValidationError('Elegí entre 1 y 15 fechas para el evento.')
   }
@@ -451,6 +477,11 @@ export async function createMultiDateEventBookings(
   if (court.tenantId !== tenantId) {
     throw new CourtOfflineError(input.courtId)
   }
+
+  // Otra vez con la cancha bloqueada: el reenvío que llegó con el primer pedido
+  // todavía sin commitear esperó acá y recién ahora ve su cobro.
+  const inFlight = await resolveMultiDateReplay(tenantId, input, uniqueDates, tx)
+  if (inFlight) return inFlight
 
   const perDatePrices: number[] = []
   if (input.totalAmount !== undefined) {
@@ -518,7 +549,6 @@ export async function createMultiDateEventBookings(
           paymentMethod: null,
           guestName: input.playerId ? null : (input.guestName ?? null),
           guestPhone: input.playerId ? null : (input.guestPhone ?? null),
-          notesInternal: input.notesInternal ?? null,
         })),
       )
       .returning()
@@ -931,28 +961,22 @@ async function createOnlineBookingImpl(
       )
     }
 
-    if (await isStaffNotificationsEnabled(tenantId, tx)) {
-      if (booking.status === 'confirmed') {
-        await enqueueBookingStaffNotification(tenantId, booking.id, 'confirmed', tx)
-      }
-    } else {
-      await enqueueTenantOwnerNotification(
-        {
-          tenantId,
-          templateName: 'admin_new_booking',
-          content: {
-            courtName: court.name,
-            date: dateFormatted,
-            timeStart,
-            timeEnd,
-            playerName: playerFirstName,
-            ...(playerPhone ? { playerPhone } : {}),
-          },
-          triggerEvent: 'booking.admin_new_booking',
+    await enqueueTenantOwnerNotification(
+      {
+        tenantId,
+        templateName: 'admin_new_booking',
+        content: {
+          courtName: court.name,
+          date: dateFormatted,
+          timeStart,
+          timeEnd,
+          playerName: playerFirstName,
+          ...(playerPhone ? { playerPhone } : {}),
         },
-        tx,
-      )
-    }
+        triggerEvent: 'booking.admin_new_booking',
+      },
+      tx,
+    )
 
     await afterOnlineInsert(
       booking,
@@ -980,15 +1004,6 @@ export async function completeBooking(
   actor: 'admin' | 'system',
   tx: DbTx,
   staffUserId?: string,
-  /**
-   * Línea a anexar a `notes_internal` (ej. la nota de deuda de "Completar con
-   * deuda"). Va en el MISMO UPDATE que la transición, por el mismo motivo que la
-   * captura de seña en `applyNoShow`: `enforce_booking_invariants_fn` bloquea
-   * cualquier UPDATE posterior sobre un booking ya en estado terminal, así que
-   * una segunda sentencia rollbackeaba la transacción entera y escalaba el error
-   * crudo de Postgres al error boundary de toda la ruta (🔴 QA 2026-08-13).
-   */
-  appendNote?: string,
 ): Promise<BookingRow> {
   assertTransition('confirmed', 'completed', { actor })
 
@@ -1013,11 +1028,6 @@ export async function completeBooking(
       status: 'completed',
       completedByStaff: staffUserId ?? null,
       updatedAt: new Date(),
-      ...(appendNote
-        ? {
-            notesInternal: sql`CASE WHEN COALESCE(${bookings.notesInternal}, '') = '' THEN ${appendNote} ELSE ${bookings.notesInternal} || chr(10) || ${appendNote} END`,
-          }
-        : {}),
     })
     .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'confirmed')))
     .returning()
@@ -1039,11 +1049,17 @@ export async function completeBooking(
  * `revertNoShow` también escribe `completed_by_staff`: si ese mismo staff deshizo
  * un "No vino" y después toca "Completar", recibe éxito. Es aceptado: el turno
  * queda exactamente como lo pidió y no se escribe nada.
+ *
+ * `chargesAlreadyIn` (solo "completar y cobrar"): si los cobros de ESTE envío ya
+ * están registrados y el turno dejó de estar confirmado, también es replay —lo
+ * marcaron ausente o lo cerró otro desde entonces—. Con el turno todavía
+ * confirmado no: ahí falta completarlo. Se consulta con la fila ya lockeada.
  */
 export async function findCompletionReplay(
   bookingId: string,
   staffUserId: string,
   tx: DbTx,
+  chargesAlreadyIn?: () => Promise<boolean>,
 ): Promise<BookingRow | null> {
   const rows = await tx
     .select()
@@ -1052,7 +1068,9 @@ export async function findCompletionReplay(
     .limit(1)
     .for('update')
   const row = rows[0]
-  if (!row || row.status !== 'completed' || row.completedByStaff !== staffUserId) return null
+  if (!row || row.status === 'confirmed') return null
+  const completedByMe = row.status === 'completed' && row.completedByStaff === staffUserId
+  if (!completedByMe && !(await chargesAlreadyIn?.())) return null
   return rowToBookingRow(row)
 }
 
@@ -1246,6 +1264,9 @@ export async function revertNoShow(
   if (!row || row.status !== 'no_show') throw new BookingNotInNoShowError(bookingId)
   if (!row.within_correction_window) throw new NoShowRevertWindowExpiredError(bookingId)
 
+  // Si el saldado se anuló mientras estaba ausente, el turno vuelve sin saldar.
+  const releaseVoidedSettlement = await lockBookingSettlementVoided(bookingId, tx)
+
   const rows = await tx
     .update(bookings)
     .set({
@@ -1254,6 +1275,7 @@ export async function revertNoShow(
       // — acá, quien corrigió la ausencia.
       completedByStaff: staffUserId,
       updatedAt: new Date(),
+      ...(releaseVoidedSettlement ? { settlementId: null } : {}),
     })
     .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'no_show')))
     .returning()

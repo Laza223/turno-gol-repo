@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState, type CSSProperties } from 'react'
-import { MapPin } from 'lucide-react'
+import { MapPinIcon } from '@phosphor-icons/react/ssr'
 import type { SearchZona } from '@/components/site/HeroSearch'
 import type { AvailabilityResponse } from '@/modules/tenants/public.service'
 import type { PublicTenantCard } from '@/modules/tenants/search.service'
@@ -97,7 +97,7 @@ export function ComplexWindow({ zona }: { zona: SearchZona | null }) {
     >
       <div className="home-win__bar">
         <span className="home-chip">
-          <MapPin aria-hidden />
+          <MapPinIcon aria-hidden />
           {zona.city}
         </span>
         <span className="home-win__n">

@@ -190,6 +190,34 @@ export const DoceCanchas: Story = {
   },
 }
 
+/** Monto enorme y nombre largo: "Cobrar $ 1.234.567" baja de renglón y el nombre no se aplasta (360 px). */
+export const MontoEnormeYNombreLargo: Story = {
+  args: (() => {
+    const courts: QueueCourt[] = [
+      { id: 'k1', name: 'Cancha 12 · Techada', status: 'online', capacity: 14 },
+    ]
+    const bookings = [
+      turno({
+        id: 't-grande',
+        courtId: 'k1',
+        start: '19:00',
+        end: '20:00',
+        playerFirstName: 'Sebastián Maximiliano',
+        playerLastName: 'Villalba Etcheverry',
+        priceSnapshot: 123_456_700,
+        pending: 123_456_700,
+      }),
+    ]
+    return { courts, board: buildCourtBoard(bookings, courts, NOW_MS) }
+  })(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('button', { name: /Sebastián Maximiliano/ })).toHaveTextContent(
+      /1\.234\.567/,
+    )
+  },
+}
+
 export const DiaCerrado: Story = {
   args: { board: buildCourtBoard([], COURTS, NOW_MS), dayIsClosed: true },
   play: async ({ canvasElement }) => {

@@ -1,18 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy, Share2 } from 'lucide-react'
+import { CheckIcon, CopyIcon, ShareNetworkIcon, XCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
-import { cn } from '@/lib/utils'
 import type { ActionResult } from '@/shared/types/action-result'
 import type { RivalFormResult } from '../../actions'
-import {
-  RIVAL_ACTION,
-  RIVAL_GHOST,
-  RIVAL_GHOST_DESTRUCTIVE,
-  RIVAL_SECONDARY,
-} from '../../rival-classes'
+import { RIVAL_ACTION, RIVAL_GHOST, RIVAL_SECONDARY } from '../../rival-classes'
 import { PublishToBoard } from './PublishToBoard'
 
 /** Firma de la Server Action (por prop, no por import: ver convenciones-stack). */
@@ -33,13 +27,14 @@ export function CancelMatch({
   const [open, setOpen] = useState(false)
   return (
     <>
+      {/* Peligroso, solo abre la confirmación: contorno rojo con ícono (rediseño 2026-12-02, 5B). */}
       <Button
         type="button"
-        variant="pill-link"
-        size="pill-sm"
+        variant="destructive"
         onClick={() => setOpen(true)}
-        className={cn(RIVAL_GHOST_DESTRUCTIVE, 'justify-self-center')}
+        className="justify-self-center"
       >
+        <XCircleIcon aria-hidden />
         Cancelar el partido
       </Button>
       <GlassConfirmSheet
@@ -109,7 +104,7 @@ export function OrganizerActions({
         // Con el form de publicar abierto, "Publicar" es el verde y este baja a secundario.
         className={publishOpen ? RIVAL_SECONDARY : RIVAL_ACTION}
       >
-        <Share2 className="size-4 shrink-0" aria-hidden /> Avisar al grupo
+        <ShareNetworkIcon className="size-4 shrink-0" aria-hidden /> Avisar al grupo
       </a>
       <div className="pa-links justify-center">
         <Button
@@ -121,11 +116,11 @@ export function OrganizerActions({
         >
           {copied ? (
             <>
-              <Check className="size-4 shrink-0" aria-hidden /> Link copiado
+              <CheckIcon className="size-4 shrink-0" aria-hidden /> Link copiado
             </>
           ) : (
             <>
-              <Copy className="size-4 shrink-0" aria-hidden /> Copiar link
+              <CopyIcon className="size-4 shrink-0" aria-hidden /> Copiar link
             </>
           )}
         </Button>

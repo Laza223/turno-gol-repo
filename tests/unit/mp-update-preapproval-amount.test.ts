@@ -52,7 +52,13 @@ import { MercadoPagoGateway } from '@/modules/payments/mp-gateway.implementation
 import { MpGatewayError } from '@/modules/payments/payment.errors'
 
 const PREAPPROVAL_ID = 'a81bc5-preapp'
-const START_DATE = '2026-12-06T12:00:00.000-03:00'
+/**
+ * Fin de la prueba dentro de 30 días, con el offset de Argentina como lo devuelve MP. Era una fecha
+ * fija (2026-12-06 12:00) y el caso "start_date futuro" se puso rojo solo apenas pasó esa hora.
+ */
+const START_DATE = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000 - 3 * 60 * 60 * 1000)
+  .toISOString()
+  .replace('Z', '-03:00')
 
 /** El preapproval de un complejo en prueba, tal como lo devuelve el GET. */
 function trialPreapproval(overrides: Record<string, unknown> = {}) {

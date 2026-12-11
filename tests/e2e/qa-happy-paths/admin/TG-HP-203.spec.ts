@@ -3,7 +3,6 @@ import { test, expect } from '../../fixtures'
 import { writeEvidence, getSql } from '../_qa/evidence'
 import { deleteFreshAdminTenants } from '../../_helpers/fresh-tenant-cleanup'
 import { fillAddress } from '../../_helpers/public-signup'
-import { suppressPushPrompt } from '../_qa/session'
 
 // Mismo id que scripts/seed-e2e.ts (E2E.freshStaffUserId) — ver capture-screenshots.spec.ts.
 const FRESH_STAFF_USER_ID = '00000000-0000-4000-8000-000000000005'
@@ -17,7 +16,7 @@ const FRESH_STAFF_USER_ID = '00000000-0000-4000-8000-000000000005'
  * Flujo: Paso 1 Complejo (nombre y dirección) → Paso 2 Canchas (Fútbol 5 = 1) →
  *   Paso 3 Horarios (08 a 00) → Paso 4 Precios → Paso 5 Tu complejo (3 toques) →
  *   Resumen → /onboarding/listo → /dashboard.
- * La dirección se carga con `fillAddress` (localidad + "tal cual"), sin depender de Georef.
+ * La dirección se carga con `fillAddress` (localidad + dirección escrita), sin depender de Georef.
  * Evidence anchors: src/app/onboarding/[paso]/page.tsx, actions.ts, resumen/page.tsx,
  *   StepComplejo.tsx, StepCanchas.tsx, StepHorarios.tsx, StepPrecios.tsx, StepTuComplejo.tsx.
  */
@@ -42,7 +41,6 @@ test.describe('TG-HP-203 — Onboarding wizard 5 pasos', () => {
     }
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(freshAdminStorageState).cookies)
       const page = await context.newPage()
@@ -73,11 +71,18 @@ test.describe('TG-HP-203 — Onboarding wizard 5 pasos', () => {
       await page.getByRole('textbox', { name: /precio del turno/i }).fill('20000')
       await page.getByRole('button', { name: 'Siguiente' }).click()
 
-      // ── Paso 5 — Tu complejo: tres toques, cada opción avanza sola ───
+      // ── Paso 5 — Tu día a día: tres preguntas en una pantalla ────────
       await expect(page.getByText(/Paso 5 de 5/i).first()).toBeVisible({ timeout: 10_000 })
       await page.getByRole('radio', { name: 'En un cuaderno o planilla' }).click()
-      await page.getByRole('radio', { name: 'Sí' }).click()
-      await page.getByRole('radio', { name: 'No' }).click()
+      await page
+        .getByRole('radiogroup', { name: /equipos fijos/i })
+        .getByRole('radio', { name: 'Sí' })
+        .click()
+      await page
+        .getByRole('radiogroup', { name: /buffet o kiosco/i })
+        .getByRole('radio', { name: 'No' })
+        .click()
+      await page.getByRole('button', { name: 'Siguiente' }).click()
 
       // ── Resumen ──────────────────────────────────────────────────────
       await expect(page).toHaveURL(/\/onboarding\/resumen/, { timeout: 15_000 })

@@ -104,36 +104,19 @@ describe('completeAndChargeBookingAction — replay', () => {
     expect(createCashFlow).not.toHaveBeenCalled()
   })
 
-  it('con nota de deuda ya guardada por el primer pedido: éxito sin escribir', async () => {
-    vi.mocked(findCompletionReplay).mockResolvedValue({
-      ...completedRow,
-      notesInternal: 'llegaron tarde\n[Deuda] debe la mitad',
-    } as never)
+  it('una pestaña vieja que todavía manda la nota: se ignora y completa sin guardarla', async () => {
+    vi.mocked(findCompletionReplay).mockResolvedValue(null)
+    vi.mocked(completeBooking).mockResolvedValue(completedRow as never)
 
     const res = await completeAndChargeBookingAction({
       bookingId: BOOKING_ID,
       charges: [],
-      debtNote: ' debe la mitad ',
-    })
-
-    expect(res.success).toBe(true)
-    expect(completeBooking).not.toHaveBeenCalled()
-  })
-
-  it('con nota de deuda que NO quedó guardada (se completó por otro camino): error de estado', async () => {
-    vi.mocked(findCompletionReplay).mockResolvedValue({
-      ...completedRow,
-      notesInternal: null,
+      debtNote: 'faltó pagar Juan',
     } as never)
 
-    const res = await completeAndChargeBookingAction({
-      bookingId: BOOKING_ID,
-      charges: [],
-      debtNote: 'debe la mitad',
-    })
-
-    expect(res).toEqual({ success: false, error: NOT_CONFIRMED })
-    expect(completeBooking).not.toHaveBeenCalled()
+    expect(res).toEqual({ success: true, booking: completedRow })
+    expect(completeBooking).toHaveBeenCalledWith(BOOKING_ID, 'admin', expect.anything(), STAFF_ID)
+    expect(JSON.stringify(vi.mocked(completeBooking).mock.calls)).not.toContain('Juan')
   })
 
   it('cobros ya registrados con la misma key: éxito sin volver a cobrar', async () => {

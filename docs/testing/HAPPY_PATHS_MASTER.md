@@ -403,20 +403,20 @@ Fixtures usados en todos los casos (ver contrato):
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/e2e-complejo-demo/reservar?court=00000000-0000-4000-8000-000000000010&date=<YYYY-MM-DD>&time=<HH:MM>&dur=60` (URL armada por la grilla pública; para el caso de test se puede navegar directo).
   2. Ver h1 `"Confirmá tu reserva"` y el resumen. Como no hay sesión de jugador, el botón de acción (`"Reservar"`, o `"Pagar seña"` si el complejo cobra seña) abre el diálogo de ingreso `LoginGate` (un modal oscuro con título `"Entrá para reservar"`; en el celular sube desde abajo).
-  3. Rellenar solo `Email` (`name="email"`, type=email) con `"e2e-player@turnogol.test"`. Ya no hay campo Nombre ni Apellido: el nombre se deriva en el servidor de la parte local del email (decisión del 2026-10-21).
+  3. Rellenar solo `Email` (`name="email"`, type=email) con `"e2e-player@turnogol.test"`. El ingreso no pide nombre ni apellido. El jugador nuevo los carga después de entrar, en la pantalla de confirmar (paso 9, desde el 2026-12-04).
   4. No hay casilla de +18: debajo de los botones dice `"Al continuar declarás que sos mayor de 18 años y aceptás los Términos y condiciones"`, con el link a `/terminos`. Tocar el botón es la declaración; el form manda `terms=on` en un campo oculto y el servidor lo exige y lo registra.
   5. Click en el botón `"Continuar con mi email"` (`LoginGate.tsx`).
-  6. Esperar el estado `sent`: título `"Revisá tu email"` (con foco) y texto `"Te mandamos un enlace a <email>."` + `"Cuando lo toques, tu reserva queda confirmada."` (complejo sin seña; con seña dice `"…volvés a esta pantalla con tu cuenta y ahí pagás la seña."`), con "Reenviar enlace" y "Usar otro email" (LoginGate.tsx).
+  6. Esperar el estado `sent`: título `"Revisá tu email"` (con foco) y texto `"Te mandamos un enlace a <email>."` + `"Cuando lo toques, volvés a esta pantalla para terminar tu reserva."` (complejo sin seña; con seña dice `"…volvés a esta pantalla con tu cuenta y ahí pagás la seña."`), con "Reenviar enlace" y "Usar otro email" (LoginGate.tsx).
   7. Abrir Inbucket (`http://127.0.0.1:54324`, helper `tests/e2e/_helpers/inbucket.ts`), abrir el mensaje enviado a `e2e-player@turnogol.test`, click en el link del magic link (apunta a `/api/auth/callback?token_hash=...&type=email&next=/e2e-complejo-demo/reservar?...%26booking_intent%3D<vínculo firmado>`).
   8. El callback (`src/app/api/auth/callback/route.ts`) verifica el OTP, crea el jugador si no existe y, como `next` es una reserva (`isBookingPath`), redirige directo a `next`, sin `/verify` (desde el PR 2.3b2).
-  9. En `/e2e-complejo-demo/reservar?...` con sesión, la page verifica el vínculo (`src/shared/security/booking-intent.ts`: firma, mismo email, mismo turno, 60 min) y, sin seña, `AutoConfirm` envía el form de confirmar una sola vez ("Confirmando tu reserva…") y saca el vínculo de la URL.
-  10. Aterriza en `/reserva/<id>/exito` con "¡Reserva confirmada!" (redirect con `replace`). Si el vínculo no vale, queda la pantalla normal con "Tocá Reservar (o Pagar seña) para terminar." y el botón.
+  9. En `/e2e-complejo-demo/reservar?...` con sesión, el jugador nuevo no tiene apellido: arriba del botón aparece "¿A nombre de quién reservás?" con `Nombre o apodo` y `Apellido` (obligatorios) y `Teléfono (opcional)`, y la reserva NO se confirma sola. Completar `Tano` / `Prueba` y deslizar (con mouse, un clic) `"Reservar"`. Un jugador que ya tiene apellido no ve los campos: la page verifica el vínculo (`src/shared/security/booking-intent.ts`: firma, mismo email, mismo turno, 60 min) y, sin seña, `AutoConfirm` envía el form una sola vez ("Confirmando tu reserva…").
+  10. Aterriza en `/reserva/<id>/exito` con "¡Reserva confirmada!" (redirect con `replace`). Si el nombre no es válido vuelve con el aviso "Revisá tu nombre y tu apellido…". Si el vínculo no vale, queda la pantalla normal con "Tocá Reservar (o Pagar seña) para terminar." y el botón.
 - **Comportamiento de componentes:**
   - Loading: `SubmitButton` del email deshabilitado mientras corre la action, con `"Enviando…"` (`LoginGate.tsx`).
   - Anti-doble-submit: el mismo `SubmitButton`; estado en dos `useActionState`, email y Google (`LoginGate.tsx`).
   - Feedback: no hay toast — la propia `GateState` cambia a `{status:'sent'}` y re-renderiza el diálogo con "Revisá tu email" en el lugar (`LoginGate.tsx`); luego redirect real vía `NextResponse.redirect` del callback directo a la reserva y envío automático del form (`AutoConfirm`) (antes: auto-redirect client-side de `/verify`, SuccessRedirect.tsx:22-24).
 - **Validación de datos:**
-  - DB: fila nueva en `players` (email lower-cased, `first_name` derivado del email, `agreed_to_terms_at=NOW()`, `terms_version`) — `INSERT INTO players ... ON CONFLICT (email) DO UPDATE` (src/modules/players/player.service.ts:24,52-63).
+  - DB: fila nueva en `players` (email lower-cased, `first_name`/`last_name` los que cargó en el paso 9, `agreed_to_terms_at=NOW()`, `terms_version`) — `INSERT INTO players ... ON CONFLICT (email) DO UPDATE` (src/modules/players/player.service.ts:24,52-63).
   - API/Action: `sendPlayerMagicLink` (src/app/(public)/[slug]/reservar/actions.ts:75) → `{status:'sent'}` en éxito (actions.ts:123). `GET /api/auth/callback` → 302 directo a `next` (la reserva).
   - Externos: Resend envía el magic link vía `supabase.auth.signInWithOtp` (src/modules/auth/auth.service.ts:27-39) — visible en Inbucket `:54324`, `user_metadata` lleva `is_player`, `first_name`, `last_name`, `agreed_terms`, `terms_version` (auth.service.ts:31-37).
   - UI-sin-reload: no aplica (son navegaciones reales / redirects de servidor, no revalidatePath).
@@ -1536,7 +1536,7 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
   3. Ficha: nombre (`h1`), Email/Teléfono/Cliente desde (`JugadorProfileView.tsx:92-110`); 4 stat cards `Reservas totales/Completadas/Ausencias/Tasa de ausencia` (líneas 76-119).
   4. Si `ban.banned`: banner ámbar **`Bloqueado para reservar online`** + `{ban.reason}` + `Hasta el {fecha}.` o `Sin fecha de fin.` (líneas 121-131).
   5. Botón **`Bloquear jugador`** (si no está baneado) o **`Levantar bloqueo`** (si lo está) — oculto por completo si el ban es global (`players.status='banned'`, `ban.bannedGlobal`) (`BanPlayerControls.tsx:55-92`).
-  6. Para banear: click `Bloquear jugador` → `ConfirmDialog` título **`Bloquear jugador`**, radios de **Duración** `7 días`/`30 días`/`Indefinido` (mock: `7 días`) + textarea **`Motivo (obligatorio)`** (mock: `"Faltó sin avisar"`) → confirmar (líneas 92-133).
+  6. Para banear: click `Bloquear jugador` → `ConfirmDialog` título **`Bloquear jugador`**, radios de **Duración** `7 días`/`30 días`/`Permanente` (mock: `7 días`) + radios de **Motivo**, lista cerrada sin ninguno preelegido (mock: `Faltó sin avisar`) → confirmar.
   7. Sección **`Historial de reservas`** con fecha/horario/cancha/tipo/precio/estado (líneas 140-165).
 - **Comportamiento de componentes:**
   - Loading: no hay estado de carga cliente explícito — la página es un Server Component (`page.tsx`); `BanPlayerControls` es `'use client'` pero no expone `isPending` (delegado al `ConfirmDialog` genérico).
@@ -2086,6 +2086,24 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
   - Externos: cookie firmada `tg_sa_impersonate` (HMAC SHA-256, `httpOnly`, `sameSite:lax`, `maxAge = IMPERSONATION_TTL_MS/1000 = 3600s`, `actions.ts:427-440`, `impersonation.ts:24`). El layout admin (`src/app/(admin)/layout.tsx:21-47`) detecta la cookie y salta el hard-lock de billing (tenant suspendido/blocked igual entra impersonado, comentario `admin/layout.tsx:17-20`).
   - UI-sin-reload: NO — ambos pasos son `redirect()` de servidor (Server Action), navegación completa.
 - **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/_components/impersonate-button.tsx:21-67`, `src/components/layout/impersonation-banner.tsx:15-41`, `src/app/(super-admin)/super-admin/tenants/[id]/actions.ts:384-480`, `src/app/(admin)/layout.tsx:16-47`, `src/modules/auth/impersonation.ts:21-24,62-73`.
+
+---
+
+## TG-HP-314 — Mostrar la demo de un borrador del modo venta, sin escribir nada
+- **Rol:** Super-admin (system_admin)
+- **Prerrequisitos:** Setup común 1-4. El spec siembra su propio borrador por SQL (`status='draft'`, sin canchas) y lo borra al terminar. `E2E_SUPERADMIN_EMAIL` pisa el super admin de la fixture para correrlo contra un dev server que tiene otro en `SYSTEM_ADMIN_EMAILS`.
+- **Flujo de navegación (UI steps), a 390 px:**
+  1. `/super-admin/venta/{id}/demo`. Barra de la demo: `Salir de la demo` (X), `Jugador` / `Dueño`, `Reiniciar`. Aviso: `Canchas y precios de ejemplo. Faltan en el borrador.`
+  2. Jugador: ficha real del portal. Elegir mañana y la primera hora libre → `Reservar` en la barra `Tu turno` → pantalla `Confirmá tu turno` → `Tu nombre` → `Confirmar reserva` → `¡Reserva confirmada!`.
+  3. `Ver cómo le llega al dueño` → aviso `Te llegó un mail` con el asunto real del mail al complejo, y el turno en la grilla de ese día.
+  4. Navegación del panel → `Caja` → `Turnos y señas`.
+  5. `Jugador` → `Cómo llegar`: no navega ni abre ventana; aviso `En la demo esto no se abre.` (debajo de la barra de la demo).
+  6. `Reiniciar` → vuelve a la noche de ejemplo, sin la hora elegida en la URL.
+- **Validación de datos:**
+  - Red: mientras se usa la demo, el navegador solo pide archivos propios (`GET` a `/_next/…`, fuentes e imágenes del mismo origen). Ningún `/api`, POST ni otro dominio.
+  - DB: el borrador sigue con 0 filas en `bookings`, `cash_flows` y `audit_logs`.
+  - Negativo: una sesión de staff sin super admin va a `/login`.
+- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/venta/[id]/demo/page.tsx`, `src/app/(super-admin)/super-admin/venta/_demo/DemoApp.tsx`, `src/app/(super-admin)/super-admin/venta/_demo/demo-guard.ts`, `src/modules/sales-demo/`.
 
 ---
 

@@ -4,7 +4,16 @@ import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
-import { ImagePlus, LayoutGrid, Lock } from 'lucide-react'
+import {
+  ArrowCounterClockwiseIcon,
+  GridFourIcon,
+  ImageIcon,
+  LockIcon,
+  PauseIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  PowerIcon,
+} from '@phosphor-icons/react/ssr'
 import type { CourtRow } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import type { CourtActionResult, CourtDeactivationImpactResult } from '../actions'
@@ -15,11 +24,13 @@ import {
 } from '../billing-copy'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ListCard, ListRow } from '@/components/ui/list-row'
+import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/hooks/use-toast'
-import { PageHeader } from '@/components/admin/PageHeader'
+import { AdminTitleBar, PhoneContext, TitleBarAction } from '@/components/layout/admin-title-bar'
 import { cn } from '@/lib/utils'
-import { COURT_STATUS_HINT, CourtStatusBadge } from './status-visual'
+import { COURT_STATUS_HINT, courtStatusVisual } from './status-visual'
 import { summarizePricing } from './price-setup/price-model'
 import { PriceSummary } from './price-setup/PriceSummary'
 import type {
@@ -89,7 +100,6 @@ type Props = {
   openingHours: OpeningHours
   closesNextDay: boolean
   isAdmin: boolean
-  tenantName: string
   toggleStatusAction: ToggleCourtStatusAction
   getDeactivationImpactAction: GetCourtDeactivationImpactAction
   createAction: CreateCourtAction
@@ -108,17 +118,24 @@ function LockedAction({ label, className }: { label: string; className?: string 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground',
+        'inline-flex items-center justify-center gap-1.5 rounded-full border-[1.5px] border-border px-4 text-sm font-medium text-muted-foreground',
         className,
       )}
       title="Solo el dueño puede hacerlo"
     >
-      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+      <LockIcon className="h-3.5 w-3.5" aria-hidden="true" />
       {label}
       <span className="sr-only">, solo el dueño puede hacerlo</span>
     </span>
   )
 }
+
+/**
+ * En una columna angosta (el teléfono, con la miniatura a la izquierda y "Activa" a la derecha)
+ * los días van arriba de cada precio: lado a lado, "$ 13.000 desde las 18:00" se salía de la
+ * tarjeta a 360 px.
+ */
+const NARROW_PRICE = '@max-[16rem]:grid-cols-1 @max-[16rem]:gap-y-0.5'
 
 export function CourtList({
   initialCourts,
@@ -126,7 +143,6 @@ export function CourtList({
   openingHours,
   closesNextDay,
   isAdmin,
-  tenantName,
   toggleStatusAction,
   getDeactivationImpactAction,
   createAction,
@@ -187,61 +203,57 @@ export function CourtList({
     )
   }
 
-  // Texto con el "+" literal sin cambios: fijado por e2e canchas-crud
-  // (`getByRole('button', { name: '+ Nueva cancha' })`).
-  const newCourt = isAdmin ? (
-    <Button onClick={() => setEditing({ court: null })}>+ Nueva cancha</Button>
+  const count = courts.length === 1 ? '1 cancha' : `${courts.length} canchas`
+  // Encabezados (2026-12-06): "Nueva cancha" es la acción de la pantalla y va en la barra,
+  // círculo verde con el + en el teléfono y botón con texto en la compu. El nombre del
+  // complejo salió del dato: ya está en el menú y en la barra.
+  const barAction = isAdmin ? (
+    <TitleBarAction label="Nueva cancha" onClick={() => setEditing({ court: null })} />
   ) : (
-    <LockedAction label="+ Nueva cancha" className="h-11 md:h-10" />
+    <LockedAction label="Nueva cancha" className="h-11 md:h-10" />
   )
 
   return (
     <div className="space-y-3 lg:space-y-5">
-      <PageHeader
-        variant="plain"
-        title="Canchas"
-        subtitle={`${courts.length === 1 ? '1 cancha' : `${courts.length} canchas`} · ${tenantName}`}
-        actions={newCourt}
-      />
+      <h1 className="sr-only">Canchas</h1>
+      <AdminTitleBar title="Canchas" context={count} desk actions={barAction} />
+      <PhoneContext>{count}</PhoneContext>
 
       {courts.length === 0 ? (
         <EmptyState
-          icon={LayoutGrid}
+          icon={GridFourIcon}
           title="Sin canchas todavía"
           description={
             isAdmin
               ? 'Creá la primera para aparecer en búsquedas públicas.'
               : 'Todavía no hay canchas cargadas. Pedile al dueño que cree la primera.'
           }
-          action={newCourt}
+          action={
+            isAdmin ? (
+              <Button onClick={() => setEditing({ court: null })}>
+                <PlusIcon aria-hidden="true" />
+                Nueva cancha
+              </Button>
+            ) : (
+              <LockedAction label="Nueva cancha" className="h-12 md:h-10" />
+            )
+          }
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-          {/* Encabezado de columnas: solo desde lg, donde cada cancha es una fila. */}
-          <div
-            aria-hidden="true"
-            className="hidden border-b border-border px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)_auto] lg:gap-6"
-          >
-            <span>Cancha</span>
-            <span>Precio del turno</span>
-            <span>En tu perfil</span>
-            <span className="w-44" />
-          </div>
-          <ul className="divide-y divide-border">
-            {courts.map((court) => (
-              <CourtItem
-                key={court.id}
-                court={court}
-                openingHours={openingHours}
-                closesNextDay={closesNextDay}
-                isAdmin={isAdmin}
-                onEdit={(section) => setEditing({ court, section })}
-                toggleStatusAction={toggleStatusAction}
-                getDeactivationImpactAction={getDeactivationImpactAction}
-              />
-            ))}
-          </ul>
-        </div>
+        <ListCard>
+          {courts.map((court) => (
+            <CourtItem
+              key={court.id}
+              court={court}
+              openingHours={openingHours}
+              closesNextDay={closesNextDay}
+              isAdmin={isAdmin}
+              onEdit={(section) => setEditing({ court, section })}
+              toggleStatusAction={toggleStatusAction}
+              getDeactivationImpactAction={getDeactivationImpactAction}
+            />
+          ))}
+        </ListCard>
       )}
       {publicPricesControl}
     </div>
@@ -279,7 +291,7 @@ function CourtThumb({
   )
   const inner = (
     <>
-      <ImagePlus className="h-4 w-4" aria-hidden="true" />
+      <ImageIcon className="h-4 w-4" aria-hidden="true" />
       <span className="text-[11px] font-medium leading-none lg:sr-only">Sin foto</span>
     </>
   )
@@ -454,72 +466,76 @@ function CourtItem({
 
   const offline = currentStatus === 'offline'
   const busy = isPending || loadingImpact
+  const statusVisual = courtStatusVisual(currentStatus)
   const summary = summarizePricing(court.pricing.rules, openingHours, closesNextDay)
 
+  // Rediseño de botones 2026-12-03: "Pausar" y "Editar" en contorno con ícono; "Reactivar" verde.
   const toggle = (
     <Button
       type="button"
       size="sm"
-      variant={offline ? 'outline' : 'ghost'}
+      variant={offline ? 'default' : 'outline'}
       onClick={handleToggleClick}
       disabled={busy}
-      className={cn(!offline && 'text-muted-foreground')}
     >
+      {offline ? (
+        <ArrowCounterClockwiseIcon aria-hidden="true" />
+      ) : (
+        <PauseIcon aria-hidden="true" />
+      )}
       {busy ? '…' : offline ? 'Reactivar' : 'Pausar'}
     </Button>
   )
   const edit = isAdmin ? (
     <Button type="button" size="sm" variant="outline" onClick={() => onEdit()}>
+      <PencilSimpleIcon aria-hidden="true" />
       Editar
     </Button>
   ) : (
-    <LockedAction label="Editar" className="h-10 md:h-9" />
+    <LockedAction label="Editar" className="h-12 md:h-10" />
   )
 
   return (
-    <li className="grid grid-cols-1 gap-3 px-4 py-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-6 lg:py-3">
-      {/* Cancha */}
-      <div className="flex min-w-0 items-center gap-3">
-        <CourtThumb
-          court={court}
-          offline={offline}
-          onAdd={isAdmin ? () => onEdit('photos') : undefined}
-        />
-        <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-semibold text-foreground">{court.name}</p>
-          <p className="text-xs text-muted-foreground">
-            Fútbol {court.format} · {SURFACE_LABELS[court.surfaceType] ?? court.surfaceType}
-          </p>
-        </div>
-      </div>
-
-      {/* Precio */}
-      <div className="min-w-0">
-        {isAdmin ? (
-          <button
-            type="button"
-            onClick={() => onEdit()}
-            className="-mx-2 -my-1 max-w-full rounded-md px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <PriceSummary summary={summary} />
-            <span className="sr-only">Cambiar el precio de {court.name}</span>
-          </button>
-        ) : (
-          <PriceSummary summary={summary} />
-        )}
-      </div>
-
-      {/* En el teléfono, estado y acciones comparten renglón; desde lg son dos columnas. */}
-      <div className="flex items-center justify-between gap-3 lg:contents">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-col lg:items-start">
-          <CourtStatusBadge status={currentStatus} />
-          <span className="text-xs text-muted-foreground">{COURT_STATUS_HINT[currentStatus]}</span>
-        </div>
-        <div className="flex shrink-0 items-center justify-end gap-1.5 lg:w-44">
-          {toggle}
-          {edit}
-        </div>
-      </div>
+    <>
+      <ListRow
+        leading={
+          <CourtThumb
+            court={court}
+            offline={offline}
+            onAdd={isAdmin ? () => onEdit('photos') : undefined}
+          />
+        }
+        title={court.name}
+        subtitle={`Fútbol ${court.format} · ${SURFACE_LABELS[court.surfaceType] ?? court.surfaceType}`}
+        status={{ text: statusVisual.label, tone: statusVisual.tone }}
+        below={
+          <span className="@container block space-y-1.5">
+            {/* Lo que ve el jugador va en su renglón: en la línea gris se cortaba con "…". */}
+            <span className="block text-xs text-muted-foreground">
+              {COURT_STATUS_HINT[currentStatus]}
+            </span>
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={() => onEdit()}
+                className="-mx-2 -my-1.5 grid min-h-11 max-w-full content-center rounded-md px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PriceSummary summary={summary} className={NARROW_PRICE} />
+                <span className="sr-only">Cambiar el precio de {court.name}</span>
+              </button>
+            ) : (
+              <PriceSummary summary={summary} className={NARROW_PRICE} />
+            )}
+          </span>
+        }
+        // En el teléfono, "Pausar" y "Editar" mitad y mitad; desde lg, en fila a la derecha.
+        actions={
+          <div className="grid grid-cols-2 gap-2 lg:contents">
+            {toggle}
+            {edit}
+          </div>
+        }
+      />
 
       {billingPreview && (
         <ConfirmDialog
@@ -531,6 +547,9 @@ function CourtItem({
           description={<p>{billingChangeMessage(billingPreview)}</p>}
           confirmLabel="Activar cancha"
           cancelLabel="Volver"
+          // Cambia lo que paga el complejo: se desliza en verde (en la compu, un clic).
+          confirmStyle="slide"
+          confirmIcon={<PowerIcon className="size-4.5" aria-hidden />}
           onConfirm={confirmActivateWithBilling}
         />
       )}
@@ -547,21 +566,21 @@ function CourtItem({
                 turnos nuevos. La reactivás cuando quieras.
               </p>
               {warningLines.map((l, i) => (
-                <p
-                  key={i}
-                  className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
-                >
+                <Notice key={i} tone="warning">
                   {l}
-                </p>
+                </Notice>
               ))}
             </div>
           }
           variant="destructive"
+          // Tiene vuelta atrás: sí o no mitad y mitad, con Pausar en rojo (sin deslizar).
+          confirmStyle="buttons"
+          confirmIcon={<PauseIcon className="size-4.5 shrink-0" aria-hidden />}
           confirmLabel="Pausar"
           cancelLabel="Volver"
           onConfirm={onConfirmDeactivate}
         />
       )}
-    </li>
+    </>
   )
 }

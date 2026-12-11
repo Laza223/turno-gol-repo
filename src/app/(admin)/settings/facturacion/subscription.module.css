@@ -167,33 +167,6 @@
   color: var(--color-muted-foreground);
   font-size: 0.875rem;
 }
-.cycleControl {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  padding: 0.2rem;
-  border-radius: 0.75rem;
-  background: #e7ede2;
-}
-.cycleOption {
-  min-height: 2.75rem;
-  padding: 0.25rem;
-  border: 1px solid transparent;
-  border-radius: 0.58rem;
-  color: #46594c;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-.cycleOption[data-state='checked'] {
-  background: #fff;
-  border-color: #c8d5c5;
-  color: #123d2b;
-  font-weight: 700;
-  box-shadow: 0 1px 3px rgb(19 55 31 / 0.09);
-}
-.cycleOption:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 1px;
-}
 .saving {
   font-size: 0.8rem;
   font-weight: 650;
@@ -202,19 +175,7 @@
 .courtRow {
   gap: 0.6rem;
 }
-.stepper {
-  gap: 0.13rem;
-  padding: 0.13rem;
-  background: transparent;
-}
-.stepper button {
-  border: none;
-  box-shadow: none;
-  background: transparent;
-}
-.stepper button:hover {
-  background: var(--color-accent);
-}
+/* − y + son círculos grises (rediseño de botones 2026-12-03); acá solo se achica el número. */
 .stepper span {
   width: 1.7rem;
   font-size: 1.125rem;
@@ -234,15 +195,6 @@
 .items dt small {
   margin-top: 0.12rem;
   color: #596b5e;
-}
-.confirm {
-  width: 100%;
-  min-height: 2.9rem;
-  gap: 0.6rem;
-  padding: 0.6rem;
-  border-radius: 0.7rem;
-  font-weight: 650;
-  box-shadow: none;
 }
 .settings {
   margin-top: clamp(1.65rem, 3.5vw, 3rem);

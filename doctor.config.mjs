@@ -51,7 +51,6 @@ export default {
           'src/shared/jobs/workers/send-email.worker.ts',
           'src/shared/jobs/workers/reconcile-pending-payments.worker.ts',
           'src/app/mock-mp/checkout/actions.ts',
-          'public/sw.js',
           '.design-sync/fetch-fonts.mjs',
         ],
         rules: ['react-doctor/async-await-in-loop'],
@@ -100,15 +99,7 @@ export default {
         rules: ['react-doctor/click-events-have-key-events'],
       },
       {
-        files: ['src/components/admin/PushNotificationManager.tsx'],
-        rules: ['react-doctor/media-has-caption'],
-      },
-      {
-        files: [
-          'src/components/admin/PushNotificationManager.tsx',
-          '**/PricingGrid.tsx',
-          '**/PricingGridTable.tsx',
-        ],
+        files: ['**/PricingGrid.tsx', '**/PricingGridTable.tsx'],
         rules: ['react-doctor/no-aria-hidden-on-focusable'],
       },
       {
@@ -151,7 +142,6 @@ export default {
       {
         files: [
           'src/components/booking/BookingGrid.tsx',
-          'src/components/admin/PushNotificationManager.tsx',
           '**/CajaCierreHint.tsx',
           'src/components/site/Reveal.tsx',
           'src/components/admin/AdminThemeMenu.tsx',
@@ -256,7 +246,6 @@ export default {
       // anchor useState→useRef. Verificado por 51 investigadores.
       {
         files: [
-          'public/sw.js',
           'src/components/ui/combobox.tsx',
           'src/modules/bookings/booking.service.ts',
           'src/modules/courts/court.service.ts',
@@ -289,7 +278,7 @@ export default {
       },
       { files: ['**/reservas/page.tsx'], rules: ['react-doctor/js-flatmap-filter'] },
       {
-        files: ['src/modules/notifications/push-quiet-hours.ts'],
+        files: ['src/modules/notifications/quiet-hours.ts'],
         rules: ['react-doctor/js-hoist-intl'],
       },
       {
@@ -299,7 +288,6 @@ export default {
       {
         files: [
           'src/app/api/player/data-export/route.ts',
-          'src/components/admin/PushNotificationManager.tsx',
           'src/modules/abonados/abonado.service.ts',
           'src/modules/bookings/booking.cancellation.ts',
           'src/modules/metrics/metrics.service.ts',

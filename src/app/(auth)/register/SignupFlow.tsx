@@ -17,7 +17,9 @@ import { StepHorarios } from '@/app/onboarding/components/StepHorarios'
 import { StepPrecios } from '@/app/onboarding/components/StepPrecios'
 import { StepTuComplejo } from '@/app/onboarding/components/StepTuComplejo'
 import { WizardMotionProvider } from '@/app/onboarding/motion-provider'
-import { ComplexBuildCard } from '@/app/onboarding/components/ComplexBuildCard'
+import { ComplexBuildCard, ComplexStrip } from '@/app/onboarding/components/ComplexBuildCard'
+import { SIGNUP_PROGRESS_LABEL_CLASS } from '@/app/onboarding/components/signup-style'
+import { generateSlug } from '@/modules/tenants/tenant.utils'
 import { STEP_TRANSITION, STEP_VARIANTS } from '@/app/onboarding/components/step-transition'
 import type { SignupResult } from './actions'
 import { StepCuenta } from './StepCuenta'
@@ -57,7 +59,13 @@ const numberOrNull = (value: FormDataEntryValue | null): number | null =>
  */
 export function SignupFlow(props: Props) {
   const { ready, draft } = useSignupDraft()
-  if (!ready) return <div className="skeleton mx-auto mt-24 h-96 w-full max-w-lg rounded-2xl" />
+  if (!ready) {
+    return (
+      <div className="mx-auto w-full max-w-[34rem] px-4 pt-24 md:pt-28">
+        <div role="status" aria-label="Cargando…" className="skeleton h-96 w-full rounded-2xl" />
+      </div>
+    )
+  }
   return <Flow {...props} draft={draft} />
 }
 
@@ -99,9 +107,13 @@ function Flow({
     return OK
   }
 
-  const cheapest = (draft.prices?.formats ?? [])
-    .map((row) => row.dayPrice)
-    .reduce<number | undefined>((min, p) => (min === undefined || p < min ? p : min), undefined)
+  // Todos los precios cargados (día y noche): el más barato va a la ficha, y si hay más de
+  // uno distinto la ficha dice "desde".
+  const prices = (draft.prices?.formats ?? []).flatMap((row) =>
+    row.nightPrice === undefined ? [row.dayPrice] : [row.dayPrice, row.nightPrice],
+  )
+  const cheapest = prices.length > 0 ? Math.min(...prices) : undefined
+  const severalPrices = new Set(prices).size > 1
 
   async function saveComplex(_prev: WizardActionResult, formData: FormData) {
     const complex = signupDraftSchema.shape.complex.safeParse({
@@ -111,6 +123,7 @@ function Flow({
       province: formData.get('province'),
       latitude: numberOrNull(formData.get('latitude')),
       longitude: numberOrNull(formData.get('longitude')),
+      locationIsApproximate: formData.get('locationIsApproximate') === '1',
     })
     if (!complex.success) {
       return { success: false, error: complex.error.issues[0]?.message ?? 'Revisá los datos.' }
@@ -126,103 +139,130 @@ function Flow({
 
   return (
     <WizardMotionProvider>
-      <div ref={rootRef}>
+      {/* En la compu, dos columnas: la pregunta (34rem, la tarjeta de 32rem más el margen de
+          `WizardShell`) y la ficha entera a la derecha. En el celular, la ficha de una línea. */}
+      <div
+        ref={rootRef}
+        className="lg:mx-auto lg:grid lg:w-fit lg:grid-cols-[34rem_380px] lg:items-start lg:gap-8"
+      >
         <h1 className="sr-only">Creá tu complejo en TurnoGol</h1>
-        <div className="mx-auto w-full max-w-lg px-4 pt-24 md:pt-28">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-emerald-300 tabular-nums">
-            Paso {segment + 1} de {SIGNUP_SEGMENTS.length} · {SIGNUP_SEGMENTS[segment]}
-          </p>
-          <SegmentedProgress
-            total={SIGNUP_SEGMENTS.length}
-            completed={segment + 1}
-            className="mt-2.5"
-          />
-          {screen !== 'complejo' && (
-            <div className="mt-4">
-              <ComplexBuildCard
+        <div className="min-w-0">
+          <div className="mx-auto w-full max-w-[34rem] px-4 pt-24 md:pt-28">
+            {/* Región viva: el foco va al título de la pregunta, y esto anuncia en qué paso está. */}
+            <p aria-live="polite" className={SIGNUP_PROGRESS_LABEL_CLASS}>
+              Paso {segment + 1} de {SIGNUP_SEGMENTS.length} · {SIGNUP_SEGMENTS[segment]}
+            </p>
+            <SegmentedProgress
+              total={SIGNUP_SEGMENTS.length}
+              completed={segment + 1}
+              tone="neutral"
+              className="mt-2.5"
+            />
+            {screen !== 'complejo' && (
+              <ComplexStrip
                 name={draft.complex?.name}
-                place={
-                  draft.complex ? `${draft.complex.address}, ${draft.complex.city}` : undefined
-                }
                 courts={draft.courts}
-                hours={draft.schedule}
-                fromPrice={cheapest}
+                className="mt-3.5 lg:hidden"
               />
-            </div>
-          )}
+            )}
+          </div>
+
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <m.div
+              key={screen}
+              custom={direction}
+              variants={STEP_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={STEP_TRANSITION}
+              onAnimationComplete={focusTitle}
+            >
+              {screen === 'complejo' && (
+                <StepComplejo
+                  action={saveComplex}
+                  backHref="/para-complejos"
+                  defaultValues={draft.complex}
+                />
+              )}
+              {screen === 'canchas' && (
+                <StepCanchas
+                  initialCounts={draft.courts}
+                  action={async (counts) => {
+                    const parsed = wizardCourtCountsSchema.safeParse(counts)
+                    if (!parsed.success) {
+                      return {
+                        success: false,
+                        error: parsed.error.issues[0]?.message ?? 'Revisá las canchas.',
+                      }
+                    }
+                    return advance({ courts: parsed.data }, 'horarios')
+                  }}
+                  onBack={() => setScreen('complejo')}
+                />
+              )}
+              {screen === 'horarios' && (
+                <StepHorarios
+                  initialOpenHour={draft.schedule?.openHour}
+                  initialCloseHour={draft.schedule?.closeHour}
+                  action={async (schedule) => advance({ schedule }, 'precios')}
+                  onBack={() => setScreen('canchas')}
+                />
+              )}
+              {screen === 'precios' && (
+                <StepPrecios
+                  formats={formatsToPrice}
+                  initialPrices={pricesByFormat(draft.prices)}
+                  initialCutHour={draft.prices?.cutHour}
+                  action={async (prices) => advance({ prices }, 'tu-complejo')}
+                  onBack={() => setScreen('horarios')}
+                />
+              )}
+              {screen === 'tu-complejo' && (
+                <StepTuComplejo
+                  initial={draft.profile}
+                  action={async (profile) => advance({ profile }, 'cuenta')}
+                  onBack={() => setScreen('precios')}
+                />
+              )}
+              {screen === 'cuenta' && (
+                <StepCuenta
+                  draft={draft}
+                  referralCode={refCode ?? readStoredReferralCode()}
+                  signUpAction={signUpAction}
+                  googleAction={googleAction}
+                  inAppBrowser={inAppBrowser}
+                  initialError={accountError}
+                  onBack={() => setScreen('tu-complejo')}
+                />
+              )}
+            </m.div>
+          </AnimatePresence>
         </div>
 
-        <AnimatePresence mode="wait" initial={false} custom={direction}>
-          <m.div
-            key={screen}
-            custom={direction}
-            variants={STEP_VARIANTS}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={STEP_TRANSITION}
-            onAnimationComplete={focusTitle}
-          >
-            {screen === 'complejo' && (
-              <StepComplejo
-                action={saveComplex}
-                backHref="/para-complejos"
-                defaultValues={draft.complex}
-              />
-            )}
-            {screen === 'canchas' && (
-              <StepCanchas
-                initialCounts={draft.courts}
-                action={async (counts) => {
-                  const parsed = wizardCourtCountsSchema.safeParse(counts)
-                  if (!parsed.success) {
-                    return {
-                      success: false,
-                      error: parsed.error.issues[0]?.message ?? 'Revisá las canchas.',
-                    }
-                  }
-                  return advance({ courts: parsed.data }, 'horarios')
-                }}
-                onBack={() => setScreen('complejo')}
-              />
-            )}
-            {screen === 'horarios' && (
-              <StepHorarios
-                initialOpenHour={draft.schedule?.openHour}
-                initialCloseHour={draft.schedule?.closeHour}
-                action={async (schedule) => advance({ schedule }, 'precios')}
-                onBack={() => setScreen('canchas')}
-              />
-            )}
-            {screen === 'precios' && (
-              <StepPrecios
-                formats={formatsToPrice}
-                initialPrices={pricesByFormat(draft.prices)}
-                initialCutHour={draft.prices?.cutHour}
-                action={async (prices) => advance({ prices }, 'tu-complejo')}
-                onBack={() => setScreen('horarios')}
-              />
-            )}
-            {screen === 'tu-complejo' && (
-              <StepTuComplejo
-                initial={draft.profile}
-                action={async (profile) => advance({ profile }, 'cuenta')}
-                onBack={() => setScreen('precios')}
-              />
-            )}
-            {screen === 'cuenta' && (
-              <StepCuenta
-                draft={draft}
-                referralCode={refCode ?? readStoredReferralCode()}
-                signUpAction={signUpAction}
-                googleAction={googleAction}
-                inAppBrowser={inAppBrowser}
-                initialError={accountError}
-                onBack={() => setScreen('tu-complejo')}
-              />
-            )}
-          </m.div>
-        </AnimatePresence>
+        {/* Fija a la altura de la tarjeta (el progreso termina a ~9,5rem): sin relleno arriba,
+            que con `sticky` se sumaría al `top`. */}
+        <aside
+          aria-label="Vista previa de tu página"
+          className="hidden lg:sticky lg:top-[9.5rem] lg:mt-[9.5rem] lg:block"
+        >
+          <p className="mb-2.5 text-sm text-muted-foreground">Así te van a ver tus jugadores</p>
+          <ComplexBuildCard
+            name={draft.complex?.name}
+            place={draft.complex ? `${draft.complex.address}, ${draft.complex.city}` : undefined}
+            courts={draft.courts}
+            hours={draft.schedule}
+            fromPrice={cheapest}
+            severalPrices={severalPrices}
+            footer={
+              draft.complex && (
+                <p className="text-[15px] font-semibold wrap-anywhere text-muted-foreground">
+                  turnogol.app/{generateSlug(draft.complex.name)}
+                </p>
+              )
+            }
+          />
+        </aside>
       </div>
     </WizardMotionProvider>
   )

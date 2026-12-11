@@ -1,22 +1,31 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { useArtNow } from '@/hooks/use-art-now'
+import { operatingTodayOf } from '@/lib/booking/operating-today'
 import { useNowMs, useNowMsAfterHydration } from '@/hooks/use-now'
 import { useBookingRealtime } from '@/hooks/use-booking-realtime'
 import { useOfflineBannerDelay } from '@/hooks/use-offline-banner-delay'
 import { useRealtimePulse } from '@/hooks/use-realtime-pulse'
+import {
+  handleBookingArrival,
+  useNewBookingAlerts,
+  type NewBookingAlert,
+} from '@/hooks/use-new-booking-alerts'
+import { alertDisplayName } from '@/lib/booking/new-booking-alert'
 import { useGridDrag } from '@/hooks/use-grid-drag'
 import { BookingCard } from './BookingCard'
 import { BookingMoveDialog, type MoveRequest } from './BookingMoveDialog'
 import { GridOverlays } from './grid/GridOverlays'
 import { GridDragGhost } from './grid/GridDragGhost'
+import { NewBookingAlerts } from './grid/NewBookingAlerts'
 import { ClosedDayEmptyState, GridOfflineBanner } from './grid/GridEmptyStates'
-import type { RenderCanteenDialog, RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
+import type { RenderChargeModal, SlotPanelActions } from './slot-panel/actions'
 import { slotGates } from './slot-panel/slot-gates'
 import {
+  addDays,
   buildBookingsIndex,
   computeCells,
   hasBookingEnded,
@@ -32,6 +41,8 @@ import type {
   CheckSlotAvailabilityAction,
   CreateAbonadoAction,
   CreateBookingAction,
+  CreateDayBlockAction,
+  CreateMultiDateEventAction,
   SearchBookingPlayersAction,
 } from './create-modal/types'
 
@@ -56,7 +67,7 @@ type Props = {
   court: CourtRow
   courts: CourtRow[]
   initialBookings: GridBooking[]
-  /** Cualquier día de la semana a mostrar (se muestra de lunes a domingo). */
+  /** El primer día de los siete que se muestran (la semana arranca acá, no el lunes). */
   date: string
   tenantId: string
   openingHours: OpeningHours
@@ -64,10 +75,11 @@ type Props = {
   closesNextDay: boolean
   action: CreateBookingAction
   createAbonadoAction: CreateAbonadoAction
+  createMultiDateEventAction?: CreateMultiDateEventAction
+  createDayBlockAction?: CreateDayBlockAction
   checkAvailabilityAction?: CheckSlotAvailabilityAction
   searchPlayersAction?: SearchBookingPlayersAction
   slotPanelActions?: SlotPanelActions
-  renderCanteenDialog?: RenderCanteenDialog
   renderChargeModal?: RenderChargeModal
 }
 
@@ -91,14 +103,17 @@ export function WeekGrid({
   closesNextDay,
   action,
   createAbonadoAction,
+  createMultiDateEventAction,
+  createDayBlockAction,
   checkAvailabilityAction,
   searchPlayersAction,
   slotPanelActions,
-  renderCanteenDialog,
   renderChargeModal,
 }: Props) {
   const router = useRouter()
   const artNow = useArtNow()
+  const today = operatingTodayOf(artNow, openingHours, closesNextDay)
+  const tomorrow = today ? addDays(today, 1) : ''
   const nowMs = useNowMs(30_000)
   const paintNowMs = useNowMsAfterHydration(30_000)
 
@@ -115,6 +130,7 @@ export function WeekGrid({
     dateTo: to,
     courtId: court.id,
     initialBookings,
+    onArrival: handleBookingArrival,
   })
   const showOfflineBanner = useOfflineBannerDelay(status)
 
@@ -162,6 +178,35 @@ export function WeekGrid({
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null)
   const [detailBookingId, setDetailBookingId] = useState<string | null>(null)
   const [moveRequest, setMoveRequest] = useState<MoveRequest | null>(null)
+
+  // Cartel de reserva nueva, igual que en la vista por día. "Ver turno" abre el
+  // turno si es de esta cancha y esta semana; si no, lleva al día.
+  const {
+    alerts: newAlerts,
+    unseenIds: unseenNewIds,
+    dismiss: dismissNewAlert,
+    markSeen,
+  } = useNewBookingAlerts()
+  useEffect(() => {
+    if (detailBookingId) markSeen(detailBookingId)
+  }, [detailBookingId, markSeen])
+  const courtNameById = useMemo(() => new Map(courts.map((c) => [c.id, c.name])), [courts])
+  const alertsWithNames = useMemo(
+    () =>
+      newAlerts.map((a) => {
+        const found = bookings.find((b) => b.id === a.id)
+        return found ? { ...a, name: alertDisplayName(found) } : a
+      }),
+    [newAlerts, bookings],
+  )
+  function viewAlert(alert: NewBookingAlert) {
+    if (bookings.some((b) => b.id === alert.id)) {
+      setDetailBookingId(alert.id)
+      return
+    }
+    dismissNewAlert(alert.id)
+    router.push(`/grilla?date=${alert.date}`)
+  }
   const gridScrollRef = useRef<HTMLDivElement | null>(null)
   const { pulseIds, lastArrival } = useRealtimePulse(bookings, courts)
 
@@ -290,7 +335,7 @@ export function WeekGrid({
 
               {axis.days.map((day, di) => {
                 const parts = dayParts(day)
-                const isToday = day === artNow.date
+                const isToday = day === today
                 const closed = !axis.hours.get(day)
                 return (
                   <div
@@ -346,6 +391,7 @@ export function WeekGrid({
                         row={ri}
                         span={cell.rowSpan}
                         isNew={pulseIds.has(cell.booking.id)}
+                        unseen={unseenNewIds.has(cell.booking.id)}
                         ended={hasBookingEnded(cell.booking, paintNowMs)}
                         courtName={court.name}
                         detailOpen={detailBookingId === cell.booking.id}
@@ -408,6 +454,8 @@ export function WeekGrid({
         isSlotPast={overlayIsPast}
         createBookingAction={action}
         createAbonadoAction={createAbonadoAction}
+        createMultiDateEventAction={createMultiDateEventAction}
+        createDayBlockAction={createDayBlockAction}
         checkAvailabilityAction={checkAvailabilityAction}
         searchPlayersAction={searchPlayersAction}
         detailBooking={detailBooking}
@@ -421,10 +469,18 @@ export function WeekGrid({
             : false
         }
         courts={courts}
-        renderCanteenDialog={renderCanteenDialog}
         slotPanelActions={slotPanelActions}
         nowMs={nowMs}
         renderChargeModal={renderChargeModal}
+      />
+
+      <NewBookingAlerts
+        alerts={alertsWithNames}
+        courtNameById={courtNameById}
+        today={today}
+        tomorrow={tomorrow}
+        onView={viewAlert}
+        onDismiss={dismissNewAlert}
       />
 
       {drag && (

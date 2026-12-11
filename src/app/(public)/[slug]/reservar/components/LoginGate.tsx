@@ -11,7 +11,7 @@ import {
   type Ref,
 } from 'react'
 import Link from 'next/link'
-import { Mail } from 'lucide-react'
+import { EnvelopeIcon } from '@phosphor-icons/react/ssr'
 import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { Button } from '@/components/ui/button'
 import { Title as DialogPrimitiveTitle } from '@radix-ui/react-dialog'
@@ -269,7 +269,7 @@ function GateBody({
       ? rivalCopy.sent
       : withDeposit
         ? 'Cuando lo toques, volvés a esta pantalla con tu cuenta y ahí pagás la seña.'
-        : 'Cuando lo toques, tu reserva queda confirmada.'
+        : 'Cuando lo toques, volvés a esta pantalla para terminar tu reserva.'
     return (
       <SentPanel
         Title={Title}
@@ -367,7 +367,7 @@ function GateBody({
         {rival ? (
           <p className={skin.lead}>{rivalCopy.lead}</p>
         ) : (
-          !withDeposit && <p className={skin.lead}>Entrás y la reserva queda confirmada.</p>
+          !withDeposit && <p className={skin.lead}>Entrás y volvés acá para terminar tu reserva.</p>
         )}
       </div>
       {inAppBrowser ? (
@@ -458,7 +458,7 @@ export default function LoginGate({
   const gate = useGate(action, googleAction, rival ? 'rival' : 'reservar')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={GATE_CONTENT}>
+      <DialogContent layout="classic" className={GATE_CONTENT}>
         <GateBody
           gate={gate}
           Title={DialogHeading}
@@ -554,7 +554,7 @@ function SentPanel({
   return (
     <div className="rv-swap grid gap-3">
       <span className="rv-tap grid size-12 place-items-center rounded-full border border-portal-inner-line bg-portal-inner text-portal-green">
-        <Mail className="size-6" aria-hidden />
+        <EnvelopeIcon className="size-6" aria-hidden />
       </span>
       <Title ref={heading} id={titleId} tabIndex={-1} className="rv-h2 outline-hidden">
         Revisá tu email

@@ -43,10 +43,11 @@ function LowStockDot({ count }: { count: number }) {
  * `GrillaTabs`, cuelga sus pestañas en la barra superior del panel en vez de
  * abrir un `PageHeader` propio sobre el contenido. El riel ya dice "Caja" y
  * estos dos destinos son el único lugar donde la vista se nombra en detalle.
- * `border-b-0` anula el borde inferior de `ScrollTabs`, pensado para vivir en
- * el body y no en una barra de 60 px que ya tiene el suyo.
+ * Se ven como el segmento de "cambiar de vista", igual que "Grilla | Agenda".
  *
- * `actions` cuelga a la derecha, en el mismo hueco.
+ * `actions` cuelga a la derecha, en el mismo hueco (en Cuentas, la noche que se mira). Con
+ * `actions`, el logo del teléfono se va para que entren las pestañas y la píldora
+ * (`data-title-back`, encabezados 2026-12-06).
  *
  * `lowStock` pinta el punto de aviso en "Productos" desde CUALQUIERA de los
  * dos destinos: el dueño que entra a mirar deudas se entera de que hay algo
@@ -81,9 +82,13 @@ export function CajaTabs({
         tabs={tabs}
         activeHref={active}
         ariaLabel="Secciones de caja y cantina"
-        className="min-w-0 flex-1 border-b-0"
+        className="min-w-0"
       />
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && (
+        <div data-title-back="" className="ml-auto flex shrink-0 items-center gap-2">
+          {actions}
+        </div>
+      )}
     </AdminHeaderSlot>
   )
 }

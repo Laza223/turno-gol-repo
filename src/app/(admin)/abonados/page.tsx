@@ -1,7 +1,8 @@
 import Link from 'next/link'
+import { filterChipClass } from '@/components/ui/view-switch'
 import { redirect } from 'next/navigation'
-import { FileSpreadsheet, UserPlus, Users } from 'lucide-react'
-import { PageHeader } from '@/components/admin/PageHeader'
+import { UsersIcon } from '@phosphor-icons/react/ssr'
+import { AdminTitleBar, PhoneContext, TitleBarAction } from '@/components/layout/admin-title-bar'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pager } from '@/components/ui/pager'
 import { requireOperatorStaff } from '@/modules/staff/guards'
@@ -117,40 +118,24 @@ export default async function AbonadosPage(props: {
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      <ClientesTabs active="/abonados" />
-
-      <PageHeader
+      {/* Encabezados (2026-12-06): "Personas · Turnos fijos" nombra la pantalla y va en la barra,
+          con el + de "Nuevo turno fijo"; el total va en gris (en la compu, en la barra). */}
+      <h1 className="sr-only">Turnos fijos</h1>
+      <AdminTitleBar
         title="Turnos fijos"
-        subtitle={headerSubtitle}
-        icon={<Users className="h-6 w-6" aria-hidden="true" />}
-        actions={
-          <>
-            <Link
-              href="/abonados/importar"
-              className="inline-flex h-11 md:h-10 items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground shadow-xs transition-[background-color,scale] hover:bg-accent active:scale-[0.98] motion-reduce:active:scale-100"
-            >
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              Importar planilla
-            </Link>
-            <Link
-              href="/abonados/nuevo"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] motion-reduce:active:scale-100"
-            >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              Nuevo turno fijo
-            </Link>
-          </>
-        }
+        nav={<ClientesTabs active="/abonados" />}
+        context={headerSubtitle}
+        desk
+        hideLogo
+        actions={<TitleBarAction label="Nuevo turno fijo" href="/abonados/nuevo" />}
       />
+      <PhoneContext>{headerSubtitle}</PhoneContext>
 
       <div className="card-entrance flex gap-2 flex-wrap" style={{ animationDelay: '80ms' }}>
         <Link
           href="/abonados"
-          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-            !statusFilter
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'bg-muted text-foreground hover:bg-accent'
-          }`}
+          aria-current={!statusFilter ? 'page' : undefined}
+          className={filterChipClass(!statusFilter)}
         >
           Todos
         </Link>
@@ -158,11 +143,8 @@ export default async function AbonadosPage(props: {
           <Link
             key={s}
             href={`/abonados?status=${s}`}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              statusFilter === s
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'bg-muted text-foreground hover:bg-accent'
-            }`}
+            aria-current={statusFilter === s ? 'page' : undefined}
+            className={filterChipClass(statusFilter === s)}
           >
             {STATUS_LABELS[s]}
           </Link>
@@ -172,7 +154,7 @@ export default async function AbonadosPage(props: {
       <div className="card-entrance space-y-3 lg:space-y-4" style={{ animationDelay: '160ms' }}>
         {pageOutOfRange ? (
           <EmptyState
-            icon={Users}
+            icon={UsersIcon}
             title="Esa página no existe"
             description="No hay tantos turnos fijos en este filtro."
             action={
@@ -209,6 +191,19 @@ export default async function AbonadosPage(props: {
               shown={abonados.length}
               hrefFor={abonadosHref}
             />
+            {/* Lo de una vez (traer los fijos de una planilla) sale del encabezado y queda al
+                final de la lista (encabezados, 2026-12-06). Sin fijos, ya lo ofrece el vacío. */}
+            {abonados.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                ¿Tenés los turnos fijos en una planilla?{' '}
+                <Link
+                  href="/abonados/importar"
+                  className="font-medium text-foreground underline decoration-[1.5px] underline-offset-4 hover:text-emerald-800 dark:hover:text-emerald-300"
+                >
+                  Importala
+                </Link>
+              </p>
+            )}
           </>
         )}
       </div>

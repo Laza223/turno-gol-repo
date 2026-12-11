@@ -1,10 +1,12 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Link from 'next/link'
-import { Search, Contact, Users, MessageCircle, UserCheck } from 'lucide-react'
+import { filterChipClass } from '@/components/ui/view-switch'
+import { Input } from '@/components/ui/input'
+import { MagnifyingGlassIcon, UserCheckIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { Pager } from '@/components/ui/pager'
-import { PageHeader } from '@/components/admin/PageHeader'
-import { ResponsiveList } from '@/components/ui/responsive-list'
+import { AdminTitleBar } from '@/components/layout/admin-title-bar'
+import { ListCard, ListRow } from '@/components/ui/list-row'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Th, Td, Tr } from '@/components/ui/table'
 import { TONE_BADGE } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 import { buildWhatsappUrl } from '@/lib/whatsapp'
@@ -17,12 +19,13 @@ import {
 } from '@/modules/relationships/dormant'
 import { ClientesTabs } from './ClientesTabs'
 import { PlayerTagChips } from './PlayerTagChips'
+import { REMOVED_CONTACT_NAME } from '@/modules/relationships/contact-identity'
 import { LinkContactDialog, type LinkContactDialogProps } from './LinkContactDialog'
 import { CLIENTES_PAGE_SIZE, type ClientListRow } from './queries'
 
 /**
  * Vista presentacional de /jugadores: header, tabs, buscador (form GET, sin JS) y
- * el listado responsive (cards/tabla). Extraída de page.tsx, que solo aporta
+ * el listado (una tarjeta de renglones, igual en todos los anchos). Extraída de page.tsx, que solo aporta
  * auth (requireOperatorStaff) + el fetch (listTenantClients).
  *
  * B13 — la lista es UNA sola de personas: las que tienen cuenta y las que el
@@ -82,12 +85,7 @@ function FilterPill({
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn(
-        'inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-9',
-        active
-          ? 'bg-primary text-primary-foreground shadow-xs'
-          : 'bg-muted text-foreground hover:bg-accent',
-      )}
+      className={filterChipClass(active)}
     >
       {children}
     </Link>
@@ -151,7 +149,7 @@ export function JugadoresView({
         aria-label={`Escribirle por WhatsApp a ${c.name}`}
         className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5"
       >
-        <MessageCircle
+        <WhatsappIcon
           className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
           aria-hidden="true"
         />
@@ -169,7 +167,8 @@ export function JugadoresView({
     ) : null
 
   const renderLinkButton = (c: ClientListRow) =>
-    c.kind === 'contact' ? (
+    // «Jugador eliminado» no se vincula a nadie: esa persona borró su cuenta.
+    c.kind === 'contact' && c.name !== REMOVED_CONTACT_NAME ? (
       <LinkContactDialog
         contactKey={c.key}
         contactName={c.name}
@@ -187,25 +186,25 @@ export function JugadoresView({
 
   return (
     <div className="space-y-3 lg:space-y-6">
-      <PageHeader title="Personas" icon={<Contact className="h-6 w-6" aria-hidden="true" />} />
-
-      <div className="card-entrance" style={{ animationDelay: '80ms' }}>
-        <ClientesTabs active="/jugadores" />
-      </div>
+      {/* Encabezados (2026-12-06): "Personas · Turnos fijos" nombra la pantalla y va en la barra,
+          en el teléfono y en la compu. Personas no tiene acción principal. */}
+      <h1 className="sr-only">Personas</h1>
+      <AdminTitleBar title="Personas" nav={<ClientesTabs active="/jugadores" />} desk />
 
       <div className="card-entrance space-y-3" style={{ animationDelay: '120ms' }}>
         <form method="GET" className="relative max-w-md">
-          <Search
+          <MagnifyingGlassIcon
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
-          <input
+          <Input
             type="search"
             name="q"
             aria-label="Buscar personas"
             defaultValue={q ?? ''}
             placeholder="Nombre, teléfono o email"
-            className="w-full min-h-11 rounded-md border border-border py-2 pl-9 pr-3 text-base md:min-h-0 md:text-sm focus:border-emerald-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+            enterKeyHint="search"
+            className="pl-9"
           />
           {/* Buscar no saca el filtro: el form GET manda solo sus campos. */}
           {dormant && <input type="hidden" name="filtro" value={DORMANT_FILTER_PARAM} />}
@@ -225,7 +224,18 @@ export function JugadoresView({
 
       {clients.length === 0 ? (
         q ? (
-          <p className="text-sm text-muted-foreground">No encontramos personas con esa búsqueda.</p>
+          <EmptyState
+            compact
+            title="No encontramos personas con esa búsqueda."
+            action={
+              <Link
+                href={pageHref('', 0, dormant)}
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Borrar búsqueda
+              </Link>
+            }
+          />
         ) : page > 0 ? (
           // Página fuera de rango (`?pagina=999`, o un link viejo después de que
           // bajó el total): el array de ESTA página está vacío, pero el complejo
@@ -240,13 +250,13 @@ export function JugadoresView({
           </p>
         ) : dormant ? (
           <EmptyState
-            icon={UserCheck}
+            icon={UserCheckIcon}
             title="Nadie dejó de venir"
             description={`Acá aparecen los clientes con ${DORMANT_MIN_BOOKINGS} reservas o más que hace ${DORMANT_WEEKS} semanas no reservan.`}
           />
         ) : (
           <EmptyState
-            icon={Users}
+            icon={UsersIcon}
             title="Todavía no tenés clientes"
             description="Aparecen acá cuando alguien reserva online o cuando cargás un turno fijo a su nombre. Compartí el link público de tu complejo para que empiecen a llegar."
             action={
@@ -264,151 +274,60 @@ export function JugadoresView({
           />
         )
       ) : (
-        <ResponsiveList
-          scrollLabel="Personas"
-          className="overflow-hidden rounded-xl shadow-xs"
-          cards={
-            <ul className="divide-y divide-border">
-              {clients.map((c) => (
-                <li key={c.key} className="flex items-center gap-2 pr-3">
-                  {/* El botón "Vincular" queda FUERA del Link: un <button> dentro
-                      de un <a> es HTML inválido y rompe la hidratación. */}
-                  {c.kind === 'player' ? (
-                    <Link
-                      href={`/jugadores/${c.playerId}`}
-                      className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground" title={c.name}>
-                          {c.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {c.phone ?? c.email} · {metaLine(c)}
-                        </p>
-                        {dormant && renderLastSeen(c)}
-                        <PlayerTagChips tags={c.tags} className="mt-1.5" />
-                      </div>
-                      {/* Con el filtro, el botón de WhatsApp ya va al lado: el
-                          badge de ausencias le sacaba ancho al nombre. */}
-                      {!dormant && c.noshowCount > 0 && (
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                          {c.noshowCount} ausencia{c.noshowCount !== 1 ? 's' : ''}
-                        </span>
-                      )}
-                    </Link>
-                  ) : (
-                    <div className="min-w-0 flex-1 px-4 py-3">
-                      {/* MEJORA-UX QA: el nombre y el badge "Sin cuenta" compitiendo
-                          en una sola línea (+ el botón "Vincular" afuera, también
-                          shrink-0) dejaban el nombre en ~9 caracteres visibles en
-                          mobile. `flex-wrap` larga el badge a su propia línea
-                          cuando no entra, en vez de robarle ancho al nombre;
-                          `title` es la salida en desktop (hover). */}
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-foreground">
-                        <span className="truncate" title={c.name}>
-                          {c.name}
-                        </span>
-                        <SinCuentaBadge />
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {c.phone} · {metaLine(c)}
-                      </p>
+        <ListCard scrollLabel="Personas">
+          {clients.map((c) =>
+            c.kind === 'player' ? (
+              <ListRow
+                key={c.key}
+                href={`/jugadores/${c.playerId}`}
+                title={c.name}
+                subtitle={`${c.phone ?? c.email} · ${metaLine(c)}`}
+                // Con el filtro, el botón de WhatsApp ya va abajo y "Última vez" explica por
+                // qué está en la lista: las ausencias no suman.
+                status={
+                  !dormant && c.noshowCount > 0
+                    ? {
+                        text: `${c.noshowCount} ausencia${c.noshowCount !== 1 ? 's' : ''}`,
+                        tone: 'warning',
+                      }
+                    : undefined
+                }
+                below={
+                  (dormant && c.lastActiveAt) || c.tags.length > 0 ? (
+                    <>
+                      {dormant && renderLastSeen(c)}
+                      <PlayerTagChips tags={c.tags} className={dormant ? 'mt-1.5' : undefined} />
+                    </>
+                  ) : undefined
+                }
+                actions={dormant ? renderWhatsappButton(c) : undefined}
+              />
+            ) : (
+              // El contacto sin cuenta no se toca: sus botones van en `actions`. El botón
+              // "Vincular" queda fuera de cualquier <a>: un <button> dentro de un link es HTML
+              // inválido y rompe la hidratación.
+              <ListRow
+                key={c.key}
+                title={c.name}
+                titleAside={<SinCuentaBadge />}
+                subtitle={`${c.phone} · ${metaLine(c)}`}
+                below={
+                  (dormant && c.lastActiveAt) || (!dormant && c.suggestedPlayerName) ? (
+                    <>
                       {dormant && renderLastSeen(c)}
                       {!dormant && c.suggestedPlayerName && (
-                        <p className="mt-1 truncate text-xs text-emerald-700 dark:text-emerald-400">
+                        <span className="block truncate text-xs text-emerald-700 dark:text-emerald-400">
                           Mismo teléfono que {c.suggestedPlayerName}
-                        </p>
+                        </span>
                       )}
-                    </div>
-                  )}
-                  {renderRowAction(c)}
-                </li>
-              ))}
-            </ul>
-          }
-          table={
-            <table className="w-full min-w-[680px] text-sm">
-              <thead className="border-b border-border bg-muted/40 text-left">
-                <tr>
-                  <Th>Persona</Th>
-                  <Th>Contacto</Th>
-                  <Th align="right">Reservas</Th>
-                  {dormant ? (
-                    <Th>Última vez</Th>
-                  ) : (
-                    <>
-                      <Th align="right">Fijos</Th>
-                      <Th align="right">Ausencias</Th>
                     </>
-                  )}
-                  <Th>
-                    <span className="sr-only">Acciones</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {clients.map((c) => (
-                  <Tr key={c.key}>
-                    <Td>
-                      {c.kind === 'player' ? (
-                        <>
-                          <Link
-                            href={`/jugadores/${c.playerId}`}
-                            className="font-medium text-foreground hover:text-emerald-700"
-                          >
-                            {c.name}
-                          </Link>
-                          <PlayerTagChips tags={c.tags} className="mt-1" />
-                        </>
-                      ) : (
-                        <>
-                          <span className="flex items-center gap-2 font-medium text-foreground">
-                            {c.name}
-                            <SinCuentaBadge />
-                          </span>
-                          {!dormant && c.suggestedPlayerName && (
-                            <span className="mt-1 block text-xs text-emerald-700 dark:text-emerald-400">
-                              Mismo teléfono que {c.suggestedPlayerName}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </Td>
-                    <Td className="text-muted-foreground">{c.phone ?? c.email}</Td>
-                    <Td align="right" className="text-foreground">
-                      {c.bookingsCount}
-                    </Td>
-                    {dormant ? (
-                      <Td className="text-foreground">
-                        {c.lastActiveAt ? lastSeenLabel(c.lastActiveAt, nowMs) : '-'}
-                      </Td>
-                    ) : (
-                      <>
-                        <Td align="right" className="text-foreground">
-                          {c.fixedCount > 0 ? (
-                            c.fixedCount
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </Td>
-                        <Td align="right">
-                          {c.noshowCount > 0 ? (
-                            <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                              {c.noshowCount}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </Td>
-                      </>
-                    )}
-                    <Td align="right">{renderRowAction(c)}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </table>
-          }
-        />
+                  ) : undefined
+                }
+                actions={renderRowAction(c)}
+              />
+            ),
+          )}
+        </ListCard>
       )}
 
       {/* B10 — antes la lista se cortaba en 200 SIN decirlo: la persona 201 no

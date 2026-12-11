@@ -81,6 +81,10 @@ function normalizeRealtimeRow(row: RawRow): GridBooking {
     // fila completa de `bookings`) — a diferencia de totalPaid/pending de acá
     // abajo, que dependen de `cash_flows` y por eso quedan en null.
     createdAt: row['created_at'] as string | undefined,
+    // Si el payload no trae la columna queda `undefined` (desconocido), nunca
+    // `null`: `null` significa "no lo cargó el staff" y dispararía el cartel.
+    createdByStaff:
+      'created_by_staff' in row ? ((row['created_by_staff'] as string | null) ?? null) : undefined,
     // Realtime replica `bookings`, y los cobros de mostrador viven en
     // `cash_flows`: el saldo real no viaja en este payload. Se deja en null a
     // propósito (la alarma "sin cobrar" no se dispara con datos incompletos) y
@@ -163,6 +167,7 @@ function normalizeApiRow(row: ApiResponse['data'][number]): GridBooking {
     depositStatus: row.deposit_status ?? null,
     depositAmount: row.deposit_amount ?? null,
     createdAt: row.created_at,
+    createdByStaff: row.created_by_staff === undefined ? undefined : row.created_by_staff,
     totalPaid: row.total_paid ?? null,
     pending: row.pending ?? null,
     writtenOff: row.written_off ?? null,
@@ -186,10 +191,29 @@ export function useBookingRealtime(opts: {
   /** Solo los turnos de esta cancha (vista por semana). Sin esto, todas. */
   courtId?: string
   initialBookings: GridBooking[]
+  /**
+   * `false`: no abre el canal de Supabase, no carga su cliente, no pide
+   * `/api/bookings` (ni al montar, ni en `refetch`, ni por polling). Para quien
+   * maneja los turnos por fuera (la demo en memoria). Default `true`.
+   */
+  enabled?: boolean
+  /**
+   * Cada alta o cambio de un turno que llega por el canal, de CUALQUIER día y
+   * cancha (antes del filtro de rango): el cartel de reserva nueva avisa también
+   * de las que caen en otro día. Solo eventos del canal: el polling de respaldo
+   * no avisa.
+   */
+  onArrival?: (booking: GridBooking, event: 'INSERT' | 'UPDATE') => void
 }): { bookings: GridBooking[]; status: RealtimeStatus; refetch: () => Promise<void> } {
-  const { date, dateTo = opts.date, courtId } = opts
+  const { date, dateTo = opts.date, courtId, enabled = true } = opts
+  // En una ref: el callback cambia en cada render y no tiene que reabrir el canal.
+  const onArrivalRef = useRef(opts.onArrival)
+  useEffect(() => {
+    onArrivalRef.current = opts.onArrival
+  })
   const [bookings, setBookings] = useState<GridBooking[]>(opts.initialBookings)
-  const [status, setStatus] = useState<RealtimeStatus>('CONNECTING')
+  // Apagado no hay canal que esperar: "conectado" evita el aviso de sin conexión.
+  const [status, setStatus] = useState<RealtimeStatus>(enabled ? 'CONNECTING' : 'SUBSCRIBED')
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const moneyPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const reconcileRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -200,6 +224,7 @@ export function useBookingRealtime(opts: {
   const needsCatchUpRef = useRef(false)
 
   const fetchFromApi = useCallback(async () => {
+    if (!enabled) return
     try {
       const range = dateTo !== date ? `&date_to=${dateTo}` : ''
       const court = courtId ? `&court_id=${courtId}` : ''
@@ -210,7 +235,7 @@ export function useBookingRealtime(opts: {
     } catch {
       // retry on next tick
     }
-  }, [date, dateTo, courtId])
+  }, [date, dateTo, courtId, enabled])
 
   // Debounced authoritative refetch: collapses rapid INSERT/UPDATE bursts into
   // one round-trip so player names (absent from the realtime payload) get backfilled.
@@ -220,6 +245,7 @@ export function useBookingRealtime(opts: {
   }, [fetchFromApi])
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     let teardown: (() => void) | undefined
 
@@ -240,6 +266,14 @@ export function useBookingRealtime(opts: {
               typeof newRow['date'] === 'string' ? (newRow['date'] as string).slice(0, 10) : null
             const oldDate =
               typeof oldRow['date'] === 'string' ? (oldRow['date'] as string).slice(0, 10) : null
+
+            if (
+              (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') &&
+              newRow['id'] &&
+              onArrivalRef.current
+            ) {
+              onArrivalRef.current(normalizeRealtimeRow(newRow), payload.eventType)
+            }
 
             // YYYY-MM-DD compara bien como texto: el rango es [date, dateTo].
             const inRange = (d: string | null) => d !== null && d >= date && d <= dateTo
@@ -345,7 +379,7 @@ export function useBookingRealtime(opts: {
         reconcileRef.current = null
       }
     }
-  }, [opts.tenantId, date, dateTo, courtId, fetchFromApi, scheduleReconcile])
+  }, [opts.tenantId, date, dateTo, courtId, enabled, fetchFromApi, scheduleReconcile])
 
   return { bookings, status, refetch: fetchFromApi }
 }

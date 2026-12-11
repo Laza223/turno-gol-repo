@@ -61,6 +61,12 @@ export function formatYearMonthEs(ym: string): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${yStr}`
 }
 
+/** "2026-11" → "noviembre" (sin año, en minúscula, para decirlo dentro de una frase). */
+export function monthNameEs(ym: string): string {
+  if (!isValidYearMonth(ym)) return ym
+  return MONTH_NAMES_ES[Number(ym.split('-')[1]) - 1] ?? ym
+}
+
 /** Suma `delta` meses a un `YYYY-MM` devolviendo otro `YYYY-MM`. */
 function shiftYearMonth(ym: string, delta: number): string {
   const [yStr, mStr] = ym.split('-')

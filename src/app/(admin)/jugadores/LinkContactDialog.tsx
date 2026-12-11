@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Link2, Search } from 'lucide-react'
+import { CheckIcon, LinkSimpleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Input } from '@/components/ui/input'
+import { FieldError } from '@/components/ui/field-error'
 import type { LinkCandidate } from './queries'
 
 export type LinkContactDialogProps = {
@@ -94,7 +96,7 @@ export function LinkContactDialog({
         aria-label={`Vincular a ${contactName}`}
         className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5"
       >
-        <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <LinkSimpleIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Vincular
       </button>
 
@@ -130,23 +132,22 @@ export function LinkContactDialog({
           )}
 
           <div className="relative">
-            <Search
+            <MagnifyingGlassIcon
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <input
+            <Input
               type="search"
               value={query}
               onChange={(e) => runSearch(e.target.value)}
               aria-label="Buscar la cuenta del jugador"
               placeholder="Buscar por nombre, teléfono o email"
-              className="w-full min-h-11 rounded-md border border-border py-2 pl-9 pr-3 text-base md:min-h-0 md:text-sm focus:border-emerald-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+              enterKeyHint="search"
+              className="pl-9"
             />
           </div>
 
-          {/* red-700/red-300 (idiom de `status-tone.ts`), no `text-destructive`: el
-              token es red-600 en los DOS temas y sobre la superficie oscura da 3.87:1. */}
-          {searchError && <p className="text-xs text-red-700 dark:text-red-300">{searchError}</p>}
+          <FieldError>{searchError}</FieldError>
           {isSearching && <p className="text-xs text-muted-foreground">Buscando…</p>}
           {!isSearching && !searchError && query.trim().length >= 2 && results.length === 0 && (
             <p className="text-xs text-muted-foreground">
@@ -167,13 +168,22 @@ export function LinkContactDialog({
                   setSelectedId(c.playerId)
                   setSelectedName(c.name)
                 }}
-                className={`flex w-full min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                // La cuenta elegida se tiñe de verde y suma un tilde (rediseño de botones 2026-12-03).
+                className={`flex w-full min-h-12 items-center justify-between gap-2 rounded-2xl border-[1.5px] px-3.5 py-2 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-10 ${
                   selectedId === c.playerId
-                    ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40'
-                    : 'border-border hover:bg-accent'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/15'
+                    : 'border-foreground/30 bg-card hover:bg-accent'
                 }`}
               >
-                <span className="min-w-0 truncate font-medium text-foreground">{c.name}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {selectedId === c.playerId && (
+                    <CheckIcon
+                      className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="min-w-0 truncate font-medium text-foreground">{c.name}</span>
+                </span>
                 {c.phone && (
                   <span className="shrink-0 text-xs text-muted-foreground">{c.phone}</span>
                 )}

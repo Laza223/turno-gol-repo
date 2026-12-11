@@ -1,8 +1,19 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { classicButtonClass } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Textarea } from '@/components/ui/textarea'
+import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Notice } from '@/components/ui/notice'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -169,170 +180,183 @@ export function StockEntryDialog({
 
   return (
     <Dialog open={product !== null} onOpenChange={handleClose}>
-      <DialogContent className="w-[95vw] max-w-2xl">
+      <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>Reponer: {retry ? retry.productName : product?.name}</DialogTitle>
         </DialogHeader>
         {retry && (
-          <UnconfirmedRetry
-            what={`la reposición de ${retry.input.units} × ${retry.productName}`}
-            retryLabel="Reintentar reposición"
-            isPending={isPending}
-            onRetry={() => run(retry)}
-          />
+          <DialogBody>
+            <UnconfirmedRetry
+              what={`la reposición de ${retry.input.units} × ${retry.productName}`}
+              retryLabel="Reintentar reposición"
+              where="Movimientos de stock"
+              isPending={isPending}
+              onRetry={() => run(retry)}
+              rejection={attempt.retryRejection}
+              onDiscard={() => {
+                attempt.discard()
+                setLastProductId(null)
+                onSaved()
+                onClose()
+              }}
+            />
+          </DialogBody>
         )}
-        <div className="space-y-4" hidden={retry !== null}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-            {/* Columna Izquierda: Cantidades e ingreso */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Detalle de unidades
-              </h3>
+        <div className="flex min-h-0 flex-1 flex-col" hidden={retry !== null}>
+          <DialogBody>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+              {/* Columna Izquierda: Cantidades e ingreso */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Detalle de unidades
+                </h3>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="se-packs">Packs</Label>
-                  <Input
-                    id="se-packs"
-                    type="number"
-                    min="1"
-                    step="1"
-                    inputMode="numeric"
-                    value={packs}
-                    onChange={(e) => setPacks(e.target.value)}
-                    disabled={isPending}
-                    className="h-10 rounded-lg tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="se-per-pack">Unidades por pack</Label>
-                  <Input
-                    id="se-per-pack"
-                    type="number"
-                    min="1"
-                    step="1"
-                    inputMode="numeric"
-                    value={unitsPerPack}
-                    onChange={(e) => setUnitsPerPack(e.target.value)}
-                    disabled={isPending}
-                    className="h-10 rounded-lg tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                Total a ingresar: {totalUnits} unidad{totalUnits === 1 ? '' : 'es'}
-              </div>
-
-              {product?.stock == null && (
-                <div className="rounded-md bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20 dark:ring-amber-500/30">
-                  Este producto no lleva control de stock: la reposición queda anotada en el
-                  historial, pero no suma unidades.
-                </div>
-              )}
-
-              <div className="space-y-1">
-                <Label htmlFor="se-note">Nota (opcional)</Label>
-                <textarea
-                  id="se-note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  rows={2}
-                  disabled={isPending}
-                  placeholder="Ej: Distribuidora Central, factura 123"
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
-                />
-              </div>
-            </div>
-
-            {/* Columna Derecha: Costos y pago de caja */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Costo y pago
-              </h3>
-
-              <div className="space-y-1">
-                <Label htmlFor="se-cost">Costo por unidad (pesos, opcional)</Label>
-                <MoneyInput
-                  id="se-cost"
-                  valueCents={unitCostCents}
-                  onValueChange={setUnitCostCents}
-                  disabled={isPending}
-                />
-              </div>
-
-              {unitCostCents != null && (
-                <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={updateCost}
-                    onChange={(e) => setUpdateCost(e.target.checked)}
-                    disabled={isPending}
-                    className="h-4 w-4 rounded border-border text-emerald-600 focus:ring-emerald-500"
-                  />
-                  Actualizar costo del producto
-                </label>
-              )}
-
-              {hasValidCost && (
-                <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
-                  <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={payFromCash}
-                      onChange={(e) => setPayFromCash(e.target.checked)}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="se-packs">Packs</Label>
+                    <Input
+                      id="se-packs"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      value={packs}
+                      onChange={(e) => setPacks(e.target.value)}
                       disabled={isPending}
-                      className="h-4 w-4 rounded border-border text-emerald-600 focus:ring-emerald-500"
+                      className="h-10 rounded-lg tabular-nums"
                     />
-                    Anotar como gasto en la caja de hoy
-                  </label>
-
-                  {payFromCash && (
-                    <div className="space-y-2 pt-1">
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {EXPENSE_METHODS.map((m) => (
-                          <button
-                            key={m.value}
-                            type="button"
-                            disabled={isPending}
-                            aria-pressed={expenseMethod === m.value}
-                            onClick={() => setExpenseMethod(m.value)}
-                            className={chipClass(expenseMethod === m.value)}
-                          >
-                            {m.label}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        Se anota un gasto de {formatArs(totalUnits * (unitCostCents ?? 0))} en la
-                        caja de hoy.
-                      </p>
-                    </div>
-                  )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="se-per-pack">Unidades por pack</Label>
+                    <Input
+                      id="se-per-pack"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      value={unitsPerPack}
+                      onChange={(e) => setUnitsPerPack(e.target.value)}
+                      disabled={isPending}
+                      className="h-10 rounded-lg tabular-nums"
+                    />
+                  </div>
                 </div>
-              )}
+
+                <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  Total a ingresar: {totalUnits} unidad{totalUnits === 1 ? '' : 'es'}
+                </div>
+
+                {product?.stock == null && (
+                  <Notice tone="warning">
+                    Este producto no lleva control de stock: la reposición queda anotada en el
+                    historial, pero no suma unidades.
+                  </Notice>
+                )}
+
+                <div className="space-y-1">
+                  <Label htmlFor="se-note">Nota (opcional)</Label>
+                  <Textarea
+                    id="se-note"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    rows={2}
+                    disabled={isPending}
+                    placeholder="Ej: Distribuidora Central, factura 123"
+                  />
+                </div>
+              </div>
+
+              {/* Columna Derecha: Costos y pago de caja */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Costo y pago
+                </h3>
+
+                <div className="space-y-1">
+                  <Label htmlFor="se-cost">Costo por unidad (pesos, opcional)</Label>
+                  <MoneyInput
+                    id="se-cost"
+                    valueCents={unitCostCents}
+                    onValueChange={setUnitCostCents}
+                    disabled={isPending}
+                  />
+                </div>
+
+                {unitCostCents != null && (
+                  <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-foreground cursor-pointer md:min-h-0 md:text-xs">
+                    <Checkbox
+                      checked={updateCost}
+                      onChange={(e) => setUpdateCost(e.target.checked)}
+                      disabled={isPending}
+                    />
+                    Actualizar costo del producto
+                  </label>
+                )}
+
+                {hasValidCost && (
+                  <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
+                    <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold text-foreground cursor-pointer md:min-h-0 md:text-xs">
+                      <Checkbox
+                        checked={payFromCash}
+                        onChange={(e) => setPayFromCash(e.target.checked)}
+                        disabled={isPending}
+                      />
+                      Anotar como gasto en la caja de hoy
+                    </label>
+
+                    {payFromCash && (
+                      <div className="space-y-2 pt-1">
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {EXPENSE_METHODS.map((m) => (
+                            <button
+                              key={m.value}
+                              type="button"
+                              disabled={isPending}
+                              aria-pressed={expenseMethod === m.value}
+                              onClick={() => setExpenseMethod(m.value)}
+                              className={chipClass(expenseMethod === m.value)}
+                            >
+                              {m.label}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Se anota un gasto de {formatArs(totalUnits * (unitCostCents ?? 0))} en la
+                          caja de hoy.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </DialogBody>
 
-          {error && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2.5 pt-2 border-t border-border/60">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleClose(false)}
-              className="h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-60"
-            >
-              Cancelar
-            </button>
-            <Button type="button" onClick={submit} isLoading={isPending} className="px-5">
-              {isPending ? 'Registrando…' : 'Registrar reposición'}
-            </Button>
-          </div>
+          {/* Personas y Productos llevan el molde con sus botones de antes (Lazar, 2026-12-04). */}
+          <DialogFooter>
+            {error && <Notice tone="error">{error}</Notice>}
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => handleClose(false)}
+                className="h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              {/* Como antes del rediseño de botones: el dueño eligió dejar Reposición como estaba. */}
+              <button
+                type="button"
+                onClick={submit}
+                disabled={isPending}
+                aria-disabled={isPending}
+                className={classicButtonClass('default', 'default', 'px-5')}
+              >
+                {isPending && <TgBallSpinner size="xs" className="mr-2" aria-hidden="true" />}
+                {isPending ? 'Registrando…' : 'Registrar reposición'}
+              </button>
+            </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

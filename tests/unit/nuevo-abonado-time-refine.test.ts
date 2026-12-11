@@ -39,6 +39,7 @@ vi.mock('next/navigation', () => ({
   }),
 }))
 
+import { createAbonadoAction } from '@/app/(admin)/abonados/actions'
 import { previewAbonadoSlotsAction, submitNewAbonado } from '@/app/(admin)/abonados/nuevo/actions'
 
 // Fecha de inicio SIEMPRE futura y relativa al reloj: una fecha fija (antes
@@ -137,5 +138,27 @@ describe('submitNewAbonado — timeEnd > timeStart (#33)', () => {
       startsOn: past,
     })
     expect(res.success).toBe(false)
+  })
+})
+
+describe('submitNewAbonado — la clave del envío', () => {
+  // Sin ella el reenvío tras un corte se toma como un alta distinta.
+  it('llega al alta tal como la mandó el formulario', async () => {
+    const fd = new FormData()
+    fd.set('courtId', VALID_UUID)
+    fd.set('contactName', 'Juan')
+    fd.set('contactPhone', '1122334455')
+    fd.set('dayOfWeek', '1')
+    fd.set('timeStart', '10:00')
+    fd.set('timeEnd', '11:00')
+    fd.set('pricePerSessionCents', '10000')
+    fd.set('startsOn', FUTURE_START)
+    fd.set('clientIdempotencyKey', VALID_UUID)
+
+    await expect(submitNewAbonado({ status: 'idle' }, fd)).rejects.toThrow('redirect llamado')
+
+    expect(createAbonadoAction).toHaveBeenCalledWith(
+      expect.objectContaining({ clientIdempotencyKey: VALID_UUID }),
+    )
   })
 })

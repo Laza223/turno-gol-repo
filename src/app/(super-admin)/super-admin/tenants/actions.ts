@@ -17,6 +17,7 @@ const FIELDS = [
   'province',
   'latitude',
   'longitude',
+  'locationIsApproximate',
   'phone',
   'firstName',
   'lastName',

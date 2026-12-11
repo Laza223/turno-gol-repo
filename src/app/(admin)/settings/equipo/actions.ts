@@ -136,6 +136,8 @@ export type StaffActionResult =
 const STAFF_WRITE_BLOCKED_STATUSES: ReadonlySet<string> = new Set([
   ...BLOCKED_TENANT_STATUSES,
   ...READ_ONLY_TENANT_STATUSES,
+  // Borrador (migr. 127): sin dueño todavía, no se suma a nadie al equipo.
+  'draft',
 ])
 
 /**

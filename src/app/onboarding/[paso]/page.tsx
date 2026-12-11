@@ -108,6 +108,7 @@ export default async function OnboardingStepPage(props: { params: Promise<{ paso
           slug: tenant.slug,
           latitude: tenant.latitude,
           longitude: tenant.longitude,
+          locationIsApproximate: tenant.locationIsApproximate,
         }}
       />
     )

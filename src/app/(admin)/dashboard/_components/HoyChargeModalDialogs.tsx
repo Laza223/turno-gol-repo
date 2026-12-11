@@ -2,11 +2,12 @@ import type { ActionResult } from '@/shared/types/action-result'
 import dynamic from 'next/dynamic'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SlotCancelDialog } from '@/components/booking/slot-panel/SlotCancelDialog'
+import { UndoSettlementDialog } from '@/components/booking/slot-panel/UndoSettlementDialog'
 import type { SlotGates } from '@/components/booking/slot-panel/slot-gates'
-import type { RenderCanteenDialog, SlotPanelActions } from '@/components/booking/slot-panel/actions'
-import { chargeMode } from '@/components/booking/slot-panel/charge-copy'
+import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import { NO_SHOW_CONSEQUENCES } from '@/lib/booking/no-show-consequences'
 import { getRefundOutcome, type RefundOutcome } from '@/modules/bookings/refund-outcome'
+import type { SettlementOutcome } from '@/modules/settlements/settlement.types'
 import type { ChargeBooking, HoyCourt } from './HoyChargeModal'
 import type { AbonadoSettlementTarget } from '@/app/(admin)/abonados/AbonadoSettlementDialog'
 
@@ -28,10 +29,10 @@ const AbonadoSettlementDialog = dynamic(
 )
 
 /**
- * Los 6 diálogos del modal de cobro de Hoy: cantina, reprogramar, editar,
- * marcar ausente, cancelar y liberar bloqueo. Extraído de `HoyChargeModal` —
- * se MONTAN al abrirse (el catálogo de cantina y los huecos libres se piden
- * una vez por apertura, con el estado limpio).
+ * Los diálogos del ⋯ del cobro: reprogramar, editar, marcar ausente, cancelar,
+ * liberar bloqueo, saldar y mes / pack. Extraído de `HoyChargeModal`. Los pesados
+ * se MONTAN al abrirse (los huecos libres se piden una vez por apertura, con el
+ * estado limpio).
  */
 export function HoyChargeModalDialogs({
   booking,
@@ -46,9 +47,6 @@ export function HoyChargeModalDialogs({
   daySlots,
   gates,
   actions,
-  renderCanteenDialog,
-  canteenOpen,
-  setCanteenOpen,
   rescheduleOpen,
   setRescheduleOpen,
   editOpen,
@@ -66,7 +64,7 @@ export function HoyChargeModalDialogs({
   abonadoTarget = null,
   setAbonadoTarget,
   onMutated,
-  onConsumoNoted,
+  onSettled,
   setLastId,
   onConfirmNoShow,
   onConfirmReleaseBlock,
@@ -86,9 +84,6 @@ export function HoyChargeModalDialogs({
   daySlots: string[]
   gates: SlotGates
   actions: SlotPanelActions
-  renderCanteenDialog?: RenderCanteenDialog
-  canteenOpen: boolean
-  setCanteenOpen: (open: boolean) => void
   rescheduleOpen: boolean
   setRescheduleOpen: (open: boolean) => void
   editOpen: boolean
@@ -106,8 +101,8 @@ export function HoyChargeModalDialogs({
   abonadoTarget?: AbonadoSettlementTarget | null
   setAbonadoTarget?: (target: AbonadoSettlementTarget | null) => void
   onMutated: () => void
-  /** Se anotó un consumo al turno desde el diálogo de cantina: el cobro vuelve a leer lo anotado. */
-  onConsumoNoted?: () => void
+  /** Se registró un mes / pack: qué turnos cubrió. */
+  onSettled?: (outcome: SettlementOutcome) => void
   setLastId: (id: string | null) => void
   onConfirmNoShow: () => Promise<ActionResult>
   onConfirmReleaseBlock: () => Promise<ActionResult>
@@ -116,18 +111,6 @@ export function HoyChargeModalDialogs({
 }) {
   return (
     <>
-      {gates.canSellCanteen &&
-        canteenOpen &&
-        renderCanteenDialog?.({
-          open: true,
-          onOpenChange: setCanteenOpen,
-          bookingId: booking.id,
-          displayName: name,
-          onNoted: onConsumoNoted,
-          // Lo anotado se cobra desde el cobro de este turno: sin saldo no hay dónde.
-          canNoteConsumo: chargeMode(booking, hasEnded) !== null,
-        })}
-
       {gates.canReschedule &&
         rescheduleOpen &&
         actions.listRescheduleSlotsAction &&
@@ -187,23 +170,14 @@ export function HoyChargeModalDialogs({
           booking={booking}
           label={name}
           hasEnded={hasEnded}
-          computeRefundOutcome={(cancellationType): RefundOutcome | null =>
-            booking.startsAtMs != null &&
-            booking.endsAtMs != null &&
-            cancellationPolicyHours != null
-              ? getRefundOutcome({
-                  depositStatus: booking.depositStatus ?? 'not_required',
-                  depositAmountCents: booking.depositAmount ?? 0,
-                  paymentMethod: booking.paymentMethod ?? null,
-                  bookingStartUtcMs: booking.startsAtMs,
-                  bookingEndUtcMs: booking.endsAtMs,
-                  policyHours: cancellationPolicyHours,
-                  lateCancelHours,
-                  hasPlayer: booking.playerFirstName != null,
-                  nowMs,
-                  cancellationType,
-                })
-              : null
+          computeRefundOutcome={(cancellationType) =>
+            refundOutcomeFor(
+              booking,
+              cancellationPolicyHours,
+              lateCancelHours,
+              nowMs,
+              cancellationType,
+            )
           }
           cancelAction={actions.cancelBookingAction}
           onCancelled={() => {
@@ -230,34 +204,112 @@ export function HoyChargeModalDialogs({
         />
       )}
 
+      <SettleDialogs
+        booking={booking}
+        name={name}
+        actions={actions}
+        alreadySettledOpen={alreadySettledOpen}
+        setAlreadySettledOpen={setAlreadySettledOpen}
+        undoSettlementOpen={undoSettlementOpen}
+        setUndoSettlementOpen={setUndoSettlementOpen}
+        abonadoTarget={abonadoTarget}
+        setAbonadoTarget={setAbonadoTarget}
+        onMutated={onMutated}
+        onSettled={onSettled}
+        setLastId={setLastId}
+        onConfirmAlreadySettled={onConfirmAlreadySettled}
+        onConfirmUndoSettlement={onConfirmUndoSettlement}
+      />
+    </>
+  )
+}
+
+/** Qué pasa con la seña si se cancela ahora; `null` sin la política o sin horario. */
+function refundOutcomeFor(
+  booking: ChargeBooking,
+  policyHours: number | null,
+  lateCancelHours: number,
+  nowMs: number,
+  cancellationType: Parameters<typeof getRefundOutcome>[0]['cancellationType'],
+): RefundOutcome | null {
+  if (booking.startsAtMs == null || booking.endsAtMs == null || policyHours == null) return null
+  return getRefundOutcome({
+    depositStatus: booking.depositStatus ?? 'not_required',
+    depositAmountCents: booking.depositAmount ?? 0,
+    paymentMethod: booking.paymentMethod ?? null,
+    bookingStartUtcMs: booking.startsAtMs,
+    bookingEndUtcMs: booking.endsAtMs,
+    policyHours,
+    lateCancelHours,
+    hasPlayer: booking.playerFirstName != null,
+    nowMs,
+    cancellationType,
+  })
+}
+
+/** Los diálogos de saldado del ⋯: marcar saldado, deshacerlo y mes / pack. */
+function SettleDialogs({
+  booking,
+  name,
+  actions,
+  alreadySettledOpen,
+  setAlreadySettledOpen,
+  undoSettlementOpen,
+  setUndoSettlementOpen,
+  abonadoTarget,
+  setAbonadoTarget,
+  onMutated,
+  onSettled,
+  setLastId,
+  onConfirmAlreadySettled,
+  onConfirmUndoSettlement,
+}: {
+  booking: ChargeBooking
+  name: string
+  actions: SlotPanelActions
+  alreadySettledOpen: boolean
+  setAlreadySettledOpen?: (open: boolean) => void
+  undoSettlementOpen: boolean
+  setUndoSettlementOpen?: (open: boolean) => void
+  abonadoTarget: AbonadoSettlementTarget | null
+  setAbonadoTarget?: (target: AbonadoSettlementTarget | null) => void
+  onMutated: () => void
+  onSettled?: (outcome: SettlementOutcome) => void
+  setLastId: (id: string | null) => void
+  onConfirmAlreadySettled?: () => Promise<ActionResult>
+  onConfirmUndoSettlement?: () => Promise<ActionResult>
+}) {
+  return (
+    <>
       {onConfirmAlreadySettled && setAlreadySettledOpen && (
         <ConfirmDialog
           open={alreadySettledOpen}
           onOpenChange={setAlreadySettledOpen}
-          title="Marcar turno como saldado"
-          description={`${name} · ${booking.timeStart}–${booking.timeEnd}.`}
-          confirmLabel="Sí, marcar saldado"
+          title="¿Ya lo pagó antes?"
+          description={`${name} · ${booking.timeStart}–${booking.timeEnd}. Para un turno que entró en un pago del mes, un pack o un pago anterior.`}
+          confirmLabel="Sí, ya lo pagó"
           cancelLabel="Volver"
           consequences={[
             'El turno queda en $ 0 por cobrar.',
-            'No suma plata a Caja: usalo solo si ya estaba pago.',
+            'No suma plata a la caja: esa plata ya entró antes.',
             'Podés deshacerlo después.',
           ]}
           onConfirm={onConfirmAlreadySettled}
         />
       )}
 
-      {onConfirmUndoSettlement && setUndoSettlementOpen && (
-        <ConfirmDialog
-          open={undoSettlementOpen}
-          onOpenChange={setUndoSettlementOpen}
-          title="Deshacer saldado"
-          description="El turno vuelve a quedar con su saldo por cobrar."
-          confirmLabel="Deshacer saldado"
-          cancelLabel="Volver"
-          onConfirm={onConfirmUndoSettlement}
-        />
-      )}
+      {onConfirmUndoSettlement &&
+        setUndoSettlementOpen &&
+        undoSettlementOpen &&
+        booking.settlementId &&
+        actions.getSettlementVoidScopeAction && (
+          <UndoSettlementDialog
+            settlementId={booking.settlementId}
+            getScopeAction={actions.getSettlementVoidScopeAction}
+            onOpenChange={setUndoSettlementOpen}
+            onConfirm={onConfirmUndoSettlement}
+          />
+        )}
 
       {abonadoTarget && setAbonadoTarget && actions.settleAbonadoPeriodAction && (
         <AbonadoSettlementDialog
@@ -265,7 +317,8 @@ export function HoyChargeModalDialogs({
           defaultYearMonth={booking.date.slice(0, 7)}
           settleAction={actions.settleAbonadoPeriodAction}
           onClose={() => setAbonadoTarget(null)}
-          onSuccess={() => {
+          onSuccess={(outcome) => {
+            onSettled?.(outcome)
             setAbonadoTarget(null)
             setLastId(null)
             onMutated()

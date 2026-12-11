@@ -6,12 +6,13 @@ import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { uuid, dateStr, hhmm, moneyCents, boundedText } from '@/shared/validation/primitives'
 import { requireOperatorStaff } from '@/modules/staff/guards'
-import { withTenantContext } from '@/shared/db/client'
+import { withTenantContext, type DbTx } from '@/shared/db/client'
 import { insertAuditLog } from '@/shared/db/audit'
 import { adminRateLimited } from '@/shared/rate-limit/server-action'
 import { enforce } from '@/shared/rate-limit/apply'
 import { paidPeriodErrorMessage } from '@/modules/bookings/paid-period.guard'
 import {
+  createDayBlocks,
   createManualBooking,
   createMultiDateEventBookings,
   completeBooking,
@@ -19,17 +20,25 @@ import {
   getAvailableSlots,
   releaseBlockBooking,
 } from '@/modules/bookings/booking.service'
-import { settleBookingsBatch, voidSettlement } from '@/modules/settlements/settlement.service'
+import {
+  getSettlementVoidScope,
+  settleBookingsBatch,
+  voidSettlement,
+} from '@/modules/settlements/settlement.service'
 import {
   settleBookingsBatchSchema,
   voidSettlementSchema,
 } from '@/modules/settlements/settlement.schema'
 import {
+  SettlementBalanceChangedError,
   SettlementConflictError,
   SettlementNotFoundError,
   SettlementValidationError,
 } from '@/modules/settlements/settlement.errors'
-import type { SettlementActionResult } from '@/modules/settlements/settlement.types'
+import type {
+  SettlementActionResult,
+  SettlementVoidScopeResult,
+} from '@/modules/settlements/settlement.types'
 import {
   cancelByAdmin,
   findNoShowReplay,
@@ -49,6 +58,10 @@ import {
   resolveIdempotentCharges,
 } from '@/modules/cashflow/cashflow.service'
 import { CashFlowIdempotencyConflictError } from '@/modules/cashflow/cashflow.errors'
+import {
+  rejectIfBalanceChanged,
+  retryBalanceFields,
+} from '@/modules/bookings/booking.retry-balance'
 import type { CashFlowRow } from '@/modules/cashflow/cashflow.types'
 import {
   confirmManualDepositPayment,
@@ -58,6 +71,7 @@ import { dispatchEmail } from '@/modules/notifications/notification.service'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { captureMessage, captureException } from '@/lib/sentry'
 import {
+  createDayBlocksSchema,
   createManualBookingSchema,
   createMultiDateEventSchema,
   rescheduleBookingSchema,
@@ -70,7 +84,7 @@ import { validateApiOutput } from '@/shared/api-output'
 import { summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { WRITTEN_OFF_CHARGE_ERROR } from '@/modules/bookings/booking.write-off'
 import { artNowParts, addDays } from '@/shared/dates/art'
-import { slotHasPassed } from '@/shared/time/operating-day'
+import { nightCutoffMins, operatingDateOf, slotHasPassed } from '@/shared/time/operating-day'
 // OJO: hay dos DAY_KEYS exportados con órdenes distintos. Este es el
 // domingo-primero, que es el que indexa `Date#getUTCDay()`; el de
 // `shared/time/week-days` arranca en lunes y NO sirve para indexar.
@@ -78,6 +92,15 @@ import { DAY_KEYS } from '@/lib/booking/grid-cells'
 import { formatArs } from '@/lib/format'
 import { withTimeout } from '@/shared/utils/async'
 import { getBookingCharges } from './queries'
+import type { BookingChargeEntry } from '@/components/booking/slot-panel/actions'
+import {
+  chargeVoidBlock,
+  hasWriteOff,
+  voidBookingCharge,
+  type VoidWindow,
+} from '@/modules/bookings/booking.charge-void'
+import { hasAutoCredit } from '@/modules/bookings/booking.auto-credit'
+import { operatingDayRangeUtc } from '@/shared/time/operating-day'
 import {
   SlotTakenError,
   MultiDateSlotConflictError,
@@ -93,9 +116,14 @@ import {
   BookingDateOutOfRangeError,
   BookingNotEditableError,
   BookingPriceBelowPaidError,
+  ChargeBalanceChangedError,
 } from '@/modules/bookings/booking.errors'
 import type { BookingRow } from '@/modules/bookings/booking.types'
-import type { ActionResult } from '@/shared/types/action-result'
+import {
+  rejectChangedBalance,
+  rejectUncheckedKey,
+  type ActionResult,
+} from '@/shared/types/action-result'
 import { cancelReasonSchema, type CancelReason } from '@/shared/cancel-reasons'
 
 export type BookingActionResult =
@@ -180,6 +208,66 @@ export async function createBookingAction(data: unknown): Promise<CreateBookingA
   revalidatePath('/reservas')
   revalidatePath('/grilla')
   return { success: true, booking }
+}
+
+export type CreateDayBlockActionResult =
+  { success: true; bookings: BookingRow[] } | { success: false; error: string }
+
+/**
+ * "Bloquear todo el día" (decisión del dueño, 2026-12-06): un bloqueo por tramo libre, todos en
+ * una transacción. Mismo guard, límite y mensajes que `createBookingAction`.
+ */
+export async function createDayBlockAction(data: unknown): Promise<CreateDayBlockActionResult> {
+  const auth = await requireOperatorStaff()
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { user, tenant } = auth
+
+  const limited = await adminRateLimited(tenant.id)
+  if (limited) return { success: false, error: limited }
+
+  const staffUserId = user.staffUserId
+  const parsed = createDayBlocksSchema.safeParse(
+    typeof data === 'object' && data !== null
+      ? { ...(data as Record<string, unknown>), staffUserId }
+      : data,
+  )
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
+  }
+
+  let created: BookingRow[]
+  try {
+    created = await withTenantContext(tenant.id, (tx) =>
+      createDayBlocks(tenant.id, { ...parsed.data, staffUserId }, tx),
+    )
+  } catch (err) {
+    if (err instanceof SlotTakenError) {
+      return {
+        success: false,
+        error: 'Entró un turno mientras tanto. Cerrá y volvé a tocar "Todo el día".',
+      }
+    }
+    if (err instanceof CourtOfflineError) {
+      return { success: false, error: 'La cancha no está disponible.' }
+    }
+    if (err instanceof BookingValidationError) {
+      return { success: false, error: err.message }
+    }
+    if (err instanceof BookingDateOutOfRangeError) {
+      return {
+        success: false,
+        error:
+          err.reason === 'after_period_end'
+            ? paidPeriodErrorMessage(err.cutoff)
+            : 'Esa fecha no se puede bloquear.',
+      }
+    }
+    throw err
+  }
+
+  revalidatePath('/reservas')
+  revalidatePath('/grilla')
+  return { success: true, bookings: created }
 }
 
 const checkSlotAvailabilitySchema = z.object({
@@ -666,7 +754,13 @@ export async function listRescheduleSlotsAction(
 
   const now = artNowParts()
   const maxAdvanceDays = tenant.settings.booking_advance_days ?? 6
-  const minDate = now.date
+  // El mínimo es el día operativo: de madrugada, a la noche en curso todavía se
+  // le pueden mover turnos a un horario que no empezó (lo pasado lo saca
+  // `slotHasPassed` abajo). El máximo sigue saliendo del calendario.
+  const minDate = operatingDateOf(
+    new Date(),
+    nightCutoffMins(tenant.openingHours, tenant.closesNextDay),
+  )
   const maxDate = addDays(now.date, maxAdvanceDays)
   if (date < minDate || date > maxDate) {
     return { success: true, slots: [], minDate, maxDate }
@@ -807,6 +901,32 @@ export async function rescheduleBookingAction(
 }
 
 const CHARGEABLE_STATUSES = ['confirmed', 'completed'] as const
+const NOT_CHARGEABLE_ERROR = 'No se puede cobrar una reserva en este estado.'
+
+function isChargeableStatus(status: string): boolean {
+  return (CHARGEABLE_STATUSES as readonly string[]).includes(status)
+}
+
+/** La plata de un turno que todavía se puede cobrar; `null` si no se cobra. */
+async function chargeableBalance(tenantId: string, bookingId: string, tx: DbTx) {
+  const rows = await tx.execute(sql`
+    SELECT status, price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
+           deposit_status AS "depositStatus", settlement_id AS "settlementId"
+    FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenantId}
+  `)
+  const booking = (
+    rows as unknown as Array<{
+      status: string
+      priceSnapshot: number
+      depositAmount: number
+      depositStatus: string
+      settlementId: string | null
+    }>
+  )[0]
+  if (!booking || !isChargeableStatus(booking.status)) return null
+  const { chargesTotal, writtenOff } = await getBookingCharges(tenantId, bookingId, tx)
+  return summarizeBookingCharges({ ...booking, chargesTotal, writtenOff })
+}
 
 const addBookingChargeSchema = z.object({
   bookingId: uuid,
@@ -820,11 +940,14 @@ const addBookingChargeSchema = z.object({
         method: z.enum(['cash', 'transfer', 'mercadopago', 'other']),
         /** Cobro por equipo (decisión del dueño 2026-09-25): equipo al que se atribuye esta línea. */
         team: z.union([z.literal(1), z.literal(2)]).optional(),
+        // Migr. 125: cuántos jugadores pagó esta línea (Caja Rápida). 22 = fútbol 11.
+        players: z.number().int().min(1).max(22).optional(),
       }),
     )
     .min(1, 'Ingresá al menos un cobro.')
     .max(5, 'Máximo 5 cobros por turno.'),
   clientIdempotencyKey: uuid.optional(),
+  ...retryBalanceFields,
   note: boundedText(200).optional(),
 })
 
@@ -846,22 +969,25 @@ export async function addBookingChargeAction(
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
   const auth = await requireOperatorStaff({ allowExpired: true })
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
   const { bookingId, charges, clientIdempotencyKey, note } = parsed.data
 
   const result: BookingChargeActionResult = await withTenantContext(tenant.id, async (tx) => {
-    // El booking tiene que existir en este tenant (RLS) y estar en un estado
-    // cobrable: no tiene sentido cobrar un turno cancelado/expirado o pendiente
-    // de pago (todavía no hay turno confirmado).
+    // El turno se lee YA BLOQUEADO (mismo patrón que `chargeDebtAction`): todo lo
+    // que decide el cobro (estado, precio, seña, saldado) sale de esta lectura.
+    // El lock serializa los cobros (hallazgo C, TOCTOU de ENS-3: dos concurrentes
+    // leían el mismo pendiente) y un reenvío que llega con el primero en vuelo
+    // espera y lo reconoce por su key.
     const bookingRows = await tx.execute(sql`
       SELECT status, type, price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
-             deposit_status AS "depositStatus"
-      FROM bookings WHERE id = ${bookingId} LIMIT 1
+             deposit_status AS "depositStatus", settlement_id AS "settlementId"
+      FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenant.id}
+      FOR UPDATE
     `)
     const booking = (
       bookingRows as unknown as Array<{
@@ -870,6 +996,7 @@ export async function addBookingChargeAction(
         priceSnapshot: number
         depositAmount: number
         depositStatus: string
+        settlementId: string | null
       }>
     )[0]
     if (!booking) {
@@ -883,10 +1010,6 @@ export async function addBookingChargeAction(
         error: 'No se puede cobrar un bloqueo ni una hora de torneo.',
       }
     }
-    if (!CHARGEABLE_STATUSES.includes(booking.status as (typeof CHARGEABLE_STATUSES)[number])) {
-      return { success: false as const, error: 'No se puede cobrar una reserva en este estado.' }
-    }
-
     // ENS-3 (ensayo real): el endpoint aceptaba cobros sin límite contra el
     // saldo pendiente (turno de $100 aceptó $570 y la UI decía "Pagado
     // completo"). La fuente de verdad es la DB, recalculada acá server-side,
@@ -913,7 +1036,12 @@ export async function addBookingChargeAction(
     // fuente única que chargeDebtAction (caja/deudas/actions.ts).
     const idempotent = await resolveIdempotentCharges(
       tenant.id,
-      charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
+      charges.map((c) => ({
+        amount: c.amount,
+        method: c.method,
+        bookingTeam: c.team,
+        bookingPlayerCount: c.players,
+      })),
       clientIdempotencyKey,
       tx,
     )
@@ -922,50 +1050,30 @@ export async function addBookingChargeAction(
     }
     const newCharging = idempotent.newChargingCents
 
-    if (newCharging > 0) {
-      // Hallazgo C (TOCTOU, ENS-3 real): dos cobros concurrentes del mismo
-      // booking leían el mismo `pending` sin lock y ambos pasaban la
-      // validación (turno de $10.000 aceptaba 2×$8.000). Lockear la fila del
-      // booking ANTES de leer los charges serializa los cobros: el segundo
-      // espera a que el primero commitee sus cash_flows y relee el pendiente
-      // ya actualizado. Mismo patrón que createDepositPayment
-      // (payment.service.ts) y completeAndChargeBookingAction. Solo corre
-      // cuando hay algo NUEVO para cobrar — un reintento sin líneas nuevas no
-      // necesita el lock.
-      // Precio y seña se RELEEN con el lock tomado: la lectura de arriba fue sin
-      // lock y otra tx (editBooking, edición masiva de un turno fijo) pudo
-      // cambiarlos y commitear mientras esperábamos. Mismo patrón que
-      // completeAndChargeBookingAction (RETURNING posterior al lock).
-      const lockedRows = await tx.execute(sql`
-        SELECT price_snapshot AS "priceSnapshot", deposit_amount AS "depositAmount",
-               deposit_status AS "depositStatus", settlement_id AS "settlementId"
-        FROM bookings WHERE id = ${bookingId} FOR UPDATE
-      `)
-      const locked = (
-        lockedRows as unknown as Array<{
-          priceSnapshot: number
-          depositAmount: number
-          depositStatus: string
-          settlementId: string | null
-        }>
-      )[0]
-      if (!locked) {
-        return { success: false as const, error: 'La reserva no existe.' }
-      }
-      // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
-      if (locked.settlementId) {
-        return { success: false as const, error: 'Este turno ya está saldado.' }
-      }
+    // El estado se exige solo para plata NUEVA, y después de mirar la clave: el
+    // reintento de un cobro que ya entró contesta éxito aunque el turno se haya
+    // cancelado o marcado ausente desde entonces.
+    if (newCharging > 0 && !isChargeableStatus(booking.status)) {
+      return { success: false as const, error: NOT_CHARGEABLE_ERROR }
+    }
 
+    if (newCharging > 0) {
       const { chargesTotal, writtenOff } = await getBookingCharges(tenant.id, bookingId, tx)
-      const { pending } = summarizeBookingCharges({
-        priceSnapshot: locked.priceSnapshot,
-        depositAmount: locked.depositAmount,
-        depositStatus: locked.depositStatus,
+      const balance = summarizeBookingCharges({
+        priceSnapshot: booking.priceSnapshot,
+        depositAmount: booking.depositAmount,
+        depositStatus: booking.depositStatus,
         chargesTotal,
         writtenOff,
-        settlementId: locked.settlementId,
+        settlementId: booking.settlementId,
       })
+      const changed = rejectIfBalanceChanged(parsed.data, balance)
+      if (changed) return changed
+      // Un pack, un mes o un "ya estaba saldado" cubre el turno: no se le cobra encima.
+      if (booking.settlementId) {
+        return { success: false as const, error: 'Este turno ya está saldado.' }
+      }
+      const { pending } = balance
       if (pending <= 0) {
         if (writtenOff > 0) {
           return { success: false as const, error: WRITTEN_OFF_CHARGE_ERROR }
@@ -1000,6 +1108,7 @@ export async function addBookingChargeAction(
           description,
           bookingId,
           bookingTeam: charge.team,
+          bookingPlayerCount: charge.players,
           clientIdempotencyKey: lineKey,
         },
         tx,
@@ -1024,13 +1133,15 @@ const chargeLineSchema = z.object({
   method: z.enum(['cash', 'transfer', 'mercadopago', 'other']),
   /** Cobro por equipo (decisión del dueño 2026-09-25): equipo al que se atribuye esta línea. */
   team: z.union([z.literal(1), z.literal(2)]).optional(),
+  // Migr. 125: cuántos jugadores pagó esta línea (Caja Rápida). 22 = fútbol 11.
+  players: z.number().int().min(1).max(22).optional(),
 })
 
 const completeAndChargeSchema = z.object({
   bookingId: uuid,
   charges: z.array(chargeLineSchema).max(10),
-  debtNote: boundedText(500).optional(),
   clientIdempotencyKey: uuid.optional(),
+  ...retryBalanceFields,
 })
 
 export type CompleteAndChargeInput = z.input<typeof completeAndChargeSchema>
@@ -1046,13 +1157,13 @@ export async function completeAndChargeBookingAction(
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
   const auth = await requireOperatorStaff({ allowExpired: true })
-  if (!auth.ok) return { success: false, error: auth.error }
+  if (!auth.ok) return rejectUncheckedKey(auth.error)
   const { user, tenant } = auth
 
   const limited = await adminRateLimited(tenant.id)
-  if (limited) return { success: false, error: limited }
+  if (limited) return rejectUncheckedKey(limited)
 
-  const { bookingId, charges, debtNote, clientIdempotencyKey } = parsed.data
+  const { bookingId, charges, clientIdempotencyKey } = parsed.data
 
   // Bug de la clase (rediseño Caja/Cantina, verificado contra Postgres):
   // atrapar una excepción de dominio ADENTRO del callback y devolver
@@ -1071,34 +1182,48 @@ export async function completeAndChargeBookingAction(
       // Devuelve el estado actual sin escribir nada. Si trae algún cobro que NO
       // está registrado (otra key, o sin key) no es el mismo pedido: error de
       // estado, como siempre, y no se cobra sobre un turno ya cerrado.
-      const replay = await findCompletionReplay(bookingId, user.staffUserId, tx)
-      if (replay) {
-        // La nota de deuda también es parte del pedido: si viene y no quedó
-        // guardada, el turno se completó por otro camino y esto no es replay.
-        const debtLine = debtNote?.trim() ? `[Deuda] ${debtNote.trim()}` : undefined
-        if (debtLine && !(replay.notesInternal ?? '').split('\n').includes(debtLine)) {
-          throw new BookingNotInConfirmedError(bookingId)
+      const registeredCharges = () =>
+        resolveIdempotentCharges(
+          tenant.id,
+          charges.map((c) => ({
+            amount: c.amount,
+            method: c.method,
+            bookingTeam: c.team,
+            bookingPlayerCount: c.players,
+          })),
+          clientIdempotencyKey,
+          tx,
+          // El replay contesta sin llegar a `createCashFlow`, que es quien ata la
+          // key a su turno.
+          bookingId,
+        )
+      const replay = await findCompletionReplay(bookingId, user.staffUserId, tx, async () => {
+        if (charges.length === 0) return false
+        const idempotent = await registeredCharges()
+        return idempotent.ok && idempotent.newChargingCents === 0
+      })
+      // Un reintento que no había entrado: el saldo se mira antes de completar y antes
+      // de contestar por el estado (otro dispositivo pudo haberlo completado cobrando).
+      // `findCompletionReplay` deja el turno bloqueado.
+      if (parsed.data.expectedPendingCents !== undefined && charges.length > 0) {
+        const idempotent = await registeredCharges()
+        if (idempotent.ok && idempotent.newChargingCents > 0) {
+          const balance = await chargeableBalance(tenant.id, bookingId, tx)
+          const changed = balance && rejectIfBalanceChanged(parsed.data, balance)
+          if (changed) throw new ChargeBalanceChangedError(changed.error)
         }
+      }
+      if (replay) {
         if (charges.length > 0) {
-          const idempotent = await resolveIdempotentCharges(
-            tenant.id,
-            charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
-            clientIdempotencyKey,
-            tx,
-          )
+          const idempotent = await registeredCharges()
           if (!idempotent.ok) throw new BookingValidationError(idempotent.error)
           if (idempotent.newChargingCents > 0) throw new BookingNotInConfirmedError(bookingId)
         }
         return replay
       }
 
-      // 1. Complete the booking (validates ends_at, status). La nota de deuda
-      // viaja EN el mismo UPDATE: como segunda sentencia chocaba contra
-      // enforce_booking_invariants_fn (el booking ya está en estado terminal),
-      // rollbackeaba la tx entera y el PostgresError crudo se llevaba puesta
-      // toda la ruta /reservas (🔴 QA 2026-08-13).
-      const noteLine = debtNote?.trim() ? `[Deuda] ${debtNote.trim()}` : undefined
-      const completed = await completeBooking(bookingId, 'admin', tx, user.staffUserId, noteLine)
+      // 1. Complete the booking (validates ends_at, status).
+      const completed = await completeBooking(bookingId, 'admin', tx, user.staffUserId)
 
       // Un bloqueo o una hora de torneo no son el turno de nadie: no hay a
       // quién cobrarle (rediseño 2026-09-14, `block` nunca carga plata). Sin
@@ -1144,7 +1269,12 @@ export async function completeAndChargeBookingAction(
         // completación de arriba tiene que deshacerse.
         const idempotent = await resolveIdempotentCharges(
           tenant.id,
-          charges.map((c) => ({ amount: c.amount, method: c.method, bookingTeam: c.team })),
+          charges.map((c) => ({
+            amount: c.amount,
+            method: c.method,
+            bookingTeam: c.team,
+            bookingPlayerCount: c.players,
+          })),
           clientIdempotencyKey,
           tx,
         )
@@ -1178,6 +1308,7 @@ export async function completeAndChargeBookingAction(
               description,
               bookingId,
               bookingTeam: charge.team,
+              bookingPlayerCount: charge.players,
               clientIdempotencyKey: lineKey,
             },
             tx,
@@ -1203,6 +1334,9 @@ export async function completeAndChargeBookingAction(
     }
     if (err instanceof CashFlowIdempotencyConflictError) {
       return { success: false, error: chargeConflictMessage(err.registeredCents) }
+    }
+    if (err instanceof ChargeBalanceChangedError) {
+      return rejectChangedBalance(err.message)
     }
     throw err
   }
@@ -1313,18 +1447,17 @@ export async function createMultiDateEventAction(
         tx,
       ),
     )
-    revalidatePath('/reservas')
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterBatchSettlement(outcome.bookings.map((b) => b.id))
     return {
       success: true,
       bookings: outcome.bookings,
       settlementId: outcome.settlementId,
     }
   } catch (err) {
+    // Como en "Marcar como saldado": un conflicto dice que la pantalla quedó vieja.
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
+      revalidateAfterBatchSettlement([])
+    if (err instanceof CashFlowIdempotencyConflictError) return rejectChargeConflict(err)
     if (err instanceof MultiDateSlotConflictError) {
       return {
         success: false,
@@ -1343,8 +1476,7 @@ export async function createMultiDateEventAction(
     if (
       err instanceof BookingValidationError ||
       err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
+      err instanceof SettlementConflictError
     ) {
       return { success: false, error: err.message }
     }
@@ -1377,25 +1509,64 @@ export async function settleBookingsBatchAction(input: unknown): Promise<Settlem
     const outcome = await withTenantContext(tenant.id, (tx) =>
       settleBookingsBatch(tenant.id, user.staffUserId, parsed.data, tx),
     )
-    revalidatePath('/grilla')
-    revalidatePath('/dashboard')
-    revalidatePath('/reservas')
-    if (parsed.data.bookingIds.length === 1) {
-      revalidatePath(`/reservas/${parsed.data.bookingIds[0]}`)
-    }
-    revalidatePath('/caja')
-    revalidatePath('/caja/cuentas')
-    revalidatePath('/analiticas')
+    revalidateAfterBatchSettlement(parsed.data.bookingIds)
     return {
       success: true,
       settlement: outcome.settlement,
       coveredBookingIds: outcome.coveredBookingIds,
     }
   } catch (err) {
+    // Un conflicto dice que la pantalla quedó vieja (el caso típico: la respuesta
+    // del primer intento se perdió y ya estaba saldado): se la refresca igual.
+    if (err instanceof SettlementConflictError || err instanceof CashFlowIdempotencyConflictError)
+      revalidateAfterBatchSettlement(parsed.data.bookingIds)
+    // Va antes del conflicto genérico (lo extiende): además del texto lleva el saldo de ahora.
+    if (err instanceof SettlementBalanceChangedError) {
+      return {
+        success: false,
+        error: err.message,
+        changedBalance: { pendingCents: err.pendingCents, paidCents: err.paidCents },
+      }
+    }
+    if (err instanceof SettlementValidationError || err instanceof SettlementConflictError) {
+      return { success: false, error: err.message }
+    }
+    return rejectChargeConflict(err)
+  }
+}
+
+function revalidateAfterBatchSettlement(bookingIds: readonly string[]): void {
+  revalidatePath('/grilla')
+  revalidatePath('/dashboard')
+  revalidatePath('/reservas')
+  if (bookingIds.length === 1) revalidatePath(`/reservas/${bookingIds[0]}`)
+  revalidatePath('/caja')
+  revalidatePath('/caja/cuentas')
+  revalidatePath('/analiticas')
+}
+
+/** Qué se va a deshacer: lo pide la confirmación de "Deshacer saldado" al abrirse. */
+export async function getSettlementVoidScopeAction(
+  input: unknown,
+): Promise<SettlementVoidScopeResult> {
+  const parsed = voidSettlementSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, error: 'Datos inválidos.' }
+  }
+  const auth = await requireOperatorStaff()
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { tenant } = auth
+
+  try {
+    const scope = await withTenantContext(tenant.id, (tx) =>
+      getSettlementVoidScope(tenant.id, parsed.data.settlementId, tx),
+    )
+    return { success: true, scope }
+  } catch (err) {
     if (
+      err instanceof SettlementNotFoundError ||
       err instanceof SettlementValidationError ||
-      err instanceof SettlementConflictError ||
-      err instanceof CashFlowIdempotencyConflictError
+      err instanceof SettlementConflictError
     ) {
       return { success: false, error: err.message }
     }
@@ -1433,6 +1604,114 @@ export async function voidSettlementAction(input: unknown): Promise<ActionResult
     ) {
       return { success: false, error: err.message }
     }
+    throw err
+  }
+}
+
+// ── Caja Rápida: historial de pagos del turno y anular uno (migr. 125) ─────────
+
+export type ListBookingChargesResult = ActionResult<{ charges: BookingChargeEntry[] }>
+
+/** La noche operativa de caja en curso: la ventana en la que se puede anular un pago. */
+function currentCajaNight(tenant: {
+  openingHours: Parameters<typeof nightCutoffMins>[0]
+  closesNextDay: boolean
+}): VoidWindow {
+  const cutoff = nightCutoffMins(tenant.openingHours, tenant.closesNextDay)
+  return operatingDayRangeUtc(operatingDateOf(new Date(), cutoff), cutoff)
+}
+
+/**
+ * Los pagos de mostrador del turno que siguen vivos (sin los anulados ni la seña,
+ * que el modal arma desde el turno). Se pide al abrir el cobro y después de cada
+ * cobro o anulación: la grilla no trae cobros por turno a propósito, y "Falta
+ * cobrar" sigue saliendo del saldo del turno, nunca de esta lista.
+ */
+export async function listBookingChargesAction(input: {
+  bookingId: string
+}): Promise<ListBookingChargesResult> {
+  const parsed = z.object({ bookingId: uuid }).safeParse(input)
+  if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
+  const auth = await requireOperatorStaff({ allowExpired: true })
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { tenant } = auth
+  const limited = await adminRateLimited(tenant.id)
+  if (limited) return { success: false, error: limited }
+
+  const { bookingId } = parsed.data
+  const night = currentCajaNight(tenant)
+  return withTenantContext(tenant.id, async (tx) => {
+    const rows = (await tx.execute(sql`
+      SELECT id, status, settlement_id AS "settlementId"
+      FROM bookings WHERE id = ${bookingId} AND tenant_id = ${tenant.id}
+    `)) as unknown as Array<{ id: string; status: string; settlementId: string | null }>
+    const booking = rows[0]
+    if (!booking) return { success: false as const, error: 'La reserva no existe.' }
+    const { charges } = await getBookingCharges(tenant.id, bookingId, tx)
+    const state = {
+      ...booking,
+      writtenOff: await hasWriteOff(tenant.id, bookingId, tx),
+      autoCredited: await hasAutoCredit(tenant.id, bookingId, tx),
+    }
+    return {
+      success: true as const,
+      charges: charges.map((c) => ({
+        id: c.id,
+        amount: c.amount,
+        method: c.method as BookingChargeEntry['method'],
+        team: c.bookingTeam ?? null,
+        players: c.bookingPlayerCount ?? null,
+        occurredAt: new Date(c.occurredAt).toISOString(),
+        voidable:
+          chargeVoidBlock(
+            {
+              type: 'income',
+              category: 'booking',
+              description: c.description,
+              reversesCashFlowId: null,
+              settlementId: null,
+              occurredAt: new Date(c.occurredAt),
+              bookingId,
+            },
+            state,
+            night,
+          ) === null,
+      })),
+    }
+  })
+}
+
+export type VoidBookingChargeResult = ActionResult<{ amount: number }>
+
+/**
+ * Anula UN pago del turno (la × de la Caja Rápida). Asiento en contra, nunca un
+ * borrado; solo pagos de esta noche; dueño y encargado (decisión del dueño,
+ * 2026-12-04). Idempotente por el propio pago: un segundo toque responde éxito.
+ */
+export async function voidBookingChargeAction(input: {
+  bookingId: string
+  cashFlowId: string
+}): Promise<VoidBookingChargeResult> {
+  const parsed = z.object({ bookingId: uuid, cashFlowId: uuid }).safeParse(input)
+  if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
+  const auth = await requireOperatorStaff({ allowExpired: true })
+  if (!auth.ok) return { success: false, error: auth.error }
+  const { user, tenant } = auth
+  const limited = await adminRateLimited(tenant.id)
+  if (limited) return { success: false, error: limited }
+
+  const { bookingId, cashFlowId } = parsed.data
+  const night = currentCajaNight(tenant)
+  // El error de dominio ESCAPA de withTenantContext (rollback) y se traduce afuera.
+  try {
+    const { amount } = await withTenantContext(tenant.id, (tx) =>
+      voidBookingCharge(tenant.id, user.staffUserId, { bookingId, cashFlowId, night }, tx),
+    )
+    revalidateBooking(bookingId)
+    revalidatePath('/caja/cuentas')
+    return { success: true, amount }
+  } catch (err) {
+    if (err instanceof BookingValidationError) return { success: false, error: err.message }
     throw err
   }
 }

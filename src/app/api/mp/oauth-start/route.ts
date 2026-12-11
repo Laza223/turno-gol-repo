@@ -40,6 +40,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (READ_ONLY_TENANT_STATUSES.has(tenant.status)) {
     return NextResponse.redirect(new URL('/reactivar', req.url))
   }
+  // Borrador (migr. 127): las credenciales de MP las conecta el dueño, después
+  // de reclamarlo. Nunca se escriben sobre un complejo sin dueño.
+  if (tenant.status === 'draft') {
+    return NextResponse.redirect(new URL('/dashboard?error=mp_forbidden', req.url))
+  }
   // Plan no activo: sin reserva online, no hay seña que cobrar con MP.
   if (isExpiredStatus(tenant.status)) {
     return NextResponse.redirect(new URL('/reactivar', req.url))

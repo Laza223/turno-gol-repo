@@ -8,8 +8,8 @@ import { answerComplexQuestions, createAccountWithMail } from '../../_helpers/pu
 /**
  * TG-HP-202 — Alta pública: dueño nuevo, complejo primero y cuenta al final.
  * Rol: Admin (dueño). Sin sesión, mail nuevo (no presente en staff_users).
- * Flujo: /register → nombre, dirección, canchas, horarios, precio y 3 toques → "Último paso:
- *   tu cuenta" → celular + "Continuar con email" → "Crear mi cuenta" → crea cuenta, complejo y
+ * Flujo: /register → nombre, dirección, canchas, horarios, precio y "¿Cómo trabajás?" →
+ *   "Creá tu cuenta" → celular + nombre, mail y contraseña → "Crear mi cuenta" → crea cuenta, complejo y
  *   canchas de una vez y entra a /onboarding/listo, sin confirmar el mail. La cuenta de Auth
  *   nace confirmada y `staff_users.email_verified_at` queda NULL hasta que toque el link propio.
  * Google no se recorre acá: el OAuth es de un tercero.

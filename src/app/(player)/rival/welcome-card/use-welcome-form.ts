@@ -10,6 +10,7 @@ import {
 import { unstable_rethrow } from 'next/navigation'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { useFieldErrors } from '../use-field-errors'
+import { useTopOnLeave } from '../use-top-on-leave'
 import {
   FIELD_IDS,
   FIELD_ORDER,
@@ -52,7 +53,9 @@ export function useWelcomeForm({
   )
   const [state, formAction, pending] = useActionState(guarded, INITIAL)
   // Controlados: React 19 resetea los campos no controlados al terminar una action.
-  const [name, setName] = useState(defaultName)
+  // Sin apellido, el nombre guardado suele ser el inventado del correo: se pide vacío.
+  const [name, setName] = useState(needs.name ? '' : defaultName)
+  const [lastName, setLastName] = useState('')
   const [position, setPosition] = useState<string>(defaultPosition ?? 'any')
   const [zone, setZone] = useState(defaultZone ?? '')
 
@@ -64,14 +67,19 @@ export function useWelcomeForm({
     heading.current.scrollIntoView({ block: 'start' })
   }, [focusOnMount, heading])
 
+  // Con un error que deja la tarjeta en pantalla no sube: al campo lo lleva `useFieldErrors`.
+  const leave = useTopOnLeave(state.success ? null : state)
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    leave()
     startTransition(() => formAction(new FormData(event.currentTarget)))
   }
 
   const error = !state.success ? state : null
   const rendered = [
-    ...(needs.identity ? (['firstName'] as const) : []),
+    ...(needs.identity || needs.name ? (['firstName'] as const) : []),
+    ...(needs.name ? (['lastName'] as const) : []),
     ...(needs.profile ? (['zone'] as const) : []),
   ]
   const reported: Partial<Record<WelcomeField, string>> = {}
@@ -91,11 +99,14 @@ export function useWelcomeForm({
     pending,
     name,
     setName,
+    lastName,
+    setLastName,
     position,
     setPosition,
     zone,
     setZone,
     handleSubmit,
+    leave,
     error,
     hasFieldErrors: Object.keys(reported).length > 0,
     fe,

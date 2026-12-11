@@ -141,7 +141,7 @@ describe('Dar por perdido — saldo y lecturas', () => {
     expect(credited).toBe(0)
 
     const unpaid = await withTenantContext(s.tenantId, (tx) =>
-      listUnpaidGridBookingsBefore(s.tenantId, artTodayStr(), tx, { limit: 10 }),
+      listUnpaidGridBookingsBefore(s.tenantId, artTodayStr(), tx, { limit: 10, now: new Date() }),
     )
     expect(unpaid.bookings.map((b) => b.id)).not.toContain(id)
 
@@ -208,7 +208,7 @@ describe('Dar por perdido — la acción', () => {
     const res = await writeOffBookingAction({ bookingId: id, expectedPendingCents: PRICE })
     expect(res).toEqual({
       success: false,
-      error: 'El saldo cambió, revisá antes de darlo por perdido.',
+      error: 'El saldo cambió, revisá antes de marcar "No pagó".',
     })
     expect(await writeOffRows(id)).toEqual([])
   })
@@ -241,13 +241,16 @@ describe('Dar por perdido — la acción', () => {
       bookingId: id,
       charges: [{ amount: 10_00, method: 'cash' }],
     })
-    expect(viaDebt).toEqual({ success: false, error: 'Este turno está dado por perdido.' })
+    expect(viaDebt).toEqual({ success: false, error: 'Este turno ya está marcado como "No pagó".' })
 
     const viaAdd = await addBookingChargeAction({
       bookingId: id,
       charges: [{ amount: 10_00, method: 'cash' }],
     })
-    expect(viaAdd).toMatchObject({ success: false, error: 'Este turno está dado por perdido.' })
+    expect(viaAdd).toMatchObject({
+      success: false,
+      error: 'Este turno ya está marcado como "No pagó".',
+    })
   })
 
   it('markNoShow (completed → no_show dentro de las 24 h) borra el perdido y deja audit', async () => {

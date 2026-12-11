@@ -21,25 +21,18 @@ Copy `.env.example` → `.env.local` and fill in the values.
 
 Deploys are automatic:
 
-1. **Open a PR** → CI runs 4 jobs (lint + types, unit tests, integration + isolation, e2e on PRs to main).
-2. **Merge to main** → CI runs again on push.
-3. **If CI is green** → `deploy.yml` triggers automatically and deploys to Vercel production.
+1. **Open a PR** → CI runs (lint + types, unit, stories, integration + isolation, e2e, visual regression).
+2. **Merge to main** → Vercel (web) and Railway (worker) deploy through their Git integrations, and
+   `db-migrate.yml` applies new migrations.
+
+None of those three **waits for CI on `main`**. The gate is on the pull request: `main` requires six
+checks to pass before merging (see `CONTRIBUTING.md` §3).
 
 No manual deploy step is needed. Rollback: go to Vercel → Deployments → promote the previous good deployment.
 
-### Required GitHub Secrets
-
-| Secret | Purpose |
-|---|---|
-| `VERCEL_TOKEN` | Vercel deploy auth |
-| `VERCEL_ORG_ID` | Vercel organization |
-| `VERCEL_PROJECT_ID` | Vercel project |
-| `SENTRY_AUTH_TOKEN` | Source map upload during build |
-| `SENTRY_ORG` | Sentry org slug |
-| `SENTRY_PROJECT` | Sentry project slug |
-
-All other secrets (Supabase URL/keys, MercadoPago tokens, Resend API key, encryption key) live as
-**encrypted environment variables in the Vercel dashboard** — not in GitHub.
+App secrets (Supabase URL/keys, MercadoPago tokens, Resend API key, encryption key) live as
+**encrypted environment variables in the Vercel dashboard** — not in GitHub. The production migration
+workflow needs its own GitHub secrets: see `docs/operations/MIGRATIONS.md`.
 
 ---
 

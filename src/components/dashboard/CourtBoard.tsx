@@ -2,9 +2,24 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { CalendarOff, Check, ChevronRight, LandPlot } from 'lucide-react'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import {
+  CalendarXIcon,
+  CheckIcon,
+  MoneyIcon,
+  ReceiptIcon,
+  SoccerBallIcon,
+} from '@phosphor-icons/react/ssr'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
+import { LIST_CARD, LIST_ROW_PAD, ListCard, ListRow, rowStripe } from '@/components/ui/list-row'
 import { MetaLine } from '@/components/ui/meta-line'
 import { chargeSplit } from '@/components/booking/slot-panel/charge-copy'
 import { bookingBadgeVisual } from '@/lib/booking/slot-visual'
@@ -16,8 +31,15 @@ import {
   type CourtTile,
 } from '@/lib/dashboard/today-board'
 import { formatArs, relativeTimeEs } from '@/lib/format'
-import { TONE_TEXT } from '@/lib/status-tone'
+import { TONE_TEXT, type StatusTone } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
+
+/**
+ * "Cobrar" del tablero (rediseño de botones 2026-12-03): sigue en rojo porque avisa que falta
+ * cobrar, en píldora y con el ícono en un círculo blanco. Solo abre el cobro.
+ */
+const RED_DISC =
+  'pl-1.5 md:pl-1 [&>svg]:size-9 [&>svg]:rounded-full [&>svg]:bg-white [&>svg]:p-2 [&>svg]:text-destructive md:[&>svg]:size-8 md:[&>svg]:p-[7px]'
 
 export type QueueCourt = {
   id: string
@@ -68,23 +90,22 @@ export function CourtBoard({
   const anyStarted = board.queue.anyStarted
 
   return (
-    <section
-      aria-labelledby="turnos-titulo"
-      className="card-premium @container/board overflow-hidden"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3.5 sm:px-5">
+    <section aria-labelledby="turnos-titulo" className={cn(LIST_CARD, '@container/board')}>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 lg:px-5">
         <h2 id="turnos-titulo" className="text-base font-semibold text-foreground">
           Turnos de hoy
         </h2>
         {late && onChargeMany && board.lateCount >= 2 ? (
-          <button
+          <Button
             type="button"
+            variant="destructive-solid"
             onClick={onChargeMany}
             aria-haspopup="dialog"
-            className="inline-flex min-h-11 items-center rounded-lg bg-destructive px-3 text-sm font-semibold tabular-nums text-white transition-colors hover:bg-destructive/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={cn(RED_DISC, 'tabular-nums')}
           >
+            <MoneyIcon aria-hidden />
             Cobrar los {board.lateCount} · {formatArs(board.lateCents)}
-          </button>
+          </Button>
         ) : late ? (
           <p className={cn('text-sm font-semibold tabular-nums', TONE_TEXT.destructive)}>
             {board.lateCount === 1 ? '1 sin cobrar' : `${board.lateCount} sin cobrar`} ·{' '}
@@ -97,7 +118,7 @@ export function CourtBoard({
               TONE_TEXT.success,
             )}
           >
-            <Check aria-hidden className="h-4 w-4" />
+            <CheckIcon aria-hidden className="h-4 w-4" />
             Todo cobrado
           </p>
         ) : null}
@@ -105,14 +126,14 @@ export function CourtBoard({
 
       {dayIsClosed && board.queue.now.length === 0 ? (
         <EmptyState
-          icon={CalendarOff}
+          icon={CalendarXIcon}
           title="Hoy el complejo está cerrado."
           description="No hay horarios cargados para este día."
           className="rounded-t-none border-0 py-5 lg:py-10"
         />
       ) : board.tiles.length === 0 ? (
         <EmptyState
-          icon={LandPlot}
+          icon={SoccerBallIcon}
           title="No hay ninguna cancha en servicio."
           description={
             canManageCourts
@@ -121,10 +142,7 @@ export function CourtBoard({
           }
           action={
             canManageCourts ? (
-              <Link
-                href="/canchas"
-                className="flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-              >
+              <Link href="/canchas" className={buttonVariants({ variant: 'link' })}>
                 Ir a Canchas
               </Link>
             ) : undefined
@@ -132,16 +150,17 @@ export function CourtBoard({
           className="rounded-t-none border-0 py-5 lg:py-10"
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-x-3 gap-y-2 p-3 @min-[40rem]/board:grid-cols-2 sm:p-4">
+        // Una fila por cancha separada por una línea (el `-mb-px` esconde la última, que el borde
+        // de la tarjeta ya cierra); con ancho, de a dos columnas.
+        <ul className="-mb-px grid grid-cols-1 @min-[40rem]/board:grid-cols-2">
           {board.tiles.map((tile) => (
-            <li key={tile.courtId} className="@container/row flex">
-              <CourtRow
-                tile={tile}
-                court={courtOf(tile.courtId)}
-                nowMs={nowMs}
-                onOpenBooking={onOpenBooking}
-              />
-            </li>
+            <CourtRow
+              key={tile.courtId}
+              tile={tile}
+              court={courtOf(tile.courtId)}
+              nowMs={nowMs}
+              onOpenBooking={onOpenBooking}
+            />
           ))}
         </ul>
       )}
@@ -151,15 +170,12 @@ export function CourtBoard({
 
 /**
  * Una fila por cancha: la cancha, el turno, la plata y abajo el reloj del turno
- * (se llena en verde mientras se juega; rojo y lleno si terminó sin cobrarse).
- * Con poco ancho (la notebook del mostrador, con Vender al lado) el nombre de la
- * cancha sube arriba del turno para que "Cobrar $X" no aplaste el nombre.
+ * (se llena en verde mientras se juega; rojo y lleno si terminó sin cobrarse). La franja de la
+ * izquierda dice el estado (roja = falta cobrar, verde = pagado), sobre blanco. "Cobrar $X" baja
+ * de renglón cuando no entra al lado del nombre (360 px con un monto enorme, o la notebook del
+ * mostrador con Vender al lado): el nombre nunca queda aplastado.
  */
-const ROW = cn(
-  'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border px-3.5 pt-3 pb-2.5 text-left',
-  "[grid-template-areas:'court_pay'_'main_pay'_'clock_clock']",
-  "@min-[25rem]/row:grid-cols-[5.5rem_minmax(0,1fr)_auto] @min-[25rem]/row:[grid-template-areas:'court_main_pay'_'clock_clock_clock']",
-)
+const ROW_CELL = 'min-w-0 border-b border-border @min-[40rem]/board:odd:border-r'
 
 function CourtRow({
   tile,
@@ -177,12 +193,14 @@ function CourtRow({
 
   if (!focus) {
     return (
-      <div className="grid w-full grid-cols-1 content-center items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-border px-3.5 py-3 @min-[25rem]/row:grid-cols-[5.5rem_minmax(0,1fr)]">
-        <span className="min-w-0 truncate text-sm font-semibold text-muted-foreground">
-          {courtName}
-        </span>
-        <p className="text-sm text-muted-foreground">Sin más turnos hoy</p>
-      </div>
+      <li className={cn(ROW_CELL, rowStripe())}>
+        <div className={cn('flex min-h-14 items-center gap-3', LIST_ROW_PAD)}>
+          <span className="w-20 shrink-0 truncate text-sm font-semibold text-muted-foreground">
+            {courtName}
+          </span>
+          <p className="text-sm text-muted-foreground">Sin más turnos hoy</p>
+        </div>
+      </li>
     )
   }
 
@@ -231,7 +249,7 @@ function CourtRow({
   if (lost)
     pay = (
       <span className={cn('text-sm font-semibold', TONE_TEXT.neutral)}>
-        Perdido {formatArs(booking.writtenOff ?? 0)}
+        No pagó {formatArs(booking.writtenOff ?? 0)}
       </span>
     )
   if (paid) {
@@ -251,55 +269,58 @@ function CourtRow({
     Math.max(0, (nowMs - booking.startsAtMs) / (booking.endsAtMs - booking.startsAtMs)),
   )
 
+  // oxlint-disable-next-line react/jsx-key -- MetaLine le pone key a cada parte
+  const whenNode = due ? (
+    <span className={cn('font-medium', TONE_TEXT.destructive)}>{when}</span>
+  ) : (
+    when
+  )
+  const stripeTone: StatusTone | undefined = due ? 'destructive' : paid ? 'success' : undefined
+
   return (
-    <button
-      type="button"
-      onClick={() => onOpenBooking(booking.id)}
-      aria-haspopup="dialog"
-      className={cn(
-        ROW,
-        'transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-        due
-          ? 'border-destructive/40 bg-destructive/5 hover:bg-destructive/10 dark:bg-destructive/10 dark:hover:bg-destructive/15'
-          : paid
-            ? 'border-success/40 bg-success/5 hover:bg-success/10 dark:bg-success/10 dark:hover:bg-success/15'
-            : 'border-border hover:bg-accent/50',
-      )}
-    >
-      <span className="min-w-0 truncate text-sm font-semibold text-foreground [grid-area:court]">
-        {courtName}
-      </span>
-      <span className="min-w-0 [grid-area:main]">
-        <span className="block truncate text-[15px] font-medium text-foreground">{name}</span>
-        <MetaLine
-          className="text-xs tabular-nums text-muted-foreground"
-          parts={[
-            // oxlint-disable-next-line react/jsx-key -- MetaLine le pone key a cada parte
-            due ? <span className={cn('font-medium', TONE_TEXT.destructive)}>{when}</span> : when,
-            badge,
-            note,
-            more,
-          ]}
-        />
-      </span>
-      <span className="text-right [grid-area:pay]">{pay}</span>
-      <span className="mt-1.5 flex items-center gap-2.5 text-[11px] tabular-nums text-muted-foreground [grid-area:clock]">
-        <span className="w-9 shrink-0">{booking.timeStart}</span>
-        <span
-          aria-hidden
-          className="relative h-1 flex-1 overflow-hidden rounded-full bg-muted dark:bg-white/10"
-        >
-          <span
-            className={cn(
-              'absolute inset-y-0 left-0 rounded-full',
-              due ? 'bg-destructive' : 'bg-success',
-            )}
-            style={{ width: `${Math.round(played * 100)}%` }}
-          />
+    <li className={cn(ROW_CELL, rowStripe(stripeTone))}>
+      <button
+        type="button"
+        onClick={() => onOpenBooking(booking.id)}
+        aria-haspopup="dialog"
+        className={cn(
+          'block w-full text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          LIST_ROW_PAD,
+        )}
+      >
+        <span className="flex flex-wrap items-start gap-x-3 gap-y-2">
+          <span className="min-w-36 flex-1">
+            <span className="block truncate text-sm font-semibold text-foreground">
+              {courtName}
+            </span>
+            <span className="line-clamp-2 break-words text-base font-medium text-foreground">
+              {name}
+            </span>
+            <MetaLine
+              className="text-xs tabular-nums text-muted-foreground"
+              parts={[whenNode, badge, note, more]}
+            />
+          </span>
+          {pay && <span className="ml-auto shrink-0 self-center text-right">{pay}</span>}
         </span>
-        <span className="w-9 shrink-0 text-right">{booking.timeEnd}</span>
-      </span>
-    </button>
+        <span className="mt-2 flex items-center gap-2.5 text-xs tabular-nums text-muted-foreground">
+          <span className="w-9 shrink-0">{booking.timeStart}</span>
+          <span
+            aria-hidden
+            className="relative h-1 flex-1 overflow-hidden rounded-full bg-muted dark:bg-white/10"
+          >
+            <span
+              className={cn(
+                'absolute inset-y-0 left-0 rounded-full',
+                due ? 'bg-destructive' : 'bg-success',
+              )}
+              style={{ width: `${Math.round(played * 100)}%` }}
+            />
+          </span>
+          <span className="w-9 shrink-0 text-right">{booking.timeEnd}</span>
+        </span>
+      </button>
+    </li>
   )
 }
 
@@ -323,11 +344,15 @@ function Amount({ cents, className }: { cents: number; className?: string }) {
  * parte de la fila, que es el botón.
  */
 function ChargeNowButton({ cents }: { cents: number }) {
+  // Rediseño de botones (2026-12-03): sigue en rojo, ahora en píldora con el ícono en un círculo
+  // blanco. El círculo es el que late.
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-destructive px-3 py-1.5 text-sm font-semibold text-white">
-      <span aria-hidden className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full rounded-full bg-white opacity-75 motion-safe:animate-ping" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+    <span className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-destructive py-1 pr-3.5 pl-1 text-sm font-semibold text-white">
+      <span aria-hidden className="relative grid size-7 shrink-0 place-items-center">
+        <span className="absolute inset-0 rounded-full bg-white opacity-60 motion-safe:animate-ping" />
+        <span className="relative grid size-7 place-items-center rounded-full bg-white text-destructive">
+          <MoneyIcon className="size-4" />
+        </span>
       </span>
       Cobrar <span className="font-display tabular-nums">{formatArs(cents)}</span>
     </span>
@@ -361,83 +386,69 @@ export function EarlierUnpaidBanner({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        className="card-premium flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
-      >
-        <span className="text-sm text-foreground">
-          <span className="font-semibold">
-            {count === 1 ? '1 turno no cobrado' : `${count} turnos no cobrados`}
-          </span>{' '}
-          <span className="text-muted-foreground">de días anteriores</span> ·{' '}
-          <span className={cn('font-semibold tabular-nums', TONE_TEXT.destructive)}>
-            {formatArs(pendingCents)}
-          </span>
-        </span>
-        <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-          Ver y cobrar
-          <ChevronRight aria-hidden className="h-4 w-4" />
-        </span>
-      </button>
+      <ListCard>
+        <ListRow
+          onClick={() => setOpen(true)}
+          ariaHaspopup="dialog"
+          tone="destructive"
+          title={count === 1 ? '1 turno no cobrado' : `${count} turnos no cobrados`}
+          subtitle="de días anteriores"
+          amount={{ text: formatArs(pendingCents), tone: 'destructive' }}
+          status={{ text: 'Ver y cobrar', tone: 'destructive' }}
+        />
+      </ListCard>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl grid-cols-1 gap-0 p-0">
-          <div className="border-b border-border p-4 lg:p-5 pr-14">
-            <DialogTitle className="font-display text-lg leading-tight">
-              Turnos no cobrados
-            </DialogTitle>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+        <DialogContent>
+          <DialogHeader icon={<ReceiptIcon />} tone="danger">
+            <DialogTitle>Turnos no cobrados</DialogTitle>
+          </DialogHeader>
+          {/* Lista de borde a borde (molde de modales, cabecera con ícono). La explicación larga
+              va arriba de la lista y scrollea con ella: en la cabecera fija ocupaba media hoja.
+              Sin pie. */}
+          <DialogBody className="gap-0 p-0 pb-2 md:px-0">
+            <DialogDescription className="border-b border-border px-5 py-3 md:px-6">
               Se jugaron en días anteriores y no se anotó el cobro. Si nadie lo anota, a las 24 h de
               terminado el sistema lo registra como cobrado en efectivo, aunque no se haya cobrado.
-            </p>
-          </div>
-          <ol className="divide-y divide-border">
-            {bookings.map((booking) => {
-              const court = courtOf(booking.courtId)
-              return (
-                <li key={booking.id}>
-                  <button
-                    type="button"
+            </DialogDescription>
+            <ol className="divide-y divide-border">
+              {bookings.map((booking) => {
+                const court = courtOf(booking.courtId)
+                return (
+                  <ListRow
+                    key={booking.id}
+                    tone="destructive"
                     onClick={() => {
                       setOpen(false)
                       onOpenBooking(booking.id)
                     }}
-                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-foreground">
-                        {rowDisplayName(booking)}
-                      </span>
-                      <MetaLine
-                        className="mt-0.5 text-xs tabular-nums text-muted-foreground"
-                        parts={[
-                          booking.dayLabel,
-                          court?.name,
-                          `${booking.timeStart}–${booking.timeEnd}`,
-                          chargeSplit(booking, court?.capacity).note,
-                        ]}
-                      />
-                    </span>
-                    <Amount cents={booking.pending ?? 0} className={TONE_TEXT.destructive} />
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-          {notLoaded > 0 && (
-            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
-              {notLoaded === 1 ? 'Queda 1 más viejo' : `Quedan ${notLoaded} más viejos`}: están en{' '}
-              <Link
-                href="/caja/cuentas"
-                className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                Caja › Cuentas
-              </Link>
-              .
-            </p>
-          )}
+                    title={rowDisplayName(booking)}
+                    subtitle={[
+                      booking.dayLabel,
+                      court?.name,
+                      `${booking.timeStart}–${booking.timeEnd}`,
+                      chargeSplit(booking, court?.capacity).note,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    amount={{ text: formatArs(booking.pending ?? 0), tone: 'destructive' }}
+                  />
+                )
+              })}
+            </ol>
+            {notLoaded > 0 && (
+              <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground md:px-6">
+                {notLoaded === 1 ? 'Queda 1 más viejo' : `Quedan ${notLoaded} más viejos`}: están en{' '}
+                <Link
+                  href="/caja/cuentas"
+                  className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  Caja › Cuentas
+                </Link>
+                .
+              </p>
+            )}
+          </DialogBody>
         </DialogContent>
       </Dialog>
     </>

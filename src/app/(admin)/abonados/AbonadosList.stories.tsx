@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { abonado, abonadoCanceled, abonadoPaused, abonados } from '@/test/fixtures'
+import {
+  abonado,
+  abonadoCanceled,
+  abonadoPaused,
+  abonados,
+  courtFutbol5,
+  courtFutbol7,
+} from '@/test/fixtures'
 import { AbonadosList } from './AbonadosList'
 
 /**
@@ -26,8 +33,8 @@ const meta = {
       conflicts: [],
     })),
     courts: [
-      { id: 'court-1', name: 'Cancha 1' },
-      { id: 'court-2', name: 'Cancha 2' },
+      { id: courtFutbol5().id, name: 'Cancha 1' },
+      { id: courtFutbol7().id, name: 'Cancha 2' },
     ],
     previewUpdateAction: fn(async () => ({
       success: true as const,
@@ -55,15 +62,11 @@ type Story = StoryObj<typeof meta>
 
 export const ConAbonados: Story = {
   play: async ({ canvasElement }) => {
-    // ResponsiveList (regla del propio componente) mantiene tabla Y cards
-    // montadas a la vez — CSS decide cuál se ve, pero getByText no filtra por
-    // visibilidad. Acotamos a la tabla (primera en el DOM, la visible en este
-    // viewport) para no chocar con la card duplicada.
-    const table = within(within(canvasElement).getByRole('table'))
-    await expect(table.getByText('Julián Álvarez')).toBeVisible()
-    await expect(table.getAllByText('Activo').length).toBeGreaterThan(0)
-    await expect(table.getByText('Pausado')).toBeVisible()
-    await expect(table.getByText('Cancelado')).toBeVisible()
+    const list = within(canvasElement)
+    await expect(list.getByText(/Julián Álvarez/)).toBeVisible()
+    await expect(list.getAllByText('Activo').length).toBeGreaterThan(0)
+    await expect(list.getByText('Pausado')).toBeVisible()
+    await expect(list.getByText('Cancelado')).toBeVisible()
   },
 }
 
@@ -111,8 +114,8 @@ export const ReactivarConVistaPrevia: Story = {
   },
 }
 
-/** Cancelar exige escribir la frase de confirmación antes de habilitar el botón. */
-export const CancelarRequierePhrase: Story = {
+/** Cancelar un fijo se confirma deslizando, sin escribir ninguna frase (2026-12-03). */
+export const CancelarSinFrase: Story = {
   args: { abonados: [abonado()] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -120,9 +123,7 @@ export const CancelarRequierePhrase: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'Cancelar turno fijo' }))
     const confirmBtn = await body.findByRole('button', { name: 'Cancelar turno fijo' })
-    await expect(confirmBtn).toBeDisabled()
-
-    await userEvent.type(body.getByLabelText(/escribí/i), 'CANCELAR')
     await expect(confirmBtn).toBeEnabled()
+    await expect(body.queryByLabelText(/escribí/i)).toBeNull()
   },
 }

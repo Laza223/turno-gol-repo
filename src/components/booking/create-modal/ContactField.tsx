@@ -1,10 +1,12 @@
 'use client'
 
 import { forwardRef } from 'react'
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react/ssr'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PhoneInput } from '@/components/ui/phone-input'
+import { cn } from '@/lib/utils'
+import { WHO_GRID } from './styles'
 import type { PlayerSearchResult } from '@/modules/players/player-search.service'
 
 /**
@@ -52,7 +54,7 @@ export const ContactField = forwardRef<HTMLInputElement, Props>(function Contact
   const open = results.length > 0 && !playerId
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className={cn(WHO_GRID, 'gap-y-4')}>
       <div className="relative space-y-1.5">
         <Label htmlFor={nameId}>{nameLabel}</Label>
         <Input
@@ -68,8 +70,8 @@ export const ContactField = forwardRef<HTMLInputElement, Props>(function Contact
           aria-controls={open ? listboxId : undefined}
         />
         {playerId && (
-          <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
-            <Check className="h-3 w-3 shrink-0" aria-hidden />
+          <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">
+            <CheckIcon className="h-3 w-3 shrink-0" aria-hidden />
             <span>Jugador registrado.</span>
             <button
               type="button"

@@ -2,10 +2,12 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
-import { Unlink } from 'lucide-react'
+import { LinkBreakIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toast } from '@/hooks/use-toast'
-import { AbonadoStatusBadge } from '@/app/(admin)/abonados/status-visual'
+import { ListCard, ListRow } from '@/components/ui/list-row'
+import { abonadoStatusVisual } from '@/app/(admin)/abonados/status-visual'
 import type { PlayerFixedSlotRow } from '../queries'
 
 const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -37,34 +39,28 @@ export function PlayerFixedSlotsCard({
   if (slots.length === 0) return null
 
   return (
-    <section className="card-premium rounded-xl p-4 lg:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-sm font-semibold text-foreground">Turnos fijos</h2>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5"
-        >
-          <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
-          Desvincular
-        </button>
-      </div>
-
-      <ul className="mt-4 divide-y divide-slate-100 text-sm">
-        {slots.map((s) => (
-          <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
-            <div className="min-w-0">
-              <p className="font-medium text-foreground">
-                {DAY_NAMES[s.dayOfWeek] ?? '—'} {s.timeStart.slice(0, 5)}–{s.timeEnd.slice(0, 5)}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {s.courtName} · a nombre de {s.contactName}
-              </p>
-            </div>
-            <AbonadoStatusBadge status={s.status} className="shrink-0" />
-          </li>
-        ))}
-      </ul>
+    <>
+      <ListCard
+        title="Turnos fijos"
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+            <LinkBreakIcon aria-hidden="true" />
+            Desvincular
+          </Button>
+        }
+      >
+        {slots.map((s) => {
+          const status = abonadoStatusVisual(s.status)
+          return (
+            <ListRow
+              key={s.id}
+              title={`${DAY_NAMES[s.dayOfWeek] ?? '—'} ${s.timeStart.slice(0, 5)}–${s.timeEnd.slice(0, 5)}`}
+              subtitle={`${s.courtName} · a nombre de ${s.contactName}`}
+              status={{ text: status.label, tone: status.tone }}
+            />
+          )
+        })}
+      </ListCard>
 
       <ConfirmDialog
         open={open}
@@ -83,12 +79,14 @@ export function PlayerFixedSlotsCard({
         ]}
         confirmLabel="Desvincular"
         variant="destructive"
+        // Tiene vuelta atrás (se vuelve a vincular): sí o no en rojo, sin deslizar, como pausar una cancha.
+        confirmStyle="buttons"
         onConfirm={async () => {
           const res = await unlinkContactAction(playerId)
-          if (res.success) toast({ title: 'Turnos fijos desvinculados' })
+          if (res.success) toast({ title: 'Turnos fijos desvinculados', variant: 'success' })
           return res
         }}
       />
-    </section>
+    </>
   )
 }

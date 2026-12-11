@@ -5,21 +5,21 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LogoMark } from '@/components/ui/logo-mark'
 import {
-  LayoutDashboard,
-  CalendarDays,
-  Clock,
-  Contact,
-  Banknote,
-  LandPlot,
-  ChartLine,
-  CircleHelp,
-  Lock,
-  LogOut,
-  Settings,
-  ShoppingBag,
-  Trophy,
-  X,
-} from 'lucide-react'
+  AddressBookIcon,
+  CalendarBlankIcon,
+  ChartLineIcon,
+  ClockIcon,
+  DotsThreeIcon,
+  GearIcon,
+  LockIcon,
+  MoneyIcon,
+  QuestionIcon,
+  ShoppingBagIcon,
+  SignOutIcon,
+  SoccerBallIcon,
+  SquaresFourIcon,
+  TrophyIcon,
+} from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { useOptionalVender } from './vender-context'
 import { TONE_TEXT } from '@/lib/status-tone'
@@ -29,7 +29,14 @@ import { NO_SETUP_ALERTS, type SetupAlerts } from './setup-alerts'
 import { SetupAlertDot } from './setup-alert-dot'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -89,10 +96,10 @@ export interface NavItem {
  * primer nivel.
  */
 const NAV_ITEMS: NavItem[] = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Hoy' },
+  { href: '/dashboard', icon: SquaresFourIcon, label: 'Hoy' },
   {
     href: '/grilla',
-    icon: CalendarDays,
+    icon: CalendarBlankIcon,
     label: 'Grilla',
     tourId: 'tour-grilla',
     match: (p) => p === '/grilla' || p === '/reservas' || p.startsWith('/reservas/'),
@@ -101,29 +108,35 @@ const NAV_ITEMS: NavItem[] = [
   // (mismo criterio que CONFIG_ITEM, un render de servidor menos).
   {
     href: '/caja/cuentas',
-    icon: Banknote,
+    icon: MoneyIcon,
     label: 'Caja',
     match: (p) => p === '/caja' || p.startsWith('/caja/'),
   },
   {
     href: '/jugadores',
-    icon: Contact,
+    icon: AddressBookIcon,
     label: 'Clientes y Fijos',
     match: (p) => p.startsWith('/jugadores') || p.startsWith('/abonados'),
   },
   // Canchas salió de Configuración el 2026-09-10, a pedido del dueño: define el
   // inventario y los precios, que es de lo que vive el complejo, y estaba
   // enterrada a dos niveles. Sigue siendo solo del dueño.
-  { href: '/canchas', icon: LandPlot, label: 'Canchas', requiresAdmin: true, alertKey: 'courts' },
+  {
+    href: '/canchas',
+    icon: SoccerBallIcon,
+    label: 'Canchas',
+    requiresAdmin: true,
+    alertKey: 'courts',
+  },
   {
     href: '/torneos',
-    icon: Trophy,
+    icon: TrophyIcon,
     label: 'Torneos',
     requiresTournaments: true,
   },
   // Solo del dueño (2026-09-19): las métricas del negocio son sensibles y el
   // Encargado opera el día a día, no lo mira.
-  { href: '/analiticas', icon: ChartLine, label: 'Reportes', requiresAdmin: true },
+  { href: '/analiticas', icon: ChartLineIcon, label: 'Reportes', requiresAdmin: true },
 ]
 
 /**
@@ -138,7 +151,7 @@ const NAV_ITEMS: NavItem[] = [
  */
 export const CONFIG_ITEM: NavItem = {
   href: '/settings',
-  icon: Settings,
+  icon: GearIcon,
   label: 'Ajustes',
   requiresAdmin: true,
   alertKey: 'profile',
@@ -241,7 +254,7 @@ function HelpButton({
       onClick={onClick}
       className={cn(className, NAV_IDLE)}
     >
-      <CircleHelp aria-hidden="true" className="h-5 w-5 shrink-0" />
+      <QuestionIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
       <span className={labelClassName}>Ayuda</span>
     </button>
   )
@@ -308,7 +321,7 @@ function TrialDrawerRow({
   // "Elegir plan" no entran en uno, y el que se cortaba era justo el número.
   const content = (
     <>
-      <Clock className={cn('h-5 w-5 shrink-0', urgent && TONE_TEXT.warning)} aria-hidden />
+      <ClockIcon className={cn('h-5 w-5 shrink-0', urgent && TONE_TEXT.warning)} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">Prueba del Completo</span>
         <span className="text-xs">
@@ -385,7 +398,7 @@ function AccountMenu({
           className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
           onClick={onSignOut}
         >
-          <LogOut className="h-4 w-4" aria-hidden />
+          <SignOutIcon className="h-4 w-4" aria-hidden />
           <span>Cerrar sesión</span>
         </Button>
       </PopoverContent>
@@ -464,7 +477,7 @@ function SidebarRail({
             'mb-1 bg-primary text-primary-foreground hover:bg-primary/90',
           )}
         >
-          <ShoppingBag aria-hidden className="h-5 w-5 shrink-0" />
+          <ShoppingBagIcon aria-hidden className="h-5 w-5 shrink-0" />
           <span className={RAIL_LABEL}>Vender</span>
         </button>
       )}
@@ -542,7 +555,7 @@ function SidebarRail({
             >
               <span className="relative shrink-0">
                 <ConfigIcon className="h-5 w-5 shrink-0 text-muted-foreground/50" />
-                <Lock
+                <LockIcon
                   className="absolute -right-1.5 -bottom-1 h-3 w-3 text-muted-foreground/70"
                   aria-hidden
                 />
@@ -596,30 +609,20 @@ function SidebarDrawerContent({
     'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors'
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-4">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-none">
-            Complejo
-          </p>
-          <p className="mt-1 truncate text-sm font-semibold leading-tight tracking-tight text-foreground">
-            {tenantName}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          className="text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label="Cerrar menú"
-        >
-          <X className="h-5 w-5" />
-        </Button>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Cabecera con ícono del molde de modales (2026-12-04). El nombre del diálogo sigue
+          siendo "Menú de navegación"; el del complejo se ve como título. */}
+      <DialogHeader icon={<DotsThreeIcon />}>
+        <DialogTitle className="sr-only">Menú de navegación</DialogTitle>
+        <p className="truncate text-lg leading-tight font-semibold tracking-tight text-foreground">
+          {tenantName}
+        </p>
+        <DialogDescription>Más secciones</DialogDescription>
+      </DialogHeader>
 
       <nav
         aria-label="Navegación del panel"
-        className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4"
+        className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-3 py-2"
       >
         {navItems.slice(BOTTOM_NAV_PRIMARY).map((item) => {
           const { href, icon: Icon, label } = item
@@ -672,13 +675,13 @@ function SidebarDrawerContent({
           >
             <ConfigIcon className="h-5 w-5 shrink-0 text-muted-foreground/50" />
             <span className="flex-1 truncate">{CONFIG_ITEM.label}</span>
-            <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" aria-hidden />
+            <LockIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" aria-hidden />
             <span className="sr-only">Solo el dueño</span>
           </div>
         )}
       </nav>
 
-      <div className="space-y-1 border-t border-border px-3 py-3">
+      <DialogFooter className="gap-1 px-3 md:px-3 md:pb-4">
         {/* Sin rótulo visible: en 240 px "Tema" + las tres opciones cortaban
             "Oscuro". El radiogroup ya se anuncia como "Tema de la aplicación". */}
         <div className="px-3">
@@ -691,11 +694,11 @@ function SidebarDrawerContent({
             className="shrink-0 gap-2 text-muted-foreground hover:text-foreground"
             onClick={onSignOut}
           >
-            <LogOut className="h-4 w-4" aria-hidden />
+            <SignOutIcon className="h-4 w-4" aria-hidden />
             <span>Salir</span>
           </Button>
         </div>
-      </div>
+      </DialogFooter>
     </div>
   )
 }
@@ -735,20 +738,20 @@ export function AdminSidebar({
         trialDaysLeft={trialDaysLeft}
       />
 
-      {/* Cajón mobile — Sheet Radix (focus-trap + scroll-lock + Esc; MASTER §6.8).
-          lg:hidden en panel y overlay: si queda abierto al pasar a desktop, no tapa nada. */}
-      <Sheet open={mobileOpen} onOpenChange={(open) => !open && onClose()}>
-        <SheetContent
-          side="left"
-          hideClose
+      {/* Menú "Más" — en el teléfono, la hoja de abajo del molde de modales (2026-12-04); en la
+          tablet, panel a la izquierda. lg:hidden en panel y overlay: si queda abierto al pasar
+          a desktop, no tapa nada (ahí está el riel). */}
+      <Dialog open={mobileOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent
+          size="work"
+          placement="left"
           overlayClassName="lg:hidden"
-          className="w-60 max-w-[85vw] backdrop-blur-xl shadow-xl shadow-black/10 dark:bg-card/90 dark:shadow-black/40 lg:hidden"
+          className="md:w-60 lg:hidden"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             if (!helpOpen) mobileMenuButtonRef?.current?.focus({ preventScroll: true })
           }}
         >
-          <SheetTitle className="sr-only">Menú de navegación</SheetTitle>
           <SidebarDrawerContent
             tenantName={tenantName}
             pathname={pathname}
@@ -764,8 +767,8 @@ export function AdminSidebar({
             setupAlerts={setupAlerts}
             trialDaysLeft={trialDaysLeft}
           />
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
       <AdminHelpPanel
         pathname={pathname}
         staffRole={staffRole}

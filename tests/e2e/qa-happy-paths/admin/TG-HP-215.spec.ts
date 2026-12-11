@@ -23,7 +23,6 @@ import { randomUUID } from 'node:crypto'
 import { test, expect } from '../../fixtures'
 import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
 import { runSql, writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 import { findProduct, openVender } from '../../_helpers/vender'
 
 test.describe('TG-HP-215 — caja: vender producto de cantina', () => {
@@ -49,7 +48,6 @@ test.describe('TG-HP-215 — caja: vender producto de cantina', () => {
     )
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     try {
       await context.addCookies(JSON.parse(adminStorageState).cookies)
       const page = await context.newPage()

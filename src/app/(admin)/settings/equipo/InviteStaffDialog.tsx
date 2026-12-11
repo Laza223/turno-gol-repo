@@ -2,10 +2,19 @@
 
 import { useActionState, useEffect, useRef } from 'react'
 import { SubmitButton } from '@/components/ui/submit-button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
+import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
+import { useSubmittedValues } from '@/hooks/use-submitted-values'
 import {
   DEFAULT_INVITE_ROLE,
   STAFF_ROLES,
@@ -42,10 +51,13 @@ export function InviteStaffDialog({
   inviteAction: InviteAction
   onClose: () => void
 }) {
-  const [state, formAction] = useActionState<FormState, FormData>(
-    (_prev, formData) => inviteAction(formData),
-    INITIAL_STATE,
-  )
+  // Si el servidor rechaza, React 19 resetea el form: sin esto se perdían el nombre, el mail y el
+  // rol elegido (volvía al de arranque, y se reenviaba así sin que nadie lo notara).
+  const [submitted, keepSubmitted] = useSubmittedValues()
+  const [state, formAction] = useActionState<FormState, FormData>((_prev, formData) => {
+    keepSubmitted(formData)
+    return inviteAction(formData)
+  }, INITIAL_STATE)
 
   // En éxito: avisamos con toast y cerramos. El ref evita re-disparar el cierre
   // si el efecto corre de nuevo antes de desmontar.
@@ -83,83 +95,85 @@ export function InviteStaffDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Invitar al equipo</DialogTitle>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              {/* H050: mismo criterio que TenantContactForm — asterisco visible
-                  en los campos required, no solo la validación nativa del form. */}
-              <Label htmlFor="firstName">
-                Nombre <span className="text-red-500 dark:text-red-400">*</span>
-              </Label>
-              <Input id="firstName" name="firstName" required className="h-11 md:h-10" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="lastName">
-                Apellido <span className="text-red-500 dark:text-red-400">*</span>
-              </Label>
-              <Input id="lastName" name="lastName" required className="h-11 md:h-10" />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="email">
-              Email <span className="text-red-500 dark:text-red-400">*</span>
-            </Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              className="h-11 md:h-10"
-            />
-            <p className="text-xs text-muted-foreground">
-              Va a poder operar apenas lo invites. Le mandamos un email para que ponga su
-              contraseña.
-            </p>
-          </div>
-
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium leading-none">Rol</legend>
-            {STAFF_ROLES.map((role) => (
-              <label
-                key={role}
-                className="flex cursor-pointer items-start gap-3 rounded-md border border-border px-3 py-2 has-checked:border-emerald-600 has-checked:bg-emerald-50 dark:has-checked:bg-emerald-500/10"
+        {/* El form abarca el cuerpo y el pie del molde: "Enviar invitación" es su submit. */}
+        <form action={formAction} className="flex min-h-0 flex-1 flex-col">
+          {/* Modal A (formularios, 2026-12-04): los datos y el rol, separados con una línea. Lo
+              obligatorio no lleva marca: son todos obligatorios y la validación del form lo frena. */}
+          <DialogBody className="gap-0 py-0">
+            <ModalSection>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <FormField label="Nombre" htmlFor="firstName">
+                  <Input
+                    id="firstName"
+                    name="firstName"
+                    defaultValue={submitted?.firstName}
+                    required
+                  />
+                </FormField>
+                <FormField label="Apellido" htmlFor="lastName">
+                  <Input
+                    id="lastName"
+                    name="lastName"
+                    defaultValue={submitted?.lastName}
+                    required
+                  />
+                </FormField>
+              </div>
+              <FormField
+                label="Email"
+                htmlFor="email"
+                hint="Va a poder operar apenas lo invites. Le mandamos un email para que ponga su contraseña."
               >
-                <input
-                  type="radio"
-                  name="role"
-                  value={role}
-                  defaultChecked={role === DEFAULT_INVITE_ROLE}
-                  className="mt-0.5 h-4 w-4 accent-emerald-600"
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  defaultValue={submitted?.email}
+                  required
+                  autoComplete="email"
+                  aria-describedby="email-ayuda"
                 />
-                <span className="space-y-0.5">
-                  <span className="block text-sm font-medium text-foreground">
-                    {STAFF_ROLE_LABELS[role]}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {STAFF_ROLE_DESCRIPTIONS[role]}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+              </FormField>
+            </ModalSection>
 
-          {errorMessage && (
-            <p
-              role="alert"
-              className="rounded-md bg-red-50 dark:bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-400 ring-1 ring-inset ring-red-600/20 dark:ring-red-500/30"
-            >
-              {errorMessage}
-            </p>
-          )}
+            <ModalSection>
+              <FormQuestion label="Rol">
+                {STAFF_ROLES.map((role) => (
+                  <label
+                    key={role}
+                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 has-checked:border-emerald-600 has-checked:bg-emerald-50 dark:has-checked:bg-emerald-500/10"
+                  >
+                    <input
+                      type="radio"
+                      name="role"
+                      value={role}
+                      defaultChecked={role === (submitted?.role ?? DEFAULT_INVITE_ROLE)}
+                      className="mt-0.5 h-4 w-4 accent-emerald-600"
+                    />
+                    <span className="space-y-0.5">
+                      <span className="block text-sm font-medium text-foreground">
+                        {STAFF_ROLE_LABELS[role]}
+                      </span>
+                      <span className="block text-[13px] leading-snug text-muted-foreground">
+                        {STAFF_ROLE_DESCRIPTIONS[role]}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </FormQuestion>
+            </ModalSection>
+          </DialogBody>
 
-          <SubmitButton className="w-full" pendingLabel="Enviando…">
-            Enviar invitación
-          </SubmitButton>
+          <DialogFooter>
+            {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
+            <SubmitButton className="w-full" pendingLabel="Enviando…">
+              Enviar invitación
+            </SubmitButton>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

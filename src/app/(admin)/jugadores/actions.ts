@@ -11,6 +11,7 @@ import {
   liftPlayerBanInputSchema,
   type ManualBanDuration,
 } from '@/modules/bans/ban.schema'
+import type { BanReason } from '@/shared/ban-reasons'
 import { setPlayerTags } from '@/modules/relationships/ptr.service'
 import { playerTagsSchema, type PlayerTag } from '@/modules/relationships/player-tags'
 import {
@@ -29,10 +30,10 @@ export type BanPlayerActionResult = { success: true } | { success: false; error:
  */
 export async function banPlayerAction(
   playerId: string,
-  reason: string,
+  reasonCode: BanReason,
   duration: ManualBanDuration,
 ): Promise<BanPlayerActionResult> {
-  const parsed = banPlayerInputSchema.safeParse({ playerId, reason, duration })
+  const parsed = banPlayerInputSchema.safeParse({ playerId, reasonCode, duration })
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
   }
@@ -51,7 +52,7 @@ export async function banPlayerAction(
       tenant.id,
       parsed.data.playerId,
       user.staffUserId!,
-      parsed.data.reason,
+      parsed.data.reasonCode,
       bannedUntil,
       tx,
     )
@@ -66,7 +67,7 @@ export async function banPlayerAction(
       resourceType: 'player',
       resourceId: parsed.data.playerId,
       metadata: {
-        reason: parsed.data.reason,
+        reasonCode: parsed.data.reasonCode,
         duration: parsed.data.duration,
         bannedUntil: bannedUntil ? bannedUntil.toISOString() : null,
       },

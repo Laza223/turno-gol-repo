@@ -67,7 +67,9 @@ test.describe('Hoy (Fase 2) — pantalla del mostrador', () => {
     const supabase = makeServiceClient()
     const today = todayDateIsoArt()
     let bookingId: string | null = null
-    const context = await browser.newContext()
+    // La notebook del mostrador (1366 × 768 con la barra del navegador): la Caja Rápida
+    // tiene que entrar entera, sin scroll (docs/decisions/2026-12-04-caja-rapida.md).
+    const context = await browser.newContext({ viewport: { width: 1366, height: 650 } })
     try {
       bookingId = await insertBookingServiceRole(supabase, {
         date: today,
@@ -93,15 +95,26 @@ test.describe('Hoy (Fase 2) — pantalla del mostrador', () => {
       const dialog = page.getByRole('dialog')
       await expect(dialog).toContainText('QA Hoy Turno Sin Cobrar')
       await expect(dialog).toContainText('Falta cobrar')
-      // Las formas de cobrar, y el cobro con el monto adentro. No se cobra de verdad:
-      // el cobro tocaría la caja del tenant de prueba y `e2e-tests` corre contra una
-      // base compartida; el comportamiento del cobro lo fijan las stories del modal.
-      await expect(dialog.getByRole('radio', { name: 'Por equipo' })).toBeVisible()
+      // Los atajos y un solo botón con el monto adentro. No se cobra de verdad: el cobro
+      // tocaría la caja del tenant de prueba y `e2e-tests` corre contra una base
+      // compartida; el comportamiento del cobro lo fijan las stories del modal.
+      await expect(dialog.getByRole('button', { name: 'Todo' })).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Equipo 1' })).toBeVisible()
       await expect(dialog.getByRole('button', { name: /^Cobrar \$/ })).toBeVisible()
-      // En Hoy el modal es solo para cobrar: la venta está al lado y el ausente
-      // se anota desde la Grilla.
-      await expect(dialog.getByRole('button', { name: /Cantina/ })).toHaveCount(0)
-      await expect(dialog.getByRole('button', { name: /Marcar ausente/ })).toHaveCount(0)
+      // Un solo verde y nada de pestañas.
+      await expect(dialog.getByRole('radio', { name: 'Por equipo' })).toHaveCount(0)
+      // Sin scroll adentro: el cuerpo del modal entra entero en la notebook.
+      const overflow = await dialog.evaluate((el) =>
+        [...el.querySelectorAll<HTMLElement>('*')]
+          .filter((n) => getComputedStyle(n).overflowY === 'auto')
+          .map((n) => n.scrollHeight - n.clientHeight),
+      )
+      expect(Math.max(0, ...overflow)).toBeLessThanOrEqual(1)
+      // El ausente se anota desde la Grilla: en Hoy no está ni en el ⋯.
+      await dialog.getByRole('button', { name: 'Más acciones del turno' }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await expect(page.getByRole('menuitem', { name: 'Marcar ausente' })).toHaveCount(0)
+      await page.keyboard.press('Escape')
       // Nada de navegar: sigue en Hoy.
       await expect(page).toHaveURL(/\/dashboard/)
 

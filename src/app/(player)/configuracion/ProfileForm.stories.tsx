@@ -38,7 +38,7 @@ export const Default: Story = {
   args: { action: fn(async () => ({ success: true as const })) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText('Nombre')).toHaveValue(base.firstName)
+    await expect(canvas.getByLabelText('Nombre o apodo')).toHaveValue(base.firstName)
     // El email no se edita: no hay campo.
     await expect(canvas.queryByDisplayValue(base.email)).not.toBeInTheDocument()
     // Sin mensaje antes de guardar.
@@ -52,7 +52,7 @@ export const CamposDe44Px: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     for (const campo of [
-      canvas.getByLabelText('Nombre'),
+      canvas.getByLabelText('Nombre o apodo'),
       canvas.getByLabelText(/Apellido/),
       canvas.getByLabelText('Zona preferida'),
       canvas.getByRole('button', { name: 'Guardar cambios' }),
@@ -62,17 +62,24 @@ export const CamposDe44Px: Story = {
   },
 }
 
-/** Apellido opcional: se guarda con el campo vacío (como en la reserva). */
-export const ApellidoVacioSeGuarda: Story = {
-  args: { action: fn(async () => ({ success: true as const })) },
+/** Apellido obligatorio: vacío no se guarda y el error va junto al apellido. */
+export const ApellidoVacioNoSeGuarda: Story = {
+  args: {
+    action: fn(async () => ({
+      success: false as const,
+      error: 'Completá tu apellido.',
+      field: 'last_name' as const,
+    })),
+  },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await userEvent.clear(canvas.getByLabelText(/Apellido/))
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(args.action).toHaveBeenCalledTimes(1))
-    const formData = formDataOf(args.action)
-    await expect(formData.get('last_name')).toBe('')
-    await expect(await canvas.findByText('Guardado')).toBeInTheDocument()
+    await expect(formDataOf(args.action).get('last_name')).toBe('')
+    const alerta = await canvas.findByRole('alert')
+    await expect(alerta).toHaveTextContent('Completá tu apellido.')
+    await expect(canvas.getByLabelText(/Apellido/)).toHaveAttribute('aria-invalid', 'true')
   },
 }
 
@@ -92,11 +99,11 @@ export const ErrorAlLadoDelCampo: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.clear(canvas.getByLabelText('Nombre'))
+    await userEvent.clear(canvas.getByLabelText('Nombre o apodo'))
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar cambios' }))
     const alerta = await canvas.findByRole('alert')
     await expect(alerta).toHaveTextContent('Nombre requerido')
-    const campo = canvas.getByLabelText('Nombre')
+    const campo = canvas.getByLabelText('Nombre o apodo')
     await expect(campo).toHaveAttribute('aria-invalid', 'true')
     await expect(campo.getAttribute('aria-describedby')).toBe(alerta.id)
     // Lo que escribió (acá, nada) no se pisa: el form no se resetea al fallar.
@@ -113,7 +120,7 @@ export const ErrorGeneral: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar cambios' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('No encontramos tu perfil.')
-    await expect(canvas.getByLabelText('Nombre')).not.toHaveAttribute('aria-invalid')
+    await expect(canvas.getByLabelText('Nombre o apodo')).not.toHaveAttribute('aria-invalid')
   },
 }
 

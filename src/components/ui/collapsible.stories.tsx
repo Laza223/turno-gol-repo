@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible'
 
 /**
@@ -24,7 +24,7 @@ function Demo() {
     <Collapsible className="w-72">
       <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
         Opciones avanzadas
-        <ChevronDown
+        <CaretDownIcon
           aria-hidden="true"
           className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
         />

@@ -75,7 +75,7 @@ export type WithTenantOptions = {
    * Un complejo con el plan no activo (`trial_expired`) pasa también los métodos
    * que escriben. Opt-in, igual que `allowExpired` de `@/modules/staff/guards`:
    * sin pedirlo, la ruta es de solo lectura (GET) para el complejo vencido. Lo
-   * piden solo las rutas de operar lo que ya existe (push del admin).
+   * piden solo las rutas de operar lo que ya existe.
    * docs/decisions/2026-11-27-prueba-30-dias-y-precios.md.
    */
   allowExpired?: boolean
@@ -131,6 +131,13 @@ export function withTenant(
     if (BLOCKED_TENANT_STATUSES.has(status)) {
       return forbidden('El complejo está bloqueado.', {
         code: 'TENANT_BLOCKED',
+        details: { status },
+      })
+    }
+    // Borrador (migr. 127): solo para mirar hasta que el dueño lo reclama.
+    if (status === 'draft' && !READ_METHODS.has(req.method)) {
+      return forbidden('El complejo todavía no fue entregado a su dueño.', {
+        code: 'TENANT_DRAFT_READ_ONLY',
         details: { status },
       })
     }

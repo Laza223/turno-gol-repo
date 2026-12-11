@@ -194,6 +194,7 @@ export async function updateTenantProfileAction(
     province: formData.get('province'),
     latitude: formData.get('latitude') ?? '',
     longitude: formData.get('longitude') ?? '',
+    locationIsApproximate: formData.get('locationIsApproximate') ?? undefined,
   })
   if (!locationParsed.success) {
     return { success: false, error: locationParsed.error.issues[0]?.message ?? 'Datos inválidos' }
@@ -240,6 +241,7 @@ export async function updateTenantLocationAction(
     province: formData.get('province'),
     latitude: formData.get('latitude') ?? '',
     longitude: formData.get('longitude') ?? '',
+    locationIsApproximate: formData.get('locationIsApproximate') ?? undefined,
   })
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }

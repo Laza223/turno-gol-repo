@@ -83,7 +83,7 @@ export function NightSummary({
         </p>
         {writtenOff && writtenOff.count > 0 && (
           <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-            Se dio por perdido {formatArs(writtenOff.totalCents)}
+            No pagaron {formatArs(writtenOff.totalCents)}
             {writtenOff.count > 1 ? ` en ${writtenOff.count} turnos` : ''}
           </p>
         )}

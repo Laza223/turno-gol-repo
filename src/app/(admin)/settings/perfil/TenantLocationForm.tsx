@@ -1,10 +1,12 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { MapPin, AlertTriangle } from 'lucide-react'
+import { useActionState } from 'react'
+import { CheckIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import AddressFinder from '@/components/geo/AddressFinder'
 import type { UpdateTenantLocationResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 type UpdateTenantLocationAction = (
   prevState: UpdateTenantLocationResult,
@@ -27,6 +29,7 @@ export function TenantLocationForm({
   currentProvince,
   currentLatitude,
   currentLongitude,
+  currentLocationIsApproximate,
   action,
 }: {
   currentAddress: string
@@ -34,17 +37,18 @@ export function TenantLocationForm({
   currentProvince: string
   currentLatitude: number | null
   currentLongitude: number | null
+  currentLocationIsApproximate?: boolean
   action: UpdateTenantLocationAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Ubicación guardada.')
   const hasLocation = currentLatitude !== null && currentLongitude !== null
 
   return (
     <div className="card-premium rounded-xl p-4 lg:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <MapPin className="h-5 w-5" />
+          <MapPinIcon className="h-5 w-5" />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">Ubicación</h2>
@@ -55,11 +59,7 @@ export function TenantLocationForm({
         </div>
       </div>
 
-      <form
-        action={formAction}
-        onSubmit={() => setDidSubmit(true)}
-        className="mt-4 lg:mt-6 max-w-xl space-y-3 lg:space-y-4"
-      >
+      <form action={formAction} className="mt-4 lg:mt-6 max-w-xl space-y-3 lg:space-y-4">
         <div>
           <p className="text-sm font-medium text-foreground">Dónde queda</p>
           {hasLocation ? (
@@ -72,13 +72,10 @@ export function TenantLocationForm({
             // destaca con el mismo tratamiento de warning que el resto del
             // panel (ver settings/canchas, settings/facturacion) en vez de
             // un párrafo gris más.
-            <div className="mb-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Sin esto tu complejo no aparece en el mapa del buscador ni podemos mostrarle al
-                jugador a cuántos kilómetros está.
-              </span>
-            </div>
+            <Notice tone="warning" className="mb-2">
+              Sin esto tu complejo no aparece en el mapa del buscador ni podemos mostrarle al
+              jugador a cuántos kilómetros está.
+            </Notice>
           )}
           <AddressFinder
             idPrefix="tenant-location"
@@ -92,26 +89,19 @@ export function TenantLocationForm({
                     province: currentProvince,
                     latitude: currentLatitude,
                     longitude: currentLongitude,
+                    locationIsApproximate: currentLocationIsApproximate,
                   }
                 : null
             }
           />
         </div>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar ubicación</SubmitButton>
+        {!state.success && <Notice tone="error">{state.error}</Notice>}
 
-        <div aria-live="polite">
-          {!state.success && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
-          {didSubmit && state.success && (
-            <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-              Ubicación guardada.
-            </p>
-          )}
-        </div>
+        <SubmitButton pendingLabel="Guardando…">
+          <CheckIcon aria-hidden="true" />
+          Guardar ubicación
+        </SubmitButton>
       </form>
     </div>
   )

@@ -1,4 +1,9 @@
-import { Building2, CalendarCheck, ClipboardList, UserPlus } from 'lucide-react'
+import {
+  BuildingsIcon,
+  CalendarCheckIcon,
+  ClipboardTextIcon,
+  UserPlusIcon,
+} from '@phosphor-icons/react/ssr'
 import { StatCard } from '@/components/admin/StatCard'
 import type { ActivityWindow, PlatformActivity } from '@/modules/super-admin/activity.service'
 
@@ -27,25 +32,25 @@ export function PulsoStats({
       <StatCard
         label="Jugadores nuevos"
         value={current.newPlayers}
-        icon={<UserPlus className={icon} aria-hidden="true" />}
+        icon={<UserPlusIcon className={icon} aria-hidden="true" />}
         sub={`${ref}: ${previous.newPlayers}`}
       />
       <StatCard
         label="Reservas online"
         value={current.onlineBookings}
-        icon={<CalendarCheck className={icon} aria-hidden="true" />}
+        icon={<CalendarCheckIcon className={icon} aria-hidden="true" />}
         sub={`${ref}: ${previous.onlineBookings}`}
       />
       <StatCard
         label="Cargadas por el complejo"
         value={current.staffBookings}
-        icon={<ClipboardList className={icon} aria-hidden="true" />}
+        icon={<ClipboardTextIcon className={icon} aria-hidden="true" />}
         sub={`${ref}: ${previous.staffBookings}`}
       />
       <StatCard
         label="Complejos con movimiento"
         value={current.activeTenants}
-        icon={<Building2 className={icon} aria-hidden="true" />}
+        icon={<BuildingsIcon className={icon} aria-hidden="true" />}
         sub={`${ref}: ${previous.activeTenants}`}
       />
     </div>

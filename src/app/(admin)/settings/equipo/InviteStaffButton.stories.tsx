@@ -37,6 +37,18 @@ export const LabelDeEmptyState: Story = {
   args: { label: 'Invitar a alguien' },
 }
 
+/**
+ * En la barra (equipo/page.tsx, encabezados 2026-12-06): en el teléfono el círculo verde con el
+ * ícono y el texto como nombre accesible; en la compu, el botón con texto. Se ve uno solo.
+ */
+export const EnLaBarra: Story = {
+  args: { bar: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getAllByRole('button', { name: 'Invitar al equipo' })).toHaveLength(1)
+  },
+}
+
 export const AbreElDialogo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

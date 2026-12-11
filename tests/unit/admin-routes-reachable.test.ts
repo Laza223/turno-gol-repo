@@ -39,7 +39,6 @@ const NAV_SOURCES = [
  * el menú, esa página no debería existir.
  */
 const CONTEXTUAL_ROUTES: Record<string, string> = {
-  '/notificaciones': 'tarjeta Notificaciones de /settings y cartel/modal de Hoy (2026-11-17)',
   // Ajustes (2026-09-25): la portada `/settings` (SettingsIndex) reemplazó a
   // las pestañas por tarjetas con `href` dinámico por grupo, no un ítem fijo
   // que el regex de arriba pueda leer — se llega por la tarjeta, no por barra.
@@ -52,9 +51,8 @@ const CONTEXTUAL_ROUTES: Record<string, string> = {
   '/settings/whatsapp':
     'tarjeta de la portada /settings (SettingsIndex), solo si el complejo tiene TurnoGol Plus',
   '/settings/datos': 'tarjeta de la portada /settings (SettingsIndex), grupo "Tus datos"',
-  '/abonados/nuevo': 'CTA "Nuevo turno fijo" en /abonados',
-  '/abonados/importar':
-    'CTA "Importar planilla" en /abonados (al lado de "Nuevo turno fijo" y en el vacío)',
+  '/abonados/nuevo': 'el + de "Nuevo turno fijo" en la barra de /abonados',
+  '/abonados/importar': 'link "Importala" al final de la lista de /abonados y en el vacío',
   '/reservas/[id]': 'fila de la lista, "Mientras no estabas" de Hoy y Plata en la calle',
   '/jugadores/[playerId]': 'fila de la lista de clientes y nombre del deudor en Plata en la calle',
   '/torneos/nuevo': 'CTA "Nuevo torneo" en /torneos (solo admin)',

@@ -35,8 +35,7 @@ function gitFiles(...patterns: string[]): string[] {
     .filter((f) => f && existsSync(path.join(repoRoot, f)))
 }
 
-function isClientModule(file: string): boolean {
-  const src = readFileSync(path.join(repoRoot, file), 'utf8')
+function isClientModule(src: string): boolean {
   // Se admite un banner de comentarios antes de la directiva.
   return /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/.test(src)
 }
@@ -53,16 +52,24 @@ function resolveSpecifier(fromFile: string, spec: string): string | null {
 const IMPORT_RE = /import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g
 
 describe('un Server Component no puede importar valores de un módulo "use client"', () => {
-  it('no hay imports de valor no-componente desde módulos client', () => {
-    const files = gitFiles('src/**/*.ts', 'src/**/*.tsx')
-    const clientModules = new Set(files.filter(isClientModule).map((f) => f.replace(/\.tsx?$/, '')))
+  // Casi todo el tiempo es abrir los archivos de `src`: en Windows son segundos, y con la suite
+  // entera corriendo no entraba en los 10 s por defecto. Cada uno se lee una sola vez.
+  it('no hay imports de valor no-componente desde módulos client', { timeout: 30_000 }, () => {
+    const sources = new Map(
+      gitFiles('src/**/*.ts', 'src/**/*.tsx').map((f) => [
+        f,
+        readFileSync(path.join(repoRoot, f), 'utf8'),
+      ]),
+    )
+    const clientModules = new Set(
+      [...sources].filter(([, src]) => isClientModule(src)).map(([f]) => f.replace(/\.tsx?$/, '')),
+    )
 
     const offenders: string[] = []
 
-    for (const file of files) {
+    for (const [file, src] of sources) {
       if (file.endsWith('.stories.tsx')) continue
-      if (isClientModule(file)) continue // client → client es legítimo
-      const src = readFileSync(path.join(repoRoot, file), 'utf8')
+      if (isClientModule(src)) continue // client → client es legítimo
 
       for (const m of src.matchAll(IMPORT_RE)) {
         const [, typeOnly, bindings, spec] = m

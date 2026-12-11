@@ -1,6 +1,8 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { ViewTransition } from 'react'
 import Image from 'next/image'
-import { MapPin, MessageCircle, Phone } from 'lucide-react'
+import { MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
+import { buildDirectionsHref } from '@/lib/booking/directions'
 import { formatsLabel } from '@/lib/formats-label'
 import FavoriteButton from '@/components/public/FavoriteButton'
 import RatingStars from '@/components/public/RatingStars'
@@ -43,6 +45,7 @@ export default function ComplexHero({
   avgRating,
   reviewCount,
   trackContact,
+  socialActions = true,
 }: {
   tenant: PublicTenant
   courtCount: number
@@ -51,15 +54,14 @@ export default function ComplexHero({
   reviewCount: number
   /** Solo en `trial_expired`: avisa el clic de contacto (la Server Action ya viene con el slug). */
   trackContact?: (channel: 'whatsapp' | 'phone') => Promise<void>
+  /** `false`: sin compartir ni favorito (la demo en memoria, donde no se guarda nada). */
+  socialActions?: boolean
 }) {
   const { whatsappUrl, telHref } = resolveTenantContact(
     { whatsapp: tenant.whatsapp, phone: tenant.phone },
     `Hola! Quería consultar disponibilidad de canchas en ${tenant.name}.`,
   )
-  const mapsQuery =
-    tenant.latitude != null && tenant.longitude != null
-      ? `${tenant.latitude},${tenant.longitude}`
-      : encodeURIComponent(`${tenant.address}, ${tenant.city}, ${tenant.province}`)
+  const directionsHref = buildDirectionsHref(tenant)
   // Dato, no botón: una línea apagada ("5 canchas · Fútbol 5 y 7"). Sin dato no se pinta.
   const facts = [
     courtCount > 0 ? `${courtCount} ${courtCount === 1 ? 'cancha' : 'canchas'}` : null,
@@ -119,15 +121,12 @@ export default function ComplexHero({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK}
-          >
-            <MapPin aria-hidden />
-            Cómo llegar
-          </a>
+          {directionsHref && (
+            <a href={directionsHref} target="_blank" rel="noopener noreferrer" className={LINK}>
+              <MapPinIcon aria-hidden />
+              Cómo llegar
+            </a>
+          )}
           {whatsappUrl ? (
             <ContactLink
               href={whatsappUrl}
@@ -135,25 +134,27 @@ export default function ComplexHero({
               onTrack={trackContact}
               className={LINK}
             >
-              <MessageCircle aria-hidden />
+              <WhatsappIcon aria-hidden />
               WhatsApp
             </ContactLink>
           ) : (
             telHref && (
               <ContactLink href={telHref} channel="phone" onTrack={trackContact} className={LINK}>
-                <Phone aria-hidden />
+                <PhoneIcon aria-hidden />
                 Llamar
               </ContactLink>
             )
           )}
-          <div className="ml-auto flex gap-2">
-            <ShareButton
-              message={`Reservá tu cancha en ${tenant.name}`}
-              iconOnly
-              className={cn(ICON_BUTTON, NEUTRAL)}
-            />
-            <FavoriteButton tenantId={tenant.id} className={cn(ICON_BUTTON, UNSAVED)} />
-          </div>
+          {socialActions && (
+            <div className="ml-auto flex gap-2">
+              <ShareButton
+                message={`Reservá tu cancha en ${tenant.name}`}
+                iconOnly
+                className={cn(ICON_BUTTON, NEUTRAL)}
+              />
+              <FavoriteButton tenantId={tenant.id} className={cn(ICON_BUTTON, UNSAVED)} />
+            </div>
+          )}
         </div>
       </header>
     </>

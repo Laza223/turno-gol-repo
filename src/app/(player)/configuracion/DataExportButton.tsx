@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { DownloadSimpleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { rejectionMessage } from '@/shared/lib/rejection-message'
 
@@ -69,7 +69,7 @@ export function DataExportButton() {
         disabled={status === 'loading'}
         className="disabled:opacity-100 disabled:text-portal-soft"
       >
-        <Download aria-hidden />
+        <DownloadSimpleIcon aria-hidden />
         {status === 'loading' ? 'Generando…' : 'Descargar mis datos'}
       </Button>
       {/* Región viva siempre montada: "Generando…" y "Listo" se anuncian sin mover el foco. */}

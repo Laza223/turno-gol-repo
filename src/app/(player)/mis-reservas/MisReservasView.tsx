@@ -1,6 +1,13 @@
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { Fragment, ViewTransition, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { Compass, CreditCard, MessageCircle, Navigation, RotateCcw, Swords } from 'lucide-react'
+import {
+  ArrowCounterClockwiseIcon,
+  CompassIcon,
+  CreditCardIcon,
+  NavigationArrowIcon,
+  SwordIcon,
+} from '@phosphor-icons/react/ssr'
 import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { formatLabel } from '@/components/public/courtFacets'
 import { buttonVariants } from '@/components/ui/button'
@@ -71,6 +78,8 @@ export type MisReservasBookingRow = {
   deposit_amount: number
   /** Cancelar AHORA cuenta como tardía (complejo sin seña): qué le pasa y el umbral en horas. */
   late_cancel?: (LateCancelPenalty & { hours: number }) | null
+  /** Faltan menos de 24 h y no hay otra advertencia: el aviso de último momento (`lastMinuteCancelText`). */
+  last_minute_text?: string | null
   /** `deposit_status` de la reserva: decide si "Cancelada" lleva "(sin reembolso)". */
   deposit_status: string
   /** Solo `pending_payment`: qué se ofrece para pagar la seña (`depositPayState`, en page.tsx). */
@@ -356,14 +365,13 @@ function BookingCard({
             {canPayDeposit && (
               <form action={payDepositAction}>
                 <input type="hidden" name="bookingId" value={b.id} />
+                {/* Abre algo (Mercado Pago): verde con el ícono en un círculo (rediseño 2026-12-02, 2B). */}
                 <SubmitButton
-                  variant="pill"
-                  size="pill-sm"
+                  variant="default"
                   aria-describedby={describedBy}
-                  className="min-h-11"
                   pendingLabel="Abriendo Mercado Pago…"
                 >
-                  <CreditCard className="size-4.5 shrink-0" aria-hidden />
+                  <CreditCardIcon aria-hidden />
                   Pagar la seña
                 </SubmitButton>
               </form>
@@ -392,7 +400,7 @@ function BookingCard({
               aria-describedby={describedBy}
               className={LINK}
             >
-              <Navigation aria-hidden />
+              <NavigationArrowIcon aria-hidden />
               Cómo llegar
             </a>
           )}
@@ -404,7 +412,7 @@ function BookingCard({
               aria-describedby={describedBy}
               className={LINK}
             >
-              <MessageCircle aria-hidden />
+              <WhatsappIcon aria-hidden />
               Avisarle al grupo
             </a>
           )}
@@ -417,7 +425,7 @@ function BookingCard({
               data-ghost
               className={LINK}
             >
-              <MessageCircle aria-hidden />
+              <WhatsappIcon aria-hidden />
               {contact?.whatsappUrl || contact?.mailto === contactHref
                 ? 'Escribir al complejo'
                 : 'Llamar al complejo'}
@@ -438,7 +446,7 @@ function BookingCard({
               data-ghost
               className={LINK}
             >
-              <RotateCcw aria-hidden />
+              <ArrowCounterClockwiseIcon aria-hidden />
               Reservar de nuevo
             </Link>
           )}
@@ -451,6 +459,7 @@ function BookingCard({
               cancellationOutcome={b.cancellation_outcome}
               depositAmountCents={b.deposit_amount}
               lateCancel={b.late_cancel ?? null}
+              lastMinuteText={b.last_minute_text ?? null}
               tenantName={b.tenant_name}
               policyHours={b.cancellation_policy_hours}
               isFixed={b.type === 'fixed'}
@@ -472,7 +481,7 @@ function BookingCard({
             data-ghost
             className={LINK}
           >
-            <Swords aria-hidden />
+            <SwordIcon aria-hidden />
             Armar el partido
           </Link>
           <p id={rivalHintId} className="rv-small">
@@ -603,7 +612,7 @@ export function MisReservasView({
                 href="/explorar"
                 className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'mt-3')}
               >
-                <Compass className="size-5" aria-hidden />
+                <CompassIcon className="size-5" aria-hidden />
                 Explorar complejos
               </Link>
             </section>

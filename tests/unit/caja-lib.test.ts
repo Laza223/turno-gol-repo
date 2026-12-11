@@ -4,6 +4,7 @@
  * heurística de cierre sin arqueo (§5).
  */
 import { describe, expect, it } from 'vitest'
+import { filterChipClass } from '@/components/ui/view-switch'
 import {
   addDays,
   buildDelta,
@@ -242,9 +243,11 @@ describe('signedArs / buildDelta', () => {
 })
 
 describe('chipClass', () => {
-  it('activo = emerald AA; inactivo = tokens neutros', () => {
-    expect(chipClass(true)).toContain('border-emerald-600')
-    expect(chipClass(false)).toContain('border-border')
+  // Desde la auditoría mobile 2026-12 es el chip de todo el panel (`filterChipClass`).
+  it('es el chip del panel: activo con borde primary, inactivo con tokens neutros', () => {
+    expect(chipClass(true)).toBe(filterChipClass(true))
+    expect(chipClass(true)).toContain('border-primary')
+    expect(chipClass(false)).toContain('border-foreground/30')
   })
 })
 

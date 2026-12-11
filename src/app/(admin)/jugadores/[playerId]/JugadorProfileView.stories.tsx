@@ -11,6 +11,7 @@ import {
   type PlayerFixedSlotRow,
 } from '../queries'
 import { JugadorProfileView } from './JugadorProfileView'
+import { withAdminHeader } from '@/test/storybook/with-admin-header'
 
 /**
  * `PlayerProfile`/`PlayerStats`/`PlayerBookingRow` vienen de `../queries.ts`
@@ -127,6 +128,7 @@ const meta = {
         <Story />
       </div>
     ),
+    withAdminHeader,
   ],
 } satisfies Meta<typeof JugadorProfileView>
 
@@ -138,7 +140,8 @@ export const JugadorNormal: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: 'Tomás Ibáñez' })).toBeInTheDocument()
-    await expect(canvas.getByText('14', { exact: true })).toBeInTheDocument() // Reservas totales
+    // Reservas totales (y el total del historial, que repite la cifra).
+    await expect(canvas.getAllByText('14', { exact: true }).length).toBeGreaterThan(0)
     await expect(canvas.queryByText('Bloqueado para reservar online')).not.toBeInTheDocument()
   },
 }
@@ -154,12 +157,12 @@ export const ConSoftbanActivo: Story = {
   },
 }
 
-/** Sin reservas registradas: el jugador se vinculó pero todavía no jugó (o recién se linkeó a un abonado). */
+/** Sin reservas: el jugador se vinculó pero todavía no jugó (o recién se linkeó a un abonado). */
 export const SinHistorial: Story = {
   args: { history: [], historyTotal: 0 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('Sin reservas registradas.')).toBeInTheDocument()
+    await expect(canvas.getByText('Todavía no tiene reservas.')).toBeInTheDocument()
   },
 }
 

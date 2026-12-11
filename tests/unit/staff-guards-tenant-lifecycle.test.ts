@@ -166,6 +166,20 @@ describe('requireOperatorStaff — bloqueo por tenant lifecycle', () => {
     expect(result.ok).toBe(true)
   })
 
+  it('un borrador es solo para mirar AUN impersonando: una escritura rebota', async () => {
+    vi.mocked(extractAuthUser).mockResolvedValue(staffUser())
+    vi.mocked(getStaffTenant).mockResolvedValue(tenantRow('draft'))
+    vi.mocked(getStaffRole).mockResolvedValue('admin')
+    vi.mocked(getImpersonationSession).mockResolvedValue({
+      systemAdminId: 'sa-1',
+      tenantId: TENANT_ID,
+    })
+
+    expect(await requireOperatorStaff()).toEqual({ ok: false, error: READ_ONLY_ERROR })
+    expect((await requireOperatorStaff({ allowExpired: true })).ok).toBe(false)
+    expect((await requireOperatorStaff({ allowReadOnly: true })).ok).toBe(true)
+  })
+
   it('el rechazo por rol tiene prioridad sobre el bloqueo por status (mensaje de rol)', async () => {
     vi.mocked(extractAuthUser).mockResolvedValue(staffUser())
     vi.mocked(getStaffTenant).mockResolvedValue(tenantRow('blocked'))

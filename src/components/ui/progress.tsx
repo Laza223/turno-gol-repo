@@ -71,10 +71,18 @@ export interface SegmentedProgressProps {
   /** Cuántos segmentos van pintados (incluye el actual). */
   completed: number
   label?: string
+  /** `neutral`: tramos en blanco, para el alta, donde el verde queda para lo elegido y el botón. */
+  tone?: 'primary' | 'neutral'
   className?: string
 }
 
-export function SegmentedProgress({ total, completed, label, className }: SegmentedProgressProps) {
+export function SegmentedProgress({
+  total,
+  completed,
+  label,
+  tone = 'primary',
+  className,
+}: SegmentedProgressProps) {
   const done = Math.min(total, Math.max(0, completed))
   const a11y = label
     ? {
@@ -96,7 +104,10 @@ export function SegmentedProgress({ total, completed, label, className }: Segmen
               animate={{ scaleX: 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 26 }}
               style={{ transformOrigin: 'left' }}
-              className="block h-full rounded-full bg-primary"
+              className={cn(
+                'block h-full rounded-full',
+                tone === 'neutral' ? 'bg-slate-50/85' : 'bg-primary',
+              )}
             />
           )}
         </span>

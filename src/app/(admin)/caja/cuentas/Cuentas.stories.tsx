@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { AdminLayoutShell } from '@/components/layout/admin-layout-shell'
 import type { DaySummary } from '@/modules/cashflow/cashflow.types'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
 import { CajaTabs } from '../components/CajaTabs'
-import { DayStepper } from './DayStepper'
+import { PeriodPicker } from '@/components/admin/PeriodPicker'
+import { DATE_TOKEN } from '@/components/admin/period-token'
 import { NightLedger } from './NightLedger'
 import { NightSummary } from './NightSummary'
 import { PendingLines } from './PendingLines'
@@ -79,6 +80,7 @@ const FIADO_COBRADO: LedgerRow = {
   method: 'cash',
   cents: 7_000 * K,
   expense: false,
+  voided: false,
 }
 
 const ROWS: LedgerRow[] = [
@@ -91,6 +93,7 @@ const ROWS: LedgerRow[] = [
     method,
     cents,
     expense: false,
+    voided: false,
   })),
   ...CANTINA.map(([time, text, method, pesos], i): LedgerRow => ({
     id: `c${i}`,
@@ -101,6 +104,7 @@ const ROWS: LedgerRow[] = [
     method,
     cents: pesos * K,
     expense: false,
+    voided: false,
   })),
   FIADO_COBRADO,
 ].sort((a, b) => b.time.localeCompare(a.time))
@@ -199,6 +203,7 @@ const PENDING: StreetMoneyRow[] = [
     timeStart: `${start}:00`,
     timeEnd: `${String((Number(start.slice(0, 2)) + 1) % 24).padStart(2, '0')}:00:00`,
     playerId: null,
+    abonadoId: null,
     contactPhone: i % 3 === 0 ? '+54 9 2323 55-0000' : null,
   })),
 ]
@@ -214,6 +219,18 @@ type PageProps = {
   onCharge: (row: StreetMoneyRow) => void
 }
 
+/** El "hoy" de estas stories (jueves 24 de septiembre) y las siete noches de la píldora. */
+const STORY_TODAY = '2026-09-24'
+const STORY_NIGHTS: [string, string][] = [
+  ['2026-09-24', 'Hoy'],
+  ['2026-09-23', 'Ayer'],
+  ['2026-09-22', 'Mar 22'],
+  ['2026-09-21', 'Lun 21'],
+  ['2026-09-20', 'Dom 20'],
+  ['2026-09-19', 'Sáb 19'],
+  ['2026-09-18', 'Vie 18'],
+]
+
 function CuentasPage({
   heading,
   stepperLabel,
@@ -224,11 +241,26 @@ function CuentasPage({
   writtenOff,
   onCharge,
 }: PageProps) {
-  const stepper = {
-    label: stepperLabel,
-    prevHref: '/caja/cuentas?dia=2026-09-23',
-    nextHref: isToday ? null : '/caja/cuentas',
-  }
+  // La noche que se mira, en la barra (encabezados, 2026-12-06), como en `page.tsx`: hoy, ayer
+  // y las cinco noches anteriores a mano, y el calendario sin noches que vengan.
+  const day = isToday ? STORY_TODAY : '2026-09-20'
+  const href = (d: string) => (d === STORY_TODAY ? '/caja/cuentas' : `/caja/cuentas?dia=${d}`)
+  const dayPicker = (
+    <PeriodPicker
+      title="¿Qué noche querés ver?"
+      label={isToday ? 'Hoy' : 'Dom 20'}
+      deskLabel={stepperLabel}
+      isCurrent={isToday}
+      options={STORY_NIGHTS.map(([d, label]) => ({
+        key: d,
+        label,
+        href: href(d),
+        active: d === day,
+      }))}
+      calendar={{ value: day, hrefTemplate: `/caja/cuentas?dia=${DATE_TOKEN}`, max: STORY_TODAY }}
+      reset={{ label: 'Volver a hoy', href: '/caja/cuentas' }}
+    />
+  )
   return (
     <AdminLayoutShell
       tenantName="Complejo Fénix"
@@ -244,11 +276,7 @@ function CuentasPage({
       staffRole="admin"
     >
       <div className="space-y-5">
-        <CajaTabs
-          active="/caja/cuentas"
-          actions={<DayStepper {...stepper} className="hidden lg:flex" />}
-        />
-        <DayStepper {...stepper} className="-mx-2 lg:hidden" />
+        <CajaTabs active="/caja/cuentas" actions={dayPicker} />
         <NightSummary heading={heading} summary={summary} writtenOff={writtenOff} />
         <PendingLines
           rows={pending}
@@ -321,12 +349,40 @@ export const LaNoche: Story = {
   },
 }
 
+/**
+ * Un cobro de turno anulado (Caja Rápida): queda en el libro, en gris, con "Anulado" y el
+ * monto tachado. El renglón del teléfono lo dibuja igual que la tabla de la compu.
+ */
+export const ConUnPagoAnulado: Story = {
+  args: {
+    rows: [
+      {
+        id: 'v0',
+        time: '22:05',
+        kind: 'turno',
+        text: 'Ramiro Ledesma',
+        detail: null,
+        method: 'cash',
+        cents: 84_000 * K,
+        expense: false,
+        voided: true,
+      },
+      ...ROWS,
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // Uno en la tabla de la compu y otro en el renglón del teléfono (CSS decide cuál se ve).
+    await expect(canvas.getAllByText('Anulado')).toHaveLength(2)
+  },
+}
+
 /** Se dio por perdido algo en la noche: una línea aparte de lo que entró, con "en N turnos" si son varios. */
 export const SeDioPorPerdido: Story = {
   args: { writtenOff: { totalCents: 1_250_000, count: 2 } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/Se dio por perdido \$\s12\.500 en 2 turnos/)).toBeVisible()
+    await expect(canvas.getByText(/No pagaron \$\s12\.500 en 2 turnos/)).toBeVisible()
   },
 }
 
@@ -346,7 +402,7 @@ export const CobrarUnTurnoNoCobrado: Story = {
   },
 }
 
-/** Un día pasado sin plata: las flechas dejan volver a hoy y no se puede registrar nada. */
+/** Un día pasado sin plata: la píldora deja volver a hoy y no se puede registrar nada. */
 export const DiaSinMovimientos: Story = {
   args: {
     heading: 'Entró el dom 20 sep',
@@ -361,5 +417,31 @@ export const DiaSinMovimientos: Story = {
     await expect(canvas.getByText('Ese día no se registró plata')).toBeVisible()
     await expect(canvas.queryByRole('button', { name: 'Registrar movimiento' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: /sin cobrar|no cobrado/ })).toBeNull()
+  },
+}
+
+/**
+ * La píldora de la barra (encabezados, 2026-12-06) abre hoy, ayer y las cinco noches anteriores
+ * y, debajo, el calendario del mes. Termina con la hoja (o el globo) abierta: espera a que termine
+ * de aparecer antes de que Storybook congele las animaciones para axe.
+ */
+export const ElegirOtraNoche: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /^¿Qué noche querés ver\?: Hoy/ }),
+    )
+    const picker = within(await screen.findByRole('dialog', { name: '¿Qué noche querés ver?' }))
+    await expect(picker.getAllByRole('link')).toHaveLength(7)
+    await expect(picker.getByRole('link', { name: 'Hoy' })).toHaveAttribute('aria-current', 'true')
+    await expect(picker.getByRole('link', { name: 'Vie 18' })).toHaveAttribute(
+      'href',
+      '/caja/cuentas?dia=2026-09-18',
+    )
+    await waitFor(() => {
+      const running = document.getAnimations().filter((a) => a.playState === 'running')
+      if (running.length > 0) throw new Error('la hoja todavía está apareciendo')
+    })
+    await expect(picker.getByRole('button', { name: 'Mes siguiente' })).toBeVisible()
   },
 }

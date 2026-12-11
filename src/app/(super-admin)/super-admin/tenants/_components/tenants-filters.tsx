@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Search } from 'lucide-react'
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -19,6 +19,7 @@ const STATUS_LABELS: Record<TenantStatus, string> = {
   deleted: 'Eliminado',
   trial_expired: 'Plan no activo',
   free: 'Gratis (viejo)',
+  draft: 'Borrador',
 }
 
 /**
@@ -37,7 +38,7 @@ export function TenantsFilters({ q, status }: { q?: string; status?: TenantStatu
           Buscar
         </label>
         <div className="relative">
-          <Search
+          <MagnifyingGlassIcon
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
@@ -59,7 +60,7 @@ export function TenantsFilters({ q, status }: { q?: string; status?: TenantStatu
           id="status"
           name="status"
           defaultValue={status ?? ''}
-          className="h-11 rounded-lg border border-input bg-card px-3 text-base text-foreground transition-colors hover:border-input/80 focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm"
+          className="h-11 rounded-lg border border-input bg-card px-3 text-base text-foreground transition-colors hover:border-muted-foreground focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm"
         >
           <option value="">Todos</option>
           {TENANT_STATUSES.map((s) => (

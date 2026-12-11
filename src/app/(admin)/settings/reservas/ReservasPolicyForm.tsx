@@ -2,13 +2,15 @@
 
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, Clock, Eye, HelpCircle, Wallet, ChevronDown } from 'lucide-react'
+import { CaretDownIcon, EyeIcon } from '@phosphor-icons/react/ssr'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { FormField, FormQuestion, FormSection } from '@/components/ui/form-field'
+import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
+import { Notice } from '@/components/ui/notice'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { formatArs } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import {
   DEFAULT_CANCELLATION_HOURS_BEFORE,
@@ -17,20 +19,12 @@ import {
 } from '@/shared/constants'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 import type { PolicyActionResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
-/** Mismas clases que ya tenían los `<button>` sueltos (F-007, ver segmented-control.tsx). */
-const pillClass = (active: boolean) =>
-  `h-11 px-5 rounded-xl border text-sm font-medium transition-all duration-200 ${
-    active
-      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs shadow-emerald-500/10'
-      : 'border-border bg-background hover:bg-muted/50 text-muted-foreground hover:text-foreground'
-  }`
-const chipClass = (active: boolean) =>
-  `h-10 px-4 rounded-xl border text-sm font-medium transition-all duration-200 ${
-    active
-      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
-      : 'border-border bg-background hover:bg-muted/50 text-muted-foreground hover:text-foreground'
-  }`
+/** De a dos (Sí / No, Cobrar seña / Sin seña): con circulito (rediseño de botones 2026-12-03). */
+const pairClass = (active: boolean) => cn(choiceChipClass(active), 'px-5 text-sm')
+/** De a tres o más (30 %, 50 %…; 2 hs, 6 hs…): sin circulito, la elegida con tilde. */
+const chipClass = (active: boolean) => cn(choiceChipClass(active, { dot: false }), 'px-4 text-sm')
 
 const INITIAL_STATE: PolicyActionResult = { success: true }
 
@@ -113,7 +107,7 @@ export function ReservasPolicyForm({
   examplePriceCents?: number | null
 }) {
   const [state, formAction] = useActionState(action, INITIAL_STATE)
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Cambios guardados.')
 
   // Toggle states for boolean settings. Sin MP conectado la seña queda forzada
   // en "Sin seña", aunque el tenant tenga `requires_deposit=true` guardado de
@@ -194,14 +188,14 @@ export function ReservasPolicyForm({
     examplePriceCents != null && depositCents != null ? examplePriceCents - depositCents : null
 
   return (
-    <div className="grid grid-cols-1 gap-3 lg:gap-6 lg:grid-cols-3 lg:items-start">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:items-start">
       {/* Panel "Así lo ve el jugador" (Cambio 2): arriba del form en mobile
           (order-first), columna sticky a la derecha en desktop. Es solo una
           vista previa — nada de acá se manda a la Server Action. */}
       <div className="order-first lg:sticky lg:top-6 lg:order-2 lg:col-span-1">
         <div className="reserva-receipt-card relative space-y-3 lg:space-y-4 overflow-hidden rounded-2xl p-4 lg:p-5">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Eye className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
+            <EyeIcon className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
             Así lo ve el jugador
           </h3>
 
@@ -285,38 +279,26 @@ export function ReservasPolicyForm({
         </div>
       </div>
 
-      <form
-        action={formAction}
-        onSubmit={() => setDidSubmit(true)}
-        className="space-y-10 lg:order-1 lg:col-span-2"
-      >
-        {/* Dos bloques y una sola action: `updateReservasPolicyAction` guarda
-            todo junto, así que se parte con títulos dentro del mismo form y no
-            en dos forms con dos "Guardar". */}
-        <section aria-labelledby="reservas-internet" className="space-y-4 lg:space-y-8">
-          <header>
-            <h2 id="reservas-internet" className="text-base font-semibold text-foreground">
-              Reservas por internet
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Lo que el jugador puede hacer solo, desde tu página.
-            </p>
-          </header>
-
-          {/* RESERVAR DESDE TU PÁGINA */}
-          <div className="space-y-3">
-            <Label className="text-sm font-semibold tracking-wide uppercase text-muted-foreground/90">
-              Reservar desde tu página
-            </Label>
-            <p className="text-xs text-muted-foreground max-w-md">
-              Si decís que no, los turnos los cargan vos o el encargado desde la Grilla.
-            </p>
+      {/* Un bloque por tema (formularios, 2026-12-04): cada sección es su tarjeta y el botón va en
+          la suya, al final. Dos bloques y una sola action: `updateReservasPolicyAction` guarda
+          todo junto, así que se parte con títulos dentro del mismo form y no en dos forms con dos
+          "Guardar". */}
+      <form action={formAction} className="space-y-3 lg:order-1 lg:col-span-2">
+        <FormSection
+          titleId="reservas-internet"
+          title="Reservas por internet"
+          description="Lo que el jugador puede hacer solo, desde tu página."
+        >
+          <FormQuestion
+            label="Reservar desde tu página"
+            hint="Si decís que no, los turnos los cargan vos o el encargado desde la Grilla."
+          >
             <SegmentedControl
               className="flex gap-2"
               aria-label="Reservar desde tu página"
               value={allowOnlineBooking ? 'yes' : 'no'}
               onValueChange={(v) => setAllowOnlineBooking(v === 'yes')}
-              itemClassName={pillClass}
+              itemClassName={pairClass}
               options={[
                 { value: 'yes', label: 'Sí' },
                 { value: 'no', label: 'No' },
@@ -327,17 +309,26 @@ export function ReservasPolicyForm({
               name="allowOnlineBooking"
               value={allowOnlineBooking ? 'true' : 'false'}
             />
-          </div>
+          </FormQuestion>
 
-          {/* HASTA CUÁNTOS DÍAS ADELANTE */}
-          <div className="space-y-3">
-            <Label
-              htmlFor="bookingAdvanceDays"
-              className="text-sm font-semibold tracking-wide uppercase text-muted-foreground/90"
-            >
-              Hasta cuántos días adelante
-            </Label>
-            <div className="flex items-center gap-2">
+          <FormField
+            label="Hasta cuántos días adelante"
+            htmlFor="bookingAdvanceDays"
+            hint={
+              <>
+                Entre 1 y 60 días.
+                {validAdvanceDays != null && (
+                  <>
+                    {' '}
+                    El jugador ve turnos hasta el{' '}
+                    {formatShortDate(addDays(artTodayStr(), validAdvanceDays))}. Vos podés cargar
+                    reservas más adelante desde la Grilla.
+                  </>
+                )}
+              </>
+            }
+          >
+            <div className="flex items-center gap-3">
               <Input
                 id="bookingAdvanceDays"
                 name="bookingAdvanceDays"
@@ -347,33 +338,32 @@ export function ReservasPolicyForm({
                 max={60}
                 value={advanceDaysInput}
                 onChange={(e) => setAdvanceDaysInput(e.target.value)}
-                className="w-24 h-11 md:h-10 rounded-xl bg-background border-border"
+                aria-describedby="bookingAdvanceDays-ayuda"
+                className="w-24"
                 required
               />
               <span className="text-sm text-muted-foreground">días</span>
             </div>
-            <p className="text-xs text-muted-foreground">Entre 1 y 60 días</p>
-            {validAdvanceDays != null && (
-              <p className="flex items-start gap-1.5 text-xs text-muted-foreground max-w-md">
-                <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>
-                  El jugador ve turnos hasta el{' '}
-                  {formatShortDate(addDays(artTodayStr(), validAdvanceDays))}. Vos podés cargar
-                  reservas más adelante desde la Grilla.
-                </span>
-              </p>
-            )}
-          </div>
+          </FormField>
 
-          {/* ANTICIPACIÓN MÍNIMA */}
-          <div className="space-y-3">
-            <Label
-              htmlFor="bookingMinAdvanceHours"
-              className="text-sm font-semibold tracking-wide uppercase text-muted-foreground/90"
-            >
-              Con cuánta anticipación mínima
-            </Label>
-            <div className="flex items-center gap-2">
+          <FormField
+            label="Con cuánta anticipación mínima"
+            htmlFor="bookingMinAdvanceHours"
+            hint={
+              <>
+                Entre 0 y 48 horas. 0 = hasta último momento.
+                {validMinAdvanceHours != null && validMinAdvanceHours > 0 && (
+                  <>
+                    {' '}
+                    El jugador no ve los turnos que empiezan en menos de {validMinAdvanceHours}{' '}
+                    {validMinAdvanceHours === 1 ? 'hora' : 'horas'}. Vos podés cargarlos igual desde
+                    la Grilla.
+                  </>
+                )}
+              </>
+            }
+          >
+            <div className="flex items-center gap-3">
               <Input
                 id="bookingMinAdvanceHours"
                 name="bookingMinAdvanceHours"
@@ -383,50 +373,31 @@ export function ReservasPolicyForm({
                 max={48}
                 value={minAdvanceHoursInput}
                 onChange={(e) => setMinAdvanceHoursInput(e.target.value)}
-                className="w-24 h-11 md:h-10 rounded-xl bg-background border-border"
+                aria-describedby="bookingMinAdvanceHours-ayuda"
+                className="w-24"
                 required
               />
               <span className="text-sm text-muted-foreground">horas antes</span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Entre 0 y 48 horas. 0 = hasta último momento
-            </p>
-            {validMinAdvanceHours != null && validMinAdvanceHours > 0 && (
-              <p className="flex items-start gap-1.5 text-xs text-muted-foreground max-w-md">
-                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>
-                  El jugador no ve los turnos que empiezan en menos de {validMinAdvanceHours}{' '}
-                  {validMinAdvanceHours === 1 ? 'hora' : 'horas'}. Vos podés cargarlos igual desde
-                  la Grilla.
-                </span>
-              </p>
-            )}
-          </div>
-        </section>
+          </FormField>
+        </FormSection>
 
         {/* `scroll-mt-24`: la portada linkea acá (`#sena`) y la barra del panel
             es sticky — sin margen, el título quedaba tapado. */}
-        <section
+        <FormSection
           id="sena"
-          aria-labelledby="sena-titulo"
-          className="scroll-mt-24 space-y-4 lg:space-y-8"
+          titleId="sena-titulo"
+          title="Seña"
+          description="Lo que paga el jugador al reservar por internet."
+          className="scroll-mt-24"
         >
-          <header>
-            <h2 id="sena-titulo" className="text-base font-semibold text-foreground">
-              Seña
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Lo que paga el jugador al reservar por internet.
-            </p>
-          </header>
-
-          <div className="space-y-3 lg:space-y-4">
+          <div className="space-y-2">
             <SegmentedControl
               className={`flex gap-2 ${mpConnected ? '' : 'opacity-50 cursor-not-allowed'}`}
               aria-label="Seña"
               value={requiresDeposit ? 'yes' : 'no'}
               onValueChange={(v) => setRequiresDeposit(v === 'yes')}
-              itemClassName={pillClass}
+              itemClassName={pairClass}
               disabled={!mpConnected}
               options={[
                 { value: 'yes', label: 'Cobrar seña' },
@@ -440,7 +411,7 @@ export function ReservasPolicyForm({
             />
 
             {!mpConnected && (
-              <p className="text-xs text-muted-foreground max-w-md">
+              <p className="text-[13px] leading-snug text-muted-foreground">
                 Para cobrar seña, primero{' '}
                 <a
                   href="#mercado-pago"
@@ -451,81 +422,85 @@ export function ReservasPolicyForm({
                 .
               </p>
             )}
+          </div>
 
-            {requiresDeposit && (
-              <div className="space-y-3 pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                <Label htmlFor="depositPercentage" className="text-sm font-medium text-foreground">
-                  Cuánto paga al reservar
-                </Label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <SegmentedControl
-                    className="flex flex-wrap items-center gap-2"
-                    // No repite el texto de <Label htmlFor="depositPercentage"> a
-                    // propósito: un `aria-label` idéntico (o que lo contenga como
-                    // substring) hace que `getByLabelText` matchee DOS elementos —
-                    // el radiogroup Y el input — y las stories con ese query
-                    // ambiguan (`getMultipleElementsFoundError`).
-                    aria-label="% de seña (presets)"
-                    value={selectedPercentage === 'other' ? 'other' : String(selectedPercentage)}
-                    onValueChange={(v) => {
-                      if (v !== 'other') {
-                        setSelectedPercentage(Number(v))
-                        return
-                      }
-                      // MEJORA-UX QA: "Otro" pisaba el input con el `customPercentage`
-                      // de INIT (30 fijo si arrancó en un preset) en vez del % activo
-                      // — con seña real en 50%, mostraba "30" y guardar de largo
-                      // bajaba la seña en silencio. Precarga con el preset activo.
-                      if (typeof selectedPercentage === 'number') {
-                        setCustomPercentage(String(selectedPercentage))
-                      }
-                      setSelectedPercentage('other')
-                    }}
-                    itemClassName={chipClass}
-                    options={[
-                      { value: '30', label: '30%' },
-                      { value: '50', label: '50%' },
-                      { value: '100', label: '100%' },
-                      { value: 'other', label: 'Otro' },
-                    ]}
-                  />
-
-                  {selectedPercentage === 'other' && (
-                    <div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2 duration-200">
-                      <Input
-                        id="depositPercentage"
-                        type="number"
-                        inputMode="numeric"
-                        min={10}
-                        max={100}
-                        value={customPercentage}
-                        onChange={(e) => setCustomPercentage(e.target.value)}
-                        placeholder="Ej: 40"
-                        className="w-24 h-11 md:h-10 rounded-xl bg-background border-border"
-                        required
-                      />
-                      <span className="text-sm text-muted-foreground">%</span>
-                    </div>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">Entre 10% y 100%</p>
-                {examplePriceCents != null && depositCents != null && (
-                  <p className="flex items-start gap-1.5 text-xs text-muted-foreground max-w-md">
-                    <Wallet className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                    <span>
+          {requiresDeposit && (
+            <FormField
+              label="Cuánto paga al reservar"
+              htmlFor="depositPercentage"
+              className="animate-in fade-in slide-in-from-top-2 duration-200"
+              hint={
+                <>
+                  Entre 10% y 100%.
+                  {examplePriceCents != null && depositCents != null && (
+                    <>
+                      {' '}
                       En un turno de {formatArs(examplePriceCents)}, el jugador paga{' '}
                       {formatArs(depositCents)} ahora y el resto en el complejo.
-                    </span>
-                  </p>
-                )}
-                <input
-                  type="hidden"
-                  name="depositPercentage"
-                  value={selectedPercentage === 'other' ? customPercentage : selectedPercentage}
+                    </>
+                  )}
+                </>
+              }
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <SegmentedControl
+                  className="flex flex-wrap items-center gap-2"
+                  // No repite el texto del rótulo (`htmlFor="depositPercentage"`) a
+                  // propósito: un `aria-label` idéntico (o que lo contenga como
+                  // substring) hace que `getByLabelText` matchee DOS elementos —
+                  // el radiogroup Y el input — y las stories con ese query
+                  // ambiguan (`getMultipleElementsFoundError`).
+                  aria-label="% de seña (presets)"
+                  value={selectedPercentage === 'other' ? 'other' : String(selectedPercentage)}
+                  onValueChange={(v) => {
+                    if (v !== 'other') {
+                      setSelectedPercentage(Number(v))
+                      return
+                    }
+                    // MEJORA-UX QA: "Otro" pisaba el input con el `customPercentage`
+                    // de INIT (30 fijo si arrancó en un preset) en vez del % activo
+                    // — con seña real en 50%, mostraba "30" y guardar de largo
+                    // bajaba la seña en silencio. Precarga con el preset activo.
+                    if (typeof selectedPercentage === 'number') {
+                      setCustomPercentage(String(selectedPercentage))
+                    }
+                    setSelectedPercentage('other')
+                  }}
+                  itemClassName={chipClass}
+                  options={[
+                    { value: '30', label: '30%' },
+                    { value: '50', label: '50%' },
+                    { value: '100', label: '100%' },
+                    { value: 'other', label: 'Otro' },
+                  ]}
                 />
+
+                {selectedPercentage === 'other' && (
+                  <div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2 duration-200">
+                    <Input
+                      id="depositPercentage"
+                      type="number"
+                      inputMode="numeric"
+                      min={10}
+                      max={100}
+                      value={customPercentage}
+                      onChange={(e) => setCustomPercentage(e.target.value)}
+                      placeholder="Ej: 40"
+                      aria-describedby="depositPercentage-ayuda"
+                      className="w-24"
+                      required
+                    />
+                    <span className="text-sm text-muted-foreground">%</span>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+              <input
+                type="hidden"
+                name="depositPercentage"
+                value={selectedPercentage === 'other' ? customPercentage : selectedPercentage}
+              />
+            </FormField>
+          )}
 
           {/* DEVOLUCIÓN DE LA SEÑA — `hours_before` NO limita cuándo se cancela
               (el jugador cancela hasta que termina el turno,
@@ -533,18 +508,16 @@ export function ReservasPolicyForm({
               queda para el complejo. Sin seña no hay nada que devolver: el bloque
               entero se oculta y aparece el de cancelar a último momento. */}
           {requiresDeposit && (
-            <div className="space-y-3">
-              <Label
-                htmlFor="cancellationHoursBefore"
-                className="text-sm font-semibold tracking-wide uppercase text-muted-foreground/90"
-              >
-                Devolución de la seña si cancela
-              </Label>
+            <FormField
+              label="Devolución de la seña si cancela"
+              htmlFor="cancellationHoursBefore"
+              hint={validCancelHours != null ? refundConsequence(validCancelHours) : undefined}
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <SegmentedControl
                   className="flex flex-wrap items-center gap-2"
                   // Mismo motivo que el `aria-label` de "% de seña" de arriba: no
-                  // repetir el texto de la <Label> vecina (evita ambigüar un futuro
+                  // repetir el texto del rótulo vecino (evita ambigüar un futuro
                   // `getByLabelText` entre el radiogroup y el input de "Otro").
                   aria-label="Horas antes del turno (presets)"
                   value={selectedHours === 'other' ? 'other' : String(selectedHours)}
@@ -579,32 +552,33 @@ export function ReservasPolicyForm({
                       value={customHours}
                       onChange={(e) => setCustomHours(e.target.value)}
                       placeholder="Ej: 48"
-                      className="w-24 h-11 md:h-10 rounded-xl bg-background border-border"
+                      aria-describedby={
+                        validCancelHours != null ? 'cancellationHoursBefore-ayuda' : undefined
+                      }
+                      className="w-24"
                       required
                     />
                     <span className="text-sm text-muted-foreground">hs</span>
                   </div>
                 )}
               </div>
-              {validCancelHours != null && (
-                <p className="flex items-start gap-1.5 text-xs text-muted-foreground max-w-md">
-                  <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>{refundConsequence(validCancelHours)}</span>
-                </p>
-              )}
               <input
                 type="hidden"
                 name="cancellationHoursBefore"
                 value={selectedHours === 'other' ? customHours : selectedHours}
               />
-            </div>
+            </FormField>
           )}
 
           {!requiresDeposit && (
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold tracking-wide uppercase text-muted-foreground/90">
-                Si cancela a último momento
-              </Label>
+            <FormQuestion
+              label="Si cancela a último momento"
+              hint={
+                lateCancelHours === 0
+                  ? 'Cancelar a último momento no tiene ninguna consecuencia para el jugador.'
+                  : lateCancelConsequence(lateCancelHours)
+              }
+            >
               <SegmentedControl
                 className="flex flex-wrap items-center gap-2"
                 aria-label="Horas antes del turno que cuentan como último momento"
@@ -616,34 +590,23 @@ export function ReservasPolicyForm({
                   label: h === 0 ? 'No penalizar' : `${h} h`,
                 }))}
               />
-              <p className="flex items-start gap-1.5 text-xs text-muted-foreground max-w-md">
-                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>
-                  {lateCancelHours === 0
-                    ? 'Cancelar a último momento no tiene ninguna consecuencia para el jugador.'
-                    : lateCancelConsequence(lateCancelHours)}
-                </span>
-              </p>
               <input type="hidden" name="lateCancelHours" value={lateCancelHours} />
-            </div>
+            </FormQuestion>
           )}
 
           {/* AUSENCIAS — plegado por default (Cambio 3). Informativo: no hay nada
-              que configurar. */}
+              que configurar. Sin caja: el título del plegable es lo que se toca. */}
           {requiresDeposit && (
             <Collapsible>
-              <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">
-                <span className="flex items-center gap-2">
-                  <HelpCircle className="h-4 w-4 text-muted-foreground" aria-hidden />
-                  Si el jugador falta
-                </span>
-                <ChevronDown
+              <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-medium text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                Si el jugador falta
+                <CaretDownIcon
                   aria-hidden="true"
-                  className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
                 />
               </CollapsibleTrigger>
-              <CollapsibleContent className="pt-3">
-                <p className="text-xs text-muted-foreground max-w-md">
+              <CollapsibleContent className="pt-1">
+                <p className="text-[13px] leading-snug text-muted-foreground">
                   Si lo marcás como ausente y había pagado seña, la seña queda para el complejo. La
                   primera vez solo queda anotado; si vuelve a faltar dentro de los 90 días, no puede
                   reservar por internet en tu complejo por 14 días. No hay nada que configurar.
@@ -651,25 +614,13 @@ export function ReservasPolicyForm({
               </CollapsibleContent>
             </Collapsible>
           )}
-        </section>
+        </FormSection>
 
-        <div className="space-y-3">
-          <SubmitButton className="w-full sm:w-auto px-8 h-12 bg-primary hover:bg-primary/90 text-base font-semibold shadow-lg shadow-emerald-500/25 hover:shadow-xl hover:shadow-emerald-500/30 active:scale-[0.98] transition-all duration-200">
-            Guardar cambios
-          </SubmitButton>
+        {!state.success && <Notice tone="error">{state.error}</Notice>}
 
-          <div aria-live="polite" className="min-h-5">
-            {!state.success && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-                {state.error}
-              </p>
-            )}
-            {didSubmit && state.success && (
-              <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-                Cambios guardados.
-              </p>
-            )}
-          </div>
+        <div className="rounded-xl border border-border bg-card px-5 py-4 shadow-xs md:flex md:justify-end">
+          {/* Verde sin ícono (Lazar, 2026-12-03). */}
+          <SubmitButton className="w-full px-8 md:w-auto">Guardar cambios</SubmitButton>
         </div>
       </form>
     </div>

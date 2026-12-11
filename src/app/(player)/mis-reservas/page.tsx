@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { withPlayerContext } from '@/shared/db/client'
 import { getCancellationPreview } from '@/modules/bookings/cancellation-preview'
+import { lastMinuteCancelText } from '@/modules/bookings/late-cancel'
 import { DEFAULT_CANCELLATION_HOURS_BEFORE, LATE_CANCEL_WINDOW_DAYS } from '@/shared/constants'
 import { absoluteUrl } from '@/lib/seo/metadata'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
@@ -64,6 +65,8 @@ type RawMisReservasRow = {
   tenant_city: string
   tenant_latitude: string | null
   tenant_longitude: string | null
+  tenant_location_approximate: boolean
+  tenant_province: string
   cancellation_policy_hours: number
   /** `settings.late_cancel_hours`; 0 = penalidad apagada. */
   late_cancel_hours: number
@@ -151,8 +154,9 @@ export default async function MisReservasPage(props: {
              (b.starts_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS starts_on,
              b.canceled_by::text AS canceled_by,
              c.name AS court_name, c.format AS court_format, t.name AS tenant_name, t.slug AS tenant_slug,
-             t.address AS tenant_address, t.city AS tenant_city,
+             t.address AS tenant_address, t.city AS tenant_city, t.province AS tenant_province,
              t.latitude AS tenant_latitude, t.longitude AS tenant_longitude,
+             t.location_is_approximate AS tenant_location_approximate,
              t.phone AS tenant_phone, t.whatsapp AS tenant_whatsapp, t.email AS tenant_email,
              COALESCE((t.settings->'cancellation_policy'->>'hours_before')::int, ${DEFAULT_CANCELLATION_HOURS_BEFORE}::int) AS cancellation_policy_hours,
              COALESCE((t.settings->>'late_cancel_hours')::int, 0) AS late_cancel_hours,
@@ -270,8 +274,10 @@ export default async function MisReservasPage(props: {
       directions_href: buildDirectionsHref({
         address: r.tenant_address,
         city: r.tenant_city,
+        province: r.tenant_province,
         latitude: r.tenant_latitude == null ? null : Number(r.tenant_latitude),
         longitude: r.tenant_longitude == null ? null : Number(r.tenant_longitude),
+        locationIsApproximate: r.tenant_location_approximate,
       }),
       // El mismo mensaje de la vuelta de la reserva (sin montos). Solo de un turno confirmado
       // que todavía no terminó: avisarle al grupo de un turno pasado no sirve.
@@ -301,6 +307,12 @@ export default async function MisReservasPage(props: {
         preview.kind === 'no_deposit' && preview.lateCancel
           ? { ...preview.lateCancel, hours: r.late_cancel_hours }
           : null,
+      // Una advertencia por vez: si ya aplica la penalidad tardía o se pierde la seña, ese texto
+      // manda y este no se suma.
+      last_minute_text:
+        (preview.kind === 'no_deposit' && preview.lateCancel) || preview.kind === 'no_refund'
+          ? null
+          : lastMinuteCancelText({ startsAtMs: new Date(r.starts_at).getTime(), nowMs: now }),
       deposit_status: r.deposit_status,
       // La misma regla que /pendiente: ofrecer un botón que la acción rechaza manda al jugador a
       // /error o, con MercadoPago caído, a /pendiente en loop.

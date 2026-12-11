@@ -13,7 +13,8 @@ import { fetchMagicLinkFromInbucket } from './_helpers/inbucket'
 /**
  * La reserva se confirma sola al volver del ingreso (PR 2.3b2). Complejo Demo, sin seña.
  *
- * Entra por magic link de verdad (Inbucket :54324). Cada caso usa su hora y un email nuevo, así no
+ * Entra por magic link de verdad (Inbucket :54324). Cada caso usa su hora y un email nuevo (ya con
+ * nombre y apellido, ver `withName`), así no
  * pisa a los demás specs (que usan 10, 12, 13, 16 y 17) ni se pisan entre sí.
  *
  * - mismo navegador: el enlace aterriza en /exito, sin /verify en el medio;
@@ -30,13 +31,29 @@ const reservarUrl = (date: string, time: string) =>
 
 const newEmail = () => `e2e-intent-${randomUUID().slice(0, 8)}@turnogol.test`
 
+/**
+ * Jugador que ya tiene nombre y apellido: la confirmación sola es para él. Uno sin apellido (el
+ * alta por mail de antes del 2026-12-04) primero carga su nombre en la pantalla y no se confirma
+ * solo; ese camino lo cubre TG-HP-101. `getOrCreatePlayer` no pisa el nombre de una fila que existe.
+ */
+async function withName(email: string) {
+  const { error } = await makeServiceClient()
+    .from('players')
+    .upsert(
+      { email: email.toLowerCase(), first_name: 'Tomás', last_name: 'Prueba' },
+      { onConflict: 'email' },
+    )
+  if (error) throw new Error(`no se pudo sembrar el jugador: ${error.message}`)
+}
+
 /** Llena el ingreso de /reservar y pide el enlace. Devuelve el enlace del mail. */
 async function requestLink(page: Page, email: string, date: string, time: string) {
+  await withName(email)
   await page.goto(reservarUrl(date, time))
   // Sin sesión el ingreso va dentro de la pantalla de confirmar.
   await expect(page.getByRole('heading', { name: 'Entrá para reservar' })).toBeVisible()
   // Sin seña: la línea de apoyo promete la confirmación.
-  await expect(page.getByText('Entrás y la reserva queda confirmada.')).toBeVisible()
+  await expect(page.getByText('Entrás y volvés acá para terminar tu reserva.')).toBeVisible()
 
   await page.getByLabel('Email').fill(email)
   const sinceMs = Date.now()
@@ -45,7 +62,9 @@ async function requestLink(page: Page, email: string, date: string, time: string
   await expect(page.getByRole('heading', { name: 'Revisá tu email', level: 2 })).toBeVisible({
     timeout: 10_000,
   })
-  await expect(page.getByText('Cuando lo toques, tu reserva queda confirmada.')).toBeVisible()
+  await expect(
+    page.getByText('Cuando lo toques, volvés a esta pantalla para terminar tu reserva.'),
+  ).toBeVisible()
   return fetchMagicLinkFromInbucket(email, sinceMs)
 }
 

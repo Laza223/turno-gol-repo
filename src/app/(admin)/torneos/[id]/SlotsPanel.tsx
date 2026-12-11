@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
-import { AlertTriangle, CalendarClock, Check, Trash2 } from 'lucide-react'
+import { CalendarDotsIcon, CheckIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import Combobox, { type ComboboxOption } from '@/components/ui/combobox'
 import DatePicker from '@/components/ui/date-picker'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -161,7 +161,7 @@ export function SlotsPanel({
               disabled={pending}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Liberar de hoy en adelante
             </button>
           )}
@@ -225,7 +225,7 @@ export function SlotsPanel({
                       : 'bg-muted text-foreground hover:bg-accent'
                   }`}
                 >
-                  {active && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {active && <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                   {c.name}
                 </button>
               )
@@ -300,7 +300,7 @@ export function SlotsPanel({
             role="alert"
             className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-red-700 dark:text-red-300"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {error}
           </div>
         )}
@@ -338,7 +338,7 @@ export function SlotsPanel({
           disabled={pending || selectedCourts.length === 0}
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100"
         >
-          <CalendarClock className="h-4 w-4" aria-hidden="true" />
+          <CalendarDotsIcon className="h-4 w-4" aria-hidden="true" />
           {pending ? 'Tomando…' : 'Tomar estos horarios'}
         </button>
       </div>

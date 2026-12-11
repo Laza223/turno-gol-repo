@@ -10,8 +10,6 @@ import { AdminSidebar } from './admin-sidebar'
 import { AdminBottomNav } from './admin-bottom-nav'
 import { AdminHeader } from './admin-header'
 import { StatusBanner, type ExpiredNotice, type ReadOnlyNotice } from './status-banner'
-import { PushNotificationManagerLoader } from '@/components/admin/PushNotificationManagerLoader'
-import { disableCurrentPush } from '@/components/admin/push-browser'
 
 /** Días de prueba que le quedan al complejo, o null si no está en prueba. */
 function trialDaysLeft(tenantStatus: string, trialEndsAt: string | null): number | null {
@@ -27,7 +25,6 @@ interface AdminLayoutShellProps {
   periodEnd: string | null
   userEmail: string
   signOut: () => Promise<never>
-  pushIdentity?: string
   /** Banner rojo de impersonación (solo en sesiones del super admin). */
   impersonationBanner?: ReactNode
   /** Aviso "Confirmá tu mail", solo para el dueño con el mail sin verificar. */
@@ -54,7 +51,6 @@ export function AdminLayoutShell({
   periodEnd,
   userEmail,
   signOut,
-  pushIdentity,
   impersonationBanner,
   emailBanner,
   tournamentsEnabled,
@@ -80,8 +76,6 @@ export function AdminLayoutShell({
 
   function handleSignOut() {
     startTransition(async () => {
-      window.dispatchEvent(new Event('turnogol:push-signout'))
-      await disableCurrentPush().catch(() => {})
       await signOut()
     })
   }
@@ -136,16 +130,24 @@ export function AdminLayoutShell({
           {impersonationBanner}
 
           {/* Estado de la cuenta, solo cuando corta o puede cortar el servicio.
-              El período de prueba va en el riel, arriba de Ayuda. */}
-          <StatusBanner
-            tenantStatus={tenantStatus}
-            periodEnd={periodEnd}
-            readOnly={readOnly}
-            staffRole={staffRole}
-            expired={expired}
-          />
-
-          {emailBanner}
+              El período de prueba va en el riel, arriba de Ayuda. Las bandas son tarjetas con
+              el margen de la página (avisos, 2026-12-04); sin ninguna, el contenedor no ocupa
+              lugar (`empty:hidden`). */}
+          <div
+            className={cn(
+              'mx-auto w-full shrink-0 space-y-2 px-4 pt-3 empty:hidden sm:px-6 lg:px-8 lg:pt-4',
+              !isFullBleed && 'max-w-[1600px]',
+            )}
+          >
+            <StatusBanner
+              tenantStatus={tenantStatus}
+              periodEnd={periodEnd}
+              readOnly={readOnly}
+              staffRole={staffRole}
+              expired={expired}
+            />
+            {emailBanner}
+          </div>
 
           {/* Page content — slate gradient suave sobre el shell oscuro */}
           {/* El `pb` de mobile reserva el alto de AdminBottomNav (3.5rem) más el
@@ -164,14 +166,6 @@ export function AdminLayoutShell({
                 : 'max-w-[1600px] pt-2 lg:pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 min-h-[calc(100dvh-3.75rem)]',
             )}
           >
-            {/* Va acá, en flujo y dentro del contenedor de la página, y no como
-                overlay fijo: ver el comentario del propio componente. */}
-            {!impersonationBanner && pathname !== '/notificaciones' && (
-              <PushNotificationManagerLoader
-                identityKey={pushIdentity}
-                banner={pathname === '/dashboard'}
-              />
-            )}
             {children}
           </main>
         </div>

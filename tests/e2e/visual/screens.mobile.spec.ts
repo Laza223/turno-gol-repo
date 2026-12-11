@@ -11,7 +11,6 @@
 import {
   test,
   expect,
-  suppressPushBanner,
   waitForPlayerSession,
   ADMIN_STORAGE_STATE,
   PLAYER_STORAGE_STATE,
@@ -26,7 +25,6 @@ import {
 } from './_seed'
 
 test('ficha pública mobile @visual', async ({ page }) => {
-  await suppressPushBanner(page)
   // Mañana, no hoy: hoy puede no tener horas (ya pasaron) y eso cambia la altura de la reserva y
   // dónde cae el resto de la ficha (ver el spec de escritorio).
   await page.goto(`/${VISUAL_TENANT_SLUG}?date=${tomorrowDateIsoArt()}`)
@@ -57,7 +55,6 @@ test.describe('visual mobile — jugador', () => {
 
   test('reserva confirmada mobile @visual', async ({ page }) => {
     // Misma reserva `…0903` que el spec de escritorio (ver ahí): día fijo, jugador `…0020`.
-    await suppressPushBanner(page)
     await page.goto(`/reserva/${VISUAL_PLAYER_BOOKING_ID}/exito`)
     await expect(page.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeVisible()
     // En el celular la barra inferior del jugador llega con la sesión: sin esperarla, la foto
@@ -76,14 +73,13 @@ test.describe('visual mobile — admin', () => {
   })
 
   test('grilla mobile @visual', async ({ page }) => {
-    await suppressPushBanner(page)
     await page.clock.setFixedTime(FROZEN_NOW)
     await page.goto(`/grilla?date=${VISUAL_DATE}`)
     await expect(page.getByText('Martina Sosa')).toBeVisible()
-    // El segmento Grilla|Agenda llega por portal después de hidratar (ver
+    // El menú de vista llega por portal después de hidratar (ver
     // `waitForHeaderSlot`): sin esperarlo, dos regeneraciones seguidas del
-    // 2026-09-28 salieron una con el segmento y otra sin.
-    await expect(page.getByRole('navigation', { name: 'Vistas de la grilla' })).toBeVisible({
+    // 2026-09-28 salieron una con la barra y otra sin.
+    await expect(page.getByRole('button', { name: /Cambiar vista/ })).toBeVisible({
       timeout: 15_000,
     })
     await expect(page).toHaveScreenshot('admin-grilla-mobile.png')

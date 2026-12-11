@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { AlertTriangle } from 'lucide-react'
+import { WarningIcon } from '@phosphor-icons/react/ssr'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import { buttonVariants } from '@/components/ui/button'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
 import { buildFichaHref } from '@/lib/booking/reserve-url'
 import { formatDayHeader } from '@/lib/format'
+import { BAN_REASON_LABELS } from '@/shared/ban-reasons'
 import { cn } from '@/lib/utils'
 
 export type CheckoutErrorCode =
-  'banned' | 'too_many_holds' | 'rate_limited' | 'unavailable' | 'date_out_of_range' | 'too_soon'
+  | 'banned'
+  | 'too_many_holds'
+  | 'rate_limited'
+  | 'unavailable'
+  | 'date_out_of_range'
+  | 'too_soon'
+  | 'name_invalid'
+  | 'phone_invalid'
 
 const NOTICE_LINK = cn(
   PORTAL_LINK,
@@ -33,7 +41,7 @@ function Notice({
 }) {
   return (
     <div role="alert" className="rv-notice">
-      <AlertTriangle aria-hidden />
+      <WarningIcon aria-hidden />
       <div>
         <p className="text-base">{children}</p>
         {href && action && (
@@ -54,6 +62,39 @@ function formatBannedUntilArt(iso: string): string | null {
     month: 'short',
     timeZone: 'America/Argentina/Buenos_Aires',
   })
+}
+
+/**
+ * Los avisos que son un texto y, a lo sumo, una salida. `exit` dice adónde: `turn` = elegir otro
+ * turno (la misma ficha que el "Volver"); `mis-reservas` = la reserva que espera la seña; sin
+ * `exit` = ya está en el lugar correcto (esperar, o corregir los campos de abajo y reintentar).
+ */
+const NOTICES: Record<
+  Exclude<CheckoutErrorCode, 'banned'>,
+  { text: string; exit?: 'turn' | 'mis-reservas' }
+> = {
+  // Otro turno daría el mismo error: la salida es pagar o ver la reserva que está esperando.
+  too_many_holds: {
+    text: 'Tenés reservas esperando el pago de la seña en este complejo. Pagalas o esperá unos minutos a que se liberen.',
+    exit: 'mis-reservas',
+  },
+  rate_limited: { text: 'Estás yendo muy rápido. Esperá unos segundos e intentá de nuevo.' },
+  unavailable: {
+    text: 'Este turno no se pudo reservar. Puede que alguien lo haya tomado. Probá con otro horario u otra cancha.',
+    exit: 'turn',
+  },
+  date_out_of_range: {
+    text: 'Ese día ya no se puede reservar online. Elegí otro turno.',
+    exit: 'turn',
+  },
+  too_soon: {
+    text: 'Este complejo pide reservar con más anticipación. Elegí un turno más adelante.',
+    exit: 'turn',
+  },
+  name_invalid: { text: 'Revisá tu nombre y tu apellido. Solo letras, y al menos 2 en cada uno.' },
+  phone_invalid: {
+    text: 'El teléfono no parece completo. Poné el código de área y el número, o dejalo vacío.',
+  },
 }
 
 /**
@@ -92,50 +133,24 @@ export function CheckoutErrorBanner({
     const sentence = untilLabel
       ? `No podés reservar en este complejo hasta el ${untilLabel}.`
       : 'No podés reservar en este complejo.'
+    // "Otro motivo" no le dice nada a la persona: se avisa el bloqueo sin motivo.
+    const shownReason = reason === BAN_REASON_LABELS.other ? undefined : reason
     return (
       // Reservar en OTRO turno de este complejo daría el mismo error: la salida es otro complejo.
       <Notice href="/explorar" action="Buscar otro complejo">
-        {reason ? `${sentence} Motivo: ${reason.replace(/\.$/, '')}.` : sentence}
+        {shownReason ? `${sentence} Motivo: ${shownReason.replace(/\.$/, '')}.` : sentence}
       </Notice>
     )
   }
-  if (error === 'too_many_holds') {
-    return (
-      // Otro turno daría el mismo error: la salida es pagar o ver la reserva que está esperando.
-      <Notice href="/mis-reservas" action="Ver mis reservas">
-        Tenés reservas esperando el pago de la seña en este complejo. Pagalas o esperá unos minutos
-        a que se liberen.
-      </Notice>
-    )
-  }
-  if (error === 'rate_limited') {
-    return (
-      // Ya está en el turno correcto: no hay adónde ir, solo esperar y volver a tocar el botón.
-      <Notice>Estás yendo muy rápido. Esperá unos segundos e intentá de nuevo.</Notice>
-    )
-  }
-  if (error === 'unavailable') {
-    return (
-      <Notice href={turnHref} action="Elegir otro turno">
-        Este turno no se pudo reservar. Puede que alguien lo haya tomado. Probá con otro horario u
-        otra cancha.
-      </Notice>
-    )
-  }
-  if (error === 'date_out_of_range') {
-    return (
-      <Notice href={turnHref} action="Elegir otro turno">
-        Ese día ya no se puede reservar online. Elegí otro turno.
-      </Notice>
-    )
-  }
-  if (error === 'too_soon') {
-    return (
-      <Notice href={turnHref} action="Elegir otro turno">
-        Este complejo pide reservar con más anticipación. Elegí un turno más adelante.
-      </Notice>
-    )
-  }
+  const notice = error ? NOTICES[error as Exclude<CheckoutErrorCode, 'banned'>] : undefined
+  if (!notice) return null
+  const exit =
+    notice.exit === 'turn'
+      ? { href: turnHref, action: 'Elegir otro turno' }
+      : notice.exit === 'mis-reservas'
+        ? { href: '/mis-reservas', action: 'Ver mis reservas' }
+        : {}
+  return <Notice {...exit}>{notice.text}</Notice>
   return null
 }
 

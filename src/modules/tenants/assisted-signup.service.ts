@@ -127,6 +127,7 @@ export async function createAssistedTenant(
       province: input.province,
       latitude: input.latitude,
       longitude: input.longitude,
+      locationIsApproximate: input.locationIsApproximate,
       phone: input.phone,
       email: input.email,
       referredByTenantId,

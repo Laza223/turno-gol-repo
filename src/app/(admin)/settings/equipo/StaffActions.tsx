@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { MoreHorizontal } from 'lucide-react'
+import { DotsThreeIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -58,9 +58,8 @@ export function ResendInviteButton({
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="outline"
       size="sm"
-      className="h-11"
       onClick={() => {
         void handleResendInvite()
       }}
@@ -163,16 +162,9 @@ export function StaffActions({
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
-              {/* H146: variant="ghost" no pinta fondo en reposo (solo en :hover,
-                  estado que no existe en touch) — el área de 44px ya cumple, lo
-                  que faltaba era el contenedor visible alrededor del ícono. */}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Opciones"
-                className="border border-border"
-              >
-                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+              {/* Solo ícono: círculo gris (rediseño de botones 2026-12-02, tipo 10A). */}
+              <Button variant="secondary" size="icon" aria-label="Opciones">
+                <DotsThreeIcon aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
@@ -245,7 +237,9 @@ export function StaffActions({
           variant="destructive"
           confirmLabel="Desactivar"
           cancelLabel="Volver"
-          confirmationPhrase={member.email}
+          // Tiene vuelta atrás ("Reactivar"): sin escribir el email y sin deslizar, dos píldoras
+          // con "Desactivar" en rojo (Lazar, 2026-12-03).
+          confirmStyle="buttons"
           onConfirm={onConfirmDeactivate}
         />
       )}

@@ -325,7 +325,7 @@ Al crear un Booking con status='pending_payment':
 | Booking confirmado | 📩 Email al complejo: "Nueva reserva: {cancha} {fecha} {hora} — {nombre_jugador}" |
 | Booking confirmado | 📊 AuditLog: `booking.confirmed` con actor=player |
 | Booking confirmado | 💰 CashFlow: income, category='booking', method='mercadopago', amount=deposit |
-| Booking confirmado (reserva online) | 🔔 Web Push al admin: "Nueva reserva: {cancha} {fecha} {hora}". En horario silencioso (00:00–08:00 local) se agenda para las 08:00 |
+| Booking confirmado (reserva online) | ✉️ Mail `admin_new_booking` al dueño. (El Web Push se eliminó el 2026-12-01: `docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md`) |
 
 > [!NOTE]
 > **Emails cuando `player_id IS NULL`**: Si la reserva no tiene jugador registrado

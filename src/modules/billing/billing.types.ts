@@ -19,9 +19,10 @@ export type TenantStatus =
   | 'deleted'
   | 'free'
   | 'trial_expired'
+  | 'draft'
 
 /**
- * Los 10 estados de `tenant_status`, en el orden del enum (doc4 §2). `free` es el
+ * Los 11 estados de `tenant_status`, en el orden del enum (doc4 §2). `free` es el
  * plan gratis (migr. 110, alias de `trial_expired` hasta migrar las filas). Vive acá
  * (módulo puro, sin imports de valor) y no en `super-admin/tenants.service.ts`
  * porque ese archivo importa drizzle-orm/@/shared/db/client — cualquier
@@ -40,13 +41,15 @@ export const TENANT_STATUSES = [
   'deleted',
   'free',
   'trial_expired',
+  'draft',
 ] as const satisfies readonly TenantStatus[]
 
 export function isTenantStatus(value: string): value is TenantStatus {
   return (TENANT_STATUSES as readonly string[]).includes(value)
 }
 
-export type SubscriptionStatus = Exclude<TenantStatus, 'deleted'>
+/** `draft` no existe en `subscription_status`: un borrador no tiene suscripción (migr. 127). */
+export type SubscriptionStatus = Exclude<TenantStatus, 'deleted' | 'draft'>
 
 export type BillingCycle = 'monthly' | 'annual'
 

@@ -2,7 +2,9 @@
 
 import type { ActionResult } from '@/shared/types/action-result'
 import { useState, useTransition } from 'react'
-import { Tag } from 'lucide-react'
+import { CheckIcon, TagIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from '@/hooks/use-toast'
 import {
   EXCLUSIVE_PAIRS,
@@ -76,7 +78,7 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
   return (
     <section className="card-premium rounded-xl p-4 lg:p-6">
       <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-        <Tag className="h-4 w-4 text-muted-foreground" aria-hidden /> Etiquetas
+        <TagIcon className="h-4 w-4 text-muted-foreground" aria-hidden /> Etiquetas
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Solo estas cinco. Son las que cambian cómo lo atendés en el mostrador.
@@ -87,16 +89,17 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
           const checked = selected.includes(tag)
           return (
             <li key={tag}>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-accent has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5">
-                <input
-                  type="checkbox"
-                  name="tags"
-                  value={tag}
-                  checked={checked}
-                  disabled={pending}
-                  onChange={() => toggle(tag)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary"
-                />
+              {/* Tarjeta que se tiñe de verde al tildarla; el tilde es la pista que no es color. */}
+              <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] border-foreground/30 bg-card p-3 transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/10 dark:has-[:checked]:bg-primary/15">
+                <span className="mt-0.5 flex shrink-0">
+                  <Checkbox
+                    name="tags"
+                    value={tag}
+                    checked={checked}
+                    disabled={pending}
+                    onChange={() => toggle(tag)}
+                  />
+                </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-foreground">
                     {PLAYER_TAG_LABELS[tag]}
@@ -112,14 +115,10 @@ export function PlayerTagsCard({ playerId, tags, setPlayerTagsAction }: Props) {
       </ul>
 
       <div className="mt-4 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!dirty || pending}
-          className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 md:h-9"
-        >
+        <Button type="button" onClick={onSave} disabled={!dirty || pending}>
+          <CheckIcon aria-hidden />
           {pending ? 'Guardando…' : 'Guardar etiquetas'}
-        </button>
+        </Button>
         {dirty && !pending && (
           <span className="text-xs text-muted-foreground">Hay cambios sin guardar.</span>
         )}

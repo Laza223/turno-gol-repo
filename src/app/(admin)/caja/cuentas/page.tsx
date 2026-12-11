@@ -24,7 +24,8 @@ import { createCashFlowAction } from '../actions'
 import { requireCajaContext } from '../queries'
 import { addDays, parseCajaDay, shortDateLabel } from '../caja-lib'
 import { CuentasPending } from './CuentasPending'
-import { DayStepper } from './DayStepper'
+import { PeriodPicker } from '@/components/admin/PeriodPicker'
+import { DATE_TOKEN } from '@/components/admin/period-token'
 import { NightLedger } from './NightLedger'
 import { NightSummary } from './NightSummary'
 import { toLedgerRow } from './ledger'
@@ -51,7 +52,7 @@ function parseMovementsPage(raw: string | undefined): number {
  * movimientos quedaban detrás de una tabla de 25 filas de lo sin cobrar, y en
  * el teléfono, al final de todo.
  *
- * El día es el OPERATIVO del complejo (`cutoffMins`) y se cambia con las flechas:
+ * El día es el OPERATIVO del complejo (`cutoffMins`) y se elige en la píldora de la barra:
  * a la hora del corte la noche que terminó pasa a "Ayer" en vez de desaparecer.
  * Lo sin cobrar no depende del día que se mira: es todo lo pendiente.
  */
@@ -123,24 +124,47 @@ export default async function CajaCuentasPage(props: {
 
   const yesterday = addDays(today, -1)
   const dayName = shortDateLabel(day)
-  const stepper = {
-    label: isToday ? `Hoy · ${dayName}` : day === yesterday ? `Ayer · ${dayName}` : dayName,
-    prevHref: cuentasHref({ dia: addDays(day, -1), mov: 0 }),
-    nextHref: isToday ? null : cuentasHref({ dia: addDays(day, 1), mov: 0 }),
+  /** "Jue 22": el día de la semana y el número, para la píldora del teléfono y los botones rápidos. */
+  const chipLabel = (d: string) => {
+    const [weekday = '', num = ''] = shortDateLabel(d).split(' ')
+    return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${num}`
   }
+  const relLabel = (d: string) => (d === today ? 'Hoy' : d === yesterday ? 'Ayer' : chipLabel(d))
+  // El selector de la noche (encabezados, 2026-12-06): hoy, ayer y las cinco noches anteriores
+  // a mano; cualquier otra, en el calendario. No hay noches que vengan.
+  const nights = Array.from({ length: 7 }, (_, i) => addDays(today, -i))
+  const dayPicker = (
+    <PeriodPicker
+      title="¿Qué noche querés ver?"
+      label={relLabel(day)}
+      deskLabel={isToday ? `Hoy · ${dayName}` : day === yesterday ? `Ayer · ${dayName}` : dayName}
+      isCurrent={isToday}
+      options={nights.map((d) => ({
+        key: d,
+        label: relLabel(d),
+        href: cuentasHref({ dia: d, mov: 0 }),
+        active: d === day,
+      }))}
+      calendar={{
+        value: day,
+        hrefTemplate: cuentasHref({ dia: DATE_TOKEN, mov: 0 }),
+        max: today,
+      }}
+      reset={{ label: 'Volver a hoy', href: cuentasHref({ dia: today, mov: 0 }) }}
+    />
+  )
   const heading = isToday ? 'Entró hoy' : day === yesterday ? 'Entró ayer' : `Entró el ${dayName}`
 
   return (
     <div className="space-y-3 lg:space-y-5">
-      {/* Las flechas de día cuelgan de la barra superior en escritorio; en el
-          teléfono no entran al lado de las pestañas y bajan al cuerpo. */}
+      {/* La noche que se mira va en la barra, al lado de las pestañas, en el teléfono y en la
+          compu (encabezados, 2026-12-06). */}
       <CajaTabs
         active="/caja/cuentas"
         lowStock={lowStock}
         canteenEnabled={isCanteenEnabled(tenant.settings)}
-        actions={<DayStepper {...stepper} className="hidden lg:flex" />}
+        actions={dayPicker}
       />
-      <DayStepper {...stepper} className="-mx-2 lg:hidden" />
 
       <PendingRefundsList rows={refunds} action={markRefundSettledAction} />
 
@@ -181,7 +205,6 @@ export default async function CajaCuentasPage(props: {
           // quedaría con la hora de ahora y fuera de ese día.
           isToday && (
             <AddMovementButton
-              variant="ghost"
               label="Registrar movimiento"
               date={today}
               cutoffMins={cutoffMins}

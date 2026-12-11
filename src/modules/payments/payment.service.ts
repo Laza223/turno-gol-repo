@@ -73,32 +73,18 @@ export type DepositPreference = PreferenceResult & { expiresAt: Date }
  * esa ventana (doble tap, el bot reintentando) no vería preferencia que reusar y
  * crearía otra: dos links vivos, o sea el doble cobro de P2. Si hay una creación
  * en curso (fila pendiente sin preferencia, de hace menos de
- * `IN_FLIGHT_MAX_AGE_SECONDS`), se espera a que termine y recién ahí se decide
- * reusar o crear. Una fila más vieja es un intento que murió (MP falló): no se
- * espera. Si tras la espera sigue sin resolverse, se sigue como antes: la
- * ventana queda reducida a una creación que tarda más que la espera.
+ * `IN_FLIGHT_MAX_AGE_SECONDS`), la tx 1 lo detecta BAJO el FOR UPDATE de la
+ * reserva (mirarlo antes del lock no sirve: dos pedidos simultáneos pasan el
+ * chequeo a la vez y el segundo, al obtener el lock, no ve nada que reusar),
+ * suelta la tx, espera `IN_FLIGHT_POLL_MS` y reintenta desde el principio, así
+ * decide reusar o crear con la preferencia ya escrita. Una fila más vieja es un
+ * intento que murió (MP falló): no se espera. Si tras `IN_FLIGHT_MAX_WAIT_MS`
+ * sigue sin resolverse, se sigue como antes: la ventana queda reducida a una
+ * creación que tarda más que la espera.
  */
 const IN_FLIGHT_MAX_AGE_SECONDS = 15
 const IN_FLIGHT_POLL_MS = 400
 const IN_FLIGHT_MAX_WAIT_MS = 8_000
-
-async function waitForPreferenceInFlight(bookingId: string, tenantId: string): Promise<void> {
-  const deadline = Date.now() + IN_FLIGHT_MAX_WAIT_MS
-  for (;;) {
-    const rows = await withTenantContext(tenantId, (tx) =>
-      tx.execute(sql`
-        SELECT 1 FROM payments
-        WHERE booking_id = ${bookingId}
-          AND type = 'deposit' AND method = 'mercadopago' AND status = 'pending'
-          AND mp_preference_id IS NULL
-          AND created_at > NOW() - make_interval(secs => ${IN_FLIGHT_MAX_AGE_SECONDS})
-        LIMIT 1
-      `),
-    )
-    if ((rows as unknown[]).length === 0 || Date.now() >= deadline) return
-    await new Promise((resolve) => setTimeout(resolve, IN_FLIGHT_POLL_MS))
-  }
-}
 
 /**
  * Pre-checkout (Pilar B + Fix #13 + Saga fix, Fable 5 P0).
@@ -136,9 +122,43 @@ export async function createDepositPayment(
 ): Promise<DepositPreference> {
   track.payment('payment.deposit.create', { bookingId })
 
-  await waitForPreferenceInFlight(bookingId, tenantId)
+  const deadline = Date.now() + IN_FLIGHT_MAX_WAIT_MS
+  let prepared: Awaited<ReturnType<typeof prepareDeposit>>
+  for (;;) {
+    prepared = await prepareDeposit(bookingId, tenantId, Date.now() >= deadline)
+    if (!('inFlight' in prepared)) break
+    await new Promise((resolve) => setTimeout(resolve, IN_FLIGHT_POLL_MS))
+  }
+  if (prepared.reused) return prepared.reused
+  const { depositAmount, createdAt, paymentId } = prepared
 
-  const prepared = await withTenantContext(tenantId, async (tx) => {
+  const expiresAt = depositPreferenceExpiresAt(createdAt, Date.now())
+
+  const preferenceInput: CreatePreferenceInput = {
+    bookingId,
+    amount: depositAmount,
+    description: `Seña reserva ${bookingId.slice(0, 8)}`,
+    successUrl: returnUrls?.success ?? `${appUrl}/reserva/${bookingId}/exito`,
+    failureUrl: returnUrls?.failure ?? `${appUrl}/reserva/${bookingId}/error`,
+    pendingUrl: returnUrls?.pending ?? `${appUrl}/reserva/${bookingId}/pendiente`,
+    notificationUrl: `${appUrl}/api/webhooks/mercadopago?tenant=${tenantId}`,
+    expiresAt,
+  }
+  const preference = await gateway.createPreference(preferenceInput)
+
+  await withTenantContext(tenantId, async (tx) => {
+    await tx
+      .update(payments)
+      .set({ mpPreferenceId: preference.preferenceId, mpInitPoint: preference.initPoint })
+      .where(eq(payments.id, paymentId))
+  })
+
+  return { ...preference, expiresAt }
+}
+
+/** Tx 1 de `createDepositPayment`: reusa, pide esperar (`inFlight`) o deja la intención durable. */
+async function prepareDeposit(bookingId: string, tenantId: string, giveUpWaiting: boolean) {
+  return withTenantContext(tenantId, async (tx) => {
     const lockRows = await tx.execute(sql`
         SELECT id, player_id AS "playerId",
                deposit_amount AS "depositAmount", status, created_at AS "createdAt"
@@ -217,6 +237,18 @@ export async function createDepositPayment(
       }
     }
 
+    if (!giveUpWaiting) {
+      const inFlight = await tx.execute(sql`
+        SELECT 1 FROM payments
+        WHERE booking_id = ${bookingId}
+          AND type = 'deposit' AND method = 'mercadopago' AND status = 'pending'
+          AND mp_preference_id IS NULL
+          AND created_at > NOW() - make_interval(secs => ${IN_FLIGHT_MAX_AGE_SECONDS})
+        LIMIT 1
+      `)
+      if ((inFlight as unknown[]).length > 0) return { inFlight: true as const }
+    }
+
     const inserted = await tx
       .insert(payments)
       .values({
@@ -244,31 +276,6 @@ export async function createDepositPayment(
       paymentId: insertedPaymentId,
     }
   })
-  if (prepared.reused) return prepared.reused
-  const { depositAmount, createdAt, paymentId } = prepared
-
-  const expiresAt = depositPreferenceExpiresAt(createdAt, Date.now())
-
-  const preferenceInput: CreatePreferenceInput = {
-    bookingId,
-    amount: depositAmount,
-    description: `Seña reserva ${bookingId.slice(0, 8)}`,
-    successUrl: returnUrls?.success ?? `${appUrl}/reserva/${bookingId}/exito`,
-    failureUrl: returnUrls?.failure ?? `${appUrl}/reserva/${bookingId}/error`,
-    pendingUrl: returnUrls?.pending ?? `${appUrl}/reserva/${bookingId}/pendiente`,
-    notificationUrl: `${appUrl}/api/webhooks/mercadopago?tenant=${tenantId}`,
-    expiresAt,
-  }
-  const preference = await gateway.createPreference(preferenceInput)
-
-  await withTenantContext(tenantId, async (tx) => {
-    await tx
-      .update(payments)
-      .set({ mpPreferenceId: preference.preferenceId, mpInitPoint: preference.initPoint })
-      .where(eq(payments.id, paymentId))
-  })
-
-  return { ...preference, expiresAt }
 }
 
 /**

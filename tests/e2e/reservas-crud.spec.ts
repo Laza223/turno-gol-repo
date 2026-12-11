@@ -241,8 +241,10 @@ test.describe('reservas — edge: cancel with paid deposit', () => {
 
       // Refund preview text must mention the deposit amount.
       // Amount is 500 ARS — formatted as "$ 500" or similar by Intl.NumberFormat es-AR.
-      await expect(page.locator('.rounded-md.bg-amber-50')).toBeVisible()
-      await expect(page.getByText(/queda para devolver/i)).toBeVisible()
+      // El aviso de atención de la devolución (`Notice`, avisos 2026-12-04).
+      await expect(
+        page.locator('[data-notice="warning"]').filter({ hasText: /queda para devolver/i }),
+      ).toBeVisible()
 
       await page.getByRole('radio', { name: 'Llueve' }).click()
       await page.getByRole('button', { name: 'Cancelar reserva' }).click()

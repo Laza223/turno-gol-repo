@@ -2,10 +2,23 @@
 
 import { useId, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, ChevronDown, Mail, Search } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  CaretDownIcon,
+  EnvelopeIcon,
+  MagnifyingGlassIcon,
+  QuestionIcon,
+} from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import type { StaffRole } from '@/modules/staff/roles'
 import { SUPPORT_EMAIL } from '@/shared/constants'
@@ -39,10 +52,13 @@ export function AdminHelpPanel({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(nextOpen) => !nextOpen && close()}>
-      <SheetContent
-        side="right"
-        className="w-full max-w-full overflow-hidden pt-[env(safe-area-inset-top)] sm:max-w-[24rem] [&>button]:top-[calc(0.75rem+env(safe-area-inset-top))] [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center"
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && close()}>
+      {/* Molde de modales (2026-12-04): en el teléfono, la hoja de abajo con alto fijo (abrir una
+          guía no la hace saltar); desde `md`, el panel de la derecha de siempre. */}
+      <DialogContent
+        size="work"
+        placement="right"
+        className="h-[min(85dvh,calc(var(--dialog-vh,100dvh)-2.5rem))] md:h-auto md:w-[24rem]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           titleRef.current?.focus()
@@ -52,15 +68,18 @@ export function AdminHelpPanel({
           restoreFocus()
         }}
       >
-        <div className="shrink-0 border-b border-border px-5 pt-6 pb-4">
-          <SheetTitle ref={titleRef} tabIndex={-1} className="mb-4 pr-12 outline-none">
+        <DialogHeader icon={<QuestionIcon />}>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
             Ayuda
-          </SheetTitle>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="shrink-0 px-5 pt-4 md:px-6">
           <label htmlFor={searchId} className="sr-only">
             ¿Qué querés hacer?
           </label>
           <div className="relative">
-            <Search
+            <MagnifyingGlassIcon
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
@@ -75,7 +94,7 @@ export function AdminHelpPanel({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3">
+        <DialogBody className="gap-0 py-3">
           <p role="status" className="sr-only">
             {query.trim() && `${guides.length} ${guides.length === 1 ? 'resultado' : 'resultados'}`}
           </p>
@@ -91,7 +110,7 @@ export function AdminHelpPanel({
                   <details className="group">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden [&::-webkit-details-marker]:hidden">
                       {guide.title}
-                      <ChevronDown
+                      <CaretDownIcon
                         aria-hidden="true"
                         className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
                       />
@@ -107,7 +126,7 @@ export function AdminHelpPanel({
                         className={cn(buttonVariants({ variant: 'outline' }), 'gap-2')}
                       >
                         {guide.linkLabel}
-                        <ArrowRight aria-hidden="true" className="size-4" />
+                        <ArrowRightIcon aria-hidden="true" className="size-4" />
                       </Link>
                     </div>
                   </details>
@@ -115,19 +134,19 @@ export function AdminHelpPanel({
               ))}
             </ul>
           )}
-        </div>
+        </DialogBody>
 
-        <div className="shrink-0 border-t border-border px-5 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <DialogFooter className="gap-0">
           <a
             href={getHelpReportHref(pathname)}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
-            <Mail aria-hidden="true" className="size-4" />
+            <EnvelopeIcon aria-hidden="true" className="size-4" />
             Reportar un problema
           </a>
           <p className="text-sm text-muted-foreground">{SUPPORT_EMAIL}</p>
-        </div>
-      </SheetContent>
-    </Sheet>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

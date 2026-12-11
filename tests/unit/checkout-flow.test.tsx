@@ -96,7 +96,9 @@ describe('pantalla de confirmar con precios ocultos', () => {
 describe('el botón de acción es uno solo', () => {
   it('sin seña dice "Reservar"', () => {
     render(<CheckoutFlow {...flowProps()} />)
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Reservar'])
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Reservar',
+    ])
   })
 
   it('con seña y monto dice "Pagar seña · $"', () => {
@@ -106,7 +108,8 @@ describe('el botón de acción es uno solo', () => {
 
   it('con seña y precios ocultos dice solo "Pagar seña"', () => {
     render(<CheckoutFlow {...flowProps({ withDeposit: true, hidePrices: true })} />)
-    expect(screen.getByRole('button', { name: 'Pagar seña' })).toBeTruthy()
+    // Con seña, la segunda línea del deslizable avisa que lleva a Mercado Pago.
+    expect(screen.getByRole('button', { name: 'Pagar seña Te lleva a Mercado Pago' })).toBeTruthy()
   })
 
   it('no hay sección ni radios de "Cómo pagás"', () => {
@@ -258,11 +261,11 @@ describe('confirmación sola (el vínculo ya lo verificó la page)', () => {
 
   it('el ingreso sin seña promete confirmar; con seña, no', () => {
     const sinSena = render(<CheckoutFlow {...flowProps({ isPlayer: false })} />)
-    expect(screen.getByText('Entrás y la reserva queda confirmada.')).toBeTruthy()
+    expect(screen.getByText('Entrás y volvés acá para terminar tu reserva.')).toBeTruthy()
     sinSena.unmount()
 
     render(<CheckoutFlow {...flowProps({ isPlayer: false, withDeposit: true })} />)
     expect(screen.getByRole('region', { name: 'Entrá para reservar' })).toBeTruthy()
-    expect(screen.queryByText('Entrás y la reserva queda confirmada.')).toBeNull()
+    expect(screen.queryByText('Entrás y volvés acá para terminar tu reserva.')).toBeNull()
   })
 })

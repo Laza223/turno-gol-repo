@@ -5,7 +5,7 @@
  * CASO DE PLATA — no se limpia la fila al final (queda viva para verificadores).
  * Evidencia: src/app/(admin)/reservas/actions.ts:363-486 (addBookingChargeAction),
  * src/app/(admin)/reservas/[id]/BookingCharges.tsx (arma el cobro con el
- * mismo control que Hoy/la Grilla, `HoyChargeSection` + `useSlotCharges`).
+ * mismo control que Hoy/la Grilla: la Caja Rápida, `QuickChargeFields` + `useSlotCharges`).
  */
 import type { Locator } from '@playwright/test'
 import { test, expect } from '../../fixtures'
@@ -18,7 +18,6 @@ import {
   E2E_STAFF_USER_ID,
 } from '../../_helpers/booking-seed'
 import { writeEvidence } from '../_qa/evidence'
-import { suppressPushPrompt } from '../_qa/session'
 
 /**
  * Compara el monto renderizado (vía formatArs, Intl.NumberFormat del browser)
@@ -57,7 +56,6 @@ test.describe('TG-HP-210 — agregar cobro parcial', () => {
     })
 
     const context = await browser.newContext()
-    await suppressPushPrompt(context)
     // Caso de plata: solo cerramos el contexto del browser en finally — el
     // booking + cash_flow quedan vivos en DB a propósito (evidencia para el
     // verificador), no se limpian.
@@ -79,24 +77,17 @@ test.describe('TG-HP-210 — agregar cobro parcial', () => {
       // Saldo pendiente inicial = precio completo (sin seña, sin cobros).
       await expectPesosDigits(pendingDd, priceSnapshot)
 
-      await page.getByRole('button', { name: '+ Agregar cobro' }).click()
-
-      // El monto viene prefilled con el pendiente total (`openForm` de
-      // BookingCharges) — lo reemplazamos por un monto PARCIAL.
-      // Desde 2026-09-24 el detalle arma el cobro con el MISMO control que Hoy
-      // y la Grilla (`HoyChargeSection` + `useSlotCharges`): los ids llevan el
-      // prefijo `hoy-cobro` y el método es un SelectMenu (DropdownMenu de
-      // Radix), no un <select>. El monto es un MoneyInput: muestra el
-      // separador de miles ("2.000").
-      const amountInput = page.locator('#hoy-cobro-amount-1')
+      // Desde la Caja Rápida (2026-12-04) el cobro está a la vista, sin "Agregar
+      // cobro": el monto viene precargado con el pendiente total y lo
+      // reemplazamos por uno PARCIAL. Es un MoneyInput: muestra el separador de
+      // miles ("2.000"). El medio de pago son chips (radios).
+      const amountInput = page.getByRole('form', { name: 'Cobrar' }).getByLabel('Monto')
       await expect(amountInput).toHaveValue('2.000')
       await amountInput.fill(String(partialCharge / 100))
-      await page.getByRole('button', { name: /^Método de pago/ }).click()
-      await page.getByRole('menuitemradio', { name: 'Transferencia' }).click()
+      await page.getByRole('radio', { name: 'Transferencia' }).click()
 
-      // El turno todavía no empezó: `chargeMode` es 'advance' y el CTA dice
-      // "Cobrar $X por adelantado · quedan $Y" (`charge-copy.ts#chargeCta`).
-      await page.getByRole('button', { name: /^Cobrar/ }).click()
+      // Menos que lo que falta: el botón dice "Sumar pago de $X".
+      await page.getByRole('button', { name: /^Sumar pago de/ }).click()
 
       await expect(page.getByText(/^Cobro registrado/)).toBeVisible({
         timeout: 10_000,

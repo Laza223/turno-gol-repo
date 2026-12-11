@@ -34,6 +34,13 @@ export type CashFlowRow = {
    * lo que no distinga equipo (decisión del dueño 2026-09-25).
    */
   bookingTeam: 1 | 2 | null
+  /** Migr. 125. Cuántos jugadores pagó este cobro de turno; null si no es por jugador. */
+  bookingPlayerCount: number | null
+  /**
+   * Migr. 125. Si no es null, esta fila ANULA (monto negativo) el cobro indicado.
+   * Para listar o contar filas, `activeCashFlowSql`; para sumar, todo.
+   */
+  reversesCashFlowId: string | null
   registeredBy: string
   occurredAt: Date
   createdAt: Date
@@ -50,6 +57,8 @@ export type CashFlowListRow = CashFlowRow & {
   /** Nombre del jugador o invitado del turno asociado; null si el movimiento
    * no tiene bookingId o el jugador no es visible bajo RLS. */
   counterpartName: string | null
+  /** Migr. 125. Cuándo se anuló este cobro; null si no está anulado. */
+  voidedAt: Date | null
 }
 
 export type DaySummary = {
@@ -102,6 +111,8 @@ export type CreateCashFlowInput = {
   tournamentTeamId?: string
   /** Migr. 092. Equipo (1/2) al que se atribuye el cobro de mostrador de un turno. */
   bookingTeam?: 1 | 2
+  /** Migr. 125. Cuántos jugadores (1..22) pagó el cobro de mostrador de un turno. */
+  bookingPlayerCount?: number
   occurredAt?: Date
   /** UUID v4 generado por el cliente al abrir el formulario. Previene duplicados por doble-submit. */
   clientIdempotencyKey?: string

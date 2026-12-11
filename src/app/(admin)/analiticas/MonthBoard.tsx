@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowDownRight, ArrowUpRight, ChartLine } from 'lucide-react'
+import { ArrowDownRightIcon, ArrowUpRightIcon, ChartLineIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { formatArs, formatPct } from '@/lib/format'
@@ -51,7 +51,7 @@ function VersusPrev({
       </p>
     )
   }
-  const Arrow = delta.direction === 'up' ? ArrowUpRight : ArrowDownRight
+  const Arrow = delta.direction === 'up' ? ArrowUpRightIcon : ArrowDownRightIcon
   return (
     <p>
       <span
@@ -220,11 +220,11 @@ export function MethodSummary({ report }: { report: RevenueReport }) {
 export function MonthEmpty({ month, isCurrent }: { month: string; isCurrent: boolean }) {
   const name = monthName(month)
   if (!isCurrent) {
-    return <EmptyState icon={ChartLine} title={`En ${name} no hubo cobros`} />
+    return <EmptyState icon={ChartLineIcon} title={`En ${name} no hubo cobros`} />
   }
   return (
     <EmptyState
-      icon={ChartLine}
+      icon={ChartLineIcon}
       title={`Todavía no hay cobros en ${name}`}
       description="Reportes se arma con lo que cobrás en Hoy, la Grilla y Caja. Apenas registres tu primer cobro, aparece acá."
       action={

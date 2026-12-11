@@ -29,6 +29,17 @@ export class InvalidTransitionError extends Error {
   }
 }
 
+/**
+ * El rechazo de `rejectIfBalanceChanged` para quien tiene que salir de la tx con un
+ * throw. `message` es el texto que lee el staff.
+ */
+export class ChargeBalanceChangedError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ChargeBalanceChangedError'
+  }
+}
+
 export class BookingNotInConfirmedError extends Error {
   constructor(bookingId: string) {
     super(`Booking ${bookingId} is not in 'confirmed' status`)

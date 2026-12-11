@@ -15,6 +15,8 @@ type Props = {
   action: (input: { openHour: number; closeHour: number }) => Promise<WizardActionResult>
   /** "Atrás" desde la primera pantalla. Sin esto vuelve al paso anterior del wizard por ruta. */
   onBack?: () => void
+  /** Link de "Atrás" en la primera pantalla. Por defecto, el paso anterior del alta. */
+  backHref?: string
 }
 
 const hh = (hour: number) => `${String(hour).padStart(2, '0')}:00`
@@ -39,7 +41,13 @@ function closeLabel(hour: number): string {
  * que es distinto un día se cambia después en Ajustes. Cerrar de madrugada (01 a 04)
  * es válido y el server lo guarda como cierre pasada la medianoche.
  */
-export function StepHorarios({ initialOpenHour = 8, initialCloseHour = 0, action, onBack }: Props) {
+export function StepHorarios({
+  initialOpenHour = 8,
+  initialCloseHour = 0,
+  action,
+  onBack,
+  backHref,
+}: Props) {
   const [openHour, setOpenHour] = useState(initialOpenHour)
   const [closeHour, setCloseHour] = useState(initialCloseHour)
   const [error, setError] = useState<string | null>(null)
@@ -79,13 +87,12 @@ export function StepHorarios({ initialOpenHour = 8, initialCloseHour = 0, action
   return (
     <StepScreen
       title="¿A qué hora abrís y cerrás?"
-      accent="abrís y cerrás"
       description="Si un día es distinto, lo cambiás después."
       onNext={submit}
       isPending={isPending}
       error={error}
       onBack={onBack}
-      backHref={stepPath(2)}
+      backHref={backHref ?? stepPath(2)}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

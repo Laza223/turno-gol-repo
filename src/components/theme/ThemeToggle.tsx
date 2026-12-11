@@ -1,14 +1,14 @@
 'use client'
 
 import { useTheme } from 'next-themes'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react/ssr'
 import { useHydrated } from '@/hooks/use-client-value'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 
 const OPTIONS = [
-  { value: 'system', label: 'Sistema', Icon: Monitor },
-  { value: 'light', label: 'Claro', Icon: Sun },
-  { value: 'dark', label: 'Oscuro', Icon: Moon },
+  { value: 'system', label: 'Sistema', Icon: MonitorIcon },
+  { value: 'light', label: 'Claro', Icon: SunIcon },
+  { value: 'dark', label: 'Oscuro', Icon: MoonIcon },
 ] as const
 
 type ThemeValue = (typeof OPTIONS)[number]['value']

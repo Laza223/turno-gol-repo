@@ -24,8 +24,9 @@ export type SaTenantStatus =
   | 'deleted'
   | 'free'
   | 'trial_expired'
+  | 'draft'
 
-/** Los 10 estados de `tenant_status`, en el orden del FSM (doc4 §2). */
+/** Los 11 estados de `tenant_status`, en el orden del FSM (doc4 §2). */
 export const SA_TENANT_STATUSES: readonly SaTenantStatus[] = [
   'trialing',
   'active',
@@ -37,10 +38,11 @@ export const SA_TENANT_STATUSES: readonly SaTenantStatus[] = [
   'deleted',
   'free',
   'trial_expired',
+  'draft',
 ]
 
 export type SaBillingCycle = 'monthly' | 'annual'
-export type SaSubscriptionStatus = Exclude<SaTenantStatus, 'deleted'>
+export type SaSubscriptionStatus = Exclude<SaTenantStatus, 'deleted' | 'draft'>
 
 // ─── Dashboard global (dashboard.service.ts → DashboardData) ─────────────────
 
@@ -113,6 +115,7 @@ const ZERO_BY_STATUS: Record<SaTenantStatus, number> = {
   deleted: 0,
   free: 0,
   trial_expired: 0,
+  draft: 0,
 }
 
 /** Embudo con caída típica: 1→2→3→4 decreciente, algo de activación. */

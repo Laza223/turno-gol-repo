@@ -56,6 +56,7 @@ const schema = z
     pricePerSessionCents: z.coerce.number().int().min(0).default(0),
     agreedAmountCents: z.coerce.number().int().min(0).default(0),
     initialSettlementJson: z.string().optional(),
+    clientIdempotencyKey: z.guid().optional(),
     startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida'),
     paymentMethod: z.enum(['cash', 'transfer']).default('cash'),
   })
@@ -200,6 +201,7 @@ export async function submitNewAbonado(
     pricePerSession: d.billingMode === 'monthly' ? 0 : d.pricePerSessionCents,
     agreedAmount: d.billingMode === 'per_session' ? 0 : d.agreedAmountCents,
     ...(initialSettlement ? { initialSettlement } : {}),
+    ...(d.clientIdempotencyKey ? { clientIdempotencyKey: d.clientIdempotencyKey } : {}),
     startsOn: d.startsOn,
     paymentMethod: d.paymentMethod,
   }

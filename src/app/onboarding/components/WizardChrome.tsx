@@ -6,7 +6,12 @@ import { AnimatePresence, m } from 'motion/react'
 import { SiteHeaderShell } from '@/components/site/SiteHeaderShell'
 import { Stepper } from '@/components/ui/stepper'
 import { SegmentedProgress } from '@/components/ui/progress'
-import { WIZARD_STEPS, stepFromPathname } from '@/modules/onboarding/onboarding.steps'
+import { SIGNUP_PROGRESS_LABEL_CLASS } from './signup-style'
+import {
+  CHANGE_LATER_NOTE,
+  WIZARD_STEPS,
+  stepFromPathname,
+} from '@/modules/onboarding/onboarding.steps'
 import { LAST_WIZARD_STEP } from '@/modules/onboarding/onboarding.types'
 
 import { SignupFrame } from './SignupFrame'
@@ -36,6 +41,9 @@ export function WizardChrome({ children }: Props) {
     : pathname.startsWith('/onboarding/listo')
       ? '¡Listo!'
       : 'Revisá y terminá'
+  // En el celular no hay rail: el nombre del paso va al lado del número, como en /register.
+  const stepName = WIZARD_STEPS.find((s) => s.n === currentStep)?.label
+  const progressWithName = stepName ? `${progressLabel} · ${stepName}` : progressLabel
 
   // Dirección de la transición: "ajustar estado durante el render" (patrón de
   // react.dev, no un efecto — leer `ref.current` en render está prohibido por
@@ -121,15 +129,12 @@ export function WizardChrome({ children }: Props) {
   }, [])
 
   return (
-    <SignupFrame className="grid lg:grid-cols-[240px_1fr]">
+    <SignupFrame darkPortals className="grid lg:grid-cols-[240px_1fr]">
       <SiteHeaderShell />
       {/* Rail de marca: superficie always-dark (como el pane de register), no
-          vista de tarea — por eso colores literales y no tokens theme-adaptive.
-          aria-label: PreviewPane agrega OTRO <aside> en los pasos con preview
-          (axe: landmark-unique exige nombres distintos entre landmarks del
-          mismo tipo implícito). */}
+          vista de tarea — por eso colores literales y no tokens theme-adaptive. */}
       <aside
-        aria-label="Progreso del wizard"
+        aria-label="Progreso del alta"
         className="sticky top-0 self-start h-dvh relative hidden overflow-hidden bg-linear-to-br from-slate-950 via-slate-900 to-emerald-950 lg:flex lg:flex-col lg:justify-between lg:p-6 lg:pt-28"
       >
         <div
@@ -151,12 +156,10 @@ export function WizardChrome({ children }: Props) {
         </div>
 
         {/* Anti-ansiedad (doc10 §4): que nada es irreversible. */}
-        <p className="relative text-xs leading-relaxed text-slate-400">
-          Casi todo se puede cambiar después en Ajustes. El nombre y el link no.
-        </p>
+        <p className="relative text-xs leading-relaxed text-slate-400">{CHANGE_LATER_NOTE}</p>
       </aside>
 
-      {/* Anuncio de progreso (plan §J): el texto "Paso 2 de 4" ya está en
+      {/* Anuncio de progreso (plan §J): el texto "Paso 2 de 5" ya está en
           pantalla (rail desktop + header mobile), pero ninguna de las dos
           copias es una región viva — al cambiar de paso por client-side
           navigation no hay reload que un lector de pantalla anuncie solo. Una
@@ -164,31 +167,27 @@ export function WizardChrome({ children }: Props) {
           visibles); `polite` para que se encole después del anuncio de foco
           del `h2` en vez de interrumpirlo. */}
       <div aria-live="polite" className="sr-only">
-        {progressLabel}
+        {progressWithName}
       </div>
 
-      {/* El header mobile es banner, no contenido: vive afuera de <main> para que
-          el skip link ("#main-content") lo salte. El wrapper es la columna
-          derecha del grid y lleva el gradiente. */}
+      {/* El progreso mobile no es contenido: vive afuera de <main> para que el
+          skip link ("#main-content") lo salte. Es un `div` y no un `header`: el
+          banner de la página ya es el de `SiteHeaderShell`, y dos banners son un
+          landmark duplicado. El wrapper es la columna derecha del grid. */}
       <div className="min-w-0">
-        {/* Header mobile: el ÚNICO indicador en pantallas chicas. */}
-        <header className="mx-auto w-full max-w-lg px-4 pt-24 lg:hidden">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-emerald-300 tabular-nums">
-              {progressLabel}
-            </p>
-          </div>
+        {/* Progreso mobile: el ÚNICO indicador en pantallas chicas. */}
+        <div className="mx-auto w-full max-w-lg px-4 pt-24 lg:hidden">
+          <p className={SIGNUP_PROGRESS_LABEL_CLASS}>{progressWithName}</p>
           <SegmentedProgress
             total={LAST_WIZARD_STEP}
             completed={Math.min(currentStep, LAST_WIZARD_STEP)}
+            tone="neutral"
             className="mt-2.5"
           />
           {currentStep === 1 && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Casi todo se puede cambiar después en Ajustes. El nombre y el link no.
-            </p>
+            <p className="mt-2 text-xs text-muted-foreground">{CHANGE_LATER_NOTE}</p>
           )}
-        </header>
+        </div>
 
         {/* tabIndex -1: el skip link necesita un destino enfocable (si no, el
             foco se queda en el link en varios browsers). */}

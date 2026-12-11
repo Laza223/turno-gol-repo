@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -29,7 +29,7 @@ export function MorningCollapseBand({ firstSlot, boundarySlot, onExpand }: Props
       )}
     >
       <span className="sticky left-0 flex items-center gap-1.5 px-3">
-        <ChevronDown aria-hidden className="h-3.5 w-3.5 shrink-0" />
+        <CaretDownIcon aria-hidden className="h-3.5 w-3.5 shrink-0" />
         <span className="tabular-nums">
           {firstSlot}–{boundarySlot}
         </span>

@@ -1,8 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { disableCurrentPush, type PushSubscriptionActions } from '@/components/admin/push-browser'
-import { Calendar, ChevronDown, LogOut, Settings } from 'lucide-react'
+import { CalendarBlankIcon, CaretDownIcon, GearIcon, SignOutIcon } from '@phosphor-icons/react/ssr'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { initials } from '@/lib/format'
@@ -20,7 +19,6 @@ type Props = {
    * Storybook.
    */
   signOutAction: () => Promise<void>
-  pushActions?: PushSubscriptionActions
 }
 
 // Touch-target 44px (WCAG 2.5.5). `group` habilita el desplazamiento del ícono/label en hover.
@@ -41,20 +39,8 @@ const iconClass =
  * un `role="menu"` (aria-required-children) — un dropdown de navegación con
  * links tampoco es semánticamente un `menu` de aplicación.
  */
-export function AccountMenu({
-  firstName,
-  lastName,
-  email,
-  avatarUrl,
-  signOutAction,
-  pushActions,
-}: Props) {
-  // Mismo orden que el panel: frenar la resincronización, bajar el dispositivo
-  // mientras la sesión todavía autoriza la baja, y recién ahí cerrar sesión. Si no,
-  // los recordatorios siguen sonando en un celular que quizás ya usa otra persona.
+export function AccountMenu({ firstName, lastName, email, avatarUrl, signOutAction }: Props) {
   async function signOut() {
-    window.dispatchEvent(new Event('turnogol:push-signout'))
-    if (pushActions) await disableCurrentPush(pushActions).catch(() => {})
     await signOutAction()
   }
 
@@ -83,7 +69,7 @@ export function AccountMenu({
           <span className="hidden max-w-32 truncate text-[15px] font-semibold lg:block">
             {firstName}
           </span>
-          <ChevronDown className="h-4 w-4 text-portal-soft" aria-hidden />
+          <CaretDownIcon className="h-4 w-4 text-portal-soft" aria-hidden />
         </button>
       </PopoverTrigger>
 
@@ -114,13 +100,13 @@ export function AccountMenu({
         </div>
 
         <Link href="/mis-reservas" className={itemClass}>
-          <Calendar className={iconClass} aria-hidden />
+          <CalendarBlankIcon className={iconClass} aria-hidden />
           <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
             Mis reservas
           </span>
         </Link>
         <Link href="/configuracion" className={itemClass}>
-          <Settings className={iconClass} aria-hidden />
+          <GearIcon className={iconClass} aria-hidden />
           <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
             Cuenta
           </span>
@@ -136,7 +122,7 @@ export function AccountMenu({
 
         <form action={signOut}>
           <button type="submit" className={cn(itemClass, 'text-left')}>
-            <LogOut className={iconClass} aria-hidden />
+            <SignOutIcon className={iconClass} aria-hidden />
             <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
               Salir
             </span>

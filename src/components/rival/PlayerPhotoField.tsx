@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { UserIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
@@ -17,7 +18,8 @@ const BUTTON = 'h-auto min-h-11 md:h-auto'
 
 /**
  * La foto de perfil del jugador (RIVAL). Se sube sola al elegir el archivo: el cliente la recorta
- * cuadrada y la achica antes de mandarla. Sin foto, el círculo muestra las iniciales.
+ * cuadrada y la achica antes de mandarla. Sin foto, el círculo muestra las iniciales, o una silueta
+ * mientras todavía no hay nombre.
  */
 export function PlayerPhotoField({
   url: initialUrl,
@@ -93,8 +95,10 @@ export function PlayerPhotoField({
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element -- foto de usuario en R2, ya viene a 512 px
             <img src={url} alt="" className="size-full object-cover" />
-          ) : (
+          ) : initials ? (
             <span aria-hidden>{initials}</span>
+          ) : (
+            <UserIcon aria-hidden data-icon="user" className={compact ? 'size-5' : 'size-9'} />
           )}
           {busy && (
             <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-xs">

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Check, Copy } from 'lucide-react'
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import AddressFinder from '@/components/geo/AddressFinder'
 import { Input } from '@/components/ui/input'
@@ -62,6 +62,7 @@ function AssistedSignupFlow({ action, loginUrl, onAnother }: Props & { onAnother
           province: vals.province,
           latitude: vals.latitude ? Number(vals.latitude) : null,
           longitude: vals.longitude ? Number(vals.longitude) : null,
+          locationIsApproximate: vals.locationIsApproximate === '1',
         }
       : null
 
@@ -71,7 +72,7 @@ function AssistedSignupFlow({ action, loginUrl, onAnother }: Props & { onAnother
         <legend className="px-1 text-sm font-semibold text-foreground">El complejo</legend>
         <Field name="name" label="Nombre" error={errs.name} defaultValue={vals.name} />
         <div className="space-y-1.5">
-          <AddressFinder idPrefix="assisted-location" names value={startAddress} />
+          <AddressFinder idPrefix="assisted-location" names showMap value={startAddress} />
           {locationError && (
             <p role="alert" className="text-xs text-red-700 dark:text-red-400">
               {locationError}
@@ -247,9 +248,9 @@ function SignupDone({
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={handleCopy} className={buttonVariants()}>
           {copied ? (
-            <Check className="mr-2 h-4 w-4" aria-hidden />
+            <CheckIcon className="mr-2 h-4 w-4" aria-hidden />
           ) : (
-            <Copy className="mr-2 h-4 w-4" aria-hidden />
+            <CopyIcon className="mr-2 h-4 w-4" aria-hidden />
           )}
           {copied ? 'Mensaje copiado' : 'Copiar mensaje para WhatsApp'}
         </button>

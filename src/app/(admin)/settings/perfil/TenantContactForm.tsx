@@ -1,10 +1,13 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { Phone } from 'lucide-react'
+import { useActionState } from 'react'
+import { CheckIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
+import { Notice } from '@/components/ui/notice'
+import { Input } from '@/components/ui/input'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PhoneInput } from '@/components/ui/phone-input'
 import type { UpdateTenantContactResult } from './actions'
+import { useSuccessToast } from '../use-success-toast'
 
 type UpdateTenantContactAction = (
   prevState: UpdateTenantContactResult,
@@ -33,16 +36,13 @@ export function TenantContactForm({
   action: UpdateTenantContactAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
-  // Mismo patrón que ReservasPolicyForm: sin esto, `state.success` sigue en
-  // `true` desde el estado inicial y el mensaje de éxito aparecería ANTES de
-  // que el dueño toque el form.
-  const [didSubmit, setDidSubmit] = useState(false)
+  useSuccessToast(state, 'Contacto guardado.')
 
   return (
     <div className="card-premium rounded-xl p-4 lg:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <Phone className="h-5 w-5" />
+          <PhoneIcon className="h-5 w-5" />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">Contacto del complejo</h2>
@@ -52,11 +52,7 @@ export function TenantContactForm({
         </div>
       </div>
 
-      <form
-        action={formAction}
-        onSubmit={() => setDidSubmit(true)}
-        className="mt-4 lg:mt-6 max-w-md space-y-3 lg:space-y-4"
-      >
+      <form action={formAction} className="mt-4 lg:mt-6 max-w-md space-y-3 lg:space-y-4">
         <PhoneInput
           id="tenant-contact-phone"
           name="phone"
@@ -82,31 +78,25 @@ export function TenantContactForm({
           >
             Email <span className="text-red-500 dark:text-red-400">*</span>
           </label>
-          <input
+          <Input
             id="tenant-contact-email"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
             defaultValue={currentEmail}
             required
-            className="mt-1.5 flex h-11 md:h-10 w-full rounded-lg border border-border bg-card px-3.5 text-base md:text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus:border-emerald-500"
+            className="mt-1.5"
           />
         </div>
 
-        <SubmitButton pendingLabel="Guardando…">Guardar contacto</SubmitButton>
+        {!state.success && <Notice tone="error">{state.error}</Notice>}
 
-        <div aria-live="polite">
-          {!state.success && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
-          {didSubmit && state.success && (
-            <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-              Contacto guardado.
-            </p>
-          )}
-        </div>
+        <SubmitButton pendingLabel="Guardando…">
+          <CheckIcon aria-hidden="true" />
+          Guardar contacto
+        </SubmitButton>
       </form>
     </div>
   )

@@ -175,6 +175,7 @@ function casual(o: Partial<CreateMatchdayInput> = {}): CreateMatchdayInput {
     format: 5,
     maxStarters: 10,
     creatorRole: 'field',
+    gridLink: null,
     ...o,
   }
 }

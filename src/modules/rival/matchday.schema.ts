@@ -64,6 +64,28 @@ export const addGuestSchema = z.object({
 })
 export type AddGuestInput = z.infer<typeof addGuestSchema>
 
+/** Formatos que admite la base (`rival_matchdays_format_check`): un turno encontrado puede ser F10. */
+const DB_FORMATS = [4, 5, 6, 7, 8, 9, 10, 11] as const
+
+/**
+ * "¿A nombre de quién lo anotó el encargado?": hasta 3 palabras y 40 caracteres (los mismos topes
+ * que corta `rival_md_grid_search`), con al menos una palabra de 3+ letras (las más cortas no
+ * cuentan para comparar).
+ */
+export const gridNameSchema = z
+  .string({ error: 'Escribí el nombre.' })
+  .trim()
+  .min(1, { error: 'Escribí el nombre.' })
+  .max(40, { error: 'Hasta 40 letras.' })
+  .refine((v) => v.split(/\s+/).length <= 3, { error: 'Hasta 3 palabras.' })
+  .refine((v) => /\p{L}{3,}/u.test(v), { error: 'Escribí un nombre de 3 letras o más.' })
+
+/**
+ * El turno de la grilla que se vincula al armar: la cancha elegida (si hubo que elegir) y el nombre
+ * escrito (`null` = nombre y apellido de la cuenta, o la cadena del Fijo).
+ */
+export type GridLinkInput = { courtId: string | null; name: string | null }
+
 /** Lo que el service necesita para armar el partido. */
 export type CreateMatchdayInput = {
   kind: 'casual' | 'fijo'
@@ -77,6 +99,8 @@ export type CreateMatchdayInput = {
   format: number | null
   maxStarters: number
   creatorRole: CreatorRole
+  /** Sin reserva propia: vincular el turno de la grilla al armar. `null` = sin turno. */
+  gridLink: GridLinkInput | null
 }
 
 type ParseResult =
@@ -131,8 +155,30 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
         format: null,
         maxStarters,
         creatorRole,
+        gridLink: null,
       },
     }
+  }
+
+  // Vincular el turno de la grilla: `linkMode=grid`, con la cancha elegida y el nombre escrito.
+  let gridLink: GridLinkInput | null = null
+  if (raw.linkMode === 'grid') {
+    const courtId = optionalString(raw.linkCourtId)
+    if (courtId !== null && !isUuid(courtId)) return { ok: false, error: 'Elegí tu turno.' }
+    const nameRaw = optionalString(raw.linkName)
+    let name: string | null = null
+    if (nameRaw !== null) {
+      const n = gridNameSchema.safeParse(nameRaw)
+      if (!n.success) {
+        return {
+          ok: false,
+          error: n.error.issues[0]?.message ?? 'Revisá el nombre.',
+          field: 'linkName',
+        }
+      }
+      name = n.data
+    }
+    gridLink = { courtId, name }
   }
 
   const tenantId = optionalString(raw.tenantId)
@@ -148,7 +194,9 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
     return { ok: false, error: 'Elegí la hora.', field: 'time' }
   }
   const format = optionalInt(raw.format)
-  if (format === null || !(MATCHDAY_FORMATS as readonly number[]).includes(format)) {
+  // Con turno encontrado el formato sale de la cancha (puede ser F10); sin turno, los que se ofrecen.
+  const formats: readonly number[] = gridLink ? DB_FORMATS : MATCHDAY_FORMATS
+  if (format === null || !formats.includes(format)) {
     return { ok: false, error: 'Elegí el formato.', field: 'format' }
   }
   const { min, max } = maxStartersRange(format)
@@ -161,6 +209,16 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
   }
   return {
     ok: true,
-    input: { kind, fijoId, bookingId: null, tenantId, startsAt, format, maxStarters, creatorRole },
+    input: {
+      kind,
+      fijoId,
+      bookingId: null,
+      tenantId,
+      startsAt,
+      format,
+      maxStarters,
+      creatorRole,
+      gridLink,
+    },
   }
 }

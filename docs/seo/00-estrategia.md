@@ -29,7 +29,7 @@ Siguen vigentes del plan anterior y no se duplican acá: [`05-autoridad-externa.
    - Las IAs nombran a TurnoGol en 1 de 18 respuestas a preguntas de dueño sin marca. Con la marca lo conocen, pero ChatGPT repite **el precio viejo** ($30.000 por cancha, 10% anual), "sin permanencia" y "fútbol 5, 7 y 11". Son las frases que se cargaron en la ficha de G2 el 30/10: corregir esa ficha es la tarea externa más urgente.
    - Search Console: 36 clics en 3 meses, todos de búsquedas de marca o de nombres de complejos. 8 páginas indexadas y 13 sin indexar.
    - Bing: 8 citas en Copilot y socios (todas el 1/12) y un solo dominio que enlaza.
-   - Velocidad de laboratorio en el celular (Lighthouse): 44 a 51 de 100 en home, `/para-complejos` y `/precios`. La home tarda 4,7 s en mostrar lo principal y bloquea la pantalla 11 s. Es el punto técnico más flojo.
+   - Velocidad en el celular (PageSpeed de Google): 100 de 100 en home, `/para-complejos` y `/precios`. El 44 a 51 de la primera medición local, con la home bloqueada 11 s, era de la computadora donde se midió ([detalle](medicion/2026-12-12-velocidad-celular.md)).
 
 ## 2. Qué cambió respecto del plan anterior
 
@@ -97,7 +97,7 @@ Son hipótesis. La columna "Hoy" se completa con la medición de la semana 1.
 | Preguntas núcleo (las 8 de `06`) donde una IA nombra a TurnoGol | 1 de 18 respuestas (una corrida) | medido 3 meses seguidos | 10% en 1 motor | 25% en 2 motores |
 | Sitios de terceros que nombran a TurnoGol | 2 (G2 y la agencia) | 5 | 8 | 15 |
 | Pruebas de 30 días que llegan por buscador o por una IA | sin medir (no se registra el origen) | la primera | 1 por mes | 1 por semana |
-| Velocidad en el celular (Lighthouse) en home, `/para-complejos` y `/precios` | 44 a 51 de 100 | en verde | en verde | en verde |
+| Velocidad en el celular (PageSpeed de Google) en home, `/para-complejos` y `/precios` | 100 de 100 | en verde | en verde | en verde |
 | Dominios que enlazan a turnogol.app (Bing Webmaster) | 1 | 5 | 10 | 20 |
 
 No se usa "autoridad de dominio": es un número de herramientas pagas. Lo reemplaza la última fila.

@@ -221,6 +221,28 @@ export const NoEsMiTurno: Story = {
   },
 }
 
+/** 1B, estado final: no hay turno a nombre de la cuenta y queda el campo de nombre (axe lo revisa). */
+export const CampoDeNombre: Story = {
+  args: {
+    options: sinTurno,
+    findAction: fn<FindGridBookingAction>(async () => ({
+      success: true,
+      outcome: 'not_found',
+      options: [],
+      byName: true,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await pickHour(canvasElement)
+    await expect(await c.findByLabelText('¿A nombre de quién lo anotó el encargado?')).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Buscar' })).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Crear partido sin turno' })).toBeVisible()
+    // Un solo aviso: el de "sin turno reservado" se calla porque el no encontrado ya lo explica.
+    await expect(c.queryByText(/Sin turno reservado en TurnoGol/)).not.toBeInTheDocument()
+  },
+}
+
 /** 1B: no coincide el nombre de la cuenta; busca por el nombre que escribe. */
 export const NoCoincideElNombre: Story = {
   args: {

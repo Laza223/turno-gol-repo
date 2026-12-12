@@ -13,6 +13,9 @@ import {
   UserGearIcon,
 } from '@phosphor-icons/react/ssr'
 import { buildMetadata } from '@/lib/seo/metadata'
+import JsonLd from '@/components/seo/JsonLd'
+import { buildSoftwareApplication } from '@/lib/seo/structured-data'
+import { courtCountListPricesCents } from '@/modules/billing/pricing'
 import { buttonVariants } from '@/components/ui/button'
 import { HeroBackdrop } from '@/components/world/HeroBackdrop'
 import { contactWhatsappUrl } from '@/lib/contact'
@@ -23,7 +26,8 @@ import { AgendaFragment } from './fragments'
 import './para-complejos.css'
 
 export const metadata = buildMetadata({
-  title: 'TurnoGol para complejos | La grilla, el cobro y la caja de tu cancha',
+  // La búsqueda adelante y la marca atrás (plan SEO, docs/seo/02-estructura-del-sitio.md §7).
+  title: 'Sistema de gestión para complejos de fútbol | TurnoGol',
   titleAbsolute: true,
   description: `Turnos, fijos, cobro por equipo y caja con cantina, todo desde el celular. Y si querés, tus jugadores reservan online. Probalo 30 días gratis, sin cargar tarjeta.`,
   path: '/para-complejos',
@@ -54,6 +58,7 @@ function Ctas({ className, style }: { className?: string; style?: CSSProperties 
 export default function ParaComplejosPage() {
   return (
     <>
+      <JsonLd data={buildSoftwareApplication(courtCountListPricesCents())} />
       <Hero />
       <TeSuena />
       <Noche />
@@ -82,7 +87,7 @@ function Hero() {
         <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
           30 días de prueba gratis. No te pedimos tarjeta.
         </p>
-        {/* Se vende gratis (2026-11-16): la prueba del Completo no se anuncia. */}
+        {/* Prueba de 30 días sin plan gratis (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md). */}
         <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
           Y aparecés donde los jugadores de tu zona buscan cancha.{' '}
           <Link href="/precios">Ver los planes</Link>

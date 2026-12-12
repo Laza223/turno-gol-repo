@@ -11,6 +11,8 @@ Presupuesto $0. Lo ejecuta Claude en sesiones cortas; a Lazar le quedan los clic
 | [`02-estructura-del-sitio.md`](02-estructura-del-sitio.md) | Qué páginas van a existir y cómo se conectan |
 | [`03-calendario-de-contenido.md`](03-calendario-de-contenido.md) | Qué se publica cada semana |
 | [`04-hoja-de-ruta.md`](04-hoja-de-ruta.md) | Las 4 fases, tarea por tarea |
+| [`05-textos-de-perfiles.md`](05-textos-de-perfiles.md) | Textos para G2, LinkedIn y YouTube |
+| [`medicion/`](medicion/) | Mediciones con fecha |
 
 Siguen vigentes del plan anterior y no se duplican acá: [`05-autoridad-externa.md`](../visibilidad-ia/05-autoridad-externa.md) (perfiles, reseñas, plantillas), [`06-medicion.md`](../visibilidad-ia/06-medicion.md) (las 25 preguntas y el protocolo), [`07-riesgos-y-lineas-rojas.md`](../visibilidad-ia/07-riesgos-y-lineas-rojas.md) y [`10-guia-plugin-claude-seo.md`](../visibilidad-ia/10-guia-plugin-claude-seo.md).
 

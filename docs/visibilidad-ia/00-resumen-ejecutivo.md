@@ -1,5 +1,7 @@
 # 00 — Resumen ejecutivo: que la IA nombre a TurnoGol
 
+> **SUPERADO el 2026-12-11.** El plan vigente es [`docs/seo/00-estrategia.md`](../seo/00-estrategia.md). Este documento habla de un modelo comercial que ya no rige (precio, prueba y avisos). Decisión: [`2026-12-11-plan-seo-v2.md`](../decisions/2026-12-11-plan-seo-v2.md).
+
 **Fecha:** 2026-10-31. **Plan activo de visibilidad en buscadores y asistentes de IA.** Presupuesto $0. Lo ejecuta Lázaro con sesiones de Claude Code (prompts en `08`).
 
 ## Diagnóstico en 5 líneas

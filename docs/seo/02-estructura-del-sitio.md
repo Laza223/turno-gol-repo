@@ -27,9 +27,9 @@
 ├─ /integraciones/mercado-pago 🆕
 │
 ├─ /comparar                   🆕 Índice
-│   ├─ /turnogol-vs-vibe       🆕
-│   ├─ /turnogol-vs-clubin     🆕
+│   ├─ /turnogol-vs-reservocancha 🆕
 │   ├─ /turnogol-vs-canchafija 🆕
+│   ├─ /turnogol-vs-canchaya   🆕
 │   └─ /turnogol-vs-atc-sports 🆕 (reemplaza a /vs/alquila-tu-cancha)
 ├─ /alternativas/atc-sports    🆕 (reemplaza a /alternativas-alquila-tu-cancha)
 ├─ /guias                      🆕 Índice (reemplaza a /blog)

@@ -28,8 +28,8 @@ Casi no hay contenido nuevo: primero se mide y se corrige lo que ya está.
 
 | Semana | Pieza | Pregunta que responde | Condición |
 |---|---|---|---|
-| 11/01 | `/comparar/turnogol-vs-vibe` | C03, N07 | Releer el cargo al jugador de Vibe ese día |
-| 18/01 | `/comparar/turnogol-vs-clubin` y `/comparar/turnogol-vs-canchafija` | C02 | — |
+| 11/01 | `/comparar/turnogol-vs-reservocancha` | C02, N02 | Es el más nombrado por las IAs el 12/12. Leer precio y oferta con fuente ese día |
+| 18/01 | `/comparar/turnogol-vs-canchafija` y `/comparar/turnogol-vs-canchaya` | C02, N07 | — |
 | 25/01 | `/comparar/turnogol-vs-atc-sports` y `/alternativas/atc-sports` | C01, C04, M04 | Con las redirecciones de las dos páginas viejas |
 | 01/02 | `/guias/como-elegir-sistema-para-complejo-de-futbol` | N04, N05 | Con la redirección de la nota vieja. **Ese día: control de marca** (`00` §6) |
 | 08/02 | `/funciones/reservas-online` y `/funciones/turnos-fijos` | R06, R03 | — |
@@ -37,6 +37,8 @@ Casi no hay contenido nuevo: primero se mide y se corrige lo que ya está.
 | 22/02 | `/funciones/faltazos`, `/funciones/sena-opcional` e `/integraciones/mercado-pago` | R04, R02 | La seña como opcional. Dejar claro que la devolución la hace el complejo, no TurnoGol |
 | 01/03 | `/funciones/asistente-whatsapp` | R08 | $50.000 por mes fijo. No decir "atiende solo las 24 horas" |
 | 01/03 | `/casos/{complejo}` | M02 ("TurnoGol opiniones") | **Solo con el permiso escrito.** Si no llegó, la pieza se corre y no se reemplaza por nada inventado |
+
+Los rivales de las comparativas salen de la medición del 12/12 (`01` §2): se confirman con la del 04/01 antes de escribir la primera. Vibe y Clubin quedan para cuando una IA los vuelva a nombrar.
 
 Orden pensado así: primero las comparativas porque es el formato con el que ganan los otros y donde más viejo está lo nuestro; después las funciones, que son lo que las comparativas enlazan como prueba.
 

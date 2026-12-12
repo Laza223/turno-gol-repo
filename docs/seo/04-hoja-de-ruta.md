@@ -23,10 +23,17 @@ Cada tarea técnica se cierra con evidencia: el comando y su salida, o la medici
 | 1.11 | Corregir promesas sin respaldo y `public/llms.txt` (lista en `03`, Fase 1) | C, texto con OK de L | `grep` de cada frase sin resultados |
 | 1.12 | Título de pestaña y primer párrafo de `/para-complejos`; enlace a `/precios` desde la home | C, texto con OK de L | En vivo; foto de regresión visual regenerada y mirada |
 | 1.13 | `/nosotros` | C, datos de L | En vivo y en el sitemap |
-| 1.14 | Completar G2, crear LinkedIn de empresa y canal de YouTube | L, con textos de C | Links agregados a `sameAs` |
+| 1.14 | **Corregir la ficha de G2** (precio por cantidad de canchas y 20% anual, "cancelás cuando querés", "de fútbol 4 a fútbol 11") y completarla; crear LinkedIn de empresa y canal de YouTube. ChatGPT repite hoy lo viejo de G2 | L, o C con su OK, con textos de C | Links agregados a `sameAs` |
 | 1.15 | Control: `/seo-drift compare` de las 6 páginas | C | Los cambios son los esperados y no hay nada roto |
+| 1.16 | Velocidad de la home en el celular: averiguar qué bloquea la pantalla 11 s (laboratorio, 12/12) y bajarlo sin cambiar el diseño | C | Lighthouse en el celular de 75 o más en las 3 páginas, medido antes y después |
 
 **Orden:** 1.1 a 1.4 primero y juntas. Después 1.5 a 1.8 (un cambio chico), 1.9 (solo), 1.10 a 1.13.
+
+**Estado al 12/12:**
+- Hechas: 1.1 (con huecos: Copilot y parte de Perplexity piden sesión), 1.2, y 1.3 con Lighthouse local porque la cuota gratis de PageSpeed estaba agotada. Resultado en [`medicion/`](medicion/).
+- En un PR esperando el OK de Lazar: 1.5, 1.6, 1.7, 1.10, 1.11 y el título de 1.12.
+- Ya estaba resuelta: 1.8. Lo privado ya estaba bloqueado en robots.txt y `/para-complejos/armar` ya tenía `noindex`; un `noindex` detrás de un bloqueo de robots no lo lee nadie.
+- Pendientes: 1.4, 1.9, el enlace a `/precios` desde la home (1.12), 1.13, 1.14, 1.15 y 1.16.
 
 ## Fase 2 — Expansión (11/01 → 07/03/2027)
 

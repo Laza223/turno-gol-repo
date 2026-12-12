@@ -20,7 +20,22 @@ Notas:
 - Con asistente de WhatsApp, 3 canchas: TurnoGol $130.000 ($80.000 + $50.000), ATC $121.000.
 - No se pudo leer `canchafija.com.ar/software-para-canchas-de-futbol` (bloquea la lectura automática). Queda **sin verificar**.
 
-## 2. Qué publica cada uno
+## 2. A quién nombran las IAs (medido el 12/12)
+
+Sobre 18 respuestas de ChatGPT, Gemini y Perplexity a preguntas de dueño sin marca (detalle en [`medicion/2026-12-12-punto-de-partida.md`](medicion/2026-12-12-punto-de-partida.md)):
+
+| Competidor | Respuestas que lo nombran |
+|---|---|
+| ReservoCancha | 7 |
+| CanchaYa, Complejo, ForzApp, CanchaNube, JuegaTuCancha, Turnito | 5 cada uno |
+| ATC Sports, CanchaFija | 4 cada uno |
+| Easycancha | 3 |
+
+**Vibe, Clubin y Clubo no aparecieron**, aunque en octubre ChatGPT nombraba a Vibe. Es una sola corrida: el orden cambia de una corrida a otra. Lo que sí es estable es que casi todas las fuentes citadas son los sitios de los propios competidores. Casi no hay directorios ni medios argentinos en el medio, así que **el sitio propio es la fuente principal** que leen las IAs.
+
+Consecuencia para el plan: las comparativas se eligen por quién nombran las IAs, no por quién publica más (ver `03`). Antes de escribir cada una se leen el precio y la oferta del competidor con fuente y fecha, como en §1.
+
+## 3. Qué publica cada uno
 
 | | Contenido | Lo más nuevo | Qué hace bien |
 |---|---|---|---|
@@ -31,7 +46,7 @@ Notas:
 | **Clubo** | Solo la página principal | No figura | Precio por cancha a la vista |
 | **TurnoGol** | 1 nota, 2 comparativas contra ATC | Julio de 2026 | — |
 
-## 3. Qué se aprende
+## 4. Qué se aprende
 
 1. **Gana el que tiene la búsqueda en el título.** Vibe y Clubin ponen "software" o "gestión" y "complejos deportivos" en el título de su página principal. TurnoGol no lo tiene en ninguna.
 2. **Gana el que muestra fecha reciente.** Los dos que más aparecen revisaron su contenido el 2/12. Lo nuestro dice julio.
@@ -40,7 +55,7 @@ Notas:
 5. **Nadie muestra un caso real con nombre.** Es la ventaja que habilita la decisión del 11/12.
 6. **El precio bajo y el "gratis" ya están tomados.** No se compite por ahí.
 
-## 4. Huecos de búsqueda
+## 5. Huecos de búsqueda
 
 Relevados el 30/10 (plan anterior) y sin cambios visibles hoy. Hay que confirmarlos con Search Console cuando haya datos:
 
@@ -50,12 +65,14 @@ Relevados el 30/10 (plan anterior) y sin cambios visibles hoy. Hay que confirmar
 - "sistema de turnos fijos para canchas de fútbol".
 - "caja y buffet de un complejo de fútbol".
 
-## 5. Riesgo de marca
+## 6. Riesgo de marca
 
 Hay un producto del mismo nicho cuyo nombre difiere en una letra (TurnosGol, turnosgol.com.ar). Leído el 11/12: su página dice "Estamos renovando…" y "Nueva versión muy pronto"; publica planes en pesos ($35.000 una cancha, $50.000 de 2 a 5 canchas, $80.000 varias sedes) y "14 días gratis, sin tarjeta". El 30/10 cobraba en dólares.
 
 Qué significa: hasta octubre una IA podía distinguirnos por la moneda. Ya no. No se los nombra en la web ni se hace una comparativa con ellos. El control está en `00` §6.
 
-## 6. Cada cuánto se relee
+El 12/12 apareció otra marca parecida: buscando "TurnoGol" en Google, el segundo resultado es TurnoGo (turnogo.com.ar). Va al mismo control.
+
+## 7. Cada cuánto se relee
 
 Cada 60 días, o antes de publicar o actualizar una comparativa. Próxima lectura: semana del 08/02/2027.

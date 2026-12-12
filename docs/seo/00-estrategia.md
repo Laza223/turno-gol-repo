@@ -22,7 +22,12 @@ Siguen vigentes del plan anterior y no se duplican acá: [`05-autoridad-externa.
 4. **La competencia publica todas las semanas.** Vibe tiene 13 guías, actualizadas el 2/12. Clubin revisó el 2/12 su comparativa de 14 plataformas. Detalle en `01`.
 5. **Clubin ahora ofrece lo mismo que TurnoGol**: 30 días de prueba sin tarjeta, sin comisión por reserva, y sale $45.000 por 1 a 3 canchas. La oferta dejó de diferenciar; lo que diferencia es ser solo de fútbol.
 6. **El riesgo de marca creció** (ver §6).
-7. **Buscando "TurnoGol" desde EE.UU. no aparece turnogol.app.** Falta medirlo desde Argentina y con Search Console; es la primera tarea de la Fase 1.
+7. **Medido el 12/12** ([`medicion/2026-12-12-punto-de-partida.md`](medicion/2026-12-12-punto-de-partida.md)):
+   - Buscando "TurnoGol", turnogol.app sale primero en Google y en Bing. Para "sistema de gestión para complejos de fútbol" y "software para canchas de fútbol" no aparece en Google.
+   - Las IAs nombran a TurnoGol en 1 de 18 respuestas a preguntas de dueño sin marca. Con la marca lo conocen, pero ChatGPT repite **el precio viejo** ($30.000 por cancha, 10% anual), "sin permanencia" y "fútbol 5, 7 y 11". Son las frases que se cargaron en la ficha de G2 el 30/10: corregir esa ficha es la tarea externa más urgente.
+   - Search Console: 36 clics en 3 meses, todos de búsquedas de marca o de nombres de complejos. 8 páginas indexadas y 13 sin indexar.
+   - Bing: 8 citas en Copilot y socios (todas el 1/12) y un solo dominio que enlaza.
+   - Velocidad de laboratorio en el celular (Lighthouse): 44 a 51 de 100 en home, `/para-complejos` y `/precios`. La home tarda 4,7 s en mostrar lo principal y bloquea la pantalla 11 s. Es el punto técnico más flojo.
 
 ## 2. Qué cambió respecto del plan anterior
 
@@ -84,13 +89,14 @@ Son hipótesis. La columna "Hoy" se completa con la medición de la semana 1.
 
 | Métrica | Hoy | 3 meses (10/03) | 6 meses (10/06) | 12 meses (10/12/2027) |
 |---|---|---|---|---|
-| Páginas propias indexables (sin contar fichas) | 11 | 25 | 35 | 45 |
-| Buscando "TurnoGol" en Google desde Argentina, turnogol.app sale primero | sin medir | sí | sí | sí |
-| Preguntas núcleo (las 8 de `06`) donde una IA nombra a TurnoGol | sin medir | medido 3 meses seguidos | 10% en 1 motor | 25% en 2 motores |
-| Sitios de terceros que nombran a TurnoGol | 1 (G2) | 5 | 8 | 15 |
-| Pruebas de 30 días que llegan por buscador o por una IA | sin medir | la primera | 1 por mes | 1 por semana |
-| Velocidad (Core Web Vitals) en home, `/para-complejos` y `/precios` | sin medir | en verde | en verde | en verde |
-| Dominios que enlazan a turnogol.app (Bing Webmaster) | sin medir | 5 | 10 | 20 |
+| Páginas indexadas en Google (Search Console) | 8 | 25 | 35 | 45 |
+| Buscando "TurnoGol" en Google desde Argentina, turnogol.app sale primero | sí | sí | sí | sí |
+| Respuestas de IA a la marca que dicen el precio y la oferta vigentes | 0 de 1 (ChatGPT, precio viejo) | la mayoría | todas | todas |
+| Preguntas núcleo (las 8 de `06`) donde una IA nombra a TurnoGol | 1 de 18 respuestas (una corrida) | medido 3 meses seguidos | 10% en 1 motor | 25% en 2 motores |
+| Sitios de terceros que nombran a TurnoGol | 2 (G2 y la agencia) | 5 | 8 | 15 |
+| Pruebas de 30 días que llegan por buscador o por una IA | sin medir (no se registra el origen) | la primera | 1 por mes | 1 por semana |
+| Velocidad en el celular (Lighthouse) en home, `/para-complejos` y `/precios` | 44 a 51 de 100 | en verde | en verde | en verde |
+| Dominios que enlazan a turnogol.app (Bing Webmaster) | 1 | 5 | 10 | 20 |
 
 No se usa "autoridad de dominio": es un número de herramientas pagas. Lo reemplaza la última fila.
 
@@ -100,7 +106,7 @@ No se usa "autoridad de dominio": es un número de herramientas pagas. Lo reempl
 
 | Riesgo | Qué pasa hoy | Qué se hace |
 |---|---|---|
-| **Marca casi igual (TurnosGol)** | Su sitio ahora publica precios en pesos parecidos a los nuestros, ofrece prueba sin tarjeta y anuncia "nueva versión muy pronto" (leído el 11/12). Antes cobraba en dólares y era fácil distinguirlos | No se los nombra en la web. Un solo nombre, una sola frase, un solo dominio. **Punto de control el 01/02/2027** con las 4 preguntas de marca de `06`: si la mitad o más de las respuestas nos mezcla, se abre la decisión del nombre. Decide Lazar |
+| **Marcas casi iguales (TurnosGol, y TurnoGo, que sale segundo en Google buscando "TurnoGol")** | Su sitio ahora publica precios en pesos parecidos a los nuestros, ofrece prueba sin tarjeta y anuncia "nueva versión muy pronto" (leído el 11/12). Antes cobraba en dólares y era fácil distinguirlos | No se los nombra en la web. Un solo nombre, una sola frase, un solo dominio. **Punto de control el 01/02/2027** con las 4 preguntas de marca de `06`: si la mitad o más de las respuestas nos mezcla, se abre la decisión del nombre. Decide Lazar |
 | **Prometer algo que no existe** | Quedan promesas sin respaldo en el sitio: "cierre diario", "menos de 10 minutos", "el 60% de las canchas", "queda atrapado" | Se corrigen en la Fase 1. Regla: cada dato lleva fuente y fecha; cada función nombrada tiene que estar en producción |
 | **La oferta ya no diferencia** | Clubin copió prueba, plazo y "sin comisión" | Cada página abre con un rasgo de fútbol, no con la oferta |
 | **Comparativas viejas** | Las nuestras son de julio; las de ellos, del 2/12 | Toda comparativa muestra "datos leídos el…" y se relee cada 60 días |

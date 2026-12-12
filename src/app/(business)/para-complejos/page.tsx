@@ -15,7 +15,6 @@ import {
 import { buildMetadata } from '@/lib/seo/metadata'
 import JsonLd from '@/components/seo/JsonLd'
 import { buildSoftwareApplication } from '@/lib/seo/structured-data'
-import { courtCountListPricesCents } from '@/modules/billing/pricing'
 import { buttonVariants } from '@/components/ui/button'
 import { HeroBackdrop } from '@/components/world/HeroBackdrop'
 import { contactWhatsappUrl } from '@/lib/contact'
@@ -58,7 +57,7 @@ function Ctas({ className, style }: { className?: string; style?: CSSProperties 
 export default function ParaComplejosPage() {
   return (
     <>
-      <JsonLd data={buildSoftwareApplication(courtCountListPricesCents())} />
+      <JsonLd data={buildSoftwareApplication()} />
       <Hero />
       <TeSuena />
       <Noche />

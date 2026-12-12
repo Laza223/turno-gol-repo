@@ -1,6 +1,5 @@
 import * as Sentry from '@sentry/nextjs'
 import { buildMetadata } from '@/lib/seo/metadata'
-import { courtCountListPricesCents } from '@/modules/billing/pricing'
 import JsonLd from '@/components/seo/JsonLd'
 import {
   buildOrganization,
@@ -64,13 +63,7 @@ export default async function HomePage() {
       data-portal-glass
       className="home portal-ambient min-h-dvh text-portal-ink has-[[data-bottom-nav]]:pb-(--portal-tabbar-space) md:has-[[data-bottom-nav]]:pb-0"
     >
-      <JsonLd
-        data={[
-          buildOrganization(),
-          buildWebSite(),
-          buildSoftwareApplication(courtCountListPricesCents()),
-        ]}
-      />
+      <JsonLd data={[buildOrganization(), buildWebSite(), buildSoftwareApplication()]} />
       <PortalSessionProvider>
         <PortalMotionProvider>
           <SiteNav variant="overlay" signOutAction={signOutAction} />

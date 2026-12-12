@@ -4,10 +4,12 @@
  * del sitemap cambiaron, para que las vuelvan a leer ya y no dentro de semanas.
  *
  *   pnpm seo:indexnow                       # todo el sitemap de turnogol.app
+ *   pnpm seo:indexnow --recent=48           # solo lo que el sitemap fecha en las últimas 48 h
  *   pnpm seo:indexnow https://turnogol.app/precios https://turnogol.app/para-complejos
  *
- * Lo corre solo `.github/workflows/indexnow.yml` cuando Vercel termina un deploy de
- * producción. La clave NO es un secreto: IndexNow la publica a propósito en
+ * Lo corre `.github/workflows/indexnow.yml`: con `--recent` después de cada deploy de
+ * producción (IndexNow pide avisar lo que cambió, no reenviar todo cada vez) y el sitemap
+ * entero una vez por semana, para lo que no lleva fecha. La clave NO es un secreto: IndexNow la publica a propósito en
  * `public/<clave>.txt` para probar que el dominio es nuestro.
  *
  * Sin dependencias (fetch de Node): así el workflow no necesita `pnpm install`.
@@ -19,19 +21,35 @@ const ENDPOINT = 'https://api.indexnow.org/indexnow'
 /** Tope del protocolo por pedido. */
 const MAX_URLS = 10_000
 
-async function sitemapUrls() {
+/** URLs del sitemap; con `recentHours`, solo las que tienen `lastmod` dentro de esa ventana. */
+async function sitemapUrls(recentHours) {
   const res = await fetch(`${SITE}/sitemap.xml`)
   if (!res.ok) throw new Error(`sitemap.xml respondió ${res.status}`)
   const xml = await res.text()
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim())
+  const since = recentHours ? Date.now() - recentHours * 3_600_000 : null
+  return [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)]
+    .map((m) => ({
+      loc: m[1].match(/<loc>([^<]+)<\/loc>/)?.[1].trim(),
+      lastmod: m[1].match(/<lastmod>([^<]+)<\/lastmod>/)?.[1].trim(),
+    }))
+    .filter((u) => u.loc && (since === null || (u.lastmod && Date.parse(u.lastmod) >= since)))
+    .map((u) => u.loc)
 }
 
 async function main() {
   const args = process.argv.slice(2)
-  const urls = (args.length > 0 ? args : await sitemapUrls())
+  const recentArg = args.find((a) => a.startsWith('--recent='))
+  const recentHours = recentArg ? Number(recentArg.split('=')[1]) : null
+  if (recentArg && !(recentHours > 0)) throw new Error(`--recent inválido: ${recentArg}`)
+  const explicit = args.filter((a) => !a.startsWith('--'))
+  const urls = (explicit.length > 0 ? explicit : await sitemapUrls(recentHours))
     .filter((u) => u.startsWith(`${SITE}/`) || u === SITE)
     .slice(0, MAX_URLS)
-  if (urls.length === 0) throw new Error('No hay URLs de turnogol.app para avisar')
+  if (urls.length === 0) {
+    // Con `--recent` es normal: el deploy no cambió nada que el sitemap feche.
+    if (recentHours) return console.log(`IndexNow: nada cambió en las últimas ${recentHours} h`)
+    throw new Error('No hay URLs de turnogol.app para avisar')
+  }
 
   // Si la clave todavía no está publicada (deploy a medias), IndexNow rechaza el aviso.
   const keyRes = await fetch(`${SITE}/${KEY}.txt`)

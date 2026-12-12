@@ -149,14 +149,16 @@ export function buildOrganization(): JsonLdNode {
 }
 
 /**
- * El producto, con el precio de lista legible por máquinas. Los montos los pasa la página
- * desde `courtCountListPricesCents()` (`@/modules/billing/pricing`, la misma lista que
- * cobra el checkout; `@/lib` no puede leer el dominio): si cambia el precio, cambia solo.
+ * El producto. El rango de precios va SOLO donde la página lo muestra (`/precios`, y solo si
+ * el catálogo activo es el de cantidad de canchas): Google pide que los datos estructurados
+ * reflejen lo que se ve, y un precio que la página no muestra resta. Los montos los pasa la
+ * página desde `courtCountListPricesCents()` (`@/modules/billing/pricing`, la misma lista que
+ * cobra el checkout; `@/lib` no puede leer el dominio).
+ * Sin oferta de $0 por la prueba: los buscadores la muestran como "Gratis" y TurnoGol no lo es.
  * Sin `aggregateRating` hasta que haya reseñas reales visibles en la página.
  */
-export function buildSoftwareApplication(listMonthlyCents: readonly number[]): JsonLdNode {
-  const monthlyPesos = listMonthlyCents.map((cents) => Math.round(cents / 100))
-  return {
+export function buildSoftwareApplication(listMonthlyCents?: readonly number[]): JsonLdNode {
+  const node: JsonLdNode = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     '@id': `${SITE_URL}/#software`,
@@ -167,25 +169,20 @@ export function buildSoftwareApplication(listMonthlyCents: readonly number[]): J
     inLanguage: 'es-AR',
     description: ENTITY_DESCRIPTION,
     publisher: { '@id': ORG_ID },
-    offers: [
-      {
-        '@type': 'Offer',
-        name: `Prueba gratis de ${TRIAL_DAYS} días`,
-        price: '0',
-        priceCurrency: 'ARS',
-        url: absoluteUrl('/precios'),
-      },
-      {
-        '@type': 'AggregateOffer',
-        name: 'Plan mensual según la cantidad de canchas',
-        lowPrice: String(Math.min(...monthlyPesos)),
-        highPrice: String(Math.max(...monthlyPesos)),
-        offerCount: monthlyPesos.length,
-        priceCurrency: 'ARS',
-        url: absoluteUrl('/precios'),
-      },
-    ],
   }
+  if (listMonthlyCents && listMonthlyCents.length > 0) {
+    const monthlyPesos = listMonthlyCents.map((cents) => Math.round(cents / 100))
+    node.offers = {
+      '@type': 'AggregateOffer',
+      name: `Plan mensual según la cantidad de canchas, con ${TRIAL_DAYS} días de prueba gratis`,
+      lowPrice: String(Math.min(...monthlyPesos)),
+      highPrice: String(Math.max(...monthlyPesos)),
+      offerCount: monthlyPesos.length,
+      priceCurrency: 'ARS',
+      url: absoluteUrl('/precios'),
+    }
+  }
+  return node
 }
 
 // Characters that JSON.stringify does not escape but that are unsafe to emit verbatim

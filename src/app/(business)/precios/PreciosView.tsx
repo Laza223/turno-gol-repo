@@ -26,7 +26,7 @@ const HERO_CHIPS = [
 const INCLUDED = [
   'Reservas online 24/7 con tu link propio, sin que el jugador baje ninguna app',
   'Grilla en vivo desde el celular',
-  'Te llega un mail con cada reserva online (de madrugada, espera a las 8)',
+  'Te llega un mail con cada reserva online',
   'Caja de la noche con turnos, cantina con stock y gastos, separada por forma de pago',
   'Abonados y fijos que se repiten solos, con control de pagos',
   'Ficha de cada jugador: historial, stats y ausencias',
@@ -104,7 +104,17 @@ const faqJsonLd = {
 export function PreciosView({ pricing }: { pricing: PricingParams | null }) {
   return (
     <>
-      <JsonLd data={[faqJsonLd, buildSoftwareApplication(courtCountListPricesCents())]} />
+      <JsonLd
+        data={[
+          faqJsonLd,
+          // El rango solo si lo que muestra la página es la lista por cantidad de canchas.
+          buildSoftwareApplication(
+            pricing?.byCourtCount && !pricing.quotedCourtCount
+              ? courtCountListPricesCents()
+              : undefined,
+          ),
+        ]}
+      />
       <Hero />
       <Planes pricing={pricing} />
       <CuentaDelClavo pricing={pricing} />

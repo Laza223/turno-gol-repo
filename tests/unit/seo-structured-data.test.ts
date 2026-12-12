@@ -141,7 +141,7 @@ describe('entidad TurnoGol', () => {
   it('Organization, WebSite y SoftwareApplication son UNA entidad (mismo @id)', () => {
     const org = buildOrganization()
     const site = buildWebSite()
-    const app = buildSoftwareApplication(courtCountListPricesCents())
+    const app = buildSoftwareApplication()
     expect(org['@id']).toMatch(/\/#org$/)
     expect(site.publisher).toEqual({ '@id': org['@id'] })
     expect(app.publisher).toEqual({ '@id': org['@id'] })
@@ -155,7 +155,7 @@ describe('entidad TurnoGol', () => {
   })
 
   it('no inventa funciones: la descripción no nombra lo que no está en producción', () => {
-    const text = `${buildOrganization().description} ${buildSoftwareApplication(courtCountListPricesCents()).description}`
+    const text = `${buildOrganization().description} ${buildSoftwareApplication().description}`
     for (const vetado of ['recordatorio', 'push', 'notificaci', 'torneo', 'gratis para siempre']) {
       expect(text.toLowerCase()).not.toContain(vetado)
     }
@@ -164,27 +164,37 @@ describe('entidad TurnoGol', () => {
 
 describe('buildSoftwareApplication', () => {
   it('el rango de precios sale de la lista que cobra el checkout, en pesos', () => {
-    const offers = buildSoftwareApplication(courtCountListPricesCents()).offers as Array<
-      Record<string, unknown>
+    const range = buildSoftwareApplication(courtCountListPricesCents()).offers as Record<
+      string,
+      unknown
     >
-    const range = offers.find((o) => o['@type'] === 'AggregateOffer')!
     const params = { priceFirstCourtCents: 0, priceExtraCourtCents: 0, byCourtCount: true as const }
+    expect(range['@type']).toBe('AggregateOffer')
     expect(range.lowPrice).toBe(String(monthlyListAmount(1, params) / 100))
     expect(range.highPrice).toBe(String(monthlyListAmount(MAX_CATALOG_COURTS, params) / 100))
     expect(range.offerCount).toBe(MAX_CATALOG_COURTS)
     expect(range.priceCurrency).toBe('ARS')
+    expect(String(range.name)).toContain(`${TRIAL_DAYS} días de prueba`)
   })
 
-  it('la prueba gratis usa la duración real', () => {
-    const offers = buildSoftwareApplication(courtCountListPricesCents()).offers as Array<
-      Record<string, unknown>
-    >
-    const trial = offers.find((o) => o.price === '0')!
-    expect(String(trial.name)).toContain(`${TRIAL_DAYS} días`)
+  it('sin precios (páginas que no los muestran) no publica ninguna oferta', () => {
+    expect(buildSoftwareApplication().offers).toBeUndefined()
+  })
+
+  it('nunca publica una oferta de $0: los buscadores la muestran como "Gratis"', () => {
+    const json = JSON.stringify(buildSoftwareApplication(courtCountListPricesCents()))
+    expect(json).not.toMatch(/"price":"0"/)
+  })
+
+  it('la lista que recibe la web es una copia: tocarla no cambia lo que se cobra', () => {
+    const copy = courtCountListPricesCents()
+    copy[0] = 1
+    const params = { priceFirstCourtCents: 0, priceExtraCourtCents: 0, byCourtCount: true as const }
+    expect(monthlyListAmount(1, params)).not.toBe(1)
   })
 
   it('no declara reseñas que no existen', () => {
-    expect(buildSoftwareApplication(courtCountListPricesCents()).aggregateRating).toBeUndefined()
+    expect(buildSoftwareApplication().aggregateRating).toBeUndefined()
   })
 })
 

@@ -42,6 +42,9 @@ describe('robots()', () => {
       expect(blocked(route), `falta la ruta de jugador ${route}`).toBe(true)
     }
     expect(blocked('/login?next=%2Fgrilla')).toBe(true)
+    expect(blocked('/super-admin')).toBe(true)
+    expect(blocked('/aceptar-terminos')).toBe(true)
+    expect(blocked('/entrega/abc123')).toBe(true)
     expect(blocked('/ingresar?redirect=%2Fmis-reservas')).toBe(true)
 
     // Las fichas viven en la raíz: un complejo cuyo slug EMPIEZA con una ruta

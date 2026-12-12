@@ -59,8 +59,8 @@ import {
   listMyFijos,
   removeGuest,
   revertGuestClaim,
-  RIVAL_CARD_TERMS_VERSION,
 } from '@/modules/rival/matchday.service'
+import { RIVAL_CARD_TERMS_VERSION } from '@/modules/rival/rival-terms'
 import type { CreateMatchdayInput } from '@/modules/rival/matchday.schema'
 import {
   acceptCardAndClaimAction,

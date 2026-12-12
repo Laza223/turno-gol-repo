@@ -169,7 +169,11 @@ export const rivalLinkAttempts = pgTable(
       .references(() => players.id),
     day: date('day', { mode: 'string' }).notNull(),
     count: integer('count').notNull().default(0),
-    foundPending: boolean('found_pending').notNull().default(false),
+    // Los turnos que mostró la última búsqueda contada (confirmar uno de esos no vuelve a contar).
+    foundBookings: uuid('found_bookings')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
   },
   (t) => [
     primaryKey({ columns: [t.playerId, t.day] }),

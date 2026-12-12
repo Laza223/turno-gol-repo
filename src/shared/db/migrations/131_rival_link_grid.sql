@@ -26,7 +26,7 @@
 --     rival_md_link_grid(text, uuid, text, boolean, boolean),
 --     rival_md_find_grid(uuid, timestamptz, uuid, text, boolean),
 --     rival_md_grid_search(uuid, uuid, timestamptz, integer, uuid, uuid, text, uuid, boolean, boolean),
---     rival_md_link_count(uuid, text, boolean, boolean),
+--     rival_md_link_count(uuid, text, boolean, uuid[]),
 --     rival_md_grid_candidates(uuid, timestamptz, integer, uuid, uuid),
 --     rival_md_name_matches(text[], text), rival_md_name_words(text);
 --   DROP TABLE rival_link_attempts;
@@ -43,16 +43,17 @@ ALTER TABLE rival_matchdays ADD CONSTRAINT rival_matchdays_link_source_check
   CHECK (booking_link_source IS NULL OR booking_link_source IN ('own', 'grid', 'fijo'));
 
 -- ─── Tope de búsquedas por nombre ───────────────────────────────────────────
--- Un conteo por persona y día ART, sin nombres ni turnos. Lo escribe solo
+-- Un conteo por persona y día ART, sin nombres. Lo escribe solo
 -- `rival_md_link_count` (desde las funciones de búsqueda); lo purga el wipe de
--- retención a los 30 días y la baja de cuenta. `found_pending` = la última
--- búsqueda contada encontró algo: deja confirmar ese vínculo aunque el conteo ya
--- haya llegado al tope ("buscar para mostrar y después vincular cuenta una vez").
+-- retención a los 30 días y la baja de cuenta. `found_bookings` = los turnos
+-- que mostró la última búsqueda contada: confirmar uno de ESOS no vuelve a
+-- contar, aunque el conteo ya haya llegado al tope ("buscar para mostrar y
+-- después vincular el mismo turno cuenta una vez"). Cualquier otro, sí.
 CREATE TABLE rival_link_attempts (
-  player_id     uuid    NOT NULL REFERENCES players(id),
-  day           date    NOT NULL,
-  count         integer NOT NULL DEFAULT 0,
-  found_pending boolean NOT NULL DEFAULT false,
+  player_id      uuid    NOT NULL REFERENCES players(id),
+  day            date    NOT NULL,
+  count          integer NOT NULL DEFAULT 0,
+  found_bookings uuid[]  NOT NULL DEFAULT '{}',
   PRIMARY KEY (player_id, day),
   CONSTRAINT rival_link_attempts_count_check CHECK (count >= 0)
 );
@@ -174,34 +175,53 @@ AS $$
 $$;
 
 -- ─── Tope de búsquedas por nombre ───────────────────────────────────────────
--- p_before = true: lockea la fila del día y corta con `rival_link_limit` si ya
--- llegó a 5 (salvo que sea la confirmación de un turno recién encontrado).
--- p_before = false: suma el intento. `p_found` dice si encontró algo.
-CREATE FUNCTION rival_md_link_count(p_actor uuid, p_phase text, p_commit boolean, p_found boolean)
+-- Fases (`p_ids` = los turnos que devolvió la búsqueda por nombre):
+--   'check' (antes de buscar): lockea la fila del día y corta con
+--     `rival_link_limit` en 5, salvo una confirmación (`p_commit`) con turnos
+--     mostrados pendientes: esa se decide en 'gate', ya con el resultado.
+--   'gate' (confirmación, después de buscar): en el tope, solo pasa si todo lo
+--     que encontró está entre los turnos mostrados.
+--   'miss' (no terminó en vínculo): la confirmación del mismo turno mostrado no
+--     vuelve a contar; cualquier otra búsqueda suma 1 y guarda lo que mostró.
+--   'hit' (terminó en vínculo): no suma y limpia lo mostrado.
+CREATE FUNCTION rival_md_link_count(p_actor uuid, p_phase text, p_commit boolean, p_ids uuid[])
 RETURNS void
 LANGUAGE plpgsql
 VOLATILE
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_day date := (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
-  a     rival_link_attempts;
+  v_day  date := (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
+  v_same boolean;
+  a      rival_link_attempts;
 BEGIN
   IF p_phase = 'check' THEN
     INSERT INTO rival_link_attempts (player_id, day) VALUES (p_actor, v_day)
       ON CONFLICT (player_id, day) DO NOTHING;
     SELECT * INTO a FROM rival_link_attempts
       WHERE player_id = p_actor AND day = v_day FOR UPDATE;
-    IF a.count >= 5 AND NOT (p_commit AND a.found_pending) THEN
+    IF a.count >= 5 AND NOT (p_commit AND cardinality(a.found_bookings) > 0) THEN
+      RAISE EXCEPTION 'rival_link_limit';
+    END IF;
+    RETURN;
+  END IF;
+
+  -- La fila ya quedó lockeada por 'check' en esta misma transacción.
+  SELECT * INTO a FROM rival_link_attempts WHERE player_id = p_actor AND day = v_day;
+  v_same := p_commit AND cardinality(COALESCE(p_ids, '{}')) > 0
+            AND p_ids <@ a.found_bookings;
+  IF p_phase = 'gate' THEN
+    IF a.count >= 5 AND NOT v_same THEN
       RAISE EXCEPTION 'rival_link_limit';
     END IF;
   ELSIF p_phase = 'miss' THEN
-    UPDATE rival_link_attempts
-      SET count = count + 1, found_pending = p_found
-      WHERE player_id = p_actor AND day = v_day;
+    IF NOT v_same THEN
+      UPDATE rival_link_attempts
+        SET count = count + 1, found_bookings = COALESCE(p_ids, '{}')
+        WHERE player_id = p_actor AND day = v_day;
+    END IF;
   ELSE
-    -- 'hit': terminó en vínculo. No suma; la búsqueda previa ya contó.
-    UPDATE rival_link_attempts SET found_pending = false
+    UPDATE rival_link_attempts SET found_bookings = '{}'
       WHERE player_id = p_actor AND day = v_day;
   END IF;
 END;
@@ -291,7 +311,7 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'rival_invalid_input';
   END IF;
-  PERFORM rival_md_link_count(p_actor, 'check', p_commit, false);
+  PERFORM rival_md_link_count(p_actor, 'check', p_commit, NULL);
 
   IF p_name IS NULL THEN
     SELECT rival_md_name_words(p.first_name || ' ' || COALESCE(p.last_name, '')) INTO v_words
@@ -343,6 +363,7 @@ DECLARE
   v_by_name boolean;
   v_rows    integer := 0;
   v_chain   boolean := false;
+  v_ids     uuid[] := '{}';
   r         record;
 BEGIN
   IF v_actor IS NULL THEN
@@ -387,6 +408,7 @@ BEGIN
                                        p_name, NULL, v_by_name, false)
   LOOP
     v_rows := v_rows + 1;
+    v_ids := v_ids || r.booking_id;
     v_chain := v_chain OR r.link_source = 'fijo';
     outcome := 'choose';
     court_id := r.court_id;
@@ -399,7 +421,7 @@ BEGIN
 
   -- El intento cuenta solo si corrió la búsqueda por nombre (la cadena no cuenta).
   IF v_by_name AND NOT v_chain THEN
-    PERFORM rival_md_link_count(v_actor, 'miss', false, v_rows > 0);
+    PERFORM rival_md_link_count(v_actor, 'miss', false, v_ids);
   END IF;
 
   IF v_rows = 0 THEN
@@ -446,6 +468,7 @@ DECLARE
   v_found   record;
   v_rows    integer := 0;
   v_named   boolean;
+  v_ids     uuid[] := '{}';
   v_courts  uuid[] := '{}';
   v_names   text[] := '{}';
   v_formats integer[] := '{}';
@@ -497,6 +520,7 @@ BEGIN
   LOOP
     v_rows := v_rows + 1;
     v_found := r;
+    v_ids := v_ids || r.booking_id;
     v_courts := v_courts || r.court_id;
     v_names := v_names || r.court_name;
     v_formats := v_formats || r.format;
@@ -504,6 +528,10 @@ BEGIN
   END LOOP;
   -- ¿Corrió la búsqueda por nombre? (la cadena del Fijo no cuenta intentos)
   v_named := v_by_name AND NOT ('fijo' = ANY (v_sources));
+  -- En el tope, confirmar solo pasa para un turno que ya se mostró.
+  IF v_named AND p_commit THEN
+    PERFORM rival_md_link_count(v_actor, 'gate', true, v_ids);
+  END IF;
 
   IF p_commit AND v_rows = 1 THEN
     BEGIN
@@ -523,13 +551,13 @@ BEGIN
       -- panel lo borró mientras tanto: para afuera es "no lo encontramos".
       WHEN unique_violation OR foreign_key_violation THEN
         IF v_named THEN
-          PERFORM rival_md_link_count(v_actor, 'miss', p_commit, false);
+          PERFORM rival_md_link_count(v_actor, 'miss', p_commit, v_ids);
         END IF;
         RETURN QUERY SELECT 'not_found'::text, NULL::uuid, NULL::text, NULL::integer, NULL::text, v_by_name;
         RETURN;
     END;
     IF v_named THEN
-      PERFORM rival_md_link_count(v_actor, 'hit', p_commit, true);
+      PERFORM rival_md_link_count(v_actor, 'hit', p_commit, v_ids);
     END IF;
     RETURN QUERY SELECT 'linked'::text, v_found.court_id, v_found.court_name, v_found.format,
                         v_found.link_source, v_by_name;
@@ -537,7 +565,7 @@ BEGIN
   END IF;
 
   IF v_named THEN
-    PERFORM rival_md_link_count(v_actor, 'miss', p_commit, v_rows > 0);
+    PERFORM rival_md_link_count(v_actor, 'miss', p_commit, v_ids);
   END IF;
   IF v_rows = 0 THEN
     RETURN QUERY SELECT 'not_found'::text, NULL::uuid, NULL::text, NULL::integer, NULL::text, v_by_name;
@@ -726,7 +754,7 @@ BEGIN
     'rival_md_name_words(text)',
     'rival_md_name_matches(text[], text)',
     'rival_md_grid_candidates(uuid, timestamptz, integer, uuid, uuid)',
-    'rival_md_link_count(uuid, text, boolean, boolean)',
+    'rival_md_link_count(uuid, text, boolean, uuid[])',
     'rival_md_grid_search(uuid, uuid, timestamptz, integer, uuid, uuid, text, uuid, boolean, boolean)',
     'rival_md_find_grid(uuid, timestamptz, uuid, text, boolean)',
     'rival_md_link_grid(text, uuid, text, boolean, boolean)',

@@ -706,7 +706,7 @@ describe('tope de búsquedas por nombre (rival_link_attempts)', () => {
     expect(r!.count).toBe(5)
   })
 
-  it('ese margen es uno solo y no está atado al turno: si la búsqueda que lo usa no vincula, corta', async () => {
+  it('en el tope, confirmar pasa solo para el turno ya mostrado: otro nombre corta', async () => {
     const actor = await named('Pablo', 'Sosa')
     const starts = artSlot(27)
     await gridBooking({ court: await court(), startsAt: starts, guestName: 'Pablo Sosa' })
@@ -715,15 +715,36 @@ describe('tope de búsquedas por nombre (rival_link_attempts)', () => {
       await link(actor, m.code, { name: `Nadie${i}`, commit: false })
     }
     expect(outcomes(await link(actor, m.code, { commit: false }))).toEqual(['choose'])
-    // El margen deja UNA búsqueda más con commit, aunque sea con otro nombre (tope 5 + 1)…
-    expect(outcomes(await link(actor, m.code, { name: 'Nadie9' }))).toEqual(['not_found'])
-    // …y como no vinculó, se gastó: ni otra búsqueda ni confirmar el turno de antes.
-    await rejectsRival('rival_link_limit', link(actor, m.code, { name: 'Nadie8' }))
-    await rejectsRival('rival_link_limit', link(actor, m.code))
-    const [r] = await adminSql()<Array<{ count: number; found_pending: boolean }>>`
-      SELECT count, found_pending FROM rival_link_attempts WHERE player_id = ${actor}
+    // Confirmar con otro nombre ya no es "el mismo turno": corta, y no suma.
+    await rejectsRival('rival_link_limit', link(actor, m.code, { name: 'Nadie9' }))
+    // El turno mostrado, sí.
+    expect(outcomes(await link(actor, m.code))).toEqual(['linked'])
+    const [r] = await adminSql()<Array<{ count: number; found_bookings: string[] }>>`
+      SELECT count, found_bookings FROM rival_link_attempts WHERE player_id = ${actor}
     `
-    expect(r).toMatchObject({ count: 6, found_pending: false })
+    expect(r).toMatchObject({ count: 5, found_bookings: [] })
+  })
+
+  it('buscar en Armar y vincular ese turno al crear cuentan una sola vez', async () => {
+    const actor = await named('Ramiro', 'Quiroga')
+    const starts = artSlot(28)
+    const c = await court()
+    await gridBooking({ court: c, startsAt: starts, guestName: 'Ramiro Quiroga' })
+    // Armar: la tarjeta "Encontramos tu turno" (cuenta 1).
+    expect(outcomes(await find(actor, { startsAt: starts }))).toEqual(['choose'])
+    // Crear + vincular la cancha mostrada, en la misma transacción (como createMatchday).
+    const linked = await withPlayerContext(actor, async (tx) => {
+      const [md] = (await tx.execute(drizzleSql`SELECT * FROM rival_md_create(
+        ${tenantId}::uuid, 'casual', NULL::uuid, NULL::uuid,
+        ${starts.toISOString()}::timestamptz, 5, 10, 'field')`)) as unknown as Row[]
+      return (await tx.execute(drizzleSql`SELECT * FROM rival_md_link_grid(
+        ${String(md!.invite_code)}, ${c}::uuid, NULL::text, true, true)`)) as unknown as Row[]
+    })
+    expect(outcomes(linked)).toEqual(['linked'])
+    const [r] = await adminSql()<Array<{ count: number }>>`
+      SELECT count FROM rival_link_attempts WHERE player_id = ${actor}
+    `
+    expect(r!.count).toBe(1)
   })
 
   it('la app no lee ni escribe la tabla de intentos', async () => {
@@ -736,7 +757,7 @@ describe('tope de búsquedas por nombre (rival_link_attempts)', () => {
     expect(pgCode(e2)).toBe('42501')
     // Ni los helpers internos.
     const e3 = await caught(
-      q(actor, drizzleSql`SELECT rival_md_link_count(${actor}::uuid, 'miss', false, false)`),
+      q(actor, drizzleSql`SELECT rival_md_link_count(${actor}::uuid, 'miss', false, NULL::uuid[])`),
     )
     expect(pgCode(e3)).toBe('42501')
   })

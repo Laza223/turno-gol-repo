@@ -33,7 +33,8 @@ Cada tarea técnica se cierra con evidencia: el comando y su salida, o la medici
 - Hechas: 1.1 (con huecos: Copilot y parte de Perplexity piden sesión), 1.2, y 1.3 con Lighthouse local porque la cuota gratis de PageSpeed estaba agotada. Resultado en [`medicion/`](medicion/).
 - En un PR esperando el OK de Lazar: 1.5, 1.6, 1.7, 1.10, 1.11 y el título de 1.12.
 - Ya estaba resuelta: 1.8. Lo privado ya estaba bloqueado en robots.txt y `/para-complejos/armar` ya tenía `noindex`; un `noindex` detrás de un bloqueo de robots no lo lee nadie.
-- Pendientes: 1.4, 1.9, el enlace a `/precios` desde la home (1.12), 1.13, 1.14, 1.15 y 1.16.
+- Pendientes: 1.4, 1.9, el enlace a `/precios` desde la home (1.12), 1.13, 1.14 y 1.15.
+- 1.16 cumplida sin cambios en la web: la medición de Google da 100 en las tres páginas. Los 11 s eran de la PC donde se midió ([detalle](medicion/2026-12-12-velocidad-celular.md)).
 
 ## Fase 2 — Expansión (11/01 → 07/03/2027)
 

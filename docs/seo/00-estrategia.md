@@ -42,7 +42,7 @@ Siguen vigentes del plan anterior y no se duplican acá: [`05-autoridad-externa.
 | Clientes | No se publica nada | Se puede publicar **un caso con nombre, con permiso escrito** | Decisión del 11/12 |
 | Recordatorios al jugador, torneos | Se nombraban como futuro | No se nombran | `CLAUDE.md`, vetos |
 
-Todo lo demás de las decisiones D1 a D14 del plan anterior se conserva: home híbrida, comparativas con nombre y datos con fuente, el nombre de Lazar no aparece, Axxen no se menciona, repo público, presupuesto $0, la seña como opcional y nunca de titular.
+Todo lo demás de las decisiones D1 a D14 del plan anterior se conserva: home híbrida, comparativas con nombre y datos con fuente, el nombre de Lazar no aparece, la agencia no se menciona, repo público, presupuesto $0, la seña como opcional y nunca de titular.
 
 ## 3. La frase
 

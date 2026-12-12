@@ -564,3 +564,93 @@ describe('data-retention-cleanup — RIVAL', () => {
     ).toHaveLength(1)
   }, 60_000)
 })
+
+describe('data-retention-cleanup — RIVAL Fase 1', () => {
+  type Seeded = { matchdayId: string; fijoId: string }
+  // Un Fijo por hora: el mismo creador no puede tener dos activos en el mismo día y hora.
+  let fijoSeq = 0
+
+  /** Partido de un Fijo con un invitado con nombre, por el pool admin (tablas deny-all). */
+  async function seedMatchday(
+    tenantId: string,
+    playerId: string,
+    startsAtSql: string,
+    opts: { memberLeft?: boolean } = {},
+  ): Promise<Seeded> {
+    const sql = getSql()
+    const [f] = await sql<{ id: string }[]>`
+      INSERT INTO rival_fijos (tenant_id, created_by_player_id, name, weekday, local_time)
+      VALUES (${tenantId}, ${playerId}, 'Jueves · Complejo', 4, ${`${String(10 + fijoSeq++)}:00`})
+      RETURNING id
+    `
+    await sql`
+      INSERT INTO rival_fijo_members (fijo_id, player_id, role, left_at)
+      VALUES (${f!.id}, ${playerId}, 'admin', ${opts.memberLeft ? sql`NOW()` : null})
+    `
+    const [m] = await sql<{ id: string }[]>`
+      INSERT INTO rival_matchdays (
+        invite_code, tenant_id, creator_player_id, kind, fijo_id, starts_at, format, max_starters,
+        entry_seq
+      )
+      VALUES (
+        rival_md_generate_code(), ${tenantId}, ${playerId}, 'fijo', ${f!.id},
+        ${sql.unsafe(startsAtSql)}, 5, 10, 1
+      )
+      RETURNING id
+    `
+    await sql`
+      INSERT INTO rival_matchday_entries (
+        matchday_id, origin, added_by_player_id, guest_name, guest_relation, role, status, queue_seq
+      )
+      VALUES (${m!.id}, 'guest', ${playerId}, 'Rahul', 'friend', 'field', 'starter', 1)
+    `
+    return { matchdayId: m!.id, fijoId: f!.id }
+  }
+
+  it('anula el nombre del invitado a los 30 días del partido, y no antes', async () => {
+    const sql = getSql()
+    const tenant = await createTestTenant(sql)
+    const player = await createTestPlayer(sql)
+    const old = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '31 days'")
+    const recent = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '29 days'")
+
+    await runDataRetentionCleanup()
+
+    const names = await sql<{ matchday_id: string; guest_name: string | null }[]>`
+      SELECT matchday_id, guest_name FROM rival_matchday_entries
+      WHERE matchday_id IN (${old.matchdayId}, ${recent.matchdayId})
+    `
+    expect(names.find((n) => n.matchday_id === old.matchdayId)?.guest_name).toBeNull()
+    expect(names.find((n) => n.matchday_id === recent.matchdayId)?.guest_name).toBe('Rahul')
+  }, 60_000)
+
+  it('borra el partido a los 12 meses (y sus entradas) y el Fijo que quedó sin miembros', async () => {
+    const sql = getSql()
+    const tenant = await createTestTenant(sql)
+    const player = await createTestPlayer(sql)
+    const old = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '13 months'", {
+      memberLeft: true,
+    })
+    const alive = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '13 months'")
+    const recent = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '2 months'", {
+      memberLeft: true,
+    })
+
+    await runDataRetentionCleanup()
+
+    const left = await sql<{ id: string }[]>`
+      SELECT id FROM rival_matchdays
+      WHERE id IN (${old.matchdayId}, ${alive.matchdayId}, ${recent.matchdayId})
+    `
+    expect(left.map((r) => r.id)).toEqual([recent.matchdayId])
+    expect(
+      await sql`SELECT 1 FROM rival_matchday_entries WHERE matchday_id = ${old.matchdayId}`,
+    ).toHaveLength(0)
+    const fijos = await sql<{ id: string }[]>`
+      SELECT id FROM rival_fijos WHERE id IN (${old.fijoId}, ${alive.fijoId}, ${recent.fijoId})
+    `
+    // Sin miembros activos y sin partidos: se va. Con un miembro activo, o con un partido que
+    // todavía lo referencia (aunque no tenga miembros), queda.
+    expect(fijos.map((f) => f.id).sort()).toEqual([alive.fijoId, recent.fijoId].sort())
+  }, 60_000)
+})

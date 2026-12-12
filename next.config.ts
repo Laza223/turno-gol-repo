@@ -4,6 +4,12 @@ import type { NextConfig } from 'next'
 
 const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })
 
+/**
+ * Código del partido nuevo de RIVAL (Fase 1): 12 símbolos de `REFERRAL_CODE_ALPHABET`. Copiado a
+ * mano (la config no importa del dominio); tests/unit/rival-cancha-rewrite.test.ts lo lee y lo compara.
+ */
+const RIVAL_MATCHDAY_CODE_PATTERN = '[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{12}'
+
 // 'unsafe-eval' is required by Next.js dev mode (webpack eval source maps) for
 // client hydration of interactive components. Production builds do NOT use
 // eval, so we keep CSP strict in prod and relax it only in dev.
@@ -117,6 +123,22 @@ const nextConfig: NextConfig = {
   // `/:slug/disponibilidad` (la vista semanal) se sacó con el rediseño de la ficha: los días y
   // las horas viven ahora en `/:slug`. Next pasa la query sola, así que `?date=` llega a la
   // ficha. Es la única ruta `disponibilidad` del árbol: el patrón no captura nada del panel.
+  // RIVAL Fase 1: el link del partido nuevo (12 símbolos del alfabeto de los referidos) se sirve
+  // desde `/rival/cancha/[code]`, una ruta aparte, para que la fuente y el CSS de Dark Stadium no
+  // entren a la página de v1 (10 símbolos). La URL del navegador no cambia. `beforeFiles`: gana
+  // sobre `/rival/p/[code]`. Lo cubre tests/unit/rival-cancha-rewrite.test.ts.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: `/rival/p/:code(${RIVAL_MATCHDAY_CODE_PATTERN})`,
+          destination: '/rival/cancha/:code',
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    }
+  },
   async redirects() {
     return [
       { source: '/privacy', destination: '/privacidad', permanent: true },

@@ -209,6 +209,12 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
         )
     `)
     await tx.execute(sql`DELETE FROM rival_alert_subscriptions WHERE player_id = ${playerId}`)
+    // RIVAL Fase 1 (migr. 130): lo resuelve la base, con el candado de baja EXCLUSIVO que ya
+    // tomamos arriba (las escrituras de `rival_md_*` toman el compartido). Lo baja de todo partido
+    // con sus invitados sin reclamar (sube el banco), cancela los abiertos que creó, cierra sus
+    // membresías de Fijos (el admin pasa al miembro más antiguo) y borra su apodo. Va antes del
+    // UPDATE de `players`. Los ascensos de acá no mandan mail: la función no devuelve a quién subió.
+    await tx.execute(sql`SELECT rival_md_release_player(${playerId}::uuid)`)
     // Sus dispositivos dejan de recibir recordatorios (migr. 114).
     await tx.execute(sql`DELETE FROM player_push_subscriptions WHERE player_id = ${playerId}`)
 

@@ -1,4 +1,5 @@
 import { isFeatureEnabled } from '@/shared/feature-flags'
+import { parseAllowlist } from '@/shared/security/email-allowlist'
 
 /** Clave del flag en `feature_flags`; la fila global se siembra en `false` (migr. 099). */
 const RIVAL_FLAG = 'rival'
@@ -14,4 +15,32 @@ const RIVAL_FLAG = 'rival'
  */
 export function isRivalEnabled(): Promise<boolean> {
   return isFeatureEnabled(RIVAL_FLAG)
+}
+
+/**
+ * RIVAL Fase 1 (partido del grupo, migr. 130): emails que pueden armar cualquier partido nuevo
+ * (`RIVAL_V2_ALLOWLIST`). Se lee en cada llamada: cambiarla pide redeploy, no reinicio de proceso.
+ */
+function matchdayAllowlist(): string[] {
+  return parseAllowlist(process.env.RIVAL_V2_ALLOWLIST)
+}
+
+/**
+ * ¿Está prendido el modelo nuevo? Exige el flag global `rival` Y la lista con al menos un email.
+ * Lista vacía = todo lo nuevo apagado (sin Armar, links de 12 símbolos "no disponible", acciones
+ * rechazadas): es el interruptor de emergencia (decisión 2026-12-11 §2).
+ */
+export async function isMatchdayEnabled(): Promise<boolean> {
+  if (matchdayAllowlist().length === 0) return false
+  return isRivalEnabled()
+}
+
+/**
+ * ¿Puede armar cualquier partido (suelto, Fijo nuevo o Fijo propio)? Solo quien está en la lista.
+ * Un miembro activo de un Fijo que no está en la lista arma solo fechas de ese Fijo: eso lo decide
+ * el service con `rival_fijos_mine()`.
+ */
+export function canCreateAnyMatchday(email: string | null | undefined): boolean {
+  if (!email) return false
+  return matchdayAllowlist().includes(email.trim().toLowerCase())
 }

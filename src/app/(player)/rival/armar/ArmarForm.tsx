@@ -1,0 +1,231 @@
+'use client'
+
+import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
+import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
+import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
+import { maxStartersRange, type CreatorRole } from '@/modules/rival/matchday.schema'
+import type { ArmarOptions } from '@/modules/rival/matchday.types'
+import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { rivalHourOptions } from '@/modules/rival/rival-hours'
+import { addDays } from '@/shared/dates/art'
+import type { AcceptCardAction, CreateMatchdayAction } from '../matchday-actions'
+import { NicknameSheet } from '../stadium/NicknameSheet'
+import { BookingPill, KindPicker, ManualSlotFields, QuickSettings } from './ArmarSections'
+
+/** Los días de `today` a `lastDay`, ambos incluidos. */
+function daysBetween(today: string, lastDay: string): string[] {
+  const out: string[] = []
+  for (let d = today; d <= lastDay && out.length < 31; d = addDays(d, 1)) out.push(d)
+  return out
+}
+
+/**
+ * Armar partido (maqueta 3). Con `?reserva=` propia, complejo, cancha, día, hora y formato salen de
+ * la reserva (y se preelige el Fijo de ese día). Sin reserva, se eligen a mano y queda el aviso
+ * ámbar: sirve para juntar los "Voy", el turno se reserva con el complejo. Quien no está en la
+ * lista de emails solo arma fechas de sus Fijos.
+ *
+ * `onSubmit` y no `<form action>`: React 19 resetea el form al terminar la action y la pantalla
+ * volvería a los valores de montaje si hay un error.
+ */
+export function ArmarForm({
+  options,
+  today,
+  nowTime,
+  lastDay,
+  createAction,
+  acceptCardAction,
+}: {
+  options: ArmarOptions
+  /** Hoy y la hora en ART, del servidor (evita que la hidratación difiera). */
+  today: string
+  nowTime: string
+  /** Último día que se puede armar (la misma ventana que v1). */
+  lastDay: string
+  createAction: CreateMatchdayAction
+  acceptCardAction: AcceptCardAction
+}) {
+  const ids = useId()
+  const { booking, canCreateAny, fijos } = options
+
+  // Con reserva, solo los Fijos de ese complejo, día y hora.
+  const usableFijos = useMemo(
+    () =>
+      booking
+        ? fijos.filter((f) => f.tenantId === booking.tenantId && isFijoSlot(f, booking.startsAt))
+        : fijos,
+    [booking, fijos],
+  )
+  const [kind, setKind] = useState<'casual' | 'fijo'>(
+    !canCreateAny || (booking && usableFijos.length > 0) ? 'fijo' : 'casual',
+  )
+  const [fijoId, setFijoId] = useState<string>(usableFijos[0]?.id ?? (canCreateAny ? 'new' : ''))
+  const fijo = kind === 'fijo' ? (usableFijos.find((f) => f.id === fijoId) ?? null) : null
+
+  const [tenantId, setTenantId] = useState(options.tenants[0]?.id ?? '')
+  const days = useMemo(() => daysBetween(today, lastDay), [today, lastDay])
+  // Hoy solo si la hora del Fijo todavía no pasó (si no, la base lo rechaza como vencido).
+  const fijoDays = fijo
+    ? days.filter(
+        (d) => isoWeekdayOf(d) === fijo.weekday && (d !== today || fijo.localTime > nowTime),
+      )
+    : days
+  const [date, setDate] = useState(today)
+  const [time, setTime] = useState('')
+  const [format, setFormat] = useState<number>(booking?.format ?? 5)
+  const [maxStarters, setMaxStarters] = useState((booking?.format ?? 5) * 2)
+  const [role, setRole] = useState<CreatorRole>('field')
+  const [error, setError] = useState<string | null>(null)
+  const [nicknameOpen, setNicknameOpen] = useState(false)
+  const [pending, startCreate] = useTransition()
+
+  // Lo que se manda: con reserva, solo ella; con Fijo existente, su complejo y su hora.
+  const effTenantId = fijo ? fijo.tenantId : tenantId
+  const effDate = fijo && !fijoDays.includes(date) ? (fijoDays[0] ?? '') : date
+  const tenant = options.tenants.find((t) => t.id === effTenantId) ?? null
+  const hours = rivalHourOptions({ date: effDate, today, nowTime, schedule: tenant })
+  const effTime = fijo ? fijo.localTime : hours.all.includes(time) ? time : (hours.all[0] ?? '')
+  const range = maxStartersRange(booking?.format ?? format)
+
+  function changeFormat(next: number) {
+    setFormat(next)
+    setMaxStarters(next * 2)
+  }
+
+  function formData(): FormData {
+    const fd = new FormData()
+    fd.set('kind', kind)
+    if (kind === 'fijo') fd.set('fijoId', fijoId)
+    fd.set('maxStarters', String(maxStarters))
+    fd.set('creatorRole', role)
+    if (booking) {
+      fd.set('bookingId', booking.id)
+    } else {
+      fd.set('tenantId', effTenantId)
+      fd.set('date', effDate)
+      fd.set('time', effTime)
+      fd.set('format', String(format))
+    }
+    return fd
+  }
+
+  /** `null` = salió (la action redirige a La cancha). */
+  async function send(): Promise<{ error: string; welcome?: boolean } | null> {
+    const res = await createAction({ success: true }, formData())
+    if (res.success) return null
+    return { error: res.error, welcome: 'code' in res && res.code === 'welcome_required' }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    startCreate(async () => {
+      try {
+        const res = await send()
+        if (!res) return
+        startTransition(() => {
+          if (res.welcome) setNicknameOpen(true)
+          else setError(res.error)
+        })
+      } catch (err) {
+        unstable_rethrow(err)
+        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
+      }
+    })
+  }
+
+  /** La hoja de apodo: acepta la carta y vuelve a mandar el armado. */
+  async function acceptAndCreate(nickname: string): Promise<{ error: string } | null> {
+    const accepted = await acceptCardAction(nickname)
+    if (!accepted.success) return { error: accepted.error }
+    const res = await send()
+    if (!res) return null
+    if (res.welcome) return { error: res.error }
+    setNicknameOpen(false)
+    setError(res.error)
+    return null
+  }
+
+  const noFijoChoice = kind === 'fijo' && !fijo && fijoId !== 'new'
+
+  return (
+    <main className="rs-screen">
+      <header className="rs-top">
+        <div className="flex items-center gap-2">
+          <Link href="/rival" className="rs-ghost" aria-label="Volver a RIVAL">
+            <span aria-hidden="true">←</span>
+          </Link>
+          <h1 className="rs-brand">Armar partido</h1>
+        </div>
+      </header>
+
+      <form onSubmit={submit} noValidate aria-describedby={error ? `${ids}-error` : undefined}>
+        {booking ? <BookingPill booking={booking} /> : null}
+
+        <KindPicker
+          name={`${ids}-kind`}
+          canCreateAny={canCreateAny}
+          kind={kind}
+          onKind={setKind}
+          fijos={usableFijos}
+          fijoId={fijoId}
+          onFijo={setFijoId}
+        />
+
+        {!booking ? (
+          <ManualSlotFields
+            ids={ids}
+            fijo={fijo}
+            tenants={options.tenants}
+            tenantId={effTenantId}
+            onTenant={setTenantId}
+            days={fijoDays}
+            today={today}
+            date={effDate}
+            onDate={setDate}
+            hours={hours.all}
+            time={effTime}
+            onTime={setTime}
+            format={format}
+            onFormat={changeFormat}
+          />
+        ) : null}
+
+        <QuickSettings
+          ids={ids}
+          maxStarters={maxStarters}
+          range={range}
+          onMaxStarters={setMaxStarters}
+          role={role}
+          onRole={setRole}
+        />
+
+        {error ? (
+          <p id={`${ids}-error`} role="alert" className="rs-error">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="rs-dock">
+          <button
+            type="submit"
+            className="rs-cta"
+            disabled={pending || noFijoChoice || (!booking && !fijo && !effTime)}
+            aria-busy={pending}
+          >
+            {pending ? 'Armando…' : 'Crear partido y pasar el link'}
+          </button>
+        </div>
+      </form>
+
+      <NicknameSheet
+        open={nicknameOpen}
+        onOpenChange={setNicknameOpen}
+        defaultNickname={options.nicknameDefault}
+        submitLabel="Listo, crear partido"
+        onSubmit={acceptAndCreate}
+      />
+    </main>
+  )
+}

@@ -1,0 +1,70 @@
+// RIVAL Fase 1: los textos que se pasan al grupo de WhatsApp (blueprint 1B, plantillas 1 y 3, y
+// la hoja "Subió X del banco"). Puros y SIN precios: el día y la hora salen del reloj ART.
+import { capitalizeFirst } from '@/lib/format'
+import { artDateOf } from '@/shared/time/art-date'
+import { artTimeOf, weekdayOf } from './rival-display'
+import type { MatchdayBookingState } from './matchday.types'
+
+export type ShareMatchday = {
+  startsAt: Date
+  tenantName: string
+  courtName: string | null
+  format: number
+  fijoName: string | null
+  bookingState: MatchdayBookingState
+  startersCount: number
+  maxStarters: number
+}
+
+/** "Martes 21:00". */
+function whenOf(startsAt: Date): string {
+  return `${capitalizeFirst(weekdayOf(artDateOf(startsAt)))} ${artTimeOf(startsAt)}`
+}
+
+/** "15/12". */
+function dayMonthOf(startsAt: Date): string {
+  const [, month, day] = artDateOf(startsAt).split('-')
+  return `${day}/${month}`
+}
+
+/**
+ * Mensaje para convocar al grupo. Con turno reservado (plantilla 1): complejo, cancha y cuántos
+ * van. Sin turno (plantilla 3): sirve para juntar los "Voy", sin prometer cancha.
+ */
+export function buildMatchdayInviteMessage(m: ShareMatchday, url: string): string {
+  const when = whenOf(m.startsAt)
+  if (m.bookingState === 'verified') {
+    const title = m.fijoName ?? `${when} · ${m.tenantName}`
+    const where = m.courtName ? `${m.tenantName} · ${m.courtName}` : m.tenantName
+    return [
+      `⚽ *${title}*`,
+      `📍 ${where} (F${m.format})`,
+      `🗓️ ${capitalizeFirst(weekdayOf(artDateOf(m.startsAt)))} ${dayMonthOf(m.startsAt)} · ${artTimeOf(m.startsAt)}`,
+      `Ya estamos ${m.startersCount}/${m.maxStarters}. Confirmá con "Voy" acá:`,
+      url,
+    ].join('\n')
+  }
+  return [
+    `⚽ *Armando partido · ${when} (F${m.format})*`,
+    `📍 ${m.tenantName}`,
+    `Confirmá con "Voy" así cerramos cuántos somos:`,
+    url,
+  ].join('\n')
+}
+
+/** "Me bajé y subió X del banco": para avisar al grupo en un toque. */
+export function buildPromotedMessage(
+  m: Pick<ShareMatchday, 'startsAt' | 'tenantName' | 'startersCount' | 'maxStarters'>,
+  promoted: string[],
+  url: string,
+): string {
+  const who =
+    promoted.length === 1
+      ? `Subió ${promoted[0]} del banco.`
+      : `Subieron ${promoted.slice(0, -1).join(', ')} y ${promoted.at(-1)} del banco.`
+  return [
+    `Me bajé del partido del ${whenOf(m.startsAt)} en ${m.tenantName}. ${who}`,
+    `Estamos ${m.startersCount}/${m.maxStarters}.`,
+    url,
+  ].join('\n')
+}

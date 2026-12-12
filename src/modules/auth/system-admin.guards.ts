@@ -5,6 +5,7 @@ import type { SystemAdminUser } from '@/modules/auth/types'
 import { withSystemAdminContext } from '@/shared/db/client'
 import { systemAdmins } from '@/shared/db/schema'
 import { enforce } from '@/shared/rate-limit/apply'
+import { parseAllowlist } from '@/shared/security/email-allowlist'
 
 /**
  * Guards del panel SuperAdmin (spec: docs/superpowers/specs/2026-06-12-super-admin-design.md §3).
@@ -38,14 +39,6 @@ export type SystemAdminAuth = {
  * el error genérico y la UI lo muestra (mismo patrón que StaffActionAuth).
  */
 export type SystemAdminActionAuth = ({ ok: true } & SystemAdminAuth) | { ok: false; error: string }
-
-function parseAllowlist(raw: string | undefined): string[] {
-  if (!raw) return []
-  return raw
-    .split(',')
-    .map((email) => email.trim().toLowerCase())
-    .filter((email) => email.length > 0)
-}
 
 /**
  * Chequeos 2+3 del guard (fila DB activa + allowlist) para un systemAdminId ya

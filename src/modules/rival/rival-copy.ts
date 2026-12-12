@@ -38,6 +38,18 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_profile_required: 'Antes de sumarte, contanos tu posición y tu zona.',
   rival_name_required: 'Antes de seguir, completá tu nombre y apellido.',
   rival_capacity_mismatch: 'Para buscar rival, tu equipo tiene que ser del tamaño del formato.',
+  // RIVAL Fase 1 (La cancha).
+  rival_gk_full: 'Ya hay dos arqueros. Si querés, anotate de jugador.',
+  rival_booking_lost:
+    'El complejo canceló el turno de este partido, así que no se puede anotar nadie más.',
+  rival_booking_has_match: 'Ese turno ya tiene un partido armado. Abrilo desde tu reserva.',
+  rival_fijo_forbidden: 'Ese Fijo no es tuyo. Elegí uno de los tuyos o armá un partido suelto.',
+  rival_guest_host_required: 'Para anotar a alguien, primero anotate vos.',
+  rival_guest_limit: 'Ya anotaste a 3 personas en este partido.',
+  rival_guest_taken: 'Otra persona ya reclamó ese lugar.',
+  rival_already_in: 'Ya estás anotado en este partido.',
+  rival_invalid_input: 'Revisá los datos del partido y probá de nuevo.',
+  rival_conflict: 'Justo hubo varios cambios al mismo tiempo. Probá de nuevo.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

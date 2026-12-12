@@ -42,7 +42,7 @@ export function isBookingPath(next: string): boolean {
 
 // `/rival/p/<code>` (el partido por link) o `/rival/partido/<uuid>` (el partido del tablón), seguidos
 // de `?` o del fin: el código son 10 símbolos del alfabeto de los referidos (mismo que
-// `inviteCodeSchema`) y el id un uuid en minúscula (8-4-4-4-12), así que no pasan `/rival/pX`,
+// `inviteCodeSchema`; 12 en RIVAL Fase 1, `matchdayCodeSchema`) y el id un uuid en minúscula (8-4-4-4-12), así que no pasan `/rival/pX`,
 // `/rival/p/x/../../admin`, sufijos ni `\`, `?` o `#` antes del fin del path. `/x?a=/rival/p/y`
 // es el path `/x`.
 // El alfabeto es una copia de `REFERRAL_CODE_ALPHABET` (@/lib no importa del dominio): el test de
@@ -50,7 +50,7 @@ export function isBookingPath(next: string): boolean {
 const RIVAL_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const RIVAL_ID_PATTERN = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const RIVAL_PATH_RE = new RegExp(
-  `^/rival/(?:p/[${RIVAL_CODE_ALPHABET}]{10}|partido/${RIVAL_ID_PATTERN})(?:\\?|$)`,
+  `^/rival/(?:p/(?:[${RIVAL_CODE_ALPHABET}]{10}|[${RIVAL_CODE_ALPHABET}]{12})|partido/${RIVAL_ID_PATTERN})(?:\\?|$)`,
 )
 
 /**
@@ -63,7 +63,7 @@ export function isRivalPath(next: string): boolean {
 
 // Las pantallas de RIVAL sin id: la portada, el tablón, armar y Mis partidos. Mismo cuidado que los otros: `?` o
 // fin de path, sin sufijos ni barras.
-const RIVAL_HOME_RE = /^\/rival(?:\/tablon|\/nuevo|\/mis-partidos)?(?:\?|$)/
+const RIVAL_HOME_RE = /^\/rival(?:\/tablon|\/nuevo|\/armar|\/mis-partidos)?(?:\?|$)/
 
 /**
  * ¿`next` es cualquier pantalla de RIVAL a la que se vuelve DIRECTO tras entrar? Suma, a los partidos de

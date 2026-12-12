@@ -1,0 +1,456 @@
+'use client'
+
+import { unstable_rethrow, useRouter } from 'next/navigation'
+import { startTransition, useEffect, useRef, useState, useTransition } from 'react'
+import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
+import { buildPromotedMessage } from '@/modules/rival/matchday-share'
+import { MAX_GUESTS_PER_HOST, type MatchdayRole } from '@/modules/rival/matchday.schema'
+import type { MatchdayPublic, MatchdayRosterEntry } from '@/modules/rival/matchday.types'
+import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import type {
+  AcceptCardAndClaimAction,
+  AcceptCardAndJoinAction,
+  AddGuestAction,
+  CancelMatchdayAction,
+  ClaimGuestAction,
+  JoinMatchdayAction,
+  LeaveMatchdayAction,
+  RemoveGuestAction,
+  RevertGuestClaimAction,
+} from '../../../matchday-actions'
+import { NicknameSheet } from '../../../stadium/NicknameSheet'
+import { dropUrlParam } from '../../../p/[code]/drop-url-param'
+import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveWithGuestsSheet } from './GuestSheets'
+import { anonStarters } from './anon-starters'
+import { BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
+import { CancelSheet, PromotedSheet, ShareSheet } from './MatchdaySheets'
+import { Dock, type MatchdayEntryGates } from './MatchdayDock'
+import {
+  ClaimPrompt,
+  ManageBar,
+  MatchdayHead,
+  MatchdayStatusNote,
+  QuotaBar,
+} from './MatchdaySections'
+
+const AUTO_JOIN_PREFIX = 'tg-rival-md-auto-join:'
+const AUTO_CLAIM_PREFIX = 'tg-rival-md-auto-claim:'
+
+/** Lo que estaba por hacer cuando la base pidió el apodo. */
+type PendingCard = { kind: 'join'; role: MatchdayRole } | { kind: 'claim'; entryId: string }
+
+type Props = {
+  match: MatchdayPublic
+  /** Vacío sin sesión: sin sesión no hay personas. */
+  roster: MatchdayRosterEntry[]
+  signedIn: boolean
+  now: Date
+  shareUrl: string
+  /** El mensaje para el grupo, sin precios (`buildMatchdayInviteMessage`). */
+  inviteMessage: string
+  /** Recién armado (`?creado=1`): abre "¡Partido armado!". */
+  justCreated: boolean
+  /** Vuelta del login con "Voy" firmado: el rol que tocó. `null` = visita normal. */
+  autoJoinRole: MatchdayRole | null
+  /** Vuelta del login con "Reclamar mi lugar" firmado: abre la elección de invitado. */
+  autoClaim: boolean
+  /** Param del intento en la URL (`RIVAL_INTENT_PARAM`): se saca al entrar. */
+  intentParam: string
+  nicknameDefault: string
+  /** Solo sin sesión. */
+  entryGates: MatchdayEntryGates | null
+  joinAction: JoinMatchdayAction
+  acceptCardAndJoinAction: AcceptCardAndJoinAction
+  leaveAction: LeaveMatchdayAction
+  cancelAction: CancelMatchdayAction
+  addGuestAction: AddGuestAction
+  removeGuestAction: RemoveGuestAction
+  revertGuestClaimAction: RevertGuestClaimAction
+  claimGuestAction: ClaimGuestAction
+  acceptCardAndClaimAction: AcceptCardAndClaimAction
+}
+
+type Promoted = { names: string[]; quota: string; message: string }
+
+/**
+ * La cancha (maqueta 1): el partido del grupo por su link. Cabezal, cupo, Cancha/Lista, banco y el
+ * dock de abajo ("Voy · Jugador" / "Arquero", "✓ Vas" / "Me bajo"). Se refresca al volver a la
+ * pestaña y después de cada acción propia (las actions revalidan la ruta).
+ */
+export function MatchdayView(props: Props) {
+  const { match, roster, signedIn, now } = props
+  const code = match.code
+  const router = useRouter()
+  const [view, setView] = useState<PitchView>(() => defaultPitchView(match.format))
+  const [animateLights, setAnimateLights] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startAction] = useTransition()
+  const [pendingCard, setPendingCard] = useState<PendingCard | null>(null)
+  const [guestOpen, setGuestOpen] = useState(false)
+  const [claimOpen, setClaimOpen] = useState(false)
+  const [change, setChange] = useState<{
+    entry: MatchdayRosterEntry
+    kind: 'remove' | 'revert'
+  } | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [leaveOpen, setLeaveOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(props.justCreated)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [promoted, setPromoted] = useState<Promoted | null>(null)
+  const autoStarted = useRef(false)
+  const autoClaimStarted = useRef(false)
+
+  const full = match.startersCount >= match.maxStarters
+  const past = match.startsAt.getTime() <= now.getTime()
+  const open = match.status === 'open' && !past
+  const canJoin = open && match.bookingState !== 'lost'
+  const gkFull = match.goalkeepersCount >= 2
+  const missing = Math.max(0, match.maxStarters - match.startersCount)
+
+  // Volver a la pestaña (de WhatsApp, por ejemplo) trae el plantel al día.
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === 'visible') router.refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [router])
+
+  function join(role: MatchdayRole) {
+    setError(null)
+    startAction(async () => {
+      try {
+        const res = await props.joinAction(code, role)
+        if (res.success) {
+          if (res.completedQuota) startTransition(() => setAnimateLights(true))
+          return
+        }
+        const fail = res
+        startTransition(() => {
+          if ('code' in fail && fail.code === 'welcome_required') {
+            setPendingCard({ kind: 'join', role })
+          } else setError(fail.error)
+        })
+      } catch (err) {
+        unstable_rethrow(err)
+        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
+      }
+    })
+  }
+
+  // Vuelta del login: el intento sale de la URL y el "Voy" se manda UNA sola vez (ref contra
+  // StrictMode + sessionStorage por partido). Diferido: el router tiene que enterarse del cambio.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      dropUrlParam(props.intentParam)
+      dropUrlParam('creado')
+      if (!props.autoJoinRole || !signedIn || autoStarted.current) return
+      autoStarted.current = true
+      // Se marca aunque ya esté adentro: la cookie de Google sigue viva y, después de un "Me bajo",
+      // una recarga lo volvería a anotar sin que toque nada.
+      const key = `${AUTO_JOIN_PREFIX}${code}`
+      try {
+        if (window.sessionStorage.getItem(key) !== null) return
+        window.sessionStorage.setItem(key, '1')
+      } catch {
+        // Sin sessionStorage (modo privado): queda el guard del ref.
+      }
+      if (match.myStatus || !canJoin) return
+      join(props.autoJoinRole)
+    }, 0)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar: es la vuelta del login
+  }, [])
+
+  // Vuelta del login con "Reclamar mi lugar": abre la elección UNA vez (mismo guard que el Voy).
+  useEffect(() => {
+    if (!props.autoClaim || !signedIn || autoClaimStarted.current) return
+    autoClaimStarted.current = true
+    const key = `${AUTO_CLAIM_PREFIX}${code}`
+    try {
+      if (window.sessionStorage.getItem(key) !== null) return
+      window.sessionStorage.setItem(key, '1')
+    } catch {
+      // Sin sessionStorage: queda el guard del ref.
+    }
+    if (match.myStatus || !canJoin) return
+    setClaimOpen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar: es la vuelta del login
+  }, [])
+
+  /** Reclamar: si la base pide el apodo, cierra la elección y abre la hoja de apodo. */
+  async function claim(entryId: string): Promise<{ error: string } | null> {
+    const res = await props.claimGuestAction(code, entryId)
+    if (res.success) {
+      setClaimOpen(false)
+      return null
+    }
+    if ('code' in res && res.code === 'welcome_required') {
+      setClaimOpen(false)
+      setPendingCard({ kind: 'claim', entryId })
+      return null
+    }
+    if ('code' in res && res.code === 'taken') {
+      // Otro se quedó con ese lugar: la hoja se cierra y la vista (ya refrescada) lo muestra.
+      setClaimOpen(false)
+      setError(res.error)
+      return null
+    }
+    return { error: res.error }
+  }
+
+  function leave() {
+    setError(null)
+    startAction(async () => {
+      try {
+        const res = await props.leaveAction(code)
+        if (!res.success) {
+          const msg = res.error
+          startTransition(() => setError(msg))
+          return
+        }
+        if (res.promoted.length > 0) {
+          const counts = { startersCount: res.startersCount, maxStarters: res.maxStarters }
+          const next: Promoted = {
+            names: res.promoted,
+            quota: `${res.startersCount}/${res.maxStarters}`,
+            message: buildPromotedMessage({ ...match, ...counts }, res.promoted, props.shareUrl),
+          }
+          startTransition(() => setPromoted(next))
+        }
+      } catch (err) {
+        unstable_rethrow(err)
+        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
+      }
+    })
+  }
+
+  async function cancel(): Promise<{ error: string } | null> {
+    const res = await props.cancelAction(code)
+    if (!res.success) return { error: res.error }
+    setCancelOpen(false)
+    return null
+  }
+
+  async function addGuest(input: Parameters<AddGuestAction>[1]) {
+    const res = await props.addGuestAction(code, input)
+    if (!res.success && 'code' in res && res.code === 'gk_full') {
+      return { error: 'Ya hay dos arqueros. Anotalo de jugador.' }
+    }
+    if (!res.success)
+      return { error: res.error, ...('field' in res && res.field ? { field: res.field } : {}) }
+    setGuestOpen(false)
+    setNotice(
+      res.status === 'bench'
+        ? `${input.name.trim()} quedó en el banco. Si alguien se baja, sube solo.`
+        : null,
+    )
+    return null
+  }
+
+  async function confirmChange(): Promise<{ error: string } | null> {
+    if (!change) return null
+    const run = change.kind === 'remove' ? props.removeGuestAction : props.revertGuestClaimAction
+    const res = await run(code, change.entry.entryId)
+    if (!res.success) return { error: res.error }
+    setChange(null)
+    setNotice(promotedNotice(res.promoted))
+    return null
+  }
+
+  /** La hoja de apodo: acepta la carta y hace lo que estaba pendiente (Voy o reclamar). */
+  async function acceptCard(nickname: string): Promise<{ error: string } | null> {
+    if (pendingCard?.kind === 'claim') {
+      const res = await props.acceptCardAndClaimAction(code, pendingCard.entryId, nickname)
+      if (!res.success && 'code' in res && res.code === 'taken') {
+        setPendingCard(null)
+        setError(res.error)
+        return null
+      }
+      if (!res.success) return { error: res.error }
+      setPendingCard(null)
+      return null
+    }
+    const role = pendingCard?.role ?? 'field'
+    const res = await props.acceptCardAndJoinAction(code, role, nickname)
+    if (!res.success) return { error: res.error }
+    setPendingCard(null)
+    if (res.completedQuota) setAnimateLights(true)
+    return null
+  }
+
+  const me = roster.find((r) => r.isMe)
+  const myGuests = roster.filter((r) => r.isMyGuest).length
+  const canAddGuest = canJoin && match.myStatus !== null && myGuests < MAX_GUESTS_PER_HOST
+  const manageableGuests = roster.filter((r) => r.canRemove || r.canRevert)
+  // Los que salen conmigo si me bajo (`rival_md_leave`): mis invitados sin reclamar.
+  const leavingWithMe = roster.filter((r) => r.isMyGuest && !r.claimed).map((r) => r.displayName)
+  const claimable = roster.filter((r) => r.canClaim)
+  const canClaim = canJoin && match.myStatus === null
+
+  const starters = roster.filter((r) => r.status === 'starter')
+  const bench = roster.filter((r) => r.status === 'bench')
+  const pitchStarters = signedIn
+    ? starters
+    : anonStarters(match.startersCount, match.goalkeepersCount)
+
+  return (
+    <main className="rs-screen">
+      <MatchdayHead match={match} canShare={open} onShare={() => setShareOpen(true)} />
+
+      <MatchdayStatusNote match={match} past={past} />
+
+      <ManageBar
+        canAddGuest={canAddGuest}
+        canCancel={match.canManage && open}
+        onAddGuest={() => setGuestOpen(true)}
+        onCancel={() => setCancelOpen(true)}
+      />
+
+      <QuotaBar match={match} highlight={full && open} view={view} onView={setView} />
+
+      {view === 'pitch' ? (
+        <Pitch
+          starters={pitchStarters}
+          maxStarters={match.maxStarters}
+          lightsOn={full && match.status === 'open'}
+          animate={animateLights}
+        />
+      ) : (
+        <StartersList
+          starters={starters}
+          anonCount={signedIn ? null : match.startersCount}
+          missing={missing}
+        />
+      )}
+      <BenchCard bench={bench} anonCount={signedIn ? null : match.benchCount} />
+      {open ? (
+        <GuestsCard
+          guests={manageableGuests}
+          onRemove={(entry) => setChange({ entry, kind: 'remove' })}
+          onRevert={(entry) => setChange({ entry, kind: 'revert' })}
+        />
+      ) : null}
+      {canClaim ? (
+        <ClaimPrompt
+          signedIn={signedIn}
+          hasClaimable={claimable.length > 0}
+          gate={props.entryGates?.claim ?? null}
+          onClaim={() => setClaimOpen(true)}
+        />
+      ) : null}
+
+      {!signedIn && canJoin ? (
+        <p className="rs-note">Entrás con Google o con tu mail. Es la misma cuenta de TurnoGol.</p>
+      ) : null}
+
+      {error ? (
+        <div className="rs-dock-note">
+          <p role="alert" className="rs-error">
+            {error}
+          </p>
+        </div>
+      ) : null}
+      {/* Siempre montado: un lector de pantalla anuncia el cambio (quién subió, quién quedó en el banco). */}
+      <p className={notice ? 'rs-note' : 'sr-only'} role="status" data-rs-notice="">
+        {notice}
+      </p>
+
+      <Dock
+        match={match}
+        signedIn={signedIn}
+        canJoin={canJoin}
+        canLeave={open}
+        full={full}
+        gkFull={gkFull}
+        pending={pending}
+        entryGates={props.entryGates}
+        onJoin={join}
+        onLeave={() => (leavingWithMe.length > 0 ? setLeaveOpen(true) : leave())}
+      />
+
+      <ShareSheet
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        created={props.justCreated}
+        message={props.inviteMessage}
+        url={props.shareUrl}
+      />
+      <NicknameSheet
+        open={pendingCard !== null}
+        onOpenChange={(o) => {
+          if (!o) setPendingCard(null)
+        }}
+        defaultNickname={props.nicknameDefault}
+        submitLabel={cardSubmitLabel(pendingCard, full)}
+        onSubmit={acceptCard}
+      />
+      {canAddGuest ? (
+        <AddGuestSheet
+          open={guestOpen}
+          onOpenChange={setGuestOpen}
+          hostName={me?.displayName ?? 'vos'}
+          goalkeeperFull={!full && gkFull}
+          onSubmit={addGuest}
+        />
+      ) : null}
+      <LeaveWithGuestsSheet
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        guestNames={leavingWithMe}
+        onConfirm={leave}
+      />
+      {/* Se desmonta al cerrar: la próxima vez arranca de la lista, no del "¿Sos X?" viejo. */}
+      {signedIn && claimOpen ? (
+        <ClaimSheet
+          open={claimOpen}
+          onOpenChange={setClaimOpen}
+          guests={claimable}
+          onClaim={claim}
+        />
+      ) : null}
+      {change ? (
+        <GuestChangeSheet
+          open
+          onOpenChange={(o) => {
+            if (!o) setChange(null)
+          }}
+          entry={change.entry}
+          kind={change.kind}
+          onConfirm={confirmChange}
+        />
+      ) : null}
+      {promoted ? (
+        <PromotedSheet
+          open
+          onOpenChange={(o) => {
+            if (!o) setPromoted(null)
+          }}
+          promoted={promoted.names}
+          quota={promoted.quota}
+          message={promoted.message}
+        />
+      ) : null}
+      {match.canManage ? (
+        <CancelSheet
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          hasBooking={match.bookingState === 'verified'}
+          onConfirm={cancel}
+        />
+      ) : null}
+    </main>
+  )
+}
+
+function cardSubmitLabel(pending: PendingCard | null, full: boolean): string {
+  if (pending?.kind === 'claim') return 'Listo, reclamar mi lugar'
+  return full ? 'Listo, voy al banco' : 'Listo, voy'
+}
+
+/** El aviso de quién subió del banco al sacar o revertir un invitado. */
+function promotedNotice(up: string[]): string | null {
+  if (up.length === 0) return null
+  if (up.length === 1) return `Subió ${up[0]} del banco.`
+  return `Subieron ${up.slice(0, -1).join(', ')} y ${up.at(-1)} del banco.`
+}

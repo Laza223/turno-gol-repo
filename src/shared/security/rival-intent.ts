@@ -28,11 +28,19 @@ const HMAC_DOMAIN = 'rival-intent-v1'
 
 type Channel = 'email' | 'cookie'
 
-/** Lo que se va a sumar: el vínculo vale para ESTE partido y ningún otro. */
-export type RivalIntentFields = { code: string }
+/**
+ * Lo que se va a sumar: el vínculo vale para ESTE partido y ningún otro. `role` (opcional, RIVAL
+ * Fase 1): "Voy" como jugador o como arquero; va dentro del payload firmado. Un token sin `role`
+ * (los de v1, o uno emitido antes de este campo) sigue valiendo y cuenta como jugador.
+ */
+export type RivalIntentFields = { code: string; role?: RivalIntentRole; claim?: true }
+
+type RivalIntentRole = 'field' | 'goalkeeper'
 
 type RivalIntentFailure = 'invalid' | 'expired' | 'email_mismatch' | 'fields_mismatch'
-export type RivalIntentCheck = { ok: true } | { ok: false; reason: RivalIntentFailure }
+/** `claim`: tocó "Reclamar mi lugar" (invitado), no "Voy": al volver elige cuál es su ficha. */
+export type RivalIntentCheck =
+  { ok: true; role?: RivalIntentRole; claim?: true } | { ok: false; reason: RivalIntentFailure }
 
 const INVALID: RivalIntentCheck = { ok: false, reason: 'invalid' }
 
@@ -61,13 +69,20 @@ function issue(
   nowMs: number,
 ): string {
   const payload = Buffer.from(
-    JSON.stringify({ code: fields.code, exp: nowMs + ttlMs }),
+    JSON.stringify({
+      code: fields.code,
+      ...(fields.role ? { role: fields.role } : {}),
+      ...(fields.claim ? { claim: true } : {}),
+      exp: nowMs + ttlMs,
+    }),
     'utf8',
   ).toString('base64url')
   return `${payload}.${sign(channel, payload, email)}`
 }
 
-function parsePayload(raw: string): { code: string; exp: number } | null {
+type Payload = { code: string; exp: number; role?: RivalIntentRole; claim?: true }
+
+function parsePayload(raw: string): Payload | null {
   let parsed: unknown
   try {
     parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'))
@@ -75,9 +90,11 @@ function parsePayload(raw: string): { code: string; exp: number } | null {
     return null
   }
   if (typeof parsed !== 'object' || parsed === null) return null
-  const { code, exp } = parsed as Record<string, unknown>
+  const { code, exp, role, claim } = parsed as Record<string, unknown>
   if (typeof code !== 'string' || typeof exp !== 'number' || !Number.isFinite(exp)) return null
-  return { code, exp }
+  if (role !== undefined && role !== 'field' && role !== 'goalkeeper') return null
+  if (claim !== undefined && claim !== true) return null
+  return { code, exp, ...(role ? { role } : {}), ...(claim ? { claim: true } : {}) }
 }
 
 function check(
@@ -104,7 +121,12 @@ function check(
     }
 
     if (payload.exp <= nowMs) return { ok: false, reason: 'expired' }
-    return payload.code === expected.code ? { ok: true } : { ok: false, reason: 'fields_mismatch' }
+    if (payload.code !== expected.code) return { ok: false, reason: 'fields_mismatch' }
+    return {
+      ok: true,
+      ...(payload.role ? { role: payload.role } : {}),
+      ...(payload.claim ? { claim: true } : {}),
+    }
   } catch {
     return INVALID
   }

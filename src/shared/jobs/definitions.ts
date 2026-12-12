@@ -190,6 +190,8 @@ export type RivalMailJobData =
   | { type: 'accepted'; matchId: string; participantId: string }
   | { type: 'canceled'; matchId: string }
   | { type: 'alert_publish'; matchId: string }
+  // RIVAL Fase 1 (migr. 130): al que sube del banco a titular. `ref` = entryId.
+  | { type: 'md_promoted'; matchdayId: string; entryId: string }
 
 export const RIVAL_MAIL_SEND_OPTIONS = {
   retryLimit: 3,

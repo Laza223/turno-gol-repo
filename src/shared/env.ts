@@ -51,6 +51,10 @@ function makeSchema(isProd: boolean) {
     // Opcional en ambos modos: el guard es fail-closed (sin la var, nadie pasa
     // requireSystemAdmin) y su ausencia no debe romper el arranque de la app.
     SYSTEM_ADMIN_EMAILS: z.string().optional(),
+    // RIVAL Fase 1 (docs/decisions/2026-12-11-rival-fase1-sprint1.md): emails que pueden armar
+    // partidos del modelo nuevo (lista separada por comas). Opcional en ambos modos: sin la var o
+    // vacía, todo lo nuevo de RIVAL queda apagado (es el interruptor de emergencia).
+    RIVAL_V2_ALLOWLIST: z.string().optional(),
     R2_ACCOUNT_ID: isProd ? z.string().min(1) : z.string().min(1).optional(),
     R2_ACCESS_KEY_ID: isProd ? z.string().min(1) : z.string().min(1).optional(),
     R2_SECRET_ACCESS_KEY: isProd ? z.string().min(1) : z.string().min(1).optional(),

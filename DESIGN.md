@@ -393,6 +393,34 @@ Radios: píldora para botones, chips y barras; 18 a 24 px para piezas internas; 
 
 **El alta del complejo (`/register` y `/onboarding`).** Siempre oscura (`SIGNUP_FRAME_CLASS`), con la tarjeta `.signup-glass` sin halo verde. Un solo verde sólido por pantalla, el botón principal: los títulos de las preguntas van en blanco, el progreso en blanco apagado, y el degradé de texto (`SIGNUP_ACCENT_CLASS`) queda solo para "¡Tu complejo está online!". Lo elegido (formato, opción, Sí o No) usa una sola receta, `.signup-lit`: borde y tinte esmeralda, sin brillo; lo no elegido, borde que llega a 3:1 (`SIGNUP_IDLE_CLASS`). Listas en renglones con línea fina, no cajas adentro de la tarjeta. La ficha del complejo (`ComplexBuildCard`) va de una línea arriba de cada pregunta en el celular, entera a la derecha en la compu y completa en el final, con el link adentro. Decisión del dueño del 2026-12-09, con las maquetas en `.impeccable/mocks/2026-12-09-alta/`.
 
+### Dark Stadium (solo RIVAL Fase 1)
+
+Decisión: [`docs/decisions/2026-12-11-rival-fase1-sprint1.md`](docs/decisions/2026-12-11-rival-fase1-sprint1.md). Maquetas aprobadas: [`docs/rival/maquetas-fase1/`](docs/rival/maquetas-fase1/DECISIONES.md).
+
+**Alcance.** Solo las pantallas completas de RIVAL Fase 1: La cancha (`/rival/p/[code]` con código de 12 símbolos), Armar partido (`/rival/armar`) y sus hojas (apodo, "¡Partido armado!", "Subió X del banco", cancelar). Lo de RIVAL que va incrustado en otra pantalla (la reserva confirmada, la pestaña Rival de v1) sigue en vidrio. Siempre oscuro: no tiene versión clara.
+
+**Tokens.** Viven en `src/app/(player)/rival/stadium/stadium.css`, bajo la clase contenedora `.rival-stadium` (prefijo `--rs-*`). Fuera de esa clase no existen. Las hojas se dibujan en un portal: toman la misma clase con `useStadiumClass()`.
+
+| Token                         | Valor                | Uso                                              |
+| ----------------------------- | -------------------- | ------------------------------------------------ |
+| `--rs-base`                   | `#0a0c0b`            | Fondo de página                                  |
+| `--rs-surface`                | `#121614`            | Tarjetas, hojas, dock                            |
+| `--rs-elevated`               | `#1a201d`            | Botón secundario, etiqueta                       |
+| `--rs-text`                   | `#f3f5f4`            | Texto principal                                  |
+| `--rs-secondary`              | `#9aa39e`            | Texto secundario (también sobre `--rs-elevated`) |
+| `--rs-muted`                  | `#7d8782`            | Texto apagado: NO va sobre `--rs-elevated`       |
+| `--rs-pitch`                  | `#22e568`            | Acción principal, "Vas", cupo completo, foco     |
+| `--rs-bench`                  | `#f59e0b`            | El banco                                         |
+| `--rs-danger`                 | `#fca5a5`            | "Me bajo", "Cancelar partido", errores           |
+| `--rs-turf`, `--rs-turf-line` | `#0d2116`, `#12301f` | El césped de la cancha dibujada                  |
+| `--rs-amber-*`                | fondo, borde y texto | Aviso "Sin turno reservado"                      |
+
+**Tipografía.** Títulos, etiquetas y números grandes en Barlow Condensed (600, 700 y 800, en mayúsculas), cargada con `next/font` en `stadium-font.ts` y aplicada como clase solo en esas páginas: no entra al resto del sitio. El resto en Inter, que ya es global. Números con `tabular-nums`.
+
+**Reflectores.** Cuatro halos fríos desde las esquinas de la cancha cuando el cupo está completo. Animan (600 ms, solo opacidad) únicamente cuando el toque propio completó el cupo; si ya estaba completo al abrir, se ven quietos. Con `prefers-reduced-motion` no hay animación. Es una `@keyframes` y no una transición: el plantel nuevo puede llegar en el mismo render que el resultado del "Voy".
+
+**Piezas.** Dock fijo abajo (arriba de la barra del portal, `--portal-tabbar-space`) con el botón principal de 52 px. Fichas de 44 px (34 px desde 15 lugares, cancha densa). F8 a F11 abren en Lista. Campos de 16 px (iOS hace zoom con menos). WhatsApp siempre como link directo armado en el render, nunca `window.open` después de un await.
+
 ### Status
 
 - **Cobrado** (`success`: hsl(142 72% 29%) = green-700 · `success-dark`: hsl(142 70% 45%)): confirmado, jugado, cobrado, ingreso.

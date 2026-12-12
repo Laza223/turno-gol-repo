@@ -85,6 +85,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       audit_logs: '24 months',
       rival_matches:
         '12 months after the match; saved WhatsApp deleted when it starts or is canceled',
+      // Sync con purgeOldMatchdayData (RIVAL Fase 1).
+      rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
     })
   })
 
@@ -189,6 +191,59 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     const raw = JSON.stringify(json)
     expect(raw).not.toContain('5491100000002')
     expect(raw).not.toContain(other.id)
+    expect(raw).not.toContain('invite_code')
+  })
+
+  it('incluye lo de RIVAL Fase 1 del jugador: apodo, Fijos, partidos, entradas e invitados; nada de otro', async () => {
+    const sql = getSql()
+    const other = await createTestPlayer(sql)
+    await sql`INSERT INTO rival_player_cards (player_id, nickname, accepted_at, terms_version)
+              VALUES (${player.id}, 'Nico', NOW(), 'rival-fase1-test')`
+    await sql`INSERT INTO rival_player_cards (player_id, nickname, accepted_at, terms_version)
+              VALUES (${other.id}, 'ApodoDeOtro', NOW(), 'rival-fase1-test')`
+    const [fijo] = await sql<{ id: string }[]>`
+      INSERT INTO rival_fijos (tenant_id, created_by_player_id, name, weekday, local_time)
+      VALUES (${tenant.id}, ${other.id}, 'Martes 21:00 · Complejo', 2, '21:00') RETURNING id`
+    await sql`INSERT INTO rival_fijo_members (fijo_id, player_id, role) VALUES (${fijo!.id}, ${other.id}, 'admin')`
+    await sql`INSERT INTO rival_fijo_members (fijo_id, player_id) VALUES (${fijo!.id}, ${player.id})`
+    // Uno que creó el jugador y uno del otro donde está anotado, con un invitado que anotó él
+    // y uno que anotó el otro.
+    const [mine] = await sql<{ id: string }[]>`
+      INSERT INTO rival_matchdays (invite_code, tenant_id, creator_player_id, kind, starts_at, format, max_starters)
+      VALUES (rival_md_generate_code(), ${tenant.id}, ${player.id}, 'casual', NOW() + INTERVAL '2 days', 5, 10)
+      RETURNING id`
+    const [theirs] = await sql<{ id: string }[]>`
+      INSERT INTO rival_matchdays (invite_code, tenant_id, creator_player_id, kind, fijo_id, starts_at, format, max_starters, entry_seq)
+      VALUES (rival_md_generate_code(), ${tenant.id}, ${other.id}, 'fijo', ${fijo!.id}, NOW() + INTERVAL '3 days', 5, 10, 4)
+      RETURNING id`
+    await sql`INSERT INTO rival_matchday_entries (matchday_id, origin, player_id, role, status, queue_seq)
+              VALUES (${theirs!.id}, 'self', ${other.id}, 'field', 'starter', 1),
+                     (${theirs!.id}, 'self', ${player.id}, 'goalkeeper', 'starter', 2)`
+    await sql`INSERT INTO rival_matchday_entries (matchday_id, origin, added_by_player_id, guest_name, guest_relation, role, status, queue_seq)
+              VALUES (${theirs!.id}, 'guest', ${player.id}, 'Rahul', 'family', 'field', 'starter', 3),
+                     (${theirs!.id}, 'guest', ${other.id}, 'InvitadoDeOtro', 'friend', 'field', 'bench', 4)`
+
+    const res = await exportData(new NextRequest('http://localhost/api/player/data-export'))
+    const json = await res.json()
+    const rival = json.data.rival
+
+    expect(rival.card).toMatchObject({ nickname: 'Nico', terms_version: 'rival-fase1-test' })
+    expect(rival.fijos).toEqual([
+      expect.objectContaining({ id: fijo!.id, role: 'member', left_at: null }),
+    ])
+    expect(rival.matchdays_created.map((m: { id: string }) => m.id)).toEqual([mine!.id])
+    expect(rival.matchday_entries).toEqual([
+      expect.objectContaining({ matchday_id: theirs!.id, role: 'goalkeeper', origin: 'self' }),
+    ])
+    expect(rival.guests_added).toEqual([
+      expect.objectContaining({ guest_name: 'Rahul', guest_relation: 'family', claimed: false }),
+    ])
+
+    // Nada de otra persona: ni su id, ni su apodo, ni el invitado que anotó, ni los códigos.
+    const raw = JSON.stringify(json)
+    expect(raw).not.toContain(other.id)
+    expect(raw).not.toContain('ApodoDeOtro')
+    expect(raw).not.toContain('InvitadoDeOtro')
     expect(raw).not.toContain('invite_code')
   })
 

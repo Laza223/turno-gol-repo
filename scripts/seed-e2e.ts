@@ -5,7 +5,10 @@ config({ path: '.env.local' })
 import { createClient } from '@supabase/supabase-js'
 import postgres from 'postgres'
 import { E2E_TEST_PASSWORD } from '../tests/e2e/_helpers/test-credentials'
-import { deleteFreshAdminTenants } from '../tests/e2e/_helpers/fresh-tenant-cleanup'
+import {
+  deleteFreshAdminTenants,
+  deletePlayerMatchdayData,
+} from '../tests/e2e/_helpers/fresh-tenant-cleanup'
 
 // This script builds fixtures across MULTIPLE tenants/players in one flat
 // pass (unlike the app itself, which always scopes a request to one
@@ -176,6 +179,7 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM whatsapp_chats WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM whatsapp_connections WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM tenants WHERE id = ${E2E.depositTenantId}`
+  await deletePlayerMatchdayData(sql, E2E.playerId, E2E.playerEmail)
   await sql`DELETE FROM players WHERE id = ${E2E.playerId} OR email = ${E2E.playerEmail}`
   await sql`DELETE FROM staff_users WHERE id = ${E2E.staffUserId} OR email = ${E2E.adminEmail}`
   await sql`DELETE FROM staff_users WHERE id = ${E2E.freshStaffUserId} OR email = ${E2E.freshAdminEmail}`

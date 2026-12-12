@@ -1,0 +1,741 @@
+/* Dark Stadium (RIVAL Fase 1): solo en las pantallas completas de RIVAL (La cancha, Armar y la
+   hoja de apodo) y en sus hojas. Decisión 2026-12-11 y DESIGN.md §"Dark Stadium". Los tokens viven
+   en la clase contenedora `.rival-stadium`: fuera de ella no existe nada de esto, y el resto del
+   portal sigue en vidrio. Valores de las maquetas aprobadas (docs/rival/maquetas-fase1/).
+   Contraste: `--rs-muted` llega a AA sobre `--rs-base` y `--rs-surface`, NO sobre
+   `--rs-elevated`: ahí va `--rs-secondary`. Solo se animan opacity y transform. */
+
+@layer components {
+  .rival-stadium {
+    --rs-base: #0a0c0b;
+    --rs-surface: #121614;
+    --rs-elevated: #1a201d;
+    --rs-line: #242a27;
+    --rs-line-strong: #333c38;
+    --rs-text: #f3f5f4;
+    --rs-secondary: #9aa39e;
+    --rs-muted: #7d8782;
+    --rs-pitch: #22e568;
+    --rs-on-pitch: #07130c;
+    --rs-gold: #f5b82e;
+    --rs-bench: #f59e0b;
+    --rs-danger: #fca5a5;
+    --rs-danger-line: #5b2525;
+    --rs-turf: #0d2116;
+    --rs-turf-line: #12301f;
+    --rs-lines: rgba(255, 255, 255, 0.12);
+    --rs-amber-bg: #1d1709;
+    --rs-amber-line: #5a4210;
+    --rs-amber-text: #f8d48a;
+    --rs-display: var(--font-barlow-condensed), 'Barlow Condensed', var(--font-inter), sans-serif;
+
+    background: var(--rs-base);
+    color: var(--rs-text);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    color-scheme: dark;
+  }
+
+  /* La pantalla: ocupa el alto disponible y deja lugar al dock fijo y a la barra del portal. */
+  .rs-screen {
+    min-height: calc(100dvh - var(--portal-tabbar-space, 0px));
+    padding: 0 16px calc(var(--portal-tabbar-space, 0px) + 96px);
+    margin: 0 auto;
+    max-width: 480px;
+  }
+
+  .rs-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    margin: 0 -16px 14px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--rs-line);
+  }
+  .rs-brand {
+    font: 800 20px/1 var(--rs-display);
+    letter-spacing: 0.06em;
+  }
+  .rs-brand small {
+    margin-left: 6px;
+    font:
+      500 11px var(--font-inter),
+      sans-serif;
+    letter-spacing: 0;
+    color: var(--rs-muted);
+  }
+
+  .rs-display {
+    font-family: var(--rs-display);
+    text-transform: uppercase;
+  }
+  .rs-h1 {
+    font: 700 26px/1.05 var(--rs-display);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .rs-when {
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rs-secondary);
+  }
+  .rs-section {
+    margin: 18px 0 8px;
+    font: 600 12px var(--rs-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rs-secondary);
+  }
+
+  /* ── Botones */
+  .rs-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+    color: var(--rs-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .rs-ghost--danger {
+    border-color: var(--rs-danger-line);
+    background: transparent;
+    color: var(--rs-danger);
+  }
+  .rs-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: 0;
+    background: var(--rs-pitch);
+    color: var(--rs-on-pitch);
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .rs-cta--wa {
+    background: #25d366;
+    color: #052e16;
+  }
+  .rs-cta:disabled,
+  .rs-ghost:disabled {
+    opacity: 0.6;
+  }
+  /* El arquero lleno (2/2): punteado y apagado, sin bajar la opacidad del texto. */
+  .rs-pill:disabled {
+    border-style: dashed;
+    color: var(--rs-muted);
+    cursor: not-allowed;
+  }
+  .rival-stadium :focus-visible {
+    outline: 2px solid var(--rs-pitch);
+    outline-offset: 2px;
+  }
+
+  /* ── Insignias del cabezal */
+  .rs-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .rs-badge {
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+    color: var(--rs-secondary);
+    font: 700 12px var(--rs-display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .rs-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rs-secondary);
+  }
+  .rs-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--rs-pitch);
+  }
+  .rs-dot--amber {
+    background: var(--rs-bench);
+  }
+  .rs-dot--red {
+    background: #ef4444;
+  }
+
+  /* ── Cupo y selector Cancha/Lista */
+  .rs-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 16px 0 8px;
+  }
+  .rs-count b {
+    font: 700 15px var(--rs-display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .rs-count em {
+    font-style: normal;
+    color: var(--rs-bench);
+  }
+  .rs-count b.rs-full {
+    color: var(--rs-pitch);
+  }
+  .rs-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+  }
+  .rs-seg button {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rs-secondary);
+  }
+  .rs-seg button[aria-pressed='true'] {
+    background: var(--rs-elevated);
+    color: var(--rs-text);
+  }
+
+  /* ── La cancha */
+  .rs-pitch {
+    position: relative;
+    height: 392px;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--rs-turf-line);
+    background: var(--rs-turf);
+  }
+  .rs-pitch--dense {
+    height: 460px;
+  }
+  .rs-pitch::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 1.5px solid var(--rs-lines);
+    border-radius: 6px;
+  }
+  .rs-pitch-mid {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    border-top: 1.5px solid var(--rs-lines);
+  }
+  .rs-pitch-circle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 70px;
+    height: 70px;
+    margin: -35px;
+    border: 1.5px solid var(--rs-lines);
+    border-radius: 50%;
+  }
+  .rs-pitch-box {
+    position: absolute;
+    left: 50%;
+    width: 150px;
+    height: 46px;
+    margin-left: -75px;
+    border: 1.5px solid var(--rs-lines);
+  }
+  .rs-pitch-box--top {
+    top: 12px;
+    border-top: 0;
+  }
+  .rs-pitch-box--bottom {
+    bottom: 12px;
+    border-bottom: 0;
+  }
+
+  /* Reflectores: cuatro halos fríos desde las esquinas al completar el cupo (blueprint 2A). */
+  .rs-pitch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(circle at 0 0, rgba(235, 245, 255, 0.28), transparent 45%),
+      radial-gradient(circle at 100% 0, rgba(235, 245, 255, 0.28), transparent 45%),
+      radial-gradient(circle at 0 100%, rgba(235, 245, 255, 0.22), transparent 45%),
+      radial-gradient(circle at 100% 100%, rgba(235, 245, 255, 0.22), transparent 45%);
+  }
+  .rs-pitch[data-lights='on']::after {
+    opacity: 1;
+  }
+  /* Animación y no transición: el plantel nuevo puede llegar en el mismo render que el resultado
+     del "Voy", y una transición agregada con la opacidad ya en 1 no corre. */
+  .rs-pitch[data-lights='on'][data-animate='true']::after {
+    animation: rs-lights-on 600ms ease-out;
+  }
+  @keyframes rs-lights-on {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rs-pitch[data-lights='on'][data-animate='true']::after {
+      animation: none;
+    }
+  }
+
+  /* Ancho de la ficha: a 360 px entran 4 por fila sin pisarse; la cancha densa (5 y 6 por fila)
+     achica la caja y el apodo se corta con puntos suspensivos. */
+  .rs-player {
+    position: absolute;
+    width: 64px;
+    margin-left: -32px;
+    text-align: center;
+  }
+  .rs-chip {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 4px;
+    overflow: visible;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    background: #2a3a31;
+    color: #dfe7e2;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .rs-pitch--dense .rs-player {
+    width: 48px;
+    margin-left: -24px;
+  }
+  .rs-pitch--dense .rs-chip {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+  .rs-chip img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .rs-chip--me {
+    border: 2px solid var(--rs-pitch);
+  }
+  .rs-chip--guest {
+    border-style: dashed;
+    background: #1c2621;
+    color: var(--rs-secondary);
+  }
+  .rs-chip--anon {
+    background: #24332b;
+  }
+  .rs-chip--empty {
+    border: 1.5px dashed rgba(255, 255, 255, 0.35);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 20px;
+    font-weight: 400;
+  }
+  .rs-gk {
+    position: absolute;
+    right: -10px;
+    bottom: -6px;
+    padding: 1px 4px;
+    border-radius: 6px;
+    background: #e9eeeb;
+    color: #0a0c0b;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .rs-player-name {
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .rs-player-sub {
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--rs-secondary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .rs-player-anon {
+    width: 42px;
+    height: 10px;
+    margin: 3px auto 0;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* ── Tarjetas (lista y banco) */
+  .rs-card {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+  }
+  .rs-card h2,
+  .rs-card h3 {
+    margin-bottom: 8px;
+    font: 700 13px var(--rs-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rs-secondary);
+  }
+  .rs-card--bench h2,
+  .rs-card--bench h3 {
+    color: var(--rs-bench);
+  }
+  .rs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  /* "¿Te anotaron como invitado? Reclamar mi lugar" sin sesión: un link, no compite con el Voy. */
+  .rs-claim-anon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 6px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--rs-secondary);
+  }
+  .rs-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--rs-pitch);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rs-row--action {
+    padding: 6px 0;
+  }
+  .rs-row--action > button {
+    flex-shrink: 0;
+  }
+  .rs-row + .rs-row {
+    border-top: 1px solid var(--rs-line);
+  }
+  .rs-row span {
+    color: var(--rs-secondary);
+  }
+  .rs-note {
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--rs-secondary);
+    text-align: center;
+  }
+  .rs-amber {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-amber-line);
+    background: var(--rs-amber-bg);
+    color: var(--rs-amber-text);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .rs-error {
+    margin-top: 10px;
+    color: var(--rs-danger);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  /* ── Dock fijo de abajo (arriba de la barra del portal) */
+  .rs-dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--portal-tabbar-space, 0px);
+    z-index: 30;
+    display: flex;
+    gap: 8px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    border-top: 1px solid var(--rs-line);
+    background: rgba(10, 12, 11, 0.92);
+    backdrop-filter: blur(10px);
+  }
+  .rs-dock > * {
+    flex: 1;
+  }
+  .rs-dock > .rs-grow {
+    flex: 3;
+  }
+  .rs-dock .rs-ghost,
+  .rs-dock .rs-cta {
+    min-height: 52px;
+  }
+  /* Arriba del dock: errores y avisos que no tienen que quedar tapados. */
+  .rs-dock-note {
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(var(--portal-tabbar-space, 0px) + 77px);
+    z-index: 30;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 8px 16px;
+    background: rgba(10, 12, 11, 0.92);
+  }
+  .rs-dock-note .rs-error {
+    margin-top: 0;
+  }
+  .rs-status-in {
+    display: flex;
+    flex: 3;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+  }
+  .rs-status-in b {
+    color: var(--rs-pitch);
+    font-size: 15px;
+  }
+  .rs-status-in span {
+    color: var(--rs-secondary);
+    font-size: 12px;
+  }
+
+  /* ── Formularios de Armar */
+  .rs-option {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+    text-align: left;
+  }
+  .rs-option[aria-pressed='true'],
+  .rs-option:has(input:checked) {
+    border-color: var(--rs-pitch);
+    background: #0f1d15;
+  }
+  .rs-option b {
+    display: block;
+    font-size: 15px;
+  }
+  .rs-option small {
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+  .rs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .rs-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+    color: var(--rs-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .rs-pill:has(input:checked),
+  .rs-pill[aria-pressed='true'] {
+    border-color: var(--rs-pitch);
+    background: #12301f;
+  }
+  .rs-pill input,
+  .rs-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rs-field {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .rs-field label,
+  .rs-label {
+    color: var(--rs-secondary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .rs-input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+    color: var(--rs-text);
+    /* 16 px: en iOS menos que eso hace zoom al enfocar. */
+    font-size: 16px;
+  }
+  .rs-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .rs-stepper button {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+    color: var(--rs-text);
+    font-size: 20px;
+  }
+  .rs-stepper output {
+    min-width: 2ch;
+    font: 700 24px var(--rs-display);
+    text-align: center;
+  }
+  .rs-booking-pill {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--rs-turf-line);
+    background: #0f1d15;
+  }
+  .rs-booking-pill b {
+    display: block;
+    font: 700 18px var(--rs-display);
+    text-transform: uppercase;
+  }
+  .rs-booking-pill span {
+    color: var(--rs-secondary);
+    font-size: 14px;
+  }
+
+  /* ── Hojas que se abren desde abajo (sobre el Sheet de Radix, que vive en un portal) */
+  .rs-sheet {
+    border-color: var(--rs-line) !important;
+    background: var(--rs-surface) !important;
+    padding: 20px 16px;
+    /* El Sheet base trae `pb-[env(...)]` como utilidad, que gana sobre la capa de componentes. */
+    padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
+  }
+  .rs-sheet h2 {
+    padding-right: 44px;
+  }
+  .rs-sheet-close {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: var(--rs-secondary);
+  }
+  .rs-sheet h2 {
+    font: 700 24px/1.1 var(--rs-display);
+    text-transform: uppercase;
+  }
+  .rs-sheet > p {
+    margin-top: 6px;
+    color: var(--rs-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .rs-sheet .rs-stack {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .rs-legal {
+    margin-top: 10px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    text-align: center;
+  }
+  .rs-legal a {
+    display: inline-block;
+    padding: 12px 0;
+    margin: -12px 0;
+    color: var(--rs-text);
+    text-decoration: underline;
+  }
+  .rs-message {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #1f3a2a;
+    background: #0b1a12;
+    color: #d7e3dc;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .rs-promoted {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-base);
+  }
+  .rs-promoted b {
+    display: block;
+  }
+  .rs-promoted span {
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+}

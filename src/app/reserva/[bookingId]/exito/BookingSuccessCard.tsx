@@ -6,9 +6,9 @@ import { RESULT_ALT, RESULT_GO } from '@/components/world/portal-result-classes'
 import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { buildDirectionsHref } from '@/lib/booking/directions'
 import { slotArrivalKey } from '@/lib/booking/celebrate-arrival'
-import { buildGroupShareHref, buildGroupShareText } from '@/lib/booking/group-share'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import CelebrateOnce from '@/components/booking/CelebrateOnce'
+import { groupShareHrefFor } from './group-share-href'
 import { SuccessTicket } from './SuccessTicket'
 
 export type ConfirmedBooking = {
@@ -80,19 +80,7 @@ export function BookingSuccessCard({
   const timeStart = booking.timeStart.slice(0, 5)
   const timeEnd = booking.timeEnd.slice(0, 5)
   const withDeposit = booking.depositStatus !== 'not_required'
-  const shareHref = buildGroupShareHref(
-    buildGroupShareText({
-      tenantName: booking.tenantName,
-      courtName: booking.courtName,
-      courtFormat: booking.courtFormat,
-      date: booking.startsOn,
-      timeStart,
-      timeEnd,
-      address: booking.address,
-      city: booking.city,
-      complexUrl,
-    }),
-  )
+  const shareHref = groupShareHrefFor(booking, complexUrl)
 
   return (
     <ReservaShell>

@@ -97,6 +97,15 @@ describe('isRivalPath', () => {
     expect(isRivalPath('/rival/p/abcdefgh23')).toBe(false)
     expect(isRivalPath('/rival/p/ABCDEFGH10')).toBe(false) // 1 y 0 no están en el alfabeto
   })
+  it('RIVAL Fase 1: también 12 símbolos (11 y 13, no)', () => {
+    expect(isRivalPath('/rival/p/ABCDEFGH23KM')).toBe(true)
+    expect(isRivalPath('/rival/p/ABCDEFGH23KM?rival_intent=a.b')).toBe(true)
+    expect(isRivalPath('/rival/p/ABCDEFGH23K')).toBe(false)
+    expect(isRivalPath('/rival/p/ABCDEFGH23KMN')).toBe(false)
+    expect(isRivalReturnPath('/rival/armar')).toBe(true)
+    expect(isRivalReturnPath('/rival/armar?reserva=x')).toBe(true)
+    expect(isRivalReturnPath('/rival/armarx')).toBe(false)
+  })
   it('no pasan trampas de path, query ni fragmento', () => {
     expect(isRivalPath('/rival/p/x/../../admin')).toBe(false)
     expect(isRivalPath(`/rival/p/${CODE}/../../admin`)).toBe(false)

@@ -1,0 +1,95 @@
+// RIVAL Fase 1 (La cancha): los textos del cabezal, del cupo y de las fichas. Puros y sin DB; el
+// día y la hora SIEMPRE salen del reloj ART.
+import { capitalizeFirst } from '@/lib/format'
+import { artDateOf } from '@/shared/time/art-date'
+import { artTimeOf, weekdayOf } from './rival-display'
+import type { MatchdayPublic, MatchdayRosterEntry, MyFijo } from './matchday.types'
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** "Martes 15 dic · 21:00". */
+export function matchdayDayTime(startsAt: Date): string {
+  const date = artDateOf(startsAt)
+  const [, month, day] = date.split('-')
+  const weekday = capitalizeFirst(weekdayOf(date))
+  return `${weekday} ${Number(day)} ${MONTHS[Number(month) - 1]} · ${artTimeOf(startsAt)}`
+}
+
+/** "Martes 15 dic · 21:00 · Fútbol 5". */
+export function matchdayWhen(m: Pick<MatchdayPublic, 'startsAt' | 'format'>): string {
+  return `${matchdayDayTime(m.startsAt)} · Fútbol ${m.format}`
+}
+
+/** Día ISO (1 = lunes … 7 = domingo) de un día calendario. */
+export function isoWeekdayOf(date: string): number {
+  const day = new Date(`${date}T12:00:00Z`).getUTCDay()
+  return day === 0 ? 7 : day
+}
+
+/** ¿El instante cae en el día y la hora del Fijo (ART)? Lo usan el servidor y la pantalla Armar. */
+export function isFijoSlot(fijo: Pick<MyFijo, 'weekday' | 'localTime'>, startsAt: Date): boolean {
+  return (
+    isoWeekdayOf(artDateOf(startsAt)) === fijo.weekday && artTimeOf(startsAt) === fijo.localTime
+  )
+}
+
+/** El título: "Complejo Norte · Cancha 2" (la cancha, solo con turno verificado). */
+export function matchdayTitle(m: Pick<MatchdayPublic, 'tenantName' | 'courtName'>): string {
+  return m.courtName ? `${m.tenantName} · ${m.courtName}` : m.tenantName
+}
+
+/** La etiqueta de arriba: "Fijo · Martes 21:00" o "Partido suelto". */
+export function matchdayBadge(m: Pick<MatchdayPublic, 'kind' | 'startsAt'>): string {
+  if (m.kind !== 'fijo') return 'Partido suelto'
+  return `Fijo · ${capitalizeFirst(weekdayOf(artDateOf(m.startsAt)))} ${artTimeOf(m.startsAt)}`
+}
+
+export type MatchdayTone = 'ok' | 'amber' | 'red'
+
+/** El estado del turno (o del partido, si se canceló), con el color del punto. */
+export function matchdayState(m: Pick<MatchdayPublic, 'status' | 'bookingState'>): {
+  label: string
+  tone: MatchdayTone
+} {
+  if (m.status === 'canceled') return { label: 'Partido cancelado', tone: 'red' }
+  if (m.bookingState === 'lost') return { label: 'Turno cancelado', tone: 'red' }
+  if (m.bookingState === 'unlinked') return { label: 'Sin turno reservado', tone: 'amber' }
+  return { label: 'Turno reservado', tone: 'ok' }
+}
+
+/** "8/10 en cancha · faltan 2", "9/10 en cancha · falta 1" o "Cancha completa · 10/10". */
+export function quotaLabel(m: Pick<MatchdayPublic, 'startersCount' | 'maxStarters'>): string {
+  const missing = m.maxStarters - m.startersCount
+  if (missing <= 0) return `Cancha completa · ${m.startersCount}/${m.maxStarters}`
+  const tail = missing === 1 ? 'falta 1' : `faltan ${missing}`
+  return `${m.startersCount}/${m.maxStarters} en cancha · ${tail}`
+}
+
+export const GUEST_RELATION_LABEL: Record<
+  NonNullable<MatchdayRosterEntry['guestRelation']>,
+  string
+> = {
+  friend: 'Amigo',
+  family: 'Familiar',
+  teammate: 'Compañero',
+  guest: 'Invitado',
+}
+
+/** Lo que va debajo del nombre: "Vos", "Familiar de Nico" o nada. */
+export function entrySubLabel(
+  e: Pick<MatchdayRosterEntry, 'isMe' | 'origin' | 'guestRelation' | 'hostName'>,
+): string | null {
+  if (e.isMe) return 'Vos'
+  if (e.origin === 'guest') {
+    const rel = GUEST_RELATION_LABEL[e.guestRelation ?? 'guest']
+    return e.hostName ? `${rel} de ${e.hostName}` : rel
+  }
+  return null
+}
+
+/** La inicial de la ficha (sin foto). */
+export function initialOf(name: string): string {
+  // Por punto de código: un apodo que arranca con un emoji no se parte a la mitad.
+  const [first] = Array.from(name.trim())
+  return first ? first.toLocaleUpperCase('es-AR') : '?'
+}

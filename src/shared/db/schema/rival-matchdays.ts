@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  date,
   index,
   integer,
   pgTable,
@@ -17,7 +18,7 @@ import { players } from './players'
 import { tenants } from './tenants'
 
 // RIVAL Fase 1, Sprint 1 (migr. 130, docs/decisions/2026-12-11-rival-fase1-sprint1.md).
-// Las cinco tablas son deny-all para la app: RLS + FORCE sin policies y cero
+// Las tablas son deny-all para la app: RLS + FORCE sin policies y cero
 // permisos para `turnogol_app`. La app las lee y escribe solo por las funciones
 // SECURITY DEFINER `rival_md_*`, `rival_card_accept` y `rival_fijos_mine`; el
 // pool worker (retención, baja de cuenta, export) las toca directo. Los CHECK
@@ -94,6 +95,8 @@ export const rivalMatchdays = pgTable(
     fijoId: uuid('fijo_id').references(() => rivalFijos.id, { onDelete: 'restrict' }),
     bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
     bookingLinked: boolean('booking_linked').notNull().default(false),
+    // Migr. 131: cómo se vinculó el turno ('own' | 'grid' | 'fijo'); NULL sin turno o v1.
+    bookingLinkSource: text('booking_link_source'),
     startsAt: timestamp('starts_at', { withTimezone: true, mode: 'date' }).notNull(),
     format: integer('format').notNull(),
     maxStarters: integer('max_starters').notNull(),
@@ -152,5 +155,24 @@ export const rivalMatchdayEntries = pgTable(
     index('idx_rival_md_entries_added_by')
       .on(t.addedByPlayerId)
       .where(sql`${t.addedByPlayerId} IS NOT NULL`),
+  ],
+)
+
+// Sprint 2, entrega 1 (migr. 131): tope de búsquedas por nombre del turno de la grilla, un conteo
+// por cuenta y día ART, sin nombres. Mismo régimen deny-all: la escriben solo las funciones
+// `rival_md_*`; el worker la purga a los 30 días y la exporta.
+export const rivalLinkAttempts = pgTable(
+  'rival_link_attempts',
+  {
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    day: date('day', { mode: 'string' }).notNull(),
+    count: integer('count').notNull().default(0),
+    foundPending: boolean('found_pending').notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playerId, t.day] }),
+    index('idx_rival_link_attempts_day').on(t.day),
   ],
 )

@@ -6,6 +6,7 @@ import type { CityCount } from '@/modules/tenants/search.service'
 
 const pushMock = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock }) }))
+vi.mock('nextjs-toploader/app', () => ({ useRouter: () => ({ push: pushMock }) }))
 
 // La zona por IP cachea su promesa a nivel de módulo: se mockea el hook y cada test decide qué llega.
 let ipZona: { city: string; province: string } | null = null

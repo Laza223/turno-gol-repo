@@ -159,7 +159,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   7. Elegir la primera hora libre (grupo "Hora"): debajo aparece "Canchas libres a las HH:MM".
   8. Tocar la primera cancha de la lista; navega a `/e2e-complejo-sena/reservar?court=...&date=...&time=...&dur=...` (`CourtRows.tsx`, `buildReservarHref`).
 - **Comportamiento de componentes:**
-  - Loading: `src/app/(public)/[slug]/(perfil)/loading.tsx` (silueta plana: portada, nombre, chips, links y reserva) para la navegación inicial; dentro de la página, `<Suspense fallback={<ReserveSkeleton />}>` envuelve `ReserveSection` porque usa `useSearchParams()` (`(perfil)/page.tsx`). Mientras `useArtNow` no hidrató, `ReserveSection` muestra el mismo esqueleto.
+  - Loading: sin `loading.tsx` a propósito (la ficha entrega nombre, dirección, canchas y horarios en el HTML que llega primero). Mientras navega, la barra de progreso de arriba. Dentro de la página, `<Suspense fallback={<ReserveSkeleton />}>` envuelve `ReserveSection` porque usa `useSearchParams()` (`(perfil)/page.tsx`). Mientras `useArtNow` no hidrató, `ReserveSection` muestra el mismo esqueleto.
   - Anti-doble-submit: no aplica — días, formato y horas son `RadioGroup` locales; las filas de cancha son `<Link>` de navegación.
   - Feedback: si el pedido de un día falla, aparece `role="alert"` "No pudimos cargar los horarios del <día>" con "Reintentar" y el día elegido se conserva. Día cerrado: "Cerrado el <día>" con salida al próximo día abierto. Sin lugar: "No quedan horarios el <día>" con salida al próximo día con lugar (`DayEmptyState.tsx`).
 - **Validación de datos:**
@@ -173,7 +173,6 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   - `CourtRows.tsx` — h2 "Canchas libres a las HH:MM" y `<Link>` a `/reservar`.
   - `reserve-data.ts` — `fetch('/api/public/availability?slug=…&date=…')`.
   - `src/app/api/public/availability/route.ts` — respuestas `not_found` (404) / `date_out_of_range` (400).
-  - `(perfil)/loading.tsx` — skeleton ISR de la página.
 
 ---
 

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { RIVAL_RULES_PATH } from '@/modules/rival/rival-terms'
 import { unstable_rethrow } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
@@ -82,7 +83,7 @@ export function NicknameSheet({
         </button>
         <p className="rs-legal">
           Al seguir aceptás las{' '}
-          <Link href="/terminos" target="_blank">
+          <Link href={RIVAL_RULES_PATH} target="_blank">
             reglas de RIVAL
           </Link>
           .

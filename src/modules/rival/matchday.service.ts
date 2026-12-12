@@ -30,6 +30,7 @@ import type {
   MatchdayRosterEntry,
   MyFijo,
 } from './matchday.types'
+import { RIVAL_CARD_TERMS_VERSION } from './rival-terms'
 
 /**
  * RIVAL Fase 1 (partido del grupo, "La cancha"). Las cinco tablas de la migración 130 son
@@ -45,9 +46,6 @@ import type {
  *
  * Quién está habilitado a ver el modelo nuevo (flag + lista no vacía) lo decide quien llama.
  */
-
-/** Versión de las reglas de RIVAL Fase 1 que se graba con el apodo (`rival_player_cards`). */
-export const RIVAL_CARD_TERMS_VERSION = 'rival-fase1-2026-12-11'
 
 type Row = Record<string, unknown>
 

@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 import { uid } from '@/test/fixtures/ids'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
-import { BookingSuccessCard, groupShareHrefFor, type ConfirmedBooking } from './BookingSuccessCard'
+import { BookingSuccessCard, type ConfirmedBooking } from './BookingSuccessCard'
+import { groupShareHrefFor } from './group-share-href'
 import { RivalBridge } from './RivalBridge'
 
 const BOOKING_ID = uid(1001)

@@ -20,7 +20,8 @@ import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { CELEBRATED_COOKIE } from '@/lib/booking/celebrate'
 import PaymentStatusWatcher from '@/components/booking/PaymentStatusWatcher'
 import { ReservaNotFound } from '../ReservaNotFound'
-import { BookingSuccessCard, groupShareHrefFor, type ConfirmedBooking } from './BookingSuccessCard'
+import { BookingSuccessCard, type ConfirmedBooking } from './BookingSuccessCard'
+import { groupShareHrefFor } from './group-share-href'
 import { RivalBridge } from './RivalBridge'
 
 type Props = { params: Promise<{ bookingId: string }> }

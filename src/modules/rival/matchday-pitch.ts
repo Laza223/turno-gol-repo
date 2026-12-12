@@ -72,11 +72,10 @@ export function assignPitch<T extends { role: 'field' | 'goalkeeper' }>(
   const gkSlots = out.filter((o) => o.slot.kind === 'goalkeeper')
   const fieldSlots = out.filter((o) => o.slot.kind === 'field')
   gks.slice(0, gkSlots.length).forEach((g, i) => (gkSlots[i]!.entry = g))
+  // Los lugares libres en orden (campo primero, después los arcos que quedaron): se llenan con un
+  // índice, sin volver a buscar el próximo libre en cada vuelta.
+  const free = [...fieldSlots, ...gkSlots].filter((o) => o.entry === null)
   const overflow = [...gks.slice(gkSlots.length), ...fields]
-  for (const e of overflow) {
-    const free = fieldSlots.find((o) => o.entry === null) ?? gkSlots.find((o) => o.entry === null)
-    if (!free) break
-    free.entry = e
-  }
+  overflow.slice(0, free.length).forEach((e, i) => (free[i]!.entry = e))
   return out
 }

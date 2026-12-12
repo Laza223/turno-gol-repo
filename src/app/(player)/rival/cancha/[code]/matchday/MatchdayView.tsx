@@ -1,15 +1,7 @@
 'use client'
 
 import { unstable_rethrow, useRouter } from 'next/navigation'
-import { startTransition, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
-import { cn } from '@/lib/utils'
-import {
-  matchdayBadge,
-  matchdayState,
-  matchdayTitle,
-  matchdayWhen,
-  quotaLabel,
-} from '@/modules/rival/matchday-display'
+import { startTransition, useEffect, useRef, useState, useTransition } from 'react'
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
 import { buildPromotedMessage } from '@/modules/rival/matchday-share'
 import { MAX_GUESTS_PER_HOST, type MatchdayRole } from '@/modules/rival/matchday.schema'
@@ -29,14 +21,20 @@ import type {
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
 import { dropUrlParam } from '../../../p/[code]/drop-url-param'
 import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveWithGuestsSheet } from './GuestSheets'
-import { anonStarters, BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
+import { anonStarters } from './anon-starters'
+import { BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
 import { CancelSheet, PromotedSheet, ShareSheet } from './MatchdaySheets'
+import { Dock, type MatchdayEntryGates } from './MatchdayDock'
+import {
+  ClaimPrompt,
+  ManageBar,
+  MatchdayHead,
+  MatchdayStatusNote,
+  QuotaBar,
+} from './MatchdaySections'
 
 const AUTO_JOIN_PREFIX = 'tg-rival-md-auto-join:'
 const AUTO_CLAIM_PREFIX = 'tg-rival-md-auto-claim:'
-
-/** Los "Voy" y "Reclamar mi lugar" del que no tiene sesión: el ingreso de RIVAL, del servidor. */
-type MatchdayEntryGates = { field: ReactNode; goalkeeper: ReactNode | null; claim: ReactNode }
 
 /** Lo que estaba por hacer cuando la base pidió el apodo. */
 type PendingCard = { kind: 'join'; role: MatchdayRole } | { kind: 'claim'; entryId: string }
@@ -107,7 +105,6 @@ export function MatchdayView(props: Props) {
   const open = match.status === 'open' && !past
   const canJoin = open && match.bookingState !== 'lost'
   const gkFull = match.goalkeepersCount >= 2
-  const state = matchdayState(match)
   const missing = Math.max(0, match.maxStarters - match.startersCount)
 
   // Volver a la pestaña (de WhatsApp, por ejemplo) trae el plantel al día.
@@ -257,14 +254,28 @@ export function MatchdayView(props: Props) {
     const res = await run(code, change.entry.entryId)
     if (!res.success) return { error: res.error }
     setChange(null)
-    const up = res.promoted
-    setNotice(
-      up.length === 0
-        ? null
-        : up.length === 1
-          ? `Subió ${up[0]} del banco.`
-          : `Subieron ${up.slice(0, -1).join(', ')} y ${up.at(-1)} del banco.`,
-    )
+    setNotice(promotedNotice(res.promoted))
+    return null
+  }
+
+  /** La hoja de apodo: acepta la carta y hace lo que estaba pendiente (Voy o reclamar). */
+  async function acceptCard(nickname: string): Promise<{ error: string } | null> {
+    if (pendingCard?.kind === 'claim') {
+      const res = await props.acceptCardAndClaimAction(code, pendingCard.entryId, nickname)
+      if (!res.success && 'code' in res && res.code === 'taken') {
+        setPendingCard(null)
+        setError(res.error)
+        return null
+      }
+      if (!res.success) return { error: res.error }
+      setPendingCard(null)
+      return null
+    }
+    const role = pendingCard?.role ?? 'field'
+    const res = await props.acceptCardAndJoinAction(code, role, nickname)
+    if (!res.success) return { error: res.error }
+    setPendingCard(null)
+    if (res.completedQuota) setAnimateLights(true)
     return null
   }
 
@@ -285,82 +296,18 @@ export function MatchdayView(props: Props) {
 
   return (
     <main className="rs-screen">
-      <header className="rs-top">
-        <span className="rs-brand">
-          RIVAL<small>powered by TurnoGol</small>
-        </span>
-        {open ? (
-          <button type="button" className="rs-ghost" onClick={() => setShareOpen(true)}>
-            Pasar link <span aria-hidden="true">↗</span>
-          </button>
-        ) : null}
-      </header>
+      <MatchdayHead match={match} canShare={open} onShare={() => setShareOpen(true)} />
 
-      <div className="rs-badges">
-        <span className="rs-badge">{matchdayBadge(match)}</span>
-        <span className="rs-state">
-          <span
-            className={cn(
-              'rs-dot',
-              state.tone === 'amber' && 'rs-dot--amber',
-              state.tone === 'red' && 'rs-dot--red',
-            )}
-            aria-hidden="true"
-          />
-          {state.label}
-        </span>
-      </div>
-      <h1 className="rs-h1">{matchdayTitle(match)}</h1>
-      <p className="rs-when">{matchdayWhen(match)}</p>
+      <MatchdayStatusNote match={match} past={past} />
 
-      {match.status === 'canceled' ? (
-        <p className="rs-amber">Este partido se canceló. Si querés jugar, armá otro.</p>
-      ) : match.bookingState === 'lost' ? (
-        <p className="rs-amber">
-          El complejo canceló el turno de este partido, así que no se puede anotar nadie más.
-        </p>
-      ) : past ? (
-        <p className="rs-amber">Este partido ya se jugó.</p>
-      ) : match.bookingState === 'unlinked' ? (
-        <p className="rs-amber">
-          Sin turno reservado en TurnoGol. Sirve para juntar los &quot;Voy&quot;. El turno se
-          reserva con el complejo como siempre.
-        </p>
-      ) : null}
+      <ManageBar
+        canAddGuest={canAddGuest}
+        canCancel={match.canManage && open}
+        onAddGuest={() => setGuestOpen(true)}
+        onCancel={() => setCancelOpen(true)}
+      />
 
-      {canAddGuest || (match.canManage && open) ? (
-        <div className="mt-3 flex gap-2">
-          {canAddGuest ? (
-            <button type="button" className="rs-ghost flex-1" onClick={() => setGuestOpen(true)}>
-              + Invitado
-            </button>
-          ) : null}
-          {match.canManage && open ? (
-            <button
-              type="button"
-              className="rs-ghost rs-ghost--danger flex-1"
-              onClick={() => setCancelOpen(true)}
-            >
-              Cancelar partido
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="rs-count">
-        <b className={cn(full && open && 'rs-full')}>
-          {full && open ? <span aria-hidden="true">● </span> : null}
-          {quotaLabel(match)}
-        </b>
-        <div className="rs-seg" role="group" aria-label="Cómo ver el plantel">
-          <button type="button" aria-pressed={view === 'pitch'} onClick={() => setView('pitch')}>
-            La cancha
-          </button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-            Lista
-          </button>
-        </div>
-      </div>
+      <QuotaBar match={match} highlight={full && open} view={view} onView={setView} />
 
       {view === 'pitch' ? (
         <Pitch
@@ -384,22 +331,13 @@ export function MatchdayView(props: Props) {
           onRevert={(entry) => setChange({ entry, kind: 'revert' })}
         />
       ) : null}
-      {canClaim && signedIn && claimable.length > 0 ? (
-        <section className="rs-card" aria-labelledby="rs-claim-title">
-          <h2 id="rs-claim-title">¿Te anotaron como invitado?</h2>
-          <p className="rs-row">
-            <span>Si tu nombre está en la lista, quedate con ese lugar.</span>
-          </p>
-          <button type="button" className="rs-ghost mt-2 w-full" onClick={() => setClaimOpen(true)}>
-            Reclamar mi lugar
-          </button>
-        </section>
-      ) : null}
-      {canClaim && !signedIn && props.entryGates ? (
-        <div className="rs-claim-anon">
-          <span>¿Te anotaron como invitado?</span>
-          {props.entryGates.claim}
-        </div>
+      {canClaim ? (
+        <ClaimPrompt
+          signedIn={signedIn}
+          hasClaimable={claimable.length > 0}
+          gate={props.entryGates?.claim ?? null}
+          onClaim={() => setClaimOpen(true)}
+        />
       ) : null}
 
       {!signedIn && canJoin ? (
@@ -444,32 +382,8 @@ export function MatchdayView(props: Props) {
           if (!o) setPendingCard(null)
         }}
         defaultNickname={props.nicknameDefault}
-        submitLabel={
-          pendingCard?.kind === 'claim'
-            ? 'Listo, reclamar mi lugar'
-            : full
-              ? 'Listo, voy al banco'
-              : 'Listo, voy'
-        }
-        onSubmit={async (nickname) => {
-          if (pendingCard?.kind === 'claim') {
-            const res = await props.acceptCardAndClaimAction(code, pendingCard.entryId, nickname)
-            if (!res.success && 'code' in res && res.code === 'taken') {
-              setPendingCard(null)
-              setError(res.error)
-              return null
-            }
-            if (!res.success) return { error: res.error }
-            setPendingCard(null)
-            return null
-          }
-          const role = pendingCard?.role ?? 'field'
-          const res = await props.acceptCardAndJoinAction(code, role, nickname)
-          if (!res.success) return { error: res.error }
-          setPendingCard(null)
-          if (res.completedQuota) setAnimateLights(true)
-          return null
-        }}
+        submitLabel={cardSubmitLabel(pendingCard, full)}
+        onSubmit={acceptCard}
       />
       {canAddGuest ? (
         <AddGuestSheet
@@ -529,93 +443,14 @@ export function MatchdayView(props: Props) {
   )
 }
 
-/** La barra fija de abajo: anotarse, o mi lugar y "Me bajo". */
-function Dock({
-  match,
-  signedIn,
-  canJoin,
-  canLeave,
-  full,
-  gkFull,
-  pending,
-  entryGates,
-  onJoin,
-  onLeave,
-}: {
-  match: MatchdayPublic
-  signedIn: boolean
-  canJoin: boolean
-  canLeave: boolean
-  full: boolean
-  gkFull: boolean
-  pending: boolean
-  entryGates: MatchdayEntryGates | null
-  onJoin: (role: MatchdayRole) => void
-  onLeave: () => void
-}) {
-  if (match.myStatus && canLeave) {
-    const role = match.myRole === 'goalkeeper' ? 'Arquero' : 'Jugador'
-    return (
-      <div className="rs-dock">
-        <div className="rs-status-in" role="status">
-          {match.myStatus === 'starter' ? (
-            <>
-              <b>✓ Vas · {role}</b>
-              <span>Titular</span>
-            </>
-          ) : (
-            <>
-              <b className="text-(--rs-bench)">Estás en el banco · {role}</b>
-              <span>Si alguien se baja, subís solo</span>
-            </>
-          )}
-        </div>
-        <button
-          type="button"
-          className="rs-ghost rs-ghost--danger"
-          disabled={pending}
-          aria-busy={pending}
-          onClick={onLeave}
-        >
-          {pending ? 'Bajando…' : 'Me bajo'}
-        </button>
-      </div>
-    )
-  }
-  if (!canJoin) return null
+function cardSubmitLabel(pending: PendingCard | null, full: boolean): string {
+  if (pending?.kind === 'claim') return 'Listo, reclamar mi lugar'
+  return full ? 'Listo, voy al banco' : 'Listo, voy'
+}
 
-  if (!signedIn) {
-    if (!entryGates) return null
-    return (
-      <div className="rs-dock">
-        {entryGates.field}
-        {entryGates.goalkeeper}
-      </div>
-    )
-  }
-
-  const showGk = !full && !gkFull
-  return (
-    <div className="rs-dock">
-      <button
-        type="button"
-        className="rs-cta rs-grow"
-        disabled={pending}
-        aria-busy={pending}
-        onClick={() => onJoin('field')}
-      >
-        {pending ? 'Anotándote…' : full ? 'Voy al banco' : showGk ? 'Voy · Jugador' : 'Voy'}
-      </button>
-      {showGk ? (
-        <button
-          type="button"
-          className="rs-ghost"
-          disabled={pending}
-          onClick={() => onJoin('goalkeeper')}
-        >
-          Arquero
-        </button>
-      ) : null}
-    </div>
-  )
+/** El aviso de quién subió del banco al sacar o revertir un invitado. */
+function promotedNotice(up: string[]): string | null {
+  if (up.length === 0) return null
+  if (up.length === 1) return `Subió ${up[0]} del banco.`
+  return `Subieron ${up.slice(0, -1).join(', ')} y ${up.at(-1)} del banco.`
 }

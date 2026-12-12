@@ -3,6 +3,7 @@ import { isInAppBrowser } from '@/lib/in-app-browser'
 import { absoluteUrl } from '@/lib/seo/metadata'
 import type { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { buildMatchdayInviteMessage } from '@/modules/rival/matchday-share'
+import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import {
   getMatchdayPublic,
   getMatchdayRoster,
@@ -29,8 +30,43 @@ import {
   startGoogleLoginFromRivalAction,
 } from '../../../p/[code]/login-actions'
 import { readRivalIntent } from '../../../p/[code]/rival-intent.server'
+import type { MatchdayEntryGates } from './MatchdayDock'
 import { MatchdayUnavailable } from './MatchdayUnavailable'
 import { MatchdayView } from './MatchdayView'
+
+/** A dónde vuelve el ingreso según lo que tocó (el `next` lleva la intención). */
+const GATE_QUERY = { field: '', goalkeeper: '?rol=arquero', claim: '?reclamar=1' } as const
+
+function joinGateLabel(full: boolean, showGk: boolean): string {
+  if (full) return 'Voy al banco'
+  return showGk ? 'Voy · Jugador' : 'Voy'
+}
+
+/** Los "Voy" y "Reclamar mi lugar" de quien no tiene sesión: el ingreso de RIVAL. */
+function entryGatesFor(
+  code: string,
+  match: MatchdayPublic,
+  inAppBrowser: boolean,
+): MatchdayEntryGates {
+  const gate = (to: keyof typeof GATE_QUERY, label: string, className: string) => (
+    <RivalEntryGate
+      next={`/rival/p/${code}${GATE_QUERY[to]}`}
+      label={label}
+      purpose={to === 'claim' ? 'reclamar' : 'voy'}
+      sendMagicLink={sendRivalMagicLinkAction}
+      startGoogle={startGoogleLoginFromRivalAction}
+      inAppBrowser={inAppBrowser}
+      className={className}
+    />
+  )
+  const full = match.startersCount >= match.maxStarters
+  const showGk = !full && match.goalkeepersCount < 2
+  return {
+    field: gate('field', joinGateLabel(full, showGk), 'rs-cta rs-grow'),
+    goalkeeper: showGk ? gate('goalkeeper', 'Arquero', 'rs-ghost') : null,
+    claim: gate('claim', 'Reclamar mi lugar', 'rs-link'),
+  }
+}
 
 /**
  * `/rival/p/[code]` con código de 12 símbolos: La cancha de RIVAL Fase 1. Con la lista de emails
@@ -68,37 +104,11 @@ export async function MatchdayPage({
   const autoJoinRole = intent?.ok && !autoClaim ? (intent.role ?? 'field') : null
 
   const shareUrl = absoluteUrl(`/rival/p/${code}`)
-  const full = match.startersCount >= match.maxStarters
-  const inAppBrowser = isInAppBrowser(ua)
-  const gate = (to: 'field' | 'goalkeeper' | 'claim', label: string, className: string) => (
-    <RivalEntryGate
-      next={
-        to === 'goalkeeper'
-          ? `/rival/p/${code}?rol=arquero`
-          : to === 'claim'
-            ? `/rival/p/${code}?reclamar=1`
-            : `/rival/p/${code}`
-      }
-      label={label}
-      purpose={to === 'claim' ? 'reclamar' : 'voy'}
-      sendMagicLink={sendRivalMagicLinkAction}
-      startGoogle={startGoogleLoginFromRivalAction}
-      inAppBrowser={inAppBrowser}
-      className={className}
-    />
-  )
-  const showGk = !full && match.goalkeepersCount < 2
-  const entryGates = playerId
-    ? null
-    : {
-        field: gate(
-          'field',
-          full ? 'Voy al banco' : showGk ? 'Voy · Jugador' : 'Voy',
-          'rs-cta rs-grow',
-        ),
-        goalkeeper: showGk ? gate('goalkeeper', 'Arquero', 'rs-ghost') : null,
-        claim: gate('claim', 'Reclamar mi lugar', 'rs-link'),
-      }
+  const entryGates = playerId ? null : entryGatesFor(code, match, isInAppBrowser(ua))
+
+  // El instante del render va como prop serializada: servidor y navegador usan el MISMO valor al
+  // hidratar (decide "ya se jugó"), nunca un `new Date()` propio de cada lado.
+  const renderedAt = new Date()
 
   return (
     <StadiumRoot fontClassName={font}>
@@ -106,7 +116,7 @@ export async function MatchdayPage({
         match={match}
         roster={roster}
         signedIn={playerId !== null}
-        now={new Date()}
+        now={renderedAt}
         shareUrl={shareUrl}
         inviteMessage={buildMatchdayInviteMessage(match, shareUrl)}
         justCreated={creado === '1' && match.canManage}

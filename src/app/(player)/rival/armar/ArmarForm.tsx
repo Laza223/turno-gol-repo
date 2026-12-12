@@ -3,30 +3,15 @@
 import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
-import {
-  isFijoSlot,
-  isoWeekdayOf,
-  matchdayDayTime,
-  matchdayTitle,
-} from '@/modules/rival/matchday-display'
-import {
-  MATCHDAY_FORMATS,
-  maxStartersRange,
-  type CreatorRole,
-} from '@/modules/rival/matchday.schema'
+import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
+import { maxStartersRange, type CreatorRole } from '@/modules/rival/matchday.schema'
 import type { ArmarOptions } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
-import { dayLabel } from '@/modules/rival/rival-display'
 import { rivalHourOptions } from '@/modules/rival/rival-hours'
 import { addDays } from '@/shared/dates/art'
 import type { AcceptCardAction, CreateMatchdayAction } from '../matchday-actions'
 import { NicknameSheet } from '../stadium/NicknameSheet'
-
-const ROLES: { value: CreatorRole; label: string }[] = [
-  { value: 'field', label: 'Jugador' },
-  { value: 'goalkeeper', label: 'Arquero' },
-  { value: 'none', label: 'No juego' },
-]
+import { BookingPill, KindPicker, ManualSlotFields, QuickSettings } from './ArmarSections'
 
 /** Los días de `today` a `lastDay`, ambos incluidos. */
 function daysBetween(today: string, lastDay: string): string[] {
@@ -150,6 +135,18 @@ export function ArmarForm({
     })
   }
 
+  /** La hoja de apodo: acepta la carta y vuelve a mandar el armado. */
+  async function acceptAndCreate(nickname: string): Promise<{ error: string } | null> {
+    const accepted = await acceptCardAction(nickname)
+    if (!accepted.success) return { error: accepted.error }
+    const res = await send()
+    if (!res) return null
+    if (res.welcome) return { error: res.error }
+    setNicknameOpen(false)
+    setError(res.error)
+    return null
+  }
+
   const noFijoChoice = kind === 'fijo' && !fijo && fijoId !== 'new'
 
   return (
@@ -164,202 +161,45 @@ export function ArmarForm({
       </header>
 
       <form onSubmit={submit} noValidate aria-describedby={error ? `${ids}-error` : undefined}>
-        {booking ? (
-          <div className="rs-booking-pill">
-            <b>
-              {matchdayTitle({ tenantName: booking.tenantName, courtName: booking.courtName })} · F
-              {booking.format}
-            </b>
-            <span>{matchdayDayTime(booking.startsAt)} · Turno reservado</span>
-          </div>
-        ) : null}
+        {booking ? <BookingPill booking={booking} /> : null}
 
-        <fieldset>
-          <legend className="rs-section">¿Qué partido es?</legend>
-          <div className="grid gap-2">
-            {canCreateAny ? (
-              <label className="rs-option">
-                <input
-                  type="radio"
-                  name={`${ids}-kind`}
-                  checked={kind === 'casual'}
-                  onChange={() => setKind('casual')}
-                />
-                <b>Partido suelto</b>
-                <small>Una sola fecha.</small>
-              </label>
-            ) : null}
-            <div className="rs-option">
-              <label className="block">
-                <input
-                  type="radio"
-                  name={`${ids}-kind`}
-                  checked={kind === 'fijo'}
-                  onChange={() => setKind('fijo')}
-                />
-                <b>Un Fijo</b>
-                <small>El mismo grupo todas las semanas.</small>
-              </label>
-              {kind === 'fijo' ? (
-                <div className="rs-chips" role="group" aria-label="Elegí el Fijo">
-                  {usableFijos.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      className="rs-pill"
-                      aria-pressed={fijoId === f.id}
-                      onClick={() => setFijoId(f.id)}
-                    >
-                      {fijoId === f.id ? '✓ ' : ''}
-                      {f.name}
-                    </button>
-                  ))}
-                  {canCreateAny ? (
-                    <button
-                      type="button"
-                      className="rs-pill"
-                      aria-pressed={fijoId === 'new'}
-                      onClick={() => setFijoId('new')}
-                    >
-                      + Nuevo
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </fieldset>
+        <KindPicker
+          name={`${ids}-kind`}
+          canCreateAny={canCreateAny}
+          kind={kind}
+          onKind={setKind}
+          fijos={usableFijos}
+          fijoId={fijoId}
+          onFijo={setFijoId}
+        />
 
         {!booking ? (
-          <>
-            {fijo ? (
-              <div className="rs-field">
-                <span className="rs-label">Complejo y hora</span>
-                <p>
-                  {fijo.tenantName} · {fijo.localTime}
-                </p>
-              </div>
-            ) : (
-              <div className="rs-field">
-                <label htmlFor={`${ids}-tenant`}>Complejo</label>
-                <select
-                  id={`${ids}-tenant`}
-                  className="rs-input"
-                  value={effTenantId}
-                  onChange={(e) => setTenantId(e.target.value)}
-                >
-                  {options.tenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                      {t.city ? ` · ${t.city}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rs-field">
-                <label htmlFor={`${ids}-date`}>Día</label>
-                <select
-                  id={`${ids}-date`}
-                  className="rs-input"
-                  value={effDate}
-                  onChange={(e) => setDate(e.target.value)}
-                >
-                  {fijoDays.map((d) => (
-                    <option key={d} value={d}>
-                      {d === today ? 'Hoy' : dayLabel(d)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {fijo ? null : (
-                <div className="rs-field">
-                  <label htmlFor={`${ids}-time`}>Hora</label>
-                  <select
-                    id={`${ids}-time`}
-                    className="rs-input"
-                    value={effTime}
-                    onChange={(e) => setTime(e.target.value)}
-                  >
-                    {hours.all.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-            {!fijo && hours.all.length === 0 ? (
-              <p className="rs-error">Ese día ya no quedan horarios. Elegí otro día.</p>
-            ) : null}
-            <div className="rs-field">
-              <label htmlFor={`${ids}-format`}>Formato</label>
-              <select
-                id={`${ids}-format`}
-                className="rs-input"
-                value={format}
-                onChange={(e) => changeFormat(Number(e.target.value))}
-              >
-                {MATCHDAY_FORMATS.map((f) => (
-                  <option key={f} value={f}>
-                    Fútbol {f}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <p className="rs-amber">
-              Sin turno reservado en TurnoGol. Sirve para juntar los &quot;Voy&quot;. Reservalo con
-              el complejo como siempre.
-            </p>
-          </>
+          <ManualSlotFields
+            ids={ids}
+            fijo={fijo}
+            tenants={options.tenants}
+            tenantId={effTenantId}
+            onTenant={setTenantId}
+            days={fijoDays}
+            today={today}
+            date={effDate}
+            onDate={setDate}
+            hours={hours.all}
+            time={effTime}
+            onTime={setTime}
+            format={format}
+            onFormat={changeFormat}
+          />
         ) : null}
 
-        <h2 className="rs-section">Ajuste rápido</h2>
-        <div className="rs-card flex items-center justify-between">
-          <span id={`${ids}-max`} className="font-semibold">
-            En cancha
-          </span>
-          <div className="rs-stepper" role="group" aria-labelledby={`${ids}-max`}>
-            <button
-              type="button"
-              aria-label="Uno menos"
-              disabled={maxStarters <= range.min}
-              onClick={() => setMaxStarters((n) => Math.max(range.min, n - 1))}
-            >
-              −
-            </button>
-            <output aria-live="polite">{maxStarters}</output>
-            <button
-              type="button"
-              aria-label="Uno más"
-              disabled={maxStarters >= range.max}
-              onClick={() => setMaxStarters((n) => Math.min(range.max, n + 1))}
-            >
-              +
-            </button>
-          </div>
-        </div>
-
-        <div className="rs-card">
-          <span id={`${ids}-role`} className="rs-label">
-            Tu lugar
-          </span>
-          <div className="rs-chips" role="group" aria-labelledby={`${ids}-role`}>
-            {ROLES.map((r) => (
-              <button
-                key={r.value}
-                type="button"
-                className="rs-pill"
-                aria-pressed={role === r.value}
-                onClick={() => setRole(r.value)}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <QuickSettings
+          ids={ids}
+          maxStarters={maxStarters}
+          range={range}
+          onMaxStarters={setMaxStarters}
+          role={role}
+          onRole={setRole}
+        />
 
         {error ? (
           <p id={`${ids}-error`} role="alert" className="rs-error">
@@ -384,16 +224,7 @@ export function ArmarForm({
         onOpenChange={setNicknameOpen}
         defaultNickname={options.nicknameDefault}
         submitLabel="Listo, crear partido"
-        onSubmit={async (nickname) => {
-          const accepted = await acceptCardAction(nickname)
-          if (!accepted.success) return { error: accepted.error }
-          const res = await send()
-          if (!res) return null
-          if (res.welcome) return { error: res.error }
-          setNicknameOpen(false)
-          setError(res.error)
-          return null
-        }}
+        onSubmit={acceptAndCreate}
       />
     </main>
   )

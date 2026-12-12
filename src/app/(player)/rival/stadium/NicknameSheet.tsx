@@ -28,7 +28,7 @@ export function NicknameSheet({
   onSubmit: (nickname: string) => Promise<{ error: string } | null>
 }) {
   const inputId = useId()
-  const [nickname, setNickname] = useState(defaultNickname.slice(0, MAX))
+  const [nickname, setNickname] = useState(() => defaultNickname.slice(0, MAX))
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 

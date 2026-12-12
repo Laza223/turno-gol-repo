@@ -391,11 +391,14 @@ async function promotionsOf(
   }
 }
 
-/** Ya commiteado: un mail por ascendido con cuenta. Nunca lanza (`scheduleRivalMail`). */
+/**
+ * Ya commiteado: un mail por ascendido con cuenta. Cada encolado es independiente (dedupe por
+ * entrada) y `scheduleRivalMail` nunca lanza, así que van en paralelo.
+ */
 async function mailPromoted(matchdayId: string, entryIds: string[]): Promise<void> {
-  for (const entryId of entryIds) {
-    await scheduleRivalMail({ type: 'md_promoted', matchdayId, entryId })
-  }
+  await Promise.all(
+    entryIds.map((entryId) => scheduleRivalMail({ type: 'md_promoted', matchdayId, entryId })),
+  )
 }
 
 /**

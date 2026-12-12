@@ -36,11 +36,11 @@ export function maxStartersRange(format: number): { min: number; max: number } {
 
 /** El apodo: mismo CHECK que `rival_player_cards_nickname_check` (1..18, sin control). */
 export const nicknameSchema = z
-  .string('Escribí cómo te dicen.')
+  .string({ error: 'Escribí cómo te dicen.' })
   .trim()
-  .min(1, 'Escribí cómo te dicen.')
-  .max(18, 'Hasta 18 letras.')
-  .refine((v) => !/\p{Cc}/u.test(v), 'Usá solo letras, números y espacios.')
+  .min(1, { error: 'Escribí cómo te dicen.' })
+  .max(18, { error: 'Hasta 18 letras.' })
+  .refine((v) => !/\p{Cc}/u.test(v), { error: 'Usá solo letras, números y espacios.' })
 
 /** Vínculo del invitado con quien lo anota (CHECK `rival_md_entries_guest_shape`). */
 export const GUEST_RELATIONS = ['friend', 'family', 'teammate', 'guest'] as const
@@ -52,14 +52,14 @@ export const MAX_GUESTS_PER_HOST = 3
 /** El invitado: nombre (mismo CHECK que `guest_name`), vínculo y puesto. */
 export const addGuestSchema = z.object({
   name: z
-    .string('Escribí el nombre.')
+    .string({ error: 'Escribí el nombre.' })
     .trim()
-    .min(1, 'Escribí el nombre.')
-    .max(18, 'Hasta 18 letras.')
-    .refine((v) => !/\p{Cc}/u.test(v), 'Usá solo letras, números y espacios.')
+    .min(1, { error: 'Escribí el nombre.' })
+    .max(18, { error: 'Hasta 18 letras.' })
+    .refine((v) => !/\p{Cc}/u.test(v), { error: 'Usá solo letras, números y espacios.' })
     // Un nombre hecho solo de caracteres invisibles pasaría el CHECK y dejaría una ficha en blanco.
-    .refine((v) => /[\p{L}\p{N}]/u.test(v), 'Escribí el nombre.'),
-  relation: z.enum(GUEST_RELATIONS, 'Elegí de dónde lo conocés.'),
+    .refine((v) => /[\p{L}\p{N}]/u.test(v), { error: 'Escribí el nombre.' }),
+  relation: z.enum(GUEST_RELATIONS, { error: 'Elegí de dónde lo conocés.' }),
   role: matchdayRoleSchema,
 })
 export type AddGuestInput = z.infer<typeof addGuestSchema>

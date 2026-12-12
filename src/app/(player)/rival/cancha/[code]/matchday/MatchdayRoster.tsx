@@ -3,20 +3,7 @@ import { entrySubLabel, initialOf } from '@/modules/rival/matchday-display'
 import { assignPitch } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry } from '@/modules/rival/matchday.types'
 
-/** Una ficha anónima (sin sesión): se sabe el rol, nunca la persona. */
-type AnonEntry = { role: 'field' | 'goalkeeper'; anon: true }
-type PitchEntry = MatchdayRosterEntry | AnonEntry
-
-const isAnon = (e: PitchEntry): e is AnonEntry => 'anon' in e
-
-/** Las fichas de los titulares sin sesión: primero los arqueros, después los jugadores. */
-export function anonStarters(startersCount: number, goalkeepersCount: number): AnonEntry[] {
-  const gks = Math.min(goalkeepersCount, startersCount)
-  return Array.from({ length: startersCount }, (_, i) => ({
-    role: i < gks ? 'goalkeeper' : 'field',
-    anon: true,
-  }))
-}
+import { isAnon, type PitchEntry } from './anon-starters'
 
 function Chip({ entry }: { entry: PitchEntry | null }) {
   if (!entry) {
@@ -90,11 +77,11 @@ export function Pitch({
       <div className="rs-pitch-box rs-pitch-box--top" aria-hidden="true" />
       <div className="rs-pitch-box rs-pitch-box--bottom" aria-hidden="true" />
       <ul aria-label="Lugares en la cancha">
-        {slots.map(({ slot, entry }, i) => {
+        {slots.map(({ slot, entry }) => {
           const sub = entry && !isAnon(entry) ? entrySubLabel(entry) : null
           return (
             <li
-              key={i}
+              key={`${slot.kind}-${slot.x}-${slot.y}`}
               className="rs-player"
               style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
               aria-label={slotLabel(entry)}

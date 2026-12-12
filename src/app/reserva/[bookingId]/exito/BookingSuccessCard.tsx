@@ -6,9 +6,9 @@ import { RESULT_ALT, RESULT_GO } from '@/components/world/portal-result-classes'
 import { isInRivalStartWindow } from '@/modules/rival/rival-window'
 import { buildDirectionsHref } from '@/lib/booking/directions'
 import { slotArrivalKey } from '@/lib/booking/celebrate-arrival'
-import { buildGroupShareHref, buildGroupShareText } from '@/lib/booking/group-share'
 import ReservaShell from '@/components/booking/ReservaDarkShell'
 import CelebrateOnce from '@/components/booking/CelebrateOnce'
+import { groupShareHrefFor } from './group-share-href'
 import { SuccessTicket } from './SuccessTicket'
 
 export type ConfirmedBooking = {
@@ -35,26 +35,6 @@ export type ConfirmedBooking = {
   hidePrices: boolean
   /** La portada del complejo, o su logo: la miniatura del pase. `null` = el nombre solo. */
   imageUrl?: string | null
-}
-
-/**
- * "Avisarle al grupo": el turno escrito para WhatsApp, sin montos. Lo usa también el puente de
- * RIVAL (`RivalBridge`), que ocupa el lugar de las acciones y repite este mismo link.
- */
-export function groupShareHrefFor(booking: ConfirmedBooking, complexUrl: string): string {
-  return buildGroupShareHref(
-    buildGroupShareText({
-      tenantName: booking.tenantName,
-      courtName: booking.courtName,
-      courtFormat: booking.courtFormat,
-      date: booking.startsOn,
-      timeStart: booking.timeStart.slice(0, 5),
-      timeEnd: booking.timeEnd.slice(0, 5),
-      address: booking.address,
-      city: booking.city,
-      complexUrl,
-    }),
-  )
 }
 
 /**

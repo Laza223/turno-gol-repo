@@ -1,4 +1,4 @@
-import { Suspense, ViewTransition } from 'react'
+import { ViewTransition } from 'react'
 import Link from 'next/link'
 import { unstable_cache } from 'next/cache'
 import * as Sentry from '@sentry/nextjs'
@@ -273,11 +273,8 @@ export default async function ExplorarPage(props: { searchParams: Promise<SP> })
             { name: 'Explorar', url: absoluteUrl('/explorar') },
           ])}
         />
-        <Suspense
-          fallback={<div className="glass h-[76px] rounded-[32px] md:w-[560px] md:rounded-full" />}
-        >
-          <ExplorarSearch cities={cities} formatSets={formatSets} nearby={Boolean(nearby)} />
-        </Suspense>
+        {/* Sin <Suspense> a propósito: escondería la barra a quien lee sin JavaScript. */}
+        <ExplorarSearch cities={cities} formatSets={formatSets} nearby={Boolean(nearby)} />
 
         <div className="mt-6 mb-4 flex items-end justify-between gap-4 md:mt-8 md:mb-5">
           <div className="min-w-0">

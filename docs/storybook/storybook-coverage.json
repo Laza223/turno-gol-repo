@@ -1,6 +1,6 @@
 {
   "generatedFrom": "auditoría de 6 agentes sobre src/** + regeneración tras las extracciones presentacionales y el merge de contenido SEO + fase 4 de Torneos (portal público y cobro de inscripción)",
-  "total": 333,
+  "total": 331,
   "components": [
     {
       "path": "src/app/(admin)/abonados/AbonadoDialogs.tsx",
@@ -2570,24 +2570,6 @@
       "isolationNotes": "next/image con asset local; FavoriteButton y ShareButton hidratan la sesión del portal; OpenStatus lee el reloj (congelado en Storybook)."
     },
     {
-      "path": "src/app/(public)/[slug]/(perfil)/loading.tsx",
-      "name": "TenantProfileLoading",
-      "domain": "player-facing",
-      "rendering": "server",
-      "role": "loading-skeleton",
-      "isolationDifficulty": "trivial",
-      "classification": "DIRECT_STORY_REQUIRED",
-      "exclusionReason": "",
-      "relevantStates": ["skeleton fijo (portada, nombre, chips, links y reserva)"],
-      "proposedStoryTitle": "Player/TenantProfile/ProfileLoading",
-      "usesNetwork": false,
-      "usesSession": false,
-      "usesRouter": false,
-      "usesServerAction": false,
-      "providers": [],
-      "isolationNotes": "ninguno; Skeleton estático."
-    },
-    {
       "path": "src/app/(public)/[slug]/not-found.tsx",
       "name": "TenantNotFound",
       "domain": "player-facing",
@@ -3063,24 +3045,6 @@
       "usesServerAction": false,
       "providers": [],
       "isolationNotes": "scroll-snap + refs + matchMedia('prefers-reduced-motion'); requiere JSDOM con scrollTo/matchMedia mockeados."
-    },
-    {
-      "path": "src/app/(public)/explorar/loading.tsx",
-      "name": "ExplorarLoading",
-      "domain": "player-facing",
-      "rendering": "server",
-      "role": "loading-skeleton",
-      "isolationDifficulty": "trivial",
-      "classification": "DIRECT_STORY_REQUIRED",
-      "exclusionReason": "",
-      "relevantStates": ["skeleton fijo (hero+toolbar+sidebar+6 cards)"],
-      "proposedStoryTitle": "Player/Explorar/ExplorarLoading",
-      "usesNetwork": false,
-      "usesSession": false,
-      "usesRouter": false,
-      "usesServerAction": false,
-      "providers": [],
-      "isolationNotes": "ninguno."
     },
     {
       "path": "src/app/(public)/explorar/page.tsx",

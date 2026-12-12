@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import './ficha-rest.css'
 
 /**
- * Esqueleto de la ficha del complejo, compartido por la página, su `loading.tsx` y la story de la
- * página entera. En el DOM va hero → reserva → resto (orden de lectura y de tab): la reserva sube
+ * Armado de la ficha del complejo, compartido por la página y la story de la página entera. En el DOM va hero → reserva → resto (orden de lectura y de tab): la reserva sube
  * antes que las fotos y los horarios. Desde lg (1024 px) se acomoda en dos columnas: cabecera y
  * resto a la izquierda y la reserva como columna derecha de 480 px, fija debajo de la barra
  * (`top-24`, `.reserve` del mockup). La portada del hero (`.fr-bg`) se ancla a este contenedor, que

@@ -574,6 +574,16 @@ export default {
         files: ['**/dashboard/actions.ts'],
         rules: ['react-doctor/server-auth-actions'],
       },
+      {
+        // FALSO POSITIVO: /explorar es dinámica (lee `searchParams` y cookies), y en una
+        // ruta dinámica `useSearchParams` ya está en el render del server (doc de Next,
+        // use-search-params › Dynamic Rendering). El <Suspense> que envolvía la barra se
+        // sacó a propósito (tarea 1.9 del plan SEO): la dejaba en un <div hidden> para
+        // quien lee sin JavaScript. Si la página pasara a ser estática, `next build`
+        // falla por el Suspense faltante, así que esto no puede tapar ese caso.
+        files: ['**/explorar/page.tsx'],
+        rules: ['react-doctor/nextjs-no-use-search-params-without-suspense'],
+      },
     ],
   },
 }

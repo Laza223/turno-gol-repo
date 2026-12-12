@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('nextjs-toploader/app', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 // Las fotos del hero son imports estáticos (en vitest llegan como string, sin width/height).
 vi.mock('next/image', () => ({ default: () => null }))
 

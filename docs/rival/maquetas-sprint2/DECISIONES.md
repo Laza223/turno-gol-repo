@@ -19,6 +19,8 @@ Datos de campo que usa el diseño [FOUNDER, 2026-12-11]: en el complejo piloto e
 
 El encargado no hace nada distinto y nada cambia en la grilla.
 
+**Ajuste al programar (2026-12-12).** 1A busca cuando se elige la hora (o el Fijo), no al tocar complejo o día: cada búsqueda que no termina en vínculo cuenta para el tope de 5 por día. Se vincula solo el turno que se vio en la tarjeta; si se crea el partido mientras todavía busca, queda sin turno y se vincula desde La cancha (1D, 1E). Con el tope alcanzado, la hoja 1E dice "Ya buscaste muchas veces hoy. Mañana podés volver a buscarlo acá." y cierra con "Listo". Los avisos de La cancha ("Listo. El partido quedó con el turno de…") salen arriba del dock y se van solos.
+
 ## Tanda 2 · Cuestionario y Armar equipos — [2-armar-equipos.html](2-armar-equipos.html)
 
 | # | Pantalla | Estado | Decisión |

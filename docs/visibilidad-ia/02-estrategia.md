@@ -1,5 +1,7 @@
 # 02 — Estrategia de visibilidad
 
+> **SUPERADO el 2026-12-11.** Vigente: [`docs/seo/00-estrategia.md`](../seo/00-estrategia.md), [`01-competencia.md`](../seo/01-competencia.md) y [`02-estructura-del-sitio.md`](../seo/02-estructura-del-sitio.md). Las decisiones D1 a D14 de acá se conservan con los ajustes de `docs/seo/00` §2; los precios y la tabla de competencia de este documento están vencidos.
+
 **Fecha:** 2026-10-31. **Insumos:**
 - `01-auditoria.md`.
 - Inventario de producto: código y `docs/decisions/` hasta el 30/10/2026.

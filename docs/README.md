@@ -11,6 +11,8 @@ Mapa de toda la documentación del proyecto. La **fuente de verdad** son los 19 
 | [`spec/`](./spec) | Los 19 documentos canónicos (doc1–doc20, doc9 deprecado) | **Vigente — fuente de verdad** |
 | [`launch/`](./launch) | Backlog de lanzamiento, runbook, risk register, guía launch-first | **Vigente — foco actual** |
 | [`gtm/`](./gtm) | Sistema comercial: ICP, posicionamiento, oferta piloto, funnel, scripts, plan 7-30-90 | **Vigente — foco actual** |
+| [`seo/`](./seo) | Plan SEO v2 (2026-12-11): estrategia, competencia, estructura del sitio, calendario de contenido y hoja de ruta. Reemplaza a `visibilidad-ia/` 00, 02, 03 y 04 | **Vigente** |
+| [`visibilidad-ia/`](./visibilidad-ia) | Plan de visibilidad del 2026-10-31. Siguen vigentes 05 (autoridad externa), 06 (medición), 07 (líneas rojas) y 10 (guía del plugin) | Parcial — ver `seo/` |
 | [`operations/`](./operations) | **Manual del dueño** + **checklist de infraestructura (qué pagar y dónde)**, lanzamiento, migraciones, soporte de navegadores | Vigente |
 | [`planning/`](./planning) | Deploy playbook, pricing, cambios de reglas de negocio, icebox de features | Vigente |
 | [`rival/`](./rival) | RIVAL, la cultura del jugador: visión, catálogo de ideas por mundo y etapa, Crack del Día (decisión del 2026-10-29) | Vigente — visión, sin construir más allá de v1 |

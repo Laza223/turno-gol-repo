@@ -1,6 +1,7 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+// Con la barra de progreso: sin ella, `router.push` no da ninguna señal mientras responde el server.
+import { useRouter } from 'nextjs-toploader/app'
 import { useEffect, useState, type FormEvent } from 'react'
 import { MagnifyingGlassIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import { usePointerGlow } from '@/components/world/use-pointer-glow'

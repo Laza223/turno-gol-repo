@@ -1,0 +1,156 @@
+import { sql } from 'drizzle-orm'
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  time,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
+import { bookings } from './bookings'
+import { players } from './players'
+import { tenants } from './tenants'
+
+// RIVAL Fase 1, Sprint 1 (migr. 130, docs/decisions/2026-12-11-rival-fase1-sprint1.md).
+// Las cinco tablas son deny-all para la app: RLS + FORCE sin policies y cero
+// permisos para `turnogol_app`. La app las lee y escribe solo por las funciones
+// SECURITY DEFINER `rival_md_*`, `rival_card_accept` y `rival_fijos_mine`; el
+// pool worker (retención, baja de cuenta, export) las toca directo. Los CHECK
+// viven en la migración: acá solo la forma, para el drift y para el worker.
+
+export const rivalPlayerCards = pgTable('rival_player_cards', {
+  playerId: uuid('player_id')
+    .primaryKey()
+    .references(() => players.id),
+  nickname: text('nickname').notNull(),
+  acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }).notNull(),
+  termsVersion: text('terms_version').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+})
+
+export const rivalFijos = pgTable(
+  'rival_fijos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    createdByPlayerId: uuid('created_by_player_id')
+      .notNull()
+      .references(() => players.id),
+    name: text('name').notNull(),
+    weekday: smallint('weekday').notNull(),
+    localTime: time('local_time').notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_fijos_creator_slot')
+      .on(t.createdByPlayerId, t.tenantId, t.weekday, t.localTime)
+      .where(sql`${t.archivedAt} IS NULL`),
+    index('idx_rival_fijos_tenant').on(t.tenantId),
+  ],
+)
+
+export const rivalFijoMembers = pgTable(
+  'rival_fijo_members',
+  {
+    fijoId: uuid('fijo_id')
+      .notNull()
+      .references(() => rivalFijos.id, { onDelete: 'cascade' }),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    role: text('role').notNull().default('member'),
+    joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    leftAt: timestamp('left_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fijoId, t.playerId] }),
+    index('idx_rival_fijo_members_player')
+      .on(t.playerId)
+      .where(sql`${t.leftAt} IS NULL`),
+  ],
+)
+
+export const rivalMatchdays = pgTable(
+  'rival_matchdays',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    inviteCode: text('invite_code').notNull(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    creatorPlayerId: uuid('creator_player_id')
+      .notNull()
+      .references(() => players.id),
+    kind: text('kind').notNull(),
+    fijoId: uuid('fijo_id').references(() => rivalFijos.id, { onDelete: 'restrict' }),
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+    bookingLinked: boolean('booking_linked').notNull().default(false),
+    startsAt: timestamp('starts_at', { withTimezone: true, mode: 'date' }).notNull(),
+    format: integer('format').notNull(),
+    maxStarters: integer('max_starters').notNull(),
+    status: text('status').notNull().default('open'),
+    startersCount: integer('starters_count').notNull().default(0),
+    goalkeepersCount: integer('goalkeepers_count').notNull().default(0),
+    entrySeq: integer('entry_seq').notNull().default(0),
+    canceledAt: timestamp('canceled_at', { withTimezone: true, mode: 'date' }),
+    canceledBy: uuid('canceled_by').references(() => players.id),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_matchdays_code').on(t.inviteCode),
+    uniqueIndex('uq_rival_matchdays_open_booking')
+      .on(t.bookingId)
+      .where(sql`${t.status} = 'open' AND ${t.bookingId} IS NOT NULL`),
+    uniqueIndex('uq_rival_matchdays_open_fijo_date')
+      .on(t.fijoId, t.startsAt)
+      .where(sql`${t.status} = 'open' AND ${t.fijoId} IS NOT NULL`),
+    index('idx_rival_matchdays_creator_open')
+      .on(t.creatorPlayerId, t.startsAt)
+      .where(sql`${t.status} = 'open'`),
+    index('idx_rival_matchdays_tenant').on(t.tenantId),
+    index('idx_rival_matchdays_fijo')
+      .on(t.fijoId)
+      .where(sql`${t.fijoId} IS NOT NULL`),
+  ],
+)
+
+export const rivalMatchdayEntries = pgTable(
+  'rival_matchday_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    matchdayId: uuid('matchday_id')
+      .notNull()
+      .references(() => rivalMatchdays.id, { onDelete: 'cascade' }),
+    origin: text('origin').notNull(),
+    playerId: uuid('player_id').references(() => players.id),
+    addedByPlayerId: uuid('added_by_player_id').references(() => players.id),
+    guestName: text('guest_name'),
+    guestRelation: text('guest_relation'),
+    claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
+    role: text('role').notNull(),
+    status: text('status').notNull(),
+    queueSeq: integer('queue_seq').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_md_entries_player')
+      .on(t.matchdayId, t.playerId)
+      .where(sql`${t.playerId} IS NOT NULL`),
+    uniqueIndex('uq_rival_md_entries_seq').on(t.matchdayId, t.queueSeq),
+    index('idx_rival_md_entries_player')
+      .on(t.playerId)
+      .where(sql`${t.playerId} IS NOT NULL`),
+    index('idx_rival_md_entries_added_by')
+      .on(t.addedByPlayerId)
+      .where(sql`${t.addedByPlayerId} IS NOT NULL`),
+  ],
+)

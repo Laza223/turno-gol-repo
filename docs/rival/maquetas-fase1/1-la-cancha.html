@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Maqueta · La cancha (RIVAL Fase 1)</title>
+<!-- Maqueta sin internet: Bahnschrift condensada (Windows) hace de Barlow Condensed y
+     Segoe UI de Inter. En la app van Barlow Condensed e Inter con next/font. -->
+<style>
+  [style*="Bahnschrift"], .brand, .badge, h2, .count b, .card h3 { font-stretch: condensed; }
+  :root {
+    --bg-base: #0a0c0b; --bg-surface: #121614; --bg-elevated: #1a201d;
+    --border-subtle: #242a27; --border-strong: #333c38;
+    --text-primary: #f3f5f4; --text-secondary: #9aa39e; --text-muted: #7d8782;
+    --pitch: #22e568; --on-pitch: #07130c; --gold: #f5b82e;
+    --bench: #f59e0b; --danger: #ef4444; --turf: #0d2116; --lines: rgba(255,255,255,.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b2f2d; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: var(--text-primary); padding: 28px; }
+  h1.page { font: 700 22px Inter, 'Segoe UI'; color: #fff; margin-bottom: 4px; }
+  p.page { color: #c9d0cc; font-size: 14px; margin-bottom: 22px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .label { font: 700 15px Inter, 'Segoe UI'; color: #fff; }
+  .label small { display: block; font: 400 13px Inter, 'Segoe UI'; color: #c9d0cc; margin-top: 2px; max-width: 390px; }
+  .phone { width: 390px; height: 844px; background: var(--bg-base); border-radius: 36px; overflow: hidden; position: relative; border: 1px solid #000; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+  .scroll { height: 100%; overflow: hidden; padding: 0 16px 110px; }
+  .top { height: 56px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); margin: 0 -16px 14px; padding: 0 16px; }
+  .brand { font: 800 20px 'Barlow Condensed', Bahnschrift; letter-spacing: .06em; }
+  .brand span { color: var(--text-muted); font: 500 11px Inter, 'Segoe UI'; letter-spacing: 0; margin-left: 6px; }
+  .ghost { height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-primary); font: 600 13px Inter, 'Segoe UI'; display: inline-flex; align-items: center; gap: 6px; }
+  .badges { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .badge { font: 700 12px 'Barlow Condensed', Bahnschrift; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-secondary); }
+  .verif { font: 600 12px Inter, 'Segoe UI'; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pitch); }
+  .dot.amber { background: var(--bench); }
+  h2 { font: 700 26px 'Barlow Condensed', Bahnschrift; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; }
+  .when { font: 500 14px Inter, 'Segoe UI'; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .manage { display: flex; gap: 8px; margin: 14px 0; }
+  .manage .ghost { flex: 1; justify-content: center; }
+  .manage .ghost.red { color: #fca5a5; }
+  .count { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; }
+  .count b { font: 700 15px 'Barlow Condensed', Bahnschrift; letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  .count b em { font-style: normal; color: var(--bench); }
+  .count b.full { color: var(--pitch); }
+  .seg { display: flex; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 2px; }
+  .seg span { font: 600 12px Inter, 'Segoe UI'; padding: 5px 10px; border-radius: 999px; color: var(--text-secondary); }
+  .seg span.on { background: var(--bg-elevated); color: var(--text-primary); }
+  .pitch { position: relative; background: var(--turf); border-radius: 16px; height: 392px; overflow: hidden; border: 1px solid #12301f; }
+  .pitch::before { content: ''; position: absolute; inset: 12px; border: 1.5px solid var(--lines); border-radius: 6px; }
+  .mid { position: absolute; left: 12px; right: 12px; top: 50%; border-top: 1.5px solid var(--lines); }
+  .circ { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px; border: 1.5px solid var(--lines); border-radius: 50%; }
+  .box { position: absolute; left: 50%; width: 150px; height: 46px; margin-left: -75px; border: 1.5px solid var(--lines); }
+  .box.t { top: 12px; border-top: 0; } .box.b { bottom: 12px; border-bottom: 0; }
+  .p { position: absolute; width: 74px; margin-left: -37px; text-align: center; }
+  .chip { width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 4px; background: #2a3a31; border: 1.5px solid rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; font: 700 15px Inter, 'Segoe UI'; color: #dfe7e2; position: relative; }
+  .chip.me { border: 2px solid var(--pitch); }
+  .chip.guest { background: #1c2621; border-style: dashed; color: var(--text-secondary); }
+  .chip.anon { background: #24332b; color: transparent; }
+  .chip.empty { background: transparent; border: 1.5px dashed rgba(255,255,255,.35); color: rgba(255,255,255,.6); font-weight: 400; font-size: 20px; }
+  .chip .gk { position: absolute; right: -10px; bottom: -6px; font: 700 9px Inter, 'Segoe UI'; letter-spacing: .04em; background: #e9eeeb; color: #0a0c0b; border-radius: 6px; padding: 1px 4px; }
+  .p .n { font: 600 12px Inter, 'Segoe UI'; color: var(--text-primary); white-space: nowrap; }
+  .p .s { font: 500 10px Inter, 'Segoe UI'; color: var(--text-secondary); white-space: nowrap; }
+  .p.anon .n { color: transparent; background: rgba(255,255,255,.08); border-radius: 4px; height: 10px; width: 42px; margin: 3px auto 0; }
+  .lights::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 0 0, rgba(235,245,255,.28), transparent 45%), radial-gradient(circle at 100% 0, rgba(235,245,255,.28), transparent 45%),
+                radial-gradient(circle at 0 100%, rgba(235,245,255,.22), transparent 45%), radial-gradient(circle at 100% 100%, rgba(235,245,255,.22), transparent 45%); }
+  .card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 12px 14px; margin-top: 12px; }
+  .card h3 { font: 700 13px 'Barlow Condensed', Bahnschrift; letter-spacing: .1em; text-transform: uppercase; color: var(--bench); margin-bottom: 8px; }
+  .card .li { display: flex; justify-content: space-between; font: 500 14px Inter, 'Segoe UI'; padding: 4px 0; font-variant-numeric: tabular-nums; }
+  .card .li span { color: var(--text-secondary); }
+  .claim { display: flex; justify-content: space-between; align-items: center; font: 500 14px Inter, 'Segoe UI'; }
+  .claim a { color: var(--pitch); font-weight: 600; text-decoration: none; }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 26px; background: rgba(10,12,11,.88); backdrop-filter: blur(10px); border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; }
+  .cta { flex: 3; height: 52px; border-radius: 12px; background: var(--pitch); color: var(--on-pitch); font: 700 16px Inter, 'Segoe UI'; display: flex; align-items: center; justify-content: center; border: 0; }
+  .cta2 { flex: 1; height: 52px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-primary); font: 600 14px Inter, 'Segoe UI'; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .cta2.wide { flex: 1; }
+  .status-in { flex: 3; height: 52px; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border-strong); display: flex; flex-direction: column; justify-content: center; padding: 0 14px; }
+  .status-in b { font: 700 15px Inter, 'Segoe UI'; color: var(--pitch); }
+  .status-in span { font: 500 12px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .danger-ghost { flex: 1.3; height: 52px; border-radius: 12px; background: transparent; border: 1px solid #5b2525; color: #fca5a5; font: 600 14px Inter, 'Segoe UI'; display: flex; align-items: center; justify-content: center; }
+  .login-note { font: 500 12px Inter, 'Segoe UI'; color: var(--text-secondary); text-align: center; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1 class="page">RIVAL Fase 1 · Maqueta 1 de 4 · "La cancha"</h1>
+<p class="page">La pantalla que abre el link del partido. Tres estados del mismo partido de Fútbol 5. Nombres de ejemplo. Celular a 390 px.</p>
+
+<div class="row">
+
+<!-- ─── A: visitante sin sesión ─── -->
+<div class="col">
+  <div class="label">A · Llega por WhatsApp, sin sesión<small>Ve la cancha, la hora y cuántos faltan. Las fichas son anónimas: los nombres aparecen recién al entrar con su cuenta.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="count"><b>8/10 en cancha · <em>faltan 2</em></b><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="pitch">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="p anon" style="left:50%;top:24px"><div class="chip anon"></div><div class="n"></div></div>
+      <div class="p anon" style="left:22%;top:98px"><div class="chip anon"></div><div class="n"></div></div>
+      <div class="p anon" style="left:50%;top:110px"><div class="chip anon"></div><div class="n"></div></div>
+      <div class="p anon" style="left:78%;top:98px"><div class="chip anon"></div><div class="n"></div></div>
+      <div class="p anon" style="left:22%;top:216px"><div class="chip anon"></div><div class="n"></div></div>
+      <div class="p anon" style="left:50%;top:206px"><div class="chip anon"></div><div class="n"></div></div>
+      <div class="p" style="left:78%;top:216px"><div class="chip empty">+</div><div class="s">Libre</div></div>
+      <div class="p anon" style="left:35%;top:300px"><div class="chip anon"></div><div class="n"></div></div>
+      <div class="p" style="left:65%;top:300px"><div class="chip empty">+</div><div class="s">Libre</div></div>
+    </div>
+    <div class="login-note">Entrás con Google o con tu mail. Es la misma cuenta de TurnoGol.</div>
+  </div>
+  <div class="dock"><div class="cta">Voy · Jugador</div><div class="cta2">Arquero</div></div>
+  </div>
+</div>
+
+<!-- ─── B: con sesión, ya anotado ─── -->
+<div class="col">
+  <div class="label">B · Con sesión y anotado (organizador)<small>Nombres y fotos a la vista. El organizador ve la barra de gestión: en este sprint solo "Pasar link" y "Cancelar partido".</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="manage"><div class="ghost">＋ Invitado</div><div class="ghost red">Cancelar partido</div></div>
+    <div class="count"><b>8/10 en cancha · <em>faltan 2</em></b><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="pitch">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="p" style="left:50%;top:24px"><div class="chip">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:22%;top:98px"><div class="chip me">N</div><div class="n">Nico</div><div class="s">Vos</div></div>
+      <div class="p" style="left:50%;top:110px"><div class="chip">T</div><div class="n">Tincho</div></div>
+      <div class="p" style="left:78%;top:98px"><div class="chip guest">R</div><div class="n">Rahul</div><div class="s">Familiar de Nico</div></div>
+      <div class="p" style="left:22%;top:216px"><div class="chip">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:50%;top:206px"><div class="chip">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:78%;top:216px"><div class="chip empty">+</div><div class="s">Libre</div></div>
+      <div class="p" style="left:35%;top:300px"><div class="chip">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:65%;top:300px"><div class="chip empty">+</div><div class="s">Libre</div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="status-in"><b>✓ Vas · Jugador</b><span>Titular</span></div><div class="danger-ghost">Me bajo</div></div>
+  </div>
+</div>
+
+<!-- ─── C: completa con banco ─── -->
+<div class="col">
+  <div class="label">C · Cancha completa, con banco<small>Al llegar a 10/10 se prenden los "reflectores". El que llega tarde va al banco en orden; si alguien se baja, el primero sube solo y le llega un mail.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="count"><b class="full">● Cancha completa · 10/10</b><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="pitch lights">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="p" style="left:50%;top:24px"><div class="chip">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:22%;top:98px"><div class="chip">N</div><div class="n">Nico</div></div>
+      <div class="p" style="left:50%;top:110px"><div class="chip">T</div><div class="n">Tincho</div></div>
+      <div class="p" style="left:78%;top:98px"><div class="chip guest">R</div><div class="n">Rahul</div><div class="s">Familiar de Nico</div></div>
+      <div class="p" style="left:22%;top:216px"><div class="chip">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:50%;top:206px"><div class="chip">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:78%;top:216px"><div class="chip">G</div><div class="n">Gonza</div></div>
+      <div class="p" style="left:35%;top:300px"><div class="chip">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:65%;top:300px"><div class="chip">P<span class="gk">ARQ</span></div><div class="n">Pato</div></div>
+    </div>
+    <div class="card"><h3>El banco · orden de llegada</h3>
+      <div class="li">1. Juampi <span>Jugador</span></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Voy al banco</div></div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

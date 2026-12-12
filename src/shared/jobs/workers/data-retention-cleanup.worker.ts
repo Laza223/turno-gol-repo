@@ -355,6 +355,7 @@ async function purgeOldRivalData(): Promise<void> {
  *  2. El partido entero a los 12 meses, como v1. Las entradas caen por el ON DELETE CASCADE.
  *  3. Un Fijo vive mientras tenga miembros activos: sin miembros activos y sin partidos que lo
  *     referencien (la FK es RESTRICT), se borra con sus membresías (CASCADE).
+ *  4. El conteo de búsquedas por nombre (`rival_link_attempts`) a los 30 días.
  *
  * La hora es la que se guardó al armar (`rival_matchdays.starts_at`): si el complejo movió la
  * reserva, la diferencia es de horas o días contra ventanas de 30 días y 12 meses.
@@ -386,6 +387,13 @@ async function purgeOldMatchdayData(): Promise<void> {
       AND NOT EXISTS (SELECT 1 FROM rival_matchdays m WHERE m.fijo_id = f.id)
   `
   logger.info('purged rival_fijos', { module: 'data-retention', count: fijos.count })
+  // 4. El tope de búsquedas por nombre (migr. 131): un conteo por persona y día ART, sin
+  //    nombres. Sirve solo el día en curso; se borra a los 30 días.
+  const attempts = await sql`
+    DELETE FROM rival_link_attempts
+    WHERE day < (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date - 30
+  `
+  logger.info('purged rival_link_attempts', { module: 'data-retention', count: attempts.count })
 }
 
 /**

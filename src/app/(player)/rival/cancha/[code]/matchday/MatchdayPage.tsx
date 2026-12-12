@@ -5,11 +5,12 @@ import type { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { buildMatchdayInviteMessage } from '@/modules/rival/matchday-share'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import {
+  getMatchdayLinkInfo,
   getMatchdayPublic,
   getMatchdayRoster,
   getNicknameDefault,
 } from '@/modules/rival/matchday.service'
-import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { RIVAL_INTENT_PARAM } from '@/shared/security/rival-intent'
 import {
   acceptCardAndClaimAction,
@@ -19,8 +20,10 @@ import {
   claimGuestAction,
   joinMatchdayAction,
   leaveMatchdayAction,
+  linkGridBookingAction,
   removeGuestAction,
   revertGuestClaimAction,
+  unlinkBookingAction,
 } from '../../../matchday-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
@@ -91,13 +94,17 @@ export async function MatchdayPage({
   const match = await getMatchdayPublic(code, playerId)
   if (!match) return <MatchdayUnavailable fontClassName={font} />
 
-  const [roster, nicknameDefault, intent, ua] = await Promise.all([
+  const [roster, nicknameDefault, intent, ua, linkInfo] = await Promise.all([
     playerId ? getMatchdayRoster(playerId, code) : Promise.resolve([]),
     playerId ? getNicknameDefault(playerId) : Promise.resolve(''),
     user && user.type === 'player'
       ? readRivalIntent(code, { email: user.email }, linkToken)
       : Promise.resolve(null),
     headers().then((h) => h.get('user-agent')),
+    // Vincular o desvincular el turno: solo quien gestiona.
+    user && user.type === 'player' && match.canManage
+      ? getMatchdayLinkInfo(user.playerId, canCreateAnyMatchday(user.email), code)
+      : Promise.resolve(null),
   ])
   // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
   const autoClaim = intent?.ok === true && intent.claim === true
@@ -134,6 +141,9 @@ export async function MatchdayPage({
         revertGuestClaimAction={revertGuestClaimAction}
         claimGuestAction={claimGuestAction}
         acceptCardAndClaimAction={acceptCardAndClaimAction}
+        linkInfo={linkInfo}
+        linkAction={linkGridBookingAction}
+        unlinkAction={unlinkBookingAction}
       />
     </StadiumRoot>
   )

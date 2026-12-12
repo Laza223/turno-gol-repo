@@ -7,10 +7,16 @@ import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
 import { maxStartersRange, type CreatorRole } from '@/modules/rival/matchday.schema'
 import type { ArmarOptions } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { artInstantOf } from '@/modules/rival/rival-display'
 import { rivalHourOptions } from '@/modules/rival/rival-hours'
 import { addDays } from '@/shared/dates/art'
-import type { AcceptCardAction, CreateMatchdayAction } from '../matchday-actions'
+import type {
+  AcceptCardAction,
+  CreateMatchdayAction,
+  FindGridBookingAction,
+} from '../matchday-actions'
 import { NicknameSheet } from '../stadium/NicknameSheet'
+import { ArmarGridLink, useArmarGridLink } from './ArmarGridLink'
 import { BookingPill, KindPicker, ManualSlotFields, QuickSettings } from './ArmarSections'
 
 /** Los días de `today` a `lastDay`, ambos incluidos. */
@@ -36,6 +42,7 @@ export function ArmarForm({
   lastDay,
   createAction,
   acceptCardAction,
+  findAction,
 }: {
   options: ArmarOptions
   /** Hoy y la hora en ART, del servidor (evita que la hidratación difiera). */
@@ -45,6 +52,8 @@ export function ArmarForm({
   lastDay: string
   createAction: CreateMatchdayAction
   acceptCardAction: AcceptCardAction
+  /** Busca el turno de la grilla a esa hora (maquetas 1A a 1C y 1F). */
+  findAction: FindGridBookingAction
 }) {
   const ids = useId()
   const { booking, canCreateAny, fijos } = options
@@ -86,7 +95,22 @@ export function ArmarForm({
   const tenant = options.tenants.find((t) => t.id === effTenantId) ?? null
   const hours = rivalHourOptions({ date: effDate, today, nowTime, schedule: tenant })
   const effTime = fijo ? fijo.localTime : hours.all.includes(time) ? time : (hours.all[0] ?? '')
-  const range = maxStartersRange(booking?.format ?? format)
+  // El turno de la grilla: busca recién cuando la persona eligió la hora (o un Fijo, que la trae).
+  // Cada búsqueda que no termina en vínculo cuenta para el tope del día: cambiar el complejo o el
+  // día con la hora de muestra no busca.
+  const [timeTouched, setTimeTouched] = useState(false)
+  const grid = useArmarGridLink({
+    enabled: !booking && !!effTenantId && !!effDate && !!effTime && (fijo !== null || timeTouched),
+    searchKey: `${effTenantId}|${effDate}|${effTime}|${fijo?.id ?? ''}`,
+    query: { tenantId: effTenantId, date: effDate, time: effTime, fijoId: fijo?.id ?? null },
+    findAction,
+  })
+  const gridFormat = grid.linked ? grid.fields() : null
+  const linkedFormat = gridFormat?.linkMode === 'grid' ? gridFormat.format : null
+  const range = maxStartersRange(booking?.format ?? linkedFormat ?? format)
+  // Un turno encontrado puede ser de otro formato: el cupo se acomoda a su rango.
+  const clampMax = (n: number) => Math.min(range.max, Math.max(range.min, n))
+  const effMax = clampMax(maxStarters)
 
   function changeFormat(next: number) {
     setFormat(next)
@@ -97,7 +121,7 @@ export function ArmarForm({
     const fd = new FormData()
     fd.set('kind', kind)
     if (kind === 'fijo') fd.set('fijoId', fijoId)
-    fd.set('maxStarters', String(maxStarters))
+    fd.set('maxStarters', String(effMax))
     fd.set('creatorRole', role)
     if (booking) {
       fd.set('bookingId', booking.id)
@@ -106,6 +130,14 @@ export function ArmarForm({
       fd.set('date', effDate)
       fd.set('time', effTime)
       fd.set('format', String(format))
+      const link = grid.fields()
+      fd.set('linkMode', link.linkMode)
+      if (link.linkMode === 'grid') {
+        if (link.courtId) fd.set('linkCourtId', link.courtId)
+        if (link.name) fd.set('linkName', link.name)
+        // Con turno encontrado, el formato es el de su cancha.
+        if (link.format !== null) fd.set('format', String(link.format))
+      }
     }
     return fd
   }
@@ -186,25 +218,40 @@ export function ArmarForm({
             onDate={setDate}
             hours={hours.all}
             time={effTime}
-            onTime={setTime}
+            onTime={(t) => {
+              setTimeTouched(true)
+              setTime(t)
+            }}
             format={format}
             onFormat={changeFormat}
-          />
+            linked={grid.linked}
+            slotNote={!grid.quietSlotNote}
+          >
+            <ArmarGridLink
+              ids={ids}
+              link={grid}
+              tenantName={tenant?.name ?? fijo?.tenantName ?? ''}
+              startsAt={effDate && effTime ? artInstantOf(effDate, effTime) : null}
+            />
+          </ManualSlotFields>
         ) : null}
 
         <QuickSettings
           ids={ids}
-          maxStarters={maxStarters}
+          maxStarters={effMax}
           range={range}
-          onMaxStarters={setMaxStarters}
+          onMaxStarters={(update) => setMaxStarters((n) => update(clampMax(n)))}
           role={role}
           onRole={setRole}
         />
 
+        {/* Arriba del dock: al final del form quedaría tapado por él. */}
         {error ? (
-          <p id={`${ids}-error`} role="alert" className="rs-error">
-            {error}
-          </p>
+          <div className="rs-dock-note">
+            <p id={`${ids}-error`} role="alert" className="rs-error">
+              {error}
+            </p>
+          </div>
         ) : null}
 
         <div className="rs-dock">
@@ -214,7 +261,11 @@ export function ArmarForm({
             disabled={pending || noFijoChoice || (!booking && !fijo && !effTime)}
             aria-busy={pending}
           >
-            {pending ? 'Armando…' : 'Crear partido y pasar el link'}
+            {pending
+              ? 'Armando…'
+              : grid.withoutBooking && !booking
+                ? 'Crear partido sin turno'
+                : 'Crear partido y pasar el link'}
           </button>
         </div>
       </form>

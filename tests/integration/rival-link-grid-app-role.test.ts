@@ -332,6 +332,21 @@ async function waitForAppLockWait(): Promise<void> {
   throw new Error('la sesión de la app nunca quedó esperando el candado')
 }
 
+/** Corre una sentencia en una transacción de la app que queda abierta hasta `release()`. */
+function heldTx(actor: string, statement: SQL) {
+  let ready!: () => void
+  const done = new Promise<void>((res) => (ready = res))
+  let release!: () => void
+  const gate = new Promise<void>((res) => (release = res))
+  const result = withPlayerContext(actor, async (tx) => {
+    const rows = (await tx.execute(statement)) as unknown as Row[]
+    ready()
+    await gate
+    return rows
+  })
+  return { done, release: () => release(), result }
+}
+
 // ─── 1. Coincidencia de nombre (función pura) ─────────────────────────────
 
 describe('coincidencia de nombre', () => {
@@ -558,6 +573,29 @@ describe('buscar y vincular el turno de la grilla', () => {
     expect(linked).toBe(bk)
   })
 
+  it('dos vínculos a la vez en el mismo partido: el segundo espera el candado y ve el turno ya puesto', async () => {
+    const actor = await named('Tomás', 'Iriarte')
+    const starts = artSlot(32)
+    const c1 = await court()
+    const c2 = await court()
+    const b1 = await gridBooking({ court: c1, startsAt: starts, guestName: 'Tomás Iriarte' })
+    await gridBooking({ court: c2, startsAt: starts, guestName: 'Tomás Iriarte' })
+    const m = await create(actor, { startsAt: starts })
+    const first = heldTx(
+      actor,
+      drizzleSql`SELECT * FROM rival_md_link_grid(${m.code}, ${c1}::uuid, NULL::text, true, true)`,
+    )
+    await first.done
+    const second = caught(link(actor, m.code, { court: c2 }))
+    await waitForAppLockWait()
+    first.release()
+    expect(outcomes(await first.result)).toEqual(['linked'])
+    // Sin el candado del partido, el segundo pisaría el vínculo del primero y también diría
+    // "linked".
+    expect(rivalErrorCode(await second)).toBe('rival_forbidden_transition')
+    expect((await state(m.id)).booking_id).toBe(b1)
+  })
+
   it('vínculo contra un borrado del panel en otra transacción → not_found, sin 500', async () => {
     const actor = await named('Pablo', 'Ruiz')
     const starts = artSlot(9)
@@ -745,6 +783,60 @@ describe('tope de búsquedas por nombre (rival_link_attempts)', () => {
       SELECT count FROM rival_link_attempts WHERE player_id = ${actor}
     `
     expect(r!.count).toBe(1)
+  })
+
+  it('dos búsquedas a la vez con una sola disponible: la fila del día las ordena y la segunda corta', async () => {
+    const actor = await named('Ulises', 'Paz')
+    const starts = artSlot(30)
+    for (let i = 0; i < 4; i++) {
+      await find(actor, { startsAt: starts, name: `Nadie${i}` })
+    }
+    const first = heldTx(
+      actor,
+      drizzleSql`SELECT * FROM rival_md_find_grid(${tenantId}::uuid,
+        ${starts.toISOString()}::timestamptz, NULL::uuid, 'Nadie8', true)`,
+    )
+    await first.done
+    const second = caught(find(actor, { startsAt: starts, name: 'Nadie9' }))
+    await waitForAppLockWait()
+    first.release()
+    expect(outcomes(await first.result)).toEqual(['not_found'])
+    expect(rivalErrorCode(await second)).toBe('rival_link_limit')
+    const [r] = await adminSql()<Array<{ count: number }>>`
+      SELECT count FROM rival_link_attempts WHERE player_id = ${actor}
+    `
+    expect(r!.count).toBe(5)
+  })
+
+  it('la comprobación del tope espera a otra búsqueda que tiene tomada la fila del día', async () => {
+    const actor = await named('Valentín', 'Ruiz')
+    const starts = artSlot(33)
+    for (let i = 0; i < 4; i++) {
+      await find(actor, { startsAt: starts, name: `Nadie${i}` })
+    }
+    // Otra búsqueda de la misma cuenta a mitad de camino: ya pasó la comprobación (tiene la fila)
+    // y todavía no sumó su intento.
+    let locked!: () => void
+    const isLocked = new Promise<void>((res) => (locked = res))
+    let release!: () => void
+    const gate = new Promise<void>((res) => (release = res))
+    const other = adminSql().begin(async (tx) => {
+      await tx`SELECT 1 FROM rival_link_attempts WHERE player_id = ${actor} FOR UPDATE`
+      locked()
+      await gate
+      await tx`UPDATE rival_link_attempts SET count = count + 1 WHERE player_id = ${actor}`
+    })
+    await isLocked
+    const second = caught(find(actor, { startsAt: starts, name: 'Nadie9' }))
+    await waitForAppLockWait()
+    release()
+    await other
+    // Sin el FOR UPDATE de la comprobación, leería 4, buscaría y terminaría en 6.
+    expect(rivalErrorCode(await second)).toBe('rival_link_limit')
+    const [r] = await adminSql()<Array<{ count: number }>>`
+      SELECT count FROM rival_link_attempts WHERE player_id = ${actor}
+    `
+    expect(r!.count).toBe(5)
   })
 
   it('la app no lee ni escribe la tabla de intentos', async () => {

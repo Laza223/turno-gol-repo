@@ -469,7 +469,10 @@ describe('5. sin deadlocks', () => {
     const org = await player()
     const m = await create(org)
     const p = await player()
-    const release = getWorkerSql().begin(async (tx) => {
+    const release = adminSql().begin(async (tx) => {
+      // El rol del worker real: en CI `getWorkerSql()` cae al rol web (WORKER_DATABASE_URL no está),
+      // y la función solo tiene EXECUTE para `turnogol_worker`. Así se prueba también ese grant.
+      await tx`SET LOCAL ROLE turnogol_worker`
       await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`player-removal:${p}`}, 0))`
       await tx`SELECT rival_md_release_player(${p}::uuid)`
     })
@@ -758,7 +761,10 @@ describe('13. baja de cuenta (worker)', () => {
     const waiting = await player()
     await join(waiting, m.code)
 
-    await getWorkerSql().begin(async (tx) => {
+    await adminSql().begin(async (tx) => {
+      // El rol del worker real: en CI `getWorkerSql()` cae al rol web (WORKER_DATABASE_URL no está),
+      // y la función solo tiene EXECUTE para `turnogol_worker`. Así se prueba también ese grant.
+      await tx`SET LOCAL ROLE turnogol_worker`
       await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`player-removal:${leaving}`}, 0))`
       await tx`SELECT rival_md_release_player(${leaving}::uuid)`
     })

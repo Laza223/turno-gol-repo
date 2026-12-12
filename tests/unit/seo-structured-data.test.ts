@@ -4,8 +4,17 @@ import {
   buildBreadcrumbList,
   buildWebSite,
   buildOrganization,
+  buildSoftwareApplication,
   renderStructuredData,
 } from '@/lib/seo/structured-data'
+import {
+  courtCountListPricesCents,
+  MAX_CATALOG_COURTS,
+  monthlyListAmount,
+} from '@/modules/billing/pricing'
+import { TRIAL_DAYS } from '@/shared/constants'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import type { PublicTenant } from '@/modules/tenants/public.service'
 
 const FIXTURE_TENANT: PublicTenant = {
@@ -125,6 +134,67 @@ describe('buildOrganization', () => {
     expect(node.name).toBe('TurnoGol')
     expect(node.url).toBeDefined()
     expect(node.logo).toBeDefined()
+  })
+})
+
+describe('entidad TurnoGol', () => {
+  it('Organization, WebSite y SoftwareApplication son UNA entidad (mismo @id)', () => {
+    const org = buildOrganization()
+    const site = buildWebSite()
+    const app = buildSoftwareApplication()
+    expect(org['@id']).toMatch(/\/#org$/)
+    expect(site.publisher).toEqual({ '@id': org['@id'] })
+    expect(app.publisher).toEqual({ '@id': org['@id'] })
+    expect(site.inLanguage).toBe('es-AR')
+  })
+
+  it('el logo de la entidad es un archivo que existe en public/', () => {
+    const logo = String(buildOrganization().logo)
+    const file = new URL(logo).pathname
+    expect(existsSync(path.join(process.cwd(), 'public', file))).toBe(true)
+  })
+
+  it('no inventa funciones: la descripción no nombra lo que no está en producción', () => {
+    const text = `${buildOrganization().description} ${buildSoftwareApplication().description}`
+    for (const vetado of ['recordatorio', 'push', 'notificaci', 'torneo', 'gratis para siempre']) {
+      expect(text.toLowerCase()).not.toContain(vetado)
+    }
+  })
+})
+
+describe('buildSoftwareApplication', () => {
+  it('el rango de precios sale de la lista que cobra el checkout, en pesos', () => {
+    const range = buildSoftwareApplication(courtCountListPricesCents()).offers as Record<
+      string,
+      unknown
+    >
+    const params = { priceFirstCourtCents: 0, priceExtraCourtCents: 0, byCourtCount: true as const }
+    expect(range['@type']).toBe('AggregateOffer')
+    expect(range.lowPrice).toBe(String(monthlyListAmount(1, params) / 100))
+    expect(range.highPrice).toBe(String(monthlyListAmount(MAX_CATALOG_COURTS, params) / 100))
+    expect(range.offerCount).toBe(MAX_CATALOG_COURTS)
+    expect(range.priceCurrency).toBe('ARS')
+    expect(String(range.name)).toContain(`${TRIAL_DAYS} días de prueba`)
+  })
+
+  it('sin precios (páginas que no los muestran) no publica ninguna oferta', () => {
+    expect(buildSoftwareApplication().offers).toBeUndefined()
+  })
+
+  it('nunca publica una oferta de $0: los buscadores la muestran como "Gratis"', () => {
+    const json = JSON.stringify(buildSoftwareApplication(courtCountListPricesCents()))
+    expect(json).not.toMatch(/"price":"0"/)
+  })
+
+  it('la lista que recibe la web es una copia: tocarla no cambia lo que se cobra', () => {
+    const copy = courtCountListPricesCents()
+    copy[0] = 1
+    const params = { priceFirstCourtCents: 0, priceExtraCourtCents: 0, byCourtCount: true as const }
+    expect(monthlyListAmount(1, params)).not.toBe(1)
+  })
+
+  it('no declara reseñas que no existen', () => {
+    expect(buildSoftwareApplication().aggregateRating).toBeUndefined()
   })
 })
 

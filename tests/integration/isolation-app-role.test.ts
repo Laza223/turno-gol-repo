@@ -574,7 +574,13 @@ describe('0. controles', () => {
     // Ídem el dedupe de los recordatorios al jugador (migr. 114).
     expect(actual['player_reminder_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
     // RIVAL Fase 1 (migr. 130), las que no tienen `tenant_id`: solo por funciones.
-    for (const t of ['rival_fijo_members', 'rival_matchday_entries', 'rival_player_cards']) {
+    // `rival_link_attempts` (migr. 131): el tope de búsquedas por nombre, solo un conteo.
+    for (const t of [
+      'rival_fijo_members',
+      'rival_link_attempts',
+      'rival_matchday_entries',
+      'rival_player_cards',
+    ]) {
       expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)
     }
     // Las del sistema con `tenant_id` (links de entrega, migr. 128): solo el worker.

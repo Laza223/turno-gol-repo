@@ -63,6 +63,7 @@ vi.mock('@/app/(player)/rival/matchday-actions', () => ({
   acceptCardAndJoinAction: vi.fn(),
   leaveMatchdayAction: vi.fn(),
   cancelMatchdayAction: vi.fn(),
+  findGridBookingAction: vi.fn(),
 }))
 vi.mock('@/app/(player)/rival/actions', () => ({}))
 vi.mock('@/app/(player)/rival/p/[code]/login-actions', () => ({

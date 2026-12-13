@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Maqueta · Vincular el turno (RIVAL Fase 1 · Sprint 2)</title>
+<!-- Maqueta sin internet: Bahnschrift condensada (Windows) hace de Barlow Condensed y
+     Segoe UI de Inter. En la app van Barlow Condensed e Inter con next/font. -->
+<link rel="stylesheet" href="base.css" />
+<style>
+  .panel { background: #e8edf3; font-family: Inter, 'Segoe UI'; color: #0f172a; padding: 18px 16px; }
+  .panel .pc { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(2,6,23,.05), 0 4px 12px -4px rgba(2,6,23,.08); padding: 16px; }
+  .panel .ph { font: 700 18px Inter, 'Segoe UI'; }
+  .panel .pm { font: 500 14px Inter, 'Segoe UI'; color: #475569; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .panel .pr { display: flex; justify-content: space-between; font: 500 14px Inter, 'Segoe UI'; padding: 10px 0; border-top: 1px solid #e2e8f0; margin-top: 10px; }
+  .panel .pr span { color: #475569; }
+  .panel .rv { margin-top: 12px; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font: 500 14px Inter, 'Segoe UI'; display: flex; justify-content: space-between; align-items: center; }
+  .panel .rv b { font-weight: 700; }
+  .panel .rv small { display: block; color: #475569; font-size: 12px; margin-top: 2px; }
+  .panel .rv a { color: #b91c1c; font: 600 13px Inter, 'Segoe UI'; text-decoration: underline; }
+  .panel .tag { display: inline-block; font: 700 11px Inter, 'Segoe UI'; letter-spacing: .04em; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+  .panel .opt-label { font: 700 12px Inter, 'Segoe UI'; color: #475569; letter-spacing: .06em; text-transform: uppercase; margin: 18px 0 8px; }
+</style>
+</head>
+<body>
+<h1 class="page">RIVAL Fase 1 · Sprint 2 · Tanda 1 · Vincular el turno que anotó el encargado</h1>
+<p class="page">El grupo reserva por WhatsApp y el encargado lo anota en la grilla a nombre del que pidió. El partido busca ese turno solo, por complejo, día, hora y nombre. Nadie del complejo tiene que hacer nada. Nombres de ejemplo.</p>
+
+<div class="row" style="flex-wrap:wrap; row-gap:40px">
+
+<!-- 1A ─ encontrado solo -->
+<div class="col" data-id="1a">
+  <div class="label">1A · Lo encuentra solo<small>Eligió complejo, día y hora. Hay un turno a esa hora anotado a "Nico Pérez" y la cuenta es de Nicolás Pérez: aparece la tarjeta verde y el formato sale de la cancha. Si no es, "No es mi turno" lo deja sin turno.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Armar partido</b></div>
+    <div class="field">Complejo Norte <small>Cambiar</small></div>
+    <div class="field">Martes 15 dic · 21:00 <small>Día y hora</small></div>
+    <div class="found"><i class="dot"></i><div>
+      <b>Encontramos tu turno</b>
+      <span>Cancha 2 · Fútbol 5 · Martes 15 dic · 21:00</span>
+      <div class="why">Te lo anotó el complejo a tu nombre.</div>
+      <span class="no">No es mi turno</span>
+    </div></div>
+    <div class="sect">¿Qué partido es?</div>
+    <div class="opt on"><div class="t"><i class="radio"></i>Partido suelto</div><div class="d">Una sola fecha.</div></div>
+    <div class="opt"><div class="t"><i class="radio"></i>Un Fijo</div><div class="d">El mismo grupo todas las semanas.</div></div>
+    <div class="tune" style="margin-top:10px">
+      <div class="r">En cancha<div class="step"><span>−</span>10<span>+</span></div></div>
+      <div class="r">Tu lugar<div class="seg3"><span class="on">Jugador</span><span>Arquero</span><span>No juego</span></div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Crear partido y pasar el link</div></div></div>
+</div>
+
+<!-- 1B ─ no coincide el nombre -->
+<div class="col" data-id="1b">
+  <div class="label">1B · No lo encuentra por el nombre de la cuenta<small>A esa hora no hay un turno a su nombre. Puede escribir el nombre que usó el encargado. Si todavía no se lo anotaron, arma igual y lo vincula después desde el partido.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Armar partido</b></div>
+    <div class="field">Complejo Norte <small>Cambiar</small></div>
+    <div class="field">Martes 15 dic · 21:00 <small>Día y hora</small></div>
+    <div class="amber-note" style="margin-top:2px">No encontramos un turno a tu nombre a esa hora en Complejo Norte.</div>
+    <div class="fl">¿A nombre de quién lo anotó el encargado?</div>
+    <div class="search"><div class="input">Lucho<span></span></div><div class="go">Buscar</div></div>
+    <div class="hint">Si todavía no te lo anotaron, armalo igual: sirve para juntar los "Voy" y lo vinculás después desde el partido.</div>
+    <div class="field" style="margin-top:12px">Fútbol 5 <small>Formato</small></div>
+    <div class="sect">¿Qué partido es?</div>
+    <div class="opt on"><div class="t"><i class="radio"></i>Partido suelto</div><div class="d">Una sola fecha.</div></div>
+    <div class="opt"><div class="t"><i class="radio"></i>Un Fijo</div><div class="d">El mismo grupo todas las semanas.</div></div>
+  </div>
+  <div class="dock"><div class="cta">Crear partido sin turno</div></div></div>
+</div>
+
+<!-- 1C ─ dos canchas -->
+<div class="col" data-id="1c">
+  <div class="label">1C · Dos turnos posibles<small>Raro, pero pasa: dos canchas a esa hora a un nombre parecido. Elige la suya. Se muestran solo cancha y formato, nunca el nombre con que está anotado.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Armar partido</b></div>
+    <div class="field">Complejo Norte <small>Cambiar</small></div>
+    <div class="field">Martes 15 dic · 21:00 <small>Día y hora</small></div>
+    <div class="sect">¿Cuál es tu turno?</div>
+    <div class="court-opt on"><i class="radio"></i><div><b>Cancha 2 · Fútbol 5</b><span>Martes 15 dic · 21:00</span></div></div>
+    <div class="court-opt"><i class="radio"></i><div><b>Cancha 4 · Fútbol 7</b><span>Martes 15 dic · 21:00</span></div></div>
+    <div class="court-opt"><i class="radio"></i><div><b>Ninguno de estos</b><span>Armarlo sin turno</span></div></div>
+    <div class="sect">¿Qué partido es?</div>
+    <div class="opt on"><div class="t"><i class="radio"></i>Partido suelto</div><div class="d">Una sola fecha.</div></div>
+    <div class="opt"><div class="t"><i class="radio"></i>Un Fijo</div><div class="d">El mismo grupo todas las semanas.</div></div>
+  </div>
+  <div class="dock"><div class="cta">Crear partido y pasar el link</div></div></div>
+</div>
+
+<!-- 1D ─ La cancha sin turno, botón vincular -->
+<div class="col" data-id="1d">
+  <div class="label">1D · Partido armado antes de tener turno<small>Lo armó el lunes para juntar los "Voy"; el martes el encargado le anotó la cancha. Quien gestiona ve "Vincular turno" al lado de lo de siempre.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Partido suelto</span><span class="verif"><i class="dot amber"></i>Sin turno vinculado</span></div>
+    <h2>Complejo Norte</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="amber-note">Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". Si el complejo ya te anotó, vinculalo.</div>
+    <div class="manage"><div class="ghost green">Vincular turno</div><div class="ghost">＋ Invitado</div><div class="ghost red">Cancelar</div></div>
+    <div class="count"><b>6/10 en cancha · <em>faltan 4</em></b><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="pitch" style="height:330px">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="p" style="left:50%;top:20px"><div class="chip">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:22%;top:88px"><div class="chip me">N</div><div class="n">Nico</div><div class="s">Vos</div></div>
+      <div class="p" style="left:50%;top:96px"><div class="chip">T</div><div class="n">Tincho</div></div>
+      <div class="p" style="left:78%;top:88px"><div class="chip">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:30%;top:188px"><div class="chip">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:70%;top:188px"><div class="chip">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:22%;top:262px"><div class="chip empty">+</div><div class="s">Libre</div></div>
+      <div class="p" style="left:50%;top:262px"><div class="chip empty">+</div><div class="s">Libre</div></div>
+      <div class="p" style="left:78%;top:262px"><div class="chip empty">+</div><div class="s">Libre</div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="status-in"><b>✓ Vas · Jugador</b><span>Titular</span></div><div class="danger-ghost">Me bajo</div></div>
+  </div>
+</div>
+
+<!-- 1E ─ hoja vincular -->
+<div class="col" data-id="1e">
+  <div class="label">1E · La hoja "Vincular turno"<small>Busca a la hora del partido. Si lo encuentra a su nombre, lo muestra para que confirme; si no, pide el nombre como en 1B. Al vincular, el partido toma cancha y hora de la grilla y queda "Turno reservado".</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Partido suelto</span><span class="verif"><i class="dot amber"></i>Sin turno vinculado</span></div>
+    <h2>Complejo Norte</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+  </div><div class="dim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <h4>Vincular turno</h4>
+      <p>Buscamos en la grilla de Complejo Norte, el martes 15 a las 21:00.</p>
+      <div class="found"><i class="dot"></i><div>
+        <b>Cancha 2 · Fútbol 5</b>
+        <span>Martes 15 dic · 21:00 · a tu nombre</span>
+      </div></div>
+      <div class="btn" style="margin-top:14px">Es este, vincular</div>
+      <div class="btn sec">No es este</div>
+      <div class="fine">Si el complejo cambia la cancha o la hora, el partido se actualiza solo.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 1F ─ Fijo con turno fijo -->
+<div class="col" data-id="1f">
+  <div class="label">1F · Próxima fecha de un Fijo con turno fijo<small>La semana pasada el partido quedó vinculado al turno fijo de los martes. Esta semana se vincula solo al mismo turno fijo, aunque lo arme otro del grupo. Sin preguntar nombres.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Armar partido</b></div>
+    <div class="pill"><i class="dot"></i><div><b>Complejo Norte · Cancha 2 · F5</b><span>Martes 22 dic · 21:00 · Turno fijo del grupo</span></div></div>
+    <div class="sect">¿Qué partido es?</div>
+    <div class="opt"><div class="t"><i class="radio"></i>Partido suelto</div><div class="d">Una sola fecha.</div></div>
+    <div class="opt on"><div class="t"><i class="radio"></i>Un Fijo</div><div class="d">El mismo grupo todas las semanas.</div>
+      <div class="chips"><span class="on">✓ Martes 21:00 · Complejo Norte</span></div></div>
+    <div class="sect">Ajuste rápido</div>
+    <div class="tune">
+      <div class="r">En cancha<div class="step"><span>−</span>10<span>+</span></div></div>
+      <div class="r">Tu lugar<div class="seg3"><span class="on">Jugador</span><span>Arquero</span><span>No juego</span></div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Armar la fecha y pasar el link</div></div></div>
+</div>
+
+<!-- 1G ─ desvincular -->
+<div class="col" data-id="1g">
+  <div class="label">1G · "No es nuestro turno"<small>Si se vinculó el turno equivocado, quien gestiona toca el estado del turno y lo desvincula. El partido vuelve a "Sin turno vinculado" y no se pierde nadie de la lista.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Partido suelto</span><span class="state-btn"><i class="dot"></i>Turno reservado ›</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+  </div><div class="dim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <h4>Turno reservado</h4>
+      <p>Cancha 2 · Fútbol 5 · martes 15 dic a las 21:00. Lo encontramos en la grilla de Complejo Norte.</p>
+      <div class="btn sec">Listo</div>
+      <div class="btn sec" style="color:#fca5a5;border-color:#5b2525">No es nuestro turno, desvincular</div>
+      <div class="fine">Nadie se baja: la lista queda igual.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 1H ─ panel opcional -->
+<div class="col" data-id="1h">
+  <div class="label">1H · Opcional: qué vería el complejo<small>Solo para decidir. Hoy el panel no muestra nada de RIVAL y la recomendación es no tocarlo en este sprint. Si se quiere, una línea de solo lectura en el detalle del turno; la variante B suma "No es de ellos".</small></div>
+  <div class="phone" style="background:#e8edf3"><div class="panel">
+    <div class="opt-label">A · Solo lectura</div>
+    <div class="pc">
+      <div class="ph">Nico Pérez</div>
+      <div class="pm">Cancha 2 · Martes 15 dic · 21:00 a 22:00</div>
+      <div class="pr"><span>Precio</span>$ 60.000</div>
+      <div class="rv"><div><span class="tag">RIVAL</span><b>Armaron el partido</b><small>8 de 10 anotados</small></div></div>
+    </div>
+    <div class="opt-label">B · Con "No es de ellos"</div>
+    <div class="pc">
+      <div class="ph">Nico Pérez</div>
+      <div class="pm">Cancha 2 · Martes 15 dic · 21:00 a 22:00</div>
+      <div class="pr"><span>Precio</span>$ 60.000</div>
+      <div class="rv"><div><span class="tag">RIVAL</span><b>Armaron el partido</b><small>8 de 10 anotados</small></div><a>No es de ellos</a></div>
+    </div>
+  </div></div>
+</div>
+
+</div>
+<script src="solo.js"></script>
+</body>
+</html>

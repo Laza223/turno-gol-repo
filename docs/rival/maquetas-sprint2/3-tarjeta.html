@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Maqueta · Tarjeta 9:16 del resultado (RIVAL Fase 1 · Sprint 2)</title>
+<!-- Lienzo exacto 1080 × 1920 (Blueprint 4B). Zonas seguras de historias: 180 px arriba y
+     220 px abajo sin nada. En la app la dibuja el servidor con next/og; acá Bahnschrift hace
+     de Barlow Condensed y Segoe UI de Inter. ?solo=t1 o ?solo=t2 para sacar cada PNG. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b2f2d; padding: 28px; font-family: Inter, 'Segoe UI', sans-serif; color: #f3f5f4; display: flex; gap: 28px; }
+  body.solo-mode { padding: 0; background: #0a0c0b; }
+  .card { width: 1080px; height: 1920px; position: relative; overflow: hidden; flex: none;
+    background: radial-gradient(ellipse 900px 760px at 50% 44%, #0d2116 0%, #0a0c0b 72%); }
+  .lines { position: absolute; inset: 340px 90px 480px; border: 3px solid rgba(255,255,255,.08); border-radius: 24px; }
+  .lines::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 3px solid rgba(255,255,255,.08); }
+  .lines::after { content: ''; position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; margin: -120px; border: 3px solid rgba(255,255,255,.08); border-radius: 50%; }
+  .safe { position: absolute; left: 0; right: 0; outline: 2px dashed rgba(245,184,46,.35); }
+  .pill { position: absolute; top: 230px; left: 50%; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 16px;
+    padding: 18px 34px; border-radius: 999px; border: 2px solid #333c38; background: rgba(18,22,20,.85);
+    font: 700 36px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .08em; text-transform: uppercase; }
+  .pill i { width: 18px; height: 18px; border-radius: 50%; background: #22e568; }
+  .pill.unv i { background: #66706b; }
+  .unvtag { position: absolute; top: 330px; left: 0; right: 0; text-align: center; font: 700 30px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .14em; color: #9aa39e; }
+  .when { position: absolute; top: 400px; left: 0; right: 0; text-align: center; font: 600 38px Inter, 'Segoe UI'; color: #9aa39e; font-variant-numeric: tabular-nums; }
+  .teams { position: absolute; top: 640px; left: 120px; right: 120px; display: flex; justify-content: space-between;
+    font: 700 40px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .12em; text-transform: uppercase; color: #9aa39e; }
+  .teams span { display: flex; align-items: center; gap: 14px; }
+  .teams i { width: 30px; height: 30px; border-radius: 50%; border: 6px solid #f3f5f4; }
+  .teams i.b { border-color: #38bdf8; }
+  .score { position: absolute; top: 700px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 70px;
+    font: 800 168px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; font-variant-numeric: tabular-nums; line-height: 1; }
+  .score b { font-size: 300px; font-weight: 800; }
+  .score b.bib { color: #38bdf8; }
+  .score span { color: #66706b; font-size: 168px; }
+  .hl { position: absolute; top: 1110px; left: 120px; right: 120px; text-align: center; font: 600 40px Inter, 'Segoe UI'; color: #c9d0cc; line-height: 1.6; }
+  .fig { position: absolute; top: 1290px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 20px 40px; border-radius: 999px;
+    border: 3px solid #f5b82e; background: rgba(245,184,46,.12); color: #fde7b0;
+    font: 800 52px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .08em; text-transform: uppercase; }
+  .seal { position: absolute; top: 1480px; left: 0; right: 0; text-align: center; font: 700 32px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .16em; text-transform: uppercase; color: #9aa39e; }
+  .seal.unv { color: #66706b; }
+  .foot { position: absolute; bottom: 260px; left: 0; right: 0; text-align: center; }
+  .foot b { display: block; font: 800 64px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .1em; }
+  .foot b small { font: 600 30px Inter, 'Segoe UI'; color: #66706b; letter-spacing: 0; margin-left: 12px; }
+  .foot span { font: 600 30px Inter, 'Segoe UI'; color: #9aa39e; }
+  .note { width: 1080px; font: 700 15px Inter, 'Segoe UI'; color: #fff; margin-bottom: 10px; }
+  .col { display: flex; flex-direction: column; }
+  .solo-mode .note, .solo-mode .safe { display: none; }
+</style>
+</head>
+<body>
+
+<div class="col" data-id="t1">
+  <div class="note">T1 · Con turno reservado, "Con destacados" (goleadores y Figura con su apodo). Las franjas punteadas son las zonas seguras (no salen en la imagen).</div>
+  <div class="card">
+    <div class="safe" style="top:0;height:180px"></div><div class="safe" style="bottom:0;height:220px"></div>
+    <div class="lines"></div>
+    <div class="pill"><i></i>Complejo Norte · Cancha 2 · F5</div>
+    <div class="when">Martes 15 dic · 21:00</div>
+    <div class="teams"><span><i></i>Sin pechera</span><span>Con pechera<i class="b"></i></span></div>
+    <div class="score"><b>7</b><span>–</span><b class="bib">5</b></div>
+    <div class="hl">Goles: Nico 2 · Fede 1<br>Tincho 3 · Rahul 2</div>
+    <div class="fig">★ Figura · Nico</div>
+    <div class="seal">● Cargado por el equipo</div>
+    <div class="foot"><b>RIVAL<small>powered by TurnoGol</small></b><span>turnogol.app</span></div>
+  </div>
+</div>
+
+<div class="col" data-id="t2">
+  <div class="note">T2 · Sin cancha verificada, "Solo marcador" (sin un solo nombre). Punto gris: el verde es solo para canchas TurnoGol.</div>
+  <div class="card">
+    <div class="safe" style="top:0;height:180px"></div><div class="safe" style="bottom:0;height:220px"></div>
+    <div class="lines"></div>
+    <div class="pill unv"><i></i>Complejo Norte · Fútbol 5</div>
+    <div class="when">Martes 15 dic · 21:00</div>
+    <div class="teams"><span><i></i>Sin pechera</span><span>Con pechera<i class="b"></i></span></div>
+    <div class="score"><b>4</b><span>–</span><b class="bib">4</b></div>
+    <div class="seal unv" style="top:1180px">● Sin cancha verificada</div>
+    <div class="foot"><b>RIVAL<small>powered by TurnoGol</small></b><span>turnogol.app</span></div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const id = new URLSearchParams(location.search).get('solo');
+    if (!id) return;
+    document.body.classList.add('solo-mode');
+    document.querySelectorAll('.col').forEach(function (c) { if (c.dataset.id !== id) c.style.display = 'none'; });
+  })();
+</script>
+</body>
+</html>

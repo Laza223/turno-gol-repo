@@ -125,15 +125,21 @@ export const GET = withPlayer(async (_req, user, tx) => {
   // RIVAL Fase 1 (migr. 130). Mismo criterio: solo lo del jugador. El `invite_code` queda afuera
   // (credencial del link); de las entradas, nunca quién lo anotó (es dato de OTRO); de los
   // invitados que anotó, el nombre que escribió él y si alguien lo reclamó, nunca quién.
-  // Cinco lecturas independientes, fuera de toda transacción (pool worker): van en paralelo.
-  const [rivalCard, rivalFijos, rivalMatchdaysCreated, rivalMatchdayEntries, rivalGuestsAdded] =
-    await Promise.all([
-      adminSql<Record<string, unknown>[]>`
+  // Seis lecturas independientes, fuera de toda transacción (pool worker): van en paralelo.
+  const [
+    rivalCard,
+    rivalFijos,
+    rivalMatchdaysCreated,
+    rivalMatchdayEntries,
+    rivalGuestsAdded,
+    rivalLinkAttempts,
+  ] = await Promise.all([
+    adminSql<Record<string, unknown>[]>`
     SELECT nickname, accepted_at, terms_version, created_at, updated_at
     FROM rival_player_cards
     WHERE player_id = ${user.playerId}
   `,
-      adminSql<Record<string, unknown>[]>`
+    adminSql<Record<string, unknown>[]>`
     SELECT f.id, f.tenant_id, f.name, f.weekday, f.local_time, f.archived_at,
            fm.role, fm.joined_at, fm.left_at
     FROM rival_fijo_members fm
@@ -141,14 +147,14 @@ export const GET = withPlayer(async (_req, user, tx) => {
     WHERE fm.player_id = ${user.playerId}
     ORDER BY fm.joined_at DESC
   `,
-      adminSql<Record<string, unknown>[]>`
+    adminSql<Record<string, unknown>[]>`
     SELECT id, tenant_id, kind, fijo_id, booking_id, booking_linked, starts_at, format,
            max_starters, status, starters_count, canceled_at, created_at
     FROM rival_matchdays
     WHERE creator_player_id = ${user.playerId}
     ORDER BY starts_at DESC
   `,
-      adminSql<Record<string, unknown>[]>`
+    adminSql<Record<string, unknown>[]>`
     SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.origin, e.role, e.status,
            e.claimed_at, e.created_at
     FROM rival_matchday_entries e
@@ -156,7 +162,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
     WHERE e.player_id = ${user.playerId}
     ORDER BY m.starts_at DESC
   `,
-      adminSql<Record<string, unknown>[]>`
+    adminSql<Record<string, unknown>[]>`
     SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.guest_name, e.guest_relation,
            e.role, e.status, (e.player_id IS NOT NULL) AS claimed, e.created_at
     FROM rival_matchday_entries e
@@ -164,7 +170,14 @@ export const GET = withPlayer(async (_req, user, tx) => {
     WHERE e.added_by_player_id = ${user.playerId}
     ORDER BY m.starts_at DESC
   `,
-    ])
+    // Migr. 131: cuántas veces buscó por nombre el turno de la grilla, por día (sin nombres).
+    adminSql<Record<string, unknown>[]>`
+    SELECT day, count
+    FROM rival_link_attempts
+    WHERE player_id = ${user.playerId}
+    ORDER BY day DESC
+  `,
+  ])
 
   const bundle = {
     exported_at: new Date().toISOString(),
@@ -179,6 +192,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
         '12 months after the match; saved WhatsApp deleted when it starts or is canceled',
       // Mantener en sync con purgeOldMatchdayData (worker de retención).
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
+      rival_link_attempts: '30 days',
     },
     profile: {
       id: profile.id,
@@ -222,6 +236,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
       matchdays_created: rivalMatchdaysCreated,
       matchday_entries: rivalMatchdayEntries,
       guests_added: rivalGuestsAdded,
+      grid_link_attempts: rivalLinkAttempts,
     },
   }
 

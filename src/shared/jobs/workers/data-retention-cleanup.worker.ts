@@ -357,6 +357,7 @@ async function purgeOldRivalData(): Promise<void> {
  *     (CASCADE) si no le quedan miembros activos, o si se creó hace más de 12 meses: los partidos
  *     viejos ya se fueron en el paso 2, así que eso es "12 meses después del último partido", lo
  *     que prometen las reglas de RIVAL (`/rival/reglas`).
+ *  4. El conteo de búsquedas por nombre (`rival_link_attempts`) a los 30 días.
  *
  * La hora es la que se guardó al armar (`rival_matchdays.starts_at`): si el complejo movió la
  * reserva, la diferencia es de horas o días contra ventanas de 30 días y 12 meses.
@@ -391,6 +392,13 @@ async function purgeOldMatchdayData(): Promise<void> {
       )
   `
   logger.info('purged rival_fijos', { module: 'data-retention', count: fijos.count })
+  // 4. El tope de búsquedas por nombre (migr. 131): un conteo por persona y día ART, sin
+  //    nombres. Sirve solo el día en curso; se borra a los 30 días.
+  const attempts = await sql`
+    DELETE FROM rival_link_attempts
+    WHERE day < (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date - 30
+  `
+  logger.info('purged rival_link_attempts', { module: 'data-retention', count: attempts.count })
 }
 
 /**

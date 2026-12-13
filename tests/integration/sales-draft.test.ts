@@ -32,6 +32,7 @@ const IDENTITY = {
 }
 
 let adminId: string
+const asAdmin = () => ({ kind: 'system_admin' as const, systemAdminId: adminId })
 
 beforeAll(async () => {
   await ensureRoles(adminSql())
@@ -58,33 +59,33 @@ async function row(id: string) {
 
 describe('crear un borrador', () => {
   it('nace en borrador, sin suscripción, con slug provisorio y su rastro de auditoría', async () => {
-    const id = await createDraftTenant(IDENTITY, { systemAdminId: adminId })
+    const id = await createDraftTenant(IDENTITY, asAdmin())
     const t = await row(id)
     expect(t).toMatchObject({ status: 'draft', slug: `borrador-${id}`, phone: '', subs: 0 })
     expect(t.audits).toEqual(['sales.draft.created'])
 
-    const draft = await getDraftTenant(id)
+    const draft = await getDraftTenant(id, asAdmin())
     expect(draft?.name).toBe(IDENTITY.name)
-    expect((await listDraftTenants()).map((d) => d.id)).toContain(id)
+    expect((await listDraftTenants(asAdmin())).map((d) => d.id)).toContain(id)
   })
 
   it('getDraftTenant no devuelve un id inválido ni un complejo que no es borrador', async () => {
-    expect(await getDraftTenant('no-es-un-uuid')).toBeNull()
-    const id = await createDraftTenant(IDENTITY, { systemAdminId: adminId })
+    expect(await getDraftTenant('no-es-un-uuid', asAdmin())).toBeNull()
+    const id = await createDraftTenant(IDENTITY, asAdmin())
     await adminSql()`UPDATE tenants SET status = 'trialing' WHERE id = ${id}`
-    expect(await getDraftTenant(id)).toBeNull()
-    expect((await listDraftTenants()).map((d) => d.id)).not.toContain(id)
+    expect(await getDraftTenant(id, asAdmin())).toBeNull()
+    expect((await listDraftTenants(asAdmin())).map((d) => d.id)).not.toContain(id)
   })
 })
 
 describe('cargar el borrador con los servicios del alta', () => {
   it('canchas, horario y precios se guardan y el complejo sigue en borrador', async () => {
-    const id = await createDraftTenant(IDENTITY, { systemAdminId: adminId })
+    const id = await createDraftTenant(IDENTITY, asAdmin())
 
     await saveOnboardingCourtCounts(id, { '5': 2 }, 2)
     const week = buildUniformWeek(9, 0)
     await saveOnboardingSchedule(id, week.openingHours, week.closesNextDay, 3)
-    const tenant = await getDraftTenant(id)
+    const tenant = await getDraftTenant(id, asAdmin())
     const result = await createOnboardingCourts(
       tenant!,
       { formats: [{ format: 5, count: 2, dayPrice: 3_000_000 }] },
@@ -93,7 +94,7 @@ describe('cargar el borrador con los servicios del alta', () => {
     expect(result.success).toBe(true)
 
     expect((await row(id)).status).toBe('draft')
-    const listed = (await listDraftTenants()).find((d) => d.id === id)
+    const listed = (await listDraftTenants(asAdmin())).find((d) => d.id === id)
     expect(listed?.courtCount).toBe(2)
   }, 30_000)
 })
@@ -104,7 +105,7 @@ describe('con el rol de la app (el de producción para los pasos 2 a 5)', () => 
   // escriben esos servicios, con ese rol: la carga tiene que pasar y el estado no
   // se tiene que poder tocar.
   it('puede editar el borrador y sumarle canchas, pero no sacarlo de borrador', async () => {
-    const id = await createDraftTenant(IDENTITY, { systemAdminId: adminId })
+    const id = await createDraftTenant(IDENTITY, asAdmin())
 
     await asApp(id, async (tx) => {
       await tx`UPDATE tenants SET name = 'Otro nombre', closes_next_day = true,
@@ -127,22 +128,22 @@ describe('con el rol de la app (el de producción para los pasos 2 a 5)', () => 
 
 describe('descartar', () => {
   it('pasa a deleted con su auditoría, y una segunda vez no hace nada', async () => {
-    const id = await createDraftTenant(IDENTITY, { systemAdminId: adminId })
+    const id = await createDraftTenant(IDENTITY, asAdmin())
 
-    expect(await discardDraftTenant(id, { systemAdminId: adminId })).toBe(true)
+    expect(await discardDraftTenant(id, asAdmin())).toBe(true)
     const t = await row(id)
     expect(t.status).toBe('deleted')
     expect(t.audits).toEqual(['sales.draft.created', 'sales.draft.discarded'])
-    expect(await getDraftTenant(id)).toBeNull()
+    expect(await getDraftTenant(id, asAdmin())).toBeNull()
 
-    expect(await discardDraftTenant(id, { systemAdminId: adminId })).toBe(false)
+    expect(await discardDraftTenant(id, asAdmin())).toBe(false)
     expect((await row(id)).audits).toHaveLength(2)
   })
 
   it('no toca un complejo que no es borrador', async () => {
-    const id = await createDraftTenant(IDENTITY, { systemAdminId: adminId })
+    const id = await createDraftTenant(IDENTITY, asAdmin())
     await adminSql()`UPDATE tenants SET status = 'active' WHERE id = ${id}`
-    expect(await discardDraftTenant(id, { systemAdminId: adminId })).toBe(false)
+    expect(await discardDraftTenant(id, asAdmin())).toBe(false)
     expect((await row(id)).status).toBe('active')
   })
 })

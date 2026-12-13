@@ -23,6 +23,7 @@ const EXCLUDED_PREFIXES = [
   '/staff',
   '/torneos',
   '/super-admin',
+  '/vendedor',
   '/select-tenant',
   '/mock-mp',
   // Auth con tokens y callbacks.

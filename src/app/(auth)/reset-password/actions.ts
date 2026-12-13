@@ -7,6 +7,7 @@ import { passwordSchema } from '@/modules/auth/password'
 import { touchStaffLastLogin } from '@/modules/auth/auth.service'
 import { captureException } from '@/lib/sentry'
 import { getImpersonationSession } from '@/modules/auth/impersonation.server'
+import { SELLER_HOME_PATH, isSellerAccount } from '@/modules/auth/account-kind'
 
 // `success` NO navega desde acá — mismo motivo que login/actions.ts: un
 // redirect() server-side depende de que el navegador aplique el Set-Cookie
@@ -27,7 +28,8 @@ const schema = z
  * Fija la nueva contraseña. Sirve a dos casos (spec §4.4):
  *  1) Recovery (link de "olvidé mi contraseña") — sesión recovery activa.
  *  2) Cambio forzado (tras reset del SuperAdmin) — limpia force_password_change.
- * Requiere una sesión activa (recovery o login con temp). Éxito → /dashboard.
+ * Requiere una sesión activa (recovery o login con temp). Éxito → /dashboard
+ * (el vendedor, a /vendedor).
  */
 export async function resetPasswordAction(
   _prev: ResetState,
@@ -105,5 +107,7 @@ export async function resetPasswordAction(
     if (typeof staffUserId === 'string') await touchStaffLastLogin(staffUserId)
   }
 
-  return { status: 'success', path: '/dashboard' }
+  // El vendedor no tiene panel de complejo: vuelve al suyo.
+  const path = isSellerAccount(user.app_metadata ?? {}) ? SELLER_HOME_PATH : '/dashboard'
+  return { status: 'success', path }
 }

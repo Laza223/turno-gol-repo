@@ -4,7 +4,7 @@ export type RequestContext = {
   requestId: string
   tenantId?: string
   userId?: string
-  userType?: 'staff' | 'player' | 'system_admin' | 'system'
+  userType?: 'staff' | 'player' | 'system_admin' | 'seller' | 'system'
 }
 
 const storage = new AsyncLocalStorage<RequestContext>()

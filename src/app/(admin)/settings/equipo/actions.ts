@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { isPlayerAccount } from '@/modules/auth/account-kind'
+import { isPlayerAccount, isSellerAccount } from '@/modules/auth/account-kind'
+import { isSellerEmail } from '@/modules/sellers/seller.service'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { getStaffTenant } from '@/modules/tenants/tenant.service'
 import { withTenantContext, type DbTx } from '@/shared/db/client'
@@ -87,6 +88,9 @@ class InvitePlayerAccountError extends Error {
 
 const PLAYER_ACCOUNT_ERROR =
   'Ese email ya tiene una cuenta de jugador en TurnoGol. Invitá a esa persona con otro email.'
+
+const SELLER_ACCOUNT_ERROR =
+  'Ese email es de un vendedor de TurnoGol. Invitá a esa persona con otro email.'
 
 /**
  * Busca un auth user por email. supabase-js no expone lookup por email, así que
@@ -243,6 +247,10 @@ export async function inviteStaffAction(formData: FormData): Promise<StaffAction
   const { email, firstName, lastName, role } = parsed.data
   const lowerEmail = email.toLowerCase()
 
+  // La cuenta de un vendedor nunca se vuelve staff de un complejo: el alta de
+  // abajo le grabaría `staff_user_id` en su cuenta de Auth.
+  if (await isSellerEmail(lowerEmail)) return { success: false, error: SELLER_ACCOUNT_ERROR }
+
   // Fase 1 (pool de tenant, RLS aplica): autorización + chequeo de duplicado.
   // Sin escrituras todavía: staff_users es global y su INSERT/UPDATE no tiene
   // policy para el rol app (006_rls_policies.sql, "gestión vía service role"),
@@ -352,6 +360,9 @@ export async function inviteStaffAction(formData: FormData): Promise<StaffAction
         if (existingAuth && isPlayerAccount(existingAuth)) {
           throw new InvitePlayerAccountError(PLAYER_ACCOUNT_ERROR)
         }
+        if (existingAuth && isSellerAccount(existingAuth.app_metadata ?? {})) {
+          throw new InvitePlayerAccountError(SELLER_ACCOUNT_ERROR)
+        }
         if (existingAuth) {
           const { error: claimError } = await adminClient.auth.admin.updateUserById(
             existingAuth.id,
@@ -369,7 +380,7 @@ export async function inviteStaffAction(formData: FormData): Promise<StaffAction
     })
   } catch (err) {
     if (err instanceof InvitePlayerAccountError) {
-      return { success: false, error: PLAYER_ACCOUNT_ERROR }
+      return { success: false, error: err.message }
     }
     if (err instanceof InviteDeliveryError) {
       captureException(err)

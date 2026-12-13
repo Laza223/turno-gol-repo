@@ -47,6 +47,7 @@ const REJECTION: Record<ClaimRejection, Extract<ClaimFormResult, { ok: false }>>
   },
   player_account: { ok: false, error: TAKEN, field: 'form' },
   staff_account: { ok: false, error: TAKEN, field: 'form' },
+  seller_account: { ok: false, error: TAKEN, field: 'form' },
   email_taken: { ok: false, error: TAKEN, field: 'form' },
   weak_password: {
     ok: false,

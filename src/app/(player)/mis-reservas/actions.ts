@@ -9,7 +9,6 @@ import { z } from 'zod'
 import { uuid } from '@/shared/validation/primitives'
 import { cancelReasonSchema, PLAYER_CANCEL_REASONS } from '@/shared/cancel-reasons'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
-import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { enforce } from '@/shared/rate-limit'
 import { withPlayerContext, withTenantContext } from '@/shared/db/client'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
@@ -127,7 +126,6 @@ export type PlayerBookingActionResult =
 async function requirePlayer() {
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') redirect('/ingresar')
-  await requireAcceptedTerms(user.playerId, '/mis-reservas')
   return user
 }
 

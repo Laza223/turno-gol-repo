@@ -95,7 +95,7 @@ describe('getOrCreatePlayer', () => {
 })
 
 describe('acceptPlayerTerms', () => {
-  it('setea agreed_to_terms_at/terms_version bajo RLS self-scoped', async () => {
+  it('setea agreed_to_terms_at/terms_version con su versión', async () => {
     const email = `p-accept-${Date.now()}@test.local`
     const player = await getOrCreatePlayer(email, 'Sin', 'Consentir', { agreedToTerms: false })
     expect(player.hasAgreedTerms).toBe(false)
@@ -108,5 +108,53 @@ describe('acceptPlayerTerms', () => {
     `
     expect(rows[0]!.agreed_to_terms_at).not.toBeNull()
     expect(rows[0]!.terms_version).toBe('v3')
+  })
+})
+
+describe('consentimiento y su rastro', () => {
+  const rows = async (playerId: string) => {
+    const sql = getSql()
+    const audit = await sql<{ tenant_id: string | null; actor_type: string; metadata: unknown }[]>`
+      SELECT tenant_id, actor_type, metadata FROM audit_logs
+      WHERE action = 'player.terms_accepted' AND resource_id = ${playerId}
+    `
+    const player = await sql<{ agreed_to_terms_at: Date | null; terms_version: string | null }[]>`
+      SELECT agreed_to_terms_at, terms_version FROM players WHERE id = ${playerId}
+    `
+    return { audit, player: player[0]! }
+  }
+
+  it('aceptar escribe la fecha y UNA fila de auditoría; repetir no pisa ni duplica', async () => {
+    const { id } = await getOrCreatePlayer(`audit-${Date.now()}@test.com`, 'A', 'B', {
+      agreedToTerms: false,
+    })
+    expect((await rows(id)).audit).toHaveLength(0)
+
+    expect(await acceptPlayerTerms(id, 'v1')).toBe(true)
+    const first = await rows(id)
+    expect(first.audit).toEqual([
+      { tenant_id: null, actor_type: 'player', metadata: { terms_version: 'v1' } },
+    ])
+
+    expect(await acceptPlayerTerms(id, 'v2')).toBe(true)
+    const second = await rows(id)
+    expect(second.audit).toHaveLength(1)
+    expect(second.player).toEqual(first.player)
+  })
+
+  it('el alta que ya viene aceptada deja la misma fila', async () => {
+    const email = `audit-alta-${Date.now()}@test.com`
+    const { id, hasAgreedTerms } = await getOrCreatePlayer(email, 'A', 'B', { agreedToTerms: true })
+
+    expect(hasAgreedTerms).toBe(true)
+    expect((await rows(id)).audit).toHaveLength(1)
+  })
+
+  it('un jugador que no existe no queda aceptado ni deja rastro', async () => {
+    const id = '99999999-9999-4999-8999-999999999999'
+    expect(await acceptPlayerTerms(id, 'v1')).toBe(false)
+    const sql = getSql()
+    const audit = await sql`SELECT 1 FROM audit_logs WHERE resource_id = ${id}`
+    expect(audit).toHaveLength(0)
   })
 })

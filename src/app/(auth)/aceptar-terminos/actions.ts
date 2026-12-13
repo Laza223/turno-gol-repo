@@ -36,7 +36,10 @@ export async function acceptTermsAction(
     }
   }
 
-  await acceptPlayerTerms(user.playerId, CURRENT_TERMS_VERSION)
+  // Sin esto, volver a `safeNext` sin haber aceptado rebotaría acá en bucle y sin explicación.
+  if (!(await acceptPlayerTerms(user.playerId, CURRENT_TERMS_VERSION))) {
+    return { status: 'error', message: 'No pudimos guardar tu aceptación. Probá de nuevo.' }
+  }
 
   // Directo a donde estaba, sin pasar por /verify: el guard de términos también manda acá a
   // cuentas con la sesión abierta, y para ellas "Iniciaste sesión" no es cierto.

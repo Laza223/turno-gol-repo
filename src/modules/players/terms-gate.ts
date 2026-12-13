@@ -12,7 +12,8 @@ import { players } from '@/shared/db/schema'
  * Toda pantalla o Server Action nueva del jugador tiene que pasar por acá. `player-terms-gate.test.ts`
  * solo avisa si un `page`/`actions` nuevo de `(player)` ni lo importa: una action agregada a un
  * archivo que ya lo usa, o fuera de ese grupo, hay que cuidarla a mano. Los Route Handlers quedan
- * cubiertos por `withPlayer`. AFUERA a propósito: cerrar sesión, eliminar la cuenta y exportar datos.
+ * cubiertos por `withPlayer`. AFUERA a propósito: cerrar sesión, eliminar la cuenta, exportar datos
+ * y ver o cancelar reservas (decisión del dueño 2026-12-13).
  */
 export const needsTermsAcceptance = cache(async (playerId: string): Promise<boolean> => {
   const rows = await withPlayerContext(playerId, (tx) =>

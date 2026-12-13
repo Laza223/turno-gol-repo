@@ -51,7 +51,8 @@ async function resolveImpersonationOverride(): Promise<{
 }
 
 export type AuditEntry = {
-  tenantId: string
+  /** `null` = no es de ningún complejo (consentimiento de un jugador). Solo con el pool worker. */
+  tenantId: string | null
   actorId: string
   actorType: 'player' | 'staff' | 'system'
   /** Format: `<resource>.<verb>` — e.g. 'booking.canceled'. */
@@ -80,7 +81,9 @@ export async function insertAuditLog(tx: DbTx, entry: AuditEntry): Promise<void>
   })
 }
 
-export type SystemAuditEntry = Omit<AuditEntry, 'actorId' | 'actorType'>
+export type SystemAuditEntry = Omit<AuditEntry, 'actorId' | 'actorType' | 'tenantId'> & {
+  tenantId: string
+}
 
 export async function insertSystemAuditLog(tx: DbTx, entry: SystemAuditEntry): Promise<void> {
   await insertAuditLog(tx, {

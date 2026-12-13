@@ -19,6 +19,7 @@ const {
   warn,
   enforce,
   captureMessage,
+  player,
 } = vi.hoisted(() => ({
   signInWithGooglePlayer: vi.fn(),
   signInWithPlayerMagicLink: vi.fn(),
@@ -38,15 +39,10 @@ const {
   warn: vi.fn(),
   enforce: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
   captureMessage: vi.fn(),
+  // La fila del jugador que lee el guard de términos (el real, sin mockear).
+  player: { agreedToTermsAt: new Date() as Date | null },
 }))
 
-// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
-vi.mock('@/modules/players/terms-gate', () => ({
-  needsTermsAcceptance: vi.fn(async () => false),
-  requireAcceptedTerms: vi.fn(),
-  termsGateHref: vi.fn(),
-  pathWithQuery: vi.fn(),
-}))
 vi.mock('@/modules/auth/auth.service', () => ({
   signInWithGooglePlayer,
   signInWithPlayerMagicLink,
@@ -76,7 +72,10 @@ vi.mock('@/shared/db/client', () => ({
     select: () => ({ from: () => ({ where: () => ({ limit: async () => [tenantRow.current] }) }) }),
   }),
   withPlayerContext: async (_playerId: string, run: (tx: unknown) => unknown) =>
-    run({ execute: vi.fn() }),
+    run({
+      execute: vi.fn(),
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => [player] }) }) }),
+    }),
   withTenantContext: vi.fn(),
 }))
 vi.mock('@/modules/bookings/booking.service', () => ({ createOnlineBooking }))
@@ -147,9 +146,24 @@ async function redirected(run: Promise<unknown>) {
 beforeEach(() => {
   vi.clearAllMocks()
   cookieJar.clear()
+  player.agreedToTermsAt = new Date()
   vi.stubEnv('IMPERSONATION_COOKIE_SECRET', 'test-secret-at-least-16-chars-long')
   signInWithGooglePlayer.mockResolvedValue({ url: 'https://accounts.google.com/o' })
   signInWithPlayerMagicLink.mockResolvedValue({ ok: true })
+})
+
+describe('createBookingAndCheckout — sin términos aceptados', () => {
+  it('manda a /aceptar-terminos con el turno elegido y no crea la reserva', async () => {
+    player.agreedToTermsAt = null
+    user.mockResolvedValue({ type: 'player', playerId: 'p1', email: EMAIL })
+    const { url } = await redirected(
+      createBookingAndCheckout(
+        fd({ slug: 'club-x', court: COURT, date: '2099-01-02', time: '21:00', dur: '60' }),
+      ),
+    )
+    expect(url).toMatch(/^\/aceptar-terminos\?next=%2Fclub-x%2Freservar%3F/)
+    expect(createOnlineBooking).not.toHaveBeenCalled()
+  })
 })
 
 describe('sendPlayerMagicLink — el vínculo viaja en el next del mail', () => {

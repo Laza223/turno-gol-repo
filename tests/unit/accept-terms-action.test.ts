@@ -64,7 +64,7 @@ describe('acceptTermsAction', () => {
       playerId: 'player-1',
       email: 'jugador@example.com',
     })
-    mockAcceptPlayerTerms.mockResolvedValue(undefined)
+    mockAcceptPlayerTerms.mockResolvedValue(true)
 
     await expect(
       acceptTermsAction({ status: 'idle' }, formData({ terms: 'on', next: '/configuracion' })),
@@ -80,7 +80,7 @@ describe('acceptTermsAction', () => {
       playerId: 'player-1',
       email: 'jugador@example.com',
     })
-    mockAcceptPlayerTerms.mockResolvedValue(undefined)
+    mockAcceptPlayerTerms.mockResolvedValue(true)
     const next = '/club-x/reservar?court=c1&date=2099-01-02&time=21:00&dur=60&booking_intent=t.s'
 
     await expect(
@@ -95,7 +95,7 @@ describe('acceptTermsAction', () => {
       playerId: 'player-1',
       email: 'jugador@example.com',
     })
-    mockAcceptPlayerTerms.mockResolvedValue(undefined)
+    mockAcceptPlayerTerms.mockResolvedValue(true)
 
     await expect(
       acceptTermsAction(
@@ -103,5 +103,23 @@ describe('acceptTermsAction', () => {
         formData({ terms: 'on', next: '//evil.com/x/reservar' }),
       ),
     ).rejects.toThrow('REDIRECT:/mis-reservas')
+  })
+
+  it('si no quedó aceptado muestra un error en vez de rebotar en bucle', async () => {
+    mockExtractAuthUser.mockResolvedValue({
+      type: 'player',
+      id: 'auth-1',
+      playerId: 'player-1',
+      email: 'jugador@example.com',
+    })
+    mockAcceptPlayerTerms.mockResolvedValue(false)
+
+    const result = await acceptTermsAction({ status: 'idle' }, formData({ terms: 'on' }))
+
+    expect(result).toEqual({
+      status: 'error',
+      message: 'No pudimos guardar tu aceptación. Probá de nuevo.',
+    })
+    expect(mockRedirect).not.toHaveBeenCalled()
   })
 })

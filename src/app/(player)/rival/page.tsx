@@ -2,6 +2,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { pathWithQuery, requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { absoluteUrl } from '@/lib/seo/metadata'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
@@ -51,6 +52,7 @@ export default async function RivalPage(props: {
   // El aviso se ofrece en el tablón vacío y en el complejo filtrado sin partidos, pero la lista es barata y evita otro round-trip.
   const user = await extractAuthUser()
   const playerId = user?.type === 'player' ? user.playerId : null
+  if (playerId) await requireAcceptedTerms(playerId, pathWithQuery('/rival', { complejo, despues }))
   const [eligible, mine] = await Promise.all([
     listEligibleTenants(),
     playerId ? listMyAlerts(playerId) : Promise.resolve([]),

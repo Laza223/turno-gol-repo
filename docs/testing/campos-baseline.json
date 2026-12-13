@@ -12,9 +12,6 @@
     "src/app/(admin)/settings/equipo/InviteStaffDialog.tsx": {
       "crudo-input:radio": 1
     },
-    "src/app/(auth)/aceptar-terminos/AceptarTerminosForm.tsx": {
-      "crudo-input:checkbox": 1
-    },
     "src/app/(auth)/entrega/[token]/ClaimForm.tsx": {
       "crudo-input:checkbox": 1
     },
@@ -46,6 +43,10 @@
     },
     "src/app/(player)/rival/RivalCheckbox.tsx": {
       "crudo-input:checkbox": 1
+    },
+    "src/app/(player)/rival/stadium/GridLinkParts.tsx": {
+      "crudo-input:radio": 2,
+      "crudo-input:text": 1
     },
     "src/app/(player)/rival/stadium/NicknameSheet.tsx": {
       "crudo-input:text": 1

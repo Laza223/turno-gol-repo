@@ -50,6 +50,8 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_already_in: 'Ya estás anotado en este partido.',
   rival_invalid_input: 'Revisá los datos del partido y probá de nuevo.',
   rival_conflict: 'Justo hubo varios cambios al mismo tiempo. Probá de nuevo.',
+  rival_link_limit:
+    'Ya buscaste muchas veces hoy. Mañana podés vincular el turno desde el partido.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

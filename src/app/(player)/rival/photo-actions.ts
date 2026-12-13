@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import {
   removePlayerPhoto,
   setPlayerPhoto,
@@ -31,6 +32,7 @@ async function guard(): Promise<{ playerId: string } | { error: string }> {
   if (!(await isRivalEnabled())) return { error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') return { error: RIVAL_NO_SESSION_MESSAGE }
+  await requireAcceptedTerms(user.playerId, '/configuracion')
   const rl = await enforce('rivalPhoto', user.playerId)
   if (!rl.ok) return { error: RIVAL_RATE_LIMITED_MESSAGE }
   return { playerId: user.playerId }

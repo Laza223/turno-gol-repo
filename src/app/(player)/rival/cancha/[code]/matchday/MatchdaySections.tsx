@@ -15,12 +15,25 @@ export function MatchdayHead({
   match,
   canShare,
   onShare,
+  onState,
 }: {
   match: MatchdayPublic
   canShare: boolean
   onShare: () => void
+  /** Quien gestiona toca "Turno reservado ›" para ver de dónde salió y desvincular (1G). */
+  onState?: () => void
 }) {
   const state = matchdayState(match)
+  const dot = (
+    <span
+      className={cn(
+        'rs-dot',
+        state.tone === 'amber' && 'rs-dot--amber',
+        state.tone === 'red' && 'rs-dot--red',
+      )}
+      aria-hidden="true"
+    />
+  )
   return (
     <>
       <header className="rs-top">
@@ -36,17 +49,17 @@ export function MatchdayHead({
 
       <div className="rs-badges">
         <span className="rs-badge">{matchdayBadge(match)}</span>
-        <span className="rs-state">
-          <span
-            className={cn(
-              'rs-dot',
-              state.tone === 'amber' && 'rs-dot--amber',
-              state.tone === 'red' && 'rs-dot--red',
-            )}
-            aria-hidden="true"
-          />
-          {state.label}
-        </span>
+        {onState ? (
+          <button type="button" className="rs-state-btn" onClick={onState}>
+            {dot}
+            {state.label} <span aria-hidden="true">›</span>
+          </button>
+        ) : (
+          <span className="rs-state">
+            {dot}
+            {state.label}
+          </span>
+        )}
       </div>
       <h1 className="rs-h1">{matchdayTitle(match)}</h1>
       <p className="rs-when">{matchdayWhen(match)}</p>
@@ -55,7 +68,16 @@ export function MatchdayHead({
 }
 
 /** El aviso ámbar según el estado del partido y del turno (uno solo, el más fuerte). */
-export function MatchdayStatusNote({ match, past }: { match: MatchdayPublic; past: boolean }) {
+export function MatchdayStatusNote({
+  match,
+  past,
+  canLink = false,
+}: {
+  match: MatchdayPublic
+  past: boolean
+  /** Quien gestiona puede vincular el turno que anotó el complejo. */
+  canLink?: boolean
+}) {
   if (match.status === 'canceled') {
     return <p className="rs-amber">Este partido se canceló. Si querés jugar, armá otro.</p>
   }
@@ -70,29 +92,40 @@ export function MatchdayStatusNote({ match, past }: { match: MatchdayPublic; pas
   if (match.bookingState === 'unlinked') {
     return (
       <p className="rs-amber">
-        Sin turno reservado en TurnoGol. Sirve para juntar los &quot;Voy&quot;. El turno se reserva
-        con el complejo como siempre.
+        {canLink
+          ? 'Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". Si el complejo ya te anotó, vinculalo.'
+          : 'Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". El turno se reserva con el complejo como siempre.'}
       </p>
     )
   }
   return null
 }
 
-/** "+ Invitado" y "Cancelar partido". */
+/** "Vincular turno", "+ Invitado" y "Cancelar partido". */
 export function ManageBar({
+  canLink = false,
   canAddGuest,
   canCancel,
+  onLink,
   onAddGuest,
   onCancel,
 }: {
+  /** Sin turno vigente, quien gestiona (maqueta 1D). */
+  canLink?: boolean
   canAddGuest: boolean
   canCancel: boolean
+  onLink?: () => void
   onAddGuest: () => void
   onCancel: () => void
 }) {
-  if (!canAddGuest && !canCancel) return null
+  if (!canLink && !canAddGuest && !canCancel) return null
   return (
     <div className="mt-3 flex gap-2">
+      {canLink && onLink ? (
+        <button type="button" className="rs-ghost rs-ghost--green flex-1" onClick={onLink}>
+          Vincular turno
+        </button>
+      ) : null}
       {canAddGuest ? (
         <button type="button" className="rs-ghost flex-1" onClick={onAddGuest}>
           + Invitado

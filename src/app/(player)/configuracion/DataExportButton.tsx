@@ -3,11 +3,14 @@
 import { useState } from 'react'
 import { DownloadSimpleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
+import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
+import { cn } from '@/lib/utils'
 import { rejectionMessage } from '@/shared/lib/rejection-message'
 
 const EXPORT_ERROR_FALLBACK = 'No se pudo generar la exportación. Intentá de nuevo en unos minutos.'
 
-export function DataExportButton() {
+/** `asLink`: link chico, para el pie de una pantalla donde no puede competir con el botón principal. */
+export function DataExportButton({ asLink = false }: { asLink?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [error, setError] = useState<string | null>(null)
   const [filename, setFilename] = useState<string | null>(null)
@@ -59,19 +62,35 @@ export function DataExportButton() {
     }
   }
 
+  const label = status === 'loading' ? 'Generando…' : 'Descargar mis datos'
+
   return (
     <div className="space-y-2">
-      <Button
-        type="button"
-        variant="pill-link"
-        size="pill-sm"
-        onClick={handleDownload}
-        disabled={status === 'loading'}
-        className="disabled:opacity-100 disabled:text-portal-soft"
-      >
-        <DownloadSimpleIcon aria-hidden />
-        {status === 'loading' ? 'Generando…' : 'Descargar mis datos'}
-      </Button>
+      {asLink ? (
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={status === 'loading'}
+          className={cn(
+            PORTAL_LINK,
+            'flex min-h-11 items-center text-sm text-portal-soft underline',
+          )}
+        >
+          {label}
+        </button>
+      ) : (
+        <Button
+          type="button"
+          variant="pill-link"
+          size="pill-sm"
+          onClick={handleDownload}
+          disabled={status === 'loading'}
+          className="disabled:opacity-100 disabled:text-portal-soft"
+        >
+          <DownloadSimpleIcon aria-hidden />
+          {label}
+        </Button>
+      )}
       {/* Región viva siempre montada: "Generando…" y "Listo" se anuncian sin mover el foco. */}
       <p aria-live="polite" role="status" className="text-sm text-portal-soft">
         {status === 'loading' && 'Estamos armando tu archivo.'}

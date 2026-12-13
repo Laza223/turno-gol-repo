@@ -2,6 +2,7 @@
 // el bloque `turnogol/capas-server` de eslint.config.mjs.
 import type { NextRequest, NextResponse } from 'next/server'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { needsTermsAcceptance } from '@/modules/players/terms-gate'
 import type { PlayerUser } from '@/modules/auth/types'
 import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { captureException } from '@/lib/sentry'
@@ -14,6 +15,8 @@ export type PlayerHandler = (
   tx: DbTx,
 ) => Promise<NextResponse> | NextResponse
 
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 export function withPlayer(handler: PlayerHandler): (req: NextRequest) => Promise<NextResponse> {
   const run = async (req: NextRequest): Promise<NextResponse> => {
     const user = await extractAuthUser()
@@ -24,6 +27,10 @@ export function withPlayer(handler: PlayerHandler): (req: NextRequest) => Promis
       return forbidden('Se requiere una cuenta de jugador.', { code: 'PLAYER_REQUIRED' })
     }
     try {
+      // Las lecturas pasan (la exportación de datos es una); lo que escribe pide términos.
+      if (!READ_METHODS.has(req.method) && (await needsTermsAcceptance(user.playerId))) {
+        return forbidden('Para seguir tenés que aceptar los términos.', { code: 'TERMS_REQUIRED' })
+      }
       return await withPlayerContext(user.playerId, async (tx) => handler(req, user, tx))
     } catch (err) {
       captureException(err)

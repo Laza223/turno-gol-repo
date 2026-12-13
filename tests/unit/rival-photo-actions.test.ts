@@ -12,6 +12,13 @@ const mocks = vi.hoisted(() => ({
   captureException: vi.fn(),
 }))
 
+// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+vi.mock('@/modules/players/terms-gate', () => ({
+  needsTermsAcceptance: vi.fn(async () => false),
+  requireAcceptedTerms: vi.fn(),
+  termsGateHref: vi.fn(),
+  pathWithQuery: vi.fn(),
+}))
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }))
 vi.mock('@/lib/sentry', () => ({ captureException: mocks.captureException }))
 vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: mocks.extractAuthUser }))

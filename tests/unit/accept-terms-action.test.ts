@@ -57,7 +57,7 @@ describe('acceptTermsAction', () => {
     expect(mockRedirect).not.toHaveBeenCalled()
   })
 
-  it('checkbox tildado -> acepta términos y redirige a /verify de éxito', async () => {
+  it('checkbox tildado -> acepta términos y vuelve directo a donde estaba', async () => {
     mockExtractAuthUser.mockResolvedValue({
       type: 'player',
       id: 'auth-1',
@@ -67,13 +67,12 @@ describe('acceptTermsAction', () => {
     mockAcceptPlayerTerms.mockResolvedValue(undefined)
 
     await expect(
-      acceptTermsAction({ status: 'idle' }, formData({ terms: 'on', next: '/mis-reservas' })),
-    ).rejects.toThrow('REDIRECT:/verify?status=success&next=%2Fmis-reservas&intent=login')
+      acceptTermsAction({ status: 'idle' }, formData({ terms: 'on', next: '/configuracion' })),
+    ).rejects.toThrow('REDIRECT:/configuracion')
 
     expect(mockAcceptPlayerTerms).toHaveBeenCalledWith('player-1', expect.any(String))
   })
 
-  // Misma regla que el callback: una reserva en curso vuelve directo a confirmar, sin /verify.
   it('una reserva en curso vuelve directo a confirmar, con su query', async () => {
     mockExtractAuthUser.mockResolvedValue({
       type: 'player',
@@ -103,6 +102,6 @@ describe('acceptTermsAction', () => {
         { status: 'idle' },
         formData({ terms: 'on', next: '//evil.com/x/reservar' }),
       ),
-    ).rejects.toThrow('REDIRECT:/verify?status=success&next=%2Fmis-reservas&intent=login')
+    ).rejects.toThrow('REDIRECT:/mis-reservas')
   })
 })

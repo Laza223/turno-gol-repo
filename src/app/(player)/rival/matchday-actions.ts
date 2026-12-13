@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { captureException } from '@/lib/sentry'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { RivalError, type RivalErrorCode } from '@/modules/rival/rival.errors'
 import {
@@ -14,6 +15,7 @@ import {
 } from '@/modules/rival/rival-copy'
 import {
   addGuestSchema,
+  gridNameSchema,
   matchdayCodeSchema,
   matchdayRoleSchema,
   nicknameSchema,
@@ -25,13 +27,18 @@ import {
   cancelMatchday,
   claimGuest,
   createMatchday,
+  findGridBooking,
   joinMatchday,
   leaveMatchday,
+  linkGridBooking,
   removeGuest,
   revertGuestClaim,
+  unlinkBooking,
 } from '@/modules/rival/matchday.service'
+import { artInstantOf } from '@/modules/rival/rival-display'
 import type {
   AddGuestResult,
+  GridResult,
   GuestRemovalResult,
   JoinResult,
   LeaveResult,
@@ -48,10 +55,12 @@ import { clearRivalIntentCookie } from './p/[code]/rival-intent.server'
  * Lista vacía = todas rechazan, como si no existieran (decisión 2026-12-11 §2).
  *
  * `code` en los errores: `welcome_required` (la vista abre la hoja de apodo), `no_session` (ofrece
- * ingresar), `gk_full` (ofrece anotarse de jugador) y `stale` (la vista se refresca sola).
+ * ingresar), `gk_full` (ofrece anotarse de jugador), `stale` (la vista se refresca sola) y
+ * `link_limit` (se llegó al tope de búsquedas del turno de la grilla por hoy).
  */
 
-type FailCode = 'welcome_required' | 'no_session' | 'gk_full' | 'stale' | 'limit' | 'taken'
+type FailCode =
+  'welcome_required' | 'no_session' | 'gk_full' | 'stale' | 'limit' | 'taken' | 'link_limit'
 type Failure = { success: false; error: string; code?: FailCode; field?: string }
 type Result<T extends object = Record<never, never>> = ActionResult<T> | Failure
 
@@ -69,6 +78,7 @@ async function guard(policy: PolicyName): Promise<Guarded | Failure> {
   if (!user || user.type !== 'player') {
     return { success: false, error: RIVAL_NO_SESSION_MESSAGE, code: 'no_session' }
   }
+  await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
   return { playerId: user.playerId, email: user.email }
@@ -92,6 +102,7 @@ function failure(err: unknown, code?: string): Failure {
   if (err.code === 'rival_welcome_required') out.code = 'welcome_required'
   else if (err.code === 'rival_gk_full') out.code = 'gk_full'
   else if (err.code === 'rival_limit_active') out.code = 'limit'
+  else if (err.code === 'rival_link_limit') out.code = 'link_limit'
   else if (err.code === 'rival_guest_taken' || err.code === 'rival_already_in') {
     // Otro reclamó ese lugar o ya estoy adentro: la vista se refresca para mostrarlo.
     out.code = 'taken'
@@ -106,6 +117,11 @@ function failure(err: unknown, code?: string): Failure {
 const notFound = (): Failure => ({
   success: false,
   error: rivalErrorMessage(new RivalError('rival_not_found')),
+})
+
+const invalidInput = (): Failure => ({
+  success: false,
+  error: rivalErrorMessage(new RivalError('rival_invalid_input')),
 })
 
 /**
@@ -123,9 +139,120 @@ export async function createMatchdayAction(_prev: Result, formData: FormData): P
   try {
     ;({ code } = await createMatchday(g.playerId, canCreateAnyMatchday(g.email), parsed.input))
   } catch (err) {
-    return failure(err)
+    return parsed.input.gridLink ? linkFailure(err) : failure(err)
   }
   redirect(`/rival/p/${code}?creado=1`)
+}
+
+/**
+ * Como `failure`, pero un error que no es de RIVAL va a Sentry SIN su mensaje: un
+ * `DrizzleQueryError` trae los parámetros de la consulta, y acá uno es el nombre que escribió la
+ * persona (nunca se loguea ni va a Sentry, decisión 2026-12-12).
+ */
+function linkFailure(err: unknown, code?: string): Failure {
+  if (err instanceof RivalError) return failure(err, code)
+  const pg = (err as { cause?: { code?: unknown } } | null)?.cause?.code
+  captureException(new Error('rival grid link failed'), {
+    tags: { module: 'rival-matchday', pg_code: typeof pg === 'string' ? pg : 'none' },
+  })
+  return { success: false, error: rivalErrorMessage(err) }
+}
+
+/**
+ * Armar: ¿hay un turno de la grilla a esa hora a mi nombre, o el turno fijo del grupo? No escribe
+ * el vínculo. `name` vacío = nombre y apellido de la cuenta.
+ */
+export async function findGridBookingAction(input: {
+  tenantId: string
+  date: string
+  time: string
+  fijoId: string | null
+  name: string | null
+}): Promise<Result<GridResult>> {
+  const g = await guard('rivalLinkGuess')
+  if ('success' in g) return g
+  // Una Server Action recibe lo que mande el cliente: sin objeto, error de entrada y no un 500.
+  if (typeof input !== 'object' || input === null) return invalidInput()
+  const tenant = uuid.safeParse(input.tenantId)
+  const fijo = input.fijoId === null ? null : uuid.safeParse(input.fijoId)
+  const startsAt =
+    /^\d{4}-\d{2}-\d{2}$/.test(input.date) && /^\d{2}:\d{2}$/.test(input.time)
+      ? artInstantOf(input.date, input.time)
+      : null
+  if (!tenant.success || (fijo && !fijo.success) || !startsAt || Number.isNaN(startsAt.getTime())) {
+    return invalidInput()
+  }
+  const name = parseGridName(input.name)
+  if (name && !name.ok) return { success: false, error: name.error, field: 'name' }
+  try {
+    const res = await findGridBooking(g.playerId, canCreateAnyMatchday(g.email), {
+      tenantId: tenant.data,
+      startsAt,
+      fijoId: fijo ? fijo.data : null,
+      name: name ? name.value : null,
+    })
+    return { success: true, ...res }
+  } catch (err) {
+    return linkFailure(err)
+  }
+}
+
+/**
+ * La cancha, hoja "Vincular turno": `commit = false` busca (y muestra); `true` vincula el que
+ * coincide (o la cancha elegida). Solo quien gestiona; lo valida la base.
+ */
+export async function linkGridBookingAction(
+  code: string,
+  input: { courtId: string | null; name: string | null; commit: boolean },
+): Promise<Result<GridResult>> {
+  const g = await guard('rivalLinkGuess')
+  if ('success' in g) return g
+  if (typeof input !== 'object' || input === null) return invalidInput()
+  const c = matchdayCodeSchema.safeParse(code)
+  const court = input.courtId === null ? null : uuid.safeParse(input.courtId)
+  if (!c.success || (court && !court.success)) return notFound()
+  const name = parseGridName(input.name)
+  if (name && !name.ok) return { success: false, error: name.error, field: 'name' }
+  try {
+    const res = await linkGridBooking(
+      g.playerId,
+      canCreateAnyMatchday(g.email),
+      c.data,
+      { courtId: court ? court.data : null, name: name ? name.value : null },
+      input.commit === true,
+    )
+    if (res.outcome === 'linked') revalidatePath(matchdayRoute(c.data))
+    return { success: true, ...res }
+  } catch (err) {
+    return linkFailure(err, c.data)
+  }
+}
+
+/** "No es nuestro turno, desvincular": quien gestiona. La lista queda igual. */
+export async function unlinkBookingAction(code: string): Promise<Result> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const c = matchdayCodeSchema.safeParse(code)
+  if (!c.success) return notFound()
+  try {
+    await unlinkBooking(g.playerId, c.data)
+  } catch (err) {
+    return failure(err, c.data)
+  }
+  revalidatePath(matchdayRoute(c.data))
+  return { success: true }
+}
+
+/** El nombre escrito: `null` si viene vacío (= el de la cuenta). */
+function parseGridName(
+  raw: unknown,
+): { ok: true; value: string } | { ok: false; error: string } | null {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw !== 'string') return { ok: false, error: 'Revisá el nombre.' }
+  if (raw.trim() === '') return null
+  const n = gridNameSchema.safeParse(raw)
+  if (!n.success) return { ok: false, error: n.error.issues[0]?.message ?? 'Revisá el nombre.' }
+  return { ok: true, value: n.data }
 }
 
 /** Primer ingreso a RIVAL Fase 1: el apodo y la aceptación de las reglas, en un toque. */
@@ -354,3 +481,6 @@ export type RemoveGuestAction = typeof removeGuestAction
 export type RevertGuestClaimAction = typeof revertGuestClaimAction
 export type ClaimGuestAction = typeof claimGuestAction
 export type AcceptCardAndClaimAction = typeof acceptCardAndClaimAction
+export type FindGridBookingAction = typeof findGridBookingAction
+export type LinkGridBookingAction = typeof linkGridBookingAction
+export type UnlinkBookingAction = typeof unlinkBookingAction

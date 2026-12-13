@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { pathWithQuery, requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { RIVAL_INTENT_PARAM } from '@/shared/security/rival-intent'
 import { MatchdayPage } from './matchday/MatchdayPage'
 
 // El link es privado del grupo: noindex. La imagen de vista previa la pone `opengraph-image.tsx`.
@@ -26,5 +28,10 @@ export default async function RivalCanchaPage(props: {
     props.searchParams,
     extractAuthUser(),
   ])
+  if (user?.type === 'player') {
+    // La URL del navegador es `/rival/p/<code>`: `/rival/cancha` es solo el destino del rewrite.
+    const query = { creado, [RIVAL_INTENT_PARAM]: linkToken }
+    await requireAcceptedTerms(user.playerId, pathWithQuery(`/rival/p/${code}`, query))
+  }
   return <MatchdayPage code={code} creado={creado} linkToken={linkToken} user={user} />
 }

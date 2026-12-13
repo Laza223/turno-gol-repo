@@ -9,6 +9,15 @@ import { rejectionMessage } from '@/shared/lib/rejection-message'
 
 const FAVORITE_TOGGLE_ERROR = 'No pudimos actualizar tus favoritos.'
 
+async function needsTerms(res: Response): Promise<boolean> {
+  if (res.status !== 403) return false
+  const body = (await res
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: { code?: string } } | null
+  return body?.error?.code === 'TERMS_REQUIRED'
+}
+
 type Props = {
   tenantId: string
   initialFavorited?: boolean
@@ -51,9 +60,11 @@ export default function FavoriteButton({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tenantId }),
       })
-      if (res.status === 401) {
+      // 401 = sin sesión; 403 = la cuenta no aceptó los términos. En los dos casos va y vuelve.
+      const gate = res.status === 401 ? '/ingresar' : (await needsTerms(res)) && '/aceptar-terminos'
+      if (gate) {
         const back = encodeURIComponent(window.location.pathname + window.location.search)
-        window.location.href = `/ingresar?next=${back}`
+        window.location.href = `${gate}?next=${back}`
         return
       }
       if (!res.ok) {

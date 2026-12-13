@@ -15,6 +15,7 @@ import {
   maxStartersRange,
   type AddGuestInput,
   type CreateMatchdayInput,
+  type GridLinkInput,
   type MatchdayRole,
 } from './matchday.schema'
 import type {
@@ -22,10 +23,12 @@ import type {
   ArmarBooking,
   ArmarOptions,
   BookingBridge,
+  GridResult,
   GuestRemovalResult,
   JoinResult,
   LeaveResult,
   MatchdayBookingState,
+  MatchdayLinkInfo,
   MatchdayPublic,
   MatchdayRosterEntry,
   MyFijo,
@@ -308,7 +311,132 @@ export async function createMatchday(
         ${input.creatorRole})`,
     )
     if (!r) throw new RivalError('rival_conflict')
-    return { code: String(r.invite_code), created: r.created === true }
+    const code = String(r.invite_code)
+    // El turno de la grilla se vincula en la misma transacción ("crear sin turno + vincular"), y
+    // solo si el partido es nuevo: uno que ya existía (la misma fecha del Fijo) lo gestiona otro.
+    // En un savepoint: si la búsqueda corta (tope del día), el partido queda armado sin turno.
+    if (r.created === true && input.gridLink && !input.bookingId) {
+      const link = input.gridLink
+      try {
+        await tx.transaction((sp) => runLinkGrid(sp, code, canCreateAny, link, true))
+      } catch (err) {
+        if (!(mapRivalDbError(err) instanceof RivalError)) throw err
+      }
+    }
+    return { code, created: r.created === true }
+  })
+}
+
+// ─── Turno de la grilla (Sprint 2, entrega 1) ────────────────────────────────
+// `p_name` (lo que escribe la persona) nunca se loguea ni va a Sentry. Un error de RIVAL sube como
+// `RivalError` (solo el código). Uno de infraestructura sube crudo y puede ser un
+// `DrizzleQueryError`, cuyo mensaje trae los parámetros (el nombre): las actions de vincular lo
+// reportan sin el mensaje (`linkFailure` en `matchday-actions.ts`).
+
+function toGridResult(rows: Row[]): GridResult {
+  const first = rows[0]
+  const outcome =
+    first?.outcome === 'linked' ? 'linked' : first?.outcome === 'choose' ? 'choose' : 'not_found'
+  return {
+    outcome,
+    options:
+      outcome === 'not_found'
+        ? []
+        : rows
+            .filter((r) => r.court_id != null)
+            .map((r) => ({
+              courtId: String(r.court_id),
+              courtName: String(r.court_name),
+              format: Number(r.format),
+              source: r.link_source === 'fijo' ? 'fijo' : r.link_source === 'own' ? 'own' : 'grid',
+            })),
+    byName: first?.by_name === true,
+  }
+}
+
+async function runLinkGrid(
+  tx: Pick<DbTx, 'execute'>,
+  code: string,
+  inList: boolean,
+  link: GridLinkInput,
+  commit: boolean,
+): Promise<GridResult> {
+  return toGridResult(
+    await rowsOf(
+      tx,
+      sql`SELECT * FROM rival_md_link_grid(${code}, ${link.courtId}::uuid, ${link.name}::text,
+        ${commit}, ${inList})`,
+    ),
+  )
+}
+
+/**
+ * Antes de armar: ¿hay un turno en la grilla a esa hora a mi nombre (o el turno fijo del grupo)?
+ * No escribe el vínculo; una búsqueda por nombre sin vínculo cuenta para el tope del día.
+ * `canCreateAny` = está en la lista (la base decide con eso y con ser admin del Fijo si se puede
+ * buscar por nombre).
+ */
+export async function findGridBooking(
+  playerId: string,
+  canCreateAny: boolean,
+  input: { tenantId: string; startsAt: Date; fijoId: string | null; name: string | null },
+): Promise<GridResult> {
+  return inPlayerContext(playerId, async (tx) => {
+    if (!(await isTenantVisible(tx, input.tenantId))) {
+      throw new RivalError('rival_tenant_unavailable')
+    }
+    return toGridResult(
+      await rowsOf(
+        tx,
+        sql`SELECT * FROM rival_md_find_grid(${input.tenantId}::uuid,
+          ${input.startsAt.toISOString()}::timestamptz, ${input.fijoId}::uuid,
+          ${input.name}::text, ${canCreateAny})`,
+      ),
+    )
+  })
+}
+
+/**
+ * La hoja "Vincular turno" de La cancha: con `commit = false` busca y muestra; con `true` vincula
+ * si hay uno solo (o la cancha elegida). Solo quien gestiona (lo valida la base).
+ */
+export async function linkGridBooking(
+  playerId: string,
+  canCreateAny: boolean,
+  code: string,
+  link: GridLinkInput,
+  commit: boolean,
+): Promise<GridResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireVisible(tx, code)
+    return runLinkGrid(tx, code, canCreateAny, link, commit)
+  })
+}
+
+/** "No es nuestro turno": quien gestiona desvincula; la lista queda igual. */
+export async function unlinkBooking(playerId: string, code: string): Promise<void> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  await inPlayerContext(playerId, (tx) => tx.execute(sql`SELECT rival_md_unlink(${code})`))
+}
+
+/** De dónde salió el turno y qué puede hacer quien mira (vincular, desvincular, buscar por nombre). */
+export async function getMatchdayLinkInfo(
+  playerId: string,
+  canCreateAny: boolean,
+  code: string,
+): Promise<MatchdayLinkInfo | null> {
+  if (!isMatchdayCode(code)) return null
+  return inPlayerContext(playerId, async (tx) => {
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_link_info(${code}, ${canCreateAny})`)
+    if (!r) return null
+    const s = r.link_source
+    return {
+      source: s === 'own' || s === 'grid' || s === 'fijo' ? s : null,
+      canLink: r.can_link === true,
+      canUnlink: r.can_unlink === true,
+      byName: r.by_name === true,
+    }
   })
 }
 

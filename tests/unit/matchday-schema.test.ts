@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   addGuestSchema,
+  gridNameSchema,
   isMatchdayCode,
   maxStartersRange,
   nicknameSchema,
@@ -153,5 +154,77 @@ describe('invitado (CHECK rival_md_entries_guest_name_check y guest_shape)', () 
     ]) {
       expect(addGuestSchema.safeParse(bad).success).toBe(false)
     }
+  })
+})
+
+describe('turno de la grilla al armar (Sprint 2)', () => {
+  const base = {
+    kind: 'casual',
+    creatorRole: 'field',
+    tenantId: TENANT,
+    date: '2030-01-15',
+    time: '21:00',
+    format: '5',
+    maxStarters: '10',
+  }
+  const COURT = '4f2b8c1e-5d4a-4e6f-9a7b-0c1d2e3f4a5b'
+
+  it('sin linkMode, sin vínculo; con linkMode=grid, la cancha y el nombre escrito', () => {
+    expect(parseCreateMatchdayForm(base)).toMatchObject({ ok: true, input: { gridLink: null } })
+    expect(
+      parseCreateMatchdayForm({
+        ...base,
+        linkMode: 'grid',
+        linkCourtId: COURT,
+        linkName: ' Lucho ',
+      }),
+    ).toMatchObject({ ok: true, input: { gridLink: { courtId: COURT, name: 'Lucho' } } })
+    // Sin cancha ni nombre: vincula por el nombre de la cuenta (si hay uno solo).
+    expect(parseCreateMatchdayForm({ ...base, linkMode: 'grid' })).toMatchObject({
+      ok: true,
+      input: { gridLink: { courtId: null, name: null } },
+    })
+  })
+
+  it('con turno encontrado acepta F10 (sale de la cancha); sin turno, no', () => {
+    const f10 = { ...base, format: '10', maxStarters: '20' }
+    expect(parseCreateMatchdayForm(f10)).toMatchObject({ ok: false, field: 'format' })
+    expect(parseCreateMatchdayForm({ ...f10, linkMode: 'grid', linkCourtId: COURT })).toMatchObject(
+      {
+        ok: true,
+        input: { format: 10 },
+      },
+    )
+  })
+
+  it('cancha que no es uuid o nombre fuera de tope: rechaza', () => {
+    expect(parseCreateMatchdayForm({ ...base, linkMode: 'grid', linkCourtId: 'x' })).toMatchObject({
+      ok: false,
+    })
+    expect(
+      parseCreateMatchdayForm({ ...base, linkMode: 'grid', linkName: 'uno dos tres cuatro' }),
+    ).toMatchObject({ ok: false, field: 'linkName' })
+  })
+
+  it('con reserva propia el vínculo de la grilla no aplica', () => {
+    const r = parseCreateMatchdayForm({
+      ...base,
+      bookingId: COURT,
+      linkMode: 'grid',
+      linkName: 'Lucho',
+    })
+    expect(r).toMatchObject({ ok: true, input: { gridLink: null } })
+  })
+
+  it.each([
+    ['Lucho', true],
+    ['Nico Pérez', true],
+    ['Juan Pedro Pérez', true],
+    ['Juan Pedro de Pérez', false], // 4 palabras
+    ['x'.repeat(41), false],
+    ['Al', false], // ninguna palabra de 3+ letras
+    ['   ', false],
+  ])('gridNameSchema("%s") → %s', (v, ok) => {
+    expect(gridNameSchema.safeParse(v).success).toBe(ok)
   })
 })

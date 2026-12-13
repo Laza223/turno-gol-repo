@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { PortalAuthFrame } from '@/components/world/PortalAuthFrame'
 import { AceptarTerminosForm } from './AceptarTerminosForm'
 
@@ -26,26 +26,29 @@ type Story = StoryObj<typeof meta>
 
 export const SinError: Story = {
   args: { action: fn(async () => ({ status: 'idle' as const })) },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('checkbox')).not.toBeChecked()
-    await expect(canvas.getByRole('checkbox')).not.toHaveAttribute('aria-invalid')
-    await expect(canvas.getByRole('button', { name: 'Continuar' })).toBeEnabled()
-    // El rótulo se lee entero, sin link adentro: tocar el texto tilda la casilla y no navega.
-    await expect(canvas.getByRole('checkbox')).toHaveAccessibleName(
-      'Soy mayor de 18 años y acepto los términos y condiciones de uso (declaración jurada).',
-    )
-    // Los términos se leen desde un link aparte, con el mismo destino y en la misma pestaña.
-    const terms = canvas.getByRole('link', { name: 'Leer los términos y condiciones' })
+    await expect(canvas.queryByRole('checkbox')).toBeNull()
+    const terms = canvas.getByRole('link', { name: 'términos y condiciones' })
     await expect(terms).toHaveAttribute('href', '/terminos')
     await expect(terms).not.toHaveAttribute('target')
-    await expect(terms.closest('label')).toBeNull()
     await canvasElement.ownerDocument.fonts.ready
     await expect(terms.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+    // Los dos derechos siguen a mano, al pie.
+    await expect(canvas.getByRole('button', { name: 'Descargar mis datos' })).toBeEnabled()
+    await expect(canvas.getByRole('link', { name: 'Eliminar mi cuenta' })).toHaveAttribute(
+      'href',
+      '/eliminar-cuenta',
+    )
+    // Tocar "Acepto" manda la aceptación: el servidor la sigue exigiendo.
+    await userEvent.click(canvas.getByRole('button', { name: 'Acepto' }))
+    await waitFor(() => expect(args.action).toHaveBeenCalled())
+    const sent = (args.action as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
+    await expect(sent.get('terms')).toBe('on')
+    await expect(sent.get('next')).toBe('/mis-reservas')
   },
 }
 
-/** Sin la casilla el botón sigue habilitado: el error se marca en la casilla y dice qué falta. */
 export const ConError: Story = {
   args: {
     action: fn(async () => ({
@@ -55,12 +58,8 @@ export const ConError: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Continuar' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Acepto' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      'Tenés que aceptar los términos.',
-    )
-    await expect(canvas.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true')
-    await expect(canvas.getByRole('checkbox')).toHaveAccessibleDescription(
       'Tenés que aceptar los términos.',
     )
   },

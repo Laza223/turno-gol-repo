@@ -25,6 +25,11 @@ import { captureMessage } from '@/lib/sentry'
 import { getDb, withPlayerContext, withTenantContext } from '@/shared/db/client'
 import { tenants, tenantSubscriptions } from '@/shared/db/schema'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import {
+  needsTermsAcceptance,
+  requireAcceptedTerms,
+  termsGateHref,
+} from '@/modules/players/terms-gate'
 import { enforce, parseClientIp } from '@/shared/rate-limit'
 import { createOnlineBooking } from '@/modules/bookings/booking.service'
 import {
@@ -332,6 +337,7 @@ export async function createBookingAndCheckout(formData: FormData): Promise<void
 
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') replaceTo(backTo)
+  if (await needsTermsAcceptance(user!.playerId)) replaceTo(termsGateHref(backTo))
 
   // publicBookingCreate (5/60s por ip+tenant): defensa de Denial-of-Inventory —
   // cubre el caso de múltiples cuentas de jugador desde el mismo origen contra
@@ -568,6 +574,7 @@ export async function retryDepositPaymentAction(formData: FormData): Promise<voi
 
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') redirect('/ingresar')
+  await requireAcceptedTerms(user.playerId, `/reserva/${bookingId}/error`)
 
   const rl = await enforce('playerBooking', user.playerId)
   if (!rl.ok) redirect(`/reserva/${bookingId}/error`)

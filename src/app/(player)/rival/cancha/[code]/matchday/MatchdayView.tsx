@@ -5,7 +5,11 @@ import { startTransition, useEffect, useRef, useState, useTransition } from 'rea
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
 import { buildPromotedMessage } from '@/modules/rival/matchday-share'
 import { MAX_GUESTS_PER_HOST, type MatchdayRole } from '@/modules/rival/matchday.schema'
-import type { MatchdayPublic, MatchdayRosterEntry } from '@/modules/rival/matchday.types'
+import type {
+  MatchdayLinkInfo,
+  MatchdayPublic,
+  MatchdayRosterEntry,
+} from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type {
   AcceptCardAndClaimAction,
@@ -15,12 +19,15 @@ import type {
   ClaimGuestAction,
   JoinMatchdayAction,
   LeaveMatchdayAction,
+  LinkGridBookingAction,
   RemoveGuestAction,
   RevertGuestClaimAction,
+  UnlinkBookingAction,
 } from '../../../matchday-actions'
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
 import { dropUrlParam } from '../../../p/[code]/drop-url-param'
 import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveWithGuestsSheet } from './GuestSheets'
+import { LinkedSheet, LinkSheet } from './LinkSheets'
 import { anonStarters } from './anon-starters'
 import { BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
 import { CancelSheet, PromotedSheet, ShareSheet } from './MatchdaySheets'
@@ -68,6 +75,10 @@ type Props = {
   revertGuestClaimAction: RevertGuestClaimAction
   claimGuestAction: ClaimGuestAction
   acceptCardAndClaimAction: AcceptCardAndClaimAction
+  /** Turno de la grilla (Sprint 2): `null` sin sesión o si no gestiona. */
+  linkInfo: MatchdayLinkInfo | null
+  linkAction: LinkGridBookingAction
+  unlinkAction: UnlinkBookingAction
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -97,6 +108,8 @@ export function MatchdayView(props: Props) {
   const [shareOpen, setShareOpen] = useState(props.justCreated)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [promoted, setPromoted] = useState<Promoted | null>(null)
+  const [linkOpen, setLinkOpen] = useState(false)
+  const [linkedOpen, setLinkedOpen] = useState(false)
   const autoStarted = useRef(false)
   const autoClaimStarted = useRef(false)
 
@@ -106,6 +119,13 @@ export function MatchdayView(props: Props) {
   const canJoin = open && match.bookingState !== 'lost'
   const gkFull = match.goalkeepersCount >= 2
   const missing = Math.max(0, match.maxStarters - match.startersCount)
+
+  // El aviso queda arriba del dock: se va solo para no tapar la lista.
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   // Volver a la pestaña (de WhatsApp, por ejemplo) trae el plantel al día.
   useEffect(() => {
@@ -288,6 +308,11 @@ export function MatchdayView(props: Props) {
   const claimable = roster.filter((r) => r.canClaim)
   const canClaim = canJoin && match.myStatus === null
 
+  const linkInfo = props.linkInfo
+  const canLink = linkInfo?.canLink === true
+  // "Turno reservado ›" se toca solo con turno vigente y para quien puede desvincular.
+  const canOpenLinked = match.bookingState === 'verified' && linkInfo?.canUnlink === true
+
   const starters = roster.filter((r) => r.status === 'starter')
   const bench = roster.filter((r) => r.status === 'bench')
   const pitchStarters = signedIn
@@ -296,11 +321,18 @@ export function MatchdayView(props: Props) {
 
   return (
     <main className="rs-screen">
-      <MatchdayHead match={match} canShare={open} onShare={() => setShareOpen(true)} />
+      <MatchdayHead
+        match={match}
+        canShare={open}
+        onShare={() => setShareOpen(true)}
+        {...(canOpenLinked ? { onState: () => setLinkedOpen(true) } : {})}
+      />
 
-      <MatchdayStatusNote match={match} past={past} />
+      <MatchdayStatusNote match={match} past={past} canLink={canLink} />
 
       <ManageBar
+        canLink={canLink}
+        onLink={() => setLinkOpen(true)}
         canAddGuest={canAddGuest}
         canCancel={match.canManage && open}
         onAddGuest={() => setGuestOpen(true)}
@@ -344,17 +376,18 @@ export function MatchdayView(props: Props) {
         <p className="rs-note">Entrás con Google o con tu mail. Es la misma cuenta de TurnoGol.</p>
       ) : null}
 
-      {error ? (
-        <div className="rs-dock-note">
+      {/* Errores y avisos arriba del dock: al final de la página quedarían tapados por él. */}
+      <div className={error || notice ? 'rs-dock-note' : undefined}>
+        {error ? (
           <p role="alert" className="rs-error">
             {error}
           </p>
-        </div>
-      ) : null}
-      {/* Siempre montado: un lector de pantalla anuncia el cambio (quién subió, quién quedó en el banco). */}
-      <p className={notice ? 'rs-note' : 'sr-only'} role="status" data-rs-notice="">
-        {notice}
-      </p>
+        ) : null}
+        {/* Siempre montado: un lector de pantalla anuncia el cambio (quién subió, quién quedó en el banco). */}
+        <p className={notice ? 'rs-note' : 'sr-only'} role="status" data-rs-notice="">
+          {notice}
+        </p>
+      </div>
 
       <Dock
         match={match}
@@ -431,6 +464,36 @@ export function MatchdayView(props: Props) {
           message={promoted.message}
         />
       ) : null}
+      {/* Se monta al abrir: cada apertura es una búsqueda nueva. */}
+      {linkOpen && linkInfo ? (
+        <LinkSheet
+          match={match}
+          byName={linkInfo.byName}
+          onOpenChange={setLinkOpen}
+          linkAction={props.linkAction}
+          onLinked={(option) => {
+            setLinkOpen(false)
+            setNotice(
+              option
+                ? `Listo. El partido quedó con el turno de ${option.courtName}.`
+                : 'Listo. El partido quedó con su turno.',
+            )
+          }}
+        />
+      ) : null}
+      {linkedOpen && linkInfo ? (
+        <LinkedSheet
+          match={match}
+          source={linkInfo.source}
+          canUnlink={linkInfo.canUnlink}
+          onOpenChange={setLinkedOpen}
+          unlinkAction={props.unlinkAction}
+          onUnlinked={() => {
+            setLinkedOpen(false)
+            setNotice('Listo. El partido quedó sin turno y la lista sigue igual.')
+          }}
+        />
+      ) : null}
       {match.canManage ? (
         <CancelSheet
           open={cancelOpen}
@@ -447,6 +510,9 @@ function cardSubmitLabel(pending: PendingCard | null, full: boolean): string {
   if (pending?.kind === 'claim') return 'Listo, reclamar mi lugar'
   return full ? 'Listo, voy al banco' : 'Listo, voy'
 }
+
+/** Cuánto queda a la vista un aviso ("Listo…", "Subió…"). */
+const NOTICE_MS = 6000
 
 /** El aviso de quién subió del banco al sacar o revertir un invitado. */
 function promotedNotice(up: string[]): string | null {

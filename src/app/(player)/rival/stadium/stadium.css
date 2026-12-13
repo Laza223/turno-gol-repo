@@ -27,6 +27,11 @@
     --rs-amber-bg: #1d1709;
     --rs-amber-line: #5a4210;
     --rs-amber-text: #f8d48a;
+    /* Turno encontrado en la grilla (Sprint 2): tarjeta verde y botón verde. */
+    --rs-found-bg: #0b1a12;
+    --rs-found-line: #1f5a37;
+    --rs-found-text: #9fd8b5;
+    --rs-found-strong: #9ff0be;
     --rs-display: var(--font-barlow-condensed), 'Barlow Condensed', var(--font-inter), sans-serif;
 
     background: var(--rs-base);
@@ -525,7 +530,8 @@
     padding: 8px 16px;
     background: rgba(10, 12, 11, 0.92);
   }
-  .rs-dock-note .rs-error {
+  .rs-dock-note .rs-error,
+  .rs-dock-note .rs-note {
     margin-top: 0;
   }
   .rs-status-in {
@@ -666,7 +672,9 @@
     /* El Sheet base trae `pb-[env(...)]` como utilidad, que gana sobre la capa de componentes. */
     padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
   }
-  .rs-sheet h2 {
+  /* El título y la descripción que lo sigue no pasan por debajo de la X (44 px). */
+  .rs-sheet h2,
+  .rs-sheet h2 + p {
     padding-right: 44px;
   }
   .rs-sheet-close {
@@ -737,5 +745,138 @@
   .rs-promoted span {
     color: var(--rs-secondary);
     font-size: 13px;
+  }
+
+  /* ── Turno de la grilla (Sprint 2, maquetas 1A a 1G) */
+  .rs-found {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--rs-found-line);
+    background: var(--rs-found-bg);
+  }
+  .rs-found .rs-dot {
+    flex: none;
+    margin-top: 6px;
+  }
+  .rs-found b {
+    display: block;
+    color: var(--rs-text);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .rs-found span {
+    display: block;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .rs-found .rs-why {
+    margin-top: 6px;
+    color: var(--rs-found-text);
+    font-size: 12px;
+  }
+  .rs-text-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rs-search {
+    display: flex;
+    gap: 8px;
+  }
+  .rs-search .rs-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .rs-search .rs-ghost {
+    min-height: 48px;
+    width: 92px;
+    flex: none;
+  }
+  .rs-hint {
+    margin-top: 8px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .rs-court-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+  }
+  .rs-court-opt:has(input:checked) {
+    border-color: var(--rs-pitch);
+    background: var(--rs-elevated);
+  }
+  .rs-court-opt input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rs-court-opt .rs-radio {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--rs-line-strong);
+  }
+  .rs-court-opt:has(input:checked) .rs-radio {
+    border-color: var(--rs-pitch);
+    background: var(--rs-pitch);
+    box-shadow: inset 0 0 0 3px var(--rs-elevated);
+  }
+  .rs-court-opt:has(input:focus-visible) {
+    outline: 2px solid var(--rs-pitch);
+    outline-offset: 2px;
+  }
+  .rs-court-opt b {
+    display: block;
+    color: var(--rs-text);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .rs-court-opt span {
+    display: block;
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+  /* "Turno reservado ›": el estado del cabezal se toca para desvincular. */
+  .rs-state-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--rs-line-strong);
+    color: var(--rs-secondary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .rs-ghost--green {
+    border-color: var(--rs-found-line);
+    color: var(--rs-found-strong);
+  }
+  .rs-fine {
+    margin-top: 10px;
+    color: var(--rs-muted);
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
   }
 }

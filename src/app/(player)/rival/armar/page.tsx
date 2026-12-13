@@ -1,11 +1,12 @@
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getArmarOptions } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { rivalLastStartDay } from '@/modules/rival/rival-window'
 import { artNowParts } from '@/shared/dates/art'
-import { acceptCardAction, createMatchdayAction } from '../matchday-actions'
+import { acceptCardAction, createMatchdayAction, findGridBookingAction } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
 import { ArmarForm } from './ArmarForm'
@@ -23,10 +24,9 @@ export const metadata: Metadata = {
 export default async function ArmarPage(props: { searchParams: Promise<{ reserva?: string }> }) {
   if (!(await isMatchdayEnabled())) notFound()
   const [{ reserva }, user] = await Promise.all([props.searchParams, extractAuthUser()])
-  if (!user || user.type !== 'player') {
-    const back = reserva ? `/rival/armar?reserva=${encodeURIComponent(reserva)}` : '/rival/armar'
-    redirect(`/ingresar?next=${encodeURIComponent(back)}`)
-  }
+  const back = reserva ? `/rival/armar?reserva=${encodeURIComponent(reserva)}` : '/rival/armar'
+  if (!user || user.type !== 'player') redirect(`/ingresar?next=${encodeURIComponent(back)}`)
+  await requireAcceptedTerms(user.playerId, back)
 
   const canCreateAny = canCreateAnyMatchday(user.email)
   const options = await getArmarOptions(user.playerId, canCreateAny, reserva ?? null)
@@ -42,6 +42,7 @@ export default async function ArmarPage(props: { searchParams: Promise<{ reserva
         lastDay={rivalLastStartDay(today)}
         createAction={createMatchdayAction}
         acceptCardAction={acceptCardAction}
+        findAction={findGridBookingAction}
       />
     </StadiumRoot>
   )

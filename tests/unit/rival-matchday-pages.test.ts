@@ -15,6 +15,13 @@ const mocks = vi.hoisted(() => ({
   getRivalWelcomeState: vi.fn(async (): Promise<unknown> => null),
 }))
 
+// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+vi.mock('@/modules/players/terms-gate', () => ({
+  needsTermsAcceptance: vi.fn(async () => false),
+  requireAcceptedTerms: vi.fn(),
+  termsGateHref: vi.fn(),
+  pathWithQuery: vi.fn(),
+}))
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
     throw new Error('NOT_FOUND')
@@ -56,6 +63,7 @@ vi.mock('@/app/(player)/rival/matchday-actions', () => ({
   acceptCardAndJoinAction: vi.fn(),
   leaveMatchdayAction: vi.fn(),
   cancelMatchdayAction: vi.fn(),
+  findGridBookingAction: vi.fn(),
 }))
 vi.mock('@/app/(player)/rival/actions', () => ({}))
 vi.mock('@/app/(player)/rival/p/[code]/login-actions', () => ({

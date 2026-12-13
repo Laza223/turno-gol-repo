@@ -5,11 +5,12 @@ import type { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { buildMatchdayInviteMessage } from '@/modules/rival/matchday-share'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import {
+  getMatchdayLinkInfo,
   getMatchdayPublic,
   getMatchdayRoster,
   getNicknameDefault,
 } from '@/modules/rival/matchday.service'
-import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { RIVAL_INTENT_PARAM } from '@/shared/security/rival-intent'
 import {
   acceptCardAndClaimAction,
@@ -19,8 +20,10 @@ import {
   claimGuestAction,
   joinMatchdayAction,
   leaveMatchdayAction,
+  linkGridBookingAction,
   removeGuestAction,
   revertGuestClaimAction,
+  unlinkBookingAction,
 } from '../../../matchday-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
@@ -68,6 +71,16 @@ function entryGatesFor(
   }
 }
 
+/** Vincular o desvincular el turno: solo quien gestiona. */
+function loadLinkInfo(
+  player: { playerId: string; email: string } | null,
+  match: MatchdayPublic,
+  code: string,
+) {
+  if (!player || !match.canManage) return Promise.resolve(null)
+  return getMatchdayLinkInfo(player.playerId, canCreateAnyMatchday(player.email), code)
+}
+
 /**
  * `/rival/p/[code]` con código de 12 símbolos: La cancha de RIVAL Fase 1. Con la lista de emails
  * vacía, o el partido inexistente o en un complejo oculto, "no disponible" (sin datos).
@@ -87,17 +100,17 @@ export async function MatchdayPage({
   const font = stadiumDisplayFont.variable
   if (!(await isMatchdayEnabled())) return <MatchdayUnavailable fontClassName={font} />
 
-  const playerId = user && user.type === 'player' ? user.playerId : null
+  const player = user && user.type === 'player' ? user : null
+  const playerId = player ? player.playerId : null
   const match = await getMatchdayPublic(code, playerId)
   if (!match) return <MatchdayUnavailable fontClassName={font} />
 
-  const [roster, nicknameDefault, intent, ua] = await Promise.all([
+  const [roster, nicknameDefault, intent, ua, linkInfo] = await Promise.all([
     playerId ? getMatchdayRoster(playerId, code) : Promise.resolve([]),
     playerId ? getNicknameDefault(playerId) : Promise.resolve(''),
-    user && user.type === 'player'
-      ? readRivalIntent(code, { email: user.email }, linkToken)
-      : Promise.resolve(null),
+    player ? readRivalIntent(code, { email: player.email }, linkToken) : Promise.resolve(null),
     headers().then((h) => h.get('user-agent')),
+    loadLinkInfo(player, match, code),
   ])
   // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
   const autoClaim = intent?.ok === true && intent.claim === true
@@ -134,6 +147,9 @@ export async function MatchdayPage({
         revertGuestClaimAction={revertGuestClaimAction}
         claimGuestAction={claimGuestAction}
         acceptCardAndClaimAction={acceptCardAndClaimAction}
+        linkInfo={linkInfo}
+        linkAction={linkGridBookingAction}
+        unlinkAction={unlinkBookingAction}
       />
     </StadiumRoot>
   )

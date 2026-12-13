@@ -121,6 +121,36 @@ export type AddGuestResult = { status: 'starter' | 'bench' }
 /** Resultado de sacar a un invitado o revertir un reclamo: quién subió del banco. */
 export type GuestRemovalResult = { promoted: string[] }
 
+/** De dónde salió el turno vinculado: reserva propia, grilla por nombre o cadena del Fijo. */
+export type MatchdayLinkSource = 'own' | 'grid' | 'fijo'
+
+/** Un turno de la grilla que coincide: solo cancha y formato, nunca el nombre anotado. */
+export type GridOption = {
+  courtId: string
+  courtName: string
+  format: number
+  source: MatchdayLinkSource
+}
+
+/**
+ * Buscar o vincular el turno de la grilla. `choose` = estos turnos coinciden (uno solo: "Encontramos
+ * tu turno"; varios: elegir cancha); `linked` = quedó vinculado; `not_found` = ninguno (o ya tiene
+ * partido: la base no lo distingue). `byName` = se puede ofrecer el campo de nombre.
+ */
+export type GridResult = {
+  outcome: 'linked' | 'choose' | 'not_found'
+  options: GridOption[]
+  byName: boolean
+}
+
+/** Qué puede hacer quien mira La cancha con el turno (`rival_md_link_info`). */
+export type MatchdayLinkInfo = {
+  source: MatchdayLinkSource | null
+  canLink: boolean
+  canUnlink: boolean
+  byName: boolean
+}
+
 /**
  * Lo que la reserva confirmada muestra de RIVAL Fase 1 (el puente). `none` = la reserva no tiene
  * partido y quien la mira puede armarlo; `matchday` = tiene uno del modelo nuevo; `v1` = tiene uno

@@ -101,17 +101,19 @@ export async function listSellers(): Promise<SellerListItem[]> {
       .orderBy(asc(sellers.firstName), asc(sellers.lastName))
     if (rows.length === 0) return []
 
-    const open = await db
-      .select({ sellerId: tenantSellers.sellerId, n: count() })
-      .from(tenantSellers)
-      .innerJoin(tenants, eq(tenants.id, tenantSellers.tenantId))
-      .where(and(eq(tenants.status, 'draft'), isNull(tenantSellers.handedOffAt)))
-      .groupBy(tenantSellers.sellerId)
-    const delivered = await db
-      .select({ sellerId: tenantSellers.sellerId, n: count() })
-      .from(tenantSellers)
-      .where(isNotNull(tenantSellers.handedOffAt))
-      .groupBy(tenantSellers.sellerId)
+    const [open, delivered] = await Promise.all([
+      db
+        .select({ sellerId: tenantSellers.sellerId, n: count() })
+        .from(tenantSellers)
+        .innerJoin(tenants, eq(tenants.id, tenantSellers.tenantId))
+        .where(and(eq(tenants.status, 'draft'), isNull(tenantSellers.handedOffAt)))
+        .groupBy(tenantSellers.sellerId),
+      db
+        .select({ sellerId: tenantSellers.sellerId, n: count() })
+        .from(tenantSellers)
+        .where(isNotNull(tenantSellers.handedOffAt))
+        .groupBy(tenantSellers.sellerId),
+    ])
     const openBy = new Map(open.map((r) => [r.sellerId, r.n]))
     const deliveredBy = new Map(delivered.map((r) => [r.sellerId, r.n]))
     return rows.map((r) => ({

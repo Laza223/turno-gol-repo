@@ -1,3 +1,4 @@
+import type * as ReactModule from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Caminos de entrada de un vendedor (diseño §3.2). Un vendedor no es staff: ningún
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // donde podría crear un complejo real como dueño. Y nunca se reclasifica como jugador.
 
 vi.mock('react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react')>()
+  const actual = await importOriginal<typeof ReactModule>()
   return { ...actual, cache: actual.cache ?? (<T>(fn: T): T => fn) }
 })
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))

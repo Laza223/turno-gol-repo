@@ -30,13 +30,6 @@ const {
   createDepositPayment: vi.fn(),
 }))
 
-// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
-vi.mock('@/modules/players/terms-gate', () => ({
-  needsTermsAcceptance: vi.fn(async () => false),
-  requireAcceptedTerms: vi.fn(),
-  termsGateHref: vi.fn(),
-  pathWithQuery: vi.fn(),
-}))
 vi.mock('@/modules/auth/auth.service', () => ({
   signInWithGooglePlayer,
   signInWithPlayerMagicLink,
@@ -65,7 +58,12 @@ vi.mock('@/shared/db/client', () => ({
     select: () => ({ from: () => ({ where: () => ({ limit: async () => [tenantRow.current] }) }) }),
   }),
   withPlayerContext: async (_playerId: string, run: (tx: unknown) => unknown) =>
-    run({ execute: vi.fn() }),
+    run({
+      execute: vi.fn(),
+      select: () => ({
+        from: () => ({ where: () => ({ limit: async () => [{ agreedToTermsAt: new Date() }] }) }),
+      }),
+    }),
   withTenantContext: vi.fn(),
 }))
 vi.mock('@/modules/bookings/booking.service', () => ({ createOnlineBooking }))

@@ -1,5 +1,7 @@
-import { eq } from 'drizzle-orm'
-import { getWorkerSql, withPlayerContext } from '@/shared/db/client'
+import { and, eq, isNull } from 'drizzle-orm'
+import { insertAuditLog } from '@/shared/db/audit'
+import { getWorkerDb, getWorkerSql } from '@/shared/db/client'
+import { logger } from '@/shared/lib/logger'
 import { players } from '@/shared/db/schema'
 import { CURRENT_TERMS_VERSION } from '@/shared/terms'
 
@@ -50,52 +52,80 @@ export async function getOrCreatePlayer(
   const existing = await sql<{ id: string; agreed_to_terms_at: string | null }[]>`
     SELECT id, agreed_to_terms_at FROM players WHERE email = ${lower} LIMIT 1
   `
-  if (existing.length > 0) {
-    const row = existing[0]!
-    const hasAgreedTerms = agreed || row.agreed_to_terms_at !== null
-    if (agreed && row.agreed_to_terms_at === null) {
-      await sql`
-        UPDATE players
-        SET agreed_to_terms_at = NOW(), terms_version = ${termsVersion}, last_login_at = NOW()
-        WHERE id = ${row.id}
-      `
-    } else {
-      await sql`UPDATE players SET last_login_at = NOW() WHERE id = ${row.id}`
-    }
-    return { id: row.id, wasCreated: false, hasAgreedTerms }
+  let row = existing[0]
+  const wasCreated = row === undefined
+  if (row) {
+    await sql`UPDATE players SET last_login_at = NOW() WHERE id = ${row.id}`
+  } else {
+    const created = await sql<{ id: string; agreed_to_terms_at: string | null }[]>`
+      INSERT INTO players (email, first_name, last_name, phone, last_login_at, signup_source)
+      VALUES (
+        ${lower}, ${firstName}, ${lastName}, ${opts.phone ?? null}, NOW(), ${opts.signupSource ?? null}
+      )
+      ON CONFLICT (email) DO UPDATE SET last_login_at = NOW()
+      RETURNING id, agreed_to_terms_at
+    `
+    row = created[0]!
   }
 
-  const created = await sql<{ id: string; agreed_to_terms_at: string | null }[]>`
-    INSERT INTO players (email, first_name, last_name, phone, agreed_to_terms_at, terms_version, last_login_at, signup_source)
-    VALUES (
-      ${lower}, ${firstName}, ${lastName}, ${opts.phone ?? null},
-      ${agreed ? sql`NOW()` : null}, ${agreed ? termsVersion : null}, NOW(), ${opts.signupSource ?? null}
-    )
-    ON CONFLICT (email) DO UPDATE
-    SET last_login_at = NOW(),
-        agreed_to_terms_at = COALESCE(players.agreed_to_terms_at, EXCLUDED.agreed_to_terms_at),
-        terms_version = COALESCE(players.terms_version, EXCLUDED.terms_version)
-    RETURNING id, agreed_to_terms_at
-  `
+  // El consentimiento se escribe en UN solo lugar, con su rastro en audit_logs. Si eso falla no se
+  // corta el ingreso (el link del mail ya está gastado): queda sin aceptar y se le pide en pantalla.
+  let hasAgreedTerms = row.agreed_to_terms_at !== null
+  if (agreed && !hasAgreedTerms) {
+    try {
+      hasAgreedTerms = await acceptPlayerTerms(row.id, termsVersion)
+    } catch (err) {
+      logger.error('No se pudo grabar el consentimiento en el ingreso', {
+        module: 'players',
+        playerId: row.id,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+
   // `wasCreated: true` es best-effort: el SELECT previo no vio la fila, pero
   // el ON CONFLICT DO UPDATE puede haber ganado la carrera contra un insert
   // concurrente idéntico. Solo alimenta el copy de "¡Cuenta confirmada!" vs
   // "¡Listo!" en /verify — un falso positivo ahí no tiene consecuencia de
   // negocio, no vale otra query para desambiguar la carrera rara.
-  const row = created[0]!
-  return { id: row.id, wasCreated: true, hasAgreedTerms: row.agreed_to_terms_at !== null }
+  return { id: row.id, wasCreated, hasAgreedTerms }
 }
 
 /**
- * Consentimiento diferido (Google OAuth vía /ingresar: sin checkbox previo,
- * a diferencia de LoginGate). El jugador YA tiene sesión acá — corre bajo RLS
- * self-scoped (`withPlayerContext`), no bajo el pool worker que usa el alta.
+ * Graba el consentimiento (+18 y términos) y su rastro en `audit_logs`, las dos cosas o ninguna.
+ * Nunca pisa uno ya dado: la fecha y la versión que valen son las primeras. Devuelve si el jugador
+ * quedó aceptado.
+ *
+ * Pool worker a propósito: la fila de auditoría no es de ningún complejo (`tenant_id` NULL) y bajo
+ * RLS no se puede insertar. El `WHERE` por id es la única barrera: el id tiene que venir de la
+ * sesión o del alta, nunca del cliente.
  */
-export async function acceptPlayerTerms(playerId: string, termsVersion: string): Promise<void> {
-  await withPlayerContext(playerId, async (tx) => {
-    await tx
+export async function acceptPlayerTerms(playerId: string, termsVersion: string): Promise<boolean> {
+  return getWorkerDb().transaction(async (tx) => {
+    const updated = await tx
       .update(players)
       .set({ agreedToTermsAt: new Date(), termsVersion })
-      .where(eq(players.id, playerId))
+      .where(and(eq(players.id, playerId), isNull(players.agreedToTermsAt)))
+      .returning({ id: players.id })
+
+    if (updated.length === 0) {
+      const rows = await tx
+        .select({ agreedToTermsAt: players.agreedToTermsAt })
+        .from(players)
+        .where(eq(players.id, playerId))
+        .limit(1)
+      return rows[0] !== undefined && rows[0].agreedToTermsAt !== null
+    }
+
+    await insertAuditLog(tx, {
+      tenantId: null,
+      actorId: playerId,
+      actorType: 'player',
+      action: 'player.terms_accepted',
+      resourceType: 'player',
+      resourceId: playerId,
+      metadata: { terms_version: termsVersion },
+    })
+    return true
   })
 }

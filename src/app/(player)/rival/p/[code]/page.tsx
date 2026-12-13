@@ -2,6 +2,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { pathWithQuery, requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { absoluteUrl } from '@/lib/seo/metadata'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
@@ -54,6 +55,10 @@ export default async function RivalMatchPage(props: {
     extractAuthUser(),
   ])
   const playerId = user && user.type === 'player' ? user.playerId : null
+  if (playerId) {
+    const query = { creado, [RIVAL_INTENT_PARAM]: linkToken }
+    await requireAcceptedTerms(playerId, pathWithQuery(`/rival/p/${code}`, query))
+  }
 
   // Oculto o inexistente: 404 real (la base ya lo filtra, salvo para el organizador).
   const match = await getPublicMatch(code, playerId)

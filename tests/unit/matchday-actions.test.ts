@@ -18,6 +18,13 @@ const h = vi.hoisted(() => ({
   removeGuest: vi.fn(),
   clearIntent: vi.fn(async () => {}),
 }))
+// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+vi.mock('@/modules/players/terms-gate', () => ({
+  needsTermsAcceptance: vi.fn(async () => false),
+  requireAcceptedTerms: vi.fn(),
+  termsGateHref: vi.fn(),
+  pathWithQuery: vi.fn(),
+}))
 vi.mock('@/modules/rival/rival.flags', () => ({
   isMatchdayEnabled: h.enabled,
   canCreateAnyMatchday: h.canAny,

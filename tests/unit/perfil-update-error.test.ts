@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+vi.mock('@/modules/players/terms-gate', () => ({
+  needsTermsAcceptance: vi.fn(async () => false),
+  requireAcceptedTerms: vi.fn(),
+  termsGateHref: vi.fn(),
+  pathWithQuery: vi.fn(),
+}))
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))
 vi.mock('@/modules/auth/auth.middleware', () => ({
   extractAuthUser: vi.fn(async () => ({ type: 'player', playerId: 'player-1' })),

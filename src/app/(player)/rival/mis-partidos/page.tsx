@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import { listMyMatches } from '@/modules/rival/rival.service'
@@ -26,6 +27,7 @@ export default async function MisPartidosPage() {
   if (!user || user.type !== 'player') {
     redirect(`/ingresar?next=${encodeURIComponent('/rival/mis-partidos')}`)
   }
+  await requireAcceptedTerms(user.playerId, '/rival/mis-partidos')
   const matches = await listMyMatches(user.playerId)
   return <MyMatchesView matches={matches} now={nowDate()} />
 }

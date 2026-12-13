@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { withPlayerContext } from '@/shared/db/client'
 import { players } from '@/shared/db/schema'
 import { captureException } from '@/lib/sentry'
@@ -38,6 +39,7 @@ export async function updateProfileAction(
 ): Promise<UpdateProfileResult> {
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') redirect('/ingresar')
+  await requireAcceptedTerms(user.playerId, '/configuracion')
 
   const raw = {
     first_name: (formData.get('first_name') as string | null) ?? '',

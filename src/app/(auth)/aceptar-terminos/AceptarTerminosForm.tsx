@@ -2,6 +2,7 @@
 
 import { useActionState, type CSSProperties } from 'react'
 import Link from 'next/link'
+import { DataExportButton } from '@/app/(player)/configuracion/DataExportButton'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
 import { cn } from '@/lib/utils'
@@ -30,7 +31,7 @@ export function AceptarTerminosForm({
     <>
       <div className="rv-rise">
         <h1 className="pa-auth__title">Un último paso</h1>
-        <p className="pa-auth__lead">Confirmá esto para terminar de crear tu cuenta.</p>
+        <p className="pa-auth__lead">Confirmá esto para seguir usando tu cuenta.</p>
       </div>
 
       <form
@@ -77,6 +78,22 @@ export function AceptarTerminosForm({
           Continuar
         </SubmitButton>
       </form>
+
+      {/* Sin aceptar, igual se puede ejercer lo de la Ley 25.326: bajar los datos y darse de baja.
+          Acá es el único lugar para hacerlo, porque /configuracion también pide los términos. */}
+      <div
+        className="rv-rise mt-4 flex flex-col items-center gap-2 text-center"
+        style={{ '--i': 2 } as CSSProperties}
+      >
+        <p className="text-sm text-portal-soft">¿No querés seguir?</p>
+        <DataExportButton />
+        <Link
+          href="/eliminar-cuenta"
+          className={cn(PORTAL_LINK, 'rv-link flex min-h-11 items-center text-sm')}
+        >
+          Eliminar mi cuenta
+        </Link>
+      </div>
     </>
   )
 }

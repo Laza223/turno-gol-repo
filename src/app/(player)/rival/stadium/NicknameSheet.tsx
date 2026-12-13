@@ -86,7 +86,7 @@ export function NicknameSheet({
           <Link href={RIVAL_RULES_PATH} target="_blank">
             reglas de RIVAL
           </Link>
-          .
+          . Los del partido ven tu apodo y, si tu grupo comparte la tarjeta, puede salir ahí.
         </p>
       </form>
     </StadiumSheet>

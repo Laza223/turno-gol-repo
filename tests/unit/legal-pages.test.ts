@@ -84,6 +84,31 @@ describe('privacy page', () => {
     expect(text).toMatch(/privacidad@turnogol\.app/)
   })
 
+  it('usa los plazos de la Ley 25.326 (arts. 14 y 16)', () => {
+    const text = collectText(PrivacidadPage()).replace(/\s+/g, ' ')
+    expect(text).toMatch(/Plazo de respuesta: 10 días corridos/)
+    expect(text).not.toMatch(/10 días hábiles/)
+    expect(text.match(/Plazo: 5 días hábiles/g)).toHaveLength(2)
+  })
+
+  it('no cita la norma derogada ni afirma una inscripción sin confirmar', () => {
+    for (const page of [PrivacidadPage(), TerminosPage()]) {
+      const text = collectText(page).replace(/\s+/g, ' ')
+      expect(text).not.toMatch(/11\/2006/)
+      expect(text).toMatch(/medidas de seguridad que exige la normativa vigente de la AAIP/)
+    }
+    expect(collectText(PrivacidadPage())).not.toMatch(/en trámite|inscripción/i)
+  })
+
+  it('explica qué pasa con los datos de RIVAL', () => {
+    const tree = PrivacidadPage()
+    const text = collectText(tree).replace(/\s+/g, ' ')
+    expect(text).toMatch(/9\. RIVAL/)
+    expect(text).toMatch(/cualquiera que tenga el link del partido y una cuenta de TurnoGol/)
+    expect(text).toMatch(/comparamos el nombre de la reserva con el de tu cuenta/)
+    expect(collectHrefs(tree)).toContain('/rival/reglas')
+  })
+
   it('exposes the data-export endpoint', () => {
     const text = collectText(PrivacidadPage())
     expect(text).toMatch(/\/api\/player\/data-export/)
@@ -108,6 +133,15 @@ describe('terms page', () => {
     expect(text).toMatch(/mayor(es)? de 18/i)
     expect(text).toMatch(/Ciudad Autónoma de Buenos Aires/)
     expect(text).toMatch(/ARCA/)
+  })
+
+  it('suma RIVAL y la comparación del nombre de la reserva', () => {
+    const tree = TerminosPage()
+    const text = collectText(tree).replace(/\s+/g, ' ')
+    expect(text).toMatch(/TurnoGol no cobra, no reserva la cancha y no responde/)
+    expect(text).toMatch(/forman parte de estos términos/)
+    expect(text).toMatch(/comparar el nombre de una reserva con el de una cuenta de jugador/)
+    expect(collectHrefs(tree)).toContain('/rival/reglas')
   })
 })
 

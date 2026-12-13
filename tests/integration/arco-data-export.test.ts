@@ -87,6 +87,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
         '12 months after the match; saved WhatsApp deleted when it starts or is canceled',
       // Sync con purgeOldMatchdayData (RIVAL Fase 1).
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
+      // Sync con purgeOldMatchdayData, paso 4 (migr. 131).
+      rival_link_attempts: '30 days',
     })
   })
 
@@ -222,6 +224,9 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     await sql`INSERT INTO rival_matchday_entries (matchday_id, origin, added_by_player_id, guest_name, guest_relation, role, status, queue_seq)
               VALUES (${theirs!.id}, 'guest', ${player.id}, 'Rahul', 'family', 'field', 'starter', 3),
                      (${theirs!.id}, 'guest', ${other.id}, 'InvitadoDeOtro', 'friend', 'field', 'bench', 4)`
+    // El tope de búsquedas por nombre del turno de la grilla (migr. 131): solo el conteo propio.
+    await sql`INSERT INTO rival_link_attempts (player_id, day, count)
+              VALUES (${player.id}, '2026-12-01', 3), (${other.id}, '2026-12-02', 4)`
 
     const res = await exportData(new NextRequest('http://localhost/api/player/data-export'))
     const json = await res.json()
@@ -238,6 +243,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     expect(rival.guests_added).toEqual([
       expect.objectContaining({ guest_name: 'Rahul', guest_relation: 'family', claimed: false }),
     ])
+    expect(rival.grid_link_attempts).toEqual([{ day: expect.anything(), count: 3 }])
+    expect(JSON.stringify(rival.grid_link_attempts)).toContain('2026-12-01')
 
     // Nada de otra persona: ni su id, ni su apodo, ni el invitado que anotó, ni los códigos.
     const raw = JSON.stringify(json)

@@ -44,6 +44,8 @@ const DB_ERROR_CODES = [
   'rival_already_in',
   'rival_invalid_input',
   'rival_conflict',
+  // RIVAL Fase 1, Sprint 2 (migr. 131): tope diario de búsquedas por nombre.
+  'rival_link_limit',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */

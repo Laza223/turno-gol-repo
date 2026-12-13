@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { matchdayDayTime, matchdayTitle } from '@/modules/rival/matchday-display'
 import { MATCHDAY_FORMATS, type CreatorRole } from '@/modules/rival/matchday.schema'
 import type { ArmarBooking, ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
@@ -99,7 +100,11 @@ export function KindPicker({
   )
 }
 
-/** Sin reserva: complejo (o el del Fijo), día, hora, formato y el aviso ámbar. */
+/**
+ * Sin reserva: complejo (o el del Fijo), día, hora, el turno de la grilla (`children`), formato y
+ * el aviso ámbar. Con el turno encontrado (`linked`), el formato sale de su cancha y no hay aviso.
+ * `slotNote = false` calla el aviso mientras busca o cuando el turno de la grilla ya dice lo mismo.
+ */
 export function ManualSlotFields({
   ids,
   fijo,
@@ -115,6 +120,9 @@ export function ManualSlotFields({
   onTime,
   format,
   onFormat,
+  linked = false,
+  slotNote = true,
+  children,
 }: {
   ids: string
   fijo: MyFijo | null
@@ -130,6 +138,9 @@ export function ManualSlotFields({
   onTime: (time: string) => void
   format: number
   onFormat: (format: number) => void
+  linked?: boolean
+  slotNote?: boolean
+  children?: ReactNode
 }) {
   return (
     <>
@@ -195,25 +206,32 @@ export function ManualSlotFields({
       {!fijo && hours.length === 0 ? (
         <p className="rs-error">Ese día ya no quedan horarios. Elegí otro día.</p>
       ) : null}
-      <div className="rs-field">
-        <label htmlFor={`${ids}-format`}>Formato</label>
-        <select
-          id={`${ids}-format`}
-          className="rs-input"
-          value={format}
-          onChange={(e) => onFormat(Number(e.target.value))}
-        >
-          {MATCHDAY_FORMATS.map((f) => (
-            <option key={f} value={f}>
-              Fútbol {f}
-            </option>
-          ))}
-        </select>
-      </div>
-      <p className="rs-amber">
-        Sin turno reservado en TurnoGol. Sirve para juntar los &quot;Voy&quot;. Reservalo con el
-        complejo como siempre.
-      </p>
+      {children}
+      {linked ? null : (
+        <>
+          <div className="rs-field">
+            <label htmlFor={`${ids}-format`}>Formato</label>
+            <select
+              id={`${ids}-format`}
+              className="rs-input"
+              value={format}
+              onChange={(e) => onFormat(Number(e.target.value))}
+            >
+              {MATCHDAY_FORMATS.map((f) => (
+                <option key={f} value={f}>
+                  Fútbol {f}
+                </option>
+              ))}
+            </select>
+          </div>
+          {slotNote ? (
+            <p className="rs-amber">
+              Sin turno reservado en TurnoGol. Sirve para juntar los &quot;Voy&quot;. Reservalo con
+              el complejo como siempre.
+            </p>
+          ) : null}
+        </>
+      )}
     </>
   )
 }

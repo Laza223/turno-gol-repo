@@ -5,7 +5,9 @@ import type {
   AddGuestAction,
   ClaimGuestAction,
   JoinMatchdayAction,
+  LinkGridBookingAction,
   RemoveGuestAction,
+  UnlinkBookingAction,
 } from '../../../matchday-actions'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { MatchdayView } from './MatchdayView'
@@ -121,6 +123,14 @@ const meta = {
     revertGuestClaimAction: fn(async () => ({ ...ok, promoted: [] })),
     claimGuestAction: fn<ClaimGuestAction>(async () => ({ ...ok, status: 'starter' })),
     acceptCardAndClaimAction: fn(async () => ({ ...ok, status: 'starter' as const })),
+    linkInfo: null,
+    linkAction: fn<LinkGridBookingAction>(async () => ({
+      ...ok,
+      outcome: 'not_found',
+      options: [],
+      byName: true,
+    })),
+    unlinkAction: fn<UnlinkBookingAction>(async () => ok),
   },
   decorators: [
     (Story) => (
@@ -536,5 +546,229 @@ export const ReclamoYaTomado: Story = {
     await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(
       'Otra persona ya reclamó ese lugar.',
     )
+  },
+}
+
+// ─── Turno de la grilla (Sprint 2, maquetas 1D, 1E y 1G) ─────────────────────
+
+const sinTurno: MatchdayPublic = {
+  ...base,
+  kind: 'casual',
+  fijoName: null,
+  courtName: null,
+  bookingState: 'unlinked',
+  startersCount: 6,
+  canManage: true,
+  myStatus: 'starter',
+  myRole: 'field',
+}
+const linkable = { source: null, canLink: true, canUnlink: false, byName: true } as const
+const cancha2 = {
+  courtId: '00000000-0000-4000-8000-0000000000c2',
+  courtName: 'Cancha 2',
+  format: 5,
+  source: 'grid' as const,
+}
+
+/** 1D: armado antes de tener turno. Quien gestiona ve "Vincular turno". */
+export const SinTurnoVincular: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    match: sinTurno,
+    roster: starters8.slice(0, 6),
+    linkInfo: linkable,
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('button', { name: 'Vincular turno' })).toBeVisible()
+    await expect(c.getByText(/Si el complejo ya te anotó, vinculalo/)).toBeVisible()
+  },
+}
+
+/** 1E: la hoja busca a la hora del partido; "Es este, vincular" confirma. */
+export const VincularEncontrado: Story = {
+  args: {
+    ...SinTurnoVincular.args,
+    linkAction: fn<LinkGridBookingAction>(async (_code, input) =>
+      input.commit
+        ? { ...ok, outcome: 'linked', options: [cancha2], byName: true }
+        : { ...ok, outcome: 'choose', options: [cancha2], byName: true },
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Vincular turno' }))
+    const dialog = await screen.findByRole('dialog')
+    await expect(within(dialog).getByText(/Buscamos en la grilla de Complejo Norte/)).toBeVisible()
+    await expect(
+      await within(dialog).findByText('Te lo anotó el complejo a tu nombre.'),
+    ).toBeVisible()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Es este, vincular' }))
+    await waitFor(() =>
+      expect(args.linkAction).toHaveBeenLastCalledWith(base.code, {
+        courtId: cancha2.courtId,
+        name: null,
+        commit: true,
+      }),
+    )
+    await expect(
+      await within(canvasElement).findByText('Listo. El partido quedó con el turno de Cancha 2.'),
+    ).toBeVisible()
+  },
+}
+
+/** Tope del día alcanzado: la hoja lo dice en su contexto y cierra con "Listo". */
+export const VincularTope: Story = {
+  args: {
+    ...SinTurnoVincular.args,
+    linkAction: fn<LinkGridBookingAction>(async () => ({
+      success: false,
+      error: 'Ya buscaste muchas veces hoy. Mañana podés vincular el turno desde el partido.',
+      code: 'link_limit',
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Vincular turno' }))
+    const dialog = await screen.findByRole('dialog')
+    await expect(
+      await within(dialog).findByText(
+        'Ya buscaste muchas veces hoy. Mañana podés volver a buscarlo acá.',
+      ),
+    ).toBeVisible()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Listo' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  },
+}
+
+/** 1E sin coincidencia: pide el nombre con que lo anotó el encargado. */
+export const VincularPorNombre: Story = {
+  args: {
+    ...SinTurnoVincular.args,
+    linkAction: fn<LinkGridBookingAction>(async (_code, input) =>
+      input.name
+        ? { ...ok, outcome: 'choose', options: [cancha2], byName: true }
+        : { ...ok, outcome: 'not_found', options: [], byName: true },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Vincular turno' }))
+    const dialog = await screen.findByRole('dialog')
+    await expect(
+      await within(dialog).findByText('No encontramos un turno a tu nombre a esa hora.'),
+    ).toBeVisible()
+    await userEvent.type(
+      within(dialog).getByLabelText('¿A nombre de quién lo anotó el encargado?'),
+      'Lucho',
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Buscar' }))
+    await expect(
+      await within(dialog).findByText('Lo anotó el complejo a ese nombre.'),
+    ).toBeVisible()
+  },
+}
+
+/** 1G: "Turno reservado ›" abre de dónde salió y "No es nuestro turno, desvincular". */
+export const Desvincular: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    match: { ...sinTurno, bookingState: 'verified', courtName: 'Cancha 2' },
+    roster: starters8.slice(0, 6),
+    linkInfo: { source: 'fijo', canLink: false, canUnlink: true, byName: true },
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /Turno reservado/ }))
+    const dialog = await screen.findByRole('dialog')
+    await expect(within(dialog).getByText(/Se vinculó solo/)).toBeVisible()
+    // El foco arranca en "Listo": un Enter apurado no desvincula.
+    await expect(within(dialog).getByRole('button', { name: 'Listo' })).toHaveFocus()
+    // Esc cierra y el foco vuelve al botón que la abrió.
+    await userEvent.keyboard('{Escape}')
+    const opener = within(canvasElement).getByRole('button', { name: /Turno reservado/ })
+    await waitFor(() => expect(opener).toHaveFocus())
+    await userEvent.click(opener)
+    const again = await screen.findByRole('dialog')
+    await userEvent.click(
+      within(again).getByRole('button', { name: 'No es nuestro turno, desvincular' }),
+    )
+    await waitFor(() => expect(args.unlinkAction).toHaveBeenCalledWith(base.code))
+    await expect(await within(canvasElement).findByText(/El partido quedó sin turno/)).toBeVisible()
+  },
+}
+
+// Estados finales con la hoja abierta: axe (a11y en modo error) revisa lo que queda al terminar.
+
+/** 1E sin coincidencia: la hoja queda abierta con el campo de nombre. */
+export const HojaVincularCampoDeNombre: Story = {
+  args: {
+    ...SinTurnoVincular.args,
+    linkAction: fn<LinkGridBookingAction>(async () => ({
+      ...ok,
+      outcome: 'not_found',
+      options: [],
+      byName: true,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Vincular turno' }))
+    const dialog = await screen.findByRole('dialog')
+    await expect(
+      await within(dialog).findByLabelText('¿A nombre de quién lo anotó el encargado?'),
+    ).toBeVisible()
+  },
+}
+
+/** 1E con dos turnos que coinciden: la hoja queda abierta para elegir la cancha. */
+export const HojaVincularDosCanchas: Story = {
+  args: {
+    ...SinTurnoVincular.args,
+    linkAction: fn<LinkGridBookingAction>(async () => ({
+      ...ok,
+      outcome: 'choose',
+      options: [
+        cancha2,
+        {
+          ...cancha2,
+          courtId: '00000000-0000-4000-8000-0000000000c4',
+          courtName: 'Cancha 4',
+          format: 7,
+        },
+      ],
+      byName: true,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Vincular turno' }))
+    const dialog = await screen.findByRole('dialog')
+    await expect(await within(dialog).findByText('¿Cuál es tu turno?')).toBeVisible()
+    await expect(within(dialog).getByRole('radio', { name: /Cancha 2 · Fútbol 5/ })).toBeChecked()
+    await expect(within(dialog).getByRole('button', { name: 'Vincular este turno' })).toBeVisible()
+  },
+}
+
+/** 1G: la hoja "Turno reservado" queda abierta con "No es nuestro turno, desvincular". */
+export const HojaTurnoReservado: Story = {
+  args: {
+    ...Desvincular.args,
+    linkInfo: { source: 'grid', canLink: false, canUnlink: true, byName: true },
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /Turno reservado/ }))
+    const dialog = await screen.findByRole('dialog')
+    await expect(within(dialog).getByText(/Lo encontramos en la grilla/)).toBeVisible()
+    await expect(
+      within(dialog).getByRole('button', { name: 'No es nuestro turno, desvincular' }),
+    ).toBeVisible()
+  },
+}
+
+/** Quien no gestiona ve el estado como texto, sin botón. */
+export const TurnoReservadoSinGestion: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, linkInfo: null },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Turno reservado')).toBeVisible()
+    await expect(c.queryByRole('button', { name: /Turno reservado/ })).not.toBeInTheDocument()
+    await expect(c.queryByRole('button', { name: 'Vincular turno' })).not.toBeInTheDocument()
   },
 }

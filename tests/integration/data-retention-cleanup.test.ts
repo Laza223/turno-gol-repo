@@ -669,4 +669,23 @@ describe('data-retention-cleanup — RIVAL Fase 1', () => {
       [alive.fijoId, recent.fijoId, veteran.fijoId].sort(),
     )
   }, 60_000)
+
+  it('borra el conteo de búsquedas por nombre a los 30 días del día ART, y no antes', async () => {
+    const sql = getSql()
+    const player = await createTestPlayer(sql)
+    // El día se cuenta en Argentina, como lo escribe `rival_md_link_count`.
+    await sql`
+      INSERT INTO rival_link_attempts (player_id, day, count)
+      VALUES
+        (${player.id}, (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date - 31, 5),
+        (${player.id}, (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date - 29, 2)
+    `
+
+    await runDataRetentionCleanup()
+
+    const left = await sql<{ count: number }[]>`
+      SELECT count FROM rival_link_attempts WHERE player_id = ${player.id}
+    `
+    expect(left.map((r) => r.count)).toEqual([2])
+  }, 60_000)
 })

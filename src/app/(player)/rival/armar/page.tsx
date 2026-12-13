@@ -6,7 +6,7 @@ import { getArmarOptions } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { rivalLastStartDay } from '@/modules/rival/rival-window'
 import { artNowParts } from '@/shared/dates/art'
-import { acceptCardAction, createMatchdayAction } from '../matchday-actions'
+import { acceptCardAction, createMatchdayAction, findGridBookingAction } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
 import { ArmarForm } from './ArmarForm'
@@ -42,6 +42,7 @@ export default async function ArmarPage(props: { searchParams: Promise<{ reserva
         lastDay={rivalLastStartDay(today)}
         createAction={createMatchdayAction}
         acceptCardAction={acceptCardAction}
+        findAction={findGridBookingAction}
       />
     </StadiumRoot>
   )

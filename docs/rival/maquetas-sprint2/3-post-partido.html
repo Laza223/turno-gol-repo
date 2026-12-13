@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Maqueta · Post-partido (RIVAL Fase 1 · Sprint 2)</title>
+<!-- Maqueta sin internet: Bahnschrift condensada (Windows) hace de Barlow Condensed y
+     Segoe UI de Inter. En la app van Barlow Condensed e Inter con next/font. -->
+<link rel="stylesheet" href="base.css" />
+<style>
+  .ring { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
+  .ring.w { border:2.5px solid #f3f5f4; } .ring.b { border:2.5px solid #38bdf8; }
+  .sub { font: 500 13px Inter, 'Segoe UI'; color: var(--text-secondary); margin: -8px 0 12px; font-variant-numeric: tabular-nums; }
+  .box3 { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+  .box3 h5 { font: 700 13px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 10px; }
+  .score { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .score .side { text-align: center; }
+  .score .side small { display: block; font: 700 12px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
+  .score .ctrl { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .score .ctrl span { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font: 600 20px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .score .ctrl b { font: 800 44px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; font-variant-numeric: tabular-nums; width: 44px; }
+  .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .teams div { font: 500 14px Inter, 'Segoe UI'; line-height: 1.7; }
+  .teams div em { font-style: normal; color: var(--text-secondary); font-size: 12px; }
+  .acc { border: 1px dashed var(--border-strong); border-radius: 14px; padding: 13px 14px; font: 600 14px Inter, 'Segoe UI'; color: var(--text-primary); margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .acc span { color: var(--text-secondary); font-weight: 500; }
+  .seal { font: 600 12px Inter, 'Segoe UI'; color: #9aa39e; display: flex; align-items: center; gap: 6px; margin: 4px 0 0; }
+  .seal i { width: 8px; height: 8px; border-radius: 50%; background: #9aa39e; }
+  .seal.unv { color: #7d8782; } .seal.unv i { background: #66706b; }
+  .gl { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font: 500 14px Inter, 'Segoe UI'; border-top: 1px solid var(--border-subtle); }
+  .gl:first-of-type { border-top: 0; }
+  .gl .st { display: flex; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+  .gl .st span { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+  .gl .st b { width: 18px; text-align: center; }
+  .gcount { font: 600 12px Inter, 'Segoe UI'; color: var(--text-secondary); margin-bottom: 4px; }
+  .gcount.ok { color: #9ff0be; }
+  .figs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .figs span { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); display: inline-flex; align-items: center; font: 600 13px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .figs span.on { border-color: var(--gold); background: rgba(245,184,46,.12); color: #fde7b0; }
+  .tapgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tapgrid span { height: 44px; border-radius: 12px; border: 1px solid var(--border-strong); display: flex; align-items: center; gap: 8px; padding: 0 12px; font: 600 14px Inter, 'Segoe UI'; }
+  .tapgrid span.b { border-color: #38bdf8; background: rgba(56,189,248,.10); }
+  .link { font: 600 13px Inter, 'Segoe UI'; color: var(--text-secondary); text-decoration: underline; display: inline-block; margin-top: 10px; }
+  .final { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px; margin-top: 14px; text-align: center; }
+  .final .lbl { display: flex; justify-content: space-between; font: 700 12px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+  .final .big { font: 800 64px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; font-variant-numeric: tabular-nums; line-height: 1; margin: 6px 0; }
+  .final .big em { font-style: normal; color: #38bdf8; }
+  .final .who { font: 500 13px Inter, 'Segoe UI'; color: var(--text-secondary); line-height: 1.6; margin-top: 8px; }
+  .final .who b { color: #fde7b0; font-weight: 600; }
+  .prev { width: 186px; height: 330px; margin: 0 auto 14px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-strong); background: #0a0c0b radial-gradient(circle at 50% 42%, #0d2116, #0a0c0b 70%); position: relative; text-align: center; }
+  .prev .pp { position: absolute; top: 34px; left: 0; right: 0; font: 600 8px Inter, 'Segoe UI'; color: #d7e3dc; }
+  .prev .pp i { display:inline-block; width:5px; height:5px; border-radius:50%; background: var(--pitch); margin-right:4px; }
+  .prev .sc { position: absolute; top: 110px; left: 0; right: 0; font: 800 54px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; }
+  .prev .sc em { font-style: normal; color: #38bdf8; }
+  .prev .tl { position: absolute; top: 96px; left: 18px; right: 18px; display: flex; justify-content: space-between; font: 700 7px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .1em; color: #9aa39e; }
+  .prev .hl { position: absolute; top: 186px; left: 0; right: 0; font: 600 8px Inter, 'Segoe UI'; color: #9aa39e; line-height: 1.7; }
+  .prev .hl b { color: #fde7b0; }
+  .prev .ft { position: absolute; bottom: 30px; left: 0; right: 0; font: 700 8px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .12em; color: #9aa39e; }
+  .seg.big { justify-content: stretch; margin-bottom: 12px; }
+  .seg.big span { flex: 1; text-align: center; padding: 8px 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1 class="page">RIVAL Fase 1 · Sprint 2 · Tanda 3 · Post-partido y tarjeta para compartir</h1>
+<p class="page">Pasada la hora del partido, quien lo gestiona carga el resultado en 5 segundos. Goles y Figura son opcionales. Después se comparte una tarjeta 9:16 que arma el servidor. Nunca hay precios. Nombres de ejemplo.</p>
+
+<div class="row" style="flex-wrap:wrap; row-gap:40px">
+
+<!-- 3A -->
+<div class="col" data-id="3a">
+  <div class="label">3A · La cancha, pasada la hora<small>Quien gestiona ve "Cargar resultado" abajo (hasta 7 días después). El resto ve "Este partido ya se jugó" como hoy.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="amber-note">Este partido ya se jugó. Cargá el resultado para que quede en el historial del grupo.</div>
+    <div class="count"><b>10/10 jugaron</b><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="pitch" style="height:380px">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="p" style="left:50%;top:22px"><div class="chip" style="border:2.5px solid #f3f5f4">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:30%;top:90px"><div class="chip" style="border:2.5px solid #f3f5f4">N</div><div class="n">Nico</div></div>
+      <div class="p" style="left:70%;top:90px"><div class="chip" style="border:2.5px solid #f3f5f4">G</div><div class="n">Gonza</div></div>
+      <div class="p" style="left:30%;top:150px"><div class="chip" style="border:2.5px solid #f3f5f4">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:70%;top:150px"><div class="chip" style="border:2.5px solid #f3f5f4">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:30%;top:204px"><div class="chip" style="border:2.5px solid #38bdf8">T</div><div class="n">Tincho</div></div>
+      <div class="p" style="left:70%;top:204px"><div class="chip guest" style="border:2.5px solid #38bdf8">R</div><div class="n">Rahul</div></div>
+      <div class="p" style="left:30%;top:264px"><div class="chip" style="border:2.5px solid #38bdf8">F</div><div class="n">Fran</div></div>
+      <div class="p" style="left:70%;top:264px"><div class="chip" style="border:2.5px solid #38bdf8">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:50%;top:310px"><div class="chip" style="border:2.5px solid #38bdf8">P<span class="gk">ARQ</span></div><div class="n">Pato</div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Cargar resultado</div></div></div>
+</div>
+
+<!-- 3B -->
+<div class="col" data-id="3b">
+  <div class="label">3B · Post-partido, cierre rápido<small>Marcador con − y +, los equipos como se guardaron (se puede cruzar a alguien si cambiaron en la cancha) y el acordeón de goles y Figura cerrado. Con el marcador solo ya se puede guardar.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Post-partido</b></div>
+    <div class="sub">Complejo Norte · Cancha 2 · Mar 15 dic · 21:00</div>
+    <div class="box3"><h5>Marcador final</h5>
+      <div class="score">
+        <div class="side"><small><i class="ring w"></i>Sin pechera</small><div class="ctrl"><span>−</span><b>7</b><span>+</span></div></div>
+        <div class="side"><small><i class="ring b"></i>Con pechera</small><div class="ctrl"><span>−</span><b>5</b><span>+</span></div></div>
+      </div>
+    </div>
+    <div class="box3"><h5>¿Jugaron así?</h5>
+      <div class="teams">
+        <div>Lucho <em>ARQ</em><br>Nico<br>Gonza<br>Fede<br>Santi</div>
+        <div>Pato <em>ARQ</em><br>Tincho<br>Rahul<br>Fran<br>Mati</div>
+      </div>
+      <span class="link">Tocá dos para cruzarlos · Ajustar quiénes vinieron</span>
+    </div>
+    <div class="acc">+ Sumar goleadores o Figura <span>Opcional</span></div>
+    <div class="seal"><i></i>Cargado por el equipo</div>
+  </div>
+  <div class="dock"><div class="cta">Guardar resultado</div></div></div>
+</div>
+
+<!-- 3C -->
+<div class="col" data-id="3c">
+  <div class="label">3C · Goleadores y Figura (opcional)<small>Los goles de cada lado no pueden pasar el marcador; incluye "Gol en contra". Una sola Figura, un toque, sin votación. La Figura se marca en dorado.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Post-partido</b></div>
+    <div class="box3"><h5>Goles · opcional</h5>
+      <div class="gcount"><i class="ring w"></i>Sin pechera · 3 de 7 cargados</div>
+      <div class="gl">Nico<div class="st"><span>−</span><b>2</b><span>+</span></div></div>
+      <div class="gl">Fede<div class="st"><span>−</span><b>1</b><span>+</span></div></div>
+      <div class="gl">Gonza<div class="st"><span>−</span><b>0</b><span>+</span></div></div>
+      <div class="gl">Gol en contra<div class="st"><span>−</span><b>0</b><span>+</span></div></div>
+      <div class="gcount ok" style="margin-top:10px"><i class="ring b"></i>Con pechera · 5 de 5 ✓</div>
+      <div class="gl">Tincho<div class="st"><span>−</span><b>3</b><span>+</span></div></div>
+      <div class="gl">Rahul<div class="st"><span>−</span><b>2</b><span>+</span></div></div>
+    </div>
+    <div class="box3"><h5>★ Figura · opcional</h5>
+      <div class="figs"><span>Lucho</span><span class="on">★ Nico</span><span>Tincho</span><span>Rahul</span><span>Pato</span><span>+ 5</span></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Guardar resultado</div></div></div>
+</div>
+
+<!-- 3D -->
+<div class="col" data-id="3d">
+  <div class="label">3D · No habían armado equipos<small>Todos arrancan sin pechera: tocá los que jugaron con pechera (5 toques en Fútbol 5). Si no se acuerdan, "Guardar solo el marcador" cuenta el partido jugado sin ganador.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="back"><i>←</i><b>Post-partido</b></div>
+    <div class="sub">Complejo Norte · Cancha 2 · Mar 15 dic · 21:00</div>
+    <div class="box3"><h5>Marcador final</h5>
+      <div class="score">
+        <div class="side"><small><i class="ring w"></i>Sin pechera</small><div class="ctrl"><span>−</span><b>4</b><span>+</span></div></div>
+        <div class="side"><small><i class="ring b"></i>Con pechera</small><div class="ctrl"><span>−</span><b>4</b><span>+</span></div></div>
+      </div>
+    </div>
+    <div class="box3"><h5>Tocá los que jugaron con pechera · 3 de 5</h5>
+      <div class="tapgrid">
+        <span>Lucho</span><span class="b"><i class="ring b"></i>Tincho</span>
+        <span>Nico</span><span class="b"><i class="ring b"></i>Rahul</span>
+        <span>Gonza</span><span>Fran</span>
+        <span>Fede</span><span class="b"><i class="ring b"></i>Mati</span>
+        <span>Santi</span><span>Pato</span>
+      </div>
+      <span class="link">Ajustar quiénes vinieron</span>
+    </div>
+  </div>
+  <div class="dock" style="flex-direction:column"><div class="cta" style="flex:none">Guardar resultado</div><div class="cta2" style="flex:none;height:44px">Guardar solo el marcador</div></div></div>
+</div>
+
+<!-- 3E -->
+<div class="col" data-id="3e">
+  <div class="label">3E · La cancha con el resultado<small>Todos los anotados ven el marcador; goleadores y Figura solo con sesión. Quien gestiona puede corregir hasta 24 h después de cargarlo. Abajo, "Compartir en WhatsApp/IG".</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="final">
+      <div class="lbl"><span><i class="ring w"></i>Sin pechera</span><span><i class="ring b"></i>Con pechera</span></div>
+      <div class="big">7 <span style="color:var(--text-muted)">–</span> <em>5</em></div>
+      <div class="seal" style="justify-content:center"><i></i>Cargado por el equipo</div>
+      <div class="who">Goles: Nico 2, Fede 1 · Tincho 3, Rahul 2<br><b>★ Figura: Nico</b></div>
+    </div>
+    <div class="manage"><div class="ghost">Corregir resultado</div></div>
+    <div class="count"><b>10 jugaron</b><div class="seg"><span class="on">Lista</span><span>La cancha</span></div></div>
+    <div class="card" style="margin-top:0">
+      <div class="li"><span style="color:var(--text-primary)"><i class="ring w"></i>Lucho · Nico · Gonza · Fede · Santi</span></div>
+      <div class="li"><span style="color:var(--text-primary)"><i class="ring b"></i>Pato · Tincho · Rahul · Fran · Mati</span></div>
+    </div>
+  </div>
+  <div class="dock"><div class="cta">Compartir en WhatsApp/IG</div></div></div>
+</div>
+
+<!-- 3F -->
+<div class="col" data-id="3f">
+  <div class="label">3F · Hoja de compartir<small>Vista previa de la tarjeta 9:16 hecha en el servidor. Un toque cambia entre "Solo marcador" y "Con destacados". Si el teléfono no deja compartir la imagen, "Descargar imagen".</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+  </div><div class="dim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <div class="prev">
+        <div class="pp"><i></i>COMPLEJO NORTE · CANCHA 2 · F5</div>
+        <div class="tl"><span>SIN PECHERA</span><span>CON PECHERA</span></div>
+        <div class="sc">7 – <em>5</em></div>
+        <div class="hl">Goles: Nico 2 · Tincho 3<br><b>★ FIGURA · NICO</b></div>
+        <div class="ft">RIVAL · TURNOGOL · TURNOGOL.APP</div>
+      </div>
+      <div class="seg big"><span>Solo marcador</span><span class="on">Con destacados</span></div>
+      <div class="btn">Compartir en WhatsApp/IG</div>
+      <div class="btn sec">Descargar imagen</div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script src="solo.js"></script>
+</body>
+</html>

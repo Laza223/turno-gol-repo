@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Maqueta · Cuestionario y Armar equipos (RIVAL Fase 1 · Sprint 2)</title>
+<!-- Maqueta sin internet: Bahnschrift condensada (Windows) hace de Barlow Condensed y
+     Segoe UI de Inter. En la app van Barlow Condensed e Inter con next/font. -->
+<link rel="stylesheet" href="base.css" />
+<style>
+  .qhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .qhead .prog { display: flex; gap: 4px; }
+  .qhead .prog i { width: 26px; height: 4px; border-radius: 4px; background: var(--border-strong); }
+  .qhead .prog i.on { background: var(--pitch); }
+  .skip { font: 600 14px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .q { font: 700 22px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; text-transform: uppercase; margin: 6px 0 12px; }
+  .ans { border: 1px solid var(--border-subtle); background: var(--bg-base); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+  .ans.on { border-color: var(--pitch); background: #0b1a12; }
+  .ans b { font: 600 15px Inter, 'Segoe UI'; display: block; }
+  .ans span { font: 400 13px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .pos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pos span { height: 52px; border-radius: 12px; border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font: 600 15px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .pos span.on { background: #12301f; border-color: var(--pitch); color: var(--text-primary); }
+  .done { text-align: center; padding: 8px 0 4px; }
+  .done .div { font: 800 40px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .02em; margin: 6px 0; }
+  .done .div em { font-style: normal; color: var(--text-muted); }
+  .tb { display: inline-flex; align-items: center; gap: 6px; font: 700 12px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1px solid #1f5a37; color: #9ff0be; background: #0b1a12; }
+  .tb.manual { border-color: var(--border-strong); color: var(--text-secondary); background: var(--bg-elevated); }
+  .teamlbl { position: absolute; left: 22px; font: 700 12px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); }
+  .chip.w { border: 2.5px solid #f3f5f4; }
+  .chip.bib { border: 2.5px solid #38bdf8; }
+  .chip.sel { border: 2.5px solid var(--pitch); transform: scale(1.06); box-shadow: 0 0 0 4px rgba(34,229,104,.18); }
+  .guide { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 9px 12px; font: 500 13px Inter, 'Segoe UI'; color: var(--text-secondary); margin: 10px 0; }
+  .tools { display: flex; gap: 8px; margin-top: 10px; }
+  .tools span { flex: 1; height: 42px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font: 600 14px Inter, 'Segoe UI'; }
+  .xhead { display: flex; align-items: center; justify-content: space-between; height: 56px; border-bottom: 1px solid var(--border-subtle); margin: 0 -16px 12px; padding: 0 16px; }
+  .xhead b { font: 700 22px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; text-transform: uppercase; }
+  .xhead i { font-style: normal; font: 600 14px Inter, 'Segoe UI'; color: var(--text-secondary); }
+  .ring { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
+  .ring.w { border:2.5px solid #f3f5f4; } .ring.b { border:2.5px solid #38bdf8; }
+  .mypill { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #38bdf8; color: #bae6fd; font: 700 13px 'Barlow Condensed', Bahnschrift; font-stretch: condensed; letter-spacing: .08em; text-transform: uppercase; }
+  .ghost.pulse { color: var(--on-pitch); background: var(--pitch); border-color: var(--pitch); }
+  .toast { position: absolute; left: 16px; right: 16px; top: 66px; background: #1d1709; border: 1px solid #5a4210; color: #f8d48a; border-radius: 12px; padding: 10px 12px; font: 500 13px Inter, 'Segoe UI'; line-height: 1.4; }
+</style>
+</head>
+<body>
+<h1 class="page">RIVAL Fase 1 · Sprint 2 · Tanda 2 · Cuestionario y Armar equipos</h1>
+<p class="page">El cuestionario (Blueprint 2B-2, textos exactos) le da a cada uno un peso oculto para que "Armar equipos" haga dos equipos parejos. Nadie ve números ni barras de fuerza. Nombres de ejemplo.</p>
+
+<div class="row" style="flex-wrap:wrap; row-gap:40px">
+
+<!-- 2A ─ puesto -->
+<div class="col" data-id="2a">
+  <div class="label">2A · Cuestionario, paso 1 de 4<small>Se abre una sola vez, después del primer "Voy". Un toque por pregunta y pasa sola a la siguiente. "Saltar" lo cierra: queda en el peso del medio y se puede completar después.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+  </div><div class="dim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <div class="qhead"><div class="prog"><i class="on"></i><i></i><i></i><i></i></div><span class="skip">Saltar ✕</span></div>
+      <h4>Armamos tu carta para armar equipos parejos</h4>
+      <p>Solo sirve para equilibrar los partidos. Nadie ve tus respuestas.</p>
+      <div class="q">¿De qué jugás habitualmente?</div>
+      <div class="pos"><span>Arquero</span><span>Defensor</span><span class="on">Mediocampista</span><span>Delantero</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2B ─ una pregunta -->
+<div class="col" data-id="2b">
+  <div class="label">2B · Cuestionario, pasos 2 a 4<small>Las tres preguntas cerradas del blueprint, cada una con título y bajada. Acá, la de frecuencia.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+  </div><div class="dim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <div class="qhead"><div class="prog"><i class="on"></i><i class="on"></i><i></i><i></i></div><span class="skip">Saltar ✕</span></div>
+      <div class="q">¿Cada cuánto pisás una cancha hoy?</div>
+      <div class="ans"><b>De vez en cuando</b><span>Cuando pinta, menos de 2 veces al mes</span></div>
+      <div class="ans on"><b>Todas las semanas</b><span>Tengo mi fijo, juego 1 o 2 veces por semana</span></div>
+      <div class="ans"><b>No paro de jugar</b><span>3 o más veces por semana, vengo con aire</span></div>
+      <div class="fine" style="margin-top:12px">← Volver</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2C ─ final, dos variantes -->
+<div class="col" data-id="2c">
+  <div class="label">2C · Al terminar: ¿muestra la división?<small>Variante 1 (arriba): "Listo" sin división; la división aparece recién en Tu Carta (Sprint 4). Variante 2 (abajo): muestra la división provisoria con el "?".</small></div>
+  <div class="phone"><div class="scroll" style="padding-top:18px">
+    <div class="sheet" style="position:relative;border-radius:22px;border:1px solid var(--border-strong)">
+      <div class="badge" style="display:inline-block;margin-bottom:10px">Variante 1</div>
+      <div class="done"><h4>¡Listo!</h4><p>Con esto armamos equipos parejos.</p></div>
+      <div class="btn">Volver al partido</div>
+    </div>
+    <div class="sheet" style="position:relative;border-radius:22px;border:1px solid var(--border-strong);margin-top:16px">
+      <div class="badge" style="display:inline-block;margin-bottom:10px">Variante 2</div>
+      <div class="done"><p style="margin:0">Arrancás en</p><div class="div">PRIMERA C <em>?</em></div><p>Es provisoria: se confirma jugando partidos en canchas TurnoGol. Solo la ves vos.</p></div>
+      <div class="btn">Volver al partido</div>
+    </div>
+  </div></div>
+</div>
+
+<!-- 2D ─ La cancha con Armar equipos -->
+<div class="col" data-id="2d">
+  <div class="label">2D · La cancha: aparece "Armar equipos"<small>Para quien gestiona, desde 4 titulares. Al completarse el cupo se destaca en verde (los "reflectores" del Sprint 1).</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="manage"><div class="ghost pulse">Armar equipos</div><div class="ghost">＋ Invitado</div><div class="ghost red">Cancelar</div></div>
+    <div class="count"><b class="full">● Cancha completa · 10/10</b><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="pitch lights" style="height:360px">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="p" style="left:50%;top:20px"><div class="chip">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:22%;top:90px"><div class="chip me">N</div><div class="n">Nico</div></div>
+      <div class="p" style="left:50%;top:100px"><div class="chip">T</div><div class="n">Tincho</div></div>
+      <div class="p" style="left:78%;top:90px"><div class="chip guest">R</div><div class="n">Rahul</div></div>
+      <div class="p" style="left:22%;top:196px"><div class="chip">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:50%;top:186px"><div class="chip">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:78%;top:196px"><div class="chip">G</div><div class="n">Gonza</div></div>
+      <div class="p" style="left:35%;top:276px"><div class="chip">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:65%;top:276px"><div class="chip">P<span class="gk">ARQ</span></div><div class="n">Pato</div></div>
+    </div>
+  </div>
+  <div class="dock"><div class="status-in"><b>✓ Vas · Jugador</b><span>Titular</span></div><div class="danger-ghost">Me bajo</div></div>
+  </div>
+</div>
+
+<!-- 2E ─ editor recién mezclado -->
+<div class="col" data-id="2e">
+  <div class="label">2E · Editor: equipos parejos<small>Pantalla entera. El servidor arma los dos equipos; solo se ve "Equipos parejos", nunca números. Los dos arqueros quedan uno en cada lado.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="xhead"><i>✕ Cancelar</i><b>Armar equipos</b><i style="visibility:hidden">✕ Cancelar</i></div>
+    <div class="count" style="margin-top:0"><span class="tb">● Equipos parejos</span><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="guide">Tocá dos jugadores para cruzarlos de equipo.</div>
+    <div class="pitch" style="height:500px">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="teamlbl" style="top:20px"><i class="ring w"></i>Sin pechera · 5</div>
+      <div class="p" style="left:50%;top:34px"><div class="chip w">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:30%;top:104px"><div class="chip w">N</div><div class="n">Nico</div></div>
+      <div class="p" style="left:70%;top:104px"><div class="chip w">T</div><div class="n">Tincho</div></div>
+      <div class="p" style="left:30%;top:172px"><div class="chip w">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:70%;top:172px"><div class="chip w">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:30%;top:268px"><div class="chip bib">G</div><div class="n">Gonza</div></div>
+      <div class="p" style="left:70%;top:268px"><div class="chip bib guest">R</div><div class="n">Rahul</div></div>
+      <div class="p" style="left:30%;top:336px"><div class="chip bib">F</div><div class="n">Fran</div></div>
+      <div class="p" style="left:70%;top:336px"><div class="chip bib">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:50%;top:404px"><div class="chip bib">P<span class="gk">ARQ</span></div><div class="n">Pato</div></div>
+      <div class="teamlbl" style="bottom:16px"><i class="ring b"></i>Con pechera · 5</div>
+    </div>
+    <div class="tools"><span>↻ Mezclar de nuevo</span><span>⇅ Pecheras</span></div>
+  </div>
+  <div class="dock"><div class="cta">Guardar equipos</div></div></div>
+</div>
+
+<!-- 2F ─ editor con selección -->
+<div class="col" data-id="2f">
+  <div class="label">2F · Editor: cruzando a mano<small>Tocó a Santi (queda marcado en verde); el próximo toque en uno de enfrente los cruza. Después de un cruce, el sello pasa a "Editado a mano" con "Volver a equilibrar".</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="xhead"><i>✕ Cancelar</i><b>Armar equipos</b><i style="visibility:hidden">✕ Cancelar</i></div>
+    <div class="count" style="margin-top:0"><span class="tb manual">Editado a mano</span><span class="ghost" style="height:32px">↺ Volver a equilibrar</span></div>
+    <div class="guide">Ahora tocá a quién lo cambiás.</div>
+    <div class="pitch" style="height:500px">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="teamlbl" style="top:20px"><i class="ring w"></i>Sin pechera · 5</div>
+      <div class="p" style="left:50%;top:34px"><div class="chip w">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:30%;top:104px"><div class="chip w">N</div><div class="n">Nico</div></div>
+      <div class="p" style="left:70%;top:104px"><div class="chip w">G</div><div class="n">Gonza</div></div>
+      <div class="p" style="left:30%;top:172px"><div class="chip w">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:70%;top:172px"><div class="chip sel">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:30%;top:268px"><div class="chip bib">T</div><div class="n">Tincho</div></div>
+      <div class="p" style="left:70%;top:268px"><div class="chip bib guest">R</div><div class="n">Rahul</div></div>
+      <div class="p" style="left:30%;top:336px"><div class="chip bib">F</div><div class="n">Fran</div></div>
+      <div class="p" style="left:70%;top:336px"><div class="chip bib">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:50%;top:404px"><div class="chip bib">P<span class="gk">ARQ</span></div><div class="n">Pato</div></div>
+      <div class="teamlbl" style="bottom:16px"><i class="ring b"></i>Con pechera · 5</div>
+    </div>
+    <div class="tools"><span>↻ Mezclar de nuevo</span><span>⇅ Pecheras</span></div>
+  </div>
+  <div class="dock"><div class="cta">Guardar equipos</div></div></div>
+</div>
+
+<!-- 2G ─ hoja WhatsApp -->
+<div class="col" data-id="2g">
+  <div class="label">2G · Equipos guardados<small>Hoja con el mensaje listo para el grupo: los dos equipos, arqueros con 🧤, el banco y el link. Sin precios.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+  </div><div class="dim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <h4>Equipos guardados</h4>
+      <p>Pasáselos al grupo así cada uno sabe con quién juega.</p>
+      <div class="msg">⚽ *Martes 21:00 · Complejo Norte*
+⚪ *Sin pechera:* Lucho 🧤, Nico, Gonza, Fede, Santi
+🎽 *Con pechera:* Pato 🧤, Tincho, Rahul, Fran, Mati
+⏳ El banco: Juampi
+turnogol.app/rival/p/K7M2…</div>
+      <div class="btn wa">Pasar equipos por WhatsApp</div>
+      <div class="btn sec">Listo</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2H ─ La cancha con equipos -->
+<div class="col" data-id="2h">
+  <div class="label">2H · La cancha con los equipos<small>Todos ven los dos equipos con su anillo (blanco o celeste) y cada titular con cuenta ve su píldora "Jugás con / sin pechera". Si alguien se baja, el que sube del banco ocupa su lugar en ese equipo.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="top"><div class="brand">RIVAL<span>powered by TurnoGol</span></div><div class="ghost">Pasar link ↗</div></div>
+    <div class="badges"><span class="badge">Fijo · Martes 21 hs</span><span class="verif"><i class="dot"></i>Turno reservado</span></div>
+    <h2>Complejo Norte · Cancha 2</h2>
+    <div class="when">Martes 15 dic · 21:00 · Fútbol 5</div>
+    <div class="mypill"><i class="ring b"></i>Jugás con pechera</div>
+    <div class="count"><b class="full">● Cancha completa · 10/10</b><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="pitch" style="height:470px">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="teamlbl" style="top:20px"><i class="ring w"></i>Sin pechera</div>
+      <div class="p" style="left:50%;top:36px"><div class="chip w">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:30%;top:100px"><div class="chip w">N</div><div class="n">Nico</div></div>
+      <div class="p" style="left:70%;top:100px"><div class="chip w">G</div><div class="n">Gonza</div></div>
+      <div class="p" style="left:30%;top:166px"><div class="chip w">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:70%;top:166px"><div class="chip w">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:30%;top:256px"><div class="chip bib me">T</div><div class="n">Tincho</div><div class="s">Vos</div></div>
+      <div class="p" style="left:70%;top:256px"><div class="chip bib guest">R</div><div class="n">Rahul</div></div>
+      <div class="p" style="left:30%;top:322px"><div class="chip bib">F</div><div class="n">Fran</div></div>
+      <div class="p" style="left:70%;top:322px"><div class="chip bib">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:50%;top:388px"><div class="chip bib">P<span class="gk">ARQ</span></div><div class="n">Pato</div></div>
+      <div class="teamlbl" style="bottom:14px"><i class="ring b"></i>Con pechera</div>
+    </div>
+  </div>
+  <div class="dock"><div class="status-in"><b>✓ Vas · Jugador</b><span>Titular · Con pechera</span></div><div class="danger-ghost">Me bajo</div></div>
+  </div>
+</div>
+
+<!-- 2I ─ conflicto -->
+<div class="col" data-id="2i">
+  <div class="label">2I · Cambió la lista mientras editaba<small>Si alguien toca "Voy" o "Me bajo" con el editor abierto, al guardar avisa y recarga los titulares. Nunca guarda equipos con gente que ya no está.</small></div>
+  <div class="phone"><div class="scroll">
+    <div class="xhead"><i>✕ Cancelar</i><b>Armar equipos</b><i style="visibility:hidden">✕ Cancelar</i></div>
+    <div class="count" style="margin-top:0"><span class="tb">● Equipos parejos</span><div class="seg"><span class="on">La cancha</span><span>Lista</span></div></div>
+    <div class="guide">Tocá dos jugadores para cruzarlos de equipo.</div>
+    <div class="pitch" style="height:500px">
+      <div class="mid"></div><div class="circ"></div><div class="box t"></div><div class="box b"></div>
+      <div class="teamlbl" style="top:20px"><i class="ring w"></i>Sin pechera · 5</div>
+      <div class="p" style="left:50%;top:34px"><div class="chip w">L<span class="gk">ARQ</span></div><div class="n">Lucho</div></div>
+      <div class="p" style="left:30%;top:104px"><div class="chip w">N</div><div class="n">Nico</div></div>
+      <div class="p" style="left:70%;top:104px"><div class="chip w">J</div><div class="n">Juampi</div></div>
+      <div class="p" style="left:30%;top:172px"><div class="chip w">F</div><div class="n">Fede</div></div>
+      <div class="p" style="left:70%;top:172px"><div class="chip w">S</div><div class="n">Santi</div></div>
+      <div class="p" style="left:30%;top:268px"><div class="chip bib">G</div><div class="n">Gonza</div></div>
+      <div class="p" style="left:70%;top:268px"><div class="chip bib guest">R</div><div class="n">Rahul</div></div>
+      <div class="p" style="left:30%;top:336px"><div class="chip bib">F</div><div class="n">Fran</div></div>
+      <div class="p" style="left:70%;top:336px"><div class="chip bib">M</div><div class="n">Mati</div></div>
+      <div class="p" style="left:50%;top:404px"><div class="chip bib">P<span class="gk">ARQ</span></div><div class="n">Pato</div></div>
+      <div class="teamlbl" style="bottom:16px"><i class="ring b"></i>Con pechera · 5</div>
+    </div>
+    <div class="tools"><span>↻ Mezclar de nuevo</span><span>⇅ Pecheras</span></div>
+  </div>
+  <div class="toast" style="top:176px">Cambió la lista mientras editabas: se bajó Tincho y subió Juampi del banco. Ya actualizamos los equipos.</div>
+  <div class="dock"><div class="cta">Guardar equipos</div></div></div>
+</div>
+
+</div>
+<script src="solo.js"></script>
+</body>
+</html>

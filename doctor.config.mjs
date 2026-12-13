@@ -180,6 +180,15 @@ export default {
         files: ['**/rival/p/*/VoyPanel.tsx'],
         rules: ['react-doctor/no-derived-useState'],
       },
+      {
+        // MatchdayView (La cancha): `useState(props.justCreated)` es una foto A PROPÓSITO, como
+        // VoyPanel. `justCreated` sale de `?creado=1`, que la vista borra al montar
+        // (`dropUrlParam('creado')`); el próximo refresh (al volver a la pestaña o tras una
+        // acción) lo trae en false y, derivado, cerraría "¡Partido armado!" mientras la persona
+        // lo está compartiendo. Verificado leyendo el componente (2026-12-13).
+        files: ['**/rival/cancha/*/matchday/MatchdayView.tsx'],
+        rules: ['react-doctor/no-derived-useState'],
+      },
       { files: ['**/SearchBar.tsx'], rules: ['react-doctor/no-derived-state-effect'] },
       {
         files: [

@@ -100,6 +100,10 @@ export const POLICIES = {
   // una persona legítima la cambia una o dos veces. Fail open: no justifica bloquear si cae
   // Upstash.
   rivalPhoto: { limit: 10, window: '10 m', keyBy: 'player', failMode: 'open' },
+  // RIVAL Fase 1: buscar o vincular el turno de la grilla por nombre. Es el primer filtro: el
+  // tope de verdad (5 búsquedas fallidas por día) lo cuenta la base (`rival_link_attempts`).
+  // Fail closed: adivinar nombres es justo lo que este tope frena.
+  rivalLinkGuess: { limit: 10, window: '10 m', keyBy: 'player', failMode: 'closed' },
 } as const satisfies Record<string, Policy>
 
 export type PolicyName = keyof typeof POLICIES

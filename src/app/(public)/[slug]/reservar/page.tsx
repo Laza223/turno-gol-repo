@@ -20,6 +20,7 @@ import { canTakeOnlineBookings } from '@/modules/tenants/tenant.lifecycle'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
 import { endLabelFromMins } from '@/shared/time/operating-day'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { pathWithQuery, requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getPlayerLastName, needsPlayerName } from '@/modules/players/player-name'
 import { withPlayerContext } from '@/shared/db/client'
 import { getActiveBanReason } from '@/modules/bans/ban.service'
@@ -134,6 +135,13 @@ export default async function ReservarPage(props: Props) {
   const user = await extractAuthUser()
   const player = user?.type === 'player' ? user : null
   const isPlayer = player !== null
+  // Antes de cualquier rebote o dato del turno: sin términos aceptados no se reserva.
+  if (player) {
+    await requireAcceptedTerms(
+      player.playerId,
+      pathWithQuery(`/${params.slug}/reservar`, searchParams),
+    )
+  }
 
   // El vínculo de intención (ver `booking-intent.ts`): el del enlace del mail y/o la cookie de
   // Google. Solo cuenta con sesión de jugador, y se compara con lo que ESTA pantalla va a reservar.

@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { welcomeNeeds } from '@/modules/rival/rival-join-rule'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import {
@@ -45,6 +46,7 @@ export default async function RivalBoardMatchPage(props: { params: Promise<{ id:
   const now = new Date()
 
   if (playerId) {
+    await requireAcceptedTerms(playerId, `/rival/partido/${matchId}`)
     const mine = await getMyMatch(playerId, matchId)
     if (mine?.isOrganizer && mine.inviteCode) redirect(`/rival/p/${mine.inviteCode}`)
     if (mine?.myStatus) {

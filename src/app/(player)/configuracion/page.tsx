@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { signOutAction } from '@/modules/auth/sign-out.action'
 import { withPlayerContext } from '@/shared/db/client'
 import { players } from '@/shared/db/schema'
@@ -53,6 +54,7 @@ export default async function ConfiguracionPage() {
   const user = await extractAuthUser()
   if (!user || user.type !== 'player')
     redirect(`/ingresar?next=${encodeURIComponent('/configuracion')}`)
+  await requireAcceptedTerms(user.playerId, '/configuracion')
 
   const [rows, favorites, activityRaw, rivalOn] = await Promise.all([
     withPlayerContext(user.playerId, (tx) =>

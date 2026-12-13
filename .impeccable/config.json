@@ -60,6 +60,12 @@
         ],
         "createdAt": "2026-10-30T20:23:02.655Z",
         "reason": "DESIGN.md Slanted Title Rule: tramo de titular en .hero-accent-text (degradé esmeralda); el prototipo de la landing lo usa y Lazar lo vio y aprobó"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "barlow condensed",
+        "createdAt": "2026-12-13T02:46:34.504Z",
+        "reason": "DESIGN.md:418 declara Barlow Condensed para títulos de las páginas de RIVAL (stadium-font.ts); la maqueta la usa a propósito"
       }
     ]
   },

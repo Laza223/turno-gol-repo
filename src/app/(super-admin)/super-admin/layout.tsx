@@ -8,6 +8,7 @@ import { systemAdmins } from '@/shared/db/schema'
 import { logger } from '@/shared/lib/logger'
 import { SuperAdminLayoutShell } from '@/components/layout/super-admin-layout-shell'
 import { signOutAction } from '@/app/(admin)/actions/auth'
+import { isSellersEnabled } from '@/modules/sellers/seller.flags'
 
 // Panel interno: jamás indexable ni linkeado desde superficies públicas
 // (spec 2026-06-12 §3 — hardening).
@@ -64,7 +65,7 @@ export default async function SuperAdminLayout({ children }: { children: ReactNo
   // cualquier fallo redirige a /login sin diferenciar motivo.
   const auth = await requireSystemAdmin()
 
-  await recordLastLogin(auth.admin.id)
+  const [, sellersEnabled] = await Promise.all([recordLastLogin(auth.admin.id), isSellersEnabled()])
 
   const adminName = `${auth.admin.firstName} ${auth.admin.lastName}`.trim() || auth.admin.email
 
@@ -73,6 +74,7 @@ export default async function SuperAdminLayout({ children }: { children: ReactNo
       userEmail={auth.admin.email}
       adminName={adminName}
       signOut={signOutAction}
+      sellersEnabled={sellersEnabled}
     >
       {children}
     </SuperAdminLayoutShell>

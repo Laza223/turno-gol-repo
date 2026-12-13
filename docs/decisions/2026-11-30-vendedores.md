@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-11-30 · **Decide:** Lazar (founder), por select en el chat y aprobando el plan.
 **Diseño técnico:** [`docs/planning/2026-11-30-vendedores-diseno.md`](../planning/2026-11-30-vendedores-diseno.md)
-**Estado del código:** nada implementado. Este documento fija las reglas; el diseño técnico está en revisión.
+**Estado del código:** borrador invisible, entrega por link y modo venta del super admin en producción. Vendedor con usuario y panel propios (decisiones 1 y 5) construido detrás del flag `sellers`, apagado. Falta: acceso de 7 días, comisiones y cartera.
 
 ## Por qué
 

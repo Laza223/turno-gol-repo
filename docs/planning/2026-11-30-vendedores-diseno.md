@@ -4,6 +4,15 @@
 **Decisión:** [`docs/decisions/2026-11-30-vendedores.md`](../decisions/2026-11-30-vendedores.md)
 **Base:** `origin/main` en `579da341` (migraciones hasta la 122). Lo que este documento afirma del código sale de leerlo; nada se ejecutó. Los números de migración se recalculan contra `origin/main` al mergear cada PR.
 
+## 0. Estado de lo construido (2026-12-12)
+
+Partes 1 y 2 hechas, detrás del flag `sellers` (apagado). Se adaptó el diseño a lo que ya estaba en `main` (modo venta del super admin, migr. 127 y 128):
+
+- **Migración 131**: `sellers` (con `auth_user_id` y `staff_user_id` sintético) y `tenant_sellers` (`tenant_id`, `seller_id`, `created_at`, `handed_off_at`). Las columnas de comisión (`commission_bps`, `commission_max_months`) y `access_until` **no** entraron: se suman con su parte. `tenant_handoffs` suma `seller_id`. `seller_status` es `active` / `inactive`; `terminated` llega con las comisiones.
+- **El borrador es el mismo del super admin**: `src/modules/sales/` recibe un `SalesActor` (super admin o vendedor) y `actorOwnsTenant` filtra por `seller_id`. Las pantallas viven una sola vez en `src/app/_sales/` y las acciones en `src/server/sales/draft-actions.ts`; `/super-admin/venta` y `/vendedor` son capas finas con su guard.
+- **El trigger `tenants_draft_guard` no cambia**: el vendedor crea su borrador por el pool worker, como el super admin.
+- **Pendientes del dueño (sección 11)**: `SELLER_DRAFT_POLICY` en `draft.service.ts` (`maxOpenDrafts`, `expiryDays`) en `null` = sin tope y sin barrido.
+
 ## 1. Contexto y glosario
 
 TurnoGol quiere vender en persona con vendedores a comisión. El vendedor arma el complejo antes de visitarlo, se lo muestra al dueño, y si el dueño acepta se lo entrega listo para usar. Cobra un porcentaje de lo que el complejo pague por el plan durante sus primeros meses.

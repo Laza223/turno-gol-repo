@@ -7,10 +7,11 @@ import { cn } from '@/lib/utils'
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry, TeamsDraft } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
-import { teamsProblem } from '@/modules/rival/team-balance'
+import { pickOnPitch, teamsProblem } from '@/modules/rival/team-balance'
+import { TEAM_LABEL } from '@/modules/rival/matchday-display'
 import type { DraftTeamsAction, SaveTeamsAction } from '../../../matchday-actions'
 import { useStadiumClass } from '../../../stadium/StadiumRoot'
-import { TEAM_LABEL, TeamPitch } from './TeamPitch'
+import { TeamPitch } from './TeamPitch'
 
 type Teams = { white: string[]; bib: string[] }
 
@@ -35,6 +36,21 @@ function changeNotice(left: string[], joined: string[]): string {
   ].filter(Boolean)
   const what = parts.join(' y ')
   return `Cambió la lista mientras editabas. ${what.charAt(0).toUpperCase()}${what.slice(1)}. Ya actualizamos los equipos.`
+}
+
+/** Compara lo que se mandó con lo que devolvió el servidor y arma el aviso. */
+function listChangeNotice(
+  sent: Teams,
+  draft: TeamsDraft,
+  byId: ReadonlyMap<string, MatchdayRosterEntry>,
+): string {
+  const before = new Set([...sent.white, ...sent.bib])
+  const after = new Set([...draft.white, ...draft.bib])
+  const left = [...before]
+    .filter((id) => !after.has(id))
+    .map((id) => byId.get(id)?.displayName ?? 'Invitado')
+  const joined = draft.starters.filter((s) => !before.has(s.entryId)).map((s) => s.displayName)
+  return changeNotice(left, joined)
 }
 
 /**
@@ -116,29 +132,10 @@ export function TeamsEditor({
   function pick(side: 'white' | 'bib', entry: MatchdayRosterEntry | null) {
     if (!teams || pending) return
     setError(null)
-    const selSide = selected ? (teams.white.includes(selected) ? 'white' : 'bib') : null
-    if (!entry) {
-      // Lugar libre del otro equipo (impares): el marcado cruza solo si quedan parejos.
-      if (!selected || selSide === side) return
-      const from = selSide === 'white' ? teams.white : teams.bib
-      const to = side === 'white' ? teams.white : teams.bib
-      if (to.length + 1 - (from.length - 1) > 1) return
-      const nextFrom = from.filter((id) => id !== selected)
-      const nextTo = [...to, selected]
-      setTeams(
-        side === 'white' ? { white: nextTo, bib: nextFrom } : { white: nextFrom, bib: nextTo },
-      )
-      setManual(true)
-      setSelected(null)
-      return
-    }
-    if (selected === entry.entryId) return setSelected(null)
-    if (!selected || selSide === side) return setSelected(entry.entryId)
-    const swap = (ids: string[]) =>
-      ids.map((id) => (id === selected ? entry.entryId : id === entry.entryId ? selected : id))
-    setTeams({ white: swap(teams.white), bib: swap(teams.bib) })
-    setManual(true)
-    setSelected(null)
+    const next = pickOnPitch(teams, selected, side, entry?.entryId ?? null)
+    setTeams(next.teams)
+    setSelected(next.selected)
+    if (next.moved) setManual(true)
   }
 
   function flip() {
@@ -176,17 +173,12 @@ export function TeamsEditor({
           return
         }
         const d = res.draft
-        const before = new Set([...sent.white, ...sent.bib])
-        const after = new Set([...d.white, ...d.bib])
-        const left = [...before]
-          .filter((id) => !after.has(id))
-          .map((id) => byId.get(id)?.displayName ?? 'Invitado')
-        const joined = d.starters.filter((s) => !before.has(s.entryId)).map((s) => s.displayName)
+        const text = listChangeNotice(sent, d, byId)
         startTransition(() => {
           setStarters(d.starters)
           setTeams({ white: d.white, bib: d.bib })
           setSelected(null)
-          setNotice(changeNotice(left, joined))
+          setNotice(text)
         })
       } catch (err) {
         unstable_rethrow(err)

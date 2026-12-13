@@ -177,6 +177,7 @@ describe('balanceTeams', () => {
     for (const id of [...t.white, ...t.bib]) expect(id).toMatch(/^id-\d+$/)
     expect(Object.keys(engine).sort()).toEqual([
       'balanceTeams',
+      'pickOnPitch',
       'reconcileTeams',
       'shuffleTeams',
       'teamsProblem',
@@ -343,5 +344,55 @@ describe('reconcileTeams (cambió la lista mientras editaba)', () => {
     expect(Math.abs(t.white.length - t.bib.length)).toBeLessThanOrEqual(1)
     expect(t.bib).toContain('g')
     expect(teamsProblem(t, [s('a'), s('g', true), s('e'), s('f')])).toBeNull()
+  })
+})
+
+describe('pickOnPitch (tocar en el editor)', () => {
+  const t = { white: ['a', 'b', 'c'], bib: ['d', 'e'] }
+  it('la primera marca, la misma desmarca, otra del mismo equipo cambia la marca', () => {
+    expect(engine.pickOnPitch(t, null, 'white', 'a')).toEqual({
+      teams: t,
+      selected: 'a',
+      moved: false,
+    })
+    expect(engine.pickOnPitch(t, 'a', 'white', 'a')).toEqual({
+      teams: t,
+      selected: null,
+      moved: false,
+    })
+    expect(engine.pickOnPitch(t, 'a', 'white', 'b')).toEqual({
+      teams: t,
+      selected: 'b',
+      moved: false,
+    })
+  })
+  it('una del otro equipo las cruza', () => {
+    expect(engine.pickOnPitch(t, 'a', 'bib', 'd')).toEqual({
+      teams: { white: ['d', 'b', 'c'], bib: ['a', 'e'] },
+      selected: null,
+      moved: true,
+    })
+  })
+  it('lugar libre: cruza solo si quedan parejos', () => {
+    expect(engine.pickOnPitch(t, 'a', 'bib', null)).toEqual({
+      teams: { white: ['b', 'c'], bib: ['d', 'e', 'a'] },
+      selected: null,
+      moved: true,
+    })
+    expect(engine.pickOnPitch(t, 'd', 'white', null)).toEqual({
+      teams: t,
+      selected: 'd',
+      moved: false,
+    })
+    expect(engine.pickOnPitch(t, null, 'bib', null)).toEqual({
+      teams: t,
+      selected: null,
+      moved: false,
+    })
+    expect(engine.pickOnPitch(t, 'a', 'white', null)).toEqual({
+      teams: t,
+      selected: 'a',
+      moved: false,
+    })
   })
 })

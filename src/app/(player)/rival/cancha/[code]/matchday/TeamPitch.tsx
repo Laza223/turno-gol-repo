@@ -1,12 +1,7 @@
 import { cn } from '@/lib/utils'
-import { entrySubLabel, initialOf } from '@/modules/rival/matchday-display'
+import { entrySubLabel, initialOf, TEAM_LABEL } from '@/modules/rival/matchday-display'
 import { assignTeamHalf, teamCapacity } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry, TeamSide } from '@/modules/rival/matchday.types'
-
-export const TEAM_LABEL: Record<TeamSide, string> = {
-  white: 'Sin pechera',
-  bib: 'Con pechera',
-}
 
 /** Para el editor: qué ficha está marcada y qué pasa al tocar una ficha o un lugar libre. */
 type Picking = {

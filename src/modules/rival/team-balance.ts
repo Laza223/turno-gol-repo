@@ -168,9 +168,10 @@ function randomMask(pb: Problem, rng: () => number): Mask {
     mask |= 1 << pb.gkIdx[0]!
     inA = 1
   }
+  const gks = new Set(pb.gkIdx)
   for (const i of order) {
     if (inA >= pb.half) break
-    if (pb.gkIdx.includes(i)) continue
+    if (gks.has(i)) continue
     mask |= 1 << i
     inA++
   }
@@ -304,4 +305,40 @@ export function reconcileTeams(prev: Teams, starters: readonly TeamStarter[]): T
     short.push(moved!)
   }
   return { white, bib }
+}
+
+/** Cómo quedan los equipos y la marca después de tocar una ficha (o un lugar libre) en el editor. */
+export type PitchPick = { teams: Teams; selected: string | null; moved: boolean }
+
+/**
+ * Tocar en el editor: la primera ficha queda marcada; otra del mismo equipo cambia la marca; una
+ * del otro equipo las cruza. Un lugar libre (`entryId` null, impares) recibe a la marcada si los
+ * equipos quedan parejos.
+ */
+export function pickOnPitch(
+  teams: Teams,
+  selected: string | null,
+  side: 'white' | 'bib',
+  entryId: string | null,
+): PitchPick {
+  const same = { teams, selected, moved: false }
+  const selSide = selected ? (teams.white.includes(selected) ? 'white' : 'bib') : null
+  if (entryId === null) {
+    if (!selected || selSide === side) return same
+    const from = selSide === 'white' ? teams.white : teams.bib
+    const to = side === 'white' ? teams.white : teams.bib
+    if (to.length + 1 - (from.length - 1) > 1) return same
+    const nextFrom = from.filter((id) => id !== selected)
+    const nextTo = [...to, selected]
+    return {
+      teams: side === 'white' ? { white: nextTo, bib: nextFrom } : { white: nextFrom, bib: nextTo },
+      selected: null,
+      moved: true,
+    }
+  }
+  if (selected === entryId) return { teams, selected: null, moved: false }
+  if (!selected || selSide === side) return { teams, selected: entryId, moved: false }
+  const swap = (ids: string[]) =>
+    ids.map((id) => (id === selected ? entryId : id === entryId ? selected : id))
+  return { teams: { white: swap(teams.white), bib: swap(teams.bib) }, selected: null, moved: true }
 }

@@ -575,12 +575,15 @@ describe('data-retention-cleanup — RIVAL Fase 1', () => {
     tenantId: string,
     playerId: string,
     startsAtSql: string,
-    opts: { memberLeft?: boolean } = {},
+    opts: { memberLeft?: boolean; fijoCreatedSql?: string } = {},
   ): Promise<Seeded> {
     const sql = getSql()
     const [f] = await sql<{ id: string }[]>`
-      INSERT INTO rival_fijos (tenant_id, created_by_player_id, name, weekday, local_time)
-      VALUES (${tenantId}, ${playerId}, 'Jueves · Complejo', 4, ${`${String(10 + fijoSeq++)}:00`})
+      INSERT INTO rival_fijos (tenant_id, created_by_player_id, name, weekday, local_time, created_at)
+      VALUES (
+        ${tenantId}, ${playerId}, 'Jueves · Complejo', 4, ${`${String(10 + fijoSeq++)}:00`},
+        ${sql.unsafe(opts.fijoCreatedSql ?? 'NOW()')}
+      )
       RETURNING id
     `
     await sql`
@@ -624,7 +627,7 @@ describe('data-retention-cleanup — RIVAL Fase 1', () => {
     expect(names.find((n) => n.matchday_id === recent.matchdayId)?.guest_name).toBe('Rahul')
   }, 60_000)
 
-  it('borra el partido a los 12 meses (y sus entradas) y el Fijo que quedó sin miembros', async () => {
+  it('borra el partido a los 12 meses (y sus entradas) y el Fijo sin miembros o sin partidos', async () => {
     const sql = getSql()
     const tenant = await createTestTenant(sql)
     const player = await createTestPlayer(sql)
@@ -634,6 +637,14 @@ describe('data-retention-cleanup — RIVAL Fase 1', () => {
     const alive = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '13 months'")
     const recent = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '2 months'", {
       memberLeft: true,
+    })
+    // Fijo de hace más de un año, con miembro activo: sin partidos hace 13 meses se va;
+    // con uno de hace 2 meses, queda.
+    const stale = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '13 months'", {
+      fijoCreatedSql: "NOW() - INTERVAL '14 months'",
+    })
+    const veteran = await seedMatchday(tenant.id, player.id, "NOW() - INTERVAL '2 months'", {
+      fijoCreatedSql: "NOW() - INTERVAL '14 months'",
     })
 
     await runDataRetentionCleanup()
@@ -647,11 +658,16 @@ describe('data-retention-cleanup — RIVAL Fase 1', () => {
       await sql`SELECT 1 FROM rival_matchday_entries WHERE matchday_id = ${old.matchdayId}`,
     ).toHaveLength(0)
     const fijos = await sql<{ id: string }[]>`
-      SELECT id FROM rival_fijos WHERE id IN (${old.fijoId}, ${alive.fijoId}, ${recent.fijoId})
+      SELECT id FROM rival_fijos
+      WHERE id IN (
+        ${old.fijoId}, ${alive.fijoId}, ${recent.fijoId}, ${stale.fijoId}, ${veteran.fijoId}
+      )
     `
-    // Sin miembros activos y sin partidos: se va. Con un miembro activo, o con un partido que
-    // todavía lo referencia (aunque no tenga miembros), queda.
-    expect(fijos.map((f) => f.id).sort()).toEqual([alive.fijoId, recent.fijoId].sort())
+    // Sin partidos, se va el que no tiene miembros activos o se creó hace más de 12 meses. Con
+    // un partido que todavía lo referencia (aunque no tenga miembros), queda.
+    expect(fijos.map((f) => f.id).sort()).toEqual(
+      [alive.fijoId, recent.fijoId, veteran.fijoId].sort(),
+    )
   }, 60_000)
 
   it('borra el conteo de búsquedas por nombre a los 30 días del día ART, y no antes', async () => {

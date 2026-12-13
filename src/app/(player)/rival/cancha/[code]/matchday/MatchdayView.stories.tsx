@@ -361,11 +361,14 @@ export const AnotarInvitado: Story = {
     await expect(d.getByRole('heading', { name: 'Anotar a un invitado' })).toBeInTheDocument()
     await userEvent.type(d.getByLabelText('Nombre o apodo'), 'Rahul')
     await userEvent.click(d.getByRole('button', { name: 'Familiar' }))
-    await expect(
-      d.getByText(
-        /Al anotarlo confirmás que es mayor de 18 y que sabe que lo anotás\. Se ve como "Rahul · Familiar de Nico"/,
-      ),
-    ).toBeInTheDocument()
+    await expect(dialog).toHaveTextContent(
+      /Al anotarlo confirmás que es mayor de 18 y que sabe que lo anotás\. Si no quiere figurar, escribinos y lo sacamos\./,
+    )
+    await expect(d.getByRole('link', { name: 'escribinos' })).toHaveAttribute(
+      'href',
+      'mailto:privacidad@turnogol.app',
+    )
+    await expect(d.getByText(/Se ve como "Rahul · Familiar de Nico"/)).toBeInTheDocument()
     await expect(d.queryByRole('checkbox')).not.toBeInTheDocument()
     await userEvent.click(d.getByRole('button', { name: 'Anotarlo' }))
     await waitFor(() =>

@@ -69,7 +69,7 @@ export function useArmarGridLink({
     written: string | null,
   ): GridPhase {
     if (!res.success) {
-      // Sin apodo todavía: se arma y la base intenta vincular al crear.
+      // Sin apodo todavía: se arma sin turno y se vincula después desde La cancha.
       if ('code' in res && res.code === 'welcome_required') return { kind: 'auto' }
       return { kind: 'blocked', message: res.error }
     }

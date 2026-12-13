@@ -511,10 +511,10 @@ function cardSubmitLabel(pending: PendingCard | null, full: boolean): string {
   return full ? 'Listo, voy al banco' : 'Listo, voy'
 }
 
-/** El aviso de quién subió del banco al sacar o revertir un invitado. */
 /** Cuánto queda a la vista un aviso ("Listo…", "Subió…"). */
 const NOTICE_MS = 6000
 
+/** El aviso de quién subió del banco al sacar o revertir un invitado. */
 function promotedNotice(up: string[]): string | null {
   if (up.length === 0) return null
   if (up.length === 1) return `Subió ${up[0]} del banco.`

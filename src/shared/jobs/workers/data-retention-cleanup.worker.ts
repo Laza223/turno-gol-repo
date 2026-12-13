@@ -353,8 +353,10 @@ async function purgeOldRivalData(): Promise<void> {
  *  1. El nombre de los invitados (texto libre sobre una persona sin cuenta) se anula a los 30
  *     días del partido (decisión 2026-12-11). La fila queda: el lugar existió.
  *  2. El partido entero a los 12 meses, como v1. Las entradas caen por el ON DELETE CASCADE.
- *  3. Un Fijo vive mientras tenga miembros activos: sin miembros activos y sin partidos que lo
- *     referencien (la FK es RESTRICT), se borra con sus membresías (CASCADE).
+ *  3. Un Fijo sin partidos que lo referencien (la FK es RESTRICT) se borra con sus membresías
+ *     (CASCADE) si no le quedan miembros activos, o si se creó hace más de 12 meses: los partidos
+ *     viejos ya se fueron en el paso 2, así que eso es "12 meses después del último partido", lo
+ *     que prometen las reglas de RIVAL (`/rival/reglas`).
  *
  * La hora es la que se guardó al armar (`rival_matchdays.starts_at`): si el complejo movió la
  * reserva, la diferencia es de horas o días contra ventanas de 30 días y 12 meses.
@@ -380,10 +382,13 @@ async function purgeOldMatchdayData(): Promise<void> {
   logger.info('purged rival_matchdays', { module: 'data-retention', count: matchdays.count })
   const fijos = await sql`
     DELETE FROM rival_fijos f
-    WHERE NOT EXISTS (
-        SELECT 1 FROM rival_fijo_members fm WHERE fm.fijo_id = f.id AND fm.left_at IS NULL
+    WHERE NOT EXISTS (SELECT 1 FROM rival_matchdays m WHERE m.fijo_id = f.id)
+      AND (
+        f.created_at < NOW() - INTERVAL '12 months'
+        OR NOT EXISTS (
+          SELECT 1 FROM rival_fijo_members fm WHERE fm.fijo_id = f.id AND fm.left_at IS NULL
+        )
       )
-      AND NOT EXISTS (SELECT 1 FROM rival_matchdays m WHERE m.fijo_id = f.id)
   `
   logger.info('purged rival_fijos', { module: 'data-retention', count: fijos.count })
 }

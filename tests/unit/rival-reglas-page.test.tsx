@@ -54,7 +54,9 @@ describe('/rival/reglas', () => {
       within(datos).getAllByText(
         'Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol.',
       ),
-    ).toHaveLength(4)
+    ).toHaveLength(5)
+    expect(within(datos).getByText('Tu foto de perfil, si subiste una')).toBeTruthy()
+    expect(within(datos).getByText('Hasta que la saques o borres tu cuenta.')).toBeTruthy()
     expect(within(datos).getByText('Marcador, goles y Figura')).toBeTruthy()
     expect(within(datos).getByText('El nombre con que buscamos tu turno')).toBeTruthy()
     expect(

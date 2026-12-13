@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 26 de noviembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 12 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -30,9 +30,9 @@ export default function PrivacidadPage() {
                 esos datos de reserva.
               </p>
               <p>
-                Para consultas sobre privacidad, ejercicio de derechos o reclamos, podés
-                contactarnos en <a href="mailto:privacidad@turnogol.app">privacidad@turnogol.app</a>
-                . Respondemos en un plazo máximo de 10 días hábiles.
+                Para consultas sobre privacidad, ejercicio de derechos o reclamos, escribinos a{' '}
+                <a href="mailto:privacidad@turnogol.app">privacidad@turnogol.app</a>. Respondemos
+                dentro de los plazos de la Ley 25.326 (mirá el punto 6).
               </p>
             </section>
 
@@ -235,7 +235,7 @@ export default function PrivacidadPage() {
               <ul>
                 <li>
                   <strong>Acceso</strong>: podés solicitar copia de todos los datos que tenemos
-                  sobre vos. Plazo de respuesta: 10 días hábiles. Gratuito una vez cada 6 meses.
+                  sobre vos. Plazo de respuesta: 10 días corridos. Gratuito una vez cada 6 meses.
                   Endpoint disponible: <code>/api/player/data-export</code> (autenticado) o por mail
                   a privacidad@turnogol.app.
                 </li>
@@ -248,7 +248,7 @@ export default function PrivacidadPage() {
                   <strong>Cancelación</strong> (eliminación): podés solicitar el borrado de tu
                   cuenta enviando un mail a privacidad@turnogol.app. Anonimizamos tus datos
                   personales (no podemos eliminar registros financieros por obligación contable de 5
-                  años). Plazo: 10 días hábiles.
+                  años). Plazo: 5 días hábiles.
                 </li>
                 <li>
                   <strong>Oposición</strong>: podés oponerte al tratamiento con fines de marketing
@@ -293,11 +293,10 @@ export default function PrivacidadPage() {
                 estrictamente necesarias, exceptuadas del requisito de consentimiento.
               </p>
               <p>
-                En cuanto a seguridad, aplicamos las medidas correspondientes al{' '}
-                <strong>nivel medio</strong> de la Disposición 11/2006 de la DNPDP: HTTPS
-                obligatorio, cifrado en reposo de los tokens de Mercado Pago de cada complejo, Row
-                Level Security para aislamiento multi-tenant, audit logs INSERT-only, y backups
-                diarios con retención.
+                En cuanto a seguridad, aplicamos las medidas de seguridad que exige la normativa
+                vigente de la AAIP. Entre otras, HTTPS obligatorio, cifrado en reposo de los tokens
+                de Mercado Pago de cada complejo, Row Level Security para aislamiento multi-tenant,
+                audit logs INSERT-only y backups diarios con retención.
               </p>
             </section>
 
@@ -316,15 +315,38 @@ export default function PrivacidadPage() {
                 </a>
                 .
               </p>
+            </section>
+
+            <section id="rival" className="grid scroll-mt-24 gap-4">
+              <h2>9. RIVAL</h2>
               <p>
-                La inscripción de nuestras bases de datos en el Registro Nacional de Bases de Datos
-                (artículo 21 de la Ley 25.326) se encuentra en trámite previo al lanzamiento
-                comercial.
+                RIVAL es la parte de TurnoGol para juntar a tu grupo para un partido. Si lo usás,
+                guardamos:
+              </p>
+              <ul>
+                <li>Tu apodo.</li>
+                <li>Tu foto de perfil, si subiste una.</li>
+                <li>A qué partidos vas.</li>
+                <li>El nombre de los invitados que alguien anota.</li>
+                <li>El marcador, los goles y la Figura que carga quien armó el partido.</li>
+              </ul>
+              <p>
+                Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol. Tu grupo
+                puede compartir una tarjeta, que es una imagen del partido. Si salió en una imagen
+                que tu grupo ya compartió, no la podemos borrar de afuera.
+              </p>
+              <p>
+                Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva
+                con el de tu cuenta. No se lo mostramos a nadie.
+              </p>
+              <p>
+                Cuánto tiempo guardamos cada dato figura en las{' '}
+                <Link href="/rival/reglas">reglas de RIVAL</Link>.
               </p>
             </section>
 
             <section className="grid gap-4">
-              <h2>9. Cambios en esta política</h2>
+              <h2>10. Cambios en esta política</h2>
               <p>
                 Si modificamos esta política te lo informaremos por email (al menos 30 días antes
                 para cambios sustanciales) y publicaremos la fecha de actualización al inicio de

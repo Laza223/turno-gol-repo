@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { notFound as notFoundPage, redirect } from 'next/navigation'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import { RivalError, type RivalErrorCode } from '@/modules/rival/rival.errors'
 import {
@@ -75,6 +76,7 @@ async function guard(policy: PolicyName): Promise<{ playerId: string } | Failure
   if (!user || user.type !== 'player') {
     return { success: false, error: RIVAL_NO_SESSION_MESSAGE, code: 'no_session' }
   }
+  await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
   return { playerId: user.playerId }

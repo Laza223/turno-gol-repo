@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { sql } from 'drizzle-orm'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { withPlayerContext } from '@/shared/db/client'
 import { getCancellationPreview } from '@/modules/bookings/cancellation-preview'
 import { lastMinuteCancelText } from '@/modules/bookings/late-cancel'
@@ -99,12 +100,9 @@ export default async function MisReservasPage(props: {
 }) {
   const searchParams = await props.searchParams
   const user = await extractAuthUser()
-  if (!user || user.type !== 'player')
-    redirect(
-      `/ingresar?next=${encodeURIComponent(
-        searchParams.tab === 'historial' ? '/mis-reservas?tab=historial' : '/mis-reservas',
-      )}`,
-    )
+  const here = searchParams.tab === 'historial' ? '/mis-reservas?tab=historial' : '/mis-reservas'
+  if (!user || user.type !== 'player') redirect(`/ingresar?next=${encodeURIComponent(here)}`)
+  await requireAcceptedTerms(user.playerId, here)
 
   const rivalEnabled = await isRivalEnabled().catch(() => false)
   const today = artToday()

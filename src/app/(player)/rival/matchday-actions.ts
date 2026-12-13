@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { captureException } from '@/lib/sentry'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { RivalError, type RivalErrorCode } from '@/modules/rival/rival.errors'
 import {
@@ -77,6 +78,7 @@ async function guard(policy: PolicyName): Promise<Guarded | Failure> {
   if (!user || user.type !== 'player') {
     return { success: false, error: RIVAL_NO_SESSION_MESSAGE, code: 'no_session' }
   }
+  await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
   return { playerId: user.playerId, email: user.email }

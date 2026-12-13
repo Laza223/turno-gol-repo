@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { acceptPlayerTerms } from '@/modules/players/player.service'
 import { sanitizeNext } from '@/lib/safe-redirect'
-import { isBookingPath, isRivalReturnPath, successVerifyPath } from '@/lib/auth-success'
 import { CURRENT_TERMS_VERSION } from '@/shared/terms'
 
 export type AcceptTermsState = { status: 'idle' } | { status: 'error'; message: string }
@@ -15,8 +14,8 @@ const schema = z.object({
 })
 
 /**
- * Consentimiento diferido: solo se llega acá cuando el callback detectó
- * `hasAgreedTerms=false` (Google vía /ingresar, sin el checkbox de LoginGate).
+ * Consentimiento diferido: se llega acá desde el callback (`hasAgreedTerms=false`: Google vía
+ * /ingresar, sin el checkbox de LoginGate) o desde el guard de términos (`terms-gate.ts`).
  * Server Action en vez de simplemente redirigir con GET: escribe en `players`.
  */
 export async function acceptTermsAction(
@@ -39,10 +38,7 @@ export async function acceptTermsAction(
 
   await acceptPlayerTerms(user.playerId, CURRENT_TERMS_VERSION)
 
-  // Misma regla que el callback: una reserva en curso o un "Voy" de RIVAL vuelven directo.
-  redirect(
-    isBookingPath(safeNext) || isRivalReturnPath(safeNext)
-      ? safeNext
-      : successVerifyPath(safeNext, 'login'),
-  )
+  // Directo a donde estaba, sin pasar por /verify: el guard de términos también manda acá a
+  // cuentas con la sesión abierta, y para ellas "Iniciaste sesión" no es cierto.
+  redirect(safeNext)
 }

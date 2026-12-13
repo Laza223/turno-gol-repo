@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { listMyFijos } from '@/modules/rival/matchday.service'
 import {
@@ -58,6 +59,7 @@ export default async function NuevoPartidoPage(props: {
     // El `next` conserva la precarga: volver del login cae en la misma pantalla.
     redirect(`/ingresar?next=${encodeURIComponent(loginBackPath({ reserva, desde, necesito }))}`)
   }
+  await requireAcceptedTerms(user.playerId, loginBackPath({ reserva, desde, necesito }))
 
   // RIVAL Fase 1: quien está en la lista va a la pantalla nueva (con `desde` o `necesito`, repetir o
   // buscar rival de v1, se queda acá). El miembro de un Fijo fuera de la lista sigue armando v1 y

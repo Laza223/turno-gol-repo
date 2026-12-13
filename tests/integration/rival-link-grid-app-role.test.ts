@@ -199,7 +199,12 @@ async function gridBooking(o: BookingOpts): Promise<string> {
       ${o.type ?? 'spontaneous'}::booking_type, ${o.status ?? 'confirmed'}::booking_status,
       (${o.startsAt} AT TIME ZONE 'America/Argentina/Buenos_Aires')::date,
       (${o.startsAt} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time,
-      (${o.startsAt} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time + interval '1 hour',
+      -- El turno de 23 a 24 termina en '24:00' (chk_time_valid): pasa cuando el test arma un
+      -- turno "de hace unos días a esta hora" y corre entre las 23 y la medianoche.
+      CASE WHEN (${o.startsAt} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time = '23:00'
+        THEN '24:00'::time
+        ELSE (${o.startsAt} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time + interval '1 hour'
+      END,
       ${o.startsAt}, ${new Date(o.startsAt.getTime() + HOUR)},
       800000, 0, 'not_required', NULL
     )
@@ -224,7 +229,10 @@ async function abonadoWith(
       ${tenantId}, ${courtId}, ${o.playerId ?? null}, ${o.name ?? 'Nico Pérez'},
       extract(dow FROM (${first} AT TIME ZONE 'America/Argentina/Buenos_Aires'))::int,
       (${first} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time,
-      (${first} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time + interval '1 hour',
+      CASE WHEN (${first} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time = '23:00'
+        THEN '24:00'::time
+        ELSE (${first} AT TIME ZONE 'America/Argentina/Buenos_Aires')::time + interval '1 hour'
+      END,
       1500000, (${first} AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
     )
     RETURNING id

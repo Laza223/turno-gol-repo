@@ -51,7 +51,7 @@ Además, por el texto ya publicado:
 
 - **El panel del complejo no ve el plantel de RIVAL.** Las tablas de Fase 1 no tienen permisos para `turnogol_app` ni policies (migración 130), se leen solo por funciones que exigen sesión de jugador, y ninguna pantalla del panel las llama. El super admin tampoco tiene pantalla para Fase 1.
 - **Puede haber cuentas de jugador sin `agreed_to_terms_at`.** La columna admite nulo. El ingreso con Google desde `/ingresar` crea la cuenta sin aceptación y manda a `/aceptar-terminos`, pero nada obliga a pasar por ahí: quien abandona esa pantalla queda con sesión y puede usar la app, RIVAL incluido. Para esas cuentas, "lo declaraste al crear tu cuenta" (regla 1) no es cierto.
-- **La foto de perfil se ve en el plantel** (`MatchdayRoster`) para quien tiene cuenta y link, y la tabla de datos de las reglas no la menciona.
+- **La foto de perfil se ve en el plantel** (`MatchdayRoster`) para quien tiene cuenta y link. La revisión no la mencionaba; con el OK del dueño se sumó a la tabla de datos de las reglas y al punto de RIVAL de `/privacidad`.
 - **No hay herramienta para sacar un apodo, un invitado o un partido de Fase 1** (la moderación del super admin es de v1). Hoy se hace a mano en la base.
 - `/privacidad` describe RIVAL Fase 1, no lo que guarda RIVAL v1 (puesto, zona, foto, WhatsApp del partido y reportes).
 - `/privacidad` y `/terminos` prometen avisar por mail 30 días antes los cambios sustanciales. Esta tanda no manda ningún aviso, y `CURRENT_TERMS_VERSION` sigue en `v1`.

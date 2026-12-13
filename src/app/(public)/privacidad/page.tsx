@@ -325,6 +325,7 @@ export default function PrivacidadPage() {
               </p>
               <ul>
                 <li>Tu apodo.</li>
+                <li>Tu foto de perfil, si subiste una.</li>
                 <li>A qué partidos vas.</li>
                 <li>El nombre de los invitados que alguien anota.</li>
                 <li>El marcador, los goles y la Figura que carga quien armó el partido.</li>

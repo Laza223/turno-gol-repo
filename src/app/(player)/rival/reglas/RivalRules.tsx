@@ -69,6 +69,11 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     keep: 'Mientras tengas la cuenta.',
   },
   {
+    what: 'Tu foto de perfil, si subiste una',
+    who: ANYONE_WITH_LINK,
+    keep: 'Hasta que la saques o borres tu cuenta.',
+  },
+  {
     what: 'Que vas a un partido (jugador o arquero, titular o banco)',
     who: ANYONE_WITH_LINK,
     keep: '12 meses después del partido.',

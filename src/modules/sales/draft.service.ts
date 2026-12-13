@@ -35,15 +35,17 @@ import { actorOwnsTenant, auditActor, type SalesActor } from './sales-actor'
  */
 
 /**
- * Reglas de los borradores de un vendedor que todavía decide el dueño
- * (decisión 2026-11-30, pendiente 5). `null` = sin definir: sin tope y sin barrido.
- * No inventar los números: se cargan cuando el dueño los decida.
+ * Reglas de los borradores de un vendedor (decisión 2026-11-30, pendiente 5).
+ * `null` = el dueño todavía no lo decidió. No inventar los números.
  */
 const SELLER_DRAFT_POLICY = {
   /** PENDIENTE del dueño: cuántos borradores sin entregar puede tener abiertos un vendedor. */
   maxOpenDrafts: null as number | null,
-  /** PENDIENTE del dueño: a los cuántos días se borra un borrador sin entregar (sin barrido hasta entonces). */
-  expiryDays: null as number | null,
+  /**
+   * Decidido por el dueño el 2026-12-12: un borrador sin entregar se borra a los 30 días.
+   * El barrido que lo aplica todavía no existe (diseño §4.5): hasta entonces no se borra nada.
+   */
+  expiryDays: 30 as number | null,
 }
 
 const WORKER_TIMEOUT_MS = 10_000

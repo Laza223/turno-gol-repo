@@ -47,7 +47,7 @@ Se definen antes de construir la parte que depende de cada uno. Los valores van 
 2. La forma legal de la relación con el vendedor.
 3. El plazo máximo para completar los meses que comisionan y el día de liquidación.
 4. Si la comisión y el premio de referidos se acumulan cuando un complejo llega por las dos vías.
-5. El tope de borradores abiertos por vendedor y a los cuántos días se borra un borrador sin entregar.
+5. El tope de borradores abiertos por vendedor y a los cuántos días se borra un borrador sin entregar. **Días: 30** (decidido el 2026-12-12; el barrido todavía no está construido). El tope sigue pendiente.
 
 ## Riesgos aceptados
 

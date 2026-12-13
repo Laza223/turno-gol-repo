@@ -1,45 +1,96 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { RivalScreen } from '../RivalScreen'
 
 /**
- * Las reglas de RIVAL, en el vidrio del portal. El texto sale de
- * `docs/rival/borrador-reglas-fase1.md` (aprobado por el dueño, falta la revisión legal): si
- * cambia allá se copia acá, y si cambia de fondo después de que alguien lo aceptó, sube
- * `RIVAL_CARD_TERMS_VERSION`.
+ * Las reglas de RIVAL, en el vidrio del portal. El texto sale de `docs/rival/reglas-fase1.md`
+ * (con la revisión legal del 2026-12-12 aplicada): si cambia allá se copia acá, y si cambia de
+ * fondo después de que alguien lo aceptó, sube `RIVAL_CARD_TERMS_VERSION`.
  */
 
-const RULES = [
-  'RIVAL es para mayores de 18 años. Lo declaraste al crear tu cuenta de TurnoGol.',
-  'Tu apodo es lo único que escribís sobre vos y lo ven los del partido. Nada ofensivo, nada que identifique a otra persona y nada de datos de contacto. La única excepción es el nombre de un invitado.',
-  'Podés anotar hasta 3 invitados sin cuenta, solo con su nombre. Si anotás a un invitado, confirmás que es mayor de 18 y que sabe que lo anotás. Lo podés sacar cuando quieras, o él puede reclamar su lugar con su propia cuenta. Si te bajás, tus invitados sin reclamar salen con vos.',
-  'No hay notas, comentarios ni calificaciones sobre otras personas.',
-  'No hay plata entre jugadores. TurnoGol no cobra ni reparte el costo de la cancha.',
-  'Si no vas a ir, bajate desde el partido así sube el que sigue. Pasada la hora del partido no se anota ni se baja nadie.',
-  'Armar un partido en RIVAL no reserva la cancha. Si el partido dice "Sin turno reservado", el turno se arregla con el complejo como siempre.',
-  'Si el complejo cancela el turno, nadie más se puede anotar. Te enterás al abrir el partido.',
-  'Podemos sacar un apodo, un invitado o un partido que no cumpla estas reglas.',
+const PRIVACY_MAIL = (
+  <a href="mailto:privacidad@turnogol.app" className="underline underline-offset-2">
+    privacidad@turnogol.app
+  </a>
+)
+
+const RULES: { id: string; text: ReactNode }[] = [
+  {
+    id: 'edad',
+    text: 'RIVAL es para mayores de 18 años. Lo declaraste al crear tu cuenta de TurnoGol.',
+  },
+  {
+    id: 'apodo',
+    text: 'Tu apodo es lo único que escribís sobre vos. Lo ven los del partido y, si tu grupo comparte la tarjeta con destacados, puede salir ahí. Nada ofensivo, nada que identifique a otra persona y nada de datos de contacto. La única excepción es el nombre de un invitado.',
+  },
+  {
+    id: 'invitados',
+    text: (
+      <>
+        Podés anotar hasta 3 invitados sin cuenta, solo con su nombre de pila. Antes de anotarlo,
+        avisale. Tiene que ser mayor de 18. Si no quiere figurar, escribinos a {PRIVACY_MAIL} y lo
+        sacamos. Lo podés sacar vos cuando quieras, o él puede reclamar su lugar con su cuenta. Si
+        te bajás, tus invitados sin reclamar salen con vos.
+      </>
+    ),
+  },
+  {
+    id: 'calificaciones',
+    text: 'No hay notas, comentarios ni calificaciones sobre otras personas. Lo único que carga quien armó el partido es el marcador, los goles y la Figura, y cualquiera puede pedir que lo saquen de ahí.',
+  },
+  {
+    id: 'plata',
+    text: 'No hay plata entre jugadores. TurnoGol no cobra ni reparte el costo de la cancha.',
+  },
+  {
+    id: 'bajarse',
+    text: 'Si no vas a ir, bajate desde el partido así sube el que sigue. Pasada la hora del partido no se anota ni se baja nadie.',
+  },
+  {
+    id: 'reserva',
+    text: 'Armar un partido en RIVAL no reserva la cancha. Si el partido dice "Sin turno reservado", el turno se arregla con el complejo como siempre.',
+  },
+  {
+    id: 'turno-cancelado',
+    text: 'Si el complejo cancela el turno, nadie más se puede anotar. Te enterás al abrir el partido.',
+  },
+  {
+    id: 'moderacion',
+    text: 'Si un apodo, un invitado o un partido no cumple estas reglas, lo podemos sacar. Te avisamos por qué.',
+  },
 ]
 
-const DATA = [
+const ANYONE_WITH_LINK = 'Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol.'
+
+const DATA: { what: string; who: string; keep?: string }[] = [
   {
     what: 'Tu apodo y la fecha en que aceptaste las reglas',
-    who: 'los del partido que entraron con su cuenta',
-    keep: 'Mientras tengas la cuenta',
+    who: ANYONE_WITH_LINK,
+    keep: 'Mientras tengas la cuenta.',
   },
   {
     what: 'Que vas a un partido (jugador o arquero, titular o banco)',
-    who: 'los del partido que entraron con su cuenta',
-    keep: '12 meses después del partido',
+    who: ANYONE_WITH_LINK,
+    keep: '12 meses después del partido.',
   },
   {
     what: 'El nombre de un invitado que anotaste',
-    who: 'los del partido que entraron con su cuenta',
-    keep: 'Se borra 30 días después del partido',
+    who: ANYONE_WITH_LINK,
+    keep: 'Se borra 30 días después del partido. En la tarjeta, un invitado sin cuenta sale como "Invitado". Si salió en una imagen que tu grupo ya compartió, no la podemos borrar de afuera.',
   },
   {
     what: 'Tus Fijos (grupo, día y hora)',
-    who: 'los miembros del Fijo',
-    keep: 'Mientras haya miembros o partidos',
+    who: 'Lo ven los miembros del Fijo.',
+    keep: 'Hasta 12 meses después del último partido del Fijo.',
+  },
+  {
+    what: 'Marcador, goles y Figura',
+    who: ANYONE_WITH_LINK,
+    keep: '12 meses después del partido.',
+  },
+  {
+    what: 'El nombre con que buscamos tu turno',
+    who: 'Lo usamos solo para encontrarlo y no lo mostramos.',
   },
 ]
 
@@ -63,7 +114,7 @@ export function RivalRules({ version }: { version: string }) {
         </h2>
         <ol className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed">
           {RULES.map((rule) => (
-            <li key={rule}>{rule}</li>
+            <li key={rule.id}>{rule.text}</li>
           ))}
         </ol>
       </section>
@@ -76,8 +127,8 @@ export function RivalRules({ version }: { version: string }) {
           {DATA.map((d) => (
             <div key={d.what}>
               <dt className="font-semibold">{d.what}</dt>
-              <dd>Lo ven {d.who}.</dd>
-              <dd className="rv-small">{d.keep}.</dd>
+              <dd>{d.who}</dd>
+              {d.keep ? <dd className="rv-small">{d.keep}</dd> : null}
             </div>
           ))}
         </dl>
@@ -86,6 +137,7 @@ export function RivalRules({ version }: { version: string }) {
             Si tu invitado reclama su lugar con su cuenta, desde ahí se ve su apodo en vez del
             nombre que escribiste.
           </li>
+          <li>La tarjeta nunca muestra quién hizo un gol en contra.</li>
           <li>
             Quien abre el link sin cuenta ve el complejo, el día, la hora y cuántos van. Nunca
             nombres ni fotos.
@@ -99,6 +151,20 @@ export function RivalRules({ version }: { version: string }) {
         <h2 id="reglas-derechos" className="rv-h2">
           Tus derechos
         </h2>
+        <p className="text-[15px] leading-relaxed">
+          Los datos de RIVAL los cuida TurnoGol. Para ver, corregir o borrar tus datos, o si te
+          anotaron como invitado y no querés figurar, escribinos a {PRIVACY_MAIL}. Si no te
+          respondemos bien, podés reclamar ante la Agencia de Acceso a la Información Pública (
+          <a
+            href="https://www.argentina.gob.ar/aaip"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2"
+          >
+            argentina.gob.ar/aaip
+          </a>
+          ).
+        </p>
         <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed">
           <li>
             Podés descargar tus datos de RIVAL desde{' '}

@@ -15,7 +15,7 @@ export default function TerminosPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Términos y Condiciones</h1>
-            <p className="ar-sub">Última actualización: 8 de noviembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 12 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -69,6 +69,10 @@ export default function TerminosPage() {
                   procesa por cuenta del complejo.
                 </li>
               </ul>
+              <p>
+                TurnoGol puede comparar el nombre de una reserva con el de una cuenta de jugador,
+                solo para que el jugador encuentre su turno. No se muestra a nadie.
+              </p>
             </section>
 
             <section className="grid gap-4">
@@ -292,13 +296,23 @@ export default function TerminosPage() {
               </ul>
               <p>
                 Hacemos nuestros mejores esfuerzos para mantener el servicio disponible, seguro y
-                actualizado, aplicando las medidas de seguridad correspondientes al nivel medio de
-                la Disposición 11/2006 de la DNPDP.
+                actualizado, aplicando las medidas de seguridad que exige la normativa vigente de la
+                AAIP.
+              </p>
+            </section>
+
+            <section id="rival" className="grid scroll-mt-24 gap-4">
+              <h2>10. RIVAL</h2>
+              <p>
+                RIVAL es una herramienta para juntar a tu grupo. Lo que arreglen entre ustedes es
+                cosa de ustedes: TurnoGol no cobra, no reserva la cancha y no responde por lo que
+                pase en el partido. Las <Link href="/rival/reglas">reglas de RIVAL</Link> forman
+                parte de estos términos.
               </p>
             </section>
 
             <section className="grid gap-4">
-              <h2>10. Ley aplicable y jurisdicción</h2>
+              <h2>11. Ley aplicable y jurisdicción</h2>
               <p>
                 Estos Términos se rigen por las leyes de la <strong>República Argentina</strong>.
                 Cualquier controversia que no pueda resolverse de buena fe será sometida a los
@@ -309,7 +323,7 @@ export default function TerminosPage() {
             </section>
 
             <section className="grid gap-4">
-              <h2>11. Cambios en estos términos</h2>
+              <h2>12. Cambios en estos términos</h2>
               <p>
                 Si modificamos los Términos y Condiciones te lo informaremos por email (al menos 30
                 días antes para cambios sustanciales). La nueva versión tiene efecto a partir de la

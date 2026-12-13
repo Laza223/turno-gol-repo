@@ -9,7 +9,7 @@ const meta = {
     layout: 'fullscreen',
     nextjs: { appDirectory: true, navigation: { pathname: '/rival/reglas' } },
   },
-  args: { version: 'rival-fase1-2026-12-11' },
+  args: { version: 'rival-fase1-2026-12-12' },
   decorators: [
     (Story) => (
       <div data-portal-glass className="portal-ambient min-h-dvh text-portal-ink">
@@ -27,6 +27,6 @@ export const Reglas: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1, name: 'Reglas de RIVAL' })).toBeVisible()
     await expect(canvas.getAllByRole('listitem').length).toBeGreaterThan(9)
-    await expect(canvas.getByText('Versión rival-fase1-2026-12-11')).toBeVisible()
+    await expect(canvas.getByText('Versión rival-fase1-2026-12-12')).toBeVisible()
   },
 }

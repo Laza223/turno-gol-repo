@@ -15,7 +15,7 @@ test.describe('TG-HP-008 — Términos', () => {
     ).toBeVisible()
 
     // Step 3: timestamp
-    await expect(page.getByText('Última actualización: 25 de mayo de 2026.')).toBeVisible()
+    await expect(page.getByText('Última actualización: 12 de diciembre de 2026.')).toBeVisible()
 
     // Step 4: sección "1. Objeto del servicio" + "TurnoGol no es la cancha"
     await expect(page.getByRole('heading', { name: '1. Objeto del servicio' })).toBeVisible()

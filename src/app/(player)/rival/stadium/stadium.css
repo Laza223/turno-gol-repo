@@ -219,6 +219,7 @@
   .rs-seg button {
     min-height: 44px;
     padding: 0 12px;
+    white-space: nowrap;
     border-radius: 999px;
     font-size: 13px;
     font-weight: 600;
@@ -962,20 +963,21 @@
   .rs-pitch--teams.rs-pitch--dense {
     height: 540px;
   }
+  /* Contra el borde izquierdo: el arquero va al centro y no lo pisa ni a 360 px. */
   .rs-team-label {
     position: absolute;
-    left: 22px;
-    top: 18px;
+    left: 12px;
+    top: 14px;
     z-index: 1;
     color: var(--rs-secondary);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
   .rs-team-label--bottom {
     top: auto;
-    bottom: 16px;
+    bottom: 12px;
   }
   .rs-mypill {
     display: inline-flex;
@@ -1005,6 +1007,9 @@
     padding: 0 16px;
     border-bottom: 1px solid var(--rs-line);
   }
+  .rs-editor-head .rs-text-btn {
+    gap: 4px;
+  }
   .rs-editor-title {
     font: 700 22px/1 var(--rs-display);
     letter-spacing: 0.02em;
@@ -1020,6 +1025,16 @@
   .rs-teams-badge {
     color: var(--rs-pitch);
     font-size: 14px;
+  }
+  /* A 360 px el estado y "Volver a equilibrar" entran en una línea. */
+  .rs-editor .rs-count b {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .rs-editor .rs-count .rs-ghost {
+    padding: 0 10px;
+    white-space: nowrap;
   }
   .rs-teams-badge--manual {
     color: var(--rs-amber-text);
@@ -1050,6 +1065,10 @@
     gap: 8px;
     margin-top: 12px;
   }
+  .rs-tools .rs-ghost {
+    padding: 0 8px;
+    white-space: nowrap;
+  }
   .rs-team-lists {
     display: grid;
     gap: 10px;
@@ -1078,8 +1097,11 @@
     color: var(--rs-secondary);
     font-size: 12px;
   }
+  /* Opaco: a 360 px el editor scrollea por debajo y el error no se mezcla con los nombres. */
   .rs-editor-note {
     bottom: 77px;
+    border-top: 1px solid var(--rs-line);
+    background: rgb(10, 12, 11);
   }
   .rs-editor-dock {
     bottom: 0;

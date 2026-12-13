@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { sellers } from './sellers'
 import { systemAdmins } from './system-admins'
 import { tenants } from './tenants'
 
@@ -15,6 +16,8 @@ export const tenantHandoffs = pgTable(
       .notNull()
       .references(() => tenants.id),
     createdBySystemAdminId: uuid('created_by_system_admin_id').references(() => systemAdmins.id),
+    // El link lo armó un vendedor (migr. 132); el del super admin va en la columna de arriba.
+    sellerId: uuid('seller_id').references(() => sellers.id),
     tokenHash: text('token_hash').notNull().unique(),
     ownerEmail: text('owner_email').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),

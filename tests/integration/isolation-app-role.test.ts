@@ -95,6 +95,8 @@ const SISTEMA_CON_TENANT_DECLARADA = [
   'rival_fijos',
   'rival_matchdays',
   'tenant_handoffs',
+  // Vendedores (migr. 132): qué complejo armó cada uno.
+  'tenant_sellers',
 ]
 const TENANT_SCOPED_DECLARADA = [
   'abonados',
@@ -580,6 +582,8 @@ describe('0. controles', () => {
       'rival_link_attempts',
       'rival_matchday_entries',
       'rival_player_cards',
+      // Vendedores (migr. 132): solo el worker.
+      'sellers',
     ]) {
       expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)
     }

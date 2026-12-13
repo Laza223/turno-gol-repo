@@ -95,6 +95,8 @@ const SISTEMA_CON_TENANT_DECLARADA = [
   'rival_fijos',
   'rival_matchdays',
   'tenant_handoffs',
+  // Vendedores (migr. 132): qué complejo armó cada uno.
+  'tenant_sellers',
 ]
 const TENANT_SCOPED_DECLARADA = [
   'abonados',
@@ -574,7 +576,13 @@ describe('0. controles', () => {
     // Ídem el dedupe de los recordatorios al jugador (migr. 114).
     expect(actual['player_reminder_sends'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
     // RIVAL Fase 1 (migr. 130), las que no tienen `tenant_id`: solo por funciones.
-    for (const t of ['rival_fijo_members', 'rival_matchday_entries', 'rival_player_cards']) {
+    for (const t of [
+      'rival_fijo_members',
+      'rival_matchday_entries',
+      'rival_player_cards',
+      // Vendedores (migr. 132): solo el worker.
+      'sellers',
+    ]) {
       expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)
     }
     // Las del sistema con `tenant_id` (links de entrega, migr. 128): solo el worker.

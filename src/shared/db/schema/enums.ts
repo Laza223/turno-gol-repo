@@ -102,6 +102,9 @@ export const playerStatusEnum = pgEnum('player_status', ['active', 'banned', 'an
 
 export const staffStatusEnum = pgEnum('staff_status', ['active', 'inactive'])
 
+// Vendedor de TurnoGol (migr. 132): `inactive` no entra a su panel.
+export const sellerStatusEnum = pgEnum('seller_status', ['active', 'inactive'])
+
 // 2 roles (migración 029 quitó 'read_only'). 'admin' (Administrador, acceso
 // total) y 'manager' (Encargado: grilla + reservas + caja, sin configuración).
 export const staffRoleEnum = pgEnum('staff_role', ['admin', 'manager'])

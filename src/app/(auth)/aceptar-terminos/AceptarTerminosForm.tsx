@@ -13,9 +13,9 @@ const initial: AcceptTermsState = { status: 'idle' }
 export type AcceptTermsActionFn = typeof acceptTermsAction
 
 /**
- * Consentimiento diferido (+18 y términos, ADR-012). Nada queda deshabilitado: si falta la
- * casilla, el error se marca EN la casilla (`aria-invalid`) y el mensaje de la action va pegado
- * debajo.
+ * Consentimiento diferido (+18 y términos, ADR-012). Clickwrap como en `LoginGate` (decisión del
+ * dueño 2026-10-21): sin casilla, tocar "Acepto" ES la aceptación y la frase de abajo dice qué se
+ * acepta. El form manda `terms=on` en un campo oculto y el servidor lo exige igual.
  */
 export function AceptarTerminosForm({
   action,
@@ -31,65 +31,50 @@ export function AceptarTerminosForm({
     <>
       <div className="rv-rise">
         <h1 className="pa-auth__title">Un último paso</h1>
-        <p className="pa-auth__lead">Confirmá esto para seguir usando tu cuenta.</p>
+        <p className="pa-auth__lead">Para seguir usando tu cuenta.</p>
       </div>
 
       <form
         action={formAction}
         className="pa-auth__card glass rv-rise"
         style={{ '--i': 1 } as CSSProperties}
-        noValidate
       >
         <input type="hidden" name="next" value={next} />
-        <div>
-          <label className="pa-checkrow">
-            <input
-              type="checkbox"
-              name="terms"
-              required
-              aria-invalid={error ? 'true' : undefined}
-              aria-describedby={error ? 'terms-error' : undefined}
-              className={cn(error && 'border-portal-bad')}
-            />
-            <span className="text-portal-ink">
-              Soy mayor de 18 años y acepto los términos y condiciones de uso (declaración jurada).
-            </span>
-          </label>
-          {error && (
-            <p id="terms-error" role="alert" className="rv-err mt-1">
-              {error}
-            </p>
-          )}
-          {/* Fuera del rótulo: adentro, tocar cerca del link navegaba en vez de tildar la casilla.
-              Alineado con el texto del rótulo (casilla de 28 px + hueco de 12 px) y de 44 px de alto. */}
-          <Link
-            href="/terminos"
-            className={cn(PORTAL_LINK, 'rv-link ml-10 flex min-h-11 w-fit items-center text-sm')}
-          >
-            Leer los términos y condiciones
-          </Link>
-        </div>
+        <input type="hidden" name="terms" value="on" />
         <SubmitButton
           variant="pill"
           size="pill"
           className="rv-go w-full disabled:opacity-100"
           pendingLabel="Guardando…"
         >
-          Continuar
+          Acepto
         </SubmitButton>
+        {error && (
+          <p role="alert" className="rv-err">
+            {error}
+          </p>
+        )}
+        <p className="text-center text-sm text-portal-soft">
+          Al tocar Acepto confirmás que sos mayor de 18 y aceptás los{' '}
+          <Link href="/terminos" className={cn(PORTAL_LINK, 'rv-link py-4 underline')}>
+            términos y condiciones
+          </Link>
+        </p>
       </form>
 
       {/* Sin aceptar, igual se puede ejercer lo de la Ley 25.326: bajar los datos y darse de baja.
           Acá es el único lugar para hacerlo, porque /configuracion también pide los términos. */}
       <div
-        className="rv-rise mt-4 flex flex-col items-center gap-2 text-center"
+        className="rv-rise mt-6 flex flex-wrap items-start justify-center gap-x-6"
         style={{ '--i': 2 } as CSSProperties}
       >
-        <p className="text-sm text-portal-soft">¿No querés seguir?</p>
-        <DataExportButton />
+        <DataExportButton asLink />
         <Link
           href="/eliminar-cuenta"
-          className={cn(PORTAL_LINK, 'rv-link flex min-h-11 items-center text-sm')}
+          className={cn(
+            PORTAL_LINK,
+            'flex min-h-11 items-center text-sm text-portal-soft underline',
+          )}
         >
           Eliminar mi cuenta
         </Link>

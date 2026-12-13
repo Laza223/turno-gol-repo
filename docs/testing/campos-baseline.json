@@ -12,9 +12,6 @@
     "src/app/(admin)/settings/equipo/InviteStaffDialog.tsx": {
       "crudo-input:radio": 1
     },
-    "src/app/(auth)/aceptar-terminos/AceptarTerminosForm.tsx": {
-      "crudo-input:checkbox": 1
-    },
     "src/app/(auth)/entrega/[token]/ClaimForm.tsx": {
       "crudo-input:checkbox": 1
     },

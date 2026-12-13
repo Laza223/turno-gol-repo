@@ -123,29 +123,19 @@ function ChooseOne({
   )
 }
 
+type RunInput = { courtId: string | null; name: string | null; commit: boolean }
+
 /**
- * La hoja "Vincular turno" (maqueta 1E). Al abrir busca a la hora del partido a nombre de la
- * cuenta (o el turno fijo del grupo): si lo encuentra, pide confirmar; si hay varios, elegir
- * cancha; si no, el campo de nombre (solo para quien puede buscar por nombre). Se monta al abrir:
- * cada apertura es una búsqueda nueva.
+ * La búsqueda de la hoja "Vincular turno": busca una vez al abrir y, con cada respuesta, decide
+ * el paso que sigue (confirmar, elegir cancha, pedir el nombre o cortar).
  */
-export function LinkSheet({
-  match,
-  byName,
-  onOpenChange,
-  linkAction,
-  onLinked,
-}: {
-  match: MatchdayPublic
-  byName: boolean
-  onOpenChange: (open: boolean) => void
-  linkAction: LinkGridBookingAction
-  onLinked: (option: GridOption | null) => void
-}) {
-  const id = useId()
+function useLinkSearch(
+  code: string,
+  linkAction: LinkGridBookingAction,
+  onLinked: (option: GridOption | null) => void,
+) {
   const [step, setStep] = useState<Step>({ kind: 'searching' })
   const [courtId, setCourtId] = useState<string | null>(null)
-  const [name, setName] = useState('')
   const [askName, setAskName] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
@@ -184,12 +174,12 @@ export function LinkSheet({
     setAskName(true)
   }
 
-  function run(input: { courtId: string | null; name: string | null; commit: boolean }) {
+  function run(input: RunInput) {
     setError(null)
     setNameError(null)
     startTransition(async () => {
       try {
-        const res = await linkAction(match.code, input)
+        const res = await linkAction(code, input)
         startTransition(() => show(res, input.name))
       } catch (err) {
         unstable_rethrow(err)
@@ -206,8 +196,90 @@ export function LinkSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar
   }, [])
 
+  return { step, courtId, setCourtId, askName, setAskName, error, nameError, pending, run }
+}
+
+/** La búsqueda cortó (tope del día o error de RIVAL): el motivo y "Listo". */
+function Blocked({ message, onClose }: { message: string; onClose: () => void }) {
+  return (
+    <>
+      <p className="rs-amber">{message}</p>
+      <div className="rs-stack">
+        <button type="button" className="rs-cta" onClick={onClose}>
+          Listo
+        </button>
+      </div>
+    </>
+  )
+}
+
+/** Sin turno: el aviso de por qué y, para quien puede, el campo de nombre. */
+function AskName({
+  id,
+  step,
+  byName,
+  name,
+  onNameChange,
+  onSearch,
+  pending,
+  error,
+}: {
+  id: string
+  step: Step
+  byName: boolean
+  name: string
+  onNameChange: (name: string) => void
+  onSearch: () => void
+  pending: boolean
+  error: string | null
+}) {
+  return (
+    <>
+      {step.kind === 'not_found' ? (
+        <p className="rs-amber">{notFoundText(step.written, byName)}</p>
+      ) : null}
+      {byName ? (
+        <NameSearch
+          id={id}
+          value={name}
+          onChange={onNameChange}
+          onSearch={onSearch}
+          pending={pending}
+          error={error}
+        />
+      ) : null}
+      <p className="rs-hint">Si todavía no te lo anotaron, vinculalo cuando te lo anoten.</p>
+    </>
+  )
+}
+
+/**
+ * La hoja "Vincular turno" (maqueta 1E). Al abrir busca a la hora del partido a nombre de la
+ * cuenta (o el turno fijo del grupo): si lo encuentra, pide confirmar; si hay varios, elegir
+ * cancha; si no, el campo de nombre (solo para quien puede buscar por nombre). Se monta al abrir:
+ * cada apertura es una búsqueda nueva.
+ */
+export function LinkSheet({
+  match,
+  byName,
+  onOpenChange,
+  linkAction,
+  onLinked,
+}: {
+  match: MatchdayPublic
+  byName: boolean
+  onOpenChange: (open: boolean) => void
+  linkAction: LinkGridBookingAction
+  onLinked: (option: GridOption | null) => void
+}) {
+  const id = useId()
+  const [name, setName] = useState('')
+  const search = useLinkSearch(match.code, linkAction, onLinked)
+  const { step, pending, run } = search
   const written = step.kind === 'found' || step.kind === 'not_found' ? step.written : null
-  const single = step.kind === 'found' && step.options.length === 1 ? step.options[0]! : null
+  // Los turnos a la vista: ninguno mientras se pide el nombre.
+  const options = step.kind === 'found' && !search.askName ? step.options : []
+  const close = () => onOpenChange(false)
 
   return (
     <StadiumSheet
@@ -221,63 +293,48 @@ export function LinkSheet({
           Buscando…
         </p>
       ) : null}
-      {step.kind === 'blocked' ? (
-        <>
-          <p className="rs-amber">{step.message}</p>
-          <div className="rs-stack">
-            <button type="button" className="rs-cta" onClick={() => onOpenChange(false)}>
-              Listo
-            </button>
-          </div>
-        </>
-      ) : null}
+      {step.kind === 'blocked' ? <Blocked message={step.message} onClose={close} /> : null}
 
-      {single && !askName ? (
+      {options.length === 1 ? (
         <ConfirmOne
-          option={single}
+          option={options[0]!}
           startsAt={match.startsAt}
           written={written}
           pending={pending}
-          onConfirm={() => run({ courtId: single.courtId, name: written, commit: true })}
-          onNotThis={() => (byName ? setAskName(true) : onOpenChange(false))}
+          onConfirm={() => run({ courtId: options[0]!.courtId, name: written, commit: true })}
+          onNotThis={() => (byName ? search.setAskName(true) : close())}
         />
       ) : null}
 
-      {step.kind === 'found' && step.options.length > 1 && !askName ? (
+      {options.length > 1 ? (
         <ChooseOne
           name={`${id}-court`}
-          options={step.options}
+          options={options}
           startsAt={match.startsAt}
-          courtId={courtId}
-          onCourtChange={setCourtId}
+          courtId={search.courtId}
+          onCourtChange={search.setCourtId}
           pending={pending}
-          onLink={(picked) => run({ courtId: picked, name: step.written, commit: true })}
-          onClose={() => onOpenChange(false)}
+          onLink={(picked) => run({ courtId: picked, name: written, commit: true })}
+          onClose={close}
         />
       ) : null}
 
-      {askName ? (
-        <>
-          {step.kind === 'not_found' ? (
-            <p className="rs-amber">{notFoundText(step.written, byName)}</p>
-          ) : null}
-          {byName ? (
-            <NameSearch
-              id={`${id}-name`}
-              value={name}
-              onChange={setName}
-              onSearch={() => run({ courtId: null, name: name.trim(), commit: false })}
-              pending={pending}
-              error={nameError}
-            />
-          ) : null}
-          <p className="rs-hint">Si todavía no te lo anotaron, vinculalo cuando te lo anoten.</p>
-        </>
+      {search.askName ? (
+        <AskName
+          id={`${id}-name`}
+          step={step}
+          byName={byName}
+          name={name}
+          onNameChange={setName}
+          onSearch={() => run({ courtId: null, name: name.trim(), commit: false })}
+          pending={pending}
+          error={search.nameError}
+        />
       ) : null}
 
-      {error ? (
+      {search.error ? (
         <p role="alert" className="rs-error">
-          {error}
+          {search.error}
         </p>
       ) : null}
       <p className="rs-fine">

@@ -318,18 +318,56 @@ function asWorker<T>(fn: (tx: ReturnType<typeof adminSql>) => Promise<T>): Promi
   }) as Promise<T>
 }
 
-/** Espera a que alguna sesión de `turnogol_app` quede esperando un candado. */
-async function waitForAppLockWait(): Promise<void> {
+/** Espera a que alguna sesión de `turnogol_app` quede esperando un candado y devuelve su pid. */
+async function waitForAppLockWait(): Promise<number> {
   const su = adminSql()
   for (let i = 0; i < 200; i++) {
-    const [r] = await su<Array<{ n: number }>>`
-      SELECT count(*)::int AS n FROM pg_stat_activity
+    const [r] = await su<Array<{ pid: number }>>`
+      SELECT pid FROM pg_stat_activity
       WHERE usename = 'turnogol_app' AND wait_event_type = 'Lock'
+      LIMIT 1
     `
-    if ((r?.n ?? 0) > 0) return
+    if (r) return r.pid
     await new Promise((res) => setTimeout(res, 25))
   }
   throw new Error('la sesión de la app nunca quedó esperando el candado')
+}
+
+/** Espera a que la sesión `waiter` quede trabada justo por la sesión `holder`. */
+async function waitBlockedBy(waiter: number, holder: number): Promise<void> {
+  const su = adminSql()
+  for (let i = 0; i < 200; i++) {
+    const [r] = await su<Array<{ ok: boolean }>>`
+      SELECT ${holder}::int = ANY (pg_blocking_pids(${waiter}::int)) AS ok
+    `
+    if (r?.ok) return
+    await new Promise((res) => setTimeout(res, 25))
+  }
+  throw new Error(`la sesión ${waiter} nunca quedó esperando a la ${holder}`)
+}
+
+/** Una transacción de superusuario que tiene tomada la fila de un partido hasta `release()`. */
+function holdMatchday(matchdayId: string) {
+  let release!: () => void
+  const gate = new Promise<void>((res) => (release = res))
+  let pidOk!: (pid: number) => void
+  let pidFail!: (e: unknown) => void
+  const pid = new Promise<number>((res, rej) => ((pidOk = res), (pidFail = rej)))
+  const done = adminSql().begin(async (tx) => {
+    const [r] = await tx<Array<{ pid: number }>>`
+      SELECT pg_backend_pid() AS pid FROM rival_matchdays WHERE id = ${matchdayId} FOR UPDATE
+    `
+    pidOk(r!.pid)
+    await gate
+  })
+  done.catch(pidFail)
+  return {
+    pid,
+    release: async () => {
+      release()
+      await done.catch(() => undefined)
+    },
+  }
 }
 
 /** Corre una sentencia en una transacción de la app que queda abierta hasta `release()`. */
@@ -744,7 +782,7 @@ describe('tope de búsquedas por nombre (rival_link_attempts)', () => {
     expect(r!.count).toBe(5)
   })
 
-  it('en el tope, confirmar pasa solo para el turno ya mostrado: otro nombre corta', async () => {
+  it('en el tope, confirmar pasa para el turno ya mostrado, aunque escriba el nombre distinto', async () => {
     const actor = await named('Pablo', 'Sosa')
     const starts = artSlot(27)
     await gridBooking({ court: await court(), startsAt: starts, guestName: 'Pablo Sosa' })
@@ -753,14 +791,50 @@ describe('tope de búsquedas por nombre (rival_link_attempts)', () => {
       await link(actor, m.code, { name: `Nadie${i}`, commit: false })
     }
     expect(outcomes(await link(actor, m.code, { commit: false }))).toEqual(['choose'])
-    // Confirmar con otro nombre ya no es "el mismo turno": corta, y no suma.
-    await rejectsRival('rival_link_limit', link(actor, m.code, { name: 'Nadie9' }))
-    // El turno mostrado, sí.
-    expect(outcomes(await link(actor, m.code))).toEqual(['linked'])
+    // Otro nombre que da con el mismo turno: es confirmar lo que ya vio.
+    expect(outcomes(await link(actor, m.code, { name: 'Sosa' }))).toEqual(['linked'])
     const [r] = await adminSql()<Array<{ count: number; found_bookings: string[] }>>`
       SELECT count, found_bookings FROM rival_link_attempts WHERE player_id = ${actor}
     `
     expect(r).toMatchObject({ count: 5, found_bookings: [] })
+  })
+
+  it('en el tope, un nombre que no da con el turno mostrado gasta la confirmación: no se puede adivinar', async () => {
+    const actor = await named('Pablo', 'Ríos')
+    const starts = artSlot(34)
+    const c = await court()
+    await gridBooking({ court: c, startsAt: starts, guestName: 'Pablo Ríos' })
+    await gridBooking({ court: await court(), startsAt: starts, guestName: 'Otro Señor' })
+    const m = await create(actor, { startsAt: starts })
+    for (let i = 0; i < 4; i++) {
+      await link(actor, m.code, { name: `Nadie${i}`, commit: false })
+    }
+    expect(outcomes(await link(actor, m.code, { commit: false }))).toEqual(['choose'])
+    // Un nombre que no coincide con nada: "no lo encontramos", sin sumar y sin error.
+    expect(outcomes(await link(actor, m.code, { name: 'Nadie9' }))).toEqual(['not_found'])
+    const [r] = await adminSql()<Array<{ count: number; found_bookings: string[] }>>`
+      SELECT count, found_bookings FROM rival_link_attempts WHERE player_id = ${actor}
+    `
+    expect(r).toMatchObject({ count: 5, found_bookings: [] })
+    // La confirmación ya se gastó: ni el nombre correcto pasa hoy.
+    await rejectsRival('rival_link_limit', link(actor, m.code, { court: c }))
+    await rejectsRival('rival_link_limit', link(actor, m.code, { name: 'Otro Señor' }))
+    expect((await state(m.id)).booking_id).toBeNull()
+  })
+
+  it('en el tope, un nombre que da con otro turno responde "no lo encontramos" y gasta la confirmación', async () => {
+    const actor = await named('Pablo', 'Vega')
+    const starts = artSlot(35)
+    await gridBooking({ court: await court(), startsAt: starts, guestName: 'Pablo Vega' })
+    await gridBooking({ court: await court(), startsAt: starts, guestName: 'Otro Vecino' })
+    const m = await create(actor, { startsAt: starts })
+    for (let i = 0; i < 4; i++) {
+      await link(actor, m.code, { name: `Nadie${i}`, commit: false })
+    }
+    expect(outcomes(await link(actor, m.code, { commit: false }))).toEqual(['choose'])
+    expect(outcomes(await link(actor, m.code, { name: 'Otro Vecino' }))).toEqual(['not_found'])
+    await rejectsRival('rival_link_limit', link(actor, m.code))
+    expect((await state(m.id)).booking_id).toBeNull()
   })
 
   it('buscar en Armar y vincular ese turno al crear cuentan una sola vez', async () => {
@@ -1084,8 +1158,9 @@ describe('el panel borra o cancela turnos vinculados (rol real)', () => {
   it('bloqueo cruzado con rival_md_release_player: Postgres corta a uno y el reintento anda', async () => {
     // Dos fechas vinculadas a un turno fijo y una persona anotada en las dos. La baja de cuenta
     // (worker) lockea los partidos en orden de id; `cancelAbonado` los toma por el SET NULL en el
-    // orden en que borra las fechas. Se fuerza el cruce: el worker ya tiene el partido de la
-    // fecha que el panel borra SEGUNDA cuando el panel arranca.
+    // orden en que borra las fechas, que depende del plan y de dónde quedaron las filas en disco.
+    // Por eso no se adivina: dos sesiones toman los dos partidos, el panel queda esperando el
+    // primero de SU orden, y recién ahí el worker toma el segundo. El cruce sale siempre.
     const admin = await named('Nicolás', 'Pérez')
     const leaving = await named('Se', 'Va')
     const c = await court()
@@ -1101,34 +1176,64 @@ describe('el panel borra o cancela turnos vinculados (rol real)', () => {
     await q(leaving, drizzleSql`SELECT * FROM rival_md_join(${w2.code}, 'field')`)
     expect(outcomes(await link(admin, w2.code))).toEqual(['linked'])
 
-    let workerReady!: () => void
-    const workerLocked = new Promise<void>((res) => (workerReady = res))
+    const h1 = holdMatchday(w1.id)
+    const h2 = holdMatchday(w2.id)
+    let startWorker!: (id: string | null) => void
+    const workerStart = new Promise<string | null>((res) => (startWorker = res))
+    let workerReady!: (pid: number) => void
+    const workerLocked = new Promise<number>((res) => (workerReady = res))
     let goWorker!: () => void
     const workerGo = new Promise<void>((res) => (goWorker = res))
-
-    // El worker: tiene el partido de la fecha 2 (la que el panel borra segunda) y después corre
-    // la baja entera, que pide también el de la fecha 1.
+    // El worker: toma el partido que el panel pide SEGUNDO y después corre la baja entera, que
+    // pide también el otro.
     const worker = asWorker(async (tx) => {
-      await tx`SELECT 1 FROM rival_matchdays WHERE id = ${w2.id} FOR UPDATE`
-      workerReady()
+      const id = await workerStart
+      if (id === null) return
+      const [r] = await tx<Array<{ pid: number }>>`
+        SELECT pg_backend_pid() AS pid FROM rival_matchdays WHERE id = ${id} FOR UPDATE
+      `
+      workerReady(r!.pid)
       await workerGo
       await tx`SELECT rival_md_release_player(${leaving}::uuid)`
     })
-    await workerLocked
-    const panel = withTenantContext(tenantId, (tx) =>
-      cancelAbonado(tenantId, ab.abonadoId, artDate(weeks[0]!), staffId, tx),
-    )
-    await waitForAppLockWait()
-    // Precondición: el panel ya tomó la fecha 1 y espera la 2 (si no, no hay cruce que medir).
-    const probe = await caught(
-      adminSql().begin(async (tx) => {
-        await tx`SELECT 1 FROM rival_matchdays WHERE id = ${w1.id} FOR UPDATE NOWAIT`
-      }),
-    )
-    expect(pgCode(probe)).toBe('55P03')
-    goWorker()
-
-    const [wr, pr] = await Promise.allSettled([worker, panel])
+    let panel: Promise<unknown> = Promise.resolve()
+    let wr: PromiseSettledResult<unknown>
+    let pr: PromiseSettledResult<unknown>
+    try {
+      const pid1 = await h1.pid
+      await h2.pid
+      panel = withTenantContext(tenantId, (tx) =>
+        cancelAbonado(tenantId, ab.abonadoId, artDate(weeks[0]!), staffId, tx),
+      )
+      const panelPid = await waitForAppLockWait()
+      const [{ first }] = await adminSql()<Array<{ first: boolean }>>`
+        SELECT ${pid1}::int = ANY (pg_blocking_pids(${panelPid}::int)) AS first
+      `
+      // `before` = el que el panel pide primero; `after`, el segundo.
+      const [before, after] = first ? [w1, w2] : [w2, w1]
+      const [holdBefore, holdAfter] = first ? [h1, h2] : [h2, h1]
+      await holdAfter.release()
+      startWorker(after.id)
+      const workerPid = await workerLocked
+      await holdBefore.release()
+      await waitBlockedBy(panelPid, workerPid)
+      // Precondición: el panel ya tiene el primero y espera el segundo (si no, no hay cruce).
+      const probe = await caught(
+        adminSql().begin(async (tx) => {
+          await tx`SELECT 1 FROM rival_matchdays WHERE id = ${before.id} FOR UPDATE NOWAIT`
+        }),
+      )
+      expect(pgCode(probe)).toBe('55P03')
+      goWorker()
+      ;[wr, pr] = await Promise.allSettled([worker, panel])
+    } finally {
+      // Si algo falló a mitad de camino, nada queda colgado esperando (ni trabando otros archivos).
+      startWorker(null)
+      goWorker()
+      await h1.release()
+      await h2.release()
+      await Promise.allSettled([worker, panel])
+    }
     const failed = [wr, pr].filter((r) => r.status === 'rejected')
     expect(failed.length).toBe(1)
     expect(pgCode((failed[0] as PromiseRejectedResult).reason)).toBe('40P01')

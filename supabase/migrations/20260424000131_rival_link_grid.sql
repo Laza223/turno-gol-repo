@@ -179,13 +179,15 @@ $$;
 --   'check' (antes de buscar): lockea la fila del día y corta con
 --     `rival_link_limit` en 5, salvo una confirmación (`p_commit`) con turnos
 --     mostrados pendientes: esa se decide en 'gate', ya con el resultado.
---   'gate' (confirmación, después de buscar): en el tope, solo pasa si todo lo
---     que encontró está entre los turnos mostrados.
+--   'gate' (confirmación, después de buscar): en el tope, pasa (true) solo si todo
+--     lo que encontró está entre los turnos mostrados. Si no, devuelve false y GASTA
+--     la confirmación pendiente (sin RAISE: un error desharía el gasto y cada nombre
+--     equivocado saldría gratis, o sea adivinar sin tope).
 --   'miss' (no terminó en vínculo): la confirmación del mismo turno mostrado no
 --     vuelve a contar; cualquier otra búsqueda suma 1 y guarda lo que mostró.
 --   'hit' (terminó en vínculo): no suma y limpia lo mostrado.
 CREATE FUNCTION rival_md_link_count(p_actor uuid, p_phase text, p_commit boolean, p_ids uuid[])
-RETURNS void
+RETURNS boolean
 LANGUAGE plpgsql
 VOLATILE
 SET search_path = public, pg_temp
@@ -203,7 +205,7 @@ BEGIN
     IF a.count >= 5 AND NOT (p_commit AND cardinality(a.found_bookings) > 0) THEN
       RAISE EXCEPTION 'rival_link_limit';
     END IF;
-    RETURN;
+    RETURN true;
   END IF;
 
   -- La fila ya quedó lockeada por 'check' en esta misma transacción.
@@ -212,7 +214,9 @@ BEGIN
             AND p_ids <@ a.found_bookings;
   IF p_phase = 'gate' THEN
     IF a.count >= 5 AND NOT v_same THEN
-      RAISE EXCEPTION 'rival_link_limit';
+      UPDATE rival_link_attempts SET found_bookings = '{}'
+        WHERE player_id = p_actor AND day = v_day;
+      RETURN false;
     END IF;
   ELSIF p_phase = 'miss' THEN
     IF NOT v_same THEN
@@ -224,6 +228,7 @@ BEGIN
     UPDATE rival_link_attempts SET found_bookings = '{}'
       WHERE player_id = p_actor AND day = v_day;
   END IF;
+  RETURN true;
 END;
 $$;
 
@@ -528,9 +533,12 @@ BEGIN
   END LOOP;
   -- ¿Corrió la búsqueda por nombre? (la cadena del Fijo no cuenta intentos)
   v_named := v_by_name AND NOT ('fijo' = ANY (v_sources));
-  -- En el tope, confirmar solo pasa para un turno que ya se mostró.
-  IF v_named AND p_commit THEN
-    PERFORM rival_md_link_count(v_actor, 'gate', true, v_ids);
+  -- En el tope, confirmar solo pasa para un turno que ya se mostró. Lo demás gasta la
+  -- confirmación y sale como "no lo encontramos" (igual si no coincidió nada que si coincidió
+  -- otro turno: no dice cuál de los dos fue).
+  IF v_named AND p_commit AND NOT rival_md_link_count(v_actor, 'gate', true, v_ids) THEN
+    RETURN QUERY SELECT 'not_found'::text, NULL::uuid, NULL::text, NULL::integer, NULL::text, v_by_name;
+    RETURN;
   END IF;
 
   IF p_commit AND v_rows = 1 THEN

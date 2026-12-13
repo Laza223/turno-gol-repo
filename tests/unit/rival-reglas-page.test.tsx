@@ -37,15 +37,35 @@ describe('/rival/reglas', () => {
     }
     expect(screen.getByRole('heading', { level: 1, name: 'Reglas de RIVAL' })).toBeTruthy()
     expect(screen.getByText(`Versión ${RIVAL_CARD_TERMS_VERSION}`)).toBeTruthy()
-    // La regla del invitado, con el texto que decidió el dueño.
-    expect(
-      screen.getByText(
-        /Si anotás a un invitado, confirmás que es mayor de 18 y que sabe que lo anotás\./,
-      ),
-    ).toBeTruthy()
+    // La regla del invitado, con el texto de la revisión legal del 2026-12-12.
+    const reglas = screen.getByRole('region', { name: 'Cómo se juega' })
+    expect(reglas.textContent).toContain(
+      'Podés anotar hasta 3 invitados sin cuenta, solo con su nombre de pila. Antes de anotarlo, avisale. Tiene que ser mayor de 18. Si no quiere figurar, escribinos a privacidad@turnogol.app y lo sacamos.',
+    )
+    expect(reglas.textContent).toContain('si tu grupo comparte la tarjeta con destacados')
+    expect(reglas.textContent).toContain('cualquiera puede pedir que lo saquen de ahí')
+    expect(reglas.textContent).toContain('lo podemos sacar. Te avisamos por qué.')
     const datos = screen.getByRole('region', { name: 'Qué datos guardamos y quién los ve' })
     expect(within(datos).getByText('El nombre de un invitado que anotaste')).toBeTruthy()
-    expect(within(datos).getByText('Se borra 30 días después del partido.')).toBeTruthy()
+    expect(within(datos).getByText(/Se borra 30 días después del partido\./).textContent).toContain(
+      'no la podemos borrar de afuera',
+    )
+    expect(
+      within(datos).getAllByText(
+        'Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol.',
+      ),
+    ).toHaveLength(4)
+    expect(within(datos).getByText('Marcador, goles y Figura')).toBeTruthy()
+    expect(within(datos).getByText('El nombre con que buscamos tu turno')).toBeTruthy()
+    expect(
+      within(datos).getByText('Hasta 12 meses después del último partido del Fijo.'),
+    ).toBeTruthy()
+    expect(datos.textContent).toContain('La tarjeta nunca muestra quién hizo un gol en contra.')
+    const derechos = screen.getByRole('region', { name: 'Tus derechos' })
+    expect(derechos.textContent).toContain('Los datos de RIVAL los cuida TurnoGol.')
+    expect(
+      within(derechos).getByRole('link', { name: 'argentina.gob.ar/aaip' }).getAttribute('href'),
+    ).toBe('https://www.argentina.gob.ar/aaip')
   })
 
   it('no se indexa', () => {
@@ -69,5 +89,9 @@ describe('hoja de apodo', () => {
     expect(RIVAL_RULES_PATH).toBe('/rival/reglas')
     expect(link.getAttribute('href')).toBe('/rival/reglas')
     expect(link.getAttribute('target')).toBe('_blank')
+    // La hoja se monta en un portal (`document.body`), así que se mira el diálogo entero.
+    expect(screen.getByRole('dialog').textContent).toContain(
+      'Al seguir aceptás las reglas de RIVAL. Los del partido ven tu apodo y, si tu grupo comparte la tarjeta, puede salir ahí.',
+    )
   })
 })

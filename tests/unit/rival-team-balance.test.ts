@@ -118,10 +118,12 @@ describe('balanceTeams', () => {
   })
 
   it('con dos arqueros de partido, uno en cada equipo aunque cueste peso', () => {
-    // Juntar a los dos arqueros (peso 1) daría el peso perfecto: igual quedan separados.
-    const players = [p('g1', 1, true), p('g2', 1, true), p('x', 6), p('y', 4), p('z', 4), p('w', 2)]
+    // Sin la regla, lo más parejo es juntarlos (4 + 1 contra 2 + 3). Con la regla, quedan separados
+    // y la diferencia mínima posible es 2 (4 + 2 contra 1 + 3).
+    const players = [p('g1', 4, true), p('g2', 1, true), p('a', 2), p('b', 3)]
     const t = balanceTeams(players)
     expectValid(players, t)
+    expect(cost(players, t)).toBe(200)
   })
 
   it('impares: la fantasma de peso 3 va con el equipo corto', () => {
@@ -141,15 +143,18 @@ describe('balanceTeams', () => {
     expect(a).toEqual(b)
   })
 
-  it('con 18 titulares (búsqueda local) llega al mínimo exacto de la fuerza bruta', () => {
-    const players = squad(18, 18)
-    players[0]!.goalkeeper = true
-    players[17]!.goalkeeper = true
-    const t = balanceTeams(players)
-    expectValid(players, t)
-    const min = Math.min(...allPartitions(players).map((x) => cost(players, x)))
-    expect(cost(players, t)).toBe(min)
-  })
+  it.for([18, 5, 77])(
+    'con 18 titulares (búsqueda local, plantilla %i) llega al mínimo exacto de la fuerza bruta',
+    (seed) => {
+      const players = squad(18, seed)
+      players[0]!.goalkeeper = true
+      players[17]!.goalkeeper = true
+      const t = balanceTeams(players)
+      expectValid(players, t)
+      const min = Math.min(...allPartitions(players).map((x) => cost(players, x)))
+      expect(cost(players, t)).toBe(min)
+    },
+  )
 
   it.for([20, 22, 26])(
     'con %i titulares (búsqueda local) sale válido y con el peso parejo',
@@ -179,6 +184,34 @@ describe('balanceTeams', () => {
   })
 })
 
+describe('balanceTeams con muchos titulares (búsqueda local)', () => {
+  const tight = (n: number) =>
+    squad(n).map((x, i) => ({
+      ...x,
+      position: (['defender', 'forward', 'goalkeeper'] as const)[i % 3]!,
+      weight: i % 2 ? 6 : 1 + (i % 5),
+    }))
+  // 24 ajustados: un reparto al azar casi nunca queda óptimo; solo mejorando se llega.
+  it.for([
+    ['20 al azar', squad(20, 23)],
+    ['22 al azar', squad(22, 25)],
+    ['26 al azar', squad(26, 29)],
+    ['24 ajustados', tight(24)],
+  ] as const)('%s: ningún cambio de a uno mejora el reparto', ([, players]) => {
+    const t = balanceTeams(players)
+    const base = cost(players, t)
+    for (const a of t.white) {
+      for (const b of t.bib) {
+        const swapped = {
+          white: t.white.map((x) => (x === a ? b : x)),
+          bib: t.bib.map((x) => (x === b ? a : x)),
+        }
+        expect(cost(players, swapped)).toBeGreaterThanOrEqual(base)
+      }
+    }
+  })
+})
+
 describe('shuffleTeams ("Mezclar de nuevo")', () => {
   it('otra partición, distinta de la actual y de su espejo, dentro de mínimo + 25', () => {
     const players = squad(10, 11)
@@ -205,9 +238,11 @@ describe('shuffleTeams ("Mezclar de nuevo")', () => {
   it('con impares también cambia (la fantasma no la confunde)', () => {
     const players = squad(7, 9).map((x) => ({ ...x, weight: 3, position: null }))
     const current = balanceTeams(players)
-    const next = shuffleTeams(players, current, 3)
-    expectValid(players, next)
-    expect(sameSplit(next, current)).toBe(false)
+    for (let seed = 1; seed <= 80; seed++) {
+      const next = shuffleTeams(players, current, seed)
+      expectValid(players, next)
+      expect(sameSplit(next, current)).toBe(false)
+    }
   })
 
   it('si no hay ninguna dentro del margen, igual cambia a la siguiente más pareja', () => {
@@ -216,6 +251,23 @@ describe('shuffleTeams ("Mezclar de nuevo")', () => {
     const next = shuffleTeams(players, current, 1)
     expect(sameSplit(next, current)).toBe(false)
     expectValid(players, next)
+  })
+
+  it('hasta 16 fichas recorre todas las mezclas del margen, no solo las mejores locales', () => {
+    const players = squad(10, 11)
+    const current = balanceTeams(players)
+    const min = Math.min(...allPartitions(players).map((t) => cost(players, t)))
+    const allowed = new Set(
+      allPartitions(players)
+        .filter((t) => cost(players, t) <= min + 25 && !sameSplit(t, current))
+        .map((t) => [key(t), [...t.bib].sort().join(',')].sort()[0]),
+    )
+    const seen = new Set<string>()
+    for (let seed = 1; seed <= 3000; seed++) {
+      const t = shuffleTeams(players, current, seed)
+      seen.add([key(t), [...t.bib].sort().join(',')].sort()[0]!)
+    }
+    expect(seen).toEqual(allowed)
   })
 
   it('en la búsqueda local también evita la actual', () => {
@@ -258,6 +310,14 @@ describe('reconcileTeams (cambió la lista mientras editaba)', () => {
       ['a', 'c', 'd', 'e', 'f', 'g'].map((id) => ({ id, goalkeeper: false })),
     )
     expect(t).toEqual({ white: ['a', 'c', 'g'], bib: ['d', 'e', 'f'] })
+  })
+
+  it('empate: el nuevo va sin pechera', () => {
+    const t = reconcileTeams(
+      { white: ['a', 'b'], bib: ['c', 'd'] },
+      ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, goalkeeper: false })),
+    )
+    expect(t).toEqual({ white: ['a', 'b', 'e'], bib: ['c', 'd'] })
   })
 
   it('empate: sin pechera; un arquero con el arco ocupado va al otro', () => {

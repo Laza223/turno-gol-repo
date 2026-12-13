@@ -1,7 +1,11 @@
 import * as Sentry from '@sentry/nextjs'
 import { buildMetadata } from '@/lib/seo/metadata'
 import JsonLd from '@/components/seo/JsonLd'
-import { buildOrganization, buildWebSite } from '@/lib/seo/structured-data'
+import {
+  buildOrganization,
+  buildSoftwareApplication,
+  buildWebSite,
+} from '@/lib/seo/structured-data'
 import SiteNav from '@/components/site/SiteNav'
 import SiteFooter from '@/components/site/SiteFooter'
 import { PlayerBottomNav } from '@/components/site/PlayerBottomNav'
@@ -59,7 +63,7 @@ export default async function HomePage() {
       data-portal-glass
       className="home portal-ambient min-h-dvh text-portal-ink has-[[data-bottom-nav]]:pb-(--portal-tabbar-space) md:has-[[data-bottom-nav]]:pb-0"
     >
-      <JsonLd data={[buildOrganization(), buildWebSite()]} />
+      <JsonLd data={[buildOrganization(), buildWebSite(), buildSoftwareApplication()]} />
       <PortalSessionProvider>
         <PortalMotionProvider>
           <SiteNav variant="overlay" signOutAction={signOutAction} />

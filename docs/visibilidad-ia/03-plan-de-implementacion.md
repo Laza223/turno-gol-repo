@@ -1,5 +1,7 @@
 # 03 — Plan de implementación (backlog)
 
+> **SUPERADO el 2026-12-11.** Las tareas vigentes están en [`docs/seo/04-hoja-de-ruta.md`](../seo/04-hoja-de-ruta.md). Los identificadores VIS-xxx de acá quedan como historial.
+
 **Fecha:** 2026-10-31. **Presupuesto:** $0 (D8). **Ejecuta:** Lázaro, con sesiones de Claude Code.
 
 **Cómo leer cada tarea:**

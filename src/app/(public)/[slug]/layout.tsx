@@ -22,6 +22,9 @@ import { getPublicTenant } from '@/modules/tenants/public.service'
  * `notFound()` el status ya no se puede cambiar. El layout, en cambio, renderiza
  * FUERA de ese boundary: acá el `notFound()` llega a tiempo.
  *
+ * La ficha ya no tiene `loading.tsx` (escondía el contenido a quien lee sin JavaScript), pero
+ * `reservar/` sí: este gate sigue siendo el que garantiza el 404 para todo el árbol.
+ *
  * Solo chequea EXISTENCIA. El 200 de un complejo suspendido (`page.tsx`) es
  * deliberado y sigue viviendo en la page; `getPublicTenant` está memoizado con
  * `cache()`, así que esta consulta no agrega un viaje a la DB.

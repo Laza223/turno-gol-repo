@@ -55,7 +55,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning className={`${inter.variable} ${archivo.variable}`}>
+    <html lang="es-AR" suppressHydrationWarning className={`${inter.variable} ${archivo.variable}`}>
       <body className="font-sans antialiased">
         <ThemeProvider>
           <NextTopLoader color="#059669" showSpinner={false} />

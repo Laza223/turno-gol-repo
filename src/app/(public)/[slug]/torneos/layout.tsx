@@ -15,9 +15,9 @@ import { TOURNAMENTS_FLAG } from '@/modules/tournaments/tournament.flags'
  * no está habilitado, la sección no existe y corresponde 404.
  *
  * Va en el layout y no en la page por el mismo motivo que el gate de existencia
- * del complejo: el `loading.tsx` de `[slug]` abre un `<Suspense>` y el 200 ya
- * salió en los headers para cuando la page llama `notFound()`. El layout
- * renderiza fuera de ese boundary. Ver `src/app/(public)/[slug]/layout.tsx`.
+ * del complejo: un `loading.tsx` por encima de la page abre un `<Suspense>` y el
+ * 200 ya salió en los headers para cuando la page llama `notFound()`. El layout
+ * renderiza fuera de su boundary. Ver `src/app/(public)/[slug]/layout.tsx`.
  *
  * Flag PRENDIDO y cero torneos publicados NO es 404: ahí el complejo sí tiene
  * el módulo y todavía no publicó nada, que es lo que el cartel dice.

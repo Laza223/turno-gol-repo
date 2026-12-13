@@ -30,6 +30,8 @@ const meta = {
   component: HeroSearch,
   parameters: {
     layout: 'fullscreen',
+    // La barra de progreso que abre `router.push` (nprogress) usa `role="bar"`, que axe no reconoce.
+    a11y: { context: { exclude: ['#nprogress'] } },
     nextjs: { appDirectory: true, navigation: { pathname: '/' } },
     fetchMock: [SIN_ZONA_POR_IP],
   },
@@ -205,7 +207,7 @@ export const HojaCancha: Story = {
     await userEvent.click(within(hoja).getByRole('checkbox', { name: 'Fútbol 5' }))
     await expect(within(hoja).getByRole('checkbox', { name: 'Cualquier tamaño' })).not.toBeChecked()
     await userEvent.click(within(hoja).getByRole('button', { name: 'Buscar canchas' }))
-    await expect(getRouter().push).toHaveBeenCalledWith('/explorar?formats=5%2C7')
+    await expect(getRouter().push).toHaveBeenCalledWith('/explorar?formats=5%2C7', undefined)
   },
 }
 
@@ -228,6 +230,6 @@ export const Buscar: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Ver horarios libres' }))
-    await expect(getRouter().push).toHaveBeenCalledWith('/explorar')
+    await expect(getRouter().push).toHaveBeenCalledWith('/explorar', undefined)
   },
 }

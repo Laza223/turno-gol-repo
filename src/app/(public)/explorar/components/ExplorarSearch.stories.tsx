@@ -18,6 +18,8 @@ const meta = {
   component: ExplorarSearch,
   parameters: {
     layout: 'fullscreen',
+    // La barra de progreso que abre `router.push` (nprogress) usa `role="bar"`, que axe no reconoce.
+    a11y: { context: { exclude: ['#nprogress'] } },
     nextjs: {
       appDirectory: true,
       navigation: {
@@ -86,6 +88,7 @@ export const HojaDeCancha: Story = {
     await waitFor(() =>
       expect(getRouter().push).toHaveBeenCalledWith(
         '/explorar?city=La+Plata&province=Buenos+Aires&formats=11',
+        undefined,
       ),
     )
   },
@@ -101,7 +104,7 @@ export const BuscarPorNombre: Story = {
     await expect(await sheet.findByText('No encontramos esa zona.')).toBeInTheDocument()
     await userEvent.click(sheet.getByRole('button', { name: /Buscar complejos que se llamen/ }))
     await waitFor(() =>
-      expect(getRouter().push).toHaveBeenCalledWith('/explorar?formats=5&q=F%C3%A9nix'),
+      expect(getRouter().push).toHaveBeenCalledWith('/explorar?formats=5&q=F%C3%A9nix', undefined),
     )
   },
 }
@@ -115,6 +118,7 @@ export const ElegirLocalidad: Story = {
     await waitFor(() =>
       expect(getRouter().push).toHaveBeenCalledWith(
         '/explorar?city=C%C3%B3rdoba&province=C%C3%B3rdoba&formats=5',
+        undefined,
       ),
     )
   },

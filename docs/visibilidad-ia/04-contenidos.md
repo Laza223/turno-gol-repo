@@ -1,5 +1,7 @@
 # 04 — Briefs de contenido y calendario de 90 días
 
+> **SUPERADO el 2026-12-11.** El calendario vigente es [`docs/seo/03-calendario-de-contenido.md`](../seo/03-calendario-de-contenido.md). Los briefs B-01 a B-12 de acá sirven de borrador, corrigiendo precio, prueba y avisos según `docs/seo/00` §2.
+
 **Fecha:** 2026-10-31.
 
 **Base:**

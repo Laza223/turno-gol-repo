@@ -64,6 +64,23 @@ describe('GET /sitemap.xml (Next.js sitemap.ts)', () => {
     expect(urls.some((u) => u.endsWith('/terminos'))).toBe(true)
   })
 
+  it('no fecha las páginas fijas con "hoy": lastmod solo cuando es real', async () => {
+    const entries = await sitemap()
+    for (const path of ['/para-complejos', '/precios', '/privacidad', '/terminos']) {
+      const entry = entries.find((e) => e.url.endsWith(path))
+      expect(entry, `falta ${path}`).toBeDefined()
+      expect(entry!.lastModified, `${path} no puede llevar una fecha inventada`).toBeUndefined()
+    }
+    // La home y el buscador cambian cuando cambia un complejo: llevan la fecha del último.
+    const tenantDates = entries
+      .filter((e) => e.url.includes(`/${TAG}-`))
+      .map((e) => (e.lastModified as Date).getTime())
+    const explorar = entries.find((e) => e.url.endsWith('/explorar'))
+    expect((explorar!.lastModified as Date).getTime()).toBeGreaterThanOrEqual(
+      Math.max(...tenantDates),
+    )
+  })
+
   it('emits absolute URLs', async () => {
     const entries = await sitemap()
     for (const e of entries) {

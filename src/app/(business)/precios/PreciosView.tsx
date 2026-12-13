@@ -6,8 +6,14 @@ import { cn } from '@/lib/utils'
 import Reveal from '@/components/site/Reveal'
 import CalculadoraClavo from './CalculadoraClavo'
 import PlanSelector from './PlanSelector'
-import { monthlyListAmount, type PricingParams } from '@/modules/billing/pricing'
+import {
+  courtCountListPricesCents,
+  monthlyListAmount,
+  type PricingParams,
+} from '@/modules/billing/pricing'
 import { contactWhatsappUrl } from '@/lib/contact'
+import JsonLd from '@/components/seo/JsonLd'
+import { buildSoftwareApplication } from '@/lib/seo/structured-data'
 import './precios.css'
 
 const HERO_CHIPS = [
@@ -20,8 +26,8 @@ const HERO_CHIPS = [
 const INCLUDED = [
   'Reservas online 24/7 con tu link propio, sin que el jugador baje ninguna app',
   'Grilla en vivo desde el celular',
-  'Aviso al instante con cada reserva (de madrugada espera a las 8)',
-  'Caja completa: turnos, cantina con stock, gastos y cierre diario',
+  'Te llega un mail con cada reserva online',
+  'Caja de la noche con turnos, cantina con stock y gastos, separada por forma de pago',
   'Abonados y fijos que se repiten solos, con control de pagos',
   'Ficha de cada jugador: historial, stats y ausencias',
   'Estadísticas de ocupación y facturación',
@@ -36,7 +42,7 @@ const STEPS = [
   {
     n: '01',
     t: 'Probalo 30 días gratis',
-    d: 'No te pedimos ningún dato de pago. Cargás canchas y horarios en menos de 10 minutos, y si te trabás te lo dejamos andando nosotros.',
+    d: 'Sin tarjeta. Cargás canchas, horarios y precios desde el celular, y si te trabás, mandanos una foto de tu cuaderno y te lo dejamos andando.',
   },
   {
     n: '02',
@@ -98,9 +104,16 @@ const faqJsonLd = {
 export function PreciosView({ pricing }: { pricing: PricingParams | null }) {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      <JsonLd
+        data={[
+          faqJsonLd,
+          // El rango solo si lo que muestra la página es la lista por cantidad de canchas.
+          buildSoftwareApplication(
+            pricing?.byCourtCount && !pricing.quotedCourtCount
+              ? courtCountListPricesCents()
+              : undefined,
+          ),
+        ]}
       />
       <Hero />
       <Planes pricing={pricing} />
@@ -274,7 +287,7 @@ function FinalCta() {
           <div>
             <h2 className="bz-h2">Probalo 30 días gratis</h2>
             <p className="bz-lead2">
-              En menos de 10 minutos tenés la grilla andando y el link de reservas listo para mandar
+              Cargás tus canchas y tenés la grilla andando y el link de reservas listo para mandar
               por WhatsApp. Si no te sirve, lo dejás y no pasó nada.
             </p>
             <p className="bz-fine">

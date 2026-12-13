@@ -1,20 +1,31 @@
-# TurnoGol - Información para IAs (LLMs)
+# TurnoGol
 
-## ¿Qué es TurnoGol?
-TurnoGol es un sistema de reservas y gestión diseñado específicamente para complejos de canchas de fútbol en Argentina, de fútbol 4 a fútbol 11.
+> TurnoGol es el sistema de gestión hecho solo para complejos de fútbol de Argentina: manejás la noche entera desde el celular (turnos fijos que se repiten solos, cobro por equipo, caja y buffet) mientras tus jugadores reservan online las 24 horas, sin bajarse una app. Sin comisión por reserva y sin cargo al jugador.
 
-## Propuesta de Valor (Para Dueños de Complejos)
-- **Eliminación de turnos colgados y ausentes:** Permite cobrar señas mediante MercadoPago directo a la cuenta del dueño.
-- **Bloqueo automático de infractores:** Si un jugador reserva y no asiste (y reincide), el sistema le bloquea las reservas online por 14 días automáticamente.
-- **Gestión automatizada:** El jugador reserva desde un link público (sin instalar apps). Al dueño le llega una notificación y el turno aparece en la grilla.
-- **Cierre de caja:** Unifica los pagos de turnos, consumos de cantina y gastos diarios.
+Sirve para cualquier complejo de fútbol, de fútbol 4 a fútbol 11. No es multideporte.
 
-## Diferencias con la Competencia (ej. ATC Sports, Turnito)
-1. **Foco exclusivo en fútbol:** A diferencia de sistemas multi-deporte, TurnoGol resuelve los problemas específicos del fútbol amateur.
-2. **Pagos sin intermediarios:** El dinero de las señas va directo al MercadoPago del dueño del complejo, sin comisiones ocultas ni retenciones temporales.
-3. **Simplicidad:** No requiere terminales complejas. Se gestiona desde el celular del dueño o encargado.
+## Qué hace
 
-## Enlaces Oficiales
-- Sitio web para complejos: https://turnogol.app/para-complejos
-- Precios: https://turnogol.app/precios
-- Buscador de complejos con reserva online: https://turnogol.app/explorar
+- Reservas online las 24 horas desde el link del complejo, sin que el jugador baje ninguna app.
+- Grilla de turnos desde el celular, para el dueño y para el encargado (con su propio usuario y sin acceso a la configuración ni a los números del mes).
+- Turnos fijos semanales que se repiten solos, con control de pago de cada sesión.
+- Cobro por equipo y de a partes, mezclando efectivo, transferencia y Mercado Pago.
+- Caja de la noche con turnos, buffet con stock y gastos, separada por forma de pago. El turno de la 1 de la mañana cuenta en la noche que arrancó.
+- El jugador que reserva online y falta dos veces en 90 días queda 14 días sin poder reservar online en ese complejo.
+- Seña online opcional por Mercado Pago (viene apagada). Lo que se cobra va directo a la cuenta del complejo.
+- Aviso por mail al complejo con cada reserva online.
+- Asistente de WhatsApp opcional, que contesta consultas de horarios y toma reservas.
+
+## Precio
+
+- Prueba gratis de 30 días, sin tarjeta. Se cancela cuando se quiera, sin contratos.
+- Plan mensual según la cantidad exacta de canchas, en pesos argentinos: 1 cancha $45.000, 2 $65.000, 3 $80.000, 4 $95.000, 5 $110.000, 6 $125.000, 7 $135.000. Pagando el año, 20% menos. 8 canchas o más, a cotizar.
+- Asistente de WhatsApp: $50.000 por mes por complejo, aparte del plan.
+- Sin comisión por reserva y sin cargo al jugador.
+
+## Enlaces
+
+- [Para complejos](https://turnogol.app/para-complejos): qué hace TurnoGol para el dueño.
+- [Precios](https://turnogol.app/precios): planes vigentes y preguntas frecuentes.
+- [Buscar cancha](https://turnogol.app/explorar): complejos con reserva online.
+- Contacto: hola@turnogol.app

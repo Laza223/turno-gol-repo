@@ -18,6 +18,12 @@ const COURT_COUNT_PRICES = [
 
 export const MAX_CATALOG_COURTS = COURT_COUNT_PRICES.length
 
+/** Lista pública del plan por cantidad (1 a 7 canchas), centavos ARS por mes. La lee la web. */
+export function courtCountListPricesCents(): number[] {
+  // Copia: quien la recibe no puede tocar la lista con la que se cobra.
+  return [...COURT_COUNT_PRICES]
+}
+
 export class CourtCountQuoteRequiredError extends Error {
   readonly code = 'COURT_COUNT_QUOTE_REQUIRED'
   constructor() {

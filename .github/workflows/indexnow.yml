@@ -1,0 +1,42 @@
+# Avisa a Bing (IndexNow) qué páginas cambiaron, apenas Vercel termina un deploy de
+# producción, y una vez por semana manda el sitemap entero. Bing alimenta a Copilot y a la búsqueda de varios asistentes de IA:
+# sin este aviso, una página nueva tarda semanas en ser leída.
+#
+# Plan SEO: docs/seo/04-hoja-de-ruta.md, tarea 1.7. Script: scripts/seo/indexnow.mjs
+# (sin dependencias, por eso no hay `pnpm install`). Si un aviso falla no rompe nada:
+# el próximo deploy vuelve a avisar todo el sitemap.
+name: IndexNow
+
+on:
+  # Vercel publica el estado de cada deploy en GitHub.
+  deployment_status:
+  # Lunes 09:00 ART: el sitemap entero, para lo que no lleva fecha (páginas fijas).
+  schedule:
+    - cron: '0 12 * * 1'
+  # Escotilla manual: volver a avisar todo sin hacer un deploy.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  indexnow:
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/seo
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # Tras un deploy, solo lo que el sitemap fecha en las últimas 48 h.
+      - run: node scripts/seo/indexnow.mjs ${{ github.event_name == 'deployment_status' && '--recent=48' || '' }}

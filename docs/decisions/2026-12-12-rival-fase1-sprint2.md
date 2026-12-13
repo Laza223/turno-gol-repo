@@ -154,6 +154,19 @@ Acordados con la sesión que orquesta al programar la entrega 1.
 5. **Tope de intentos.** Cuentan `find_grid` y `link_grid`, en la misma tabla. `rival_link_attempts.found_bookings` guarda los turnos que mostró la última búsqueda contada: confirmar uno de esos (el vínculo al crear desde Armar o "Es este, vincular") no vuelve a contar, aunque el conteo ya esté en 5; cualquier otro nombre o turno sí, y en 5 corta. En el tope, una confirmación que no da con esos turnos responde "no lo encontramos" y gasta la confirmación pendiente, sin error: con un error la transacción se deshacía, el intento no quedaba anotado y se podían probar nombres sin límite (revisión adversarial del código, 2026-12-12).
 6. **Armar vincula solo lo que la persona vio en la tarjeta** y busca recién al elegir la hora (o el Fijo): cambiar complejo o día no gasta búsquedas. Sin la tarjeta (todavía buscando, o primera vez sin apodo) se arma sin turno y se vincula desde La cancha.
 
+## Ajustes al programar (entrega 2, 2026-12-13)
+
+Migración 133, sin tablas nuevas. Lo que la decisión no decía y se resolvió al programar:
+
+1. **Cuándo se abre el cuestionario:** después de un "Voy" que anota de verdad (`rival_md_join` con `joined = true`), también el que sale de la vuelta del login y de la hoja de apodo, si la cuenta nunca respondió ni salteó (`rival_card_profile_pending()`, función nueva). No se abre al armar un partido ni al reclamar un lugar de invitado: quien arma y juega lo ve en su primer "Voy" a otro partido.
+2. **Cerrar la hoja es "Saltar"** (como el blueprint). "Saltar" guarda arquero si se anotó de arquero, si no mediocampista, y `primera_c`. Si después llega un cuestionario completo (otra pestaña), le gana a "Saltar"; un cuestionario completo no se pisa con nada en este sprint.
+3. **Guardar equipos con el turno cancelado por el complejo** da `rival_booking_lost`, como anotarse. Con menos de 4 titulares, error nuevo `rival_teams_too_few`.
+4. **"Cambió la lista" (2I):** la base devuelve `stale` y no escribe. El servidor acomoda los equipos del editor a los titulares de ahora (los que se fueron salen, cada nuevo entra al equipo más corto, con la misma excepción del arquero que el trigger) y el editor los muestra con el aviso; se guarda recién con otro toque. El aviso dice "entró" y no "subió del banco": no se distingue si entró por el banco, por "Voy" o como invitado.
+5. **El editor arranca de los equipos guardados** si todos los titulares tienen uno; si no, pide los más parejos. "⇅ Pecheras" no cambia el sello ("Equipos parejos" o "Editado a mano"). Con impares, tocar el lugar libre del equipo corto cruza al marcado.
+6. **"Mezclar de nuevo":** la semilla la pone el servidor. Si ninguna otra mezcla queda dentro de mínimo + 25, va a la siguiente más pareja. Con más de 16 fichas, búsqueda local con 400 reinicios (mismo resultado con la misma semilla).
+7. **La cancha con equipos:** sin pechera arriba y con pechera abajo; sin sesión no se ven equipos (como el plantel). En Lista, el equipo va en cada fila.
+8. **`rival_md_can_manage(matchday, actor)`:** la regla "creador o admin activo del Fijo" en un helper sin EXECUTE para nadie; las funciones de la 130 y la 131 no se tocaron.
+
 ## Pendientes antes de cargar la lista
 
 - Revisión legal del texto de reglas: suma que el apodo de goleadores y Figura, y el nombre de un invitado, pueden salir en la tarjeta que comparte el grupo; y que el nombre con el que el complejo anotó el turno se usa para encontrarlo.

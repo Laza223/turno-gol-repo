@@ -10,13 +10,23 @@
  *
  * Cada rechazo lleva su control: la misma operación hecha por quien SÍ puede.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/shared/jobs/boss', () => ({ getBoss: async () => ({ send: vi.fn() }) }))
+vi.mock('@/lib/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }))
 import { sql as drizzleSql, type SQL } from 'drizzle-orm'
 import { closeSql, getDb, getSql, getWorkerSql, withPlayerContext } from '@/shared/db/client'
 import { rivalErrorCode } from '@/shared/db/pg-errors'
 import { adminSql } from '../helpers/admin-db'
 import { cleanupAll, createTestPlayer, createTestTenant } from '../helpers/tenant'
 import { insertBooking, insertCourt } from '../helpers/factories'
+import {
+  draftTeams,
+  getMatchdayTeams,
+  joinMatchday,
+  saveTeams,
+  skipPlayerProfile,
+} from '@/modules/rival/matchday.service'
 
 const APP_TEST_PASSWORD = 'turnogol_app_rival_teams'
 const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54322/postgres'
@@ -508,6 +518,36 @@ describe('3. rival_md_save_teams', () => {
   })
 })
 
+describe('3b. candado de baja de cuenta', () => {
+  it('guardar equipos espera a una baja de cuenta en curso (candado exclusivo de lockPlayerRemoval)', async () => {
+    const m = await matchWith(3)
+    const all = ids(m.starters)
+    let release!: () => void
+    const gate = new Promise<void>((res) => (release = res))
+    let held!: () => void
+    const heldP = new Promise<void>((res) => (held = res))
+    const removal = adminSql().begin(async (tx) => {
+      await tx`SELECT pg_advisory_xact_lock(hashtextextended(${'player-removal:' + m.creator}, 0))`
+      held()
+      await gate
+    })
+    await heldP
+    const saveP = save(m.creator, m.code, all.slice(0, 2), all.slice(2))
+    let waiting = false
+    for (let i = 0; i < 200 && !waiting; i++) {
+      const [r] = await adminSql()<Array<{ n: number }>>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE usename = 'turnogol_app' AND wait_event_type = 'Lock' AND wait_event = 'advisory'`
+      waiting = (r?.n ?? 0) > 0
+      if (!waiting) await new Promise((res) => setTimeout(res, 25))
+    }
+    release()
+    await removal
+    expect((await saveP)[0]!.outcome).toBe('saved')
+    expect(waiting).toBe(true)
+  })
+})
+
 // ─── 4. Quien entra con equipos guardados ────────────────────────────────
 
 describe('4. trigger: el que entra hereda el hueco', () => {
@@ -645,5 +685,65 @@ describe('6. baja de cuenta y permisos', () => {
         AND r.rolname IN ('authenticated', 'anon', 'public')
         AND has_function_privilege(r.oid, p.oid, 'EXECUTE')`
     expect(rows).toEqual([])
+  })
+})
+
+// ─── 7. El servicio (lo que llama la action) ─────────────────────────────
+
+describe('7. servicio: cuestionario tras el primer "Voy" y equipos sin números', () => {
+  it('askProfile: el primer "Voy" de una cuenta sin perfil lo pide; después de "Saltar", no', async () => {
+    const creator = await player()
+    const m1 = await create(creator)
+    const m2 = await create(creator)
+    const p = await player()
+    expect((await joinMatchday(p, m1.code, 'field')).askProfile).toBe(true)
+    // Repetir el "Voy" en el mismo partido no lo vuelve a pedir.
+    expect((await joinMatchday(p, m1.code, 'field')).askProfile).toBe(false)
+    await skipPlayerProfile(p, 'field')
+    expect((await joinMatchday(p, m2.code, 'field')).askProfile).toBe(false)
+  })
+
+  it('draftTeams: equipos parejos con solo ids y el plantel; nunca pesos ni puestos', async () => {
+    const m = await matchWith(5)
+    await setProfile(m.others[0]!, 'defender', 3, 3, 3)
+    await setProfile(m.others[1]!, 'defender', 3, 3, 3)
+    const d = await draftTeams(m.creator, m.code, 'balance', null, 1)
+    expect(Object.keys(d).sort()).toEqual(['bib', 'starters', 'white'])
+    expect(d.white.length + d.bib.length).toBe(6)
+    const json = JSON.stringify(d)
+    expect(json).not.toMatch(/weight|position|division|b_metro|defender/)
+    // Los dos de peso 4 y defensores quedan separados.
+    const es = await entries(m.id)
+    const strong = es.filter((e) => e.player_id === m.others[0] || e.player_id === m.others[1])
+    expect(d.white.includes(strong[0]!.id)).not.toBe(d.white.includes(strong[1]!.id))
+    // Quien no gestiona no pide equipos.
+    await expect(draftTeams(m.others[2]!, m.code, 'balance', null, 1)).rejects.toMatchObject({
+      code: 'rival_forbidden_transition',
+    })
+  })
+
+  it('saveTeams: si cambió la lista devuelve los equipos acomodados y no guarda; después guarda', async () => {
+    const m = await matchWith(5)
+    const d = await draftTeams(m.creator, m.code, 'balance', null, 1)
+    const leaving = m.others[4]!
+    await q(leaving, drizzleSql`SELECT * FROM rival_md_leave(${m.code})`)
+    const nuevo = await join(await player(), m.code)
+    const res = await saveTeams(m.creator, m.code, { white: d.white, bib: d.bib }, false)
+    expect(res.outcome).toBe('stale')
+    if (res.outcome !== 'stale') return
+    const all = [...res.draft.white, ...res.draft.bib]
+    expect(all).toContain(nuevo.entry_id)
+    expect(all).toHaveLength(6)
+    expect(await getMatchdayTeams(m.creator, m.code)).toBeNull()
+    const ok = await saveTeams(
+      m.creator,
+      m.code,
+      { white: res.draft.white, bib: res.draft.bib },
+      true,
+    )
+    expect(ok).toEqual({ outcome: 'saved' })
+    const t = await getMatchdayTeams(m.others[0]!, m.code)
+    expect(t?.manual).toBe(true)
+    expect(Object.keys(t!.byEntry)).toHaveLength(6)
   })
 })

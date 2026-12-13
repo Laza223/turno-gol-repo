@@ -19,7 +19,13 @@ export function StadiumSheet({
   description,
   children,
   onOpenAutoFocus,
+  closeLabel,
+  titleHidden = false,
 }: {
+  /** Texto visible del cierre (p. ej. "Saltar"); sin él, solo la X con "Cerrar" para lectores. */
+  closeLabel?: string
+  /** El título queda para lectores de pantalla y no se ve (la pregunta del paso hace de título). */
+  titleHidden?: boolean
   /** Para mandar el foco inicial a otro lado (p. ej. "Volver" en una confirmación destructiva). */
   onOpenAutoFocus?: (event: Event) => void
   open: boolean
@@ -55,12 +61,19 @@ export function StadiumSheet({
           }
         }}
       >
-        <DialogPrimitive.Close className="rs-sheet-close">
-          <XIcon className="size-5" aria-hidden="true" />
-          <span className="sr-only">Cerrar</span>
-        </DialogPrimitive.Close>
+        {closeLabel ? (
+          <DialogPrimitive.Close className="rs-sheet-close rs-sheet-close--text">
+            {closeLabel}
+            <XIcon className="size-4" aria-hidden="true" />
+          </DialogPrimitive.Close>
+        ) : (
+          <DialogPrimitive.Close className="rs-sheet-close">
+            <XIcon className="size-5" aria-hidden="true" />
+            <span className="sr-only">Cerrar</span>
+          </DialogPrimitive.Close>
+        )}
         <SheetTitle asChild>
-          <h2>{title}</h2>
+          <h2 className={titleHidden ? 'sr-only' : undefined}>{title}</h2>
         </SheetTitle>
         {description ? <p>{description}</p> : null}
         {children}

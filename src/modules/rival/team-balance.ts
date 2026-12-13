@@ -13,7 +13,7 @@
 // Búsqueda exhaustiva hasta 16 fichas (fantasma incluida); de ahí a 26, búsqueda local con
 // reinicios a partir de una semilla (mismo resultado para la misma semilla).
 
-export type TeamSide = 'white' | 'bib'
+type TeamSide = 'white' | 'bib'
 
 /** Lo que el motor sabe de cada titular. Nunca sale del servidor. */
 export type BalancePlayer = {

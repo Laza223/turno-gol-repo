@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { assignPitch, defaultPitchView, pitchSlots } from '@/modules/rival/matchday-pitch'
+import {
+  assignPitch,
+  assignTeamHalf,
+  defaultPitchView,
+  pitchSlots,
+  teamCapacity,
+} from '@/modules/rival/matchday-pitch'
 
 describe('vista por defecto', () => {
   it('F4 a F7 en la cancha; F8 a F11 en la lista', () => {
@@ -44,5 +50,30 @@ describe('assignPitch', () => {
     const ten = Array.from({ length: 10 }, (_, i) => p('field', `J${i}`))
     const out = assignPitch(ten, 10)
     expect(out.every((o) => o.entry !== null)).toBe(true)
+  })
+})
+
+describe('cancha con equipos', () => {
+  const f = (id: string) => ({ id, role: 'field' as const })
+  const g = (id: string) => ({ id, role: 'goalkeeper' as const })
+  it('sin pechera arriba y con pechera abajo, cada uno con su arco', () => {
+    const white = assignTeamHalf('white', [f('a'), g('k'), f('b')], 5)
+    const bib = assignTeamHalf('bib', [f('c'), f('d')], 5)
+    expect(white[0]!.entry?.id).toBe('k')
+    expect(white.every((s) => s.slot.y < 50)).toBe(true)
+    expect(bib.every((s) => s.slot.y > 50)).toBe(true)
+    // Sin arquero, los jugadores ocupan el campo primero y el arco queda libre.
+    expect(bib[0]!.slot.kind).toBe('goalkeeper')
+    expect(bib[0]!.entry).toBeNull()
+    expect(bib.filter((s) => s.entry).map((s) => s.entry!.id)).toEqual(['c', 'd'])
+    expect(bib.filter((s) => s.entry === null)).toHaveLength(3)
+  })
+  it('si un equipo tiene más que su mitad, igual entran todos', () => {
+    expect(
+      assignTeamHalf('white', [f('a'), f('b'), f('c'), f('d')], 2).filter((s) => s.entry),
+    ).toHaveLength(4)
+  })
+  it('la mitad del cupo: sin pechera se lleva el impar', () => {
+    expect([teamCapacity(11, 'white'), teamCapacity(11, 'bib')]).toEqual([6, 5])
   })
 })

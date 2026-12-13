@@ -224,7 +224,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
 }
 
 /** Puestos del cuestionario (CHECK `rival_player_cards_profile_check`, migr. 133). */
-export const PROFILE_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'] as const
+const PROFILE_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'] as const
 export type ProfilePosition = (typeof PROFILE_POSITIONS)[number]
 
 const answer = z.number().int().min(1).max(3)

@@ -879,4 +879,209 @@
     line-height: 1.4;
     text-align: center;
   }
+  /* ── Cuestionario y Armar equipos (Sprint 2, maquetas 2A a 2I) */
+  /* Equipos: anillo blanco (sin pechera) o celeste (con pechera). Solo en pantalla: los emojis
+     ⚪ 🎽 quedan para el mensaje de WhatsApp. */
+  .rival-stadium {
+    --rs-team-white: #f3f5f4;
+    --rs-team-bib: #38bdf8;
+  }
+  .rs-sheet-close--text {
+    width: auto;
+    gap: 4px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .rs-sheet:has(.rs-sheet-close--text) h2,
+  .rs-sheet:has(.rs-sheet-close--text) h2 + p {
+    padding-right: 96px;
+  }
+  .rs-progress {
+    display: flex;
+    gap: 6px;
+    margin-top: 14px;
+    padding-right: 96px;
+  }
+  .rs-sheet:has(.rs-sheet-close--text) h2.sr-only + .rs-progress {
+    margin-top: 16px;
+  }
+  .rs-progress li {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--rs-line-strong);
+  }
+  .rs-progress li[data-on='true'] {
+    background: var(--rs-pitch);
+  }
+  .rs-question {
+    margin-top: 18px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .rs-question:focus {
+    outline: none;
+  }
+  .rs-question + .rs-stack {
+    margin-top: 12px;
+  }
+  .rs-profile-done {
+    margin-top: 6px;
+    color: var(--rs-secondary);
+    font-size: 15px;
+  }
+  .rs-chip--white {
+    border: 2.5px solid var(--rs-team-white);
+  }
+  .rs-chip--bib {
+    border: 2.5px solid var(--rs-team-bib);
+  }
+  .rs-chip--white.rs-chip--guest,
+  .rs-chip--bib.rs-chip--guest {
+    border-style: dashed;
+  }
+  .rs-ring {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: -1px;
+  }
+  .rs-ring--white {
+    border: 2.5px solid var(--rs-team-white);
+  }
+  .rs-ring--bib {
+    border: 2.5px solid var(--rs-team-bib);
+  }
+  .rs-pitch--teams {
+    height: 470px;
+  }
+  .rs-pitch--teams.rs-pitch--dense {
+    height: 540px;
+  }
+  .rs-team-label {
+    position: absolute;
+    left: 22px;
+    top: 18px;
+    z-index: 1;
+    color: var(--rs-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .rs-team-label--bottom {
+    top: auto;
+    bottom: 16px;
+  }
+  .rs-mypill {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 10px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  /* El editor a pantalla entera. */
+  .rs-editor {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overflow-y: auto;
+    padding: 0 16px 140px;
+  }
+  .rs-editor-head {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: 56px;
+    margin: 0 -16px 12px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--rs-line);
+  }
+  .rs-editor-title {
+    font: 700 22px/1 var(--rs-display);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .rs-editor-body {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .rs-editor .rs-count {
+    margin-top: 0;
+  }
+  .rs-teams-badge {
+    color: var(--rs-pitch);
+    font-size: 14px;
+  }
+  .rs-teams-badge--manual {
+    color: var(--rs-amber-text);
+  }
+  .rs-guide {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+  .rs-pick {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+  }
+  .rs-pick--on .rs-chip {
+    border-color: var(--rs-pitch);
+    box-shadow: 0 0 0 3px rgba(34, 229, 104, 0.35);
+    transform: scale(1.05);
+  }
+  .rs-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .rs-team-lists {
+    display: grid;
+    gap: 10px;
+  }
+  .rs-team-lists h2 {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .rs-team-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    text-align: left;
+  }
+  .rs-team-row.rs-pick--on {
+    background: #0f1d15;
+    box-shadow: inset 0 0 0 1.5px var(--rs-pitch);
+  }
+  .rs-team-row span {
+    color: var(--rs-secondary);
+    font-size: 12px;
+  }
+  .rs-editor-note {
+    bottom: 77px;
+  }
+  .rs-editor-dock {
+    bottom: 0;
+  }
 }

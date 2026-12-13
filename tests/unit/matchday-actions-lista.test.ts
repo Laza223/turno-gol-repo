@@ -12,6 +12,13 @@ const h = vi.hoisted(() => ({
   unlink: vi.fn(),
 }))
 vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: vi.fn(async () => true) }))
+// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+vi.mock('@/modules/players/terms-gate', () => ({
+  needsTermsAcceptance: vi.fn(async () => false),
+  requireAcceptedTerms: vi.fn(),
+  termsGateHref: vi.fn(),
+  pathWithQuery: vi.fn(),
+}))
 vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: h.user }))
 vi.mock('@/shared/rate-limit', () => ({ enforce: vi.fn(async () => ({ ok: true })) }))
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))

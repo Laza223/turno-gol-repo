@@ -20,7 +20,7 @@ import type { CreateSellerInput } from './seller.schema'
  * Vendedores de TurnoGol (docs/decisions/2026-11-30-vendedores.md, decisión 1).
  *
  * `sellers` y `tenant_sellers` son del sistema: el rol web no tiene ningún permiso
- * sobre ellas (migr. 131). Todo va por el pool worker, y lo que es de UN vendedor
+ * sobre ellas (migr. 132). Todo va por el pool worker, y lo que es de UN vendedor
  * lleva su `seller_id` explícito en el WHERE: es la única barrera.
  */
 
@@ -61,7 +61,7 @@ export async function getSellerById(id: string): Promise<SellerRow | null> {
  *
  * Con el flag apagado no hay vendedores (el alta lo exige) y no se consulta la
  * tabla: así la invitación de Equipo y la entrega no dependen de que la migración
- * 131 haya corrido antes que la web nueva. La cuenta de Auth de un vendedor
+ * 132 haya corrido antes que la web nueva. La cuenta de Auth de un vendedor
  * igual queda protegida por sus claims (`isSellerAccount`).
  */
 export async function isSellerEmail(email: string): Promise<boolean> {

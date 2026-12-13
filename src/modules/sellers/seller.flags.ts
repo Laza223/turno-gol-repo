@@ -1,6 +1,6 @@
 import { isFeatureEnabled } from '@/shared/feature-flags'
 
-/** Clave del flag en `feature_flags`; la fila global nace en `false` (migr. 131). */
+/** Clave del flag en `feature_flags`; la fila global nace en `false` (migr. 132). */
 const SELLERS_FLAG = 'sellers'
 
 /**

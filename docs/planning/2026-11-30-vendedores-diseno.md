@@ -8,7 +8,7 @@
 
 Partes 1 y 2 hechas, detrás del flag `sellers` (apagado). Se adaptó el diseño a lo que ya estaba en `main` (modo venta del super admin, migr. 127 y 128):
 
-- **Migración 131**: `sellers` (con `auth_user_id` y `staff_user_id` sintético) y `tenant_sellers` (`tenant_id`, `seller_id`, `created_at`, `handed_off_at`). Las columnas de comisión (`commission_bps`, `commission_max_months`) y `access_until` **no** entraron: se suman con su parte. `tenant_handoffs` suma `seller_id`. `seller_status` es `active` / `inactive`; `terminated` llega con las comisiones.
+- **Migración 132**: `sellers` (con `auth_user_id` y `staff_user_id` sintético) y `tenant_sellers` (`tenant_id`, `seller_id`, `created_at`, `handed_off_at`). Las columnas de comisión (`commission_bps`, `commission_max_months`) y `access_until` **no** entraron: se suman con su parte. `tenant_handoffs` suma `seller_id`. `seller_status` es `active` / `inactive`; `terminated` llega con las comisiones.
 - **El borrador es el mismo del super admin**: `src/modules/sales/` recibe un `SalesActor` (super admin o vendedor) y `actorOwnsTenant` filtra por `seller_id`. Las pantallas viven una sola vez en `src/app/_sales/` y las acciones en `src/server/sales/draft-actions.ts`; `/super-admin/venta` y `/vendedor` son capas finas con su guard.
 - **El trigger `tenants_draft_guard` no cambia**: el vendedor crea su borrador por el pool worker, como el super admin.
 - **Pendientes del dueño (sección 11)**: `SELLER_DRAFT_POLICY` en `draft.service.ts`. `expiryDays = 30` (decidido el 2026-12-12), sin barrido todavía; `maxOpenDrafts` en `null` = sin tope hasta que el dueño lo decida.

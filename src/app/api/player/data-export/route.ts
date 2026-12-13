@@ -135,7 +135,8 @@ export const GET = withPlayer(async (_req, user, tx) => {
     rivalLinkAttempts,
   ] = await Promise.all([
     adminSql<Record<string, unknown>[]>`
-    SELECT nickname, accepted_at, terms_version, created_at, updated_at
+    SELECT nickname, accepted_at, terms_version, position, division, profile_source,
+           profile_set_at, created_at, updated_at
     FROM rival_player_cards
     WHERE player_id = ${user.playerId}
   `,
@@ -155,7 +156,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
     ORDER BY starts_at DESC
   `,
     adminSql<Record<string, unknown>[]>`
-    SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.origin, e.role, e.status,
+    SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.origin, e.role, e.status, e.team,
            e.claimed_at, e.created_at
     FROM rival_matchday_entries e
     JOIN rival_matchdays m ON m.id = e.matchday_id
@@ -164,7 +165,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
   `,
     adminSql<Record<string, unknown>[]>`
     SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.guest_name, e.guest_relation,
-           e.role, e.status, (e.player_id IS NOT NULL) AS claimed, e.created_at
+           e.role, e.status, e.team, (e.player_id IS NOT NULL) AS claimed, e.created_at
     FROM rival_matchday_entries e
     JOIN rival_matchdays m ON m.id = e.matchday_id
     WHERE e.added_by_player_id = ${user.playerId}

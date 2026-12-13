@@ -3,7 +3,7 @@
 // valores válidos para Zod que la base rechaza.
 import { z } from 'zod'
 import { REFERRAL_CODE_ALPHABET } from '@/modules/referrals/referral.schema'
-import { isUuid } from '@/shared/validation/primitives'
+import { isUuid, uuid } from '@/shared/validation/primitives'
 import { artInstantOf } from './rival-display'
 
 /** v1 usa 10 símbolos; el modelo nuevo, 12 del mismo alfabeto: el largo despacha la ruta. */
@@ -222,3 +222,31 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
     },
   }
 }
+
+/** Puestos del cuestionario (CHECK `rival_player_cards_profile_check`, migr. 133). */
+export const PROFILE_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'] as const
+export type ProfilePosition = (typeof PROFILE_POSITIONS)[number]
+
+const answer = z.number().int().min(1).max(3)
+
+/** Cuestionario de división (Blueprint 2B-2): puesto y tres respuestas de 1 a 3. */
+export const profileSchema = z.object({
+  position: z.enum(PROFILE_POSITIONS),
+  q1: answer,
+  q2: answer,
+  q3: answer,
+})
+export type ProfileInput = z.infer<typeof profileSchema>
+
+/** Mínimo de titulares para armar equipos (también lo exige `rival_md_save_teams`). */
+export const MIN_TEAM_STARTERS = 4
+
+/** Máximo de titulares de un partido (F11 + 4): tope de lo que puede mandar el editor. */
+const MAX_TEAM_IDS = 26
+
+/** Los dos equipos que manda el editor: ids de lugares, sin repetidos (lo revalida la base). */
+export const teamsSchema = z.object({
+  white: z.array(uuid).max(MAX_TEAM_IDS),
+  bib: z.array(uuid).max(MAX_TEAM_IDS),
+  manual: z.boolean(),
+})

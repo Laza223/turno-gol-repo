@@ -46,6 +46,8 @@ const DB_ERROR_CODES = [
   'rival_conflict',
   // RIVAL Fase 1, Sprint 2 (migr. 131): tope diario de búsquedas por nombre.
   'rival_link_limit',
+  // RIVAL Fase 1, Sprint 2 (migr. 133): guardar equipos con menos de 4 titulares.
+  'rival_teams_too_few',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */

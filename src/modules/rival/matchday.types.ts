@@ -113,6 +113,8 @@ export type JoinResult = {
   status: 'starter' | 'bench'
   /** Mi toque completó el cupo: la vista prende los reflectores. */
   completedQuota: boolean
+  /** Primer "Voy" de una cuenta a la que nunca se le preguntó: la vista abre el cuestionario. */
+  askProfile: boolean
 }
 
 /** Resultado de anotar a un invitado. */
@@ -158,3 +160,21 @@ export type MatchdayLinkInfo = {
  */
 export type BookingBridge =
   { kind: 'none' } | { kind: 'matchday'; match: MatchdayPublic } | { kind: 'v1'; code: string }
+
+/** Equipo de un titular: sin pechera (`white`) o con pechera (`bib`). */
+export type TeamSide = 'white' | 'bib'
+
+/**
+ * Los equipos guardados de un partido (`rival_md_teams`): el equipo de cada lugar y si se editaron a
+ * mano. `null` = todavía no se armaron.
+ */
+export type MatchdayTeams = { manual: boolean; byEntry: Record<string, TeamSide> }
+
+/**
+ * Lo que recibe el editor de Armar equipos: los dos equipos (ids de lugares) y los titulares tal
+ * como están ahora, para dibujarlos. Nunca pesos ni puntajes.
+ */
+export type TeamsDraft = { white: string[]; bib: string[]; starters: MatchdayRosterEntry[] }
+
+/** Guardar equipos: `stale` = cambió la lista; trae los equipos acomodados a los titulares de ahora. */
+export type SaveTeamsResult = { outcome: 'saved' } | { outcome: 'stale'; draft: TeamsDraft }

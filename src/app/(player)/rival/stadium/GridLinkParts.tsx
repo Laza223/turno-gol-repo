@@ -1,24 +1,12 @@
 import { matchdayDayTime } from '@/modules/rival/matchday-display'
 import type { GridOption } from '@/modules/rival/matchday.types'
+import { optionLabel } from './grid-link-text'
 
 /**
  * Piezas del vínculo con el turno de la grilla (maquetas 1A, 1B, 1C y 1E), compartidas por Armar
  * y la hoja "Vincular turno" de La cancha. Nunca muestran el nombre con que está anotado el turno:
  * solo cancha y formato (la base tampoco lo devuelve).
  */
-
-/** "Cancha 2 · Fútbol 5". */
-export const optionLabel = (o: Pick<GridOption, 'courtName' | 'format'>) =>
-  `${o.courtName} · Fútbol ${o.format}`
-
-/** Por qué es este turno: a tu nombre, al nombre que escribiste o el turno fijo del grupo. */
-export function foundReason(o: Pick<GridOption, 'source'>, byWrittenName: boolean): string {
-  if (o.source === 'fijo') return 'Es el mismo turno fijo del grupo.'
-  if (o.source === 'own') return 'Es tu reserva.'
-  return byWrittenName
-    ? 'Lo anotó el complejo a ese nombre.'
-    : 'Te lo anotó el complejo a tu nombre.'
-}
 
 /** La tarjeta verde "Encontramos tu turno" (1A) o el turno a confirmar de la hoja (1E). */
 export function FoundCard({

@@ -1,6 +1,6 @@
 // ?solo=<id>: muestra un solo teléfono, sin marco, para sacar el PNG a 390 px.
 (function () {
-  var id = new URLSearchParams(location.search).get('solo');
+  const id = new URLSearchParams(location.search).get('solo');
   if (!id) return;
   document.body.classList.add('solo-mode');
   document.querySelectorAll('h1.page, p.page, .label').forEach(function (e) { e.style.display = 'none'; });

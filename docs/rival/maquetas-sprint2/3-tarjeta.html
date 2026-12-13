@@ -82,7 +82,7 @@
 
 <script>
   (function () {
-    var id = new URLSearchParams(location.search).get('solo');
+    const id = new URLSearchParams(location.search).get('solo');
     if (!id) return;
     document.body.classList.add('solo-mode');
     document.querySelectorAll('.col').forEach(function (c) { if (c.dataset.id !== id) c.style.display = 'none'; });

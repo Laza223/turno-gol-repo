@@ -11,13 +11,8 @@ import type {
 } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { LinkGridBookingAction, UnlinkBookingAction } from '../../../matchday-actions'
-import {
-  CourtChoice,
-  FoundCard,
-  foundReason,
-  NameSearch,
-  optionLabel,
-} from '../../../stadium/GridLinkParts'
+import { CourtChoice, FoundCard, NameSearch } from '../../../stadium/GridLinkParts'
+import { foundReason, optionLabel } from '../../../stadium/grid-link-text'
 import { StadiumSheet } from '../../../stadium/StadiumSheet'
 
 type Step =
@@ -31,6 +26,101 @@ function whenPhrase(startsAt: Date): string {
   const [weekdayDay, time] = matchdayDayTime(startsAt).split(' · ')
   const [weekday, day] = (weekdayDay ?? '').split(' ')
   return `el ${(weekday ?? '').toLowerCase()} ${day ?? ''} a las ${time ?? ''}`
+}
+
+/** El aviso ámbar cuando no hubo turno: al nombre escrito, al de la cuenta o el turno fijo. */
+function notFoundText(written: string | null, byName: boolean): string {
+  if (written) return 'No encontramos un turno a ese nombre a esa hora.'
+  return byName
+    ? 'No encontramos un turno a tu nombre a esa hora.'
+    : 'No encontramos el turno fijo del grupo a esa hora.'
+}
+
+/** Un solo turno: confirmarlo ("Es este, vincular") o seguir buscando ("No es este"). */
+function ConfirmOne({
+  option,
+  startsAt,
+  written,
+  pending,
+  onConfirm,
+  onNotThis,
+}: {
+  option: GridOption
+  startsAt: Date
+  written: string | null
+  pending: boolean
+  onConfirm: () => void
+  onNotThis: () => void
+}) {
+  return (
+    <>
+      <FoundCard
+        title={optionLabel(option)}
+        option={option}
+        startsAt={startsAt}
+        reason={foundReason(option, written !== null)}
+      />
+      <div className="rs-stack">
+        <button
+          type="button"
+          className="rs-cta"
+          disabled={pending}
+          aria-busy={pending}
+          onClick={onConfirm}
+        >
+          {pending ? 'Vinculando…' : 'Es este, vincular'}
+        </button>
+        <button type="button" className="rs-ghost" disabled={pending} onClick={onNotThis}>
+          No es este
+        </button>
+      </div>
+    </>
+  )
+}
+
+/** Varios turnos: elegir la cancha o dejarlo sin turno. */
+function ChooseOne({
+  name,
+  options,
+  startsAt,
+  courtId,
+  onCourtChange,
+  pending,
+  onLink,
+  onClose,
+}: {
+  name: string
+  options: GridOption[]
+  startsAt: Date
+  courtId: string | null
+  onCourtChange: (courtId: string | null) => void
+  pending: boolean
+  onLink: (courtId: string) => void
+  onClose: () => void
+}) {
+  return (
+    <>
+      <CourtChoice
+        name={name}
+        options={options}
+        startsAt={startsAt}
+        value={courtId}
+        onChange={onCourtChange}
+        noneHint="Dejarlo sin turno"
+      />
+      <div className="rs-stack">
+        <button
+          type="button"
+          className="rs-cta"
+          disabled={pending}
+          aria-busy={pending}
+          onClick={() => (courtId === null ? onClose() : onLink(courtId))}
+        >
+          {pending ? 'Vinculando…' : courtId === null ? 'Listo' : 'Vincular este turno'}
+        </button>
+      </div>
+    </>
+  )
 }
 
 /**
@@ -143,73 +233,33 @@ export function LinkSheet({
       ) : null}
 
       {single && !askName ? (
-        <>
-          <FoundCard
-            title={optionLabel(single)}
-            option={single}
-            startsAt={match.startsAt}
-            reason={foundReason(single, written !== null)}
-          />
-          <div className="rs-stack">
-            <button
-              type="button"
-              className="rs-cta"
-              disabled={pending}
-              aria-busy={pending}
-              onClick={() => run({ courtId: single.courtId, name: written, commit: true })}
-            >
-              {pending ? 'Vinculando…' : 'Es este, vincular'}
-            </button>
-            <button
-              type="button"
-              className="rs-ghost"
-              disabled={pending}
-              onClick={() => (byName ? setAskName(true) : onOpenChange(false))}
-            >
-              No es este
-            </button>
-          </div>
-        </>
+        <ConfirmOne
+          option={single}
+          startsAt={match.startsAt}
+          written={written}
+          pending={pending}
+          onConfirm={() => run({ courtId: single.courtId, name: written, commit: true })}
+          onNotThis={() => (byName ? setAskName(true) : onOpenChange(false))}
+        />
       ) : null}
 
       {step.kind === 'found' && step.options.length > 1 && !askName ? (
-        <>
-          <CourtChoice
-            name={`${id}-court`}
-            options={step.options}
-            startsAt={match.startsAt}
-            value={courtId}
-            onChange={setCourtId}
-            noneHint="Dejarlo sin turno"
-          />
-          <div className="rs-stack">
-            <button
-              type="button"
-              className="rs-cta"
-              disabled={pending}
-              aria-busy={pending}
-              onClick={() =>
-                courtId === null
-                  ? onOpenChange(false)
-                  : run({ courtId, name: step.written, commit: true })
-              }
-            >
-              {pending ? 'Vinculando…' : courtId === null ? 'Listo' : 'Vincular este turno'}
-            </button>
-          </div>
-        </>
+        <ChooseOne
+          name={`${id}-court`}
+          options={step.options}
+          startsAt={match.startsAt}
+          courtId={courtId}
+          onCourtChange={setCourtId}
+          pending={pending}
+          onLink={(picked) => run({ courtId: picked, name: step.written, commit: true })}
+          onClose={() => onOpenChange(false)}
+        />
       ) : null}
 
       {askName ? (
         <>
           {step.kind === 'not_found' ? (
-            <p className="rs-amber">
-              {step.written
-                ? 'No encontramos un turno a ese nombre a esa hora.'
-                : byName
-                  ? 'No encontramos un turno a tu nombre a esa hora.'
-                  : 'No encontramos el turno fijo del grupo a esa hora.'}
-            </p>
+            <p className="rs-amber">{notFoundText(step.written, byName)}</p>
           ) : null}
           {byName ? (
             <NameSearch

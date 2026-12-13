@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import type { GridOption, GridResult } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { FindGridBookingAction } from '../matchday-actions'
-import { CourtChoice, FoundCard, foundReason, NameSearch } from '../stadium/GridLinkParts'
+import { CourtChoice, FoundCard, NameSearch } from '../stadium/GridLinkParts'
+import { foundReason } from '../stadium/grid-link-text'
 
 /**
  * El turno de la grilla en Armar (maquetas 1A, 1B, 1C y 1F). Al elegir la hora (o un Fijo), busca

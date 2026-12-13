@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { NextRequest, NextResponse } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as RivalService from '@/modules/rival/rival.service'
 
 // Un jugador con sesión pero sin `agreed_to_terms_at` (ADR-012: términos y +18) no puede escribir
 // nada: se lo manda a /aceptar-terminos con el destino puesto. La base se mockea en su borde
@@ -66,7 +67,7 @@ vi.mock('@/modules/rival/rival.flags', () => ({
 
 // Lo que estas dos pantallas leen ANTES de mirar la sesión.
 vi.mock('@/modules/rival/rival.service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/modules/rival/rival.service')>()),
+  ...(await importOriginal<typeof RivalService>()),
   listBoardTenants: vi.fn(async () => []),
   listBoard: vi.fn(async () => ({ matches: [], nextCursor: null })),
   listEligibleTenants: vi.fn(async () => []),

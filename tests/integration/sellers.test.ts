@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { closeSql } from '@/shared/db/client'
+import { clearFeatureFlagCache } from '@/shared/feature-flags'
 import { adminSql } from '../helpers/admin-db'
 import {
   cleanupAll,
@@ -86,6 +87,13 @@ async function completeDraft(actor: SalesActor): Promise<string> {
   return id
 }
 
+async function setSellersFlag(value: boolean): Promise<void> {
+  const sql = adminSql()
+  await sql`DELETE FROM feature_flags WHERE key = 'sellers' AND tenant_id IS NULL`
+  await sql`INSERT INTO feature_flags (key, value, tenant_id) VALUES ('sellers', ${value}, NULL)`
+  clearFeatureFlagCache()
+}
+
 async function attribution(tenantId: string) {
   const [row] = await adminSql()<{ seller_id: string; handed_off: boolean }[]>`
     SELECT seller_id, handed_off_at IS NOT NULL AS handed_off
@@ -100,6 +108,9 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.clearAllMocks()
   await cleanupAll(adminSql())
+  // El chequeo de mail de vendedor solo corre con el flag prendido. `cleanupAll`
+  // vacía `feature_flags` (cascada desde `tenants`): se siembra cada vez.
+  await setSellersFlag(true)
   adminId = (await createTestSystemAdmin(adminSql())).id
   sellerA = await seedSeller('Ana')
   sellerB = await seedSeller('Beto')
@@ -116,6 +127,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await cleanupAll(adminSql())
+  clearFeatureFlagCache()
   await closeSql()
 })
 
@@ -288,6 +300,14 @@ describe('alta y baja de vendedores', () => {
     ).rejects.toThrow()
     expect(deleteUser).toHaveBeenCalledWith(taken[0]!.auth_user_id)
     expect(await isSellerEmail('dani@vende.test')).toBe(false)
+  })
+
+  it('con el flag apagado no consulta vendedores: no hay ninguno que proteger', async () => {
+    const seller = await getSellerById(sellerA.sellerId)
+    await setSellersFlag(false)
+    expect(await isSellerEmail(seller!.email)).toBe(false)
+    await setSellersFlag(true)
+    expect(await isSellerEmail(seller!.email)).toBe(true)
   })
 
   it('desactivar y volver a activar; repetir el mismo estado no hace nada', async () => {

@@ -8,11 +8,7 @@ import {
   signInWithPassword,
   OrphanedStaffSessionError,
 } from '@/modules/auth/auth.service'
-import {
-  SELLER_HOME_PATH,
-  isPlayerAccount,
-  isSellerAccount,
-} from '@/modules/auth/account-kind'
+import { SELLER_HOME_PATH, isPlayerAccount, isSellerAccount } from '@/modules/auth/account-kind'
 import { MIN_PASSWORD_LENGTH } from '@/modules/auth/password'
 import { SIGNUP_FINISH_PATH } from '@/modules/onboarding/onboarding.steps'
 import { enforce } from '@/shared/rate-limit/apply'

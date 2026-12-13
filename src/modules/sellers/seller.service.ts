@@ -13,6 +13,7 @@ import {
   tenants,
 } from '@/shared/db/schema'
 import { generateTempPassword } from '@/modules/auth/password'
+import { isSellersEnabled } from './seller.flags'
 import type { CreateSellerInput } from './seller.schema'
 
 /**
@@ -55,8 +56,16 @@ export async function getSellerById(id: string): Promise<SellerRow | null> {
   return row ?? null
 }
 
-/** ¿El mail es de un vendedor? `sellers.email` se guarda en minúsculas. */
+/**
+ * ¿El mail es de un vendedor? `sellers.email` se guarda en minúsculas.
+ *
+ * Con el flag apagado no hay vendedores (el alta lo exige) y no se consulta la
+ * tabla: así la invitación de Equipo y la entrega no dependen de que la migración
+ * 131 haya corrido antes que la web nueva. La cuenta de Auth de un vendedor
+ * igual queda protegida por sus claims (`isSellerAccount`).
+ */
 export async function isSellerEmail(email: string): Promise<boolean> {
+  if (!(await isSellersEnabled())) return false
   const [row] = await getWorkerDb()
     .select({ id: sellers.id })
     .from(sellers)

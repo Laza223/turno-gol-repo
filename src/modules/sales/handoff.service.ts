@@ -6,7 +6,6 @@ import { getWorkerDb, withDisposableWorkerDb } from '@/shared/db/client'
 import {
   courts,
   players,
-  sellers,
   staffUsers,
   tenantHandoffs,
   tenantSellers,
@@ -22,6 +21,7 @@ import {
   resolveActivePlanId,
 } from '@/modules/tenants/tenant.service'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
+import { isSellerEmail } from '@/modules/sellers/seller.service'
 import { actorOwnsTenant, auditActor, type SalesActor } from './sales-actor'
 
 /**
@@ -71,12 +71,7 @@ async function emailCollision(email: string): Promise<EmailCollision | null> {
   // Un dueño con cuenta que suma un segundo complejo queda fuera de esta versión.
   if (staff) return 'staff_account'
   // La cuenta de un vendedor no puede quedar como dueña de un complejo.
-  const [seller] = await db
-    .select({ id: sellers.id })
-    .from(sellers)
-    .where(eq(sellers.email, email))
-    .limit(1)
-  if (seller) return 'seller_account'
+  if (await isSellerEmail(email)) return 'seller_account'
   return null
 }
 

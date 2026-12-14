@@ -49,6 +49,8 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+// El chequeo de mail de vendedor lee la base: acá no es lo que se mide.
+vi.mock('@/modules/sellers/seller.service', () => ({ isSellerEmail: vi.fn(async () => false) }))
 vi.mock('@/modules/auth/email-verification.service', () => ({
   INVITE_NOT_VERIFIED_MESSAGE: 'Confirmá tu mail para invitar a tu equipo.',
   requireVerifiedOwnerEmail: h.requireVerifiedOwnerEmail,

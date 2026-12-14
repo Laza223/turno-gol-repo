@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { ActionResult } from '@/shared/types/action-result'
-import type { IssueHandoffState } from '../../actions'
+import type { IssueHandoffState } from '@/server/sales/draft-actions'
 
 type Props = {
   tenantName: string

@@ -32,6 +32,16 @@ export const extractRealAuthUser = cache(async (): Promise<AuthUser | null> => {
     tagSession(null, systemAdminId, 'system_admin')
     return { type: 'system_admin', id: user.id, email, systemAdminId }
   }
+  if (meta.is_seller === true && typeof meta.seller_id === 'string') {
+    tagSession(null, meta.seller_id, 'seller')
+    return {
+      type: 'seller',
+      id: user.id,
+      email,
+      sellerId: meta.seller_id,
+      forcePasswordChange: meta.force_password_change === true,
+    }
+  }
   // Default: staff
   const tenantId = typeof meta.tenant_id === 'string' ? meta.tenant_id : null
   const staffUserId = typeof meta.staff_user_id === 'string' ? meta.staff_user_id : null

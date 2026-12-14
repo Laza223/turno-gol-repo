@@ -1,7 +1,7 @@
 import { StepComplejo } from '@/app/onboarding/components/StepComplejo'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
-import { SALES_BASE_PATH } from '@/modules/sales/draft-steps'
-import { DraftWizardFrame } from '../_components/draft-wizard-frame'
+import { SUPER_ADMIN_SALES_PATHS } from '@/modules/sales/draft-steps'
+import { DraftWizardFrame } from '@/app/_sales/draft-wizard-frame'
 import { createDraftAction } from '../actions'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,7 @@ export default async function NewDraftPage() {
   await requireSystemAdmin()
   return (
     <DraftWizardFrame>
-      <StepComplejo action={createDraftAction} backHref={SALES_BASE_PATH} hideLink />
+      <StepComplejo action={createDraftAction} backHref={SUPER_ADMIN_SALES_PATHS.base} hideLink />
     </DraftWizardFrame>
   )
 }

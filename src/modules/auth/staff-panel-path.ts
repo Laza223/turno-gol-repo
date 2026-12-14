@@ -1,3 +1,4 @@
+import { SELLER_HOME_PATH } from './account-kind'
 import type { AuthUser } from './types'
 
 /**
@@ -17,6 +18,7 @@ import type { AuthUser } from './types'
  * | staff sin `staffUserId`         | null           |
  * | jugador                         | null           |
  * | superadmin                      | /super-admin   |
+ * | vendedor                        | /vendedor      |
  *
  * La guarda de `staffUserId` es obligatoria, no defensiva de más: en
  * `auth.middleware.ts` staff es el tipo POR DEFECTO — cualquier usuario que no
@@ -27,6 +29,7 @@ import type { AuthUser } from './types'
 export function resolveStaffPanelPath(user: AuthUser | null): string | null {
   if (!user) return null
   if (user.type === 'system_admin') return '/super-admin'
+  if (user.type === 'seller') return SELLER_HOME_PATH
   // El jugador ya tiene su propio acceso en el portal (AccountMenu).
   if (user.type !== 'staff') return null
   if (!user.staffUserId) return null

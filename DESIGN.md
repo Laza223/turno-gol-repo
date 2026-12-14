@@ -439,10 +439,11 @@ Los rótulos sobre un tinte de estado usan la escala 800 en claro y 300 en oscur
 
 ### Temporada: Navidad 2026 (vence el 6/1)
 
-Decisión del dueño del 2026-12-14 ([`docs/decisions/2026-12-14-navidad-2026.md`](docs/decisions/2026-12-14-navidad-2026.md)). Del 8/12 al 6/1 inclusive (ART), solo esta vez: gorro de Papá Noel en el logo (`Logo` y `LogoMark`, panel incluido), guirnalda de luces en el hero de la home y de `/para-complejos`, barra de carga a rayas rojo y blanco, una línea en la reserva confirmada y un saludo en Hoy el 24, 25 y 31/12 y el 1/1.
+Decisión del dueño del 2026-12-14 ([`docs/decisions/2026-12-14-navidad-2026.md`](docs/decisions/2026-12-14-navidad-2026.md)). Del 8/12 al 6/1 inclusive (ART), solo esta vez: gorro de Papá Noel con volumen en el logo (`Logo` y `LogoMark`, panel incluido; el pompón se hamaca al cargar y al pasar el mouse), guirnalda de luces con una pelota-adorno colgando al medio en el hero de la home y de `/para-complejos` (las luces se prenden del centro hacia afuera como los reflectores, después cada halo titila a su ritmo; la pelota se hamaca al prenderse y al tocarla), barra de carga a rayas rojo y blanco que avanza, una línea en la reserva confirmada y un saludo en Hoy el 24, 25 y 31/12 y el 1/1.
 
 - **Quién la prende:** el script de arranque de `app/layout.tsx` (`src/shared/season/navidad.ts`) pone `data-season="navidad"` en `<html>` según la fecha del navegador. La decoración se renderiza siempre con la clase `season-only` y solo se ve con ese atributo. `?temporada=on|off` lo fuerza en un navegador; Playwright lo ve apagado.
-- **El rojo del gorro (`#d42a3a`) y las lamparitas son decoración temporal**, no estado: no rompen The Reserved Hues Rule y no se reusan fuera de `src/components/season/`. Ningún token cambia.
+- **Movimiento:** todo dentro de `prefers-reduced-motion: no-preference`; con "reducir movimiento" las luces quedan prendidas y quietas. La guirnalda se pausa fuera de pantalla (`data-paused`).
+- **Los colores de la ilustración (clases `sd-*` en `globals.css`, degradés en `SeasonDefs`) son decoración temporal**, no estado: no rompen The Reserved Hues Rule y no se reusan fuera de `src/components/season/`. Ningún token cambia.
 - Sin nieve, sin papelitos, sin tocar el ícono de la app ni la imagen para redes (se cachean semanas y quedarían en enero).
 
 ### Named Rules

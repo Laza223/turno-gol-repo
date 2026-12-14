@@ -9,6 +9,7 @@ import { clearChargeAttempts } from '@/components/booking/slot-panel/unconfirmed
 import { withFetch } from './decorators/with-fetch'
 import { withOfflineTiles } from './decorators/with-offline-tiles'
 import '../src/app/globals.css'
+import { SeasonDefs } from '@/components/season/season-defs'
 
 /**
  * El default de `findBy*` / `waitFor` en testing-library es 1000ms. Varios diálogos
@@ -127,7 +128,12 @@ const withSeason: Decorator = (Story, ctx) => {
     if (season === 'navidad') document.documentElement.setAttribute('data-season', 'navidad')
     else document.documentElement.removeAttribute('data-season')
   }, [season])
-  return <Story />
+  return (
+    <>
+      <SeasonDefs />
+      <Story />
+    </>
+  )
 }
 
 /**

@@ -1,64 +1,173 @@
+'use client'
+
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * Guirnalda de luces de la temporada (Navidad 2026, `src/shared/season/navidad.ts`): un cable en
- * ondas con lamparitas rojas, doradas, verdes y blancas, colgada arriba del hero. Titila solo con
- * opacidad (barato en el celu, no es vidrio) y queda quieta con "reducir movimiento".
+ * Guirnalda de la temporada (Navidad 2026, `src/shared/season/navidad.ts`): la cancha de noche,
+ * decorada. Las lamparitas se prenden del centro hacia los costados, como los reflectores, y
+ * después titilan despacio, cada una a su ritmo. Del centro cuelga una pelota como adorno de
+ * arbolito, que se hamaca al prenderse y cada vez que la tocan. Las ondas se mecen apenas.
  *
- * El dibujo mide 2400 × 80 y se recorta al centro (`slice`) a escala 1: en el celu se ven dos
- * ondas y en la compu cinco o seis, siempre con lamparitas del mismo tamaño.
- * Lleva `season-only`: se renderiza siempre y lo muestra solo `html[data-season]`.
+ * El dibujo mide 2400 × 132 y se recorta al centro (`slice`) a escala 1: en el celu se ven dos
+ * ondas y en la compu cinco o seis, con lamparitas siempre del mismo tamaño y la pelota siempre al
+ * medio. Los degradés son de `SeasonDefs`; los colores y el movimiento, de `globals.css`.
+ *
+ * Fuera de pantalla las animaciones se pausan (`data-paused`). Con "reducir movimiento" no se
+ * mueve nada: las luces quedan prendidas y quietas. Lleva `season-only`.
  */
 
+const W = 2400
+const H = 132
+const CENTER = W / 2
 const WAVE = 300
-const WAVES = 8
-const TOP = 6
-const SAG = 84 // control de la curva: la onda baja hasta TOP + SAG / 2
-const COLORS = ['#ef4444', '#fbbf24', '#34d399', '#f8fafc'] as const
-const T_STEPS = [0.14, 0.38, 0.62, 0.86]
+/** La onda del medio tiene su punto más bajo en el centro: la pelota cuelga de ahí. */
+const START = CENTER - WAVE * 4.5
+const WAVES = 9
+const TOP = 8
+const SAG = 92 // control de la curva: el punto más bajo queda en TOP + SAG / 2
+const COLORS = ['red', 'gold', 'green', 'blue'] as const
+const T_STEPS = [0.15, 0.37, 0.63, 0.85]
 
-type Bulb = { x: number; y: number; color: string; i: number }
+type Bulb = { x: number; y: number; color: string; tilt: number; d: number; i: number }
 
-function bulbs(): Bulb[] {
-  const out: Bulb[] = []
-  for (let w = 0; w < WAVES; w++) {
-    for (const t of T_STEPS) {
-      const i = out.length
-      out.push({
-        x: w * WAVE + WAVE * t,
-        y: TOP + 2 * SAG * t * (1 - t),
-        color: COLORS[i % COLORS.length],
-        i,
-      })
-    }
-  }
-  return out
+function wavePoint(x0: number, t: number) {
+  return { x: x0 + WAVE * t, y: TOP + SAG * t * (1 - t) }
 }
 
-const WIRE = Array.from(
-  { length: WAVES },
-  (_, w) => `Q${w * WAVE + WAVE / 2} ${TOP + SAG} ${(w + 1) * WAVE} ${TOP}`,
-).join(' ')
+const WAVE_DATA = Array.from({ length: WAVES }, (_, w) => {
+  const x0 = START + w * WAVE
+  const bulbs: Bulb[] = T_STEPS.map((t, k) => {
+    const i = w * T_STEPS.length + k
+    const p = wavePoint(x0, t)
+    // Inclinación y orden de encendido fijos (sin azar: el server y el navegador dibujan igual).
+    const tilt = ((i * 37) % 17) - 8
+    const d = Math.round((Math.abs(p.x - CENTER) / WAVE) * 110)
+    return { ...p, color: COLORS[i % COLORS.length], tilt, d, i }
+  })
+  return {
+    x0,
+    path: `M${x0} ${TOP}Q${x0 + WAVE / 2} ${TOP + SAG} ${x0 + WAVE} ${TOP}`,
+    bulbs,
+  }
+})
+
+function BulbShape({ b }: { b: Bulb }) {
+  return (
+    <g
+      className="season-lights__bulb"
+      transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.tilt})`}
+      style={{ '--d': `${b.d}ms`, '--tw': `${2.6 + (b.i % 3) * 0.9}s` } as CSSProperties}
+    >
+      <circle className="season-lights__glow" cy="18" r="27" fill={`url(#tg-glow-${b.color})`} />
+      <rect x="-4" y="-1" width="8" height="7" rx="1.6" fill="url(#tg-cap)" />
+      <path
+        className="season-lights__glass"
+        d="M0 5C6 5 8.5 12 8.5 17C8.5 24 4 28 0 31C-4 28-8.5 24-8.5 17C-8.5 12-6 5 0 5Z"
+        fill={`url(#tg-bulb-${b.color})`}
+      />
+      <ellipse cx="-3" cy="14" rx="1.7" ry="4.2" className="sd-fill-shine-strong" />
+    </g>
+  )
+}
+
+/** La pelota-adorno: hilo, capuchón dorado con moño y una pelota de gajos. */
+function BallOrnament() {
+  const lowest = TOP + SAG / 2
+  return (
+    <g className="season-ball" style={{ transformOrigin: `${CENTER}px ${lowest}px` }}>
+      <line
+        x1={CENTER}
+        y1={lowest}
+        x2={CENTER}
+        y2={lowest + 16}
+        className="season-lights__wire"
+        strokeWidth="1.5"
+      />
+      <g transform={`translate(${CENTER} ${lowest + 16})`}>
+        {/* Moño */}
+        <path d="M0 2C-6-6-14-4-12 2C-11 6-5 5 0 2Z" className="sd-fill-ribbon" />
+        <path d="M0 2C6-6 14-4 12 2C11 6 5 5 0 2Z" className="sd-fill-ribbon" />
+        <rect x="-6" y="1" width="12" height="8" rx="2" fill="url(#tg-gold)" />
+      </g>
+      <g transform={`translate(${CENTER} ${lowest + 42})`}>
+        <circle r="17" fill="url(#tg-ball)" />
+        <g clipPath="url(#tg-ball-clip)" className="sd-fill-ball-patch">
+          <path d="M0-6.5L6.2-2L3.8 5.3H-3.8L-6.2-2Z" />
+          <path d="M0-17L4-12.5L0-9.5L-4-12.5Z" />
+          <path d="M16.5-6L18 1L11.5 2.5L9.5-4Z" />
+          <path d="M10.5 13L6 18.5L1.5 14L5.5 9.5Z" />
+          <path d="M-10.5 13L-6 18.5L-1.5 14L-5.5 9.5Z" />
+          <path d="M-16.5-6L-18 1L-11.5 2.5L-9.5-4Z" />
+        </g>
+        <path
+          d="M0-6.5V-9.5M6.2-2L9.5-4M3.8 5.3L5.5 9.5M-3.8 5.3L-5.5 9.5M-6.2-2L-9.5-4"
+          className="sd-ball-seam"
+          fill="none"
+          strokeWidth="0.9"
+        />
+        <ellipse
+          cx="-6"
+          cy="-7"
+          rx="4.5"
+          ry="2.6"
+          transform="rotate(-35 -6 -7)"
+          className="sd-fill-shine-strong"
+        />
+      </g>
+    </g>
+  )
+}
 
 export function LucesNavidad({ className }: { className?: string }) {
+  const ref = useRef<SVGSVGElement>(null)
+
+  // Una animación que nadie ve no tiene que gastar batería: fuera de pantalla, en pausa.
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) el.removeAttribute('data-paused')
+      else el.setAttribute('data-paused', '')
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   return (
     <svg
-      viewBox={`0 0 ${WAVE * WAVES} 80`}
+      ref={ref}
+      viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="xMidYMin slice"
       aria-hidden
       focusable="false"
-      className={cn('season-only season-lights pointer-events-none', className)}
+      className={cn('season-only season-lights', className)}
     >
-      <path d={`M0 ${TOP} ${WIRE}`} className="season-lights__wire" fill="none" strokeWidth="2" />
-      {bulbs().map((b) => (
+      {WAVE_DATA.map((wave, w) => (
         <g
-          key={b.i}
-          className="season-lights__bulb"
-          style={{ animationDelay: `${(b.i % 5) * -0.55}s` }}
+          key={wave.x0}
+          className="season-lights__wave"
+          style={
+            {
+              transformOrigin: `${wave.x0 + WAVE / 2}px ${TOP}px`,
+              '--sway': `${(w % 2 ? -1 : 1) * 0.9}deg`,
+              '--sway-delay': `${-(w % 3) * 1.7}s`,
+            } as CSSProperties
+          }
         >
-          <circle cx={b.x} cy={b.y + 15} r="13" fill={b.color} opacity="0.28" />
-          <rect x={b.x - 3.5} y={b.y} width="7" height="6" rx="1.5" fill="#334155" />
-          <ellipse cx={b.x} cy={b.y + 14} rx="5.5" ry="8.5" fill={b.color} />
+          <path d={wave.path} className="season-lights__wire" fill="none" strokeWidth="2" />
+          <path
+            d={wave.path}
+            className="season-lights__wire season-lights__wire--twist"
+            fill="none"
+            strokeWidth="1.2"
+            strokeDasharray="5 7"
+            transform="translate(0 1.5)"
+          />
+          {wave.bulbs.map((b) => (
+            <BulbShape key={b.i} b={b} />
+          ))}
+          {w === 4 && <BallOrnament />}
         </g>
       ))}
     </svg>

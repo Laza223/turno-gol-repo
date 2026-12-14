@@ -2,32 +2,57 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<title>TurnoGol navideño — antes y después</title>
+<title>TurnoGol navideño, versión 2 — antes y después</title>
 <style>
   body { margin: 0; padding: 32px; background: #0b1220; color: #e2e8f0; font: 15px/1.5 system-ui, sans-serif; }
   h1 { margin: 0 0 4px; font-size: 24px; }
-  p.lead { margin: 0 0 32px; color: #94a3b8; }
-  section { margin-bottom: 48px; }
+  p.lead { margin: 0 0 32px; color: #94a3b8; max-width: 70ch; }
+  section { margin-bottom: 52px; }
   h2 { font-size: 18px; margin: 0 0 4px; }
-  section > p { margin: 0 0 14px; color: #94a3b8; }
+  section > p { margin: 0 0 14px; color: #94a3b8; max-width: 75ch; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-  .pair.phone { grid-template-columns: repeat(2, minmax(0, 300px)); }
-  .pair.solo { grid-template-columns: repeat(2, minmax(0, 300px)); }
+  .phone { grid-template-columns: repeat(2, minmax(0, 300px)); }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   figure { margin: 0; }
   figcaption { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
   img { width: 100%; border-radius: 10px; border: 1px solid #1e293b; display: block; }
   .tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; margin-left: 6px; }
   .antes { background: #1e293b; color: #94a3b8; }
   .despues { background: #7f1d1d; color: #fecaca; }
+  ul { margin: 6px 0 14px; padding-left: 20px; color: #cbd5e1; }
 </style>
 </head>
 <body>
-  <h1>TurnoGol navideño</h1>
-  <p class="lead">Se ve hasta el 6/1 (Reyes). El 7/1 a las 00:00 desaparece solo, en todas las páginas, sin deploy.</p>
+  <h1>TurnoGol navideño · versión 2</h1>
+  <p class="lead">La cancha de noche, decorada para las fiestas. Se ve hasta el 6/1 (Reyes) y el 7/1 a las 00:00 desaparece solo, en todas las páginas, sin deploy.</p>
+
+  <section>
+    <h2>El gorro</h2>
+    <p>Redibujado como tu referencia: cono con volumen (degradé, pliegue de la punta y brillo de la tela), borde y pompón peludos, la punta cae hacia la izquierda y el pompón cuelga de ella. Apoya con una sombra suave.</p>
+    <ul>
+      <li><b>Micro-animación:</b> el pompón se hamaca una vez al cargar y otra cada vez que pasás el mouse por el logo.</li>
+    </ul>
+    <div class="pair" style="grid-template-columns: minmax(0, 560px)">
+      <figure><figcaption>El logotipo, de cerca<span class="tag despues">después</span></figcaption><img src="logo-detalle.jpg"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>La guirnalda y la pelota-adorno</h2>
+    <p>Lamparitas de vidrio de verdad (con brillo, capuchón metálico y halo de luz de su color) colgando con una leve inclinación cada una. Del centro cuelga una pelota como adorno de arbolito, con capuchón dorado y moño.</p>
+    <ul>
+      <li><b>Al entrar:</b> las luces se prenden del centro hacia los costados, como los reflectores de la cancha, y la pelota se hamaca y se va frenando.</li>
+      <li><b>Después:</b> cada halo respira a su ritmo (no todos iguales), las ondas se mecen apenas y la pelota queda meciéndose despacio.</li>
+      <li><b>Al tocar:</b> pasás el mouse (o el dedo) por una lamparita y brilla más; tocás la pelota y se vuelve a hamacar.</li>
+      <li>Con "reducir movimiento" queda todo prendido y quieto. Fuera de la pantalla se pausa, para no gastar batería.</li>
+    </ul>
+    <div class="pair" style="grid-template-columns: minmax(0, 720px)">
+      <figure><figcaption>De cerca<span class="tag despues">después</span></figcaption><img src="luces-detalle.jpg"></figure>
+    </div>
+  </section>
 
   <section>
     <h2>Home en la compu</h2>
-    <p>Gorro en el logo y guirnalda de luces que titilan despacio debajo de la cabecera.</p>
     <div class="pair">
       <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="home-compu-antes.jpg"></figure>
       <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="home-compu-despues.jpg"></figure>
@@ -36,7 +61,7 @@
 
   <section>
     <h2>Home en el celu</h2>
-    <p>El título baja un poco para que las luces no lo pisen.</p>
+    <p>El título baja lo justo para que la pelota cuelgue arriba sin tocarlo.</p>
     <div class="pair phone">
       <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="home-celu-antes.jpg"></figure>
       <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="home-celu-despues.jpg"></figure>
@@ -44,32 +69,45 @@
   </section>
 
   <section>
-    <h2>Tema claro y página para complejos</h2>
-    <p>Lo mismo en claro, y la guirnalda también en /para-complejos.</p>
-    <div class="pair">
-      <figure><figcaption>Home en claro<span class="tag despues">después</span></figcaption><img src="home-claro-despues.jpg"></figure>
-      <figure style="max-width:300px"><figcaption>Para complejos, celu<span class="tag despues">después</span></figcaption><img src="para-complejos-celu-despues.jpg"></figure>
+    <h2>Home en claro</h2>
+    <div class="pair" style="grid-template-columns: minmax(0, 720px)">
+      <figure><figcaption>Navidad, tema claro<span class="tag despues">después</span></figcaption><img src="home-claro-despues.jpg"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Página para complejos (celu)</h2>
+    <div class="pair phone">
+      <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="para-complejos-antes.jpg"></figure>
+      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="para-complejos-despues.jpg"></figure>
     </div>
   </section>
 
   <section>
     <h2>Panel del complejo</h2>
-    <p>Solo el gorro en el logo del riel (y en la barra del celu). Además, el 24, 25, 31 y 1 aparece una línea de saludo en Hoy.</p>
-    <div class="pair">
+    <p>El gorro se apoya en la T y asoma por encima del cuadradito, como un ícono de app con gorro. Nada más en el panel, salvo el saludo de una línea en Hoy el 24, 25, 31 y 1.</p>
+    <div class="pair three">
       <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="panel-antes.png"></figure>
-      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="panel-despues.png"></figure>
+      <figure><figcaption>Navidad, claro<span class="tag despues">después</span></figcaption><img src="panel-despues-claro.png"></figure>
+      <figure><figcaption>Navidad, oscuro<span class="tag despues">después</span></figcaption><img src="panel-despues-oscuro.png"></figure>
     </div>
-    <div class="pair solo" style="margin-top:16px">
-      <figure><figcaption>El isotipo con gorro, grande</figcaption><img src="isotipo-con-gorro.jpg"></figure>
+    <div class="pair" style="grid-template-columns: minmax(0, 400px); margin-top: 16px">
+      <figure><figcaption>Barra del celu<span class="tag despues">después</span></figcaption><img src="panel-celu-despues.png"></figure>
     </div>
   </section>
 
   <section>
     <h2>Reserva confirmada</h2>
-    <p>Una línea chiquita abajo de todo: "¡Felices fiestas! Que lo disfruten."</p>
-    <div class="pair solo">
-      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="reserva-confirmada-despues.jpg"></figure>
+    <p>Una línea chiquita con el gorrito abajo de todo.</p>
+    <div class="pair phone">
+      <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="reserva-antes.jpg"></figure>
+      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="reserva-despues.jpg"></figure>
     </div>
+  </section>
+
+  <section>
+    <h2>Barra de carga</h2>
+    <p>Al pasar de una página a otra, la barrita de arriba es un bastón de caramelo rojo y blanco que avanza.</p>
   </section>
 </body>
 </html>

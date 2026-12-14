@@ -145,6 +145,7 @@ export function buildStoryModel(input: {
   return {
     ok: true,
     model: {
+      date,
       kicker,
       dayWord,
       tenantName: sanitizeName(tenant.name, tenant.slug),

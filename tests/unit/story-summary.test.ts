@@ -268,7 +268,16 @@ describe('buildStoryModel — llamado a reservar y URL', () => {
 
   it('el modelo no carga nada que la placa ya no dibuje (hora de generación, teléfono)', () => {
     expect(Object.keys(model(one)).sort()).toEqual(
-      ['cta', 'dayWord', 'hiddenHours', 'hours', 'kicker', 'portalHost', 'tenantName'].sort(),
+      [
+        'cta',
+        'date',
+        'dayWord',
+        'hiddenHours',
+        'hours',
+        'kicker',
+        'portalHost',
+        'tenantName',
+      ].sort(),
     )
   })
 })

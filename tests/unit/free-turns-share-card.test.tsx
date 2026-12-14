@@ -190,19 +190,19 @@ describe('FreeTurnsShareCard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/descargá la imagen/i)
   })
 
-  it('"Elegir día y horarios" y la miniatura abren el diálogo', async () => {
+  it('el botón de diseño y la miniatura abren el diálogo', async () => {
     renderCard()
-    fireEvent.click(await screen.findByRole('button', { name: 'Elegir día y horarios' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir diseño y horarios' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'cerrar placa' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Ver la imagen en grande' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver la imagen y elegir diseño' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('al cerrar el diálogo el foco vuelve al botón que lo abrió', async () => {
     renderCard()
-    const opener = await screen.findByRole('button', { name: 'Elegir día y horarios' })
+    const opener = await screen.findByRole('button', { name: 'Elegir diseño y horarios' })
     fireEvent.click(opener)
     fireEvent.click(screen.getByRole('button', { name: 'cerrar placa' }))
     await waitFor(() => expect(opener).toHaveFocus())
@@ -213,7 +213,7 @@ describe('FreeTurnsShareCard', () => {
     renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Armar imagen' }))
     expect(screen.getByRole('heading', { name: 'Quedan 3 turnos libres hoy' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Ver la imagen en grande' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ver la imagen y elegir diseño' })).toBeNull()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 

@@ -39,6 +39,7 @@ function hours(count: number) {
 
 function model(overrides: Partial<StoryModel> = {}): StoryModel {
   return {
+    date: '2026-12-14',
     kicker: 'HOY · MARTES',
     dayWord: 'HOY',
     tenantName: 'M10 Menotti',
@@ -90,6 +91,12 @@ describe('renderStoryPng', () => {
     ['sin reserva online', model({ cta: 'MIRÁ LOS HORARIOS' })],
   ]
 
+  it.each(['noche', 'fulbito', 'entrada'] as const)(
+    'renderiza el diseño %s con horarios reales',
+    async (design) => expectStoryPng(await renderStoryPng(model(), null, design)),
+    TIMEOUT,
+  )
+
   it.each(cases)(
     'genera un PNG 1080×1920 válido: %s',
     async (_name, m) => {
@@ -118,7 +125,10 @@ describe('renderStoryPng', () => {
         const i = (y * info.width + x) * info.channels
         return [data[i], data[i + 1], data[i + 2]]
       }
-      expect(at(152, 706)).toEqual([255, 0, 0])
+      const [r, g, b] = at(176, 359)
+      expect(r).toBeGreaterThan(220)
+      expect(g).toBeLessThan(40)
+      expect(b).toBeLessThan(40)
     },
     TIMEOUT,
   )

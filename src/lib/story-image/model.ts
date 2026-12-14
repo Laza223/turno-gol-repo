@@ -24,6 +24,8 @@ export type StoryHour = {
 }
 
 export type StoryModel = {
+  /** Fecha operativa en ART, en formato YYYY-MM-DD. */
+  date: string
   /** Línea chica sobre el titular: 'HOY · MARTES' | 'MAÑANA · MIÉRCOLES' | 'SÁBADO · 3 DE OCTUBRE'. */
   kicker: string
   /** Primera palabra del titular ("HOY" SE JUEGA): 'HOY' | 'MAÑANA' | el día de la semana. En mayúsculas. */

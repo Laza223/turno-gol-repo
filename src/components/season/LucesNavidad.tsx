@@ -105,20 +105,25 @@ function BallOrnament() {
       </g>
       <g transform={`translate(${CENTER} ${lowest + 42})`}>
         <circle r="17" fill="url(#tg-ball)" />
-        <g clipPath="url(#tg-ball-clip)" className="sd-fill-ball-patch">
-          <path d="M0-6.5L6.2-2L3.8 5.3H-3.8L-6.2-2Z" />
-          <path d="M0-17L4-12.5L0-9.5L-4-12.5Z" />
-          <path d="M16.5-6L18 1L11.5 2.5L9.5-4Z" />
-          <path d="M10.5 13L6 18.5L1.5 14L5.5 9.5Z" />
-          <path d="M-10.5 13L-6 18.5L-1.5 14L-5.5 9.5Z" />
-          <path d="M-16.5-6L-18 1L-11.5 2.5L-9.5-4Z" />
+        {/* Pelota clásica: hexágono blanco al frente, tres pentágonos negros alrededor y las
+            costuras hacia el borde. Dibujada en un radio de 100 y achicada a 17. */}
+        <g clipPath="url(#tg-ball-clip)">
+          <g transform="scale(0.17)">
+            <g className="sd-fill-ball-patch">
+              <path d="M-19 -25L19 -25L31 -61L0 -83L-31 -61Z" />
+              <path d="M38.1 8L19.1 41L44.3 69.3L78.8 53.5L75.3 15.7Z" />
+              <path d="M-19.1 41L-38.1 8L-75.3 15.7L-78.8 53.5L-44.3 69.3Z" />
+            </g>
+            <path
+              d="M31 -61L47.1 -92.7M0 -83L0 -104M-31 -61L-47.1 -92.7M44.3 69.3L55.9 87.7M78.8 53.5L86 58.4M75.3 15.7L101.8 21.2M-75.3 15.7L-101.8 21.2M-78.8 53.5L-86 58.4M-44.3 69.3L-55.9 87.7M-19 -24.9L19 -24.9L38 8L19 40.9L-19 40.9L-38 8Z"
+              className="sd-ball-seam"
+              fill="none"
+              strokeWidth="5"
+              strokeLinejoin="round"
+            />
+          </g>
         </g>
-        <path
-          d="M0-6.5V-9.5M6.2-2L9.5-4M3.8 5.3L5.5 9.5M-3.8 5.3L-5.5 9.5M-6.2-2L-9.5-4"
-          className="sd-ball-seam"
-          fill="none"
-          strokeWidth="0.9"
-        />
+        <circle r="16.4" className="sd-ball-outline" fill="none" strokeWidth="1.2" />
         <ellipse
           cx="-6"
           cy="-7"

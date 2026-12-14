@@ -2326,9 +2326,13 @@ html[data-season='navidad'] .season-only {
 .sd-fill-ball-patch {
   fill: #0f172a;
 }
+.sd-ball-outline {
+  stroke: #0f172a;
+  stroke-opacity: 0.85;
+}
 .sd-ball-seam {
   stroke: #0f172a;
-  stroke-opacity: 0.55;
+  stroke-opacity: 0.9;
 }
 .sd-brass-a {
   stop-color: #a8670c;

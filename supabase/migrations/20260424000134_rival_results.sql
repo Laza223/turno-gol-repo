@@ -172,9 +172,14 @@ BEGIN
   END IF;
 
   PERFORM rival_md_guard_removal(v_actor);
+  -- Igual que "Voy": carta aceptada y cuenta activa, y sin baneo en el complejo.
+  PERFORM rival_md_require_card(v_actor);
   m := rival_md_lock(p_code);
   IF NOT rival_md_can_manage(m.id, v_actor) THEN
     RAISE EXCEPTION 'rival_forbidden_transition';
+  END IF;
+  IF rival_is_banned(v_actor, m.tenant_id) THEN
+    RAISE EXCEPTION 'rival_banned';
   END IF;
   IF m.status <> 'open' THEN
     RAISE EXCEPTION 'rival_canceled';

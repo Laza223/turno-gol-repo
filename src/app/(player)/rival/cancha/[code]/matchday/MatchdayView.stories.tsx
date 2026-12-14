@@ -1275,6 +1275,48 @@ export const PostPartidoSinEquipos: Story = {
   },
 }
 
+/** Con equipos, si un lado queda vacío al ajustar quiénes vinieron, aparece "solo el marcador". */
+export const PostPartidoEquipoVacio: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    const d = within(dialog)
+    await expect(
+      d.queryByRole('button', { name: 'Guardar solo el marcador' }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(d.getByRole('button', { name: 'Ajustar quiénes vinieron' }))
+    const came = within(d.getByRole('region', { name: '¿Quiénes vinieron?' }))
+    for (const name of ['Fede', 'Mati', 'Santi', 'Gonza']) {
+      await userEvent.click(came.getByRole('button', { name }))
+    }
+    await userEvent.click(d.getByRole('button', { name: 'Guardar resultado' }))
+    await expect(
+      await d.findByText(
+        'Quedó un equipo sin nadie. Revisá quiénes vinieron o guardá solo el marcador.',
+      ),
+    ).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Guardar solo el marcador' }))
+    await waitFor(() =>
+      expect(args.saveResultAction).toHaveBeenCalledWith(
+        base.code,
+        expect.objectContaining({
+          split: false,
+          white: draft8.white,
+          bib: [],
+          removed: draft8.bib,
+        }),
+      ),
+    )
+  },
+}
+
 /** Cerrar el editor con cambios pregunta antes; "Sí, descartar" no guarda nada. */
 export const PostPartidoDescartar: Story = {
   args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },

@@ -42,8 +42,8 @@ import {
 
 const PROBLEM_TEXT = {
   no_bib: 'Tocá quiénes jugaron con pechera, o guardá solo el marcador.',
-  // Con equipos guardados no hay "solo el marcador": un lado quedó vacío al ajustar quiénes vinieron.
-  no_bib_teams: 'Tiene que quedar al menos uno en cada equipo. Revisá quiénes vinieron.',
+  // Con equipos guardados, un lado quedó vacío al ajustar quiénes vinieron.
+  no_bib_teams: 'Quedó un equipo sin nadie. Revisá quiénes vinieron o guardá solo el marcador.',
   too_few: 'Tienen que haber jugado al menos dos.',
 } as const
 
@@ -139,6 +139,9 @@ export function PostMatchEditor({
   }
 
   const verified = match.bookingState === 'verified'
+  // "Guardar solo el marcador": sin equipos armados, o si con equipos un lado quedó vacío al
+  // ajustar quiénes vinieron (decisión del dueño, 2026-12-14).
+  const scoreOnly = !hadTeams || white.length === 0 || bib.length === 0
   const half = Math.ceil(played.length / 2)
 
   return (
@@ -247,7 +250,7 @@ export function PostMatchEditor({
           <div
             className={
               error
-                ? cn('rs-dock-note rs-editor-note', !hadTeams && 'rs-editor-note--tall')
+                ? cn('rs-dock-note rs-editor-note', scoreOnly && 'rs-editor-note--tall')
                 : undefined
             }
           >
@@ -267,7 +270,7 @@ export function PostMatchEditor({
             >
               {pending ? 'Guardando…' : 'Guardar resultado'}
             </button>
-            {hadTeams ? null : (
+            {scoreOnly ? (
               <button
                 type="button"
                 className="rs-ghost"
@@ -276,7 +279,7 @@ export function PostMatchEditor({
               >
                 Guardar solo el marcador
               </button>
-            )}
+            ) : null}
           </div>
           <DiscardResultSheet
             open={confirmDiscard}

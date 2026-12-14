@@ -137,10 +137,28 @@ const BOX_WIDTH = CARD_WIDTH - BOX_LEFT * 2
 const BOX_HEIGHT = 1136
 const MIDLINE = 548 // dentro del recuadro, a la altura del marcador
 const CIRCLE = 244
+// La píldora va siempre a la misma distancia arriba del recuadro.
+const PILL_GAP = BOX_TOP - (SAFE_TOP + 50)
+
+/**
+ * Sin goleadores ni Figura (T2, "Solo marcador") el recuadro se achica y baja: el marcador queda
+ * en el centro de la tarjeta y no sobra un hueco abajo (decisión del dueño, 2026-12-14).
+ */
+function cardLayout(model: Pick<ResultCardModel, 'highlights'>): {
+  boxTop: number
+  boxHeight: number
+} {
+  if (model.highlights) return { boxTop: BOX_TOP, boxHeight: BOX_HEIGHT }
+  const boxHeight = 760
+  // El marcador (el centro de su caja) cae a 417 px del borde de arriba del recuadro.
+  return { boxTop: CARD_HEIGHT / 2 - SCORE_CENTER, boxHeight }
+}
+const SCORE_CENTER = 417
 
 export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNode {
   const seal = model.verified ? 'Cargado por el equipo' : 'Sin cancha verificada'
   const sealColor = model.verified ? TEXT_SECONDARY : UNVERIFIED
+  const { boxTop, boxHeight } = cardLayout(model)
   return (
     <div
       style={{
@@ -157,7 +175,7 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
       <div
         style={{
           position: 'absolute',
-          top: SAFE_TOP + 50,
+          top: boxTop - PILL_GAP,
           left: 0,
           width: CARD_WIDTH,
           display: 'flex',
@@ -189,10 +207,10 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
       <div
         style={{
           position: 'absolute',
-          top: BOX_TOP,
+          top: boxTop,
           left: BOX_LEFT,
           width: BOX_WIDTH,
-          height: BOX_HEIGHT,
+          height: boxHeight,
           borderRadius: 24,
           border: `2px solid ${LINE}`,
           display: 'flex',

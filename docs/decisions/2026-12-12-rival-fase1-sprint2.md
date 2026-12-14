@@ -179,12 +179,18 @@ Migración 134. Lo que la decisión no decía, o lo que cambió por la revisión
 
 1. **El marcador también va solo con sesión.** Las reglas publicadas dicen "link y una cuenta" para ver el resultado. Por eso `rival_md_result` no devuelve filas sin sesión y las dos rutas de la tarjeta (`/solo` y `/destacados`) exigen jugador con sesión y términos aceptados, con `private, no-store` y `Vary: Cookie`. Viven en `src/app/api/player/rival/tarjeta/[code]/…` (no en `/api/public`) y el tope (`rivalCard`, 20 por minuto) es por cuenta, no por IP. Sin sesión, La cancha sigue diciendo "Este partido ya se jugó.".
 2. **La tarjeta nunca muestra los goles en contra** (ni el número): solo goleadores con su cantidad ("Nico 2"), los tres primeros por lado y "+N". El invitado sin cuenta sale "Invitado"; sin fotos, sin logo, sin precio. Con "Solo marcador" no lleva ni un nombre.
-3. **"Guardar solo el marcador" (`split = false`)**: se guarda el marcador sin equipos ni goles (todos los que jugaron van del mismo lado en la base); la Figura sí se puede elegir. La tarjeta no lleva "Sin pechera / Con pechera". Con equipos guardados antes del partido, el editor no ofrece esta opción.
+3. **"Guardar solo el marcador" (`split = false`)**: se guarda el marcador sin equipos ni goles (todos los que jugaron van del mismo lado en la base); la Figura sí se puede elegir. La tarjeta no lleva "Sin pechera / Con pechera". Con equipos guardados antes del partido, el editor la ofrece solo si un equipo queda vacío al ajustar quiénes vinieron (ver punto 11).
 4. **Corregir exige las dos ventanas**: menos de 24 h desde la primera carga **y** menos de 7 días desde la hora vigente.
 5. **Quitar a alguien del acta ("Ajustar quiénes vinieron") es definitivo**, como "Me bajo": borra su lugar y una corrección posterior no lo devuelve.
 6. **Comparte cualquiera con sesión** que llegue por el link (igual que ve goles y Figura); corregir, solo quien gestiona.
 7. **En el editor**, bajar un marcador por debajo de los goles cargados los descarga desde el último; cambiar a alguien de equipo borra sus goles. La base vuelve a validar todo (`rival_goals_over`, `rival_figura_invalid`, `rival_invalid_input`).
 8. **El export ARCO** suma, por partido, los goles propios y si fue Figura, y los marcadores que la persona cargó (sin personas). Los goles de un invitado no van al export de quien lo anotó.
+
+Decidido por el dueño el 2026-12-14, sobre el PR #738:
+
+9. **Guardar el resultado pide lo mismo que "Voy"**: carta aceptada y cuenta activa (`rival_welcome_required` / `rival_banned`) y sin baneo puesto por el complejo (`rival_banned`, mismo texto). Va en la misma migración 134 (todavía no estaba en `main`).
+10. **Tarjeta sin goleadores ni Figura**: el recuadro se achica y el marcador queda en el centro de la tarjeta, sin hueco abajo.
+11. **Con equipos guardados, si un equipo queda vacío** al ajustar quiénes vinieron, aparece "Guardar solo el marcador" y el error lo nombra.
 
 ## Pendientes antes de cargar la lista
 

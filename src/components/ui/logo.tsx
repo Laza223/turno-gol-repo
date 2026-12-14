@@ -40,7 +40,7 @@ export function Logo({
       )}
     >
       {/* Navidad 2026: el gorro sobre la "T" (oculto fuera de fecha, `navidad.ts`). */}
-      <SantaHat className="absolute -top-[0.6em] -left-[0.34em] w-[1.5em] -rotate-[7deg]" />
+      <SantaHat className="absolute -top-[0.44em] -left-[0.3em] w-[1.45em] -rotate-[6deg]" />
       Turno<span className={accentClassName}>Gol</span>
     </span>
   )

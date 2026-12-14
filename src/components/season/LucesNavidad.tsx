@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils'
 /**
  * Guirnalda de la temporada (Navidad 2026, `src/shared/season/navidad.ts`): la cancha de noche,
  * decorada. Las lamparitas se prenden del centro hacia los costados, como los reflectores, y
- * después titilan despacio, cada una a su ritmo. Del centro cuelga una pelota como adorno de
- * arbolito, que se hamaca al prenderse y cada vez que la tocan. Las ondas se mecen apenas.
+ * después titilan despacio y se hamacan apenas desde su enganche, cada una a su ritmo. Del centro cuelga una pelota como adorno de
+ * arbolito, que se hamaca al prenderse y cada vez que la tocan.
  *
  * El dibujo mide 2400 × 132 y se recorta al centro (`slice`) a escala 1: en el celu se ven dos
  * ondas y en la compu cinco o seis, con lamparitas siempre del mismo tamaño y la pelota siempre al
@@ -32,7 +32,8 @@ const T_STEPS = [0.15, 0.37, 0.63, 0.85]
 type Bulb = { x: number; y: number; color: string; tilt: number; d: number; i: number }
 
 function wavePoint(x0: number, t: number) {
-  return { x: x0 + WAVE * t, y: TOP + SAG * t * (1 - t) }
+  // Punto REAL de la curva cuadrática del cable (control en TOP + SAG): y = TOP + 2·SAG·t·(1−t).
+  return { x: x0 + WAVE * t, y: TOP + 2 * SAG * t * (1 - t) }
 }
 
 const WAVE_DATA = Array.from({ length: WAVES }, (_, w) => {
@@ -40,8 +41,9 @@ const WAVE_DATA = Array.from({ length: WAVES }, (_, w) => {
   const bulbs: Bulb[] = T_STEPS.map((t, k) => {
     const i = w * T_STEPS.length + k
     const p = wavePoint(x0, t)
-    // Inclinación y orden de encendido fijos (sin azar: el server y el navegador dibujan igual).
-    const tilt = ((i * 37) % 17) - 8
+    // Cuelga por su peso: casi vertical, con una pizca de la pendiente del cable donde se engancha.
+    const slope = (2 * SAG * (1 - 2 * t)) / WAVE
+    const tilt = Math.round(((Math.atan(slope) * 180) / Math.PI) * 0.3)
     const d = Math.round((Math.abs(p.x - CENTER) / WAVE) * 110)
     return { ...p, color: COLORS[i % COLORS.length], tilt, d, i }
   })
@@ -54,19 +56,30 @@ const WAVE_DATA = Array.from({ length: WAVES }, (_, w) => {
 
 function BulbShape({ b }: { b: Bulb }) {
   return (
-    <g
-      className="season-lights__bulb"
-      transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.tilt})`}
-      style={{ '--d': `${b.d}ms`, '--tw': `${2.6 + (b.i % 3) * 0.9}s` } as CSSProperties}
-    >
-      <circle className="season-lights__glow" cy="18" r="27" fill={`url(#tg-glow-${b.color})`} />
-      <rect x="-4" y="-1" width="8" height="7" rx="1.6" fill="url(#tg-cap)" />
-      <path
-        className="season-lights__glass"
-        d="M0 5C6 5 8.5 12 8.5 17C8.5 24 4 28 0 31C-4 28-8.5 24-8.5 17C-8.5 12-6 5 0 5Z"
-        fill={`url(#tg-bulb-${b.color})`}
-      />
-      <ellipse cx="-3" cy="14" rx="1.7" ry="4.2" className="sd-fill-shine-strong" />
+    <g transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.tilt})`}>
+      {/* Enganche: un anillito sobre el cable, de donde cuelga el portalámparas. */}
+      <circle r="2.6" className="season-lights__clip" />
+      <g
+        className="season-lights__bulb"
+        style={
+          {
+            '--d': `${b.d}ms`,
+            '--tw': `${2.6 + (b.i % 3) * 0.9}s`,
+            '--sw': `${4.2 + (b.i % 4) * 0.7}s`,
+            '--sw-delay': `${-((b.i * 0.83) % 4)}s`,
+          } as CSSProperties
+        }
+      >
+        <circle className="season-lights__glow" cy="20" r="27" fill={`url(#tg-glow-${b.color})`} />
+        <rect x="-1" y="0" width="2" height="3" className="season-lights__clip" />
+        <rect x="-4" y="2" width="8" height="7" rx="1.6" fill="url(#tg-cap)" />
+        <path
+          className="season-lights__glass"
+          d="M0 8C6 8 8.5 15 8.5 20C8.5 27 4 31 0 34C-4 31-8.5 27-8.5 20C-8.5 15-6 8 0 8Z"
+          fill={`url(#tg-bulb-${b.color})`}
+        />
+        <ellipse cx="-3" cy="17" rx="1.7" ry="4.2" className="sd-fill-shine-strong" />
+      </g>
     </g>
   )
 }
@@ -144,17 +157,7 @@ export function LucesNavidad({ className }: { className?: string }) {
       className={cn('season-only season-lights', className)}
     >
       {WAVE_DATA.map((wave, w) => (
-        <g
-          key={wave.x0}
-          className="season-lights__wave"
-          style={
-            {
-              transformOrigin: `${wave.x0 + WAVE / 2}px ${TOP}px`,
-              '--sway': `${(w % 2 ? -1 : 1) * 0.9}deg`,
-              '--sway-delay': `${-(w % 3) * 1.7}s`,
-            } as CSSProperties
-          }
-        >
+        <g key={wave.x0} className="season-lights__wave">
           <path d={wave.path} className="season-lights__wire" fill="none" strokeWidth="2" />
           <path
             d={wave.path}

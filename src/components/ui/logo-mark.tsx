@@ -38,7 +38,7 @@ export function LogoMark({
         className={accentClassName}
         d="M580 565C592 540 620 525 657 525H1030L953 621H710C690 621 675 632 665 650L605 755C600 768 608 777 622 777H765C775 777 780 772 784 764L788 744H667L740 655H965L877 822C862 850 835 866 800 866H388C428 855 452 832 462 805Z"
       />
-      <SantaHatShapes transform="translate(176 66) scale(1.6) rotate(-8 212 176)" />
+      <SantaHatShapes transform="translate(180 128) scale(1.6) rotate(-6 212 176)" />
     </svg>
   )
 }

@@ -2357,6 +2357,9 @@ html[data-season='navidad'] .season-only {
   stroke-opacity: 0.38;
   stroke-linecap: round;
 }
+.season-lights__clip {
+  fill: #1f2a37;
+}
 .season-lights__wire--twist {
   stroke-opacity: 0.22;
 }
@@ -2370,17 +2373,18 @@ html[data-season='navidad'] .season-only {
   transform-box: fill-box;
   transform-origin: center;
 }
+/* La lamparita gira desde su enganche: el (0, 0) de su grupo, sobre el cable. */
+.season-lights__bulb {
+  transform-origin: 0 0;
+}
 .season-hat__pom {
   transform-box: fill-box;
   transform-origin: 63% 17%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Encendido: del centro hacia los costados, como los reflectores de la cancha. */
-  .season-lights__bulb {
-    animation: season-bulb-on 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(var(--d) + 250ms);
-  }
+  /* Encendido: del centro hacia los costados, como los reflectores de la cancha (abajo, en
+     `.season-lights__bulb`, junto con el hamacado). */
   /* Después, cada halo respira a su ritmo. */
   .season-lights__glow {
     animation:
@@ -2388,10 +2392,12 @@ html[data-season='navidad'] .season-only {
       season-twinkle var(--tw) ease-in-out infinite alternate;
     animation-delay: calc(var(--d) + 250ms), calc(var(--d) + 950ms);
   }
-  /* Las ondas se mecen apenas, cada una con su fase. */
-  .season-lights__wave {
-    animation: season-sway 7s ease-in-out infinite alternate;
-    animation-delay: var(--sway-delay);
+  /* Cada lamparita se hamaca apenas desde su enganche, a su ritmo. El encendido va en el
+     mismo elemento: dos animaciones, una de opacidad y otra de giro. */
+  .season-lights__bulb {
+    animation:
+      season-bulb-on 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--d) + 250ms) both,
+      season-bulb-sway var(--sw) ease-in-out var(--sw-delay) infinite alternate;
   }
   /* La pelota se hamaca al prenderse y queda meciéndose despacio. */
   .season-ball {
@@ -2453,12 +2459,12 @@ html[data-season='navidad'] .season-only {
     opacity: 0.35;
   }
 }
-@keyframes season-sway {
+@keyframes season-bulb-sway {
   from {
-    transform: skewX(var(--sway));
+    transform: rotate(-4deg);
   }
   to {
-    transform: skewX(calc(var(--sway) * -1));
+    transform: rotate(4deg);
   }
 }
 @keyframes season-swing {

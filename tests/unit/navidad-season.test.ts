@@ -1,6 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { NAVIDAD_BOOT_SCRIPT, isNavidad, navidadGreeting } from '@/shared/season/navidad'
+import {
+  NAVIDAD_BOOT_SCRIPT,
+  isNavidad,
+  navidadGreeting,
+  navidadOnInBrowser,
+} from '@/shared/season/navidad'
 
 describe('isNavidad', () => {
   it('va del 8/12 al 6/1 inclusive', () => {
@@ -76,5 +81,28 @@ describe('NAVIDAD_BOOT_SCRIPT', () => {
   it('?temporada=off lo apaga en temporada', () => {
     expect(run({ now: '2026-12-25T15:00:00Z', search: '?temporada=off' })).toBeNull()
     expect(run({ now: '2026-12-25T15:00:00Z' })).toBeNull()
+  })
+})
+
+describe('navidadOnInBrowser (la red de SeasonGate) decide igual que el script', () => {
+  const at = (iso: string, extra: Partial<Parameters<typeof navidadOnInBrowser>[0]> = {}) =>
+    navidadOnInBrowser({
+      nowMs: Date.parse(iso),
+      search: '',
+      cookie: '',
+      webdriver: false,
+      ...extra,
+    })
+
+  it('respeta la ventana en hora argentina', () => {
+    expect(at('2026-12-14T15:00:00Z')).toBe(true)
+    expect(at('2027-01-07T02:59:00Z')).toBe(true)
+    expect(at('2027-01-07T03:00:00Z')).toBe(false)
+  })
+
+  it('cookie y URL mandan; webdriver lo apaga', () => {
+    expect(at('2027-03-01T15:00:00Z', { cookie: 'a=1; tg_temporada=on' })).toBe(true)
+    expect(at('2026-12-25T15:00:00Z', { search: '?temporada=off' })).toBe(false)
+    expect(at('2026-12-25T15:00:00Z', { webdriver: true })).toBe(false)
   })
 })

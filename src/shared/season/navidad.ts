@@ -45,7 +45,25 @@ export function navidadGreeting(artDate: string): string | null {
 }
 
 /**
- * El script que corre en el `<head>` antes de pintar. Sin imports ni dependencias: es texto.
+ * La misma decisión que `NAVIDAD_BOOT_SCRIPT`, como función (la usa `SeasonGate` para volver a
+ * poner la marca si React rearma el documento). Pura: recibe el reloj y lo que lee del navegador.
+ */
+export function navidadOnInBrowser(opts: {
+  nowMs: number
+  search: string
+  cookie: string
+  webdriver: boolean
+}): boolean {
+  const q = /[?&]temporada=(on|off)(?:&|$)/.exec(opts.search)
+  const c = new RegExp(`(?:^|; )${NAVIDAD_COOKIE}=(on|off)(?:;|$)`).exec(opts.cookie)
+  const forced = q ? q[1] : c ? c[1] : null
+  if (forced) return forced === 'on'
+  if (opts.webdriver) return false
+  return isNavidad(new Date(opts.nowMs - 3 * 60 * 60 * 1000).toISOString().slice(0, 10))
+}
+
+/**
+ * El script que corre al principio del `<body>`, antes de pintar. Sin imports ni dependencias: es texto.
  *  1. `?temporada=on|off` en la URL guarda la cookie por 30 días (para verlo fuera de fecha o
  *     apagarlo en un navegador).
  *  2. Con cookie, manda la cookie.

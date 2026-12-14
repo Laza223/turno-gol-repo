@@ -874,7 +874,8 @@ export async function saveResult(
         ${intArray(input.goals.map((g) => g.count))}, ${input.ownGoalsWhite}::int,
         ${input.ownGoalsBib}::int, ${input.figuraEntryId}::uuid)`,
     )
-    if (rows[0]?.outcome !== 'stale') return { outcome: 'saved' }
+    // 'saved' viene en una fila; sin filas = `stale` con el plantel vacío (no se escribió nada).
+    if (rows[0]?.outcome === 'saved') return { outcome: 'saved' }
     return { outcome: 'stale', starters: await readStarters(tx, code) }
   })
 }

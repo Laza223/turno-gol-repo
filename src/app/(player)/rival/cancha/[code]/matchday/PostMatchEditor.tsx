@@ -42,6 +42,8 @@ import {
 
 const PROBLEM_TEXT = {
   no_bib: 'Tocá quiénes jugaron con pechera, o guardá solo el marcador.',
+  // Con equipos guardados no hay "solo el marcador": un lado quedó vacío al ajustar quiénes vinieron.
+  no_bib_teams: 'Tiene que quedar al menos uno en cada equipo. Revisá quiénes vinieron.',
   too_few: 'Tienen que haber jugado al menos dos.',
 } as const
 
@@ -114,7 +116,7 @@ export function PostMatchEditor({
     if (split) {
       const problem = postMatchProblem(starters, state)
       if (problem) {
-        setError(PROBLEM_TEXT[problem])
+        setError(PROBLEM_TEXT[problem === 'no_bib' && hadTeams ? 'no_bib_teams' : problem])
         return
       }
     }

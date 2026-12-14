@@ -31,6 +31,7 @@ import { captureException } from '@/lib/sentry'
 import { GET as soloGET } from '@/app/api/player/rival/tarjeta/[code]/solo/route'
 import { GET as destacadosGET } from '@/app/api/player/rival/tarjeta/[code]/destacados/route'
 import type { ResultCardModel } from '@/lib/rival-result-image/model'
+import { RivalError } from '@/modules/rival/rival.errors'
 
 const CODE = 'ABCDEFGHJKMN'
 const PLAYER = { type: 'player', playerId: 'p1', email: 'j@test.local' }
@@ -108,7 +109,11 @@ describe.each([
 
   it('sin sesión: 401 (las reglas: link Y cuenta); staff: 401', async () => {
     vi.mocked(extractAuthUser).mockResolvedValue(null)
-    expect((await call(GET)).status).toBe(401)
+    const res = await call(GET)
+    expect(res.status).toBe(401)
+    // Los rechazos tampoco van a una caché compartida.
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+    expect(res.headers.get('vary')).toBe('Cookie')
     vi.mocked(extractAuthUser).mockResolvedValue({ type: 'staff' } as never)
     expect((await call(GET)).status).toBe(401)
     expect(getMatchdayResult).not.toHaveBeenCalled()
@@ -132,6 +137,12 @@ describe.each([
     vi.mocked(getMatchdayResult).mockResolvedValue(RESULT as never)
     vi.mocked(getMatchdayPublic).mockResolvedValue(null)
     expect((await call(GET)).status).toBe(404)
+  })
+
+  it('código bien formado sin partido (purgado o inventado): 404, sin Sentry', async () => {
+    vi.mocked(getMatchdayResult).mockRejectedValue(new RivalError('rival_not_found'))
+    expect((await call(GET)).status).toBe(404)
+    expect(captureException).not.toHaveBeenCalled()
   })
 
   it('si el dibujo falla: 500 y a Sentry', async () => {

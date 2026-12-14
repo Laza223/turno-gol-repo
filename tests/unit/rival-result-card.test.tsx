@@ -151,7 +151,8 @@ describe('"Con destacados"', () => {
       bibMore: 0,
       figura: 'Nico',
     })
-    expect(text).toContain('Goles: Nico 2 · Invitado 1')
+    expect(text).toContain('Goles')
+    expect(text).toContain('Nico 2 · Invitado 1')
     expect(text).toContain('Tincho 1 · Rahul 1')
     expect(text).toContain('Figura · Nico')
   })

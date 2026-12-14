@@ -693,6 +693,25 @@ describe('4. servicio saveResult', () => {
       outcome: 'saved',
     })
   })
+
+  it('sin ningún titular (la base devuelve cero filas): stale, nunca "guardado"', async () => {
+    const m = await played(3)
+    await adminSql()`DELETE FROM rival_matchday_entries WHERE matchday_id = ${m.id}`
+    const res = await saveResult(m.creator, m.code, {
+      whiteScore: 1,
+      bibScore: 0,
+      split: false,
+      white: m.white,
+      bib: [],
+      removed: [],
+      goals: [],
+      ownGoalsWhite: 0,
+      ownGoalsBib: 0,
+      figuraEntryId: null,
+    })
+    expect(res).toEqual({ outcome: 'stale', starters: [] })
+    expect(await resultRow(m.id)).toBeNull()
+  })
 })
 
 // ─── 5. Datos personales ─────────────────────────────────────────────────

@@ -9,6 +9,7 @@ import {
   getMatchdayRoster,
 } from '@/modules/rival/matchday.service'
 import { buildResultCardModel, type ResultCardMode } from '@/modules/rival/result-card'
+import { RivalError } from '@/modules/rival/rival.errors'
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { forbidden, internal, notFound, unauthorized } from '@/shared/api-error'
 import { guard } from '@/shared/rate-limit/route-guard'
@@ -29,6 +30,14 @@ export async function handleResultCard(
   code: string | null,
   mode: ResultCardMode,
 ): Promise<NextResponse> {
+  const res = await respond(code, mode)
+  // Toda respuesta, no solo el PNG: un 401 o un 404 tampoco se guarda en una caché compartida.
+  res.headers.set('Cache-Control', 'private, no-store')
+  res.headers.set('Vary', 'Cookie')
+  return res
+}
+
+async function respond(code: string | null, mode: ResultCardMode): Promise<NextResponse> {
   if (code === null || !(await isMatchdayEnabled())) {
     return notFound('No encontramos ese partido.')
   }
@@ -61,6 +70,10 @@ export async function handleResultCard(
       },
     })
   } catch (err) {
+    // Código bien formado pero sin partido (o purgado): como si no existiera.
+    if (err instanceof RivalError && err.code === 'rival_not_found') {
+      return notFound('No encontramos ese partido.')
+    }
     captureException(err, { tags: { module: 'rival-card' } })
     return internal('No pudimos armar la imagen. Probá de nuevo en unos segundos.')
   }

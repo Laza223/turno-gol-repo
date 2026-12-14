@@ -648,6 +648,8 @@ export function MatchdayView(props: Props) {
       ) : null}
       {resultShareOpen && result ? (
         <ResultShareSheet
+          // Si una recarga trae otro resultado con la hoja abierta, arranca de cero (sin imágenes viejas).
+          key={resultKey(result)}
           code={code}
           hasHighlights={
             result.figuraEntryId !== null || Object.values(result.goals).some((n) => n > 0)
@@ -707,4 +709,9 @@ function savedTeams(
     },
     manual: teams.manual,
   }
+}
+
+/** Cambia si cambia cualquier dato que dibuja la tarjeta. */
+function resultKey(r: MatchdayResult): string {
+  return JSON.stringify([r.whiteScore, r.bibScore, r.split, r.figuraEntryId, r.verified, r.goals])
 }

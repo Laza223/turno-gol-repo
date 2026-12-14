@@ -1307,6 +1307,7 @@
   .rs-seg--full {
     display: flex;
     width: 100%;
+    margin-top: 14px;
   }
   .rs-seg--full button {
     flex: 1;

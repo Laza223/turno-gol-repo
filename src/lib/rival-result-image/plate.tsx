@@ -60,33 +60,47 @@ function Ring({ color }: { color: string }): ReactNode {
   )
 }
 
-/** "Goles: Nico 2 · Fede 1" (sin pechera) y "Tincho 3 · Rahul 2" (con pechera), centrados. */
+/** "Nico 2 · Fede 1 · +2": los goleadores de un lado, de más a menos. */
 function scorersLine(names: string[], more: number): string {
   return (more > 0 ? [...names, `+${more}`] : names).join(' · ')
 }
 
 function Highlights({ h }: { h: ResultCardHighlights }): ReactNode {
+  // Cada lado en su renglón con su anillo: el "+2" de un lado no se lee como del otro.
   const lines = [
-    scorersLine(h.whiteScorers, h.whiteMore),
-    scorersLine(h.bibScorers, h.bibMore),
-  ].filter((l) => l.length > 0)
+    { color: TEXT, text: scorersLine(h.whiteScorers, h.whiteMore) },
+    { color: BIB, text: scorersLine(h.bibScorers, h.bibMore) },
+  ].filter((l) => l.text.length > 0)
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 56 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 40 }}>
       {lines.length > 0 ? (
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 14,
+            gap: 16,
             fontSize: 40,
             color: TEXT_DIM,
             textAlign: 'center',
           }}
         >
-          {lines.map((line, i) => (
-            <div key={line} style={{ display: 'flex' }}>
-              {i === 0 ? `Goles: ${line}` : line}
+          <div
+            style={{
+              display: 'flex',
+              fontFamily: DISPLAY,
+              fontSize: 30,
+              letterSpacing: 6,
+              color: TEXT_SECONDARY,
+              textTransform: 'uppercase',
+            }}
+          >
+            Goles
+          </div>
+          {lines.map((line) => (
+            <div key={line.color} style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <Ring color={line.color} />
+              <div style={{ display: 'flex' }}>{line.text}</div>
             </div>
           ))}
         </div>
@@ -120,7 +134,7 @@ function Highlights({ h }: { h: ResultCardHighlights }): ReactNode {
 const BOX_TOP = 342
 const BOX_LEFT = 92
 const BOX_WIDTH = CARD_WIDTH - BOX_LEFT * 2
-const BOX_HEIGHT = 1096
+const BOX_HEIGHT = 1136
 const MIDLINE = 548 // dentro del recuadro, a la altura del marcador
 const CIRCLE = 244
 
@@ -217,7 +231,7 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
             display: 'flex',
             width: BOX_WIDTH - 56,
             height: 52,
-            marginTop: 170,
+            marginTop: 130,
             justifyContent: 'space-between',
             alignItems: 'center',
             fontFamily: DISPLAY,
@@ -272,8 +286,8 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 48,
-            marginTop: 110,
+            gap: 40,
+            marginTop: 132,
           }}
         >
           {model.highlights ? <Highlights h={model.highlights} /> : null}

@@ -19,6 +19,7 @@ import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { computeArtNow } from '@/hooks/use-art-now'
 import { useClientValue } from '@/hooks/use-client-value'
 import { addDays } from '@/lib/booking/grid-cells'
+import { DEFAULT_STORY_DESIGN, STORY_DESIGNS, type StoryDesign } from '@/lib/story-image/designs'
 import { MAX_HOURS } from '@/lib/story-image/model'
 import { HEIGHT as PLATE_HEIGHT, StoryPlate, WIDTH as PLATE_WIDTH } from '@/lib/story-image/plate'
 import type { AvailabilityResponse, PublicTenant } from '@/modules/tenants/public.service'
@@ -95,7 +96,13 @@ function dayChipLabel(daysAhead: number, date: string): string {
 }
 
 /** La placa (1080×1920) achicada al alto de su caja, para mostrarla en el DOM sin rasterizar. */
-function ScaledPlate({ model }: { model: Parameters<typeof StoryPlate>[0]['model'] }) {
+function ScaledPlate({
+  model,
+  design,
+}: {
+  model: Parameters<typeof StoryPlate>[0]['model']
+  design: StoryDesign
+}) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
@@ -118,7 +125,12 @@ function ScaledPlate({ model }: { model: Parameters<typeof StoryPlate>[0]['model
           transformOrigin: 'top left',
         }}
       >
-        <StoryPlate model={model} logoUri="/brand-assets/logo_principal.png" tenantLogoUri={null} />
+        <StoryPlate
+          model={model}
+          design={design}
+          logoUri="/brand-assets/logo_principal.png"
+          tenantLogoUri={null}
+        />
       </div>
     </div>
   )
@@ -144,6 +156,8 @@ export function StoryShareDialog({
   const [today] = useState(() => computeArtNow().date)
   const origin = useClientValue(readOrigin, null)
   const [daysAhead, setDaysAhead] = useState(0)
+  const [design, setDesign] = useState<StoryDesign>(DEFAULT_STORY_DESIGN)
+  const designLabel = STORY_DESIGNS.find(({ value }) => value === design)?.label
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [shareError, setShareError] = useState<string | null>(null)
@@ -160,7 +174,7 @@ export function StoryShareDialog({
   })
   const date = addDays(today, daysAhead)
   const hoursParam = selected ? selected.join(',') : ''
-  const key = `${date}:${attempt}:${hoursParam}`
+  const key = `${slug}:${date}:${attempt}:${hoursParam}:${design}`
 
   // Si esto falla no pasa nada: la placa sale igual, solo que sin elegir horas.
   useEffect(() => {
@@ -184,7 +198,7 @@ export function StoryShareDialog({
     let objectUrl: string | null = null
 
     function load() {
-      void fetch(storyImagePath(slug, date, hoursParam), { signal: controller.signal })
+      void fetch(storyImagePath(slug, date, hoursParam, design), { signal: controller.signal })
         .then(async (res) => {
           if (!res.ok) {
             const message =
@@ -230,7 +244,7 @@ export function StoryShareDialog({
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [slug, date, hoursParam, key, source])
+  }, [slug, date, hoursParam, design, key, source])
 
   // El resultado de otro día (o de un intento anterior) no se muestra: mientras
   // no llegue el de `key`, el diálogo está cargando.
@@ -311,10 +325,7 @@ export function StoryShareDialog({
       <DialogContent>
         <DialogHeader icon={<ShareNetworkIcon />}>
           <DialogTitle>Turnos libres para tu historia</DialogTitle>
-          <DialogDescription>
-            Una imagen lista para Instagram o el estado de WhatsApp, con los turnos que quedan
-            libres.
-          </DialogDescription>
+          <DialogDescription>Para historias de Instagram y estados de WhatsApp.</DialogDescription>
         </DialogHeader>
 
         <DialogBody>
@@ -336,6 +347,60 @@ export function StoryShareDialog({
               }
             />
           )}
+
+          <SegmentedControl
+            aria-label="Diseño de la imagen"
+            className="grid grid-cols-3 gap-2"
+            value={design}
+            options={STORY_DESIGNS}
+            itemClassName={(active) =>
+              cn(
+                choiceChipClass(active, { dot: false }),
+                'h-auto min-h-10 justify-center px-2 py-1.5 text-center leading-tight whitespace-normal',
+              )
+            }
+            onValueChange={(next) => {
+              setDesign(next)
+              setShareError(null)
+            }}
+          />
+
+          <div
+            aria-live="polite"
+            className="mx-auto flex aspect-[9/16] h-[min(40dvh,26rem)] items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
+          >
+            {local ? (
+              local.ok ? (
+                <ScaledPlate model={local.model} design={design} />
+              ) : (
+                <p className="p-4 text-center text-sm text-foreground">
+                  {STORY_FAILURE_MESSAGES[local.reason]}
+                </p>
+              )
+            ) : image ? (
+              // Blob local: next/image no aplica.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={image.url}
+                alt={`Imagen de turnos libres: ${dayChipLabel(daysAhead, date).toLowerCase()}, diseño ${designLabel}`}
+                className="h-full w-full object-contain"
+              />
+            ) : failure ? (
+              <div className="space-y-3 p-4 text-center">
+                <p className="text-sm text-foreground">{failure.message}</p>
+                {failure.retryable && (
+                  <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                    Reintentar
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                <TgBallSpinner size="sm" aria-hidden="true" />
+                Armando la imagen...
+              </div>
+            )}
+          </div>
 
           {times.length > 1 && (
             <div className="space-y-2">
@@ -368,43 +433,6 @@ export function StoryShareDialog({
               )}
             </div>
           )}
-
-          <div
-            aria-live="polite"
-            className="mx-auto flex aspect-[9/16] h-[min(46dvh,26rem)] items-center justify-center overflow-hidden rounded-xl border border-border bg-muted"
-          >
-            {local ? (
-              local.ok ? (
-                <ScaledPlate model={local.model} />
-              ) : (
-                <p className="p-4 text-center text-sm text-foreground">
-                  {STORY_FAILURE_MESSAGES[local.reason]}
-                </p>
-              )
-            ) : image ? (
-              // Blob local: next/image no aplica.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={image.url}
-                alt={`Imagen de turnos libres: ${dayChipLabel(daysAhead, date).toLowerCase()}`}
-                className="h-full w-full object-contain"
-              />
-            ) : failure ? (
-              <div className="space-y-3 p-4 text-center">
-                <p className="text-sm text-foreground">{failure.message}</p>
-                {failure.retryable && (
-                  <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-                    Reintentar
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-                <TgBallSpinner size="sm" aria-hidden="true" />
-                Armando la imagen...
-              </div>
-            )}
-          </div>
 
           {/* El link y cómo usarlo scrollean con la imagen; abajo, fijos, compartir y descargar
             (molde de modales). */}

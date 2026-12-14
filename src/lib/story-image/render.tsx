@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ImageResponse } from 'next/og'
+import sharp from 'sharp'
+import { DEFAULT_STORY_DESIGN, type StoryDesign } from './designs'
 import type { StoryModel } from './model'
 import { HEIGHT, StoryPlate, WIDTH } from './plate'
 
@@ -11,7 +13,11 @@ type LoadedFont = {
   style: 'normal' | 'italic'
 }
 
-type Assets = { fonts: LoadedFont[]; logoUri: string }
+type Assets = {
+  fonts: LoadedFont[]
+  logoUri: string
+  backgrounds: Record<StoryDesign, string>
+}
 
 let assetsPromise: Promise<Assets> | null = null
 
@@ -22,13 +28,21 @@ function loadAssets(): Promise<Assets> {
     readFile(path.join(process.cwd(), 'src/lib/story-image/fonts/archivo-latin-900-italic.woff')),
     readFile(path.join(process.cwd(), 'src/lib/story-image/fonts/inter-latin-600-normal.woff')),
     readFile(path.join(process.cwd(), 'public/brand-assets/logo_principal.png')),
+    readFile(path.join(process.cwd(), 'public/story-art/noche.jpg')),
+    readFile(path.join(process.cwd(), 'public/story-art/fulbito.jpg')),
+    readFile(path.join(process.cwd(), 'public/story-art/entrada.jpg')),
   ])
-    .then(([archivo, inter, logo]): Assets => ({
+    .then(([archivo, inter, logo, noche, fulbito, entrada]): Assets => ({
+      backgrounds: {
+        noche: 'data:image/jpeg;base64,' + noche.toString('base64'),
+        fulbito: 'data:image/jpeg;base64,' + fulbito.toString('base64'),
+        entrada: 'data:image/jpeg;base64,' + entrada.toString('base64'),
+      },
       fonts: [
         { name: 'Archivo', data: archivo, weight: 900, style: 'italic' },
         { name: 'Inter', data: inter, weight: 600, style: 'normal' },
       ],
-      logoUri: `data:image/png;base64,${logo.toString('base64')}`,
+      logoUri: 'data:image/png;base64,' + logo.toString('base64'),
     }))
     .catch((err: unknown) => {
       assetsPromise = null
@@ -49,10 +63,20 @@ export async function renderStoryPng(
   model: StoryModel,
   /** Logo del complejo como data URI PNG (`loadTenantLogo`); `null` en gratis o si no cargó. */
   tenantLogoUri: string | null = null,
+  design: StoryDesign = DEFAULT_STORY_DESIGN,
 ): Promise<ArrayBuffer> {
-  const { fonts, logoUri } = await loadAssets()
-  return new ImageResponse(
-    <StoryPlate model={model} logoUri={logoUri} tenantLogoUri={tenantLogoUri} />,
+  const { fonts, logoUri, backgrounds } = await loadAssets()
+  const raw = await new ImageResponse(
+    <StoryPlate
+      model={model}
+      logoUri={logoUri}
+      tenantLogoUri={tenantLogoUri}
+      design={design}
+      background={backgrounds[design]}
+    />,
     { width: WIDTH, height: HEIGHT, fonts },
   ).arrayBuffer()
+  // La foto y las texturas no necesitan un PNG de varios MB para verse bien en el celular.
+  const png = await sharp(raw).png({ palette: true, colours: 128, dither: 0 }).toBuffer()
+  return Uint8Array.from(png).buffer
 }

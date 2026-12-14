@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('@/hooks/use-art-now', () => ({
   computeArtNow: () => ({ date: '2026-09-29' }),
@@ -184,7 +184,9 @@ describe('StoryShareDialog', () => {
   it('ofrece hoy y los próximos días de reserva (hasta una semana) y pide otro día al tocarlo', async () => {
     renderDialog(20)
     await screen.findByRole('img')
-    expect(screen.getAllByRole('radio')).toHaveLength(7)
+    expect(
+      within(screen.getByRole('radiogroup', { name: 'Día de la imagen' })).getAllByRole('radio'),
+    ).toHaveLength(7)
 
     fireEvent.click(screen.getByRole('radio', { name: 'Mañana' }))
     await waitFor(() =>
@@ -193,6 +195,26 @@ describe('StoryShareDialog', () => {
         expect.anything(),
       ),
     )
+  })
+
+  it('cambia el diseño conservando los horarios y bloquea la descarga mientras carga', async () => {
+    availabilityMock.mockImplementation(async () => availabilityResponse(['18:00', '21:00']))
+    renderDialog()
+    await screen.findByRole('img')
+    await screen.findByRole('button', { name: '18:00' })
+    fireEvent.click(screen.getByRole('button', { name: '18:00' }))
+    fireEvent.click(screen.getByRole('radio', { name: '¿Sale fulbito?' }))
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Descargar imagen' }).hasAttribute('disabled')).toBe(
+      true,
+    )
+    await screen.findByRole('img', { name: /sale fulbito/i })
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/public/story?slug=m10&date=2026-09-29&hours=21%3A00&design=fulbito',
+      expect.anything(),
+    )
+    expect(screen.getByRole('button', { name: '21:00' }).getAttribute('aria-pressed')).toBe('true')
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:placa')
   })
 
   it('al cambiar de día no muestra la placa del anterior aunque su respuesta llegue tarde', async () => {
@@ -226,7 +248,7 @@ describe('StoryShareDialog', () => {
   it('sin días de anticipación no dibuja el selector', async () => {
     renderDialog(0)
     await screen.findByRole('img')
-    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+    expect(screen.queryByRole('radiogroup', { name: 'Día de la imagen' })).toBeNull()
   })
 
   it('un 409 muestra el mensaje del servidor, sin reintentar y sin poder descargar', async () => {

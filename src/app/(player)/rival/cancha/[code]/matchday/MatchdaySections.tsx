@@ -72,9 +72,12 @@ export function MatchdayStatusNote({
   match,
   past,
   canLink = false,
+  canLoadResult = false,
 }: {
   match: MatchdayPublic
   past: boolean
+  /** Quien gestiona, pasada la hora y sin resultado (maqueta 3A). */
+  canLoadResult?: boolean
   /** Quien gestiona puede vincular el turno que anotó el complejo. */
   canLink?: boolean
 }) {
@@ -85,6 +88,13 @@ export function MatchdayStatusNote({
     return (
       <p className="rs-amber">
         El complejo canceló el turno de este partido, así que no se puede anotar nadie más.
+      </p>
+    )
+  }
+  if (canLoadResult) {
+    return (
+      <p className="rs-amber">
+        Este partido ya se jugó. Cargá el resultado para que quede en el historial del grupo.
       </p>
     )
   }
@@ -101,8 +111,10 @@ export function MatchdayStatusNote({
   return null
 }
 
-/** "Vincular turno", "Armar equipos", "+ Invitado" y "Cancelar partido". */
+/** "Cargar resultado", "Vincular turno", "Armar equipos", "+ Invitado" y "Cancelar partido". */
 export function ManageBar({
+  canResult = false,
+  onResult,
   canLink = false,
   canTeams = false,
   teamsHighlight = false,
@@ -113,6 +125,9 @@ export function ManageBar({
   onAddGuest,
   onCancel,
 }: {
+  /** Quien gestiona, pasada la hora y sin resultado (maqueta 3A). */
+  canResult?: boolean
+  onResult?: () => void
   /** Sin turno vigente, quien gestiona (maqueta 1D). */
   canLink?: boolean
   /** Quien gestiona, con 4 titulares o más y antes de la hora (maqueta 2D). */
@@ -126,10 +141,15 @@ export function ManageBar({
   onAddGuest: () => void
   onCancel: () => void
 }) {
-  if (!canLink && !canTeams && !canAddGuest && !canCancel) return null
+  if (!canResult && !canLink && !canTeams && !canAddGuest && !canCancel) return null
   return (
     // Con cuatro botones no entran en 390 px: bajan a una segunda fila.
     <div className="mt-3 flex flex-wrap gap-2 [&>*]:flex-[1_1_auto]">
+      {canResult && onResult ? (
+        <button type="button" className="rs-cta flex-1" onClick={onResult}>
+          Cargar resultado
+        </button>
+      ) : null}
       {canLink && onLink ? (
         <button type="button" className="rs-ghost rs-ghost--green flex-1" onClick={onLink}>
           Vincular turno

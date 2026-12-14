@@ -22,6 +22,7 @@ import {
   nicknameSchema,
   parseCreateMatchdayForm,
   profileSchema,
+  resultSchema,
   teamsSchema,
 } from '@/modules/rival/matchday.schema'
 import {
@@ -37,6 +38,7 @@ import {
   linkGridBooking,
   removeGuest,
   revertGuestClaim,
+  saveResult,
   saveTeams,
   setPlayerProfile,
   skipPlayerProfile,
@@ -49,6 +51,8 @@ import type {
   GuestRemovalResult,
   JoinResult,
   LeaveResult,
+  ResultInput,
+  SaveResultOutcome,
   SaveTeamsResult,
   TeamsDraft,
 } from '@/modules/rival/matchday.types'
@@ -100,6 +104,8 @@ const STALE: ReadonlySet<RivalErrorCode> = new Set([
   'rival_canceled',
   'rival_booking_lost',
   'rival_forbidden_transition',
+  'rival_result_early',
+  'rival_result_closed',
 ])
 
 function failure(err: unknown, code?: string): Failure {
@@ -561,6 +567,30 @@ export async function saveTeamsAction(
   }
 }
 
+/**
+ * "Guardar resultado" del post-partido. Solo quien gestiona, desde la hora hasta 7 días después
+ * (corregir: 24 h desde la primera carga). Si cambió el plantel, `stale` con los titulares de
+ * ahora (no guarda).
+ */
+export async function saveResultAction(
+  code: string,
+  input: ResultInput,
+): Promise<Result<SaveResultOutcome>> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const c = matchdayCodeSchema.safeParse(code)
+  if (!c.success) return notFound()
+  const r = resultSchema.safeParse(input)
+  if (!r.success) return invalidInput()
+  try {
+    const res = await saveResult(g.playerId, c.data, r.data)
+    revalidatePath(matchdayRoute(c.data))
+    return { success: true, ...res }
+  } catch (err) {
+    return failure(err, c.data)
+  }
+}
+
 /** Firmas que reciben las vistas por PROP (un módulo `'use server'` no se importa como valor). */
 export type CreateMatchdayAction = typeof createMatchdayAction
 export type AcceptCardAction = typeof acceptCardAction
@@ -580,3 +610,4 @@ export type SetProfileAction = typeof setProfileAction
 export type SkipProfileAction = typeof skipProfileAction
 export type DraftTeamsAction = typeof draftTeamsAction
 export type SaveTeamsAction = typeof saveTeamsAction
+export type SaveResultAction = typeof saveResultAction

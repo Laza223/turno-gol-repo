@@ -39,6 +39,42 @@ function changeNotice(left: string[], joined: string[]): string {
   return `Cambió la lista mientras editabas. ${what.charAt(0).toUpperCase()}${what.slice(1)}. Ya actualizamos los equipos.`
 }
 
+type CallFail = { success: false; error: string; code?: string }
+const isOk = <R extends { success: boolean }>(r: R): r is Extract<R, { success: true }> => r.success
+const isFail = <R extends { success: boolean }>(r: R): r is R & CallFail => !r.success
+
+/**
+ * Las llamadas al servidor del editor (armar y guardar): un error queda a la vista, "cambió la
+ * lista" (`stale`) cierra el editor y sin red avisa. Los `set*` después del await van en
+ * `startTransition` (ver .claude/rules/server-actions.md).
+ */
+function useEditorCall(
+  onClose: (result: TeamsEditorResult | null) => void,
+  setError: (error: string | null) => void,
+) {
+  const [pending, startTransition] = useTransition()
+  function run<R extends { success: true } | CallFail>(
+    call: () => Promise<R>,
+    onOk: (res: Extract<R, { success: true }>) => void,
+  ) {
+    setError(null)
+    startTransition(async () => {
+      try {
+        const res = await call()
+        if (isOk(res)) return onOk(res)
+        if (isFail(res) && res.code === 'stale') {
+          return onClose({ kind: 'stale', error: res.error })
+        }
+        if (isFail(res)) startTransition(() => setError(res.error))
+      } catch (err) {
+        unstable_rethrow(err)
+        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
+      }
+    })
+  }
+  return { pending, startTransition, run }
+}
+
 /** Compara lo que se mandó con lo que devolvió el servidor y arma el aviso. */
 function listChangeNotice(
   sent: Teams,
@@ -86,7 +122,7 @@ export function TeamsEditor({
   const [view, setView] = useState<PitchView>(() => defaultPitchView(format))
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
+  const { pending, startTransition, run } = useEditorCall(onClose, setError)
   const firstDraft = useRef(false)
   // Con qué abrió el editor (los guardados o la primera mezcla del motor): si los equipos de
   // ahora son otros, cerrar pregunta antes de descartarlos.
@@ -114,25 +150,10 @@ export function TeamsEditor({
   }
 
   function draft(mode: 'balance' | 'shuffle') {
-    setError(null)
-    startTransition(async () => {
-      try {
-        const res = await draftAction(code, mode, mode === 'shuffle' ? teams : null)
-        if (res.success) {
-          startTransition(() => applyDraft(res))
-          return
-        }
-        const fail = res
-        if ('code' in fail && fail.code === 'stale') {
-          onClose({ kind: 'stale', error: fail.error })
-          return
-        }
-        startTransition(() => setError(fail.error))
-      } catch (err) {
-        unstable_rethrow(err)
-        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
-      }
-    })
+    run(
+      () => draftAction(code, mode, mode === 'shuffle' ? teams : null),
+      (res) => startTransition(() => applyDraft(res)),
+    )
   }
 
   // Sin equipos guardados, el editor abre con los que arma el motor.
@@ -168,20 +189,10 @@ export function TeamsEditor({
       setError(PROBLEM_TEXT[problem])
       return
     }
-    setError(null)
     const sent = teams
-    startTransition(async () => {
-      try {
-        const res = await saveAction(code, { ...sent, manual })
-        if (!res.success) {
-          const fail = res
-          if ('code' in fail && fail.code === 'stale') {
-            onClose({ kind: 'stale', error: fail.error })
-            return
-          }
-          startTransition(() => setError(fail.error))
-          return
-        }
+    run(
+      () => saveAction(code, { ...sent, manual }),
+      (res) => {
         if (res.outcome === 'saved') {
           onClose({ kind: 'saved', teams: sent, starters })
           return
@@ -194,11 +205,8 @@ export function TeamsEditor({
           setSelected(null)
           setNotice(text)
         })
-      } catch (err) {
-        unstable_rethrow(err)
-        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
-      }
-    })
+      },
+    )
   }
 
   const white = teams ? sideOf(teams.white) : []

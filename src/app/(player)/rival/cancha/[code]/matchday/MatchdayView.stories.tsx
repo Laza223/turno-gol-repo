@@ -1075,8 +1075,14 @@ export const DescartarCambios: Story = {
     // El foco arranca en "Volver": un Enter apurado no tira los equipos.
     await expect(within(ask).getByRole('button', { name: 'Volver' })).toHaveFocus()
     await userEvent.click(within(ask).getByRole('button', { name: 'Volver' }))
+    // La hoja se cierra con animación: hasta que se va, el editor queda oculto para lectores.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: '¿Descartar los cambios?' }),
+      ).not.toBeInTheDocument(),
+    )
     await expect(e.getByText('Editado a mano')).toBeVisible()
-    await userEvent.click(e.getByRole('button', { name: 'Cancelar' }))
+    await userEvent.click(await e.findByRole('button', { name: 'Cancelar' }))
     const again = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' })
     await userEvent.click(within(again).getByRole('button', { name: 'Sí, descartar' }))
     await waitFor(() =>

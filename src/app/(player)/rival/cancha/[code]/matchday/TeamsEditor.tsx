@@ -209,9 +209,9 @@ export function TeamsEditor({
     )
   }
 
-  const white = teams ? sideOf(teams.white) : []
-  const bib = teams ? sideOf(teams.bib) : []
-  const selectedName = selected ? byId.get(selected)?.displayName : null
+  const white = sideOf(teams?.white ?? [])
+  const bib = sideOf(teams?.bib ?? [])
+  const selectedName = selected ? (byId.get(selected)?.displayName ?? null) : null
 
   return (
     <DialogPrimitive.Root open onOpenChange={(o) => !o && requestClose()}>
@@ -236,27 +236,16 @@ export function TeamsEditor({
               />
             </div>
 
-            <p className="rs-guide" aria-live="polite">
-              {selectedName
-                ? `Ahora tocá a quién lo cambiás por ${selectedName}.`
-                : 'Tocá dos jugadores para cruzarlos de equipo.'}
-            </p>
-
-            {!teams ? (
-              <p className="rs-note" role="status">
-                Armando equipos parejos…
-              </p>
-            ) : view === 'pitch' ? (
-              <TeamPitch
-                white={white}
-                bib={bib}
-                maxStarters={starters.length}
-                showCounts
-                picking={{ selected, onPick: pick }}
-              />
-            ) : (
-              <TeamLists white={white} bib={bib} selected={selected} onPick={pick} />
-            )}
+            <TeamsBoard
+              teams={teams}
+              white={white}
+              bib={bib}
+              view={view}
+              starterCount={starters.length}
+              selected={selected}
+              selectedName={selectedName}
+              onPick={pick}
+            />
 
             <div className="rs-tools">
               <button
@@ -278,27 +267,13 @@ export function TeamsEditor({
             </div>
           </div>
 
-          <div className={error || notice ? 'rs-dock-note rs-editor-note' : undefined}>
-            {error ? (
-              <p role="alert" className="rs-error">
-                {error}
-              </p>
-            ) : null}
-            <p className={notice ? 'rs-note' : 'sr-only'} role="status">
-              {notice}
-            </p>
-          </div>
-          <div className="rs-dock rs-editor-dock">
-            <button
-              type="button"
-              className="rs-cta"
-              disabled={!teams || pending}
-              aria-busy={pending}
-              onClick={save}
-            >
-              {pending && teams ? 'Guardando…' : 'Guardar equipos'}
-            </button>
-          </div>
+          <EditorFooter
+            error={error}
+            notice={notice}
+            canSave={teams !== null && !pending}
+            saving={pending && teams !== null}
+            onSave={save}
+          />
           <DiscardSheet
             open={confirmDiscard}
             onOpenChange={setConfirmDiscard}
@@ -308,6 +283,99 @@ export function TeamsEditor({
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  )
+}
+
+/** La guía, y la cancha o la lista con los equipos (o "Armando…" mientras el motor trabaja). */
+function TeamsBoard({
+  teams,
+  white,
+  bib,
+  view,
+  starterCount,
+  selected,
+  selectedName,
+  onPick,
+}: {
+  teams: Teams | null
+  white: MatchdayRosterEntry[]
+  bib: MatchdayRosterEntry[]
+  view: PitchView
+  starterCount: number
+  selected: string | null
+  selectedName: string | null
+  onPick: (side: 'white' | 'bib', entry: MatchdayRosterEntry | null) => void
+}) {
+  let board
+  if (!teams) {
+    board = (
+      <p className="rs-note" role="status">
+        Armando equipos parejos…
+      </p>
+    )
+  } else if (view === 'pitch') {
+    board = (
+      <TeamPitch
+        white={white}
+        bib={bib}
+        maxStarters={starterCount}
+        showCounts
+        picking={{ selected, onPick }}
+      />
+    )
+  } else {
+    board = <TeamLists white={white} bib={bib} selected={selected} onPick={onPick} />
+  }
+  return (
+    <>
+      <p className="rs-guide" aria-live="polite">
+        {selectedName
+          ? `Ahora tocá a quién lo cambiás por ${selectedName}.`
+          : 'Tocá dos jugadores para cruzarlos de equipo.'}
+      </p>
+      {board}
+    </>
+  )
+}
+
+/** Abajo del editor: el error o el aviso arriba del dock, y "Guardar equipos". */
+function EditorFooter({
+  error,
+  notice,
+  canSave,
+  saving,
+  onSave,
+}: {
+  error: string | null
+  notice: string | null
+  canSave: boolean
+  saving: boolean
+  onSave: () => void
+}) {
+  return (
+    <>
+      <div className={error || notice ? 'rs-dock-note rs-editor-note' : undefined}>
+        {error ? (
+          <p role="alert" className="rs-error">
+            {error}
+          </p>
+        ) : null}
+        <p className={notice ? 'rs-note' : 'sr-only'} role="status">
+          {notice}
+        </p>
+      </div>
+      <div className="rs-dock rs-editor-dock">
+        <button
+          type="button"
+          className="rs-cta"
+          disabled={!canSave}
+          aria-busy={saving}
+          onClick={onSave}
+        >
+          {saving ? 'Guardando…' : 'Guardar equipos'}
+        </button>
+      </div>
+    </>
   )
 }
 

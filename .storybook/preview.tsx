@@ -117,6 +117,20 @@ const withMotion: Decorator = (Story, ctx) => {
 }
 
 /**
+ * Navidad 2026 (`src/shared/season/navidad.ts`): en la app la prende el script de arranque
+ * según la fecha; acá es un toggle, apagado por defecto para que las fotos y axe no cambien
+ * con el calendario. Una story puede fijarla con `globals: { season: 'navidad' }`.
+ */
+const withSeason: Decorator = (Story, ctx) => {
+  const season = ctx.globals['season'] as string | undefined
+  useEffect(() => {
+    if (season === 'navidad') document.documentElement.setAttribute('data-season', 'navidad')
+    else document.documentElement.removeAttribute('data-season')
+  }, [season])
+  return <Story />
+}
+
+/**
  * El modal propio del permiso de push (decisión 2026-11-16) se abre solo la primera
  * vez que se llega al panel o al portal sin avisos, y el navegador de Storybook
  * nunca está suscripto. Sin esto, la primera story con `AdminLayoutShell` de cada
@@ -150,7 +164,7 @@ function dropLeakedPauseStyle() {
 }
 
 const preview: Preview = {
-  decorators: [withFetch, withOfflineTiles, withMotion, withTheme],
+  decorators: [withFetch, withOfflineTiles, withMotion, withSeason, withTheme],
   // `clearChargeAttempts`: el registro de cobros sin resolver vive fuera de React; sin
   // vaciarlo, el cobro en duda de una story traba el mismo turno en la siguiente.
   beforeEach: [dropLeakedPauseStyle, markPushModalSeen, clearChargeAttempts],
@@ -169,6 +183,18 @@ const preview: Preview = {
         items: [
           { value: 'light', title: 'Claro' },
           { value: 'dark', title: 'Oscuro' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+    season: {
+      description: 'Temporada (Navidad 2026)',
+      defaultValue: 'off',
+      toolbar: {
+        icon: 'star',
+        items: [
+          { value: 'off', title: 'Sin temporada' },
+          { value: 'navidad', title: 'Navidad' },
         ],
         dynamicTitle: true,
       },

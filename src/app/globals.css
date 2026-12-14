@@ -2173,3 +2173,66 @@ html:has([data-portal-glass])::view-transition {
     transition: none;
   }
 }
+
+/* ─── Temporada: Navidad 2026 ───────────────────────────────────────────
+   `src/shared/season/navidad.ts`. Lo que lleva `season-only` se renderiza siempre y solo se ve
+   con `data-season="navidad"` en <html>, que pone el script de arranque de `app/layout.tsx` del
+   8/12 al 6/1 (ART). Fuera de capa a propósito: le gana a `flex`/`block` de Tailwind, y
+   `revert-layer` devuelve ese valor en vez del del navegador. */
+.season-only {
+  display: none;
+}
+html[data-season='navidad'] .season-only {
+  display: revert-layer;
+}
+
+/* Guirnalda (`LucesNavidad`): cable del color del texto, lamparitas que titilan. */
+.season-lights {
+  position: absolute;
+  inset-inline: 0;
+  height: 80px;
+  width: 100%;
+  z-index: 1;
+}
+/* Con la guirnalda, el texto del hero baja lo que ella ocupa. Lo decide el script de arranque
+   antes de pintar: no hay salto de layout. */
+html[data-season='navidad'] .home-hero > :first-child,
+html[data-season='navidad'] .bz-hero > :first-child {
+  margin-top: 76px;
+}
+@media (min-width: 768px) {
+  html[data-season='navidad'] .home-hero > :first-child,
+  html[data-season='navidad'] .bz-hero > :first-child {
+    margin-top: 48px;
+  }
+}
+.season-lights__wire {
+  stroke: var(--portal-ink, #0b1220);
+  opacity: 0.4;
+}
+.season-lights__bulb {
+  animation: season-twinkle 2.6s ease-in-out infinite alternate;
+}
+@keyframes season-twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-lights__bulb {
+    animation: none;
+  }
+}
+
+/* Barra de carga de `NextTopLoader` a rayas, tipo bastón de caramelo. */
+html[data-season='navidad'] #nprogress .bar {
+  background: repeating-linear-gradient(-45deg, #d42a3a 0 8px, #f8fafc 8px 16px) !important;
+}
+html[data-season='navidad'] #nprogress .peg {
+  box-shadow:
+    0 0 10px #d42a3a,
+    0 0 5px #d42a3a !important;
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>TurnoGol navideño — antes y después</title>
+<style>
+  body { margin: 0; padding: 32px; background: #0b1220; color: #e2e8f0; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  p.lead { margin: 0 0 32px; color: #94a3b8; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  section > p { margin: 0 0 14px; color: #94a3b8; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .pair.phone { grid-template-columns: repeat(2, minmax(0, 300px)); }
+  .pair.solo { grid-template-columns: repeat(2, minmax(0, 300px)); }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+  img { width: 100%; border-radius: 10px; border: 1px solid #1e293b; display: block; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; margin-left: 6px; }
+  .antes { background: #1e293b; color: #94a3b8; }
+  .despues { background: #7f1d1d; color: #fecaca; }
+</style>
+</head>
+<body>
+  <h1>TurnoGol navideño</h1>
+  <p class="lead">Se ve hasta el 6/1 (Reyes). El 7/1 a las 00:00 desaparece solo, en todas las páginas, sin deploy.</p>
+
+  <section>
+    <h2>Home en la compu</h2>
+    <p>Gorro en el logo y guirnalda de luces que titilan despacio debajo de la cabecera.</p>
+    <div class="pair">
+      <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="home-compu-antes.jpg"></figure>
+      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="home-compu-despues.jpg"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Home en el celu</h2>
+    <p>El título baja un poco para que las luces no lo pisen.</p>
+    <div class="pair phone">
+      <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="home-celu-antes.jpg"></figure>
+      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="home-celu-despues.jpg"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tema claro y página para complejos</h2>
+    <p>Lo mismo en claro, y la guirnalda también en /para-complejos.</p>
+    <div class="pair">
+      <figure><figcaption>Home en claro<span class="tag despues">después</span></figcaption><img src="home-claro-despues.jpg"></figure>
+      <figure style="max-width:300px"><figcaption>Para complejos, celu<span class="tag despues">después</span></figcaption><img src="para-complejos-celu-despues.jpg"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Panel del complejo</h2>
+    <p>Solo el gorro en el logo del riel (y en la barra del celu). Además, el 24, 25, 31 y 1 aparece una línea de saludo en Hoy.</p>
+    <div class="pair">
+      <figure><figcaption>Hoy<span class="tag antes">antes</span></figcaption><img src="panel-antes.png"></figure>
+      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="panel-despues.png"></figure>
+    </div>
+    <div class="pair solo" style="margin-top:16px">
+      <figure><figcaption>El isotipo con gorro, grande</figcaption><img src="isotipo-con-gorro.jpg"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Reserva confirmada</h2>
+    <p>Una línea chiquita abajo de todo: "¡Felices fiestas! Que lo disfruten."</p>
+    <div class="pair solo">
+      <figure><figcaption>Navidad<span class="tag despues">después</span></figcaption><img src="reserva-confirmada-despues.jpg"></figure>
+    </div>
+  </section>
+</body>
+</html>

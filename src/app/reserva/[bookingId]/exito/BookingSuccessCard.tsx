@@ -135,6 +135,11 @@ export function BookingSuccessCard({
             </>
           )}
         </div>
+
+        {/* Navidad 2026 (`src/shared/season/navidad.ts`): oculto fuera de fecha. */}
+        <p className="season-only rv-small mt-2 px-2 text-center">
+          ¡Felices fiestas! Que lo disfruten.
+        </p>
       </CelebrateOnce>
     </ReservaShell>
   )

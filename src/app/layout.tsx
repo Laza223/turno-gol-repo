@@ -7,6 +7,7 @@ import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { SiteAnalytics } from '@/components/analytics/SiteAnalytics'
 import ThemeProvider from '@/components/theme/ThemeProvider'
 import NextTopLoader from 'nextjs-toploader'
+import { NAVIDAD_BOOT_SCRIPT } from '@/shared/season/navidad'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -56,6 +57,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es-AR" suppressHydrationWarning className={`${inter.variable} ${archivo.variable}`}>
+      <head>
+        {/* Navidad 2026: decide en el navegador, antes de pintar, si va la decoración
+            (`data-season` en <html>). Ver `src/shared/season/navidad.ts`. */}
+        <script dangerouslySetInnerHTML={{ __html: NAVIDAD_BOOT_SCRIPT }} />
+      </head>
       <body className="font-sans antialiased">
         <ThemeProvider>
           <NextTopLoader color="#059669" showSpinner={false} />

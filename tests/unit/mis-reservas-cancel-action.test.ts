@@ -8,12 +8,13 @@ import {
 } from '@/modules/bookings/booking.errors'
 import { bookingStatusEnum } from '@/shared/db/schema/enums'
 
-// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+// Cancelar es libre sin aceptar los términos (decisión del dueño, 2026-12-13): TODO este archivo
+// corre con un jugador que no aceptó, y cualquier paso por el guard lo rompe.
 vi.mock('@/modules/players/terms-gate', () => ({
-  needsTermsAcceptance: vi.fn(async () => false),
-  requireAcceptedTerms: vi.fn(),
-  termsGateHref: vi.fn(),
-  pathWithQuery: vi.fn(),
+  needsTermsAcceptance: vi.fn(async () => true),
+  requireAcceptedTerms: vi.fn(async () => {
+    throw new Error('cancelar no pide términos')
+  }),
 }))
 vi.mock('@/modules/auth/auth.middleware', () => ({
   extractAuthUser: vi.fn(async () => ({ type: 'player', playerId: 'player-1' })),

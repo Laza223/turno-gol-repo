@@ -10,6 +10,7 @@ import type * as RivalService from '@/modules/rival/rival.service'
 const db = vi.hoisted(() => ({
   agreedToTermsAt: null as Date | null,
   writes: 0,
+  noRow: false,
 }))
 
 vi.mock('next/navigation', () => {
@@ -41,7 +42,7 @@ vi.mock('@/shared/db/client', () => ({
   getWorkerSql: vi.fn(),
   withTenantContext: vi.fn(),
   withPlayerContext: vi.fn(async (_id: string, fn: (tx: unknown) => unknown) => {
-    const rows = [{ agreedToTermsAt: db.agreedToTermsAt }]
+    const rows = db.noRow ? [] : [{ agreedToTermsAt: db.agreedToTermsAt }]
     const chain = { from: () => chain, where: () => chain, limit: async () => rows }
     return fn({
       select: () => chain,
@@ -81,7 +82,6 @@ vi.mock('@/modules/tenants/public.service', () => ({
 
 import ConfiguracionPage from '@/app/(player)/configuracion/page'
 import { updateProfileAction } from '@/app/(player)/configuracion/actions'
-import { cancelMyBookingAction } from '@/app/(player)/mis-reservas/actions'
 import MisReservasPage from '@/app/(player)/mis-reservas/page'
 import { joinMatchAction } from '@/app/(player)/rival/actions'
 import ArmarPage from '@/app/(player)/rival/armar/page'
@@ -98,6 +98,7 @@ import {
   retryDepositPaymentAction,
 } from '@/app/(public)/[slug]/reservar/actions'
 import ReservarPage from '@/app/(public)/[slug]/reservar/page'
+import { needsTermsAcceptance } from '@/modules/players/terms-gate'
 import { withPlayer } from '@/server/middleware/with-player'
 
 async function outcome(run: () => Promise<unknown>): Promise<string> {
@@ -122,15 +123,11 @@ function form(fields: Record<string, string>): FormData {
 beforeEach(() => {
   db.agreedToTermsAt = null
   db.writes = 0
+  db.noRow = false
 })
 
 describe('páginas de jugador sin términos aceptados', () => {
   it.each([
-    ['/mis-reservas', () => MisReservasPage({ searchParams: Promise.resolve({}) })],
-    [
-      '/mis-reservas?tab=historial',
-      () => MisReservasPage({ searchParams: Promise.resolve({ tab: 'historial' }) }),
-    ],
     ['/configuracion', () => ConfiguracionPage()],
     ['/rival', () => RivalPage({ searchParams: Promise.resolve({}) })],
     ['/rival/armar', () => ArmarPage({ searchParams: Promise.resolve({}) })],
@@ -177,6 +174,22 @@ describe('páginas de jugador sin términos aceptados', () => {
   })
 })
 
+// Decisión del dueño (2026-12-13): ver y cancelar reservas es libre. La cancelación se cubre en
+// `mis-reservas-cancel-action.test.ts`, que corre entero con un jugador sin aceptar.
+describe('/mis-reservas sin términos aceptados', () => {
+  it.each([{}, { tab: 'historial' }])('no manda a /aceptar-terminos (%o)', async (query) => {
+    const result = await outcome(() => MisReservasPage({ searchParams: Promise.resolve(query) }))
+    expect(result).not.toContain('/aceptar-terminos')
+  })
+})
+
+describe('needsTermsAcceptance', () => {
+  it('sin fila de jugador no pide nada: aceptar no podría escribir y sería un bucle', async () => {
+    db.noRow = true
+    expect(await needsTermsAcceptance('player-1')).toBe(false)
+  })
+})
+
 describe('Server Actions de jugador sin términos aceptados', () => {
   it.each([
     [
@@ -191,11 +204,6 @@ describe('Server Actions de jugador sin términos aceptados', () => {
       'reintentar la seña',
       () => retryDepositPaymentAction(form({ bookingId: BOOKING_ID })),
       /^\/aceptar-terminos\?next=%2Freserva%2F/,
-    ],
-    [
-      'cancelar una reserva',
-      () => cancelMyBookingAction(BOOKING_ID, 'other'),
-      /^\/aceptar-terminos\?next=%2Fmis-reservas$/,
     ],
     [
       'guardar el perfil',
@@ -256,6 +264,9 @@ describe('ningún punto de entrada de jugador queda sin el guard', () => {
     // Baja de la cuenta: se puede sin aceptar nada.
     'src/app/(player)/eliminar-cuenta/page.tsx',
     'src/app/(player)/eliminar-cuenta/actions.ts',
+    // Ver y cancelar reservas es libre (decisión del dueño, 2026-12-13).
+    'src/app/(player)/mis-reservas/page.tsx',
+    'src/app/(player)/mis-reservas/actions.ts',
   ]
 
   function files(dir: string): string[] {

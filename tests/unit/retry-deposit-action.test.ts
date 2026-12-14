@@ -14,13 +14,6 @@ const { redirect, user, execute, createDepositPayment, tenantRow } = vi.hoisted(
   tenantRow: { current: { mpAccessToken: 'tok', mpDisconnectedAt: null as Date | null } },
 }))
 
-// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
-vi.mock('@/modules/players/terms-gate', () => ({
-  needsTermsAcceptance: vi.fn(async () => false),
-  requireAcceptedTerms: vi.fn(),
-  termsGateHref: vi.fn(),
-  pathWithQuery: vi.fn(),
-}))
 vi.mock('@/modules/auth/auth.service', () => ({
   signInWithGooglePlayer: vi.fn(),
   signInWithPlayerMagicLink: vi.fn(),
@@ -41,7 +34,13 @@ vi.mock('@/shared/db/client', () => ({
       from: () => ({ where: () => ({ limit: async () => [tenantRow.current] }) }),
     }),
   }),
-  withPlayerContext: async (_playerId: string, run: (tx: unknown) => unknown) => run({ execute }),
+  withPlayerContext: async (_playerId: string, run: (tx: unknown) => unknown) =>
+    run({
+      execute,
+      select: () => ({
+        from: () => ({ where: () => ({ limit: async () => [{ agreedToTermsAt: new Date() }] }) }),
+      }),
+    }),
   withTenantContext: vi.fn(),
 }))
 vi.mock('@/modules/bookings/booking.service', () => ({ createOnlineBooking: vi.fn() }))

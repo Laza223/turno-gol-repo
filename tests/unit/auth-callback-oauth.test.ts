@@ -156,6 +156,36 @@ describe('GET /api/auth/callback — rama code (Google OAuth)', () => {
     expect(new URL(location!).searchParams.get('next')).toBe('/mis-reservas')
   })
 
+  // Ver y cancelar reservas es libre sin aceptar: entrar para eso no frena en la pantalla.
+  it.each(['/mis-reservas', '/mis-reservas?tab=historial'])(
+    'jugador que ya existía, sin aceptar, va a %s: pasa sin la pantalla de términos',
+    async (next) => {
+      mockExchange({ data: { user: GOOGLE_USER }, error: null })
+      mockGetOrCreatePlayer.mockResolvedValue({
+        id: 'player-2',
+        wasCreated: false,
+        hasAgreedTerms: false,
+      })
+
+      const res = await GET(makeRequest({ code: 'good-code', next }))
+
+      expect(res.headers.get('location')).not.toContain('/aceptar-terminos')
+    },
+  )
+
+  it('jugador que ya existía, sin aceptar, va a otra pantalla: pide los términos', async () => {
+    mockExchange({ data: { user: GOOGLE_USER }, error: null })
+    mockGetOrCreatePlayer.mockResolvedValue({
+      id: 'player-2',
+      wasCreated: false,
+      hasAgreedTerms: false,
+    })
+
+    const res = await GET(makeRequest({ code: 'good-code', next: '/configuracion' }))
+
+    expect(res.headers.get('location')).toContain('/aceptar-terminos')
+  })
+
   it('cuenta YA es staff (tenant_id en app_metadata) -> rechaza, cierra sesión, NO mergea is_player', async () => {
     mockExchange({
       data: {

@@ -5,18 +5,10 @@ import { HeartIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { usePortalSession } from '@/components/site/PortalSessionProvider'
+import { redirectIfTermsRequired } from '@/lib/terms-required'
 import { rejectionMessage } from '@/shared/lib/rejection-message'
 
 const FAVORITE_TOGGLE_ERROR = 'No pudimos actualizar tus favoritos.'
-
-async function needsTerms(res: Response): Promise<boolean> {
-  if (res.status !== 403) return false
-  const body = (await res
-    .clone()
-    .json()
-    .catch(() => null)) as { error?: { code?: string } } | null
-  return body?.error?.code === 'TERMS_REQUIRED'
-}
 
 type Props = {
   tenantId: string
@@ -60,13 +52,12 @@ export default function FavoriteButton({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tenantId }),
       })
-      // 401 = sin sesión; 403 = la cuenta no aceptó los términos. En los dos casos va y vuelve.
-      const gate = res.status === 401 ? '/ingresar' : (await needsTerms(res)) && '/aceptar-terminos'
-      if (gate) {
+      if (res.status === 401) {
         const back = encodeURIComponent(window.location.pathname + window.location.search)
-        window.location.href = `${gate}?next=${back}`
+        window.location.href = `/ingresar?next=${back}`
         return
       }
+      if (await redirectIfTermsRequired(res)) return
       if (!res.ok) {
         setOverride(prev)
         toast({ title: await rejectionMessage(res, FAVORITE_TOGGLE_ERROR), variant: 'destructive' })

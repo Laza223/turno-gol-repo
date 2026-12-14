@@ -9,6 +9,7 @@ import { Sheet, SheetTrigger } from '@/components/ui/sheet'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import '@/components/world/portal-app.css'
+import { redirectIfTermsRequired } from '@/lib/terms-required'
 
 type Props = {
   bookingId: string
@@ -45,6 +46,8 @@ export function LeaveReviewButton({ bookingId, tenantName, describedBy }: Props)
         router.refresh()
         return
       }
+      // Mis reservas se ve sin aceptar los términos; dejar una reseña no.
+      if (await redirectIfTermsRequired(res)) return
       if (!res.ok) throw new Error('failed')
       toast({ title: '¡Gracias por tu reseña!', variant: 'success' })
       setOpen(false)

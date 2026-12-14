@@ -15,13 +15,6 @@ const mocks = vi.hoisted(() => ({
   userAgent: { current: 'Mozilla/5.0 (Windows NT 10.0) Chrome/126.0' },
 }))
 
-// El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
-vi.mock('@/modules/players/terms-gate', () => ({
-  needsTermsAcceptance: vi.fn(async () => false),
-  requireAcceptedTerms: vi.fn(),
-  termsGateHref: vi.fn(),
-  pathWithQuery: vi.fn(),
-}))
 vi.mock('@/modules/tenants/public.service', () => ({
   getPublicTenant: mocks.getPublicTenant,
   getPublicAvailability: mocks.getPublicAvailability,
@@ -53,7 +46,12 @@ vi.mock('@/modules/players/player-name', async (importOriginal) => ({
   updatePlayerName: vi.fn(async () => true),
 }))
 vi.mock('@/shared/db/client', () => ({
-  withPlayerContext: async (_id: string, run: (tx: unknown) => unknown) => run({}),
+  withPlayerContext: async (_id: string, run: (tx: unknown) => unknown) =>
+    run({
+      select: () => ({
+        from: () => ({ where: () => ({ limit: async () => [{ agreedToTermsAt: new Date() }] }) }),
+      }),
+    }),
 }))
 vi.mock('@/modules/bans/ban.service', () => ({ getActiveBanReason: mocks.getActiveBanReason }))
 vi.mock('@/shared/observability', () => ({ track: { funnel: vi.fn() } }))

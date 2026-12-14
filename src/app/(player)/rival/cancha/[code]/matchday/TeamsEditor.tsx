@@ -90,13 +90,13 @@ export function TeamsEditor({
   const firstDraft = useRef(false)
   // Con qué abrió el editor (los guardados o la primera mezcla del motor): si los equipos de
   // ahora son otros, cerrar pregunta antes de descartarlos.
-  const [baseline, setBaseline] = useState<Teams | null>(saved?.teams ?? null)
+  const baseline = useRef<Teams | null>(saved?.teams ?? null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
-  const dirty = teams !== null && baseline !== null && !sameTeams(teams, baseline)
   const uneven = teams !== null && teamsUneven(teams)
 
   function requestClose() {
-    if (dirty) setConfirmDiscard(true)
+    const from = baseline.current
+    if (teams && from && !sameTeams(teams, from)) setConfirmDiscard(true)
     else onClose(null)
   }
 
@@ -106,7 +106,7 @@ export function TeamsEditor({
 
   function applyDraft(d: TeamsDraft) {
     const next = { white: d.white, bib: d.bib }
-    setBaseline((b) => b ?? next)
+    baseline.current ??= next
     setStarters(d.starters)
     setTeams(next)
     setManual(false)
@@ -219,43 +219,13 @@ export function TeamsEditor({
 
           <div className="rs-editor-body">
             <div className="rs-count">
-              {manual || uneven ? (
-                <>
-                  <b className="rs-teams-badge rs-teams-badge--manual">
-                    {uneven ? 'Equipos desparejos' : 'Editado a mano'}
-                  </b>
-                  <button
-                    type="button"
-                    className="rs-ghost"
-                    disabled={pending}
-                    onClick={() => draft('balance')}
-                  >
-                    <span aria-hidden="true">↺ </span>Volver a equilibrar
-                  </button>
-                </>
-              ) : (
-                <>
-                  <b className="rs-teams-badge">
-                    <span aria-hidden="true">● </span>Equipos parejos
-                  </b>
-                  <div className="rs-seg" role="group" aria-label="Cómo ver los equipos">
-                    <button
-                      type="button"
-                      aria-pressed={view === 'pitch'}
-                      onClick={() => setView('pitch')}
-                    >
-                      La cancha
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={view === 'list'}
-                      onClick={() => setView('list')}
-                    >
-                      Lista
-                    </button>
-                  </div>
-                </>
-              )}
+              <TeamsStatus
+                state={uneven ? 'uneven' : manual ? 'manual' : 'balanced'}
+                pending={pending}
+                onRebalance={() => draft('balance')}
+                view={view}
+                onView={setView}
+              />
             </div>
 
             <p className="rs-guide" aria-live="polite">
@@ -330,6 +300,52 @@ export function TeamsEditor({
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  )
+}
+
+/**
+ * El sello de arriba del editor: "Equipos parejos" con La cancha / Lista, o "Editado a mano" /
+ * "Equipos desparejos" con "Volver a equilibrar".
+ */
+function TeamsStatus({
+  state,
+  pending,
+  onRebalance,
+  view,
+  onView,
+}: {
+  state: 'balanced' | 'manual' | 'uneven'
+  pending: boolean
+  onRebalance: () => void
+  view: PitchView
+  onView: (view: PitchView) => void
+}) {
+  if (state !== 'balanced') {
+    return (
+      <>
+        <b className="rs-teams-badge rs-teams-badge--manual">
+          {state === 'uneven' ? 'Equipos desparejos' : 'Editado a mano'}
+        </b>
+        <button type="button" className="rs-ghost" disabled={pending} onClick={onRebalance}>
+          <span aria-hidden="true">↺ </span>Volver a equilibrar
+        </button>
+      </>
+    )
+  }
+  return (
+    <>
+      <b className="rs-teams-badge">
+        <span aria-hidden="true">● </span>Equipos parejos
+      </b>
+      <div className="rs-seg" role="group" aria-label="Cómo ver los equipos">
+        <button type="button" aria-pressed={view === 'pitch'} onClick={() => onView('pitch')}>
+          La cancha
+        </button>
+        <button type="button" aria-pressed={view === 'list'} onClick={() => onView('list')}>
+          Lista
+        </button>
+      </div>
+    </>
   )
 }
 

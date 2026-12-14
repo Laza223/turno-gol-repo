@@ -10,6 +10,7 @@ import ReservaShell from '@/components/booking/ReservaDarkShell'
 import CelebrateOnce from '@/components/booking/CelebrateOnce'
 import { groupShareHrefFor } from './group-share-href'
 import { SuccessTicket } from './SuccessTicket'
+import { SantaHat } from '@/components/season/santa-hat'
 
 export type ConfirmedBooking = {
   tenantName: string
@@ -135,6 +136,12 @@ export function BookingSuccessCard({
             </>
           )}
         </div>
+
+        {/* Navidad 2026 (`src/shared/season/navidad.ts`): oculto fuera de fecha. */}
+        <p className="season-only rv-small mt-2 px-2 text-center">
+          <SantaHat className="mr-1.5 inline-block h-[1.1em] w-auto align-[-0.15em]" />
+          ¡Felices fiestas! Que lo disfruten.
+        </p>
       </CelebrateOnce>
     </ReservaShell>
   )

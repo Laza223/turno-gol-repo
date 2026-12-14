@@ -7,6 +7,8 @@ import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { SiteAnalytics } from '@/components/analytics/SiteAnalytics'
 import ThemeProvider from '@/components/theme/ThemeProvider'
 import NextTopLoader from 'nextjs-toploader'
+import { NAVIDAD_BOOT_SCRIPT } from '@/shared/season/navidad'
+import { SeasonDefs } from '@/components/season/season-defs'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -57,6 +59,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-AR" suppressHydrationWarning className={`${inter.variable} ${archivo.variable}`}>
       <body className="font-sans antialiased">
+        {/* Navidad 2026: decide en el navegador, antes de pintar el resto, si va la decoración
+            (`data-season` en <html>). Ver `src/shared/season/navidad.ts`. Primero del <body> y no
+            en <head>: React no hidrata el <head> y volvía a crear el script en el cliente, con su
+            advertencia. Acá se hidrata como el script de `next-themes`. */}
+        <script dangerouslySetInnerHTML={{ __html: NAVIDAD_BOOT_SCRIPT }} />
+        {/* Degradés del gorro y las luces de Navidad, una vez por documento. */}
+        <SeasonDefs />
         <ThemeProvider>
           <NextTopLoader color="#059669" showSpinner={false} />
           <a

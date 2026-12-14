@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { SantaHatShapes } from '@/components/season/santa-hat'
 
 interface LogoMarkProps {
   className?: string
@@ -12,6 +13,9 @@ interface LogoMarkProps {
  * Isotipo de TurnoGol (la T y la G anguladas). Es la forma original de
  * `public/logo.png` vectorizada: no reemplazar por texto "TG" en una fuente.
  * Sobre fondo claro la T debe ser oscura (`text-slate-950`); sobre navy, blanca.
+ *
+ * En la temporada de Navidad lleva el gorro sobre la T (`SantaHatShapes`, oculto fuera de
+ * fecha). `overflow="visible"`: el gorro asoma por arriba sin cambiar el tamaño del logo.
  */
 export function LogoMark({
   className,
@@ -23,6 +27,7 @@ export function LogoMark({
       viewBox="240 385 795 490"
       role="img"
       aria-label="TurnoGol"
+      overflow="visible"
       className={cn('h-6 w-auto', markClassName, className)}
     >
       <path
@@ -33,6 +38,7 @@ export function LogoMark({
         className={accentClassName}
         d="M580 565C592 540 620 525 657 525H1030L953 621H710C690 621 675 632 665 650L605 755C600 768 608 777 622 777H765C775 777 780 772 784 764L788 744H667L740 655H965L877 822C862 850 835 866 800 866H388C428 855 452 832 462 805Z"
       />
+      <SantaHatShapes transform="translate(180 128) scale(1.6) rotate(-6 212 176)" />
     </svg>
   )
 }

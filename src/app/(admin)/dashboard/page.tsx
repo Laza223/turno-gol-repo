@@ -2,7 +2,9 @@ import { redirect } from 'next/navigation'
 import { requireOperatorStaff } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
-import { addDays } from '@/shared/dates/art'
+import { addDays, artTodayStr } from '@/shared/dates/art'
+import { navidadGreeting } from '@/shared/season/navidad'
+import { SantaHat } from '@/components/season/santa-hat'
 import { daySlotsFor } from '@/lib/dashboard/day-bookings'
 import { dayLabelsArt } from '@/lib/dashboard/day-labels'
 import { getHoyData } from '@/modules/home/home.service'
@@ -96,6 +98,8 @@ export default async function DashboardPage() {
   // las dos lecturas se dibuja con un relativo negativo.
   const now = new Date()
   const date = operatingDateOf(now, cutoffMins)
+  // Navidad 2026: saludo de TurnoGol el 24, 25 y 31/12 y el 1/1 (día de calendario, no operativo).
+  const greeting = navidadGreeting(artTodayStr())
 
   // El código de referido se pide solo cuando podría mostrarse: rol y descarte
   // ya se saben sin ir a la base (mismo criterio que `wantsChecklist`), así que
@@ -210,6 +214,15 @@ export default async function DashboardPage() {
           esquema de encabezados: lo que se eliminó es la FILA, no el título. */}
       <HoyHeaderSlot dateLabel={today.medium} shortDateLabel={today.short} />
       <h1 className="sr-only">Hoy</h1>
+
+      {/* Navidad 2026 (`src/shared/season/navidad.ts`): una línea, sin verde ni banner, para no
+          competir con lo que hay que cobrar. `season-only`: la apaga también la cookie. */}
+      {greeting && (
+        <p className="season-only flex items-center gap-2 text-sm text-muted-foreground">
+          <SantaHat className="h-4 w-auto shrink-0" />
+          {greeting}
+        </p>
+      )}
 
       {/* ORDEN (rediseño 2026-09-12): lo que exige acción va primero y siempre
           en el mismo lugar. Antes las alertas quedaban entre dos bloques de

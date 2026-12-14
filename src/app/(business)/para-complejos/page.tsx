@@ -17,6 +17,7 @@ import JsonLd from '@/components/seo/JsonLd'
 import { buildSoftwareApplication } from '@/lib/seo/structured-data'
 import { buttonVariants } from '@/components/ui/button'
 import { HeroBackdrop } from '@/components/world/HeroBackdrop'
+import { LucesNavidad } from '@/components/season/LucesNavidad'
 import { contactWhatsappUrl } from '@/lib/contact'
 import { cn } from '@/lib/utils'
 import Reveal from '@/components/site/Reveal'
@@ -70,6 +71,8 @@ function Hero() {
   return (
     <div className="bz-stage pc-stage">
       <HeroBackdrop />
+      {/* Navidad 2026: la guirnalda, debajo de la cabecera (oculta fuera de fecha). */}
+      <LucesNavidad className="top-[calc(66px+env(safe-area-inset-top))] md:top-[74px]" />
       <section className="bz-hero" aria-labelledby="hero-title">
         <h1 id="hero-title" className="bz-title">
           <span className="bz-title__line" style={{ '--l': 0 } as CSSProperties}>

@@ -19,7 +19,7 @@ import type { MatchdayPublic, MatchdayResult, MatchdayRosterEntry } from './matc
 
 export type ResultCardMode = 'solo' | 'destacados'
 
-export const GUEST_CARD_NAME = 'Invitado'
+const GUEST_CARD_NAME = 'Invitado'
 
 /** Tope de un apodo en la tarjeta: más largo no entra en la línea de goles. */
 const MAX_CARD_NAME = 14

@@ -151,7 +151,7 @@ describe('scorersText (3E)', () => {
       goals: { b: 2, a: 1, d: 1 },
       ownGoalsWhite: 3,
     } as unknown as MatchdayResult
-    expect(scorersText(r, S)).toBe('Goles: Fede 2, Nico 1 · Rahul 1')
+    expect(scorersText(r, S)).toBe('Fede 2, Nico 1 · Rahul 1')
     expect(scorersText({ ...r, goals: {} }, S)).toBeNull()
   })
 })

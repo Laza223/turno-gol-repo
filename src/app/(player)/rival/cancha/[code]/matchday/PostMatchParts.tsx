@@ -191,7 +191,7 @@ export function AttendanceCard({
   return (
     <section className="rs-card" aria-labelledby="pm-came">
       <h2 id="pm-came">¿Quiénes vinieron?</h2>
-      <p className="rs-hint">Destildá a quien no vino: sale del partido y no queda registro.</p>
+      <p className="rs-hint">Destildá a quien no vino. Sale del partido y no queda registro.</p>
       <ul className="rs-came">
         {starters.map((e) => (
           <li key={e.entryId}>

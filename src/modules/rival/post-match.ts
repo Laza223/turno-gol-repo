@@ -242,7 +242,7 @@ function normalize(s: PostMatchState) {
   return { ...s, side: sorted(s.side), goals: sorted(s.goals), removed: [...s.removed].sort() }
 }
 
-/** "Goles: Nico 2, Fede 1 · Tincho 3" para La cancha (con sesión). Sin en contra con nombre. */
+/** "Nico 2, Fede 1 · Tincho 3" para La cancha (con sesión). Sin en contra con nombre. */
 export function scorersText(result: MatchdayResult, roster: MatchdayRosterEntry[]): string | null {
   const byId = new Map(roster.map((e) => [e.entryId, e.displayName]))
   const side = (ids: string[]) =>
@@ -252,5 +252,5 @@ export function scorersText(result: MatchdayResult, roster: MatchdayRosterEntry[
       .map((id) => `${byId.get(id)} ${result.goals[id]}`)
       .join(', ')
   const parts = [side(result.white), side(result.bib)].filter((p) => p.length > 0)
-  return parts.length > 0 ? `Goles: ${parts.join(' · ')}` : null
+  return parts.length > 0 ? parts.join(' · ') : null
 }

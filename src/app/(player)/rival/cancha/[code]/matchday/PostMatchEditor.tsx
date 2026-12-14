@@ -48,7 +48,7 @@ const PROBLEM_TEXT = {
 /** Lo que vuelve al cerrar: guardado, "cambió la lista" (con el error para La cancha) o nada. */
 export type PostMatchResult = { kind: 'saved' } | { kind: 'stale'; error: string }
 
-const STALE_MESSAGE = 'Cambió la lista del partido. Abrí de nuevo para cargar el resultado.'
+const STALE_MESSAGE = 'Cambió la lista del partido. Volvé a cargar el resultado.'
 
 /**
  * Post-partido (maquetas 3B, 3C y 3D), a pantalla entera, para quien gestiona. Marcador con − y +;

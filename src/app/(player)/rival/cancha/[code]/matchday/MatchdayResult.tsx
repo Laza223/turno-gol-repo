@@ -43,10 +43,14 @@ export function MatchdayResultCard({
         ))}
       </div>
       <OriginSeal verified={result.verified} />
-      {goals ? <p className="rs-hint">{goals}</p> : null}
+      {goals ? (
+        <p className="rs-hint">
+          <b>Goles</b> {goals}
+        </p>
+      ) : null}
       {figura ? (
         <p className="rs-figura-line">
-          <span aria-hidden="true">★ </span>Figura: {figura}
+          <span aria-hidden="true">★ </span>Figura · {figura}
         </p>
       ) : null}
       <div className="rs-stack">

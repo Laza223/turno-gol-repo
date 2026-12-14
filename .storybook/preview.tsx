@@ -122,19 +122,20 @@ const withMotion: Decorator = (Story, ctx) => {
  * según la fecha; acá es un toggle, apagado por defecto para que las fotos y axe no cambien
  * con el calendario. Una story puede fijarla con `globals: { season: 'navidad' }`.
  */
-const withSeason: Decorator = (Story, ctx) => {
-  const season = ctx.globals['season'] as string | undefined
+function SeasonSync({ season }: { season: string | undefined }) {
   useEffect(() => {
     if (season === 'navidad') document.documentElement.setAttribute('data-season', 'navidad')
     else document.documentElement.removeAttribute('data-season')
   }, [season])
-  return (
-    <>
-      <SeasonDefs />
-      <Story />
-    </>
-  )
+  return <SeasonDefs />
 }
+
+const withSeason: Decorator = (Story, ctx) => (
+  <>
+    <SeasonSync season={ctx.globals['season'] as string | undefined} />
+    <Story />
+  </>
+)
 
 /**
  * El modal propio del permiso de push (decisión 2026-11-16) se abre solo la primera

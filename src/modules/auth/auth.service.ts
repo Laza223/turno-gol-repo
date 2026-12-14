@@ -7,6 +7,7 @@ import { getWorkerSql } from '@/shared/db/client'
 import { isUniqueViolation } from '@/shared/db/pg-errors'
 import { captureException } from '@/lib/sentry'
 import { sendVerificationEmail } from '@/modules/auth/email-verification.service'
+import { SELLER_HOME_PATH, isSellerAccount } from '@/modules/auth/account-kind'
 import { track } from '@/shared/observability'
 import { referralCodeSchema } from '@/modules/referrals/referral.schema'
 
@@ -426,6 +427,11 @@ export async function syncStaffUserEmail(staffUserId: string, email: string): Pr
  * — si no, el primer request entra sin claims y caen guards + RLS (riesgo R1/R3).
  */
 export async function provisionAndRouteStaff(user: User): Promise<{ path: string }> {
+  // Un vendedor nunca se provisiona como staff: sin este corte, el callback
+  // (confirmación, cambio de mail o Google con intención de dueño) le grababa un
+  // `staff_user_id` y lo mandaba a /onboarding a crear un complejo propio.
+  if (isSellerAccount(user.app_metadata ?? {})) return { path: SELLER_HOME_PATH }
+
   const email = user.email
   if (!email) throw new Error('provisionAndRouteStaff: user without email')
 

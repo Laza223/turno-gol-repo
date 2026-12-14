@@ -35,6 +35,7 @@ const GUARD_PATTERNS = [
   'requireAdminStaff',
   'requireOperatorStaff',
   'requireSystemAdmin',
+  'requireSeller',
   'extractAuthUser',
   'resolveImpersonatedStaffContext',
 ] as const
@@ -194,6 +195,21 @@ describe('cadena de guards de las páginas', () => {
       // (el claim del JWT está hardcodeado en 'admin' y nunca es protección).
       // Solo `requireAdminStaff` lee `tenant_staff_members` y rebota al manager.
       expect(guardChain(file as string)).toContain('requireAdminStaff')
+    },
+  )
+
+  const delVendedor = PAGES.filter((p) => p.rel.startsWith('(seller)' + sep))
+
+  it('hay páginas del vendedor que verificar', () => {
+    expect(delVendedor.length).toBeGreaterThan(0)
+  })
+
+  it.each(delVendedor.map((p) => [p.rel, p.file]))(
+    '%s exige el guard del vendedor en su propio archivo',
+    (_rel, file) => {
+      // El vendedor no es staff ni super admin: su única puerta es `requireSeller`
+      // (flag + claim + fila activa). Se pide en la página misma, no solo en el layout.
+      expect(guardsIn(file as string)).toContain('requireSeller')
     },
   )
 

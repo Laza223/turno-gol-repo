@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { withDisposableWorkerDb } from '@/shared/db/client'
-import { courts, tenantHandoffs, tenants } from '@/shared/db/schema'
+import { courts, sellers, tenantHandoffs, tenantSellers, tenants } from '@/shared/db/schema'
 import { insertAuditLog } from '@/shared/db/audit'
 import {
   DEFAULT_SETTINGS,
@@ -10,6 +10,7 @@ import {
   getTenantById,
 } from '@/modules/tenants/tenant.service'
 import type { TenantRow } from '@/modules/tenants/tenant.types'
+import { actorOwnsTenant, auditActor, type SalesActor } from './sales-actor'
 
 /**
  * Borradores del modo venta (docs/decisions/2026-11-30-vendedores.md): el complejo
@@ -26,7 +27,26 @@ import type { TenantRow } from '@/modules/tenants/tenant.types'
  * Lo que va por el rol worker usa un cliente descartable (`withDisposableWorkerDb`),
  * no el pool compartido: un cuelgue acá no le puede comer conexiones al panel de
  * los complejos.
+ *
+ * Lo arman el super admin o un vendedor (`SalesActor`). El del vendedor nace con
+ * su fila en `tenant_sellers` en la misma transacción, y desde ahí todo lo que
+ * lee o toca un borrador pasa por `actorOwnsTenant`: un vendedor no ve ni toca
+ * los borradores de otro.
  */
+
+/**
+ * Reglas de los borradores de un vendedor (decisión 2026-11-30, pendiente 5).
+ * `null` = el dueño todavía no lo decidió. No inventar los números.
+ */
+const SELLER_DRAFT_POLICY = {
+  /** PENDIENTE del dueño: cuántos borradores sin entregar puede tener abiertos un vendedor. */
+  maxOpenDrafts: null as number | null,
+  /**
+   * Decidido por el dueño el 2026-12-12: un borrador sin entregar se borra a los 30 días.
+   * El barrido que lo aplica todavía no existe (diseño §4.5): hasta entonces no se borra nada.
+   */
+  expiryDays: 30 as number | null,
+}
 
 const WORKER_TIMEOUT_MS = 10_000
 
@@ -46,19 +66,34 @@ export type DraftListItem = {
   city: string
   courtCount: number
   createdAt: Date
+  /** Quién lo armó, si fue un vendedor. Solo lo usa la lista del super admin. */
+  sellerName: string | null
 }
 
-type Actor = { systemAdminId: string }
+export class DraftLimitReachedError extends Error {
+  constructor() {
+    super('createDraftTenant: el vendedor llegó al tope de borradores abiertos')
+  }
+}
 
 /** Slug provisorio: el real se genera al entregar, con el nombre definitivo. */
 function draftSlug(id: string): string {
   return `borrador-${id}`
 }
 
-export async function createDraftTenant(input: DraftIdentity, actor: Actor): Promise<string> {
+export async function createDraftTenant(input: DraftIdentity, actor: SalesActor): Promise<string> {
   const id = randomUUID()
   await withDisposableWorkerDb(WORKER_TIMEOUT_MS, (db) =>
     db.transaction(async (tx) => {
+      const limit = SELLER_DRAFT_POLICY.maxOpenDrafts
+      if (actor.kind === 'seller' && limit !== null) {
+        const [open] = await tx
+          .select({ n: count() })
+          .from(tenantSellers)
+          .innerJoin(tenants, eq(tenants.id, tenantSellers.tenantId))
+          .where(and(eq(tenantSellers.sellerId, actor.sellerId), eq(tenants.status, 'draft')))
+        if ((open?.n ?? 0) >= limit) throw new DraftLimitReachedError()
+      }
       await tx.insert(tenants).values({
         id,
         slug: draftSlug(id),
@@ -76,10 +111,13 @@ export async function createDraftTenant(input: DraftIdentity, actor: Actor): Pro
         // Paso 1 (nombre y dirección) hecho: la carga sigue por Canchas.
         settings: { ...DEFAULT_SETTINGS, onboarding_step: 1 } as unknown as Record<string, unknown>,
       })
+      // La atribución nace con el borrador, en la misma transacción.
+      if (actor.kind === 'seller') {
+        await tx.insert(tenantSellers).values({ tenantId: id, sellerId: actor.sellerId })
+      }
       await insertAuditLog(tx, {
         tenantId: id,
-        actorId: actor.systemAdminId,
-        actorType: 'system',
+        ...auditActor(actor),
         action: 'sales.draft.created',
         resourceType: 'tenant',
         resourceId: id,
@@ -89,15 +127,25 @@ export async function createDraftTenant(input: DraftIdentity, actor: Actor): Pro
   return id
 }
 
-/** El complejo, solo si sigue en borrador. Cualquier otro estado es "no existe" acá. */
-export async function getDraftTenant(id: string): Promise<TenantRow | null> {
+/**
+ * El complejo, solo si sigue en borrador y el actor lo puede ver. Cualquier otro
+ * caso es "no existe" acá: a un vendedor, el borrador de otro le da 404.
+ */
+export async function getDraftTenant(id: string, actor: SalesActor): Promise<TenantRow | null> {
   // El id viene de la URL: uno que no es UUID haría fallar la consulta (500).
   if (!z.uuid().safeParse(id).success) return null
+  if (actor.kind === 'seller') {
+    const owns = await withDisposableWorkerDb(WORKER_TIMEOUT_MS, (db) =>
+      actorOwnsTenant(db, id, actor),
+    )
+    if (!owns) return null
+  }
   const tenant = await getTenantById(id)
   return tenant?.status === 'draft' ? tenant : null
 }
 
-export async function listDraftTenants(): Promise<DraftListItem[]> {
+/** Los borradores abiertos: todos para el super admin, los propios para un vendedor. */
+export async function listDraftTenants(actor: SalesActor): Promise<DraftListItem[]> {
   return withDisposableWorkerDb(WORKER_TIMEOUT_MS, async (db) => {
     const drafts = await db
       .select({
@@ -105,9 +153,18 @@ export async function listDraftTenants(): Promise<DraftListItem[]> {
         name: tenants.name,
         city: tenants.city,
         createdAt: tenants.createdAt,
+        sellerFirstName: sellers.firstName,
+        sellerLastName: sellers.lastName,
       })
       .from(tenants)
-      .where(eq(tenants.status, 'draft'))
+      .leftJoin(tenantSellers, eq(tenantSellers.tenantId, tenants.id))
+      .leftJoin(sellers, eq(sellers.id, tenantSellers.sellerId))
+      .where(
+        and(
+          eq(tenants.status, 'draft'),
+          actor.kind === 'seller' ? eq(tenantSellers.sellerId, actor.sellerId) : undefined,
+        ),
+      )
       .orderBy(desc(tenants.createdAt))
     if (drafts.length === 0) return []
     const counts = await db
@@ -121,7 +178,11 @@ export async function listDraftTenants(): Promise<DraftListItem[]> {
       )
       .groupBy(courts.tenantId)
     const byTenant = new Map(counts.map((c) => [c.tenantId, c.n]))
-    return drafts.map((d) => ({ ...d, courtCount: byTenant.get(d.id) ?? 0 }))
+    return drafts.map(({ sellerFirstName, sellerLastName, ...d }) => ({
+      ...d,
+      courtCount: byTenant.get(d.id) ?? 0,
+      sellerName: sellerFirstName ? `${sellerFirstName} ${sellerLastName ?? ''}`.trim() : null,
+    }))
   })
 }
 
@@ -130,9 +191,10 @@ export async function listDraftTenants(): Promise<DraftListItem[]> {
  * complejo es un estado, no un DELETE). Solo actúa sobre un borrador: devuelve
  * `false` si ya no lo era (entregado o descartado en otra pestaña).
  */
-export async function discardDraftTenant(id: string, actor: Actor): Promise<boolean> {
+export async function discardDraftTenant(id: string, actor: SalesActor): Promise<boolean> {
   return withDisposableWorkerDb(WORKER_TIMEOUT_MS, (db) =>
     db.transaction(async (tx) => {
+      if (!(await actorOwnsTenant(tx, id, actor))) return false
       const updated = await tx
         .update(tenants)
         .set({ status: 'deleted', updatedAt: new Date() })
@@ -152,8 +214,7 @@ export async function discardDraftTenant(id: string, actor: Actor): Promise<bool
         )
       await insertAuditLog(tx, {
         tenantId: id,
-        actorId: actor.systemAdminId,
-        actorType: 'system',
+        ...auditActor(actor),
         action: 'sales.draft.discarded',
         resourceType: 'tenant',
         resourceId: id,

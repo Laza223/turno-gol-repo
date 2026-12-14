@@ -3,7 +3,14 @@ import { and, count, eq, gt, isNull } from 'drizzle-orm'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { captureException } from '@/lib/sentry'
 import { getWorkerDb, withDisposableWorkerDb } from '@/shared/db/client'
-import { courts, players, staffUsers, tenantHandoffs, tenants } from '@/shared/db/schema'
+import {
+  courts,
+  players,
+  staffUsers,
+  tenantHandoffs,
+  tenantSellers,
+  tenants,
+} from '@/shared/db/schema'
 import { insertAuditLog } from '@/shared/db/audit'
 import { TRIAL_DAYS } from '@/shared/constants'
 import { CURRENT_TERMS_VERSION } from '@/shared/terms'
@@ -14,11 +21,13 @@ import {
   resolveActivePlanId,
 } from '@/modules/tenants/tenant.service'
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
+import { isSellerEmail } from '@/modules/sellers/seller.service'
+import { actorOwnsTenant, auditActor, type SalesActor } from './sales-actor'
 
 /**
  * Entrega de un borrador al dueño (docs/planning/2026-11-30-vendedores-diseno.md §6).
  *
- * El super admin emite un link de un solo uso con el mail del dueño. El dueño lo
+ * El super admin o el vendedor que armó el borrador emite un link de un solo uso con el mail del dueño. El dueño lo
  * abre en su celular, carga nombre, celular y contraseña, acepta los términos, y
  * en ese momento el borrador pasa a ser su complejo con los 30 días de prueba.
  *
@@ -37,15 +46,15 @@ export function hashHandoffToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
 
-type Actor = { systemAdminId: string }
+type EmailCollision = 'player_account' | 'staff_account' | 'seller_account'
 
-export type IssueHandoffRejection = 'not_draft' | 'incomplete' | 'player_account' | 'staff_account'
+export type IssueHandoffRejection = 'not_draft' | 'incomplete' | EmailCollision
 
 export type IssueHandoffResult =
   { ok: true; token: string; expiresAt: Date } | { ok: false; reason: IssueHandoffRejection }
 
 /** `players.email` y `staff_users.email` se guardan en minúsculas: el mail ya llega bajado. */
-async function emailCollision(email: string): Promise<'player_account' | 'staff_account' | null> {
+async function emailCollision(email: string): Promise<EmailCollision | null> {
   const db = getWorkerDb()
   const [player] = await db
     .select({ id: players.id })
@@ -61,6 +70,8 @@ async function emailCollision(email: string): Promise<'player_account' | 'staff_
     .limit(1)
   // Un dueño con cuenta que suma un segundo complejo queda fuera de esta versión.
   if (staff) return 'staff_account'
+  // La cuenta de un vendedor no puede quedar como dueña de un complejo.
+  if (await isSellerEmail(email)) return 'seller_account'
   return null
 }
 
@@ -72,7 +83,7 @@ async function emailCollision(email: string): Promise<'player_account' | 'staff_
 export async function issueHandoff(
   tenantId: string,
   ownerEmail: string,
-  actor: Actor,
+  actor: SalesActor,
 ): Promise<IssueHandoffResult> {
   const collision = await emailCollision(ownerEmail)
   if (collision) return { ok: false, reason: collision }
@@ -89,7 +100,10 @@ export async function issueHandoff(
         .from(tenants)
         .where(eq(tenants.id, tenantId))
         .for('update')
-      if (draft?.status !== 'draft') return { ok: false, reason: 'not_draft' }
+      // El borrador de otro vendedor es "no existe", igual que uno ya entregado.
+      if (draft?.status !== 'draft' || !(await actorOwnsTenant(tx, tenantId, actor))) {
+        return { ok: false, reason: 'not_draft' }
+      }
       if (!isWizardComplete(draft.settings as unknown as TenantSettings)) {
         return { ok: false, reason: 'incomplete' }
       }
@@ -106,7 +120,8 @@ export async function issueHandoff(
         )
       await tx.insert(tenantHandoffs).values({
         tenantId,
-        createdBySystemAdminId: actor.systemAdminId,
+        createdBySystemAdminId: actor.kind === 'system_admin' ? actor.systemAdminId : null,
+        sellerId: actor.kind === 'seller' ? actor.sellerId : null,
         tokenHash: hashHandoffToken(token),
         ownerEmail,
         expiresAt,
@@ -114,8 +129,7 @@ export async function issueHandoff(
       // Sin el mail en el rastro: queda en `tenant_handoffs`, que se limpia.
       await insertAuditLog(tx, {
         tenantId,
-        actorId: actor.systemAdminId,
-        actorType: 'system',
+        ...auditActor(actor),
         action: 'sales.handoff.issued',
         resourceType: 'tenant',
         resourceId: tenantId,
@@ -147,9 +161,10 @@ export async function getOpenHandoff(tenantId: string): Promise<OpenHandoff | nu
 }
 
 /** Cancela el link abierto. `false` si no había ninguno. */
-export async function revokeHandoff(tenantId: string, actor: Actor): Promise<boolean> {
+export async function revokeHandoff(tenantId: string, actor: SalesActor): Promise<boolean> {
   return withDisposableWorkerDb(WORKER_TIMEOUT_MS, (db) =>
     db.transaction(async (tx) => {
+      if (!(await actorOwnsTenant(tx, tenantId, actor))) return false
       const revoked = await tx
         .update(tenantHandoffs)
         .set({ revokedAt: new Date() })
@@ -164,8 +179,7 @@ export async function revokeHandoff(tenantId: string, actor: Actor): Promise<boo
       if (revoked.length === 0) return false
       await insertAuditLog(tx, {
         tenantId,
-        actorId: actor.systemAdminId,
-        actorType: 'system',
+        ...auditActor(actor),
         action: 'sales.handoff.revoked',
         resourceType: 'tenant',
         resourceId: tenantId,
@@ -218,13 +232,7 @@ export type ClaimInput = {
 }
 
 export type ClaimRejection =
-  | 'gone'
-  | 'paused'
-  | 'claimed'
-  | 'player_account'
-  | 'staff_account'
-  | 'email_taken'
-  | 'weak_password'
+  'gone' | 'paused' | 'claimed' | EmailCollision | 'email_taken' | 'weak_password'
 
 export type ClaimResult =
   | { ok: true; tenantId: string; staffUserId: string; ownerEmail: string }
@@ -372,6 +380,13 @@ export async function claimHandoff(token: string, input: ClaimInput): Promise<Cl
           updatedAt: now,
         })
         .where(and(eq(tenants.id, tenantId), eq(tenants.status, 'draft')))
+
+      // Si lo armó un vendedor, queda registrado que se entregó (la atribución ya
+      // existe desde el alta del borrador y no cambia).
+      await tx
+        .update(tenantSellers)
+        .set({ handedOffAt: now })
+        .where(eq(tenantSellers.tenantId, tenantId))
 
       const [online] = await tx
         .select({ n: count() })

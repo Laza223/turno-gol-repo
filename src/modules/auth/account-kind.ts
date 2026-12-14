@@ -1,13 +1,26 @@
 type Metadata = Record<string, unknown>
 
 /**
- * Claims de staff o superadmin en `app_metadata`, que solo escribe el servidor
- * (service role). Es el criterio de `account_conflict` del callback: una cuenta
- * así nunca se reclasifica como jugador.
+ * Claims de staff, superadmin o vendedor en `app_metadata`, que solo escribe el
+ * servidor (service role). Es el criterio de `account_conflict` del callback: una
+ * cuenta así nunca se reclasifica como jugador.
  */
 export function hasStaffOrAdminClaims(appMeta: Metadata): boolean {
-  return Boolean(appMeta.tenant_id || appMeta.staff_user_id || appMeta.is_system_admin === true)
+  return Boolean(
+    appMeta.tenant_id ||
+    appMeta.staff_user_id ||
+    appMeta.is_system_admin === true ||
+    isSellerAccount(appMeta),
+  )
 }
+
+/** Cuenta de vendedor de TurnoGol: su panel es /vendedor y nunca se provisiona como staff. */
+export function isSellerAccount(appMeta: Metadata): boolean {
+  return appMeta.is_seller === true
+}
+
+/** El panel del vendedor. */
+export const SELLER_HOME_PATH = '/vendedor'
 
 /**
  * ¿La cuenta es de jugador? Manda `app_metadata.is_player`, que graba el

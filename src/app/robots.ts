@@ -44,6 +44,7 @@ const PRIVATE_PATHS: readonly string[] = [
   '/eliminar-cuenta',
   '/reserva/',
   '/super-admin',
+  '/vendedor',
   '/aceptar-terminos',
   '/entrega/',
   '/ingresar',

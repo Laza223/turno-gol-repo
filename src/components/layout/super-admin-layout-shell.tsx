@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   BuildingsIcon,
+  IdentificationBadgeIcon,
   ListIcon,
   PulseIcon,
   ShieldCheckIcon,
@@ -34,6 +35,8 @@ interface SuperAdminLayoutShellProps {
   userEmail: string
   adminName: string
   signOut: () => Promise<never>
+  /** Flag `sellers`: con los vendedores apagados, su sección no aparece en el menú. */
+  sellersEnabled?: boolean
 }
 
 interface NavItem {
@@ -48,19 +51,24 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/super-admin', icon: PulseIcon, label: 'Pulso' },
   { href: '/super-admin/tenants', icon: BuildingsIcon, label: 'Complejos' },
   { href: '/super-admin/venta', icon: StorefrontIcon, label: 'Venta' },
+  { href: '/super-admin/vendedores', icon: IdentificationBadgeIcon, label: 'Vendedores' },
   { href: '/super-admin/jugadores', icon: UsersIcon, label: 'Jugadores' },
   { href: '/super-admin/whatsapp', icon: WhatsappIcon, label: 'Bot de WhatsApp', plus: true },
   { href: '/super-admin/rival', icon: SwordIcon, label: 'RIVAL' },
 ]
 
+const SELLERS_HREF = '/super-admin/vendedores'
+
 function SidebarContent({
   adminName,
   pathname,
+  sellersEnabled,
   onClose,
   isMobile,
 }: {
   adminName: string
   pathname: string
+  sellersEnabled: boolean
   onClose?: () => void
   isMobile?: boolean
 }) {
@@ -98,39 +106,41 @@ function SidebarContent({
         aria-label="Navegación del panel super-admin"
         className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5"
       >
-        {NAV_ITEMS.map(({ href, icon: Icon, label, plus }) => {
-          const isActive =
-            pathname === href || (href !== '/super-admin' && pathname.startsWith(href + '/'))
+        {NAV_ITEMS.filter((i) => sellersEnabled || i.href !== SELLERS_HREF).map(
+          ({ href, icon: Icon, label, plus }) => {
+            const isActive =
+              pathname === href || (href !== '/super-admin' && pathname.startsWith(href + '/'))
 
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={isMobile ? onClose : undefined}
-              className={cn(
-                'group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
-                isActive
-                  ? plus
-                    ? 'bg-plus/10 text-violet-700 dark:text-violet-300'
-                    : 'bg-primary/10 text-emerald-800 dark:text-emerald-300'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
-            >
-              <Icon
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={isMobile ? onClose : undefined}
                 className={cn(
-                  'h-4 w-4 shrink-0 transition-colors',
-                  plus
-                    ? 'text-violet-700 dark:text-violet-300'
-                    : isActive
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-muted-foreground/70 group-hover:text-foreground',
+                  'group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                  isActive
+                    ? plus
+                      ? 'bg-plus/10 text-violet-700 dark:text-violet-300'
+                      : 'bg-primary/10 text-emerald-800 dark:text-emerald-300'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
-              />
-              <span className="flex-1 truncate">{label}</span>
-            </Link>
-          )
-        })}
+              >
+                <Icon
+                  className={cn(
+                    'h-4 w-4 shrink-0 transition-colors',
+                    plus
+                      ? 'text-violet-700 dark:text-violet-300'
+                      : isActive
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-muted-foreground/70 group-hover:text-foreground',
+                  )}
+                />
+                <span className="flex-1 truncate">{label}</span>
+              </Link>
+            )
+          },
+        )}
       </nav>
     </div>
   )
@@ -141,6 +151,7 @@ export function SuperAdminLayoutShell({
   userEmail,
   adminName,
   signOut,
+  sellersEnabled = false,
 }: SuperAdminLayoutShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [, startTransition] = useTransition()
@@ -165,7 +176,7 @@ export function SuperAdminLayoutShell({
 
       {/* Sidebar desktop */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-60 flex-col border-r border-border bg-card/95 backdrop-blur-xl shadow-xl shadow-black/4 dark:bg-card/80 dark:shadow-black/30">
-        <SidebarContent adminName={adminName} pathname={pathname} />
+        <SidebarContent adminName={adminName} pathname={pathname} sellersEnabled={sellersEnabled} />
       </aside>
 
       {/* Sidebar mobile */}
@@ -179,6 +190,7 @@ export function SuperAdminLayoutShell({
         <SidebarContent
           adminName={adminName}
           pathname={pathname}
+          sellersEnabled={sellersEnabled}
           onClose={() => setMobileOpen(false)}
           isMobile
         />

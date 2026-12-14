@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const updateUser = vi.fn()
 const signOut = vi.fn()
+const appMetadata = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
     auth: {
       getUser: vi.fn(async () => ({
-        data: { user: { id: 'u1', app_metadata: {} } },
+        data: { user: { id: 'u1', app_metadata: appMetadata.current } },
         error: null,
       })),
       updateUser,
@@ -36,6 +37,13 @@ describe('resetPasswordAction — cierra las otras sesiones', () => {
     vi.clearAllMocks()
     updateUser.mockResolvedValue({ error: null })
     signOut.mockResolvedValue({ error: null })
+    appMetadata.current = {}
+  })
+
+  it('un vendedor vuelve a su panel, no al de un complejo', async () => {
+    appMetadata.current = { is_seller: true, seller_id: 's1' }
+    const res = await resetPasswordAction({ status: 'idle' }, form())
+    expect(res).toEqual({ status: 'success', path: '/vendedor' })
   })
 
   it('tras cambiar la contraseña hace signOut scope others', async () => {

@@ -101,29 +101,47 @@ export function MatchdayStatusNote({
   return null
 }
 
-/** "Vincular turno", "+ Invitado" y "Cancelar partido". */
+/** "Vincular turno", "Armar equipos", "+ Invitado" y "Cancelar partido". */
 export function ManageBar({
   canLink = false,
+  canTeams = false,
+  teamsHighlight = false,
   canAddGuest,
   canCancel,
   onLink,
+  onTeams,
   onAddGuest,
   onCancel,
 }: {
   /** Sin turno vigente, quien gestiona (maqueta 1D). */
   canLink?: boolean
+  /** Quien gestiona, con 4 titulares o más y antes de la hora (maqueta 2D). */
+  canTeams?: boolean
+  /** Cancha completa: "Armar equipos" en verde. */
+  teamsHighlight?: boolean
   canAddGuest: boolean
   canCancel: boolean
   onLink?: () => void
+  onTeams?: () => void
   onAddGuest: () => void
   onCancel: () => void
 }) {
-  if (!canLink && !canAddGuest && !canCancel) return null
+  if (!canLink && !canTeams && !canAddGuest && !canCancel) return null
   return (
-    <div className="mt-3 flex gap-2">
+    // Con cuatro botones no entran en 390 px: bajan a una segunda fila.
+    <div className="mt-3 flex flex-wrap gap-2 [&>*]:flex-[1_1_auto]">
       {canLink && onLink ? (
         <button type="button" className="rs-ghost rs-ghost--green flex-1" onClick={onLink}>
           Vincular turno
+        </button>
+      ) : null}
+      {canTeams && onTeams ? (
+        <button
+          type="button"
+          className={cn('rs-ghost flex-1', teamsHighlight && 'rs-ghost--green')}
+          onClick={onTeams}
+        >
+          Armar equipos
         </button>
       ) : null}
       {canAddGuest ? (

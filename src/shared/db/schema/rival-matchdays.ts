@@ -31,6 +31,12 @@ export const rivalPlayerCards = pgTable('rival_player_cards', {
   nickname: text('nickname').notNull(),
   acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }).notNull(),
   termsVersion: text('terms_version').notNull(),
+  // Migr. 133: puesto y división del cuestionario (las respuestas no se guardan). Todo NULL = no se
+  // le preguntó; `profile_source` = 'questionnaire' | 'skipped'. La división es el peso oculto.
+  position: text('position'),
+  division: text('division'),
+  profileSource: text('profile_source'),
+  profileSetAt: timestamp('profile_set_at', { withTimezone: true, mode: 'date' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 })
@@ -106,6 +112,9 @@ export const rivalMatchdays = pgTable(
     entrySeq: integer('entry_seq').notNull().default(0),
     canceledAt: timestamp('canceled_at', { withTimezone: true, mode: 'date' }),
     canceledBy: uuid('canceled_by').references(() => players.id),
+    // Migr. 133: cuándo se guardaron los equipos (NULL = nunca) y si fue a mano.
+    teamsSavedAt: timestamp('teams_saved_at', { withTimezone: true, mode: 'date' }),
+    teamsManual: boolean('teams_manual').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
@@ -142,6 +151,8 @@ export const rivalMatchdayEntries = pgTable(
     role: text('role').notNull(),
     status: text('status').notNull(),
     queueSeq: integer('queue_seq').notNull(),
+    // Migr. 133: equipo del titular ('white' = sin pechera, 'bib' = con pechera); NULL sin equipos.
+    team: text('team'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildMatchdayInviteMessage, buildPromotedMessage } from '@/modules/rival/matchday-share'
+import {
+  buildMatchdayInviteMessage,
+  buildPromotedMessage,
+  buildTeamsMessage,
+} from '@/modules/rival/matchday-share'
 
 const URL_ = 'https://turnogol.app/rival/p/ABCDEFGH23KM'
 // Martes 15/12/2026, 21:00 ART.
@@ -58,5 +62,34 @@ describe('"Subió X del banco"', () => {
     expect(buildPromotedMessage(base, ['Juampi', 'Fede', 'Rahul'], URL_)).toContain(
       'Subieron Juampi, Fede y Rahul del banco.',
     )
+  })
+})
+
+describe('equipos para el grupo (maqueta 2G)', () => {
+  const p = (name: string, goalkeeper = false) => ({ name, goalkeeper })
+  it('los dos equipos con 🧤, el banco y el link; sin precios', () => {
+    const msg = buildTeamsMessage(
+      base,
+      {
+        white: [p('Lucho', true), p('Nico')],
+        bib: [p('Pato', true), p('Tincho')],
+        bench: ['Juampi'],
+      },
+      URL_,
+    )
+    expect(msg).toBe(
+      [
+        '⚽ *Martes 21:00 · Complejo Norte*',
+        '⚪ *Sin pechera:* Lucho 🧤, Nico',
+        '🎽 *Con pechera:* Pato 🧤, Tincho',
+        '⏳ El banco: Juampi',
+        URL_,
+      ].join('\n'),
+    )
+    expect(msg).not.toMatch(/\$/)
+  })
+  it('sin banco, no hay línea del banco', () => {
+    const msg = buildTeamsMessage(base, { white: [p('A')], bib: [p('B')], bench: [] }, URL_)
+    expect(msg).not.toContain('El banco')
   })
 })

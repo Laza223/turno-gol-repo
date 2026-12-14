@@ -199,8 +199,11 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
   it('incluye lo de RIVAL Fase 1 del jugador: apodo, Fijos, partidos, entradas e invitados; nada de otro', async () => {
     const sql = getSql()
     const other = await createTestPlayer(sql)
-    await sql`INSERT INTO rival_player_cards (player_id, nickname, accepted_at, terms_version)
-              VALUES (${player.id}, 'Nico', NOW(), 'rival-fase1-test')`
+    // Con el perfil del cuestionario (migr. 133): puesto y división también son datos suyos.
+    await sql`INSERT INTO rival_player_cards (player_id, nickname, accepted_at, terms_version,
+                position, division, profile_source, profile_set_at)
+              VALUES (${player.id}, 'Nico', NOW(), 'rival-fase1-test',
+                'defender', 'b_metro', 'questionnaire', NOW())`
     await sql`INSERT INTO rival_player_cards (player_id, nickname, accepted_at, terms_version)
               VALUES (${other.id}, 'ApodoDeOtro', NOW(), 'rival-fase1-test')`
     const [fijo] = await sql<{ id: string }[]>`
@@ -224,6 +227,10 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     await sql`INSERT INTO rival_matchday_entries (matchday_id, origin, added_by_player_id, guest_name, guest_relation, role, status, queue_seq)
               VALUES (${theirs!.id}, 'guest', ${player.id}, 'Rahul', 'family', 'field', 'starter', 3),
                      (${theirs!.id}, 'guest', ${other.id}, 'InvitadoDeOtro', 'friend', 'field', 'bench', 4)`
+    // Equipos armados (migr. 133).
+    await sql`UPDATE rival_matchdays SET teams_saved_at = NOW() WHERE id = ${theirs!.id}`
+    await sql`UPDATE rival_matchday_entries SET team = CASE WHEN player_id = ${player.id} THEN 'bib' ELSE 'white' END
+              WHERE matchday_id = ${theirs!.id} AND status = 'starter'`
     // El tope de búsquedas por nombre del turno de la grilla (migr. 131): solo el conteo propio.
     await sql`INSERT INTO rival_link_attempts (player_id, day, count)
               VALUES (${player.id}, '2026-12-01', 3), (${other.id}, '2026-12-02', 4)`
@@ -232,7 +239,17 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     const json = await res.json()
     const rival = json.data.rival
 
-    expect(rival.card).toMatchObject({ nickname: 'Nico', terms_version: 'rival-fase1-test' })
+    expect(rival.card).toMatchObject({
+      nickname: 'Nico',
+      terms_version: 'rival-fase1-test',
+      position: 'defender',
+      division: 'b_metro',
+      profile_source: 'questionnaire',
+    })
+    expect(rival.card.profile_set_at).toBeTruthy()
+    // El equipo (con o sin pechera) que le tocó, en sus entradas y en sus invitados.
+    expect(rival.matchday_entries[0].team).toBe('bib')
+    expect(rival.guests_added[0].team).toBe('white')
     expect(rival.fijos).toEqual([
       expect.objectContaining({ id: fijo!.id, role: 'member', left_at: null }),
     ])

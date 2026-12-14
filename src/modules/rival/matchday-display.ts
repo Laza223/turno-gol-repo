@@ -3,7 +3,7 @@
 import { capitalizeFirst } from '@/lib/format'
 import { artDateOf } from '@/shared/time/art-date'
 import { artTimeOf, weekdayOf } from './rival-display'
-import type { MatchdayPublic, MatchdayRosterEntry, MyFijo } from './matchday.types'
+import type { MatchdayPublic, MatchdayRosterEntry, MyFijo, TeamSide } from './matchday.types'
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
@@ -92,4 +92,10 @@ export function initialOf(name: string): string {
   // Por punto de código: un apodo que arranca con un emoji no se parte a la mitad.
   const [first] = Array.from(name.trim())
   return first ? first.toLocaleUpperCase('es-AR') : '?'
+}
+
+/** El nombre de cada equipo: nunca "blanco" ni colores, se distinguen por la pechera. */
+export const TEAM_LABEL: Record<TeamSide, string> = {
+  white: 'Sin pechera',
+  bib: 'Con pechera',
 }

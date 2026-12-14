@@ -33,6 +33,8 @@ El encargado no hace nada distinto y nada cambia en la grilla.
 | 2H | La cancha con equipos | Aprobada 2026-12-11 | Anillo blanco (sin pechera) o celeste (con pechera); píldora "Jugás con / sin pechera" para cada titular con cuenta. El que sube del banco hereda el equipo del que se bajó. |
 | 2I | Cambió la lista | Aprobada 2026-12-11 | Al guardar, si cambiaron los titulares, avisa quién se bajó y quién subió y recarga. |
 
+**Ajuste al programar (2026-12-13).** El aviso de 2I dice "Cambió la lista mientras editabas. Se bajó X y entró Y. Ya actualizamos los equipos." (sin dos puntos, y "entró" porque no se sabe si subió del banco). Los equipos acomodados se ven antes de guardar: el guardado no es automático. Cerrar el cuestionario equivale a "Saltar".
+
 En la pantalla, los equipos se marcan con anillos de color, no con emojis; los emojis ⚪ 🎽 🧤 ⏳ quedan solo en el mensaje de WhatsApp.
 
 ## Tanda 3 · Post-partido y tarjeta 9:16 — [3-post-partido.html](3-post-partido.html), [3-tarjeta.html](3-tarjeta.html)

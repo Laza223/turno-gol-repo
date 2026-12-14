@@ -52,6 +52,7 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_conflict: 'Justo hubo varios cambios al mismo tiempo. Probá de nuevo.',
   rival_link_limit:
     'Ya buscaste muchas veces hoy. Mañana podés vincular el turno desde el partido.',
+  rival_teams_too_few: 'Para armar equipos hacen falta al menos 4 titulares.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

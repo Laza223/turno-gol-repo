@@ -19,9 +19,12 @@ export function Dock({
   gkFull,
   pending,
   entryGates,
+  myTeam = null,
   onJoin,
   onLeave,
 }: {
+  /** Con equipos guardados, mi equipo ("Titular · Con pechera"). */
+  myTeam?: 'white' | 'bib' | null
   match: MatchdayPublic
   signedIn: boolean
   canJoin: boolean
@@ -38,6 +41,7 @@ export function Dock({
       <MyPlaceDock
         starter={match.myStatus === 'starter'}
         goalkeeper={match.myRole === 'goalkeeper'}
+        team={myTeam}
         pending={pending}
         onLeave={onLeave}
       />
@@ -60,11 +64,13 @@ export function Dock({
 function MyPlaceDock({
   starter,
   goalkeeper,
+  team,
   pending,
   onLeave,
 }: {
   starter: boolean
   goalkeeper: boolean
+  team: 'white' | 'bib' | null
   pending: boolean
   onLeave: () => void
 }) {
@@ -75,7 +81,10 @@ function MyPlaceDock({
         {starter ? (
           <>
             <b>✓ Vas · {role}</b>
-            <span>Titular</span>
+            <span>
+              Titular
+              {team ? ` · ${team === 'bib' ? 'Con pechera' : 'Sin pechera'}` : null}
+            </span>
           </>
         ) : (
           <>

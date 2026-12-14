@@ -68,3 +68,26 @@ export function buildPromotedMessage(
     url,
   ].join('\n')
 }
+
+/** Un jugador en el mensaje de equipos: su apodo (o el nombre del invitado) y si ataja. */
+export type TeamsMessagePlayer = { name: string; goalkeeper: boolean }
+
+/**
+ * "Pasar equipos por WhatsApp" (maqueta 2G): los dos equipos con 🧤 en los arqueros, el banco si
+ * hay y el link. Sin precios. En el mensaje van los emojis ⚪ 🎽; en la pantalla, anillos.
+ */
+export function buildTeamsMessage(
+  m: Pick<ShareMatchday, 'startsAt' | 'tenantName'>,
+  teams: { white: TeamsMessagePlayer[]; bib: TeamsMessagePlayer[]; bench: string[] },
+  url: string,
+): string {
+  const list = (ps: TeamsMessagePlayer[]) =>
+    ps.map((p) => (p.goalkeeper ? `${p.name} 🧤` : p.name)).join(', ')
+  return [
+    `⚽ *${whenOf(m.startsAt)} · ${m.tenantName}*`,
+    `⚪ *Sin pechera:* ${list(teams.white)}`,
+    `🎽 *Con pechera:* ${list(teams.bib)}`,
+    ...(teams.bench.length > 0 ? [`⏳ El banco: ${teams.bench.join(', ')}`] : []),
+    url,
+  ].join('\n')
+}

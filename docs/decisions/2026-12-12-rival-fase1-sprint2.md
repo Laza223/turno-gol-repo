@@ -167,6 +167,12 @@ Migración 133, sin tablas nuevas. Lo que la decisión no decía y se resolvió 
 7. **La cancha con equipos:** sin pechera arriba y con pechera abajo; sin sesión no se ven equipos (como el plantel). En Lista, el equipo va en cada fila.
 8. **`rival_md_can_manage(matchday, actor)`:** la regla "creador o admin activo del Fijo" en un helper sin EXECUTE para nadie; las funciones de la 130 y la 131 no se tocaron.
 
+Decidido por el dueño el 2026-12-13, sobre el PR #736:
+
+9. **Cerrar el editor con cambios sin guardar pregunta antes** (Escape, tocar afuera o "Cancelar"): "¿Descartar los cambios?" con "Sí, descartar" y "Volver" (el foco arranca en "Volver"), como el aviso de descartar de la caja. Cambio es que los equipos de ahora no sean los que abrió el editor (los guardados o la primera mezcla del motor), sin importar el orden; "⇅ Pecheras" también cuenta. Sin cambios, cierra directo.
+10. **Cerrar el cuestionario = "Saltar"**, sin cambios (punto 2).
+11. **Equipos desparejos después de bajas:** si quedan dos titulares o más de diferencia entre los lados (se bajaron del mismo lado y no había banco), el editor saca "Equipos parejos" y muestra "Equipos desparejos" con "Volver a equilibrar", y quien gestiona ve en La cancha "Cambió la lista. Rearmá los equipos." con "Armar equipos" resaltado. Los demás no ven el aviso. Se calcula al mostrar (`teamsUneven`), sin columna nueva.
+
 ## Pendientes antes de cargar la lista
 
 - Revisión legal del texto de reglas: suma que el apodo de goleadores y Figura, y el nombre de un invitado, pueden salir en la tarjeta que comparte el grupo; y que el nombre con el que el complejo anotó el turno se usa para encontrarlo.

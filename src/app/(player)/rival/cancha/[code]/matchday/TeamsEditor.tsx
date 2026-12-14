@@ -7,10 +7,11 @@ import { cn } from '@/lib/utils'
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry, TeamsDraft } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
-import { pickOnPitch, teamsProblem } from '@/modules/rival/team-balance'
+import { pickOnPitch, sameTeams, teamsProblem, teamsUneven } from '@/modules/rival/team-balance'
 import { TEAM_LABEL } from '@/modules/rival/matchday-display'
 import type { DraftTeamsAction, SaveTeamsAction } from '../../../matchday-actions'
 import { useStadiumClass } from '../../../stadium/StadiumRoot'
+import { StadiumSheet } from '../../../stadium/StadiumSheet'
 import { TeamPitch } from './TeamPitch'
 
 type Teams = { white: string[]; bib: string[] }
@@ -87,14 +88,27 @@ export function TeamsEditor({
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const firstDraft = useRef(false)
+  // Con qué abrió el editor (los guardados o la primera mezcla del motor): si los equipos de
+  // ahora son otros, cerrar pregunta antes de descartarlos.
+  const [baseline, setBaseline] = useState<Teams | null>(saved?.teams ?? null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const dirty = teams !== null && baseline !== null && !sameTeams(teams, baseline)
+  const uneven = teams !== null && teamsUneven(teams)
+
+  function requestClose() {
+    if (dirty) setConfirmDiscard(true)
+    else onClose(null)
+  }
 
   const byId = useMemo(() => new Map(starters.map((s) => [s.entryId, s])), [starters])
   const sideOf = (ids: string[]) =>
     ids.map((id) => byId.get(id)).filter((e): e is MatchdayRosterEntry => e !== undefined)
 
   function applyDraft(d: TeamsDraft) {
+    const next = { white: d.white, bib: d.bib }
+    setBaseline((b) => b ?? next)
     setStarters(d.starters)
-    setTeams({ white: d.white, bib: d.bib })
+    setTeams(next)
     setManual(false)
     setSelected(null)
   }
@@ -192,22 +206,24 @@ export function TeamsEditor({
   const selectedName = selected ? byId.get(selected)?.displayName : null
 
   return (
-    <DialogPrimitive.Root open onOpenChange={(o) => !o && onClose(null)}>
+    <DialogPrimitive.Root open onOpenChange={(o) => !o && requestClose()}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content className={cn(stadium, 'rs-editor')} aria-describedby={undefined}>
           <header className="rs-editor-head">
-            <DialogPrimitive.Close className="rs-text-btn">
+            <button type="button" className="rs-text-btn" onClick={requestClose}>
               <span aria-hidden="true">✕ </span>Cancelar
-            </DialogPrimitive.Close>
+            </button>
             <DialogPrimitive.Title className="rs-editor-title">Armar equipos</DialogPrimitive.Title>
             <span className="rs-editor-spacer" aria-hidden="true" />
           </header>
 
           <div className="rs-editor-body">
             <div className="rs-count">
-              {manual ? (
+              {manual || uneven ? (
                 <>
-                  <b className="rs-teams-badge rs-teams-badge--manual">Editado a mano</b>
+                  <b className="rs-teams-badge rs-teams-badge--manual">
+                    {uneven ? 'Equipos desparejos' : 'Editado a mano'}
+                  </b>
                   <button
                     type="button"
                     className="rs-ghost"
@@ -305,9 +321,61 @@ export function TeamsEditor({
               {pending && teams ? 'Guardando…' : 'Guardar equipos'}
             </button>
           </div>
+          <DiscardSheet
+            open={confirmDiscard}
+            onOpenChange={setConfirmDiscard}
+            onDiscard={() => onClose(null)}
+            hasSaved={saved !== null}
+          />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  )
+}
+
+/** "¿Descartar los cambios?": cerrar el editor con equipos sin guardar. El foco arranca en Volver. */
+function DiscardSheet({
+  open,
+  onOpenChange,
+  onDiscard,
+  hasSaved,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onDiscard: () => void
+  /** Si ya había equipos guardados, esos quedan. */
+  hasSaved: boolean
+}) {
+  const backRef = useRef<HTMLButtonElement>(null)
+  return (
+    <StadiumSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenAutoFocus={(e) => {
+        e.preventDefault()
+        backRef.current?.focus()
+      }}
+      title="¿Descartar los cambios?"
+      description={
+        hasSaved
+          ? 'Quedan los equipos que ya estaban guardados.'
+          : 'Los equipos que armaste no se guardan.'
+      }
+    >
+      <div className="rs-stack">
+        <button type="button" className="rs-ghost rs-ghost--danger" onClick={onDiscard}>
+          Sí, descartar
+        </button>
+        <button
+          ref={backRef}
+          type="button"
+          className="rs-ghost"
+          onClick={() => onOpenChange(false)}
+        >
+          Volver
+        </button>
+      </div>
+    </StadiumSheet>
   )
 }
 

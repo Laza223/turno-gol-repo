@@ -16,6 +16,7 @@ import type {
   MatchdayTeams,
 } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { teamsUneven } from '@/modules/rival/team-balance'
 import type {
   AcceptCardAndClaimAction,
   AcceptCardAndJoinAction,
@@ -351,6 +352,11 @@ export function MatchdayView(props: Props) {
   const myTeam = me && me.status === 'starter' ? teamOf(me.entryId) : null
   const canTeams =
     signedIn && match.canManage && canJoin && match.startersCount >= MIN_TEAM_STARTERS
+  // Se bajaron del mismo lado y nadie los reemplazó: ya no son parejos y quien gestiona rearma.
+  const teamsBroken =
+    canTeams &&
+    teams !== null &&
+    teamsUneven({ white: whiteTeam.map((s) => s.entryId), bib: bibTeam.map((s) => s.entryId) })
 
   function closeTeams(result: TeamsEditorResult | null) {
     setTeamsOpen(false)
@@ -403,13 +409,15 @@ export function MatchdayView(props: Props) {
         canLink={canLink}
         onLink={() => setLinkOpen(true)}
         canTeams={canTeams}
-        teamsHighlight={full}
+        teamsHighlight={full || teamsBroken}
         onTeams={() => setTeamsOpen(true)}
         canAddGuest={canAddGuest}
         canCancel={match.canManage && open}
         onAddGuest={() => setGuestOpen(true)}
         onCancel={() => setCancelOpen(true)}
       />
+
+      {teamsBroken ? <p className="rs-note">Cambió la lista. Rearmá los equipos.</p> : null}
 
       <QuotaBar match={match} highlight={full && open} view={view} onView={setView} />
 

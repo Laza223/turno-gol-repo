@@ -342,3 +342,21 @@ export function pickOnPitch(
     ids.map((id) => (id === selected ? entryId : id === entryId ? selected : id))
   return { teams: { white: swap(teams.white), bib: swap(teams.bib) }, selected: null, moved: true }
 }
+
+/**
+ * Desparejos: un lado con dos titulares o más que el otro. Pasa con equipos guardados cuando se
+ * bajan del mismo lado y no hay banco que los reemplace; ahí ya no son "Equipos parejos".
+ */
+export function teamsUneven(teams: Teams): boolean {
+  return Math.abs(teams.white.length - teams.bib.length) > 1
+}
+
+/** Los mismos equipos con las mismas pecheras, sin importar el orden de cada lado. */
+export function sameTeams(a: Teams, b: Teams): boolean {
+  const same = (x: string[], y: string[]) => {
+    if (x.length !== y.length) return false
+    const ys = new Set(y)
+    return x.every((id) => ys.has(id))
+  }
+  return same(a.white, b.white) && same(a.bib, b.bib)
+}

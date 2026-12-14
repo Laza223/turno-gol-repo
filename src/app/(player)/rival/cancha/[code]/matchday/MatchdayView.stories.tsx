@@ -1053,3 +1053,89 @@ export const CambioLaLista: Story = {
     ).not.toBeInTheDocument()
   },
 }
+
+/** Cerrar con equipos sin guardar pregunta antes; "Volver" sigue editando y nada se guarda. */
+export const DescartarCambios: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: managing,
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await e.findByText('Equipos parejos')
+    await userEvent.click(e.getByRole('button', { name: /^Tincho.*sin pechera/ }))
+    await userEvent.click(e.getByRole('button', { name: /^Mati.*con pechera/ }))
+    await userEvent.keyboard('{Escape}')
+    const ask = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' })
+    // El foco arranca en "Volver": un Enter apurado no tira los equipos.
+    await expect(within(ask).getByRole('button', { name: 'Volver' })).toHaveFocus()
+    await userEvent.click(within(ask).getByRole('button', { name: 'Volver' }))
+    await expect(e.getByText('Editado a mano')).toBeVisible()
+    await userEvent.click(e.getByRole('button', { name: 'Cancelar' }))
+    const again = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' })
+    await userEvent.click(within(again).getByRole('button', { name: 'Sí, descartar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Armar equipos' })).not.toBeInTheDocument(),
+    )
+    await expect(args.saveTeamsAction).not.toHaveBeenCalled()
+  },
+}
+
+/** Sin cambios, cerrar el editor no pregunta nada. */
+export const CerrarSinCambios: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: managing,
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    await within(editor).findByText('Equipos parejos')
+    await userEvent.click(within(editor).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Armar equipos' })).not.toBeInTheDocument(),
+    )
+    await expect(
+      screen.queryByRole('dialog', { name: '¿Descartar los cambios?' }),
+    ).not.toBeInTheDocument()
+  },
+}
+
+/** Se bajaron dos con pechera y no había banco: sin sello de parejos, y quien gestiona rearma. */
+const left6 = starters8.filter((s) => s.displayName !== 'Mati' && s.displayName !== 'Santi')
+export const EquiposDesparejos: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: left6,
+    match: { ...managing, startersCount: 6 },
+    teams: {
+      manual: false,
+      byEntry: Object.fromEntries(
+        left6.map((s) => [s.entryId, draft8.white.includes(s.entryId) ? 'white' : 'bib'] as const),
+      ),
+    },
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Cambió la lista. Rearmá los equipos.')).toBeVisible()
+    await userEvent.click(c.getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await expect(e.getByText('Equipos desparejos')).toBeVisible()
+    await expect(e.queryByText('Equipos parejos')).not.toBeInTheDocument()
+    // Abre con los guardados: el motor no corre hasta que se lo pidan.
+    await expect(args.draftTeamsAction).not.toHaveBeenCalled()
+    await userEvent.click(e.getByRole('button', { name: /Volver a equilibrar/ }))
+    await expect(args.draftTeamsAction).toHaveBeenCalledWith('K7M2PQRSTVWX', 'balance', null)
+  },
+}

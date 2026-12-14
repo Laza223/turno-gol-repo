@@ -179,8 +179,10 @@ describe('balanceTeams', () => {
       'balanceTeams',
       'pickOnPitch',
       'reconcileTeams',
+      'sameTeams',
       'shuffleTeams',
       'teamsProblem',
+      'teamsUneven',
     ])
   })
 })
@@ -394,5 +396,31 @@ describe('pickOnPitch (tocar en el editor)', () => {
       selected: 'a',
       moved: false,
     })
+  })
+})
+
+describe('teamsUneven ("Equipos parejos" o no)', () => {
+  it('parejos con la misma cantidad o uno de diferencia, de cualquier lado', () => {
+    expect(engine.teamsUneven({ white: ['a', 'b'], bib: ['c', 'd'] })).toBe(false)
+    expect(engine.teamsUneven({ white: ['a', 'b', 'c'], bib: ['d', 'e'] })).toBe(false)
+    expect(engine.teamsUneven({ white: ['a', 'b'], bib: ['c', 'd', 'e'] })).toBe(false)
+  })
+  it('desparejos con dos o más de diferencia, de cualquier lado', () => {
+    expect(engine.teamsUneven({ white: ['a', 'b', 'c', 'd'], bib: ['e', 'f'] })).toBe(true)
+    expect(engine.teamsUneven({ white: ['a'], bib: ['b', 'c', 'd'] })).toBe(true)
+    expect(engine.teamsUneven({ white: [], bib: ['a', 'b', 'c', 'd', 'e'] })).toBe(true)
+  })
+})
+
+describe('sameTeams (¿hay cambios sin guardar?)', () => {
+  const t = { white: ['a', 'b'], bib: ['c', 'd'] }
+  it('el orden dentro de cada lado no cuenta', () => {
+    expect(engine.sameTeams(t, { white: ['b', 'a'], bib: ['d', 'c'] })).toBe(true)
+  })
+  it('un cruce, las pecheras dadas vuelta o uno de más son cambios', () => {
+    expect(engine.sameTeams(t, { white: ['a', 'c'], bib: ['b', 'd'] })).toBe(false)
+    expect(engine.sameTeams(t, { white: ['c', 'd'], bib: ['a', 'b'] })).toBe(false)
+    expect(engine.sameTeams(t, { white: ['a', 'b', 'e'], bib: ['c', 'd'] })).toBe(false)
+    expect(engine.sameTeams(t, { white: ['a', 'b'], bib: ['c', 'd', 'e'] })).toBe(false)
   })
 })

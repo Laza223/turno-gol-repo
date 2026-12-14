@@ -9,6 +9,7 @@ import ThemeProvider from '@/components/theme/ThemeProvider'
 import NextTopLoader from 'nextjs-toploader'
 import { NAVIDAD_BOOT_SCRIPT } from '@/shared/season/navidad'
 import { SeasonDefs } from '@/components/season/season-defs'
+import { SeasonGate } from '@/components/season/SeasonGate'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: NAVIDAD_BOOT_SCRIPT }} />
         {/* Degradés del gorro y las luces de Navidad, una vez por documento. */}
         <SeasonDefs />
+        <SeasonGate />
         <ThemeProvider>
           <NextTopLoader color="#059669" showSpinner={false} />
           <a

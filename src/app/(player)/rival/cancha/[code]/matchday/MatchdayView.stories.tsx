@@ -8,6 +8,7 @@ import type {
   JoinMatchdayAction,
   LinkGridBookingAction,
   RemoveGuestAction,
+  SaveResultAction,
   SaveTeamsAction,
   UnlinkBookingAction,
 } from '../../../matchday-actions'
@@ -145,6 +146,8 @@ const meta = {
       starters: [],
     })),
     saveTeamsAction: fn<SaveTeamsAction>(async () => ({ ...ok, outcome: 'saved' })),
+    result: null,
+    saveResultAction: fn<SaveResultAction>(async () => ({ ...ok, outcome: 'saved' })),
   },
   decorators: [
     (Story) => (
@@ -1143,5 +1146,244 @@ export const EquiposDesparejos: Story = {
     await expect(args.draftTeamsAction).not.toHaveBeenCalled()
     await userEvent.click(e.getByRole('button', { name: /Volver a equilibrar/ }))
     await expect(args.draftTeamsAction).toHaveBeenCalledWith('K7M2PQRSTVWX', 'balance', null)
+  },
+}
+
+// ── Post-partido (entrega 3, maquetas 3A a 3F) ────────────────────────────────────────────────
+const PLAYED = new Date('2026-12-14T00:00:00Z') // anoche 21:00 ART; NOW es 12:00 ART
+const playedManaging = { ...managing, startsAt: PLAYED }
+const teams8 = {
+  manual: false,
+  byEntry: Object.fromEntries([
+    ...draft8.white.map((id) => [id, 'white' as const]),
+    ...draft8.bib.map((id) => [id, 'bib' as const]),
+  ]),
+}
+const savedResult = {
+  whiteScore: 3,
+  bibScore: 2,
+  split: true,
+  ownGoalsWhite: 1,
+  ownGoalsBib: 0,
+  figuraEntryId: ids8[1]!,
+  verified: true,
+  firstSavedAt: new Date('2026-12-14T02:00:00Z'),
+  correctable: true,
+  white: draft8.white,
+  bib: draft8.bib,
+  goals: { [ids8[1]!]: 2, [ids8[4]!]: 1, [ids8[5]!]: 1 },
+}
+
+/** 3A: pasada la hora, quien gestiona ve "Cargá el resultado" y el botón. */
+export const CargarResultado: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(
+      c.getByText(
+        'Este partido ya se jugó. Cargá el resultado para que quede en el historial del grupo.',
+      ),
+    ).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Cargar resultado' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Armar equipos' })).not.toBeInTheDocument()
+  },
+}
+
+/** 3A: quien no gestiona ve solo "Este partido ya se jugó." y ningún botón. */
+export const ResultadoPendienteSinGestionar: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: { ...playedManaging, canManage: false },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Este partido ya se jugó.')).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Cargar resultado' })).not.toBeInTheDocument()
+  },
+}
+
+/** 3B y 3C: con equipos. Marcador, un gol con tope, gol en contra sin nombre y Figura. */
+export const PostPartidoConEquipos: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    const d = within(dialog)
+    await expect(d.getByRole('heading', { name: '¿Jugaron así?' })).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Sumar uno: Sin pechera' }))
+    await userEvent.click(d.getByRole('button', { name: /Sumar goleadores o Figura/ }))
+    await expect(d.getByText('Sin pechera · 0 de 1 cargados')).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Sumar uno: Goles de Nico' }))
+    await expect(d.getByText('Sin pechera · 1 de 1 ✓')).toBeVisible()
+    // Tope: con el marcador cargado, no se suma otro gol de ese lado.
+    await expect(d.getByRole('button', { name: 'Sumar uno: Goles de Tincho' })).toBeDisabled()
+    await userEvent.click(
+      within(d.getByRole('group', { name: 'Figura · opcional' })).getByRole('button', {
+        name: 'Nico',
+      }),
+    )
+    await userEvent.click(d.getByRole('button', { name: 'Guardar resultado' }))
+    await waitFor(() =>
+      expect(args.saveResultAction).toHaveBeenCalledWith(base.code, {
+        whiteScore: 1,
+        bibScore: 0,
+        split: true,
+        white: draft8.white,
+        bib: draft8.bib,
+        removed: [],
+        goals: [{ entryId: ids8[1]!, count: 1 }],
+        ownGoalsWhite: 0,
+        ownGoalsBib: 0,
+        figuraEntryId: ids8[1]!,
+      }),
+    )
+    await expect(await screen.findByText('Listo. El resultado quedó guardado.')).toBeVisible()
+  },
+}
+
+/** 3D: sin equipos armados. Se tocan los de pechera, o se guarda solo el marcador. */
+export const PostPartidoSinEquipos: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    const d = within(dialog)
+    await expect(
+      d.getByRole('heading', { name: 'Tocá los que jugaron con pechera · 0 de 4' }),
+    ).toBeVisible()
+    // Sin pecheras, "Guardar resultado" pide marcarlas; "solo el marcador" guarda igual.
+    await userEvent.click(d.getByRole('button', { name: 'Guardar resultado' }))
+    await expect(
+      await d.findByText('Tocá quiénes jugaron con pechera, o guardá solo el marcador.'),
+    ).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Sumar uno: Con pechera' }))
+    await userEvent.click(d.getByRole('button', { name: 'Guardar solo el marcador' }))
+    await waitFor(() =>
+      expect(args.saveResultAction).toHaveBeenCalledWith(
+        base.code,
+        expect.objectContaining({ split: false, whiteScore: 0, bibScore: 1, bib: [], goals: [] }),
+      ),
+    )
+  },
+}
+
+/** Cerrar el editor con cambios pregunta antes; "Sí, descartar" no guarda nada. */
+export const PostPartidoDescartar: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Sumar uno: Sin pechera' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /Cancelar/ }))
+    const confirm = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' })
+    await expect(within(confirm).getByRole('button', { name: 'Volver' })).toHaveFocus()
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Sí, descartar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(args.saveResultAction).not.toHaveBeenCalled()
+  },
+}
+
+/** 3E: el resultado en La cancha. Goles y Figura; nunca quién hizo el gol en contra. */
+export const ResultadoGuardado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+    result: savedResult,
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    const card = c.getByRole('region', { name: 'Resultado' })
+    const r = within(card)
+    await expect(r.getByText('3')).toBeVisible()
+    await expect(r.getByText('Cargado por el equipo')).toBeVisible()
+    await expect(r.getByText('Nico 2 · Fede 1, Mati 1')).toBeVisible()
+    await expect(r.getByText(/Figura · Nico/)).toBeVisible()
+    await expect(r.queryByText(/contra/i)).not.toBeInTheDocument()
+    await expect(r.getByRole('button', { name: 'Corregir resultado' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Cargar resultado' })).not.toBeInTheDocument()
+  },
+}
+
+/** 3E: pasadas las 24 h no se corrige; quien no gestiona tampoco. Compartir sí. */
+export const ResultadoSinCorregir: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: { ...playedManaging, canManage: false, bookingState: 'unlinked' },
+    result: { ...savedResult, correctable: false, verified: false },
+  },
+  play: async ({ canvasElement }) => {
+    const r = within(within(canvasElement).getByRole('region', { name: 'Resultado' }))
+    await expect(r.getByText('Sin cancha verificada')).toBeVisible()
+    await expect(r.queryByRole('button', { name: 'Corregir resultado' })).not.toBeInTheDocument()
+    await expect(r.getByRole('button', { name: 'Compartir en WhatsApp o Instagram' })).toBeVisible()
+  },
+}
+
+// 1×1 PNG: la vista previa de la tarjeta sin servidor.
+const PNG_1PX = Uint8Array.from(
+  atob(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  ),
+  (ch) => ch.charCodeAt(0),
+)
+
+/** 3F: compartir arranca en "Solo marcador"; pide las dos imágenes y en escritorio descarga. */
+export const CompartirResultado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+    result: savedResult,
+  },
+  beforeEach: () => {
+    const original = window.fetch
+    const asked: string[] = []
+    window.fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (!url.includes('/api/player/rival/tarjeta/')) return original(input, init)
+      asked.push(url)
+      return new Response(PNG_1PX, { headers: { 'Content-Type': 'image/png' } })
+    }
+    ;(window as unknown as { __rivalCardAsked: string[] }).__rivalCardAsked = asked
+    return () => {
+      window.fetch = original
+    }
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Compartir en WhatsApp o Instagram' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Compartir el resultado' })
+    const d = within(dialog)
+    await expect(d.getByRole('button', { name: 'Solo marcador' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(
+      await d.findByRole('img', { name: 'Imagen del resultado con el marcador' }),
+    ).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Con goles y Figura' }))
+    await expect(
+      await d.findByRole('img', { name: 'Imagen del resultado con goles y Figura' }),
+    ).toBeVisible()
+    await expect(d.getByRole('button', { name: 'Descargar imagen' })).toBeEnabled()
+    const asked = (window as unknown as { __rivalCardAsked: string[] }).__rivalCardAsked
+    await expect(asked.some((u) => u.endsWith('/K7M2PQRSTVWX/solo'))).toBe(true)
+    await expect(asked.some((u) => u.endsWith('/K7M2PQRSTVWX/destacados'))).toBe(true)
   },
 }

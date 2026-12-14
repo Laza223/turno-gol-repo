@@ -12,10 +12,12 @@ import {
 import type {
   MatchdayLinkInfo,
   MatchdayPublic,
+  MatchdayResult,
   MatchdayRosterEntry,
   MatchdayTeams,
 } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { canLoadResult } from '@/modules/rival/post-match'
 import { teamsUneven } from '@/modules/rival/team-balance'
 import type {
   AcceptCardAndClaimAction,
@@ -29,6 +31,7 @@ import type {
   LinkGridBookingAction,
   RemoveGuestAction,
   RevertGuestClaimAction,
+  SaveResultAction,
   SaveTeamsAction,
   SetProfileAction,
   SkipProfileAction,
@@ -44,6 +47,9 @@ import { CancelSheet, PromotedSheet, ShareSheet, TeamsSavedSheet } from './Match
 import { ProfileSheet } from './ProfileSheet'
 import { TeamPitch } from './TeamPitch'
 import { TeamsEditor, type TeamsEditorResult } from './TeamsEditor'
+import { MatchdayResultCard } from './MatchdayResult'
+import { PostMatchEditor, type PostMatchResult } from './PostMatchEditor'
+import { ResultShareSheet } from './ResultShareSheet'
 import { Dock, type MatchdayEntryGates } from './MatchdayDock'
 import {
   ClaimPrompt,
@@ -98,6 +104,9 @@ type Props = {
   skipProfileAction: SkipProfileAction
   draftTeamsAction: DraftTeamsAction
   saveTeamsAction: SaveTeamsAction
+  /** Resultado guardado (entrega 3): `null` sin sesión o si todavía no se cargó. */
+  result: MatchdayResult | null
+  saveResultAction: SaveResultAction
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -133,6 +142,8 @@ export function MatchdayView(props: Props) {
   const [profileRole, setProfileRole] = useState<MatchdayRole | null>(null)
   const [teamsOpen, setTeamsOpen] = useState(false)
   const [teamsMessage, setTeamsMessage] = useState<string | null>(null)
+  const [resultOpen, setResultOpen] = useState(false)
+  const [resultShareOpen, setResultShareOpen] = useState(false)
   const autoStarted = useRef(false)
   const autoClaimStarted = useRef(false)
 
@@ -383,6 +394,18 @@ export function MatchdayView(props: Props) {
       ),
     )
   }
+  // Post-partido (entrega 3): con sesión. Cargar, pasada la hora; corregir, dentro de las 24 h.
+  const result = signedIn ? props.result : null
+  const canResult = signedIn && canLoadResult(match, result, now)
+  const canCorrect = signedIn && match.canManage && result?.correctable === true
+
+  function closeResult(res: PostMatchResult | null) {
+    setResultOpen(false)
+    if (!res) return
+    if (res.kind === 'stale') setError(res.error)
+    else setNotice('Listo. El resultado quedó guardado.')
+  }
+
   const pitchStarters = signedIn
     ? starters
     : anonStarters(match.startersCount, match.goalkeepersCount)
@@ -396,7 +419,16 @@ export function MatchdayView(props: Props) {
         {...(canOpenLinked ? { onState: () => setLinkedOpen(true) } : {})}
       />
 
-      <MatchdayStatusNote match={match} past={past} canLink={canLink} />
+      <MatchdayStatusNote match={match} past={past} canLink={canLink} canLoadResult={canResult} />
+
+      {result ? (
+        <MatchdayResultCard
+          result={result}
+          roster={roster}
+          onCorrect={canCorrect ? () => setResultOpen(true) : null}
+          onShare={() => setResultShareOpen(true)}
+        />
+      ) : null}
 
       {myTeam ? (
         <p className="rs-mypill">
@@ -406,6 +438,8 @@ export function MatchdayView(props: Props) {
       ) : null}
 
       <ManageBar
+        canResult={canResult}
+        onResult={() => setResultOpen(true)}
         canLink={canLink}
         onLink={() => setLinkOpen(true)}
         canTeams={canTeams}
@@ -602,6 +636,27 @@ export function MatchdayView(props: Props) {
           saveAction={props.saveTeamsAction}
         />
       ) : null}
+      {resultOpen && (canResult || canCorrect) ? (
+        <PostMatchEditor
+          match={match}
+          starters={starters}
+          teams={teams?.byEntry ?? null}
+          result={result}
+          onClose={closeResult}
+          saveAction={props.saveResultAction}
+        />
+      ) : null}
+      {resultShareOpen && result ? (
+        <ResultShareSheet
+          // Si una recarga trae otro resultado con la hoja abierta, arranca de cero (sin imágenes viejas).
+          key={resultKey(result)}
+          code={code}
+          hasHighlights={
+            result.figuraEntryId !== null || Object.values(result.goals).some((n) => n > 0)
+          }
+          onOpenChange={setResultShareOpen}
+        />
+      ) : null}
       {teamsMessage ? (
         <TeamsSavedSheet
           open
@@ -654,4 +709,9 @@ function savedTeams(
     },
     manual: teams.manual,
   }
+}
+
+/** Cambia si cambia cualquier dato que dibuja la tarjeta. */
+function resultKey(r: MatchdayResult): string {
+  return JSON.stringify([r.whiteScore, r.bibScore, r.split, r.figuraEntryId, r.verified, r.goals])
 }

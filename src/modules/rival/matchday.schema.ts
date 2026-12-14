@@ -250,3 +250,35 @@ export const teamsSchema = z.object({
   bib: z.array(uuid).max(MAX_TEAM_IDS),
   manual: z.boolean(),
 })
+
+/** Tope de goles por persona y de marcador por lado (CHECK de la migr. 134). */
+export const MAX_SCORE = 99
+
+const score = z.number().int().min(0).max(MAX_SCORE)
+
+/**
+ * Lo que manda el editor del post-partido: marcador, equipos finales, quitados ("Ajustar quiénes
+ * vinieron"), goles por lugar, en contra por lado y Figura. Ids de lugares; los topes y que cada
+ * id sea titular los revalida la base (`rival_md_save_result`).
+ */
+export const resultSchema = z
+  .object({
+    whiteScore: score,
+    bibScore: score,
+    split: z.boolean(),
+    white: z.array(uuid).max(MAX_TEAM_IDS),
+    bib: z.array(uuid).max(MAX_TEAM_IDS),
+    removed: z.array(uuid).max(MAX_TEAM_IDS),
+    goals: z
+      .array(z.object({ entryId: uuid, count: z.number().int().min(1).max(MAX_SCORE) }))
+      .max(MAX_TEAM_IDS),
+    ownGoalsWhite: score,
+    ownGoalsBib: score,
+    figuraEntryId: uuid.nullable(),
+  })
+  .refine((r) => r.split || (r.bib.length === 0 && r.goals.length === 0), {
+    message: 'Sin equipos no hay goles.',
+  })
+  .refine((r) => r.split || (r.ownGoalsWhite === 0 && r.ownGoalsBib === 0), {
+    message: 'Sin equipos no hay goles.',
+  })

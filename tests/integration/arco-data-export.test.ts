@@ -89,6 +89,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
       // Sync con purgeOldMatchdayData, paso 4 (migr. 131).
       rival_link_attempts: '30 days',
+      // Post-partido (migr. 134): cae con el partido.
+      rival_matchday_results: '12 months after the match',
     })
   })
 
@@ -231,6 +233,16 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     await sql`UPDATE rival_matchdays SET teams_saved_at = NOW() WHERE id = ${theirs!.id}`
     await sql`UPDATE rival_matchday_entries SET team = CASE WHEN player_id = ${player.id} THEN 'bib' ELSE 'white' END
               WHERE matchday_id = ${theirs!.id} AND status = 'starter'`
+    // Post-partido (migr. 134): 2 goles y la Figura del jugador; el invitado que anotó hizo 1
+    // (dato del invitado: no sale). El resultado de `theirs` lo cargó el otro; el de `mine`, él.
+    await sql`UPDATE rival_matchday_entries SET goals = CASE WHEN player_id = ${player.id} THEN 2 ELSE 1 END
+              WHERE matchday_id = ${theirs!.id} AND status = 'starter'
+                AND (player_id = ${player.id} OR guest_name = 'Rahul')`
+    await sql`INSERT INTO rival_matchday_results (matchday_id, white_score, bib_score, split, figura_entry_id, saved_by)
+              SELECT ${theirs!.id}, 1, 2, true, e.id, ${other.id} FROM rival_matchday_entries e
+              WHERE e.matchday_id = ${theirs!.id} AND e.player_id = ${player.id}`
+    await sql`INSERT INTO rival_matchday_results (matchday_id, white_score, bib_score, split, saved_by)
+              VALUES (${mine!.id}, 4, 4, false, ${player.id})`
     // El tope de búsquedas por nombre del turno de la grilla (migr. 131): solo el conteo propio.
     await sql`INSERT INTO rival_link_attempts (player_id, day, count)
               VALUES (${player.id}, '2026-12-01', 3), (${other.id}, '2026-12-02', 4)`
@@ -259,6 +271,16 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     ])
     expect(rival.guests_added).toEqual([
       expect.objectContaining({ guest_name: 'Rahul', guest_relation: 'family', claimed: false }),
+    ])
+    expect(rival.matchday_entries[0]).toMatchObject({ goals: 2, figura: true })
+    expect(rival.guests_added[0]).not.toHaveProperty('goals')
+    expect(rival.results_saved).toEqual([
+      expect.objectContaining({
+        matchday_id: mine!.id,
+        white_score: 4,
+        bib_score: 4,
+        split: false,
+      }),
     ])
     expect(rival.grid_link_attempts).toEqual([{ day: expect.anything(), count: 3 }])
     expect(JSON.stringify(rival.grid_link_attempts)).toContain('2026-12-01')

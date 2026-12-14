@@ -42,8 +42,11 @@ import type {
   MatchdayBookingState,
   MatchdayLinkInfo,
   MatchdayPublic,
+  MatchdayResult,
   MatchdayRosterEntry,
   MyFijo,
+  ResultInput,
+  SaveResultOutcome,
 } from './matchday.types'
 import { RIVAL_CARD_TERMS_VERSION } from './rival-terms'
 
@@ -796,5 +799,83 @@ export async function saveTeams(
       starters.map((s) => ({ id: s.entryId, goalkeeper: s.role === 'goalkeeper' })),
     )
     return { outcome: 'stale', draft: { ...draft, starters } }
+  })
+}
+
+// ─── Post-partido (Sprint 2, entrega 3) ──────────────────────────────────────
+// Marcador, goles y Figura los ve solo quien tiene sesión (las reglas publicadas: link Y cuenta):
+// `rival_md_result` sin sesión no devuelve nada, y acá ni se la llama sin `playerId`.
+
+const idList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
+
+function toResult(r: Row): MatchdayResult {
+  const entries = idList(r.goal_entries)
+  const counts = Array.isArray(r.goal_counts) ? r.goal_counts.map(Number) : []
+  const goals: Record<string, number> = {}
+  entries.forEach((id, i) => {
+    const n = counts[i] ?? 0
+    if (n > 0) goals[id] = n
+  })
+  return {
+    whiteScore: Number(r.white_score),
+    bibScore: Number(r.bib_score),
+    split: r.split === true,
+    ownGoalsWhite: Number(r.own_goals_white),
+    ownGoalsBib: Number(r.own_goals_bib),
+    figuraEntryId: strOrNull(r.figura_entry_id),
+    verified: r.verified === true,
+    firstSavedAt: toDate(r.first_saved_at),
+    correctable: r.correctable === true,
+    white: idList(r.white_entries),
+    bib: idList(r.bib_entries),
+    goals,
+  }
+}
+
+/** El post-partido guardado. `null` = todavía no se cargó (o el código no es del modelo nuevo). */
+export async function getMatchdayResult(
+  playerId: string,
+  code: string,
+): Promise<MatchdayResult | null> {
+  if (!isMatchdayCode(code)) return null
+  return inPlayerContext(playerId, async (tx) => {
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_result(${code})`)
+    return r ? toResult(r) : null
+  })
+}
+
+/** Arma `ARRAY[...]::int[]` (mismo motivo que `uuidArray`). */
+function intArray(values: readonly number[]) {
+  if (values.length === 0) return sql`ARRAY[]::int[]`
+  return sql`ARRAY[${sql.join(
+    values.map((v) => sql`${v}::int`),
+    sql`, `,
+  )}]::int[]`
+}
+
+/**
+ * "Guardar resultado". Quien gestiona, desde la hora hasta 7 días después (corrección: 24 h desde
+ * la primera carga); todo lo valida la base. Si cambió el plantel desde que se abrió el editor, no
+ * guarda y devuelve los titulares de ahora.
+ */
+export async function saveResult(
+  playerId: string,
+  code: string,
+  input: ResultInput,
+): Promise<SaveResultOutcome> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireVisible(tx, code)
+    const rows = await rowsOf(
+      tx,
+      sql`SELECT * FROM rival_md_save_result(${code}, ${input.whiteScore}::int,
+        ${input.bibScore}::int, ${input.split}, ${uuidArray(input.white)}, ${uuidArray(input.bib)},
+        ${uuidArray(input.removed)}, ${uuidArray(input.goals.map((g) => g.entryId))},
+        ${intArray(input.goals.map((g) => g.count))}, ${input.ownGoalsWhite}::int,
+        ${input.ownGoalsBib}::int, ${input.figuraEntryId}::uuid)`,
+    )
+    // 'saved' viene en una fila; sin filas = `stale` con el plantel vacío (no se escribió nada).
+    if (rows[0]?.outcome === 'saved') return { outcome: 'saved' }
+    return { outcome: 'stale', starters: await readStarters(tx, code) }
   })
 }

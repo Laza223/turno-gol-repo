@@ -107,6 +107,11 @@ export const POLICIES = {
   // tope de verdad (5 búsquedas fallidas por día) lo cuenta la base (`rival_link_attempts`).
   // Fail closed: adivinar nombres es justo lo que este tope frena.
   rivalLinkGuess: { limit: 10, window: '10 m', keyBy: 'player', failMode: 'closed' },
+  // RIVAL Fase 1: la tarjeta 9:16 del resultado. Cada pedido dibuja un PNG con `next/og` (~1 s de
+  // CPU), como `publicStory`. Exige sesión (las reglas: el marcador lo ve quien tiene el link y una
+  // cuenta), así que el tope va por jugador: la hoja de compartir pide los dos modos al abrir y
+  // vuelve a pedir al tocar "Compartir"; 20/60s sobra. Fail open: es lectura sin efectos.
+  rivalCard: { limit: 20, window: '60 s', keyBy: 'player', failMode: 'open' },
 } as const satisfies Record<string, Policy>
 
 export type PolicyName = keyof typeof POLICIES

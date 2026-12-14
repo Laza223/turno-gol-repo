@@ -48,6 +48,12 @@ const DB_ERROR_CODES = [
   'rival_link_limit',
   // RIVAL Fase 1, Sprint 2 (migr. 133): guardar equipos con menos de 4 titulares.
   'rival_teams_too_few',
+  // RIVAL Fase 1, Sprint 2 (migr. 134): post-partido fuera de la ventana, goles de más y Figura
+  // que no jugó.
+  'rival_result_early',
+  'rival_result_closed',
+  'rival_goals_over',
+  'rival_figura_invalid',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */

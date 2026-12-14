@@ -2,7 +2,8 @@
 
 import { Suspense, type ReactNode } from 'react'
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { usePortalPathname } from '@/hooks/use-portal-pathname'
 
 type Props = { className?: string; children: ReactNode }
 
@@ -11,11 +12,11 @@ type Props = { className?: string; children: ReactNode }
  * confunda con otro parámetro de /ingresar. Sin pathname cae al login pelado.
  * `sanitizeNext` valida el valor en /ingresar, en las actions y en el callback.
  */
-const hrefFor = (pathname: string | null, search = '') =>
+const hrefFor = (pathname: string, search = '') =>
   pathname ? `/ingresar?next=${encodeURIComponent(pathname + search)}` : '/ingresar'
 
 function IngresarLinkConQuery({ className, children }: Props) {
-  const pathname = usePathname()
+  const pathname = usePortalPathname()
   const query = useSearchParams().toString()
   return (
     <Link href={hrefFor(pathname, query && `?${query}`)} className={className}>
@@ -31,7 +32,7 @@ function IngresarLinkConQuery({ className, children }: Props) {
  * destino válido y la query se suma al hidratar.
  */
 export function IngresarLink({ className, children }: Props) {
-  const pathname = usePathname()
+  const pathname = usePortalPathname()
   return (
     <Suspense
       fallback={

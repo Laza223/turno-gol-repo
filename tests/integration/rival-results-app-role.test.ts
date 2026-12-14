@@ -564,6 +564,35 @@ describe('2. rival_md_save_result: quién, cuándo y qué', () => {
 
 // ─── 3. Leer ─────────────────────────────────────────────────────────────
 
+describe('2b. candado de baja de cuenta', () => {
+  it('guardar el resultado espera a una baja de cuenta en curso (candado de lockPlayerRemoval)', async () => {
+    const m = await played(3)
+    let release!: () => void
+    const gate = new Promise<void>((res) => (release = res))
+    let held!: () => void
+    const heldP = new Promise<void>((res) => (held = res))
+    const removal = adminSql().begin(async (tx) => {
+      await tx`SELECT pg_advisory_xact_lock(hashtextextended(${'player-removal:' + m.creator}, 0))`
+      held()
+      await gate
+    })
+    await heldP
+    const saveP = saveRaw(m.creator, m.code, { white: m.white, bib: m.bib, ws: 1, bs: 0 })
+    let waiting = false
+    for (let i = 0; i < 200 && !waiting; i++) {
+      const [r] = await adminSql()<Array<{ n: number }>>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE usename = 'turnogol_app' AND wait_event_type = 'Lock' AND wait_event = 'advisory'`
+      waiting = (r?.n ?? 0) > 0
+      if (!waiting) await new Promise((res) => setTimeout(res, 25))
+    }
+    release()
+    await removal
+    expect((await saveP)[0]).toMatchObject({ outcome: 'saved' })
+    expect(waiting).toBe(true)
+  })
+})
+
 describe('3. rival_md_result: solo con sesión', () => {
   it('sin sesión, cero filas aunque haya resultado (las reglas: link Y cuenta)', async () => {
     const m = await played(3)

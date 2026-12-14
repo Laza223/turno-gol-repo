@@ -1180,16 +1180,13 @@
     min-height: 44px;
     margin-top: 6px;
   }
-  .rs-came .rs-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
+  .rs-tap--came {
+    border-color: var(--rs-pitch);
   }
-  .rs-came input {
-    width: 20px;
-    height: 20px;
-    accent-color: var(--rs-pitch);
+  .rs-tap-check {
+    width: 16px;
+    margin-right: 6px;
+    color: var(--rs-pitch);
   }
   .rs-acc {
     display: flex;

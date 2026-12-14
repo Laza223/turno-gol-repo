@@ -1,9 +1,8 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
 import { captureException } from '@/lib/sentry'
 import { renderResultCardPng } from '@/lib/rival-result-image/render'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { needsTermsAcceptance } from '@/modules/players/terms-gate'
-import { isMatchdayCode } from '@/modules/rival/matchday.schema'
 import {
   getMatchdayPublic,
   getMatchdayResult,
@@ -23,16 +22,14 @@ import { guard } from '@/shared/rate-limit/route-guard'
  * El modo va en la ruta (`/solo`, `/destacados`) y la respuesta es `private, no-store` con
  * `Vary: Cookie`: ningún CDN ni caché compartida guarda una tarjeta con nombres.
  *
- * Orden: lista vacía → 404 (como si no existiera); sin sesión → 401; términos sin aceptar → 403;
- * tope por jugador → 429; sin resultado → 404.
+ * Orden: código inválido (lo valida la ruta: `null`) o lista vacía → 404 (como si no existiera);
+ * sin sesión → 401; términos sin aceptar → 403; tope por jugador → 429; sin resultado → 404.
  */
 export async function handleResultCard(
-  _req: NextRequest,
-  codeParam: Promise<{ code: string }>,
+  code: string | null,
   mode: ResultCardMode,
 ): Promise<NextResponse> {
-  const { code } = await codeParam
-  if (!isMatchdayCode(code) || !(await isMatchdayEnabled())) {
+  if (code === null || !(await isMatchdayEnabled())) {
     return notFound('No encontramos ese partido.')
   }
   const user = await extractAuthUser()

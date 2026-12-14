@@ -178,7 +178,7 @@ export function BibPicker({
   )
 }
 
-/** "Ajustar quiénes vinieron": tildados los que jugaron; destildar borra su lugar al guardar. */
+/** "Ajustar quiénes vinieron": marcados los que jugaron; desmarcar borra su lugar al guardar. */
 export function AttendanceCard({
   starters,
   removed,
@@ -191,21 +191,26 @@ export function AttendanceCard({
   return (
     <section className="rs-card" aria-labelledby="pm-came">
       <h2 id="pm-came">¿Quiénes vinieron?</h2>
-      <p className="rs-hint">Destildá a quien no vino. Sale del partido y no queda registro.</p>
-      <ul className="rs-came">
-        {starters.map((e) => (
-          <li key={e.entryId}>
-            <label className="rs-row">
-              <input
-                type="checkbox"
-                checked={!removed.includes(e.entryId)}
-                onChange={() => onToggle(e.entryId)}
-              />
-              <span>{e.displayName}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
+      <p className="rs-hint">Tocá a quien no vino. Sale del partido y no queda registro.</p>
+      <div className="rs-tapgrid">
+        {starters.map((e) => {
+          const came = !removed.includes(e.entryId)
+          return (
+            <button
+              key={e.entryId}
+              type="button"
+              className={cn('rs-tap', came && 'rs-tap--came')}
+              aria-pressed={came}
+              onClick={() => onToggle(e.entryId)}
+            >
+              <span aria-hidden="true" className="rs-tap-check">
+                {came ? '✓' : ''}
+              </span>
+              {e.displayName}
+            </button>
+          )
+        })}
+      </div>
     </section>
   )
 }

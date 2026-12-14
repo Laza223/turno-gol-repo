@@ -20,7 +20,12 @@ import { sql as drizzleSql, type SQL } from 'drizzle-orm'
 import { closeSql, getDb, getSql, getWorkerSql, withPlayerContext } from '@/shared/db/client'
 import { rivalErrorCode } from '@/shared/db/pg-errors'
 import { adminSql } from '../helpers/admin-db'
-import { cleanupAll, createTestPlayer, createTestTenant } from '../helpers/tenant'
+import {
+  cleanupAll,
+  createTestPlayer,
+  createTestStaffUser,
+  createTestTenant,
+} from '../helpers/tenant'
 import { insertBooking, insertCourt } from '../helpers/factories'
 import { getMatchdayResult, saveResult } from '@/modules/rival/matchday.service'
 import type { ResultInput } from '@/modules/rival/matchday.types'
@@ -563,6 +568,33 @@ describe('2. rival_md_save_result: quién, cuándo y qué', () => {
 })
 
 // ─── 3. Leer ─────────────────────────────────────────────────────────────
+
+describe('2c. igual que "Voy": carta, cuenta activa y sin baneo', () => {
+  it('baneado por el complejo no carga (control: el ban automático no frena y, sin ban, sí)', async () => {
+    const m = await played(3)
+    const staff = await createTestStaffUser()
+    const ok = { white: m.white, bib: m.bib, ws: 1, bs: 0 }
+    // Ban automático (ausencias): no frena RIVAL, como en "Voy".
+    await adminSql()`INSERT INTO tenant_player_bans (tenant_id, player_id, reason)
+      VALUES (${tenantId}, ${m.creator}, 'auto')`
+    expect((await saveRaw(m.creator, m.code, ok))[0]).toMatchObject({ outcome: 'saved' })
+    await adminSql()`UPDATE tenant_player_bans SET banned_by = ${staff.id}
+      WHERE tenant_id = ${tenantId} AND player_id = ${m.creator}`
+    await rejectsRival('rival_banned', saveRaw(m.creator, m.code, { ...ok, ws: 2 }))
+    expect((await resultRow(m.id))?.white_score).toBe(1)
+  })
+
+  it('cuenta baneada o dada de baja: rival_banned; sin carta: rival_welcome_required', async () => {
+    const m = await played(3)
+    const ok = { white: m.white, bib: m.bib, ws: 1, bs: 0 }
+    await adminSql()`UPDATE players SET status = 'banned' WHERE id = ${m.creator}`
+    await rejectsRival('rival_banned', saveRaw(m.creator, m.code, ok))
+    await adminSql()`UPDATE players SET status = 'active' WHERE id = ${m.creator}`
+    await adminSql()`DELETE FROM rival_player_cards WHERE player_id = ${m.creator}`
+    await rejectsRival('rival_welcome_required', saveRaw(m.creator, m.code, ok))
+    expect(await resultRow(m.id)).toBeNull()
+  })
+})
 
 describe('2b. candado de baja de cuenta', () => {
   it('guardar el resultado espera a una baja de cuenta en curso (candado de lockPlayerRemoval)', async () => {

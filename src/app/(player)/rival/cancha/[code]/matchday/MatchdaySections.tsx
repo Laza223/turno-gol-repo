@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import {
   matchdayBadge,
-  matchdayDayTime,
+  matchdayHeadline,
   matchdayState,
   matchdayWhere,
   quotaLabel,
@@ -14,11 +14,13 @@ import { RivalLogo } from '../../../stadium/RivalLogo'
 /** Cabezal de La cancha: marca, "Pasar link", estado, título y cuándo. */
 export function MatchdayHead({
   match,
+  now,
   canShare,
   onShare,
   onState,
 }: {
   match: MatchdayPublic
+  now: Date
   canShare: boolean
   onShare: () => void
   /** Quien gestiona toca "Turno reservado ›" para ver de dónde salió y desvincular (1G). */
@@ -60,7 +62,7 @@ export function MatchdayHead({
           </span>
         )}
       </div>
-      <h1 className="rs-h1">{matchdayDayTime(match.startsAt)}</h1>
+      <h1 className="rs-h1">{matchdayHeadline(match.startsAt, now)}</h1>
       <p className="rs-when">{matchdayWhere(match)}</p>
     </>
   )

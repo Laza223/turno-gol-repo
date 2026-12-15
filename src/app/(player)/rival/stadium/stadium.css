@@ -1,8 +1,8 @@
 /* Marino eléctrico (RIVAL Fase 1): solo en las pantallas completas de RIVAL (La cancha, Armar y la
    hoja de apodo) y en sus hojas. Reemplaza a Dark Stadium (decisión 2026-12-15, DESIGN.md
    §"Marino eléctrico"). Los tokens viven en la clase contenedora `.rival-stadium`: fuera de ella no
-   existe nada de esto, y el resto del portal sigue en vidrio. Valores: rival.css de las maquetas
-   (.impeccable/mocks/2026-12-15-rival-sprint3/). Contraste: todos los textos llegan a AA (4,5:1)
+   existe nada de esto, y el resto del portal sigue en vidrio. Valores: DESIGN.md (las maquetas
+   están en el historial, commit 30861d346). Contraste: todos los textos llegan a AA (4,5:1)
    sobre los cuatro fondos. Firma visual: los cortes en diagonal del ícono (skewX -18deg). Solo se animan opacity y transform. */
 
 @layer components {
@@ -78,7 +78,7 @@
     text-transform: uppercase;
   }
   .rs-h1 {
-    font: italic 900 32px/0.98 var(--rs-display);
+    font: italic 900 clamp(28px, 8.4vw, 34px) / 0.98 var(--rs-display);
     letter-spacing: -0.02em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
@@ -1346,6 +1346,12 @@
     color: var(--rs-gold);
     font-weight: 700;
     text-align: center;
+  }
+  /* "Compartir en WhatsApp o Instagram" entra en un renglón a 360 px. */
+  .rs-result .rs-stack .rs-cta {
+    padding: 0 8px;
+    font-size: 15px;
+    white-space: nowrap;
   }
   .rs-result .rs-stack {
     display: grid;

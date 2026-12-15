@@ -395,7 +395,7 @@ Radios: píldora para botones, chips y barras; 18 a 24 px para piezas internas; 
 
 ### Marino eléctrico (solo RIVAL Fase 1)
 
-Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Reemplaza a "Dark Stadium" (2026-12-11), que Lazar frenó porque no usaba el logo de RIVAL. Maquetas aprobadas: [`.impeccable/mocks/2026-12-15-rival-sprint3/`](.impeccable/mocks/2026-12-15-rival-sprint3/DECISIONES.md) (`estilo-a.png`, tokens en `rival.css`).
+Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Reemplaza a "Dark Stadium" (2026-12-11), que Lazar frenó porque no usaba el logo de RIVAL. Maquetas aprobadas (`estilo-a.png` y los tokens en `rival.css`): en el historial de git, commit `30861d346`.
 
 **Alcance.** Solo las pantallas completas de RIVAL Fase 1: La cancha (`/rival/p/[code]` con código de 12 símbolos), Armar partido (`/rival/armar`), sus hojas (apodo, "¡Partido armado!", "Subió X del banco", cancelar) y la tarjeta 9:16 del resultado. Lo de RIVAL que va incrustado en otra pantalla (la reserva confirmada, la pestaña Rival de v1) sigue en vidrio. Siempre oscuro: no tiene versión clara.
 

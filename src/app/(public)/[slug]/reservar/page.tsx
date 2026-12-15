@@ -34,7 +34,7 @@ import {
 } from './actions'
 import { CheckoutErrorBanner, CheckoutInvalidState } from './CheckoutStates'
 import { track } from '@/shared/observability'
-import { findOwnLiveBookingOrNull } from './own-booking'
+import { findOwnLiveBookingOrNull } from '@/modules/bookings/booking.own-lookup'
 import { isValidCalendarDate } from '@/shared/validation/calendar-date'
 
 export const dynamic = 'force-dynamic'

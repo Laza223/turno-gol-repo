@@ -233,10 +233,11 @@ async function loadAvailableTenantIds({
 // ─── Píldoras de turnos libres por tenant (cards de /explorar) ───────────────
 
 /** Turno libre listo para linkear a /[slug]/reservar (court+date+time+dur). */
-export type SlotPill = { time: string; courtId: string; durationMins: number }
+export type SlotPill = { time: string; courtId: string; durationMins: number; formats?: number[] }
 
 export type CourtOccupancy = {
   courtId: string
+  format?: number
   busy: Array<{ startMins: number; endMins: number }>
 }
 
@@ -255,8 +256,21 @@ export function pickFreeSlotPills(
     if (pills.length >= cap) break
     const start = timeToMins(time)
     const end = start + durationMins
-    const free = courts.find((c) => !c.busy.some((b) => b.startMins < end && b.endMins > start))
-    if (free) pills.push({ time, courtId: free.courtId, durationMins })
+    const available = courts.filter(
+      (c) => !c.busy.some((b) => b.startMins < end && b.endMins > start),
+    )
+    const free = available[0]
+    if (free) {
+      const formats = [...new Set(available.flatMap((c) => (c.format ? [c.format] : [])))].sort(
+        (a, b) => a - b,
+      )
+      pills.push({
+        time,
+        courtId: free.courtId,
+        durationMins,
+        ...(formats.length > 1 && { formats }),
+      })
+    }
   }
   return pills
 }
@@ -373,7 +387,7 @@ async function loadFreeSlotPillsByTenant({
       )})`
     : sql``
   const result = await db.execute(sql`
-    SELECT c.tenant_id AS tenant_id, c.id AS court_id,
+    SELECT c.tenant_id AS tenant_id, c.id AS court_id, c.format,
            b.time_start::text AS time_start, b.time_end::text AS time_end
     FROM courts c
     LEFT JOIN bookings b
@@ -389,6 +403,7 @@ async function loadFreeSlotPillsByTenant({
   const courtsByTenant = new Map<string, Map<string, CourtOccupancy>>()
   for (const r of result as unknown as Array<{
     tenant_id: string
+    format: number
     court_id: string
     time_start: string | null
     time_end: string | null
@@ -400,7 +415,7 @@ async function loadFreeSlotPillsByTenant({
     }
     let occ = courtMap.get(r.court_id)
     if (!occ) {
-      occ = { courtId: r.court_id, busy: [] }
+      occ = { courtId: r.court_id, format: r.format, busy: [] }
       courtMap.set(r.court_id, occ)
     }
     if (r.time_start && r.time_end) {

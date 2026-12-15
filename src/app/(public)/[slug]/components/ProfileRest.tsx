@@ -1,3 +1,5 @@
+import CourtFormats from './CourtFormats'
+import { buildDirectionsHref } from '@/lib/booking/directions'
 import type { ComponentProps } from 'react'
 import Link from 'next/link'
 import { TrophyIcon } from '@phosphor-icons/react/ssr'
@@ -52,10 +54,14 @@ export default function ProfileRest({
 
   return (
     <>
+      <CourtFormats
+        courts={courts.map(({ format, name, isCovered }) => ({ format, name, isCovered }))}
+        directions={buildDirectionsHref(tenant)}
+      />
       <OpenMatches items={openMatches} tenantId={tenant.id} />
 
       {courts.length > 0 && (
-        <section aria-label="Canchas" className="fr-blk fr-reveal">
+        <section aria-label="Canchas" className="profile-courts fr-blk fr-reveal">
           <CountTitle count={courts.length}>Canchas</CountTitle>
           <ul className="grid grid-cols-2 gap-2.5">
             {courts.map((court) => (

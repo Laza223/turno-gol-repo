@@ -24,11 +24,13 @@ const STATE_LABEL = (row: HourRow) =>
  * (dirección §4.5). Cambiar el tamaño o elegir una hora no las vuelve a escalonar.
  */
 export default function HourGrid({
+  showFormats = false,
   rows,
   value,
   onChange,
   entrada,
 }: {
+  showFormats?: boolean
   rows: HourRow[]
   value: string | null
   onChange: (time: string) => void
@@ -56,7 +58,24 @@ export default function HourGrid({
             className="hourb"
             style={{ '--i': Math.min(i, 10) } as CSSProperties}
           >
-            <b>{row.time}</b> <span>{STATE_LABEL(row)}</span>
+            <b>{row.time}</b>{' '}
+            <span>
+              {showFormats && row.freeCount ? (
+                <>
+                  {[...new Set(row.courts.map((c) => c.format))]
+                    .sort((a, b) => a - b)
+                    .map((f) => 'F' + f)
+                    .join(' · ')}
+                  {row.state === 'last' ? (
+                    ' · 1 libre'
+                  ) : (
+                    <span className="sr-only"> {STATE_LABEL(row)}</span>
+                  )}
+                </>
+              ) : (
+                STATE_LABEL(row)
+              )}
+            </span>
           </button>
         ))}
       </div>

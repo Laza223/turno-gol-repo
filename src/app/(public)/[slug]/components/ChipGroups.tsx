@@ -170,16 +170,18 @@ export function DayChips({
 
 /** "Todos" y un chip por formato, con palabras ("Fútbol 5"). Solo se muestra con más de un formato. */
 export function FormatChips({
+  allLabel = 'Todos',
   formats,
   value,
   onChange,
 }: {
+  allLabel?: string
   formats: number[]
   value: number | null
   onChange: (formato: number | null) => void
 }) {
   const options = [
-    { value: 'all', label: 'Todos' },
+    { value: 'all', label: allLabel },
     ...formats.map((f) => ({ value: String(f), label: formatLabel(f) })),
   ]
   return (

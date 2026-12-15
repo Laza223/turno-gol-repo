@@ -535,7 +535,9 @@ async function reconcileOne(
              (
                SELECT su.first_name FROM tenant_staff_members tsm
                JOIN staff_users su ON su.id = tsm.staff_user_id
-               WHERE tsm.tenant_id = t.id AND tsm.is_active = true LIMIT 1
+               WHERE tsm.tenant_id = t.id AND tsm.is_active = true AND tsm.role = 'admin'
+               ORDER BY tsm.created_at
+               LIMIT 1
              ) AS "ownerName",
              (
                SELECT p.name FROM plans p
@@ -566,6 +568,7 @@ async function reconcileOne(
           },
         },
         tx,
+        { onlyRole: 'admin' },
       )
     }
 

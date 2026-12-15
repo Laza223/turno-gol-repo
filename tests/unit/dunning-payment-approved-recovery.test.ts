@@ -98,6 +98,7 @@ describe('onPaymentApproved — recovery desde estados de dunning (ENS-20)', () 
       expect(enqueueTenantOwnerNotification).toHaveBeenCalledWith(
         expect.objectContaining({ templateName: 'subscription_renewed' }),
         tx,
+        { onlyRole: 'admin' },
       )
       expect(captureMessage).not.toHaveBeenCalled()
     },

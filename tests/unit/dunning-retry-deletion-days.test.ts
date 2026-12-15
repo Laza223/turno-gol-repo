@@ -53,6 +53,17 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+/**
+ * Tercer argumento de la última llamada: a quién del staff le llega. Plan y
+ * plata son solo del dueño, no del encargado (decisión del 2026-12-15); el
+ * efecto real sobre `tenant_staff_members` lo prueba
+ * tests/integration/plan-notices-owner-only.test.ts.
+ */
+function lastCallOptions(): unknown {
+  const calls = (enqueueTenantOwnerNotification as ReturnType<typeof vi.fn>).mock.calls
+  return calls[calls.length - 1]![2]
+}
+
 describe('runDunningSweep — el mail de baja usa las constantes reales de retención', () => {
   it('blocked→churned: content.daysRemaining coincide con CHURNED_DELETION_DAYS (90)', async () => {
     sqlMock = makeSqlMock([
@@ -71,6 +82,7 @@ describe('runDunningSweep — el mail de baja usa las constantes reales de reten
       .calls[0] as [{ templateName: string; content: { daysRemaining: number } }]
     expect(payload.templateName).toBe('tenant_deletion_warning')
     expect(payload.content.daysRemaining).toBe(CHURNED_DELETION_DAYS)
+    expect(lastCallOptions()).toEqual({ onlyRole: 'admin' })
   })
 
   // Freemium (2026-11-08): la baja vencida pasa a plan no activo, no se agenda borrado.
@@ -92,5 +104,6 @@ describe('runDunningSweep — el mail de baja usa las constantes reales de reten
     expect(payload.templateName).toBe('plan_not_active')
     expect(payload.content.reason).toBe('canceled')
     expect(payload.content.daysRemaining).toBeUndefined()
+    expect(lastCallOptions()).toEqual({ onlyRole: 'admin' })
   })
 })

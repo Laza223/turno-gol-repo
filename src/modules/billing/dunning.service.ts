@@ -103,7 +103,8 @@ async function loadTenantInfo(tenantId: string, tx: DbTx): Promise<TenantOwnerIn
              SELECT su.first_name
              FROM tenant_staff_members tsm
              JOIN staff_users su ON su.id = tsm.staff_user_id
-             WHERE tsm.tenant_id = t.id AND tsm.is_active = true
+             WHERE tsm.tenant_id = t.id AND tsm.is_active = true AND tsm.role = 'admin'
+             ORDER BY tsm.created_at
              LIMIT 1
            ) AS "ownerName"
     FROM tenants t
@@ -229,6 +230,7 @@ export async function onPaymentRejected(
         },
       },
       tx,
+      { onlyRole: 'admin' },
     )
     return { alreadyProcessed: false, retryDate }
   }
@@ -473,6 +475,7 @@ export async function onPaymentApproved(
         },
       },
       tx,
+      { onlyRole: 'admin' },
     )
   }
 

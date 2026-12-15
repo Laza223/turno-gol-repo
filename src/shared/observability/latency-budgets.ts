@@ -13,7 +13,7 @@
  * `sentry.server.config.ts`, que las lista con estos mismos números). Lo que
  * hace es ser la fuente única: el que carga las alertas copia de acá, y
  * `tests/unit/latency-budgets.test.ts` falla si estos valores se separan de los
- * de doc5.
+ * de docs/tecnico/observabilidad.md.
  *
  * Los nombres de transacción son los que emite `@sentry/nextjs`: la ruta para
  * páginas y route handlers, y `POST /<ruta>` con el nombre de la función para
@@ -23,7 +23,7 @@
 export type LatencyBudget = {
   /** Slug estable para referenciar el presupuesto sin repetir el texto. */
   id: string
-  /** La operación tal cual la nombra doc5 §2 — el texto es el contrato. */
+  /** La operación tal cual la nombra docs/tecnico/observabilidad.md — el texto es el contrato. */
   operation: string
   p95Ms: number
   p99Ms: number

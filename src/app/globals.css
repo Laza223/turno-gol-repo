@@ -1105,8 +1105,8 @@ html.dark:has([data-portal-fields]) {
 
 /* ─── Portal de vidrio (decisión 2026-11-13) ──────────────────────────────────
    Tokens, receta y piezas del cromo del portal del jugador. Valores del mockup
-   (docs/planning/mockups/2026-11-13-portal-vidrio/glass.css y glass-app.css) y de la
-   dirección (docs/planning/2026-11-13-portal-vidrio-direccion.md, §3 y §4).
+   (docs/producto/diseno-y-textos.md y glass-app.css) y de la
+   dirección (docs/producto/diseno-y-textos.md, §3 y §4).
 
    Nombres propios (`--portal-*`, `--glass-*`, `--dur-*`, `--spring-*`, `--ease-hoja`…), y solo
    con el marcador `[data-portal-glass]` en la página (lo ponen `PortalFrame` y la home), igual

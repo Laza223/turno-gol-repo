@@ -25,7 +25,7 @@ import { isUncheckedKeyRejection } from '@/shared/types/action-result'
  * ahí se ofrece `discard`.
  *
  * Mismo criterio que el panel de cobro de un turno (R3 de
- * docs/audit/2026-09-16-revision-tanda-319-324.md), con una diferencia a
+ * docs/README.md), con una diferencia a
  * propósito: el panel guarda el intento por turno (`unconfirmed-charges`) y deja
  * seguir con otro, y acá el intento traba el diálogo aunque se reabra para OTRA
  * fila o producto. Si se abandonara, volver después a la primera fila armaría key

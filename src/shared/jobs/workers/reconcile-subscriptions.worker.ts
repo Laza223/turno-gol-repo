@@ -691,7 +691,7 @@ async function sweepPreapprovalAmounts(amountAlerted: Set<string>): Promise<numb
 
 /**
  * Canchas prendidas por encima de lo facturado (decisión
- * `docs/decisions/2026-10-22-cancha-en-mora.md`).
+ * `docs/producto/plan-y-suscripcion.md`).
  *
  * En mora (`past_due`, o `canceled` antes del fin del período) crear o prender
  * una cancha no avisa ni mueve `billed_courts`: `getCourtCountAndBilled`

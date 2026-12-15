@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures'
 import { E2E_PLAYER_EMAIL } from '../_helpers/player-seed'
 
 /**
- * Flow 7 doc7 — Player magic link UI (T4 F14)
+ * Flow 7 docs/tecnico/testing-y-ci.md — Player magic link UI (T4 F14)
  *
  * /ingresar es el acceso exclusivo del jugador (magic link sin contraseña).
  * /login es solo para staff (email+password). El jugador ya no necesita ningún

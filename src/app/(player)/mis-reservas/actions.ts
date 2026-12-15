@@ -246,7 +246,7 @@ export async function cancelMyBookingAction(
   // ni aviso de devolución (la lista ya muestra el estado real de la devolución).
   if (outcome.replayed) return { success: true, booking }
 
-  // doc7 Flujo 4: el mail se despacha ya commiteada la tx, y en `after()`:
+  // docs/producto/cancelaciones-y-bans.md Flujo 4: el mail se despacha ya commiteada la tx, y en `after()`:
   // `dispatchEmail` arranca pg-boss en frío (`getBoss` → `boss.start()`) y esperarlo
   // dejó al jugador sin respuesta en 4G (2026-10-14). Si falla o vence, la
   // cancelación sigue válida y el cron de send-email levanta la 'queued'.

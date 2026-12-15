@@ -2,7 +2,7 @@
 # producción, y una vez por semana manda el sitemap entero. Bing alimenta a Copilot y a la búsqueda de varios asistentes de IA:
 # sin este aviso, una página nueva tarda semanas en ser leída.
 #
-# Plan SEO: docs/seo/04-hoja-de-ruta.md, tarea 1.7. Script: scripts/seo/indexnow.mjs
+# Plan SEO: docs/tecnico/seo-tecnico.md, tarea 1.7. Script: scripts/seo/indexnow.mjs
 # (sin dependencias, por eso no hay `pnpm install`). Si un aviso falla no rompe nada:
 # el próximo deploy vuelve a avisar todo el sitemap.
 name: IndexNow

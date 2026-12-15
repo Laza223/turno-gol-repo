@@ -121,14 +121,14 @@ type Props = {
    */
   releaseBlockAction?: ReleaseBlockFn
   /**
-   * "Cobrar seña $X" (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
+   * "Cobrar seña $X" (paso 3, docs/producto/reservas-y-grilla.md):
    * único lugar de la página para confirmar a mano la seña de un
    * `pending_payment`. Opcional, mismo criterio que el resto.
    */
   confirmDepositPaymentAction?: ConfirmDepositFn
 }
 
-/** Ventana de corrección de asistencia (doc6 §3, trigger de la migración 060). */
+/** Ventana de corrección de asistencia (docs/tecnico/base-de-datos.md, trigger de la migración 060). */
 const CORRECTION_WINDOW_MS = 24 * 60 * 60 * 1000
 
 // ART = UTC-3. Fallback cuando no llega `starts_at` — mismo cálculo que usaba
@@ -290,7 +290,7 @@ function NoShowActions({
 }
 
 /**
- * Corrección de asistencia (doc6 §3, P5): un turno que quedó `completed` sin
+ * Corrección de asistencia (docs/tecnico/base-de-datos.md, P5): un turno que quedó `completed` sin
  * que nadie lo mirara vuelve a `no_show` dentro de las 24h de esa marca.
  *
  * El motor, la state machine y el trigger de la migración 060 ya lo

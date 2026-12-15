@@ -39,7 +39,7 @@ type StuckBooking = {
  * trigger enforce_booking_invariants_fn), a propósito. Desde la decisión del
  * dueño del 2026-08-19 el segundo pase hace lo que sí corresponde: pedirle la
  * devolución a MP y avisarle al jugador y al complejo. Ver
- * docs/decisions/2026-08-19-pago-tardio-reembolso-automatico.md.
+ * docs/producto/sena-y-pagos-online.md.
  */
 export async function reconcilePendingPayments(): Promise<number> {
   // Cross-tenant scan (Fable 5 P0): needs the service-role pool, otherwise a

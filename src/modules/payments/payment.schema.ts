@@ -59,7 +59,7 @@ export const webhookPayloadSchema = z
     }
   })
 
-// ── Output (response) contracts — doc15 §2 ────────────────────────────────────
+// ── Output (response) contracts — docs/tecnico/integraciones.md ────────────────────────────────────
 // The MP webhook ACKs with a tiny body: `{ ok: true }`, plus `ignored` for
 // event types we deliberately skip. Error paths keep their compact machine-facing
 // shape and are not validated here.

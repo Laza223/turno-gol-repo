@@ -8,7 +8,7 @@ import type { BookingChargeEntry } from './actions'
 import { chargeRowLabel } from './quick-charge'
 
 /**
- * "¿Anular este pago?" (la × de un pago, Caja Rápida, docs/decisions/2026-12-04-caja-rapida.md).
+ * "¿Anular este pago?" (la × de un pago, Caja Rápida, docs/producto/caja-y-cantina.md).
  * La misma confirmación en el modal de cobro y en el detalle de la reserva: dice qué pago
  * es y qué pasa después. Anular no borra nada: queda un asiento en contra y en Caja el
  * pago se ve tachado.

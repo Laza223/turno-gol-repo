@@ -9,13 +9,13 @@ varias de estas decisiones parecen arbitrarias y no lo son.
 
 | Pieza | Elección | Versión |
 |---|---|---|
-| Storybook | `storybook` | 10.5.x |
-| Framework | **`@storybook/nextjs-vite`** | 10.5.x |
-| Runner | `@storybook/addon-vitest` (browser mode, Playwright/chromium) | 10.5.x |
-| a11y | `@storybook/addon-a11y` con `test: 'error'` | 10.5.x |
-| Docs | `@storybook/addon-docs` | 10.5.x |
-| Bundler | Vite 6 (peer del framework) | ^6.4.3 |
-| Vitest | **3.2.7** (subido desde 1.6.1) | 3.2.7 |
+| Storybook | `storybook` | 10.6.5 |
+| Framework | **`@storybook/nextjs-vite`** | 10.6.5 |
+| Runner | `@storybook/addon-vitest` (browser mode, Playwright/chromium) | 10.6.5 |
+| a11y | `@storybook/addon-a11y` con `test: 'error'` | 10.6.5 |
+| Docs | `@storybook/addon-docs` | 10.6.5 |
+| Bundler | Vite (peer del framework) | ^8.3.5 |
+| Vitest | **^5.0.5** (misma versión para unit, integración y Storybook; la config de Storybook es aparte) | ^5.0.5 |
 
 ---
 
@@ -48,9 +48,11 @@ specifier de `navigation.mock`.
 
 ---
 
-## Vitest 3: por qué el upgrade era obligatorio
+## Vitest: por qué el upgrade era obligatorio (hoy Vitest 5)
 
-`@storybook/addon-vitest@10.5` declara `peerDependencies: { vitest: "^3 || ^4" }`. Con pnpm en
+> Esta sección cuenta el salto histórico de Vitest 1 a 3. Hoy el repo está en Vitest ^5.0.5, donde `poolOptions` ya no existe: el equivalente de `singleThread` es `maxWorkers: 1` más `isolate: false` más `tests/setup.ts` (ver `vitest.config.ts`).
+
+(Histórico, versión 10.5) `@storybook/addon-vitest@10.5` declaraba `peerDependencies: { vitest: "^3 || ^4" }`. Con pnpm en
 modo estricto hay **un solo `vitest` top-level**: no existe forma de contener la versión por
 archivo de config. O se migraba la suite, o no había addon.
 
@@ -58,7 +60,7 @@ Dos roturas reales, **ninguna de las cuales crashea** (por eso son peligrosas):
 
 1. **El pool default pasó de `threads` a `forks` en Vitest 2.** `vitest.config.ts` seteaba
    `poolOptions.threads.singleThread: true` **sin key `pool`**. En Vitest 3 eso queda ignorado en
-   silencio y los 85 tests de integración (Postgres compartido, RLS, `isolation.test.ts`) pasan a
+   silencio y los tests de integración (Postgres compartido, RLS, `isolation.test.ts`) pasan a
    correr en forks paralelos y racean. Se manifiesta como flake, no como error.
    → Fix: `pool: 'threads'` explícito. Reproduce el runtime exacto de antes.
 
@@ -67,8 +69,8 @@ Dos roturas reales, **ninguna de las cuales crashea** (por eso son peligrosas):
    `typecheck`. Si corrés `pnpm test` y no `pnpm typecheck`, no te enterás.
 
 `vitest.storybook.config.ts` es una config **separada a propósito**: `vitest.config.ts` nunca crece
-una key `browser`, y `vitest run --dir tests/unit` nunca ve un `.stories.tsx`. Los 207 unit y los 85
-integration conservan su semántica exacta.
+una key `browser`, y `vitest run --dir tests/unit` nunca ve un `.stories.tsx`. Los tests unit y de
+integración conservan su semántica exacta.
 
 ---
 
@@ -84,12 +86,12 @@ integration conservan su semántica exacta.
 > #   }
 > ```
 >
-> En `storybook@10.5.0`, `sb.mock` está declarado pero su cuerpo está vacío. Y el `hoistMocksPlugin`
-> de `@vitest/mocker@3.2.7` solo reconoce `vi` / `vitest` como objetos de utilidades a hoistear —
+> En `storybook@10.5.0` (la versión en que se midió; no se volvió a medir en la 10.6.5 actual, y el repo sigue usando `vi.mock()`), `sb.mock` está declarado pero su cuerpo está vacío. Y el `hoistMocksPlugin`
+> de `@vitest/mocker` solo reconoce `vi` / `vitest` como objetos de utilidades a hoistear —
 > nada en `@storybook/addon-vitest` lo extiende a `sb`. O sea que ni siquiera se hoistea.
 >
 > **Para mockear un módulo desde una story, usá `vi.mock()` de `vitest`.** Funciona: se hoistea y
-> reemplaza el módulo de verdad. No está en la lista de imports prohibidos del `.eslintrc`.
+> reemplaza el módulo de verdad. No está en la lista de imports prohibidos de ESLint.
 >
 > ```ts
 > import { vi } from 'vitest'
@@ -141,7 +143,7 @@ Server Action real (drizzle/db) al importar el componente"* — el DI elimina es
 
 `InviteStaffDialog` ya nacía así (recibe `inviteAction` por prop). Es el template de referencia.
 
-**Un `.eslintrc` `no-restricted-imports` sobre `src/**/*.stories.tsx` y `src/test/**` convierte esto
+**Una regla `no-restricted-imports` de ESLint sobre `src/**/*.stories.tsx` y `src/test/**` convierte esto
 en falla de lint**, no en convención: importar `postgres`, `drizzle-orm`, `@/shared/db/*`,
 `@/modules/*/*.service` o cualquier `**/actions` como valor desde una story es un error.
 
@@ -158,8 +160,7 @@ en falla de lint**, no en convención: importar `postgres`, `drizzle-orm`, `@/sh
 
 2. **El contexto de next-themes.** Los componentes que leen `useTheme()` (`AdminThemeMenu`,
    `ThemeToggle`, `PricingGrid`) deciden con el valor del contexto, no con la clase CSS. Sin el
-   provider muestran el tema claro aunque todo lo demás esté oscuro. (Antes lo necesitaba también
-   `useChartTheme` para los gráficos de Métricas; recharts salió del proyecto el 2026-09-26.)
+   provider muestran el tema claro aunque todo lo demás esté oscuro. (`useChartTheme` y recharts salieron del proyecto el 2026-09-26.)
 
 ---
 

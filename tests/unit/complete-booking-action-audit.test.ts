@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Gap de audit logging (docs/spec/doc8_user_stories.md US-RES-007): "Jugó"
+// Gap de audit logging (docs/tecnico/testing-y-ci.md US-RES-007): "Jugó"
 // (completeBookingAction) no dejaba fila en audit_logs — mismo patrón de
 // mock que tests/unit/jugadores-ban-actions.test.ts.
 

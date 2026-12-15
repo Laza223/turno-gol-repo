@@ -10,7 +10,7 @@ import {
   resolveManualBanUntil,
 } from '@/modules/bans/ban.service'
 
-// ENS-8: ban manual del complejo (doc7 Flujo 5B). Reemplaza/extiende el ban
+// ENS-8: ban manual del complejo (docs/tecnico/testing-y-ci.md Flujo 5B). Reemplaza/extiende el ban
 // vigente en vez de duplicar (trigger enforce_single_active_ban, migración
 // 005). El fake tx de abajo simula tenant_player_bans + players EN MEMORIA
 // para poder ejercitar banPlayerManually/liftPlayerBan/checkPlayerBanned

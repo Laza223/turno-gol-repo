@@ -90,7 +90,7 @@ export async function enforce(name: PolicyName, key: string): Promise<RateLimitO
 }
 
 /**
- * 429 response in the standard doc15 envelope. Built inline (not via
+ * 429 response in the standard docs/tecnico/integraciones.md envelope. Built inline (not via
  * `@/shared/api-error`) to stay edge-safe: this is called from the edge
  * middleware, which cannot import `node:async_hooks`. The caller may pass the
  * trace `requestId`; the edge middleware also echoes it via the `x-request-id`

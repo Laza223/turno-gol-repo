@@ -149,7 +149,7 @@ export async function listTopPublicTenantSlugs(limit = 50): Promise<string[]> {
   }
 }
 
-// tenants is a global table (no RLS) — no context needed (doc12 §9.3)
+// tenants is a global table (no RLS) — no context needed (docs/tecnico/multi-tenancy-y-rls.md)
 //
 // Envuelto en `cache()` de React: dentro de un mismo render el slug se resuelve
 // una sola vez por más que lo pidan el layout, `generateMetadata` y la page (que

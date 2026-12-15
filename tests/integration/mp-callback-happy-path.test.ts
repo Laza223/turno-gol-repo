@@ -157,7 +157,7 @@ describe('mp/callback happy path (DB real) — persistencia de OAuth de complejo
     expect(metaJson).not.toContain('live-refresh')
     expect(metaJson).not.toContain(SECRET)
 
-    // Onboarding flipped to complete (the Aha-moment gate, doc10).
+    // Onboarding flipped to complete (the Aha-moment gate, docs/producto/alta-y-onboarding.md).
     expect(row.onboarding_completed).toBe(true)
     // Conectar MP desde el wizard = elección explícita "Sí, cobrar seña":
     // la seña queda activa (pages/onboarding.md §6.3).

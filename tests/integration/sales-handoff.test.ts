@@ -46,7 +46,7 @@ import { purgeStaleHandoffs } from '@/modules/sales/handoff-purge'
 import type * as TenantService from '@/modules/tenants/tenant.service'
 
 /**
- * Entrega de un borrador (docs/planning/2026-11-30-vendedores-diseno.md §6). Lo que se
+ * Entrega de un borrador (docs/tecnico/testing-y-ci.md). Lo que se
  * afirma: el link es de un solo uso y vence; abrirlo no lo consume; reclamarlo pasa el
  * borrador a prueba con el dueño como admin y el mail sin verificar; si algo falla, no
  * queda una cuenta colgada ni el borrador a medias.

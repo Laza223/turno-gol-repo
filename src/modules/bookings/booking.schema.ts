@@ -116,7 +116,7 @@ export const editBookingSchema = z.object({
   // que significa "borrarlo" — se normaliza a `null` acá mismo, distinto de
   // `undefined` ("no lo toqué"). Sin esto, vaciar el campo en el diálogo
   // quedaba silenciosamente ignorado y el valor viejo persistía (🟡 hallazgo 7,
-  // auditoría 2026-09-16, docs/audit/2026-09-16-revision-tanda-319-324.md).
+  // auditoría 2026-09-16, docs/producto/reservas-y-grilla.md).
   guestPhone: boundedText(50)
     .optional()
     .transform((v) => (v === undefined ? undefined : v === '' ? null : v)),
@@ -124,7 +124,7 @@ export const editBookingSchema = z.object({
   priceOverride: z.number().int().nonnegative().optional(),
 })
 
-// ── Output (response) contracts — doc15 §2 ────────────────────────────────────
+// ── Output (response) contracts — docs/producto/reservas-y-grilla.md ────────────────────────────────────
 // Mirror `BookingRow` (booking.types.ts) as serialized over the wire: Date fields
 // become ISO strings. `z.strictObject` so a new/renamed field surfaces as drift.
 // Used by `validateApiOutput` on the booking mutation endpoints (create/cancel/

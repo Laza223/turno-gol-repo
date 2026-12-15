@@ -303,8 +303,8 @@ describe('teamDues', () => {
   })
 
   /**
-   * Decisión del dueño 2026-09-25 (reabre docs/decisions/2026-09-15-cobro-por-
-   * equipo.md): el caso real de un complejo. Turno de $84.000, dos equipos de
+   * Decisión del dueño 2026-09-25 (reabre docs/tecnico/testing-y-ci.md):
+   * el caso real de un complejo. Turno de $84.000, dos equipos de
    * $42.000, sin seña. Paga $6.000 alguien del Equipo 1 → al Equipo 1 le
    * quedan que faltan $36.000 y al Equipo 2 le siguen faltando $42.000 enteros.
    */

@@ -4,7 +4,7 @@
  * aria-current en el tab activo.
  *
  * Dos destinos: el rediseño fusionó Deudas y Devoluciones en Cuentas, y Vender
- * se fue a Hoy (docs/decisions/2026-09-24-navegacion-panel.md).
+ * se fue a Hoy (docs/producto/reservas-y-grilla.md).
  */
 import { describe, it, expect, afterEach, beforeEach } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'

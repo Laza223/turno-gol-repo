@@ -68,6 +68,30 @@ jobs:
         run: pnpm knip
 
   # ── Job 2: unit tests (~1 min, no DB) ─────────────────────────────────────
+  # Control de la documentación (docs/README.md, "Reglas"). NO es un check obligatorio
+  # de main: falla si un doc cita archivos que no existen o si algo vuelve a citar la
+  # documentación borrada, y avisa (sin fallar) qué docs cubren código que cambió.
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Docs check
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/docs/check-docs.mjs --base "origin/${{ github.base_ref }}"
+          else
+            node scripts/docs/check-docs.mjs
+          fi
+
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest

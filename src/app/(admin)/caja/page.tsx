@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 /**
  * Caja son dos destinos: Cuentas y Productos. Vender se fue de acá: vive en Hoy
  * (columna desde 1280 px, botón "Vender" debajo), que es de donde el mostrador
- * vende desde el 2026-09-19 (docs/decisions/2026-09-24-navegacion-panel.md).
+ * vende desde el 2026-09-19 (docs/producto/reservas-y-grilla.md).
  * El riel ya apunta a /caja/cuentas; esto queda para links y favoritos viejos.
  */
 export default async function CajaPage(props: {

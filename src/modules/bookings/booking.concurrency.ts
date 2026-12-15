@@ -25,7 +25,7 @@ export async function transitionFromPendingPayment(
 ): Promise<TransitionResult> {
   assertTransition('pending_payment', newStatus, { actor: 'system' })
 
-  // doc7 Flujo 2 PASO 5: on MP approval, booking transitions to 'confirmed'
+  // docs/producto/reservas-y-grilla.md Flujo 2 PASO 5: on MP approval, booking transitions to 'confirmed'
   // AND deposit_status transitions to 'paid'. Without this, the deposit row
   // stays 'pending' forever even though the payment was approved.
   const rows = await tx

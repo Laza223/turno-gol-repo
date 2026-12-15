@@ -42,7 +42,7 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 /**
- * Cartelito que se va (decisión del dueño, 2026-12-04, `docs/decisions/2026-12-04-avisos.md`):
+ * Cartelito que se va (decisión del dueño, 2026-12-04, `docs/producto/diseno-y-textos.md`):
  * tarjeta blanca para las tres variantes; el tono va solo en el círculo del ícono (`ToastIcon`).
  * Al ser opaca, el contraste no depende de qué haya atrás (un toast puede salir encima del velo de
  * un diálogo).

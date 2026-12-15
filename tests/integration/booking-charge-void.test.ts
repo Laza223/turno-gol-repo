@@ -1,5 +1,5 @@
 /**
- * Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md, migr. 125):
+ * Caja Rápida (docs/producto/caja-y-cantina.md, migr. 125):
  * - cada cobro de turno guarda cuántos jugadores pagó;
  * - un pago se ANULA con un asiento en contra (fila negativa que apunta a la
  *   original), nunca se borra; solo los de esta noche; la seña, los saldados, los

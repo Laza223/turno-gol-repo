@@ -10,7 +10,7 @@ import {
 
 /**
  * Acreditación automática de lo no cobrado (decisión del dueño, 2026-09-26,
- * `docs/decisions/2026-09-25-caja-libro-de-la-noche.md`): un turno jugado que
+ * `docs/producto/caja-y-cantina.md`): un turno jugado que
  * sigue sin cobro registrado 24 h después de terminar se da por cobrado en
  * efectivo. En el piloto, lo que no se cobra en las primeras horas casi nunca
  * se cobra después, y la lista de no cobrados solo crecía.

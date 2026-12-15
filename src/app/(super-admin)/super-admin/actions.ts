@@ -13,7 +13,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 
 /**
  * Los tres botones del bloque "Premios de referidos" del Pulso (R4,
- * `docs/decisions/2026-09-26-referidos.md`). Cada service es un CAS sobre el
+ * `docs/producto/vendedores-y-referidos.md`). Cada service es un CAS sobre el
  * estado anterior: un doble click devuelve "ya estaba hecho", nunca aplica dos
  * veces.
  */

@@ -50,11 +50,11 @@ const DEFAULT_OPENING_HOURS: OpeningHours = {
 }
 
 /**
- * Fase 2 del contrato (docs/planning/2026-08-01-decisiones-de-fase-v2.md §3):
+ * Fase 2 del contrato (docs/tecnico/testing-y-ci.md):
  * "Hoy" agrega los números (cobrado y ocupación) + 2 listas ("Mientras no
  * estabas"/"Necesita tu atención") sobre datos que YA existen en tablas
  * distintas. Este archivo verifica la taxonomía de alertas
- * (docs/decisions/2026-08-02-taxonomia-alertas-hoy.md) contra código real. El
+ * (docs/producto/avisos.md) contra código real. El
  * turno sin cobrar ya no es alerta (2026-09-19): lo muestra el tablero.
  */
 
@@ -177,7 +177,7 @@ describe('home.service — números de Hoy', () => {
   })
 })
 
-describe('home.service — "Necesita tu atención" (taxonomía, docs/decisions/2026-08-02-taxonomia-alertas-hoy.md)', () => {
+describe('home.service — "Necesita tu atención" (taxonomía, docs/producto/avisos.md)', () => {
   it('un turno terminado sin cobrar YA NO es una alerta: vive en "Cobrar ahora" de Hoy', async () => {
     const { tenant, courtId } = await seedTenant()
     const today = artDateOf(new Date())

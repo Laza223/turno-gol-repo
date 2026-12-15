@@ -13,7 +13,7 @@ import { booking, toGridBooking } from '@/test/fixtures/booking'
 import { player } from '@/test/fixtures/player'
 
 /**
- * R3 de la revisión del PR #326 (docs/audit/2026-09-16-revision-tanda-319-324.md).
+ * R3 de la revisión del PR #326 (docs/tecnico/testing-y-ci.md).
  *
  * El modal usa una sola clientIdempotencyKey y sólo la rota cuando un cobro sale
  * bien. Si un cobro se corta por la red pero ENTRÓ, el siguiente cobro con el
@@ -26,8 +26,8 @@ import { player } from '@/test/fixtures/player'
  * contador de jugadores / los chips de equipo y un solo botón "Sumar pago de $ X".
  * Con un cobro en duda el bloque de cobro entero desaparece: solo queda el reintento.
  *
- * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/decisions/
- * 2026-09-24-navegacion-panel.md): el panel de la Grilla se borró.
+ * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/producto/reservas-y-grilla.md):
+ * el panel de la Grilla se borró.
  */
 function makeActions(overrides: Partial<SlotPanelActions> = {}): SlotPanelActions {
   return {

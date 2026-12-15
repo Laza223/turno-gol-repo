@@ -229,7 +229,7 @@ describe('reconcileSubscriptions', () => {
 
 /**
  * 🔴 3 de la revisión de la tanda #319-#324
- * (`docs/audit/2026-09-16-revision-tanda-319-324.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * Un preapproval autorizado ANTES del fix de #319 puede estar cobrando
  * `price_annual` (el equivalente mensual con 20% off) en vez de
@@ -472,7 +472,7 @@ describe('reconcileSubscriptions — desfasaje de monto del preapproval', () => 
 
 /**
  * Canchas prendidas por encima de lo facturado
- * (`docs/decisions/2026-10-22-cancha-en-mora.md`).
+ * (`docs/producto/plan-y-suscripcion.md`).
  *
  * La condición (qué estados, qué cuenta como cancha prendida, cuándo un cambio
  * agendado ya lo cubre) vive en el SQL y se prueba contra DB real en

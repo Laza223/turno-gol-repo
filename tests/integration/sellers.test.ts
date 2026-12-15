@@ -36,7 +36,7 @@ import {
 } from '@/modules/sellers/seller.service'
 
 /**
- * Vendedores (docs/decisions/2026-11-30-vendedores.md). Lo que se afirma:
+ * Vendedores (docs/producto/vendedores-y-referidos.md). Lo que se afirma:
  * - un vendedor ve y toca SOLO sus borradores: el de otro es "no existe" para leer,
  *   descartar, entregar y cancelar el link;
  * - el super admin los ve todos, con quién los armó;

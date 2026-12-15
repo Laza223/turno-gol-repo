@@ -12,7 +12,7 @@ import { depositCashFlowDescription } from './booking.charges'
 import { hasAutoCredit } from './booking.auto-credit'
 
 /**
- * Anular un pago de un turno (Caja Rápida, docs/decisions/2026-12-04-caja-rapida.md).
+ * Anular un pago de un turno (Caja Rápida, docs/producto/caja-y-cantina.md).
  *
  * Decisión del dueño: el pago no se borra; se anula con un ASIENTO EN CONTRA (fila
  * negativa que apunta a la original, migr. 125), solo los pagos de la misma noche

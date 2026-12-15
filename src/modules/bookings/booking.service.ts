@@ -1184,7 +1184,7 @@ export async function markNoShow(
     return noShow
   }
 
-  // RI #5 (fase D4, doc6 §3): exige que el turno haya TERMINADO (ends_at
+  // RI #5 (fase D4, docs/tecnico/base-de-datos.md): exige que el turno haya TERMINADO (ends_at
   // pasado), no solo que haya empezado — un turno en curso todavía puede ver
   // llegar al equipo. Usa el instante físico (starts_at/ends_at, migr.
   // 040/041), no date/time_end reconstruido, por los turnos post-medianoche
@@ -1224,7 +1224,7 @@ async function applyNoShow(
 
 // ─── revertNoShow ───────────────────────────────────────────────────
 /**
- * Corrección INVERSA de 24h (RI #1, doc6 §3): el admin marcó "No vino" por
+ * Corrección INVERSA de 24h (RI #1, docs/tecnico/base-de-datos.md): el admin marcó "No vino" por
  * error y devuelve el turno a `completed` dentro de las 24h de la marca
  * (`bookings.updated_at`). Espejo de la rama completed → no_show de
  * `markNoShow`: la state machine gobierna el actor (sólo admin), la ventana se

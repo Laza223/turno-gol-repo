@@ -10,7 +10,7 @@ import { TONE_ACCENT, TONE_ICON, type StatusTone } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
 
 /**
- * Aviso del panel (decisión del dueño, 2026-12-04, `docs/decisions/2026-12-04-avisos.md`).
+ * Aviso del panel (decisión del dueño, 2026-12-04, `docs/producto/diseno-y-textos.md`).
  *
  * Un aviso es blanco: el color va en la franja de la izquierda y en el ícono, el mismo lenguaje
  * que el borde izquierdo de los turnos en la grilla. El fondo de color queda para los estados

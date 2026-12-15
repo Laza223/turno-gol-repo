@@ -5,7 +5,7 @@
 # Pensado para Railway / Render / Fly.io. Los workers corren con tsx
 # (sin build): se ejecuta TypeScript directo, igual que en local.
 #
-# Ver docs/infraestructura.md.
+# Ver docs/tecnico/deploy-y-operacion.md.
 
 FROM node:24-slim
 
@@ -41,7 +41,7 @@ ENV NODE_ENV=production
 # Hoy el `sslmode` del DSN NO decide nada: `pgConnectionConfig()` se lo saca
 # antes de dárselo a `pg`, y el TLS lo fija el código (`src/shared/db/ssl.ts`),
 # que además ya valida la cadena contra la raíz de Supabase. Ver
-# docs/audit/2026-08-25-auditoria-infra.md §11-12 y §22, y el mismo
+# docs/tecnico/deploy-y-operacion.md, y el mismo
 # razonamiento en railway.toml.
 #
 # Node directo y no `pnpm jobs:start`, para que el SIGTERM llegue a

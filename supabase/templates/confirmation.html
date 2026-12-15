@@ -6,7 +6,7 @@
   Patrón token_hash (NO PKCE `.ConfirmationURL`): el callback solo soporta
   token_hash + verifyOtp tras quitar la rama `code`.
   IMPORTANTE: usa `{{ .RedirectTo }}` (no `.SiteURL`) para PRESERVAR el `next`
-  del jugador nuevo (vuelta a /reservar tras firmar — Aha Moment, doc10). El
+  del jugador nuevo (vuelta a /reservar tras firmar — Aha Moment, docs/producto/alta-y-onboarding.md). El
   staff pasa `?next=/onboarding` (ignorado por su rama, solo aporta el `?`
   separador). Ambos flujos arman redirectTo = `/api/auth/callback?next=…`.
   Ver docs/superpowers/specs/2026-06-16-auth-password-migration-design.md §3.2/§5.

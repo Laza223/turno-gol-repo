@@ -13,7 +13,7 @@ import type { TenantRow } from '@/modules/tenants/tenant.types'
 import { actorOwnsTenant, auditActor, type SalesActor } from './sales-actor'
 
 /**
- * Borradores del modo venta (docs/decisions/2026-11-30-vendedores.md): el complejo
+ * Borradores del modo venta (docs/producto/vendedores-y-referidos.md): el complejo
  * que arma TurnoGol en la visita, antes de que exista un dueño.
  *
  * Crear un borrador y sacarlo de ese estado va SIEMPRE por el pool worker: el

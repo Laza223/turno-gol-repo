@@ -14,7 +14,7 @@ import {
 import type { ActionResult } from '@/shared/types/action-result'
 
 /**
- * Alta y baja de vendedores (docs/decisions/2026-11-30-vendedores.md, decisión 1).
+ * Alta y baja de vendedores (docs/producto/vendedores-y-referidos.md).
  * Solo super admin y con el flag `sellers` prendido.
  */
 

@@ -96,8 +96,8 @@ export function HoyShell({
   actions: SlotPanelActions
   /**
    * La cantina de un turno: desde el modal de cobro se puede anotar un consumo al
-   * turno y se cobra junto con la cancha (docs/decisions/2026-11-17-consumos-
-   * anotados-al-turno.md). Sin esto el modal no ofrece "Cantina".
+   * turno y se cobra junto con la cancha (docs/producto/caja-y-cantina.md).
+   * Sin esto el modal no ofrece "Cantina".
    */
   canteen?: CanteenPickerActions
 }) {
@@ -234,7 +234,7 @@ export function HoyShell({
           actions={actions}
           // En Hoy el modal no ofrece "Marcar ausente" (pedido del dueño, 2026-09-25): se
           // anota desde la Grilla. "+ Cantina" solo anota al turno y el cobro lo suma
-          // (docs/decisions/2026-12-04-caja-rapida.md).
+          // (docs/producto/caja-y-cantina.md).
           canteen={canteen}
           allowNoShow={false}
           // Fuera de la lista del día es de un día anterior (o lo era al saldarse).

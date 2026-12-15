@@ -184,7 +184,7 @@ export default async function FacturacionPage() {
         })
       : null
 
-  // doc15 §5.8: historial de cobros, leído en vivo de MercadoPago (sin tabla
+  // docs/producto/plan-y-suscripcion.md: historial de cobros, leído en vivo de MercadoPago (sin tabla
   // local, ver InvoiceEntry). Igual que `sub` arriba: si MP no responde, la
   // página se sigue mostrando en vez de romper por un dato que no es crítico.
   let invoices: Awaited<ReturnType<typeof listInvoices>> = []

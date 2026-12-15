@@ -15,7 +15,7 @@ import { openCreateModal } from '../../_helpers/grid'
  * Prereq: Tenant Demo, Cancha E2E 1 online, fecha de mañana (ART), slot 20:00 libre.
  * Flujo: /grilla → click celda libre 20:00 → modal "Nuevo turno" (Turno,
  *   default) → nombre/teléfono → Confirmar → toast + booking visible en grilla.
- * Caso de plata: NO (reserva manual = status confirmed sin payments, spec §doc7).
+ * Caso de plata: NO (reserva manual = status confirmed sin payments, spec §docs/tecnico/testing-y-ci.md).
  * Evidence anchors: src/app/(admin)/reservas/actions.ts:78-148,
  *   BookingFormModal.tsx, create-modal/TurnoForm.tsx, booking.service.ts.
  */

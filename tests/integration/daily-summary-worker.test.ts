@@ -17,7 +17,7 @@ import {
 
 /**
  * El resumen del día anterior (push y mail) se eliminó el 2026-11-16
- * (docs/decisions/2026-11-16-push-urgente-permiso-y-recordatorio-jugador.md).
+ * (docs/producto/avisos.md).
  * El barrido sigue vivo para la agenda del día y el resumen semanal.
  */
 

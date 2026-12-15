@@ -15,7 +15,7 @@ import { addTeam } from '@/modules/tournaments/tournament-team.service'
 import { getStreetMoney, sumStreetMoney } from '@/modules/cashflow/street-money.service'
 
 /**
- * Fase 1 del contrato (docs/planning/2026-08-01-decisiones-de-fase-v2.md §3),
+ * Fase 1 del contrato (docs/tecnico/testing-y-ci.md),
  * criterio de salida #5: "fuente única de agregados: el mismo número en toda
  * superficie que lo muestre, garantizado por diseño y verificado con test de
  * consistencia — no a ojo". Este archivo es esa verificación: seedea un

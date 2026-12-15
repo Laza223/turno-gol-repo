@@ -14,7 +14,7 @@ describe('inputMode coverage (regression guard)', () => {
   })
 
   // Fase 4 del refactor de onboarding: el paso 1 dejó de pedir teléfono (se
-  // deriva de la cuenta staff, doc10 §2) — el campo se mudó a
+  // deriva de la cuenta staff, docs/producto/alta-y-onboarding.md) — el campo se mudó a
   // TenantContactForm.tsx (/settings/perfil, B15), no desapareció.
   it('TenantContactForm uses PhoneInput component', () => {
     const file = readFileSync(

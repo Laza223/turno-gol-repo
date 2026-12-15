@@ -1,4 +1,4 @@
-// Alias of /api/status. doc17 (observability) and doc19 (runbook) reference
+// Alias of /api/status. docs/tecnico/observabilidad.md (observability) and docs/guias/runbook.md (runbook) reference
 // /api/health for the external uptime monitor; /api/status predates them.
 // Same contract, same handler — re-exported to avoid drift.
 //

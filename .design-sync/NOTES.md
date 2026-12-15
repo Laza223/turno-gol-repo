@@ -48,7 +48,7 @@ is pre-bundled with the AUTOMATIC runtime (react* external → package-build's r
   category stubs in `.design-sync/groups/<Name>.md` (cfg.docsDir). Empty body → synthesized
   `.prompt.md` is preserved.
 - **guidelinesGlob** is pinned to `DESIGN.md` (the only design authority since 2026-09-23; before
-  that it read `docs/spec/design-system/MASTER.md` plus five page/interaction specs, now archived in
+  that it read `docs/README.md` plus five page/interaction specs, now archived in
   `docs/archive/design-system/`); the default globs pulled in unrelated `docs/*.md` (audit_report,
   infraestructura, README, walkthrough).
 

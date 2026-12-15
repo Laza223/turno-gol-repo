@@ -4,7 +4,7 @@ import { insertSystemAuditLog } from '@/shared/db/audit'
 import { InvalidTransitionError } from './billing.errors'
 
 /**
- * Pure FSM transitions per doc4 §2. Each function:
+ * Pure FSM transitions per docs/producto/plan-y-suscripcion.md Each function:
  *   1. Runs an UPDATE on `tenant_subscriptions` scoped by `tenant_id` + source state.
  *   2. If 0 rows updated → `InvalidTransitionError` (caller observes).
  *   3. Mirror UPDATE on `tenants.status`.
@@ -182,7 +182,7 @@ export async function transitionPastDueToSuspended(tenantId: string, tx: DbTx): 
 }
 
 // ─── * → trial_expired (el que no paga queda con la ficha sin reservas) ─────
-// Fin del freemium (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md): la
+// Fin del freemium (docs/producto/plan-y-suscripcion.md): la
 // prueba vencida, el final de la mora y la baja voluntaria al vencer lo pagado
 // terminan en `trial_expired` en vez de `blocked`. Cada origen repite en el
 // WHERE el gate que lo habilita, así un caller que se equivoque de origen no

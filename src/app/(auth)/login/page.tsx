@@ -49,7 +49,7 @@ function ImagePane() {
             “Al principio no me acostumbraba a no tocar tanto el celu. A veces extraño contestar
             mensajes, imaginate. Ahora siento que me sobra el tiempo.”
           </p>
-          {/* Testimonio real y autorizado sin nombre: docs/gtm/ejecucion/11-testimonios.md */}
+          {/* Testimonio real y autorizado sin nombre: docs/producto/jugadores-y-portal.md */}
           <p className="mt-4 text-sm text-slate-300">Dueño de un complejo de fútbol</p>
         </div>
       </div>

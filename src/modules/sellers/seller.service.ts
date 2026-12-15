@@ -17,7 +17,7 @@ import { isSellersEnabled } from './seller.flags'
 import type { CreateSellerInput } from './seller.schema'
 
 /**
- * Vendedores de TurnoGol (docs/decisions/2026-11-30-vendedores.md, decisión 1).
+ * Vendedores de TurnoGol (docs/producto/vendedores-y-referidos.md).
  *
  * `sellers` y `tenant_sellers` son del sistema: el rol web no tiene ningún permiso
  * sobre ellas (migr. 132). Todo va por el pool worker, y lo que es de UN vendedor

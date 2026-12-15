@@ -1,7 +1,7 @@
 -- ============================================================
 -- top-queries.sql — qué consultas cuestan de verdad
 --
--- Lo que pedía el punto 1 de docs/audit/BACKLOG-PERFORMANCE-DB.md: convierte
+-- Lo que pedía el punto 1 de docs/README.md: convierte
 -- "yo elegí 16 queries que me parecían las calientes" en "la base me dice
 -- cuáles son". `pg_stat_statements` ya está instalado (v1.10, local y en
 -- Supabase por defecto) — no hace falta habilitar nada.

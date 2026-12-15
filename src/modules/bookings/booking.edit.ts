@@ -21,7 +21,7 @@ import { depositCashFlowDescription, summarizeBookingCharges } from './booking.c
 import type { BookingRow } from './booking.types'
 
 /**
- * Editar reserva desde la grilla — D2 (docs/decisions/2026-09-15-evento-repetible-edicion-y-cobro-parcial.md).
+ * Editar reserva desde la grilla — D2 (docs/producto/reservas-y-grilla.md).
  *
  * A diferencia de `rescheduleBooking`, esto NUNCA mueve el turno (mismo court_id,
  * mismo date/timeStart siempre): sólo puede cambiar quién figura (nombre/teléfono

@@ -12,7 +12,7 @@ type Props = {
    * Con historial, vuelve por él (`router.back()`) y solo cae en `href` sin
    * historial o al abrir en otra pestaña. Usarlo cuando "Volver" puede
    * significar distintos orígenes (ver `/reservas/[id]`, con cinco entradas
-   * posibles — docs/decisions/2026-09-24-navegacion-panel.md). Sin `smart`,
+   * posibles — docs/producto/reservas-y-grilla.md). Sin `smart`,
    * el link siempre va a `href`.
    */
   smart?: boolean

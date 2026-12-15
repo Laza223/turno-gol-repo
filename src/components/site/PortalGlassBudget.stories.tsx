@@ -13,7 +13,7 @@ const PHOTOS = ['/bg-hero-2.webp', '/bg-how-it-works.webp', '/bg-owner.webp', '/
  * Banco de prueba del presupuesto de vidrio (plan F1, paso 8): la cabecera, la barra de abajo, ocho
  * tarjetas y, si se pide, una hoja abierta, con fotos pasando por detrás. Sirve para medir el scroll
  * con la CPU frenada 4× y decidir si las listas van en vidrio real o pintado. El resultado está en
- * "Gotchas" del plan (`docs/planning/2026-11-13-portal-vidrio-plan.md`).
+ * "Gotchas" del plan (`docs/producto/diseno-y-textos.md`).
  */
 function Bench({ painted, sheet }: { painted: boolean; sheet: boolean }) {
   return (

@@ -16,7 +16,7 @@ import { CobrarSenaButton } from '@/components/booking/CobrarSenaButton'
 const money = formatArs
 
 /**
- * "Cobrar seña $X" (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
+ * "Cobrar seña $X" (paso 3, docs/producto/reservas-y-grilla.md):
  * mudado de `reservas-quick-actions.test.tsx` → "Confirmar pago" — la única
  * puerta a `confirmDepositPaymentAction` ahora es este componente compartido
  * (modal de Hoy/Grilla y página del turno), no la fila de /reservas.

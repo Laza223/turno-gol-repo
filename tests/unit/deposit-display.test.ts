@@ -6,7 +6,7 @@ import { resolveDepositDisplayStatus } from '@/app/(admin)/reservas/deposit-disp
  * dos motivos distintos:
  *
  *  1. Pago tardío (punto 4 de
- *     docs/decisions/2026-08-19-pago-tardio-reembolso-automatico.md): el turno
+ *     docs/producto/sena-y-pagos-online.md): el turno
  *     dice "Seña pendiente" con la plata ya devuelta.
  *  2. Cancelación: `deposit_status='refunded'` se escribe en la misma
  *     transacción en que se cancela, ANTES de que la plata se mueva.

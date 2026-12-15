@@ -3,7 +3,7 @@ import { z } from 'zod'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const uuid = z.string().regex(UUID_RE, 'UUID inválido')
 
-// ── Output (response) contracts — doc15 §2 ────────────────────────────────────
+// ── Output (response) contracts — docs/producto/caja-y-cantina.md ────────────────────────────────────
 // Mirror the cashflow domain rows (cashflow.types.ts) as serialized over the wire
 // (Date → ISO string). `z.strictObject` so a new/renamed field surfaces as drift.
 

@@ -43,7 +43,7 @@ type Props = {
 
 /**
  * El cobro del detalle de la reserva es la MISMA Caja Rápida que Hoy y la Grilla
- * (`QuickChargeFields` + `useSlotCharges`, docs/decisions/2026-12-04-caja-rapida.md):
+ * (`QuickChargeFields` + `useSlotCharges`, docs/producto/caja-y-cantina.md):
  * atajos, un monto y un solo botón. `chargeMode` decide la acción como en cualquier
  * otra pantalla: adelanto, cobrar un turno que terminó o saldo de uno ya jugado.
  * Los pagos se listan con su × de anular (misma regla que el modal).

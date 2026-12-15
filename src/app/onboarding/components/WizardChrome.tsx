@@ -155,7 +155,7 @@ export function WizardChrome({ children }: Props) {
           <Stepper steps={WIZARD_STEPS} current={currentStep} tone="on-dark" className="mt-5" />
         </div>
 
-        {/* Anti-ansiedad (doc10 §4): que nada es irreversible. */}
+        {/* Anti-ansiedad (docs/producto/alta-y-onboarding.md): que nada es irreversible. */}
         <p className="relative text-xs leading-relaxed text-slate-400">{CHANGE_LATER_NOTE}</p>
       </aside>
 

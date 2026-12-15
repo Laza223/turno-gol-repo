@@ -33,7 +33,7 @@
     // de next ya los reconoce y declararlos daba "redundant entry pattern".)
     "sentry.{server,edge}.config.ts",
     // Scripts operativos y de seed. Varios se invocan por `pnpm <script>` y
-    // otros a mano durante una operación (runbook doc19).
+    // otros a mano durante una operación (runbook docs/guias/runbook.md).
     "scripts/**/*.{ts,mjs,js}",
     // Config de react-doctor (`pnpm doctor` → npx react-doctor, que lo levanta
     // por convención de nombre).

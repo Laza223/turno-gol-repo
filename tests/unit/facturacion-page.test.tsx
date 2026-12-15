@@ -82,7 +82,7 @@ vi.mock('@/modules/billing/billing.service', () => ({
   listActivePlans: vi.fn(async () => [
     { priceFirstCourtCents: 4_700_000, priceExtraCourtCents: 3_000_000, annualDiscountBps: 1000 },
   ]),
-  // doc15 §5.8: historial de pagos SaaS. Sin este mock, `page.tsx` llama
+  // docs/tecnico/testing-y-ci.md: historial de pagos SaaS. Sin este mock, `page.tsx` llama
   // `undefined(...)` — el `try/catch` de ahí lo traga en silencio y las
   // tests de este archivo pasarían igual sin haber tocado nunca la rama con
   // datos (hallazgo de la verificación adversarial, 2026-08-27).
@@ -233,7 +233,7 @@ describe('/settings/facturacion — CancelSubscriptionSection por estado', () =>
   })
 })
 
-describe('/settings/facturacion — historial de pagos (doc15 §5.8)', () => {
+describe('/settings/facturacion — historial de pagos (docs/tecnico/testing-y-ci.md)', () => {
   it('con cobros, renderiza la tabla con fecha/monto/estado', async () => {
     vi.mocked(getSubscriptionState).mockResolvedValue(sub('active') as never)
     vi.mocked(listInvoices).mockResolvedValue([

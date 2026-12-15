@@ -1347,7 +1347,7 @@
       "Don't esconder las horas completas ni los días cerrados: se ven, deshabilitados y dichos (\"Completo\" tachado, \"Cerrado\").",
       "Don't usar `CourtCard` en una página del portal: es la tarjeta del panel y del onboarding; la ficha usa `CourtTile`.",
       "Don't elegir las columnas de las horas con un breakpoint de viewport donde la reserva vive en una columna angosta: la fila de horas es una grilla de cuadrados (`.hgrid`, 4 por fila) y la de días se desliza.",
-      "Don't agregar librerías de animación (las excepciones son `/onboarding` y, desde el 2026-11-13, el portal: `motion` en `LazyMotion`, con los límites de [`docs/planning/2026-11-13-portal-vidrio-direccion.md`](docs/planning/2026-11-13-portal-vidrio-direccion.md); el panel sigue sin librería) ni loops infinitos fuera del skeleton, de la web comercial y del punto de \"Cobrar $X\" en Hoy.",
+      "Don't agregar librerías de animación (las excepciones son `/onboarding` y, desde el 2026-11-13, el portal: `motion` en `LazyMotion`, con los límites de [`docs/producto/diseno-y-textos.md`](docs/producto/diseno-y-textos.md); el panel sigue sin librería) ni loops infinitos fuera del skeleton, de la web comercial y del punto de \"Cobrar $X\" en Hoy.",
       "Don't usar el placeholder como rótulo, emojis como íconos estructurales ni fechas ISO o anglicismos de dashboard (\"Revenue\", \"Booking\") frente al usuario.",
       "Don't mostrar un número verificable que no salga de datos reales (prueba social, escasez, contadores): lo trucho descubierto destruye la confianza para pagar la seña y es publicidad engañosa (Ley 24.240)."
     ]

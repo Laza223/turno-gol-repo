@@ -9,7 +9,7 @@ import { formatArs } from '@/lib/format'
 
 /**
  * "Otro monto" de una tarjeta de Cobrar varios: el campo, la pregunta del resto (G9,
- * docs/planning/2026-12-06-grilla-compu/) y el deslizable. Se monta al abrirlo y se
+ * docs/producto/caja-y-cantina.md) y el deslizable. Se monta al abrirlo y se
  * desmonta al cobrar o cerrarlo, así que siempre arranca vacío y en "Los cobro después".
  */
 export function ChargeCardOtherAmount({

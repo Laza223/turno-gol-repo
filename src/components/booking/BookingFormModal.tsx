@@ -68,7 +68,7 @@ const MODAL_TITLES: Record<BookingKind, string> = {
  * Modal único de alta desde la grilla (Día y Semana). Desde el 2026-12-06 es una sola columna de
  * 480 px, en el molde de Caja Rápida: el título con la cancha, el día y la hora, una barra
  * `Turno | Turno fijo | Evento | Bloquear` y debajo solo los campos de ese tipo, con un único botón
- * al pie. Sin menú lateral ni "Resumen" (docs/planning/2026-12-06-grilla-compu, Vista 4).
+ * al pie. Sin menú lateral ni "Resumen" (docs/producto/reservas-y-grilla.md, Vista 4).
  *
  * Shell fino: decide el tipo y la hora de inicio, y monta el form correspondiente
  * (`create-modal/`). La validación, el payload y el submit de cada tipo viven en su archivo.

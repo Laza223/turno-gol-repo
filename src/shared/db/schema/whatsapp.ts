@@ -3,7 +3,7 @@ import { tenants } from './tenants'
 
 /**
  * Bot de WhatsApp del complejo (migr. 096). Decisión:
- * docs/decisions/2026-10-20-bot-whatsapp.md.
+ * docs/producto/bot-whatsapp.md.
  *
  * `whatsapp_messages` vive en `whatsapp-messages.ts` porque referencia
  * `bookings`, y `bookings` referencia `whatsapp_chats`: el barrel exporta este

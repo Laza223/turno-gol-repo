@@ -121,7 +121,7 @@ type AuthCtx = {
  * (`(perfil)/actions.ts`), una vez por pestaña cuando el primer día termina de cargar. Hasta el PR 2.3a
  * salía de `/disponibilidad` (`force-dynamic`, ya eliminada) y contaba visitas a la vista
  * semanal: la serie cambia de escala, no se compara hacia atrás (nota en
- * `docs/gtm/ejecucion/06-metricas-activacion.md`). `checkout.viewed` sí sigue saliendo de una
+ * `docs/tecnico/observabilidad.md`). `checkout.viewed` sí sigue saliendo de una
  * página `force-dynamic`, así que cuenta visitas reales.
  */
 type FunnelEvent =
@@ -255,7 +255,7 @@ type GridCtx = {
  * breadcrumb de Sentry.
  *
  * Sin `elapsedMs` en los eventos de paso a propósito: el tiempo por paso (o el
- * total, contra el objetivo de doc10 "< 20 min") se calcula DESPUÉS, restando
+ * total, contra el objetivo de docs/producto/alta-y-onboarding.md "< 20 min") se calcula DESPUÉS, restando
  * `occurredAt` entre filas de la propia tabla (`onboarding.started` →
  * `onboarding.completed`, o entre dos `step.viewed` consecutivos) — más simple
  * y más robusto que threadear un timestamp de "cuándo se vio el paso" a mano
@@ -291,7 +291,7 @@ type OnboardingCtx = {
   hasFirstBooking?: boolean
   /** abandoned: último paso completado antes de dejar de volver (worker). */
   lastStep?: number
-  /** link.shared: por qué canal (el CTA primario es WhatsApp, doc10 §3). */
+  /** link.shared: por qué canal (el CTA primario es WhatsApp, docs/producto/alta-y-onboarding.md). */
   channel?: 'whatsapp' | 'copy'
   /** mp.connected: siempre `true` desde la Fase 5 (la conexión se movió a /settings/facturacion). */
   fromChecklist?: boolean
@@ -316,7 +316,7 @@ type CourtsCtx = {
 }
 
 /**
- * El aha moment real (doc10, §C del plan): la primera reserva que entra SOLA,
+ * El aha moment real (docs/producto/alta-y-onboarding.md, §C del plan): la primera reserva que entra SOLA,
  * sin que el staff la haya cargado (`created_by_staff IS NULL` — mismo
  * predicado que `firstBookingReceived` en dashboard/queries.ts). Categoría
  * propia, no `onboarding.*`: mide algo que puede pasar días después de

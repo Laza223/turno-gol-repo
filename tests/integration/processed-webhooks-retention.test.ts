@@ -3,7 +3,7 @@ import { closeSql, getSql } from '@/shared/db/client'
 import { ensureRoles } from '../helpers/tenant'
 import { purgeProcessedWebhooks } from '@/shared/jobs/workers/data-retention-cleanup.worker'
 
-// D5 (auditoría de datos, 2026-07-23): automatiza la purga MANUAL que doc19
+// D5 (auditoría de datos, 2026-07-23): automatiza la purga MANUAL que docs/guias/runbook.md
 // (runbook §3.3) documentaba como comando de emergencia para
 // `processed_webhooks` (> 30 días, disk space). `processed_webhooks` es una
 // tabla GLOBAL sin tenant_id compartida por muchos specs de integración

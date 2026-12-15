@@ -9,7 +9,7 @@ related_targets: ["src/components/site/PortalHeader.tsx","src/components/site/Si
 
 Modo: Operate. Visitante: el jugador en cualquier página del portal, casi siempre en el celular. Muchas veces llegó por el link de su complejo y no conoce TurnoGol. Trabajo: saber dónde está, entrar sin perder lo que estaba haciendo y moverse entre Explorar, sus reservas y su cuenta.
 
-Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio y Components › Portal de vidrio: piezas y movimiento), decisión del 2026-11-13 ([`docs/decisions/2026-11-13-portal-vidrio.md`](../../docs/decisions/2026-11-13-portal-vidrio.md)). Reemplaza al cromo de La Previa (R1 de 2026-10-20: pastilla `.overlay-nav` y barra de abajo `bg-card`). Se conserva la barra de abajo visible también sin sesión.
+Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio y Components › Portal de vidrio: piezas y movimiento), decisión del 2026-11-13 ([`docs/producto/diseno-y-textos.md`](../../docs/producto/diseno-y-textos.md)). Reemplaza al cromo de La Previa (R1 de 2026-10-20: pastilla `.overlay-nav` y barra de abajo `bg-card`). Se conserva la barra de abajo visible también sin sesión.
 
 ## Decisiones
 

@@ -147,7 +147,7 @@ export type AssignReferrerResult =
  * "Asignar referidor" manual (B2, panel SuperAdmin): para el complejo que
  * llegó por WhatsApp sin pasar por `/r/<CODE>`. Mismas reglas de negocio que
  * `resolveSignupReferrer` (sin ventana de fechas: el programa es permanente,
- * docs/decisions/2026-10-31-referidos-permanentes.md) y se suman las
+ * docs/producto/vendedores-y-referidos.md) y se suman las
  * dos condiciones de "todavía elegible": sin referidor propio y sin premio en
  * curso. Van en el WHERE del UPDATE, no en un SELECT previo — así no hay
  * ventana de carrera entre validar y escribir, mismo criterio que

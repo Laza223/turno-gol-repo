@@ -383,7 +383,7 @@ test.describe('reservas — edge: no-show', () => {
 // ════════════════════════════════════════════════════════════════════════════
 // TEST 5 — Confirm deposit payment from the booking detail page
 // ════════════════════════════════════════════════════════════════════════════
-// Paso 3 (docs/decisions/2026-09-24-navegacion-panel.md): "Confirmar pago"
+// Paso 3 (docs/producto/reservas-y-grilla.md): "Confirmar pago"
 // era un botón por fila en /reservas (QuickActions, retirado); el mismo
 // cobro ahora vive en la página del turno, como "Cobrar seña $X".
 test.describe('reservas — cobrar seña desde el detalle del turno', () => {

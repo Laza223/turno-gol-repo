@@ -4,7 +4,9 @@
 >
 > **Generado.** 2026-07-15, por fan-out de 5 agentes contra el código en `main` (working tree local). 64 casos: 10 público + 13 jugador + 28 admin + 13 super-admin.
 >
-> **Fuente de verdad.** El código. Donde un doc del repo (CLAUDE.md, `docs/spec/*`) contradice al código, manda el código; las divergencias detectadas están en §Hallazgos.
+> **Estado (2026-12-13).** Es un catálogo de casos para delegar a agentes, no una suite verde. Tiene 65 casos (`## TG-HP-NNN`); el "64" de abajo es el conteo original. Dos avisos: (1) los casos de cancelación con reembolso describen `prepareRefund`/`settleRefund` contra MercadoPago, pero la decisión vigente es que TurnoGol **no reembolsa por API**: la devolución la hace el complejo y el sistema solo la registra (ver CLAUDE.md); leer esos casos con esa salvedad. (2) Los hallazgos y las salvedades de abajo se corrigieron el 2026-12-13 donde el código cambió.
+>
+> **Fuente de verdad.** El código. Donde un doc del repo (CLAUDE.md, `docs/producto/*`, `docs/tecnico/*`) contradice al código, manda el código; las divergencias detectadas están en §Hallazgos.
 
 ---
 
@@ -26,17 +28,18 @@
 
 - **Base local:** `http://localhost:3000`. Supabase local en `:54322` (DB) / auth API local. Emails a **Inbucket** `http://127.0.0.1:54324`.
 - **Modo pago DEFAULT = MP mock** (`MP_MOCK_MODE=1`, `NEXT_PUBLIC_E2E=1`): el checkout de reserva redirige a `/mock-mp/checkout` con botones aprobado/rechazado/cancelar; el webhook se procesa inline. Cubre TODO el funnel de reserva con seña sin plata ni túnel.
-- **Casos `[REQUIERE MP REAL]`** (OAuth del complejo, refund contra sandbox, preapproval SaaS de billing): necesitan MP real sandbox = OAuth + túnel `ngrok` + 2 test users MP. Van marcados; son un prerequisito aparte, no bloquean el resto.
+- **Casos `[REQUIERE MP REAL]`** (OAuth del complejo y preapproval SaaS de billing; un refund contra sandbox ya no aplica porque TurnoGol no reembolsa por API): necesitan MP real sandbox = OAuth + túnel `ngrok` + 2 test users MP. Van marcados; son un prerequisito aparte, no bloquean el resto.
 - **Uploads R2** (`TG-HP-204/205/206`): exigen las 5 vars `R2_*` en `.env.local`. Sin ellas, la Server Action responde `"Storage no configurado"` (`isR2Configured()` false) — ese rechazo es el gate a superar en dev sin R2.
 - **Super-admin** (`TG-HP-3xx`): el seed E2E **no** crea super-admin. Setup: `pnpm seed:system-admin <email>` + `SYSTEM_ADMIN_EMAILS=<email>` + `IMPERSONATION_COOKIE_SECRET` (≥16). Ver salvedad del seed en §Hallazgos #6.
 
 ### Fixtures canónicos del seed (`scripts/seed-e2e.ts`) — usar como mock data
 | Recurso | Valor | Notas |
 |---|---|---|
-| Tenant **Demo** | id `00000000-0000-4000-8000-000000000001`, slug `e2e-complejo-demo` | `requires_deposit:false` → la reserva online **confirma al instante** sin MP. Cancha `...010` ("Cancha E2E 1"). |
+| Tenant **Demo** | id `00000000-0000-4000-8000-000000000001`, slug `e2e-complejo-demo` | `requires_deposit:false` → la reserva online **confirma al instante** sin MP. Cancha `...010` ("Cancha E2E 1"). El seed le inserta una suscripción del plan `complejo` (período de 30 días). |
 | Tenant **Seña** | id `...030`, slug `e2e-complejo-sena` | `requires_deposit:true` 50%, `mp_access_token='mock-mp-token'`. Cancha `...031`. **Sin staff** → dispara el skip de `recordDepositCashFlow`. |
 | Admin | `e2e-admin@turnogol.test` (staff `...003`, tenant Demo) | rol `admin`. |
 | Admin 2 | `e2e-admin-2@turnogol.test` (staff `...007`) | mismo tenant Demo (realtime / aislamiento). |
+| Manager | `e2e-manager@turnogol.test` (staff `...009`, auth `...008`) | rol `manager` (Encargado), mismo tenant Demo. |
 | Fresh admin | `e2e-admin-fresh@turnogol.test` (staff `...005`) | **0 tenants** → entra al wizard de onboarding. |
 | Jugador | `e2e-player@turnogol.test` (player `...020`) | passwordless; ligado a Demo + Seña. |
 | Password staff | `e2e-Test-Password-123` | backdoor no-prod; **no tipear**, usar cookie mint. |
@@ -67,15 +70,15 @@ Findings de producto/entorno que aparecieron mientras se anclaba cada caso al c�
 | 1 | ✅ | **RESUELTO 2026-09-19 — Métricas es solo del dueño.** Se decidió cerrar también la página: `/analiticas` es `requireAdminStaff()` y `GET /api/admin/metrics` / `GET /api/reports/revenue` son `withTenant(..., { roles: ['admin'] })`. El manager ya no llega al banner de error: rebota a `/dashboard`. | `src/app/(admin)/analiticas/page.tsx:55`, `src/app/api/admin/metrics/route.ts:18-27` | TG-HP-220/221 corren solo con admin. |
 | 2 | 🟡 | **`products` (stock) = schema muerto.** Tabla con `price/stock/lowStockAlert` sin UI/módulo/service. La venta de cantina usa `tenants.settings.canteen_products` (JSONB sin `stock`, no descuenta). | `src/shared/db/schema/products.ts:14-44` (sin consumidores) | TG-HP-215/217 no ejecutables como "stock". Decisión: construir feature o deprecar tabla. |
 | 3 | 🟡 | **Login super-admin no rutea a `/super-admin`.** `loginAction` → `provisionAndRouteStaff` sin chequear `is_system_admin`; con 0 tenants va a `/onboarding`. | `src/app/(auth)/login/actions.ts:31-83` | TG-HP-301: el sub-agente debe navegar manualmente a `/super-admin` tras loguear. |
-| 4 | 🟠 | **`seed-e2e` hace `DELETE FROM tenant_subscriptions`** (no INSERT): el tenant Demo llega sin fila de suscripción → bloquea TG-HP-305/306/307/308/309/310. | `scripts/seed-e2e.ts:80,95` | Cada caso super-admin de FSM trae el `INSERT`/`UPDATE` de fixture necesario. |
+| 4 | ✅ | **RESUELTO:** el seed borra `tenant_subscriptions` del tenant Demo y luego inserta una suscripción del plan `complejo` (período de 30 días), así que el tenant Demo sí llega con suscripción. Los casos super-admin de FSM igual traen su `UPDATE` de fixture. | `scripts/seed-e2e.ts` | TG-HP-305…310 siguen trayendo el SQL de preparación. |
 | 5 | 🟢 | **Label inconsistente `past_due`:** "Moroso" en dashboard, "Pago vencido" en listado/detalle. | `tenant-status-badge.tsx:22` vs `status-badge.tsx:13` | Asserts de texto de estado deben tolerar ambos según la vista. |
 | 6 | 🟠 | **`pnpm seed:system-admin` roto bajo pool restringido.** Inserta en `system_admins` vía `getDb()` (`turnogol_app`), pero la tabla tiene RLS+FORCE (migr. 006 + 036) **sin policy de INSERT** → `42501`. | `scripts/seed-system-admin.ts:89-94`, migr. `006_rls_policies.sql:67`, `036_force_rls_remaining_tables.sql:25` | El fixture super-admin se siembra vía superuser DSN / `turnogol_worker` (BYPASSRLS), no con el script tal cual. Revisar cómo se bootstrapea el 1er super-admin en prod. |
 | 7 | ✅ | ~~**CSV de reportes: columna `monto_ars` está en centavos**~~ — resuelto 2026-11-01: el CSV sale en formato es-AR (`;`, BOM, Monto en pesos con coma decimal). | `src/app/api/reports/revenue/revenue-csv.ts` | TG-HP-220 valida pesos (`1234,50`). |
 | 8 | 🟢 | FSM de dunning: `past_due→suspended` exige `dunning_started_at ≤ NOW()-7d`; `suspended→blocked` `≤ NOW()-14d`. Forzar el estado previo deja el timestamp en `NOW()`. | `lifecycle.service.ts` | TG-HP-305/306 traen el `UPDATE` de backdateo. |
 
 ### Docs desactualizados (no se auto-editan)
-- CLAUDE.md: "Supabase Storage" → real es **Cloudflare R2**. Impersonación "Fase 2 diferida" → **implementada**.
-- `docs/qa/vistas_inventario.md` y `docs/testing/PROMPTS_TESTEO_VISTAS.md`: stale (PIN eliminado, `/privacy`↔`/privacidad`, `/terms`↔`/terminos`).
+- CLAUDE.md ya dice Cloudflare R2 y la impersonación está implementada: estos dos puntos quedaron resueltos.
+- `docs/qa/vistas_inventario.md` ya no existe. `docs/testing/PROMPTS_TESTEO_VISTAS.md` está desactualizado (PIN eliminado, `/privacy`→`/privacidad`, `/terms`→`/terminos`, Next 14→16).
 
 ### Salvedades de cobertura del propio archivo
 - Uploader de fotos de cancha aparece **solo en modo edición** (`CourtForm.tsx:250-268`) — no hay "crear cancha con fotos" en un paso (TG-HP-206).
@@ -1788,7 +1791,7 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 1. `pnpm seed:system-admin <email>` (`scripts/seed-system-admin.ts:1-141`) — crea/actualiza el auth user, la fila `system_admins` (`scripts/seed-system-admin.ts:95-118`) y el claim `app_metadata.is_system_admin=true` + `system_admin_id` (`scripts/seed-system-admin.ts:120-130`).
 2. Env: `SYSTEM_ADMIN_EMAILS=<email>` (allowlist fail-closed, `src/modules/auth/system-admin.guards.ts:88-91`) e `IMPERSONATION_COOKIE_SECRET` ≥16 chars (`src/modules/auth/impersonation.ts:33-39`, tira excepción si falta o es corto).
 3. Triple guard en cada acceso a `/super-admin/*`: (a) claim JWT `is_system_admin` (`system-admin.guards.ts:64-65`), (b) fila `system_admins.status='active'` leída vía `withSystemAdminContext` (`system-admin.guards.ts:70-84`), (c) email de la FILA (no del JWT) en `SYSTEM_ADMIN_EMAILS` (`system-admin.guards.ts:88-91`). Cualquier fallo de los 3 es indistinguible: páginas → `redirect('/login')` (`system-admin.guards.ts:110`), Server Actions → `{ ok:false, error:'No autorizado.' }` (`system-admin.guards.ts:122`).
-4. MFA TOTP: hay schema (`system_admins` tiene columnas TOTP según doc13) pero el guard de arriba **no lo exige** — no hay `mfa`/`totp` en `resolveSystemAdmin()` (`system-admin.guards.ts:59-102`). Los HP de abajo NO dependen de MFA. Salvedad, no bug a arreglar acá.
+4. MFA TOTP: hay schema (`system_admins` tiene columnas TOTP según docs/tecnico/base-de-datos.md) pero el guard de arriba **no lo exige** — no hay `mfa`/`totp` en `resolveSystemAdmin()` (`system-admin.guards.ts:59-102`). Los HP de abajo NO dependen de MFA. Salvedad, no bug a arreglar acá.
 5. **GAP de fixture (bloqueante para HP-305/306/307/308/309/310)**: `scripts/seed-e2e.ts:80` hace `DELETE FROM tenant_subscriptions WHERE tenant_id = ${E2E.tenantId}` — el seed E2E **no inserta** una fila en `tenant_subscriptions` para el tenant Demo (`00000000-0000-4000-8000-000000000001`, nombre real `E2E Complejo Demo`, `scripts/seed-e2e.ts:24-25`). Todas las acciones de soporte que dependen de una suscripción (`loadSubForUpdate`/`loadSub`) tiran `SubscriptionNotFoundError` (`support.service.ts:148-156`, mapeado a "El complejo no tiene suscripción registrada." en `actions.ts:83-84`) o, en el caso de `forceTenantStatusAction`, el `UPDATE ... WHERE status='active' RETURNING id` no afecta filas y tira `InvalidTransitionError` (`lifecycle.service.ts:80-91`). **Fixture SQL previo requerido** (no lo genera ningún script del repo):
    ```sql
    INSERT INTO tenant_subscriptions (tenant_id, plan_id, billing_cycle, status, current_period_start, current_period_end)

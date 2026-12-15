@@ -6,7 +6,7 @@ import { depositCashFlowDescription, summarizeBookingCharges } from './booking.c
 import { completeBooking } from './booking.service'
 
 /**
- * "Dar por perdido" (decisión 2026-11-07, `docs/decisions/2026-11-07-cobrar-varios-y-dar-por-perdido.md`):
+ * "Dar por perdido" (decisión 2026-11-07, `docs/producto/caja-y-cantina.md`):
  * el staff resigna lo que falta cobrar de un turno jugado. Una fila en
  * `booking_write_offs` con el monto guardado; el saldo sigue siendo derivado
  * (`summarizeBookingCharges` resta lo perdido).

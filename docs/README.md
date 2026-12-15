@@ -1,60 +1,63 @@
 # Documentación de TurnoGol
 
-Mapa de toda la documentación del proyecto. La **fuente de verdad** son los 19 documentos canónicos en [`spec/`](#spec--especificación-canónica-fuente-de-verdad); el resto es contexto operativo, de decisiones y de planificación. Las auditorías, planes de implementación y archivos históricos se sacaron del árbol el 2026-11-27 (siguen en el historial de git).
+Esta carpeta es la **fuente de verdad** de TurnoGol: cómo funciona hoy, qué se decidió y por qué. Se rehízo entera el 2026-12-13, comprobando cada dato contra el código. La documentación anterior (`docs/spec/`, `docs/decisions/`, `docs/planning/`, etc.) se borró: sigue en el historial de git, pero no vale como referencia.
 
-> Convención: los `docXX` se citan por su nombre lógico (ej. `doc12`) en CLAUDE.md y a lo largo de la doc; su ruta real es `docs/spec/docXX_*.md`.
+## Reglas
 
-## Estructura
+1. **El código manda** sobre cómo funciona hoy. Si un doc dice otra cosa, el doc está mal: se corrige en el mismo PR.
+2. **Un tema, un doc.** No se crean docs paralelos ("v2", "plan", "nuevo"). Lo que cambia se edita en el doc del tema; lo que deja de valer pasa a su sección "Lo que ya no es así".
+3. **Cada doc de tema tiene en su frontmatter `codigo:`** las carpetas o archivos que cubre. Si un PR toca esos paths y cambia comportamiento, actualiza el doc en el mismo PR.
+4. **Cada decisión nueva** va a la sección "Por qué" del doc del tema y suma una línea en [`decisiones.md`](decisiones.md).
+5. **El repo es público.** Clientes, precios especiales, números de un cliente, ventas, marketing y competencia viven en el repo privado `turnogol-negocio` (clonado al lado de este, en `../turnogol-negocio`).
 
-| Carpeta | Qué contiene | Vigencia |
-|---------|--------------|----------|
-| [`spec/`](./spec) | Los 19 documentos canónicos (doc1–doc20, doc9 deprecado) | **Vigente — fuente de verdad** |
-| [`launch/`](./launch) | Backlog de lanzamiento, runbook, risk register, guía launch-first | **Vigente — foco actual** |
-| [`gtm/`](./gtm) | Sistema comercial: ICP, posicionamiento, oferta piloto, funnel, scripts, plan 7-30-90 | **Vigente — foco actual** |
-| [`seo/`](./seo) | Plan SEO v2 (2026-12-11): estrategia, competencia, estructura del sitio, calendario de contenido y hoja de ruta. Reemplaza a `visibilidad-ia/` 00, 02, 03 y 04 | **Vigente** |
-| [`visibilidad-ia/`](./visibilidad-ia) | Plan de visibilidad del 2026-10-31. Siguen vigentes 05 (autoridad externa), 06 (medición), 07 (líneas rojas) y 10 (guía del plugin) | Parcial — ver `seo/` |
-| [`operations/`](./operations) | **Manual del dueño** + **checklist de infraestructura (qué pagar y dónde)**, lanzamiento, migraciones, soporte de navegadores | Vigente |
-| [`planning/`](./planning) | Deploy playbook, pricing, cambios de reglas de negocio, icebox de features | Vigente |
-| [`rival/`](./rival) | RIVAL, la cultura del jugador: visión, catálogo de ideas por mundo y etapa, Crack del Día (decisión del 2026-10-29) | Vigente — visión, sin construir más allá de v1 |
-| [`decisions/`](./decisions) | Decisiones de sistema y de seguridad transversales | Vigente |
-| [`storybook/`](./storybook) | Storybook: arquitectura y decisiones, guía para escribir stories, inventario de cobertura (300/300 archivos), reporte de QA con los bugs de a11y encontrados | Vigente |
-| [`business/`](./business) | Planes originales de negocio, sistema e historias de usuario (precursores de los doc) | Referencia histórica |
-| [`testing/`](./testing) | Prompts de testeo de vistas y el sistema de auditoría de tests ([`AUDITORIA_TESTS.md`](./testing/AUDITORIA_TESTS.md), con sus líneas base) | Proceso |
+## Producto
 
-Archivo suelto vigente: [`infraestructura.md`](./infraestructura.md) (plan de infra prod — lo cita `planning/deploy-playbook.md`).
+| Doc | De qué trata |
+|---|---|
+| [reservas-y-grilla](producto/reservas-y-grilla.md) | Reservas, canchas, precios por franja, Grilla y agenda |
+| [sena-y-pagos-online](producto/sena-y-pagos-online.md) | Seña opcional y pagos online por MercadoPago (Checkout Pro) |
+| [cancelaciones-y-bans](producto/cancelaciones-y-bans.md) | Cancelaciones, cancelación tardía, ausencias y bloqueos |
+| [abonados](producto/abonados.md) | Turnos fijos, acuerdos mensuales y packs |
+| [caja-y-cantina](producto/caja-y-cantina.md) | Cobros, Cuentas, Productos, cantina y día operativo de caja |
+| [jugadores-y-portal](producto/jugadores-y-portal.md) | Cuenta del jugador, portal público, ficha y buscador |
+| [rival](producto/rival.md) | RIVAL, el lado jugador de TurnoGol |
+| [bot-whatsapp](producto/bot-whatsapp.md) | Bot de WhatsApp del complejo y agente de TurnoGol |
+| [avisos](producto/avisos.md) | Avisos al complejo (mail y WhatsApp) y horario silencioso |
+| [alta-y-onboarding](producto/alta-y-onboarding.md) | Alta del complejo y wizard |
+| [plan-y-suscripcion](producto/plan-y-suscripcion.md) | Prueba de 30 días, estados del complejo, suscripción y precios de lista |
+| [staff-y-super-admin](producto/staff-y-super-admin.md) | Roles del staff y panel de super admin |
+| [metricas](producto/metricas.md) | Métricas y reportes del complejo |
+| [vendedores-y-referidos](producto/vendedores-y-referidos.md) | Vendedores y programa de referidos |
+| [torneos](producto/torneos.md) | Torneos (detrás del flag `tournaments`, apagado) |
+| [diseno-y-textos](producto/diseno-y-textos.md) | Reglas de UX, vocabulario y textos (el diseño visual está en [`DESIGN.md`](../DESIGN.md)) |
 
-## spec/ — Especificación canónica (fuente de verdad)
+## Técnico
 
-### Capa de Negocio
-- `doc1` — Problema y mercado objetivo (complejos de fútbol, Argentina)
-- `doc2` — Competitive teardown vs ATC Sports
-- `doc3` — 3 Personas: Marcelo (Owner/Admin), Rodrigo (Empleado), Tomás (Jugador)
-- `doc4` — Monetización: suscripción mensual por canchas, MercadoPago
+| Doc | De qué trata |
+|---|---|
+| [arquitectura](tecnico/arquitectura.md) | Capas, módulos, Server Actions y límites |
+| [multi-tenancy-y-rls](tecnico/multi-tenancy-y-rls.md) | Aislamiento entre complejos con RLS y contexto de tenant |
+| [base-de-datos](tecnico/base-de-datos.md) | Tablas, enums, convenciones y migraciones |
+| [jobs-y-workers](tecnico/jobs-y-workers.md) | pg-boss, colas y workers |
+| [integraciones](tecnico/integraciones.md) | MercadoPago, Kapso/WhatsApp, R2, Resend, mapas y otras |
+| [seguridad](tecnico/seguridad.md) | Auth, guards, CSRF, rate limit, secretos |
+| [observabilidad](tecnico/observabilidad.md) | Sentry, logs, uptime y presupuestos de latencia |
+| [testing-y-ci](tecnico/testing-y-ci.md) | Tests, CI y los checks obligatorios de `main` |
+| [deploy-y-operacion](tecnico/deploy-y-operacion.md) | Cómo sale a producción web, worker y migraciones |
+| [seo-tecnico](tecnico/seo-tecnico.md) | Sitemap, robots, schema y metadatos del sitio |
 
-### Capa Funcional
-- `doc5` — Requisitos no funcionales (monolito Y1, 99.5% SLA, p95 <500ms)
-- `doc6` — Entidades y state machines (19 tablas + system_admins)
-- `doc7` — 9 flujos end-to-end con efectos secundarios
-- `doc8` — ~42 user stories con Given/When/Then
-- `doc9` — **DEPRECADO** (lifecycle SaaS unificado en doc4 §2)
-- `doc10` — Onboarding: wizard 4 pasos, Aha Moment = primera reserva online
+## Legal y guías
 
-### Capa Técnica
-- `doc11` — 13 ADRs
-- `doc12` — Tenant isolation (RLS, SET LOCAL, JWT, RLS dual)
-- `doc13` — SQL completo (19 tablas + system_admins, ENUMs, índices, RLS)
-- `doc14` — Tech stack (**superado**: vale el `CLAUDE.md`)
-- `doc15` — API contracts
+- [legal/privacidad](legal/privacidad.md): Ley 25.326, ARCO, retención, subprocesadores.
+- [guias/runbook](guias/runbook.md): qué hacer cuando algo se rompe.
+- [guias/migraciones](guias/migraciones.md): cómo escribir y aplicar una migración.
+- [guias/manual-del-dueno](guias/manual-del-dueno.md): tareas del dueño, en criollo.
+- [`testing/`](testing) y [`storybook/`](storybook): guías y líneas base que usan scripts del repo (no son documentación de producto).
 
-### Capa de Calidad & Operaciones
-- `doc16` — Testing (~140 unit, ~50 integration, ~10 e2e)
-- `doc17` — Observabilidad (Sentry, logs, métricas)
-- `doc18` — Privacy/Compliance (Ley 25.326)
-- `doc19` — Runbook operativo
-- `doc20` — Design System (**superado**: la única autoridad de diseño es [`DESIGN.md`](../DESIGN.md), en la raíz)
+## Fuera de esta carpeta
 
-## Otras referencias clave fuera de `docs/`
-- `CLAUDE.md` — instrucciones del proyecto (raíz)
-- `CONTRIBUTING.md` — setup, flujo de PR, migraciones, deploy (raíz)
-- `DESIGN.md` — única autoridad de diseño: tokens, tipografía, superficies y componentes (raíz)
-- `PRODUCT.md` — para quién y para qué es el panel, con la evidencia de uso real (raíz)
+- [`CLAUDE.md`](../CLAUDE.md): invariantes y vetos que un modelo suele errar.
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md): setup, PRs, CI y migraciones.
+- [`DESIGN.md`](../DESIGN.md): única autoridad de diseño visual.
+- [`PRODUCT.md`](../PRODUCT.md): para quién es el panel y con qué evidencia.
+- `.claude/rules/`: advertencias por zona del código, se cargan solas al tocar esos archivos.

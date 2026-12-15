@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ENS-20: reactivate() (billing.service.ts) solo permitía pedir un preapproval
 // nuevo desde canceled/churned — dejaba afuera justo los 2 estados que más
-// necesitan un botón de "pagar ahora" según doc4 §2 (`suspended`: "Reintento
+// necesitan un botón de "pagar ahora" según docs/producto/plan-y-suscripcion.md (`suspended`: "Reintento
 // manual"; `blocked`: "Re-activación"). `past_due` queda deliberadamente
-// AFUERA: tiene reintento automático de MP en curso (doc4: "Reintento
+// AFUERA: tiene reintento automático de MP en curso (docs/producto/plan-y-suscripcion.md: "Reintento
 // automático") y crear un segundo preapproval mientras el primero sigue vivo
 // arriesga un doble cobro cuando ambos terminen aprobándose.
 

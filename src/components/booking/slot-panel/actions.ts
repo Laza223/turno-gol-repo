@@ -55,7 +55,7 @@ export type ChargeInput = {
 }
 
 /**
- * "Dar por perdido" (docs/decisions/2026-11-07-cobrar-varios-y-dar-por-perdido.md):
+ * "Dar por perdido" (docs/producto/caja-y-cantina.md):
  * las dos acciones van juntas — sin el "Deshacer" del aviso no se ofrece el botón.
  */
 export type WriteOffActions = {
@@ -147,8 +147,8 @@ export type SlotPanelActions = Partial<WriteOffActions> & {
     method: 'cash' | 'transfer' | 'other',
   ) => Promise<ActionResult>
   /**
-   * Consumos anotados al turno (migr. 116, docs/decisions/2026-11-17-consumos-
-   * anotados-al-turno.md): lo anotado y sin cobrar de un turno, para que el cobro lo
+   * Consumos anotados al turno (migr. 116, docs/producto/caja-y-cantina.md):
+   * lo anotado y sin cobrar de un turno, para que el cobro lo
    * traiga sumado. Las tres van juntas o ninguna: sin ellas el modal cobra solo la
    * cancha en el modal individual de Hoy y Grilla.
    */

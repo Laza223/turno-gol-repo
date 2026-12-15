@@ -9,7 +9,7 @@ export type TrialExpiredData = {
 
 /**
  * Terminó la prueba sin pago y `runExpireTrials` pasó el complejo a
- * `trial_expired` (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md). No se
+ * `trial_expired` (docs/producto/plan-y-suscripcion.md). No se
  * borra nada: la ficha sigue visible sin horarios, el panel queda en solo
  * lectura y los turnos ya confirmados se pueden operar.
  */

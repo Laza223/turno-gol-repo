@@ -5,7 +5,7 @@ import path from 'node:path'
 /**
  * Guard del criterio de salida #1 de Fase 4: "navegación de 6 espacios activa;
  * cero rutas huérfanas ni ítems del menú viejo colgando"
- * (`docs/planning/2026-08-01-decisiones-de-fase-v2.md` §3).
+ * (`docs/tecnico/testing-y-ci.md` §3).
  *
  * Un criterio que sólo se verifica a ojo deja de ser cierto en cuanto alguien
  * agrega una página. Este test lo vuelve mecánico, en las dos direcciones:

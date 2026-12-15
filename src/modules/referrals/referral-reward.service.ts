@@ -13,8 +13,8 @@ import { isReferrerInactive } from './referral-status'
 
 /**
  * Premio del programa de referidos (B3). Reglas: R1/R3/R4/R5 de
- * `docs/decisions/2026-09-26-referidos.md` y el método elegido en
- * `docs/decisions/2026-10-22-referidos-metodo-manual-premio.md`.
+ * `docs/producto/vendedores-y-referidos.md` y el método elegido en
+ * `docs/producto/vendedores-y-referidos.md`.
  *
  * El estado vive en la fila del REFERIDO (`tenants.referral_reward_status`,
  * CHECK de la migr. 094), el premio lo cobra el REFERIDOR:
@@ -182,7 +182,7 @@ type RewardApplication = 'extend_trial' | 'manual'
  *
  * Un referidor en el plan gratis (`free`) cae en `manual`: el mes queda
  * aprobado y se le devuelve el primer cobro cuando pase al plan (freemium,
- * decisión 8 de docs/decisions/2026-11-08-freemium-spec-y-estado-free.md).
+ * decisión 8 de docs/producto/plan-y-suscripcion.md).
  */
 export function decideRewardApplication(input: {
   referrerStatus: TenantStatus

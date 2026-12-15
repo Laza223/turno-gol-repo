@@ -1,6 +1,6 @@
 /**
  * Canario de plan de ejecución — protege la clase D3-H1.
- * (docs/audit/reports/fase-d3-queries-rol-real-report.md)
+ * (docs/tecnico/testing-y-ci.md)
  *
  * La clase: los índices de expresión ART
  * `(occurred_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date` (creados

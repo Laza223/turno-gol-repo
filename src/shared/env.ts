@@ -51,7 +51,7 @@ function makeSchema(isProd: boolean) {
     // Opcional en ambos modos: el guard es fail-closed (sin la var, nadie pasa
     // requireSystemAdmin) y su ausencia no debe romper el arranque de la app.
     SYSTEM_ADMIN_EMAILS: z.string().optional(),
-    // RIVAL Fase 1 (docs/decisions/2026-12-11-rival-fase1-sprint1.md): emails que pueden armar
+    // RIVAL Fase 1 (docs/producto/rival.md): emails que pueden armar
     // partidos del modelo nuevo (lista separada por comas). Opcional en ambos modos: sin la var o
     // vacía, todo lo nuevo de RIVAL queda apagado (es el interruptor de emergencia).
     RIVAL_V2_ALLOWLIST: z.string().optional(),
@@ -60,7 +60,7 @@ function makeSchema(isProd: boolean) {
     R2_SECRET_ACCESS_KEY: isProd ? z.string().min(1) : z.string().min(1).optional(),
     R2_BUCKET: isProd ? z.string().min(1) : z.string().min(1).optional(),
     R2_PUBLIC_BASE_URL: isProd ? z.url() : z.url().optional(),
-    // Bot de WhatsApp (docs/decisions/2026-10-20-bot-whatsapp.md). OPCIONALES
+    // Bot de WhatsApp (docs/producto/bot-whatsapp.md). OPCIONALES
     // incluso en producción, mismo criterio que MP_WEBHOOK_SECRET_CHECKOUT: la
     // feature nace apagada (flag `whatsapp_bot`) y exigirlas acá tiraría la
     // app al boot si el deploy le gana a la carga de las variables. Sin ellas,

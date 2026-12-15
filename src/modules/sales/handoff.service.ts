@@ -25,7 +25,7 @@ import { isSellerEmail } from '@/modules/sellers/seller.service'
 import { actorOwnsTenant, auditActor, type SalesActor } from './sales-actor'
 
 /**
- * Entrega de un borrador al dueño (docs/planning/2026-11-30-vendedores-diseno.md §6).
+ * Entrega de un borrador al dueño (docs/producto/vendedores-y-referidos.md).
  *
  * El super admin o el vendedor que armó el borrador emite un link de un solo uso con el mail del dueño. El dueño lo
  * abre en su celular, carga nombre, celular y contraseña, acepta los términos, y

@@ -21,7 +21,7 @@ import { SUPPORT_EMAIL } from '@/shared/constants'
 // el string del matcher, asi que comparar `formatArs(cents)` crudo por
 // `.textContent` es lo unico que compara lo mismo de los dos lados.
 
-// Valores reales del modelo vigente (docs/decisions/2026-09-17-precio-por-cancha.md):
+// Valores reales del modelo vigente (docs/producto/plan-y-suscripcion.md):
 // $47.000 la primera cancha + $30.000 cada extra, 10% off anual por default.
 const PRICING: PricingParams = {
   priceFirstCourtCents: 4_700_000,

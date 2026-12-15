@@ -1134,16 +1134,16 @@ export async function reactivate(
   const sub = await loadSub(tenantId, tx)
   if (!sub) throw new SubscriptionNotFoundError(tenantId)
 
-  // ENS-20: se suman `suspended` y `blocked` — doc4 §2 los clasifica como
+  // ENS-20: se suman `suspended` y `blocked` — docs/producto/plan-y-suscripcion.md los clasifica como
   // "Reintento manual" y "Re-activación" respectivamente, así que necesitan el
   // mismo botón de "pagar ahora" que ya tenían canceled/churned. `past_due`
   // queda deliberadamente afuera: todavía tiene un preapproval de MP vivo
-  // reintentando automáticamente (doc4: "Reintento automático", día 0/2/5);
+  // reintentando automáticamente (docs/producto/plan-y-suscripcion.md: "Reintento automático", día 0/2/5);
   // pedir uno nuevo acá arriesgaría un doble cobro si el viejo también termina
   // aprobándose. onPaymentApproved ya reactiva sea cual sea el origen
   // (transitionToActiveFromAny) una vez que ESE pago se acredita.
   // `trial_expired` es el estado del que no paga, así que es el origen más común
-  // de "activar el plan" (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+  // de "activar el plan" (docs/producto/plan-y-suscripcion.md).
   // `free` es el alias viejo hasta migrar las filas.
   const allowed: SubscriptionStatus[] = [
     'canceled',
@@ -1485,7 +1485,7 @@ export async function setBillingPayerEmail(
   return { previous: row.previous }
 }
 
-// ─── invoices (doc15 §5.8, GET /api/billing/invoices) ───────────────────────
+// ─── invoices (docs/tecnico/integraciones.md, GET /api/billing/invoices) ───────────────────────
 
 /**
  * MP manda `date_created` en ISO-8601 con offset. `null` = ausente/no

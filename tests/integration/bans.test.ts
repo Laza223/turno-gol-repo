@@ -180,7 +180,7 @@ describe('ban service — createOnlineBooking integration', () => {
 
 // R3-6: los tests de arriba cubren createOnlineBooking contra bans
 // PREEXISTENTES (insertados por SQL). El ciclo manual real
-// (banPlayerManually/liftPlayerBan, doc7 Flujo 5B) tenía cobertura unit con
+// (banPlayerManually/liftPlayerBan, docs/tecnico/testing-y-ci.md Flujo 5B) tenía cobertura unit con
 // un tx fake en memoria (tests/unit/ban-manual.test.ts) pero nada contra
 // Postgres real bajo RLS — acá se ejercita el service tal cual lo llaman las
 // Server Actions de /jugadores (withTenantContext real, trigger

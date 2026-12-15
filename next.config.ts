@@ -40,7 +40,7 @@ const CSP_REPORT_PATH = '/api/csp-report'
 // Host del bucket público de R2 (logos, portadas, fotos de canchas). Sale del
 // MISMO env que usa `publicUrl()` en runtime (`R2_PUBLIC_BASE_URL`) en vez de
 // una constante hardcodeada: el runbook de migración a turnogol.app cambia ese
-// dominio (docs/operations/dns-turnogol-app.md), y si `remotePatterns`/`img-src`
+// dominio (docs/producto/jugadores-y-portal.md), y si `remotePatterns`/`img-src`
 // quedan atrás no se rompe la imagen sino la PÁGINA — `next/image` tira
 // "Invalid src prop" y el throw en cliente se lleva puesto el perfil público
 // entero del complejo (🔴 QA 2026-08-13). `media.turnogol.app` queda siempre en

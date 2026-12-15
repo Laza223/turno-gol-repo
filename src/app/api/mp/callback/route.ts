@@ -48,7 +48,7 @@ type MpTokenResponse = {
  * al `mp_user_id`. Perder el apodo no justifica perder la conexión.
  *
  * Se guarda el nickname y NO el email: identifica igual de bien a la cuenta y
- * es un dato público de MercadoPago, no un dato personal (Ley 25.326, doc18).
+ * es un dato público de MercadoPago, no un dato personal (Ley 25.326, docs/legal/privacidad.md).
  */
 async function fetchMpNickname(accessToken: string): Promise<string | null> {
   try {

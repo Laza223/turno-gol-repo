@@ -253,7 +253,7 @@ export async function createTenantWithTrial(
     }),
   )
 
-  // Programa de referidos permanente (docs/decisions/2026-10-31-referidos-permanentes.md):
+  // Programa de referidos permanente (docs/producto/vendedores-y-referidos.md):
   // todo complejo nace con su código. Best-effort A PROPÓSITO y fuera de la
   // transacción: el alta ya está commiteada y no debe fallar por el código;
   // si esto falla queda el botón "Generar mi link" de /settings/invitar.

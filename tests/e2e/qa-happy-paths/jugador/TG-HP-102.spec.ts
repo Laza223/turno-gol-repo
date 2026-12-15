@@ -11,7 +11,7 @@ import { fetchMagicLinkFromInbucket } from '../../_helpers/inbucket'
  * Flujo REAL de magic link vía Inbucket (:54324) — ver fetchMagicLinkFromInbucket
  * (_helpers/inbucket.ts): primer uso AUTOMATIZADO de la REST API de Inbucket en este repo
  * (hasta ahora solo se había verificado a mano/MCP browser, ver
- * docs/planning/protocolo-lanzamiento/AUDIT_02_auth.md). Un verificador con
+ * docs/tecnico/testing-y-ci.md). Un verificador con
  * contexto fresco debería correr este spec primero y tratar la parte de
  * Inbucket como no probada hasta confirmarlo en runtime.
  *

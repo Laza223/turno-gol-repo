@@ -193,7 +193,7 @@ describe('buildSubscriptionChargeKey', () => {
 
 /**
  * 🔴 3 de la revisión de la tanda #319-#324
- * (`docs/audit/2026-09-16-revision-tanda-319-324.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * `plans.price_annual` guarda el EQUIVALENTE MENSUAL con 20% off (migr. 071),
  * no el total del año. Antes del fix de #319, un alta anual mandaba ese número

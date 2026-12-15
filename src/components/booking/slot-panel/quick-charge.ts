@@ -5,7 +5,7 @@ import type { ChargeInput } from './actions'
 import { counterPaidCents, halfOfPending, playerShare, teamDues } from './charge-copy'
 
 /**
- * La Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md): un solo bloque de cobro
+ * La Caja Rápida (docs/producto/caja-y-cantina.md): un solo bloque de cobro
  * que descuenta del saldo hasta llegar a $ 0, sin pestañas. Acá vive la regla, pura:
  * qué atajos se ofrecen, qué monto precarga cada uno y qué hace el botón con el monto
  * que quedó en el campo.

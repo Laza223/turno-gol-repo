@@ -75,7 +75,7 @@ function summaryState(booking: GridBooking, canteenCents: number, late: boolean)
 
 /**
  * Lo que falta cobrar del turno, una sola vez y en grande (Caja Rápida,
- * docs/decisions/2026-12-04-caja-rapida.md). "Falta cobrar" suma la cancha y lo
+ * docs/producto/caja-y-cantina.md). "Falta cobrar" suma la cancha y lo
  * anotado de cantina: es lo que el dueño tiene que cobrar, sin hacer cuentas.
  *
  * La línea de abajo ("Total · Cobrado") aparece solo si ya hubo plata (un pago, la

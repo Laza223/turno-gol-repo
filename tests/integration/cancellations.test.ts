@@ -925,7 +925,7 @@ describe('handleNoShow — softban por ausencias reiteradas', () => {
   })
 })
 
-// ─── Corrección inversa no_show → completed (RI #1, doc6 §3) ───────────────
+// ─── Corrección inversa no_show → completed (RI #1, docs/tecnico/base-de-datos.md) ───────────────
 describe('handleNoShowRevert — deshacer un "No vino" marcado por error', () => {
   async function insertPastConfirmed(opts: {
     tenantId: string
@@ -1918,7 +1918,7 @@ describe('cancelByPlayer — audit trail metadata', () => {
   })
 })
 
-// ─── doc7 Flujo 4: notificación al jugador en cancelaciones ────────────────
+// ─── docs/tecnico/testing-y-ci.md Flujo 4: notificación al jugador en cancelaciones ────────────────
 // Bug raíz confirmado: cancelByPlayer/cancelByAdmin nunca avisaban al jugador
 // por email de que su reserva fue cancelada.
 async function insertConfirmedBookingNoPlayer(opts: {
@@ -1986,7 +1986,7 @@ async function getNotificationsByTemplate(
   }))
 }
 
-describe('notificaciones al jugador en cancelaciones (doc7 Flujo 4)', () => {
+describe('notificaciones al jugador en cancelaciones (docs/tecnico/testing-y-ci.md Flujo 4)', () => {
   it('cancelByPlayer encola booking_canceled al jugador con canceledBy=player', async () => {
     const sql = getSql()
     const tenant = await createTestTenant(sql)

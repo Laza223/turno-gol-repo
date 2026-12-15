@@ -10,7 +10,7 @@ const LINK = cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }), 'w-fu
 
 /**
  * Lo que la ficha muestra en lugar de la reserva cuando el complejo está en `trial_expired`:
- * sin horarios ni grilla, con el contacto directo (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+ * sin horarios ni grilla, con el contacto directo (docs/producto/plan-y-suscripcion.md).
  * Los enlaces avisan el clic para que soporte pueda recuperar al complejo.
  */
 export default function ExpiredReserveNotice({

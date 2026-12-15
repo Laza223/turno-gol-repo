@@ -91,7 +91,7 @@ export async function createTenantAction(
   const existingTenant = await getStaffTenant(user.staffUserId, user.tenantId)
   if (existingTenant) return { success: true, next: stepPath(2), hardNavigate: true }
 
-  // doc10 §2: el wizard NO pide teléfono/email del complejo — ya los pidió
+  // docs/producto/alta-y-onboarding.md: el wizard NO pide teléfono/email del complejo — ya los pidió
   // `/register` para esta misma cuenta. Se derivan de ahí, no del form.
   const contact = await getStaffContact(user.staffUserId)
   if (!contact?.phone) {

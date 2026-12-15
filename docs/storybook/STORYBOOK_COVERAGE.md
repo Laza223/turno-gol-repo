@@ -11,8 +11,8 @@ node scripts/verify-story-coverage.mjs   # sale != 0 si la cobertura declarada n
 **Check 1 — el inventario cubre el disco** (`git ls-files "src/**/*.tsx"`, excluyendo los propios `.stories.tsx`):
 
 ```
-archivos .tsx reales:   300
-inventariados:          300
+archivos .tsx reales:   326
+inventariados:          326
 fantasma (en el json, no en git):  0
 faltantes (en git, no en el json): 0
 ```
@@ -42,48 +42,53 @@ contarla como tal es exactamente cómo se infla un número. Para una `page.tsx` 
 puede importar — el check es si existe una story en su directorio, que es donde vive la vista extraída.
 
 ```
-archivos .stories.tsx:  227   (864 stories)
-declarados con story:   247
-SIN story real:         0
+archivos .stories.tsx:  317
+SIN story real:         0 (lo verifica `pnpm qa:coverage`)
 ```
 
 ## Resumen
 
-| Clasificación                                | Archivos | Qué significa                                                                                                                                                                                                                                                                                                                                       |
-| -------------------------------------------- | -------: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Story directa**                            |      223 | Componente visual con contrato de props. Tiene story propia.                                                                                                                                                                                                                                                                                        |
-| **Requirió extracción presentacional**       |       21 | Mezclaba fetch/autorización con presentación. Se extrajo la vista tipada a un componente hermano; la page quedó como shell que inyecta la Server Action.                                                                                                                                                                                            |
-| **Story completada fuera del plan original** |        5 | Los huecos que destapó el segundo review: `/jugadores` (×2, hubo que extraerlas), `PushNotificationManager`, `MetricsDashboardLoader`, `SuccessRedirect`. (`MetricsDashboardLoader` se borró el 2026-09-26 con el rediseño de Métricas: la carga diferida de recharts dejó de existir.)                                                             |
-| **Cubierto por la story del padre**          |        6 | Sub-componente sin estados propios que solo existe dentro de su padre, que sí tiene story. Incluye dos casos que NO son sub-componentes y conviene aclarar: `SiteNav.tsx` es un re-export de 4 líneas de `PortalHeader` (que tiene story), y `toaster.tsx` lo monta `preview.tsx` en **todas** las stories — 13 archivos disparan toasts contra él. |
-| **Server wrapper — no aplica**               |       34 | Server Component que solo fetchea y compone (page/layout). No se fabrica una vista artificial para tener una story: la composición a nivel página la cubren los specs de Playwright. Se storyean las hojas.                                                                                                                                         |
-| **No visual**                                |       11 | Provider, hook, reporter o generador de imágenes (Satori/ImageResponse). No hay DOM que renderizar.                                                                                                                                                                                                                                                 |
-| **Total**                                    |  **300** |                                                                                                                                                                                                                                                                                                                                                     |
+Conteo según `storybook-coverage.json` (regenerado el 2026-12-12). El JSON es la fuente de verdad; estos números se mueven con cada componente.
+
+| Clasificación | Archivos | Qué significa |
+| --- | ---: | --- |
+| **Story directa** | 225 | Componente visual con contrato de props. Tiene story propia. |
+| **Requirió extracción presentacional** | 20 | Mezclaba fetch/autorización con presentación. Se extrajo la vista tipada a un componente hermano; la page quedó como shell que inyecta la Server Action. |
+| **Story completada fuera del plan original** | 18 | Huecos que destapó el segundo review (por ejemplo `/jugadores`, `SuccessRedirect`) y piezas agregadas después. |
+| **Cubierto por la story del padre** | 10 | Sub-componente sin estados propios que solo existe dentro de su padre, que sí tiene story. |
+| **Excluido (Torneos y loading)** | 8 | Pages de Torneos (detrás de un flag), un wrapper de tabs y un `loading.tsx` sin estados. |
+| **Server wrapper, no aplica** | 33 | Server Component que solo fetchea y compone (page/layout). No se fabrica una vista artificial; se storyean las hojas. |
+| **No visual** | 12 | Provider, hook, reporter o generador de imágenes (Satori/ImageResponse). No hay DOM que renderizar. |
+| **Total** | **326** | |
 
 ## Por dominio
 
-| Dominio          | Total | Con story | Excluidos |
-| ---------------- | ----: | --------: | --------: |
-| abonados         |     8 |         7 |         1 |
-| auth             |    14 |        12 |         2 |
-| booking-grid     |    13 |        12 |         1 |
-| canchas          |    10 |         9 |         1 |
-| dashboard        |     3 |         2 |         1 |
-| design-system    |    27 |        25 |         2 |
-| layout-nav       |    21 |        14 |         7 |
-| metricas         |     8 |         3 |         5 |
-| misc             |     9 |         4 |         5 |
-| onboarding       |    11 |         9 |         2 |
-| payments-caja    |     9 |         9 |         0 |
-| player-facing    |    74 |        65 |         9 |
-| players          |     2 |         2 |         0 |
-| public-marketing |    33 |        23 |        10 |
-| reservas         |    10 |        10 |         0 |
-| staff-settings   |    22 |        16 |         6 |
-| super-admin      |    27 |        24 |         3 |
+"Excluidos" suma server wrapper, no visual, excluido y cubierto por el padre.
 
-> `players` decía `2 | 2 | 0` **antes de que existiera una sola story de `/jugadores`**. Ahora
-> dice lo mismo y es verdad. La diferencia no se ve en la tabla: se ve en que
-> `verify-story-coverage.mjs` sale en 0.
+| Dominio | Total | Con story | Excluidos |
+| --- | ---: | ---: | ---: |
+| abonados | 8 | 7 | 1 |
+| auth | 15 | 13 | 2 |
+| booking-grid | 13 | 12 | 1 |
+| canchas | 10 | 9 | 1 |
+| dashboard | 4 | 3 | 1 |
+| design-system | 31 | 29 | 2 |
+| layout-nav | 21 | 14 | 7 |
+| metricas | 8 | 3 | 5 |
+| misc | 9 | 4 | 5 |
+| onboarding | 16 | 14 | 2 |
+| payments-caja | 10 | 10 | 0 |
+| player-facing | 64 | 55 | 9 |
+| players | 2 | 2 | 0 |
+| public | 4 | 3 | 1 |
+| public-marketing | 32 | 22 | 10 |
+| reservas | 10 | 10 | 0 |
+| settings | 1 | 1 | 0 |
+| staff-settings | 22 | 16 | 6 |
+| super-admin | 28 | 25 | 3 |
+| torneos | 18 | 11 | 7 |
+
+> Las tablas de exclusiones de más abajo son del 2026-12-07; la lista vigente es el campo `exclusionReason` del JSON.
 
 ---
 
@@ -91,7 +96,7 @@ SIN story real:         0
 
 Toda exclusión lleva un motivo concreto. "No aplica" no es un motivo.
 
-### Server wrapper — no aplica (34)
+### Server wrapper — no aplica
 
 | Archivo                                                      | Motivo                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +104,7 @@ Toda exclusión lleva un motivo concreto. "No aplica" no es un motivo.
 | `src/app/(admin)/canchas/page.tsx`                           | Server Component que solo hace requireOperatorStaff + listCourts y renderiza CourtList; sin markup propio más allá del <main> wrapper.                                                                                                                                                                                                                                                                                                                                     |
 | `src/app/(admin)/dashboard/page.tsx`                         | Server Component que fetchea (getDashboardData/getChecklistState) y compone componentes ya existentes fuera de esta área (PageHeader, OnboardingChecklist, MetricCard, UpcomingBookings); el único cálculo propio es un formateador de fecha (todayMediumArt) sin markup relevante propio.                                                                                                                                                                                 |
 | `src/app/(admin)/grilla/page.tsx`                            | Server Component: auth + query cruda de bookings vía Drizzle (select/leftJoin/where con sql``) y mapeo a GridBooking[]; delega toda la presentación a BookingGrid, que vive fuera de esta área (src/components/booking).                                                                                                                                                                                                                                                   |
-| `src/app/(admin)/layout.tsx`                                 | Server Component: resuelve impersonación (resolveImpersonatedStaffContext), auth, kill-switch y suscripción, y compone AdminLayoutShell + ImpersonationBanner + PushNotificationManager (todos fuera de esta área); sin markup propio.                                                                                                                                                                                                                                     |
+| `src/app/(admin)/layout.tsx`                                 | Server Component: resuelve impersonación (resolveImpersonatedStaffContext), auth, kill-switch y suscripción, y compone AdminLayoutShell + ImpersonationBanner (fuera de esta área; el push web se eliminó el 2026-12-01); sin markup propio.                                                                                                                                                                                                                                     |
 | `src/app/(admin)/metricas/page.tsx`                          | redirect('/analiticas') puro, sin renderizar nada.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `src/app/(admin)/settings/facturacion/page.tsx`              | Server Component: auth + getSubscriptionState (con fallback null en catch) y renderiza 2 secciones simples (resumen de suscripción + estado de conexión MercadoPago) en dl/markup corto; sin componentes inline con múltiples ramas de estado como caja/reportes.                                                                                                                                                                                                          |
 | `src/app/(admin)/settings/horarios/page.tsx`                 | Server Component: auth + composición de HorariosForm/AddClosedDateForm/RemoveClosedDateForm (ya storyables); el único bloque propio es un filter/sort/map corto de closedDates con formato de fecha inline, delgado comparado con caja/reportes.                                                                                                                                                                                                                           |
@@ -129,7 +134,7 @@ Toda exclusión lleva un motivo concreto. "No aplica" no es un motivo.
 | `src/components/site/Mdx.tsx`                                | Wrapper de MDXRemote (next-mdx-remote/rsc): es un Server Component que compila markdown en el servidor. No renderiza DOM propio ni tiene estados; en un bundle de browser MDXRemote/rsc ni siquiera resuelve.                                                                                                                                                                                                                                                              |
 | `src/components/site/PortalShell.tsx`                        | Es el cascarón de composición del layout del portal (compone PortalSessionProvider + PortalFrame + PortalHeader + SiteFooter) usado directamente por (public)/layout.tsx, (player)/layout.tsx y reserva/layout.tsx — no tiene props ni estados propios más allá de 'children', es pura composición a nivel layout ya cubierta por specs de Playwright en cada ruta que lo usa. Sus piezas (PortalHeader, PortalFrame, SiteFooter, PlayerBottomNav) ya tienen story propia. |
 
-### No visual (11)
+### No visual
 
 | Archivo                                         | Motivo                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -145,7 +150,7 @@ Toda exclusión lleva un motivo concreto. "No aplica" no es un motivo.
 | `src/components/site/PortalSessionProvider.tsx` | Es un React Context Provider puro (createContext/useContext) que hidrata la sesión vía fetch a /api/player/session — no renderiza ningún markup propio más allá de pasar children; se consume como decorator/wrapper en las stories de los componentes que sí usan usePortalSession (AccountMenu, PortalHeader, PortalFrame, FavoriteButton), no tiene story propia. |
 | `src/components/theme/ThemeProvider.tsx`        | Es un wrapper delgado sobre next-themes' ThemeProvider (pone/saca la clase .dark en <html>) — no renderiza markup propio visible, solo configura contexto. Se usa como decorator global de Storybook (ya cubierto por el theming del proyecto), no tiene estados propios que mostrar en una story.                                                                   |
 
-### Cubierto por la story del padre (10)
+### Cubierto por la story del padre
 
 | Archivo                                                                            | Motivo                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -168,28 +173,6 @@ El JSON tiene, por archivo: dominio, client/server, rol, providers que necesita,
 
 ## Cómo re-verificar la cobertura
 
-Guardá esto como `scripts/check-coverage.mjs` y corrélo con `node scripts/check-coverage.mjs`.
-**Volvé a correrlo cada vez que agregues, borres o extraigas un componente** — el inventario no se
+`pnpm qa:coverage` (`scripts/verify-story-coverage.mjs`) hace los dos checks de arriba y sale distinto de 0 si algo no cierra.
+**Volvé a correrlo cada vez que agregues, borres o extraigas un componente**: el inventario no se
 actualiza solo, y un doc que afirma una cobertura que ya no es cierta es peor que no tener doc.
-
-```js
-import { execSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-
-const inv = JSON.parse(readFileSync('docs/storybook/storybook-coverage.json', 'utf8')).components
-const real = new Set(
-  execSync('git ls-files "src/**/*.tsx"', { encoding: 'utf8' })
-    .trim()
-    .split('\n')
-    .filter((f) => !f.endsWith('.stories.tsx')),
-)
-const paths = inv.map((c) => c.path)
-
-const ghost = paths.filter((p) => !real.has(p))
-const missing = [...real].filter((p) => !paths.includes(p))
-
-console.log(`reales: ${real.size} · inventariados: ${paths.length}`)
-console.log(`fantasma (en el json, no en git): ${ghost.length}`, ghost)
-console.log(`faltantes (en git, no en el json): ${missing.length}`, missing)
-process.exit(ghost.length || missing.length ? 1 : 0)
-```

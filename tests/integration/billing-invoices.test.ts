@@ -1,6 +1,6 @@
 /**
- * Integration test: historial de pagos SaaS (doc15 §5.8, `GET
- * /api/billing/invoices`) — el gap cerrado en `docs/audit/DOC_DRIFT_2026-08-27.md`
+ * Integration test: historial de pagos SaaS (docs/tecnico/testing-y-ci.md, `GET
+ * /api/billing/invoices`) — el gap cerrado en `docs/tecnico/testing-y-ci.md`
  * ítem #16.
  *
  * No hay tabla local de facturas: `listInvoices` lee EN VIVO de MercadoPago vía
@@ -148,7 +148,7 @@ describe('GET /api/billing/invoices (route)', () => {
     expect(mockGateway.searchCalls).toEqual([tenantA.id, `saas-plus:${tenantA.id}`])
   })
 
-  it('rebota al manager (Encargado): la facturación es solo-admin (doc15 §5.8)', async () => {
+  it('rebota al manager (Encargado): la facturación es solo-admin (docs/tecnico/testing-y-ci.md)', async () => {
     const sql = getSql()
     const tenant = await createTestTenant(sql)
     const manager = await createTestStaffUser(sql)

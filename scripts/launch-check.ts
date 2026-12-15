@@ -195,7 +195,7 @@ async function workerBypassRlsCheck(): Promise<boolean> {
  * `rolbypassrls` attribute, which is FALSE for `postgres` — that check
  * alone doesn't catch this class: `postgres` bypasses RLS anyway because it
  * OWNS every table, and RLS only restricts non-owners on tables without
- * FORCE ROW LEVEL SECURITY (doc12). A DSN silently pointing at the owner
+ * FORCE ROW LEVEL SECURITY (docs/tecnico/multi-tenancy-y-rls.md). A DSN silently pointing at the owner
  * would pass `bypassRlsCheck` (rolbypassrls=false) while still bypassing
  * RLS in practice. This check asserts the actual login identity instead.
  */

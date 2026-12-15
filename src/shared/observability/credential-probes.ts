@@ -305,7 +305,7 @@ export async function probeMpMasterToken(): Promise<ProbeResult> {
  * chequeo, "la var está seteada" (`/api/status`, `!!process.env.SENTRY_DSN`)
  * es la única señal que existe, y no distingue un DSN real de basura. Medido
  * el 2026-08-26/27: 14 días sin un solo evento del runtime de servidor de
- * Vercel — ver docs/audit/2026-08-25-auditoria-infra.md §19.
+ * Vercel — ver docs/tecnico/observabilidad.md
  *
  * Manda un evento de PRUEBA directo al endpoint de ingesta de Sentry (mismo
  * formato de envelope que usa el SDK, verificado contra un receptor propio en
@@ -386,7 +386,7 @@ export async function probeSentry(): Promise<ProbeResult> {
  * propósito. Esta hace lo contrario: recorre el camino REAL que usan los ~84
  * `captureException` de la app, y reporta en qué eslabón se corta. Nace porque
  * en producción esos dos caminos NO coinciden — el crudo entrega y el del SDK
- * no (docs/audit/2026-08-25-auditoria-infra.md §19), y sin instrumento no había
+ * no (docs/tecnico/observabilidad.md), y sin instrumento no había
  * forma de saber dónde se pierde.
  *
  * Los tres eslabones, en orden:

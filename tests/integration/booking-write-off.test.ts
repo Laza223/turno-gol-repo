@@ -1,5 +1,5 @@
 /**
- * "Dar por perdido" (docs/decisions/2026-11-07-cobrar-varios-y-dar-por-perdido.md):
+ * "Dar por perdido" (docs/producto/caja-y-cantina.md):
  * el staff resigna lo que falta de un turno jugado. Tabla `booking_write_offs`,
  * saldo derivado (lo perdido se resta), nunca se acredita solo a las 24 h.
  *

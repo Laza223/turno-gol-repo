@@ -31,7 +31,7 @@ export type AdminTitleBack = {
 
 /**
  * La barra de arriba de cada pantalla del panel (encabezados, 2026-12-06,
- * `docs/decisions/2026-12-06-encabezados.md`): dice siempre dónde estás.
+ * `docs/producto/diseno-y-textos.md`): dice siempre dónde estás.
  *
  * - **Teléfono**: "‹" de 44 px para volver (si hay a dónde) en lugar del logo, y el nombre de la
  *   pantalla, que baja a un segundo renglón antes de cortarse. Con `subtitle`, un renglón gris

@@ -16,7 +16,7 @@ import { adminSql } from '../helpers/admin-db'
 import { asApp, cleanupAll, createTestSystemAdmin, ensureRoles } from '../helpers/tenant'
 
 /**
- * Modo venta (docs/decisions/2026-11-30-vendedores.md): el super admin carga un
+ * Modo venta (docs/producto/vendedores-y-referidos.md): el super admin carga un
  * complejo como borrador con los mismos servicios del alta por toques. Lo que se
  * afirma: nace en borrador y sin suscripción, la carga no lo saca de ese estado, y
  * descartarlo es una baja (estado `deleted`), no un DELETE.

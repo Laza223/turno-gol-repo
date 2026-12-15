@@ -26,7 +26,7 @@ export type SaTenantStatus =
   | 'trial_expired'
   | 'draft'
 
-/** Los 11 estados de `tenant_status`, en el orden del FSM (doc4 §2). */
+/** Los 11 estados de `tenant_status`, en el orden del FSM (docs/producto/plan-y-suscripcion.md). */
 export const SA_TENANT_STATUSES: readonly SaTenantStatus[] = [
   'trialing',
   'active',

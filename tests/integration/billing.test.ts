@@ -34,7 +34,7 @@ import type { Sql } from 'postgres'
 
 /**
  * Montos de referencia del precio LINEAL POR CANCHA
- * (`docs/decisions/2026-10-20-precio-uniforme-por-cancha.md`): $30.000 por cada
+ * (`docs/tecnico/testing-y-ci.md`): $30.000 por cada
  * cancha, anual 10% off.
  *
  * Escritos a mano, no derivados de `pricing.ts`: si el test recalculara con la
@@ -853,7 +853,7 @@ describe('reactivate', () => {
     expect(mockGateway.preapprovalCalls).toHaveLength(0)
   })
 
-  // ENS-20: blocked/suspended pasan a ser elegibles para reactivate() — doc4 §2
+  // ENS-20: blocked/suspended pasan a ser elegibles para reactivate() — docs/producto/plan-y-suscripcion.md
   // los clasifica como "Re-activación"/"Reintento manual" respectivamente, el
   // mismo botón de "pagar ahora" que ya tenían canceled/churned (ver
   // billing.service.ts). Reemplaza el test viejo "blocked → throws".

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { POLICIES } from '@/shared/rate-limit/policies'
 
-describe('rate-limit policies (doc15 §9)', () => {
-  it('matches doc15 §9 exactly', () => {
+describe('rate-limit policies (docs/tecnico/testing-y-ci.md)', () => {
+  it('matches docs/tecnico/testing-y-ci.md exactly', () => {
     expect(POLICIES.authMagicLink).toEqual({
       limit: 5,
       window: '60 s',

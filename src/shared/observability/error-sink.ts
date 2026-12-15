@@ -16,7 +16,7 @@ import { setErrorSink } from '@/shared/lib/logger'
  *
  * La entrada entera va como `extra` a propósito, y no en `tags` ni pegada al
  * mensaje: `extra` es la clave que los dos `beforeSend` pasan por
- * `scrubObject` (Ley 25.326, doc18), que es lo que mantiene afuera emails,
+ * `scrubObject` (Ley 25.326, docs/legal/privacidad.md), que es lo que mantiene afuera emails,
  * teléfonos y tokens de MercadoPago. El `message` va aparte y sin interpolar
  * nada, para que Sentry agrupe por tipo de fallo y no una issue por evento.
  *

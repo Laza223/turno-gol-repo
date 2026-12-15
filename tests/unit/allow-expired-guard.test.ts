@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
-// Fin del freemium (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md §4.7): qué puede
+// Fin del freemium (docs/producto/plan-y-suscripcion.md): qué puede
 // hacer un complejo en `trial_expired` lo decide quién pide `allowExpired`. Es opt-in a
 // propósito: una función nueva nace cerrada. Esta lista cerrada obliga a que abrir una más sea
 // una decisión visible en el diff. Solo se operan las reservas que YA existen (dar por jugado,

@@ -238,8 +238,8 @@ export type SplitCharge = {
 
 /**
  * Inserta N `cash_flows`, uno por línea de `charges` — el patrón de "cobro
- * con método mixto" (D2, criterio de salida #3 de Fase 1: docs/planning/
- * 2026-08-01-decisiones-de-fase-v2.md §3). Cada línea es idempotente por
+ * con método mixto" (D2, criterio de salida #3 de Fase 1: docs/tecnico/arquitectura.md).
+ * Cada línea es idempotente por
  * separado (`${clientIdempotencyKey}-${i}`), mismo criterio que ya usaba
  * chargeDebtAction (caja/deudas/actions.ts) a mano antes de esta extracción.
  *
@@ -381,7 +381,7 @@ export type ResolvedIdempotentCharges =
  * key vuelve con OTRO contenido.
  *
  * Por qué existe (🔴 1 de la revisión de la tanda #319-#324,
- * `docs/audit/2026-09-16-revision-tanda-319-324.md`): el chequeo anterior
+ * `docs/producto/torneos.md`): el chequeo anterior
  * miraba sólo si la key de la línea ya existía, nunca el monto. Un reintento
  * tras un error de red con un monto distinto daba `newCharging = 0`, se
  * salteaba entero el `FOR UPDATE` y la validación contra el pendiente, y el

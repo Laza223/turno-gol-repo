@@ -44,7 +44,7 @@ function parseMovementsPage(raw: string | undefined): number {
 
 /**
  * Cuentas: el libro de la noche (diseño elegido por el dueño entre variantes el
- * 2026-09-25, `docs/decisions/2026-09-25-caja-libro-de-la-noche.md`).
+ * 2026-09-25, `docs/producto/caja-y-cantina.md`).
  *
  * Arriba, cuánto entró y por dónde. Después, lo que falta cobrar en un renglón
  * por tipo (fiados y turnos no cobrados), que abre su lista en un modal. Y

@@ -8,7 +8,7 @@ description: Usar cuando hay que correr o arreglar tests de TurnoGol (Vitest uni
 ## Qué necesita cada suite
 
 - `pnpm test` (unit) no necesita DB. Un solo archivo: `pnpm exec vitest run tests/unit/<archivo>.test.ts`.
-- DB, queries, schema o RLS: `pnpm supabase:start` + `pnpm test:integration`. Aislamiento: `pnpm test:isolation` y `pnpm test:isolation:rol-real` (**bloqueantes**, doc16).
+- DB, queries, schema o RLS: `pnpm supabase:start` + `pnpm test:integration`. Aislamiento: `pnpm test:isolation` y `pnpm test:isolation:rol-real` (**bloqueantes**, docs/tecnico/testing-y-ci.md).
 - UI de punta a punta: `pnpm e2e:seed` + `pnpm test:e2e` (un spec: `pnpm exec playwright test tests/e2e/<spec>.spec.ts --project chromium`). Flakiness: `pnpm test:e2e:flake-detect`.
 - Verificación completa de un fix: `bash scripts/audit-verify.sh`.
 - Escribiste o tocaste tests: `pnpm test:health --check` (segundos; frena `.only`, `.skip` y tests sin `expect` nuevos).
@@ -56,7 +56,7 @@ Se quedan en `adminSql()`, con comentario: lecturas cross-tenant a propósito, t
 
 ## Más síntomas
 
-- Después de `pnpm supabase:reset`, `turnogol_app` y `turnogol_worker` quedan `NOLOGIN` (el error `28P01` parece contraseña mala; los tests siguen verdes porque entran como superusuario). Ver `docs/operations/setup-local-roles.md`.
+- Después de `pnpm supabase:reset`, `turnogol_app` y `turnogol_worker` quedan `NOLOGIN` (el error `28P01` parece contraseña mala; los tests siguen verdes porque entran como superusuario). Ver `docs/tecnico/base-de-datos.md`.
 - Después del reset, la API local da 502: `docker restart supabase_kong_TurnoGol`.
 - "running" pero nada escucha en `:543xx` (Windows): WinNAT reservó el rango. Ver `netsh interface ipv4 show excludedportrange protocol=tcp`; se destraba con `net stop winnat` en una consola de administrador.
 - `ResponsiveList` deja tabla y cards en el DOM: los textos salen duplicados.

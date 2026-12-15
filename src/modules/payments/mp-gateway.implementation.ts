@@ -86,7 +86,7 @@ const DEPOSIT_EXCLUDED_PAYMENT_TYPES = [{ id: 'ticket' }, { id: 'atm' }, { id: '
  * Explicit per-call timeout for getPaymentStatus (deposit-confirmation polling).
  * The SDK client already defaults to 8s, but pinning it on the call keeps the
  * bound from silently changing if the client default is ever edited — a slow MP
- * must never stall the conversion path (doc5 NFR: p95 < 500ms).
+ * must never stall the conversion path (docs/tecnico/observabilidad.md NFR: p95 < 500ms).
  *
  * Desde el SDK 3 el tope corta hasta que llegan los headers: el `clearTimeout`
  * corre apenas resuelve el `fetch`, y el body se lee sin tope. Un MP que manda

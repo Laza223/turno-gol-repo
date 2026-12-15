@@ -8,12 +8,12 @@ import { closeSql, getWorkerSql } from '@/shared/db/client'
  * D6 — smoke de concurrencia local sobre el seed de D3.
  *
  * Qué es y qué NO es (mismo disclaimer que dejó B11,
- * docs/audit/reports/2026-08-12-b11-carga-hot-paths.md:21-28): esto mide
+ * docs/README.md:21-28): esto mide
  * contención bajo concurrencia — pool de conexiones, N+1 que un solo EXPLAIN
  * no ve, procesamiento duplicado de webhooks — CONTRA ESCRITORIO + Postgres
  * local. No es el p95 de producción (Vercel serverless + pooler de Supabase
  * + otra red). Para el p95 real: Sentry, ahora que los 6 presupuestos de
- * doc5 §2 están cargados como alertas (`src/shared/observability/latency-budgets.ts`).
+ * docs/tecnico/observabilidad.md están cargados como alertas (`src/shared/observability/latency-budgets.ts`).
  *
  * Requiere:
  *   - `pnpm dev` corriendo en BASE_URL (default http://localhost:3000), con
@@ -46,7 +46,7 @@ function assertLocalBase(url: string): void {
   }
 }
 
-// Presupuestos de doc5 §2, citados a mano (no se importa latency-budgets.ts
+// Presupuestos de docs/tecnico/observabilidad.md, citados a mano (no se importa latency-budgets.ts
 // desde un script — mismo motivo que separa scripts/ de src/: evita que un
 // export interno de la app se vuelva contrato público de un CLI).
 const BUDGETS = {
@@ -96,7 +96,9 @@ function printEndpointResult(r: EndpointResult): void {
   console.log(
     `  p50=${r.p50}ms  p95≈${r.p95}ms (p97.5, autocannon no da p95 exacto)  p99=${r.p99}ms`,
   )
-  console.log(`  budget doc5: p95<${budget.p95}ms p99<${budget.p99}ms → ${verdict}`)
+  console.log(
+    `  budget docs/tecnico/observabilidad.md: p95<${budget.p95}ms p99<${budget.p99}ms → ${verdict}`,
+  )
   console.log(`  errors=${r.errors} non2xx=${r.non2xx}`)
 }
 

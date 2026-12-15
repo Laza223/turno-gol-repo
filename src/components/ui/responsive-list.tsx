@@ -13,7 +13,7 @@ type Props = {
    * Sin card: ni borde exterior, ni fondo propio, ni sombra. Para las listas
    * que apoyan directo sobre el fondo de la página y se separan del resto por
    * su encabezado, no por una caja alrededor
-   * (`docs/planning/2026-09-17-plan-diseno-sacar-lo-generico.md` §2: "superficies
+   * (`docs/producto/diseno-y-textos.md` §2: "superficies
    * sin sombra, separadas por borde de 1 px o por espacio").
    */
   flat?: boolean

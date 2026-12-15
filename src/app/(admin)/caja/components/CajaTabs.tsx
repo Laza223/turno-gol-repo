@@ -6,7 +6,7 @@ import { AdminHeaderSlot } from '@/components/layout/admin-header-slot'
 
 const CAJA_TABS = [
   // Dos destinos por audiencia y frecuencia, no cuatro por tabla de la base.
-  // Vender se fue a Hoy (docs/decisions/2026-09-24-navegacion-panel.md).
+  // Vender se fue a Hoy (docs/producto/reservas-y-grilla.md).
   // "Cuentas" es el libro del dueño. Deudas y Devolvés viven ahí
   // juntas como DOS listas con DOS totales: son las dos direcciones de la plata
   // pendiente y no se netean nunca (el total de Deudas tiene fuente única en

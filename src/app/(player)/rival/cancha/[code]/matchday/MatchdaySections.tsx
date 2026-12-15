@@ -2,13 +2,14 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import {
   matchdayBadge,
+  matchdayDayTime,
   matchdayState,
-  matchdayTitle,
-  matchdayWhen,
+  matchdayWhere,
   quotaLabel,
 } from '@/modules/rival/matchday-display'
 import type { PitchView } from '@/modules/rival/matchday-pitch'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
+import { RivalLogo } from '../../../stadium/RivalLogo'
 
 /** Cabezal de La cancha: marca, "Pasar link", estado, título y cuándo. */
 export function MatchdayHead({
@@ -37,9 +38,7 @@ export function MatchdayHead({
   return (
     <>
       <header className="rs-top">
-        <span className="rs-brand">
-          RIVAL<small>powered by TurnoGol</small>
-        </span>
+        <RivalLogo />
         {canShare ? (
           <button type="button" className="rs-ghost" onClick={onShare}>
             Pasar link <span aria-hidden="true">↗</span>
@@ -61,8 +60,8 @@ export function MatchdayHead({
           </span>
         )}
       </div>
-      <h1 className="rs-h1">{matchdayTitle(match)}</h1>
-      <p className="rs-when">{matchdayWhen(match)}</p>
+      <h1 className="rs-h1">{matchdayDayTime(match.startsAt)}</h1>
+      <p className="rs-when">{matchdayWhere(match)}</p>
     </>
   )
 }
@@ -192,20 +191,28 @@ export function QuotaBar({
   onView: (view: PitchView) => void
 }) {
   return (
-    <div className="rs-count">
-      <b className={cn(highlight && 'rs-full')}>
-        {highlight ? <span aria-hidden="true">● </span> : null}
-        {quotaLabel(match)}
-      </b>
-      <div className="rs-seg" role="group" aria-label="Cómo ver el plantel">
-        <button type="button" aria-pressed={view === 'pitch'} onClick={() => onView('pitch')}>
-          La cancha
-        </button>
-        <button type="button" aria-pressed={view === 'list'} onClick={() => onView('list')}>
-          Lista
-        </button>
+    <>
+      <div className="rs-count">
+        <b className={cn(highlight && 'rs-full')}>
+          {highlight ? <span aria-hidden="true">● </span> : null}
+          {quotaLabel(match)}
+        </b>
+        <div className="rs-seg" role="group" aria-label="Cómo ver el plantel">
+          <button type="button" aria-pressed={view === 'pitch'} onClick={() => onView('pitch')}>
+            La cancha
+          </button>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => onView('list')}>
+            Lista
+          </button>
+        </div>
       </div>
-    </div>
+      {/* Medidor de lugares con los cortes del ícono; el número ya lo dice el texto de arriba. */}
+      <div className="rs-meter" aria-hidden="true">
+        {Array.from({ length: match.maxStarters }, (_, i) => (
+          <i key={i} data-on={i < match.startersCount} />
+        ))}
+      </div>
+    </>
   )
 }
 

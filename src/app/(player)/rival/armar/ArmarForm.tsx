@@ -16,6 +16,7 @@ import type {
   FindGridBookingAction,
 } from '../matchday-actions'
 import { NicknameSheet } from '../stadium/NicknameSheet'
+import { RivalLogo } from '../stadium/RivalLogo'
 import { ArmarGridLink, useArmarGridLink } from './ArmarGridLink'
 import { BookingPill, KindPicker, ManualSlotFields, QuickSettings } from './ArmarSections'
 
@@ -190,6 +191,7 @@ export function ArmarForm({
           </Link>
           <h1 className="rs-brand">Armar partido</h1>
         </div>
+        <RivalLogo />
       </header>
 
       <form onSubmit={submit} noValidate aria-describedby={error ? `${ids}-error` : undefined}>

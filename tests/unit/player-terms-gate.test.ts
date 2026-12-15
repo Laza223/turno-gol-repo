@@ -26,7 +26,7 @@ vi.mock('next/navigation', () => {
     RedirectType: { replace: 'replace', push: 'push' },
   }
 })
-vi.mock('next/font/google', () => ({ Barlow_Condensed: () => ({ variable: 'font' }) }))
+vi.mock('next/font/google', () => ({ Archivo: () => ({ variable: 'font' }) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/modules/auth/auth.middleware', () => ({
   extractAuthUser: vi.fn(async () => ({

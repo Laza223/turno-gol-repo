@@ -7,7 +7,7 @@ import {
   matchdayDayTime,
   matchdayState,
   matchdayTitle,
-  matchdayWhen,
+  matchdayWhere,
   quotaLabel,
 } from '@/modules/rival/matchday-display'
 
@@ -17,7 +17,9 @@ const LATE = new Date('2026-12-16T00:30:00Z')
 describe('matchday-display', () => {
   it('día y hora en ART, nunca en UTC', () => {
     expect(matchdayDayTime(LATE)).toBe('Martes 15 dic · 21:30')
-    expect(matchdayWhen({ startsAt: LATE, format: 5 })).toBe('Martes 15 dic · 21:30 · Fútbol 5')
+    expect(matchdayWhere({ tenantName: 'Norte', courtName: 'Cancha 2', format: 5 })).toBe(
+      'Norte · Cancha 2 · Fútbol 5',
+    )
   })
 
   it('título con la cancha solo si la hay', () => {

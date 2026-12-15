@@ -15,9 +15,11 @@ export function matchdayDayTime(startsAt: Date): string {
   return `${weekday} ${Number(day)} ${MONTHS[Number(month) - 1]} · ${artTimeOf(startsAt)}`
 }
 
-/** "Martes 15 dic · 21:00 · Fútbol 5". */
-export function matchdayWhen(m: Pick<MatchdayPublic, 'startsAt' | 'format'>): string {
-  return `${matchdayDayTime(m.startsAt)} · Fútbol ${m.format}`
+/** "Complejo Norte · Cancha 2 · Fútbol 5": el dónde, debajo del día y la hora grandes. */
+export function matchdayWhere(
+  m: Pick<MatchdayPublic, 'tenantName' | 'courtName' | 'format'>,
+): string {
+  return `${matchdayTitle(m)} · Fútbol ${m.format}`
 }
 
 /** Día ISO (1 = lunes … 7 = domingo) de un día calendario. */

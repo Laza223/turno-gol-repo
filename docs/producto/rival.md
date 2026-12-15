@@ -36,7 +36,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 | Qué es | Partido del grupo + partidos abiertos ("Faltan N", "Se busca arquero", "Busca rival") | Partido suelto o Fijo, con "La cancha" como pantalla del partido, invitados y vínculo con el turno del encargado |
 | Quién lo ve | Todos los jugadores, mientras el flag `rival` esté prendido | Solo quien arma: los emails de `RIVAL_V2_ALLOWLIST`, más los miembros activos de un Fijo (para las fechas de su Fijo). Sumarse a un partido nuevo puede cualquiera con cuenta y el link |
 | Cómo se prende | Flag global `rival` | Flag `rival` **y** al menos un email en `RIVAL_V2_ALLOWLIST` |
-| Look | Vidrio del portal | "Dark Stadium": siempre oscuro, solo en La cancha, Armar partido y sus hojas |
+| Look | Vidrio del portal | "Marino eléctrico": siempre oscuro, con el logo de RIVAL, solo en La cancha, Armar partido, sus hojas y la tarjeta 9:16 |
 
 - **Flag `rival`**: fila de `feature_flags` con `tenant_id` NULL, sin override por complejo (RIVAL es cross-tenant). La migración la siembra en `false` (src/modules/rival/rival.flags.ts). Que esté prendido en producción no se puede comprobar desde el repo; la decisión del dueño de prenderlo es del 2026-10-29. Apagado, `/rival` y las rutas de RIVAL dan 404, la ficha del complejo no muestra "Partidos abiertos" y el link de la barra inferior no aparece.
 - **`RIVAL_V2_ALLOWLIST`** (variable de entorno, emails separados; src/shared/env.ts): se lee en cada llamada, pero cambiarla pide redeploy. **Lista vacía = todo lo nuevo apagado** (es el interruptor de emergencia): `/rival/armar` da 404, los links de 12 símbolos dicen "no disponible" y las acciones se rechazan. Quién está en la lista hoy depende del entorno, no del repo.
@@ -112,7 +112,8 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - **2026-10-29, cultura de TurnoGol**: RIVAL es el lado jugador, no solo "buscar rival". Se levantaron, cada uno con su condición, los vetos de tablas, media, figura, perfil público y push (solo partido oficial verificado, opt-in, lo negativo nunca público). Levantar un veto no es construir ya: cada ola entra con su puerta de densidad, su spec y el OK del dueño. Cada ola nueva necesita antes asesoría legal (consentimiento por finalidad, retención, imagen de terceros, concursos).
 - **2026-10-30**: los goles los carga cada capitán y deben sumar el resultado confirmado (única excepción a "nada auto-reportado"); la comunidad de WhatsApp del complejo la maneja el complejo; el Crack del Día sale de RIVAL (ver No decidido); Torneos no entra en RIVAL.
 - **2026-11-03**: se descarta la landing de RIVAL (no se entendía y vendía lo que viene). `/rival` es la lista de partidos abiertos y la app no muestra nada "Próximamente"; la visión vive en el repo privado `turnogol-negocio` (vision-y-estrategia) hasta construir cada ola.
-- **2026-12-11, Fase 1**: RIVAL dentro de turnogol.app con la misma sesión, solo +18, sin subdominio ni app nativa por ahora; look Dark Stadium. Ante contradicción con los blueprints (rutas, tablas y enums "de trabajo") manda la decisión del Sprint 1. Escala de división, Armar equipos, Post-partido, Mi Club y Tu Carta están diseñados (ver No decidido). Una app nativa entra solo con decisión escrita del dueño.
+- **2026-12-11, Fase 1**: RIVAL dentro de turnogol.app con la misma sesión, solo +18, sin subdominio ni app nativa por ahora; look Dark Stadium (reemplazado el 2026-12-15). Ante contradicción con los blueprints (rutas, tablas y enums "de trabajo") manda la decisión del Sprint 1. Escala de división, Armar equipos, Post-partido, Mi Club y Tu Carta están diseñados (ver No decidido). Una app nativa entra solo con decisión escrita del dueño.
+- **2026-12-15, estilo y Sprint 3**: el dueño frenó Dark Stadium porque no usaba el logo y eligió "Marino eléctrico" (fondo marino del logo, verde neón, Archivo 900 itálica) entre tres direcciones; lo ya hecho pasa a ese estilo antes de que él pruebe.
 - **2026-12-13 y 2026-12-14, ajustes del dueño al Sprint 2**: descartar cambios del editor pregunta antes; cerrar el cuestionario equivale a "Saltar"; equipos desparejos se avisan solo a quien gestiona; guardar el resultado pide lo mismo que "Voy"; el marcador va solo con sesión, como dicen las reglas publicadas.
 - **2026-12-12, revisión legal**: invitados como "Invitado" en la tarjeta, sin fotos, la baja de cuenta quita goles y Figura. Mientras no se cambie el texto publicado, manda el texto.
 - **Siguen vetados** (decisión escrita del dueño para cambiar): texto libre sobre personas (Ley 25.326), notas o estrellas de una persona a otra, escrache y ausencias visibles, derrotas individuales visibles, karma canjeable, plata entre jugadores, apuestas y billeteras, precio en tarjetas o mensajes de WhatsApp, feed de publicaciones, chat, geolocalización, menores de 18, torneos/copas, mensajes masivos desde el sistema. Las tablas viejas de partidos abiertos no se resucitan.
@@ -124,6 +125,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 
 ## Lo que ya no es así
 
+- El look "Dark Stadium" (fondo casi negro, Barlow Condensed) lo reemplazó "Marino eléctrico" el 2026-12-15: no usaba el logo de RIVAL.
 - La zona como lista cerrada de 13 valores (con `RIVAL_ZONES` y CHECK `players_zone_check`) ya no existe desde 2026-11-16 (migración 115); la reemplazó la localidad libre.
 - Publicar en el tablón desde la vista con "Mi equipo busca rival / Partido completo" (2026-10-28) lo reemplazó "¿Qué necesitás?" el 2026-11-03.
 - La landing de RIVAL (escenas de scroll, "Ya disponible / Próximamente") se descartó el 2026-11-03. Las reglas redactadas para ella quedaron reemplazadas por `/rival/reglas`.
@@ -143,6 +145,8 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 ## No decidido
 
 ### Decidido pero no construido (Fase 1, Sprints 3 y 4)
+El Sprint 3 se diseñó y aprobó el 2026-12-15; el plan técnico y las maquetas están en [`.impeccable/mocks/2026-12-15-rival-sprint3/`](../../.impeccable/mocks/2026-12-15-rival-sprint3/PLAN.md). Son 6 entregas y solo está hecha la primera (el estilo). Ese plan cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); las 4 pestañas las ve solo quien está en la lista; y un admin puede ponerle nombre propio al Fijo.
+
 Del orden de sprints (decisión 2026-12-11), el código tiene hechos los Sprints 1 y 2. Faltan:
 - **Resultado oficial verificado**: solo club oficial, con doble confirmación, inmutable; tope de 2 rondas de disputa y pasa al staff; nunca se aprueba solo por tiempo.
 - **Mis Fijos y Tabla del grupo** (PTS 3/1/0, PJ, VIC y racha, sin derrotas ni faltas, solo con cancha verificada) y el shell de 4 pestañas (Hoy, Canchas, Equipos, Perfil). Hoy solo existe `rival_fijos_mine()`. Que solo el admin del Fijo renombre, regenere el link y haga admin a otros tampoco existe.

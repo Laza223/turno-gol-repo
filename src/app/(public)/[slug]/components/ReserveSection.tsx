@@ -1,7 +1,9 @@
 'use client'
+import { ClockIcon } from '@phosphor-icons/react'
+import { ProfileContext } from './ProfileLayout'
 
 import './ficha.css'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useImperativeHandle, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { formatLabel } from '@/components/public/courtFacets'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -378,6 +380,11 @@ export default function ReserveSection({
     trackViewed(tenant.slug, withDate).catch(() => {})
   }, [resolved, tenant.slug, withDate, trackViewed])
 
+  const profile = useContext(ProfileContext)
+  useImperativeHandle(profile?.controls ?? null, () => ({
+    pick: pickFormato,
+    time: selected?.time,
+  }))
   if (!picked) return <ReserveSkeleton />
 
   const long = dayLong(picked.date)
@@ -404,6 +411,7 @@ export default function ReserveSection({
         ? 'ready'
         : 'loading'
 
+  const showFormats = !!profile && formats.length > 1 && !picked.formato
   const barHora = selected?.time ?? picked.hora ?? ''
   const when = `${picked.date === today ? `Hoy, ${long}` : dayName} · ${barHora} a ${endOf(barHora)}`
 
@@ -423,6 +431,15 @@ export default function ReserveSection({
           <p className="mt-1.5 text-[15px] leading-[1.4] text-pretty text-portal-soft">{help}</p>
         </div>
 
+        {profile && (
+          <p className="profile-date">
+            {dayName} de{' '}
+            {new Date(picked.date + 'T12:00:00Z').toLocaleString('es-AR', {
+              month: 'long',
+              timeZone: 'UTC',
+            })}
+          </p>
+        )}
         <DayList
           today={today}
           advanceDays={advanceDays}
@@ -433,7 +450,12 @@ export default function ReserveSection({
         />
 
         {formats.length > 1 && (
-          <FormatChips formats={formats} value={picked.formato} onChange={pickFormato} />
+          <FormatChips
+            allLabel={profile ? 'Todas' : 'Todos'}
+            formats={formats}
+            value={picked.formato}
+            onChange={pickFormato}
+          />
         )}
 
         {empty && (
@@ -451,14 +473,27 @@ export default function ReserveSection({
         {/* Con el día lleno y otro día al que ir, nueve "Completo" no dicen nada más que el aviso. */}
         {rows.length > 0 && !(empty === 'full' && nextDay?.status === 'found') && (
           <>
+            {profile && (
+              <div className="profile-hours">
+                Elegí la hora{' '}
+                <small>
+                  <ClockIcon aria-hidden />
+                  {SLOT_DURATION_MINUTES} min
+                </small>
+              </div>
+            )}
             <HourGrid
+              showFormats={showFormats}
               rows={rows}
               value={selected?.time ?? null}
               onChange={pickHour}
               entrada={picked.date}
             />
             <p className="text-sm leading-5 text-portal-soft">
-              Debajo de cada hora, cuántas canchas quedan libres.
+              {showFormats
+                ? formats.map((f) => 'F' + f).join(' · ') +
+                  ' indican qué formatos hay libres a esa hora.'
+                : 'Debajo de cada hora, cuántas canchas quedan libres.'}
             </p>
           </>
         )}

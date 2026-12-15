@@ -40,6 +40,8 @@
   ],
   "exclude": [
     "node_modules",
+    // App nativa: proyecto aparte, con su propio tsconfig y su propia versión de React.
+    "mobile",
     "ui-ux-pro-max-skill",
     ".worktrees",
     // Copia del repo que arma `pnpm test:mutation`; si una corrida se corta queda en disco.

@@ -437,6 +437,15 @@ Los rótulos sobre un tinte de estado usan la escala 800 en claro y 300 en oscur
 - **Dónde se usa:** ítem y página de Ajustes del asistente, y su botón de prender (variante `plus` de `Button`). Nada del resto del panel ni del portal; el asistente de alta del onboarding no es Plus.
 - **Distinto del violeta del super-admin**, que se eliminó (ver [`src-app-super-admin-super-admin.md`](.impeccable/surfaces/src-app-super-admin-super-admin.md)): aquel identificaba un panel, este identifica un producto pago.
 
+### Temporada: Navidad 2026 (vence el 6/1)
+
+Decisión del dueño del 2026-12-14 ([`docs/producto/diseno-y-textos.md`](docs/producto/diseno-y-textos.md)). Del 8/12 al 6/1 inclusive (ART), solo esta vez: gorro de Papá Noel con volumen en el logo (`Logo` y `LogoMark`, panel incluido; el pompón se hamaca al cargar y al pasar el mouse), guirnalda de luces con una pelota-adorno colgando al medio en el hero de la home y de `/para-complejos` (las luces se prenden del centro hacia afuera como los reflectores, después cada halo titila a su ritmo; la pelota se hamaca al prenderse y al tocarla), barra de carga a rayas rojo y blanco que avanza, una línea en la reserva confirmada y un saludo en Hoy el 24, 25 y 31/12 y el 1/1.
+
+- **Quién la prende:** el script de arranque de `app/layout.tsx` (`src/shared/season/navidad.ts`) pone `data-season="navidad"` en `<html>` según la fecha del navegador. La decoración se renderiza siempre con la clase `season-only` y solo se ve con ese atributo. `?temporada=on|off` lo fuerza en un navegador; Playwright lo ve apagado.
+- **Movimiento:** todo dentro de `prefers-reduced-motion: no-preference`; con "reducir movimiento" las luces quedan prendidas y quietas. La guirnalda se pausa fuera de pantalla (`data-paused`).
+- **Los colores de la ilustración (clases `sd-*` en `globals.css`, degradés en `SeasonDefs`) son decoración temporal**, no estado: no rompen The Reserved Hues Rule y no se reusan fuera de `src/components/season/`. Ningún token cambia.
+- Sin nieve, sin papelitos, sin tocar el ícono de la app ni la imagen para redes (se cachean semanas y quedarían en enero).
+
 ### Named Rules
 
 **The One Voice Rule.** Por vista, un solo elemento grita en verde sólido: el CTA primario o el dato clave. Los acentos susurran (texto o borde esmeralda) y todo lo demás calla en slate. En la grilla se invierte a propósito: el verde marca lo cobrado, no la acción.

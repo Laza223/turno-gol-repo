@@ -69,6 +69,8 @@ describe('needsSessionRefresh', () => {
     '/select-tenant',
     '/super-admin',
     '/super-admin/tenants/abc',
+    '/vendedor',
+    '/vendedor/abc/canchas',
     '/mis-reservas',
     '/rival',
     '/rival/nuevo',
@@ -86,6 +88,12 @@ describe('needsSessionRefresh', () => {
   it('no matchea por prefijo de string suelto: /dashboardero no es /dashboard', () => {
     expect(needsSessionRefresh('/dashboardero')).toBe(false)
     expect(needsSessionRefresh('/loginz')).toBe(false)
+  })
+
+  it('/vendedor entra al matcher (y sus subrutas): su panel lee la sesión', () => {
+    expect(config.matcher).toContain('/vendedor')
+    expect(config.matcher).toContain('/vendedor/:path*')
+    expect(needsSessionRefresh('/vendedores')).toBe(false)
   })
 
   it('/rival entra al matcher (y sus subrutas): sin eso el refresco nunca corre', () => {

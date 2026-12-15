@@ -204,7 +204,7 @@ export function FreeTurnsShareCard({
               type="button"
               onClick={openDialog}
               aria-haspopup="dialog"
-              aria-label="Ver la imagen en grande"
+              aria-label="Ver la imagen y elegir diseño"
               className="block aspect-[9/16] w-[4.5rem] -rotate-3 overflow-hidden rounded-lg border border-border bg-muted shadow-md transition-[rotate,box-shadow] duration-200 hover:rotate-0 hover:shadow-lg focus-visible:rotate-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:w-14"
             >
               {image ? (
@@ -314,7 +314,7 @@ function FreeTurnsActions({
         {image.canShare ? 'Compartir imagen' : 'Descargar imagen'}
       </Button>
       <Button variant="outline" onClick={onOpenDialog} aria-haspopup="dialog">
-        Elegir día y horarios
+        Elegir diseño y horarios
       </Button>
     </>
   )

@@ -3,13 +3,21 @@
  * (`StoryShareDialog`) y la tarjeta de Hoy (`FreeTurnsShareCard`).
  */
 
+import { DEFAULT_STORY_DESIGN, type StoryDesign } from '@/lib/story-image/designs'
+
 export const SHARE_SHEET_FAILED_MESSAGE =
   'No se pudo abrir el menú de compartir. Descargá la imagen y subila desde tu galería.'
 
 /** Ruta de la placa de un día. `hours` ('20:00,21:00') elige qué horarios dibuja. */
-export function storyImagePath(slug: string, date: string, hours = ''): string {
+export function storyImagePath(
+  slug: string,
+  date: string,
+  hours = '',
+  design: StoryDesign = DEFAULT_STORY_DESIGN,
+): string {
   const hoursQuery = hours ? `&hours=${encodeURIComponent(hours)}` : ''
-  return `/api/public/story?slug=${encodeURIComponent(slug)}&date=${date}${hoursQuery}`
+  const designQuery = design === DEFAULT_STORY_DESIGN ? '' : '&design=' + design
+  return `/api/public/story?slug=${encodeURIComponent(slug)}&date=${date}${hoursQuery}${designQuery}`
 }
 
 export function availabilityPath(slug: string, date: string): string {

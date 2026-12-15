@@ -4,9 +4,12 @@ import type { MatchdayPublic, MatchdayRosterEntry } from '@/modules/rival/matchd
 import type {
   AddGuestAction,
   ClaimGuestAction,
+  DraftTeamsAction,
   JoinMatchdayAction,
   LinkGridBookingAction,
   RemoveGuestAction,
+  SaveResultAction,
+  SaveTeamsAction,
   UnlinkBookingAction,
 } from '../../../matchday-actions'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
@@ -110,11 +113,13 @@ const meta = {
       ...ok,
       status: 'starter',
       completedQuota: false,
+      askProfile: false,
     })),
     acceptCardAndJoinAction: fn(async () => ({
       ...ok,
       status: 'starter' as const,
       completedQuota: false,
+      askProfile: false,
     })),
     leaveAction: fn(async () => ({ ...ok, promoted: [], startersCount: 7, maxStarters: 10 })),
     cancelAction: fn(async () => ok),
@@ -131,6 +136,18 @@ const meta = {
       byName: true,
     })),
     unlinkAction: fn<UnlinkBookingAction>(async () => ok),
+    teams: null,
+    setProfileAction: fn(async () => ok),
+    skipProfileAction: fn(async () => ok),
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({
+      ...ok,
+      white: [],
+      bib: [],
+      starters: [],
+    })),
+    saveTeamsAction: fn<SaveTeamsAction>(async () => ({ ...ok, outcome: 'saved' })),
+    result: null,
+    saveResultAction: fn<SaveResultAction>(async () => ({ ...ok, outcome: 'saved' })),
   },
   decorators: [
     (Story) => (
@@ -770,5 +787,645 @@ export const TurnoReservadoSinGestion: Story = {
     await expect(c.getByText('Turno reservado')).toBeVisible()
     await expect(c.queryByRole('button', { name: /Turno reservado/ })).not.toBeInTheDocument()
     await expect(c.queryByRole('button', { name: 'Vincular turno' })).not.toBeInTheDocument()
+  },
+}
+
+// ─── Sprint 2, entrega 2: cuestionario y Armar equipos ───────────────────────
+
+const ids8 = starters8.map((e) => e.entryId)
+const draft8 = {
+  white: [ids8[0]!, ids8[1]!, ids8[2]!, ids8[3]!],
+  bib: [ids8[4]!, ids8[5]!, ids8[6]!, ids8[7]!],
+  starters: starters8,
+}
+const managing = {
+  ...base,
+  myStatus: 'starter' as const,
+  myRole: 'field' as const,
+  canManage: true,
+}
+
+/** 2A–2C: primer "Voy" de la cuenta. Cuatro toques, "¡Listo!" y nunca la división. */
+export const CuestionarioCompleto: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8.map((e) => ({ ...e, isMe: false })),
+    joinAction: fn<JoinMatchdayAction>(async () => ({
+      ...ok,
+      status: 'starter',
+      completedQuota: false,
+      askProfile: true,
+    })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy · Jugador' }))
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Armamos tu carta para armar equipos parejos',
+    })
+    const d = within(dialog)
+    await expect(
+      d.getByText('Solo sirve para equilibrar los partidos. Nadie ve tus respuestas.'),
+    ).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Mediocampista' }))
+    await userEvent.click(await d.findByRole('button', { name: /Todas las semanas/ }))
+    await userEvent.click(await d.findByRole('button', { name: /Puro picado con amigos/ }))
+    await userEvent.click(await d.findByRole('button', { name: /Picante y al palo/ }))
+    await expect(await screen.findByRole('heading', { name: '¡Listo!' })).toBeVisible()
+    await expect(screen.getByText('Con esto armamos equipos parejos.')).toBeVisible()
+    await expect(args.setProfileAction).toHaveBeenCalledWith({
+      position: 'midfielder',
+      q1: 2,
+      q2: 1,
+      q3: 3,
+    })
+    await expect(args.skipProfileAction).not.toHaveBeenCalled()
+    // La división no se muestra (se ve recién en Tu Carta).
+    await expect(screen.queryByText(/PRIMERA|AMATEUR|B METRO/i)).not.toBeInTheDocument()
+  },
+}
+
+/** 2A con "Saltar": guarda el puesto según cómo se anotó (arquero) y no vuelve a abrirse. */
+export const CuestionarioSalteado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8.map((e) => ({ ...e, isMe: false })),
+    joinAction: fn<JoinMatchdayAction>(async () => ({
+      ...ok,
+      status: 'starter',
+      completedQuota: false,
+      askProfile: true,
+    })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Arquero' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Saltar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(args.skipProfileAction).toHaveBeenCalledWith('goalkeeper')
+    await expect(args.setProfileAction).not.toHaveBeenCalled()
+  },
+}
+
+/** Un "Voy" de una cuenta a la que ya se le preguntó: no hay cuestionario. */
+export const CuestionarioNoVuelve: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8.map((e) => ({ ...e, isMe: false })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy · Jugador' }))
+    await waitFor(() => expect(args.joinAction).toHaveBeenCalled())
+    await expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  },
+}
+
+/** 2D: con 3 titulares no aparece "Armar equipos"; con 4 o más, sí. */
+export const SinArmarEquiposConTres: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8.slice(0, 3),
+    match: { ...managing, startersCount: 3 },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('button', { name: '+ Invitado' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Armar equipos' })).not.toBeInTheDocument()
+  },
+}
+
+/** 2H: La cancha con los equipos guardados. Anillos, "Jugás sin pechera" y el dock con el equipo. */
+export const ConEquipos: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: { ...base, myStatus: 'starter', myRole: 'field' },
+    teams: {
+      manual: false,
+      byEntry: Object.fromEntries([
+        ...draft8.white.map((id) => [id, 'white' as const]),
+        ...draft8.bib.map((id) => [id, 'bib' as const]),
+      ]),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Jugás sin pechera')).toBeVisible()
+    await expect(c.getByText('Titular · Sin pechera')).toBeVisible()
+    await expect(c.getByRole('region', { name: 'Sin pechera' })).toBeVisible()
+    await expect(
+      within(c.getByRole('region', { name: 'Con pechera' })).getByRole('listitem', {
+        name: /^Fede/,
+      }),
+    ).toBeVisible()
+    // Quien no gestiona no ve "Armar equipos".
+    await expect(c.queryByRole('button', { name: 'Armar equipos' })).not.toBeInTheDocument()
+  },
+}
+
+/** 2E–2G: armar, cruzar dos a mano, guardar y la hoja para pasarlos por WhatsApp. */
+export const ArmarEquipos: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: managing,
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await expect(await e.findByText('Equipos parejos')).toBeVisible()
+    await expect(args.draftTeamsAction).toHaveBeenCalledWith('K7M2PQRSTVWX', 'balance', null)
+    await userEvent.click(e.getByRole('button', { name: /^Tincho.*sin pechera/ }))
+    await expect(e.getByText('Ahora tocá a quién lo cambiás por Tincho.')).toBeVisible()
+    await userEvent.click(e.getByRole('button', { name: /^Mati.*con pechera/ }))
+    await expect(e.getByText('Editado a mano')).toBeVisible()
+    await expect(e.getByRole('button', { name: /Volver a equilibrar/ })).toBeVisible()
+    await userEvent.click(e.getByRole('button', { name: 'Guardar equipos' }))
+    await expect(args.saveTeamsAction).toHaveBeenCalledWith('K7M2PQRSTVWX', {
+      white: [ids8[0], ids8[1], ids8[5], ids8[3]],
+      bib: [ids8[4], ids8[2], ids8[6], ids8[7]],
+      manual: true,
+    })
+    const sheet = await screen.findByRole('dialog', { name: 'Equipos guardados' })
+    await expect(
+      within(sheet).getByText(/⚪ \*Sin pechera:\* Lucho 🧤, Nico, Mati, Rahul/),
+    ).toBeVisible()
+    await expect(
+      within(sheet).getByRole('link', { name: 'Pasar equipos por WhatsApp' }),
+    ).toBeVisible()
+  },
+}
+
+/** 2E: "Mezclar de nuevo" pide otra mezcla al servidor con los equipos de ahora. */
+export const MezclarDeNuevo: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: managing,
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await e.findByText('Equipos parejos')
+    await userEvent.click(e.getByRole('button', { name: /Mezclar de nuevo/ }))
+    await waitFor(() =>
+      expect(args.draftTeamsAction).toHaveBeenLastCalledWith('K7M2PQRSTVWX', 'shuffle', {
+        white: draft8.white,
+        bib: draft8.bib,
+      }),
+    )
+    await userEvent.click(e.getByRole('button', { name: /Pecheras/ }))
+    await expect(e.getByRole('button', { name: /^Lucho.*arquero.*con pechera/ })).toBeVisible()
+  },
+}
+
+/** Con dos arqueros, no se guardan juntos en el mismo equipo. */
+export const DosArquerosJuntos: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: [...starters8.slice(0, 7), { ...starters8[7]!, role: 'goalkeeper' }],
+    match: { ...managing, goalkeepersCount: 2 },
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({
+      ...ok,
+      white: draft8.white,
+      bib: draft8.bib,
+      starters: [...starters8.slice(0, 7), { ...starters8[7]!, role: 'goalkeeper' as const }],
+    })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await e.findByText('Equipos parejos')
+    await userEvent.click(e.getByRole('button', { name: /^Nico.*sin pechera/ }))
+    await userEvent.click(e.getByRole('button', { name: /^Gonza.*arquero.*con pechera/ }))
+    await userEvent.click(e.getByRole('button', { name: 'Guardar equipos' }))
+    await expect(
+      await e.findByText('Los dos arqueros tienen que quedar en equipos distintos.'),
+    ).toBeVisible()
+    await expect(args.saveTeamsAction).not.toHaveBeenCalled()
+  },
+}
+
+/** 2I: cambió la lista mientras editaba. Avisa quién se bajó y quién entró, y no guarda. */
+export const CambioLaLista: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: managing,
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+    saveTeamsAction: fn<SaveTeamsAction>(async () => {
+      const juampi = entry('Juampi')
+      return {
+        ...ok,
+        outcome: 'stale',
+        draft: {
+          white: [ids8[0]!, ids8[1]!, juampi.entryId, ids8[3]!],
+          bib: draft8.bib,
+          starters: [...starters8.filter((s) => s.displayName !== 'Tincho'), juampi],
+        },
+      }
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await e.findByText('Equipos parejos')
+    await userEvent.click(e.getByRole('button', { name: 'Guardar equipos' }))
+    await expect(
+      await e.findByText(
+        'Cambió la lista mientras editabas. Se bajó Tincho y entró Juampi. Ya actualizamos los equipos.',
+      ),
+    ).toBeVisible()
+    await expect(e.getByRole('button', { name: /^Juampi.*sin pechera/ })).toBeVisible()
+    await expect(
+      screen.queryByRole('dialog', { name: 'Equipos guardados' }),
+    ).not.toBeInTheDocument()
+  },
+}
+
+/** Cerrar con equipos sin guardar pregunta antes; "Volver" sigue editando y nada se guarda. */
+export const DescartarCambios: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: managing,
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await e.findByText('Equipos parejos')
+    await userEvent.click(e.getByRole('button', { name: /^Tincho.*sin pechera/ }))
+    await userEvent.click(e.getByRole('button', { name: /^Mati.*con pechera/ }))
+    await userEvent.keyboard('{Escape}')
+    const ask = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' })
+    // El foco arranca en "Volver": un Enter apurado no tira los equipos.
+    await expect(within(ask).getByRole('button', { name: 'Volver' })).toHaveFocus()
+    await userEvent.click(within(ask).getByRole('button', { name: 'Volver' }))
+    // La hoja se cierra con animación: hasta que se va, el editor queda oculto para lectores.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: '¿Descartar los cambios?' }),
+      ).not.toBeInTheDocument(),
+    )
+    await expect(e.getByText('Editado a mano')).toBeVisible()
+    await userEvent.click(await e.findByRole('button', { name: 'Cancelar' }))
+    const again = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' })
+    await userEvent.click(within(again).getByRole('button', { name: 'Sí, descartar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Armar equipos' })).not.toBeInTheDocument(),
+    )
+    await expect(args.saveTeamsAction).not.toHaveBeenCalled()
+  },
+}
+
+/** Sin cambios, cerrar el editor no pregunta nada. */
+export const CerrarSinCambios: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: managing,
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    await within(editor).findByText('Equipos parejos')
+    await userEvent.click(within(editor).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Armar equipos' })).not.toBeInTheDocument(),
+    )
+    await expect(
+      screen.queryByRole('dialog', { name: '¿Descartar los cambios?' }),
+    ).not.toBeInTheDocument()
+  },
+}
+
+/** Se bajaron dos con pechera y no había banco: sin sello de parejos, y quien gestiona rearma. */
+const left6 = starters8.filter((s) => s.displayName !== 'Mati' && s.displayName !== 'Santi')
+export const EquiposDesparejos: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: left6,
+    match: { ...managing, startersCount: 6 },
+    teams: {
+      manual: false,
+      byEntry: Object.fromEntries(
+        left6.map((s) => [s.entryId, draft8.white.includes(s.entryId) ? 'white' : 'bib'] as const),
+      ),
+    },
+    draftTeamsAction: fn<DraftTeamsAction>(async () => ({ ...ok, ...draft8 })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Cambió la lista. Rearmá los equipos.')).toBeVisible()
+    await userEvent.click(c.getByRole('button', { name: 'Armar equipos' }))
+    const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
+    const e = within(editor)
+    await expect(e.getByText('Equipos desparejos')).toBeVisible()
+    await expect(e.queryByText('Equipos parejos')).not.toBeInTheDocument()
+    // Abre con los guardados: el motor no corre hasta que se lo pidan.
+    await expect(args.draftTeamsAction).not.toHaveBeenCalled()
+    await userEvent.click(e.getByRole('button', { name: /Volver a equilibrar/ }))
+    await expect(args.draftTeamsAction).toHaveBeenCalledWith('K7M2PQRSTVWX', 'balance', null)
+  },
+}
+
+// ── Post-partido (entrega 3, maquetas 3A a 3F) ────────────────────────────────────────────────
+const PLAYED = new Date('2026-12-14T00:00:00Z') // anoche 21:00 ART; NOW es 12:00 ART
+const playedManaging = { ...managing, startsAt: PLAYED }
+const teams8 = {
+  manual: false,
+  byEntry: Object.fromEntries([
+    ...draft8.white.map((id) => [id, 'white' as const]),
+    ...draft8.bib.map((id) => [id, 'bib' as const]),
+  ]),
+}
+const savedResult = {
+  whiteScore: 3,
+  bibScore: 2,
+  split: true,
+  ownGoalsWhite: 1,
+  ownGoalsBib: 0,
+  figuraEntryId: ids8[1]!,
+  verified: true,
+  firstSavedAt: new Date('2026-12-14T02:00:00Z'),
+  correctable: true,
+  white: draft8.white,
+  bib: draft8.bib,
+  goals: { [ids8[1]!]: 2, [ids8[4]!]: 1, [ids8[5]!]: 1 },
+}
+
+/** 3A: pasada la hora, quien gestiona ve "Cargá el resultado" y el botón. */
+export const CargarResultado: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(
+      c.getByText(
+        'Este partido ya se jugó. Cargá el resultado para que quede en el historial del grupo.',
+      ),
+    ).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Cargar resultado' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Armar equipos' })).not.toBeInTheDocument()
+  },
+}
+
+/** 3A: quien no gestiona ve solo "Este partido ya se jugó." y ningún botón. */
+export const ResultadoPendienteSinGestionar: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: { ...playedManaging, canManage: false },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Este partido ya se jugó.')).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Cargar resultado' })).not.toBeInTheDocument()
+  },
+}
+
+/** 3B y 3C: con equipos. Marcador, un gol con tope, gol en contra sin nombre y Figura. */
+export const PostPartidoConEquipos: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    const d = within(dialog)
+    await expect(d.getByRole('heading', { name: '¿Jugaron así?' })).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Sumar uno: Sin pechera' }))
+    await userEvent.click(d.getByRole('button', { name: /Sumar goleadores o Figura/ }))
+    await expect(d.getByText('Sin pechera · 0 de 1 cargados')).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Sumar uno: Goles de Nico' }))
+    await expect(d.getByText('Sin pechera · 1 de 1 ✓')).toBeVisible()
+    // Tope: con el marcador cargado, no se suma otro gol de ese lado.
+    await expect(d.getByRole('button', { name: 'Sumar uno: Goles de Tincho' })).toBeDisabled()
+    await userEvent.click(
+      within(d.getByRole('group', { name: 'Figura · opcional' })).getByRole('button', {
+        name: 'Nico',
+      }),
+    )
+    await userEvent.click(d.getByRole('button', { name: 'Guardar resultado' }))
+    await waitFor(() =>
+      expect(args.saveResultAction).toHaveBeenCalledWith(base.code, {
+        whiteScore: 1,
+        bibScore: 0,
+        split: true,
+        white: draft8.white,
+        bib: draft8.bib,
+        removed: [],
+        goals: [{ entryId: ids8[1]!, count: 1 }],
+        ownGoalsWhite: 0,
+        ownGoalsBib: 0,
+        figuraEntryId: ids8[1]!,
+      }),
+    )
+    await expect(await screen.findByText('Listo. El resultado quedó guardado.')).toBeVisible()
+  },
+}
+
+/** 3D: sin equipos armados. Se tocan los de pechera, o se guarda solo el marcador. */
+export const PostPartidoSinEquipos: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    const d = within(dialog)
+    await expect(
+      d.getByRole('heading', { name: 'Tocá los que jugaron con pechera · 0 de 4' }),
+    ).toBeVisible()
+    // Sin pecheras, "Guardar resultado" pide marcarlas; "solo el marcador" guarda igual.
+    await userEvent.click(d.getByRole('button', { name: 'Guardar resultado' }))
+    await expect(
+      await d.findByText('Tocá quiénes jugaron con pechera, o guardá solo el marcador.'),
+    ).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Sumar uno: Con pechera' }))
+    await userEvent.click(d.getByRole('button', { name: 'Guardar solo el marcador' }))
+    await waitFor(() =>
+      expect(args.saveResultAction).toHaveBeenCalledWith(
+        base.code,
+        expect.objectContaining({ split: false, whiteScore: 0, bibScore: 1, bib: [], goals: [] }),
+      ),
+    )
+  },
+}
+
+/** Con equipos, si un lado queda vacío al ajustar quiénes vinieron, aparece "solo el marcador". */
+export const PostPartidoEquipoVacio: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    const d = within(dialog)
+    await expect(
+      d.queryByRole('button', { name: 'Guardar solo el marcador' }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(d.getByRole('button', { name: 'Ajustar quiénes vinieron' }))
+    const came = within(d.getByRole('region', { name: '¿Quiénes vinieron?' }))
+    for (const name of ['Fede', 'Mati', 'Santi', 'Gonza']) {
+      await userEvent.click(came.getByRole('button', { name }))
+    }
+    await userEvent.click(d.getByRole('button', { name: 'Guardar resultado' }))
+    await expect(
+      await d.findByText(
+        'Quedó un equipo sin nadie. Revisá quiénes vinieron o guardá solo el marcador.',
+      ),
+    ).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Guardar solo el marcador' }))
+    await waitFor(() =>
+      expect(args.saveResultAction).toHaveBeenCalledWith(
+        base.code,
+        expect.objectContaining({
+          split: false,
+          white: draft8.white,
+          bib: [],
+          removed: draft8.bib,
+        }),
+      ),
+    )
+  },
+}
+
+/** Cerrar el editor con cambios pregunta antes; "Sí, descartar" no guarda nada. */
+export const PostPartidoDescartar: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Post-partido' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Sumar uno: Sin pechera' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /Cancelar/ }))
+    const confirm = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' })
+    await expect(within(confirm).getByRole('button', { name: 'Volver' })).toHaveFocus()
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Sí, descartar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(args.saveResultAction).not.toHaveBeenCalled()
+  },
+}
+
+/** 3E: el resultado en La cancha. Goles y Figura; nunca quién hizo el gol en contra. */
+export const ResultadoGuardado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+    result: savedResult,
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    const card = c.getByRole('region', { name: 'Resultado' })
+    const r = within(card)
+    await expect(r.getByText('3')).toBeVisible()
+    await expect(r.getByText('Cargado por el equipo')).toBeVisible()
+    await expect(r.getByText('Nico 2 · Fede 1, Mati 1')).toBeVisible()
+    await expect(r.getByText(/Figura · Nico/)).toBeVisible()
+    await expect(r.queryByText(/contra/i)).not.toBeInTheDocument()
+    await expect(r.getByRole('button', { name: 'Corregir resultado' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Cargar resultado' })).not.toBeInTheDocument()
+  },
+}
+
+/** 3E: pasadas las 24 h no se corrige; quien no gestiona tampoco. Compartir sí. */
+export const ResultadoSinCorregir: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: { ...playedManaging, canManage: false, bookingState: 'unlinked' },
+    result: { ...savedResult, correctable: false, verified: false },
+  },
+  play: async ({ canvasElement }) => {
+    const r = within(within(canvasElement).getByRole('region', { name: 'Resultado' }))
+    await expect(r.getByText('Sin cancha verificada')).toBeVisible()
+    await expect(r.queryByRole('button', { name: 'Corregir resultado' })).not.toBeInTheDocument()
+    await expect(r.getByRole('button', { name: 'Compartir en WhatsApp o Instagram' })).toBeVisible()
+  },
+}
+
+// 1×1 PNG: la vista previa de la tarjeta sin servidor.
+const PNG_1PX = Uint8Array.from(
+  atob(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  ),
+  (ch) => ch.charCodeAt(0),
+)
+
+/** 3F: compartir arranca en "Solo marcador"; pide las dos imágenes y en escritorio descarga. */
+export const CompartirResultado: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: playedManaging,
+    teams: teams8,
+    result: savedResult,
+  },
+  beforeEach: () => {
+    const original = window.fetch
+    const asked: string[] = []
+    window.fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (!url.includes('/api/player/rival/tarjeta/')) return original(input, init)
+      asked.push(url)
+      return new Response(PNG_1PX, { headers: { 'Content-Type': 'image/png' } })
+    }
+    ;(window as unknown as { __rivalCardAsked: string[] }).__rivalCardAsked = asked
+    return () => {
+      window.fetch = original
+    }
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Compartir en WhatsApp o Instagram' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Compartir el resultado' })
+    const d = within(dialog)
+    await expect(d.getByRole('button', { name: 'Solo marcador' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(
+      await d.findByRole('img', { name: 'Imagen del resultado con el marcador' }),
+    ).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Con goles y Figura' }))
+    await expect(
+      await d.findByRole('img', { name: 'Imagen del resultado con goles y Figura' }),
+    ).toBeVisible()
+    await expect(d.getByRole('button', { name: 'Descargar imagen' })).toBeEnabled()
+    const asked = (window as unknown as { __rivalCardAsked: string[] }).__rivalCardAsked
+    await expect(asked.some((u) => u.endsWith('/K7M2PQRSTVWX/solo'))).toBe(true)
+    await expect(asked.some((u) => u.endsWith('/K7M2PQRSTVWX/destacados'))).toBe(true)
   },
 }

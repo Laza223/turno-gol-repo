@@ -402,11 +402,14 @@ describe('3. el circuito', () => {
     expect(await joinMatchday(last.id, m.code, 'field')).toEqual({
       status: 'starter',
       completedQuota: true,
+      // Primer Voy sin perfil: se abre el cuestionario.
+      askProfile: true,
     })
     const bench = await player()
     expect(await joinMatchday(bench.id, m.code, 'field')).toEqual({
       status: 'bench',
       completedQuota: false,
+      askProfile: true,
     })
     // Repetir el Voy no cambia nada (ni reflectores de nuevo).
     expect((await joinMatchday(last.id, m.code, 'field')).completedQuota).toBe(false)

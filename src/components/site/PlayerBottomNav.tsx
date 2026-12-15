@@ -3,7 +3,7 @@
 import { ViewTransition, useEffect, useState, type CSSProperties } from 'react'
 import { CalendarBlankIcon, CompassIcon, SwordIcon, UserIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePortalPathname } from '@/hooks/use-portal-pathname'
 import { usePortalSession } from './PortalSessionProvider'
 
 const RIVAL_ITEM = {
@@ -50,7 +50,7 @@ const NO_NAV_PATHS = ['/suspended', '/reactivar']
  * Cuenta no son del visitante.
  */
 export function useBottomNavVisible(): boolean {
-  const pathname = usePathname()
+  const pathname = usePortalPathname()
   const { staffPanelPath } = usePortalSession()
   if (staffPanelPath) return false
   return !NO_NAV_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
@@ -102,7 +102,7 @@ function useCompactOnScroll(): boolean {
  * `PortalFrame`, la home, `ConfirmBookingButton` y el scroll-padding de `globals.css`.
  */
 export function PlayerBottomNav() {
-  const pathname = usePathname()
+  const pathname = usePortalPathname()
   const visible = useBottomNavVisible()
   const { rivalEnabled } = usePortalSession()
   // Con RIVAL prendido, Rival va segundo: Explorar · Rival · Reservas · Cuenta.

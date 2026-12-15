@@ -195,3 +195,38 @@ export function CancelSheet({
     </StadiumSheet>
   )
 }
+
+/** "Equipos guardados" (maqueta 2G): el mensaje con los dos equipos para el grupo, sin precios. */
+export function TeamsSavedSheet({
+  open,
+  onOpenChange,
+  message,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  message: string
+}) {
+  return (
+    <StadiumSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Equipos guardados"
+      description="Pasáselos al grupo así cada uno sabe con quién juega."
+    >
+      <p className="rs-message">{message}</p>
+      <div className="rs-stack">
+        <a
+          className="rs-cta rs-cta--wa"
+          href={buildGroupShareHref(message)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Pasar equipos por WhatsApp
+        </a>
+        <button type="button" className="rs-ghost" onClick={() => onOpenChange(false)}>
+          Listo
+        </button>
+      </div>
+    </StadiumSheet>
+  )
+}

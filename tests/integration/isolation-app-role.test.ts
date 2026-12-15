@@ -581,6 +581,8 @@ describe('0. controles', () => {
       'rival_fijo_members',
       'rival_link_attempts',
       'rival_matchday_entries',
+      // `rival_matchday_results` (migr. 134): el post-partido, solo por funciones.
+      'rival_matchday_results',
       'rival_player_cards',
       // Vendedores (migr. 132): solo el worker.
       'sellers',

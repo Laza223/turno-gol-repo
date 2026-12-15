@@ -29,4 +29,16 @@ export type SystemAdminUser = {
   systemAdminId: string
 }
 
-export type AuthUser = StaffUser | PlayerUser | SystemAdminUser
+// Vendedor de TurnoGol (docs/producto/vendedores-y-referidos.md): no es staff de
+// ningún complejo ni super admin. Claims `is_seller` + `seller_id`, que solo
+// escribe el servidor al darlo de alta desde /super-admin/vendedores.
+export type SellerUser = {
+  type: 'seller'
+  id: string
+  email: string
+  sellerId: string
+  // Lo da de alta el super admin con una contraseña temporal: la cambia al entrar.
+  forcePasswordChange: boolean
+}
+
+export type AuthUser = StaffUser | PlayerUser | SystemAdminUser | SellerUser

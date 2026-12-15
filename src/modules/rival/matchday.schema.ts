@@ -3,7 +3,7 @@
 // valores válidos para Zod que la base rechaza.
 import { z } from 'zod'
 import { REFERRAL_CODE_ALPHABET } from '@/modules/referrals/referral.schema'
-import { isUuid } from '@/shared/validation/primitives'
+import { isUuid, uuid } from '@/shared/validation/primitives'
 import { artInstantOf } from './rival-display'
 
 /** v1 usa 10 símbolos; el modelo nuevo, 12 del mismo alfabeto: el largo despacha la ruta. */
@@ -222,3 +222,63 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
     },
   }
 }
+
+/** Puestos del cuestionario (CHECK `rival_player_cards_profile_check`, migr. 133). */
+const PROFILE_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'] as const
+export type ProfilePosition = (typeof PROFILE_POSITIONS)[number]
+
+const answer = z.number().int().min(1).max(3)
+
+/** Cuestionario de división (Blueprint 2B-2): puesto y tres respuestas de 1 a 3. */
+export const profileSchema = z.object({
+  position: z.enum(PROFILE_POSITIONS),
+  q1: answer,
+  q2: answer,
+  q3: answer,
+})
+export type ProfileInput = z.infer<typeof profileSchema>
+
+/** Mínimo de titulares para armar equipos (también lo exige `rival_md_save_teams`). */
+export const MIN_TEAM_STARTERS = 4
+
+/** Máximo de titulares de un partido (F11 + 4): tope de lo que puede mandar el editor. */
+const MAX_TEAM_IDS = 26
+
+/** Los dos equipos que manda el editor: ids de lugares, sin repetidos (lo revalida la base). */
+export const teamsSchema = z.object({
+  white: z.array(uuid).max(MAX_TEAM_IDS),
+  bib: z.array(uuid).max(MAX_TEAM_IDS),
+  manual: z.boolean(),
+})
+
+/** Tope de goles por persona y de marcador por lado (CHECK de la migr. 134). */
+export const MAX_SCORE = 99
+
+const score = z.number().int().min(0).max(MAX_SCORE)
+
+/**
+ * Lo que manda el editor del post-partido: marcador, equipos finales, quitados ("Ajustar quiénes
+ * vinieron"), goles por lugar, en contra por lado y Figura. Ids de lugares; los topes y que cada
+ * id sea titular los revalida la base (`rival_md_save_result`).
+ */
+export const resultSchema = z
+  .object({
+    whiteScore: score,
+    bibScore: score,
+    split: z.boolean(),
+    white: z.array(uuid).max(MAX_TEAM_IDS),
+    bib: z.array(uuid).max(MAX_TEAM_IDS),
+    removed: z.array(uuid).max(MAX_TEAM_IDS),
+    goals: z
+      .array(z.object({ entryId: uuid, count: z.number().int().min(1).max(MAX_SCORE) }))
+      .max(MAX_TEAM_IDS),
+    ownGoalsWhite: score,
+    ownGoalsBib: score,
+    figuraEntryId: uuid.nullable(),
+  })
+  .refine((r) => r.split || (r.bib.length === 0 && r.goals.length === 0), {
+    message: 'Sin equipos no hay goles.',
+  })
+  .refine((r) => r.split || (r.ownGoalsWhite === 0 && r.ownGoalsBib === 0), {
+    message: 'Sin equipos no hay goles.',
+  })

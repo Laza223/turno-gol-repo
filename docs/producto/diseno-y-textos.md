@@ -1,6 +1,6 @@
 ---
 tema: Diseño, UX y textos del panel y del portal
-verificado: 2026-12-13
+verificado: 2026-12-15
 codigo:
   - DESIGN.md
   - src/components/ui/
@@ -8,6 +8,8 @@ codigo:
   - src/components/actions/slide-to-confirm.tsx
   - src/components/site/
   - src/components/theme/
+  - src/components/season/
+  - src/shared/season/navidad.ts
   - src/hooks/use-toast.ts
   - src/hooks/use-submitted-values.ts
   - src/lib/money.ts
@@ -100,6 +102,14 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - RIVAL, "Dark Stadium": rige solo en las pantallas completas de RIVAL (La cancha, Armar, primer ingreso); lo incrustado en otras pantallas sigue en vidrio. Fondo #0a0c0b (nunca #000000), acción primaria #22e568 con texto #07130c, oro #f5b82e solo para prestigio, ámbar para banco y pendientes, peligro #ef4444; Barlow Condensed 600/700/800 para marcadores, títulos y badges, Inter para el cuerpo con tabular-nums, botones primarios de 48 px (src/app/(player)/rival/stadium/).
 - Tono de RIVAL: voseo, humor cariñoso y de potrero, autoironía y el chiste sobre el que no viene, nunca sobre plata ni con culpa (sin cara llorando al rechazar); "El que no viene paga la cancha" está vetado (queda "El que no viene se pierde el tercer tiempo"); secciones: El banco, Se juega, Se cayó, Se busca arquero.
 - Accesibilidad vigente en panel y portal: contraste AA en claro y oscuro (borde de campo 3:1, foco visible, objetivos táctiles de 44 px; en celular el blanco que manda es 44 px y 40 con mouse), el estado nunca solo con color, y los vetos de producto de CLAUDE.md. `DropdownMenu` de Radix usa `modal={false}`; el texto del heat map de `PricingGrid` se elige por contraste medido; `Reveal` muestra el contenido de inmediato con reduced-motion.
+
+### Temporada: Navidad 2026
+
+- Del 8/12/2026 al 6/1/2027 inclusive, hora argentina. Se apaga sola y **no vuelve el año que viene**: para eso se cambian las dos fechas de `src/shared/season/navidad.ts`, después de mirar que el gorro siga calzando.
+- Alcance: portal, web pública y panel. Fuera: historia de Instagram, mails, bot de WhatsApp, ícono de la app e imagen para redes. Sutil: sin nieve ni papelitos.
+- La fecha la mira el navegador y no el servidor, porque la home se regenera cada 5 minutos y otras páginas se arman en el deploy: la decoración quedaría horneada en enero.
+- `?temporada=on` u `off` lo fuerza en ese navegador por 30 días. Playwright lo ve apagado, así que la regresión visual no cambia.
+- Cómo se ve: `DESIGN.md`, "Temporada: Navidad 2026".
 
 ### Textos y voz
 - Los textos visibles pasan por la skill `turnogol-copy`; por defecto se conserva el texto de producción y cambian solo los que nombra la decisión.

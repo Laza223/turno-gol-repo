@@ -91,6 +91,16 @@ describe('loginAction (email + password)', () => {
     expect(provisionAndRouteStaff).not.toHaveBeenCalled()
   })
 
+  it('vendedor (is_seller) → a su panel /vendedor, sin provisionarlo como staff', async () => {
+    signInWithPassword.mockResolvedValueOnce({
+      ok: true,
+      user: { id: 'u1', app_metadata: { is_seller: true, seller_id: 's1' } },
+    })
+    const res = await loginAction({ status: 'idle' }, fd())
+    expect(res).toEqual({ status: 'success', path: '/vendedor' })
+    expect(provisionAndRouteStaff).not.toHaveBeenCalled()
+  })
+
   it('jugador (is_player en app_metadata) → cierra sesión y error genérico, sin provisionar', async () => {
     signInWithPassword.mockResolvedValueOnce({
       ok: true,

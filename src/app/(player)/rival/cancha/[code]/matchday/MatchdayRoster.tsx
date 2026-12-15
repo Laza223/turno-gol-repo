@@ -107,12 +107,20 @@ export function Pitch({
   )
 }
 
+function teamName(team: 'white' | 'bib' | null): string | null {
+  if (team === 'white') return 'Sin pechera'
+  return team === 'bib' ? 'Con pechera' : null
+}
+
 /** La vista Lista (F8 a F11 abren acá): los titulares en filas. */
 export function StartersList({
   starters,
   anonCount,
   missing,
+  teamOf,
 }: {
+  /** Con equipos guardados: el equipo de cada titular. */
+  teamOf?: (entryId: string) => 'white' | 'bib' | null
   starters: MatchdayRosterEntry[]
   /** Sin sesión: cuántos hay, sin nombres. */
   anonCount: number | null
@@ -132,7 +140,11 @@ export function StartersList({
             <li key={e.entryId} className="rs-row">
               <b className="font-medium">{e.displayName}</b>
               <span>
-                {[e.role === 'goalkeeper' ? 'Arquero' : null, entrySubLabel(e)]
+                {[
+                  e.role === 'goalkeeper' ? 'Arquero' : null,
+                  teamName(teamOf?.(e.entryId) ?? null),
+                  entrySubLabel(e),
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </span>

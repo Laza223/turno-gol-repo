@@ -3,25 +3,38 @@
 import { unstable_rethrow, useRouter } from 'next/navigation'
 import { startTransition, useEffect, useRef, useState, useTransition } from 'react'
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
-import { buildPromotedMessage } from '@/modules/rival/matchday-share'
-import { MAX_GUESTS_PER_HOST, type MatchdayRole } from '@/modules/rival/matchday.schema'
+import { buildPromotedMessage, buildTeamsMessage } from '@/modules/rival/matchday-share'
+import {
+  MAX_GUESTS_PER_HOST,
+  MIN_TEAM_STARTERS,
+  type MatchdayRole,
+} from '@/modules/rival/matchday.schema'
 import type {
   MatchdayLinkInfo,
   MatchdayPublic,
+  MatchdayResult,
   MatchdayRosterEntry,
+  MatchdayTeams,
 } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { canLoadResult } from '@/modules/rival/post-match'
+import { teamsUneven } from '@/modules/rival/team-balance'
 import type {
   AcceptCardAndClaimAction,
   AcceptCardAndJoinAction,
   AddGuestAction,
   CancelMatchdayAction,
   ClaimGuestAction,
+  DraftTeamsAction,
   JoinMatchdayAction,
   LeaveMatchdayAction,
   LinkGridBookingAction,
   RemoveGuestAction,
   RevertGuestClaimAction,
+  SaveResultAction,
+  SaveTeamsAction,
+  SetProfileAction,
+  SkipProfileAction,
   UnlinkBookingAction,
 } from '../../../matchday-actions'
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
@@ -30,7 +43,13 @@ import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveWithGuestsSheet } fro
 import { LinkedSheet, LinkSheet } from './LinkSheets'
 import { anonStarters } from './anon-starters'
 import { BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
-import { CancelSheet, PromotedSheet, ShareSheet } from './MatchdaySheets'
+import { CancelSheet, PromotedSheet, ShareSheet, TeamsSavedSheet } from './MatchdaySheets'
+import { ProfileSheet } from './ProfileSheet'
+import { TeamPitch } from './TeamPitch'
+import { TeamsEditor, type TeamsEditorResult } from './TeamsEditor'
+import { MatchdayResultCard } from './MatchdayResult'
+import { PostMatchEditor, type PostMatchResult } from './PostMatchEditor'
+import { ResultShareSheet } from './ResultShareSheet'
 import { Dock, type MatchdayEntryGates } from './MatchdayDock'
 import {
   ClaimPrompt,
@@ -79,6 +98,15 @@ type Props = {
   linkInfo: MatchdayLinkInfo | null
   linkAction: LinkGridBookingAction
   unlinkAction: UnlinkBookingAction
+  /** Equipos guardados (Sprint 2): `null` sin sesión o si todavía no se armaron. */
+  teams: MatchdayTeams | null
+  setProfileAction: SetProfileAction
+  skipProfileAction: SkipProfileAction
+  draftTeamsAction: DraftTeamsAction
+  saveTeamsAction: SaveTeamsAction
+  /** Resultado guardado (entrega 3): `null` sin sesión o si todavía no se cargó. */
+  result: MatchdayResult | null
+  saveResultAction: SaveResultAction
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -110,6 +138,12 @@ export function MatchdayView(props: Props) {
   const [promoted, setPromoted] = useState<Promoted | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
   const [linkedOpen, setLinkedOpen] = useState(false)
+  /** El cuestionario abierto tras el primer "Voy", con el rol con el que se anotó. */
+  const [profileRole, setProfileRole] = useState<MatchdayRole | null>(null)
+  const [teamsOpen, setTeamsOpen] = useState(false)
+  const [teamsMessage, setTeamsMessage] = useState<string | null>(null)
+  const [resultOpen, setResultOpen] = useState(false)
+  const [resultShareOpen, setResultShareOpen] = useState(false)
   const autoStarted = useRef(false)
   const autoClaimStarted = useRef(false)
 
@@ -142,7 +176,10 @@ export function MatchdayView(props: Props) {
       try {
         const res = await props.joinAction(code, role)
         if (res.success) {
-          if (res.completedQuota) startTransition(() => setAnimateLights(true))
+          startTransition(() => {
+            if (res.completedQuota) setAnimateLights(true)
+            if (res.askProfile) setProfileRole(role)
+          })
           return
         }
         const fail = res
@@ -296,6 +333,7 @@ export function MatchdayView(props: Props) {
     if (!res.success) return { error: res.error }
     setPendingCard(null)
     if (res.completedQuota) setAnimateLights(true)
+    if (res.askProfile) setProfileRole(role)
     return null
   }
 
@@ -315,6 +353,59 @@ export function MatchdayView(props: Props) {
 
   const starters = roster.filter((r) => r.status === 'starter')
   const bench = roster.filter((r) => r.status === 'bench')
+
+  // Equipos (Sprint 2): con sesión y guardados. Un titular sin equipo (no debería pasar: lo pone el
+  // trigger) se dibuja sin pechera.
+  const teams = signedIn ? props.teams : null
+  const teamOf = (entryId: string) => (teams ? (teams.byEntry[entryId] ?? 'white') : null)
+  const whiteTeam = teams ? starters.filter((s) => teamOf(s.entryId) === 'white') : []
+  const bibTeam = teams ? starters.filter((s) => teamOf(s.entryId) === 'bib') : []
+  const myTeam = me && me.status === 'starter' ? teamOf(me.entryId) : null
+  const canTeams =
+    signedIn && match.canManage && canJoin && match.startersCount >= MIN_TEAM_STARTERS
+  // Se bajaron del mismo lado y nadie los reemplazó: ya no son parejos y quien gestiona rearma.
+  const teamsBroken =
+    canTeams &&
+    teams !== null &&
+    teamsUneven({ white: whiteTeam.map((s) => s.entryId), bib: bibTeam.map((s) => s.entryId) })
+
+  function closeTeams(result: TeamsEditorResult | null) {
+    setTeamsOpen(false)
+    if (!result) return
+    if (result.kind === 'stale') {
+      setError(result.error)
+      return
+    }
+    const byId = new Map(result.starters.map((s) => [s.entryId, s]))
+    const side = (ids: string[]) =>
+      ids.flatMap((id) => {
+        const e = byId.get(id)
+        return e ? [{ name: e.displayName, goalkeeper: e.role === 'goalkeeper' }] : []
+      })
+    setTeamsMessage(
+      buildTeamsMessage(
+        match,
+        {
+          white: side(result.teams.white),
+          bib: side(result.teams.bib),
+          bench: bench.map((b) => b.displayName),
+        },
+        props.shareUrl,
+      ),
+    )
+  }
+  // Post-partido (entrega 3): con sesión. Cargar, pasada la hora; corregir, dentro de las 24 h.
+  const result = signedIn ? props.result : null
+  const canResult = signedIn && canLoadResult(match, result, now)
+  const canCorrect = signedIn && match.canManage && result?.correctable === true
+
+  function closeResult(res: PostMatchResult | null) {
+    setResultOpen(false)
+    if (!res) return
+    if (res.kind === 'stale') setError(res.error)
+    else setNotice('Listo. El resultado quedó guardado.')
+  }
+
   const pitchStarters = signedIn
     ? starters
     : anonStarters(match.startersCount, match.goalkeepersCount)
@@ -328,20 +419,50 @@ export function MatchdayView(props: Props) {
         {...(canOpenLinked ? { onState: () => setLinkedOpen(true) } : {})}
       />
 
-      <MatchdayStatusNote match={match} past={past} canLink={canLink} />
+      <MatchdayStatusNote match={match} past={past} canLink={canLink} canLoadResult={canResult} />
+
+      {result ? (
+        <MatchdayResultCard
+          result={result}
+          roster={roster}
+          onCorrect={canCorrect ? () => setResultOpen(true) : null}
+          onShare={() => setResultShareOpen(true)}
+        />
+      ) : null}
+
+      {myTeam ? (
+        <p className="rs-mypill">
+          <i className={myTeam === 'bib' ? 'rs-ring rs-ring--bib' : 'rs-ring rs-ring--white'} />
+          {myTeam === 'bib' ? 'Jugás con pechera' : 'Jugás sin pechera'}
+        </p>
+      ) : null}
 
       <ManageBar
+        canResult={canResult}
+        onResult={() => setResultOpen(true)}
         canLink={canLink}
         onLink={() => setLinkOpen(true)}
+        canTeams={canTeams}
+        teamsHighlight={full || teamsBroken}
+        onTeams={() => setTeamsOpen(true)}
         canAddGuest={canAddGuest}
         canCancel={match.canManage && open}
         onAddGuest={() => setGuestOpen(true)}
         onCancel={() => setCancelOpen(true)}
       />
 
+      {teamsBroken ? <p className="rs-note">Cambió la lista. Rearmá los equipos.</p> : null}
+
       <QuotaBar match={match} highlight={full && open} view={view} onView={setView} />
 
-      {view === 'pitch' ? (
+      {view === 'pitch' && teams ? (
+        <TeamPitch
+          white={whiteTeam}
+          bib={bibTeam}
+          maxStarters={match.maxStarters}
+          lightsOn={full && match.status === 'open'}
+        />
+      ) : view === 'pitch' ? (
         <Pitch
           starters={pitchStarters}
           maxStarters={match.maxStarters}
@@ -351,6 +472,7 @@ export function MatchdayView(props: Props) {
       ) : (
         <StartersList
           starters={starters}
+          {...(teams ? { teamOf } : {})}
           anonCount={signedIn ? null : match.startersCount}
           missing={missing}
         />
@@ -398,6 +520,7 @@ export function MatchdayView(props: Props) {
         gkFull={gkFull}
         pending={pending}
         entryGates={props.entryGates}
+        myTeam={myTeam}
         onJoin={join}
         onLeave={() => (leavingWithMe.length > 0 ? setLeaveOpen(true) : leave())}
       />
@@ -494,6 +617,55 @@ export function MatchdayView(props: Props) {
           }}
         />
       ) : null}
+      {profileRole ? (
+        <ProfileSheet
+          role={profileRole}
+          onClose={() => setProfileRole(null)}
+          setProfileAction={props.setProfileAction}
+          skipProfileAction={props.skipProfileAction}
+        />
+      ) : null}
+      {teamsOpen && canTeams ? (
+        <TeamsEditor
+          code={code}
+          format={match.format}
+          starters={starters}
+          saved={savedTeams(teams, starters)}
+          onClose={closeTeams}
+          draftAction={props.draftTeamsAction}
+          saveAction={props.saveTeamsAction}
+        />
+      ) : null}
+      {resultOpen && (canResult || canCorrect) ? (
+        <PostMatchEditor
+          match={match}
+          starters={starters}
+          teams={teams?.byEntry ?? null}
+          result={result}
+          onClose={closeResult}
+          saveAction={props.saveResultAction}
+        />
+      ) : null}
+      {resultShareOpen && result ? (
+        <ResultShareSheet
+          // Si una recarga trae otro resultado con la hoja abierta, arranca de cero (sin imágenes viejas).
+          key={resultKey(result)}
+          code={code}
+          hasHighlights={
+            result.figuraEntryId !== null || Object.values(result.goals).some((n) => n > 0)
+          }
+          onOpenChange={setResultShareOpen}
+        />
+      ) : null}
+      {teamsMessage ? (
+        <TeamsSavedSheet
+          open
+          onOpenChange={(o) => {
+            if (!o) setTeamsMessage(null)
+          }}
+          message={teamsMessage}
+        />
+      ) : null}
       {match.canManage ? (
         <CancelSheet
           open={cancelOpen}
@@ -519,4 +691,27 @@ function promotedNotice(up: string[]): string | null {
   if (up.length === 0) return null
   if (up.length === 1) return `Subió ${up[0]} del banco.`
   return `Subieron ${up.slice(0, -1).join(', ')} y ${up.at(-1)} del banco.`
+}
+
+/**
+ * Los equipos guardados como punto de partida del editor, solo si todos los titulares de ahora
+ * tienen equipo. Si no, el editor pide unos nuevos al motor.
+ */
+function savedTeams(
+  teams: MatchdayTeams | null,
+  starters: MatchdayRosterEntry[],
+): { teams: { white: string[]; bib: string[] }; manual: boolean } | null {
+  if (!teams || starters.some((s) => !teams.byEntry[s.entryId])) return null
+  return {
+    teams: {
+      white: starters.filter((s) => teams.byEntry[s.entryId] === 'white').map((s) => s.entryId),
+      bib: starters.filter((s) => teams.byEntry[s.entryId] === 'bib').map((s) => s.entryId),
+    },
+    manual: teams.manual,
+  }
+}
+
+/** Cambia si cambia cualquier dato que dibuja la tarjeta. */
+function resultKey(r: MatchdayResult): string {
+  return JSON.stringify([r.whiteScore, r.bibScore, r.split, r.figuraEntryId, r.verified, r.goals])
 }

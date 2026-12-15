@@ -133,9 +133,11 @@ export const GET = withPlayer(async (_req, user, tx) => {
     rivalMatchdayEntries,
     rivalGuestsAdded,
     rivalLinkAttempts,
+    rivalResultsSaved,
   ] = await Promise.all([
     adminSql<Record<string, unknown>[]>`
-    SELECT nickname, accepted_at, terms_version, created_at, updated_at
+    SELECT nickname, accepted_at, terms_version, position, division, profile_source,
+           profile_set_at, created_at, updated_at
     FROM rival_player_cards
     WHERE player_id = ${user.playerId}
   `,
@@ -155,8 +157,11 @@ export const GET = withPlayer(async (_req, user, tx) => {
     ORDER BY starts_at DESC
   `,
     adminSql<Record<string, unknown>[]>`
-    SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.origin, e.role, e.status,
-           e.claimed_at, e.created_at
+    SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.origin, e.role, e.status, e.team,
+           e.claimed_at, e.created_at,
+           -- Migr. 134: sus goles y si fue la Figura en el post-partido.
+           e.goals,
+           EXISTS (SELECT 1 FROM rival_matchday_results r WHERE r.figura_entry_id = e.id) AS figura
     FROM rival_matchday_entries e
     JOIN rival_matchdays m ON m.id = e.matchday_id
     WHERE e.player_id = ${user.playerId}
@@ -164,7 +169,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
   `,
     adminSql<Record<string, unknown>[]>`
     SELECT e.id, e.matchday_id, m.tenant_id, m.starts_at, e.guest_name, e.guest_relation,
-           e.role, e.status, (e.player_id IS NOT NULL) AS claimed, e.created_at
+           e.role, e.status, e.team, (e.player_id IS NOT NULL) AS claimed, e.created_at
     FROM rival_matchday_entries e
     JOIN rival_matchdays m ON m.id = e.matchday_id
     WHERE e.added_by_player_id = ${user.playerId}
@@ -176,6 +181,16 @@ export const GET = withPlayer(async (_req, user, tx) => {
     FROM rival_link_attempts
     WHERE player_id = ${user.playerId}
     ORDER BY day DESC
+  `,
+    // Migr. 134: los resultados que cargó (marcador del partido, sin personas: los goles y la
+    // Figura de los demás son datos de ellos).
+    adminSql<Record<string, unknown>[]>`
+    SELECT r.matchday_id, m.tenant_id, m.starts_at, r.white_score, r.bib_score, r.split,
+           r.own_goals_white, r.own_goals_bib, r.first_saved_at, r.updated_at
+    FROM rival_matchday_results r
+    JOIN rival_matchdays m ON m.id = r.matchday_id
+    WHERE r.saved_by = ${user.playerId}
+    ORDER BY m.starts_at DESC
   `,
   ])
 
@@ -193,6 +208,8 @@ export const GET = withPlayer(async (_req, user, tx) => {
       // Mantener en sync con purgeOldMatchdayData (worker de retención).
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
       rival_link_attempts: '30 days',
+      // Cae con el partido (CASCADE): mismo plazo que rival_matchdays.
+      rival_matchday_results: '12 months after the match',
     },
     profile: {
       id: profile.id,
@@ -237,6 +254,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
       matchday_entries: rivalMatchdayEntries,
       guests_added: rivalGuestsAdded,
       grid_link_attempts: rivalLinkAttempts,
+      results_saved: rivalResultsSaved,
     },
   }
 

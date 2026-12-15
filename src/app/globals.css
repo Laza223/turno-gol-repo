@@ -2173,3 +2173,398 @@ html:has([data-portal-glass])::view-transition {
     transition: none;
   }
 }
+
+/* ─── Temporada: Navidad 2026 ───────────────────────────────────────────
+   `src/shared/season/navidad.ts`. Lo que lleva `season-only` se renderiza siempre y solo se ve
+   con `data-season="navidad"` en <html>, que pone el script de arranque de `app/layout.tsx` del
+   8/12 al 6/1 (ART). Fuera de capa a propósito: le gana a `flex`/`block` de Tailwind, y
+   `revert-layer` devuelve ese valor en vez del del navegador.
+   Colores de la ilustración (gorro, lamparitas, pelota): decoración temporal, no estado. Viven
+   acá y no en el JSX; los degradés que los usan están en `SeasonDefs`. */
+.season-only {
+  display: none;
+}
+html[data-season='navidad'] .season-only {
+  display: revert-layer;
+}
+
+/* Gorro */
+.sd-cone-a {
+  stop-color: #f5505c;
+}
+.sd-cone-b {
+  stop-color: #d01f30;
+}
+.sd-cone-c {
+  stop-color: #8f0c19;
+}
+.sd-fold-a {
+  stop-color: #5c0610;
+  stop-opacity: 0.75;
+}
+.sd-fold-b {
+  stop-color: #5c0610;
+  stop-opacity: 0;
+}
+.sd-fur-a {
+  stop-color: #ffffff;
+}
+.sd-fur-b {
+  stop-color: #eef2f7;
+}
+.sd-fur-c {
+  stop-color: #bcc7d5;
+}
+.sd-shadow-a {
+  stop-color: #020617;
+  stop-opacity: 0.5;
+}
+.sd-shadow-b {
+  stop-color: #020617;
+  stop-opacity: 0;
+}
+.sd-fill-tip {
+  fill: #7a0914;
+  opacity: 0.55;
+}
+.sd-fill-shine {
+  fill: #ffffff;
+  opacity: 0.22;
+}
+.sd-fill-shine-strong {
+  fill: #ffffff;
+  opacity: 0.7;
+}
+.sd-fur-line {
+  stroke: #94a3b8;
+  stroke-width: 2.5;
+  stroke-opacity: 0.55;
+}
+.sd-fur-crease {
+  stroke: #94a3b8;
+  stroke-width: 3;
+  stroke-opacity: 0.35;
+  stroke-linecap: round;
+}
+
+/* Lamparitas: vidrio (a, b, c) y halo */
+.sd-red-a {
+  stop-color: #ffd0d0;
+}
+.sd-red-b {
+  stop-color: #f43f4e;
+}
+.sd-red-c {
+  stop-color: #a3111f;
+}
+.sd-red-glow {
+  stop-color: #ff4d5e;
+  stop-opacity: 0.8;
+}
+.sd-gold-a {
+  stop-color: #fff6cc;
+}
+.sd-gold-b {
+  stop-color: #fbbf24;
+}
+.sd-gold-c {
+  stop-color: #a8670c;
+}
+.sd-gold-glow {
+  stop-color: #ffc53d;
+  stop-opacity: 0.75;
+}
+.sd-green-a {
+  stop-color: #d3fbe8;
+}
+.sd-green-b {
+  stop-color: #2fd393;
+}
+.sd-green-c {
+  stop-color: #046c4e;
+}
+.sd-green-glow {
+  stop-color: #34e3a0;
+  stop-opacity: 0.7;
+}
+.sd-blue-a {
+  stop-color: #dbeeff;
+}
+.sd-blue-b {
+  stop-color: #4ea8ff;
+}
+.sd-blue-c {
+  stop-color: #1d4fb8;
+}
+.sd-blue-glow {
+  stop-color: #5bb0ff;
+  stop-opacity: 0.75;
+}
+.sd-clear {
+  stop-opacity: 0;
+}
+.sd-cap-a {
+  stop-color: #64748b;
+}
+.sd-cap-b {
+  stop-color: #e2e8f0;
+}
+.sd-cap-c {
+  stop-color: #475569;
+}
+
+/* Pelota-adorno */
+.sd-ball-a {
+  stop-color: #ffffff;
+}
+.sd-ball-b {
+  stop-color: #eef2f6;
+}
+.sd-ball-c {
+  stop-color: #9aa8ba;
+}
+.sd-fill-ball-patch {
+  fill: #0f172a;
+}
+.sd-ball-outline {
+  stroke: #0f172a;
+  stroke-opacity: 0.85;
+}
+.sd-ball-seam {
+  stroke: #0f172a;
+  stroke-opacity: 0.9;
+}
+.sd-brass-a {
+  stop-color: #a8670c;
+}
+.sd-brass-b {
+  stop-color: #fde68a;
+}
+.sd-brass-c {
+  stop-color: #8a5a10;
+}
+.sd-fill-ribbon {
+  fill: #d01f30;
+}
+
+/* Guirnalda (`LucesNavidad`) */
+.season-lights {
+  position: absolute;
+  inset-inline: 0;
+  height: 132px;
+  width: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.season-lights__wire {
+  stroke: var(--portal-ink, #0b1220);
+  stroke-opacity: 0.38;
+  stroke-linecap: round;
+}
+.season-lights__clip {
+  fill: #1f2a37;
+}
+.season-lights__wire--twist {
+  stroke-opacity: 0.22;
+}
+.season-lights__wave,
+.season-ball,
+.season-lights__bulb,
+.season-lights__glow {
+  transform-box: view-box;
+}
+.season-lights__glow {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* La lamparita gira desde su enganche: el (0, 0) de su grupo, sobre el cable. */
+.season-lights__bulb {
+  transform-origin: 0 0;
+}
+.season-hat__pom {
+  transform-box: fill-box;
+  transform-origin: 63% 17%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Encendido: del centro hacia los costados, como los reflectores de la cancha (abajo, en
+     `.season-lights__bulb`, junto con el hamacado). */
+  /* Después, cada halo respira a su ritmo. */
+  .season-lights__glow {
+    animation:
+      season-glow-on 700ms ease-out both,
+      season-twinkle var(--tw) ease-in-out infinite alternate;
+    animation-delay: calc(var(--d) + 250ms), calc(var(--d) + 950ms);
+  }
+  /* Cada lamparita se hamaca apenas desde su enganche, a su ritmo. El encendido va en el
+     mismo elemento: dos animaciones, una de opacidad y otra de giro. */
+  .season-lights__bulb {
+    animation:
+      season-bulb-on 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--d) + 250ms) both,
+      season-bulb-sway var(--sw) ease-in-out var(--sw-delay) infinite alternate;
+  }
+  /* La pelota se hamaca al prenderse y queda meciéndose despacio. */
+  .season-ball {
+    animation:
+      season-swing 2.4s cubic-bezier(0.25, 0.6, 0.3, 1) 0.4s both,
+      season-idle 5.5s ease-in-out 2.8s infinite alternate;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .season-ball:hover,
+  .season-ball:active {
+    animation: season-swing 1.8s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  }
+  /* Una lamparita se enciende más fuerte al pasarle el puntero. */
+  .season-lights__bulb {
+    pointer-events: auto;
+  }
+  .season-lights__bulb:hover .season-lights__glow {
+    animation: none;
+    opacity: 1;
+    transform: scale(1.35);
+    transition: transform 160ms ease-out;
+  }
+  .season-lights[data-paused] * {
+    animation-play-state: paused;
+  }
+  /* El pompón cuelga de la punta: se hamaca al cargar y al pasar por el logo. */
+  html[data-season='navidad'] .season-hat__pom {
+    animation: season-pom 1.3s cubic-bezier(0.25, 0.6, 0.3, 1) 0.5s both;
+  }
+  html[data-season='navidad'] :is(a, button):hover .season-hat__pom {
+    animation: season-pom-again 1.3s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  }
+}
+
+@keyframes season-bulb-on {
+  from {
+    opacity: 0.18;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes season-glow-on {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+@keyframes season-twinkle {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes season-bulb-sway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes season-swing {
+  0% {
+    transform: rotate(14deg);
+  }
+  22% {
+    transform: rotate(-10deg);
+  }
+  42% {
+    transform: rotate(6deg);
+  }
+  62% {
+    transform: rotate(-3.5deg);
+  }
+  80% {
+    transform: rotate(1.5deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes season-idle {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+@keyframes season-pom {
+  0% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(16deg);
+  }
+  50% {
+    transform: rotate(-9deg);
+  }
+  72% {
+    transform: rotate(4deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes season-pom-again {
+  0% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(16deg);
+  }
+  50% {
+    transform: rotate(-9deg);
+  }
+  72% {
+    transform: rotate(4deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+/* Con la guirnalda, el texto del hero baja lo que ella ocupa. Lo decide el script de arranque
+   antes de pintar: no hay salto de layout. */
+html[data-season='navidad'] .home-hero > :first-child,
+html[data-season='navidad'] .bz-hero > :first-child {
+  margin-top: 116px;
+}
+@media (min-width: 768px) {
+  html[data-season='navidad'] .home-hero > :first-child,
+  html[data-season='navidad'] .bz-hero > :first-child {
+    margin-top: 84px;
+  }
+}
+
+/* Barra de carga de `NextTopLoader`: bastón de caramelo que avanza. */
+html[data-season='navidad'] #nprogress .bar {
+  background: repeating-linear-gradient(-45deg, #d01f30 0 7px, #f8fafc 7px 14px) !important;
+  background-size: 19.8px 19.8px !important;
+  animation: season-candy 0.5s linear infinite;
+}
+html[data-season='navidad'] #nprogress .peg {
+  box-shadow:
+    0 0 10px #d01f30,
+    0 0 5px #d01f30 !important;
+}
+@keyframes season-candy {
+  to {
+    background-position: 19.8px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-season='navidad'] #nprogress .bar {
+    animation: none;
+  }
+}

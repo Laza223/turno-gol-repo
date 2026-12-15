@@ -1,8 +1,13 @@
 ---
 tema: Vendedores y referidos
-verificado: 2026-12-13
+verificado: 2026-12-15
 codigo:
   - src/modules/sales
+  - src/modules/sellers
+  - src/server/sales
+  - src/app/_sales
+  - src/app/(seller)
+  - src/app/(super-admin)/super-admin/vendedores
   - src/modules/referrals
   - src/app/(super-admin)/super-admin/venta
   - src/app/(auth)/entrega
@@ -19,7 +24,7 @@ codigo:
 > Fuente de verdad sobre vendedores y referidos. Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR.
 
 ## Qué es
-Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda a otro con su link y, si el referido paga, gana un mes. **Vendedores**: una persona visita un complejo, le deja armado el sistema como "borrador" y se lo entrega al dueño con un link. Los referidos funcionan hoy; de vendedores existe solo la parte de borrador y entrega, operada por el super admin.
+Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda a otro con su link y, si el referido paga, gana un mes. **Vendedores**: una persona visita un complejo, le deja armado el sistema como "borrador" y se lo entrega al dueño con un link. Los referidos funcionan hoy; de vendedores existen el borrador, la entrega y el panel propio del vendedor, que está detrás del flag `sellers` (apagado): mientras tanto lo opera el super admin.
 
 ## Cómo funciona hoy
 
@@ -46,9 +51,11 @@ Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda
 - El borrador lleva solo datos del negocio (nombre, dirección, canchas, horarios, precios). Su grilla es solo para mirar (staff en `read_only`); turnos fijos y datos de clientes se cargan después de que el dueño aceptó.
 - Un trigger impide que el rol `turnogol_app` cree un complejo en `draft` o lo saque de `draft` (decide por `current_user`, no por GUC). El borrador se crea y entrega solo por el pool worker (migraciones 127 y 128).
 - **Entrega**: link de un solo uso (token de 32 bytes aleatorios; se guarda solo el sha256) que vence a las **48 horas**; abrirlo no lo consume. El dueño carga nombre, celular y contraseña y acepta los términos (`terms_accepted_at`, `terms_version`). Recién ahí el complejo pasa de `draft` a `trialing` con `trial_ends_at = ahora + 30 días` y `billed_courts = max(1, canchas online)`. El staff queda con `email_verified_at` NULL: hasta confirmar el mail no puede suscribirse, reactivar, cambiar canchas facturadas ni invitar equipo. Un solo link abierto por complejo. El vendedor nunca conoce la contraseña (src/modules/sales/handoff.service.ts, src/app/(auth)/entrega).
-- Hoy el link lo emite el **super admin** (modo venta en `/super-admin/venta`), no un vendedor.
+- Con el flag `sellers` apagado, el link lo emite el **super admin** (modo venta en `/super-admin/venta`).
+- **Panel del vendedor** (`/vendedor`, flag `sellers`, global `false`): arma sus borradores, los muestra y los entrega con el mismo flujo del super admin. Solo ve los suyos. `requireSeller` exige el flag, el claim y la fila activa en `sellers`, y cada página lo vuelve a pedir (src/modules/sellers/seller.guards.ts). El alta y la baja de vendedores están en `/super-admin/vendedores`.
+- Las pantallas viven una sola vez en `src/app/_sales/` y las acciones en `src/server/sales/draft-actions.ts`; `/super-admin/venta` y `/vendedor` son capas finas con su guard. `src/modules/sales/` recibe un `SalesActor` (super admin o vendedor) y filtra por `seller_id`.
 - Los links vencidos o cancelados sin consumir se borran a los 7 días (guardan un mail antes del consentimiento); los consumidos quedan como rastro (src/modules/sales/handoff-purge.ts, worker `data-retention-cleanup`).
-- Tablas `sellers` y `tenant_sellers` (migración 132) y flag `sellers` (global `false`): **inertes**. Ningún código las lee ni escribe; RLS + FORCE sin policies y cero permisos para `turnogol_app` (solo el pool worker). `sellers.status` tiene dos valores (`active`, `inactive`). `tenant_sellers` tiene `tenant_id` (PK), `seller_id`, `created_at`, `handed_off_at`; `tenant_handoffs.seller_id` agregado. Las tablas no llevan texto libre. La atribución vive aparte de `tenants` a propósito (`tenants` es global y sin RLS). Los claims `is_seller` y `seller_id` están declarados en la migración pero nada los usa. Los guards, `/entrega` y la entrega no consultan el flag `sellers`.
+- Tablas `sellers` y `tenant_sellers` (migración 132): solo las toca el pool worker, con `seller_id` explícito en el WHERE, que es la única barrera. RLS + FORCE sin policies y cero permisos para `turnogol_app` (solo el pool worker). `sellers.status` tiene dos valores (`active`, `inactive`). `tenant_sellers` tiene `tenant_id` (PK), `seller_id`, `created_at`, `handed_off_at`; `tenant_handoffs.seller_id` agregado. Las tablas no llevan texto libre. La atribución vive aparte de `tenants` a propósito (`tenants` es global y sin RLS). `/entrega` no consulta el flag `sellers`.
 
 ## Por qué
 - 2026-09-26: programa de referidos "un mes por cada complejo que paga"; cuenta el primer cobro real aprobado.
@@ -69,7 +76,8 @@ Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda
 
 ## No decidido
 Decidido el 2026-11-30 pero **no construido** (el código todavía no lo hace):
-- Panel `/vendedor`, rol operativo de vendedor, comisión y liquidación. No existen.
+- Comisión, liquidación y cartera del vendedor. No existen.
+- Barrido de borradores sin entregar a los **30 días** (plazo decidido el 2026-12-12, `SELLER_DRAFT_POLICY` en src/modules/sales/draft.service.ts): todavía no se borra nada. El tope de borradores abiertos por vendedor sigue sin decidir (hoy, sin tope).
 - Reasignación del complejo atribuido: solo el super admin, con auditoría.
 - Acceso de "asesor" tras la entrega: 7 días a Hoy, Grilla, Canchas y turnos fijos (solo lectura en Hoy/grilla; sin Equipo, facturación, Mercado Pago, exportación, Caja, Jugadores ni el resto de Ajustes). El dueño lo ve en Equipo y puede cortarlo o reabrirlo (cada reapertura, otros 7 días). Nunca mueve plata ni facturación. No existen `resolveAdvisorContext` ni `access_until`.
 - El porcentaje y el tope de comisión por vendedor van en la base, no en el repo. Detalle comercial en el repo privado turnogol-negocio.

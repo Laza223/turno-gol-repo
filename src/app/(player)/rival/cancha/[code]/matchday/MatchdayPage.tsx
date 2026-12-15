@@ -7,7 +7,9 @@ import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import {
   getMatchdayLinkInfo,
   getMatchdayPublic,
+  getMatchdayResult,
   getMatchdayRoster,
+  getMatchdayTeams,
   getNicknameDefault,
 } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
@@ -18,11 +20,16 @@ import {
   addGuestAction,
   cancelMatchdayAction,
   claimGuestAction,
+  draftTeamsAction,
   joinMatchdayAction,
   leaveMatchdayAction,
   linkGridBookingAction,
   removeGuestAction,
   revertGuestClaimAction,
+  saveResultAction,
+  saveTeamsAction,
+  setProfileAction,
+  skipProfileAction,
   unlinkBookingAction,
 } from '../../../matchday-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
@@ -105,12 +112,15 @@ export async function MatchdayPage({
   const match = await getMatchdayPublic(code, playerId)
   if (!match) return <MatchdayUnavailable fontClassName={font} />
 
-  const [roster, nicknameDefault, intent, ua, linkInfo] = await Promise.all([
+  const [roster, nicknameDefault, intent, ua, linkInfo, teams, result] = await Promise.all([
     playerId ? getMatchdayRoster(playerId, code) : Promise.resolve([]),
     playerId ? getNicknameDefault(playerId) : Promise.resolve(''),
     player ? readRivalIntent(code, { email: player.email }, linkToken) : Promise.resolve(null),
     headers().then((h) => h.get('user-agent')),
     loadLinkInfo(player, match, code),
+    playerId ? getMatchdayTeams(playerId, code) : Promise.resolve(null),
+    // Marcador, goles y Figura: solo con sesión (reglas publicadas: link Y cuenta).
+    playerId ? getMatchdayResult(playerId, code) : Promise.resolve(null),
   ])
   // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
   const autoClaim = intent?.ok === true && intent.claim === true
@@ -150,6 +160,13 @@ export async function MatchdayPage({
         linkInfo={linkInfo}
         linkAction={linkGridBookingAction}
         unlinkAction={unlinkBookingAction}
+        teams={teams}
+        setProfileAction={setProfileAction}
+        skipProfileAction={skipProfileAction}
+        draftTeamsAction={draftTeamsAction}
+        saveTeamsAction={saveTeamsAction}
+        result={result}
+        saveResultAction={saveResultAction}
       />
     </StadiumRoot>
   )

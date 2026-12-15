@@ -1,5 +1,6 @@
 'use server'
 
+import { randomInt } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { captureException } from '@/lib/sentry'
@@ -20,6 +21,9 @@ import {
   matchdayRoleSchema,
   nicknameSchema,
   parseCreateMatchdayForm,
+  profileSchema,
+  resultSchema,
+  teamsSchema,
 } from '@/modules/rival/matchday.schema'
 import {
   acceptRivalCard,
@@ -27,12 +31,17 @@ import {
   cancelMatchday,
   claimGuest,
   createMatchday,
+  draftTeams,
   findGridBooking,
   joinMatchday,
   leaveMatchday,
   linkGridBooking,
   removeGuest,
   revertGuestClaim,
+  saveResult,
+  saveTeams,
+  setPlayerProfile,
+  skipPlayerProfile,
   unlinkBooking,
 } from '@/modules/rival/matchday.service'
 import { artInstantOf } from '@/modules/rival/rival-display'
@@ -42,6 +51,10 @@ import type {
   GuestRemovalResult,
   JoinResult,
   LeaveResult,
+  ResultInput,
+  SaveResultOutcome,
+  SaveTeamsResult,
+  TeamsDraft,
 } from '@/modules/rival/matchday.types'
 import { uuid } from '@/shared/validation/primitives'
 import { enforce } from '@/shared/rate-limit'
@@ -91,6 +104,8 @@ const STALE: ReadonlySet<RivalErrorCode> = new Set([
   'rival_canceled',
   'rival_booking_lost',
   'rival_forbidden_transition',
+  'rival_result_early',
+  'rival_result_closed',
 ])
 
 function failure(err: unknown, code?: string): Failure {
@@ -469,6 +484,113 @@ export async function acceptCardAndClaimAction(
   }
 }
 
+// ─── Cuestionario y Armar equipos (Sprint 2, entrega 2) ──────────────────────
+
+/** Cuestionario completo (puesto y tres respuestas). No devuelve nada: la división no se muestra. */
+export async function setProfileAction(input: unknown): Promise<Result> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const parsed = profileSchema.safeParse(input)
+  if (!parsed.success) return invalidInput()
+  try {
+    await setPlayerProfile(g.playerId, parsed.data)
+  } catch (err) {
+    return failure(err)
+  }
+  return { success: true }
+}
+
+/** "Saltar" (o cerrar la hoja): el rol con el que se anotó define si queda como arquero. */
+export async function skipProfileAction(role: string): Promise<Result> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const r = matchdayRoleSchema.safeParse(role)
+  if (!r.success) return invalidInput()
+  try {
+    await skipPlayerProfile(g.playerId, r.data)
+  } catch (err) {
+    return failure(err)
+  }
+  return { success: true }
+}
+
+/**
+ * Armar equipos: los equipos más parejos (`balance`) u otra mezcla casi igual de pareja
+ * (`shuffle`, distinta de `current`). Solo quien gestiona; nunca devuelve pesos.
+ */
+export async function draftTeamsAction(
+  code: string,
+  mode: string,
+  current: { white: string[]; bib: string[] } | null,
+): Promise<Result<TeamsDraft>> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const c = matchdayCodeSchema.safeParse(code)
+  if (!c.success) return notFound()
+  if (mode !== 'balance' && mode !== 'shuffle') return invalidInput()
+  let now: { white: string[]; bib: string[] } | null = null
+  if (mode === 'shuffle') {
+    const t = teamsSchema.safeParse({ ...(current ?? {}), manual: false })
+    if (!t.success) return invalidInput()
+    now = { white: t.data.white, bib: t.data.bib }
+  }
+  try {
+    const draft = await draftTeams(g.playerId, c.data, mode, now, randomInt(0, 2 ** 31))
+    return { success: true, ...draft }
+  } catch (err) {
+    return failure(err, c.data)
+  }
+}
+
+/** "Guardar equipos". Si cambió la lista, `stale` con los equipos acomodados (no guarda). */
+export async function saveTeamsAction(
+  code: string,
+  input: { white: string[]; bib: string[]; manual: boolean },
+): Promise<Result<SaveTeamsResult>> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const c = matchdayCodeSchema.safeParse(code)
+  if (!c.success) return notFound()
+  const t = teamsSchema.safeParse(input)
+  if (!t.success) return invalidInput()
+  try {
+    const res = await saveTeams(
+      g.playerId,
+      c.data,
+      { white: t.data.white, bib: t.data.bib },
+      t.data.manual,
+    )
+    revalidatePath(matchdayRoute(c.data))
+    return { success: true, ...res }
+  } catch (err) {
+    return failure(err, c.data)
+  }
+}
+
+/**
+ * "Guardar resultado" del post-partido. Solo quien gestiona, desde la hora hasta 7 días después
+ * (corregir: 24 h desde la primera carga). Si cambió el plantel, `stale` con los titulares de
+ * ahora (no guarda).
+ */
+export async function saveResultAction(
+  code: string,
+  input: ResultInput,
+): Promise<Result<SaveResultOutcome>> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const c = matchdayCodeSchema.safeParse(code)
+  if (!c.success) return notFound()
+  const r = resultSchema.safeParse(input)
+  if (!r.success) return invalidInput()
+  try {
+    const res = await saveResult(g.playerId, c.data, r.data)
+    revalidatePath(matchdayRoute(c.data))
+    return { success: true, ...res }
+  } catch (err) {
+    return failure(err, c.data)
+  }
+}
+
 /** Firmas que reciben las vistas por PROP (un módulo `'use server'` no se importa como valor). */
 export type CreateMatchdayAction = typeof createMatchdayAction
 export type AcceptCardAction = typeof acceptCardAction
@@ -484,3 +606,8 @@ export type AcceptCardAndClaimAction = typeof acceptCardAndClaimAction
 export type FindGridBookingAction = typeof findGridBookingAction
 export type LinkGridBookingAction = typeof linkGridBookingAction
 export type UnlinkBookingAction = typeof unlinkBookingAction
+export type SetProfileAction = typeof setProfileAction
+export type SkipProfileAction = typeof skipProfileAction
+export type DraftTeamsAction = typeof draftTeamsAction
+export type SaveTeamsAction = typeof saveTeamsAction
+export type SaveResultAction = typeof saveResultAction

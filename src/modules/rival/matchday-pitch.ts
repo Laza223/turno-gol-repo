@@ -65,17 +65,70 @@ export function assignPitch<T extends { role: 'field' | 'goalkeeper' }>(
   starters: readonly T[],
   maxStarters: number,
 ): { slot: PitchSlot; entry: T | null }[] {
-  const slots = pitchSlots(maxStarters)
-  const gks = starters.filter((s) => s.role === 'goalkeeper')
-  const fields = starters.filter((s) => s.role !== 'goalkeeper')
-  const out: { slot: PitchSlot; entry: T | null }[] = slots.map((slot) => ({ slot, entry: null }))
+  return assignPitchTo(pitchSlots(maxStarters), starters)
+}
+
+// ─── Con equipos (Sprint 2, maquetas 2E y 2H) ────────────────────────────────
+// Sin pechera arriba (su arco arriba de todo) y con pechera abajo (su arco abajo de todo). Cada
+// mitad tiene su arco y sus filas; los porcentajes son del alto de la cancha con equipos.
+
+type TeamSideKey = 'white' | 'bib'
+
+/** Un lugar de la cancha con equipos: el de `assignPitch` más el equipo. */
+type TeamPitchSlot = PitchSlot & { side: TeamSideKey }
+
+/** Las filas de campo de una mitad, entre `top` y `bottom` (% del alto). */
+function halfRows(count: number, top: number, bottom: number): { x: number; y: number }[] {
+  if (count <= 0) return []
+  const rows = Math.ceil(count / perRow(Math.max(count, 1)))
+  const sizes = rowSizes(count, rows)
+  const out: { x: number; y: number }[] = []
+  sizes.forEach((n, r) => {
+    const y = rows === 1 ? (top + bottom) / 2 : top + ((bottom - top) * r) / (rows - 1)
+    for (let i = 0; i < n; i++) out.push({ x: round(((i + 1) * 100) / (n + 1)), y: round(y) })
+  })
+  return out
+}
+
+/** Los `capacity` lugares de una mitad: el arco primero y después el campo. */
+function teamPitchSlots(side: TeamSideKey, capacity: number): TeamPitchSlot[] {
+  if (capacity <= 0) return []
+  const white = side === 'white'
+  const goal: TeamPitchSlot = { kind: 'goalkeeper', side, x: 50, y: white ? 5 : 83 }
+  const field = white ? halfRows(capacity - 1, 19, 35) : halfRows(capacity - 1, 53, 69)
+  return [goal, ...field.map((f) => ({ kind: 'field' as const, side, ...f }))]
+}
+
+/**
+ * Una mitad con sus fichas: el arquero al arco; el resto al campo en orden; si no hay arquero, el
+ * último jugador va al arco. Los lugares que sobran quedan libres (`null`).
+ */
+export function assignTeamHalf<T extends { role: 'field' | 'goalkeeper' }>(
+  side: TeamSideKey,
+  members: readonly T[],
+  capacity: number,
+): { slot: TeamPitchSlot; entry: T | null }[] {
+  return assignPitchTo(teamPitchSlots(side, Math.max(capacity, members.length)), members)
+}
+
+/** El reparto de `assignPitch`, sobre una lista de lugares dada (el arco primero). */
+function assignPitchTo<S extends PitchSlot, T extends { role: 'field' | 'goalkeeper' }>(
+  slots: S[],
+  members: readonly T[],
+): { slot: S; entry: T | null }[] {
+  const out: { slot: S; entry: T | null }[] = slots.map((slot) => ({ slot, entry: null }))
   const gkSlots = out.filter((o) => o.slot.kind === 'goalkeeper')
   const fieldSlots = out.filter((o) => o.slot.kind === 'field')
+  const gks = members.filter((m) => m.role === 'goalkeeper')
+  const fields = members.filter((m) => m.role !== 'goalkeeper')
   gks.slice(0, gkSlots.length).forEach((g, i) => (gkSlots[i]!.entry = g))
-  // Los lugares libres en orden (campo primero, después los arcos que quedaron): se llenan con un
-  // índice, sin volver a buscar el próximo libre en cada vuelta.
   const free = [...fieldSlots, ...gkSlots].filter((o) => o.entry === null)
   const overflow = [...gks.slice(gkSlots.length), ...fields]
   overflow.slice(0, free.length).forEach((e, i) => (free[i]!.entry = e))
   return out
+}
+
+/** Cuántos lugares dibuja cada equipo: la mitad del cupo (sin pechera se lleva el impar). */
+export function teamCapacity(maxStarters: number, side: TeamSideKey): number {
+  return side === 'white' ? Math.ceil(maxStarters / 2) : Math.floor(maxStarters / 2)
 }

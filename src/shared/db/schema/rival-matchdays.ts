@@ -31,6 +31,12 @@ export const rivalPlayerCards = pgTable('rival_player_cards', {
   nickname: text('nickname').notNull(),
   acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }).notNull(),
   termsVersion: text('terms_version').notNull(),
+  // Migr. 133: puesto y división del cuestionario (las respuestas no se guardan). Todo NULL = no se
+  // le preguntó; `profile_source` = 'questionnaire' | 'skipped'. La división es el peso oculto.
+  position: text('position'),
+  division: text('division'),
+  profileSource: text('profile_source'),
+  profileSetAt: timestamp('profile_set_at', { withTimezone: true, mode: 'date' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 })
@@ -106,6 +112,9 @@ export const rivalMatchdays = pgTable(
     entrySeq: integer('entry_seq').notNull().default(0),
     canceledAt: timestamp('canceled_at', { withTimezone: true, mode: 'date' }),
     canceledBy: uuid('canceled_by').references(() => players.id),
+    // Migr. 133: cuándo se guardaron los equipos (NULL = nunca) y si fue a mano.
+    teamsSavedAt: timestamp('teams_saved_at', { withTimezone: true, mode: 'date' }),
+    teamsManual: boolean('teams_manual').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
@@ -142,6 +151,10 @@ export const rivalMatchdayEntries = pgTable(
     role: text('role').notNull(),
     status: text('status').notNull(),
     queueSeq: integer('queue_seq').notNull(),
+    // Migr. 133: equipo del titular ('white' = sin pechera, 'bib' = con pechera); NULL sin equipos.
+    team: text('team'),
+    // Migr. 134: goles del titular en el post-partido (0..99). Se van con el lugar.
+    goals: smallint('goals').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
@@ -155,6 +168,40 @@ export const rivalMatchdayEntries = pgTable(
     index('idx_rival_md_entries_added_by')
       .on(t.addedByPlayerId)
       .where(sql`${t.addedByPlayerId} IS NOT NULL`),
+  ],
+)
+
+// Sprint 2, entrega 3 (migr. 134): el post-partido, uno por partido. white = sin pechera, bib = con
+// pechera; `split = false` es "Guardar solo el marcador". Los en contra son un conteo por lado, sin
+// persona. Deny-all para la app (lo leen y escriben `rival_md_result` / `rival_md_save_result`); el
+// worker solo lo lee (export). Cae por CASCADE con el partido.
+export const rivalMatchdayResults = pgTable(
+  'rival_matchday_results',
+  {
+    matchdayId: uuid('matchday_id')
+      .primaryKey()
+      .references(() => rivalMatchdays.id, { onDelete: 'cascade' }),
+    whiteScore: smallint('white_score').notNull(),
+    bibScore: smallint('bib_score').notNull(),
+    split: boolean('split').notNull(),
+    ownGoalsWhite: smallint('own_goals_white').notNull().default(0),
+    ownGoalsBib: smallint('own_goals_bib').notNull().default(0),
+    figuraEntryId: uuid('figura_entry_id').references(() => rivalMatchdayEntries.id, {
+      onDelete: 'set null',
+    }),
+    savedBy: uuid('saved_by').references(() => players.id),
+    firstSavedAt: timestamp('first_saved_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('idx_rival_md_results_figura')
+      .on(t.figuraEntryId)
+      .where(sql`${t.figuraEntryId} IS NOT NULL`),
+    index('idx_rival_md_results_saved_by')
+      .on(t.savedBy)
+      .where(sql`${t.savedBy} IS NOT NULL`),
   ],
 )
 

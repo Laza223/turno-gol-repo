@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
 import { LogoMark } from '@/components/ui/logo-mark'
+import { SantaHat } from '@/components/season/santa-hat'
 
 interface LogoProps {
   /** `horizontal`/`vertical`: logotipo "TURNOGOL". `icon`: isotipo TG. */
@@ -32,12 +33,14 @@ export function Logo({
   return (
     <span
       className={cn(
-        'inline-block font-display uppercase italic font-black tracking-tighter',
+        'relative inline-block font-display uppercase italic font-black tracking-tighter',
         variant === 'vertical' ? 'text-center text-4xl sm:text-5xl' : SIZE[size],
         textClassName,
         className,
       )}
     >
+      {/* Navidad 2026: el gorro sobre la "T" (oculto fuera de fecha, `navidad.ts`). */}
+      <SantaHat className="absolute -top-[0.44em] -left-[0.3em] w-[1.45em] -rotate-[6deg]" />
       Turno<span className={accentClassName}>Gol</span>
     </span>
   )

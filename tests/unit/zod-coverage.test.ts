@@ -63,6 +63,11 @@ const NO_INPUT_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   // both legacy + Reporting-API shapes, never used to mutate state). A strict
   // zod schema would reject valid browser variants; the handler IS the guard.
   'src/app/api/csp-report/route.ts',
+  // Capas finas del modo venta: cada action solo le pasa su guard a
+  // `@/server/sales/draft-actions`, que valida todo con zod (identidad, pasos,
+  // mail del dueño) y el id del borrador con `getDraftTenant` (z.uuid()).
+  'src/app/(super-admin)/super-admin/venta/actions.ts',
+  'src/app/(seller)/vendedor/actions.ts',
 ])
 
 function usesZod(src: string): boolean {

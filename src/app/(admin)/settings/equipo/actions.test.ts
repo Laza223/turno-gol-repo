@@ -33,6 +33,8 @@ vi.mock('@/modules/auth/email-verification.service', async (importOriginal) => (
   requireVerifiedOwnerEmail: vi.fn().mockResolvedValue({ ok: true }),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+// El chequeo de mail de vendedor lee la base: acá no es lo que se mide.
+vi.mock('@/modules/sellers/seller.service', () => ({ isSellerEmail: vi.fn(async () => false) }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 
 import {
@@ -46,6 +48,7 @@ import { getStaffTenant } from '@/modules/tenants/tenant.service'
 import { adminRateLimited } from '@/shared/rate-limit/server-action'
 import { withTenantContext } from '@/shared/db/client'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { isSellerEmail } from '@/modules/sellers/seller.service'
 import {
   isStaffEmailUnverified,
   isStaffMemberOfTenant,
@@ -85,6 +88,20 @@ beforeEach(() => {
       resetPasswordForEmail,
     },
   } as never)
+})
+
+describe('inviteStaffAction — mail de un vendedor de TurnoGol', () => {
+  it('lo rechaza antes de crear el staff o tocar su cuenta de Auth', async () => {
+    vi.mocked(isSellerEmail).mockResolvedValueOnce(true)
+    const res = await inviteStaffAction(inviteForm())
+    expect(res).toEqual({
+      success: false,
+      error: 'Ese email es de un vendedor de TurnoGol. Invitá a esa persona con otro email.',
+    })
+    expect(isSellerEmail).toHaveBeenCalledWith('nuevo@test.local')
+    expect(upsertStaffUser).not.toHaveBeenCalled()
+    expect(inviteUserByEmail).not.toHaveBeenCalled()
+  })
 })
 
 describe('staff actions — estado del tenant / kill-switch (#14)', () => {

@@ -274,6 +274,14 @@ export async function setupTenant(
     )
     VALUES (${matchday!.id}, 'guest', ${player.id}, 'Rahul', 'family', 'field', 'starter', 2)
   `
+  // Post-partido (migr. 134): resultado con la Figura en el invitado y un gol propio. Cuelga del
+  // partido por CASCADE: el wipe no lo nombra y tiene que caer igual.
+  await sql`UPDATE rival_matchday_entries SET goals = 1 WHERE matchday_id = ${matchday!.id} AND origin = 'self'`
+  await sql`
+    INSERT INTO rival_matchday_results (matchday_id, white_score, bib_score, split, figura_entry_id, saved_by)
+    SELECT ${matchday!.id}, 1, 0, false, e.id, ${player.id}
+    FROM rival_matchday_entries e WHERE e.matchday_id = ${matchday!.id} AND e.origin = 'guest'
+  `
 
   // Hybrid / operational tenant-scoped rows the wipe must also clear.
   // reviews.booking_id is a RESTRICT FK to bookings: the wipe deletes reviews
@@ -379,6 +387,7 @@ export type ChildCounts = {
   rivalFijoMembers: number
   rivalMatchdays: number
   rivalMatchdayEntries: number
+  rivalMatchdayResults: number
 }
 
 export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCounts> {
@@ -420,7 +429,8 @@ export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCo
       (SELECT COUNT(*) FROM rival_fijos WHERE tenant_id = ${tenantId})::text AS "rivalFijos",
       (SELECT COUNT(*) FROM rival_fijo_members fm JOIN rival_fijos f ON f.id = fm.fijo_id WHERE f.tenant_id = ${tenantId})::text AS "rivalFijoMembers",
       (SELECT COUNT(*) FROM rival_matchdays WHERE tenant_id = ${tenantId})::text AS "rivalMatchdays",
-      (SELECT COUNT(*) FROM rival_matchday_entries e JOIN rival_matchdays m ON m.id = e.matchday_id WHERE m.tenant_id = ${tenantId})::text AS "rivalMatchdayEntries"
+      (SELECT COUNT(*) FROM rival_matchday_entries e JOIN rival_matchdays m ON m.id = e.matchday_id WHERE m.tenant_id = ${tenantId})::text AS "rivalMatchdayEntries",
+      (SELECT COUNT(*) FROM rival_matchday_results r JOIN rival_matchdays m ON m.id = r.matchday_id WHERE m.tenant_id = ${tenantId})::text AS "rivalMatchdayResults"
   `
   return {
     bookings: Number(r.bookings),
@@ -460,6 +470,7 @@ export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCo
     rivalFijoMembers: Number(r.rivalFijoMembers),
     rivalMatchdays: Number(r.rivalMatchdays),
     rivalMatchdayEntries: Number(r.rivalMatchdayEntries),
+    rivalMatchdayResults: Number(r.rivalMatchdayResults),
   }
 }
 
@@ -501,6 +512,7 @@ export const ZERO: ChildCounts = {
   rivalFijoMembers: 0,
   rivalMatchdays: 0,
   rivalMatchdayEntries: 0,
+  rivalMatchdayResults: 0,
 }
 
 export const FULL: ChildCounts = {
@@ -545,4 +557,5 @@ export const FULL: ChildCounts = {
   rivalFijoMembers: 1,
   rivalMatchdays: 1,
   rivalMatchdayEntries: 2,
+  rivalMatchdayResults: 1,
 }

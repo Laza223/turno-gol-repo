@@ -56,6 +56,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const OWNER = 'dueno@complejo.test'
 const CLAIM = { firstName: 'Marcelo', phone: '+54 341 555-1234', password: 'una-clave-larga' }
 let adminId: string
+const asAdmin = () => ({ kind: 'system_admin' as const, systemAdminId: adminId })
 let authSeq = 0
 
 function authUserId(): string {
@@ -88,7 +89,7 @@ afterAll(async () => {
 async function completeDraft(name = 'Complejo Entregable'): Promise<string> {
   const id = await createDraftTenant(
     { name, address: 'Calle 1 123', city: 'Rosario', province: 'Santa Fe' },
-    { systemAdminId: adminId },
+    asAdmin(),
   )
   const sql = adminSql()
   await sql`UPDATE tenants SET settings = settings || ${sql.json({ onboarding_step: 5 })} WHERE id = ${id}`
@@ -98,7 +99,7 @@ async function completeDraft(name = 'Complejo Entregable'): Promise<string> {
 }
 
 async function issued(tenantId: string, email = OWNER): Promise<string> {
-  const result = await issueHandoff(tenantId, email, { systemAdminId: adminId })
+  const result = await issueHandoff(tenantId, email, asAdmin())
   if (!result.ok) throw new Error(`no se emitió: ${result.reason}`)
   return result.token
 }
@@ -138,7 +139,7 @@ describe('emitir el link', () => {
   it('guarda la huella del token (nunca el token), vence a las 48 h y deja rastro', async () => {
     const id = await completeDraft()
     const before = Date.now()
-    const result = await issueHandoff(id, OWNER, { systemAdminId: adminId })
+    const result = await issueHandoff(id, OWNER, asAdmin())
     expect(result.ok).toBe(true)
     if (!result.ok) return
 
@@ -154,16 +155,16 @@ describe('emitir el link', () => {
   it('no entrega un borrador sin terminar ni algo que ya no es borrador', async () => {
     const incomplete = await createDraftTenant(
       { name: 'A medias', address: 'x', city: 'y', province: 'z' },
-      { systemAdminId: adminId },
+      asAdmin(),
     )
-    expect(await issueHandoff(incomplete, OWNER, { systemAdminId: adminId })).toEqual({
+    expect(await issueHandoff(incomplete, OWNER, asAdmin())).toEqual({
       ok: false,
       reason: 'incomplete',
     })
 
     const live = await completeDraft()
     await adminSql()`UPDATE tenants SET status = 'trialing' WHERE id = ${live}`
-    expect(await issueHandoff(live, OWNER, { systemAdminId: adminId })).toEqual({
+    expect(await issueHandoff(live, OWNER, asAdmin())).toEqual({
       ok: false,
       reason: 'not_draft',
     })
@@ -173,11 +174,11 @@ describe('emitir el link', () => {
     const id = await completeDraft()
     const player = await createTestPlayer(adminSql())
     const staff = await createTestStaffUser(adminSql())
-    expect(await issueHandoff(id, player.email, { systemAdminId: adminId })).toEqual({
+    expect(await issueHandoff(id, player.email, asAdmin())).toEqual({
       ok: false,
       reason: 'player_account',
     })
-    expect(await issueHandoff(id, staff.email, { systemAdminId: adminId })).toEqual({
+    expect(await issueHandoff(id, staff.email, asAdmin())).toEqual({
       ok: false,
       reason: 'staff_account',
     })
@@ -201,13 +202,13 @@ describe('emitir el link', () => {
   it('cancelar y descartar el borrador dejan el link sin valor', async () => {
     const id = await completeDraft()
     const token = await issued(id)
-    expect(await revokeHandoff(id, { systemAdminId: adminId })).toBe(true)
-    expect(await revokeHandoff(id, { systemAdminId: adminId })).toBe(false)
+    expect(await revokeHandoff(id, asAdmin())).toBe(true)
+    expect(await revokeHandoff(id, asAdmin())).toBe(false)
     expect(await readHandoff(token)).toEqual({ state: 'gone' })
 
     const other = await completeDraft('Otro')
     const token2 = await issued(other)
-    await discardDraftTenant(other, { systemAdminId: adminId })
+    await discardDraftTenant(other, asAdmin())
     expect((await handoffRows(other))[0]!.revoked).toBe(true)
     expect(await claimHandoff(token2, CLAIM)).toEqual({ ok: false, reason: 'gone' })
     expect(createUser).not.toHaveBeenCalled()

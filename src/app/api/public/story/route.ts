@@ -4,6 +4,7 @@ import { dateStr, hhmm, slug } from '@/shared/validation/primitives'
 import { getPublicAvailability, getPublicTenant } from '@/modules/tenants/public.service'
 import { canTakeOnlineBookings } from '@/modules/tenants/tenant.lifecycle'
 import { buildStoryModel, STORY_FAILURE_MESSAGES } from '@/modules/tenants/story-summary'
+import { DEFAULT_STORY_DESIGN, STORY_DESIGNS } from '@/lib/story-image/designs'
 import { MAX_HOURS } from '@/lib/story-image/model'
 import { renderStoryPng } from '@/lib/story-image/render'
 import { loadTenantLogo } from '@/lib/story-image/tenant-logo'
@@ -20,6 +21,7 @@ export const dynamic = 'force-dynamic'
 const querySchema = z.object({
   slug,
   date: dateStr,
+  design: z.enum(STORY_DESIGNS.map(({ value }) => value)).default(DEFAULT_STORY_DESIGN),
   // Las horas que el dueño eligió ('20:00,21:00'). Sin el parámetro, las primeras libres.
   hours: z
     .string()
@@ -45,14 +47,15 @@ export async function GET(req: NextRequest) {
   const parsed = querySchema.safeParse({
     slug: req.nextUrl.searchParams.get('slug'),
     date: req.nextUrl.searchParams.get('date'),
+    design: req.nextUrl.searchParams.get('design') ?? undefined,
     hours: req.nextUrl.searchParams.get('hours') ?? undefined,
   })
   if (!parsed.success) {
-    return badRequest('Faltan el complejo o el día, o los horarios no son válidos.', {
+    return badRequest('Revisá el complejo, el día, los horarios y el diseño de la imagen.', {
       code: 'INVALID_PARAMS',
     })
   }
-  const { slug: tenantSlug, date, hours } = parsed.data
+  const { slug: tenantSlug, date, hours, design } = parsed.data
 
   const now = artNowParts()
 
@@ -97,12 +100,12 @@ export async function GET(req: NextRequest) {
     const tenantLogo = logoUrl ? await loadTenantLogo(logoUrl) : null
     let png: ArrayBuffer
     try {
-      png = await renderStoryPng(result.model, tenantLogo)
+      png = await renderStoryPng(result.model, tenantLogo, design)
     } catch (err) {
       // El logo del complejo es un extra: si con él no sale, sale sin él.
       if (!tenantLogo) throw err
       captureException(err)
-      png = await renderStoryPng(result.model)
+      png = await renderStoryPng(result.model, null, design)
     }
     return new Response(png, {
       headers: {

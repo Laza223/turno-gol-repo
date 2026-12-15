@@ -8,7 +8,7 @@ import {
   signInWithPassword,
   OrphanedStaffSessionError,
 } from '@/modules/auth/auth.service'
-import { isPlayerAccount } from '@/modules/auth/account-kind'
+import { SELLER_HOME_PATH, isPlayerAccount, isSellerAccount } from '@/modules/auth/account-kind'
 import { MIN_PASSWORD_LENGTH } from '@/modules/auth/password'
 import { SIGNUP_FINISH_PATH } from '@/modules/onboarding/onboarding.steps'
 import { enforce } from '@/shared/rate-limit/apply'
@@ -93,6 +93,12 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   // /onboarding (0 tenants). El guard requireSystemAdmin del layout revalida.
   if (result.user.app_metadata?.is_system_admin === true) {
     return { status: 'success', path: '/super-admin' }
+  }
+
+  // Un vendedor tampoco es staff: provisionAndRouteStaff le crearía claims de
+  // complejo y lo mandaría a /onboarding. Su panel revalida la fila y el flag.
+  if (isSellerAccount(result.user.app_metadata ?? {})) {
+    return { status: 'success', path: SELLER_HOME_PATH }
   }
 
   // JWT con staff_user_id huérfano (típicamente reset de DB local sin reseed

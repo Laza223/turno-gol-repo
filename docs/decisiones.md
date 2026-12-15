@@ -6,6 +6,11 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-15 | El bot de WhatsApp se cobra solo en el complejo piloto hasta que el dueño avise | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-12-14 | TurnoGol navideño 2026, del 8/12 al 6/1, solo esta vez | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-12-14 | RIVAL: guardar el resultado pide lo mismo que "Voy"; ajustes del post-partido | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-13 | RIVAL: ajustes de Armar equipos y del cuestionario | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-12 | Un borrador sin entregar se borra a los 30 días; falta construir el barrido | vigente, no construida | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
 | 2026-12-13 | aceptar términos con un solo botón, y ver o cancelar reservas sin aceptar | vigente | [legal/privacidad.md](legal/privacidad.md) |
 | 2026-12-13 | Documentación nueva como fuente de verdad: un doc por tema, el código manda, negocio en repo privado | vigente | [README.md](README.md) |
 | 2026-12-13 | Horario silencioso de mails al staff según el aviso (plata al instante, reserva nueva a las 08:00); falta construir | vigente, no construida | [producto/avisos.md](producto/avisos.md) |

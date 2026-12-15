@@ -113,6 +113,8 @@ export type JoinResult = {
   status: 'starter' | 'bench'
   /** Mi toque completó el cupo: la vista prende los reflectores. */
   completedQuota: boolean
+  /** Primer "Voy" de una cuenta a la que nunca se le preguntó: la vista abre el cuestionario. */
+  askProfile: boolean
 }
 
 /** Resultado de anotar a un invitado. */
@@ -158,3 +160,62 @@ export type MatchdayLinkInfo = {
  */
 export type BookingBridge =
   { kind: 'none' } | { kind: 'matchday'; match: MatchdayPublic } | { kind: 'v1'; code: string }
+
+/** Equipo de un titular: sin pechera (`white`) o con pechera (`bib`). */
+export type TeamSide = 'white' | 'bib'
+
+/**
+ * Los equipos guardados de un partido (`rival_md_teams`): el equipo de cada lugar y si se editaron a
+ * mano. `null` = todavía no se armaron.
+ */
+export type MatchdayTeams = { manual: boolean; byEntry: Record<string, TeamSide> }
+
+/**
+ * Lo que recibe el editor de Armar equipos: los dos equipos (ids de lugares) y los titulares tal
+ * como están ahora, para dibujarlos. Nunca pesos ni puntajes.
+ */
+export type TeamsDraft = { white: string[]; bib: string[]; starters: MatchdayRosterEntry[] }
+
+/** Guardar equipos: `stale` = cambió la lista; trae los equipos acomodados a los titulares de ahora. */
+export type SaveTeamsResult = { outcome: 'saved' } | { outcome: 'stale'; draft: TeamsDraft }
+
+/**
+ * El post-partido guardado (`rival_md_result`, solo con sesión). `split = false` = "Guardar solo
+ * el marcador": sin equipos ni goles; `white` trae a todos los que jugaron. Los en contra son un
+ * número por lado, sin persona. `goals` = goles por lugar (solo los que hicieron alguno).
+ */
+export type MatchdayResult = {
+  whiteScore: number
+  bibScore: number
+  split: boolean
+  ownGoalsWhite: number
+  ownGoalsBib: number
+  figuraEntryId: string | null
+  /** Turno reservado en la grilla: "Cargado por el equipo"; si no, "Sin cancha verificada". */
+  verified: boolean
+  firstSavedAt: Date
+  /** Quien mira lo puede corregir ahora (gestiona, y dentro de las 24 h y los 7 días). */
+  correctable: boolean
+  white: string[]
+  bib: string[]
+  goals: Record<string, number>
+}
+
+/** Lo que manda el editor del post-partido (ids de lugares). */
+export type ResultInput = {
+  whiteScore: number
+  bibScore: number
+  split: boolean
+  white: string[]
+  bib: string[]
+  /** "Ajustar quiénes vinieron": se borra su lugar. */
+  removed: string[]
+  goals: Array<{ entryId: string; count: number }>
+  ownGoalsWhite: number
+  ownGoalsBib: number
+  figuraEntryId: string | null
+}
+
+/** Guardar el resultado: `stale` = cambió el plantel; trae los titulares de ahora. */
+export type SaveResultOutcome =
+  { outcome: 'saved' } | { outcome: 'stale'; starters: MatchdayRosterEntry[] }

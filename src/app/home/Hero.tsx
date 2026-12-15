@@ -4,6 +4,7 @@ import type { CityCount } from '@/modules/tenants/search.service'
 import { HomeEntry } from './HomeEntry'
 import { HomeSearch } from './HomeSearch'
 import { HeroBackdrop } from '@/components/world/HeroBackdrop'
+import { LucesNavidad } from '@/components/season/LucesNavidad'
 
 /**
  * Hero de la home (portal de vidrio, F2; `home.html`). Un solo árbol para todos los anchos y un
@@ -18,6 +19,8 @@ export function Hero({ cities }: { cities: CityCount[] }) {
     <div className="home-stage">
       <HomeEntry />
       <HeroBackdrop priority />
+      {/* Navidad 2026: la guirnalda, debajo de la cabecera (oculta fuera de fecha). */}
+      <LucesNavidad className="top-[calc(66px+env(safe-area-inset-top))] md:top-[74px]" />
 
       <section className="home-hero" aria-labelledby="hero-title">
         <h1 id="hero-title" className="home-title">

@@ -13,11 +13,20 @@ import { rivalLastStartDay } from './rival-window'
 import {
   isMatchdayCode,
   maxStartersRange,
+  MIN_TEAM_STARTERS,
   type AddGuestInput,
   type CreateMatchdayInput,
   type GridLinkInput,
   type MatchdayRole,
+  type ProfileInput,
 } from './matchday.schema'
+import {
+  balanceTeams,
+  reconcileTeams,
+  shuffleTeams,
+  type BalancePlayer,
+  type Teams,
+} from './team-balance'
 import type {
   AddGuestResult,
   ArmarBooking,
@@ -25,13 +34,19 @@ import type {
   BookingBridge,
   GridResult,
   GuestRemovalResult,
+  MatchdayTeams,
+  SaveTeamsResult,
+  TeamsDraft,
   JoinResult,
   LeaveResult,
   MatchdayBookingState,
   MatchdayLinkInfo,
   MatchdayPublic,
+  MatchdayResult,
   MatchdayRosterEntry,
   MyFijo,
+  ResultInput,
+  SaveResultOutcome,
 } from './matchday.types'
 import { RIVAL_CARD_TERMS_VERSION } from './rival-terms'
 
@@ -466,10 +481,13 @@ export async function joinMatchday(
     if (!r) throw new RivalError('rival_conflict')
     const status = r.status === 'bench' ? 'bench' : 'starter'
     const { pub: after } = await readPublic(tx, code)
+    // El cuestionario se abre solo con un "Voy" nuevo y si a la cuenta nunca se le preguntó.
+    const askProfile = r.joined === true && (await readProfilePending(tx))
     return {
       status,
       completedQuota:
         r.joined === true && status === 'starter' && after.startersCount === after.maxStarters,
+      askProfile,
     }
   })
 }
@@ -647,5 +665,217 @@ export async function getBookingBridge(
     }
     // Sin partido: "Armar partido" solo si el complejo es visible (si no, armar lo rechaza).
     return (await isTenantVisible(tx, booking.tenantId)) ? { kind: 'none' } : null
+  })
+}
+
+// ─── Cuestionario y Armar equipos (Sprint 2, entrega 2) ──────────────────────
+// El peso oculto y el puesto declarado salen de la base solo por `rival_md_team_inputs` (quien
+// gestiona) y se quedan acá: hacia la action y el navegador viajan listas de ids de lugares.
+
+async function readProfilePending(tx: Pick<DbTx, 'execute'>): Promise<boolean> {
+  const [r] = await rowsOf(tx, sql`SELECT rival_card_profile_pending() AS pending`)
+  return r?.pending === true
+}
+
+/** Cuestionario completo: la base calcula la división y no devuelve nada. */
+export async function setPlayerProfile(playerId: string, input: ProfileInput): Promise<void> {
+  await inPlayerContext(playerId, (tx) =>
+    tx.execute(
+      sql`SELECT rival_card_set_profile(${input.position}, ${input.q1}::int, ${input.q2}::int,
+        ${input.q3}::int)`,
+    ),
+  )
+}
+
+/** "Saltar" (o cerrar la hoja): puesto según cómo se anotó y la división del medio. */
+export async function skipPlayerProfile(playerId: string, role: MatchdayRole): Promise<void> {
+  await inPlayerContext(playerId, (tx) => tx.execute(sql`SELECT rival_card_skip_profile(${role})`))
+}
+
+/** Los equipos guardados (con sesión). `null` = todavía no se armaron. */
+export async function getMatchdayTeams(
+  playerId: string,
+  code: string,
+): Promise<MatchdayTeams | null> {
+  if (!isMatchdayCode(code)) return null
+  return inPlayerContext(playerId, (tx) => readTeams(tx, code))
+}
+
+async function readTeams(tx: DbTx, code: string): Promise<MatchdayTeams | null> {
+  const rows = await rowsOf(tx, sql`SELECT * FROM rival_md_teams(${code})`)
+  if (rows.length === 0) return null
+  const byEntry: MatchdayTeams['byEntry'] = {}
+  for (const r of rows) byEntry[String(r.entry_id)] = r.team === 'bib' ? 'bib' : 'white'
+  return { manual: rows[0]?.manual === true, byEntry }
+}
+
+/**
+ * Lo que el editor puede armar: partido abierto, turno vigente, antes de la hora y con 4 titulares
+ * o más. Los permisos (quien gestiona) los exige la base en `rival_md_team_inputs`.
+ */
+async function requireTeamsOpen(tx: DbTx, code: string): Promise<void> {
+  const { row, pub } = await readPublic(tx, code)
+  if (!(await isTenantVisible(tx, String(row.tenant_id)))) throw new RivalError('rival_not_found')
+  if (pub.status !== 'open') throw new RivalError('rival_canceled')
+  if (pub.bookingState === 'lost') throw new RivalError('rival_booking_lost')
+  if (pub.startsAt.getTime() <= Date.now()) throw new RivalError('rival_expired')
+  if (pub.startersCount < MIN_TEAM_STARTERS) throw new RivalError('rival_teams_too_few')
+}
+
+async function readTeamInputs(tx: DbTx, code: string): Promise<BalancePlayer[]> {
+  return (await rowsOf(tx, sql`SELECT * FROM rival_md_team_inputs(${code})`)).map((r) => {
+    const pos = r.field_position
+    return {
+      id: String(r.entry_id),
+      weight: Number(r.weight),
+      goalkeeper: r.role === 'goalkeeper',
+      position:
+        pos === 'goalkeeper' || pos === 'defender' || pos === 'midfielder' || pos === 'forward'
+          ? pos
+          : null,
+    }
+  })
+}
+
+async function readStarters(tx: DbTx, code: string) {
+  return (await rowsOf(tx, sql`SELECT * FROM rival_md_roster(${code})`))
+    .map(toRosterEntry)
+    .filter((e) => e.status === 'starter')
+}
+
+/**
+ * El editor pide equipos: `balance` = los más parejos ("Volver a equilibrar" y la primera vez);
+ * `shuffle` = otra partición casi igual de pareja ("Mezclar de nuevo"), distinta de `current`.
+ * La semilla sale del servidor (no del cliente).
+ */
+export async function draftTeams(
+  playerId: string,
+  code: string,
+  mode: 'balance' | 'shuffle',
+  current: Teams | null,
+  seed: number,
+): Promise<TeamsDraft> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireTeamsOpen(tx, code)
+    const inputs = await readTeamInputs(tx, code)
+    const teams =
+      mode === 'shuffle' && current ? shuffleTeams(inputs, current, seed) : balanceTeams(inputs)
+    return { ...teams, starters: await readStarters(tx, code) }
+  })
+}
+
+/** Arma `ARRAY[...]::uuid[]` (interpolar el array de JS directo rompe con postgres-js). */
+function uuidArray(ids: readonly string[]) {
+  if (ids.length === 0) return sql`ARRAY[]::uuid[]`
+  return sql`ARRAY[${sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )}]::uuid[]`
+}
+
+/**
+ * "Guardar equipos". Si cambió la lista desde que se dibujó el editor, no guarda: devuelve los
+ * equipos acomodados a los titulares de ahora (maqueta 2I) para que la persona los mire y guarde.
+ */
+export async function saveTeams(
+  playerId: string,
+  code: string,
+  teams: Teams,
+  manual: boolean,
+): Promise<SaveTeamsResult> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireVisible(tx, code)
+    const rows = await rowsOf(
+      tx,
+      sql`SELECT * FROM rival_md_save_teams(${code}, ${uuidArray(teams.white)},
+        ${uuidArray(teams.bib)}, ${manual})`,
+    )
+    if (rows[0]?.outcome !== 'stale') return { outcome: 'saved' }
+    const starters = await readStarters(tx, code)
+    const draft = reconcileTeams(
+      teams,
+      starters.map((s) => ({ id: s.entryId, goalkeeper: s.role === 'goalkeeper' })),
+    )
+    return { outcome: 'stale', draft: { ...draft, starters } }
+  })
+}
+
+// ─── Post-partido (Sprint 2, entrega 3) ──────────────────────────────────────
+// Marcador, goles y Figura los ve solo quien tiene sesión (las reglas publicadas: link Y cuenta):
+// `rival_md_result` sin sesión no devuelve nada, y acá ni se la llama sin `playerId`.
+
+const idList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
+
+function toResult(r: Row): MatchdayResult {
+  const entries = idList(r.goal_entries)
+  const counts = Array.isArray(r.goal_counts) ? r.goal_counts.map(Number) : []
+  const goals: Record<string, number> = {}
+  entries.forEach((id, i) => {
+    const n = counts[i] ?? 0
+    if (n > 0) goals[id] = n
+  })
+  return {
+    whiteScore: Number(r.white_score),
+    bibScore: Number(r.bib_score),
+    split: r.split === true,
+    ownGoalsWhite: Number(r.own_goals_white),
+    ownGoalsBib: Number(r.own_goals_bib),
+    figuraEntryId: strOrNull(r.figura_entry_id),
+    verified: r.verified === true,
+    firstSavedAt: toDate(r.first_saved_at),
+    correctable: r.correctable === true,
+    white: idList(r.white_entries),
+    bib: idList(r.bib_entries),
+    goals,
+  }
+}
+
+/** El post-partido guardado. `null` = todavía no se cargó (o el código no es del modelo nuevo). */
+export async function getMatchdayResult(
+  playerId: string,
+  code: string,
+): Promise<MatchdayResult | null> {
+  if (!isMatchdayCode(code)) return null
+  return inPlayerContext(playerId, async (tx) => {
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_result(${code})`)
+    return r ? toResult(r) : null
+  })
+}
+
+/** Arma `ARRAY[...]::int[]` (mismo motivo que `uuidArray`). */
+function intArray(values: readonly number[]) {
+  if (values.length === 0) return sql`ARRAY[]::int[]`
+  return sql`ARRAY[${sql.join(
+    values.map((v) => sql`${v}::int`),
+    sql`, `,
+  )}]::int[]`
+}
+
+/**
+ * "Guardar resultado". Quien gestiona, desde la hora hasta 7 días después (corrección: 24 h desde
+ * la primera carga); todo lo valida la base. Si cambió el plantel desde que se abrió el editor, no
+ * guarda y devuelve los titulares de ahora.
+ */
+export async function saveResult(
+  playerId: string,
+  code: string,
+  input: ResultInput,
+): Promise<SaveResultOutcome> {
+  if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
+  return inPlayerContext(playerId, async (tx) => {
+    await requireVisible(tx, code)
+    const rows = await rowsOf(
+      tx,
+      sql`SELECT * FROM rival_md_save_result(${code}, ${input.whiteScore}::int,
+        ${input.bibScore}::int, ${input.split}, ${uuidArray(input.white)}, ${uuidArray(input.bib)},
+        ${uuidArray(input.removed)}, ${uuidArray(input.goals.map((g) => g.entryId))},
+        ${intArray(input.goals.map((g) => g.count))}, ${input.ownGoalsWhite}::int,
+        ${input.ownGoalsBib}::int, ${input.figuraEntryId}::uuid)`,
+    )
+    // 'saved' viene en una fila; sin filas = `stale` con el plantel vacío (no se escribió nada).
+    if (rows[0]?.outcome === 'saved') return { outcome: 'saved' }
+    return { outcome: 'stale', starters: await readStarters(tx, code) }
   })
 }

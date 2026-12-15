@@ -36,6 +36,8 @@ export async function deletePlayerMatchdayData(
     WHERE creator_player_id IN (${ids}) OR canceled_by IN (${ids})
        OR fijo_id IN (SELECT id FROM rival_fijos WHERE created_by_player_id IN (${ids}))
   `
+  // Un resultado que cargó en un partido ajeno (admin de un Fijo) lo referencia por `saved_by`.
+  await sql`UPDATE rival_matchday_results SET saved_by = NULL WHERE saved_by IN (${ids})`
   await sql`
     DELETE FROM rival_matchday_entries
     WHERE player_id IN (${ids}) OR added_by_player_id IN (${ids})

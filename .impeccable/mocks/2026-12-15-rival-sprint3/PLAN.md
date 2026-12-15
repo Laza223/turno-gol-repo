@@ -1,6 +1,6 @@
 # Decisión: RIVAL Fase 1, Sprint 3 — estilo nuevo, Mis Fijos, Hoy y Canchas, Mi Club y búsquedas
 
-**Fecha:** 2026-12-15. **Decide:** Lazar (founder). Fuente de producto: [`docs/rival/RIVAL-BLUEPRINTS-FASE1.md`](../rival/RIVAL-BLUEPRINTS-FASE1.md) (Blueprints 2C, 5, 6 y la firma oficial de 4A). Pantallas aprobadas: [`docs/rival/maquetas-sprint3/`](../rival/maquetas-sprint3/DECISIONES.md). Sigue a [`2026-12-12-rival-fase1-sprint2.md`](2026-12-12-rival-fase1-sprint2.md) y a [`2026-12-12-revision-legal-rival.md`](2026-12-12-revision-legal-rival.md); ante contradicción con el blueprint, manda esta decisión. Fuera de alcance: todo `RIVAL-FASE-1-5-RETENCION.md`, Tu Carta, perfil, bloqueos y pantalla de moderación (Sprint 4), y torneos.
+**Fecha:** 2026-12-15. **Decide:** Lazar (founder). Plan de trabajo de las 6 entregas; lo que rige hoy se anota en [`docs/producto/rival.md`](../../../docs/producto/rival.md) a medida que se construye. Pantallas aprobadas: [`DECISIONES.md`](DECISIONES.md). Fuente de producto: los blueprints de Fase 1 (Blueprints 2C, 5, 6 y la firma oficial de 4A) y las decisiones de los Sprints 1 y 2, que están en el historial de git; ante contradicción con el blueprint, manda este plan. Fuera de alcance: retención (Fase 1.5), Tu Carta, perfil, bloqueos y pantalla de moderación (Sprint 4), y torneos.
 
 ## Decisión
 
@@ -143,7 +143,7 @@ Cuando una entrega redefine una función, parte de su **última** versión en `m
 - **`rival_md_create` se redefine.** Hoy, si quien creó el Fijo se fue o lo sacaron, al armar otro en el mismo horario la función reusa el grupo y lo vuelve admin. Cambia así: `rival_fijos.creator_left_at timestamptz NULL` se marca cuando el creador sale, es sacado o da de baja la cuenta; el índice único pasa a exigir `creator_left_at IS NULL`; armar de nuevo crea un Fijo **nuevo**. Si el creador sigue en el grupo, reusa el Fijo, lo toma antes de escribir y no le cambia el rol.
 - `rival_fijo_table`, `_history` y `_roster` muestran solo a quien aceptó las reglas de la entrega 2 o posteriores (la versión termina en fecha y se compara en la base). El resto no aparece hasta que las acepte, y ahí entra con lo que ya jugó.
 - `rival_fijo_set_slot`: el choque con `uq_rival_fijos_creator_slot` devuelve `slot_taken`, no una excepción. Si el nombre es automático, lo recalcula.
-- `rival_name_reset(p_kind, p_id)`, solo worker: vuelve un nombre al automático. Se usa a mano hasta la moderación del Sprint 4; el paso va en `docs/operations/`.
+- `rival_name_reset(p_kind, p_id)`, solo worker: vuelve un nombre al automático. Se usa a mano hasta la moderación del Sprint 4; el paso va en `docs/guias/runbook.md`.
 
 **Código**: `fijo.service.ts` y `name-filter.ts` en `src/modules/rival/` (el filtro lo comparte el club; hoy no hay ninguno en el repo), rutas `/rival/equipos` y `/rival/fijos/[id]`, acciones propias. En La cancha, la etiqueta del Fijo se vuelve link y aparece "Ver tabla del grupo", solo a miembros.
 

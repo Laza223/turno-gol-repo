@@ -1,6 +1,6 @@
 # RIVAL Fase 1 · Sprint 3 — decisiones de pantalla
 
-Maquetas sueltas (no son código de la app). Mismo formato que [`../maquetas-sprint2/`](../maquetas-sprint2/DECISIONES.md): cada PNG es una pantalla a 390 px (2x). Acá el HTML lo arman scripts cortos: `sh all.sh` regenera todo y `sh all.sh 3` solo la tanda 3 (Python y Chrome). Inter sale con la fuente del sistema; los títulos usan la Archivo real. Personas, clubes, complejos y teléfonos son inventados.
+Maquetas sueltas (no son código de la app). Mismo formato que las del Sprint 2: cada PNG es una pantalla a 390 px (2x). Acá el HTML lo arman scripts cortos: `sh all.sh` regenera todo y `sh all.sh 3` solo la tanda 3 (Python y Chrome). Inter sale con la fuente del sistema; los títulos usan la Archivo real. Personas, clubes, complejos y teléfonos son inventados.
 
 ## Estilo nuevo: "Marino eléctrico" — [0-estilo.html](0-estilo.html)
 

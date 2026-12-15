@@ -79,6 +79,8 @@ describe('runOnboardingAbandonmentSweep', () => {
         content: expect.objectContaining({ ownerName: 'Marcelo', lastStepLabel: 'Canchas' }),
       }),
       tx,
+      // Alta sin terminar: es del dueño, no del encargado (decisión del 2026-12-15).
+      { onlyRole: 'admin' },
     )
     expect(vi.mocked(track.onboarding)).toHaveBeenCalledWith('onboarding.abandoned', {
       tenantId: 'tenant-1',
@@ -122,6 +124,7 @@ describe('runOnboardingAbandonmentSweep', () => {
         content: expect.objectContaining({ lastStepLabel: 'Tu complejo' }),
       }),
       tx,
+      { onlyRole: 'admin' },
     )
   })
 })

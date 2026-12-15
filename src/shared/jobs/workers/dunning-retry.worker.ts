@@ -64,7 +64,9 @@ async function loadTenantOwners(tenantIds: string[]): Promise<TenantOwnerInfo[]>
            (
              SELECT su.first_name FROM tenant_staff_members tsm
              JOIN staff_users su ON su.id = tsm.staff_user_id
-             WHERE tsm.tenant_id = t.id AND tsm.is_active = true LIMIT 1
+             WHERE tsm.tenant_id = t.id AND tsm.is_active = true AND tsm.role = 'admin'
+             ORDER BY tsm.created_at
+             LIMIT 1
            ) AS "ownerName"
     FROM tenants t
     WHERE t.id = ANY(${tenantIds}::uuid[])
@@ -163,6 +165,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
             },
           },
           tx,
+          { onlyRole: 'admin' },
         )
       })
       logger.info('tenant transitioned past_due → suspended', {
@@ -195,6 +198,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
             },
           },
           tx,
+          { onlyRole: 'admin' },
         )
       })
       logger.info('tenant transitioned suspended → trial_expired', {
@@ -229,6 +233,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
             },
           },
           tx,
+          { onlyRole: 'admin' },
         )
       })
       logger.info('tenant transitioned blocked → churned', {
@@ -262,6 +267,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
             },
           },
           tx,
+          { onlyRole: 'admin' },
         )
       })
       logger.info('tenant transitioned canceled → trial_expired (period ended)', {

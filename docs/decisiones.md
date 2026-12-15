@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-15 | Los mails de plan y plata llegan solo al dueño, no al encargado | vigente | [producto/avisos.md](producto/avisos.md) |
 | 2026-12-15 | El bot de WhatsApp se cobra solo en el complejo piloto hasta que el dueño avise | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-14 | TurnoGol navideño 2026, del 8/12 al 6/1, solo esta vez | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
 | 2026-12-14 | RIVAL: guardar el resultado pide lo mismo que "Voy"; ajustes del post-partido | vigente | [producto/rival.md](producto/rival.md) |

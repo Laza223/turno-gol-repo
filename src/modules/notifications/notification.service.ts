@@ -2,6 +2,7 @@ import { and, eq, inArray, sql as drizzleSql } from 'drizzle-orm'
 import { notifications } from '@/shared/db/schema'
 import { getWorkerSql, getWorkerDb } from '@/shared/db/client'
 import type { DbTx } from '@/shared/db/client'
+import { logger } from '@/shared/lib/logger'
 import { getBoss } from '@/shared/jobs/boss'
 import {
   QUEUE_SEND_EMAIL,
@@ -74,11 +75,19 @@ export async function enqueueNotification(
  *
  * `opts.onlyRole` acota el envío a un rol. Sin ese filtro esta función manda a
  * TODO el staff activo, pese al prefijo `admin_` de casi todos sus templates —
- * o sea, hasta ahora "admin" venía significando "el complejo", no el rol. Se
- * agregó opcional en vez de cambiar el default para no reinterpretar de golpe
- * los 10 callers existentes: el único que lo usa hoy es la alerta de reembolso
- * externo de MP, que es plata y facturación, exactamente lo que
- * `requireAdminStaffAction` le cierra al encargado en el resto de la app.
+ * o sea, hasta ahora "admin" venía significando "el complejo", no el rol. Es
+ * opcional a propósito: lo operativo (reserva nueva, transferencia vencida,
+ * pago tardío, devolución pendiente, pase a humano del bot) sigue a todo el
+ * staff, porque el encargado atiende el mostrador. Lo que es plan y plata va con
+ * `{ onlyRole: 'admin' }`: es exactamente lo que `requireAdminStaffAction` le
+ * cierra al encargado en el resto de la app (decisión del 2026-12-15, plan y
+ * plata solo al dueño).
+ *
+ * Con `onlyRole` y sin nadie activo en ese rol NO se cae a otro rol: un aviso de
+ * plan que le llega al encargado rompe la regla que acaba de fijarse y él no
+ * puede hacer nada con eso. Pero tampoco se pierde en silencio: queda un error
+ * (que llega a Sentry) con el complejo y la plantilla. Un complejo sin admin
+ * activo es un estado roto que la pantalla de Equipo ya no permite crear.
  */
 export async function enqueueTenantOwnerNotification(
   params: Omit<EnqueueNotificationParams, 'recipientType' | 'recipientId'> & {
@@ -98,6 +107,16 @@ export async function enqueueTenantOwnerNotification(
       LIMIT 5
     `,
   )) as unknown as Array<{ id: string }>
+
+  if (rows.length === 0 && opts?.onlyRole) {
+    logger.error('aviso sin destinatario: el complejo no tiene staff activo con ese rol', {
+      module: 'notifications',
+      tenantId: params.tenantId,
+      templateName: params.templateName,
+      triggerEvent: params.triggerEvent,
+      onlyRole: opts.onlyRole,
+    })
+  }
 
   const ids: string[] = []
   for (const row of rows) {

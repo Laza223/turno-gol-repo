@@ -1112,6 +1112,7 @@ export async function cancel(
         },
       },
       tx,
+      { onlyRole: 'admin' },
     )
   }
 

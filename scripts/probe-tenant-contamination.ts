@@ -1,5 +1,5 @@
 /**
- * FASE 2A de la auditoría de aislamiento (`docs/audit/2026-09-05-aislamiento-rls.md`).
+ * FASE 2A de la auditoría de aislamiento (`docs/README.md`).
  *
  * La fase 1 midió las REGLAS: policies, permisos, el rol restringido real. Lo
  * que no midió —y lo dice en sus límites— es el CONTENIDO: si hay datos ya

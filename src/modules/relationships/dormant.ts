@@ -1,6 +1,6 @@
 /**
  * Clientes que dejaron de venir (`/jugadores?filtro=dejaron-de-venir`).
- * Decisión del dueño: docs/decisions/2026-10-22-clientes-que-dejaron-de-venir.md.
+ * Decisión del dueño: docs/producto/jugadores-y-portal.md.
  *
  * "Dejó de venir" se CALCULA al leer (`listTenantClients`) y no se guarda: no
  * es una etiqueta del ENUM de 5 ni texto sobre la persona (Ley 25.326).

@@ -172,7 +172,7 @@ test.describe('UX Audit Screenshot Capturer', () => {
     const date = getTestDate(2)
 
     const screenDir = (category: string) =>
-      path.resolve(`./docs/audit/screenshots/${vpName}/${category}`)
+      path.resolve(`./docs/tecnico/testing-y-ci.md${vpName}/${category}`)
 
     const takeShot = async (page: Page, category: string, name: string) => {
       const dir = screenDir(category)

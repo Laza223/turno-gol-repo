@@ -22,7 +22,7 @@ export type BookingRescheduledData = {
 }
 
 /**
- * El turno se movió (doc7 Flujo 4 análogo). Se manda SIEMPRE que la reserva
+ * El turno se movió (docs/producto/avisos.md Flujo 4 análogo). Se manda SIEMPRE que la reserva
  * tenga un jugador registrado: el admin ya arregló por teléfono, este mail es
  * el comprobante de lo que quedó, no un pedido de confirmación.
  *

@@ -34,7 +34,7 @@ export type CanteenPickerActions = {
 }
 
 /**
- * "+ Cantina" de la Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md): sumar lo
+ * "+ Cantina" de la Caja Rápida (docs/producto/caja-y-cantina.md): sumar lo
  * que pidieron al turno sin salir del cobro. Es una vista del mismo modal, no otro
  * modal: en el celular un desplegable con buscador chocaba con el teclado.
  *

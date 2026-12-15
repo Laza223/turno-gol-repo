@@ -6,7 +6,7 @@ import {
   winBackMessage,
 } from '@/modules/relationships/dormant'
 
-// Clientes que dejaron de venir: docs/decisions/2026-10-22-clientes-que-dejaron-de-venir.md.
+// Clientes que dejaron de venir: docs/producto/jugadores-y-portal.md.
 
 const DAY_MS = 86_400_000
 const NOW_MS = Date.parse('2026-10-22T15:00:00Z')

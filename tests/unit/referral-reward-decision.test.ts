@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decideRewardApplication } from '@/modules/referrals/referral-reward.service'
 
-// R5 + decisión 2026-10-22 (docs/decisions/2026-10-22-referidos-metodo-manual-premio.md):
+// R5 + decisión 2026-10-22 (docs/producto/vendedores-y-referidos.md):
 // la prueba se extiende sola solo si el referidor está en prueba y no tiene un
 // débito que vaya a cobrar. Todo lo demás va al método manual (devolver el cobro).
 

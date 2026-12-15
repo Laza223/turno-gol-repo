@@ -18,7 +18,7 @@ const INITIAL: UpdateTenantContactResult = { success: true }
 
 /**
  * Contacto público del complejo (B15, plan de refactor de onboarding): el
- * wizard dejó de pedir teléfono/email en el paso 1 (doc10 §2, se derivan de la
+ * wizard dejó de pedir teléfono/email en el paso 1 (docs/producto/alta-y-onboarding.md, se derivan de la
  * cuenta staff al crear el complejo) — esta es la única pantalla que los
  * puede corregir después. Sin este form, un dueño que registró el complejo
  * con su celular personal no tendría forma de cambiarlo por una línea del

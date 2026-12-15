@@ -1,6 +1,6 @@
 /**
  * Clientes que dejaron de venir — `/jugadores?filtro=dejaron-de-venir`.
- * Decisión: docs/decisions/2026-10-22-clientes-que-dejaron-de-venir.md.
+ * Decisión: docs/producto/jugadores-y-portal.md.
  *
  * La regla vive en SQL (`listTenantClients`): 3 reservas o más que no se
  * cayeron, la última hace más de 4 semanas, sin turno fijo vigente y sin

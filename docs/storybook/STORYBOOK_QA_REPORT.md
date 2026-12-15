@@ -1,5 +1,7 @@
 # Storybook — Reporte de QA
 
+> **Documento histórico (julio-agosto 2026).** Los números de tests, gates y conteos de abajo son de esa fecha y ya no valen. Hoy la suite de Stories corre en el CI en 3 shards por 2 temas (job `Stories (BLOCKING)`, check obligatorio de `main`); el estado vigente está en `docs/tecnico/testing-y-ci.md`.
+
 > ⚠️ **Actualización 2026-08-05 — los números de "Stories" de este doc están SUPERADOS.**
 > El 864/864 que se afirma más abajo fue cierto el 2026-07-13 y dejó de serlo poco después.
 > Medición del 2026-08-05 sobre `main`: **66 tests rojos en 23 archivos, sobre 1024**.
@@ -7,7 +9,7 @@
 > una vez a mano no es un gate; sin job que la corra en cada PR, la regresión no tenía dónde
 > aparecer — y no apareció durante tres semanas. Las líneas originales quedan abajo sin
 > reescribir, con su corrección al lado: son la evidencia de qué se midió y cuándo.
-> Estado del esfuerzo de recuperación (grupos de causa raíz, avance): `docs/audit/PROGRESS.md`, sección "E2 — Storybook".
+> El esfuerzo de recuperación (E2) terminó cableando el gate al CI; su registro (`docs/README.md`) ya no está en el repo.
 
 Estado al cierre. **Los números son medidos, no estimados**: cada uno sale de una corrida real cuyo
 comando está indicado. Lo que quedó sin hacer está en [Pendientes](#pendientes), sin adornos.
@@ -210,7 +212,7 @@ Ninguna la causó este trabajo. Las tres estaban antes.
    **el mismo mensaje que una contraseña incorrecta** (`password authentication failed`), lo cual
    manda la investigación al lado equivocado. El `ALTER ROLE … LOGIN` está documentado como paso
    manual fuera de las migraciones (para no versionar una contraseña) y nunca se había hecho en esta
-   máquina. Ver `docs/operations/setup-local-roles.md`.
+   máquina. Ver `docs/tecnico/base-de-datos.md`.
 3. **`turnogol_worker` también NOLOGIN**: 169 `PostgresError` por corrida, desde pg-boss.
 
 ### `capture-screenshots.spec.ts` renombraba la tabla `bookings` de la base viva
@@ -476,7 +478,7 @@ corrige la doc para que deje de prometer algo que el producto no tiene.
 > *"En tres meses subimos la facturación 40% sin contratar a nadie."*
 > — Marcelo Pérez · Complejo San Martín, Mendoza
 
-"Marcelo" es el nombre de la persona Owner de `doc3`, el producto está **pre-launch** y no existe
+"Marcelo" es el nombre de la persona Owner de `el repo privado turnogol-negocio`, el producto está **pre-launch** y no existe
 ningún "Complejo San Martín" en la base ni en los fixtures. Es la misma clase de claim que el commit
 `5eb5eca` ("fix(copy): remove fake claims") sacó de `/para-complejos`, pero ese sweep no llegó a la
 página de login.
@@ -493,7 +495,7 @@ los "casos discutibles" de MASTER §9. **No lo toqué: es una decisión de negoc
   > ⚠️ **Superado (2026-08-05): 66 rojos / 23 archivos sobre 1024.** La afirmación de arriba
   > fue verdadera el 2026-07-13. Lo que faltó no fue medir sino **dejar la medición corriendo**:
   > sin job de CI, tres semanas de cambios (Fases 0–3) entraron sin que nadie viera la regresión.
-  > Se corrige en el esfuerzo E2 (`docs/audit/PROGRESS.md`), que termina cableando el gate.
+  > Se corrige en el esfuerzo E2 (`docs/README.md`), que termina cableando el gate.
 - **Cobertura**: `pnpm qa:coverage` → **0 huecos**. Los 300 archivos inventariados, y todo lo que se
   declara cubierto tiene una story que lo importa.
 - **e2e**: `playwright test --project=chromium --workers=1` → **81 passed / 5 skipped / 0 failed**.
@@ -501,5 +503,5 @@ los "casos discutibles" de MASTER §9. **No lo toqué: es una decisión de negoc
   [Números](#números)). **Correr en paralelo sigue dando números peores por contaminación entre
   workers** — deuda pre-existente del diseño del e2e, no de este trabajo.
 - **Lo que NO se commiteó de este esfuerzo**: nada. Lo único que quedó afuera son archivos de un
-  esfuerzo de copy en curso del dueño del repo (`(business)/precios/*`, `content/`, `docs/gtm/`,
-  `docs/audit/PROGRESS.md`) — pisarlos hubiera sido destructivo.
+  esfuerzo de copy en curso del dueño del repo (`(business)/precios/*`, `content/`, la carpeta de ventas,
+  `docs/README.md`) — pisarlos hubiera sido destructivo.

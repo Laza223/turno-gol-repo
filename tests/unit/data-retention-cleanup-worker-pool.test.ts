@@ -93,7 +93,7 @@ describe('runDataRetentionCleanup — usa el pool worker (bypass-capable), nunca
     // tournament_stages + el UPDATE que corta home/away_source_match_id, porque
     // los partidos se referencian entre sí; la 065 sumó
     // tournament_match_events, el acta del partido — módulo Torneos,
-    // docs/decisions/2026-07-24-torneos.md; la 072 sumó analytics_events, la
+    // docs/producto/vendedores-y-referidos.md; la 072 sumó analytics_events, la
     // instrumentación de producto — B4 del plan de deuda cero; la 096 sumó
     // whatsapp_messages/whatsapp_chats/whatsapp_connections, el bot de
     // WhatsApp; la 099 sumó los 6 DELETE de RIVAL, antes de whatsapp/bookings; la 108

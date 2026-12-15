@@ -1,10 +1,10 @@
 # Storybook — TurnoGol
 
 Storybook es el banco de pruebas de la UI: cada componente aislado, con sus estados reales, datos
-deterministas, tests de interacción y un chequeo de accesibilidad que **rompe el build** si falla.
+deterministas, tests de interacción y un chequeo de accesibilidad que **hace fallar `pnpm test:storybook`** (y el job `Stories (BLOCKING)` del CI, que es check obligatorio de `main`) si falla. No rompe el build de Storybook.
 
 - **Arquitectura y decisiones** (por qué cada pieza es como es): [`STORYBOOK_ARCHITECTURE.md`](./STORYBOOK_ARCHITECTURE.md)
-- **Inventario y cobertura** (los 300 archivos, con motivo de cada exclusión): [`STORYBOOK_COVERAGE.md`](./STORYBOOK_COVERAGE.md) · [`storybook-coverage.json`](./storybook-coverage.json)
+- **Inventario y cobertura** (todos los `.tsx` de `src/`, con motivo de cada exclusión): [`STORYBOOK_COVERAGE.md`](./STORYBOOK_COVERAGE.md) · [`storybook-coverage.json`](./storybook-coverage.json)
 - **QA visual** (bugs encontrados y corregidos): [`STORYBOOK_QA_REPORT.md`](./STORYBOOK_QA_REPORT.md)
 
 ---
@@ -15,7 +15,8 @@ deterministas, tests de interacción y un chequeo de accesibilidad que **rompe e
 pnpm storybook          # dev server en :6006
 pnpm build-storybook    # build estático → storybook-static/ (gitignored)
 
-pnpm test:storybook     # TODAS las stories como tests en chromium headless:
+pnpm test:storybook     # TODAS las stories como tests en chromium headless
+                        # (tema claro; `pnpm test:storybook:dark` corre la suite en oscuro):
                         #   render + play function + axe (a11y)
                         # Una violación de accesibilidad FALLA el comando.
 
@@ -74,8 +75,8 @@ export const Ausente: Story = {
 
 ### Las reglas que el linter y el runner te van a exigir
 
-1. **Datos: siempre de `@/test/fixtures/*`.** Nunca literales gigantes dentro de la story, nunca
-   `faker`. Si te falta un caso, agregá una función a la fixture que corresponda.
+1. **Datos: de `@/test/fixtures/*`.** Nunca literales gigantes dentro de la story, nunca
+   `faker` (las fixtures son literales a mano). Si te falta un caso, agregá una función a la fixture que corresponda.
 2. **Reproducí el contenedor real.** Andá al `page.tsx` que usa tu componente y mirá en qué lo
    envuelve (`.card-premium`, `PortalShell`, `PortalWorld` en la ficha, un ancho máximo). Reproducilo en un
    `decorators` del meta. **Una story sin su contenedor miente** sobre el layout *y* sobre el
@@ -182,6 +183,8 @@ spinner.
 ---
 
 ## Regresión visual
+
+(No confundir con la regresión visual de pantallas completas, que es otra cosa: ver `docs/testing/VISUAL_REGRESSION.md`.)
 
 `pnpm qa:storybook` deja los screenshots y el manifiesto en `artifacts/storybook-qa/` (**gitignored**).
 Para actualizar un baseline: revisá el screenshot nuevo a ojo, confirmá que el cambio es intencional,

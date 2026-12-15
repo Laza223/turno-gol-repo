@@ -37,7 +37,7 @@ function reportRefreshFailure(err: unknown): void {
  * Los Server Components NO pueden escribir cookies (ver el catch de
  * `cookieAdapter` en ./server.ts), y son la puerta de todos los layouts, así
  * que el middleware es el único contexto que puede escribirlas para una ruta
- * de UI. Detalle: docs/decisions/2026-09-04-sesion-supabase-ssr.md
+ * de UI. Detalle: docs/tecnico/seguridad.md
  *
  * Qué NO hace, a propósito: no lee roles, no autoriza, no redirige y nunca
  * falla hacia cerrado. Los layouts siguen siendo la única puerta. El peor caso

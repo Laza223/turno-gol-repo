@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
  * Single-shot JSON response (no pagination by design — total data per player
  * is bounded by the 12-month retention window).
  *
- * Contents (per doc18 §5.1):
+ * Contents (per docs/legal/privacidad.md):
  *   - profile: players.* (excluding system internals)
  *   - bookings: last 12 months (booking_id, court_id, dates, status)
  *   - payments: last 5 years (payment_id, type, status, amount, dates)
@@ -185,7 +185,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
       bookings: '12 months',
       payments: '5 years (legal AFIP retention)',
       // 24 meses = decisión del dueño (D5, 2026-07-23), implementada en
-      // purgeOldAuditLogs — mantener en sync con ese worker y doc18 §12.2.
+      // purgeOldAuditLogs — mantener en sync con ese worker y docs/legal/privacidad.md
       audit_logs: '24 months',
       // Mantener en sync con purgeOldRivalData (worker de retención).
       rival_matches:

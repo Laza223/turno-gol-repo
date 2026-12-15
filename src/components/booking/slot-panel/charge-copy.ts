@@ -87,8 +87,8 @@ export type TeamDues = {
  * (`pending + counterPaid`, o sea precio menos seña) y NO sobre el precio: la
  * seña ya la puso quien reservó y no es de ningún equipo.
  *
- * Decisión del dueño 2026-09-25 (reabre docs/decisions/2026-09-15-cobro-por-
- * equipo.md): cuando el cobro guarda A QUÉ equipo pertenece (`team1Paid`/
+ * Decisión del dueño 2026-09-25 (reabre docs/producto/caja-y-cantina.md):
+ * cuando el cobro guarda A QUÉ equipo pertenece (`team1Paid`/
  * `team2Paid` en el booking, centavos), ESE equipo se descuenta de su propia
  * mitad — ya no se deduce "el que pagó primero es el Equipo 1". Lo que no está
  * atribuido (`unattributed`: cobros viejos o de "Todo junto") sigue llenando

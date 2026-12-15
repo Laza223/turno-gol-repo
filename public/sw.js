@@ -1,5 +1,5 @@
 // Apagador del service worker de push (fin del push web, 2026-12-01:
-// docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md).
+// docs/producto/avisos.md).
 //
 // La app ya no registra ningún service worker, pero los navegadores que
 // activaron notificaciones tienen instalado el viejo `/sw.js`. Al navegar, el

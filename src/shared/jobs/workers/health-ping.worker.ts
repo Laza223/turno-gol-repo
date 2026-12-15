@@ -42,7 +42,7 @@ const PROBE_RETRY_DELAY_MS = 250
  *
  * Es el mismo criterio que el header `apikey` de `pingSupabaseAuth`: una alarma
  * que no puede apagarse nunca entrena a ignorar el canal donde después aparece
- * el problema real (doc17 §5.1).
+ * el problema real (docs/tecnico/observabilidad.md).
  */
 async function probeFetch(url: string, init?: RequestInit): Promise<Response> {
   let ultimo: Error | undefined

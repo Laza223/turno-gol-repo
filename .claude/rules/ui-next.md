@@ -9,7 +9,7 @@ paths:
 
 # Next, React y UI: gotchas
 
-- **Los route groups no van en la URL**: `/admin/...` da 404 (`(admin)` no es un segmento).
+- **Los route groups no van en la URL**: `/admin/...` da 404 (`(admin)` no es un segmento). Los groups reales son `(admin)`, `(auth)`, `(business)`, `(experiencia)`, `(player)`, `(public)` y `(super-admin)`.
 - **`revalidatePath` desmonta el diálogo de éxito** si la acción saca de la lista la fila que lo renderiza (dura ~300 ms; unit, stories y `toBeVisible()` no lo ven). El diálogo va por encima de la lista, con un provider cliente si el contenedor es Server Component.
 - **Radix `RadioGroup` escucha el `reset` del form** y vuelve al valor de montaje; React 19 resetea todo `<form action>` al terminar la action. Parece que no guardó. Ver `components/ui/radix-form-detach.ts`.
 - **`useIsDesktop` responde "escritorio" en SSR y durante la hidratación**: no sirve para decidir qué se ve al cargar; hasta que el usuario toque, decide el CSS.

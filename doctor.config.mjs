@@ -563,10 +563,10 @@ export default {
         //      El tool lintea 003 en aislamiento y no ve migraciones posteriores.
         //  (b) plans / tenants / price_versions / processed_webhooks: sin RLS
         //      POR DISEÑO, no FP — tablas globales/de sistema sin tenant_id
-        //      (doc12 §2; catálogo público de planes, idempotencia de webhooks,
+        //      (docs/tecnico/multi-tenancy-y-rls.md; catálogo público de planes, idempotencia de webhooks,
         //      historial de precios). `tenants` guarda los tokens OAuth de MP
         //      encriptados at-rest; su aislamiento es app-layer (WHERE id =
-        //      tenantId) — aceptado explícitamente en doc12 §7.2/§9.2.
+        //      tenantId) — aceptado explícitamente en docs/tecnico/multi-tenancy-y-rls.md§9.2.
         // El glob cubre el archivo en supabase/migrations/ y su espejo
         // src/shared/db/migrations/003_global_tables.sql.
         files: ['**/*_global_tables.sql'],

@@ -18,8 +18,8 @@ import { player } from '@/test/fixtures/player'
  * que el resto de los botones del modal (canReschedule, canCancel, …): un
  * botón que el backend siempre rechazaría es peor que no tener el botón.
  *
- * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/decisions/
- * 2026-09-24-navegacion-panel.md): el panel de la Grilla se borró, y con él
+ * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/producto/reservas-y-grilla.md):
+ * el panel de la Grilla se borró, y con él
  * el "Editar" fuera del menú — en el modal, Editar/Reprogramar/Cancelar
  * siempre viven detrás de ⋯.
  */

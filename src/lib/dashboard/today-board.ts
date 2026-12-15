@@ -4,7 +4,7 @@
  * las canchas y un instante — para que se pueda probar con relojes fijos y
  * recalcular en el cliente cada medio minuto sin volver al servidor.
  *
- * Rediseño del 2026-09-25 (docs/decisions/2026-09-25-hoy-cobrar-ahora.md): Hoy
+ * Rediseño del 2026-09-25 (docs/producto/caja-y-cantina.md): Hoy
  * dejó de ser un tablero con todos los turnos del día. Mezclar los que vienen
  * con los que hay que cobrar hacía que los segundos no se miraran, y el complejo
  * piloto juntó cientos de miles de pesos en turnos jugados sin cobrar. Un turno

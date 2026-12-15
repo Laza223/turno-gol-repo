@@ -56,7 +56,7 @@ import type { BookingRow } from './booking.types'
 
 /**
  * Reserva del bot de WhatsApp: un invitado SIN cuenta, identificado por su chat
- * (`whatsapp_chats`). Decisión: docs/decisions/2026-10-20-bot-whatsapp.md.
+ * (`whatsapp_chats`). Decisión: docs/producto/bot-whatsapp.md.
  */
 export type CreateWhatsappBookingInput = {
   /** `whatsapp_chats.id` del chat donde se pidió el turno. Lo fija el servidor, no el modelo. */

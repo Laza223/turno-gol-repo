@@ -13,7 +13,7 @@ import { booking, toGridBooking } from '@/test/fixtures/booking'
 import { player } from '@/test/fixtures/player'
 
 /**
- * "No pagó" de una parte (G9, docs/planning/2026-12-06-grilla-compu/): con un pago de
+ * "No pagó" de una parte (G9, docs/tecnico/testing-y-ci.md): con un pago de
  * menos en un turno ya jugado aparece "¿Y los $ X que faltan?". "Los cobro después"
  * (de entrada) deja el turno debiendo como siempre; "No los van a pagar" cobra lo
  * puesto y anota el resto como "No pagó" en el mismo toque.

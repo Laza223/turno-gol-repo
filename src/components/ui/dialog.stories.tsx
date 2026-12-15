@@ -15,7 +15,7 @@ import {
 } from './dialog'
 
 /**
- * El molde de los modales del panel (`docs/decisions/2026-12-04-molde-modales.md`): en el teléfono
+ * El molde de los modales del panel (`docs/producto/diseno-y-textos.md`): en el teléfono
  * sale desde abajo como hoja; desde `md`, centrado. Cabecera, cuerpo con scroll y pie fijo con los
  * botones. El Portal saca el contenido fuera del canvas: el a11y y el test-runner miran
  * `document.body`.

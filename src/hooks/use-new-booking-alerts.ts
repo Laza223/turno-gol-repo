@@ -7,7 +7,7 @@ import { playNewBookingChime } from '@/lib/sound/chime'
 
 /**
  * El cartel de reserva nueva (decisión del dueño, 2026-12-06,
- * `docs/planning/2026-12-06-grilla-compu/`). El aviso queda hasta que lo
+ * `docs/README.md`). El aviso queda hasta que lo
  * cierran o tocan "Ver turno", y el turno queda marcado "Nuevo" hasta que
  * alguien lo abre.
  *

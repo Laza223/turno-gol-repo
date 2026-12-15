@@ -40,7 +40,7 @@ const dateFormatter = new Intl.DateTimeFormat('es-AR', {
 
 /**
  * Panel del dueño para invitar a otro complejo (R1-R6,
- * docs/decisions/2026-09-26-referidos.md): link para compartir y la lista de
+ * docs/producto/vendedores-y-referidos.md): link para compartir y la lista de
  * a quién trajo, con el estado de cada premio.
  */
 export function ReferralPanel({ url, tenantName, referrals, months, generateAction }: Props) {

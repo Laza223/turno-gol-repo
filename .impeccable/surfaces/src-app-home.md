@@ -9,7 +9,7 @@ related_targets: ["src/app/page.tsx"]
 
 Modo: Persuade, con la sobriedad de Operate. El visitante es el futbolero que quiere jugar, casi siempre desde el celular, a veces ya con sesión. Su trabajo es buscar canchas por zona y reservar un turno sin llamar a nadie. El complejo tiene su página (`/para-complejos`): en la home le queda el link de la cabecera y el cierre de la página.
 
-Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), decisión del 2026-11-13 ([`docs/decisions/2026-11-13-portal-vidrio.md`](../../docs/decisions/2026-11-13-portal-vidrio.md)). La Previa (la home del 2026-10-20) se reemplazó por el vidrio el 2026-11-13: ya no hay `.landing-hero`, `PitchLines`, `.hero-accent-text` ni partículas. Referencia: el mockup `home.html` de [`docs/planning/mockups/2026-11-13-portal-vidrio/`](../../docs/planning/mockups/2026-11-13-portal-vidrio/README.md) y la [dirección de diseño y movimiento](../../docs/planning/2026-11-13-portal-vidrio-direccion.md).
+Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), decisión del 2026-11-13 ([`docs/producto/diseno-y-textos.md`](../../docs/producto/diseno-y-textos.md)). La Previa (la home del 2026-10-20) se reemplazó por el vidrio el 2026-11-13: ya no hay `.landing-hero`, `PitchLines`, `.hero-accent-text` ni partículas. Referencia: el mockup `home.html` de [`docs/README.md`](../../docs/producto/diseno-y-textos.md) y la [dirección de diseño y movimiento](../../docs/producto/diseno-y-textos.md).
 
 ## Decisiones del dueño
 

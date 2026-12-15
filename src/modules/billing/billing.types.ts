@@ -22,7 +22,7 @@ export type TenantStatus =
   | 'draft'
 
 /**
- * Los 11 estados de `tenant_status`, en el orden del enum (doc4 §2). `free` es el
+ * Los 11 estados de `tenant_status`, en el orden del enum (docs/producto/plan-y-suscripcion.md). `free` es el
  * plan gratis (migr. 110, alias de `trial_expired` hasta migrar las filas). Vive acá
  * (módulo puro, sin imports de valor) y no en `super-admin/tenants.service.ts`
  * porque ese archivo importa drizzle-orm/@/shared/db/client — cualquier
@@ -139,7 +139,7 @@ export type PlanSummary = {
 }
 
 /**
- * Un cobro recurrente de la suscripción SaaS (doc15 §5.8, `GET
+ * Un cobro recurrente de la suscripción SaaS (docs/producto/plan-y-suscripcion.md, `GET
  * /api/billing/invoices`). Se lee EN VIVO de MercadoPago
  * (`billing.service.ts:listInvoices`) — no hay tabla local: `external_reference`
  * del preapproval es el `tenantId` (`createPreapproval`) y MP lo propaga a cada

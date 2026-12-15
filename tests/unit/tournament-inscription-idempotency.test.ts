@@ -4,7 +4,7 @@ import type { DbTx } from '@/shared/db/client'
 /**
  * `registerInscriptionPayment` tenía su propia copia del chequeo de
  * idempotencia por EXISTENCIA de clave — el mismo defecto que el 🔴 1 de la
- * revisión de la tanda #319-#324 (`docs/audit/2026-09-16-revision-tanda-319-324.md`),
+ * revisión de la tanda #319-#324 (`docs/tecnico/testing-y-ci.md`),
  * copiado de `addBookingChargeAction` antes de que ese se arreglara. Con una
  * línea que reusa la clave pero cambia el monto, la excluía como "ya cobrada"
  * y el `ON CONFLICT` del insert dejaba guardado el monto VIEJO.

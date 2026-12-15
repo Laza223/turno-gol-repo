@@ -1,6 +1,6 @@
 # Configuración de Railway para el servicio de WORKERS de pg-boss.
 # La web Next.js NO se deploya acá (va a Vercel) — este servicio solo corre
-# el proceso de background jobs 24/7. Ver docs/infraestructura.md.
+# el proceso de background jobs 24/7. Ver docs/tecnico/deploy-y-operacion.md.
 
 [build]
 builder = "dockerfile"
@@ -12,7 +12,7 @@ dockerfilePath = "Dockerfile.worker"
 # llegaba a `run-workers.ts`: pnpm 10 se cerraba y se llevaba puesto al worker,
 # y pnpm 12 ni lo atiende, así que Railway terminaba matándolo a la fuerza. En
 # cualquiera de los dos casos `stopBoss()` no corría. Medido en Docker el
-# 2026-10-29 (ledger de T2b, docs/planning/2026-10-28-actualizacion-dependencias.md).
+# 2026-10-29 (ledger de T2b, docs/tecnico/arquitectura.md).
 startCommand = "node --import tsx src/shared/jobs/run-workers.ts"
 # Margen entre el SIGTERM y el SIGKILL al deployar. El default de Railway es 0
 # (docs.railway.com/variables/reference, RAILWAY_DEPLOYMENT_DRAINING_SECONDS),

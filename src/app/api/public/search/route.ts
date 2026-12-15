@@ -63,7 +63,7 @@ const querySchema = z.object({
   time: hhmm.optional(),
 })
 
-// Contrato de salida (doc15): la respuesta se valida antes de serializar para
+// Contrato de salida (docs/producto/jugadores-y-portal.md): la respuesta se valida antes de serializar para
 // que un cambio accidental del shape interno no se filtre a la API pública.
 const publicTenantCardSchema = z.object({
   id: z.string(),

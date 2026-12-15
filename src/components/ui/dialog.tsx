@@ -27,7 +27,7 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 /**
- * El molde de los modales del panel (`docs/decisions/2026-12-04-molde-modales.md`):
+ * El molde de los modales del panel (`docs/producto/diseno-y-textos.md`):
  *
  * - **Teléfono:** hoja que sale desde abajo, con manija, esquinas de 20 px arriba y el área segura
  *   abajo. Sube con el teclado y se cierra deslizándola (`useSheetGestures`). El alto tope deja ver

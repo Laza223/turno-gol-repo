@@ -32,8 +32,8 @@ import { player } from '@/test/fixtures/player'
  * texto al enfocar el campo. La PRIMERA tecla después de eso reemplaza el
  * valor entero en vez de editarlo en el sitio.
  *
- * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/decisions/
- * 2026-09-24-navegacion-panel.md): el panel de la Grilla se borró.
+ * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/producto/reservas-y-grilla.md):
+ * el panel de la Grilla se borró.
  */
 function makeActions(overrides: Partial<SlotPanelActions> = {}): SlotPanelActions {
   return {

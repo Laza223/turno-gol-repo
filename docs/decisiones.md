@@ -1,0 +1,116 @@
+# Registro de decisiones
+
+> Una línea por decisión, la más nueva arriba. El detalle y el porqué viven en el doc del tema (columna "Dónde está hoy"), no acá. Los archivos de decisión viejos (`docs/decisions/`) se borraron el 2026-12-13: siguen en el historial de git.
+
+**Cómo se agrega una decisión**: en el mismo PR que la aplica (o apenas se toma, si no lleva código), (1) se escribe en la sección "Por qué" del doc del tema, (2) lo que deja de valer pasa a "Lo que ya no es así" de ese doc, y (3) se suma una línea arriba de esta tabla. Las decisiones comerciales (precios especiales, clientes, ventas, competencia) van al repo privado `turnogol-negocio` y acá solo se anota que existen.
+
+| Fecha | Decisión | Estado | Dónde está hoy |
+|---|---|---|---|
+| 2026-12-13 | aceptar términos con un solo botón, y ver o cancelar reservas sin aceptar | vigente | [legal/privacidad.md](legal/privacidad.md) |
+| 2026-12-13 | Documentación nueva como fuente de verdad: un doc por tema, el código manda, negocio en repo privado | vigente | [README.md](README.md) |
+| 2026-12-13 | Horario silencioso de mails al staff según el aviso (plata al instante, reserva nueva a las 08:00); falta construir | vigente, no construida | [producto/avisos.md](producto/avisos.md) |
+| 2026-12-13 | (decisión comercial: detalle en el repo privado) | vigente | repo privado `turnogol-negocio` |
+| 2026-12-12 | El agente de TurnoGol | vigente | [producto/bot-whatsapp.md](producto/bot-whatsapp.md) |
+| 2026-12-12 | Revisión legal de RIVAL y de las páginas legales | vigente | [legal/privacidad.md](legal/privacidad.md) |
+| 2026-12-12 | RIVAL Fase 1, Sprint 2 — turno del encargado, Armar equipos y Post-partido | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-11 | (decisión comercial: detalle en el repo privado) | vigente | repo privado `turnogol-negocio` |
+| 2026-12-11 | RIVAL Fase 1, Sprint 1 — el partido del grupo en "La cancha" | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-10 | la ubicación del complejo la marca el dueño | vigente | [tecnico/integraciones.md](tecnico/integraciones.md) |
+| 2026-12-06 | Encabezados del panel | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-12-05 | Tarjetas y listas del panel | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-12-04 | Avisos del panel | vigente, con partes superadas | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-12-04 | Caja Rápida: cobrar un turno en una columna, sin pestañas ni scroll | vigente | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-12-04 | Formularios del panel | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-12-04 | Molde de modales y hojas del panel | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-12-04 | Nombre de verdad del jugador y aviso al cancelar a último momento | vigente | [producto/cancelaciones-y-bans.md](producto/cancelaciones-y-bans.md) |
+| 2026-12-02 | Rediseño de botones | vigente, con partes superadas | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-12-01 | Fin del push web y avisos al complejo por WhatsApp | vigente | [producto/avisos.md](producto/avisos.md) |
+| 2026-12-01 | Sin texto libre sobre personas al bloquear, dar por jugado y cargar un turno | vigente | [producto/cancelaciones-y-bans.md](producto/cancelaciones-y-bans.md) |
+| 2026-11-30 | vendedores de TurnoGol y alta en campo | vigente, con partes superadas | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
+| 2026-11-29 | el vocabulario de RIVAL y sus entradas | vigente, con partes superadas | [producto/rival.md](producto/rival.md) |
+| 2026-11-27 | Turnos saldados, packs por cantidad y acuerdos mensuales | vigente | [producto/abonados.md](producto/abonados.md) |
+| 2026-11-27 | Prueba de 30 días sin freemium, precios y recordatorio al jugador | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-11-23 | Tarifa por cantidad exacta de canchas | vigente, con partes superadas | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-11-17 | Consumos anotados al turno: se piden durante el partido y se cobran junto con la cancha | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-11-17 | Panel mobile: avisos de iPhone, campana y menú Más | vigente, con partes superadas | [producto/avisos.md](producto/avisos.md) |
+| 2026-11-17 | ubicación en toda Argentina | vigente | [tecnico/integraciones.md](tecnico/integraciones.md) |
+| 2026-11-16 | Push urgente, permiso con modal propio y recordatorio al jugador | vigente, con partes superadas | [producto/avisos.md](producto/avisos.md) |
+| 2026-11-16 | la zona de RIVAL pasa a ser cualquier localidad de Argentina | vigente, con partes superadas | [producto/rival.md](producto/rival.md) |
+| 2026-11-16 | TurnoGol se vende como gratis, y la prueba del Completo baja a 14 días | vigente, con partes superadas | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-11-15 | el gratis pasa a ser la agenda, y el plan cobra la plata y el equipo | vigente, con partes superadas | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-11-13 | el portal pasa a vidrio, en claro y oscuro | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-11-10 | Canchas divisibles: una cancha grande que se reserva entera o partida | vigente, con partes superadas | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-11-08 | alta del complejo por toques | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
+| 2026-11-08 | (decisión comercial: detalle en el repo privado) | vigente, con partes superadas | repo privado `turnogol-negocio` |
+| 2026-11-08 | Freemium: decisiones de la spec y estado free | vigente, con partes superadas | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-11-08 | freemium con prueba al revés y tope de reservas online | superada | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-11-08 | el portal del jugador pasa a plano y limpio, en claro y oscuro | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-11-07 | Cobrar varios turnos juntos y "Dar por perdido" lo que falta de un turno | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-11-06 | Notificaciones del complejo: push preferido y agenda de hoy | vigente, con partes superadas | [producto/avisos.md](producto/avisos.md) |
+| 2026-11-03 | RIVAL simple, sin landing y entrando por lo que necesitás | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-11-01 | los copys de RIVAL después de la auditoría externa | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-10-31 | los $30.000 por cancha son precio final, sin IVA aparte | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-10-31 | el programa de referidos es permanente y el código se genera para todos | vigente | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
+| 2026-10-29 | en el celular, la reserva de la ficha va en tres pasos | superada | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
+| 2026-10-29 | RIVAL es la cultura del jugador de TurnoGol | vigente, con partes superadas | [producto/rival.md](producto/rival.md) |
+| 2026-10-28 | la bienvenida de RIVAL en dos momentos y el tablón después de crear | vigente, con partes superadas | [producto/rival.md](producto/rival.md) |
+| 2026-10-26 | Vender desde cualquier vista del panel, y elegir los horarios de la placa | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-10-22 | alta asistida de un complejo desde el super-admin | vigente | [producto/staff-y-super-admin.md](producto/staff-y-super-admin.md) |
+| 2026-10-22 | cancha prendida estando en mora | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-10-22 | clientes que dejaron de venir | vigente | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
+| 2026-10-22 | cobro automático de TurnoGol Plus | vigente, con partes superadas | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-10-22 | la grilla en el celular es una lista por hora | vigente, con partes superadas | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-10-22 | Referidos: cómo se aplica el mes cuando no es automático | vigente, con partes superadas | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
+| 2026-10-22 | con MercadoPago desconectado, la reserva online entra sin seña | vigente | [producto/sena-y-pagos-online.md](producto/sena-y-pagos-online.md) |
+| 2026-10-22 | resumen semanal por mail para el dueño | vigente | [producto/avisos.md](producto/avisos.md) |
+| 2026-10-22 | alcance y reglas de RIVAL v1 | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-10-22 | (decisión comercial: detalle en el repo privado) | vigente, con partes superadas | repo privado `turnogol-negocio` |
+| 2026-10-22 | Solo lectura al vencer la prueba | vigente, con partes superadas | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-10-21 | penalidad por cancelación tardía | vigente | [producto/cancelaciones-y-bans.md](producto/cancelaciones-y-bans.md) |
+| 2026-10-21 | confirmar sin casilla de +18, con ingreso en modal y sin elegir cómo se paga | vigente | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
+| 2026-10-20 | bot de WhatsApp con IA como extra pago | vigente, con partes superadas | [producto/bot-whatsapp.md](producto/bot-whatsapp.md) |
+| 2026-10-20 | la home y /explorar se rehacen con taste | superada | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
+| 2026-10-20 | (decisión comercial: detalle en el repo privado) | vigente, con partes superadas | repo privado `turnogol-negocio` |
+| 2026-10-20 | el portal vuelve a La Previa, conservando la lógica | vigente, con partes superadas | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
+| 2026-10-14 | foco en el jugador — portal con mundo visual nuevo y RIVAL v1 | vigente, con partes superadas | [producto/rival.md](producto/rival.md) |
+| 2026-09-27 | (decisión comercial: detalle en el repo privado) | vigente, con partes superadas | repo privado `turnogol-negocio` |
+| 2026-09-26 | Caja › Productos pone primero lo que hay que reponer | vigente | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-26 | Métricas pasa a ser el mes y sus canchas | vigente | [producto/metricas.md](producto/metricas.md) |
+| 2026-09-26 | programa de referidos entre complejos, con sistema en código | vigente, con partes superadas | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
+| 2026-09-25 | Caja › Cuentas es el libro de la noche: resumen, lo sin cobrar en modales y los movimientos por hora | vigente | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-25 | Canchas: la lista pasa a tabla y el precio se carga con dos preguntas | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-09-25 | La Grilla entra entera con 12 canchas, "No cobrado" dice lo mismo en todo el panel y Reservas pasa a ser la Agenda | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-09-25 | Hoy es un tablero de acción: un turno por cancha, "Cobrar ahora" en rojo y el equipo de cada cobro | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-24 | Navegación del panel: una pregunta por pantalla, y Hoy no se toca | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-09-19 | Ancho del panel admin: un tope de 1600 px y un fondo sin caja | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
+| 2026-09-19 | Hoy es la pantalla del mostrador: cobrar turnos en un modal, vender al lado, y el Encargado la ve | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-17 | Caja: densidad, espacio y listas con techo | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-17 | precio por cancha, lineal y sin techo | vigente, con partes superadas | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-09-15 | Cobrar un turno por equipo: dos pagos, sin modelo nuevo | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-15 | Grilla: evento repetible y gratis · editar reserva · cobro parcial a la vista | vigente, con partes superadas | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-09-15 | El precio por jugador pasa a ser el número principal, y se denormaliza | vigente | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
+| 2026-09-14 | Alta desde la grilla: modal único por tipo · Reservas por cancha | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-09-12 | Rediseño de Caja — tres destinos por audiencia | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-11 | Eliminar "Caja del día" — Cantina pasa a ser la raíz de /caja | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-09-07 | Lote 3 de la auditoría integral — decisiones | vigente | [tecnico/seguridad.md](tecnico/seguridad.md) |
+| 2026-09-07 | (decisión comercial: detalle en el repo privado) | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
+| 2026-09-04 | Sesión: fragmentos de cookie huérfanos y renovación perdida | vigente | [tecnico/seguridad.md](tecnico/seguridad.md) |
+| 2026-09-03 | Pausar/cancelar abonado: el corte de "sesión ya jugada" es starts_at, no día operativo | vigente | [producto/abonados.md](producto/abonados.md) |
+| 2026-09-03 | Resumen diario: el push dice lo mismo que el mail, y el mail se queda | superada | [producto/avisos.md](producto/avisos.md) |
+| 2026-09-02 | (decisión comercial: detalle en el repo privado) | vigente, con partes superadas | repo privado `turnogol-negocio` |
+| 2026-08-29 | Auditoría de performance: qué se tocó, qué no, y por qué | vigente, con partes superadas | [tecnico/arquitectura.md](tecnico/arquitectura.md) |
+| 2026-08-28 | La seña cobrada con la caja ya cerrada entra como ajuste | superada | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-08-28 | Skill routing: qué skill gana ante cada tipo de pedido | superada | []() |
+| 2026-08-27 | Historial de pagos SaaS: sin tabla nueva, leído en vivo de MercadoPago | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-08-26 | El entorno Preview de Vercel queda apagado | vigente | [tecnico/deploy-y-operacion.md](tecnico/deploy-y-operacion.md) |
+| 2026-08-19 | Pago tardío = reembolso automático | vigente | [producto/sena-y-pagos-online.md](producto/sena-y-pagos-online.md) |
+| 2026-08-07 | Reportes en día operativo — cerrando el hilo de julio | vigente | [producto/metricas.md](producto/metricas.md) |
+| 2026-08-05 | La amarilla del partido de la roja no acumula para la próxima suspensión | vigente | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
+| 2026-08-02 | Taxonomía de alertas de "Hoy" | vigente, con partes superadas | [producto/avisos.md](producto/avisos.md) |
+| 2026-07-29 | Regresión visual: 8 fotos, advisory, con fecha de caducidad | vigente, con partes superadas | [tecnico/testing-y-ci.md](tecnico/testing-y-ci.md) |
+| 2026-07-24 | Día operativo en cash_flows / caja / cantina | vigente | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-07-24 | Módulo Torneos — el torneo como productor de reservas | vigente | [producto/torneos.md](producto/torneos.md) |
+| 2026-07-23 | Wipe de retención sin session_replication_role | vigente | [legal/privacidad.md](legal/privacidad.md) |
+| 2026-07-22 | Rediseño "Caja y Cantina" — stock real, fiados, apertura de caja y gastos categorizados | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |
+| 2026-07-17 | backlog mock amount superadmin audit | vigente, con partes superadas | [producto/staff-y-super-admin.md](producto/staff-y-super-admin.md) |
+| 2026-07-17 | Deprecación de la tabla products | vigente, con partes superadas | [producto/caja-y-cantina.md](producto/caja-y-cantina.md) |

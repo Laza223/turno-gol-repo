@@ -14,7 +14,7 @@ import type { TrackStoryExport } from './_components/StoryShareDialog'
  * Capa mínima entre la página (server) y la grilla (client) cuya razón de
  * existir es inyectar lo que sólo puede vivir bajo `@/app`.
  *
- * Desde el paso 3 (docs/decisions/2026-09-24-navegacion-panel.md) tocar un turno
+ * Desde el paso 3 (docs/producto/reservas-y-grilla.md) tocar un turno
  * abre el MISMO modal de cobro de Hoy, que vive en `app/(admin)/dashboard/_components`:
  * un componente de `@/components` que importa de `@/app` está en el lugar
  * equivocado. Y una Server Component no puede pasar un componente por prop (sólo

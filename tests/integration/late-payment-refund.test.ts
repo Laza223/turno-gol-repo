@@ -11,7 +11,7 @@ import {
 
 /**
  * Pago tardío = reembolso automático (decisión del dueño 2026-08-19,
- * docs/decisions/2026-08-19-pago-tardio-reembolso-automatico.md).
+ * docs/producto/sena-y-pagos-online.md).
  *
  * El caso real (bookings a7a2dca3 y 5ece40d6 en producción, 18-19/08/2026): el
  * jugador abre el checkout, se le vence el hold de 6 minutos, la reserva pasa a

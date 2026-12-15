@@ -11,7 +11,7 @@ export type PlanNotActiveData = {
 
 /**
  * El complejo dejó de pagar y pasó a `trial_expired`
- * (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md). Reemplaza al viejo
+ * (docs/producto/plan-y-suscripcion.md). Reemplaza al viejo
  * "pasó al plan gratis". Sus datos y los turnos confirmados siguen; la ficha
  * pública queda sin horarios y el panel en solo lectura.
  */

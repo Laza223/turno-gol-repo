@@ -87,7 +87,7 @@ export type CityCount = { city: string; province: string; count: number }
 
 // Estados de tenant visibles en superficies públicas (search + availability).
 // `trial_expired` (el complejo que no paga) sigue visible, pero sin horarios y
-// siempre al final del buscador (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md);
+// siempre al final del buscador (docs/producto/plan-y-suscripcion.md);
 // `free` es su alias viejo hasta migrar las filas. Despublicarlo es
 // `marketplace_visible = false` (superadmin). Sin verificación previa. Lo heredan
 // SEARCHABLE, `publicTenantVisibilityConds`, el sitemap, `listPublicCities`, la
@@ -99,7 +99,7 @@ export const VISIBLE_TENANT_STATUSES = ['active', 'trialing', 'trial_expired', '
  * Estados LISTABLES en descubrimiento (búsqueda, selector de ciudad,
  * disponibilidad cross-tenant). Suma `canceled` a los visibles: el complejo
  * dado de baja sigue operando —y sigue queriendo que lo encuentren— hasta el
- * fin del período que ya pagó (doc4 §2).
+ * fin del período que ya pagó (docs/producto/plan-y-suscripcion.md).
  *
  * Es un filtro GRUESO a propósito: el corte fino es `current_period_end`, que
  * vive en `tenant_subscriptions` (aislada por RLS) y por lo tanto no se puede

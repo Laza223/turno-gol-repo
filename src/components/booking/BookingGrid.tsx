@@ -161,8 +161,8 @@ export function BookingGrid({
   // #29: artNow se auto-refresca cada minuto para que isSlotPast no quede
   // congelado en una grilla abierta sin recargar.
   const artNow = useArtNow()
-  // Reloj del modal de cobro (paso 3, docs/decisions/
-  // 2026-09-24-navegacion-panel.md): 30s alcanza para "Terminó hace N min".
+  // Reloj del modal de cobro (paso 3, docs/producto/reservas-y-grilla.md):
+  // 30s alcanza para "Terminó hace N min".
   const nowMs = useNowMs(30_000)
   // Reloj de lo que PINTA la matriz ("¿terminó?" decide el rojo de la celda y
   // la cuenta del chip): 0 en el servidor y durante la hidratación, igual que

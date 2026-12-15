@@ -32,7 +32,7 @@ export type WeekAxis = {
 }
 
 /**
- * Los siete días que arrancan en `date` (G5, docs/planning/2026-12-06-grilla-compu/):
+ * Los siete días que arrancan en `date` (G5, docs/producto/reservas-y-grilla.md):
  * la semana empieza hoy y no el lunes, así un domingo no muestra seis días que ya
  * pasaron. Lo que pasó se mira con la flecha "‹".
  */

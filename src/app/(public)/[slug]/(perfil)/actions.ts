@@ -39,7 +39,7 @@ export async function trackProfileViewedAction(slug: string, withDate: boolean):
 
 /**
  * Clic de contacto (WhatsApp o teléfono) en la ficha de un complejo en `trial_expired`
- * (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md §4.6). Va a `analytics_events` y
+ * (docs/producto/plan-y-suscripcion.md). Va a `analytics_events` y
  * soporte lo mira en la ficha del complejo para recuperarlo. Sin PII: solo el complejo y el canal.
  *
  * Mismo molde que `trackProfileViewedAction`: es medición, así que nunca tira ni devuelve error.

@@ -127,7 +127,7 @@ export function StatusBanner({
 
   // Priority 4: Solo lectura (`suspended`). Desde 2026-10-22 el panel se ve
   // pero no se opera: la prueba vencida y la mora entran acá
-  // (`docs/decisions/2026-10-22-solo-lectura-al-vencer-la-prueba.md`). La
+  // (`docs/producto/plan-y-suscripcion.md`). La
   // salida es `/reactivar`, que es solo del dueño: el encargado lee a quién
   // avisarle en lugar de un botón que lo rebotaría.
   if (tenantStatus === 'suspended') {
@@ -152,7 +152,7 @@ export function StatusBanner({
     )
   }
 
-  // Priority 5: `trial_expired` (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+  // Priority 5: `trial_expired` (docs/producto/plan-y-suscripcion.md).
   // Banda fija y sobria, sin tono punitivo: dice el estado, tranquiliza sobre los
   // datos y los turnos confirmados, y deja un solo botón. `free` es el alias viejo.
   // Azul de "dato" (avisos, 2026-12-04): deja el celeste propio, que estaba fuera de los tonos.

@@ -52,7 +52,7 @@ export function buildSubscriptionChargeKey(mpPaymentId: string): string {
  * Lo que MP va a cobrar NO coincide con lo que el plan vale hoy.
  *
  * 🔴 3 de la revisión de la tanda #319-#324
- * (`docs/audit/2026-09-16-revision-tanda-319-324.md`). Antes del fix de #319 un
+ * (`docs/tecnico/integraciones.md`). Antes del fix de #319 un
  * alta anual podía quedar `authorized` en MP con `transaction_amount =
  * price_annual` — que es el EQUIVALENTE MENSUAL con 20% off, no el total del
  * año (migr. 071). Ese preapproval sigue vivo cobrando 1/12 de lo que

@@ -44,7 +44,7 @@ import {
 import type { ActionResult } from '@/shared/types/action-result'
 
 /**
- * Modo venta: cargar un complejo como borrador (docs/decisions/2026-11-30-vendedores.md).
+ * Modo venta: cargar un complejo como borrador (docs/producto/vendedores-y-referidos.md).
  * Solo super admin. Los pasos 2 a 5 reusan los servicios del alta por toques, que
  * reciben el `tenantId` explícito; el guard de acá reemplaza al de staff, que no
  * aplica (el borrador no tiene dueño ni equipo).

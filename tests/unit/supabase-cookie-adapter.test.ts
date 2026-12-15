@@ -8,7 +8,7 @@ import { cookieAdapter } from '@/lib/supabase/server'
  *
  * Lo que se prueba acá es el contrato de LOTE, que es exactamente lo que la
  * interfaz vieja (`get`/`set`/`remove`) no podía dar.
- * Ver docs/decisions/2026-09-04-sesion-supabase-ssr.md
+ * Ver docs/tecnico/seguridad.md
  */
 
 type Written = { name: string; value: string } & Record<string, unknown>

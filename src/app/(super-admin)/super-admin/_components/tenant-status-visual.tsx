@@ -33,7 +33,7 @@ import type { TenantStatus } from '@/modules/billing/billing.types'
  * por color de fondo. Ahora los tonos salen de `TONE_BADGE` y cada estado lleva
  * su ícono.
  *
- * La escalera del lifecycle (doc4 §2) se lee en el tono: sano (success) →
+ * La escalera del lifecycle (docs/producto/plan-y-suscripcion.md) se lee en el tono: sano (success) →
  * atención (warning) → terminal (destructive) → inerte (neutral).
  */
 const TENANT_STATUS_VISUALS: Record<TenantStatus, StatusBadgeVisual> = {
@@ -53,7 +53,7 @@ const TENANT_STATUS_VISUALS: Record<TenantStatus, StatusBadgeVisual> = {
 }
 
 /**
- * Badge de estado del tenant (los 8 de `tenant_status`, doc4 §2).
+ * Badge de estado del tenant (los 8 de `tenant_status`, docs/producto/plan-y-suscripcion.md).
  *
  * `count` lo usa el dashboard para el desglose por estado ("Activo 12"); las
  * vistas de lista y detalle lo omiten.

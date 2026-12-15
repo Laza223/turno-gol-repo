@@ -78,7 +78,7 @@ function actionFor(
 
 /**
  * "Necesita tu atención" (Fase 2, contrato §4.1 + taxonomía
- * docs/decisions/2026-08-02-taxonomia-alertas-hoy.md): SOLO las anomalías de
+ * docs/producto/avisos.md): SOLO las anomalías de
  * la lista cerrada, cada una con su acción al lado.
  *
  * Va PRIMERO en la pantalla desde el rediseño del 2026-09-12: es el único

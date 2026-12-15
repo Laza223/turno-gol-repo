@@ -1,7 +1,7 @@
 /* Dark Stadium (RIVAL Fase 1): solo en las pantallas completas de RIVAL (La cancha, Armar y la
    hoja de apodo) y en sus hojas. Decisión 2026-12-11 y DESIGN.md §"Dark Stadium". Los tokens viven
    en la clase contenedora `.rival-stadium`: fuera de ella no existe nada de esto, y el resto del
-   portal sigue en vidrio. Valores de las maquetas aprobadas (docs/rival/maquetas-fase1/).
+   portal sigue en vidrio. Valores de las maquetas aprobadas (docs/producto/diseno-y-textos.md).
    Contraste: `--rs-muted` llega a AA sobre `--rs-base` y `--rs-surface`, NO sobre
    `--rs-elevated`: ahí va `--rs-secondary`. Solo se animan opacity y transform. */
 

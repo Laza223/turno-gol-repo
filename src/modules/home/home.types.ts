@@ -1,8 +1,8 @@
 /**
- * "Hoy" (Fase 2 del contrato v2 — docs/planning/2026-08-01-decisiones-de-fase-v2.md
+ * "Hoy" (Fase 2 del contrato v2 — docs/producto/avisos.md
  * §3): home del dueño y del Encargado (D5 la hizo solo-admin; abierta al Encargado
  * el 2026-09-19). Taxonomía de alertas cerrada por escrito
- * en docs/decisions/2026-08-02-taxonomia-alertas-hoy.md — este módulo es su
+ * en docs/producto/avisos.md — este módulo es su
  * única implementación, no se agregan alertas nuevas sin pasar por ese doc.
  */
 

@@ -242,7 +242,7 @@ export type NoShowStrikeRevertResult = {
 }
 
 /**
- * Inverso exacto de `applyNoShowStrike` (RI #1, doc6 §3): el admin marcó "No
+ * Inverso exacto de `applyNoShowStrike` (RI #1, docs/tecnico/base-de-datos.md): el admin marcó "No
  * vino" por error y lo corrige dentro de las 24h. Debe correr dentro del MISMO
  * tx que la transición no_show → completed (`revertNoShow`).
  *

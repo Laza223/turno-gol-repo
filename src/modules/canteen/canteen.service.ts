@@ -75,7 +75,7 @@ export async function createProduct(
  * (no-op, el form puede reenviarlo sin intención de cambiar nada). Un
  * número → OTRO número se rechaza: pisar el contador desde acá con un
  * snapshot stale del diálogo perdía ventas concurrentes (RI #4 D4, ver
- * `docs/audit/reports/fase-d4-flujos-integridad-report.md` §9 punto 4). Las
+ * `docs/producto/caja-y-cantina.md` §9 punto 4). Las
  * correcciones operativas del número van por stock.service (reposición /
  * merma / ajuste), que deja rastro en el ledger.
  */

@@ -24,7 +24,7 @@ export const listReviewsQuerySchema = z.object({
   offset: z.coerce.number().int().min(0, 'El offset no puede ser negativo').optional(),
 })
 
-// ─── Output (contract, doc15) ───────────────────────────────────
+// ─── Output (contract, docs/producto/jugadores-y-portal.md) ───────────────────────────────────
 const reviewItemResponseSchema = z.strictObject({
   id: uuid,
   tenantId: uuid,

@@ -1,5 +1,5 @@
 /**
- * E2E — "Hoy" (Fase 2 del contrato v2, docs/planning/2026-08-01-decisiones-de-fase-v2.md §3)
+ * E2E — "Hoy" (Fase 2 del contrato v2, docs/tecnico/testing-y-ci.md)
  *
  * Cubre lo que un test de integración no puede probar solo: que la pantalla
  * en vivo (Server Component real, sesión real) muestra el tablero por cancha
@@ -68,7 +68,7 @@ test.describe('Hoy (Fase 2) — pantalla del mostrador', () => {
     const today = todayDateIsoArt()
     let bookingId: string | null = null
     // La notebook del mostrador (1366 × 768 con la barra del navegador): la Caja Rápida
-    // tiene que entrar entera, sin scroll (docs/decisions/2026-12-04-caja-rapida.md).
+    // tiene que entrar entera, sin scroll (docs/producto/caja-y-cantina.md).
     const context = await browser.newContext({ viewport: { width: 1366, height: 650 } })
     try {
       bookingId = await insertBookingServiceRole(supabase, {

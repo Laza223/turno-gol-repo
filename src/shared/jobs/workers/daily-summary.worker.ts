@@ -25,10 +25,10 @@ type SummaryTenant = {
  * Barrido por minuto del resumen semanal por mail (opt-in, los lunes).
  *
  * La agenda diaria por push ("Hoy empezás a las X") se eliminó con todo el push
- * web el 2026-12-01: docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md.
+ * web el 2026-12-01: docs/producto/avisos.md.
  *
  * El resumen diario de AYER (push y mail opt-in) se eliminó el 2026-11-16 por
- * decisión del dueño: docs/decisions/2026-11-16-push-urgente-permiso-y-recordatorio-jugador.md.
+ * decisión del dueño: docs/producto/avisos.md.
  * La cola conserva su nombre (`QUEUE_DAILY_SUMMARY`) para no huerfanar el cron
  * ya agendado en pg-boss.
  *

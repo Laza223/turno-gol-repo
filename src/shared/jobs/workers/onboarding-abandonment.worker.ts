@@ -7,7 +7,7 @@ import { track } from '@/shared/observability/breadcrumbs'
 import { CRON_WORK_OPTIONS, QUEUE_ONBOARDING_ABANDONMENT } from '../definitions'
 import { logger } from '@/shared/lib/logger'
 
-/** doc10 §4 / plan de refactor §D: "abandona y vuelve" → email a las 24h. */
+/** docs/producto/alta-y-onboarding.md / plan de refactor §D: "abandona y vuelve" → email a las 24h. */
 const ABANDONMENT_HOURS = 24
 
 /**

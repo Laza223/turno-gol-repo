@@ -10,7 +10,7 @@ import {
 import { visibleNavItems } from '@/components/layout/admin-sidebar'
 import { expiredLastSql, VISIBLE_TENANT_STATUSES } from '@/modules/tenants/search.service'
 
-// Fin del freemium (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md): `trial_expired`
+// Fin del freemium (docs/producto/plan-y-suscripcion.md): `trial_expired`
 // (y su alias `free`) deja la ficha visible, sin horarios ni reserva online.
 
 describe('isExpiredStatus', () => {

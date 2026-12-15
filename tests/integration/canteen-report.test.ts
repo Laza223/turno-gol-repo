@@ -9,7 +9,7 @@
  *
  * cutoffMins=0 en todos los calls: ningún tenant de este archivo tiene
  * closes_next_day=true, así que el bucketing sigue siendo el calendario ART
- * de siempre (docs/decisions/2026-07-24-caja-cantina-dia-operativo.md); el
+ * de siempre (docs/producto/caja-y-cantina.md); el
  * caso closes_next_day=true vive en canteen-report-operating-day.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

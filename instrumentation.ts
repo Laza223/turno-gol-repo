@@ -41,7 +41,7 @@ function bootLog(level: 'info' | 'error', message: string, extra?: Record<string
  * `analytics_events` no tenía una sola fila de categoría web. Control: el MISMO
  * commit, en build de producción local, sí emite el rastro de Sentry y sí
  * transmite el evento — o sea que no es el bundle, es el entorno.
- * Ver docs/audit/2026-08-25-auditoria-infra.md §19.
+ * Ver docs/tecnico/deploy-y-operacion.md
  *
  * Ahora se cablea primero lo que NO tiene requisitos —Sentry solo necesita
  * `SENTRY_DSN`; el locale y el sink no necesitan nada— y el validador va

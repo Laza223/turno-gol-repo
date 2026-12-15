@@ -12,7 +12,7 @@ export const createTenantSchema = z.object({
 
 /**
  * Paso 1 en revisita (`updateWizardTenantAction`): el wizard ya no pide
- * teléfono/email ahí (se derivan de la cuenta staff al crear, doc10 §2 — "NO
+ * teléfono/email ahí (se derivan de la cuenta staff al crear, docs/producto/alta-y-onboarding.md — "NO
  * pedir: teléfono del complejo, email del complejo"), así que editar ese paso
  * no puede tocar esas dos columnas — se editan aparte en `/settings/perfil`
  * (`tenantContactSchema` abajo). Sin este recorte, un update parcial de
@@ -32,7 +32,7 @@ const updateTenantIdentitySchema = createTenantSchema.pick({
  * Contacto público del complejo, editable desde `/settings/perfil` (B15).
  *
  * `whatsapp` es opcional y NO está en `createTenantSchema`: al crear el
- * complejo no se pide (igual que teléfono y email, doc10 §2). La columna
+ * complejo no se pide (igual que teléfono y email, docs/producto/alta-y-onboarding.md). La columna
  * existía desde la migración 003 y se leía en el perfil público, pero hasta
  * ahora no había NINGUNA pantalla para cargarla — o sea que en la práctica
  * estaba siempre en NULL. Vacío se guarda como NULL, no como cadena vacía, para

@@ -8,7 +8,7 @@ import { logger } from '@/shared/lib/logger'
 /**
  * Fase D4 §7 (RI #3) — reconciliación contable DB-local entre `payments` ↔
  * `cash_flows` ↔ `bookings`. Invariantes 1-5+9 del diseño (report
- * docs/audit/reports/fase-d4-flujos-integridad-report.md §7); las #7/#8
+ * docs/tecnico/integraciones.md); las #7/#8
  * (requieren API de MP + throttling) quedan en fase 2, fuera de alcance acá.
  *
  * Margen de 15 minutos en toda query filtrada por `created_at`/`updated_at`:
@@ -358,7 +358,7 @@ async function findUnreflectedRefunds(sql: Sql): Promise<DriftFinding[]> {
  * payment `approved` que lo respalde: huérfano (guardia — plata que aparece
  * en caja sin origen rastreable en `payments`).
  *
- * Hallazgo 🟡9 (auditoría tanda 319-324, docs/audit/2026-09-16-revision-tanda-319-324.md):
+ * Hallazgo 🟡9 (auditoría tanda 319-324, docs/tecnico/integraciones.md):
  * `method='mercadopago'` en `cash_flows` NO implica Checkout Pro. Un cobro de
  * mostrador (QR o transferencia de MP cobrado en persona) usa el mismo
  * `method` pero lo carga el staff a mano vía `addBookingChargeAction` /

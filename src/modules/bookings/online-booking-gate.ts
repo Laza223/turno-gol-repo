@@ -10,7 +10,7 @@ import { OnlineBookingNotAvailableError } from './booking.errors'
  * (`canTakeOnlineBookings`). Corre dentro de la transacción del alta, así lee el
  * estado vigente y no uno cacheado. Solo bloquea CREAR: la confirmación por
  * webhook de una seña ya iniciada no pasa por acá.
- * docs/decisions/2026-11-27-prueba-30-dias-y-precios.md.
+ * docs/producto/plan-y-suscripcion.md.
  */
 export async function assertOnlineBookingOpen(tenantId: string, tx: DbTx): Promise<void> {
   const rows = (await tx.execute(sql`

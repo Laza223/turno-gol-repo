@@ -32,7 +32,7 @@ function parseLedgerPage(raw: string | undefined): number {
 /**
  * Productos: lo semanal de la cantina, en tarjetas como Cuentas (variante
  * "Reponer primero", elegida por el dueño el 2026-09-26,
- * `docs/decisions/2026-09-26-caja-productos-reponer-primero.md`).
+ * `docs/producto/caja-y-cantina.md`).
  *
  * Arriba, lo que hay que reponer y para cuántas noches alcanza. Después, el
  * catálogo con lo que más salió al lado. Abajo, plegados, los movimientos de

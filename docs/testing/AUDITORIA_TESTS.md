@@ -32,7 +32,7 @@ Las señales salen de leer texto, así que tienen falsos positivos conocidos (po
 
 ### Capa 2 — medición (`stryker.config.mjs`)
 
-- **Alcance por defecto:** 23 archivos de lógica pura de plata y de tiempo (lista en `stryker.config.mjs`). Agregar un archivo ahí es agregarlo a lo que el control protege. El alcance crece con cada auditoría: el paso "Alcance" propone qué vecinos sumar.
+- **Alcance por defecto:** 24 archivos de lógica pura de plata y de tiempo (lista en `stryker.config.mjs`). Agregar un archivo ahí es agregarlo a lo que el control protege. El alcance crece con cada auditoría: el paso "Alcance" propone qué vecinos sumar.
 - **Qué tests corre:** solo `tests/unit/**/*.test.ts` (`vitest.mutation.config.ts`). Sin Postgres y sin tests de pantallas.
 - **Trabaja sobre una copia** del repo en `.stryker-tmp/`; nunca toca el árbol de trabajo.
 - **Control:** `pnpm test:mutation:check` falla si el puntaje de **algún archivo** bajó respecto de `docs/testing/mutation-baseline.json`. No hay umbral global a propósito: un promedio deja que un archivo empeore escondido detrás de otro que mejora.
@@ -45,7 +45,9 @@ Cómo leer el resultado de un cambio:
 | Sobrevive (`Survived`) | Hay tests que pasan por esa línea y siguieron en verde |
 | Sin test (`NoCoverage`) | Ningún test unitario ejecuta esa línea |
 
-### Capa 3 — juicio (`.claude/workflows/test-audit.js`)
+### Capa 3 — juicio (skill `/test-audit`)
+
+> El archivo `.claude/workflows/test-audit.js` que citaba este doc no está en el repo: el skill `/test-audit` vive en el entorno del dueño, no en `.claude/` del repositorio. Lo de abajo describe cómo está diseñado.
 
 1. **Auditar** — un agente por lote lee el fuente, sus tests y cada cambio no detectado, y lo clasifica: hueco real, cubierto en otra capa, equivalente (no cambia nada observable) o ruido. Además revisa los tests en sí.
 2. **Refutar** — un agente de **otro modelo** recibe cada hallazgo (la afirmación y la cita, no el razonamiento) con la consigna de tirarlo abajo. Si no lo puede verificar leyendo el código, el hallazgo cae. También revisa lo que el auditor descartó.
@@ -62,7 +64,7 @@ El workflow no edita nada: devuelve hallazgos. Arreglar es un paso aparte y nece
 | Una vez por mes, antes de un release, o al cerrar una feature que mueve plata | `/test-audit` completo |
 | Después de arreglar hallazgos | `--write-baseline` en los dos, para que la mejora no se pueda perder |
 
-Ninguno de estos comandos corre hoy en CI: sumarlos a un check requerido cambia qué bloquea un merge y es decisión del dueño.
+Ninguno de estos comandos corre hoy en CI (`ci.yml` no los llama): sumarlos a un check requerido cambia qué bloquea un merge y es decisión del dueño. `scripts/audit-verify.sh` (juez inmutable de las auditorías) corre solo typecheck, lint y `pnpm test`: no es una verificación completa.
 
 ## Modelos
 
@@ -78,7 +80,7 @@ Precios de la documentación de Anthropic al 2026-11-03. Lo que **no** está med
 
 - **Services que hablan con la base.** Se prueban en `tests/integration` contra Postgres real y la medición no corre eso. Sumarlos al alcance daría huecos falsos. Medirlos bien es otra corrida, más lenta, con Supabase local.
 - **Pantallas.** Los `.test.tsx` quedan fuera de la medición a propósito: un test que renderiza una página entera "cubre" cualquier archivo de plata sin mirar su resultado e infla el puntaje.
-- **Flakes y e2e.** Para eso está `pnpm test:e2e:flake-detect`. El CI de cada PR corre solo los e2e `@critical`.
+- **Flakes y e2e.** Para eso está `pnpm test:e2e:flake-detect`. El CI de cada PR corre solo los e2e `@critical` en chromium.
 - **Bugs del código.** Esto audita a los tests. Encuentra bugs de rebote, cuando un test nuevo falla contra el código actual.
 
 ## Corridas
@@ -102,7 +104,6 @@ Las de la skill `protocolo-testing` mandan: no se borra un test, no se le pone `
 | `scripts/test-audit/mutation-summary.mjs` | Resumen de la medición y su control |
 | `scripts/test-audit/packet.mjs` | Arma el paquete para los agentes |
 | `scripts/test-audit/report.mjs` | Convierte el resultado de los agentes en el reporte |
-| `.claude/workflows/test-audit.js` | Los agentes |
-| `.claude/commands/test-audit.md` | El paso a paso (`/test-audit`) |
+| skill `/test-audit` (fuera del repo) | Los agentes y el paso a paso |
 | `docs/testing/mutation-baseline.json` | Línea base de la medición |
 | `docs/testing/test-health-baseline.json` | Línea base del inventario |

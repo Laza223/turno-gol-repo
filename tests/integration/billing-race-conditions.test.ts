@@ -209,7 +209,7 @@ describe('billing race conditions', () => {
   // EXCEPTO el que queda persistido en `mp_subscription_id` debe aparecer en
   // `gateway.cancelPreapprovalCalls`.
   it('two concurrent subscribe() on the SAME tenant → no orphaned MP preapproval (B5)', async () => {
-    // 🟡 abierto en la fase B5 (docs/audit/FIX_BILLING_ATOMICITY_REFUND_2026-07-16.md):
+    // 🟡 abierto en la fase B5 (docs/tecnico/testing-y-ci.md):
     // este it no tenía el guard de pool que sí tienen race-admin-vs-online /
     // concurrent-cancellation. Con DATABASE_POOL_MAX=1 quedaba verde sin
     // ejercitar el lock real (las 2 tx se serializan en la cola del pool).
@@ -365,7 +365,7 @@ describe('billing race conditions', () => {
   }, 60_000)
 
   /**
-   * Fase 2 (🔴 TOCTOU webhook↔reactivate, docs/audit/FIX_BILLING_ATOMICITY_REFUND_2026-07-16.md):
+   * Fase 2 (🔴 TOCTOU webhook↔reactivate, docs/tecnico/testing-y-ci.md):
    * `loadSub` (dunning.service.ts) SIN lock podía leer el `mp_subscription_id`
    * VIEJO mientras un `reactivate()` concurrente (que sí lockea con
    * `loadSubForUpdate`, billing.service.ts) estaba a mitad de camino de

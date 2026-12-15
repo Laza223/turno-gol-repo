@@ -14,7 +14,7 @@ import type { CashPaymentMethod } from '@/modules/cashflow/cashflow.types'
  * Fechas: días operativos ART, mismo bucketing que cashflow.service. Las tres
  * funciones reciben `cutoffMins` (ver operating-day.ts) — 0 para tenants
  * normales (closes_next_day=false), donde equivale byte-a-byte al calendario
- * ART de siempre (docs/decisions/2026-07-24-caja-cantina-dia-operativo.md).
+ * ART de siempre (docs/producto/caja-y-cantina.md).
  */
 
 /**

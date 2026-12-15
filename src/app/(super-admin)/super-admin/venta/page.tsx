@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Modo venta: los complejos cargados en la visita que todavía no tienen dueño
- * (docs/decisions/2026-11-30-vendedores.md). Nadie de afuera los ve.
+ * (docs/producto/vendedores-y-referidos.md). Nadie de afuera los ve.
  */
 export default async function SalesPage() {
   await requireSystemAdmin()

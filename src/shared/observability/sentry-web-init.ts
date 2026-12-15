@@ -27,7 +27,7 @@ import { registerSentryErrorSink } from './error-sink'
  * el orden de arranque (#233), el valor del DSN y la red (`probeSentry` entrega
  * e ingiere), el túnel `/monitoring` (anda; el 404 era una sonda mal apuntada),
  * la ubicación del archivo (la raíz es válida) y el Tracing de Vercel (sin
- * reglas). Ver `docs/audit/2026-08-25-auditoria-infra.md` §19.
+ * reglas). Ver `docs/tecnico/observabilidad.md` §19.
  *
  * ─── Por qué este patrón y no otro ───────────────────────────────────────────
  *

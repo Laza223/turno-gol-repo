@@ -7,7 +7,7 @@ import { getBillingGateway } from '@/modules/billing/billing.gateway'
 
 export const dynamic = 'force-dynamic'
 
-// Facturación: solo admin (doc15 §5.8), mismo patrón que /api/billing/subscription.
+// Facturación: solo admin (docs/tecnico/integraciones.md), mismo patrón que /api/billing/subscription.
 // No usa la `tx` que `withTenant` abre: listInvoices lee en vivo de MP, no de la DB.
 export const GET = withTenant(
   async (_req: NextRequest, user) => {

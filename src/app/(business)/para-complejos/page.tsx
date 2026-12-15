@@ -25,7 +25,7 @@ import { AgendaFragment } from './fragments'
 import './para-complejos.css'
 
 export const metadata = buildMetadata({
-  // La búsqueda adelante y la marca atrás (plan SEO, docs/seo/02-estructura-del-sitio.md §7).
+  // La búsqueda adelante y la marca atrás (plan SEO, docs/tecnico/arquitectura.md).
   title: 'Sistema de gestión para complejos de fútbol | TurnoGol',
   titleAbsolute: true,
   description: `Turnos, fijos, cobro por equipo y caja con cantina, todo desde el celular. Y si querés, tus jugadores reservan online. Probalo 30 días gratis, sin cargar tarjeta.`,
@@ -86,7 +86,7 @@ function Hero() {
         <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
           30 días de prueba gratis. No te pedimos tarjeta.
         </p>
-        {/* Prueba de 30 días sin plan gratis (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md). */}
+        {/* Prueba de 30 días sin plan gratis (docs/producto/plan-y-suscripcion.md). */}
         <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
           Y aparecés donde los jugadores de tu zona buscan cancha.{' '}
           <Link href="/precios">Ver los planes</Link>

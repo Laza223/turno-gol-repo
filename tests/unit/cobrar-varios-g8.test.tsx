@@ -13,7 +13,7 @@ import type { SlotPanelActions } from '@/components/booking/slot-panel/actions'
 import type { BoardBooking } from '@/lib/dashboard/today-board'
 
 /**
- * "Cobrar varios" con menos ruido (G8, docs/planning/2026-12-06-grilla-compu/): un solo
+ * "Cobrar varios" con menos ruido (G8, docs/tecnico/testing-y-ci.md): un solo
  * verde por tarjeta, "No pagó" como link al lado de "Otro monto", "Otro monto" de menos
  * pregunta por el resto (G9) y "Saldar varios" pasa al pie como "Elegir turnos".
  */

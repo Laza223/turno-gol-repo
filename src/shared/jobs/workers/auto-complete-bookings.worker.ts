@@ -12,7 +12,7 @@ export async function runAutoCompleteBookings(): Promise<BookingRow[]> {
   const db = getWorkerDb()
   const completed = await db.transaction(async (tx) => {
     const rows = await autoCompleteOverdueBookings(tx)
-    // doc8 US-RES-007 edge case: cada fila auto-completada por el cron deja
+    // docs/producto/reservas-y-grilla.md US-RES-007 edge case: cada fila auto-completada por el cron deja
     // rastro de que NADIE la marcó (ni "Jugó" ni "No se presentó") —
     // actor=system, mismo patrón que expire-trials.worker.ts.
     await insertSystemAuditLogs(

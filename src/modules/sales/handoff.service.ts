@@ -16,7 +16,7 @@ import {
 import type { TenantSettings } from '@/modules/tenants/tenant.types'
 
 /**
- * Entrega de un borrador al dueño (docs/planning/2026-11-30-vendedores-diseno.md §6).
+ * Entrega de un borrador al dueño (docs/producto/vendedores-y-referidos.md).
  *
  * El super admin emite un link de un solo uso con el mail del dueño. El dueño lo
  * abre en su celular, carga nombre, celular y contraseña, acepta los términos, y

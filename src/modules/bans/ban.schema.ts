@@ -3,7 +3,7 @@ import { BAN_REASONS } from '@/shared/ban-reasons'
 import { uuid } from '@/shared/validation/primitives'
 
 /**
- * Validación del ban manual del complejo (doc7 Flujo 5B, ENS-8). Separado de
+ * Validación del ban manual del complejo (docs/producto/cancelaciones-y-bans.md Flujo 5B, ENS-8). Separado de
  * ban.service.ts para que las Server Actions importen un *.schema (regression
  * guard tests/unit/zod-coverage.test.ts) y sea unit-testeable sin DB — mismo
  * patrón que super-admin/support.schema.ts.

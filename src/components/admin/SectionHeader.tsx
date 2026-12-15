@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
  *
  * Deliberadamente NO acepta ícono: un ícono al lado de un título no informa
  * nada y es la firma visual que este rediseño viene a sacar
- * (`docs/planning/2026-09-17-plan-diseno-sacar-lo-generico.md` §2).
+ * (`docs/producto/diseno-y-textos.md` §2).
  *
  * `meta` va al lado del título, no debajo: es el número que contesta la
  * pregunta del título ("Deudas · $ 140.300 · 14 personas") y separarlo en dos

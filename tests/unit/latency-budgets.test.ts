@@ -7,7 +7,7 @@ import { LATENCY_BUDGETS } from '@/shared/observability/latency-budgets'
  * B11 — el candado entre el spec y el código.
  *
  * Los 6 presupuestos de latencia son un contrato del negocio y viven en
- * `docs/spec/doc5_rnf.md` §2. Copiarlos a código los vuelve usables (alertas,
+ * `docs/tecnico/observabilidad.md` (Presupuestos de latencia). Copiarlos a código los vuelve usables (alertas,
  * referencias), pero también crea la posibilidad de que las dos copias se
  * separen en silencio: alguien afloja un número en el markdown y el código
  * sigue diciendo el viejo, o al revés. Este test parsea la tabla del spec y
@@ -16,7 +16,7 @@ import { LATENCY_BUDGETS } from '@/shared/observability/latency-budgets'
  * Se parsea el spec y no al revés a propósito: **manda el documento**. Si el
  * número cambia, cambia ahí primero.
  */
-const SPEC = path.resolve(__dirname, '..', '..', 'docs', 'spec', 'doc5_rnf.md')
+const SPEC = path.resolve(__dirname, '..', '..', 'docs', 'tecnico', 'observabilidad.md')
 
 type SpecRow = { operation: string; p95Ms: number; p99Ms: number }
 
@@ -43,7 +43,7 @@ function specBudgets(): SpecRow[] {
   return rows
 }
 
-describe('presupuestos de latencia: código vs doc5 §2', () => {
+describe('presupuestos de latencia: código vs docs/tecnico/observabilidad.md', () => {
   it('el spec sigue teniendo una tabla parseable', () => {
     // Sin esto, un cambio de formato del markdown dejaría el test verde
     // comparando dos listas vacías.

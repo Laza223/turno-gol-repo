@@ -2,7 +2,7 @@
  * RIVAL Fase 1, Sprint 2, entrega 1 — vincular el partido al turno que carga el encargado
  * (migr. 131), medido con el ROL REAL de la app (`turnogol_app`, sin BYPASSRLS).
  *
- * Decisión: docs/decisions/2026-12-12-rival-fase1-sprint2.md. Dos cosas se miden acá y no en
+ * Decisión: docs/producto/rival.md. Dos cosas se miden acá y no en
  * otro lado:
  *
  * 1. LA PRUEBA OBLIGATORIA. Con esta entrega pasan a estar vinculados turnos fijos y turnos

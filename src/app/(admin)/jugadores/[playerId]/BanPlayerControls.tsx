@@ -21,7 +21,7 @@ type Props = {
 }
 
 /**
- * Ban manual de mostrador (doc7 Flujo 5B, ENS-8): el encargado bloquea/
+ * Ban manual de mostrador (docs/producto/cancelaciones-y-bans.md Flujo 5B, ENS-8): el encargado bloquea/
  * desbloquea a un jugador conflictivo. Las Server Actions llegan por PROP,
  * no por import (mismo motivo que BookingActions.tsx: '../actions' es
  * 'use server' y arrastra node:async_hooks, que rompe Storybook).

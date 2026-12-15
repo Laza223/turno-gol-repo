@@ -135,7 +135,7 @@ export class BookingNotYetEndedError extends Error {
   }
 }
 
-// RI #5 (fase D4, doc6 §3): marcar no-show exige que el turno haya TERMINADO
+// RI #5 (fase D4, docs/tecnico/base-de-datos.md): marcar no-show exige que el turno haya TERMINADO
 // (ends_at pasado), no solo que haya empezado — con el equipo todavía en
 // cancha (hasta 59 min de ventana) el softban/captura de seña era prematuro.
 // Reemplaza a la vieja `BookingNotYetStartedError` (condición basada en
@@ -335,7 +335,7 @@ export class TooManyActiveHoldsError extends Error {
 }
 
 // El complejo está en `trial_expired`: no recibe reservas online nuevas
-// (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+// (docs/producto/plan-y-suscripcion.md).
 export class OnlineBookingNotAvailableError extends Error {
   constructor(public readonly tenantId: string) {
     super(`Tenant ${tenantId} does not take online bookings (plan not active)`)

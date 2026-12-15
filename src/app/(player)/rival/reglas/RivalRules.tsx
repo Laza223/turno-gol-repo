@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { RivalScreen } from '../RivalScreen'
 
 /**
- * Las reglas de RIVAL, en el vidrio del portal. El texto sale de `docs/rival/reglas-fase1.md`
+ * Las reglas de RIVAL, en el vidrio del portal. El texto sale de `docs/producto/rival.md`
  * (con la revisión legal del 2026-12-12 aplicada): si cambia allá se copia acá, y si cambia de
  * fondo después de que alguien lo aceptó, sube `RIVAL_CARD_TERMS_VERSION`.
  */

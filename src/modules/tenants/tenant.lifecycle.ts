@@ -1,5 +1,5 @@
 /**
- * Gating de lifecycle de tenant por doc4 §2 (P18) — fuente única de verdad.
+ * Gating de lifecycle de tenant por docs/producto/plan-y-suscripcion.md (P18) — fuente única de verdad.
  *
  * - BLOCKED   → 403 siempre (ni admin ni jugador entran).
  * - READ_ONLY → 403 en métodos que escriben; el admin conserva lectura y el
@@ -10,7 +10,7 @@
  *               final del período): ficha pública visible sin reserva online y
  *               panel en solo lectura, salvo operar las reservas ya existentes
  *               (opt-in `allowExpired` en `staff/guards.ts`). Ver
- *               docs/decisions/2026-11-27-prueba-30-dias-y-precios.md.
+ *               docs/producto/plan-y-suscripcion.md.
  * - active / trialing / past_due → acceso completo.
  *
  * Vive acá y no en el middleware que las estrenó (`@/server/middleware/with-tenant`)
@@ -31,7 +31,7 @@ export const READ_ONLY_TENANT_STATUSES = new Set(['suspended'])
  * ¿El complejo está en `trial_expired` (no paga)? Es LA pregunta que hacen los
  * guards, las pantallas y las superficies públicas.
  *
- * `free` es el plan gratis que se termina (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md):
+ * `free` es el plan gratis que se termina (docs/producto/plan-y-suscripcion.md):
  * mientras las filas viejas no se migren (PR posterior) se trata EXACTAMENTE
  * igual que `trial_expired`. Ningún código nuevo escribe `free`; el alias se
  * borra en el PR que migra las filas.
@@ -62,7 +62,7 @@ export function effectiveAllowOnlineBooking(tenant: {
  * Estados en los que el portal público del complejo no se muestra (perfil,
  * disponibilidad, checkout, torneos).
  *
- * `canceled` NO está acá: doc4 §2 le promete al jugador "Completo hasta fin
+ * `canceled` NO está acá: docs/producto/plan-y-suscripcion.md le promete al jugador "Completo hasta fin
  * período", igual que al admin. Hasta 2026-08-20 estos cinco estados vivían
  * copiados como un `Set` literal en cada página de `(public)/[slug]/*` y sí
  * incluían `canceled`, así que la baja voluntaria apagaba la reserva online
@@ -71,7 +71,7 @@ export function effectiveAllowOnlineBooking(tenant: {
  * `canceled → blocked` (`dunning-retry.worker.ts`) cuando vence el período.
  *
  * `suspended` sí queda afuera: es mora, no baja, y el jugador conserva sus
- * reservas existentes por otras vías (doc4 §2 nota).
+ * reservas existentes por otras vías (docs/producto/plan-y-suscripcion.md nota).
  *
  * NO se exporta (a diferencia de sus dos hermanas de arriba, que sí las lee
  * `guards.ts`): la pregunta pública se contesta con `isPublicProfileVisible`, que

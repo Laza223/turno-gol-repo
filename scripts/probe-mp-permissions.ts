@@ -3,7 +3,7 @@
  * MercadoPago y **sin mover un peso**.
  *
  * Por qué existe: durante la migración a dos aplicaciones de MercadoPago
- * (2026-08-22, `docs/planning/2026-08-22-dos-apps-mercadopago.md`) nos apoyamos
+ * (2026-08-22, `docs/tecnico/integraciones.md`) nos apoyamos
  * en el `scope` que devuelve el intercambio OAuth para decidir si una
  * aplicación podía reembolsar. Ese string resultó ser mala evidencia: la app de
  * Checkout Pro no lista NINGÚN permiso de `payments` —ni de lectura— y sin
@@ -49,7 +49,7 @@
  *   MP_ENV_FILE=.env.production pnpm tsx scripts/probe-mp-permissions.ts complejo-elite-futbol
  *
  * Si el DSN local no sirve (el `.env.production` del repo no es foto de prod,
- * ver docs/planning), se puede saltear la base pasando el ciphertext:
+ * ver docs/tecnico/integraciones.md), se puede saltear la base pasando el ciphertext:
  *
  *   MP_TOKEN_CIPHERTEXT_FILE=token.txt pnpm tsx scripts/probe-mp-permissions.ts
  */

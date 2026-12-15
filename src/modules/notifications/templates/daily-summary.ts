@@ -18,7 +18,7 @@ type DayData = {
 export type DailySummaryData = DayData | WeeklySummaryData
 
 /**
- * D8 (Fase 2 — docs/planning/2026-08-01-decisiones-de-fase-v2.md §3):
+ * D8 (Fase 2 — docs/producto/avisos.md):
  * resumen diario del día anterior, opt-in (no default). Sin nombre de tenant
  * ni de dueño interpolado en el cuerpo a propósito — son campos de texto
  * libre controlados por el negocio y este template solo maneja datos

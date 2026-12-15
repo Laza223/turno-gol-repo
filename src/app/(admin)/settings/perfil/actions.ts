@@ -143,7 +143,7 @@ export async function removeTenantImageAction(
 
 /**
  * Contacto público del complejo (B15): el wizard dejó de pedir teléfono/email
- * ahí (doc10 §2, se derivan de la cuenta staff al crear). Distinto de
+ * ahí (docs/producto/alta-y-onboarding.md, se derivan de la cuenta staff al crear). Distinto de
  * `updateUserEmailAction` de acá abajo: ese es el email de LOGIN del staff
  * (Supabase Auth, con confirmación); este es un dato de contacto público del
  * tenant, sin relación con autenticación.

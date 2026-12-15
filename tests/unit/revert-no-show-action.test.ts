@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// RI #1 (doc6 §3, decisión del dueño 2026-07-24) — revertNoShowAction:
+// RI #1 (docs/tecnico/base-de-datos.md, decisión del dueño 2026-07-24) — revertNoShowAction:
 // guard de rol, mapeo de errores de negocio y, sobre todo, que el catch quede
 // FUERA del contexto transaccional (regla de la clase tx-commit-a-medias,
 // caja/actions.ts:107). El camino transaccional real (transición + reversión

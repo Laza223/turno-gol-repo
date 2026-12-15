@@ -1,6 +1,6 @@
 /**
  * Integration — canteen-report.service.ts bajo cutoff nocturno (día operativo).
- * Migración: docs/decisions/2026-07-24-caja-cantina-dia-operativo.md.
+ * Migración: docs/producto/caja-y-cantina.md.
  * canteen-report.test.ts cubre el caso normal (cutoffMins=0 implícito); acá se
  * cubre closes_next_day=true (condición 4 del ADR) y la regresión cero para
  * cutoffMins=0 explícito.

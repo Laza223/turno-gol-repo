@@ -38,7 +38,7 @@ export const staffMember = (overrides: Partial<StaffMember> = {}): StaffMember =
   ...overrides,
 })
 
-/** Encargado (Rodrigo, persona doc3) — sin acceso a Configuración ni Equipo. */
+/** Encargado (Rodrigo, persona el repo privado turnogol-negocio) — sin acceso a Configuración ni Equipo. */
 export const staffManager = (): StaffMember =>
   staffMember({
     id: uid(302),

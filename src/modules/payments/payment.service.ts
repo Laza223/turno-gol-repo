@@ -287,7 +287,7 @@ async function prepareDeposit(bookingId: string, tenantId: string, giveUpWaiting
  * Step 3: Branch by status (approved/in_process/rejected/refunded).
  *
  * Failures throw → tx rollback → processed_webhooks rolled back too → MP retries
- * (pg-boss `process-mp-webhook` retryLimit=5, doc14).
+ * (pg-boss `process-mp-webhook` retryLimit=5, docs/tecnico/arquitectura.md).
  */
 export async function processWebhook(
   event: WebhookEvent,
@@ -641,7 +641,7 @@ async function handleApproved(
   if (result.won) {
     const wonNotificationIds: string[] = []
     wonNotificationIds.push(...(await recordDepositCashFlow(info, tenantId, tx)))
-    // doc7 Flujo 2 PASO 5: avisar al jugador por email que su reserva quedó
+    // docs/tecnico/integraciones.md Flujo 2 PASO 5: avisar al jugador por email que su reserva quedó
     // confirmada. Solo si el booking tiene jugador vinculado (las reservas
     // online siempre lo tienen; defensivo por si el tipo se relaja).
     if (result.row?.playerId) {
@@ -748,7 +748,7 @@ async function handleApproved(
     })
 
     // Reembolso AUTOMÁTICO del pago tardío (decisión del dueño 2026-08-19,
-    // docs/decisions/2026-08-19-pago-tardio-reembolso-automatico.md). Antes
+    // docs/producto/sena-y-pagos-online.md). Antes
     // esto solo auditaba y le mandaba un mail al complejo pidiéndole "acción
     // manual": mientras tanto el jugador tenía la plata cobrada y ningún turno.
     //

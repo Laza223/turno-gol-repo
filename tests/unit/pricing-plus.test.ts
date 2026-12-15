@@ -4,7 +4,7 @@ import { addDays, addMonths } from 'date-fns'
 // TurnoGol Plus en el monto del débito (decisión 2026-10-22, P3/P6/P7/P10).
 // Los montos esperados están escritos a mano a propósito, no derivados de la
 // fórmula: plan $30.000 por cancha, Plus de lista $50.000 por complejo
-// (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+// (docs/producto/plan-y-suscripcion.md).
 
 import {
   annualMonthlyEquivalent,

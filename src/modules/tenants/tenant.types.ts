@@ -92,7 +92,7 @@ export type CreateTenantInput = {
   email: string
   staffUserId: string
   /** Punto en el mapa. Opcional: el wizard nunca se bloquea por la ubicación
-   *  (doc10 §82). Se cargan las dos o ninguna — todo el lado lector asume ese
+   *  (docs/producto/alta-y-onboarding.md). Se cargan las dos o ninguna — todo el lado lector asume ese
    *  invariante (`ExplorarMap` exige ambas, el Haversine devuelve NULL si
    *  falta una). */
   latitude?: number | null

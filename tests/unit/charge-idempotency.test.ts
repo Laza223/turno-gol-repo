@@ -5,7 +5,7 @@ import { formatArs } from '@/lib/format'
 
 /**
  * 🔴 1 de la revisión de la tanda #319-#324
- * (`docs/audit/2026-09-16-revision-tanda-319-324.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * El escenario que motiva el archivo entero: turno de $10.000, el mostrador
  * cobra $6.000, la tablet pierde la respuesta pero el INSERT commiteó. El

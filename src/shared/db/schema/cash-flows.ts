@@ -47,7 +47,7 @@ export const cashFlows = pgTable(
 
     /**
      * Migr. 092. Equipo (1 o 2) del cobro de mostrador de un turno — decisión
-     * del dueño 2026-09-25, reabre docs/decisions/2026-09-15-cobro-por-equipo.md.
+     * del dueño 2026-09-25, reabre docs/producto/caja-y-cantina.md.
      * Nullable: la mayoría de los movimientos no distinguen equipo.
      */
     bookingTeam: smallint('booking_team'),

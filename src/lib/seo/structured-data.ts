@@ -12,7 +12,7 @@ import type { OpeningHours } from '@/modules/tenants/tenant.types'
 const ORG_ID = `${SITE_URL}/#org`
 
 /**
- * La frase media del plan SEO (`docs/seo/00-estrategia.md` §3): va igual en todos lados.
+ * La frase media del plan SEO (`docs/tecnico/seo-tecnico.md` §3): va igual en todos lados.
  * Solo nombra funciones que están en producción.
  */
 const ENTITY_DESCRIPTION =

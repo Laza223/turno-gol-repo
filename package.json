@@ -35,6 +35,7 @@
     "lint": "oxlint -c .oxlintrc.json src/ tests/ scripts/ && eslint -c eslint.hybrid.config.mjs src/ tests/ scripts/",
     "lint:eslint": "eslint src/ tests/ scripts/",
     "knip": "knip",
+    "docs:check": "node scripts/docs/check-docs.mjs",
     "depcruise": "depcruise src --config .dependency-cruiser.mjs",
     "depcruise:graph": "depcruise src --config .dependency-cruiser.mjs --output-type mermaid --output-to docs/architecture-graph.mmd",
     "scan": "react-scan http://localhost:3000",

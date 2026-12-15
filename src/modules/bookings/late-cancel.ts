@@ -3,7 +3,7 @@ import { LAST_MINUTE_CANCEL_HOURS, LATE_CANCEL_BAN_DAYS } from '@/shared/constan
 /**
  * Cancelación tardía (complejos sin seña). Funciones puras, sin DB: las usan
  * también los diálogos del cliente (vía `getCancellationPreview`). Decisión:
- * docs/decisions/2026-10-21-cancelacion-tardia.md. `applyLateCancelStrike`, que
+ * docs/producto/cancelaciones-y-bans.md. `applyLateCancelStrike`, que
  * escribe, vive en `relationships/ptr.service.ts` junto al softban que reusa.
  */
 
@@ -28,7 +28,7 @@ export function lateCancelPenalty(count: number): LateCancelPenalty {
 
 /**
  * Aviso de cancelación de último momento: avisar, no bloquear
- * (`docs/decisions/2026-12-04-nombre-real-y-aviso-al-cancelar.md`). Devuelve el texto si faltan menos de `LAST_MINUTE_CANCEL_HOURS` para el turno y todavía no
+ * (`docs/producto/cancelaciones-y-bans.md`). Devuelve el texto si faltan menos de `LAST_MINUTE_CANCEL_HOURS` para el turno y todavía no
  * empezó; si no, `null`. No es una penalidad: solo le dice al jugador lo que cuesta.
  */
 export function lastMinuteCancelText(opts: { startsAtMs: number; nowMs: number }): string | null {

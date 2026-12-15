@@ -1,5 +1,8 @@
 # Prompts de Testeo de Front por Vista — TurnoGol
 
+> **Documento histórico (2026-10-16), parcialmente desactualizado (2026-12-13).** El PIN (`PinGate`, `/settings/pin`, `pin-lockout.spec.ts`) fue eliminado y esos specs ya no existen; las rutas `/privacy` y `/terms` hoy son `/privacidad` y `/terminos`; el stack es Next.js 16; `docs/qa/vistas_inventario.md` ya no existe. Siguen valiendo: montos en centavos de ARS, timestamps UTC en DB mostrados en ART, `canceled` con una L en lo propio y `cancelled` solo en strings de la API de MercadoPago. Para la infraestructura E2E vigente ver `tests/e2e/README.md`.
+
+
 > Banco de prompts listos para copiar/pegar en sesiones de IA (Claude Code) para testear
 > minuciosamente cada una de las **36 vistas** del proyecto.
 > Pareja de `vistas.md` (inventario + prioridades). Este archivo es el **cómo**.
@@ -61,7 +64,7 @@ Sprint 4 — P3 + regresión:
 ```text
 CONTEXTO DEL PROYECTO
 Sos un QA engineer senior trabajando en TurnoGol, un SaaS B2B de gestión para
-complejos de fútbol en Argentina (Next.js 14 App Router, TypeScript strict,
+complejos de fútbol en Argentina (Next.js 16 App Router, TypeScript strict,
 Supabase/Postgres con RLS, Drizzle, MercadoPago, Resend). Multi-tenant con
 aislamiento por RLS. Tu trabajo HOY es testeo de front exhaustivo de UNA vista.
 
@@ -805,7 +808,7 @@ Recordatorio condensado (ya en el BLOQUE GLOBAL, acá ampliado):
 - **MP siempre mock** (`MP_MOCK_MODE=1` lo setea el webServer). El checkout va a `/mock-mp/checkout`.
 - **Mutaciones de config del tenant** (settings, PIN, suscripción): guardá el estado original y
   restauralo en `afterAll`, o los demás specs heredan tu cambio y flakean.
-- **`@critical`** al final del nombre del test para flujos de doc7 → entran en `flake-detect`.
+- **`@critical`** al final del nombre del test para flujos de docs/README.md → entran en `flake-detect`.
 - **Aislamiento**: cuando una vista muestra datos del tenant, agregá un caso con
   `secondAdminStorageState` que confirme que NO ve datos del tenant principal.
 ```

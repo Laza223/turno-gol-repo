@@ -127,7 +127,7 @@ export type StaffActionResult =
  * alinea es la FUENTE: antes era una 3ra copia local (`STAFF_WRITE_BLOCKED_
  * STATUSES` hardcodeada) que además incluía `canceled` — contradiciendo
  * ENS-26 (`canceled` = acceso completo hasta `current_period_end`, ya
- * pagó; el sweep recién lo pasa a `blocked` al vencer, doc4 §2 /
+ * pagó; el sweep recién lo pasa a `blocked` al vencer, docs/producto/plan-y-suscripcion.md /
  * tenant.lifecycle.ts). Ahora deriva de `BLOCKED_TENANT_STATUSES` +
  * `READ_ONLY_TENANT_STATUSES` (tenant.lifecycle.ts), la misma fuente única que
  * ya usa `guards.ts` (`lifecycleGateForStaff`) — `canceled` deja de bloquear

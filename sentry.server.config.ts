@@ -1,7 +1,7 @@
 import { ensureWebSentry } from '@/shared/observability/sentry-web-init'
 
 // ─────────────────────────────────────────────────────────────────────────
-// ALERTS (doc17 §Observabilidad) — configured in the Sentry UI, NOT in code.
+// ALERTS (docs/tecnico/observabilidad.md) — configured in the Sentry UI, NOT in code.
 //
 // Sentry's SDK cannot declare alert rules; they live in the project dashboard
 // (Settings → Alerts → Create Alert). The data they need is already emitted by
@@ -22,13 +22,13 @@ import { ensureWebSentry } from '@/shared/observability/sentry-web-init'
 //   2) Latencia por presupuesto — UNA alerta por operación, NO una global.
 //
 //      Acá había un solo `p95(transaction.duration) > 2000ms` para todo. Ese
-//      umbral es el del presupuesto MÁS FLOJO de doc5 §2 (reportes, 2s), así
+//      umbral es el del presupuesto MÁS FLOJO de docs/tecnico/observabilidad.md (reportes, 2s), así
 //      que la grilla —cuyo presupuesto es 500ms— podía correr a 4× lo permitido
 //      sin que sonara nada. Un solo número para seis presupuestos distintos
 //      alerta con el peor de todos (B11).
 //
 //      Los valores salen de `src/shared/observability/latency-budgets.ts`, que
-//      es la fuente única y está atada a doc5 por
+//      es la fuente única y está atada a docs/tecnico/observabilidad.md por
 //      `tests/unit/latency-budgets.test.ts`. Copiar de ahí, no de acá:
 //
 //        Operación                       p95      transaction

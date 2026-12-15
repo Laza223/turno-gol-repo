@@ -122,7 +122,7 @@ describe('race: webhook storm (mismo evento entregado N veces)', () => {
     const bk = await sql<{ status: string; deposit_status: string }[]>`
       SELECT status, deposit_status FROM bookings WHERE id = ${bookingId}
     `
-    // La reserva quedó confirmada Y la seña marcada paga (doc7 Flujo 2 PASO 5).
+    // La reserva quedó confirmada Y la seña marcada paga (docs/tecnico/testing-y-ci.md Flujo 2 PASO 5).
     expect(bk[0].status).toBe('confirmed')
     expect(bk[0].deposit_status).toBe('paid')
 

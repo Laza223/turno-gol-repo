@@ -4,7 +4,7 @@ import { staffUsers } from './staff-users'
 import { systemAdmins } from './system-admins'
 import { tenants } from './tenants'
 
-// Vendedores de TurnoGol (migr. 132, docs/decisions/2026-11-30-vendedores.md).
+// Vendedores de TurnoGol (migr. 132, docs/producto/vendedores-y-referidos.md).
 // Del sistema: RLS + FORCE sin policies y cero permisos para la app; solo el pool
 // worker las toca, siempre con `WHERE seller_id` explícito.
 

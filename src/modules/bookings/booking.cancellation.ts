@@ -245,7 +245,7 @@ type CancelEmailNames = {
 export type CancellationOutcome = {
   booking: BookingRow
   /**
-   * IDs de notificaciones encoladas dentro de esta tx (doc7 Flujo 4:
+   * IDs de notificaciones encoladas dentro de esta tx (docs/producto/cancelaciones-y-bans.md Flujo 4:
    * booking_canceled / booking_canceled_by_complex al jugador). El caller
    * debe despacharlas con `dispatchEmail` DESPUÉS de que la tx commitee —
    * mismo patrón que `admin_late_payment` en payment.service.ts.
@@ -482,7 +482,7 @@ export async function cancelByPlayer(
 
   const bookingRow = rowToBookingRow(row)
 
-  // doc7 Flujo 4: avisar al jugador de que su propia cancelación se procesó.
+  // docs/producto/cancelaciones-y-bans.md Flujo 4: avisar al jugador de que su propia cancelación se procesó.
   const notificationIds: string[] = []
   const names = await loadCancelEmailNames(b.tenant_id, b.court_id, playerId, tx)
   if (names) {
@@ -513,7 +513,7 @@ export async function cancelByPlayer(
     notificationIds.push(id)
   } else {
     // Bajo RLS real (policy staff_can_see_related_players) el jugador solo es
-    // visible si existe la fila PTR; si falta, el email de doc7 Flujo 4 se
+    // visible si existe la fila PTR; si falta, el email de docs/producto/cancelaciones-y-bans.md Flujo 4 se
     // pierde en silencio — dejar rastro para no descubrirlo en producción.
     captureMessage('cancel email skipped: player not visible under tenant context', {
       level: 'warning',
@@ -822,8 +822,8 @@ export async function cancelByAdmin(
 
   const bookingRow = rowToBookingRow(updated[0]!)
 
-  // doc7 Flujo 4: avisar al jugador según quién decidió la cancelación.
-  // Reserva manual sin jugador (guest, doc7:327-328) → sin email.
+  // docs/producto/cancelaciones-y-bans.md Flujo 4: avisar al jugador según quién decidió la cancelación.
+  // Reserva manual sin jugador (guest, docs/producto/cancelaciones-y-bans.md:327-328) → sin email.
   const notificationIds: string[] = []
   if (bookingRow.playerId) {
     const names = await loadCancelEmailNames(b.tenant_id, b.court_id, bookingRow.playerId, tx)
@@ -970,7 +970,7 @@ export async function handleNoShow(
 }
 
 /**
- * Corrección inversa (RI #1, doc6 §3): el admin marcó "No vino" por error y lo
+ * Corrección inversa (RI #1, docs/tecnico/base-de-datos.md): el admin marcó "No vino" por error y lo
  * deshace dentro de las 24h. Espejo exacto de `handleNoShow`:
  *
  *  1. revertNoShow devuelve el booking a `completed` (valida actor + ventana de

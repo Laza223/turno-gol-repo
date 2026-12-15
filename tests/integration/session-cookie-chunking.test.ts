@@ -35,7 +35,7 @@ if (existsSync(envLocal)) {
  *
  * Estos casos son lo que hoy NO existía: cero tests de fragmentos, cero de
  * cierre de sesión, cero de renovación.
- * Detalle: docs/decisions/2026-09-04-sesion-supabase-ssr.md
+ * Detalle: docs/tecnico/seguridad.md
  */
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL

@@ -566,7 +566,7 @@ export async function markNoShowAction(bookingId: string): Promise<BookingAction
 }
 
 /**
- * Corrección inversa (RI #1, doc6 §3): deshacer un "No vino" marcado por error,
+ * Corrección inversa (RI #1, docs/tecnico/base-de-datos.md): deshacer un "No vino" marcado por error,
  * dentro de las 24h. Devuelve el turno a `completed`, revierte el strike de
  * ausencias y levanta el softban si lo había disparado ese strike.
  *
@@ -649,7 +649,7 @@ export async function cancelBookingAction(
   validateApiOutput(bookingResponseSchema, { data: outcome.booking }, 'cancelBookingAction')
   revalidateBooking(bookingId)
 
-  // doc7 Flujo 4: booking_canceled / booking_canceled_by_complex encolados dentro
+  // docs/producto/reservas-y-grilla.md Flujo 4: booking_canceled / booking_canceled_by_complex encolados dentro
   // de la tx (cancelByAdmin) se despachan después de responder. Un replay no
   // encoló nada (`notificationIds` vacío): el mail ya salió con el primer pedido.
   dispatchEmailsAfterResponse(
@@ -1348,7 +1348,7 @@ export async function completeAndChargeBookingAction(
 }
 
 // ─── editBookingAction ──────────────────────────────────────────────
-// D2 (docs/decisions/2026-09-15-evento-repetible-edicion-y-cobro-parcial.md):
+// D2 (docs/producto/reservas-y-grilla.md):
 // editar nombre/teléfono (invitado), duración (evento spontaneous cargado por
 // el staff) y precio (nunca por debajo de lo ya cobrado) de un turno
 // confirmed, sin pasar por reprogramar.

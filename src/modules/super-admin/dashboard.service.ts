@@ -15,7 +15,7 @@ import {
 import { WIZARD_STEPS } from '@/modules/onboarding/onboarding.steps'
 
 /**
- * Métricas globales del panel super-admin (spec 2026-06-12 §5, doc12 §9.5).
+ * Métricas globales del panel super-admin (spec 2026-06-12 §5, docs/tecnico/multi-tenancy-y-rls.md).
  *
  * `tenants`, `plans` y `processed_webhooks` son tablas GLOBALES sin RLS —
  * lectura directa con `getDb()`. `tenant_subscriptions` NO es global (caza-bugs
@@ -58,7 +58,7 @@ type RecentWebhook = {
 
 export type DashboardData = {
   /**
-   * MRR en centavos ARS de las subs activas (doc12 §9.5), como equivalente
+   * MRR en centavos ARS de las subs activas (docs/tecnico/multi-tenancy-y-rls.md), como equivalente
    * MENSUAL: se calcula sobre `billed_courts` con la regla lineal por cancha
    * (decisión 2026-09-17), no sobre una columna de precio del plan.
    * `null` = no se pudo leer a tiempo: el tile lo dice, nunca lo muestra como $0.

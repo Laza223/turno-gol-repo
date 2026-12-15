@@ -1,0 +1,223 @@
+---
+tema: Plan, prueba de 30 días, estados del complejo y precios de lista
+verificado: 2026-12-13
+codigo:
+  - src/modules/billing/
+  - src/modules/tenants/tenant.lifecycle.ts
+  - src/modules/staff/guards.ts
+  - src/modules/super-admin/support.service.ts
+  - src/shared/constants.ts
+  - src/shared/db/schema/enums.ts
+  - src/shared/db/schema/plans.ts
+  - src/shared/db/schema/tenant-subscriptions.ts
+  - src/shared/jobs/workers/expire-trials.worker.ts
+  - src/shared/jobs/workers/dunning-retry.worker.ts
+  - src/shared/jobs/workers/reconcile-subscriptions.worker.ts
+  - src/app/api/billing/
+  - src/app/(business)/precios/
+  - src/app/(admin)/settings/facturacion/
+  - src/app/(admin)/settings/datos/
+  - src/components/layout/status-banner.tsx
+  - scripts/billing/reprice-subscriptions.ts
+  - tests/unit/allow-expired-guard.test.ts
+---
+
+# Plan, prueba de 30 días, estados del complejo y precios de lista
+
+> Fuente de verdad sobre el plan de TurnoGol, la prueba, los estados del complejo y los precios de lista. Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR.
+
+## Qué es
+
+Cada complejo tiene 30 días de prueba con todo incluido y sin tarjeta. Después paga una suscripción mensual o anual, que depende de cuántas canchas tiene. No hay plan gratis. Si no paga, el complejo no se borra: queda en un estado limitado (`trial_expired`) hasta que active el plan.
+
+## Cómo funciona hoy
+
+### Precio de lista del plan
+
+Todas las funciones están incluidas para todos: lo único que cambia el precio es la cantidad de canchas. No hay "tres planes", ni tope de canchas, ni funciones por plan (`plans.features` no se lee para habilitar nada). (src/modules/billing/pricing.ts)
+
+Precio por mes según la cantidad exacta de canchas (catálogo `turnogol-por-cantidad`, activo en producción para altas nuevas; la web `/precios` lo muestra con selector de 1 a 7 y "8+"):
+
+| Canchas | Por mes |
+|---|---|
+| 1 | $45.000 |
+| 2 | $65.000 |
+| 3 | $80.000 |
+| 4 | $95.000 |
+| 5 | $110.000 |
+| 6 | $125.000 |
+| 7 | $135.000 |
+| 8 o más | cotización (se acuerda por WhatsApp) |
+
+- Ciclo anual: prepago de 12 meses con 20% de descuento. El débito es `round(mensual x 0,8) x 12` y se cobra una sola vez por año (en MercadoPago es una frecuencia de 12 meses). Ejemplo con 5 canchas: $110.000 por mes o $1.056.000 por año.
+- Los montos van en centavos de ARS (`integer`); lo calcula una función pura (`computeSubscriptionAmount`) sobre las canchas facturadas, el ciclo y el bot. Nada del cobro sale de columnas de la tabla `plans`: `price_monthly` y `price_annual` quedaron como valor de referencia por herencia.
+- El precio es final: lo que se dice en la venta es lo que se cobra, sin IVA aparte (decisión 2026-10-31). El checkout cobra exactamente el número de `pricing.ts`, sin recargo.
+- No hay costo de instalación, capacitación ni mantenimiento: el alta y la carga inicial no se cobran (no existe cobro de setup en el código).
+- No hay precio fundador ni descuento por ser de los primeros: TurnoGol sale con su lista normal (decisión 2026-09-02). Detalle comercial en el repo privado turnogol-negocio.
+- Las canchas se cuentan por capacidad simultánea (dos F5 que forman una F7 cuentan dos). El sistema solo cuenta filas de canchas `online` y no sabe de solapamientos entre formatos: los formatos que comparten superficie se operan en una configuración compatible.
+- Factura: la factura A/B/C de la suscripción la emite TurnoGol a mano desde AFIP, fuera de la plataforma (ADR-011, AFIP fuera de scope v1).
+- Ningún texto de la app ni de `/terminos` dice hoy "precio final" ni "+ IVA".
+
+### Cotización para 8 canchas o más
+
+- No hay lista: un superadmin guarda la cotización acordada. Se crea una fila privada e inactiva en `plans` (slug `turnogol-cotizacion-<N>-<uuid>`) y se asigna a la suscripción. El anual usa la misma bonificación del catálogo. (src/modules/super-admin/support.service.ts)
+- Solo se puede guardar para un complejo en prueba o con el plan no activo, sin mandato ni cambios pendientes, con 8 o más canchas online y con el catálogo nuevo activo.
+- Un complejo cotizado no puede prender el bot (Plus). Activar el plan sin cotización devuelve `COURT_COUNT_QUOTE_REQUIRED`.
+
+### Catálogos viejos y precios existentes
+
+- El importe de una suscripción sale del plan asignado a esa suscripción (`tenant_subscriptions.plan_id`) y de sus `billed_courts`. Las suscripciones anteriores conservan su catálogo y su importe: se reprecian una por una desde Superadmin, no automáticamente.
+- El catálogo lineal viejo (slug `turnogol`: primera cancha $30.000 más $30.000 por cada extra, 10% anual) sigue calculándose para los mandatos que lo tienen asignado. El anual de ese catálogo es `round(mensual x 0,9) x 12`.
+- En `plans` conviven: las tres bandas viejas (predio, complejo, estadio) apagadas desde la migración 091 y nunca borradas (otras tablas las referencian), la fila lineal `turnogol`, la fila `turnogol-por-cantidad` y las filas privadas de cotización. `loadActivePlan` toma la primera fila activa por `sort_order` (sin `planId` que venga del cliente); un segundo plan activo por error cambiaría el precio de las altas nuevas, así que no sirve como atajo para precios por complejo.
+- `price_versions` solo se escribe desde migraciones (la app tiene revocados INSERT/UPDATE/DELETE). `price_locked_until` existe como columna pero ningún flujo la escribe; solo la lee el script de reprecio como guarda.
+- Cambiar el catálogo comercial va en dos pasos: una migración aditiva con filas nuevas inactivas y después el cambio de cuál está activo, junto con el código que sabe leerlo. Las filas viejas se apagan, nunca se borran. Para el catálogo por cantidad la activación fue un UPDATE manual en una transacción, con OK del dueño.
+- Cualquier cambio de precio, seña por defecto o ciclo de vida necesita decisión escrita del dueño; si no existe, el trabajo se frena.
+
+### Bot de WhatsApp (Plus)
+
+- Cuesta $50.000 por mes fijo por complejo, sin importar las canchas. Es provisorio mientras se evalúan costos. (`PLUS_LIST_MONTHLY_CENTS` en src/modules/billing/pricing.ts)
+- Un precio especial mensual por complejo pisa la lista (`tenant_subscriptions.plus_price_per_court_cents`: el nombre quedó viejo, guarda el monto mensual en centavos). Detalle de esos precios en el repo privado turnogol-negocio.
+- Va sumado al mismo débito del plan (un solo preapproval, un solo cobro por mes o por año). Prenderlo, bajarlo o cambiarle el precio cambia el monto del débito en MercadoPago; MP va último y, si falla, se hace rollback y no queda nada prendido. (src/modules/billing/plus.service.ts)
+- Lo prende solo TurnoGol desde el interruptor de Superadmin (el dueño no puede prenderlo). Exige suscripción `trialing` o `active` y un catálogo no cotizado. Hoy se usa solo en el complejo piloto, por decisión operativa y no por una restricción del código. Sin cargo de alta; se cobra desde el próximo débito, sin prorrateo. En prueba no se cobra hasta el primer débito, que ya sale con Plus.
+- Baja: la pide el dueño desde Facturación (botón "Dar de baja el Asistente") o la hace TurnoGol. El bot sigue hasta el fin del período (`plus_access_until`) y el barrido diario de `dunning-retry` lo apaga. Si se cancela el plan, Plus se va con él.
+- Ciclo anual: el descuento se aplica a la suma plan + Plus: `round((plan + Plus mensual) x (1 - descuento)) x 12`.
+- Alta de Plus en un plan anual ya pago: se cobran los meses completos que faltan hasta el fin del período (redondeo para abajo) a razón de Plus mensual por (1 - descuento anual); no se multiplica por canchas. La cotización se congela y se paga con un link de MercadoPago de pago único (`saas-plus:<tenantId>`); el bot se prende al acreditarse (idempotente por id de pago). Si faltan cero meses se prende como en mensual y se cobra en la renovación.
+- Devolución o contracargo del pago único de Plus, pago con monto distinto o `amount_drift` de Plus: el sistema no apaga nada solo, manda mail a los superadmins (canal `ops_alerts`) y la devolución la hace TurnoGol a mano (no hay reembolso por API).
+- En Facturación el desglose muestra una fila "Asistente de WhatsApp" con el monto fijo mensual. Con baja agendada dice "Activo hasta el DD/MM. El próximo débito ya no lo incluye."; en anual pendiente: "pagá los N meses que faltan: $X" con botón "Pagar $X". (src/app/(admin)/settings/facturacion/PriceBreakdown.tsx)
+- Plus no incluye: cobro de alta por MercadoPago, precio en dólares, indexación automática, uso justo ni excedente por bloque de chats, ni mail de aviso de precio al complejo.
+
+### Cobro: MercadoPago Suscripciones
+
+- Solo paga el complejo. Hay un preapproval de MercadoPago por complejo, creado con el token master del env (`MP_TURNOGOL_ACCESS_TOKEN`) con `external_reference = tenantId`; `tenant_subscriptions` es 1:1 con `tenants`. Las señas van por la otra aplicación de MercadoPago (Checkout Pro). (src/modules/billing/billing.gateway.ts)
+- La fecha del primer cobro es siempre `tenants.trial_ends_at`: el preapproval manda `auto_recurring.start_date = trial_ends_at` y lo omite si ya pasó o es nulo (cobra de inmediato). Se usa `start_date` y no `free_trial` porque este último es de duración fija y no sigue una prueba extendida por soporte. Elegir plan no cobra antes de que termine la prueba. (src/modules/billing/billing.service.ts)
+- Activar el plan: `POST /api/billing/subscribe` (solo admin, estado `trialing`, requiere mail del dueño verificado). Recibe `{billedCourts, billingCycle}` (ya no un `planId`), valida las canchas facturadas contra las online, crea el preapproval y guarda plan, ciclo y `mp_subscription_id`. Responde 201 con `{data:{checkoutUrl, preapprovalId}}` y audita `subscription.subscribe_initiated`. Errores: 403 `EMAIL_NOT_VERIFIED`, 404 `PLAN_NOT_FOUND`, 409 `INVALID_STATE` / `COURT_COUNT_QUOTE_REQUIRED`, 422 `INVALID_PAYER_EMAIL`, `DOWNGRADE_BLOCKED`. Un reintento reutiliza el checkout pendiente en lugar de crear otro (mismo monto, ciclo y fecha de primer cobro).
+- La transición `trialing` a `active` ocurre cuando entra el primer cobro (webhook aprobado), con fin de período a un mes calendario (mensual) o un año (anual), no 30 o 365 días. Si el pago falla, la suscripción no se activa.
+- Al reactivar o volver a suscribirse se cancela en MercadoPago el preapproval previo antes de crear el nuevo, salvo que sea un checkout `pending` que nunca cobró (se deja vivo para no disparar mails de "suscripción cancelada").
+- Un cobro rechazado pasa el complejo entero a `past_due`. Un cobro aprobado de un preapproval que no es el vigente se cancela como huérfano y se avisa para devolver a mano.
+- Rutas reales (src/app/api/billing/): `GET subscription`, `POST subscribe`, `POST canchas`, `POST reactivate`, `POST cancel`, `GET invoices` (historial, solo admin). No existen `upgrade` ni `downgrade`. El flag `saas_upgrade` (activo) hoy solo apaga `/api/billing/canchas` con 501.
+- Historial de pagos: no hay tabla propia; `listInvoices` lee en vivo de MercadoPago por `external_reference = tenantId` y suma el pago único del Plus anual. Si MercadoPago falla, Facturación muestra la lista vacía.
+- `tenant_subscriptions`: `mp_payer_email` desacopla la cuenta de MercadoPago del mail de login (NULL = el del dueño); `pending_plan_change` está deprecada y sin escritores; `dunning_started_at`, `last_payment_failed_at` y `last_payment_at` guardan el dunning; `billed_courts` es lo cargado en el preapproval, no las canchas actuales.
+- Si `APP_URL` no está seteada, `return_url` y `notification_url` del preapproval apuntan a `http://localhost:3000` (fallback silencioso, no validado en `env.ts`). Si falta `MP_TURNOGOL_ACCESS_TOKEN`, el gateway usa un token vacío y los cobros fallan sin error al arrancar (solo lo exige el launch-check).
+- Con MercadoPago desconectado (`tenants.mp_disconnected_at`) la reserva online se confirma sin seña como si `requires_deposit` estuviera apagado (web y bot); `getPublicTenant.requiresDeposit` da false.
+
+### Cantidad de canchas facturadas
+
+- Cambiar las canchas facturadas nunca se prorratea y "upgrade/downgrade de plan" ya no existe como concepto. En `trialing` se aplica en el acto (y si ya hay preapproval se ajusta el monto sin tocar `start_date`). Con suscripción `active` se agenda en `pending_billed_courts` con `pending_change_at` = fin del período, y lo aplica el barrido diario de `dunning-retry` (con PUT del monto a MercadoPago; si falla, rollback y reintenta). Un cambio pendiente se pisa y volver a la cantidad actual lo cancela. En anual el cambio cae en la renovación sin recalcular el prepago. (src/modules/billing/billing.service.ts)
+- No se puede facturar por menos canchas que las prendidas: `DowngradeBlockedError` (`DOWNGRADE_BLOCKED`, `targetBilledCourts`). Es el único gate duro.
+- Agregar una cancha nunca se bloquea por tope: si deja más canchas online que las facturadas, `createCourtAction` devuelve `requiresBillingConfirmation` sin crear nada y la UI abre el diálogo "Esto suma tu Nª cancha"; "Confirmar" reenvía el formulario. El aviso "esto te sube la cuota" solo existe con suscripción `active` o `trialing`. No existen `PLAN_LIMIT_EXCEEDED` ni bandas con tope. (src/app/(admin)/canchas/actions.ts)
+- Pausar o apagar una cancha no baja la cuota sola ni lo menciona (decisión 2026-09-25: "si quieren bajar una cancha van a facturación y listo").
+- Cancha en mora: si una suscripción `active` tiene más canchas online que `billed_courts` (y sin cambio pendiente), `reconcile-subscriptions` (cron horario, minuto :20) escribe el audit `subscription.courts_over_billed` (dedup de 20 h), avisa a Sentry y manda mail a los superadmins. No toca `billed_courts`, MercadoPago ni el cobro. Por decisión del dueño (2026-10-22) es solo para ops: no se le avisa al dueño del complejo (sería comunicación de precio) y prender una cancha en mora pasa sin aviso ni bloqueo.
+- El reconciliador compara el monto de MercadoPago con el esperado y, si difiere, registra el audit `subscription.amount_drift` (y aviso a Sentry). El mail a superadmins sale solo cuando la suscripción tiene Plus.
+- Corregir precios a mano (Superadmin):
+  - "Corregir canchas" (`changeBilledCourtsForSupport`) cambia las canchas facturadas; en `trialing` sin preapproval no se cobra nada.
+  - "Aplicar tarifa de lista" (`applyCurrentCatalogPrice`) pasa un mandato al catálogo vigente: exige complejo `active` o `trialing`, sin cambios pendientes de canchas ni Plus, canchas online menores o iguales a las facturadas, importe confirmado igual al calculado y, si hay preapproval, que esté `authorized` con la frecuencia correcta y próxima fecha de pago futura; si algo no cierra se detiene con un mensaje. Es también el camino cuando cambia el precio del plan o del bot y hay un débito ya autorizado.
+  - `scripts/billing/reprice-subscriptions.ts` es el script histórico de la baja lineal (inventario de solo lectura y `--apply`); el manifiesto con datos personales no se sube al repo.
+- El reajuste de precios a clientes existentes es manual: no hay aviso automático de 30 días.
+
+### La prueba de 30 días
+
+- `TRIAL_DAYS = 30` (src/shared/constants.ts). Acceso completo, sin tarjeta. Copy habilitado: "Probalo 30 días gratis, sin tarjeta". "Sin permanencia" está prohibido: usar "cancelás cuando querés" o "sin contratos".
+- El alta crea el tenant en `trialing` y su suscripción con el plan activo del catálogo (`resolveActivePlanId`) y `billed_courts = 1`; no hay techo de canchas en la prueba. (src/modules/tenants/tenant.service.ts)
+- Avisos por mail: solo dos, a 7 días y a 1 día de vencer (`TRIAL_ENDING_WARNING_DAYS = [1, 7]`), marcados en `tenants.trial_warning_days_sent` para no repetir; el texto usa los días reales restantes. Además existe el mail de bienvenida (`trial_welcome`) al crear el complejo. `trial_ends_at` solo manda si el estado es `trialing`.
+- El barrido `expire-trials` corre todos los días a las 08:00 ART (11:00 UTC): avisa a los que están por vencer y pasa a `trial_expired` (audit `tenant.expired`, mail `trial_expired`) a los `trialing` con `trial_ends_at` vencido. Si el complejo ya tocó "Activar plan" (tiene `mp_subscription_id`), espera `SUBSCRIBED_TRIAL_GRACE_DAYS = 3` días para dejar entrar el primer cobro. (src/shared/jobs/workers/expire-trials.worker.ts)
+- Soporte puede extender la prueba (`ExtendTrial`) y, si el complejo está en `trial_expired`, lo vuelve a `trialing` con la nueva fecha. Existe como herramienta interna y para el premio de referidos, no como oferta pública.
+- Fuera de alcance (no se ofrece): cupones, pago por transferencia, factura fiscal con CUIT, prorrateo automático dentro del período, negociación de deuda o plan de pagos, descuento por volver tras baja, extensión de gracia caso por caso, exportación automática antes de eliminar, reembolso del período restante, cancelación parcial, entrevista de salida obligatoria y plan gratuito permanente.
+
+### Estados del complejo
+
+`tenant_status` tiene 11 valores: `trialing`, `active`, `past_due`, `suspended`, `blocked`, `canceled`, `churned`, `deleted`, `free`, `trial_expired`, `draft`. `subscription_status` tiene 9 (los mismos sin `deleted` ni `draft`). `player_status` y `court_status` no cambiaron. (src/shared/db/schema/enums.ts)
+
+| Estado | Qué pasa |
+|---|---|
+| `trialing`, `active` | Acceso completo. |
+| `past_due` | Acceso completo; 7 días de gracia desde el primer cobro rechazado. |
+| `canceled` | Acceso completo hasta el fin del período pagado. |
+| `suspended` | Panel en solo lectura (las escrituras se rechazan) y la ficha pública no se muestra. Es la mora entre el día 7 y el 14. |
+| `trial_expired` | Ver abajo. |
+| `blocked`, `churned`, `deleted` | Sin acceso. Son estados heredados: ninguna ruta nueva produce `blocked`. `deleted` es terminal. |
+| `draft` | Complejo en borrador armado por TurnoGol antes de entregarlo (migración 127): solo mirar, sin dueño ni suscripción. |
+| `free` | Solo queda como valor de enum y alias en `isExpiredStatus`; ningún código nuevo lo escribe. |
+
+`trial_expired` (src/modules/tenants/tenant.lifecycle.ts, src/modules/staff/guards.ts):
+
+- La ficha pública se ve, pero sin horarios ni reserva online. Va al final del buscador.
+- El panel queda en solo lectura, salvo operar reservas ya existentes: dar por jugado, ausente, cobrar, cancelar, devolver y confirmar seña. Las acciones de acuerdos y liquidaciones (crear, editar, saldar) quedan cerradas. La lista de archivos que pueden abrir `allowExpired` es cerrada y la vigila un test (tests/unit/allow-expired-guard.test.ts).
+- El bot de WhatsApp se calla.
+- Soporte puede despublicar la ficha (`marketplace_visible`) y ve los clics de contacto de su ficha (`expired.contact_clicked`).
+- Nunca se borra, ni por falta de pago ni por inactividad: canchas, precios, fotos, configuración e historial se conservan. `transitionToExpired` limpia `scheduled_deletion_at`; el worker de retención solo borra `churned` y `blocked`.
+- Tres caminos llevan a `trial_expired`: prueba vencida (`trialing`), mora terminada (`suspended` a los 14 días del primer cobro fallido) y baja voluntaria al vencer lo pagado (`canceled` con fin de período vencido).
+- El banner del panel dice "Terminó tu prueba de 30 días." si nunca pagó y "Tu plan no está activo." si pagó alguna vez, con botón Activar plan para el admin. No cuenta días. (src/components/layout/status-banner.tsx)
+- Con los turnos fijos: en `suspended`, `trial_expired`, `blocked`, `churned`, `deleted` y `draft` los existentes se mantienen pero el worker deja de generar fechas nuevas.
+
+### Mora (cobro rechazado)
+
+- MercadoPago reintenta el cobro; el barrido diario de `dunning-retry` solo escala el estado. (src/modules/billing/lifecycle.service.ts, src/shared/jobs/workers/dunning-retry.worker.ts)
+- Pago rechazado: `active` pasa a `past_due` (`dunning_started_at`). A los 7 días pasa a `suspended` (solo lectura, mail `subscription_suspended`). A los 14 días pasa a `trial_expired` (mail `plan_not_active`), no a `blocked`. Los números viven en `PAST_DUE_TO_SUSPENDED_DAYS = 7` y `SUSPENDED_TO_EXPIRED_DAYS = 14`.
+- Un pago aprobado en cualquier momento devuelve a `active` de inmediato. El anual no tiene gracia extra. Las reservas confirmadas se mantienen, los jugadores no se penalizan y cada complejo es independiente. El dueño actualiza el medio de pago en MercadoPago.
+- Solo hay mails del primer rechazo, del día 7 y del día 14.
+- El barrido todavía pasa `blocked` a `churned` a los 90 días del primer fallo y agenda el borrado a 90 días (`CHURNED_DELETION_DAYS = 90`). Es un número legal prometido en `/terminos` y `/privacidad`: no tocarlo sin revisar esos textos. El worker semanal de retención borra `churned` y `blocked` vencidos y deja el tenant en `deleted`. Solo afecta filas heredadas.
+- La acción de reactivación (también la forzada desde Superadmin) deja el audit `tenant.reactivated`.
+- Los rótulos: en Facturación y Ajustes `past_due` se muestra "Pago pendiente"; en Superadmin "Pago vencido".
+- `/suspended` (noindex) dice "Tu cuenta está temporalmente suspendida", con botones "Soy el dueño: regularizar el pago" (a `/reactivar`), "Contactar a soporte" y "Volver al inicio". Hoy solo la ven `blocked`, `churned` y `deleted`: `suspended` entra al panel en solo lectura.
+
+### Solo lectura
+
+Mecanismo para `suspended` y `trial_expired`: el guard central (`requireStaffWithRole` y `withTenant`) corta todas las escrituras. `allowReadOnly` es opt-in y la lista de acciones que lo piden es cerrada y vigilada por tests. Las acciones de facturación (`requireBillingAdminStaffAction`, `withBillingTenant`) quedan abiertas porque son la salida. En solo lectura se puede ver todo, exportar datos, activar el plan desde `/reactivar` y marcar como hecha una devolución pendiente. (src/modules/staff/guards.ts, src/server/middleware/with-tenant.ts)
+
+### Baja voluntaria
+
+- La pide solo el admin desde Facturación (`POST /api/billing/cancel`), con un motivo en texto libre obligatorio (1 a 500 caracteres) y un diálogo de confirmación. No hay vista de retención, oferta de bajar plan ni pausa. Una deuda de cobro fallido no impide cancelar (`past_due` y `suspended` son cancelables).
+- La suscripción y el tenant pasan a `canceled` con `canceled_at` y motivo, se cancela el preapproval en MercadoPago, el acceso completo sigue hasta el fin del período sin reembolso, y al vencer el barrido diario la pasa a `trial_expired` (nunca a `blocked` ni `churned`). No hay anonimización ni borrado agendado en este camino. (src/modules/billing/billing.service.ts)
+- Exportar los datos: Ajustes > Tus datos (`/settings/datos`, solo dueño) baja en CSV reservas, turnos fijos (abonados) y clientes; los movimientos de caja se bajan desde Métricas. Funciona también en `suspended` y `trial_expired`. Deja el audit `tenant.data_exported`. Cantina y torneos no se exportan.
+
+### Qué es de TurnoGol y qué del complejo
+
+- RIVAL es gratis para el jugador y se dice públicamente: es una promesa. El jugador no tiene ningún cobro en el código. Cobrarle después sería volver atrás.
+
+## Por qué
+
+- **Sin freemium: prueba de 30 días y después se paga** (2026-11-27, decisión del 2026-11-27). Reemplaza el plan gratis. No volver a proponer plan gratis ni topes de reservas.
+- **Precio por cantidad exacta de canchas, decreciente por cancha** (2026-11-23, decisión del 2026-11-23). La pregunta abierta de cómo contar una cancha 11 partida en dos de 7 quedó cubierta por la regla de capacidad simultánea.
+- **Bot a $50.000 fijos por complejo** (2026-11-27), en vez de precio por cancha.
+- **Precio final, sin IVA aparte** (2026-10-31, decisión del 2026-10-31); pasar a "+ IVA" sería un cambio de precio.
+- **Sin costos de instalación** (2026-11-27): el mercado no paga instalación.
+- **La mora y la baja terminan en `trial_expired`, no en borrado** (2026-11-27): el complejo conserva sus datos.
+- **Alerta de cancha en mora solo para ops** (2026-10-22, decisión del 2026-10-22).
+- **Sin pausa de temporada baja** (2026-09-01): se reconsidera solo si clientes pagos muestran churn estacional repetido.
+- **Facturación AFIP fuera de scope v1** (ADR-011).
+- **Política de reajuste decidida** (2026-11-27): revisar precios cada 3 meses por IPC; los mensuales recibirían aviso 30 días antes y se actualizarían automáticamente; los anuales mantienen su precio hasta renovar; sin cobertura en USD, con repricing extraordinario ante una devaluación brusca respetando el preaviso. No está construido: hoy todo es manual (ver "No decidido / falta construir").
+
+## Lo que ya no es así
+
+- Plan gratis (freemium 2026-11-08 al 2026-11-19): ya no existe desde 2026-11-27; lo reemplazó `trial_expired`. Desaparecieron `isFreePlan`, `allowFree`, `transitionToFree`, el tope de 20 reservas online por mes, la pausa con 5 cancelaciones del dueño, las vistas ocultas de caja/jugadores/fijos/métricas, el borrado a los 6 meses y el gancho anual con precio congelado.
+- Prueba de 14 días con baja al plan Gratis ("se vende gratis", 2026-11-16): ya no vale desde 2026-11-27; la reemplazó la prueba de 30 días.
+- Prueba vencida que iba a `blocked` el día 31, o a `suspended` por 14 días y después `blocked` (decisión 2026-10-22), con `TRIAL_READ_ONLY_DAYS`, `trialReadOnlyEndsAt`, mail con fecha de corte, `churned` el día 91 y `deleted` el día 98: ya no desde 2026-11-27; lo reemplazó `trial_expired`. Tampoco existen `CANCELED_BLOCKED_DELETION_DAYS` ni `transitionCanceledToBlocked`.
+- La mora que terminaba en `blocked` a los 14 días: ya no; ahora termina en `trial_expired`.
+- Cronograma de 10 mails de la prueba (días 0, 1, 7, 14, 21, 25, 28, 30, 31, 37): nunca se construyó; hoy hay bienvenida y avisos a 7 y 1 días. El copy "tu cuenta queda en solo lectura 14 días para que exportes" ya no es verdad.
+- Planes por bandas (Predio, Complejo, Estadio): julio 2026 ($55.000 / $85.000 / $115.000, migración 043), agosto ($63.000 / $99.000 / $129.000, migración 071, alineados con la competencia) y las specs de junio-julio (con IVA 21% aparte y anual 33% o 20%): ninguno rige. Quedan apagados en `plans`.
+- Lista lineal del 2026-09-17 ($47.000 la primera cancha + $30.000 por extra, anual 10%) y la baja a $30.000 uniforme del 2026-10-20: la comercialización la superó el precio por cantidad del 2026-11-23. La fórmula sigue viva solo para mandatos viejos.
+- Planes del 2026-11-19 (Completo $30.000 por cancha, Completo + WhatsApp $45.000 por cancha): superados por el precio por cantidad y el fin del gratis.
+- Precio del bot por cancha ($20.000, $15.000, $30.000, $45.000 en sus distintas versiones) y la tabla del 23/11 (1-2 canchas $25.000, 3-5 $35.000, 6-7 $45.000): superados el 2026-11-27 por $50.000 fijo por complejo. La constante por cancha ya no existe. "Hasta entonces se cobra a mano": ya no, el cobro automático de Plus en el mismo débito está implementado.
+- Un precio distinto para un solo complejo mediante una columna en `plans` que apunte al tenant: propuesta superada; los mandatos conservan su `plan_id`, las cotizaciones 8+ son filas privadas y el bot tiene precio especial propio.
+- Alcance inicial de la tarifa por cantidad ("solo precio y facturación, la prueba sin cambios"): superado por la decisión del 2026-11-27.
+- Endpoints `upgrade` y `downgrade`, prorrateo con checkout, `PLAN_LIMIT_EXCEEDED`, `changePlanForSupport`, `handleUpgradeApproved`, pagos `saas-upgrade:<tenant>:<plan>` y el soft-limit `history_months`: no existen.
+- Alta con plan "predio" y techo de 2 canchas en la prueba: ya no; la suscripción nace con el plan activo del catálogo y `billed_courts = 1`.
+- La columna `tenants.online_cap_month` se borró (migración 113).
+- La nota de IVA sin definir (septiembre): resuelta el 2026-10-31 con la decisión de precio final.
+- Bug de septiembre 2026 del cobro anual (se mandaba un monto mensual en un preapproval anual): corregido; el anual manda frecuencia 12 meses con el monto del ciclo.
+- Propuestas de precio fundador (25% de descuento 6 meses, 20-30% a los primeros 20): descartadas.
+- Código y diseño técnico del freemium (noveno estado `free`, transiciones a `free`): reemplazados por `trial_expired`.
+- Rótulo "Moroso" para `past_due`: no existe.
+- Un complejo en `suspended` o `trial_expired` sí puede exportar sus datos; la idea de que "bloqueado no exporta" ya no aplica.
+
+## No decidido / falta construir
+
+- **Aviso de 30 días y ajuste automático por IPC**: decidido el 2026-11-27 pero no construido; hoy el reajuste es manual y los clientes existentes no reciben aviso automático. El plan lineal "con revisión el 2026-12-15" quedó sin objeto.
+- **Retiro del valor `free`** de los enums, y retiro de `plans.price_monthly` / `price_annual` y `pending_plan_change`: tareas técnicas con expand & contract; hoy siguen declarados.
+- **Test `pricing-sync` (integración)**: compara el respaldo `UNIFORM_PRICING` ($30.000 / 10%) contra la fila activa y asume `slug = turnogol`; con el catálogo por cantidad activo hay que actualizarlo (anotado como pendiente técnico).
+- **Decir "precio final" en `/precios` y el checkout**: hoy ningún texto lo dice; pendiente del dueño.
+- **Monto del piloto**: pendiente del dueño; detalle en el repo privado turnogol-negocio.
+- **Cuándo contratar recuperación punto en el tiempo (PITR)**: hoy no hay PITR, el respaldo es diario y se puede perder hasta 24 horas.
+- **Oferta de retención al cancelar** (bajar canchas o pausar): sin construir. La pausa de temporada baja está vetada hasta ver churn estacional.
+- **Precio del bot para 8+ canchas**: un complejo cotizado no puede prender Plus.
+- **Bot en más complejos**: hoy se prende solo desde Superadmin y se usa en el piloto; ampliarlo es decisión del dueño.

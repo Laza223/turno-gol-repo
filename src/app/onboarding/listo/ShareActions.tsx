@@ -29,7 +29,7 @@ type Props = {
  * Acciones de compartir del cierre (pages/onboarding.md §6.4). "Compartir mi link"
  * es el CTA principal: abre el menú nativo del celular si existe (WhatsApp, Instagram,
  * lo que tenga el dueño) y, si no, va directo a WhatsApp con el mensaje armado. Es la
- * acción que cierra la cadena hacia el Aha Moment (doc10 §6). Compartir o copiar
+ * acción que cierra la cadena hacia el Aha Moment (docs/producto/alta-y-onboarding.md). Compartir o copiar
  * marcan `public_link_shared` para que la checklist del panel arranque más llena.
  */
 export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
@@ -43,7 +43,7 @@ export function ShareActions({ appUrl, slug, tenantName, action }: Props) {
 
   const publicUrl = buildPublicLinkUrl(appUrl, origin, slug)
 
-  // Mensaje pre-armado (doc10 §3): elimina la fricción de "¿qué les digo?".
+  // Mensaje pre-armado (docs/producto/alta-y-onboarding.md): elimina la fricción de "¿qué les digo?".
   const waMessage = publicUrl
     ? `¡Hola! Ya podés reservar tu turno en ${tenantName} online:\n👉 ${publicUrl}\nElegí día, hora y cancha. ¡Sin llamar!`
     : null

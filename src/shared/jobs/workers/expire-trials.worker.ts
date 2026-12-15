@@ -64,7 +64,8 @@ async function warnEndingTrials(): Promise<void> {
       SELECT su.first_name
       FROM tenant_staff_members tsm
       JOIN staff_users su ON su.id = tsm.staff_user_id
-      WHERE tsm.tenant_id = t.id AND tsm.is_active = true
+      WHERE tsm.tenant_id = t.id AND tsm.is_active = true AND tsm.role = 'admin'
+      ORDER BY tsm.created_at
       LIMIT 1
     ) o ON TRUE
     WHERE t.status = 'trialing'
@@ -110,6 +111,7 @@ async function warnEndingTrials(): Promise<void> {
             },
           },
           tx,
+          { onlyRole: 'admin' },
         )
         return true
       })
@@ -171,7 +173,8 @@ export async function runExpireTrials(): Promise<void> {
       SELECT su.first_name
       FROM tenant_staff_members tsm
       JOIN staff_users su ON su.id = tsm.staff_user_id
-      WHERE tsm.tenant_id = t.id AND tsm.is_active = true
+      WHERE tsm.tenant_id = t.id AND tsm.is_active = true AND tsm.role = 'admin'
+      ORDER BY tsm.created_at
       LIMIT 1
     ) o ON TRUE
     WHERE t.status = 'trialing'
@@ -214,6 +217,7 @@ export async function runExpireTrials(): Promise<void> {
             },
           },
           tx,
+          { onlyRole: 'admin' },
         )
         return true
       })

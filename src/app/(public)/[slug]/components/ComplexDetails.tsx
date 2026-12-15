@@ -1,3 +1,4 @@
+import { ClockIcon } from '@phosphor-icons/react/ssr'
 import { activeAmenities, AMENITIES } from '@/components/public/amenities'
 import type { PublicTenant } from '@/modules/tenants/public.service'
 import { DAY_KEYS } from '@/shared/time/week-days'
@@ -27,7 +28,10 @@ export default function ComplexDetails({
       {days.length > 0 && (
         <section aria-labelledby="horarios" className="fr-blk fr-reveal">
           <h2 id="horarios" className="fr-h2">
-            Horarios
+            <ClockIcon aria-hidden className="lg:hidden" />
+            <span>
+              Horarios<span className="lg:hidden"> del complejo</span>
+            </span>
           </h2>
           <OpeningHoursList openingHours={tenant.openingHours} />
         </section>

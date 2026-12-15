@@ -94,6 +94,7 @@ export default async function PublicComplexPage(props: Props) {
         ]}
       />
       <ProfileLayout
+        expired={expired}
         hero={
           <ComplexHero
             tenant={tenant}

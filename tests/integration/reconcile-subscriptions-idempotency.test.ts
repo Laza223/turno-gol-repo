@@ -2,7 +2,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Sql } from 'postgres'
 import { closeSql, getSql } from '@/shared/db/client'
 import type { GatewaySubscriptionState } from '@/modules/payments/payment.types'
-import { cleanupAll, createTestTenant, ensureRoles } from '../helpers/tenant'
+import {
+  cleanupAll,
+  createTestStaffUser,
+  createTestTenant,
+  ensureRoles,
+  linkStaffToTenant,
+} from '../helpers/tenant'
 
 /**
  * Idempotencia del reconciliador de suscripciones, contra DB real.
@@ -161,6 +167,26 @@ describe('reconcile-subscriptions (DB real)', () => {
       WHERE tenant_id = ${tenantId} AND action = 'subscription.reconciled'
     `
     expect(audits).toHaveLength(1)
+  })
+
+  it('el aviso de plan activado le llega solo al dueño, no al encargado', async () => {
+    const sql = getSql()
+    const tenantId = await seedSubscription(sql)
+    // Plan y plata son del dueño (decisión del 2026-12-15). Con los dos activos:
+    // si el filtro por rol se cae, el encargado aparece entre los destinatarios.
+    const manager = await createTestStaffUser(sql)
+    const admin = await createTestStaffUser(sql)
+    await linkStaffToTenant(sql, tenantId, manager.id, 'manager')
+    await linkStaffToTenant(sql, tenantId, admin.id, 'admin')
+    estadoRemoto = { ...estadoAuthorizedConUnCobro(), externalReference: tenantId }
+
+    await reconcileSubscriptions()
+
+    const avisos = await sql<{ recipient_id: string }[]>`
+      SELECT recipient_id FROM notifications
+      WHERE tenant_id = ${tenantId} AND template_name = 'subscription_activated'
+    `
+    expect(avisos.map((a) => a.recipient_id)).toEqual([admin.id])
   })
 
   it('correrlo dos veces deja EXACTAMENTE la misma fila', async () => {

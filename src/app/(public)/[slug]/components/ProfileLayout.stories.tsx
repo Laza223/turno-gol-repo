@@ -1,5 +1,6 @@
+import PortalShell from '@/components/site/PortalShell'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, within, userEvent } from 'storybook/test'
 import { openingHours } from '@/test/fixtures/tenant'
 import {
   availabilityResponseCourts,
@@ -167,6 +168,8 @@ export const Completa: Story = {
   render: () => <Page complete hidePrices={false} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const info = canvas.queryByRole('button', { name: 'Info' })
+    if (info) await userEvent.click(info)
     // Todas las canchas salen como tile, con o sin foto.
     await expect(canvas.getByRole('region', { name: 'Canchas' })).toHaveTextContent('(4)')
     // Los títulos de los bloques del resto miden lo mismo.
@@ -178,7 +181,7 @@ export const Completa: Story = {
     )
     await expect(new Set(sizes).size).toBe(1)
     // Los horarios resaltan el día de hoy (sábado con el reloj congelado).
-    await expect(canvas.getByText('hoy')).toBeVisible()
+    if (!info) await expect(canvas.getByText('hoy')).toBeVisible()
     // La galería junta las fotos de todas las canchas, sin repetir.
     await expect(canvas.getByRole('region', { name: 'Fotos del complejo' })).toHaveTextContent(
       '(4)',
@@ -195,6 +198,8 @@ export const PreciosOcultos: Story = {
   render: () => <Page complete hidePrices />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const info = canvas.queryByRole('button', { name: 'Info' })
+    if (info) await userEvent.click(info)
     await expect(await canvas.findByRole('region', { name: 'Canchas' })).toBeVisible()
     await expect(canvasElement.textContent).not.toContain('$')
     await expect(canvas.queryByText(/^Desde/)).not.toBeInTheDocument()
@@ -209,6 +214,10 @@ export const NombreLargo: Story = {
   ),
   play: async ({ canvasElement }) => {
     const title = await within(canvasElement).findByRole('heading', { level: 1 })
+    if (window.innerWidth < 1024) {
+      await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth)
+      return
+    }
     await expect(getComputedStyle(title).fontSize).toBe('24px')
     await expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(64)
   },
@@ -221,6 +230,8 @@ export const Minima: Story = {
   render: () => <Page complete={false} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const info = canvas.queryByRole('button', { name: 'Info' })
+    if (info) await userEvent.click(info)
     await expect(await canvas.findByRole('heading', { level: 1 })).toBeVisible()
     await expect(canvas.queryByRole('region', { name: 'Reseñas' })).not.toBeInTheDocument()
     await expect(canvasElement.querySelector('.fr-bg')).toBeNull()
@@ -233,10 +244,30 @@ export const ConPartidosAbiertos: Story = {
   render: () => <Page complete hidePrices={false} withMatches />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const info = canvas.queryByRole('button', { name: 'Info' })
+    if (info) await userEvent.click(info)
     const section = canvas.getByRole('region', { name: 'Partidos abiertos' })
     await expect(
       within(section).getAllByRole('link', { name: /Quiero sumarme|Anotar a mi equipo/ }),
     ).toHaveLength(2)
     await expect(within(section).getByRole('link', { name: 'Ver partidos abiertos' })).toBeVisible()
   },
+}
+
+export const MobilePortal: Story = {
+  args: { hero: null, reserve: null },
+  parameters: { fetchMock: HIDING_PRICES },
+  render: () => (
+    <PortalShell
+      signOutAction={fn(async () => {})}
+      initialSession={{
+        session: null,
+        favoriteTenantIds: new Set(),
+        staffPanelPath: null,
+        rivalEnabled: true,
+      }}
+    >
+      <Page complete hidePrices />
+    </PortalShell>
+  ),
 }

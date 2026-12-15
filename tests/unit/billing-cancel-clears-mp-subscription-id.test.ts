@@ -108,6 +108,8 @@ describe('cancel — limpia mp_subscription_id al dar de baja voluntariamente (F
         templateName: 'subscription_canceled',
       }),
       tx,
+      // Plan y plata: solo al dueño, no al encargado (decisión del 2026-12-15).
+      { onlyRole: 'admin' },
     )
   })
 

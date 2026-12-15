@@ -24,7 +24,7 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 ## Cómo funciona hoy
 
 ### Cuentas y acceso
-- El staff entra con mail y contraseña; el dueño también puede crear la cuenta con Google en el alta. El jugador es passwordless (Magic Link). El SuperAdmin entra por `pnpm seed:system-admin` más allowlist; el MFA TOTP todavía no se exige. (src/modules/auth/auth.service.ts)
+- El staff entra con mail y contraseña; el dueño también puede crear la cuenta con Google en el alta. El jugador entra sin contraseña (Magic Link o Google). El SuperAdmin entra por `pnpm seed:system-admin` más allowlist; el MFA TOTP todavía no se exige. (src/modules/auth/auth.service.ts)
 - El alta ofrece "Entrar con Google" y deja siempre el mail como opción: Google bloquea su login dentro del navegador de Instagram (`disallowed_useragent`), por donde llega el tráfico de la bio y los anuncios. Eso es una restricción del proveedor, no se puede comprobar desde el repo. (src/app/(auth)/register/actions.ts)
 - Si el complejo no se puede crear, se deshace la cuenta recién creada.
 

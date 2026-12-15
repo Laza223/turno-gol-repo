@@ -55,8 +55,8 @@ pnpm knip           # un export usado solo en su propio archivo voltea el job
 
 Feature-modules + shared por capas. **La lógica de negocio no vive en el App Router.**
 
-- `src/modules/*` — 31 slices de dominio (se cuentan con `ls src/modules`), cada uno con `*.service.ts` / `*.schema.ts` (Zod) / `*.types.ts` / `*.errors.ts`.
-- `src/app/*` — presentación y ruteo. Route groups: `(admin)` (rutas en español: `grilla`, `caja`, `jugadores`…), `(player)`, `(public)`, `(auth)`, `(business)`, `(experiencia)`, `(super-admin)`. Los route groups no van en la URL. Server Actions co-locadas en `actions.ts` con sufijo `Action`: guard → service.
+- `src/modules/*` — slices de dominio, cada uno con `*.service.ts` / `*.schema.ts` (Zod) / `*.types.ts` / `*.errors.ts`.
+- `src/app/*` — presentación y ruteo. Route groups: `(admin)` (rutas en español: `grilla`, `caja`, `jugadores`…), `(player)`, `(public)`, `(auth)`, `(business)`, `(experiencia)`, `(seller)`, `(super-admin)`. Los route groups no van en la URL. Server Actions co-locadas en `actions.ts` con sufijo `Action`: guard → service.
 - `src/shared/` — infraestructura (`db/`, `jobs/`, `time/`, `security/`, `observability/`, `rate-limit/`). `src/lib/` — adapters de terceros. `src/components/`, `src/hooks/` — UI.
 - `src/server/` — composition root del runtime web (`with-auth`, `with-player`, `with-role`, `with-tenant`). Importa dominio a propósito; está al lado de `app`. Por eso `@/shared` no puede importar `@/modules` (regla `turnogol/capas-shared`) pero `@/server` sí.
 
@@ -65,7 +65,7 @@ Request de staff: `withTenant()` → `extractAuthUser` → `getStaffRole()` rele
 
 **Guards.** `src/modules/staff/guards.ts`: `requireAdminStaff()` (pages), `requireOperatorStaff()` / `requireAdminStaffAction()` (Server Actions). `src/modules/auth/system-admin.guards.ts`: triple check (claim del JWT + fila en `system_admins` + `SYSTEM_ADMIN_EMAILS`). `middleware.ts` (edge): anti-CSRF, rate-limit y request-id.
 
-**Jobs.** Proceso aparte: `src/shared/jobs/run-workers.ts` (`Dockerfile.worker` / `railway.toml`). 19 workers en `src/shared/jobs/workers/`; colas en `definitions.ts` / `queue-names.ts`; pg-boss 12 en el schema `pgboss_v12`, todo con `retryLimit: 0` (el reintento es el próximo tick).
+**Jobs.** Proceso aparte: `src/shared/jobs/run-workers.ts` (`Dockerfile.worker` / `railway.toml`). Workers en `src/shared/jobs/workers/`; colas en `definitions.ts` / `queue-names.ts`; pg-boss 12 en el schema `pgboss_v12`, `retryLimit: 0` por defecto (el reintento es el próximo tick); las excepciones están en `definitions.ts`.
 
 ## Multi-tenancy
 
@@ -79,7 +79,7 @@ Request de staff: `withTenant()` → `extractAuthUser` → `getStaffRole()` rele
 - `tenant_status` (11 valores): trialing, active, past_due, suspended, blocked, canceled, churned, deleted, free, trial_expired, draft. `free` es un residuo del enum: el plan gratis ya no existe y `isExpiredStatus` lo trata como `trial_expired`. `blocked`, `churned` y `deleted` son heredados: nada nuevo cae ahí solo. `draft` es el complejo armado por TurnoGol antes de entregarlo (sin dueño ni suscripción; invisible para todos). `subscription_status` tiene 9 (sin `deleted` ni `draft`). `player_status`: active, banned (ban global), anonymized (ARCO, Ley 25.326); los bans por complejo van en `tenant_player_bans`. `court_status`: `online` | `offline`.
 - **`staff_role` tiene 2 roles**: `admin` (dueño) y `manager` (Encargado: Hoy, Grilla, Agenda, Caja y Clientes; no entra a Ajustes, Equipo, Canchas ni Métricas).
 - **Ciclo de vida del complejo** (`src/modules/billing/lifecycle.service.ts`, `src/modules/tenants/tenant.lifecycle.ts`): la prueba de 30 días vence a `trial_expired`. Pago rechazado: `past_due` (7 días de gracia con acceso completo) → `suspended` (panel solo lectura) → a los 14 días `trial_expired`. Baja voluntaria: `canceled` con acceso hasta `current_period_end` y después `trial_expired`. Nunca a `blocked`/`churned`/`deleted`. Detalle: `docs/producto/plan-y-suscripcion.md`.
-- Auth: staff con email + password (el dueño también puede crear la cuenta con Google); jugador passwordless (Magic Link); SuperAdmin por `seed:system-admin` + allowlist (MFA TOTP todavía no se exige).
+- Auth: staff con email + password (el dueño también puede crear la cuenta con Google); jugador sin contraseña (Magic Link o Google); SuperAdmin por `seed:system-admin` + allowlist (MFA TOTP todavía no se exige).
 - Seña: opcional por complejo (`settings.requires_deposit` + `settings.deposit_percentage`, default 30). Sin modo garantía. Anticipación: `settings.booking_advance_days`, default 6.
 - **Cancelación tardía (solo sin seña)**: `settings.late_cancel_hours` (0 = apagado, default). En 60 días: 1ª aviso, 2ª 7 días y 3ª+ 30 días sin reservar online (`tenant_player_bans`). Es otro mecanismo que las ausencias (2 faltas en 90 días = 14 días).
 - **Caja y cantina**: caja usa su propio cutoff de día operativo; son 2 destinos (Cuentas y Productos; vender es de Hoy). `DaySummary` tiene dos desgloses por método.
@@ -92,7 +92,7 @@ Detalle: `docs/producto/plan-y-suscripcion.md`. Fuente de los importes: `src/mod
 - **Fin de prueba (`trial_expired`, ya construido)**: ficha pública sin horarios y panel en solo lectura, salvo operar reservas ya confirmadas; bot mudo; al final del buscador. El soporte puede extender la prueba y eso lo vuelve a `trialing`.
 - **Precio del plan: por cantidad exacta de canchas**, decreciente por cancha, 1 a 7, 20% anual prepago, 8+ cotización (catálogo `turnogol-por-cantidad`, activo según `/precios` al 2026-12-13; qué fila está activa en la base no se ve desde el repo). Las suscripciones viejas conservan su catálogo lineal (10% anual). El monto sale de `tenant_subscriptions.billed_courts`, nunca del conteo actual de canchas, y no se prorratea. No hay techo de canchas por plan.
 - **Cambio de precio a clientes existentes: manual** (Superadmin, "Aplicar tarifa de lista"); no hay aviso automático de 30 días.
-- **Bot de WhatsApp: $50.000 por mes fijo por complejo**, sin importar las canchas (provisorio, se están evaluando costos). `PLUS_LIST_MONTHLY_CENTS` en `pricing.ts`. Un precio especial por complejo pisa la lista (`plus_price_per_court_cents`: el nombre de la columna quedó viejo, guarda el monto mensual).
+- **Bot de WhatsApp: $50.000 por mes fijo por complejo**, sin importar las canchas (provisorio, se están evaluando costos). `PLUS_LIST_MONTHLY_CENTS` en `pricing.ts`. Un precio especial por complejo pisa la lista (`plus_price_per_court_cents`: el nombre de la columna quedó viejo, guarda el monto mensual). **Por ahora se cobra solo en el complejo piloto**: no se ofrece ni se prende en otros hasta que el dueño avise.
 - **Copy**: "Probalo 30 días gratis, sin tarjeta" está habilitado y es lo que da el alta. "Sin permanencia" prohibido → "cancelás cuando querés" o "sin contratos". Nunca "fútbol 5, 7 y 11": sirve de fútbol 4 a fútbol 11. Contra ATC no se usa "más barato" ni "sale menos" como argumento general.
 - Cualquier cambio de precio, seña por defecto o lifecycle necesita decisión escrita del dueño.
 

@@ -4,7 +4,7 @@ import type { Icon, IconProps } from '@phosphor-icons/react'
 /**
  * Logomark oficial de WhatsApp, inline (las librerías de íconos genéricas no traen marcas de terceros).
  *
- * Vivía copiado dentro de `ShareButton.tsx`, su primer y único consumidor. Se
+ * Vivía copiado dentro de un botón de compartir, su primer y único consumidor. Se
  * extrajo cuando los canales de contacto pasaron a los dos pies de página y al
  * riel del admin: el mismo path en cuatro archivos es el camino corto a que uno
  * quede viejo.

@@ -36,7 +36,7 @@
     --rs-found-text: #9fe8c9;
     --rs-found-strong: #7dffc4;
     --rs-display:
-      var(--font-archivo-rival), 'Archivo', 'Arial Black', var(--font-inter), sans-serif;
+      var(--font-archivo-rival, 'Archivo'), 'Arial Black', var(--font-inter), sans-serif;
 
     background: var(--rs-base);
     color: var(--rs-text);
@@ -67,20 +67,22 @@
     width: auto;
   }
   .rs-brand {
-    font: 900 22px/0.98 var(--rs-display);
+    font: italic 900 22px/0.98 var(--rs-display);
     letter-spacing: -0.02em;
     text-transform: uppercase;
   }
 
   .rs-display {
     font-family: var(--rs-display);
+    font-style: italic;
     text-transform: uppercase;
   }
   .rs-h1 {
-    font: 900 32px/0.98 var(--rs-display);
+    font: italic 900 32px/0.98 var(--rs-display);
     letter-spacing: -0.02em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .rs-when {
     margin-top: 8px;
@@ -683,7 +685,7 @@
   }
   .rs-stepper output {
     min-width: 2ch;
-    font: 900 26px/1 var(--rs-display);
+    font: italic 900 26px/1 var(--rs-display);
     text-align: center;
   }
   .rs-booking-pill {
@@ -694,8 +696,9 @@
   }
   .rs-booking-pill b {
     display: block;
-    font: 900 18px/1 var(--rs-display);
+    font: italic 900 18px/1 var(--rs-display);
     letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
     text-transform: uppercase;
   }
   .rs-booking-pill span {
@@ -730,7 +733,7 @@
     color: var(--rs-secondary);
   }
   .rs-sheet h2 {
-    font: 900 25px/0.98 var(--rs-display);
+    font: italic 900 25px/0.98 var(--rs-display);
     letter-spacing: -0.02em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
@@ -1053,7 +1056,7 @@
     gap: 4px;
   }
   .rs-editor-title {
-    font: 900 20px/1 var(--rs-display);
+    font: italic 900 20px/1 var(--rs-display);
     letter-spacing: -0.02em;
     text-transform: uppercase;
   }
@@ -1178,7 +1181,7 @@
   }
   .rs-stepper--big output {
     min-width: 2ch;
-    font: 900 44px/1 var(--rs-display);
+    font: italic 900 44px/1 var(--rs-display);
   }
   .rs-stepper button:disabled {
     opacity: 0.4;
@@ -1328,7 +1331,7 @@
     font-weight: 600;
   }
   .rs-result-score b {
-    font: 900 56px/1 var(--rs-display);
+    font: italic 900 56px/1 var(--rs-display);
   }
   .rs-result .rs-hint {
     margin-top: 10px;

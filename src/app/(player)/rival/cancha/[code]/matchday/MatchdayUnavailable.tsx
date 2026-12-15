@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { RivalLogo } from '../../../stadium/RivalLogo'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 
 /**
@@ -10,9 +11,7 @@ export function MatchdayUnavailable({ fontClassName }: { fontClassName?: string 
     <StadiumRoot fontClassName={fontClassName}>
       <main className="rs-screen">
         <header className="rs-top">
-          <span className="rs-brand">
-            RIVAL<small>powered by TurnoGol</small>
-          </span>
+          <RivalLogo />
         </header>
         <h1 className="rs-h1 mt-6">Este partido no está disponible</h1>
         <p className="rs-when">

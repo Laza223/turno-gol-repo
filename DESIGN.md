@@ -393,33 +393,38 @@ Radios: píldora para botones, chips y barras; 18 a 24 px para piezas internas; 
 
 **El alta del complejo (`/register` y `/onboarding`).** Siempre oscura (`SIGNUP_FRAME_CLASS`), con la tarjeta `.signup-glass` sin halo verde. Un solo verde sólido por pantalla, el botón principal: los títulos de las preguntas van en blanco, el progreso en blanco apagado, y el degradé de texto (`SIGNUP_ACCENT_CLASS`) queda solo para "¡Tu complejo está online!". Lo elegido (formato, opción, Sí o No) usa una sola receta, `.signup-lit`: borde y tinte esmeralda, sin brillo; lo no elegido, borde que llega a 3:1 (`SIGNUP_IDLE_CLASS`). Listas en renglones con línea fina, no cajas adentro de la tarjeta. La ficha del complejo (`ComplexBuildCard`) va de una línea arriba de cada pregunta en el celular, entera a la derecha en la compu y completa en el final, con el link adentro. Decisión del dueño del 2026-12-09, con las maquetas en `.impeccable/mocks/2026-12-09-alta/`.
 
-### Dark Stadium (solo RIVAL Fase 1)
+### Marino eléctrico (solo RIVAL Fase 1)
 
-Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Maquetas aprobadas: [`docs/producto/diseno-y-textos.md`](docs/producto/diseno-y-textos.md).
+Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Reemplaza a "Dark Stadium" (2026-12-11), que Lazar frenó porque no usaba el logo de RIVAL. Maquetas aprobadas: [`.impeccable/mocks/2026-12-15-rival-sprint3/`](.impeccable/mocks/2026-12-15-rival-sprint3/DECISIONES.md) (`estilo-a.png`, tokens en `rival.css`).
 
-**Alcance.** Solo las pantallas completas de RIVAL Fase 1: La cancha (`/rival/p/[code]` con código de 12 símbolos), Armar partido (`/rival/armar`) y sus hojas (apodo, "¡Partido armado!", "Subió X del banco", cancelar). Lo de RIVAL que va incrustado en otra pantalla (la reserva confirmada, la pestaña Rival de v1) sigue en vidrio. Siempre oscuro: no tiene versión clara.
+**Alcance.** Solo las pantallas completas de RIVAL Fase 1: La cancha (`/rival/p/[code]` con código de 12 símbolos), Armar partido (`/rival/armar`), sus hojas (apodo, "¡Partido armado!", "Subió X del banco", cancelar) y la tarjeta 9:16 del resultado. Lo de RIVAL que va incrustado en otra pantalla (la reserva confirmada, la pestaña Rival de v1) sigue en vidrio. Siempre oscuro: no tiene versión clara.
 
-**Tokens.** Viven en `src/app/(player)/rival/stadium/stadium.css`, bajo la clase contenedora `.rival-stadium` (prefijo `--rs-*`). Fuera de esa clase no existen. Las hojas se dibujan en un portal: toman la misma clase con `useStadiumClass()`.
+**Tokens.** Viven en `src/app/(player)/rival/stadium/stadium.css`, bajo la clase contenedora `.rival-stadium` (prefijo `--rs-*`, los mismos nombres que antes). Fuera de esa clase no existen. Las hojas se dibujan en un portal: toman la misma clase con `useStadiumClass()`. Contraste: el texto más bajo da 5,5:1 sobre los cuatro fondos.
 
-| Token                         | Valor                | Uso                                              |
-| ----------------------------- | -------------------- | ------------------------------------------------ |
-| `--rs-base`                   | `#0a0c0b`            | Fondo de página                                  |
-| `--rs-surface`                | `#121614`            | Tarjetas, hojas, dock                            |
-| `--rs-elevated`               | `#1a201d`            | Botón secundario, etiqueta                       |
-| `--rs-text`                   | `#f3f5f4`            | Texto principal                                  |
-| `--rs-secondary`              | `#9aa39e`            | Texto secundario (también sobre `--rs-elevated`) |
-| `--rs-muted`                  | `#7d8782`            | Texto apagado: NO va sobre `--rs-elevated`       |
-| `--rs-pitch`                  | `#22e568`            | Acción principal, "Vas", cupo completo, foco     |
-| `--rs-bench`                  | `#f59e0b`            | El banco                                         |
-| `--rs-danger`                 | `#fca5a5`            | "Me bajo", "Cancelar partido", errores           |
-| `--rs-turf`, `--rs-turf-line` | `#0d2116`, `#12301f` | El césped de la cancha dibujada                  |
-| `--rs-amber-*`                | fondo, borde y texto | Aviso "Sin turno reservado"                      |
+| Token                         | Valor                | Uso                                                     |
+| ----------------------------- | -------------------- | ------------------------------------------------------- |
+| `--rs-base`                   | `#050a17`            | Fondo de página (el marino del logo)                    |
+| `--rs-surface`                | `#0b1326`            | Tarjetas y botón secundario                             |
+| `--rs-elevated`               | `#131d36`            | Etiquetas, fichas                                       |
+| `--rs-sheet`                  | `#0d1730`            | Hojas que suben desde abajo                             |
+| `--rs-text`                   | `#f8fafc`            | Texto principal                                         |
+| `--rs-secondary`              | `#a9b5cf`            | Texto secundario                                        |
+| `--rs-muted`                  | `#8794b2`            | Texto apagado                                           |
+| `--rs-pitch`                  | `#19ff9c`            | Verde neón: acción principal, "Vas", cupo, foco         |
+| `--rs-gold`                   | `#ffc53d`            | Solo la Figura y lo oficial                             |
+| `--rs-bench`                  | `#ffb020`            | Ámbar: el banco y lo pendiente                          |
+| `--rs-team-bib`               | `#4cc3ff`            | Celeste: "con pechera"                                  |
+| `--rs-danger`                 | `#ff9d9d`            | "Me bajo", "Cancelar partido", errores                  |
+| `--rs-turf`, `--rs-turf-line` | `#07211c`, `#123a34` | El césped de la cancha dibujada                         |
+| `--rs-amber-*`                | fondo, borde y texto | Aviso "Sin turno reservado"                             |
 
-**Tipografía.** Títulos, etiquetas y números grandes en Barlow Condensed (600, 700 y 800, en mayúsculas), cargada con `next/font` en `stadium-font.ts` y aplicada como clase solo en esas páginas: no entra al resto del sitio. El resto en Inter, que ya es global. Números con `tabular-nums`.
+**Tipografía.** Títulos y números en Archivo 900 itálica, mayúsculas (la letra del logo), cargada con `next/font` en `stadium-font.ts` y aplicada como clase solo en esas páginas: no entra al resto del sitio. Es más ancha que la anterior: los títulos tienen `overflow-wrap` y se revisan con nombres largos. El resto en Inter, que ya es global, y los rótulos chicos también (sin mayúsculas ni tracking). Números con `tabular-nums`. En la tarjeta 9:16 es el mismo archivo `.woff` de `src/lib/story-image/fonts/`.
+
+**Firma visual.** Los cortes en diagonal del ícono (`skewX(-18deg)`): el medidor de lugares, el progreso de las hojas y la marca de las etiquetas. El logo (`public/brand-assets/rival/rival-logo.svg`) va en la cabecera de cada pantalla. El título del partido es el día y la hora, grandes; el complejo y la cancha van abajo. Botón principal verde neón con luz propia, 54 px.
 
 **Reflectores.** Cuatro halos fríos desde las esquinas de la cancha cuando el cupo está completo. Animan (600 ms, solo opacidad) únicamente cuando el toque propio completó el cupo; si ya estaba completo al abrir, se ven quietos. Con `prefers-reduced-motion` no hay animación. Es una `@keyframes` y no una transición: el plantel nuevo puede llegar en el mismo render que el resultado del "Voy".
 
-**Piezas.** Dock fijo abajo (arriba de la barra del portal, `--portal-tabbar-space`) con el botón principal de 52 px. Fichas de 44 px (34 px desde 15 lugares, cancha densa). F8 a F11 abren en Lista. Campos de 16 px (iOS hace zoom con menos). WhatsApp siempre como link directo armado en el render, nunca `window.open` después de un await.
+**Piezas.** Dock fijo abajo (arriba de la barra del portal, `--portal-tabbar-space`) con el botón principal de 54 px, sobre un degradé y sin línea. Fichas de 44 px (34 px desde 15 lugares, cancha densa). F8 a F11 abren en Lista. Campos de 16 px (iOS hace zoom con menos). WhatsApp siempre como link directo armado en el render, nunca `window.open` después de un await.
 
 ### Status
 

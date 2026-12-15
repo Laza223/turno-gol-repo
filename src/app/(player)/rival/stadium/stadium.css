@@ -1,38 +1,42 @@
-/* Dark Stadium (RIVAL Fase 1): solo en las pantallas completas de RIVAL (La cancha, Armar y la
-   hoja de apodo) y en sus hojas. Decisión 2026-12-11 y DESIGN.md §"Dark Stadium". Los tokens viven
-   en la clase contenedora `.rival-stadium`: fuera de ella no existe nada de esto, y el resto del
-   portal sigue en vidrio. Valores de las maquetas aprobadas (docs/producto/diseno-y-textos.md).
-   Contraste: `--rs-muted` llega a AA sobre `--rs-base` y `--rs-surface`, NO sobre
-   `--rs-elevated`: ahí va `--rs-secondary`. Solo se animan opacity y transform. */
+/* Marino eléctrico (RIVAL Fase 1): solo en las pantallas completas de RIVAL (La cancha, Armar y la
+   hoja de apodo) y en sus hojas. Reemplaza a Dark Stadium (decisión 2026-12-15, DESIGN.md
+   §"Marino eléctrico"). Los tokens viven en la clase contenedora `.rival-stadium`: fuera de ella no
+   existe nada de esto, y el resto del portal sigue en vidrio. Valores: rival.css de las maquetas
+   (.impeccable/mocks/2026-12-15-rival-sprint3/). Contraste: todos los textos llegan a AA (4,5:1)
+   sobre los cuatro fondos. Firma visual: los cortes en diagonal del ícono (skewX -18deg). Solo se animan opacity y transform. */
 
 @layer components {
   .rival-stadium {
-    --rs-base: #0a0c0b;
-    --rs-surface: #121614;
-    --rs-elevated: #1a201d;
-    --rs-line: #242a27;
-    --rs-line-strong: #333c38;
-    --rs-text: #f3f5f4;
-    --rs-secondary: #9aa39e;
-    --rs-muted: #7d8782;
-    --rs-pitch: #22e568;
-    --rs-on-pitch: #07130c;
-    --rs-gold: #f5b82e;
-    --rs-bench: #f59e0b;
-    --rs-danger: #fca5a5;
-    --rs-danger-line: #5b2525;
-    --rs-turf: #0d2116;
-    --rs-turf-line: #12301f;
-    --rs-lines: rgba(255, 255, 255, 0.12);
-    --rs-amber-bg: #1d1709;
-    --rs-amber-line: #5a4210;
-    --rs-amber-text: #f8d48a;
+    --rs-base: #050a17;
+    --rs-surface: #0b1326;
+    --rs-elevated: #131d36;
+    --rs-line: #1f2c4b;
+    --rs-line-strong: #33456e;
+    --rs-text: #f8fafc;
+    --rs-secondary: #a9b5cf;
+    --rs-muted: #8794b2;
+    --rs-pitch: #19ff9c;
+    --rs-on-pitch: #02150c;
+    --rs-gold: #ffc53d;
+    --rs-bench: #ffb020;
+    --rs-danger: #ff9d9d;
+    --rs-danger-line: #71303a;
+    --rs-turf: #07211c;
+    --rs-turf-line: #123a34;
+    --rs-lines: rgba(255, 255, 255, 0.14);
+    --rs-tint: rgba(25, 255, 156, 0.12);
+    --rs-tint-strong: rgba(25, 255, 156, 0.34);
+    --rs-sheet: #0d1730;
+    --rs-amber-bg: #221a08;
+    --rs-amber-line: #6b4d0c;
+    --rs-amber-text: #ffd27a;
     /* Turno encontrado en la grilla (Sprint 2): tarjeta verde y botón verde. */
-    --rs-found-bg: #0b1a12;
-    --rs-found-line: #1f5a37;
-    --rs-found-text: #9fd8b5;
-    --rs-found-strong: #9ff0be;
-    --rs-display: var(--font-barlow-condensed), 'Barlow Condensed', var(--font-inter), sans-serif;
+    --rs-found-bg: #062018;
+    --rs-found-line: #1b6b4f;
+    --rs-found-text: #9fe8c9;
+    --rs-found-strong: #7dffc4;
+    --rs-display:
+      var(--font-archivo-rival, 'Archivo'), 'Arial Black', var(--font-inter), sans-serif;
 
     background: var(--rs-base);
     color: var(--rs-text);
@@ -53,46 +57,46 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 56px;
-    margin: 0 -16px 14px;
+    height: 64px;
+    margin: 0 -16px 8px;
     padding: 0 16px;
-    border-bottom: 1px solid var(--rs-line);
+  }
+  .rs-logo {
+    display: block;
+    height: 31px;
+    width: auto;
   }
   .rs-brand {
-    font: 800 20px/1 var(--rs-display);
-    letter-spacing: 0.06em;
-  }
-  .rs-brand small {
-    margin-left: 6px;
-    font:
-      500 11px var(--font-inter),
-      sans-serif;
-    letter-spacing: 0;
-    color: var(--rs-muted);
+    font: italic 900 22px/0.98 var(--rs-display);
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
   }
 
   .rs-display {
     font-family: var(--rs-display);
+    font-style: italic;
     text-transform: uppercase;
   }
   .rs-h1 {
-    font: 700 26px/1.05 var(--rs-display);
-    letter-spacing: 0.02em;
+    font: italic 900 32px/0.98 var(--rs-display);
+    letter-spacing: -0.02em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .rs-when {
-    margin-top: 4px;
-    font-size: 14px;
+    margin-top: 8px;
+    font-size: 15px;
     font-weight: 500;
     color: var(--rs-secondary);
+    overflow-wrap: anywhere;
   }
   .rs-section {
-    margin: 18px 0 8px;
-    font: 600 12px var(--rs-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--rs-secondary);
+    margin: 22px 0 10px;
+    font:
+      700 16px var(--font-inter),
+      sans-serif;
+    color: var(--rs-text);
   }
 
   /* ── Botones */
@@ -102,13 +106,13 @@
     justify-content: center;
     gap: 6px;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 14px;
     border-radius: 12px;
     border: 1px solid var(--rs-line-strong);
-    background: var(--rs-elevated);
+    background: rgba(255, 255, 255, 0.05);
     color: var(--rs-text);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
   }
   .rs-ghost--danger {
     border-color: var(--rs-danger-line);
@@ -120,23 +124,30 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 52px;
+    min-height: 54px;
     padding: 0 16px;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 0;
     background: var(--rs-pitch);
     color: var(--rs-on-pitch);
-    font-size: 16px;
-    font-weight: 700;
+    font-size: 17px;
+    font-weight: 800;
     text-align: center;
+    box-shadow:
+      0 10px 28px -10px var(--rs-pitch),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
   }
   .rs-cta--wa {
     background: #25d366;
     color: #052e16;
+    box-shadow: none;
   }
   .rs-cta:disabled,
   .rs-ghost:disabled {
     opacity: 0.6;
+  }
+  .rs-cta:disabled {
+    box-shadow: none;
   }
   /* El arquero lleno (2/2): punteado y apagado, sin bajar la opacidad del texto. */
   .rs-pill:disabled {
@@ -158,15 +169,23 @@
     gap: 8px;
     margin-bottom: 6px;
   }
+  /* Marca en diagonal del ícono antes de la etiqueta. */
   .rs-badge {
-    padding: 3px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--rs-line-strong);
-    background: var(--rs-elevated);
-    color: var(--rs-secondary);
-    font: 700 12px var(--rs-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--rs-text);
+    font:
+      700 13px var(--font-inter),
+      sans-serif;
+  }
+  .rs-badge::before {
+    content: '';
+    width: 9px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--rs-pitch);
+    transform: skewX(-18deg);
   }
   .rs-state {
     display: inline-flex;
@@ -186,7 +205,7 @@
     background: var(--rs-bench);
   }
   .rs-dot--red {
-    background: #ef4444;
+    background: #ff5d5d;
   }
 
   /* ── Cupo y selector Cancha/Lista */
@@ -198,9 +217,9 @@
     margin: 16px 0 8px;
   }
   .rs-count b {
-    font: 700 15px var(--rs-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font:
+      700 16px var(--font-inter),
+      sans-serif;
   }
   .rs-count em {
     font-style: normal;
@@ -208,6 +227,25 @@
   }
   .rs-count b.rs-full {
     color: var(--rs-pitch);
+  }
+  /* Medidor de lugares: segmentos en diagonal, como los cortes del ícono. */
+  .rs-meter {
+    display: flex;
+    gap: 5px;
+    margin: 0 0 14px;
+    padding: 0 4px;
+  }
+  .rs-meter i {
+    flex: 1;
+    height: 18px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    transform: skewX(-18deg);
+  }
+  .rs-meter i[data-on='true'] {
+    background: var(--rs-pitch);
+    box-shadow: 0 3px 14px -2px var(--rs-tint-strong);
   }
   .rs-seg {
     display: inline-flex;
@@ -221,13 +259,13 @@
     padding: 0 12px;
     white-space: nowrap;
     border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
     color: var(--rs-secondary);
   }
   .rs-seg button[aria-pressed='true'] {
-    background: var(--rs-elevated);
-    color: var(--rs-text);
+    background: var(--rs-tint);
+    color: var(--rs-pitch);
   }
 
   /* ── La cancha */
@@ -235,7 +273,7 @@
     position: relative;
     height: 392px;
     overflow: hidden;
-    border-radius: 16px;
+    border-radius: 22px;
     border: 1px solid var(--rs-turf-line);
     background: var(--rs-turf);
   }
@@ -337,8 +375,8 @@
     overflow: visible;
     border-radius: 50%;
     border: 1.5px solid rgba(255, 255, 255, 0.18);
-    background: #2a3a31;
-    color: #dfe7e2;
+    background: #1b2a4a;
+    color: #e3eaf7;
     font-size: 15px;
     font-weight: 700;
   }
@@ -362,11 +400,11 @@
   }
   .rs-chip--guest {
     border-style: dashed;
-    background: #1c2621;
+    background: #131d36;
     color: var(--rs-secondary);
   }
   .rs-chip--anon {
-    background: #24332b;
+    background: #17233f;
   }
   .rs-chip--empty {
     border: 1.5px dashed rgba(255, 255, 255, 0.35);
@@ -381,8 +419,8 @@
     bottom: -6px;
     padding: 1px 4px;
     border-radius: 6px;
-    background: #e9eeeb;
-    color: #0a0c0b;
+    background: #e8eefb;
+    color: #050a17;
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -414,17 +452,17 @@
   .rs-card {
     margin-top: 12px;
     padding: 12px 14px;
-    border-radius: 16px;
+    border-radius: 18px;
     border: 1px solid var(--rs-line);
     background: var(--rs-surface);
   }
   .rs-card h2,
   .rs-card h3 {
     margin-bottom: 8px;
-    font: 700 13px var(--rs-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--rs-secondary);
+    font:
+      700 15px var(--font-inter),
+      sans-serif;
+    color: var(--rs-text);
   }
   .rs-card--bench h2,
   .rs-card--bench h3 {
@@ -506,9 +544,9 @@
     max-width: 480px;
     margin: 0 auto;
     padding: 12px 16px;
-    border-top: 1px solid var(--rs-line);
-    background: rgba(10, 12, 11, 0.92);
-    backdrop-filter: blur(10px);
+    border-top: 0;
+    background: linear-gradient(180deg, rgba(5, 10, 23, 0), rgba(5, 10, 23, 0.96) 30%);
+    padding-top: 22px;
   }
   .rs-dock > * {
     flex: 1;
@@ -524,12 +562,12 @@
   .rs-dock-note {
     position: fixed;
     inset-inline: 0;
-    bottom: calc(var(--portal-tabbar-space, 0px) + 77px);
+    bottom: calc(var(--portal-tabbar-space, 0px) + 87px);
     z-index: 30;
     max-width: 480px;
     margin: 0 auto;
     padding: 8px 16px;
-    background: rgba(10, 12, 11, 0.92);
+    background: rgba(5, 10, 23, 0.92);
   }
   .rs-dock-note .rs-error,
   .rs-dock-note .rs-note {
@@ -569,7 +607,7 @@
   .rs-option[aria-pressed='true'],
   .rs-option:has(input:checked) {
     border-color: var(--rs-pitch);
-    background: #0f1d15;
+    background: var(--rs-tint);
   }
   .rs-option b {
     display: block;
@@ -600,7 +638,8 @@
   .rs-pill:has(input:checked),
   .rs-pill[aria-pressed='true'] {
     border-color: var(--rs-pitch);
-    background: #12301f;
+    background: var(--rs-tint);
+    color: var(--rs-pitch);
   }
   .rs-pill input,
   .rs-option input {
@@ -646,18 +685,20 @@
   }
   .rs-stepper output {
     min-width: 2ch;
-    font: 700 24px var(--rs-display);
+    font: italic 900 26px/1 var(--rs-display);
     text-align: center;
   }
   .rs-booking-pill {
     padding: 12px 14px;
     border-radius: 14px;
     border: 1px solid var(--rs-turf-line);
-    background: #0f1d15;
+    background: var(--rs-turf);
   }
   .rs-booking-pill b {
     display: block;
-    font: 700 18px var(--rs-display);
+    font: italic 900 18px/1 var(--rs-display);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
     text-transform: uppercase;
   }
   .rs-booking-pill span {
@@ -668,8 +709,9 @@
   /* ── Hojas que se abren desde abajo (sobre el Sheet de Radix, que vive en un portal) */
   .rs-sheet {
     border-color: var(--rs-line) !important;
-    background: var(--rs-surface) !important;
-    padding: 20px 16px;
+    border-radius: 26px 26px 0 0 !important;
+    background: var(--rs-sheet) !important;
+    padding: 20px 20px;
     /* El Sheet base trae `pb-[env(...)]` como utilidad, que gana sobre la capa de componentes. */
     padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
   }
@@ -691,8 +733,10 @@
     color: var(--rs-secondary);
   }
   .rs-sheet h2 {
-    font: 700 24px/1.1 var(--rs-display);
+    font: italic 900 25px/0.98 var(--rs-display);
+    letter-spacing: -0.02em;
     text-transform: uppercase;
+    overflow-wrap: anywhere;
   }
   .rs-sheet > p {
     margin-top: 6px;
@@ -722,9 +766,9 @@
     margin-top: 12px;
     padding: 12px 14px;
     border-radius: 12px;
-    border: 1px solid #1f3a2a;
-    background: #0b1a12;
-    color: #d7e3dc;
+    border: 1px solid var(--rs-found-line);
+    background: var(--rs-found-bg);
+    color: #dbe7f5;
     font-size: 13px;
     line-height: 1.5;
     white-space: pre-wrap;
@@ -884,8 +928,8 @@
   /* Equipos: anillo blanco (sin pechera) o celeste (con pechera). Solo en pantalla: los emojis
      ⚪ 🎽 quedan para el mensaje de WhatsApp. */
   .rival-stadium {
-    --rs-team-white: #f3f5f4;
-    --rs-team-bib: #38bdf8;
+    --rs-team-white: #f8fafc;
+    --rs-team-bib: #4cc3ff;
   }
   .rs-sheet-close--text {
     width: auto;
@@ -909,9 +953,10 @@
   }
   .rs-progress li {
     flex: 1;
-    height: 4px;
-    border-radius: 999px;
+    height: 6px;
+    border-radius: 2px;
     background: var(--rs-line-strong);
+    transform: skewX(-18deg);
   }
   .rs-progress li[data-on='true'] {
     background: var(--rs-pitch);
@@ -970,7 +1015,7 @@
     top: 14px;
     z-index: 1;
     color: var(--rs-secondary);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1001,6 +1046,7 @@
   .rs-editor-head {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
+    column-gap: 12px;
     align-items: center;
     height: 56px;
     margin: 0 -16px 12px;
@@ -1011,9 +1057,10 @@
     gap: 4px;
   }
   .rs-editor-title {
-    font: 700 22px/1 var(--rs-display);
-    letter-spacing: 0.02em;
+    font: italic 900 16px/1 var(--rs-display);
+    letter-spacing: -0.02em;
     text-transform: uppercase;
+    white-space: nowrap;
   }
   .rs-editor-body {
     max-width: 480px;
@@ -1028,8 +1075,7 @@
   }
   /* A 360 px el estado y "Volver a equilibrar" entran en una línea. */
   .rs-editor .rs-count b {
-    font-size: 13px;
-    letter-spacing: 0.04em;
+    font-size: 14px;
     white-space: nowrap;
   }
   .rs-editor .rs-count .rs-ghost {
@@ -1056,7 +1102,7 @@
   }
   .rs-pick--on .rs-chip {
     border-color: var(--rs-pitch);
-    box-shadow: 0 0 0 3px rgba(34, 229, 104, 0.35);
+    box-shadow: 0 0 0 3px var(--rs-tint-strong);
     transform: scale(1.05);
   }
   .rs-tools {
@@ -1090,7 +1136,7 @@
     text-align: left;
   }
   .rs-team-row.rs-pick--on {
-    background: #0f1d15;
+    background: var(--rs-tint);
     box-shadow: inset 0 0 0 1.5px var(--rs-pitch);
   }
   .rs-team-row span {
@@ -1099,9 +1145,9 @@
   }
   /* Opaco: a 360 px el editor scrollea por debajo y el error no se mezcla con los nombres. */
   .rs-editor-note {
-    bottom: 77px;
+    bottom: 87px;
     border-top: 1px solid var(--rs-line);
-    background: rgb(10, 12, 11);
+    background: rgb(5, 10, 23);
   }
   .rs-editor-dock {
     bottom: 0;
@@ -1112,7 +1158,7 @@
     flex-direction: column;
   }
   .rs-editor-note--tall {
-    bottom: 133px;
+    bottom: 143px;
   }
   .rs-editor .rs-when {
     margin-bottom: 4px;
@@ -1123,6 +1169,7 @@
     gap: 12px;
   }
   .rs-score-side {
+    min-width: 0;
     display: grid;
     justify-items: center;
     gap: 8px;
@@ -1132,12 +1179,13 @@
     font-size: 13px;
     font-weight: 600;
   }
+  /* Archivo es ancha: con cifra de 2 dígitos y dos botones de 44 px entra en 360 px. */
   .rs-stepper--big {
-    gap: 10px;
+    gap: 4px;
   }
   .rs-stepper--big output {
     min-width: 2ch;
-    font: 800 44px/1 var(--rs-display);
+    font: italic 900 34px/1 var(--rs-display);
   }
   .rs-stepper button:disabled {
     opacity: 0.4;
@@ -1213,9 +1261,9 @@
   .rs-gcount {
     margin-bottom: 6px;
     color: var(--rs-secondary);
-    font: 700 13px var(--rs-display);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font:
+      700 14px var(--font-inter),
+      sans-serif;
   }
   .rs-gcount--ok {
     color: var(--rs-pitch);
@@ -1248,7 +1296,7 @@
   }
   .rs-fig--on {
     border-color: var(--rs-gold);
-    background: #2a2006;
+    background: rgba(255, 197, 61, 0.12);
     color: var(--rs-gold);
   }
   .rs-seal {
@@ -1258,9 +1306,9 @@
     gap: 8px;
     margin-top: 14px;
     color: var(--rs-pitch);
-    font: 700 13px var(--rs-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font:
+      700 13px var(--font-inter),
+      sans-serif;
   }
   .rs-seal i {
     width: 8px;
@@ -1287,7 +1335,7 @@
     font-weight: 600;
   }
   .rs-result-score b {
-    font: 800 56px/1.05 var(--rs-display);
+    font: italic 900 56px/1 var(--rs-display);
   }
   .rs-result .rs-hint {
     margin-top: 10px;

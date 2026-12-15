@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { CARD_HEIGHT, CARD_WIDTH, type ResultCardHighlights, type ResultCardModel } from './model'
 
-// La tarjeta sola, sin nada de Node: `render.tsx` la rasteriza con satori en el servidor. Sin una
-// sola imagen (ni fotos ni logos): la marca es texto y la estrella de la Figura es un SVG.
+// La tarjeta sola, sin nada de Node: `render.tsx` la rasteriza con satori en el servidor. El único
+// archivo que entra es el logo de RIVAL (SVG con el texto pasado a curvas, como `data:`): lo lee
+// `render.tsx` y lo pasa por prop. La estrella de la Figura es un SVG inline.
 
 // Zonas seguras de las historias (maqueta T1): nada se lee en los 180 px de arriba ni en los 220
 // de abajo. El fondo sale a sangre.
@@ -10,23 +11,28 @@ const SAFE_TOP = 180
 const SAFE_BOTTOM = 220
 
 // Excepción documentada a DESIGN.md ("nada de hex inline"): satori no lee variables CSS ni tokens.
-// Son los de Dark Stadium (Blueprint 4B y `stadium.css`), en UN solo lugar.
-const BG = '#0a0c0b'
-const HALO = '#0d2116'
-const LINE = 'rgba(255,255,255,0.10)'
-const PILL_BG = 'rgba(18,22,20,0.85)'
-const PILL_BORDER = '#333c38'
-const TEXT = '#f3f5f4'
-const TEXT_SECONDARY = '#9aa39e'
-const TEXT_DIM = '#d7e3dc'
-const PITCH = '#22e568'
-const UNVERIFIED = '#66706b'
-const BIB = '#38bdf8'
-const GOLD = '#f5b82e'
-const GOLD_TEXT = '#fde7b0'
-const GOLD_BG = 'rgba(245,184,46,0.12)'
+// Son los de "Marino eléctrico" (`stadium.css` y DESIGN.md), en UN solo lugar.
+const BG = '#050a17'
+const HALO = '#07211c'
+const LINE = 'rgba(255,255,255,0.14)'
+const PILL_BG = 'rgba(11,19,38,0.85)'
+const PILL_BORDER = '#33456e'
+const TEXT = '#f8fafc'
+const TEXT_SECONDARY = '#a9b5cf'
+const TEXT_DIM = '#dbe4f5'
+const PITCH = '#19ff9c'
+const UNVERIFIED = '#8794b2'
+const BIB = '#4cc3ff'
+const GOLD = '#ffc53d'
+const GOLD_TEXT = '#ffe7a8'
+const GOLD_BG = 'rgba(255,197,61,0.12)'
 
-const DISPLAY = 'Barlow Condensed'
+// Archivo 900 itálica, la letra del logo: títulos, marcador y sellos. El resto va en Inter.
+const DISPLAY = {
+  fontFamily: 'Archivo',
+  fontStyle: 'italic',
+  fontWeight: 900,
+} as const
 const BODY = 'Inter'
 
 function Star({ size }: { size: number }): ReactNode {
@@ -88,9 +94,9 @@ function Highlights({ h }: { h: ResultCardHighlights }): ReactNode {
           <div
             style={{
               display: 'flex',
-              fontFamily: DISPLAY,
-              fontSize: 30,
-              letterSpacing: 6,
+              ...DISPLAY,
+              fontSize: 28,
+              letterSpacing: 2,
               color: TEXT_SECONDARY,
               textTransform: 'uppercase',
             }}
@@ -116,9 +122,9 @@ function Highlights({ h }: { h: ResultCardHighlights }): ReactNode {
             border: `3px solid ${GOLD}`,
             background: GOLD_BG,
             color: GOLD_TEXT,
-            fontFamily: DISPLAY,
-            fontSize: 56,
-            letterSpacing: 4,
+            ...DISPLAY,
+            fontSize: 48,
+            letterSpacing: 1,
             textTransform: 'uppercase',
           }}
         >
@@ -155,7 +161,14 @@ function cardLayout(model: Pick<ResultCardModel, 'highlights'>): {
 }
 const SCORE_CENTER = 417
 
-export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNode {
+export function ResultCardPlate({
+  model,
+  logoSrc,
+}: {
+  model: ResultCardModel
+  /** El logo de RIVAL como `data:image/svg+xml;base64,…`. Sin él, la firma es solo texto. */
+  logoSrc?: string
+}): ReactNode {
   const seal = model.verified ? 'Cargado por el equipo' : 'Sin cancha verificada'
   const sealColor = model.verified ? TEXT_SECONDARY : UNVERIFIED
   const { boxTop, boxHeight } = cardLayout(model)
@@ -187,19 +200,31 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
             display: 'flex',
             alignItems: 'center',
             gap: 18,
+            maxWidth: CARD_WIDTH - 120,
             padding: '18px 36px',
             borderRadius: 999,
             border: `2px solid ${PILL_BORDER}`,
             background: PILL_BG,
-            fontFamily: DISPLAY,
-            fontSize: 38,
-            letterSpacing: 3,
+            ...DISPLAY,
+            fontSize: 32,
+            letterSpacing: 1,
             textTransform: 'uppercase',
             color: TEXT,
           }}
         >
           <Dot color={model.verified ? PITCH : UNVERIFIED} />
-          <div style={{ display: 'flex' }}>{model.venue}</div>
+          {/* Un nombre largo se corta con puntos suspensivos en vez de partir la píldora. */}
+          <div
+            style={{
+              display: 'block',
+              minWidth: 0,
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {model.venue}
+          </div>
         </div>
       </div>
 
@@ -252,9 +277,9 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
             marginTop: 130,
             justifyContent: 'space-between',
             alignItems: 'center',
-            fontFamily: DISPLAY,
-            fontSize: 42,
-            letterSpacing: 5,
+            ...DISPLAY,
+            fontSize: 34,
+            letterSpacing: 1,
             textTransform: 'uppercase',
             color: TEXT_SECONDARY,
           }}
@@ -285,9 +310,9 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 72,
-            fontFamily: DISPLAY,
-            fontSize: 290,
+            gap: 48,
+            ...DISPLAY,
+            fontSize: 250,
             lineHeight: 1,
             height: 250,
           }}
@@ -314,9 +339,9 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
               display: 'flex',
               alignItems: 'center',
               gap: 18,
-              fontFamily: DISPLAY,
-              fontSize: 36,
-              letterSpacing: 6,
+              ...DISPLAY,
+              fontSize: 30,
+              letterSpacing: 2,
               textTransform: 'uppercase',
               color: sealColor,
             }}
@@ -331,7 +356,7 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
       <div
         style={{
           position: 'absolute',
-          bottom: SAFE_BOTTOM + 40,
+          bottom: SAFE_BOTTOM + 10,
           left: 0,
           width: CARD_WIDTH,
           display: 'flex',
@@ -340,23 +365,19 @@ export function ResultCardPlate({ model }: { model: ResultCardModel }): ReactNod
           gap: 14,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20 }}>
-          <div
-            style={{
-              display: 'flex',
-              fontFamily: DISPLAY,
-              fontSize: 72,
-              letterSpacing: 4,
-              lineHeight: 1,
-              color: TEXT,
-            }}
-          >
-            RIVAL
+        {logoSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element -- satori, no el router de Next
+          <img src={logoSrc} alt="" width={640} height={128} />
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20 }}>
+            <div style={{ display: 'flex', ...DISPLAY, fontSize: 72, lineHeight: 1, color: TEXT }}>
+              RIVAL
+            </div>
+            <div style={{ display: 'flex', fontSize: 34, color: TEXT_SECONDARY }}>
+              powered by TurnoGol
+            </div>
           </div>
-          <div style={{ display: 'flex', fontSize: 34, color: TEXT_SECONDARY }}>
-            powered by TurnoGol
-          </div>
-        </div>
+        )}
         <div style={{ display: 'flex', fontSize: 32, color: TEXT_SECONDARY }}>turnogol.app</div>
       </div>
     </div>

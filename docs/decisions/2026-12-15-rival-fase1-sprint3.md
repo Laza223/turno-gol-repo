@@ -35,7 +35,7 @@ Los puntos 1 a 7 los decidió el dueño. Las reglas finas y el plan técnico de 
 | Regla 9 de RIVAL v1 y `.claude/rules/rival.md`: el único texto libre es el nombre del club | También el **nombre del Fijo**, privado del grupo y con el mismo filtro |
 | `.claude/rules/rival.md`: nunca tablas sobre datos auto-reportados; las tablas muestran solo la parte de arriba | Vale para las tablas **públicas**. La del grupo es privada: la ven solo sus miembros, los muestra a todos y usa el marcador que cargó quien armó el partido. La entrega 2 corrige esa regla y la del texto libre |
 
-**Mails.** Las reglas publicadas prometen un solo mail. Con las búsquedas se suman dos: al que aceptaron, porque no tiene otra forma de enterarse, y al organizador con el **primer** postulado de cada aviso. Los manda el worker de mails que ya existe, sin jobs nuevos.
+**Mails.** Las reglas publicadas prometen un solo mail. Con las búsquedas se suman dos: al que aceptaron, porque no tiene otra forma de enterarse, y al organizador con el **primer** postulado de cada aviso. Los manda el worker de mails que ya existe, sin jobs nuevos. **Decidido por el dueño el 2026-12-15:** van los dos por ahora; cuando exista la app nativa pasan a ser notificaciones.
 
 ## Reglas donde el blueprint calla
 

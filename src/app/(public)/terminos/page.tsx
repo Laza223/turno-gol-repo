@@ -287,7 +287,7 @@ export default function TerminosPage() {
                 </li>
                 <li>
                   Interrupciones del servicio menores o iguales al SLA del 0,5% mensual previsto en
-                  nuestros requisitos no funcionales (docs/tecnico/observabilidad.md).
+                  nuestros requisitos no funcionales (doc5).
                 </li>
                 <li>
                   Daños indirectos, lucro cesante o pérdida de oportunidad derivados del uso o

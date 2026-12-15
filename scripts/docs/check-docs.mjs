@@ -36,6 +36,7 @@ const DELETED_ALLOWED = new Set([
   'scripts/docs/check-docs.mjs',
   'scripts/lighthouse-public.ts',
   'scripts/test-audit/report.mjs',
+  'tests/e2e/capture-screenshots.spec.ts',
   'lighthouserc.json',
   'lighthouserc.public.json',
   'lighthouserc.grilla.json',

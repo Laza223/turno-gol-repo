@@ -11,6 +11,7 @@ export default function ContactLink({
   href,
   channel,
   onTrack,
+  label,
   className,
   children,
 }: {
@@ -18,6 +19,8 @@ export default function ContactLink({
   channel: 'whatsapp' | 'phone'
   /** La Server Action entra por prop (no se importa en un módulo cliente). */
   onTrack?: (channel: 'whatsapp' | 'phone') => Promise<void>
+  /** Nombre accesible cuando adentro va solo el ícono. */
+  label?: string
   className?: string
   children: ReactNode
 }) {
@@ -25,6 +28,8 @@ export default function ContactLink({
     <a
       href={href}
       {...(channel === 'whatsapp' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      aria-label={label}
+      title={label}
       className={className}
       onClick={() => {
         onTrack?.(channel).catch(() => {})

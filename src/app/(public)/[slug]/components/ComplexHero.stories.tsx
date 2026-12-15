@@ -40,18 +40,22 @@ export const ConPortada: Story = {
     // Los datos son una línea apagada, no chips que parezcan botones; y no hay chip de horario.
     await expect(canvas.getByText('5 canchas · Fútbol 5 y 7')).toBeVisible()
     await expect(canvas.queryByText(/^Hasta /)).not.toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute(
+    // Todo el renglón de la dirección es el "Cómo llegar".
+    await expect(canvas.getByRole('link', { name: /Cómo llegar/ })).toHaveAttribute(
       'href',
       expect.stringContaining('google.com/maps'),
     )
-    await expect(canvas.getByRole('link', { name: 'WhatsApp' })).toBeVisible()
-    // Compartir y guardar: solo ícono, de 44×44, con nombre accesible.
-    for (const name of ['Compartir', 'Guardar en favoritos']) {
-      const button = canvas.getByRole('button', { name })
-      const box = button.getBoundingClientRect()
+    // WhatsApp y guardar: solo ícono, de 44×44, con nombre accesible y en el mismo renglón.
+    const whatsapp = canvas.getByRole('link', { name: 'WhatsApp' }).getBoundingClientRect()
+    const favorite = canvas
+      .getByRole('button', { name: 'Guardar en favoritos' })
+      .getBoundingClientRect()
+    for (const box of [whatsapp, favorite]) {
       await expect(box.width).toBeGreaterThanOrEqual(44)
       await expect(box.height).toBeGreaterThanOrEqual(44)
     }
+    await expect(Math.abs(whatsapp.top - favorite.top)).toBeLessThanOrEqual(1)
+    await expect(canvas.queryByRole('button', { name: 'Compartir' })).not.toBeInTheDocument()
   },
 }
 
@@ -62,7 +66,7 @@ export const SinPortada: Story = {
   },
 }
 
-/** Pasados ~28 caracteres el nombre baja a 24 px; si aun así llega a tres líneas, se corta ahí, sin desbordar. */
+/** Pasados ~28 caracteres el nombre baja a 24 px; lo que no entra en dos líneas se corta, sin desbordar. */
 export const NombreLargo: Story = {
   args: {
     tenant: publicTenant({
@@ -71,16 +75,16 @@ export const NombreLargo: Story = {
     }),
   },
   play: async ({ canvasElement }) => {
-    // Nombre largo: baja a 24 px y, como último recurso, se corta en la tercera línea.
+    // Nombre largo: baja a 24 px y se corta en la segunda línea.
     const h1 = within(canvasElement).getByRole('heading', { level: 1 })
     const style = getComputedStyle(h1)
     await expect(style.fontSize).toBe('24px')
-    await expect(style.webkitLineClamp).toBe('3')
-    await expect(h1.getBoundingClientRect().height).toBeLessThanOrEqual(3 * 32 + 1)
+    await expect(style.webkitLineClamp).toBe('2')
+    await expect(h1.getBoundingClientRect().height).toBeLessThanOrEqual(2 * 32 + 1)
   },
 }
 
-/** Complejo guardado: el corazón conserva su rojo (claro y oscuro); Compartir sigue neutro. */
+/** Complejo guardado: el corazón conserva su rojo (claro y oscuro); WhatsApp sigue neutro. */
 export const Guardado: Story = {
   decorators: [
     (Story, { args }) => (
@@ -100,7 +104,7 @@ export const Guardado: Story = {
     const saved = canvas.getByRole('button', { name: 'Quitar de favoritos' })
     await expect(saved).toHaveAttribute('aria-pressed', 'true')
     await expect(getComputedStyle(saved).color).not.toBe(
-      getComputedStyle(canvas.getByRole('button', { name: 'Compartir' })).color,
+      getComputedStyle(canvas.getByRole('link', { name: 'WhatsApp' })).color,
     )
   },
 }
@@ -115,6 +119,49 @@ export const SinWhatsapp: Story = {
       'href',
       expect.stringMatching(/^tel:/),
     )
+  },
+}
+
+/** Una dirección y una localidad largas se leen enteras en un celular de 360 px, sin salirse. */
+export const DireccionLarga: Story = {
+  decorators: [
+    (Story) => (
+      <div className="max-w-[328px]">
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    tenant: publicTenant({
+      address: 'Avenida Presidente Juan Domingo Perón 4820 esquina Ingeniero Huergo',
+      city: 'San Fernando del Valle de Catamarca',
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const link = canvas.getByRole('link', { name: /Cómo llegar/ })
+    const street = canvas.getByText(/^Avenida Presidente/)
+    // Nada se sale de la tarjeta: ni el renglón de la dirección ni los íconos.
+    const cardRight = canvasElement.querySelector('header')!.getBoundingClientRect().right
+    for (const item of [link, canvas.getByRole('button', { name: 'Guardar en favoritos' })]) {
+      await expect(item.getBoundingClientRect().right).toBeLessThanOrEqual(cardRight)
+    }
+    // Las dos, completas: bajan de renglón sin cortarse.
+    for (const line of [street, canvas.getByText(/^San Fernando/)]) {
+      await expect(line.scrollHeight).toBeLessThanOrEqual(line.clientHeight)
+      await expect(line.getBoundingClientRect().height).toBeGreaterThan(21)
+    }
+    await expect(canvas.getByText('Cómo llegar')).toBeVisible()
+  },
+}
+
+/** Sin dirección escrita ni punto marcado queda la ciudad, sin "Cómo llegar". */
+export const SinDireccion: Story = {
+  args: { tenant: publicTenant({ address: '', latitude: null, longitude: null }) },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole('link', { name: /Cómo llegar/ }),
+    ).not.toBeInTheDocument()
   },
 }
 

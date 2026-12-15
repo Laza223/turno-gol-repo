@@ -30,7 +30,7 @@ Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio y Components ›
 
 ## Flujo
 
-1. **Página del complejo** (`ProfileLayout`). Cabecera (`ComplexHero`): portada de fondo (decorativa, velada para que el texto llegue a AA; es el LCP y nunca arranca escondida) y tarjeta de vidrio con el nombre, la dirección, si está abierto (`OpenStatus`), "Cómo llegar", WhatsApp o "Llamar", compartir y guardar. Debajo, la reserva en una pantalla (`ReserveSection`):
+1. **Página del complejo** (`ProfileLayout`). Cabecera (`ComplexHero`): portada de fondo (decorativa, velada para que el texto llegue a AA; es el LCP y nunca arranca escondida) y tarjeta de vidrio con el nombre, qué canchas tiene, la dirección (todo el renglón es el "Cómo llegar"), si está abierto (`OpenStatus`), WhatsApp o "Llamar" y guardar. Debajo, la reserva en una pantalla (`ReserveSection`):
    - **Días** (`DayList`, `.daystrip`): hoy y los de `booking_advance_days`, en una fila deslizable. Cada día dice su estado con palabra o punto ("Hay lugar", "Completo", "Sin horarios", "Cerrado"); los sin lugar no se pueden elegir. Desde 1024 px se ven 7 y el resto se desliza.
    - **Tamaño** (`FormatChips`): solo si el complejo tiene más de uno. Filtra, no avanza.
    - **Horas** (`HourGrid`, `.hgrid`): cuadrados, cuatro por fila, con la hora y debajo cuántas canchas quedan. Estados: "N libres", "Queda 1" (ámbar, la única escasez real), "Libre" (el filtro deja una sola cancha: neutro), "Señando" (alguien paga la seña y puede liberarse: borde punteado y ayuda visible de 13 px) y "Completo" (tachada, deshabilitada).
@@ -85,7 +85,7 @@ Lo que comparte todo el portal (vidrio, tokens, piezas, movimiento) está en DES
 
 `/[slug]`, en `src/app/(public)/[slug]/(perfil)/` y `components/` (estilos en `ficha.css` y `ficha-rest.css`).
 
-- **Cabecera (`ComplexHero`):** nombre con `font-display` 700, `font-stretch: 104%`, hasta tres líneas con `text-balance` y `overflow-wrap: anywhere`; debajo, dirección y ciudad y una línea apagada de datos ("5 canchas · Fútbol 5 y 7"); sin dato no se pinta. Accesos en píldora (`pill-link`, 44 px); compartir y guardar, solo ícono de 44×44.
+- **Cabecera (`ComplexHero`):** nombre con `font-display` 700, `font-stretch: 104%`, hasta tres líneas con `text-balance` y `overflow-wrap: anywhere`; debajo, una línea apagada de datos ("5 canchas · Fútbol 5 y 7"), el renglón de la dirección (arriba la calle y abajo la localidad, enteras) con "Cómo llegar" (todo el renglón es el link) y el estado de apertura con WhatsApp (o "Llamar") y guardar al lado, solo ícono de 44×44. Sin dato no se pinta. Sin botón de compartir y sin puntito de color en el estado (decisiones del dueño, 2026-12-14).
 - **Estado de apertura (`OpenStatus`):** una línea siempre en palabras ("Abierto · hasta la 01:00", "Cerrado · abre a las 18:00", "Cerrado hoy"). Antes de hidratar deja una línea vacía del mismo alto. Los cálculos (cierre pasada la medianoche incluido) salen de `src/lib/schedule/open-status.ts`.
 - **Reserva (`ReserveSection`, `.reserve glass`):** vidrio real. Título propio con `tabIndex=-1` para recibir el foco. Un `<p role="status" class="sr-only">` anuncia lo elegido.
 - **Horas:** `data-state` da el color. Libre en el verde de lugar (`--portal-slot-*`); "Queda 1" en `--portal-warn*`; la elegida, en el verde de acción (degradé del botón) con tilde. Cada estado lleva palabra.

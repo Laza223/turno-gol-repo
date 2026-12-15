@@ -96,15 +96,11 @@ describe('ComplexHero favorito (#40)', () => {
     expect(saved.classList.contains('aria-[pressed=false]:text-portal-ink')).toBe(true)
   })
 
-  it('sin guardar, Guardar y Compartir se ven iguales: borde y texto neutros', () => {
+  it('sin guardar, el corazón usa el mismo neutro que WhatsApp', () => {
     render(
       <ComplexHero tenant={tenant} courtCount={0} formats={[]} avgRating={0} reviewCount={0} />,
     )
-    const share = screen.getByRole('button', { name: 'Compartir' })
 
-    // La píldora interior del portal de vidrio (F4), la misma de los enlaces de la cabecera.
-    expect(share.classList.contains('text-portal-ink')).toBe(true)
-    expect(share.classList.contains('border-portal-inner-line')).toBe(true)
     expect(
       screen
         .getByRole('button', { name: 'Guardar en favoritos' })
@@ -138,8 +134,8 @@ describe('ComplexHero favorito (#40)', () => {
   })
 })
 
-describe('ComplexHero — socialActions', () => {
-  it('por defecto ofrece compartir y favorito', () => {
+describe('ComplexHero — canSave', () => {
+  it('por defecto ofrece guardar en favoritos, y ya no compartir', () => {
     mockSessionFetch([])
     render(
       <PortalSessionProvider>
@@ -147,10 +143,10 @@ describe('ComplexHero — socialActions', () => {
       </PortalSessionProvider>,
     )
     expect(screen.getByRole('button', { name: 'Guardar en favoritos' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /compartir/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /compartir/i })).toBeNull()
   })
 
-  it('con socialActions=false no hay compartir ni favorito', () => {
+  it('con canSave=false no hay favorito', () => {
     mockSessionFetch([])
     render(
       <PortalSessionProvider>
@@ -160,11 +156,10 @@ describe('ComplexHero — socialActions', () => {
           formats={[]}
           avgRating={0}
           reviewCount={0}
-          socialActions={false}
+          canSave={false}
         />
       </PortalSessionProvider>,
     )
     expect(screen.queryByRole('button', { name: /favoritos/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /compartir/i })).toBeNull()
   })
 })

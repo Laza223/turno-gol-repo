@@ -82,6 +82,16 @@ describe('GET /api/public/story', () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array(PNG_BYTES))
   })
 
+  it.each(['noche', 'fulbito', 'entrada'])('renderiza el diseño %s', async (design) => {
+    const res = await GET(req(`?slug=m10&date=${TODAY}&design=${design}`))
+    expect(res.status).toBe(200)
+    expect(renderStoryPng).toHaveBeenCalledWith(
+      expect.objectContaining({ date: TODAY }),
+      null,
+      design,
+    )
+  })
+
   it('le pasa al render un modelo armado con el link del complejo', async () => {
     await GET(req(`?slug=m10&date=${TODAY}`))
     expect(renderStoryPng).toHaveBeenCalledTimes(1)
@@ -111,7 +121,7 @@ describe('GET /api/public/story', () => {
     const res = await GET(req(`?slug=m10&date=${TODAY}`))
     expect(res.status).toBe(200)
     expect(renderStoryPng).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(renderStoryPng).mock.calls[1]).toHaveLength(1)
+    expect(renderStoryPng).toHaveBeenLastCalledWith(expect.any(Object), null, 'entrada')
     expect(captureException).toHaveBeenCalledTimes(1)
   })
 
@@ -139,6 +149,7 @@ describe('GET /api/public/story', () => {
       `?date=${TODAY}`,
       `?slug=M10 X&date=${TODAY}`,
       '?slug=m10&date=2026-13-45',
+      `?slug=m10&date=${TODAY}&design=otro`,
     ]) {
       const res = await GET(req(query))
       expect(res.status, query).toBe(400)

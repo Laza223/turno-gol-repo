@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Logo } from '@/components/ui/logo'
 import { ThemeButton } from '@/components/theme/ThemeButton'
+import { usePortalPathname } from '@/hooks/use-portal-pathname'
 import { AccountMenu } from './AccountMenu'
 import { IngresarLink } from './IngresarLink'
 import { usePortalSession } from './PortalSessionProvider'
@@ -47,7 +47,7 @@ const isCurrent = (pathname: string, href: string) =>
  */
 export default function PortalHeader({ variant = 'solid', signOutAction }: Props) {
   const { session, staffPanelPath, rivalEnabled } = usePortalSession()
-  const pathname = usePathname() ?? ''
+  const pathname = usePortalPathname()
   const condensed = useScrolledPast(8)
   // Precedencia: el jugador gana siempre. En la práctica son cookies mutuamente excluyentes (un
   // solo auth user por navegador), pero el orden lo deja determinístico.

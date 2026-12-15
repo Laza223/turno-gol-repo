@@ -46,7 +46,7 @@ export const ConHorarios: Story = {
     const slot = canvas.getByRole('link', { name: 'Reservar a las 20:00' })
     await expect(slot.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
     await expect(
-      canvas.getByRole('link', { name: 'Ver 3 horarios más de hoy' }),
+      canvas.getByRole('link', { name: '+3 más · Ver horarios de hoy' }),
     ).toBeInTheDocument()
   },
 }
@@ -70,7 +70,7 @@ export const SinReservaOnline: Story = {
   },
 }
 
-/** Precios ocultos por el complejo: "Precio en su página". */
+/** Si el complejo oculta los precios, se omite la línea de precio. */
 export const PrecioOculto: Story = {
   args: {
     tenant: publicTenantCard({ fromPriceCents: null, fromPricePerPlayerCents: null }),

@@ -5,7 +5,7 @@
 .profile-actions,
 .profile-date,
 .profile-hours,
-.profile-address,
+.profile-comma,
 .profile-back,
 .profile-crest {
   display: none;
@@ -165,6 +165,11 @@
     display: inline;
     font-size: 13px;
     overflow-wrap: anywhere;
+  }
+  .profile .profile-address span:not(.profile-directions) {
+    display: inline;
+    color: inherit;
+    font: inherit;
   }
   .profile .profile-social {
     position: absolute;

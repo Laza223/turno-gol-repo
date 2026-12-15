@@ -79,15 +79,15 @@ export default function ComplexHero({
       <MapPinIcon className="size-5 shrink-0 text-portal-green" aria-hidden />
       {/* La calle va entera (el número es lo que importa) y usa todo el ancho; abajo la localidad,
           también entera, al lado de "Cómo llegar". Solo un texto absurdo se corta, al cuarto renglón. */}
-      <span className="profile-address">{[street, tenant.city].filter(Boolean).join(', ')}</span>
-      <span className="profile-directions grid min-w-0 flex-1 grid-cols-1">
+      <span className="profile-address grid min-w-0 flex-1 grid-cols-1">
         <span className="line-clamp-3 [overflow-wrap:anywhere]">{street || tenant.city}</span>
         <span className="flex items-center gap-2.5">
+          {street && tenant.city && <span className="profile-comma">, </span>}
           <span className="line-clamp-3 min-w-0 flex-1 text-[13px] leading-4 text-portal-soft [overflow-wrap:anywhere]">
             {street ? tenant.city : null}
           </span>
           {directionsHref && (
-            <span className="flex shrink-0 items-center gap-1 font-semibold text-portal-slot-ink">
+            <span className="profile-directions flex shrink-0 items-center gap-1 font-semibold text-portal-slot-ink">
               Cómo llegar
               <CaretRightIcon className="size-3.5" aria-hidden />
             </span>

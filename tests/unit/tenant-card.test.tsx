@@ -76,7 +76,7 @@ describe('TenantCard (vidrio)', () => {
     expect(screen.getByRole('link', { name: 'Reservar a las 20:00' }).getAttribute('href')).toBe(
       buildReservarHref('el-potrero', { courtId: 'c2', date: '2026-06-15', time: '20:00' }),
     )
-    const more = screen.getByRole('link', { name: 'Ver 3 horarios más de hoy' })
+    const more = screen.getByRole('link', { name: '+3 más · Ver horarios de hoy' })
     expect(more.textContent).toBe('+3 más')
     expect(more.getAttribute('href')).toBe('/el-potrero')
   })

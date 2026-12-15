@@ -206,7 +206,7 @@ export default function TenantCard({
                       <Link
                         transitionTypes={['nav-forward']}
                         href={fichaHref}
-                        aria-label={`Ver ${today.more} horarios más de hoy`}
+                        aria-label={`+${today.more} más · Ver horarios de hoy`}
                         className="ex-slot flex h-11 items-center justify-center rounded-full border border-portal-inner-line text-sm font-semibold text-portal-soft tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-green"
                       >
                         +{today.more} más

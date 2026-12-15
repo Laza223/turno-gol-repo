@@ -3,15 +3,15 @@ import { z } from 'zod'
 import { cookies } from 'next/headers'
 import type { EmailOtpType, User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import {
   provisionAndRouteStaff,
   syncStaffUserEmail,
   OrphanedStaffSessionError,
 } from '@/modules/auth/auth.service'
 import { claimUnverifiedAccountWithGoogle } from '@/modules/auth/email-verification.service'
-import { hasStaffOrAdminClaims, isPlayerAccount } from '@/modules/auth/account-kind'
-import { getOrCreatePlayer, playerExistsByEmail } from '@/modules/players/player.service'
+import { isPlayerAccount } from '@/modules/auth/account-kind'
+import { provisionPlayer } from '@/modules/auth/player-provision.service'
+import { playerExistsByEmail } from '@/modules/players/player.service'
 import { sanitizeNext } from '@/lib/safe-redirect'
 import { isBookingPath, isRivalReturnPath, parseVia, successVerifyPath } from '@/lib/auth-success'
 import { logger } from '@/shared/lib/logger'
@@ -55,14 +55,14 @@ function redirectVerifyError(req: NextRequest, code: string): NextResponse {
 }
 
 /**
- * Única fuente de verdad de provisión de JUGADOR en el callback — la usan
- * tanto la rama `token_hash` (magic link) como `code` (Google OAuth,
- * reintroducida 2026-08-14, solo alcance jugador). `hasAgreedTerms` decide el
- * ruteo: si el consentimiento +18/ToC (ADR-012) no quedó resuelto en el mismo
- * viaje (Google no soporta `options.data`, así que `/ingresar` sin checkbox
- * llega acá sin haberlo mandado), una única pantalla `/aceptar-terminos` lo
- * captura antes de `next` — cubre LoginGate y /ingresar sin distinguir origen,
- * porque mira el estado final en DB, no de dónde vino el request.
+ * Provisión de JUGADOR en el callback — la usan tanto la rama `token_hash` (magic link) como
+ * `code` (Google OAuth, reintroducida 2026-08-14, solo alcance jugador). El alta y los claims los
+ * resuelve `provisionPlayer`; acá queda lo propio de la web: cerrar la sesión de este intento y
+ * redirigir. `hasAgreedTerms` decide el ruteo: si el consentimiento +18/ToC (ADR-012) no quedó
+ * resuelto en el mismo viaje (Google no soporta `options.data`, así que `/ingresar` sin checkbox
+ * llega acá sin haberlo mandado), una única pantalla `/aceptar-terminos` lo captura antes de
+ * `next` — cubre LoginGate y /ingresar sin distinguir origen, porque mira el estado final en DB,
+ * no de dónde vino el request.
  */
 async function provisionPlayerAndRedirect(
   req: NextRequest,
@@ -70,78 +70,38 @@ async function provisionPlayerAndRedirect(
   user: User,
   opts: { agreedTerms: boolean; termsVersion: string },
 ): Promise<NextResponse> {
-  const email = user.email
-  if (!email) return redirectVerifyError(req, 'invalid')
-
-  const meta: Record<string, unknown> = user.app_metadata ?? {}
-
-  // Defensa cross-account (revisión adversarial 2026-08-14): esta identidad de
-  // auth.users YA es staff/system_admin (mismo email de Gmail que su cuenta de
-  // trabajo, típicamente vía auto-link de Supabase por email verificado). Sin
-  // este chequeo, la rama `code` de Google marcaba `is_player:true` ENCIMA de
-  // esos claims sin tocarlos — y como extractRealAuthUser mira `is_player`
-  // ANTES que `is_system_admin`/staff (auth.middleware.ts), la cuenta quedaba
-  // reclasificada `type:'player'` para SIEMPRE, incluso en su próximo login
-  // normal con password. Sin flujo de autoservicio para revertirlo. Cierra
-  // sesión y explica en vez de mergear un rol encima del otro.
-  if (hasStaffOrAdminClaims(meta)) {
-    logger.warn('Cuenta staff/system_admin intentó loguearse como jugador', {
-      module: 'auth-callback',
-      authUserId: user.id,
-    })
-    // `local`: el default es global y cerraría también el panel que esta cuenta
-    // tenga abierto en otro dispositivo; el rechazo es solo de ESTE intento.
-    await supabase.auth.signOut({ scope: 'local' })
-    return redirectVerifyError(req, 'account_conflict')
-  }
-
-  const userMeta: Record<string, unknown> = user.user_metadata ?? {}
-  const firstNameMeta = typeof userMeta.first_name === 'string' ? userMeta.first_name : null
-  const lastNameMeta = typeof userMeta.last_name === 'string' ? userMeta.last_name : null
-  // Perfil de Google OAuth: claims OIDC estándar, no los que mandamos nosotros
-  // en options.data del magic link.
-  const givenName = typeof userMeta.given_name === 'string' ? userMeta.given_name : null
-  const familyName = typeof userMeta.family_name === 'string' ? userMeta.family_name : null
-  const fullName =
-    typeof userMeta.full_name === 'string'
-      ? userMeta.full_name
-      : typeof userMeta.name === 'string'
-        ? userMeta.name
-        : null
-  const [fullFirst, ...fullRest] = fullName ? fullName.split(' ') : []
-  const firstName = firstNameMeta || givenName || fullFirst || email.split('@')[0] || 'Jugador'
-  const lastName = lastNameMeta ?? familyName ?? fullRest.join(' ')
-
   const next = sanitizeNext(new URL(req.url).searchParams.get('next'))
 
-  let player: Awaited<ReturnType<typeof getOrCreatePlayer>>
-  try {
-    player = await getOrCreatePlayer(email, firstName, lastName, {
-      agreedToTerms: opts.agreedTerms,
-      termsVersion: opts.termsVersion,
-      // La cuenta que NACE entrando desde un partido de RIVAL queda marcada; getOrCreatePlayer
-      // solo lo escribe en el alta, así que un `signup_source` ya escrito no se pisa.
-      ...(next.startsWith('/rival/') ? { signupSource: 'rival' } : {}),
-    })
+  const result = await provisionPlayer(user, {
+    ...opts,
+    ...(next.startsWith('/rival/') ? { signupSource: 'rival' as const } : {}),
+  })
 
-    if (meta.player_id !== player.id || meta.is_player !== true) {
-      const { error } = await createAdminClient().auth.admin.updateUserById(user.id, {
-        app_metadata: { ...meta, is_player: true, player_id: player.id },
-      })
-      // Sin `is_player`/`player_id` la sesión queda rota: extractRealAuthUser cae al
-      // id de auth, que no es el de `players`. No se sigue de largo con esa sesión.
-      if (error) throw error
-      await supabase.auth.refreshSession()
-    }
-  } catch (err) {
-    logger.error('No se pudo provisionar al jugador en el callback', {
-      module: 'auth-callback',
-      authUserId: user.id,
-      error: err instanceof Error ? err.message : String(err),
-    })
-    // Sin cerrar la sesión de este intento quedaría un usuario logueado sin jugador.
+  if (!result.ok) {
+    if (result.reason === 'no_email') return redirectVerifyError(req, 'invalid')
+    // `local`: el default es global y cerraría también el panel que esta cuenta
+    // tenga abierto en otro dispositivo; el rechazo es solo de ESTE intento.
+    // Sin cerrar la sesión de un alta fallida quedaría un usuario logueado sin jugador.
     await supabase.auth.signOut({ scope: 'local' })
-    return redirectVerifyError(req, 'provision_failed')
+    return redirectVerifyError(
+      req,
+      result.reason === 'account_conflict' ? 'account_conflict' : 'provision_failed',
+    )
+  }
+  const { player } = result
+
+  if (result.claimsUpdated) {
+    try {
+      await supabase.auth.refreshSession()
+    } catch (err) {
+      logger.error('No se pudo provisionar al jugador en el callback', {
+        module: 'auth-callback',
+        authUserId: user.id,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      await supabase.auth.signOut({ scope: 'local' })
+      return redirectVerifyError(req, 'provision_failed')
+    }
   }
 
   track.auth('player.login', { playerId: player.id })

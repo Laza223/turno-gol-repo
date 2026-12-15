@@ -3,7 +3,7 @@ import type { ZodType } from 'zod'
 import { logger } from '@/shared/lib/logger'
 
 /**
- * Output (response) contract validation for Route Handlers — doc15 §2.
+ * Output (response) contract validation for Route Handlers — docs/README.md
  *
  * This is a DEV/TEST safety net, never a production gate:
  *   - In production it is a zero-cost no-op. The payload is sent unchanged and the
@@ -47,7 +47,7 @@ export function validateApiOutput(schema: ZodType, payload: unknown, route: stri
 }
 
 /**
- * Validate the response against its doc15 output contract and build the JSON
+ * Validate the response against its docs/README.md output contract and build the JSON
  * response in one call. Equivalent to `validateApiOutput(schema, payload, route)`
  * followed by `NextResponse.json(payload, init)`.
  */

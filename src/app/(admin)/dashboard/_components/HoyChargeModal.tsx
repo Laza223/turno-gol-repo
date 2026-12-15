@@ -60,7 +60,7 @@ export type HoyCourt = {
 }
 
 /**
- * La Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md): cobrar un turno en una
+ * La Caja Rápida (docs/producto/caja-y-cantina.md): cobrar un turno en una
  * sola columna, sin pestañas ni scroll, en tres segundos en hora pico.
  *
  * De arriba abajo: la cabecera con el ⋯ (todas las excepciones: No pagó, saldar,
@@ -311,7 +311,7 @@ export function HoyChargeModal({
     !settlementOpen &&
     (mode !== null || (canteenCents > 0 && openTurn))
 
-  // "Cobrar seña $X" (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
+  // "Cobrar seña $X" (paso 3, docs/producto/reservas-y-grilla.md):
   // única puerta a `confirmDepositPaymentAction` desde que se retiran los
   // botones de las filas de /reservas.
   const canConfirmDeposit =

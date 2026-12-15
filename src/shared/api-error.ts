@@ -3,7 +3,7 @@ import type { ZodError } from 'zod'
 import { getRequestContext } from '@/shared/lib/request-context'
 
 /**
- * Standard error envelope for Route Handlers (doc15 §2.3 / §2.4).
+ * Standard error envelope for Route Handlers (docs/tecnico/arquitectura.md / §2.4).
  *
  *   {
  *     "error": { "code": "...", "message": "...", "details"?: ... },
@@ -66,7 +66,7 @@ export function conflict(message = 'Conflicto de estado.', opts: ApiErrorOpts = 
   return apiError(409, opts.code ?? 'CONFLICT', message, opts.details)
 }
 
-/** 422 — Business-rule violation (doc15 §2.5). */
+/** 422 — Business-rule violation (docs/tecnico/arquitectura.md). */
 export function businessRule(
   message = 'No se puede completar la operación por una regla de negocio.',
   opts: ApiErrorOpts = {},
@@ -90,7 +90,7 @@ export function internal(
 }
 
 /**
- * Flatten a ZodError into `{ fieldPath: firstMessage }` (doc15 §2.4). The first
+ * Flatten a ZodError into `{ fieldPath: firstMessage }` (docs/tecnico/arquitectura.md). The first
  * issue per path wins; the empty path (root) maps to `_`.
  */
 export function zodFieldErrors(err: ZodError): Record<string, string> {
@@ -103,7 +103,7 @@ export function zodFieldErrors(err: ZodError): Record<string, string> {
 }
 
 /**
- * VALIDATION_ERROR response (doc15 §2.4). Accepts a ZodError (emits
+ * VALIDATION_ERROR response (docs/tecnico/arquitectura.md). Accepts a ZodError (emits
  * `details.fields`) or a plain message. Defaults to HTTP 400; pass
  * `{ status: 422 }` for routes that historically returned 422 on body
  * validation (e.g. admin booking mutations).

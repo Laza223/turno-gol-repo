@@ -392,7 +392,7 @@ async function seedSubscription(sql: SqlClient): Promise<void> {
 async function seedFreshAdminStaff(sql: SqlClient): Promise<void> {
   // Con teléfono: `createTenantAction` (Fase 4 del refactor de onboarding)
   // deriva el contacto del complejo de `staff_users.phone` en vez de pedirlo
-  // en el Paso 1 (doc10 §2) — `/register` real siempre lo exige, así que un
+  // en el Paso 1 (docs/producto/alta-y-onboarding.md) — `/register` real siempre lo exige, así que un
   // fresh admin sin `phone` no representa ninguna cuenta real y el wizard se
   // frena en el Paso 1 con "Tu cuenta no tiene un teléfono cargado" (el mismo
   // guard defensivo que protege el caso real de un staff invitado sin

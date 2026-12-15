@@ -370,7 +370,7 @@ export async function createBookingAndCheckout(formData: FormData): Promise<void
   if (!tenant) replaceTo(`/${slug}`)
 
   // El portal público sigue abierto durante la baja voluntaria hasta el fin del
-  // período ya pagado (doc4 §2, "acceso jugador: completo hasta fin período"),
+  // período ya pagado (docs/producto/plan-y-suscripcion.md, "acceso jugador: completo hasta fin período"),
   // así que este guard NO puede decidir por `status` a secas. Se lee el período
   // sólo cuando el estado lo pide y se resuelve con la MISMA función que usan
   // las pages — el camino de escritura no confía en lo que decidió la page.

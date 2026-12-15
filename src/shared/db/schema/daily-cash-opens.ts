@@ -4,7 +4,7 @@ import { tenants } from './tenants'
 import { staffUsers } from './staff-users'
 
 // Apertura de caja (migración 049): fondo inicial en efectivo por día.
-// El flujo de apertura/cierre se eliminó (ver docs/decisions/) — la tabla
+// El flujo de apertura/cierre se eliminó (ver docs/producto/caja-y-cantina.md) — la tabla
 // queda con datos históricos, sin escritura ni lectura desde código de
 // aplicación. Nunca reinterpretar ni migrar estas filas.
 export const dailyCashOpens = pgTable(

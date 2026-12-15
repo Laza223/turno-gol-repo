@@ -11,7 +11,7 @@ import { getOrCreatePlanId, insertCourt, insertSubscription } from '../helpers/f
 
 /**
  * Canchas prendidas por encima de lo facturado, contra DB real
- * (`docs/decisions/2026-10-22-cancha-en-mora.md`).
+ * (`docs/producto/plan-y-suscripcion.md`).
  *
  * Lo que se prueba acá es la condición, que vive en el SQL del worker: qué
  * estados mira, qué cuenta como cancha prendida, cuándo un cambio agendado ya

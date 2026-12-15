@@ -25,7 +25,7 @@ type PeriodOption = {
 
 /**
  * El selector de día o de mes de la barra (encabezados, 2026-12-06,
- * `docs/decisions/2026-12-06-encabezados.md`): una píldora con el calendario, la fecha y una
+ * `docs/producto/diseno-y-textos.md`): una píldora con el calendario, la fecha y una
  * flecha hacia abajo, sin flechas de anterior y siguiente. Al tocarla se abre lo mismo en dos
  * formas: la hoja de abajo del molde en el teléfono y un globo debajo de la píldora en la compu.
  * Adentro, botones rápidos ("Ayer · Hoy · Mañana…", las noches anteriores o los meses) y, si

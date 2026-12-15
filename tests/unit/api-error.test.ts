@@ -20,7 +20,7 @@ async function read(res: Response): Promise<ApiErrorBody> {
   return (await res.json()) as ApiErrorBody
 }
 
-describe('api-error envelope (doc15 §2.3)', () => {
+describe('api-error envelope (docs/tecnico/testing-y-ci.md)', () => {
   it('apiError builds nested {error:{code,message}, meta:{request_id}}', async () => {
     const res = apiError(409, 'SLOT_UNAVAILABLE', 'Turno ya tomado.')
     expect(res.status).toBe(409)
@@ -48,7 +48,7 @@ describe('api-error envelope (doc15 §2.3)', () => {
   })
 })
 
-describe('api-error factories map to doc15 §2.5 status+code', () => {
+describe('api-error factories map to docs/tecnico/testing-y-ci.md status+code', () => {
   const cases: Array<[Response, number, string]> = [
     [badRequest('m'), 400, 'VALIDATION_ERROR'],
     [unauthorized(), 401, 'UNAUTHORIZED'],
@@ -79,7 +79,7 @@ describe('api-error factories map to doc15 §2.5 status+code', () => {
   })
 })
 
-describe('validationError (doc15 §2.4)', () => {
+describe('validationError (docs/tecnico/testing-y-ci.md)', () => {
   const schema = z.object({
     time_start: z.string().min(1, 'La hora de inicio es obligatoria.'),
     date: z.string().min(1, 'La fecha es obligatoria.'),

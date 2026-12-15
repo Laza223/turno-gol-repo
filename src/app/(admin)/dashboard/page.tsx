@@ -86,7 +86,7 @@ export default async function DashboardPage() {
   const { tenant, role } = auth
 
   // Hoy es la pantalla del mostrador y la ve también el Encargado (decisión del
-  // dueño, 2026-09-19: docs/decisions/2026-09-19-hoy-cobrar-y-vender.md). Antes
+  // dueño, 2026-09-19: docs/producto/caja-y-cantina.md). Antes
   // era solo del admin (D5) y el manager rebotaba a /grilla. Lo que sigue siendo
   // solo del dueño es la configuración: el checklist de arranque y el tour.
   const isAdmin = role === 'admin'
@@ -237,7 +237,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* Aviso de referidos (R1/R2, docs/decisions/2026-09-26-referidos.md): discreto,
+      {/* Aviso de referidos (R1/R2, docs/producto/vendedores-y-referidos.md): discreto,
           nunca más prominente que NeedsAttention ni "Cobrar ahora" — por eso va DESPUÉS
           de lo urgente y no desplaza el tablero. */}
       {showReferralBanner && referralCode && (
@@ -250,7 +250,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* Rediseño 2026-09-25 (docs/decisions/2026-09-25-hoy-cobrar-ahora.md): Hoy
+      {/* Rediseño 2026-09-25 (docs/producto/caja-y-cantina.md): Hoy
           ya no muestra todos los turnos del día ni la ocupación. Muestra lo que
           hay que COBRAR: los turnos a los que les llegó la hora y no se cobraron
           ("Cobrar ahora") y lo que quedó sin cobrar de días anteriores. Lo que

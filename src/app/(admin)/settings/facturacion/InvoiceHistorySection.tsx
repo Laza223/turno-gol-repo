@@ -43,7 +43,7 @@ function formatDate(d: Date | null): string {
 }
 
 /**
- * doc15 §5.8 (`GET /api/billing/invoices`): historial de cobros de la
+ * docs/producto/plan-y-suscripcion.md (`GET /api/billing/invoices`): historial de cobros de la
  * suscripción SaaS. `invoices` viene de `listInvoices` — leído en vivo de
  * MercadoPago, no hay tabla local (ver el comentario de `InvoiceEntry`), así
  * que no incluye pagos de upgrade (proraeo): esos cuelgan de otra referencia.

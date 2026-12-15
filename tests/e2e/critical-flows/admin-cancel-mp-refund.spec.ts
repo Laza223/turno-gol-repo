@@ -1,5 +1,5 @@
 /**
- * E2E — Admin cancels booking with paid MP deposit → canceled_refunded (doc7 Flujo 3)
+ * E2E — Admin cancels booking with paid MP deposit → canceled_refunded (docs/tecnico/testing-y-ci.md Flujo 3)
  *
  * DECISION — Option A (demo tenant, no real MP call):
  *   cancelByAdmin (booking.cancellation.ts:165) only calls prepareRefund when BOTH
@@ -40,7 +40,7 @@ import {
 // TEST — Admin cancela booking con seña MP pagada → status=canceled_refunded
 // ════════════════════════════════════════════════════════════════════════════
 
-test.describe('admin cancel booking with paid MP deposit — flow 3 doc7', () => {
+test.describe('admin cancel booking with paid MP deposit — flow 3 docs/tecnico/testing-y-ci.md', () => {
   test('admin cancels confirmed booking with paid MP deposit → status=canceled_refunded @critical', async ({
     browser,
     adminStorageState,

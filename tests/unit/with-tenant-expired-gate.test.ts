@@ -1,5 +1,5 @@
 /**
- * Fin del freemium (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md): un complejo en
+ * Fin del freemium (docs/producto/plan-y-suscripcion.md): un complejo en
  * `trial_expired` (o su alias `free`) pasa los GET de un route handler del panel, y los métodos
  * que escriben solo si la ruta pide `allowExpired` (operar lo que ya existe: el push del admin).
  */

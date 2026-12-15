@@ -9,7 +9,7 @@ import { HoyChargeModal, type HoyCourt } from './HoyChargeModal'
 import type { CanteenPickerActions } from './CanteenPicker'
 
 /**
- * La Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md). El punto de estas stories
+ * La Caja Rápida (docs/producto/caja-y-cantina.md). El punto de estas stories
  * no es el aspecto sino el comportamiento, que es donde está el riesgo (plata):
  *  - cada atajo (Todo, un equipo, N jugadores, monto a mano) llama a la acción
  *    correcta con el monto, el equipo y los jugadores correctos;
@@ -789,7 +789,7 @@ export const EsperandoSena: Story = {
 }
 
 /**
- * Esperando seña CON monto (paso 3, docs/decisions/2026-09-24-navegacion-panel.md):
+ * Esperando seña CON monto (paso 3, docs/producto/reservas-y-grilla.md):
  * "Cobrar seña $X" abre el mismo diálogo de método que ya usaba /reservas.
  */
 export const EsperandoSenaConMontoOfreceCobrarla: Story = {

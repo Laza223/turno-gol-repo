@@ -1,5 +1,5 @@
 /**
- * E2E — Admin crea reserva manual desde UI (doc7 Flujo 1)
+ * E2E — Admin crea reserva manual desde UI (docs/tecnico/testing-y-ci.md Flujo 1)
  *
  * Rediseño 2026-09-14 (pages/grilla.md §3bis): el alta rápida se eliminó —
  * tocar una celda libre abre DIRECTO el modal único, con "Turno" ya elegido.
@@ -22,7 +22,7 @@ import {
 // TEST — Admin crea reserva manual vía modal de la grilla (guest path)
 // ════════════════════════════════════════════════════════════════════════════
 
-test.describe('admin create booking UI — flow 1 doc7', () => {
+test.describe('admin create booking UI — flow 1 docs/tecnico/testing-y-ci.md', () => {
   test('admin creates booking via grilla modal — guest path → confirmed in DB + visible in grid @critical', async ({
     browser,
     adminStorageState,

@@ -1,6 +1,6 @@
 /**
  * AUD-02 de la auditoría integral del 2026-09-06
- * (`docs/audits/2026-09-06-auditoria-integral-fase-diagnostico.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * Un hold online que venció (`expired`) bloqueaba la sesión de un turno fijo en
  * esa fecha, en silencio. La cadena:

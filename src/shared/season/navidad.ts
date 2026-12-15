@@ -2,7 +2,7 @@
  * Navidad 2026: TurnoGol se viste de fiesta (gorro en el logo, luces en la home, saludo en Hoy)
  * del 8/12 al 6/1 inclusive, en hora argentina. El 7/1 a las 00:00 ART desaparece solo.
  *
- * Decisión del dueño del 2026-12-14 (`docs/decisions/2026-12-14-navidad-2026.md`): solo esta
+ * Decisión del dueño del 2026-12-14 (`docs/producto/diseno-y-textos.md`): solo esta
  * vez. Para prenderla otro año se cambian estas dos fechas, después de mirar que el gorro siga
  * calzando con el logo y las pantallas de ese momento.
  *

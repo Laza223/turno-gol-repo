@@ -1,3 +1,4 @@
+import { collectEarlyErrors, flushEarlyErrors } from '@/lib/sentry-early-errors'
 import { isValidDsn, isDroppableDomainError } from '@/lib/sentry-event-filter'
 import { SENTRY_SHARED_OPTIONS, scrubEvent, scrubStreamedSpan } from '@/lib/sentry-pii-scrub'
 
@@ -24,14 +25,16 @@ export function filterReplay<T extends { name: string }>(integrations: T[]): T[]
  * its own async chunk that downloads after hydration, off the LCP critical path
  * (LCP < 2.5s budget — grilla was at 3.8s).
  *
- * Trade-off: errors thrown in the very first tick — before the chunk resolves —
- * are not captured. Accepted: the SDK loads within ~1 frame of interactivity and
- * `beforeSend` already drops all non-production events anyway.
+ * Trade-off: until the chunk resolves there are no SDK handlers, so an error
+ * thrown in that window (a hydration mismatch, e.g. React #418) used to vanish.
+ * `collectEarlyErrors` buffers `error` / `unhandledrejection` meanwhile and
+ * `initSentry` replays them through `captureException` right after `init`, so
+ * they go through the same `beforeSend` (PII scrub included).
  *
  * `requestIdleCallback` (when available) defers the fetch until the browser is
  * idle so it never competes with hydration; otherwise we kick it off async.
  */
-function initSentry(): void {
+function initSentry(early: ReturnType<typeof collectEarlyErrors> | null): void {
   void import('@sentry/nextjs').then((Sentry) => {
     Sentry.init({
       ...SENTRY_SHARED_OPTIONS,
@@ -69,6 +72,10 @@ function initSentry(): void {
         return breadcrumb
       },
     })
+    // Los errores de antes de la carga (hidratación incluida) pasan por el mismo
+    // `beforeSend`. Va después de `init`: desde ahí escuchan los handlers del SDK.
+    if (early)
+      flushEarlyErrors(early.drain(), (error, hint) => Sentry.captureException(error, hint))
   })
 }
 
@@ -80,10 +87,12 @@ function initSentry(): void {
 // errores de consola. Preview de Vercel corre con NODE_ENV=production, asi que
 // sigue reportando.
 if (isValidDsn(dsn) && process.env.NODE_ENV === 'production') {
+  // Buffer de errores tempranos: dos listeners, sin tocar el SDK ni el LCP.
+  const early = typeof window !== 'undefined' ? collectEarlyErrors(window) : null
   const ric = (globalThis as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback
   if (typeof ric === 'function') {
-    ric(initSentry)
+    ric(() => initSentry(early))
   } else {
-    initSentry()
+    initSentry(early)
   }
 }

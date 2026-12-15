@@ -15,7 +15,7 @@ import type { WriteOffActions } from './actions'
  * "Dar por perdido": el staff resigna lo que falta de un turno ya jugado.
  * Secundario y sin relleno a propósito: el botón de arriba es cobrar, y esto
  * solo se toca a conciencia (pide confirmación). El "Deshacer" vive SOLO en el
- * aviso de éxito (docs/decisions/2026-11-07-cobrar-varios-y-dar-por-perdido.md).
+ * aviso de éxito (docs/producto/caja-y-cantina.md).
  *
  * Las acciones llegan por prop, nunca por import: rompe Storybook.
  */

@@ -33,7 +33,7 @@ function ddmmyyyy(d: Date): string {
 /**
  * Daily 13:00 ART sweep. Drives time-based escalations of the SaaS lifecycle.
  *
- * MP itself handles charge retries (day 0/2/5 cadence per doc4 §4); this sweep
+ * MP itself handles charge retries (day 0/2/5 cadence per docs/producto/plan-y-suscripcion.md); this sweep
  * only escalates state machine past day 7. Each per-tenant transition writes
  * an audit_log entry + enqueues a `subscription_*` notification. Pending
  * downgrades scheduled at `current_period_end` are applied here.
@@ -94,7 +94,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
 
   // ─── 2. suspended → trial_expired (≥ 14d) ──────────────────────────────
   // El final de la mora no bloquea: pasa a `trial_expired`
-  // (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+  // (docs/producto/plan-y-suscripcion.md).
   const suspendedRows = await sql<{ tenant_id: string }[]>`
     SELECT tenant_id FROM tenant_subscriptions
     WHERE status = 'suspended'
@@ -115,7 +115,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
 
   // ─── 4. canceled & period_end < NOW → trial_expired ───────────────────
   // La baja voluntaria termina en `trial_expired` al vencer lo pagado
-  // (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md §4.1).
+  // (docs/producto/plan-y-suscripcion.md).
   const canceledRows = await sql<{ tenant_id: string }[]>`
     SELECT tenant_id FROM tenant_subscriptions
     WHERE status = 'canceled' AND current_period_end < NOW()

@@ -111,7 +111,7 @@ export default async function GrillaPage(props: {
     weekCourt?.id ?? courts.find((c) => c.status === 'online')?.id ?? courts[0]?.id
 
   // El loader compartido con Hoy trae también los instantes físicos del turno:
-  // desde el paso 3 (docs/decisions/2026-09-24-navegacion-panel.md) la Grilla
+  // desde el paso 3 (docs/producto/reservas-y-grilla.md) la Grilla
   // los necesita para abrir el mismo modal de cobro de Hoy, con el mismo
   // mapeo a milisegundos que dashboard/page.tsx.
   const initialBookings: GridBooking[] = dayBookings.map(({ startsAt, endsAt, ...booking }) => ({

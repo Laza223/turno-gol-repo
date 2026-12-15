@@ -37,7 +37,7 @@ import {
 import type { Sql } from 'postgres'
 
 /**
- * TurnoGol Plus en el cobro (Fase A). Decisión: `docs/decisions/2026-10-22-cobro-turnogol-plus.md`.
+ * TurnoGol Plus en el cobro (Fase A). Decisión: `docs/producto/plan-y-suscripcion.md`.
  *
  * Los montos están escritos a mano (plan $30.000 por cancha, Plus de lista
  * $50.000 por complejo, anual 10% sobre la suma): un test que recalcula con la

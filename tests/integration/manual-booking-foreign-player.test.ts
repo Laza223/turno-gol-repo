@@ -1,6 +1,6 @@
 /**
  * H-1 de la auditoría de aislamiento del 2026-09-05
- * (`docs/audit/2026-09-05-aislamiento-rls.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * La carga manual aceptaba el `player_id` que llegara del cliente sin verificar
  * que esa persona fuera cliente del complejo. Con eso, el personal de un

@@ -17,7 +17,7 @@ import { purgeStaleHandoffs } from '@/modules/sales/handoff-purge'
  * lista de borrables. Son los únicos que hoy fechan el borrado: `churned` (mora
  * del lifecycle anterior) y `blocked` (baja voluntaria del lifecycle anterior).
  * `trial_expired` (y su alias `free`) NO se borra nunca: canchas, precios, fotos
- * e historial se conservan (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md §4.4).
+ * e historial se conservan (docs/producto/plan-y-suscripcion.md).
  */
 const WIPEABLE_TENANT_STATUSES = ['churned', 'blocked'] as const
 
@@ -58,10 +58,10 @@ const SYSTEM_ACTOR_ID = '00000000-0000-0000-0000-000000000000'
  *
  * D5 (2026-07-23): also runs GLOBAL steps outside the per-tenant loop:
  * `purgeProcessedWebhooks` (no `tenant_id` on that table) automates the
- * manual purge doc19's runbook documented, and `purgeOldAuditLogs` /
+ * manual purge docs/guias/runbook.md's runbook documented, and `purgeOldAuditLogs` /
  * `purgeOldNotifications` apply the age-based retention the owner approved
  * in the D5 review (audit_logs 24 months, notifications 6 months — see
- * docs/audit/reports/fase-d5-infra-datos-report.md §REQUIERE INPUT).
+ * docs/producto/bot-whatsapp.md §REQUIERE INPUT).
  */
 
 /**
@@ -146,7 +146,7 @@ async function recordOrphanedMpPreapproval(
 
 /**
  * D5 (auditoría de datos, 2026-07-23): purga GLOBAL (no per-tenant) de
- * `processed_webhooks` — automatiza el paso manual que doc19 (runbook §3.3)
+ * `processed_webhooks` — automatiza el paso manual que docs/guias/runbook.md (runbook §3.3)
  * documentaba como comando de emergencia ante disk space
  * (`processed_at < NOW() - INTERVAL '30 days'`; ese comando queda como
  * fallback en el runbook). La tabla no tiene `tenant_id` (registro global de
@@ -278,7 +278,7 @@ async function purgeOldAnalyticsEvents(): Promise<void> {
 
 /**
  * Purga GLOBAL de los datos del bot de WhatsApp con más de 30 días (migr. 096,
- * decisión W4 de docs/decisions/2026-10-20-bot-whatsapp.md): los mensajes por su
+ * decisión W4 de docs/producto/bot-whatsapp.md): los mensajes por su
  * `created_at` y los chats —que guardan el teléfono y el nombre de perfil de una
  * persona— por su `last_inbound_at`, o sea sin actividad. Los mensajes de un chat
  * purgado caen por CASCADE. Como la corrida es semanal, en la práctica el dato
@@ -508,8 +508,8 @@ export async function wipeTenant(
     // DELETEs de abajo borra payments antes que bookings, así que el chequeo
     // de fk_bookings_payment se difiere al COMMIT (migr. 058 la hizo
     // DEFERRABLE), cuando ambos lados ya no existen. Es la ÚNICA arista de
-    // FK que el orden viola (censo en docs/decisions/2026-07-23-wipe-
-    // retencion-sin-replica-role.md) y SET CONSTRAINTS no requiere
+    // FK que el orden viola (censo en docs/producto/bot-whatsapp.md)
+    // y SET CONSTRAINTS no requiere
     // privilegios — a diferencia del session_replication_role='replica'
     // que se usaba antes, un GUC SUSET que bajo el rol real de prod
     // (turnogol_worker) moría con "permission denied" y dejaba TODO el wipe
@@ -848,7 +848,7 @@ export async function runDataRetentionCleanup(): Promise<void> {
       // Loud on purpose (TG-P0-RETENTION-02): this used to be a silent
       // log-and-continue, so the weekly Ley 25.326 wipe could fail forever
       // with nothing surfacing it. logger.error is picked up by the DLQ/
-      // Sentry pipeline (see attachFailureHandlers, doc17), and we also
+      // Sentry pipeline (see attachFailureHandlers, docs/tecnico/observabilidad.md), and we also
       // accumulate the failure below so the job itself fails at the end —
       // per-tenant errors don't abort the remaining tenants mid-loop, but the
       // overall pg-boss job comes out red/retryable if any tenant failed.

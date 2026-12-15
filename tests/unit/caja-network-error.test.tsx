@@ -26,7 +26,7 @@ import { canteenProduct, canteenTab } from '@/test/fixtures'
 import type { StreetMoneyRow } from '@/modules/cashflow/street-money.service'
 
 /**
- * Barrido de la clase R3 (docs/audit/2026-09-16-revision-tanda-319-324.md) en
+ * Barrido de la clase R3 (docs/tecnico/testing-y-ci.md) en
  * `/caja`: si la red corta una request que SÍ entró, la pantalla no puede
  * (1) mandar otra cosa con la misma key —el servidor la toma por reintento,
  * contesta éxito y lo nuevo no se registra— ni (2) armar key nueva al reabrir

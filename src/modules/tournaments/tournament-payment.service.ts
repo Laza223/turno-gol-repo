@@ -248,7 +248,7 @@ export async function countTeamPayments(
  *      Fase 1 T7, con escenario de sobre-cobro reproducido paso a paso.
  *   4. Y esa comparación mira el CONTENIDO de la línea, no sólo si la clave
  *      existe. Esa era la copia local del 🔴 1 de la revisión de la tanda
- *      #319-#324 (`docs/audit/2026-09-16-revision-tanda-319-324.md`): con una
+ *      #319-#324 (`docs/producto/torneos.md`): con una
  *      línea 0 que reusa la clave pero cambia el monto, el chequeo viejo la
  *      excluía como "ya cobrada" y el `ON CONFLICT` del insert la dejaba en
  *      el monto viejo — cobro distinto al que dice la pantalla. Ahora eso es

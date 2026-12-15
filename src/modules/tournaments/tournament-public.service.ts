@@ -15,7 +15,7 @@
  *   No: DNI, teléfono y nombre del contacto, `player_id`, notas internas, y el
  *       plantel completo de cada equipo. Los goleadores son los pocos nombres
  *       que la tabla necesita para existir; publicar las listas enteras es más
- *       exposición por menos valor (doc18, Ley 25.326).
+ *       exposición por menos valor (docs/legal/privacidad.md, Ley 25.326).
  */
 import { sql } from 'drizzle-orm'
 import { withTenantContext, type DbTx } from '@/shared/db/client'

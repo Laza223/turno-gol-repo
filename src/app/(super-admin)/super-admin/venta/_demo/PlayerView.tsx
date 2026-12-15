@@ -119,7 +119,7 @@ export function PlayerView({
             formats={formats}
             avgRating={0}
             reviewCount={0}
-            socialActions={false}
+            canSave={false}
           />
           <Suspense fallback={<ReserveSkeleton />}>
             <ReserveSection

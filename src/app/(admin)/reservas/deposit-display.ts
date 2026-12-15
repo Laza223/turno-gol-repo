@@ -4,7 +4,7 @@
  * Hay dos motivos, y el segundo es el importante.
  *
  * 1. Pago tardío (punto 4 de
- *    `docs/decisions/2026-08-19-pago-tardio-reembolso-automatico.md`): MP
+ *    `docs/producto/sena-y-pagos-online.md`): MP
  *    acredita la seña DESPUÉS de que la reserva expiró y el turno queda
  *    mostrando "Seña pendiente" cuando la plata entró y se está devolviendo.
  *

@@ -424,7 +424,7 @@ describe('createOnlineBooking', () => {
   })
 })
 
-describe('transitionFromPendingPayment → confirmed (doc7 Flujo 2 PASO 5)', () => {
+describe('transitionFromPendingPayment → confirmed (docs/tecnico/testing-y-ci.md Flujo 2 PASO 5)', () => {
   it('confirma la reserva y marca la seña como pagada (deposit_status=paid)', async () => {
     const sql = getSql()
     const tenant = await createTestTenant(sql)
@@ -912,7 +912,7 @@ describe('markNoShow', () => {
     ).rejects.toBeInstanceOf(BookingNotInConfirmedError)
   })
 
-  // RI #5 (fase D4, doc6 §3): el turno EN CURSO (ya empezó, todavía no
+  // RI #5 (fase D4, docs/tecnico/base-de-datos.md): el turno EN CURSO (ya empezó, todavía no
   // terminó) NO puede marcarse ausente — antes bastaba con starts_at pasado,
   // dejando una ventana de hasta 59 min con el equipo pudiendo llegar.
   it('rechaza un turno EN CURSO (empezó, ends_at todavía futuro) con NoShowNotYetEndedError', async () => {
@@ -1409,10 +1409,10 @@ describe('autoCompleteOverdueBookings devuelve filas completas (B8)', () => {
   })
 })
 
-// doc8 US-RES-007 edge case: el cron (`runAutoCompleteBookings`, worker de
+// docs/tecnico/testing-y-ci.md US-RES-007 edge case: el cron (`runAutoCompleteBookings`, worker de
 // auto-complete-bookings) deja rastro en audit_logs de que NADIE marcó
 // asistencia — actor=system, distinto de "Jugó"/"No se presentó" (manuales).
-describe('runAutoCompleteBookings — audit log actor=system (doc8 US-RES-007)', () => {
+describe('runAutoCompleteBookings — audit log actor=system (docs/tecnico/testing-y-ci.md US-RES-007)', () => {
   it('deja una fila booking.auto_completed por cada booking auto-completado', async () => {
     const sql = getSql()
     const tenant = await createTestTenant(sql)

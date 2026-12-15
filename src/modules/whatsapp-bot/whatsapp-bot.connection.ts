@@ -35,7 +35,7 @@ export const BOT_FEATURE_FLAG = 'whatsapp_bot'
  * cuenta cuando el estado es `canceled`.
  *
  * En `trial_expired` el bot se calla siempre: `canTakeOnlineBookings` ya lo cierra
- * (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+ * (docs/producto/plan-y-suscripcion.md).
  */
 export async function isBotTenantOpen(tenantId: string, now: Date): Promise<boolean> {
   const [row] = await withTenantContext(tenantId, (tx) =>

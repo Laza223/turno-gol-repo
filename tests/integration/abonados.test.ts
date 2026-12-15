@@ -514,7 +514,7 @@ describe('abonado service', () => {
   })
 
   /**
-   * D1 (docs/decisions/2026-09-15-evento-repetible-edicion-y-cobro-parcial.md):
+   * D1 (docs/producto/reservas-y-grilla.md):
    * el Evento semanal de la grilla crea un abonado sin teléfono y/o gratis
    * (migr. 088). Cada sesión sin jugador vinculado tiene que llevar el nombre
    * del abonado en `guest_name` — es el criterio obligatorio de la grilla

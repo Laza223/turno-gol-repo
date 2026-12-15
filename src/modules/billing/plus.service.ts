@@ -37,7 +37,7 @@ import {
 
 /**
  * Interruptor y baja de TurnoGol Plus (Asistente de WhatsApp).
- * Decisión: `docs/decisions/2026-10-22-cobro-turnogol-plus.md`.
+ * Decisión: `docs/producto/plan-y-suscripcion.md`.
  *
  * Plus va en el MISMO débito del plan (P1): prenderlo, bajarlo o cambiarle el
  * precio cambia el monto del preapproval con `updatePreapprovalAmount`.

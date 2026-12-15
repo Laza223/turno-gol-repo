@@ -11,7 +11,7 @@ Spec visual vigente de la pantalla. Vivía en DESIGN.md › Components y se movi
 
 ## Caja › Cuentas (libro de la noche)
 
-La pantalla donde el dueño mira la noche, casi siempre desde el celular (`/caja/cuentas`), rehecha el 2026-09-25 porque los movimientos quedaban escondidos detrás de la tabla de lo sin cobrar (`docs/decisions/2026-09-25-caja-libro-de-la-noche.md`). El dueño eligió la variante entre tres ese día. De arriba a abajo:
+La pantalla donde el dueño mira la noche, casi siempre desde el celular (`/caja/cuentas`), rehecha el 2026-09-25 porque los movimientos quedaban escondidos detrás de la tabla de lo sin cobrar (`docs/producto/caja-y-cantina.md`). El dueño eligió la variante entre tres ese día. De arriba a abajo:
 
 - **Día:** flechas ‹ › con "Hoy · jue 24 sep", "Ayer · …" o la fecha corta; desde `lg` cuelgan del hueco de la barra y en el teléfono bajan arriba del contenido. En hoy la flecha de adelante se apaga. El resumen y los movimientos son de ese día operativo (`?dia=`); lo sin cobrar no depende del día.
 - **Resumen (el cierre automático):** una tarjeta con "Entró hoy" y el total en `font-display` de 30 px; al lado, efectivo, MercadoPago y transferencia siempre (aunque den cero) y, separados por una línea, turnos, cantina, otros y los gastos en rojo con "−". No se cuentan billetes.
@@ -20,7 +20,7 @@ La pantalla donde el dueño mira la noche, casi siempre desde el celular (`/caja
 
 ## Caja › Productos (reponer primero)
 
-Lo semanal de la cantina (`/caja/productos`), rehecho el 2026-09-26 con el mismo estilo que Cuentas (`docs/decisions/2026-09-26-caja-productos-reponer-primero.md`). El dueño eligió la variante entre tres. Todo va en tarjetas. De arriba a abajo:
+Lo semanal de la cantina (`/caja/productos`), rehecho el 2026-09-26 con el mismo estilo que Cuentas (`docs/producto/caja-y-cantina.md`). El dueño eligió la variante entre tres. Todo va en tarjetas. De arriba a abajo:
 
 - **Para reponer:** solo si hay algo en su mínimo, por debajo o agotado. El título en ámbar con la cantidad y una fila por producto, del que se acaba primero al último: "Imperial quedan 55 (mínimo 60) · al ritmo de esta semana alcanza 8 noches" (o "agotado" en rojo) y "Reponer" con borde.
 - **Catálogo y lo que más salió:** desde `lg`, lado a lado (3 a 2). El catálogo es una fila por producto con el precio y el stock en palabras ("Stock 252 · mín 100", "Quedan 55" en ámbar, "Agotado" en rojo, "No lleva stock", "Pausado") y Reponer, Editar y "⋯" sin borde; en el teléfono esos dos pasan al menú. "Lo que más salió" son los 8 que más plata hicieron, con una barra `primary` sobre `muted`, "48 u · $336.000", el total arriba y los chips de 7 y 30 días; el resto, detrás de "Ver los otros N".

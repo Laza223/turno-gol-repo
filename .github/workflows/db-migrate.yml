@@ -24,7 +24,7 @@
 # ⚠️ CARRERA CONOCIDA con el deploy de Vercel: Vercel deploya por integración
 # Git, no desde este workflow, así que el código nuevo puede quedar arriba unos
 # segundos antes de que la migración termine. Por eso las migraciones tienen que
-# ser COMPATIBLES HACIA ATRÁS (expand & contract, ver docs/operations/MIGRATIONS.md):
+# ser COMPATIBLES HACIA ATRÁS (expand & contract, ver docs/tecnico/base-de-datos.md):
 # agregar columna/tabla/índice es seguro; renombrar o dropear algo que el código
 # viejo todavía usa NO lo es y va en dos releases.
 # ─────────────────────────────────────────────────────────────────────────────

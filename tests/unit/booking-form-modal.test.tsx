@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Nueva reserva en una columna (decisión del dueño, 2026-12-06; Vista 4 de
- * docs/planning/2026-12-06-grilla-compu): payload de cada tipo, el cobro cerrado por defecto,
+ * docs/tecnico/testing-y-ci.md): payload de cada tipo, el cobro cerrado por defecto,
  * la hora de inicio editable en los cuatro y las reglas de plata que separan Turno/Evento de
  * Bloquear cancha.
  */

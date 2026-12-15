@@ -1,90 +1,82 @@
 # TurnoGol
 
-Plataforma SaaS B2B2C y Marketplace para la gestión de complejos de fútbol en Argentina. Consta de un Panel Admin privado para el complejo y un Portal Público de reservas para el jugador.
-Stack: Next.js 14, Supabase, Drizzle ORM, MercadoPago.
+SaaS de gestión para complejos de fútbol en Argentina (solo fútbol). Es un monolito Next.js con dos caras sobre la misma base: el **panel del complejo** (grilla de canchas, cobros, cantina, caja) y el **portal del jugador** (reserva online y RIVAL, la parte para juntar partidos). El jugador usa la web; no hay app nativa.
+
+Stack: Next.js 16 (App Router) + React 19 + TypeScript strict, Supabase (Postgres + Auth + Realtime), Drizzle ORM, MercadoPago (única pasarela), pg-boss para los jobs, Cloudflare R2 para imágenes, Resend para mail. Detalle del stack y de la arquitectura en `CLAUDE.md`.
+
+**Dónde está el resto:** el mapa de toda la documentación está en [`docs/README.md`](docs/README.md). Cómo contribuir (PRs, CI, migraciones, deploy y rollback): [`CONTRIBUTING.md`](CONTRIBUTING.md). Contexto de producto: [`PRODUCT.md`](PRODUCT.md). Diseño: [`DESIGN.md`](DESIGN.md).
 
 ---
 
-## Local development
+## Desarrollo local
+
+Requisitos: Node 24, pnpm (la versión exacta está en `packageManager` de `package.json`) y Docker (para Supabase local). Solo pnpm: nunca npm ni npx.
 
 ```bash
 pnpm install
-pnpm supabase:start     # starts local Postgres + Auth on port 54322
+pnpm supabase:start     # Postgres + Auth locales (la base queda en el puerto 54322)
 pnpm dev                # http://localhost:3000
 ```
 
-Copy `.env.example` → `.env.local` and fill in the values.
+Copiá `.env.example` a `.env.local` y completá los valores. Setup completo y tests: `CONTRIBUTING.md` §1.
 
 ---
 
-## Deploy process
+## Deploy
 
-Deploys are automatic:
+Es automático al mergear a `main`:
 
-1. **Open a PR** → CI runs (lint + types, unit, stories, integration + isolation, e2e, visual regression).
-2. **Merge to main** → Vercel (web) and Railway (worker) deploy through their Git integrations, and
-   `db-migrate.yml` applies new migrations.
+1. **Abrís un PR** y corre el CI (lint + tipos, unit, stories, integración + aislamiento, e2e, regresión visual).
+2. **Mergeás a `main`**: Vercel (web) y Railway (worker de jobs) publican por su integración con Git, y `db-migrate.yml` aplica a producción las migraciones nuevas de `supabase/migrations/`.
 
-None of those three **waits for CI on `main`**. The gate is on the pull request: `main` requires six
-checks to pass before merging (see `CONTRIBUTING.md` §3).
+Ninguno de los tres espera al CI de `main`. El freno es el PR: `main` exige seis checks en verde para mergear (`CONTRIBUTING.md` §3). Hay complejos reales usando la app: lo que llega a producción se avisa al dueño y espera su OK.
 
-No manual deploy step is needed. Rollback: go to Vercel → Deployments → promote the previous good deployment.
+Rollback del código: Vercel → Deployments → promover el último deployment bueno (no toca la base). Detalle y rollback de base y worker: `CONTRIBUTING.md` §6.
 
-App secrets (Supabase URL/keys, MercadoPago tokens, Resend API key, encryption key) live as
-**encrypted environment variables in the Vercel dashboard** — not in GitHub. The production migration
-workflow needs its own GitHub secrets: see `docs/operations/MIGRATIONS.md`.
+Los secretos de la app (Supabase, MercadoPago, Resend, clave de cifrado, etc.) viven como variables de entorno en los paneles de Vercel y Railway, no en GitHub. El workflow de migraciones tiene sus propios secrets en GitHub: ver `docs/tecnico/base-de-datos.md`.
 
 ---
 
-## Running migrations manually
+## Migraciones
 
-Migrations are SQL files at `src/shared/db/migrations/`. Apply them in order against the production database:
+Son SQL escrito a mano en `src/shared/db/migrations/NNN_nombre.sql`, copiado a mano e **idéntico** a `supabase/migrations/20260424<NNN en 6 dígitos>_nombre.sql`. Nunca se modifica una migración existente. Al mergear a `main`, un cambio en `supabase/migrations/` se aplica solo a producción. Las reglas completas están en `CONTRIBUTING.md` §5.
 
-```bash
-# Set the production DATABASE_URL, then:
-for f in src/shared/db/migrations/[0-9]*.sql; do
-  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
-done
-```
+No se aplican migraciones a mano contra producción ni se toca la base desde el dashboard de Supabase o con SQL suelto: todo cambio de datos o de schema pasa por la app o por una migración.
 
-Or use the sync script (applies only unapplied migrations):
-
-```bash
-DATABASE_URL=<prod-url> pnpm db:sync-supabase
-```
-
-**Never** apply migrations directly from Supabase Studio without testing them locally first.
-Always run inside a transaction (`BEGIN` / `COMMIT` / `ROLLBACK`) when executing SQL manually.
+`pnpm db:push`, `pnpm db:migrate` (ojo: también ejecuta `drizzle-kit push`) y `pnpm db:sync-supabase` existen en `package.json` pero están **denegados** para agentes en `.claude/settings.json`: no aplican el SQL de las migraciones (se perderían policies RLS, triggers y grants) y nunca se corren contra producción.
 
 ---
 
-## Restoring a backup
+## Backups
 
-Supabase Pro takes daily point-in-time backups. **Never restore directly to production.**
+**No hay PITR** (restaurar a cualquier minuto es un add-on pago de Supabase y no está contratado). Lo que hay es un backup físico diario (alrededor de las 03:45 UTC, 00:45 hora argentina). Si se pierden datos, se puede perder **hasta 24 horas**. Cuándo contratar PITR no está decidido.
 
-1. Go to Supabase Dashboard → Settings → Backups.
-2. Select the desired backup point.
-3. Restore to a **new temporary Supabase project**.
-4. Verify the data is correct in the temporary project.
-5. If you need specific rows, export them with `pg_dump` and import selectively into production.
+Nunca se restaura directo sobre producción:
 
-For the quarterly backup drill: restore a 7-day-old backup to a temp project, run the
-isolation test suite against it (`DATABASE_URL=<temp-project-url> pnpm test:isolation`),
-confirm it passes, then delete the temp project.
+1. Supabase Dashboard → Settings → Backups, elegir el backup.
+2. Restaurarlo en un **proyecto temporal nuevo**.
+3. Verificar los datos ahí.
+4. Si hacen falta filas puntuales, exportarlas con `pg_dump` / `pg_restore` e importarlas de forma selectiva en producción.
+
+Hay un simulacro trimestral propuesto (restaurar un backup de 7 días a un proyecto temporal y correr `DATABASE_URL=<url> pnpm test:isolation`), pero es manual y no hay evidencia de que se haya hecho.
+
+No existe un proyecto de Supabase de staging separado.
 
 ---
 
-## Environment variables
+## Variables de entorno
 
-| Variable | Where | Notes |
+El esquema real, validado con Zod, está en `src/shared/env.ts`; el listado de ejemplo en `.env.example`. Las principales:
+
+| Variable | Dónde | Notas |
 |---|---|---|
-| `DATABASE_URL` | Vercel (encrypted) + `.env.local` | Supabase Postgres connection string |
-| `NEXT_PUBLIC_SUPABASE_URL` | Vercel + `.env.local` | Public Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel + `.env.local` | Public anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Vercel (encrypted) | Never exposed to browser |
-| `ENCRYPTION_KEY` | Vercel (encrypted) | 64 hex chars (32 bytes) for MP token encryption |
-| `NEXT_PUBLIC_SENTRY_DSN` | Vercel + `.env.local` | Browser error tracking |
-| `SENTRY_DSN` | Vercel + `.env.local` | Server error tracking |
-| `RESEND_API_KEY` | Vercel (encrypted) | Transactional email |
-| `MP_CLIENT_ID` / `MP_CLIENT_SECRET` | Vercel (encrypted) | MercadoPago OAuth app credentials (Checkout Pro app — booking deposits) |
-| `MP_WEBHOOK_SECRET` / `MP_WEBHOOK_SECRET_CHECKOUT` | Vercel (encrypted) | Webhook signing keys — one per MercadoPago app (Subscriptions / Checkout Pro) |
+| `DATABASE_URL` | Vercel y Railway (cifrada) + `.env.local` | Conexión por el pooler de Supabase (Supavisor, puerto 6543), tanto la web como el worker. El pool del runtime es de 3 conexiones por defecto (`DATABASE_POOL_MAX`) |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel + `.env.local` | Públicas |
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel (cifrada) | Nunca llega al navegador |
+| `ENCRYPTION_KEY` | Vercel (cifrada) | 64 caracteres hex (32 bytes); cifra los tokens de MercadoPago de cada complejo |
+| `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_DSN` | Vercel + `.env.local` | Errores del navegador y del servidor |
+| `RESEND_API_KEY` | Vercel (cifrada) | Mail transaccional |
+| `MP_CLIENT_ID` / `MP_CLIENT_SECRET` | Vercel (cifrada) | App de MercadoPago de Checkout Pro (OAuth por complejo, señas) |
+| `MP_WEBHOOK_SECRET` / `MP_WEBHOOK_SECRET_CHECKOUT` | Vercel (cifrada) | Firma de webhooks: MercadoPago genera una clave por aplicación (Suscripciones y Checkout Pro). La primera es obligatoria en producción |
+
+Reglas: `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESEND_API_KEY` y `SENTRY_AUTH_TOKEN` nunca llevan prefijo `NEXT_PUBLIC_`; `.env`, `.env.local` y `.env.production` están en `.gitignore`. Nunca se hardcodean credenciales, tokens ni URLs de producción. Qué variables están cargadas en cada panel externo depende de esas cuentas, no del repo.

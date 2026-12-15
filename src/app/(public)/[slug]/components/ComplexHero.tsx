@@ -1,12 +1,11 @@
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { ViewTransition } from 'react'
 import Image from 'next/image'
-import { MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
+import { CaretRightIcon, MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { buildDirectionsHref } from '@/lib/booking/directions'
 import { formatsLabel } from '@/lib/formats-label'
 import FavoriteButton from '@/components/public/FavoriteButton'
 import RatingStars from '@/components/public/RatingStars'
-import ShareButton from '@/components/public/ShareButton'
 import { buttonVariants } from '@/components/ui/button'
 import ContactLink from './ContactLink'
 import { resolveTenantContact } from '@/lib/tenant-contact'
@@ -15,25 +14,27 @@ import type { PublicTenant } from '@/modules/tenants/public.service'
 import OpenStatus from './OpenStatus'
 import './ficha-rest.css'
 
-/** Enlace en píldora (`.link` del mockup): 44 px, ícono verde. */
-const LINK = cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))
+/** WhatsApp o "Llamar": solo ícono, círculo de 44 px del vidrio, con el ícono verde. */
+const CONTACT = cn(buttonVariants({ variant: 'pill-link', size: 'pill-icon' }), 'shrink-0')
 
 /**
- * Compartir y guardar: solo ícono, píldora de 44×44 del mismo vidrio que los enlaces. Los botones
- * son compartidos con otras pantallas, que no cambian: esto solo les pisa tamaño, forma y color por
- * `className`. El rojo de "guardado" (que el botón arma por tema) NO se pisa: Compartir fija su
- * neutro aparte y Guardar solo mientras no está guardado (`aria-[pressed=false]`).
+ * Guardar: el mismo círculo. El botón es compartido con otras pantallas, que no cambian: esto solo
+ * le pisa tamaño, forma y color por `className`. El rojo de "guardado" (que el botón arma por tema)
+ * NO se pisa: el neutro vale solo mientras no está guardado (`aria-[pressed=false]`).
  */
-const ICON_BUTTON =
-  'size-11 justify-center rounded-full px-0 shadow-none backdrop-blur-none transition-colors hover:translate-y-0 hover:shadow-none active:scale-95 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-portal-green md:size-11'
-const NEUTRAL =
-  'border-portal-inner-line bg-portal-inner text-portal-ink hover:border-portal-inner-line hover:bg-portal-bar-on hover:text-portal-ink'
-const UNSAVED =
-  'aria-[pressed=false]:border-portal-inner-line aria-[pressed=false]:bg-portal-inner aria-[pressed=false]:text-portal-ink'
+const FAVORITE =
+  'size-11 shrink-0 justify-center rounded-full px-0 shadow-none backdrop-blur-none transition-colors hover:translate-y-0 hover:shadow-none active:scale-95 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-portal-green md:size-11 aria-[pressed=false]:border-portal-inner-line aria-[pressed=false]:bg-portal-inner aria-[pressed=false]:text-portal-ink'
+
+/** El renglón de la dirección: con a dónde ir, todo el renglón es el "Cómo llegar". */
+const PLACE =
+  'flex min-h-12 items-center gap-2.5 rounded-[18px] border border-portal-inner-line bg-portal-inner px-3.5 py-2 text-[15px] leading-5'
+const PLACE_LINK =
+  'transition-[background-color,scale] hover:bg-portal-bar-on active:scale-[.98] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-portal-green'
 
 /**
  * Cabecera de la ficha: la portada de fondo (decorativa, velada para que el texto llegue a AA) y la
- * tarjeta de vidrio con el nombre, dónde está, si está abierto y cómo llegar o escribir.
+ * tarjeta de vidrio con el nombre, qué canchas tiene, dónde está (tocarlo abre el "Cómo llegar"),
+ * si está abierto y, al lado, escribir y guardar.
  * Server Component (ISR): todo sale de la fila del complejo salvo `OpenStatus`, que depende del
  * reloj del visitante. Sin portada no hay foto, solo el resplandor de `ProfileLayout`; un dato sin
  * valor no se pinta. La portada es el LCP: `priority` y nunca arranca escondida.
@@ -45,7 +46,7 @@ export default function ComplexHero({
   avgRating,
   reviewCount,
   trackContact,
-  socialActions = true,
+  canSave = true,
 }: {
   tenant: PublicTenant
   courtCount: number
@@ -54,8 +55,8 @@ export default function ComplexHero({
   reviewCount: number
   /** Solo en `trial_expired`: avisa el clic de contacto (la Server Action ya viene con el slug). */
   trackContact?: (channel: 'whatsapp' | 'phone') => Promise<void>
-  /** `false`: sin compartir ni favorito (la demo en memoria, donde no se guarda nada). */
-  socialActions?: boolean
+  /** `false`: sin favorito (la demo en memoria, donde no se guarda nada). */
+  canSave?: boolean
 }) {
   const { whatsappUrl, telHref } = resolveTenantContact(
     { whatsapp: tenant.whatsapp, phone: tenant.phone },
@@ -69,6 +70,28 @@ export default function ComplexHero({
   ]
     .filter((fact): fact is string => fact !== null)
     .join(' · ')
+  const street = tenant.address.trim()
+  const place = (
+    <>
+      <MapPinIcon className="size-5 shrink-0 text-portal-green" aria-hidden />
+      {/* La calle va entera (el número es lo que importa) y usa todo el ancho; abajo la localidad,
+          también entera, al lado de "Cómo llegar". Solo un texto absurdo se corta, al cuarto renglón. */}
+      <span className="grid min-w-0 flex-1 grid-cols-1">
+        <span className="line-clamp-3 [overflow-wrap:anywhere]">{street || tenant.city}</span>
+        <span className="flex items-center gap-2.5">
+          <span className="line-clamp-3 min-w-0 flex-1 text-[13px] leading-4 text-portal-soft [overflow-wrap:anywhere]">
+            {street ? tenant.city : null}
+          </span>
+          {directionsHref && (
+            <span className="flex shrink-0 items-center gap-1 font-semibold text-portal-slot-ink">
+              Cómo llegar
+              <CaretRightIcon className="size-3.5" aria-hidden />
+            </span>
+          )}
+        </span>
+      </span>
+    </>
+  )
 
   return (
     <>
@@ -82,27 +105,39 @@ export default function ComplexHero({
         </ViewTransition>
       )}
 
-      <header className="fr-head glass grid gap-3.5 rounded-[32px] bg-[linear-gradient(180deg,var(--portal-win-a),var(--portal-win-b))] p-5 text-portal-ink md:p-7">
-        <div>
-          {/* Pasados ~28 caracteres el nombre baja a 24 px y casi siempre entra en 2 líneas;
-              `line-clamp-3` queda como último recurso. */}
+      <header className="fr-head glass grid grid-cols-1 gap-3 rounded-[28px] bg-[linear-gradient(180deg,var(--portal-win-a),var(--portal-win-b))] p-4 text-portal-ink md:p-5">
+        <div className="px-1 pt-1">
+          {/* Pasados ~28 caracteres el nombre baja a 24 px; lo que no entra en 2 líneas se corta. */}
           <h1
             className={cn(
-              'font-display line-clamp-3 font-bold tracking-[-0.035em] text-balance [font-stretch:104%] [overflow-wrap:anywhere]',
+              'font-display line-clamp-2 font-bold tracking-[-0.035em] text-balance [font-stretch:104%] [overflow-wrap:anywhere]',
               tenant.name.length > 28
                 ? 'text-2xl leading-8'
-                : 'text-[length:clamp(30px,8.4vw,44px)] leading-[1.04]',
+                : 'text-[length:clamp(28px,7.7vw,40px)] leading-[1.08]',
             )}
           >
             {tenant.name}
           </h1>
-          <div className="mt-2 grid gap-0.5 text-[15px] leading-[22px] text-portal-muted">
-            <p>
-              {tenant.address}, {tenant.city}
-            </p>
-            {facts && <p>{facts}</p>}
-          </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+          {facts && (
+            <p className="mt-1.5 truncate text-[15px] leading-5 text-portal-muted">{facts}</p>
+          )}
+        </div>
+
+        {directionsHref ? (
+          <a
+            href={directionsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(PLACE, PLACE_LINK)}
+          >
+            {place}
+          </a>
+        ) : (
+          <div className={PLACE}>{place}</div>
+        )}
+
+        <div className="flex items-center gap-2 pl-1">
+          <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-0.5">
             <OpenStatus
               schedule={{
                 openingHours: tenant.openingHours,
@@ -118,43 +153,30 @@ export default function ComplexHero({
               />
             )}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {directionsHref && (
-            <a href={directionsHref} target="_blank" rel="noopener noreferrer" className={LINK}>
-              <MapPinIcon aria-hidden />
-              Cómo llegar
-            </a>
-          )}
           {whatsappUrl ? (
             <ContactLink
               href={whatsappUrl}
               channel="whatsapp"
               onTrack={trackContact}
-              className={LINK}
+              label="WhatsApp"
+              className={CONTACT}
             >
               <WhatsappIcon aria-hidden />
-              WhatsApp
             </ContactLink>
           ) : (
             telHref && (
-              <ContactLink href={telHref} channel="phone" onTrack={trackContact} className={LINK}>
+              <ContactLink
+                href={telHref}
+                channel="phone"
+                onTrack={trackContact}
+                label="Llamar"
+                className={CONTACT}
+              >
                 <PhoneIcon aria-hidden />
-                Llamar
               </ContactLink>
             )
           )}
-          {socialActions && (
-            <div className="ml-auto flex gap-2">
-              <ShareButton
-                message={`Reservá tu cancha en ${tenant.name}`}
-                iconOnly
-                className={cn(ICON_BUTTON, NEUTRAL)}
-              />
-              <FavoriteButton tenantId={tenant.id} className={cn(ICON_BUTTON, UNSAVED)} />
-            </div>
-          )}
+          {canSave && <FavoriteButton tenantId={tenant.id} className={FAVORITE} />}
         </div>
       </header>
     </>

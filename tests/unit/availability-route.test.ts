@@ -43,7 +43,7 @@ describe('GET /api/public/availability — tenant status gating', () => {
   })
 
   /**
-   * Baja voluntaria (doc4 §2): el complejo sigue operando hasta el fin del
+   * Baja voluntaria (docs/producto/plan-y-suscripcion.md): el complejo sigue operando hasta el fin del
    * período que pagó. El perfil público ya lo respetaba vía `isPublicProfileVisible`,
    * pero esta ruta seguía con el gate viejo por status pelado — así que el
    * perfil se veía con precios y la grilla de disponibilidad adentro devolvía

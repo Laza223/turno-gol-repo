@@ -20,7 +20,7 @@ import {
 } from '../helpers/tenant'
 
 /**
- * Editar reserva (D2, docs/decisions/2026-09-15-evento-repetible-edicion-y-cobro-parcial.md).
+ * Editar reserva (D2, docs/producto/reservas-y-grilla.md).
  *
  * A diferencia de reprogramar, acá el turno NUNCA se mueve: mismo court_id,
  * mismo date/time_start siempre. Lo que se protege:

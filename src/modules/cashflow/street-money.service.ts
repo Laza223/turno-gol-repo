@@ -1,5 +1,5 @@
 /**
- * "Plata en la calle" (Fase 1 del contrato — docs/planning/2026-08-01-decisiones-de-fase-v2.md
+ * "Plata en la calle" (Fase 1 del contrato — docs/producto/caja-y-cantina.md
  * §3): una sola vista que suma los 3 orígenes de deuda hoy desperdigados en
  * módulos distintos — turnos jugados sin cobrar, fiados de cantina abiertos,
  * cuotas de inscripción de torneo impagas.

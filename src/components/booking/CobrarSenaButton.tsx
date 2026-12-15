@@ -20,7 +20,7 @@ const DEPOSIT_METHOD_LABELS: Record<DepositMethod, string> = {
 
 /**
  * "Cobrar seña $X" — confirmar a mano la seña de un turno `pending_payment`
- * (paso 3, docs/decisions/2026-09-24-navegacion-panel.md, "Botones de cada
+ * (paso 3, docs/producto/reservas-y-grilla.md, "Botones de cada
  * fila de Reservas"): la única puerta para `confirmDepositPaymentAction`
  * hasta ahora era `QuickActions.tsx` (fila de /reservas), que se retira.
  *

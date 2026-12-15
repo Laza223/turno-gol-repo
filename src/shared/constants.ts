@@ -69,7 +69,7 @@ export const LAST_MINUTE_CANCEL_HOURS = 24
  * Días de prueba gratuita. Fijado en `createTenantWithTrial`; se declara acá
  * para que los avisos de abajo se lean contra el mismo número.
  *
- * 30 desde el 2026-11-27 (`docs/decisions/2026-11-27-prueba-30-dias-y-precios.md`),
+ * 30 desde el 2026-11-27 (`docs/producto/plan-y-suscripcion.md`),
  * y el sitio la anuncia: "Probalo 30 días gratis, sin tarjeta". Si este número
  * cambia, ese copy cambia con él.
  */
@@ -112,7 +112,7 @@ export const SUPPORT_EMAIL = 'turnogol@gmail.com'
 export const SUPPORT_WHATSAPP_URL = contactWhatsappUrl()
 
 /**
- * Tope de meses bonificados por complejo referidor (docs/decisions/2026-09-26-referidos.md,
+ * Tope de meses bonificados por complejo referidor (docs/producto/vendedores-y-referidos.md,
  * bajado de 12 a 6 el 2026-09-28). A partir del séptimo referido que paga, el
  * referidor ya no suma meses (`referral_reward_status = over_cap`).
  */

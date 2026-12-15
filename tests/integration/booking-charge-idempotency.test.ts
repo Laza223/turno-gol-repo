@@ -10,7 +10,7 @@ import {
   linkStaffToTenant,
 } from '../helpers/tenant'
 
-// Revisión del PR #326 (docs/audit/2026-09-16-revision-tanda-319-324.md, sección
+// Revisión del PR #326 (docs/tecnico/testing-y-ci.md, sección
 // "Revisión del PR #326"). El panel de cobro de la grilla usa UNA sola
 // clientIdempotencyKey para sus tres modos (adelanto, terminar y cobrar, saldar
 // deuda) y sólo la rota cuando un cobro sale bien. Los unit tests mockean la tx,

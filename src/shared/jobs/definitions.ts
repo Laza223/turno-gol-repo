@@ -93,7 +93,7 @@ export const QUEUE_DEFINITIONS: readonly QueueDefinition[] = [
  * `player-reminders` seguiría creando un job por minuto que nadie procesa.
  *
  * - `push-send` y `player-reminders`: fin del push web (2026-12-01,
- *   docs/decisions/2026-12-01-fin-de-push-y-avisos-por-whatsapp.md).
+ *   docs/producto/avisos.md).
  */
 export const RETIRED_QUEUES = ['push-send', 'player-reminders'] as const
 

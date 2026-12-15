@@ -17,7 +17,7 @@ import { bookings } from './bookings'
 import { players } from './players'
 import { tenants } from './tenants'
 
-// RIVAL Fase 1, Sprint 1 (migr. 130, docs/decisions/2026-12-11-rival-fase1-sprint1.md).
+// RIVAL Fase 1, Sprint 1 (migr. 130, docs/producto/rival.md).
 // Las tablas son deny-all para la app: RLS + FORCE sin policies y cero
 // permisos para `turnogol_app`. La app las lee y escribe solo por las funciones
 // SECURITY DEFINER `rival_md_*`, `rival_card_accept` y `rival_fijos_mine`; el

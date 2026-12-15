@@ -29,7 +29,7 @@ import { cancelByAdmin, cancelByPlayer } from '@/modules/bookings/booking.cancel
 import { revertNoShowStrike } from '@/modules/relationships/ptr.service'
 import { liftPlayerBan } from '@/modules/bans/ban.service'
 
-// Cancelación tardía sin seña (docs/decisions/2026-10-21-cancelacion-tardia.md).
+// Cancelación tardía sin seña (docs/producto/cancelaciones-y-bans.md).
 // Las reservas están ~500 días adelante: con `late_cancel_hours` en 20.000 (~833 días)
 // cancelar AHORA es "tarde"; con 0 (apagado) no. Cada reserva usa un día distinto.
 const LATE_HOURS = 20_000

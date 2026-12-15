@@ -264,7 +264,7 @@ describe('handleMpWebhookJob — idempotency across 3 deliveries', () => {
     // row. Counting rows alone wouldn't catch a status corrupted across deliveries.
     const payment = await getPaymentRow(bookingId, mpPaymentId)
     expect(payment?.status).toBe('approved')
-    // deposit_status flips to 'paid' on confirmation (doc7 Flujo 2 PASO 5) and
+    // deposit_status flips to 'paid' on confirmation (docs/tecnico/testing-y-ci.md Flujo 2 PASO 5) and
     // stays stable under repeated deliveries.
     expect(await getBookingDepositStatus(bookingId)).toBe('paid')
   })
@@ -567,10 +567,10 @@ describe('handleMpWebhookJob — approved deposit (happy path)', () => {
     expect(audits.some((a) => a.action === 'payment.amount_discrepancy')).toBe(false)
   })
 
-  // doc7 Flujo 2: al aprobarse la seña, el jugador tiene que enterarse por
+  // docs/tecnico/testing-y-ci.md Flujo 2: al aprobarse la seña, el jugador tiene que enterarse por
   // email de que su reserva quedó confirmada — antes de este fix, handleApproved
   // solo encolaba admin_late_payment (won=false) y nunca avisaba al jugador.
-  it('encola booking_confirmed al jugador (doc7 flujo 2)', async () => {
+  it('encola booking_confirmed al jugador (docs/tecnico/testing-y-ci.md flujo 2)', async () => {
     const sql = getSql()
     const tenant = await createTestTenant(sql)
     await setTenantMpToken(tenant.id)

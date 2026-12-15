@@ -8,7 +8,7 @@ import { GrillaViewMenu, type GrillaTab, type GrillaTabLink } from './GrillaView
 
 /**
  * Las tres formas de ver los turnos, en un solo selector: "Día · Semana · Lista"
- * (decisión del dueño, 2026-12-06, `docs/planning/2026-12-06-grilla-compu/`).
+ * (decisión del dueño, 2026-12-06, `docs/producto/reservas-y-grilla.md`).
  * Antes eran dos ("Grilla | Agenda" a la izquierda y "Día | Semana" a la
  * derecha) y en una notebook de 1366 px el segundo se montaba sobre la fecha
  * centrada cuando aparecían el aviso de "sin cobrar" y su botón.

@@ -29,7 +29,7 @@ export type SystemAdminUser = {
   systemAdminId: string
 }
 
-// Vendedor de TurnoGol (docs/decisions/2026-11-30-vendedores.md): no es staff de
+// Vendedor de TurnoGol (docs/producto/vendedores-y-referidos.md): no es staff de
 // ningún complejo ni super admin. Claims `is_seller` + `seller_id`, que solo
 // escribe el servidor al darlo de alta desde /super-admin/vendedores.
 export type SellerUser = {

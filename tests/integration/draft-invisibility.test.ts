@@ -21,7 +21,7 @@ import { cleanupAll, createTestPlayer, ensureRoles } from '../helpers/tenant'
 /**
  * Un complejo en borrador (`status = 'draft'`, migr. 127) lo arma TurnoGol antes de la
  * visita y no lo ve nadie de afuera hasta que el dueño lo reclama
- * (docs/decisions/2026-11-30-vendedores.md, decisión 2). Cada caso tiene su control
+ * (docs/producto/vendedores-y-referidos.md, decisión 2). Cada caso tiene su control
  * positivo: el mismo armado en `trialing` SÍ aparece, así el "no aparece" no pasa por
  * otra razón (onboarding sin cerrar, ciudad, horario).
  */

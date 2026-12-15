@@ -35,7 +35,7 @@ let prevWorkerUrl: string | undefined
  *
  * Si el rol ya podía loguearse, es una máquina de desarrollo donde alguien
  * corrió el `ALTER ROLE ... LOGIN PASSWORD` que pide
- * `docs/operations/setup-local-roles.md` (en CI el rol nace NOLOGIN y esto
+ * `docs/tecnico/testing-y-ci.md` (en CI el rol nace NOLOGIN y esto
  * queda en `null`). Dejarlo NOLOGIN —o con la password de prueba— rompe la app
  * local entera: todo lo que pasa por `getWorkerDb()`, o sea el layout admin
  * completo, tira 500 con un "password authentication failed" que miente,

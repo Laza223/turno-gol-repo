@@ -48,7 +48,7 @@ function frame(
 
 /**
  * La barra inferior del celular (Explorar · Reservas · Cuenta) va SIEMPRE, también sin sesión
- * (decisión 2026-10-20, `docs/decisions/2026-10-20-vuelve-la-previa.md`). Sin sesión, Reservas y
+ * (decisión 2026-10-20, `docs/producto/jugadores-y-portal.md`). Sin sesión, Reservas y
  * Cuenta redirigen a /ingresar?next=… por el guard de cada página.
  */
 describe('PortalFrame — barra inferior', () => {

@@ -124,7 +124,7 @@ describe('trackProfileViewedAction', () => {
   })
 })
 
-// Clic de contacto de la ficha de un complejo en `trial_expired` (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md §4.6).
+// Clic de contacto de la ficha de un complejo en `trial_expired` (docs/producto/plan-y-suscripcion.md).
 // Mismo molde que `profile.viewed`: medición silenciosa, sin PII, con límite por IP.
 describe('trackExpiredContactAction', () => {
   it.each(['trial_expired', 'free'])(

@@ -9,7 +9,7 @@ import { captureException } from '@/lib/sentry'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-// Público y sin auth (uptime monitor externo, doc17/doc19): el detalle de la
+// Público y sin auth (uptime monitor externo, docs/tecnico/observabilidad.md/docs/guias/runbook.md): el detalle de la
 // excepción NUNCA sale en la respuesta (audit_report.md 3-13) — se loguea acá
 // para diagnóstico interno y el caller solo recibe este texto genérico.
 const GENERIC_CHECK_ERROR = 'No se pudo verificar.'

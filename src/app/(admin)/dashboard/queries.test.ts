@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// getDashboardData se retiró en Fase 2 (docs/planning/2026-08-01-decisiones-de-fase-v2.md
+// getDashboardData se retiró en Fase 2 (docs/tecnico/arquitectura.md
 // §3): la pantalla "Hoy" usa getHoyData (src/modules/home/home.service.ts),
 // cubierta en tests/integration/home-service.test.ts. Acá solo queda lo
 // propio de este módulo — la lógica derivable ya está en dashboard-lib.test.ts.

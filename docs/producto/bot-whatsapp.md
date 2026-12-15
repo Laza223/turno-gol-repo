@@ -1,0 +1,134 @@
+---
+tema: Bot de WhatsApp (asistente del complejo) y agente de TurnoGol
+verificado: 2026-12-13
+codigo:
+  - src/modules/whatsapp-bot/
+  - src/lib/kapso/
+  - src/lib/groq/transcribe.ts
+  - src/app/api/webhooks/whatsapp/
+  - src/app/api/whatsapp/connect/
+  - src/app/(admin)/settings/whatsapp/
+  - src/app/(super-admin)/super-admin/whatsapp/
+  - src/app/reserva/[bookingId]/whatsapp/
+  - src/shared/jobs/workers/whatsapp-turn.worker.ts
+  - src/shared/jobs/workers/data-retention-cleanup.worker.ts
+  - src/modules/super-admin/kapso-plan.ts
+  - src/modules/super-admin/whatsapp-ops-alerts.service.ts
+  - src/modules/billing/pricing.ts
+  - src/modules/billing/plus.service.ts
+  - src/modules/tenants/tenant.lifecycle.ts
+  - src/modules/bookings/booking.whatsapp.ts
+  - src/modules/bookings/guest-late-cancel.ts
+  - src/shared/constants.ts
+---
+# Bot de WhatsApp (asistente del complejo) y agente de TurnoGol
+
+> Fuente de verdad sobre el bot de WhatsApp. Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR.
+
+## Qué es
+
+Es un extra pago: el complejo conecta su número de WhatsApp y una IA contesta a los jugadores en su nombre. Les pasa horarios libres, responde preguntas del complejo y reserva dentro del chat. No manda mensajes masivos ni recordatorios al jugador. Se vende como "TurnoGol Plus" y en el panel aparece como "Asistente de WhatsApp".
+
+Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente de TurnoGol, un vendedor con IA en la línea de WhatsApp de TurnoGol (ver "No decidido / falta construir").
+
+## Cómo funciona hoy
+
+### Producto y alcance
+- Es el único producto que el dueño liberó del freeze (2026-10-20), como extra pago. Tiene el flag global `whatsapp_bot` (hoy en false) y, por complejo, `whatsapp_connections.enabled` como interruptor de corte (src/modules/whatsapp-bot/whatsapp-bot.connection.ts, src/shared/db/migrations/096_whatsapp_bot.sql).
+- Atiende a jugadores del complejo y no vende TurnoGol a nadie.
+- Meta prohíbe los bots de IA de propósito general y permite los de atención de un negocio: por eso no es un asistente general (términos de Meta §4.7, vigentes desde 2026-01-15; dato externo, depende de Meta). No se usan librerías no oficiales de WhatsApp (tipo Baileys): violan los términos y, si banean el número, el complejo pierde su canal.
+- No habilita, y cada uno necesitaría evidencia y decisión propias: recordatorios por plantilla, validación de comprobantes de transferencia, mensajes masivos o de marketing, ni asistente de propósito general. Una imagen o archivo (puede ser un comprobante) pasa la conversación a una persona.
+- No hay texto libre configurable por el dueño ("reglas del bot"): el prompt se arma solo con datos del complejo (veto de texto libre sobre personas, Ley 25.326) (src/modules/whatsapp-bot/whatsapp-bot.prompt.ts).
+
+### IA y personalidad
+- Modelo: OpenAI `gpt-6.2-sol` vía Responses API (`BOT_MODEL` en src/modules/whatsapp-bot/whatsapp-bot.agent.ts). `@anthropic-ai/sdk` queda solo en `tests/bot-bench`.
+- Habla como una persona del complejo, en nombre del complejo: voseo, directo, 1 o 2 líneas, sin menús ni jerga vulgar. Regla de identidad: nunca dice que es asistente virtual, bot o IA. No usa el nombre del jugador salvo al confirmar una reserva (src/modules/whatsapp-bot/whatsapp-bot.prompt.ts).
+- Si un mensaje es personal para alguien del complejo, pasa la conversación a una persona.
+
+### Qué hace (seis herramientas)
+`ver_disponibilidad`, `reservar`, `cancelar`, `reprogramar`, `no_responder` y `pasar_a_humano` (src/modules/whatsapp-bot/whatsapp-bot.tools.ts).
+- Contesta preguntas frecuentes con datos del complejo y muestra turnos libres.
+- Reserva dentro del chat respetando `settings.requires_deposit`: si hay seña manda el link de MercadoPago y confirma al acreditarse el pago. Si MercadoPago devuelve al jugador a la web después de pagar, cae en `/reserva/{id}/whatsapp` (página estática) y el resultado se confirma por el chat (src/app/reserva/[bookingId]/whatsapp/page.tsx).
+- Antes de reservar necesita cancha, día, hora y nombre confirmados. Si el jugador dice "a las 8" y el complejo abre a la mañana y a la noche, pregunta cuál.
+- Límites por chat: hasta 2 reservas confirmadas sin seña (`MAX_WHATSAPP_UNPAID_CONFIRMED_PER_CHAT`) y hasta 3 retenciones activas con seña (`MAX_WHATSAPP_ACTIVE_HOLDS_PER_CHAT`) (src/shared/constants.ts). Para una tercera sin seña manda el link de la página del complejo (motivo `demasiadas_reservas_sin_sena`).
+- Tope anti-abuso: 30 respuestas del bot por chat y por hora, contadas en la base (src/modules/whatsapp-bot/whatsapp-bot.turn.ts).
+- Pasa a una persona, con un tipo de lista cerrada (clima, reclamo, evento, otro), ante rival o jugadores, imágenes o archivos y mensajes dirigidos al dueño. Esa pausa es de 6 horas (`HANDOFF_PAUSE_MS`).
+- Turnos que no salieron del chat: si el jugador pide cancelar un turno que no se reservó por el bot, la herramienta `cancelar` devuelve `reservada_por_otro_lado` y el bot pasa la conversación a una persona. El contexto suma "Otros turnos de este teléfono": reservas confirmadas del complejo cuyo teléfono coincide en los últimos 8 dígitos (`PHONE_HINT_DIGITS`) en `guest_phone`, cuenta del jugador y contacto del abonado, de solo lectura. El riesgo de falsos positivos y de teléfonos no verificados fue aceptado (src/modules/bookings/guest-late-cancel.ts).
+
+### Convivencia con el dueño
+- Cuando el dueño contesta un chat desde su celular, el bot se calla 6 horas en ese chat (plazo fijo, `OWNER_REPLY_PAUSE_MS`).
+- Si el dueño le escribe primero a un número, se crea el chat pausado 6 h como si hubiera contestado. Del número se guarda solo teléfono, pausa y fecha; lo que escribe el dueño se guarda recién después de que el jugador escribió (src/modules/whatsapp-bot/whatsapp-bot.ingest.ts).
+
+### Audios
+- Kapso manda el texto del audio cuando puede. Como respaldo, Groq (Whisper `whisper-large-v3-turbo`) transcribe solo el audio, sin número ni nombre, con tope de 3 audios por turno. Se prende con `GROQ_API_KEY` en el worker. OpenAI no es proveedor de audio (src/lib/groq/transcribe.ts, src/modules/whatsapp-bot/whatsapp-bot.audio.ts).
+- Hecho operativo del 2026-11-27 (depende de Kapso, no se pudo confirmar en el código): la cuota gratis de transcripción de Kapso se agotó ese día y el respaldo con Groq quedó probado en producción. Que los audios que entran con el chat en pausa no se transcriben no se pudo confirmar.
+
+### Arquitectura
+- Webhook `/api/webhooks/whatsapp` (el tercer webhook, junto a los de MercadoPago). Resuelve el complejo por `whatsapp_connections.phone_number_id` (UNIQUE global) desde el pool worker, porque todavía no hay contexto de tenant (migración 096) (src/app/api/webhooks/whatsapp/route.ts, src/modules/whatsapp-bot/whatsapp-bot.ingest.ts).
+- El turno corre como job de pg-boss en el worker de Railway, nunca en Vercel (src/shared/jobs/workers/whatsapp-turn.worker.ts).
+- `bookings.whatsapp_chat_id` va sin foreign key a propósito: con `ON DELETE SET NULL`, purgar un chat haría un UPDATE sobre reservas terminales.
+- Retención: `whatsapp_messages` (por `created_at`) y `whatsapp_chats` (por `last_inbound_at`) se purgan a los 30 días; son la instrumentación del piloto (src/shared/jobs/workers/data-retention-cleanup.worker.ts).
+
+### Conexión con Kapso (coexistencia)
+- Coexistencia: el número del complejo sigue en WhatsApp Business y además va a la Cloud API (no soporta WhatsApp para Windows). Se conecta con Kapso; todo lo de Kapso vive en `src/lib/kapso/`. El webhook entra como kind `kapso` (payload v2) (src/lib/kapso/events.schema.ts).
+- Alta: Kapso Customers con `external_customer_id = tenant.id`, `allowed_connection_types ['coexistence']`, `meta_billing_mode 'partner_managed'` y `language 'es'`. El dueño conecta desde Ajustes, Asistente de WhatsApp; el sistema registra el número y suscribe el webhook solo (src/lib/kapso/platform.ts, src/modules/whatsapp-bot/whatsapp-bot.connection.ts, src/app/api/whatsapp/connect/callback). Según Kapso, `meta_billing_mode` no se puede cambiar después, y los links vencen a los 30 días y crear uno nuevo revoca el anterior (comportamiento de Kapso, no verificado).
+- Reconectar un número de coexistencia se hace con el parámetro `reconnect_phone_number` del setup link, nunca con un link común (contaría como otro número). Si el config ya no existe da 422 y ahí sí va un link común. Los links no se crean desde el MCP de Kapso porque no expone `meta_billing_mode`.
+- Diagnóstico (depende de Kapso y Meta, no verificable en el código): "Connected" no prueba que el número reciba (error 133010 si no está registrado en Cloud API; se diagnostica enviando un texto a alguien que escribió en las últimas 24 h; no llamar `/register` nosotros, eso va al soporte de Kapso). La coexistencia se cae por `PRIMARY_INACTIVITY` (unos 14 días sin usar WhatsApp Business), `ACCOUNT_DISCONNECTED`, `USER_RE_REGISTERED`, `CHANGE_NUMBER`, `BUSINESS_DOWNGRADE` o `COMPANION_INACTIVITY` (unos 30 días).
+
+### Planes y costos de Kapso y Meta (externos, cambian)
+- Free y Pro permiten setup links de customers; Platform (USD 299) es para la Multi-partner Solution con app propia. Free admite un solo número y 2.000 mensajes por mes (cuentan entrantes, salientes y los de la app del dueño; cargar créditos no lo estira). Pro cuesta USD 25 por 100.000 mensajes y 3 números. Datos de la fuente más reciente (2026-12-05).
+- Meta se cobra al costo desde los créditos de Kapso (sin el 5%, que es solo de MPS con infraestructura propia; cargar saldo con tarjeta suma unos 4 a 5%). Desde 2026-10-01 Meta cobra lo que sale por API: 1.000 mensajes de servicio gratis por número por mes y las plantillas Utility siempre se pagan.
+- El código asume los topes de Kapso Free en `KAPSO_PLAN` (src/modules/super-admin/kapso-plan.ts).
+
+### Precio y cobro
+- $50.000 por mes fijo por complejo, sin importar las canchas (provisorio, se están evaluando costos). `PLUS_LIST_MONTHLY_CENTS = 5_000_000` (src/modules/billing/pricing.ts), y el código ya lo cobra.
+- Un precio especial por complejo pisa la lista (columna `plus_price_per_court_cents`: el nombre quedó viejo, guarda el monto mensual). Debe ser mayor a cero: 0 es un error. Detalle comercial en el repo privado turnogol-negocio.
+- El interruptor del bot solo se puede prender con la suscripción en `trialing` o `active`. En `past_due`, `suspended`, `blocked`, `canceled` y `churned` lo niega con "Primero tenés que regularizar el pago de tu cuota." (src/modules/billing/plus.service.ts, src/app/(admin)/settings/facturacion/actions.ts).
+- El bot se calla del todo en `suspended`, `blocked`, `churned`, `deleted`, `draft` y `trial_expired` (y en `canceled` cuando venció el período) y sigue igual en `past_due` (src/modules/tenants/tenant.lifecycle.ts, src/modules/whatsapp-bot/whatsapp-bot.connection.ts).
+
+### Nombre y color
+- Se vende como "TurnoGol Plus"; en la UI es "Asistente de WhatsApp". Todo lo suyo va en violeta (token `--plus`, `PlusBadge`) y el violeta significa "lo pago con IA" y nada más: nunca marca un estado, solo se usa en Ajustes del asistente y su botón de prender. Es distinto del violeta del super admin, que se eliminó (src/app/globals.css, DESIGN.md).
+
+### Monitoreo (super admin)
+- Sección "Bot de WhatsApp" en el super admin: mensajes del ciclo contra el plan, salud por complejo (src/app/(super-admin)/super-admin/whatsapp).
+- Manda mail a los superadmins al 80% y al 100% del cupo de Kapso, cuando hay mensajes sin contestar hace más de 5 minutos y ante firma de Kapso rechazada (src/modules/super-admin/whatsapp-ops-alerts.service.ts).
+- El plan y el ciclo salen de `KAPSO_PLAN` (Free, 2.000 mensajes por ciclo, ancla 2026-12-01, porque desde el 2026-12-04 la app usa otro proyecto de Kapso). El cupo cuenta por ciclo de facturación, no por mes calendario (`kapsoCycleWindow`). Hay que actualizar esa constante a mano al cambiar de plan de Kapso.
+
+### Pruebas
+- `pnpm test:bot-bench` gasta plata y debe correrse antes de deployar cambios del bot. Un cambio del 2026-10-29 se commiteó sin correrlo por decisión del dueño; lo lanza a producción el dueño con su OK.
+
+## Por qué
+
+- 2026-10-20: se libera el bot del freeze como extra pago; límite en lo que Meta permite (atención de un negocio, no asistente general) y sin librerías no oficiales.
+- 2026-11-27: OpenAI queda como proveedor y la identidad del bot no se toca (nunca dice que es bot o IA). Ese mismo día se fijó el precio fijo de $50.000.
+- Texto libre del dueño: vetado, para no meter texto libre sobre personas (Ley 25.326).
+- 2026-12-12: se levanta la regla de "un solo proveedor de IA" solo para el agente de TurnoGol (usa Claude); el bot de cada complejo sigue con OpenAI.
+
+## Lo que ya no es así
+
+- Anthropic `claude-haiku-5-5` como único proveedor del bot, seguir con Haiku sin pasar a Sonnet (decisión de octubre): superado el 2026-11-27 por OpenAI `gpt-6.2-sol`. El SDK de Anthropic quedó solo en `tests/bot-bench`; los problemas de versión de API de `@anthropic-ai/sdk` 1.3 de fines de octubre ya no aplican al bot.
+- Se presentaba como "el asistente virtual del complejo" (doc del 2026-10-29): ya no, la regla de identidad lo prohíbe.
+- La pausa de pase a persona no es de 12 horas ("rival e imágenes pausan 12 horas"): es de 6.
+- Cuatro herramientas (doc del 2026-10-24): hoy son seis; se sumaron `reprogramar` y `no_responder`.
+- El bot se apagaba en el plan gratis y "se apaga solo si el complejo baja a Gratis": superado por la prueba de 30 días sin freemium; el corte hoy es por estado (`trial_expired` y los no públicos). El plan gratis sigue vivo en el código, pero `isBotTenantOpen` no lo consulta.
+- Plan original de WhatsApp (MVP con links `wa.me` y mensajes prearmados, API oficial de Meta en vez de QR, recordatorios 30 min/1 h/3 h o 3 h/24 h antes, confirmación y "vendedor automático", bot de respuestas predefinidas): superado por el bot con IA vía Kapso y por el veto de recordatorios al jugador.
+- Descartar WhatsApp en la v1 (avisos al jugador por mail y al complejo por push) y la decisión D6 de agosto (ninguna automatización dependiente de WhatsApp, se reabría con 10 complejos pagando o un design partner): superadas para el bot del complejo por la liberación del 2026-10-20. Los recordatorios y la re-oferta de horas liberadas siguen sin existir.
+- `KAPSO_PLAN_MONTHLY_MESSAGES` de `whatsapp-monitor.service.ts` ya no existe, y el gasto de Anthropic ya no aplica al monitoreo (el bot usa OpenAI).
+
+## No decidido / falta construir
+
+### Agente de TurnoGol (decidido el 2026-12-12, nada construido)
+Un vendedor con IA (Claude Opus 5.5) en la línea de WhatsApp de TurnoGol: atiende interesados nuevos, complejos en prueba, que pagan, vencidos y jugadores que escriben por error. La decisión está escrita en decisión del 2026-12-12. No existen los flags `turnogol_agent` ni `turnogol_agent_live` ni código del agente en `src/`. Reemplaza al "Asistente de TurnoGol" de solo lectura del punto 3 de la decisión del 2026-12-09 (esa decisión está en la rama `feat/seguimiento-prueba` y no llegó a `main`). Todo lo siguiente está decidido pero no construido:
+- Autonomía (decisión del 2026-12-13): responde solo a los clientes, sin revisión humana previa; supera la regla del 31/10 de "ningún mensaje sale sin revisión humana". Siguen valiendo las reglas de copy (nada de datos inflados ni cupos falsos) y los precios son los de lista o los cargados.
+- Convivencia con el dueño en la misma línea (coexistencia): un chat donde el dueño escribió en los últimos 14 días es del dueño y el agente no contesta; los chats que ya existían al prenderlo tampoco. Atiende contactos nuevos y los que el dueño le devuelve desde el super admin.
+- Pasa a una persona (motivo de lista cerrada y aviso por mail al dueño) cuando piden descuento o precio especial, el complejo tiene 8 canchas o más, piden extender la prueba, el contacto está enojado o pide una persona, no sabe la respuesta o el modelo se niega.
+- Acciones permitidas, con un sí del contacto en un mensaje posterior, registro en `audit_logs` y deshacer desde super admin: armar el complejo de un interesado como borrador con link de entrega (mismo circuito que vendedores, sin comisión) y cargar fijos de un complejo registrado desde una foto, solo si quien escribe es del staff. No puede extender la prueba ni cargar canchas y horarios en un complejo ya registrado. La base del borrador existe (migraciones `tenant_draft_status` y `tenant_handoffs`).
+- Límites en el código y no en las instrucciones del modelo: nunca precios fuera de lista, descuentos, extender la prueba ni cambiar plan; nada de MercadoPago, cobros ni reembolsos; no toca reservas, caja o canchas de un complejo registrado; no borra ni promete funciones inexistentes. Voz de empresa sin usar el nombre del dueño; no dice que es una persona y, si le preguntan en serio si es un bot, no lo niega y ofrece pasar con alguien.
+- Seguimiento: dentro de las 24 h del último mensaje del contacto, texto libre; fuera, solo plantillas aprobadas por Meta de lista cerrada. A un interesado se le escribe solo si aceptó en el chat; recordatorios a los días 2 y 7 si deja de contestar; un mensaje por su cuenta por contacto por día; solo entre las 9 y las 21 hora argentina.
+- Canales y puesta en marcha: primero WhatsApp (Kapso no trae Instagram ni Facebook; la bio y los anuncios mandan a WhatsApp). Arranca en modo sombra (escribe lo que contestaría sin mandarlo) con los flags globales `turnogol_agent` y `turnogol_agent_live` en false; se prende en vivo con OK del dueño.
+
+### Ideas sin compromiso
+- La visión v2 de agosto listaba automatizaciones donde el sistema prepara y el humano confirma (turnos sin cobrar, no-show, pre-cierre de caja, re-oferta de horas liberadas, ciclo de fijos, resumen diario, recordatorio al jugador, alerta por falla de pagos). Es una lista de ideas, no un compromiso; recordatorio al jugador y resumen diario ya fueron descartados.
+
+### Pendiente
+- Razón social visible en el sitio para la verificación de negocio de Meta: no verificado.

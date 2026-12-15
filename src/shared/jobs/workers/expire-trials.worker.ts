@@ -134,7 +134,7 @@ async function warnEndingTrials(): Promise<void> {
  * Pasa a `trial_expired` los tenants trialing con trial_ends_at vencido y
  * sincroniza su tenant_subscriptions + audit log (`transitionToExpired`): ficha
  * pública sin reservas y panel en solo lectura
- * (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+ * (docs/producto/plan-y-suscripcion.md).
  *
  * La lectura de candidatos corre en el pool worker (BYPASSRLS, cross-tenant —
  * Fable 5 P0, no scopeable a un solo app.current_tenant_id). Cada tenant abre
@@ -201,7 +201,7 @@ export async function runExpireTrials(): Promise<void> {
 
         await transitionToExpired(t.id, 'trial_expired', tx)
 
-        // doc7 Flujo 7: el complejo se entera de que la prueba terminó y de que
+        // docs/producto/plan-y-suscripcion.md Flujo 7: el complejo se entera de que la prueba terminó y de que
         // sus datos y su ficha siguen en TurnoGol.
         await enqueueTenantOwnerNotification(
           {

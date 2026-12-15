@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
  *
  *   - `logger.ts` emitía cada línea sin requestId / tenantId / userId.
  *   - `api-error.ts` respondía `"meta": { "request_id": null }` en TODOS los
- *     errores de la API, mientras doc15 §2.3 promete el id para correlacionar.
+ *     errores de la API, mientras docs/tecnico/testing-y-ci.md promete el id para correlacionar.
  *   - `tagSession` (que auth.middleware sí llama) no-opeaba: sin store activo,
  *     `updateRequestContext` no tiene nada que mutar.
  *

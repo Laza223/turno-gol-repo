@@ -18,7 +18,7 @@ export interface StaffRosterMember {
 
 /**
  * Contacto de la cuenta staff (email + teléfono), para derivar el contacto
- * público del complejo al crearlo (`createTenantAction` — doc10 §2: "NO pedir
+ * público del complejo al crearlo (`createTenantAction` — docs/producto/alta-y-onboarding.md: "NO pedir
  * teléfono/email del complejo", se toman de la cuenta que ya los pidió en
  * `/register`). Se llama JUSTO antes de que el tenant exista — es el paso que
  * lo crea — así que no hay `app.current_tenant_id` seteado todavía.

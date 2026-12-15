@@ -48,7 +48,7 @@ export const LinkListo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    // CTA primario: WhatsApp con mensaje pre-armado (doc10 §3). Se deja INERTE
+    // CTA primario: WhatsApp con mensaje pre-armado (docs/producto/alta-y-onboarding.md). Se deja INERTE
     // (no se clickea): es un <a target="_blank"> real, no una Server Action.
     const wa = canvas.getByRole('link', { name: /compartir mi link/i })
     const href = wa.getAttribute('href') ?? ''

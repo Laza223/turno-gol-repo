@@ -6,7 +6,7 @@ export type TransitionContext = {
   reason?: string
 }
 
-// doc6 §3 — Booking state machine. Source of truth for valid transitions.
+// docs/tecnico/base-de-datos.md — Booking state machine. Source of truth for valid transitions.
 // Self-loops are NOT allowed (any from === to is invalid).
 export const TRANSITIONS: Record<BookingStatus, ReadonlySet<BookingStatus>> = {
   pending_payment: new Set<BookingStatus>(['confirmed', 'expired']),
@@ -16,12 +16,12 @@ export const TRANSITIONS: Record<BookingStatus, ReadonlySet<BookingStatus>> = {
     'completed',
     'no_show',
   ]),
-  // doc6 §3 (P5): corrección de 24h. Un admin puede revertir un turno mal
+  // docs/tecnico/base-de-datos.md (P5): corrección de 24h. Un admin puede revertir un turno mal
   // marcado como completado. La VENTANA de 24h no vive acá (la state machine es
   // pura): la imponen markNoShow (capa app) y el trigger enforce_booking_-
   // invariants_fn (DB). Acá sólo se gobierna el par estado+actor.
   completed: new Set<BookingStatus>(['no_show']),
-  // doc6 §3 (RI #1): corrección INVERSA de 24h. Un admin puede revertir un
+  // docs/tecnico/base-de-datos.md (RI #1): corrección INVERSA de 24h. Un admin puede revertir un
   // turno mal marcado como ausente. Misma división de responsabilidades que
   // completed→no_show: acá sólo el par estado+actor; la ventana la imponen
   // revertNoShow (capa app) y el trigger enforce_booking_invariants_fn (DB).

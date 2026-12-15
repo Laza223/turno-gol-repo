@@ -11,7 +11,7 @@ import { SellerStatusButton } from './_components/seller-status-button'
 export const dynamic = 'force-dynamic'
 
 /**
- * Vendedores de TurnoGol (docs/decisions/2026-11-30-vendedores.md): quiénes son,
+ * Vendedores de TurnoGol (docs/producto/vendedores-y-referidos.md): quiénes son,
  * cuántos complejos tienen sin entregar y cuántos entregaron. Alta y baja acá.
  */
 export default async function SellersPage() {

@@ -13,7 +13,7 @@ import {
 
 /**
  * Deslizar la hoja hacia abajo cierra por el mismo camino que la X (molde de modales,
- * `docs/decisions/2026-12-04-molde-modales.md`): si el modal no se deja cerrar (un cobro
+ * `docs/producto/diseno-y-textos.md`): si el modal no se deja cerrar (un cobro
  * viajando, una venta sin confirmar), el gesto no lo saltea y la hoja vuelve a su lugar.
  */
 

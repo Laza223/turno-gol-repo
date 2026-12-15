@@ -10,7 +10,7 @@ import { formatDateWithYear } from '@/app/(super-admin)/super-admin/_components/
 
 /**
  * Los complejos cargados en la visita que todavía no tienen dueño
- * (docs/decisions/2026-11-30-vendedores.md). Nadie de afuera los ve. El super admin
+ * (docs/producto/vendedores-y-referidos.md). Nadie de afuera los ve. El super admin
  * ve todos (con quién los armó); un vendedor, solo los suyos.
  */
 export async function DraftListView({

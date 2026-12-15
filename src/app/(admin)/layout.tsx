@@ -164,8 +164,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   // Billing-driven hard lock: tenants in these terminal/restricted states cannot
   // access the admin panel regardless of the kill-switch flag (#64).
-  // `suspended` NO está desde 2026-10-22: es solo lectura (doc4 §2 y
-  // `docs/decisions/2026-10-22-solo-lectura-al-vencer-la-prueba.md`). Entra a
+  // `suspended` NO está desde 2026-10-22: es solo lectura (docs/producto/plan-y-suscripcion.md y
+  // `docs/producto/plan-y-suscripcion.md`). Entra a
   // mirar con el aviso del StatusBanner, y las escrituras las corta el guard
   // central de las Server Actions (`requireStaffWithRole`, hallazgo R2). ENS-20
   // lo había metido acá cuando ese guard todavía no existía y el suspendido

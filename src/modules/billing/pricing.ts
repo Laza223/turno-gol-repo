@@ -4,7 +4,7 @@ import type { BillingCycle } from './billing.types'
 /**
  * Precio de lista del bot de WhatsApp: fijo por mes y por complejo, tenga las
  * canchas que tenga. Vale para cualquier catálogo. Centavos ARS. Es provisorio
- * (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+ * (docs/producto/plan-y-suscripcion.md).
  */
 export const PLUS_LIST_MONTHLY_CENTS = 5_000_000
 

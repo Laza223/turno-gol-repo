@@ -9,7 +9,7 @@ related_targets: ["src/app/(auth)/verify","src/app/(auth)/aceptar-terminos","src
 
 Modo: Operate. Visitante: el jugador que toca "Ingresar" en el portal, el que vuelve del enlace del mail o de Google, y el jugador nuevo al que le falta aceptar los términos. Trabajo: entrar sin trabarse y volver a donde estaba.
 
-Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), F6 y F7 de la decisión del 2026-11-13 ([`docs/decisions/2026-11-13-portal-vidrio.md`](../../docs/decisions/2026-11-13-portal-vidrio.md)). La Previa (R2 de 2026-10-20: marco siempre oscuro, `AUTH_CARD_STYLE`, `AUTH_TITLE`) se reemplazó por el vidrio el 2026-11-13: el ingreso sigue el tema del visitante, claro u oscuro. Las pantallas del staff (`/login`, `/register`, recuperación y los estados de `/verify` del staff) no cambian.
+Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), F6 y F7 de la decisión del 2026-11-13 ([`docs/producto/diseno-y-textos.md`](../../docs/producto/diseno-y-textos.md)). La Previa (R2 de 2026-10-20: marco siempre oscuro, `AUTH_CARD_STYLE`, `AUTH_TITLE`) se reemplazó por el vidrio el 2026-11-13: el ingreso sigue el tema del visitante, claro u oscuro. Las pantallas del staff (`/login`, `/register`, recuperación y los estados de `/verify` del staff) no cambian.
 
 ## Decisiones
 
@@ -33,7 +33,7 @@ La cabecera y el pie del portal (ver `src-components-site-portalshell-tsx.md`). 
 
 ### Confirmar la reserva y el ingreso del jugador
 
-`/[slug]/reservar`, en `src/app/(public)/[slug]/reservar/`. Decisión de flujo: [`docs/decisions/2026-10-21-confirmar-sin-casilla-y-modal.md`](../../docs/decisions/2026-10-21-confirmar-sin-casilla-y-modal.md) (el flujo, no la piel: el ingreso ya no es un modal, ver abajo). Una columna de 480 px (`.rv-col`) sobre `ReservaDarkShell`.
+`/[slug]/reservar`, en `src/app/(public)/[slug]/reservar/`. Decisión de flujo: [`docs/producto/jugadores-y-portal.md`](../../docs/producto/jugadores-y-portal.md) (el flujo, no la piel: el ingreso ya no es un modal, ver abajo). Una columna de 480 px (`.rv-col`) sobre `ReservaDarkShell`.
 
 - **Arriba:** "Volver" (un link de 44 px) a la ficha con `?date=&hora=` (y `&formato=` si había uno); después el título de la pantalla.
 - **Qué elegiste va en la URL:** `formato` y un `pay` heredado de un link viejo viajan en la query; los arma un solo helper (`buildReservarHref` en `src/lib/booking/reserve-url.ts`).

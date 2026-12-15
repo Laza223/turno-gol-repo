@@ -29,33 +29,6 @@
         "rule": "gradient-text",
         "value": "*",
         "files": [
-          "docs/rival/landing-prototipo/index.html"
-        ],
-        "createdAt": "2026-10-30T15:11:37.389Z",
-        "reason": "DESIGN.md: .hero-accent-text es la receta del sistema para el tramo degradé del titular (La Previa)"
-      },
-      {
-        "rule": "radial-spotlight-glow",
-        "value": "*",
-        "files": [
-          "docs/rival/landing-prototipo/index.html"
-        ],
-        "createdAt": "2026-10-30T15:29:00.751Z",
-        "reason": "DESIGN.md La Previa: .hero-glow-blob es la receta del resplandor esmeralda del hero"
-      },
-      {
-        "rule": "nested-cards",
-        "value": "*",
-        "files": [
-          "docs/rival/landing-prototipo/index.html"
-        ],
-        "createdAt": "2026-10-30T15:29:00.994Z",
-        "reason": "Prototipo: las tarjetas sobre la pizarra son demos de la UI real de RIVAL (partido, tablón), no anidado decorativo"
-      },
-      {
-        "rule": "gradient-text",
-        "value": "*",
-        "files": [
           "src/app/(player)/rival/_landing/landing.module.css"
         ],
         "createdAt": "2026-10-30T20:23:02.655Z",

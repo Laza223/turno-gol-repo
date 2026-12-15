@@ -1,6 +1,6 @@
 /**
  * H-7 de la auditoría de aislamiento del 2026-09-05
- * (`docs/audit/2026-09-05-aislamiento-rls.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * Cuando una consulta de Drizzle falla, el mensaje de la excepción incluye los
  * PARÁMETROS ENLAZADOS. Verificado en la versión instalada, 0.45.2:

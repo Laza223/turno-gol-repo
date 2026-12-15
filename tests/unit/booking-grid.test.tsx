@@ -63,8 +63,8 @@ import { setChargeAttempt } from '@/components/booking/slot-panel/unconfirmed-ch
 import { HoyChargeModal } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
 import type { RenderChargeModal } from '@/components/booking/slot-panel/actions'
 
-// El modal de cobro llega INYECTADO (paso 3, docs/decisions/
-// 2026-09-24-navegacion-panel.md): se usa el componente real, no un stub —
+// El modal de cobro llega INYECTADO (paso 3, docs/producto/reservas-y-grilla.md):
+// se usa el componente real, no un stub —
 // es la misma pieza que monta la app vía GrillaView.
 // "+ Cantina" necesita el catálogo y poder anotar: acá alcanza con acciones vacías, lo
 // que se testea es si el modal OFRECE la acción, no lo que hay adentro del picker.

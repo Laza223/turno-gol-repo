@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
  * Un `loading.tsx` en estas rutas vuelve a esconder el contenido: la respuesta sale con el
  * esqueleto y lo real queda en un `<div hidden>` que solo acomoda el JavaScript. Casi todos los
  * bots de las IAs leen sin ejecutarlo, así que no ven ni el nombre del complejo (tarea 1.9 de
- * `docs/seo/04-hoja-de-ruta.md`). Un `<Suspense>` alrededor del contenido hace lo mismo.
+ * `docs/tecnico/seo-tecnico.md`). Un `<Suspense>` alrededor del contenido hace lo mismo.
  */
 const PUBLIC_PAGES = ['src/app/(public)/explorar', 'src/app/(public)/[slug]/(perfil)'] as const
 

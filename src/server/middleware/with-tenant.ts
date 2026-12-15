@@ -76,7 +76,7 @@ export type WithTenantOptions = {
    * que escriben. Opt-in, igual que `allowExpired` de `@/modules/staff/guards`:
    * sin pedirlo, la ruta es de solo lectura (GET) para el complejo vencido. Lo
    * piden solo las rutas de operar lo que ya existe.
-   * docs/decisions/2026-11-27-prueba-30-dias-y-precios.md.
+   * docs/producto/plan-y-suscripcion.md.
    */
   allowExpired?: boolean
 }

@@ -4,34 +4,25 @@ Playwright. Requiere Supabase local corriendo + dev server en puerto 3000.
 
 ## Inventario de specs por project
 
-| Project         | Patrón de match                                                      | Specs incluidos                                                                                                                                                                                                                                                                                                                                              |
-| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `chromium`      | `tests/e2e/*.spec.ts` (excluye `mobile/`, `a11y/`, `cross-browser/`) | `abonados-crud`, `admin-login`, `availability`, `booking-flow`, `caja-crud`, `canchas-crud`, `first-booking-aha`, `grilla-realtime`, `landing`, `onboarding`, `pin-lockout`, `player-bookings`, `player-data-export`, `player-delete-account`, `player-profile`, `portal-search`, `public-seo`, `push`, `reportes`, `reservas-crud`, `staff-crud` (21 specs) |
-| `mobile-chrome` | `tests/e2e/mobile/*.spec.ts`                                         | `admin-mobile-smoke`, `touch-targets`                                                                                                                                                                                                                                                                                                                        |
-| `axe-audit`     | `tests/e2e/a11y/*.spec.ts`                                           | `admin`, `player`, `public`, `skip-link`                                                                                                                                                                                                                                                                                                                     |
-| `webkit`        | `tests/e2e/cross-browser/*.spec.ts`                                  | `login-smoke`, `public-smoke`                                                                                                                                                                                                                                                                                                                                |
-| `firefox`       | `tests/e2e/cross-browser/*.spec.ts`                                  | `login-smoke`, `public-smoke`                                                                                                                                                                                                                                                                                                                                |
-| `mobile-safari` | `tests/e2e/cross-browser/*.spec.ts`                                  | `login-smoke`, `public-smoke`                                                                                                                                                                                                                                                                                                                                |
+Los patrones salen de `playwright.config.ts`; si cambian, manda el config.
 
-**Projects CI** (instalan solo Chromium): `chromium`, `mobile-chrome`, `axe-audit`.
+| Project                   | Qué corre                                                                                                                                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chromium`                | Todos los `*.spec.ts` de `tests/e2e/` salvo `mobile/`, `a11y/`, `cross-browser/` y `visual/` (la raíz, `critical-flows/` y `qa-happy-paths/`). Es el project que usa el CI, filtrado por `@critical` |
+| `mobile-chrome`           | `mobile/*.spec.ts` y `capture-screenshots.spec.ts` (Pixel 5). Este último no compara nada: es un capturador manual para auditoría UX                                                                 |
+| `axe-audit`               | `a11y/*.spec.ts` (`admin`, `player`, `public`, `skip-link`)                                                                                                                                          |
+| `webkit`                  | `cross-browser/*.spec.ts` (`login-smoke`, `public-smoke`) y `admin-login.spec.ts`                                                                                                                    |
+| `firefox`                 | `cross-browser/*.spec.ts` (`login-smoke`, `public-smoke`)                                                                                                                                            |
+| `mobile-safari`           | `cross-browser/*.spec.ts` y `admin-login.spec.ts` (iPhone 14)                                                                                                                                        |
+| `visual`, `visual-mobile` | Regresión visual (`visual/*.spec.ts`): ver [`docs/testing/VISUAL_REGRESSION.md`](../../docs/testing/VISUAL_REGRESSION.md)                                                                            |
 
-**Projects cross-browser** (requieren webkit/firefox instalados): `webkit`, `firefox`, `mobile-safari`. Corren local o en job nightly futuro.
+**Qué corre en el CI** (`.github/workflows/ci.yml`): el job `E2E Tests` corre solo `--project chromium --grep @critical`, y el job `Regresión visual` corre `visual` y `visual-mobile`. El CI instala solo Chromium. La suite completa (`mobile-chrome`, `axe-audit`, cross-browser) se corre local antes de un release con `pnpm test:e2e` o `pnpm test:e2e:ci`.
+
+**Projects cross-browser** (requieren webkit/firefox instalados): `webkit`, `firefox`, `mobile-safari`. Corren solo local.
 
 ## Flujos críticos taggeados `@critical`
 
-> Ver T5 del plan F14 para el tagging real en cada spec. Esta sección documenta la convención y el inventario target.
-
-Los tests taggeados `@critical` son el subset que ejecuta `pnpm test:e2e:flake-detect` (10× rerun, retries=0). Target post-F14: ≥ 13 tests.
-
-Flujos doc7 a taggear:
-
-- **Flow 2** — Jugador reserva online con seña MP (`booking-flow.spec.ts`, 4 tests)
-- **Flow 5** — Cierre caja + arqueo (`caja-crud.spec.ts`)
-- **Flow 6** — PIN gate `/caja` + `/staff` (`pin-lockout.spec.ts`)
-- **Flow 7** — Magic link admin (`admin-login.spec.ts`) + player magic link (T4)
-- **Flow 8** — Player area: ver/cancelar/perfil/ARCO/eliminar (`player-bookings`, `player-data-export`, `player-delete-account`)
-- **Flow 1** — Admin crea reserva manual desde UI (T2, nuevo spec `critical-flows/admin-create-booking-ui.spec.ts`)
-- **Flow 3** — Cancelación con reembolso MP (T3, nuevos specs)
+El gate de PR corre solo los tests cuyo nombre termina en ` @critical`. Hoy hay unas 28 apariciones del tag en 13 archivos (el número se mueve: para el inventario real usá el comando de listado de abajo). Es también el subconjunto que ejecuta `pnpm test:e2e:flake-detect` (10 repeticiones, `retries=0`).
 
 Naming convention: agregar ` @critical` al **final del string del test name**:
 
@@ -39,7 +30,7 @@ Naming convention: agregar ` @critical` al **final del string del test name**:
 test('jugador reserva con seña MP @critical', async ({ page }) => { ... })
 ```
 
-El `--grep @critical` en `test:e2e:flake-detect` hace match sobre ese sufijo.
+El `--grep @critical` hace match sobre ese sufijo.
 
 ## Cómo correr local
 
@@ -99,7 +90,7 @@ El dev server necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_K
 
 ### Puerto 3000 ocupado
 
-Playwright reutiliza el server si está corriendo (`reuseExistingServer: true` fuera de CI). Si el puerto está ocupado con una instancia diferente, matar el proceso:
+Playwright reutiliza el server si está corriendo (`reuseExistingServer` fuera de CI). Ojo: si ese server se arrancó sin `MP_MOCK_MODE=1`, los specs de pago fallan de forma confusa, y Next permite un solo dev server por carpeta. Si el puerto está ocupado con una instancia diferente, matar el proceso:
 
 ```sh
 # Windows
@@ -115,20 +106,23 @@ Luego dejar que Playwright arranque el server limpio.
 
 ### Resend creds faltantes
 
-`playwright.config.ts` inyecta `RESEND_API_KEY=e2e-placeholder`. Los tests de magic link (`admin-login`, `player-magic-link`) mockean el envío; no se espera email real. Si ves errores de Resend en logs, el servidor puede estar usando la key real de `.env.local` — en ese caso los emails se envían igual pero los tests no fallan por eso.
+`playwright.config.ts` usa `RESEND_API_KEY` del entorno y, si no hay, el placeholder `e2e-placeholder`. Los emails de magic link del jugador se leen de Inbucket (`127.0.0.1:54324`, helper `tests/e2e/_helpers/inbucket.ts`); las sesiones de admin y jugador se mintean por cookie con `buildStorageState(email)` (`tests/e2e/_helpers/auth-state.ts`), sin tipear contraseñas. No se espera email real.
 
 ### Tests `webkit`/`firefox`/`mobile-safari` fallan con "browser not found"
 
 Instalar los browsers:
 
 ```sh
-npx playwright install webkit firefox
+pnpm exec playwright install webkit firefox
 ```
 
-Estos no se instalan en CI. Usar `pnpm test:e2e:ci` para correr sólo los projects CI.
+Estos no se instalan en CI. Usar `pnpm test:e2e:ci` para correr sólo `chromium`, `mobile-chrome` y `axe-audit`.
+
+## Datos de prueba
+
+`pnpm e2e:seed` (`scripts/seed-e2e.ts`, idempotente: borra y recrea) crea dos complejos con UUIDs fijos: uno "Demo" (slug `e2e-complejo-demo`, sin seña) y uno "Seña" (slug `e2e-complejo-sena`, seña del 50 %, sin staff), más admin, segundo admin, manager, un admin sin complejo y un jugador ligado a ambos. Los IDs y las credenciales están en el propio script y en `tests/e2e/_helpers/test-credentials.ts`.
 
 ## Links
 
-- [docs/browser-support.md](../../docs/browser-support.md) — decisiones de soporte de browsers (F13)
-- [docs/audit/MASTER_PLAN.md](../../docs/audit/MASTER_PLAN.md) — plan general de auditoría
-- [docs/audit/plans/2026-05-29-fase-f14-e2e-coverage-final.md](../../docs/audit/plans/2026-05-29-fase-f14-e2e-coverage-final.md) — plan F14 completo (T1–T5)
+- [docs/testing/VISUAL_REGRESSION.md](../../docs/testing/VISUAL_REGRESSION.md): regresión visual
+- [docs/tecnico/testing-y-ci.md](../../docs/tecnico/testing-y-ci.md): visión general de testing y CI

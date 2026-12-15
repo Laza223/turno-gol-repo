@@ -8,7 +8,7 @@ import { cleanupAll, createTestTenant, ensureRoles } from '../helpers/tenant'
 /**
  * Premio de referidos (B3) contra Postgres real: detección en el primer cobro
  * (webhook y reconcile), tope, aprobación, cierre a mano y rechazo.
- * Reglas: docs/decisions/2026-09-26-referidos.md y 2026-10-22-referidos-metodo-manual-premio.md.
+ * Reglas: docs/producto/vendedores-y-referidos.md y 2026-10-22-referidos-metodo-manual-premio.md.
  */
 
 /** Estado que devuelve "MP" al reconcile en cada test. */

@@ -15,7 +15,7 @@ import type { OpeningHours } from '@/modules/tenants/tenant.types'
 /**
  * Los reportes eran la última superficie de plata en UTC calendario puro: el
  * resto del sistema migró a día operativo el 2026-07-24 y
- * `docs/decisions/2026-07-24-caja-cantina-dia-operativo.md` lo dejó anotado
+ * `docs/producto/caja-y-cantina.md` lo dejó anotado
  * explícitamente como fuera de alcance. Este archivo cierra ese hilo.
  *
  * Calcado de `cashflow-operating-day.test.ts` / `metrics-operating-day.test.ts`.

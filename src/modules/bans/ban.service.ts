@@ -146,7 +146,7 @@ export function resolveManualBanUntil(duration: ManualBanDuration, now: Date): D
 }
 
 /**
- * Ban manual del complejo (doc7 Flujo 5B): el staff bloquea a un jugador
+ * Ban manual del complejo (docs/producto/cancelaciones-y-bans.md Flujo 5B): el staff bloquea a un jugador
  * conflictivo de mostrador, con motivo de la lista cerrada y duración elegida (a
  * diferencia del softban automático de applyNoShowStrike/extendSoftban en
  * ptr.service.ts, que dispara solo y deja `reason_code` en NULL). `reason`

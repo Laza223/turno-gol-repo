@@ -9,7 +9,7 @@ import { cleanupAll, createTestPlayer, createTestTenant, ensureRoles } from '../
 import { getOrCreatePlanId, insertSubscription } from '../helpers/factories'
 
 /**
- * Fin del freemium (docs/decisions/2026-11-27-prueba-30-dias-y-precios.md) contra Postgres
+ * Fin del freemium (docs/producto/plan-y-suscripcion.md) contra Postgres
  * real: transiciones a y desde `trial_expired`, y el alta online que lo rechaza.
  */
 

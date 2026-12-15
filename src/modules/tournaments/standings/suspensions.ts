@@ -15,7 +15,7 @@ import type { StandingsEvent, StandingsMatch } from './types'
  * DECIDIDO (dueño, 2026-08-05): se CONFIRMA este comportamiento. Estuvo marcado
  * como "REQUIERE INPUT antes de release" porque hay ligas amateur que cuentan
  * las dos tarjetas por separado — se evaluó y se descartó a propósito, no es un
- * olvido. Ver `docs/decisions/2026-08-05-amarilla-consumida-por-roja.md`.
+ * olvido. Ver `docs/producto/vendedores-y-referidos.md`.
  *
  * Bajo test: `tests/unit/tournament-suspensions.test.ts`, describe
  * "computeSuspensions — amarilla del partido de la roja" (asserta

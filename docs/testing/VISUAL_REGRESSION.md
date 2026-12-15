@@ -16,8 +16,8 @@ foto distinta no se puede mergear** (`CONTRIBUTING.md` §3).
 rama se regeneran las fotos (ver "Regenerar las baselines"), se miran y se
 commitean en el mismo PR.
 
-El criterio original para endurecer o borrar esta pieza está en
-`docs/decisions/2026-07-29-regresion-visual.md`.
+El criterio original (canario advisory que se endurecía de a poco o se borraba) está en
+`docs/tecnico/testing-y-ci.md` y quedó **superado**: hoy son 10 fotos y el job es bloqueante desde el 2026-12-03, sin haber pasado por la etapa advisory.
 
 ## Las 10 fotos
 
@@ -36,7 +36,7 @@ El criterio original para endurecer o borrar esta pieza está en
 
 Las dos últimas (PR 2.3c) usan la sesión del jugador `…0020` (`tests/e2e/.auth/player.json`, la que escribe
 `global-setup.ts`): es el mismo jugador dueño de la reserva `…0903` del seed visual, que está `confirmed`, con
-seña pagada y en el `VISUAL_DATE` fijo. Se enmascara solo el código de la reserva. Las baselines de estas dos
+seña pagada y en el `VISUAL_DATE` fijo. No se enmascara nada en estas dos. Las baselines de estas dos
 las genera `visual-baseline.yml` en CI, como las demás.
 
 **Fuera de alcance a propósito**: `/caja` y `/reportes` (dependen fuerte de "hoy"
@@ -44,11 +44,11 @@ y de agregaciones — el seed fijo cuesta más de lo que aportan) y `/dashboard`
 (checklist de onboarding con estado mutante).
 
 `tests/e2e/capture-screenshots.spec.ts` **no** es esto: es un capturador manual
-para auditoría UX que escribe a `docs/audit/screenshots/`. No compara nada y no
+para auditoría UX que escribe a `docs/README.md`. No compara nada y no
 se toca.
 
-El project `visual` lista **9** tests y no 8: el noveno es
-`stylepath-guard.spec.ts`, que no compara ninguna baseline (ver más abajo).
+El project `visual` lista **8** tests y no 7: el octavo es
+`stylepath-guard.spec.ts`, que no compara ninguna baseline (ver más abajo). `visual-mobile` lista 3.
 
 ## Cómo se logra el determinismo
 
@@ -59,9 +59,8 @@ El project `visual` lista **9** tests y no 8: el noveno es
 | `useArtNow` lee `Date.now()` en el cliente | `page.clock.setFixedTime(FROZEN_NOW)`. Misma constante que Storybook |
 | Los seeds funcionales usan fechas relativas | Seed propio (`tests/e2e/visual/_seed.ts`) con UUIDs, horarios y fecha **absolutos**, idempotente |
 | Animaciones | `reducedMotion: 'reduce'` engancha el `@media` que ya existe en `globals.css`. Cero CSS nuevo, y de paso se fotografía el camino accesible |
-| Banner de push (`fixed bottom-left z-40`) | `addInitScript` + `localStorage` antes del primer `goto` |
 | Overlay de devtools de Next | `stylePath` → `tests/e2e/visual/screenshot.css` lo hace `display: none` al momento de la foto. `devIndicators: false` (`next.config.ts`) se mantiene, pero **no alcanza solo**: apaga el indicador, no el portal — ver abajo |
-| Disponibilidad del perfil público | **No se estabiliza**: se clampea a `[hoy, hoy+anticipación]` en cliente Y servidor. Se enmascara ese bloque por su `aria-label` |
+| Disponibilidad y horario del perfil público | **No se estabilizan** (dependen de "ahora"): la reserva se clampea a `[hoy, hoy+anticipación]` en cliente Y servidor. Se enmascaran el bloque de reserva (por su `aria-label`), el estado de apertura ("Abierto · hasta…") y, en mobile, también los horarios (`opening-hours`) |
 
 Los projects declaran `viewport`, `deviceScaleFactor`, `colorScheme`, `locale` y
 `timezoneId` **explícitos** en vez de heredarlos de `devices[]`: un bump de
@@ -219,10 +218,14 @@ gh workflow run visual-baseline.yml --ref mi-rama
 # 3) ~10 min
 gh run watch
 
+# En Windows `gh run download` no pisa archivos existentes: bajá a una carpeta
+# vacía, copiá con `cp -r` sobre __screenshots__ y revertí (git checkout) las
+# fotos que no son de tu rama: el workflow reescribe las 10.
+
 # 4) Bajás el artifact al lugar exacto
 gh run download --name visual-baselines --dir tests/e2e/visual/__screenshots__
 
-# 4-bis) VERIFICÁS el path. Tiene que dar exactamente 8 líneas, todas con la
+# 4-bis) VERIFICÁS el path. Tiene que dar exactamente 10 líneas, todas con la
 #        forma __screenshots__/<project>/linux/<foto>.png. Si aparece un nivel
 #        `visual-baselines/` en el medio, ver la trampa de abajo.
 git status --porcelain tests/e2e/visual/__screenshots__

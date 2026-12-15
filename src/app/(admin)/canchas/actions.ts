@@ -200,7 +200,7 @@ export async function createCourtAction(
       .join(', ')
     // Regla de negocio funcionando, no una excepción — pero sin esto queda
     // invisible: un complejo real quedó trabado sin poder cargar canchas y
-    // sólo se supo por WhatsApp (docs/gtm/ejecucion/10-aprendizajes.md).
+    // sólo se supo por WhatsApp (docs/producto/reservas-y-grilla.md).
     captureMessage('crear cancha: cobertura de precios incompleta', {
       level: 'warning',
       extra: { tenantId: tenant.id, gapsCount: coverage.gaps.length, sample },

@@ -328,7 +328,7 @@ export async function withTenantContext<T>(
 
 /**
  * Open a Drizzle transaction with `app.current_player_id` set. Player endpoints
- * are cross-tenant; do NOT set tenant_id here (doc12 §4.1).
+ * are cross-tenant; do NOT set tenant_id here (docs/tecnico/multi-tenancy-y-rls.md).
  */
 export async function withPlayerContext<T>(
   playerId: string,
@@ -343,7 +343,7 @@ export async function withPlayerContext<T>(
 
 /**
  * Open a Drizzle transaction with `app.current_system_admin_id` set. Internal
- * panel only — must run behind IP whitelist + MFA (doc12 §4.4).
+ * panel only — must run behind IP whitelist + MFA (docs/tecnico/multi-tenancy-y-rls.md).
  */
 export async function withSystemAdminContext<T>(
   systemAdminId: string,

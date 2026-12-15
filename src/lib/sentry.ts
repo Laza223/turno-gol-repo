@@ -7,7 +7,7 @@ import { ensureWebSentry } from '@/shared/observability/sentry-web-init'
  * garantizando la entrega antes de que la función serverless de Vercel se
  * congele.
  *
- * El simulacro de P-12 (2026-08-26, docs/audit/2026-08-25-auditoria-infra.md
+ * El simulacro de P-12 (2026-08-26, docs/tecnico/observabilidad.md
  * §17) disparó ~10 `captureException` en `/api/status` durante los 503 y
  * CERO llegaron a Sentry — con `SENTRY_DSN` presente y válido en Vercel
  * Production (verificado en el dashboard, no solo en el código). La causa:

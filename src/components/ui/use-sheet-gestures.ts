@@ -9,7 +9,7 @@ const INTERACTIVE = 'button, a, input, select, textarea, label, [role="button"],
 
 /**
  * Lo que la hoja de abajo del teléfono necesita y el CSS no puede hacer solo (molde de modales,
- * `docs/decisions/2026-12-04-molde-modales.md`):
+ * `docs/producto/diseno-y-textos.md`):
  *
  * - **Subir con el teclado.** En iOS el teclado no achica la página: una hoja pegada abajo
  *   quedaba con el campo y los botones detrás. `visualViewport` dice cuánto tapa el teclado y la

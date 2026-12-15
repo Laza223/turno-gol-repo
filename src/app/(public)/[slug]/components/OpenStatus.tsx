@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
  * abre mañana a las 09:00". Es una isla de cliente porque la página es ISR: el servidor no conoce
  * el reloj del visitante. Hasta hidratar (`useArtNow` sin fecha) deja una línea vacía del mismo
  * alto —nada de texto "neutro" que después se cambia—, y el estado ocupa ese lugar. Estado y
- * horario van siempre en palabras: el punto verde acompaña, nunca informa solo.
+ * horario van siempre en palabras, sin puntito de color (decisión del dueño, 2026-12-14).
  *
  * Recibe solo el horario (`ScheduleSource`), no el complejo entero: lo que le llega por props
  * viaja serializado al cliente.
@@ -22,10 +22,8 @@ export default function OpenStatus({ schedule }: { schedule: ScheduleSource }) {
     <p
       data-testid="open-status"
       className={cn(
-        'min-h-5 text-[15px] leading-5',
-        status?.open
-          ? 'inline-flex items-center gap-2 font-semibold text-portal-slot-ink before:size-2 before:rounded-full before:bg-portal-green before:shadow-[0_0_0_4px_rgb(var(--portal-glow)/0.22)] before:content-[""]'
-          : 'text-portal-soft',
+        'min-h-5 text-[15px] leading-5 text-balance',
+        status?.open ? 'font-semibold text-portal-slot-ink' : 'text-portal-soft',
       )}
     >
       {status?.text}

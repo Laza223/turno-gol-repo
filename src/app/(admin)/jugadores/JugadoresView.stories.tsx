@@ -312,7 +312,7 @@ export const ContactoNombreLargo: Story = {
  * Filtro "Dejaron de venir": 3+ reservas y hace más de 4 semanas que no
  * reservan. La fila dice cuándo vino por última vez y la acción es escribirle
  * por WhatsApp con un mensaje ya redactado, que se manda a mano, uno por uno.
- * Decisión: docs/decisions/2026-10-22-clientes-que-dejaron-de-venir.md.
+ * Decisión: docs/producto/jugadores-y-portal.md.
  */
 export const DejaronDeVenir: Story = {
   args: {

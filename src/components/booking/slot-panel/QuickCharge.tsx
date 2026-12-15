@@ -154,7 +154,7 @@ export function useQuickChargeForm({
 }
 
 /**
- * Los campos del cobro (Caja Rápida, docs/decisions/2026-12-04-caja-rapida.md): atajos
+ * Los campos del cobro (Caja Rápida, docs/producto/caja-y-cantina.md): atajos
  * arriba ("Todo", cada equipo y el contador de jugadores), un solo campo de monto que
  * los atajos precargan y el dueño puede pisar, y el medio de pago en un toque. Enter en
  * el campo cobra.
@@ -340,7 +340,7 @@ export function QuickChargeFields({
 }
 
 /**
- * "¿Y los $ X que faltan?" (G9, docs/planning/2026-12-06-grilla-compu/): con un pago
+ * "¿Y los $ X que faltan?" (G9, docs/producto/caja-y-cantina.md): con un pago
  * de menos en un turno ya jugado, decidir ahí mismo si el resto se cobra después
  * (queda debiendo, lo de siempre) o no lo van a pagar (se anota como "No pagó" al
  * cobrar, y se deshace desde el aviso).

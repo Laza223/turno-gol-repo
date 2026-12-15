@@ -1,6 +1,6 @@
 /**
  * H-8 de la auditoría de aislamiento del 2026-09-05
- * (`docs/audit/2026-09-05-aislamiento-rls.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * El filtro previo al envío tocaba tres campos del evento: los extras, los
  * contextos y el usuario. Las migas de navegación —que incluyen lo que se

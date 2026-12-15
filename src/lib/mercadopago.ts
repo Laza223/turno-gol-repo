@@ -39,7 +39,7 @@ const MP_RETRY_OPTIONS = { maxRetries: 1, retryOn: [500, 502, 503, 504], onRetry
  * `tenants.mp_access_token`. Each tenant has its own OAuth credentials
  * (ADR-004): one MP cobranza account per complejo.
  *
- * 8s timeout enforces doc5 NFR (p95 <500ms; MP must not stall the request).
+ * 8s timeout enforces docs/tecnico/observabilidad.md NFR (p95 <500ms; MP must not stall the request).
  */
 export function mpClient(encryptedAccessToken: string): MercadoPagoConfig {
   return mpClientFromPlaintext(decrypt(encryptedAccessToken))

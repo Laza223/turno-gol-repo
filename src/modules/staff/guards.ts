@@ -27,7 +27,7 @@ type AdminStaff = {
  *   Server Actions no lo piden, así que por default toda escritura se rechaza
  *   (las pocas excepciones están en `LifecycleOptions`).
  *   Desde 2026-10-22 es el estado de la prueba vencida y de la mora
- *   (`docs/decisions/2026-10-22-solo-lectura-al-vencer-la-prueba.md`): el
+ *   (`docs/producto/plan-y-suscripcion.md`): el
  *   dueño y el encargado miran, pero no operan.
  *
  * El default es el seguro: una page que se olvida de `allowReadOnly` rebota a
@@ -50,7 +50,7 @@ type LifecycleGate = 'open' | 'read_only' | 'blocked' | 'expired'
 export async function lifecycleGateForStaff(tenant: TenantRow): Promise<LifecycleGate> {
   // Un borrador (migr. 127) es solo para mirar, también impersonando: no se
   // cargan reservas, caja ni clientes hasta que el dueño lo reclama
-  // (docs/decisions/2026-11-30-vendedores.md, decisión 3). Lo edita el modo
+  // (docs/producto/vendedores-y-referidos.md, decisión 3). Lo edita el modo
   // venta del super admin por el pool worker, no por estos guards.
   if (tenant.status === 'draft') return 'read_only'
   const gate: LifecycleGate = BLOCKED_TENANT_STATUSES.has(tenant.status)
@@ -71,7 +71,7 @@ const READ_ONLY_ERROR =
 
 /**
  * Lo que ve el staff cuando una escritura choca con el plan no activo
- * (`trial_expired`, docs/decisions/2026-11-27-prueba-30-dias-y-precios.md).
+ * (`trial_expired`, docs/producto/plan-y-suscripcion.md).
  */
 const EXPIRED_ERROR =
   'Tu plan no está activo. Podés ver todo y operar los turnos que ya estaban confirmados. Activá el plan para cargar o cambiar algo más.'

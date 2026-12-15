@@ -24,7 +24,7 @@ import { TONE_TEXT } from '@/lib/status-tone'
 import type { HoyChargeMenuItems, Item } from './hoy-charge-menu-items'
 
 /**
- * El ⋯ del cobro (Caja Rápida, docs/decisions/2026-12-04-caja-rapida.md): todas las
+ * El ⋯ del cobro (Caja Rápida, docs/producto/caja-y-cantina.md): todas las
  * acciones de excepción en un solo lugar, para que el cuerpo del modal sea solo
  * cobrar. Tres grupos: lo del cobro, lo del turno y lo peligroso (en rojo). Ninguna
  * confirma nada desde acá: cada una abre su diálogo de siempre.

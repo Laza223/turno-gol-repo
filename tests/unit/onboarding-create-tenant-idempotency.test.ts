@@ -21,7 +21,7 @@ vi.mock('@/modules/tenants/tenant.service', () => ({
   completeOnboarding: vi.fn(),
   updateTenant: vi.fn(),
 }))
-// doc10 §2: el wizard deriva phone/email de la cuenta staff, no del form.
+// docs/producto/alta-y-onboarding.md: el wizard deriva phone/email de la cuenta staff, no del form.
 vi.mock('@/modules/staff/staff.service', () => ({
   getStaffContact: vi.fn(async () => ({ email: 'complejo@test.com', phone: '+54 11 2233-4455' })),
   getStaffSignupReferral: vi.fn(async () => null),

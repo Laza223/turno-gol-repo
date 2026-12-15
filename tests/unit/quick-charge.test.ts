@@ -10,7 +10,7 @@ import { formatArs } from '@/lib/format'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 
 /**
- * Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md): un solo bloque de cobro,
+ * Caja Rápida (docs/producto/caja-y-cantina.md): un solo bloque de cobro,
  * sin pestañas. Acá se prueba la regla entera: los atajos, lo que precarga cada uno
  * y qué hace el botón con el monto del campo.
  */

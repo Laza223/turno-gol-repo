@@ -6,7 +6,7 @@ import { cleanupAll, createTestTenant, ensureRoles } from '../helpers/tenant'
 import { getOrCreatePlanId } from '../helpers/factories'
 
 /**
- * El portal público durante la baja voluntaria (doc4 §2: `canceled` = "acceso
+ * El portal público durante la baja voluntaria (docs/producto/plan-y-suscripcion.md: `canceled` = "acceso
  * jugador completo hasta fin período").
  *
  * Medido en producción el 2026-08-20: un complejo se dio de baja con

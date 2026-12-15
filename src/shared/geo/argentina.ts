@@ -4,7 +4,7 @@
  *
  * La búsqueda de localidades y calles vive en `src/modules/geo` (dataset propio, Georef y
  * OpenStreetMap), pero NUNCA bloquea: si nada aparece, la dirección se carga a mano y el punto
- * es opcional (doc10 §82). Decisión: `docs/decisions/2026-11-17-ubicacion-toda-argentina.md`.
+ * es opcional (docs/producto/alta-y-onboarding.md). Decisión: `docs/tecnico/integraciones.md`.
  */
 
 export const PROVINCES = [

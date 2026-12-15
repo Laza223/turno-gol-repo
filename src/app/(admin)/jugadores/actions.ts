@@ -24,7 +24,7 @@ import { searchLinkCandidates, type LinkCandidate } from './queries'
 export type BanPlayerActionResult = { success: true } | { success: false; error: string }
 
 /**
- * Ban manual del complejo (doc7 Flujo 5B, ENS-8): el encargado bloquea a un
+ * Ban manual del complejo (docs/producto/cancelaciones-y-bans.md Flujo 5B, ENS-8): el encargado bloquea a un
  * jugador conflictivo de mostrador. requireOperatorStaff (admin+manager) —
  * el encargado maneja conflictos de mostrador, decisión tomada.
  */

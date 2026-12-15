@@ -141,7 +141,7 @@ const runningFixed = (alias: string) =>
 
 /**
  * `filters.dormant` — solo las personas que dejaron de venir (decisión del
- * 2026-10-22, docs/decisions/2026-10-22-clientes-que-dejaron-de-venir.md):
+ * 2026-10-22, docs/producto/jugadores-y-portal.md):
  * 3 reservas o más que no se cayeron, la última hace más de 4 semanas, sin
  * turno fijo vigente y, si tiene cuenta, sin bloqueo vigente ni anonimizada.
  * Se calcula acá, al leer: no se guarda en ningún lado. Ordena de la que se

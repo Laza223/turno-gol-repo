@@ -84,7 +84,7 @@ export function useSlotCharges({
    */
   onPaidInFull?: (bookingId: string) => void
   /**
-   * Un cobro con "No los van a pagar" (G9, docs/planning/2026-12-06-grilla-compu/)
+   * Un cobro con "No los van a pagar" (G9, docs/producto/caja-y-cantina.md)
    * anotó el resto como "No pagó" (`cents` > 0), o se deshizo desde el aviso (0).
    * Corre antes de `notifyMutated`.
    */
@@ -97,7 +97,7 @@ export function useSlotCharges({
    */
   withConsumos?: boolean
   /**
-   * Caja Rápida (docs/decisions/2026-12-04-caja-rapida.md): trae los pagos ya
+   * Caja Rápida (docs/producto/caja-y-cantina.md): trae los pagos ya
    * registrados del turno para mostrarlos con su × de anular. Solo el bloque de la
    * Caja Rápida los muestra; sin esta marca no se pide nada.
    */
@@ -153,8 +153,8 @@ export function useSlotCharges({
   // en el mismo render, y un envío salido de otra pantalla también traba esta.
   const isSending = attempt ? attempt.sending : isPending
 
-  // ── Consumos anotados al turno (migr. 116, docs/decisions/2026-11-17-consumos-
-  // anotados-al-turno.md). Se cobran JUNTO con el turno, pero son otro circuito de
+  // ── Consumos anotados al turno (migr. 116, docs/producto/caja-y-cantina.md).
+  // Se cobran JUNTO con el turno, pero son otro circuito de
   // plata (cantina, no `category='booking'`): primero se saldan los anotados con
   // `settleTab` y después corre la acción de cobro del turno de siempre, sin
   // tocarla. Cada pata es idempotente y verdadera por sí sola, así que si la

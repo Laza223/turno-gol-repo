@@ -1,6 +1,6 @@
 /**
  * H-10 de la auditoría de aislamiento del 2026-09-05
- * (`docs/audit/2026-09-05-aislamiento-rls.md`).
+ * (`docs/tecnico/testing-y-ci.md`).
  *
  * Salió del barrido de clase de H-1. El ban manual recibía el `player_id` del
  * pedido y escribía la fila de `tenant_player_bans` sin verificar que esa

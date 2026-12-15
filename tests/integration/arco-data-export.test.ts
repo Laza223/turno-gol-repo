@@ -81,7 +81,7 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       bookings: '12 months',
       payments: '5 years (legal AFIP retention)',
       // 24 meses = decisión del dueño (D5 2026-07-23), sync con
-      // purgeOldAuditLogs y doc18 §7.1.
+      // purgeOldAuditLogs y docs/legal/privacidad.md
       audit_logs: '24 months',
       rival_matches:
         '12 months after the match; saved WhatsApp deleted when it starts or is canceled',

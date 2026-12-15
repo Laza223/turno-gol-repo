@@ -29,7 +29,7 @@ type CookieToSet = {
  * dejaba un `.N` huérfano; al leer, los concatenaba y armaba un JSON corrupto.
  * Ese es el bug de producción del 2026-09-04: el login autenticaba y el
  * navegador rebotaba a un `/login` en blanco.
- * Detalle: docs/decisions/2026-09-04-sesion-supabase-ssr.md
+ * Detalle: docs/tecnico/seguridad.md
  *
  * Con `setAll`, el lote incluye los fragmentos sobrantes con `maxAge: 0` —
  * la librería los deduce comparando contra lo que devolvió `getAll` — y así

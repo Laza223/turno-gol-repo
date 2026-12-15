@@ -55,16 +55,13 @@ const ALLOWLIST: Record<string, string> = {
   'src/components/dashboard/onboarding-checklist.stories.tsx':
     'appUrl solo alimenta `navigator.clipboard.writeText()` — nunca se fetchea ni se ' +
     'renderiza como recurso.',
-  'src/components/public/ShareButton.stories.tsx':
-    'url solo alimenta `navigator.clipboard.writeText()` (ShareButton.tsx) — nunca se ' +
-    'fetchea ni se renderiza como recurso.',
   'src/app/(player)/mis-reservas/RefundContactPanel.stories.tsx':
     'El link de wa.me se deja INERTE, igual que en ShareActions: la story lee el atributo ' +
     'href para comprobar que el número quedó normalizado, y nunca lo clickea.',
   'src/app/(super-admin)/super-admin/tenants/[id]/_components/referral-link-panel.stories.tsx':
     'La URL de referidos se muestra en un <code> de texto plano y solo alimenta ' +
     '`navigator.clipboard.writeText()` (ver referral-link-panel.tsx) — igual que ' +
-    'onboarding-checklist y ShareButton, nunca se fetchea ni se renderiza como recurso.',
+    'onboarding-checklist, nunca se fetchea ni se renderiza como recurso.',
   'src/app/(super-admin)/super-admin/tenants/[id]/_components/resumen-tab.stories.tsx':
     'El `action` mockeado de ReferralLinkPanel devuelve esa URL, que solo se usa como ' +
     'texto plano / clipboard (mismo motivo que referral-link-panel.stories.tsx) — nunca ' +

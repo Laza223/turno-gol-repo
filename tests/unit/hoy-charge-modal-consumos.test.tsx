@@ -14,7 +14,7 @@ import { booking, toGridBooking } from '@/test/fixtures/booking'
 import { player } from '@/test/fixtures/player'
 
 /**
- * Consumos anotados al turno (docs/decisions/2026-11-17-consumos-anotados-al-turno.md):
+ * Consumos anotados al turno (docs/producto/caja-y-cantina.md):
  * lo que pidieron durante el partido queda anotado y el cobro lo suma.
  *
  * Caja Rápida (2026-12-04): lo anotado se ve como un renglón "Cantina $ X" en "Pagos del

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * Panel del vendedor (docs/decisions/2026-11-30-vendedores.md, decisión 1). El guard
+ * Panel del vendedor (docs/producto/vendedores-y-referidos.md). El guard
  * exige el flag `sellers`, el claim de vendedor y su fila activa; cada página lo
  * vuelve a pedir, porque un layout no protege a sus páginas por sí solo.
  */

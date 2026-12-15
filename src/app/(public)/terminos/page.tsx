@@ -177,7 +177,7 @@ export default function TerminosPage() {
             </section>
 
             {/* `id="referidos"`: el aviso de referidos de Hoy enlaza acá (`/terminos#referidos`).
-          Reglas: docs/decisions/2026-09-26-referidos.md. */}
+          Reglas: docs/producto/vendedores-y-referidos.md. */}
             <section id="referidos" className="grid scroll-mt-24 gap-4">
               <h2>7. Programa de referidos (clientes B2B)</h2>
               <p>

@@ -10,7 +10,7 @@ import type { PublicTenant } from '@/modules/tenants/public.service'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 
 /**
- * Demo de venta en memoria (docs/planning/2026-11-30-vendedores-diseno.md y el plan
+ * Demo de venta en memoria (docs/producto/vendedores-y-referidos.md y el plan
  * del modo venta, bloque 2): todo lo que pasa en la demo vive en este estado, en el
  * navegador. Nada se escribe en la base ni en el almacenamiento: recargar la deja
  * como nueva.

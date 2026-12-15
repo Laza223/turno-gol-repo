@@ -4,7 +4,7 @@ import { FieldError } from './field-error'
 
 /**
  * Las piezas de un formulario del panel (decisión del dueño, 2026-12-04,
- * `docs/decisions/2026-12-04-formularios.md`):
+ * `docs/producto/diseno-y-textos.md`):
  *
  * - `FormField`: rótulo arriba (Inter 500, 14 px), el campo, y debajo la ayuda (13 px gris) o, en su
  *   lugar, el error (`FieldError`). Lo opcional dice "(opcional)"; lo obligatorio no lleva marca.

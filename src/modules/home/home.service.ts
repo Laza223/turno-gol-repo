@@ -246,7 +246,7 @@ async function getDepositsPaidToday(
 }
 
 /**
- * "Hoy" (Fase 2 — docs/planning/2026-08-01-decisiones-de-fase-v2.md §3):
+ * "Hoy" (Fase 2 — docs/producto/avisos.md):
  * agregador único de la home (del dueño y del Encargado desde 2026-09-19).
  * Devuelve los números (cobrado y ocupación), lo que pasó sin el dueño y las
  * anomalías que exigen una decisión. La lista de turnos NO sale de acá: la
@@ -255,7 +255,7 @@ async function getDepositsPaidToday(
  *
  * `opts.date` es el día que se está reportando: la pantalla en vivo pasa HOY;
  * el worker de resumen diario (D8) pasa AYER y solo lee `numbers` (alertas y
- * feed de ese caso quedan sin uso, aceptado — ver docs/decisions/2026-08-02-taxonomia-alertas-hoy.md).
+ * feed de ese caso quedan sin uso, aceptado — ver docs/producto/avisos.md).
  */
 export async function getHoyData(
   tenantId: string,

@@ -1,0 +1,149 @@
+---
+tema: Jugadores y portal del jugador
+verificado: 2026-12-13
+codigo:
+  - src/app/(admin)/jugadores
+  - src/modules/relationships
+  - src/modules/players
+  - src/app/(player)
+  - src/app/(public)
+  - src/app/reserva
+  - src/app/home
+  - src/app/page.tsx
+  - src/app/api/player
+  - src/app/api/public
+  - src/app/api/auth/callback/route.ts
+  - src/app/(auth)
+  - src/modules/tenants/search.service.ts
+  - src/modules/tenants/tenant.lifecycle.ts
+  - src/modules/tenants/sitemap.service.ts
+  - src/modules/reviews
+  - src/components/site
+  - src/lib/in-app-browser.ts
+  - next.config.ts
+---
+# Jugadores y portal del jugador
+
+> Fuente de verdad sobre jugadores (el módulo /jugadores del panel) y el portal público del jugador (home, explorar, ficha del complejo, reserva, cuenta, Mis reservas). Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR.
+
+## Qué es
+
+El portal es lo que ve el jugador: busca cancha, entra a la ficha del complejo, reserva y después gestiona sus turnos. El jugador entra sin contraseña. Del lado del complejo, `/jugadores` es la lista de clientes del dueño o encargado, con etiquetas, bans y los que dejaron de venir.
+
+El usuario principal del portal es el jugador amateur que quiere jugar: reserva cancha y con RIVAL busca a los que le faltan o se suma al partido de otro. No es técnico y en un grupo casi siempre reserva uno solo. Principios: reservar sin escribirle a nadie, el que llega por el link no conoce TurnoGol, volver cuesta menos que la primera vez, cada complejo manda en su página y RIVAL junta gente real con cupos reales.
+
+## Cómo funciona hoy
+
+### Módulo /jugadores (panel)
+
+- No hay tabla de contactos: la lista es un UNION ALL de dos orígenes, los jugadores vinculados al complejo (`player_tenant_relationships`) y los contactos derivados de abonados con `player_id` NULL. Quedan afuera los invitados de `bookings.guest_name` y los deudores de `canteen_tabs`. Un contacto sin cuenta no puede tener etiquetas hasta vincularlo (src/app/(admin)/jugadores/queries.ts).
+- Acceso: `requireOperatorStaff`, o sea admin y manager (src/app/(admin)/jugadores/page.tsx).
+- El listado ordena por última reserva (la más reciente primero, después nombre).
+- Los contactos sin cuenta se agrupan por los últimos 10 dígitos del teléfono (estricto, porque fusiona sin confirmar). Se sugiere vínculo por los últimos 8 (laxo, lo confirma una persona). `players.phone_hint8` es una columna generada (migración 075), de solo lectura, para que el JOIN use índice.
+- La vinculación contacto-cuenta es siempre manual (`linkContactToPlayer` / `unlinkContactFromPlayer`, con botón Desvincular). Nunca hay merge automático de identidades (src/modules/relationships/contact-link.service.ts).
+- **Dejaron de venir**: se calcula al leer, no se guarda. Cuenta quien tiene 3 o más reservas que no se cayeron (cualquier estado menos `canceled_refunded`, `canceled_no_refund` y `expired`; el `no_show` cuenta), la última empezó hace más de 28 días, no tiene turno fijo vigente y, si tiene cuenta, no está anonimizada, ni baneada globalmente, ni bloqueada en el complejo. Los umbrales (28 días, 3 reservas) son fijos, no configurables. "Dormido" no es etiqueta ni texto libre (src/modules/relationships/dormant.ts).
+- Pastillas "Todas" y "Dejaron de venir · N" (`?filtro=dejaron-de-venir`, combinable con `q` y `pagina`), ordenadas del que se fue hace menos al que se fue hace más. Cada fila dice "Última vez hace N semanas" con acción de WhatsApp (`wa.me`, sin botón si no hay teléfono marcable). El mensaje precargado es un saludo con la primera palabra del nombre y el link a la ficha pública. Lo manda el dueño o encargado uno por uno, editable: sin envíos masivos ni automáticos.
+- **Ficha del jugador** (`/jugadores/[playerId]`): contacto, stats, bans (crear y levantar), etiquetas, turnos fijos con Desvincular y últimas reservas (src/app/(admin)/jugadores/[playerId]).
+- **Etiquetas**: `player_tenant_relationships.tags` es un array `player_tag[]` con enum cerrado de 5 valores (`gets_credit`, `no_credit`, `group_organizer`, `agreed_price`, `difficult`), sin texto libre (Ley 25.326, migración 074), nunca NULL. `data_consent_at` registra el consentimiento por complejo. Una sexta etiqueta es aditiva; el texto libre no se concede (src/modules/relationships/player-tags.ts).
+- `/jugadores/deudas` solo redirige a `/caja/cuentas`. El saldo de la relación jugador-complejo no existe.
+- Placa de turnos libres para historias y estados: existe (`src/app/api/public/story`, evento `story.exported`, botón flotante en Hoy). Cuántos horarios muestra y el botón flotante no se verificaron línea por línea.
+- Pantalla Hoy del panel: ocupación y cobrado del día, "lo que pasó sin el dueño" (reserva online, cancelación, seña pagada) y `needsAttention` con alertas de tipo `mp_disconnected`, `failed_deposit` (seña rechazada) y `pending_refunds`. El turno jugado sin cobrar dejó de ser alerta el 2026-09-19 (vive en Cobrar). Hoy no trae turnos por cancha ni checklist inicial (src/modules/home).
+
+### Cuenta e ingreso del jugador
+
+- El jugador no tiene contraseña ni registro tradicional: entra con magic link por email o con Google (sin Apple ni SMS), con sesión persistente. El alta ocurre al reservar (LoginGate); `/register` es solo para dueños. MercadoPago maneja el pago, TurnoGol nunca ve tarjetas. El `Player` es cross-tenant con email único (src/modules/players/player.service.ts).
+- `/ingresar` por email usa `shouldCreateUser: false` (no crea cuentas nuevas); Google sí crea. Un email existente se vincula sin duplicar.
+- Para reservar online hace falta cuenta (Google o mail, sin DNI) y aceptar los términos. Nadie pide teléfono ni completar el perfil: el teléfono es opcional en la confirmación.
+- **Términos y +18**: la frase bajo el botón del ingreso ("Al continuar declarás que sos mayor de 18 años y aceptás los Términos y condiciones") vale como declaración, sin casilla (clickwrap, ADR-012). El form manda `terms=on` oculto y el servidor lo exige y registra. `getOrCreatePlayer` inserta con email en minúsculas y `ON CONFLICT (email)` solo actualiza `last_login_at`; el consentimiento (`agreed_to_terms_at`, `terms_version`) se graba aparte con `acceptPlayerTerms`, que deja rastro en `audit_logs`.
+- Sin consentimiento: ver y cancelar reservas es libre. Hace falta aceptar para reservar, reintentar la seña, usar RIVAL y escribir datos (perfil, foto, favoritos, reseñas). Siguen libres cerrar sesión, términos, privacidad, baja de cuenta y exportación. Quien tiene sesión sin consentimiento va a `/aceptar-terminos` y vuelve a donde estaba; en `/api/player` toda escritura sin consentimiento se corta en `withPlayer` (src/modules/players/terms-gate.ts, src/server/middleware/with-player.ts).
+- **Nombre**: un jugador sin apellido carga en la pantalla de confirmar "Nombre o apodo" y "Apellido" (obligatorios) y "Teléfono" (opcional), una sola vez, desde 2026-12-04. Solo letras con tildes y ñ, espacios, apóstrofo, guion y punto; mínimo 2 letras, máximo 40; el servidor lo exige y el nombre no viaja por URL. Ese jugador no se auto-confirma: confirma deslizando "Reservar". El que ya tiene apellido no ve campos (src/modules/players/player-name.ts).
+- En el ingreso solo con email no hay campo Nombre: el servidor deriva un nombre provisorio de la parte local del email (`nameFromEmail`), que es solo relleno hasta que la confirmación pida el nombre real (src/shared/forms/name-from-email.ts).
+- **Confirmar reserva**: sin sesión, el botón abre un diálogo (hoja desde abajo en celular) con Google y email; con sesión el mismo botón envía la reserva. No hay selector "Cómo pagás" y la regla de cancelación va debajo del botón. Sin seña la reserva queda `confirmed`; con seña queda `pending_payment` hasta el webhook de MercadoPago.
+- El magic link vuelve a `/api/auth/callback`, que verifica el OTP, crea el jugador si no existe y, si `next` es una reserva o una vuelta de RIVAL, redirige directo sin pasar por `/verify`. El vínculo `booking_intent` firmado valida firma, mismo email y mismo turno (vence a los 60 minutos por email; la cookie de Google dura 10). El OTP de Supabase vive 3600 s. Un jugador existente solo actualiza `last_login_at` y va por defecto a `/mis-reservas` (src/app/api/auth/callback/route.ts, src/shared/security/booking-intent.ts).
+- `/verify` tiene dos pantallas de vencimiento: sin `via` (links de staff) manda a `/login`; con `via=email` o `via=google` muestra "Pedir un enlace nuevo" hacia `/ingresar`. `/verify?status=success&intent=login` muestra "¡Listo!" y redirige a un `next` saneado (`sanitizeNext`).
+- El link "Ingresar" del header lleva `next` (path + query), así que no se pierde el turno elegido.
+- **Navegadores embebidos**: Google no deja iniciar sesión ahí (`disallowed_useragent`). `/ingresar` y el ingreso de reservar ponen primero Google y después email, salvo que el User-Agent sea de Instagram, Facebook, TikTok, LinkedIn, LINE, Snapchat, Pinterest o WebView de Android: ahí va primero el email y "Continuar con Google" pide abrir la página en el navegador del teléfono. Ese salto depende de esquemas de cada app y no está probado en un teléfono; depende de afuera (src/lib/in-app-browser.ts).
+- **Cuentas separadas**: una cuenta de complejo o de super admin no puede ser jugador con el mismo mail ni la misma cuenta de Google. El callback detecta los claims de staff/admin, cierra la sesión de ese intento y manda a `/verify` con `account_conflict`, que ofrece otro email u otra cuenta de Google (decisión 2026-08-19).
+- **JWT del jugador**: sin `tenant_id`, con `app_metadata.is_player=true` y `player_id`; `sub` (auth.users.id) es distinto de `players.id`; las policies usan `current_setting(app.current_player_id)`, no `auth.uid()`. Un jugador ve la ficha y disponibilidad de cualquier complejo, sus propias reservas en todos los complejos y su perfil; no ve otros jugadores, caja, abonados, staff ni audit logs. Los endpoints de jugador no setean `app.current_tenant_id` y filtran por `player_id` (`withPlayerContext`); el riesgo residual se cubre con tests de aislamiento.
+- Preferencias: `players.notify_email` y `players.notify_push` (default true) siguen como columnas (migración 024) pero sin toggles en la UI. Los emails transaccionales se envían siempre. `notify_push` no tiene pipeline.
+- **Cuenta** (`/configuracion`, "Mi cuenta", bloques "Quién sos" y "Tus datos"): `/perfil` redirige ahí (`?tab=datos` a `#tus-datos`, favoritos a `#favoritos`, actividad a `#actividad`). Campos: nombre y apellido obligatorios, teléfono y zona preferida; el email no se cambia. Sin sesión manda a `/ingresar?next=/configuracion`.
+- Avatar subible solo con el flag `rival` prendido y R2 configurado (bloque de foto de RIVAL, límite 2 MB, prefijo R2 `rival/avatars/`). Sin RIVAL la cuenta es texto puro (src/modules/players/player-photo.service.ts).
+- **Favoritos**: tabla `player_favorites` (migración 017), UNIQUE (`player_id`, `tenant_id`), cross-tenant, RLS por `app.current_player_id`, sin lectura pública. Se alternan con `POST /api/player/favorites/toggle`. Se listan en `/configuracion#favoritos` con tope de 50; un complejo que ya no es visible públicamente no se lista.
+- **Mis reservas** (`/mis-reservas`, `?tab=`): Próximos (default) = `confirmed` o `pending_payment` con `date >= hoy` o `ends_at > now()` (un turno en juego pasada la medianoche sigue en Próximos), la más cercana primero; Historial = el resto, la más nueva primero. Turnos fijos con etiqueta "Turno fijo"; cancelar con política y reseña si `completed`. No hay historial de pagos ni compartir reserva.
+- Endpoints del jugador (el resto es Server Action o RSC): `GET /api/player/bookings/:id/status` (poll del checkout de MP), `POST /api/player/favorites/toggle`, `POST /api/player/reviews`, `GET /api/player/data-export` (ARCO, Ley 25.326), `GET /api/player/session`.
+- **Reseñas**: tabla `reviews` (migración 016), una por booking (UNIQUE `booking_id`), rating 1 a 5, comentario de hasta 500 caracteres. INSERT solo del jugador dueño de un booking `completed`; lectura pública, pero desde la migración 084 el rol de la app no puede leer `player_id` (permiso por columna; una columna nueva en `reviews` necesita grant explícito). Se reseña solo desde Mis reservas, reservas `completed` sin reseña; 409 si ya hay una. La reserva pasa a `completed` con el worker `auto-complete` (cron cada 30 min), así que se puede reseñar unos 30 minutos después del turno. En la ficha no se monta la sección con total 0 y "Dejar una reseña" lleva a `/mis-reservas?tab=historial` sin pedido proactivo.
+- **Pantalla de éxito**: ofrece "Avisarle al grupo" (link de WhatsApp con el turno escrito, sin montos) y "Cómo llegar". Sin agregar al calendario (sacado 2026-12-11), sin código de reserva ni comprobante descargable ni QR (decisión 2026-11-19: el comprobante es el turno mismo). El código sigue en mensajes de WhatsApp, mails de cancelación, panel de devolución de Mis reservas, lista de devoluciones de Caja y export de datos (src/lib/booking-code.ts).
+- **Precios ocultos**: cada complejo decide con `settings.hide_public_prices` (por defecto false, los precios se ven). Con precios ocultos no hay montos en el portal (perfil, explorar, mapa, checkout, confirmación, Mis reservas, mails, APIs públicas), salvo la plata propia del jugador (devolución de seña y export de sus datos). El cálculo del precio y de la seña no cambia y, si hay seña, MercadoPago muestra el monto.
+- El jugador no tiene Realtime (polling o refresh): Realtime es solo para la grilla del panel. No hay billetera virtual: los reembolsos se resuelven entre jugador y complejo.
+- La baja de cuenta (ARCO, anonimización) no chequea deudas en ningún complejo: solo toma un candado contra la carga de turnos fijos (src/modules/players/player.anonymization.ts).
+
+### Ficha pública del complejo (`/[slug]`)
+
+- Link público: `<APP_URL>/<slug>`, sin parámetros de día, hora ni cancha (`buildPublicLinkUrl`). El complejo lo comparte desde el cierre del alta con un mensaje de WhatsApp o lo copia del panel. El slug no cambia al editar (`generateSlug` solo se usa al crear); el nombre no se edita desde `/settings/perfil`.
+- Reserva en una sola pantalla: fila de días con estado, chips de tamaño, grilla de horas y, al elegir hora, "Canchas libres a las HH:MM" y la barra de Reservar. Estado en la URL (`?date=&formato=&hora=`); Atrás cierra la barra antes de salir; con precios ocultos la barra no muestra precio; sin reserva online consulta por WhatsApp o llama. Al tocar una cancha va a `/[slug]/reservar` con `court`, `date`, `time` y `dur`. Hay estados de día: error de carga con Reintentar, "Cerrado el <día>" y "No quedan horarios el <día>" con salida al próximo día (src/app/(public)/[slug]/components/ReserveSection.tsx).
+- `/[slug]/disponibilidad` redirige permanente (308) a `/[slug]` conservando la query. La ficha es ISR (`revalidate` 300) y las horas se piden en el cliente a `/api/public/availability`. La ficha no tiene `loading.tsx` a propósito (entrega nombre, dirección, canchas y horarios en el primer HTML); `loading.tsx` solo vive en `reservar/`. El 404 de un slug inexistente lo garantiza el gate de existencia en `[slug]/layout.tsx`.
+- **Visibilidad según estado del complejo**: `suspended`, `blocked`, `churned`, `deleted` y `draft` muestran "Este complejo no está tomando reservas en este momento" (la página igual responde); `canceled` se sirve mientras dure el período pagado pero no se indexa; `trial_expired` y `free` se ven pero sin horarios ni reserva online. La página es anónima (busca el tenant por slug, tabla global sin RLS) y un slug inexistente da 404 (src/modules/tenants/tenant.lifecycle.ts).
+- API pública: `GET /api/public/availability?slug&date` (más `/week`); las canchas vienen en `GET /api/public/complex/:slug`; los slots no llevan datos del jugador. 404 `not_found` si el complejo no toma reservas online y 400 `date_out_of_range` si la fecha está fuera de [hoy, hoy + días de anticipación].
+- Las canchas sin foto no arman tile propio y la `description` es null salvo que el dueño la cargue. El evento de embudo `profile.viewed` guarda solo `tenantId` y `withDate` (sin origen ni UTM). "Cómo llegar" abre Google Maps por coordenadas; la CSP solo permite `frame-src *.mercadopago.com`, por eso no hay embed de Maps. La falta de portada, logo o ubicación se avisa donde se arregla (`getProfileGaps`, sin estado de descarte); nombre y dirección se completan con latitud y longitud desde los formularios (buscador Georef y `/settings/perfil`).
+- Cards públicas (canchas y marketplace): muestran el precio por jugador (turno ÷ formato×2, redondeado a $100) como número principal. La columna `tenants.from_price_per_player_cents` (migración 087) la calcula el trigger `courts_recalc_from_price` con `CEIL(MIN(price/(format*2)))`; el redondeo vive en `src/lib/format.ts`. `tenants.from_price_cents`, `court_surfaces` y `court_formats` son facets denormalizados mantenidos por ese trigger, para no tocar `courts` (aislada por RLS) desde la interfaz pública. El filtro y orden "precio" de `/explorar` siguen usando el precio del turno.
+
+### Búsqueda, /explorar y home
+
+- `GET /api/public/search` (y `/api/public/cities`): `q`, `city`, `province`, `online`, `surfaces`, `formats`, `amenities`, `minPrice`, `maxPrice`, `sort` (name, price, rating, distance), `lat`/`lng` opcionales y `date`+`time` juntos para disponibilidad real; `limit` default 20 máx 100, `offset` máx 10000; responde `{results,total}`. Un `?lat=` o `?maxPrice=` vacío cuenta como "no vino", no como 0 (src/app/api/public/search/route.ts).
+- Todo campo nuevo de la búsqueda pública tiene que estar también en el schema Zod `publicTenantCardSchema`: Zod quita las claves desconocidas y olvidarlo borra el campo de la respuesta en silencio.
+- `/explorar` pide solo Localidad y Cancha (Fútbol 4 a 11, de a varias). El nombre del complejo se busca desde la hoja de Localidad. Un link viejo con otros parámetros abre igual, ignorándolos (conocidos: `city`, `province`, `formats`, `q`, `lat`, `lng`, `view`, `offset`). Vista Lista y Mapa (`view=map`, conserva filtros); cada tamaño muestra cuántos complejos lo tienen y los que no tienen ninguno se apagan; las tarjetas con reserva online muestran los horarios libres de hoy.
+- La localidad por defecto sale de la IP (geolocalización de Vercel) sin pedir permiso, vía `/api/public/zona`, y solo si no hay zona guardada. Se cambia en una hoja con buscador, "Usar mi ubicación exacta" (único que pide permiso, solo al tocar) y localidades con cantidad de complejos. Las coordenadas no se devuelven ni se loguean.
+- La localidad se filtra por igualdad exacta de `city` (editar la ciudad de un complejo cambia el catálogo de localidades). Si no tiene complejos, `/explorar` muestra los más cercanos (`findNearby`). Que no ignore acentos viene de una auditoría y no se probó con datos.
+- `/explorar` es dinámica; la carga inicial sin filtros usa `getDefaultSearchCached()` cacheada 5 minutos. La home (`/`) es ISR con `revalidate` 300.
+- Complejos vencidos (`trial_expired` y `free`) van al final del listado y entran al sitemap y a `/explorar` solo si su estado está en `VISIBLE_TENANT_STATUSES` (`active`, `trialing`, `trial_expired`, `free`), tienen `marketplace_visible` y `onboarding_completed` (src/modules/tenants/search.service.ts, src/modules/tenants/sitemap.service.ts).
+- **Home**: h1 "Encontrá cancha libre hoy"; hero con buscador (Localidad opcional + Cancha, sin Fecha ni Hora, que hace `router.push` a `/explorar`), ventana de complejos de la localidad, "Reservás en una pantalla", sección Rival (solo con el flag `rival`) y cierre para dueños (`ClosingCta` hacia `/para-complejos`), más un link "¿Tenés un complejo? Sumalo a TurnoGol". Jugador primero, banda para dueños. No hay switch "Jugadores | Complejos": el header tiene "Para complejos" (en variante overlay o sin sesión) y el footer tiene las dos puertas. Reserva la altura de la barra inferior (`--portal-tabbar-space`) y la geolocalización exacta solo se pide al tocar.
+- Barra inferior del celular: "Canchas · Rival · Reservas · Cuenta" (Rival solo con el flag, que llega de `/api/player/session`), visible también sin sesión; sin sesión Reservas y Cuenta redirigen a `/ingresar?next=…`. La barra se compacta al bajar. El hero de `/para-complejos` es el de `HeroBackdrop`; "Así se ve la noche de tu complejo" es la agenda dibujada.
+- El portal sigue el tema claro/oscuro del sistema (`defaultTheme` system) y una elección manual persistida tiene prioridad.
+- Pantallas del portal: home, `/explorar` (Localidad, Cancha y Mapa), ficha, partidos abiertos de RIVAL, reserva confirmada, pago pendiente y error, Mis reservas, cuenta, eliminar cuenta, favoritos y compartir.
+
+## Por qué
+
+- **Sin recordatorio de turno al jugador** (2026-11-27, deja sin efecto la del 2026-11-16): no es una función de la web a promover ni ampliar. Queda como idea para la app oficial iOS/Android. El worker `player-reminders` se retiró con el push web (2026-12-01).
+- **Push solo con app nativa** (2026-12-01): el push web se eliminó entero, sin service worker ni VAPID. No reintroducir ni prometer notificaciones push en textos (decisión del 2026-12-01).
+- **El jugador no tiene Realtime ni billetera virtual** (CLAUDE.md, vetos de producto).
+- **Sin QR ni código ni comprobante en la pantalla de éxito** (2026-11-19): el comprobante es el turno. No reponer sin decisión del dueño.
+- **Look del portal: vidrio en claro y oscuro** (2026-11-13, decisión del 2026-11-13), con la reserva en una pantalla. No reproponer rediseños sin que el dueño lo pida.
+- **Mobile primero** (2026-10-20): el portal y toda superficie fuera del panel se diseña y verifica a 390 px, sin depender de hover ni de scroll pesado.
+- **Texto libre sobre personas, nunca** (Ley 25.326): por eso las etiquetas son un enum cerrado. Vinculación contacto-cuenta siempre manual, sin softbans retroactivos.
+- **Cuentas de staff y jugador separadas** (2026-08-19).
+- **Login con magic link y Google, sin Apple** y **buscador por zona**: vigentes. El jugador ve los precios antes de reservar salvo que el complejo los oculte.
+- **Moderación de reseñas** (reportar, ocultar, responder) fuera de v1, diferida a v1.5; la captura de reseñas sí es de v1.
+
+## Lo que ya no es así
+
+- El playbook que pedía `VAPID_*`, `push.worker` y migraciones `push_subscriptions` / `notify_push` como obligatorios: el push web se eliminó el 2026-12-01. Quedan residuos en la base (ver "No decidido").
+- "v1 es PWA sin app nativa": quedó viejo; no hay push web y se anuncia una app nativa.
+- La ficha copiada de ATC (grilla, modal con precio, resumen con cuenta regresiva, Google como acceso principal) ya no existe desde 2026-11-17: hoy es reserva en una pantalla y login en modal al tocar el botón.
+- Reserva en celular en tres pasos ("Paso N de 3", barra Volver; diseño del 2026-10-29): reemplazada por la reserva en una pantalla.
+- Magic link de 15 minutos y de un solo uso: hoy el OTP vive 3600 s.
+- Pantalla de éxito con código de reserva, QR y "Descargar comprobante" (y la ruta `/reserva/[id]/verificar` con la dependencia `uqr`): sacados.
+- Login con email, nombre, apellido y términos juntos en LoginGate: hoy el modal pide solo email y el nombre real se pide en confirmar.
+- Buscador `turnogol.app/buscar` con zona, fecha, hora y precio; filtros F5 a F11, fecha, hora, superficie, techada, precio, servicios y orden en `/explorar`: hoy solo Localidad y Cancha (más mapa). Los bugs de `/explorar` del 2026-10-20 son historia.
+- Mapa interactivo "fuera de v1": `/explorar` tiene vista Mapa.
+- Vista semanal de disponibilidad (`/[slug]/disponibilidad`): redirige a la ficha.
+- Home con "Tu cancha, a un toque" o "Tu partido empieza en TurnoGol", el switch "Jugadores | Complejos", dos pedidos de geolocalización sin gesto y dos árboles de hero: rehechos. La auditoría visual del 2026-11-04 está superada.
+- `/perfil` y `/configuracion` separados: hoy la Cuenta es una sola página. No hay sección "Mis complejos" ni "Ya no disponible".
+- Sección de deudas y saldo de abonados en `/jugadores`: `/jugadores/deudas` solo redirige a Caja; el saldo jugador-complejo no existe.
+- "Badge rojo por ban activo" y "ordena con ban activo primero" en el listado: no coincide con el código.
+- Plan SEO de la ficha (streaming sin skeleton para bots, noindex por onboarding/`marketplace_visible`, bloque "Cómo se reserva acá", pie "Reservas con TurnoGol"): no está implementado así.
+- Looks anteriores del portal: "La Reserva" (rechazado 2026-10-20), "La Previa" (fases R1 a R6; R3 cerrada sin mergear, #456), rediseño F3 del 2026-10-14 y portal plano de dos temas (2026-11-08). Hoy manda el vidrio.
+- Línea base de fricción del 2026-10-14 (6 pantallas, 5 toques, 70 textos de error): medición histórica, el flujo cambió y no se volvió a medir.
+- Regla "ocultar la reseña si la reserva pasa de `completed` a `no_show`": no está hecha (ver "No decidido").
+
+## No decidido
+
+- Reservar antes de identificarse (elegir horario, nombre y contacto, verificar el email después): propuesta de la visión v2, no se hizo. Hoy hay que ingresar antes de enviar.
+- Ocultar una reseña cuando el booking pasa de `completed` a `no_show`: `reviews` no tiene columna de visibilidad.
+- Baja de cuenta (ARCO) con deuda: hoy el código permite borrar la cuenta; nunca se decidió por escrito si bloquear o permitir.
+- Recordatorio de turno 24 h y 2 h antes para la futura app iOS/Android: deseo del dueño, sin spec, fecha ni alcance (este doc).
+- Ideas del documento de nuevas features (2026-07-06): estadísticas del jugador en 3 capas, radar de horas muertas, hitos compartibles, wrapped anual, grupo del organizador. Solo "clientes dormidos" está hecho; el grupo del organizador se cubre en parte con "Armar el partido" de RIVAL. Las estadísticas con perfil y figura se pueden diseñar bajo las condiciones de RIVAL (solo partido oficial verificado, opt-in, lo negativo nunca público).
+- Campo opcional "Link de Google Maps de tu complejo" en `/settings/perfil` y si la `description` se pide en el onboarding o se genera un texto base: preguntas SEO abiertas, no existen en el código.
+- Secciones del mockup del portal plano (tira de logos, "Los dueños lo cuentan" con videos, banda verde): propuesta sin hacer.
+- Resultado de la medición con un cliente real de la placa de turnos libres: no está en el código.
+- Moderación de reseñas (reportar, ocultar, responder): diferida a v1.5.
+- Residuo del push web en la base: `push_subscriptions` / `push_send_log` y las columnas `notify_push` siguen, sin uso; tarea técnica aparte (expand & contract).

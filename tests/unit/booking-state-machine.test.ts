@@ -30,14 +30,14 @@ const VALID_PAIRS: Array<[BookingStatus, BookingStatus]> = [
   // no_show. La ventana de 24h NO vive acá (la state machine es pura): la
   // chequean markNoShow (capa app) y el trigger enforce_booking_invariants_fn.
   ['completed', 'no_show'],
-  // RI #1: corrección INVERSA de 24h (doc6 §3). Mismo reparto: acá sólo el par
+  // RI #1: corrección INVERSA de 24h (docs/tecnico/base-de-datos.md). Mismo reparto: acá sólo el par
   // estado+actor; la ventana la imponen revertNoShow y el trigger (migr. 060).
   ['no_show', 'completed'],
 ]
 
 const validSet = new Set(VALID_PAIRS.map(([a, b]) => `${a}->${b}`))
 
-describe('TRANSITIONS matrix (doc6 §3 — full coverage)', () => {
+describe('TRANSITIONS matrix (docs/tecnico/base-de-datos.md — full coverage)', () => {
   it('contains exactly 8 valid (from, to) pairs', () => {
     let total = 0
     for (const from of ALL_STATUSES) {
@@ -208,7 +208,7 @@ describe('invariantes matriz ↔ actor', () => {
 })
 
 describe('completed → no_show (corrección de 24h, P5)', () => {
-  // doc6 §3: un admin puede corregir un turno mal marcado como completado.
+  // docs/tecnico/base-de-datos.md: un admin puede corregir un turno mal marcado como completado.
   // La state machine sólo gobierna estado+actor; la ventana de 24h la imponen
   // markNoShow (capa app) y el trigger enforce_booking_invariants_fn (DB).
   it('es transición válida en la matriz (sin ctx)', () => {
@@ -236,7 +236,7 @@ describe('completed → no_show (corrección de 24h, P5)', () => {
 })
 
 describe('no_show → completed (corrección inversa de 24h, RI #1)', () => {
-  // doc6 §3: el admin marcó "No vino" por error y lo deshace dentro de las 24h.
+  // docs/tecnico/base-de-datos.md: el admin marcó "No vino" por error y lo deshace dentro de las 24h.
   // Como en la dirección opuesta, la state machine sólo gobierna estado+actor:
   // la ventana la imponen revertNoShow (capa app) y el trigger de la migr. 060.
   it('es transición válida en la matriz (sin ctx)', () => {

@@ -18,8 +18,8 @@ import { player } from '@/test/fixtures/player'
  * ese estado el modal no monta el bloque de cobro. Si la action fallaba, el aviso se
  * perdía y el ítem no hacía nada visible.
  *
- * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/decisions/
- * 2026-09-24-navegacion-panel.md): el panel de la Grilla se borró.
+ * Mudado de BookingSlotPanel.tsx a HoyChargeModal (paso 3, docs/producto/reservas-y-grilla.md):
+ * el panel de la Grilla se borró.
  */
 const COURTS = [
   {

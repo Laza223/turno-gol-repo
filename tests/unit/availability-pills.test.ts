@@ -8,6 +8,17 @@ import {
 const free = (courtId: string): CourtOccupancy => ({ courtId, busy: [] })
 
 describe('pickFreeSlotPills', () => {
+  it('ofrece elegir solo entre formatos distintos libres a esa hora', () => {
+    const courts = [
+      { courtId: 'a', format: 7, busy: [{ startMins: 1080, endMins: 1140 }] },
+      { courtId: 'b', format: 5, busy: [] },
+      { courtId: 'c', format: 5, busy: [] },
+    ]
+    expect(pickFreeSlotPills(['18:00', '19:00'], 60, courts, 3)).toEqual([
+      { time: '18:00', courtId: 'b', durationMins: 60 },
+      { time: '19:00', courtId: 'a', durationMins: 60, formats: [5, 7] },
+    ])
+  })
   it('asigna la primera cancha libre a cada horario candidato', () => {
     const courts: CourtOccupancy[] = [
       { courtId: 'c1', busy: [{ startMins: 18 * 60, endMins: 19 * 60 }] },

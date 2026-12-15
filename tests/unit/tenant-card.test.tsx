@@ -52,20 +52,21 @@ describe('TenantCard (vidrio)', () => {
 
   it('sin foto muestra las iniciales', () => {
     render(<TenantCard tenant={tenant} />)
-    expect(screen.getByText('EL')).toBeTruthy()
+    expect(screen.getByText('EP')).toBeTruthy()
   })
 
   it('la línea de distancia y tamaños, y el precio "desde" por turno', () => {
     render(<TenantCard tenant={tenant} />)
-    expect(screen.getByText('a 1,2 km · Fútbol 5 y 7')).toBeTruthy()
-    expect(screen.getByText(/desde/).textContent).toMatch(/desde \$\s?36\.000/)
+    expect(screen.getByText('1,2 km')).toBeTruthy()
+    expect(screen.getByText('Fútbol 5 y 7')).toBeTruthy()
+    expect(screen.getByText(/Desde/).textContent).toMatch(/Desde \$\s?36\.000/)
   })
 
-  it('con precios ocultos dice "Precio en su página" y no muestra ningún $', () => {
+  it('con precios ocultos omite la línea de precio y no muestra ningún $', () => {
     const { container } = render(
       <TenantCard tenant={{ ...tenant, fromPriceCents: null, fromPricePerPlayerCents: null }} />,
     )
-    expect(screen.getByText('Precio en su página')).toBeTruthy()
+    expect(screen.queryByText(/Desde|Precio en su página/)).toBeNull()
     expect(container.textContent).not.toMatch(/\$/)
   })
 
@@ -75,30 +76,35 @@ describe('TenantCard (vidrio)', () => {
     expect(screen.getByRole('link', { name: 'Reservar a las 20:00' }).getAttribute('href')).toBe(
       buildReservarHref('el-potrero', { courtId: 'c2', date: '2026-06-15', time: '20:00' }),
     )
-    const more = screen.getByRole('link', { name: 'Ver 3 horarios más de hoy' })
-    expect(more.textContent).toBe('+3')
+    const more = screen.getByRole('link', { name: '+3 más · Ver horarios de hoy' })
+    expect(more.textContent).toBe('+3 más')
     expect(more.getAttribute('href')).toBe('/el-potrero')
   })
 
-  it('si la lectura de horarios falló, no dice nada de hoy (no miente "sin horarios")', () => {
+  it('si falla la lectura ofrece abrir la ficha sin indicar que se agotaron los turnos', () => {
     render(<TenantCard tenant={tenant} />)
-    expect(screen.queryByText('Hoy')).toBeNull()
-    expect(screen.queryByText(/Hoy no le quedan horarios/)).toBeNull()
+    expect(screen.getByText('No se cargaron los horarios')).toBeTruthy()
+    expect(screen.queryByText('Sin turnos hoy')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Ver la ficha' }).getAttribute('href')).toBe(
+      '/el-potrero',
+    )
   })
 
   it('sin horarios hoy lo dice y manda a la ficha', () => {
     render(<TenantCard tenant={tenant} today={null} />)
-    expect(
-      screen.getByText('Hoy no le quedan horarios. Mirá otros días en su página.'),
-    ).toBeTruthy()
+    expect(screen.getByText('Sin turnos hoy')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver otros días' }).getAttribute('href')).toBe(
+      '/el-potrero',
+    )
   })
 
   it('sin reserva online no muestra horarios aunque lleguen', () => {
     render(<TenantCard tenant={{ ...tenant, allowOnlineBooking: false }} today={today} />)
     expect(screen.queryByRole('link', { name: /Reservar a las/ })).toBeNull()
-    expect(
-      screen.getByText('No toma reservas online. En su página ves cómo reservar.'),
-    ).toBeTruthy()
+    expect(screen.getByText('Sin reserva online')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Cómo reservar' }).getAttribute('href')).toBe(
+      '/el-potrero',
+    )
   })
 
   it('sin distancia la línea muestra solo los tamaños', () => {

@@ -1,7 +1,8 @@
 'use client'
 
 import './ficha.css'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ProfileContext } from './ProfileLayout'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import * as RadioGroup from '@radix-ui/react-radio-group'
@@ -85,6 +86,7 @@ export default function ReserveBar({
   const reduce = useReducedMotion()
   const mobile = useMediaQuery('(width < 48rem)', false)
   const canDrag = mobile && !reduce
+  const hidden = useContext(ProfileContext)?.info
   const controls = useDragControls()
   const y = useMotionValue(0)
   const barRef = useRef<HTMLElement | null>(null)
@@ -111,6 +113,7 @@ export default function ReserveBar({
     close.current = onClose
   })
   useEffect(() => {
+    if (hidden) return
     const onKey = (e: KeyboardEvent) => {
       // Un Esc que ya atendió otra capa (el visor de fotos, un diálogo) no cierra la barra.
       if (e.key !== 'Escape' || e.defaultPrevented) return
@@ -119,7 +122,22 @@ export default function ReserveBar({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [hidden])
+
+  // La hoja no es modal. Dejá la hora elegida a la vista para poder cambiarla.
+  useEffect(() => {
+    if (!mobile || hidden || !row?.time) return
+    const slot = document.querySelector<HTMLElement>('.profile .hourb[aria-pressed="true"]')
+    const bar = barRef.current
+    if (!slot || !bar) return
+    const overflow =
+      slot.getBoundingClientRect().bottom + bar.offsetHeight + 12 - window.innerHeight
+    if (overflow > 0) {
+      window.scrollBy({ top: overflow, behavior: reduce ? 'instant' : 'smooth' })
+    }
+  }, [mobile, hidden, row?.time, reduce])
+
+  if (hidden) return null
 
   const priceOf = (price: number | null) =>
     !tenant.hidePrices && price != null ? formatArs(price) : null
@@ -252,7 +270,9 @@ export default function ReserveBar({
                     <span className="copt__dot" aria-hidden />
                     <span className="min-w-0">
                       <span className="copt__name truncate">{c.name}</span>{' '}
-                      <span className="copt__meta">{formatLabel(c.format)}</span>
+                      <span className="copt__meta">
+                        {formatLabel(c.format)} · {c.format * 2} jugadores
+                      </span>
                     </span>
                     {p && (
                       <>

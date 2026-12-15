@@ -165,7 +165,8 @@ type Story = StoryObj<typeof meta>
 export const SinSesion: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByRole('heading', { name: 'Complejo Norte · Cancha 2' })).toBeVisible()
+    await expect(c.getByRole('heading', { name: 'Martes 15 dic · 21:00' })).toBeVisible()
+    await expect(c.getByText('Complejo Norte · Cancha 2 · Fútbol 5')).toBeVisible()
     await expect(c.getByText('8/10 en cancha · faltan 2')).toBeVisible()
     await expect(c.getAllByRole('listitem', { name: /Lugar ocupado/ })).toHaveLength(8)
     await expect(c.getAllByRole('listitem', { name: 'Lugar libre' })).toHaveLength(2)

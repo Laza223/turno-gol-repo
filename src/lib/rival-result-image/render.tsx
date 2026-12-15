@@ -4,22 +4,37 @@ import { ImageResponse } from 'next/og'
 import { CARD_HEIGHT, CARD_WIDTH, type ResultCardModel } from './model'
 import { ResultCardPlate } from './plate'
 
-type LoadedFont = { name: string; data: Buffer; weight: 600 | 800; style: 'normal' }
+type LoadedFont = {
+  name: string
+  data: Buffer
+  weight: 600 | 900
+  style: 'normal' | 'italic'
+}
 
 let fontsPromise: Promise<LoadedFont[]> | null = null
+let logoPromise: Promise<string> | null = null
+
+// El logo (SVG con el texto en curvas) entra como imagen `data:`, igual que en `opengraph-image`.
+function loadLogo(): Promise<string> {
+  logoPromise ??= readFile(path.join(process.cwd(), 'public/brand-assets/rival/rival-logo.svg'))
+    .then((svg) => `data:image/svg+xml;base64,${svg.toString('base64')}`)
+    .catch((err: unknown) => {
+      logoPromise = null
+      throw err
+    })
+  return logoPromise
+}
 
 // Literales a propósito: el tracing de Next sólo incluye en el deploy lo que ve como
 // `path.join(process.cwd(), 'literal')`. Las fuentes van embebidas (nada de next/font ni de red):
 // así Safari/iOS recibe un PNG ya dibujado, sin CORS ni fuentes que cargar.
 function loadFonts(): Promise<LoadedFont[]> {
   fontsPromise ??= Promise.all([
-    readFile(
-      path.join(process.cwd(), 'src/lib/story-image/fonts/barlow-condensed-latin-800-normal.woff'),
-    ),
+    readFile(path.join(process.cwd(), 'src/lib/story-image/fonts/archivo-latin-900-italic.woff')),
     readFile(path.join(process.cwd(), 'src/lib/story-image/fonts/inter-latin-600-normal.woff')),
   ])
-    .then(([barlow, inter]): LoadedFont[] => [
-      { name: 'Barlow Condensed', data: barlow, weight: 800, style: 'normal' },
+    .then(([archivo, inter]): LoadedFont[] => [
+      { name: 'Archivo', data: archivo, weight: 900, style: 'italic' },
       { name: 'Inter', data: inter, weight: 600, style: 'normal' },
     ])
     .catch((err: unknown) => {
@@ -35,8 +50,8 @@ function loadFonts(): Promise<LoadedFont[]> {
  * el try/catch de la ruta en vez de salir con un 200 cortado (mismo motivo que `renderStoryPng`).
  */
 export async function renderResultCardPng(model: ResultCardModel): Promise<ArrayBuffer> {
-  const fonts = await loadFonts()
-  return new ImageResponse(<ResultCardPlate model={model} />, {
+  const [fonts, logoSrc] = await Promise.all([loadFonts(), loadLogo()])
+  return new ImageResponse(<ResultCardPlate model={model} logoSrc={logoSrc} />, {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
     fonts,

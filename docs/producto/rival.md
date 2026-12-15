@@ -113,7 +113,16 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - **2026-10-30**: los goles los carga cada capitán y deben sumar el resultado confirmado (única excepción a "nada auto-reportado"); la comunidad de WhatsApp del complejo la maneja el complejo; el Crack del Día sale de RIVAL (ver No decidido); Torneos no entra en RIVAL.
 - **2026-11-03**: se descarta la landing de RIVAL (no se entendía y vendía lo que viene). `/rival` es la lista de partidos abiertos y la app no muestra nada "Próximamente"; la visión vive en el repo privado `turnogol-negocio` (vision-y-estrategia) hasta construir cada ola.
 - **2026-12-11, Fase 1**: RIVAL dentro de turnogol.app con la misma sesión, solo +18, sin subdominio ni app nativa por ahora; look Dark Stadium (reemplazado el 2026-12-15). Ante contradicción con los blueprints (rutas, tablas y enums "de trabajo") manda la decisión del Sprint 1. Escala de división, Armar equipos, Post-partido, Mi Club y Tu Carta están diseñados (ver No decidido). Una app nativa entra solo con decisión escrita del dueño.
-- **2026-12-15, estilo y Sprint 3**: el dueño frenó Dark Stadium porque no usaba el logo y eligió "Marino eléctrico" (fondo marino del logo, verde neón, Archivo 900 itálica) entre tres direcciones; lo ya hecho pasa a ese estilo antes de que él pruebe.
+- **2026-12-15, estilo y Sprint 3** (decisiones del dueño). Construido: **solo el estilo** (punto 1); los puntos 2 a 7 y los mails de búsquedas **no están construidos**. El plan técnico de las 6 entregas y las maquetas aprobadas se leen en el commit `30861d346` (`git show 30861d346:<ruta>`, con las rutas que tenían ahí); las reglas finas de ese plan son propuesta de la sesión de diseño.
+  1. Estilo "Marino eléctrico", con el logo de RIVAL, en las pantallas completas de RIVAL y la tarjeta 9:16, antes de que el dueño pruebe. Dark Stadium no usaba el logo y los colores no eran lo que buscaba.
+  2. Mis Fijos: tabla del grupo, historial, plantel y ajustes, solo para los miembros. Un admin le pone nombre propio al grupo y puede cambiar día y hora sin perder la tabla.
+  3. Navegación de 4 pestañas (Hoy, Canchas, Equipos, Perfil) solo para quien está en la lista. Canchas es el buscador y Mis reservas de hoy, sin modificarlos; Perfil es la Cuenta de hoy hasta el Sprint 4.
+  4. Cambios del complejo: solo en pantalla, sin mails, con "Avisar al grupo" por WhatsApp.
+  5. Mi Club con las 6 reglas y el partido entre clubes, en este sprint.
+  6. Resultado oficial: los dos capitanes. Si no coinciden, nadie define y no cuenta; el encargado no interviene y el panel no se toca.
+  7. Búsquedas al final del sprint. El tablón de v1 sigue igual; quien está en la lista ve los avisos de los dos juntos.
+  8. Todo lo nuevo detrás de `RIVAL_V2_ALLOWLIST`. Ninguna entrega toca la grilla, el panel, los cobros, la caja ni el bot.
+  - Mails de búsquedas: se suman dos al que hoy prometen las reglas publicadas (al que aceptaron y al organizador con el primer postulado de cada aviso), por el worker de mails que ya existe. Van los dos por ahora; con la app nativa pasan a ser notificaciones.
 - **2026-12-13 y 2026-12-14, ajustes del dueño al Sprint 2**: descartar cambios del editor pregunta antes; cerrar el cuestionario equivale a "Saltar"; equipos desparejos se avisan solo a quien gestiona; guardar el resultado pide lo mismo que "Voy"; el marcador va solo con sesión, como dicen las reglas publicadas.
 - **2026-12-12, revisión legal**: invitados como "Invitado" en la tarjeta, sin fotos, la baja de cuenta quita goles y Figura. Mientras no se cambie el texto publicado, manda el texto.
 - **Siguen vetados** (decisión escrita del dueño para cambiar): texto libre sobre personas (Ley 25.326), notas o estrellas de una persona a otra, escrache y ausencias visibles, derrotas individuales visibles, karma canjeable, plata entre jugadores, apuestas y billeteras, precio en tarjetas o mensajes de WhatsApp, feed de publicaciones, chat, geolocalización, menores de 18, torneos/copas, mensajes masivos desde el sistema. Las tablas viejas de partidos abiertos no se resucitan.
@@ -145,7 +154,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 ## No decidido
 
 ### Decidido pero no construido (Fase 1, Sprints 3 y 4)
-El Sprint 3 se diseñó y aprobó el 2026-12-15; el plan técnico y las maquetas están en [`.impeccable/mocks/2026-12-15-rival-sprint3/`](../../.impeccable/mocks/2026-12-15-rival-sprint3/PLAN.md). Son 6 entregas y solo está hecha la primera (el estilo). Ese plan cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); las 4 pestañas las ve solo quien está en la lista; y un admin puede ponerle nombre propio al Fijo.
+El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); solo está hecho el estilo. Cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); las 4 pestañas las ve solo quien está en la lista; y un admin puede ponerle nombre propio al Fijo.
 
 Del orden de sprints (decisión 2026-12-11), el código tiene hechos los Sprints 1 y 2. Faltan:
 - **Resultado oficial verificado**: solo club oficial, con doble confirmación, inmutable; tope de 2 rondas de disputa y pasa al staff; nunca se aprueba solo por tiempo.

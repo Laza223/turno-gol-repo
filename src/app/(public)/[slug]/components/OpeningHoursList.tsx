@@ -20,37 +20,64 @@ export default function OpeningHoursList({
   const { date } = useArtNow()
   const today = date ? dayKeyOf(date) : null
 
+  const groups: { first: string; last: string; hours: string }[] = []
+  for (const key of DAY_KEYS) {
+    const day = openingHours[key]
+    const hours = day
+      ? day.closed
+        ? 'Cerrado'
+        : wallClock(day.open) + ' – ' + wallClock(day.close)
+      : ''
+    const previous = groups.at(-1)
+    if (previous && previous.hours === hours) previous.last = DAY_LABELS_LONG[key]
+    else groups.push({ first: DAY_LABELS_LONG[key], last: DAY_LABELS_LONG[key], hours })
+  }
   return (
-    <dl
-      data-testid="opening-hours"
-      className="glass-painted grid overflow-hidden rounded-3xl px-4.5 py-1.5 text-portal-ink"
-    >
-      {DAY_KEYS.filter((key) => openingHours[key]).map((key) => {
-        const day = openingHours[key]
-        const isToday = key === today
-        return (
-          <div
-            key={key}
-            aria-current={isToday ? 'date' : undefined}
-            className={cn(
-              'flex items-center justify-between gap-4 py-3 text-base not-first:border-t not-first:border-portal-inner-line',
-              isToday && 'font-semibold',
-            )}
-          >
-            <dt className={isToday ? 'text-portal-ink' : 'text-portal-muted'}>
-              {DAY_LABELS_LONG[key]}
-              {isToday && (
-                <span className="ml-2 rounded-full bg-portal-slot px-2 py-0.5 text-[13px] font-semibold text-portal-slot-ink">
-                  hoy
-                </span>
+    <>
+      <dl className="opening-summary hidden">
+        {groups
+          .filter((g) => g.hours)
+          .map((g) => (
+            <div key={g.first}>
+              <dt>
+                {g.first}
+                {g.first !== g.last && ' a ' + g.last.toLowerCase()}
+              </dt>
+              <dd>{g.hours}</dd>
+            </div>
+          ))}
+      </dl>
+      <dl
+        data-testid="opening-hours"
+        className="opening-full glass-painted grid overflow-hidden rounded-3xl px-4.5 py-1.5 text-portal-ink"
+      >
+        {DAY_KEYS.filter((key) => openingHours[key]).map((key) => {
+          const day = openingHours[key]
+          const isToday = key === today
+          return (
+            <div
+              key={key}
+              aria-current={isToday ? 'date' : undefined}
+              className={cn(
+                'flex items-center justify-between gap-4 py-3 text-base not-first:border-t not-first:border-portal-inner-line',
+                isToday && 'font-semibold',
               )}
-            </dt>
-            <dd className="font-semibold tabular-nums">
-              {day.closed ? 'Cerrado' : `${wallClock(day.open)} – ${wallClock(day.close)}`}
-            </dd>
-          </div>
-        )
-      })}
-    </dl>
+            >
+              <dt className={isToday ? 'text-portal-ink' : 'text-portal-muted'}>
+                {DAY_LABELS_LONG[key]}
+                {isToday && (
+                  <span className="ml-2 rounded-full bg-portal-slot px-2 py-0.5 text-[13px] font-semibold text-portal-slot-ink">
+                    hoy
+                  </span>
+                )}
+              </dt>
+              <dd className="font-semibold tabular-nums">
+                {day.closed ? 'Cerrado' : `${wallClock(day.open)} – ${wallClock(day.close)}`}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+    </>
   )
 }

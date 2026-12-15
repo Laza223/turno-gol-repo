@@ -1,7 +1,9 @@
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { ViewTransition } from 'react'
 import Image from 'next/image'
-import { CaretRightIcon, MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
+import ShareButton from '@/components/public/ShareButton'
+import Link from 'next/link'
+import { CaretLeftIcon, CaretRightIcon, MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { buildDirectionsHref } from '@/lib/booking/directions'
 import { formatsLabel } from '@/lib/formats-label'
 import FavoriteButton from '@/components/public/FavoriteButton'
@@ -13,6 +15,7 @@ import { cn } from '@/lib/utils'
 import type { PublicTenant } from '@/modules/tenants/public.service'
 import OpenStatus from './OpenStatus'
 import './ficha-rest.css'
+import './profile-mobile.css'
 
 /** WhatsApp o "Llamar": solo ícono, círculo de 44 px del vidrio, con el ícono verde. */
 const CONTACT = cn(buttonVariants({ variant: 'pill-link', size: 'pill-icon' }), 'shrink-0')
@@ -76,7 +79,8 @@ export default function ComplexHero({
       <MapPinIcon className="size-5 shrink-0 text-portal-green" aria-hidden />
       {/* La calle va entera (el número es lo que importa) y usa todo el ancho; abajo la localidad,
           también entera, al lado de "Cómo llegar". Solo un texto absurdo se corta, al cuarto renglón. */}
-      <span className="grid min-w-0 flex-1 grid-cols-1">
+      <span className="profile-address">{[street, tenant.city].filter(Boolean).join(', ')}</span>
+      <span className="profile-directions grid min-w-0 flex-1 grid-cols-1">
         <span className="line-clamp-3 [overflow-wrap:anywhere]">{street || tenant.city}</span>
         <span className="flex items-center gap-2.5">
           <span className="line-clamp-3 min-w-0 flex-1 text-[13px] leading-4 text-portal-soft [overflow-wrap:anywhere]">
@@ -93,6 +97,24 @@ export default function ComplexHero({
     </>
   )
 
+  const status = (
+    <div className="profile-status mr-auto flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-0.5">
+      <OpenStatus
+        schedule={{
+          openingHours: tenant.openingHours,
+          closedDates: tenant.closedDates,
+          closesNextDay: tenant.closesNextDay,
+        }}
+      />
+      {reviewCount > 0 && (
+        <RatingStars
+          rating={avgRating}
+          count={reviewCount}
+          className="text-[15px] font-semibold text-portal-ink"
+        />
+      )}
+    </div>
+  )
   return (
     <>
       {/* La foto de la tarjeta de /explorar viaja hasta acá (mismo nombre que en `TenantCard`). La
@@ -106,7 +128,30 @@ export default function ComplexHero({
       )}
 
       <header className="fr-head glass grid grid-cols-1 gap-3 rounded-[28px] bg-[linear-gradient(180deg,var(--portal-win-a),var(--portal-win-b))] p-4 text-portal-ink md:p-5">
-        <div className="px-1 pt-1">
+        <Link href="/explorar" className="profile-back" aria-label="Volver a Explorar">
+          <CaretLeftIcon aria-hidden />
+        </Link>
+        <div className="profile-identity px-1 pt-1">
+          <span className="profile-crest">
+            {tenant.logoUrl || tenant.coverUrl ? (
+              <Image
+                src={(tenant.logoUrl || tenant.coverUrl)!}
+                alt=""
+                width={62}
+                height={62}
+                className={tenant.logoUrl ? 'object-contain' : 'object-cover'}
+              />
+            ) : (
+              tenant.name
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((w) => w[0])
+                .join('')
+                .toUpperCase()
+            )}
+          </span>
+
           {/* Pasados ~28 caracteres el nombre baja a 24 px; lo que no entra en 2 líneas se corta. */}
           <h1
             className={cn(
@@ -119,7 +164,9 @@ export default function ComplexHero({
             {tenant.name}
           </h1>
           {facts && (
-            <p className="mt-1.5 truncate text-[15px] leading-5 text-portal-muted">{facts}</p>
+            <p className="profile-facts mt-1.5 truncate text-[15px] leading-5 text-portal-muted">
+              {facts}
+            </p>
           )}
         </div>
 
@@ -128,31 +175,16 @@ export default function ComplexHero({
             href={directionsHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(PLACE, PLACE_LINK)}
+            className={cn(PLACE, PLACE_LINK, 'profile-place')}
           >
             {place}
           </a>
         ) : (
-          <div className={PLACE}>{place}</div>
+          <div className={cn(PLACE, 'profile-place')}>{place}</div>
         )}
 
-        <div className="flex items-center gap-2 pl-1">
-          <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-0.5">
-            <OpenStatus
-              schedule={{
-                openingHours: tenant.openingHours,
-                closedDates: tenant.closedDates,
-                closesNextDay: tenant.closesNextDay,
-              }}
-            />
-            {reviewCount > 0 && (
-              <RatingStars
-                rating={avgRating}
-                count={reviewCount}
-                className="text-[15px] font-semibold text-portal-ink"
-              />
-            )}
-          </div>
+        <div className="profile-contact flex items-center gap-2 pl-1">
+          {status}
           {whatsappUrl ? (
             <ContactLink
               href={whatsappUrl}
@@ -162,6 +194,7 @@ export default function ComplexHero({
               className={CONTACT}
             >
               <WhatsappIcon aria-hidden />
+              <span className="profile-label">WhatsApp</span>
             </ContactLink>
           ) : (
             telHref && (
@@ -173,10 +206,22 @@ export default function ComplexHero({
                 className={CONTACT}
               >
                 <PhoneIcon aria-hidden />
+                <span className="profile-label">Llamar</span>
               </ContactLink>
             )
           )}
-          {canSave && <FavoriteButton tenantId={tenant.id} className={FAVORITE} />}
+          {canSave && (
+            <div className="profile-social contents">
+              <div className="profile-share">
+                <ShareButton
+                  message={`Reservá tu cancha en ${tenant.name}`}
+                  iconOnly
+                  className="size-11 rounded-full p-0"
+                />
+              </div>
+              <FavoriteButton tenantId={tenant.id} className={FAVORITE} />
+            </div>
+          )}
         </div>
       </header>
     </>

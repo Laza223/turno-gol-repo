@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 import { publicTenantCard, publicTenantCardSinReservaOnline } from '@/test/fixtures/tenant'
-import { slotPill } from '@/test/fixtures/public'
+import { availabilityResponseCourts, slotPill } from '@/test/fixtures/public'
 import { withExplorar } from '../../../../../.storybook/decorators/with-explorar'
 import TenantCard from './TenantCard'
 
@@ -42,7 +42,7 @@ export const ConHorarios: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: 'Complejo Fénix' })).toBeInTheDocument()
-    await expect(canvas.getByText('a 1,2 km · Fútbol 5 y 7')).toBeInTheDocument()
+    await expect(canvas.getByText('1,2 km')).toBeInTheDocument()
     const slot = canvas.getByRole('link', { name: 'Reservar a las 20:00' })
     await expect(slot.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
     await expect(
@@ -56,9 +56,7 @@ export const SinHorariosHoy: Story = {
   args: { today: null },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(
-      canvas.getByText('Hoy no le quedan horarios. Mirá otros días en su página.'),
-    ).toBeInTheDocument()
+    await expect(canvas.getByText('Sin turnos hoy')).toBeInTheDocument()
   },
 }
 
@@ -68,9 +66,7 @@ export const SinReservaOnline: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.queryByRole('link', { name: /Reservar a las/ })).not.toBeInTheDocument()
-    await expect(
-      canvas.getByText('No toma reservas online. En su página ves cómo reservar.'),
-    ).toBeInTheDocument()
+    await expect(canvas.getByText('Sin reserva online')).toBeInTheDocument()
   },
 }
 
@@ -81,7 +77,7 @@ export const PrecioOculto: Story = {
     today: HOY,
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Precio en su página')).toBeInTheDocument()
+    await expect(within(canvasElement).queryByText(/Desde|Precio|\$/)).not.toBeInTheDocument()
   },
 }
 
@@ -111,5 +107,17 @@ export const Compact: Story = {
     await expect(
       within(canvasElement).getByRole('heading', { name: 'Complejo Fénix' }),
     ).toBeInTheDocument()
+  },
+}
+
+export const MultipleFormats: Story = {
+  args: { today: { ...HOY, pills: [{ ...slotPill({ time: '21:00' }), formats: [5, 7] }] } },
+  parameters: {
+    fetchMock: [
+      {
+        match: '/api/public/availability',
+        json: availabilityResponseCourts(3, { formats: [5, 7] }),
+      },
+    ],
   },
 }

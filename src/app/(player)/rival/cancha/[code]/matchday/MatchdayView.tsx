@@ -414,6 +414,7 @@ export function MatchdayView(props: Props) {
     <main className="rs-screen">
       <MatchdayHead
         match={match}
+        now={now}
         canShare={open}
         onShare={() => setShareOpen(true)}
         {...(canOpenLinked ? { onState: () => setLinkedOpen(true) } : {})}

@@ -78,7 +78,7 @@
     text-transform: uppercase;
   }
   .rs-h1 {
-    font: italic 900 32px/0.98 var(--rs-display);
+    font: italic 900 clamp(28px, 8.4vw, 34px) / 0.98 var(--rs-display);
     letter-spacing: -0.02em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
@@ -1346,6 +1346,12 @@
     color: var(--rs-gold);
     font-weight: 700;
     text-align: center;
+  }
+  /* "Compartir en WhatsApp o Instagram" entra en un renglón a 360 px. */
+  .rs-result .rs-stack .rs-cta {
+    padding: 0 8px;
+    font-size: 15px;
+    white-space: nowrap;
   }
   .rs-result .rs-stack {
     display: grid;

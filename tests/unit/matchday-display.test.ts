@@ -5,6 +5,7 @@ import {
   isFijoSlot,
   matchdayBadge,
   matchdayDayTime,
+  matchdayHeadline,
   matchdayState,
   matchdayTitle,
   matchdayWhere,
@@ -17,9 +18,15 @@ const LATE = new Date('2026-12-16T00:30:00Z')
 describe('matchday-display', () => {
   it('día y hora en ART, nunca en UTC', () => {
     expect(matchdayDayTime(LATE)).toBe('Martes 15 dic · 21:30')
-    expect(matchdayWhere({ tenantName: 'Norte', courtName: 'Cancha 2', format: 5 })).toBe(
-      'Norte · Cancha 2 · Fútbol 5',
-    )
+  })
+
+  it('título corto: "Hoy" solo el mismo día en ART, y abajo la fecha', () => {
+    expect(matchdayHeadline(LATE, new Date('2026-12-14T15:00:00Z'))).toBe('Martes 21:30')
+    // 23:00 UTC del 15 = 20:00 ART del mismo martes.
+    expect(matchdayHeadline(LATE, new Date('2026-12-15T23:00:00Z'))).toBe('Hoy 21:30')
+    expect(
+      matchdayWhere({ startsAt: LATE, tenantName: 'Norte', courtName: 'Cancha 2', format: 5 }),
+    ).toBe('15 de diciembre · Norte · Cancha 2 · Fútbol 5')
   })
 
   it('título con la cancha solo si la hay', () => {

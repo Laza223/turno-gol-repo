@@ -15,11 +15,25 @@ export function matchdayDayTime(startsAt: Date): string {
   return `${weekday} ${Number(day)} ${MONTHS[Number(month) - 1]} · ${artTimeOf(startsAt)}`
 }
 
-/** "Complejo Norte · Cancha 2 · Fútbol 5": el dónde, debajo del día y la hora grandes. */
+const LONG_DATE = new Intl.DateTimeFormat('es-AR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+
+/** El título corto de La cancha: "Martes 21:00", u "Hoy 21:00" si es hoy (en ART). */
+export function matchdayHeadline(startsAt: Date, now: Date): string {
+  const date = artDateOf(startsAt)
+  const day = date === artDateOf(now) ? 'Hoy' : capitalizeFirst(weekdayOf(date))
+  return `${day} ${artTimeOf(startsAt)}`
+}
+
+/** "15 de diciembre · Complejo Norte · Cancha 2 · Fútbol 5", debajo del título. */
 export function matchdayWhere(
-  m: Pick<MatchdayPublic, 'tenantName' | 'courtName' | 'format'>,
+  m: Pick<MatchdayPublic, 'startsAt' | 'tenantName' | 'courtName' | 'format'>,
 ): string {
-  return `${matchdayTitle(m)} · Fútbol ${m.format}`
+  const date = LONG_DATE.format(new Date(`${artDateOf(m.startsAt)}T12:00:00Z`))
+  return `${date} · ${matchdayTitle(m)} · Fútbol ${m.format}`
 }
 
 /** Día ISO (1 = lunes … 7 = domingo) de un día calendario. */

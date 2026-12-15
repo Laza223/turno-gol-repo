@@ -7,7 +7,7 @@ paths:
 
 La documentación tiene una sola fuente por tema. **El código manda sobre cómo funciona hoy**; si un doc lo contradice, el doc está mal y se corrige en el mismo PR. Mapa completo: `docs/README.md`.
 
-- `docs/producto/`: un doc por tema de producto (plan y suscripción, reservas y grilla, seña y pagos online, caja y cantina, abonados, cancelaciones y bans, jugadores y portal, staff y super admin, avisos, bot de WhatsApp, RIVAL, torneos, métricas, alta y onboarding, vendedores y referidos, diseño y textos).
+- `docs/producto/`: un doc por tema de producto (plan y suscripción, reservas y grilla, seña y pagos online, caja y cantina, abonados, cancelaciones y bans, jugadores y portal, staff y super admin, avisos, notificaciones de la app nativa, bot de WhatsApp, RIVAL, torneos, métricas, alta y onboarding, vendedores y referidos, diseño y textos).
 - `docs/tecnico/`: arquitectura, base de datos, multi-tenancy y RLS, jobs y workers, y el resto de los temas técnicos.
 - `docs/legal/privacidad.md`: Ley 25.326, ARCO, retención y subprocesadores.
 - `docs/guias/`: runbook, migraciones, manual del dueño y puesta en marcha local.

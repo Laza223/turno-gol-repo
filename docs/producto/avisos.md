@@ -1,6 +1,6 @@
 ---
 tema: Avisos al complejo y notificaciones
-verificado: 2026-12-13
+verificado: 2026-12-15
 codigo:
   - src/modules/notifications/
   - src/modules/home/
@@ -17,7 +17,7 @@ codigo:
 
 ## Qué es
 
-Cómo se entera el complejo de lo que pasa: el bloque "Necesita tu atención" de Hoy, los mails que le llegan y, más adelante, avisos por WhatsApp desde el número de TurnoGol. No hay push web: hoy el canal es el mail.
+Cómo se entera el complejo de lo que pasa: el bloque "Necesita tu atención" de Hoy, los mails que le llegan y, más adelante, el seguimiento de la prueba por WhatsApp desde el número de TurnoGol. No hay push web: hoy el canal es el mail. Qué avisos pasan a notificación con la app nativa: [notificaciones-app-nativa.md](notificaciones-app-nativa.md).
 
 ## Cómo funciona hoy
 
@@ -87,7 +87,7 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 
 - `public/sw.js` es un apagador: da de baja la suscripción y se desinstala solo. Se borra después del 2027-02-01. Instalar TurnoGol en el celular (manifest e íconos) sigue andando. (src/app/manifest.ts)
 - Tablas sin escritores, a bajar con una migración aparte (expand & contract, todavía no existe): `push_subscriptions`, `player_push_subscriptions`, `push_send_log`, `player_reminder_sends`. La anonimización ARCO sigue borrando `player_push_subscriptions` (src/modules/players/player.anonymization.ts). El enum `notification_channel` conserva el valor `push`.
-- `staff_agenda_state` (PK `tenant_id`, con RLS; guarda `operating_date`, `first_booking_id`, `first_starts_at`, `revision`, `started`, sin datos de personas) se conserva para el aviso de "primera reserva del día" por WhatsApp. Hoy solo está el schema, nadie escribe. (src/shared/db/schema/staff-agenda-state.ts)
+- `staff_agenda_state` (PK `tenant_id`, con RLS; guarda `operating_date`, `first_booking_id`, `first_starts_at`, `revision`, `started`, sin datos de personas) quedó sin uso: la "primera reserva del día" ya no va por WhatsApp (2026-12-15) y su destino se decide con la app. Hoy solo está el schema, nadie escribe. (src/shared/db/schema/staff-agenda-state.ts)
 
 ## Por qué
 
@@ -99,6 +99,7 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 
 ## Lo que ya no es así
 
+- Aviso "primera reserva del día" por WhatsApp (propuesta del 2026-12-01): descartado el 2026-12-15. Con la app nativa es una notificación ([notificaciones-app-nativa.md](notificaciones-app-nativa.md)).
 - Push web al complejo y al jugador (carteles de permiso, pantalla /notificaciones, rutas /api/*/push, VAPID, dependencia `web-push`, workers `push-send` y `player-reminders`, agenda del staff por push): eliminado el 2026-12-01.
 - Plan de notificaciones confiables del 2026-11-06 (push preferido con backup por mail, outbox, flag `staff_notifications_v2`, recibos en /api/public/push/receipt): superado el 2026-12-01; no existe nada de eso.
 - Push urgente del 2026-11-16 y push al jugador con recordatorio 24 h y 2 h: superados por el fin del push y por el veto de recordatorios.
@@ -116,5 +117,5 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 
 - **Horario silencioso según el aviso (decidido 2026-12-13, no construido):** lo que es plata (pago tardío, MercadoPago desconectado) sale al instante; lo que puede esperar (reserva nueva) se manda a las 08:00 si cae entre 00 y 08. Hoy todos los mails al staff salen al instante. El módulo `quiet-hours.ts` ya existe para hacerlo.
 - **Avisos al complejo por WhatsApp desde el número de TurnoGol (decidido 2026-12-01, no construido):** no prometer "te avisa por WhatsApp" en textos ni ventas; hoy el aviso de reserva es por mail.
-- **Aviso "primera reserva del día" por WhatsApp (propuesta):** TurnoGol escribe al complejo desde su propio número (Kapso, coexistencia) con plantilla Utility (el costo por mensaje lo fija Meta); el complejo lo activa y queda registro del consentimiento. Durante la prueba de 30 días, mensajes de seguimiento según lo que el complejo hizo o no (no por calendario), con tope y textos aprobados por el dueño antes de mandarlos a Meta. Sin implementación.
+- **Seguimiento de la prueba de 30 días por WhatsApp (decidido 2026-12-01, no construido):** mensajes desde el número de TurnoGol según lo que el complejo hizo o no (no por calendario), con tope y textos aprobados por el dueño antes de mandarlos a Meta (el costo por mensaje lo fija Meta). Sin implementación. El aviso "primera reserva del día" ya no va por WhatsApp (ver "Lo que ya no es así").
 - **Destinatarios de algunos mails:** el pase a humano del bot y los avisos del plan llegan también al encargado; la doc vieja decía "solo dueños". Falta confirmar si es intencional.

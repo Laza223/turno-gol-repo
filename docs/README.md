@@ -23,6 +23,7 @@ Esta carpeta es la **fuente de verdad** de TurnoGol: cómo funciona hoy, qué se
 | [rival](producto/rival.md) | RIVAL, el lado jugador de TurnoGol |
 | [bot-whatsapp](producto/bot-whatsapp.md) | Bot de WhatsApp del complejo y agente de TurnoGol |
 | [avisos](producto/avisos.md) | Avisos al complejo (mail y WhatsApp) y horario silencioso |
+| [notificaciones-app-nativa](producto/notificaciones-app-nativa.md) | Qué avisos pasan a notificación cuando exista la app iOS/Android (decidido, no construido) |
 | [alta-y-onboarding](producto/alta-y-onboarding.md) | Alta del complejo y wizard |
 | [plan-y-suscripcion](producto/plan-y-suscripcion.md) | Prueba de 30 días, estados del complejo, suscripción y precios de lista |
 | [staff-y-super-admin](producto/staff-y-super-admin.md) | Roles del staff y panel de super admin |

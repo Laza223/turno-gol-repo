@@ -6,6 +6,8 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-15 | "Primera reserva del día" no va por WhatsApp: con la app es una notificación importante, sin sonar, a las 8:00 | vigente, no construida | [producto/notificaciones-app-nativa.md](producto/notificaciones-app-nativa.md) |
+| 2026-12-15 | Avisos con la app nativa: qué suena, qué llega sin sonar y qué queda en mail; respaldo por mail sin duplicar; silencio según el aviso | vigente, no construida | [producto/notificaciones-app-nativa.md](producto/notificaciones-app-nativa.md) |
 | 2026-12-15 | El bot de WhatsApp se cobra solo en el complejo piloto hasta que el dueño avise | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-14 | TurnoGol navideño 2026, del 8/12 al 6/1, solo esta vez | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
 | 2026-12-14 | RIVAL: guardar el resultado pide lo mismo que "Voy"; ajustes del post-partido | vigente | [producto/rival.md](producto/rival.md) |

@@ -1,6 +1,6 @@
 ---
 tema: Avisos al complejo y notificaciones
-verificado: 2026-12-13
+verificado: 2026-12-15
 codigo:
   - src/modules/notifications/
   - src/modules/home/
@@ -46,10 +46,11 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 | Transferencia vencida, devolución pendiente | su template | Todo el staff activo |
 | MercadoPago desconectado | `staff_alert` | Solo admin |
 | El bot de WhatsApp pasa un chat a humano | `staff_alert` | Todo el staff activo |
-| Plan: prueba por vencer o vencida, cobro fallido, suspensión o bloqueo; bienvenida, activación, renovación, cancelación | su template | Todo el staff activo |
+| Plan y cuenta: bienvenida, prueba por vencer o terminada, alta sin terminar, plan activado, renovado o cancelado, cobro fallido, cuenta suspendida, plan no activo, eliminación programada | su template | Solo admin (el dueño) |
 | Resumen semanal (opt-in) | `daily_summary` (template) | Solo admin |
 
-- `enqueueTenantOwnerNotification` manda a todo el staff activo del complejo (hasta 5 personas) salvo que se pase `onlyRole` (src/modules/notifications/notification.service.ts). Solo van únicamente al admin: el reembolso externo, MP desconectado y el resumen semanal.
+- `enqueueTenantOwnerNotification` manda a todo el staff activo del complejo (hasta 5 personas) salvo que se pase `onlyRole` (src/modules/notifications/notification.service.ts). Van únicamente al admin: el reembolso externo, MP desconectado, el resumen semanal y todos los mails de plan y cuenta de la tabla de arriba. Lo operativo (reserva nueva, transferencia vencida, pago tardío, devolución pendiente, pase a humano del bot) sigue a todo el staff.
+- Un aviso con `onlyRole` y ningún staff activo con ese rol no se manda a otro rol: queda un `logger.error` (llega a Sentry) con el complejo y la plantilla. La pantalla de Equipo no deja desactivar al último admin, así que es un estado roto. El saludo ("Hola …") sale del admin más antiguo, no de cualquier staff.
 - El dueño del plan Gratis también recibe el mail de reserva online.
 - La cancelación del jugador y la reprogramación por el bot no avisan al complejo: se ven en la grilla.
 - Al confirmarse una reserva online: `booking_confirmed` al jugador y `admin_new_booking` al staff. Si la reserva es manual y no tiene `player_id`, no hay mail al jugador. (src/modules/payments/payment.service.ts, src/modules/bookings/booking.service.ts)
@@ -96,9 +97,11 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 - **La caja del día se eliminó (2026-09-11)** y con ella su alerta y el mail asociado.
 - **"Turno terminado sin cobrar" dejó de ser alerta (2026-09-19):** pasó a "Cobrar ahora".
 - **Horario silencioso según el aviso (decisión 2026-12-13):** ver "No decidido / falta construir".
+- **Plan y plata, solo al dueño (2026-12-15):** el encargado no entra a Ajustes ni a la facturación y no puede hacer nada con un cobro fallido o una prueba por terminar, así que esos mails van solo al `admin`. El pase a humano del bot y lo operativo siguen a todo el staff porque el encargado atiende el mostrador. Con la app nativa, "pago fallido" y "cuenta suspendida" van además como aviso sin sonar al dueño; hasta entonces el canal es solo el mail.
 
 ## Lo que ya no es así
 
+- Los mails de plan y cuenta (prueba, alta sin terminar, activación, renovación, cancelación, cobro fallido, suspensión, plan no activo, eliminación programada) llegaban también al encargado: desde el 2026-12-15 llegan solo al dueño.
 - Push web al complejo y al jugador (carteles de permiso, pantalla /notificaciones, rutas /api/*/push, VAPID, dependencia `web-push`, workers `push-send` y `player-reminders`, agenda del staff por push): eliminado el 2026-12-01.
 - Plan de notificaciones confiables del 2026-11-06 (push preferido con backup por mail, outbox, flag `staff_notifications_v2`, recibos en /api/public/push/receipt): superado el 2026-12-01; no existe nada de eso.
 - Push urgente del 2026-11-16 y push al jugador con recordatorio 24 h y 2 h: superados por el fin del push y por el veto de recordatorios.
@@ -117,4 +120,3 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 - **Horario silencioso según el aviso (decidido 2026-12-13, no construido):** lo que es plata (pago tardío, MercadoPago desconectado) sale al instante; lo que puede esperar (reserva nueva) se manda a las 08:00 si cae entre 00 y 08. Hoy todos los mails al staff salen al instante. El módulo `quiet-hours.ts` ya existe para hacerlo.
 - **Avisos al complejo por WhatsApp desde el número de TurnoGol (decidido 2026-12-01, no construido):** no prometer "te avisa por WhatsApp" en textos ni ventas; hoy el aviso de reserva es por mail.
 - **Aviso "primera reserva del día" por WhatsApp (propuesta):** TurnoGol escribe al complejo desde su propio número (Kapso, coexistencia) con plantilla Utility (el costo por mensaje lo fija Meta); el complejo lo activa y queda registro del consentimiento. Durante la prueba de 30 días, mensajes de seguimiento según lo que el complejo hizo o no (no por calendario), con tope y textos aprobados por el dueño antes de mandarlos a Meta. Sin implementación.
-- **Destinatarios de algunos mails:** el pase a humano del bot y los avisos del plan llegan también al encargado; la doc vieja decía "solo dueños". Falta confirmar si es intencional.

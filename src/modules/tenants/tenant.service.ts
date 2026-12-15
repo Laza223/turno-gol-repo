@@ -183,6 +183,7 @@ export async function insertTrialScaffolding(tx: DbTx, input: TrialScaffolding):
       },
     },
     tx,
+    { onlyRole: 'admin' },
   )
 }
 

@@ -1,7 +1,7 @@
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { ViewTransition } from 'react'
 import Image from 'next/image'
-import ShareButton from '@/components/public/ShareButton'
+import ProfileShare from './ProfileShare'
 import Link from 'next/link'
 import { CaretLeftIcon, CaretRightIcon, MapPinIcon, PhoneIcon } from '@phosphor-icons/react/ssr'
 import { buildDirectionsHref } from '@/lib/booking/directions'
@@ -213,11 +213,7 @@ export default function ComplexHero({
           {canSave && (
             <div className="profile-social contents">
               <div className="profile-share">
-                <ShareButton
-                  message={`Reservá tu cancha en ${tenant.name}`}
-                  iconOnly
-                  className="size-11 rounded-full p-0"
-                />
+                <ProfileShare name={tenant.name} />
               </div>
               <FavoriteButton tenantId={tenant.id} className={FAVORITE} />
             </div>

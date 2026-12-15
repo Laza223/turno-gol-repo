@@ -23,7 +23,7 @@
     min-height: 100svh;
     background: var(--paper);
   }
-  .profile .opening-full,
+  .profile .opening-summary + .opening-full,
   .profile .fr-bg,
   .profile .profile-facts,
   .profile .profile-directions,

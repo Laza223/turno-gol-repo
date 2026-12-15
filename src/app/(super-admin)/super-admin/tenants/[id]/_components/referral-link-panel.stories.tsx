@@ -49,8 +49,7 @@ export const GenerarYCopiar: Story = {
       expect(canvas.getByText('https://turnogol.app/r/AH2K9MZP')).toBeInTheDocument(),
     )
 
-    // El browser headless de Vitest niega el permiso de portapapeles: mismo
-    // mock que `ShareButton.stories.tsx` (CopiarEnlace).
+    // El browser headless de Vitest niega el permiso de portapapeles: se mockea.
     const writeText = fn(async () => {})
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },

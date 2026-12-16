@@ -186,26 +186,19 @@ function Hero({
   )
 }
 
-/** El partido más próximo, con el "Voy" a un toque. */
-function MatchCard({ match, ...props }: Props & { match: HomeMatch }) {
+/** El "Voy" desde Hoy: apodo la primera vez y la pregunta de perfil, como en La cancha. */
+function useHoyJoin(code: string, props: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, startAction] = useTransition()
   const [askCard, setAskCard] = useState<MatchdayRole | null>(null)
   const [profileRole, setProfileRole] = useState<MatchdayRole | null>(null)
 
-  const href = `/rival/p/${match.code}`
-  const lost = match.bookingState === 'lost'
-  const full = match.startersCount >= match.maxStarters
-  const canJoin = match.myStatus === null && !lost
-  const showGk = !full && match.goalkeepersCount < 2
-  const side = lost ? null : quotaSide(match)
-
   function join(role: MatchdayRole) {
     setError(null)
     startAction(async () => {
       try {
-        const res = await props.joinAction(match.code, role)
+        const res = await props.joinAction(code, role)
         if (res.success) {
           if (res.askProfile) startTransition(() => setProfileRole(role))
           router.refresh()
@@ -224,7 +217,7 @@ function MatchCard({ match, ...props }: Props & { match: HomeMatch }) {
 
   async function acceptAndJoin(nickname: string): Promise<{ error: string } | null> {
     const role = askCard ?? 'field'
-    const res = await props.acceptCardAndJoinAction(match.code, role, nickname)
+    const res = await props.acceptCardAndJoinAction(code, role, nickname)
     if (!res.success) return { error: res.error }
     setAskCard(null)
     if (res.askProfile) setProfileRole(role)
@@ -232,88 +225,138 @@ function MatchCard({ match, ...props }: Props & { match: HomeMatch }) {
     return null
   }
 
+  return {
+    error,
+    pending,
+    join,
+    acceptAndJoin,
+    askingCard: askCard !== null,
+    closeCard: () => setAskCard(null),
+    profileRole,
+    closeProfile: () => setProfileRole(null),
+  }
+}
+
+/** La etiqueta del partido y, si el complejo tocó el turno, qué pasó. */
+function MatchLabel({ match }: { match: HomeMatch }) {
+  const lost = match.bookingState === 'lost'
+  return (
+    <>
+      <span className="rs-badge">{homeMatchBadge(match)}</span>
+      {lost || match.moved ? (
+        <span className="rs-state">
+          <span
+            className={lost ? 'rs-dot rs-dot--red' : 'rs-dot rs-dot--amber'}
+            aria-hidden="true"
+          />
+          {lost ? 'Turno cancelado' : 'Turno cambiado'}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+function MatchQuota({ match }: { match: HomeMatch }) {
+  const side = match.bookingState === 'lost' ? null : quotaSide(match)
+  return (
+    <>
+      <p className="rs-hero-quota">
+        <span>
+          <strong>{match.startersCount}</strong> de {match.maxStarters} van
+        </span>
+        {side ? <em data-tone={side.tone}>{side.text}</em> : null}
+      </p>
+      <div className="rs-meter" aria-hidden="true">
+        {Array.from({ length: match.maxStarters }, (_, i) => (
+          <i key={i} data-on={i < match.startersCount} />
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** "Voy" y "Arquero" para quien todavía no contestó; si no, solo entrar al partido. */
+function MatchButtons({
+  match,
+  pending,
+  onJoin,
+}: {
+  match: HomeMatch
+  pending: boolean
+  onJoin: (role: MatchdayRole) => void
+}) {
+  const href = `/rival/p/${match.code}`
+  const full = match.startersCount >= match.maxStarters
+  if (match.myStatus !== null || match.bookingState === 'lost') {
+    return (
+      <Link href={href} className="rs-cta w-full">
+        Ver partido
+      </Link>
+    )
+  }
+  return (
+    <>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="rs-cta flex-[3]"
+          disabled={pending}
+          aria-busy={pending}
+          onClick={() => onJoin('field')}
+        >
+          {full ? 'Voy al banco' : 'Voy'}
+        </button>
+        {!full && match.goalkeepersCount < 2 ? (
+          <button
+            type="button"
+            className="rs-ghost flex-1"
+            disabled={pending}
+            onClick={() => onJoin('goalkeeper')}
+          >
+            Arquero
+          </button>
+        ) : null}
+      </div>
+      <Link href={href} className="rs-hero-more">
+        Ver partido
+      </Link>
+    </>
+  )
+}
+
+/** El partido más próximo, con el "Voy" a un toque. */
+function MatchCard({ match, ...props }: Props & { match: HomeMatch }) {
+  const joining = useHoyJoin(match.code, props)
+  const full = match.startersCount >= match.maxStarters
+
   return (
     <>
       <Hero
-        label={
-          <>
-            <span className="rs-badge">{homeMatchBadge(match)}</span>
-            {lost || match.moved ? (
-              <span className="rs-state">
-                <span
-                  className={lost ? 'rs-dot rs-dot--red' : 'rs-dot rs-dot--amber'}
-                  aria-hidden="true"
-                />
-                {lost ? 'Turno cancelado' : 'Turno cambiado'}
-              </span>
-            ) : null}
-          </>
-        }
+        label={<MatchLabel match={match} />}
         title={hoyHeadline(match.startsAt, props.now)}
         where={`${matchdayTitle(match)} · Fútbol ${match.format}`}
       >
-        <p className="rs-hero-quota">
-          <span>
-            <strong>{match.startersCount}</strong> de {match.maxStarters} van
-          </span>
-          {side ? <em data-tone={side.tone}>{side.text}</em> : null}
-        </p>
-        <div className="rs-meter" aria-hidden="true">
-          {Array.from({ length: match.maxStarters }, (_, i) => (
-            <i key={i} data-on={i < match.startersCount} />
-          ))}
-        </div>
-        {canJoin ? (
-          <>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="rs-cta flex-[3]"
-                disabled={pending}
-                aria-busy={pending}
-                onClick={() => join('field')}
-              >
-                {full ? 'Voy al banco' : 'Voy'}
-              </button>
-              {showGk ? (
-                <button
-                  type="button"
-                  className="rs-ghost flex-1"
-                  disabled={pending}
-                  onClick={() => join('goalkeeper')}
-                >
-                  Arquero
-                </button>
-              ) : null}
-            </div>
-            <Link href={href} className="rs-hero-more">
-              Ver partido
-            </Link>
-          </>
-        ) : (
-          <Link href={href} className="rs-cta w-full">
-            Ver partido
-          </Link>
-        )}
-        {error ? (
+        <MatchQuota match={match} />
+        <MatchButtons match={match} pending={joining.pending} onJoin={joining.join} />
+        {joining.error ? (
           <p role="alert" className="rs-error">
-            {error}
+            {joining.error}
           </p>
         ) : null}
       </Hero>
       <NicknameSheet
-        open={askCard !== null}
+        open={joining.askingCard}
         onOpenChange={(o) => {
-          if (!o) setAskCard(null)
+          if (!o) joining.closeCard()
         }}
         defaultNickname={props.myName}
         submitLabel={full ? 'Listo, voy al banco' : 'Listo, voy'}
-        onSubmit={acceptAndJoin}
+        onSubmit={joining.acceptAndJoin}
       />
-      {profileRole ? (
+      {joining.profileRole ? (
         <ProfileSheet
-          role={profileRole}
-          onClose={() => setProfileRole(null)}
+          role={joining.profileRole}
+          onClose={joining.closeProfile}
           setProfileAction={props.setProfileAction}
           skipProfileAction={props.skipProfileAction}
         />

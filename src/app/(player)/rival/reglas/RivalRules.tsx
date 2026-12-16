@@ -21,7 +21,7 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'apodo',
-    text: 'Tu apodo es lo único que escribís sobre vos. Lo ven los del partido y, si tu grupo comparte la tarjeta con destacados, puede salir ahí. Nada ofensivo, nada que identifique a otra persona y nada de datos de contacto. La única excepción es el nombre de un invitado.',
+    text: 'Tu apodo es lo único que se publica de lo que escribís sobre vos. Lo ven los del partido y, si tu grupo comparte la tarjeta con destacados, puede salir ahí. Nada ofensivo, nada que identifique a otra persona y nada de datos de contacto. La única excepción es el nombre de un invitado.',
   },
   {
     id: 'invitados',
@@ -31,6 +31,23 @@ const RULES: { id: string; text: ReactNode }[] = [
         avisale. Tiene que ser mayor de 18. Si no quiere figurar, escribinos a {PRIVACY_MAIL} y lo
         sacamos. Lo podés sacar vos cuando quieras, o él puede reclamar su lugar con su cuenta. Si
         te bajás, tus invitados sin reclamar salen con vos.
+      </>
+    ),
+  },
+  {
+    id: 'fijo-tabla',
+    text: 'Cuando te anotás en una fecha de un Fijo, entrás a ese grupo. Los que están en el grupo ven tus puntos, partidos jugados, victorias, racha y goles en la tabla, y los resultados anteriores. Nadie más los ve. La tabla no cuenta derrotas ni ausencias. En los resultados se ven también los goles y la Figura.',
+  },
+  {
+    id: 'fijo-salir',
+    text: 'Podés salir del grupo cuando quieras. Dejás de aparecer en la tabla y, si volvés, aparecés de nuevo con lo que jugaste.',
+  },
+  {
+    id: 'fijo-nombre',
+    text: (
+      <>
+        El nombre del grupo no puede ser el de una persona ni un insulto. Si ves uno que no cumple,
+        escribinos a {PRIVACY_MAIL} y lo sacamos.
       </>
     ),
   },
@@ -84,8 +101,8 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     keep: 'Se borra 30 días después del partido. En la tarjeta, un invitado sin cuenta sale como "Invitado". Si salió en una imagen que tu grupo ya compartió, no la podemos borrar de afuera.',
   },
   {
-    what: 'Tus Fijos (grupo, día y hora)',
-    who: 'Lo ven los miembros del Fijo.',
+    what: 'Tus Fijos',
+    who: 'El día y la hora, cualquiera que tenga el link. El nombre que le puso el grupo, quien además tenga una cuenta. La tabla, los resultados y el plantel, solo los miembros.',
     keep: 'Hasta 12 meses después del último partido del Fijo.',
   },
   {

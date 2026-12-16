@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import {
@@ -18,7 +19,9 @@ export function MatchdayHead({
   canShare,
   onShare,
   onState,
+  fijo = null,
 }: {
+  fijo?: { fijoId: string | null; customName: string | null } | null
   match: MatchdayPublic
   now: Date
   canShare: boolean
@@ -49,7 +52,13 @@ export function MatchdayHead({
       </header>
 
       <div className="rs-badges">
-        <span className="rs-badge">{matchdayBadge(match)}</span>
+        {fijo?.fijoId ? (
+          <Link href={`/rival/fijos/${fijo.fijoId}`} className="rs-badge min-h-11">
+            {fijo.customName ?? matchdayBadge(match)} <span aria-hidden="true">›</span>
+          </Link>
+        ) : (
+          <span className="rs-badge">{fijo?.customName ?? matchdayBadge(match)}</span>
+        )}
         {onState ? (
           <button type="button" className="rs-state-btn" onClick={onState}>
             {dot}

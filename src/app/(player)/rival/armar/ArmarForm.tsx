@@ -44,7 +44,10 @@ export function ArmarForm({
   createAction,
   acceptCardAction,
   findAction,
+  initialFijoId = null,
 }: {
+  /** "Armar próximo partido" desde un Fijo (`?fijo=`): entra elegido si se puede usar. */
+  initialFijoId?: string | null
   options: ArmarOptions
   /** Hoy y la hora en ART, del servidor (evita que la hidratación difiera). */
   today: string
@@ -67,10 +70,13 @@ export function ArmarForm({
         : fijos,
     [booking, fijos],
   )
+  const preset = usableFijos.find((f) => f.id === initialFijoId) ?? null
   const [kind, setKind] = useState<'casual' | 'fijo'>(
-    !canCreateAny || (booking && usableFijos.length > 0) ? 'fijo' : 'casual',
+    preset || !canCreateAny || (booking && usableFijos.length > 0) ? 'fijo' : 'casual',
   )
-  const [fijoId, setFijoId] = useState<string>(usableFijos[0]?.id ?? (canCreateAny ? 'new' : ''))
+  const [fijoId, setFijoId] = useState<string>(
+    preset?.id ?? usableFijos[0]?.id ?? (canCreateAny ? 'new' : ''),
+  )
   const fijo = kind === 'fijo' ? (usableFijos.find((f) => f.id === fijoId) ?? null) : null
 
   const [tenantId, setTenantId] = useState(options.tenants[0]?.id ?? '')

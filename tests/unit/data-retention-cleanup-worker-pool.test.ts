@@ -86,7 +86,7 @@ describe('runDataRetentionCleanup — usa el pool worker (bypass-capable), nunca
     // session_replication_role que moría bajo turnogol_worker en prod) +
     // FOR UPDATE ts + chequeo de elegibilidad +
     // 26 DELETEs + 2 UPDATE (tenants + el corte de punteros entre partidos)
-    // = 31 statements. (16 DELETEs = 20 hasta la migr. 046; la 048 sumó
+    // = 31 statements; la 136 sumó el lock de los Fijos antes de borrar sus partidos. (16 DELETEs = 20 hasta la migr. 046; la 048 sumó
     // stock_movements/canteen_tabs/canteen_products y la 049 daily_cash_opens
     // — rediseño Caja y Cantina, spec 2026-07-22; la 062 sumó tournaments/
     // tournament_teams/tournament_team_players y la 064 tournament_matches/
@@ -103,7 +103,7 @@ describe('runDataRetentionCleanup — usa el pool worker (bypass-capable), nunca
     // y Fijos), antes de bookings.)
     // Este número es el gate: si agregás una tabla tenant-aislada y no la
     // purgás acá, este test va rojo. Actualizalo SOLO junto con el DELETE nuevo.
-    expect(txExecute.mock.calls.length).toBe(47)
+    expect(txExecute.mock.calls.length).toBe(48)
     expect(h.getSql).not.toHaveBeenCalled()
     expect(h.getDb).not.toHaveBeenCalled()
     expect(h.withTenantContext).not.toHaveBeenCalled()

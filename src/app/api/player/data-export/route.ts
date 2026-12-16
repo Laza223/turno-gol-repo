@@ -142,7 +142,7 @@ export const GET = withPlayer(async (_req, user, tx) => {
     WHERE player_id = ${user.playerId}
   `,
     adminSql<Record<string, unknown>[]>`
-    SELECT f.id, f.tenant_id, f.name, f.weekday, f.local_time, f.archived_at,
+    SELECT f.id, f.tenant_id, f.name, f.name_is_custom, f.weekday, f.local_time, f.archived_at,
            fm.role, fm.joined_at, fm.left_at
     FROM rival_fijo_members fm
     JOIN rival_fijos f ON f.id = fm.fijo_id

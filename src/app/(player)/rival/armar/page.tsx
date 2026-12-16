@@ -2,13 +2,16 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
+import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getArmarOptions } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { rivalLastStartDay } from '@/modules/rival/rival-window'
 import { artNowParts } from '@/shared/dates/art'
 import { acceptCardAction, createMatchdayAction, findGridBookingAction } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
+import { TermsPrompt } from '../stadium/TermsPrompt'
 import { ArmarForm } from './ArmarForm'
 
 export const metadata: Metadata = {
@@ -21,15 +24,25 @@ export const metadata: Metadata = {
  * ni está en la lista ni es miembro de un Fijo. Sin sesión, al ingreso con la vuelta acá.
  * Sin loading.tsx en /rival: el notFound() quedaría en 200.
  */
-export default async function ArmarPage(props: { searchParams: Promise<{ reserva?: string }> }) {
+export default async function ArmarPage(props: {
+  searchParams: Promise<{ reserva?: string; fijo?: string }>
+}) {
   if (!(await isMatchdayEnabled())) notFound()
-  const [{ reserva }, user] = await Promise.all([props.searchParams, extractAuthUser()])
-  const back = reserva ? `/rival/armar?reserva=${encodeURIComponent(reserva)}` : '/rival/armar'
+  const [{ reserva, fijo }, user] = await Promise.all([props.searchParams, extractAuthUser()])
+  const query = reserva
+    ? `?reserva=${encodeURIComponent(reserva)}`
+    : fijo
+      ? `?fijo=${encodeURIComponent(fijo)}`
+      : ''
+  const back = `/rival/armar${query}`
   if (!user || user.type !== 'player') redirect(`/ingresar?next=${encodeURIComponent(back)}`)
   await requireAcceptedTerms(user.playerId, back)
 
   const canCreateAny = canCreateAnyMatchday(user.email)
-  const options = await getArmarOptions(user.playerId, canCreateAny, reserva ?? null)
+  const [options, card] = await Promise.all([
+    getArmarOptions(user.playerId, canCreateAny, reserva ?? null),
+    getRivalCard(user.playerId),
+  ])
   if (!canCreateAny && options.fijos.length === 0) notFound()
 
   const { date: today, time: nowTime } = artNowParts()
@@ -37,6 +50,7 @@ export default async function ArmarPage(props: { searchParams: Promise<{ reserva
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
       <ArmarForm
         options={options}
+        initialFijoId={fijo ?? null}
         today={today}
         nowTime={nowTime}
         lastDay={rivalLastStartDay(today)}
@@ -44,6 +58,9 @@ export default async function ArmarPage(props: { searchParams: Promise<{ reserva
         acceptCardAction={acceptCardAction}
         findAction={findGridBookingAction}
       />
+      {card && hasOutdatedRivalTerms(card) ? (
+        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
+      ) : null}
     </StadiumRoot>
   )
 }

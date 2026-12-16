@@ -2,6 +2,7 @@ import { headers } from 'next/headers'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { absoluteUrl } from '@/lib/seo/metadata'
 import type { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { getMatchdayFijo, getRivalCard } from '@/modules/rival/fijo.service'
 import { buildMatchdayInviteMessage } from '@/modules/rival/matchday-share'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import {
@@ -13,8 +14,10 @@ import {
   getNicknameDefault,
 } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { RIVAL_INTENT_PARAM } from '@/shared/security/rival-intent'
 import {
+  acceptCardAction,
   acceptCardAndClaimAction,
   acceptCardAndJoinAction,
   addGuestAction,
@@ -35,6 +38,7 @@ import {
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../../stadium/stadium-font'
+import { TermsPrompt } from '../../../stadium/TermsPrompt'
 import {
   sendRivalMagicLinkAction,
   startGoogleLoginFromRivalAction,
@@ -112,16 +116,20 @@ export async function MatchdayPage({
   const match = await getMatchdayPublic(code, playerId)
   if (!match) return <MatchdayUnavailable fontClassName={font} />
 
-  const [roster, nicknameDefault, intent, ua, linkInfo, teams, result] = await Promise.all([
-    playerId ? getMatchdayRoster(playerId, code) : Promise.resolve([]),
-    playerId ? getNicknameDefault(playerId) : Promise.resolve(''),
-    player ? readRivalIntent(code, { email: player.email }, linkToken) : Promise.resolve(null),
-    headers().then((h) => h.get('user-agent')),
-    loadLinkInfo(player, match, code),
-    playerId ? getMatchdayTeams(playerId, code) : Promise.resolve(null),
-    // Marcador, goles y Figura: solo con sesión (reglas publicadas: link Y cuenta).
-    playerId ? getMatchdayResult(playerId, code) : Promise.resolve(null),
-  ])
+  const [roster, nicknameDefault, intent, ua, linkInfo, teams, result, fijo, card] =
+    await Promise.all([
+      playerId ? getMatchdayRoster(playerId, code) : Promise.resolve([]),
+      playerId ? getNicknameDefault(playerId) : Promise.resolve(''),
+      player ? readRivalIntent(code, { email: player.email }, linkToken) : Promise.resolve(null),
+      headers().then((h) => h.get('user-agent')),
+      loadLinkInfo(player, match, code),
+      playerId ? getMatchdayTeams(playerId, code) : Promise.resolve(null),
+      // Marcador, goles y Figura: solo con sesión (reglas publicadas: link Y cuenta).
+      playerId ? getMatchdayResult(playerId, code) : Promise.resolve(null),
+      // El nombre propio del Fijo y el link a su tabla (solo miembros).
+      playerId && match.kind === 'fijo' ? getMatchdayFijo(playerId, code) : Promise.resolve(null),
+      playerId ? getRivalCard(playerId) : Promise.resolve(null),
+    ])
   // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
   const autoClaim = intent?.ok === true && intent.claim === true
   const autoJoinRole = intent?.ok && !autoClaim ? (intent.role ?? 'field') : null
@@ -146,7 +154,8 @@ export async function MatchdayPage({
         autoJoinRole={autoJoinRole}
         autoClaim={autoClaim}
         intentParam={RIVAL_INTENT_PARAM}
-        nicknameDefault={nicknameDefault}
+        // Quien ya tiene carta vuelve a aceptar con su apodo: el nombre de la cuenta lo pisaría.
+        nicknameDefault={card?.nickname ?? nicknameDefault}
         entryGates={entryGates}
         joinAction={joinMatchdayAction}
         acceptCardAndJoinAction={acceptCardAndJoinAction}
@@ -167,7 +176,11 @@ export async function MatchdayPage({
         saveTeamsAction={saveTeamsAction}
         result={result}
         saveResultAction={saveResultAction}
+        fijo={fijo}
       />
+      {card && hasOutdatedRivalTerms(card) ? (
+        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
+      ) : null}
     </StadiumRoot>
   )
 }

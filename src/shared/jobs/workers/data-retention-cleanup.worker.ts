@@ -646,6 +646,10 @@ export async function wipeTenant(
     // por CASCADE: así el wipe toma los candados en el mismo orden que `rival_md_*` (partido →
     // entradas) y no se cruza en deadlock con una baja o un "Voy" en curso. Los partidos van antes
     // que los Fijos porque `rival_matchdays.fijo_id` es ON DELETE RESTRICT.
+    // Desde la 136, los Fijos se toman antes que los partidos (mismo orden que las funciones).
+    await tx.execute(drizzleSql`
+      SELECT id FROM rival_fijos WHERE tenant_id = ${tenantId} ORDER BY id FOR NO KEY UPDATE
+    `)
     await tx.execute(drizzleSql`DELETE FROM rival_matchdays WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`
       DELETE FROM rival_fijo_members

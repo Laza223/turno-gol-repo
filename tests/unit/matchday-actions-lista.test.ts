@@ -29,6 +29,7 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 vi.mock('@/app/(player)/rival/p/[code]/rival-intent.server', () => ({
   clearRivalIntentCookie: vi.fn(async () => {}),
 }))
+vi.mock('@/modules/rival/fijo.service', () => ({ getRivalCard: vi.fn(async () => null) }))
 vi.mock('@/modules/rival/matchday.service', () => ({
   findGridBooking: h.findGrid,
   linkGridBooking: h.linkGrid,

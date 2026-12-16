@@ -6,7 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
-| 2026-12-15 | RIVAL: estilo "Marino eléctrico" y diseño del Sprint 3 (Mis Fijos, Hoy y Canchas, Mi Club, búsquedas); construido solo el estilo | vigente, no construida salvo el estilo | [producto/rival.md](producto/rival.md) |
+| 2026-12-15 | RIVAL: estilo "Marino eléctrico" y diseño del Sprint 3 (Mis Fijos, Hoy y Canchas, Mi Club, búsquedas); construidos el estilo y Mis Fijos | vigente, en construcción | [producto/rival.md](producto/rival.md) |
 | 2026-12-15 | Los mails de plan y plata llegan solo al dueño, no al encargado | vigente | [producto/avisos.md](producto/avisos.md) |
 | 2026-12-15 | El bot de WhatsApp se cobra solo en el complejo piloto hasta que el dueño avise | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-14 | TurnoGol navideño 2026, del 8/12 al 6/1, solo esta vez | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |

@@ -41,6 +41,10 @@
     "src/app/(player)/rival/cancha/[code]/matchday/GuestSheets.tsx": {
       "crudo-input:text": 1
     },
+    "src/app/(player)/rival/fijos/[id]/FijoSheets.tsx": {
+      "crudo-input:text": 1,
+      "crudo-input:time": 1
+    },
     "src/app/(player)/rival/RivalCheckbox.tsx": {
       "crudo-input:checkbox": 1
     },

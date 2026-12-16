@@ -55,12 +55,15 @@ export const rivalFijos = pgTable(
     weekday: smallint('weekday').notNull(),
     localTime: time('local_time').notNull(),
     archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
+    // Migr. 136: nombre escrito por un admin (privado del grupo) y cuándo salió quien lo creó.
+    nameIsCustom: boolean('name_is_custom').notNull().default(false),
+    creatorLeftAt: timestamp('creator_left_at', { withTimezone: true, mode: 'date' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('uq_rival_fijos_creator_slot')
       .on(t.createdByPlayerId, t.tenantId, t.weekday, t.localTime)
-      .where(sql`${t.archivedAt} IS NULL`),
+      .where(sql`${t.archivedAt} IS NULL AND ${t.creatorLeftAt} IS NULL`),
     index('idx_rival_fijos_tenant').on(t.tenantId),
   ],
 )
@@ -77,9 +80,12 @@ export const rivalFijoMembers = pgTable(
     role: text('role').notNull().default('member'),
     joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     leftAt: timestamp('left_at', { withTimezone: true, mode: 'date' }),
+    // Migr. 136: el identificador de un miembro que sí puede viajar al navegador.
+    memberId: uuid('member_id').notNull().defaultRandom(),
   },
   (t) => [
     primaryKey({ columns: [t.fijoId, t.playerId] }),
+    uniqueIndex('uq_rival_fijo_members_member').on(t.memberId),
     index('idx_rival_fijo_members_player')
       .on(t.playerId)
       .where(sql`${t.leftAt} IS NULL`),

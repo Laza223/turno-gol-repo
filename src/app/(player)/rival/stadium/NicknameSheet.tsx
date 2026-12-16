@@ -21,7 +21,11 @@ export function NicknameSheet({
   defaultNickname,
   submitLabel,
   onSubmit,
+  title = '¿Cómo te dicen en la cancha?',
+  description = 'Así te ven los del partido.',
 }: {
+  title?: string
+  description?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultNickname: string
@@ -48,12 +52,7 @@ export function NicknameSheet({
   }
 
   return (
-    <StadiumSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="¿Cómo te dicen en la cancha?"
-      description="Así te ven los del partido."
-    >
+    <StadiumSheet open={open} onOpenChange={onOpenChange} title={title} description={description}>
       <form onSubmit={submit} className="rs-stack" noValidate>
         <div className="rs-field">
           <div className="flex items-baseline justify-between">

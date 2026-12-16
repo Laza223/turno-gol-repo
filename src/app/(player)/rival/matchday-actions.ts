@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { captureException } from '@/lib/sentry'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { getRivalCard } from '@/modules/rival/fijo.service'
+import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { RivalError, type RivalErrorCode } from '@/modules/rival/rival.errors'
@@ -85,7 +87,11 @@ type Guarded = { playerId: string; email: string }
  */
 const matchdayRoute = (code: string) => `/rival/cancha/${code}`
 
-async function guard(policy: PolicyName): Promise<Guarded | Failure> {
+/**
+ * `terms: false` = no exige las reglas de RIVAL vigentes: leer, bajarse, sacar o desvincular (es
+ * irse, no sumar datos) y las que justamente las aceptan.
+ */
+async function guard(policy: PolicyName, { terms = true } = {}): Promise<Guarded | Failure> {
   if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') {
@@ -94,6 +100,20 @@ async function guard(policy: PolicyName): Promise<Guarded | Failure> {
   await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (terms) {
+    // Si no se puede leer la carta, no se escribe (y va a Sentry como cualquier error).
+    try {
+      if (hasOutdatedRivalTerms(await getRivalCard(user.playerId))) {
+        return {
+          success: false,
+          error: rivalErrorMessage(new RivalError('rival_welcome_required')),
+          code: 'welcome_required',
+        }
+      }
+    } catch (err) {
+      return failure(err)
+    }
+  }
   return { playerId: user.playerId, email: user.email }
 }
 
@@ -184,7 +204,7 @@ export async function findGridBookingAction(input: {
   fijoId: string | null
   name: string | null
 }): Promise<Result<GridResult>> {
-  const g = await guard('rivalLinkGuess')
+  const g = await guard('rivalLinkGuess', { terms: false })
   if ('success' in g) return g
   // Una Server Action recibe lo que mande el cliente: sin objeto, error de entrada y no un 500.
   if (typeof input !== 'object' || input === null) return invalidInput()
@@ -245,7 +265,7 @@ export async function linkGridBookingAction(
 
 /** "No es nuestro turno, desvincular": quien gestiona. La lista queda igual. */
 export async function unlinkBookingAction(code: string): Promise<Result> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   if (!c.success) return notFound()
@@ -272,7 +292,7 @@ function parseGridName(
 
 /** Primer ingreso a RIVAL Fase 1: el apodo y la aceptación de las reglas, en un toque. */
 export async function acceptCardAction(nickname: string): Promise<Result> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const parsed = nicknameSchema.safeParse(nickname)
   if (!parsed.success) {
@@ -314,7 +334,7 @@ export async function acceptCardAndJoinAction(
   role: string,
   nickname: string,
 ): Promise<Result<JoinResult>> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   const r = matchdayRoleSchema.safeParse(role)
@@ -339,7 +359,7 @@ export async function acceptCardAndJoinAction(
 
 /** "Me bajo": devuelve a los que subieron del banco (hoja "Subió X") y cómo quedó el cupo. */
 export async function leaveMatchdayAction(code: string): Promise<Result<LeaveResult>> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   if (!c.success) return notFound()
@@ -354,7 +374,7 @@ export async function leaveMatchdayAction(code: string): Promise<Result<LeaveRes
 
 /** Cancelar el partido: el creador o el admin del Fijo (lo valida la base). */
 export async function cancelMatchdayAction(code: string): Promise<Result> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   if (!c.success) return notFound()
@@ -419,7 +439,7 @@ async function guestChange(
   entryId: string,
   run: (playerId: string, code: string, entryId: string) => Promise<GuestRemovalResult>,
 ): Promise<Result<GuestRemovalResult>> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   const e = uuid.safeParse(entryId)
@@ -461,7 +481,7 @@ export async function acceptCardAndClaimAction(
   entryId: string,
   nickname: string,
 ): Promise<Result<AddGuestResult>> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   const e = uuid.safeParse(entryId)
@@ -502,7 +522,7 @@ export async function setProfileAction(input: unknown): Promise<Result> {
 
 /** "Saltar" (o cerrar la hoja): el rol con el que se anotó define si queda como arquero. */
 export async function skipProfileAction(role: string): Promise<Result> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const r = matchdayRoleSchema.safeParse(role)
   if (!r.success) return invalidInput()
@@ -523,7 +543,7 @@ export async function draftTeamsAction(
   mode: string,
   current: { white: string[]; bib: string[] } | null,
 ): Promise<Result<TeamsDraft>> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { terms: false })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   if (!c.success) return notFound()

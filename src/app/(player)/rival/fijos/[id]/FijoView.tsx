@@ -1,0 +1,177 @@
+'use client'
+
+import { SlidersHorizontalIcon } from '@phosphor-icons/react/ssr'
+import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
+import { startTransition, useState, useTransition } from 'react'
+import { fijoEmptyTableText, fijoHeading } from '@/modules/rival/fijo-display'
+import type { FijoMember, FijoPage } from '@/modules/rival/fijo.types'
+import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import type {
+  LeaveFijoAction,
+  LoadFijoHistoryAction,
+  MakeFijoAdminAction,
+  RemoveFijoMemberAction,
+  RenameFijoAction,
+  SetFijoSlotAction,
+} from '../../fijo-actions'
+import { FijoHistory, FijoRoster, FijoTable } from './FijoSections'
+import { MemberSheet, SettingsSheet } from './FijoSheets'
+
+type Tab = 'table' | 'history' | 'roster'
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'table', label: 'Tabla' },
+  { id: 'history', label: 'Historial' },
+  { id: 'roster', label: 'Plantel' },
+]
+
+/** El mismo tope que `FIJO_HISTORY_PAGE`: con una tanda llena puede haber más. */
+const HISTORY_PAGE = 20
+
+type Props = {
+  data: FijoPage
+  now: Date
+  backHref: string
+  renameAction: RenameFijoAction
+  setSlotAction: SetFijoSlotAction
+  makeAdminAction: MakeFijoAdminAction
+  removeAction: RemoveFijoMemberAction
+  leaveAction: LeaveFijoAction
+  historyAction: LoadFijoHistoryAction
+}
+
+/** La pantalla del grupo (maquetas 1B a 1J): tabla, historial, plantel y ajustes. */
+export function FijoView(props: Props) {
+  const { data, now } = props
+  const { summary } = data
+  const { title, subtitle } = fijoHeading(summary)
+  const [tab, setTab] = useState<Tab>('table')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [member, setMember] = useState<FijoMember | null>(null)
+  // Las tandas pedidas con "Ver más" van aparte: la primera la trae el servidor y se refresca.
+  const [older, setOlder] = useState<FijoPage['history']>([])
+  const [hasMore, setHasMore] = useState(data.history.length === HISTORY_PAGE)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startLoad] = useTransition()
+  const history = [...data.history, ...older]
+
+  function loadMore() {
+    const last = history.at(-1)
+    if (!last) return
+    setError(null)
+    startLoad(async () => {
+      try {
+        const res = await props.historyAction(summary.id, last.startsAt.toISOString())
+        startTransition(() => {
+          if (!res.success) return setError(res.error)
+          setOlder((rows) => [...rows, ...res.rows])
+          setHasMore(res.rows.length === HISTORY_PAGE)
+        })
+      } catch (err) {
+        unstable_rethrow(err)
+        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
+      }
+    })
+  }
+
+  return (
+    <main className="rs-screen">
+      <header className="rs-top">
+        <Link href={props.backHref} className="rs-icon-btn" aria-label="Volver">
+          <span aria-hidden="true">←</span>
+        </Link>
+        <button
+          type="button"
+          className="rs-icon-btn"
+          aria-label="Ajustes del Fijo"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <SlidersHorizontalIcon aria-hidden="true" />
+        </button>
+      </header>
+      <h1 className="rs-h1">{title}</h1>
+      <p className="rs-when">{subtitle}</p>
+
+      <nav className="rs-tabs" aria-label="Qué ver del grupo">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'table' ? (
+        summary.countedDates === 0 ? (
+          <div className="rs-empty">
+            <h2>La tabla todavía está en cero</h2>
+            <p>{fijoEmptyTableText(summary.pending)}</p>
+            {summary.pending ? (
+              <Link href={`/rival/p/${summary.pending.code}`} className="rs-ghost">
+                Vincular turno
+              </Link>
+            ) : null}
+          </div>
+        ) : (
+          <FijoTable rows={data.table} />
+        )
+      ) : null}
+      {tab === 'history' ? (
+        <>
+          <FijoHistory rows={history} now={now} />
+          {hasMore ? (
+            <button
+              type="button"
+              className="rs-ghost mt-3 w-full"
+              disabled={pending}
+              aria-busy={pending}
+              onClick={loadMore}
+            >
+              {pending ? 'Cargando…' : 'Ver más'}
+            </button>
+          ) : null}
+          {error ? (
+            <p role="alert" className="rs-error">
+              {error}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+      {tab === 'roster' ? (
+        <FijoRoster members={data.roster} canManage={summary.isAdmin} onMenu={setMember} />
+      ) : null}
+
+      <div className="rs-dock">
+        {summary.nextCode ? (
+          <Link href={`/rival/p/${summary.nextCode}`} className="rs-cta">
+            Ver el próximo partido
+          </Link>
+        ) : (
+          <Link href={`/rival/armar?fijo=${summary.id}`} className="rs-cta">
+            Armar próximo partido
+          </Link>
+        )}
+      </div>
+
+      {/* Se montan al abrir: cada apertura arranca de los datos de ahora. */}
+      {settingsOpen ? (
+        <SettingsSheet
+          summary={summary}
+          onClose={() => setSettingsOpen(false)}
+          renameAction={props.renameAction}
+          setSlotAction={props.setSlotAction}
+          leaveAction={props.leaveAction}
+        />
+      ) : null}
+      {member ? (
+        <MemberSheet
+          fijoId={summary.id}
+          member={member}
+          onClose={() => setMember(null)}
+          makeAdminAction={props.makeAdminAction}
+          removeAction={props.removeAction}
+        />
+      ) : null}
+    </main>
+  )
+}

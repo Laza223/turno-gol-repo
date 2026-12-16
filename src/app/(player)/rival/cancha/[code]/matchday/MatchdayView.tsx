@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { unstable_rethrow, useRouter } from 'next/navigation'
 import { startTransition, useEffect, useRef, useState, useTransition } from 'react'
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
@@ -107,6 +108,8 @@ type Props = {
   /** Resultado guardado (entrega 3): `null` sin sesión o si todavía no se cargó. */
   result: MatchdayResult | null
   saveResultAction: SaveResultAction
+  /** El Fijo del partido: nombre propio y, si soy miembro, su id. Sin sesión, `null`. */
+  fijo?: { fijoId: string | null; customName: string | null } | null
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -417,6 +420,7 @@ export function MatchdayView(props: Props) {
         now={now}
         canShare={open}
         onShare={() => setShareOpen(true)}
+        fijo={props.fijo ?? null}
         {...(canOpenLinked ? { onState: () => setLinkedOpen(true) } : {})}
       />
 
@@ -429,6 +433,11 @@ export function MatchdayView(props: Props) {
           onCorrect={canCorrect ? () => setResultOpen(true) : null}
           onShare={() => setResultShareOpen(true)}
         />
+      ) : null}
+      {result && props.fijo?.fijoId ? (
+        <Link href={`/rival/fijos/${props.fijo.fijoId}`} className="rs-ghost mt-3 w-full">
+          Ver tabla del grupo
+        </Link>
       ) : null}
 
       {myTeam ? (

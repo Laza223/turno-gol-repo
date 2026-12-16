@@ -40,6 +40,7 @@ vi.mock('@/modules/rival/rival.flags', () => ({
   isMatchdayEnabled: mocks.isMatchdayEnabled,
   canCreateAnyMatchday: mocks.canCreateAnyMatchday,
 }))
+vi.mock('@/modules/rival/fijo.service', () => ({ getRivalCard: vi.fn(async () => null) }))
 vi.mock('@/modules/rival/matchday.service', () => ({
   getArmarOptions: mocks.getArmarOptions,
   getMatchdayPublic: mocks.getMatchdayPublic,

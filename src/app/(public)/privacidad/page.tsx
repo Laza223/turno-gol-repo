@@ -329,11 +329,17 @@ export default function PrivacidadPage() {
                 <li>A qué partidos vas.</li>
                 <li>El nombre de los invitados que alguien anota.</li>
                 <li>El marcador, los goles y la Figura que carga quien armó el partido.</li>
+                <li>Tus Fijos (los grupos que juegan todas las semanas) y la tabla de cada uno.</li>
               </ul>
               <p>
                 Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol. Tu grupo
                 puede compartir una tarjeta, que es una imagen del partido. Si salió en una imagen
                 que tu grupo ya compartió, no la podemos borrar de afuera.
+              </p>
+              <p>
+                La tabla, los resultados anteriores y el plantel de un Fijo los ven solo los que
+                están en ese grupo. El nombre que le pone el grupo lo ve quien tenga el link y una
+                cuenta. Podés salir del grupo cuando quieras.
               </p>
               <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva

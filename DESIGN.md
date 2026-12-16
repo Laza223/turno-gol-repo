@@ -298,7 +298,7 @@ El mundo del panel es césped de noche sobre slate. En claro, tarjetas blancas q
 
 Este documento describe el estilo tal como está en el código al 2026-11-16 y es la única autoridad de diseño del repo. El panel se **refina** sobre este estilo; no se reemplaza. Donde los documentos anteriores (sacados del árbol; están en el historial de git) y el código no coincidían, ganó el código. Rechazo confirmado por el dueño el 2026-09-23: cambiar el mundo del panel por uno austero de papel y tinta, sin fondos ni sombras (la dirección "Tablero de partidas"). Ese rechazo es del panel.
 
-**Dónde rige el vidrio.** En todo lo que no es el panel del complejo: la home, `/explorar`, la ficha del complejo `/[slug]`, confirmar `/[slug]/reservar`, la vuelta de la reserva `/reserva/[bookingId]/*`, Mis reservas, Cuenta y Eliminar la cuenta (`(player)`), `/ingresar`, `/aceptar-terminos` y `/verify` (`PortalAuthFrame`), Rival, las páginas para complejos (`/para-complejos`, `/precios`, el blog y los legales, en `(business)`) y las pantallas de error. **Fuera del vidrio:** el panel (`(admin)`), el alta del complejo (`/onboarding` y `/register`, que conserva La Previa siempre oscura) y el super admin. **Una pantalla nueva del portal se construye en vidrio.**
+**Dónde rige el vidrio.** En todo lo que no es el panel del complejo: la home, `/explorar`, la ficha del complejo `/[slug]`, confirmar `/[slug]/reservar`, la vuelta de la reserva `/reserva/[bookingId]/*`, Mis reservas, Cuenta y Eliminar la cuenta (`(player)`), `/ingresar`, `/aceptar-terminos` y `/verify` (`PortalAuthFrame`), Rival, las páginas para complejos (`/para-complejos`, `/precios`, el blog y los legales, en `(business)`) y las pantallas de error. **Fuera del vidrio:** el panel (`(admin)`), el alta del complejo (`/onboarding` y `/register`, que conserva La Previa siempre oscura), el super admin y las páginas de "Próximamente" (`/cam`, `/replay` y `/organizadores`: Colors › Noche de cancha). **Una pantalla nueva del portal se construye en vidrio.**
 
 **Key Characteristics:**
 
@@ -425,6 +425,22 @@ Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Reemplaza a "Dark
 **Reflectores.** Cuatro halos fríos desde las esquinas de la cancha cuando el cupo está completo. Animan (600 ms, solo opacidad) únicamente cuando el toque propio completó el cupo; si ya estaba completo al abrir, se ven quietos. Con `prefers-reduced-motion` no hay animación. Es una `@keyframes` y no una transición: el plantel nuevo puede llegar en el mismo render que el resultado del "Voy".
 
 **Piezas.** Dock fijo abajo (arriba de la barra del portal, `--portal-tabbar-space`) con el botón principal de 54 px, sobre un degradé y sin línea. Fichas de 44 px (34 px desde 15 lugares, cancha densa). F8 a F11 abren en Lista. Campos de 16 px (iOS hace zoom con menos). WhatsApp siempre como link directo armado en el render, nunca `window.open` después de un await.
+
+### Noche de cancha (solo `/cam`, `/replay` y `/organizadores`)
+
+Decisión del dueño del 2026-12-15: [`docs/producto/turnogol-cam.md`](docs/producto/turnogol-cam.md). Maquetas en `.impeccable/mocks/2026-12-15-cam/`.
+
+**Alcance.** Las páginas de lo que todavía no salió (`src/app/(lanzamientos)/`). Siempre oscuras, con cabecera y pie propios. Es pariente del vidrio: mismos botones (`buttonVariants` `pill` y `pill-glass`) y misma receta `.glass`, sobre un negro verdoso y con el partido de fondo.
+
+**Tokens.** `lanzamientos.css`, bajo `.lz`: fondo `--lz-bg` `#03090a`, texto `--lz-ink` `#f6faf8`, secundario `--lz-mut` `#c3d1cc` y apagado `--lz-soft` `#93a69f`. Los `--portal-*` y `--glass-*` que usan los botones se fijan en `<html>` solo en estas páginas.
+
+**El único rojo es el botón de grabar** (`--lz-rec` `#f0353c` y su tramo en la barra): es el producto, no un estado ni un adorno. Sin puntitos de "REC".
+
+**Letra.** Archivo en todo, titulares en 720 a 750 con `font-stretch: 104%`. Las tres palabras de `/replay` (Jugá. Reviví. Compartí.) van en Archivo 900 itálica, la letra del logo.
+
+**Logo.** La palabra grande (CAM o REPLAY) con TURNOGOL chico arriba y la O de GOL viva: un lente en Cam, un play en Replay. SVG en trazos en `public/brand-assets/cam/`. La jugada lleva siempre la marca de TurnoGol Replay, nunca la de Cam.
+
+**Movimiento.** El video de fondo y la respuesta al toque del botón rojo. Nada entra al bajar.
 
 ### Status
 

@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es-AR">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>
+    C. La cámara protagonista
+  </title>
+  <link rel="stylesheet" href="base.css" />
+  <script src="icons.js"></script>
+  <style>
+    :root {
+      --accent: #3ddc9a;
+      --ink: #f3f6f5;
+      --mut: #a9b4b1;
+      --bg: #040607;
+    }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      position: absolute;
+      z-index: 6;
+      inset: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 22px;
+    }
+    header .logo {
+      font-size: 22px;
+    }
+    .soon {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+    }
+    /* El cono: lo que la cámara ve es lo único iluminado */
+    .view {
+      position: absolute;
+      z-index: -2;
+    }
+    .view img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .cam {
+      position: absolute;
+      z-index: -1;
+      max-width: none;
+      pointer-events: none;
+      -webkit-mask: linear-gradient(180deg, #000 62%, transparent 94%);
+    }
+    h1,
+    h2 {
+      font-weight: 560;
+      font-stretch: 100%;
+      letter-spacing: -0.045em;
+    }
+    h1 {
+      font-size: clamp(48px, 13.6vw, 64px);
+      line-height: 0.96;
+    }
+    .copy {
+      position: relative;
+      padding: 0 22px 64px;
+    }
+    .lead {
+      margin-top: 18px;
+      font-size: 17.5px;
+      line-height: 1.46;
+      color: var(--mut);
+    }
+    .cta {
+      margin-top: 26px;
+      display: grid;
+      gap: 14px;
+      justify-items: start;
+    }
+    .bt {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 56px;
+      padding: 0 26px;
+      border-radius: 14px;
+      background: #f3f6f5;
+      color: #06100c;
+      font-weight: 620;
+      font-size: 17px;
+    }
+    .bt .ic {
+      font-size: 22px;
+      color: #0b8a5c;
+    }
+    .note {
+      font-size: 15px;
+      color: var(--mut);
+    }
+    .note b {
+      color: #fff;
+      font-weight: 600;
+    }
+    .play {
+      position: relative;
+      padding: 84px 0 96px;
+      background: linear-gradient(180deg, var(--bg), #0b1110 40%, #0b1110);
+    }
+    .in {
+      padding: 0 22px;
+    }
+    h2 {
+      font-size: 42px;
+      line-height: 1;
+    }
+    .big {
+      position: relative;
+      margin-top: 34px;
+      overflow: hidden;
+      aspect-ratio: 4/4.6;
+    }
+    .big > img {
+      position: absolute;
+      max-width: none;
+      width: 215%;
+      left: -82%;
+      top: -6%;
+      filter: brightness(0.88) contrast(1.06) saturate(0.9);
+    }
+    .big::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgb(4 6 7/0.75), transparent 40%);
+    }
+    .big .logo {
+      position: absolute;
+      z-index: 2;
+      left: 22px;
+      top: 20px;
+      font-size: 19px;
+      text-shadow: 0 1px 10px rgb(0 0 0/0.6);
+    }
+    .ctl {
+      position: absolute;
+      z-index: 2;
+      inset: auto 22px 22px;
+      display: grid;
+      justify-items: center;
+      gap: 16px;
+    }
+    .film {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 48px;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .film i {
+      flex: 1;
+      background: url(img/suscripcion-cancha.webp);
+      background-size: 420px;
+      filter: brightness(0.62);
+    }
+    .film::after {
+      content: '';
+      position: absolute;
+      left: 34%;
+      width: 26%;
+      inset-block: 0;
+      border: 3px solid #fff;
+      border-radius: 10px;
+      backdrop-filter: brightness(1.75);
+    }
+    .st {
+      margin-top: 34px;
+      display: grid;
+      gap: 22px;
+    }
+    .st li {
+      font-size: 21px;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--mut);
+    }
+    .st b {
+      color: #fff;
+      font-weight: 600;
+    }
+    .ex {
+      display: block;
+      margin-top: 26px;
+      font-size: 14px;
+      color: #7f8c88;
+    }
+    @media (max-width: 899px) {
+      .hero {
+        min-height: 1030px;
+        justify-content: flex-end;
+      }
+      .cam {
+        width: 720px;
+        left: -128px;
+        top: 34px;
+        -webkit-mask: linear-gradient(180deg, transparent 2%, #000 22%, #000 62%, transparent 94%);
+      }
+      .view {
+        left: -60px;
+        right: -40px;
+        top: 318px;
+        height: 400px;
+        clip-path: polygon(46% 0, 58% 0, 100% 62%, 100% 100%, 0 100%, 0 56%);
+        -webkit-mask: linear-gradient(180deg, rgb(0 0 0/0.15), #000 34%, #000 52%, transparent 96%);
+      }
+      .view img {
+        object-position: 60% 72%;
+      }
+    }
+    @media (min-width: 900px) {
+      header {
+        padding: 32px 64px;
+      }
+      header .logo {
+        font-size: 28px;
+      }
+      .soon {
+        font-size: 17px;
+      }
+      .hero {
+        min-height: 900px;
+        justify-content: center;
+      }
+      .cam {
+        width: 1180px;
+        right: -190px;
+        top: -150px;
+      }
+      .view {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        clip-path: polygon(61.5% 40%, 66% 42%, 100% 112%, -8% 112%);
+        -webkit-mask: linear-gradient(
+          180deg,
+          transparent 40%,
+          rgb(0 0 0/0.55) 58%,
+          #000 78%,
+          #000 88%,
+          transparent 100%
+        );
+      }
+      .view img {
+        object-position: 50% 78%;
+      }
+      .copy {
+        padding: 40px 64px 120px;
+        width: 720px;
+      }
+      h1 {
+        font-size: 104px;
+        line-height: 0.92;
+      }
+      .lead {
+        font-size: 20px;
+        max-width: 500px;
+        color: #d4dcd9;
+      }
+      .play {
+        padding: 140px 0 130px;
+      }
+      .in {
+        padding: 0 64px;
+      }
+      h2 {
+        font-size: 84px;
+        max-width: 900px;
+      }
+      .big {
+        margin: 60px 64px 0;
+        aspect-ratio: 21/10;
+        border-radius: 28px;
+      }
+      .big > img {
+        width: 112%;
+        left: -12%;
+        top: -16%;
+      }
+      .big .logo {
+        left: 36px;
+        top: 32px;
+        font-size: 28px;
+      }
+      .ctl {
+        inset: auto 36px 32px;
+      }
+      .film {
+        height: 64px;
+      }
+      .ctl .rec {
+        --s: 84px;
+      }
+      .st {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 48px;
+        margin-top: 44px;
+      }
+      .st li {
+        font-size: 23px;
+      }
+    }
+  </style>
+  <section class="hero">
+    <header>
+      <span class="logo">Turno<b>Gol</b><i>Cam</i></span
+      ><span class="soon">Próximamente</span>
+    </header>
+    <div class="view"><img src="img/bg-hero-2.webp" alt="" /></div>
+    <img class="cam" src="img/camara.webp" alt="" />
+    <div class="copy">
+      <h1>Que el gol no quede en la cancha.</h1>
+      <p class="lead">
+        TurnoGol Cam es una cámara fija que graba los turnos de tu complejo de fútbol. Tus jugadores
+        abren un link, miran el partido y se llevan la jugada en el celular.
+      </p>
+      <div class="cta">
+        <a class="bt"><svg class="ic" data-i="whatsapp"></svg>Quiero TurnoGol Cam</a>
+        <p class="note"><b>Próximamente.</b> Escribinos y te avisamos cuando salga.</p>
+      </div>
+    </div>
+  </section>
+  <section class="play">
+    <div class="in"><h2>Así lo viven tus jugadores.</h2></div>
+    <div class="big">
+      <img src="img/suscripcion-cancha.webp" alt="" /><span class="logo"
+        >Turno<b>Gol</b><i>Replay</i></span
+      >
+      <div class="ctl">
+        <span class="rec on"></span>
+        <div class="film">
+          <i></i><i style="background-position: -40px -10px"></i
+          ><i style="background-position: -80px -20px"></i
+          ><i style="background-position: -190px -90px"></i
+          ><i style="background-position: -220px -110px"></i
+          ><i style="background-position: -240px -120px"></i
+          ><i style="background-position: -120px -60px"></i
+          ><i style="background-position: -60px -40px"></i>
+        </div>
+      </div>
+    </div>
+    <div class="in">
+      <ul class="st">
+        <li><b>Abren el link de su turno.</b> Sin buscar cancha ni horario.</li>
+        <li><b>Tocan el botón rojo.</b> Cortan cuando quieren, hasta un minuto.</li>
+        <li><b>Se llevan la jugada.</b> La mandan al grupo o la bajan al celular.</li>
+      </ul>
+      <span class="ex">Imágenes de ejemplo.</span>
+    </div>
+  </section>
+</html>

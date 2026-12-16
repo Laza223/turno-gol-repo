@@ -13,7 +13,7 @@ const channelCls =
 /**
  * Pie de las páginas para complejos. Portal de vidrio (F8): el look de `SiteFooter` (la palabra
  * gigante, sin fondo propio, sobre la luz de fondo de la página) con los links del dueño de
- * siempre: Precios, Ingresar → /login, Empezar gratis → /register, legales y canales.
+ * siempre: Precios, TurnoGol Cam, Organizo torneos, Ingresar → /login, Empezar gratis → /register, legales y canales.
  */
 export default function BusinessFooter() {
   return (
@@ -33,6 +33,12 @@ export default function BusinessFooter() {
           <div className="flex flex-wrap gap-x-6 text-base">
             <Link href="/precios" className={linkCls}>
               Precios
+            </Link>
+            <Link href="/cam" className={linkCls}>
+              TurnoGol Cam
+            </Link>
+            <Link href="/organizadores" className={linkCls}>
+              Organizo torneos
             </Link>
             <Link href="/login" className={linkCls}>
               Ingresar

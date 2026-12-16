@@ -56,7 +56,7 @@ pnpm knip           # un export usado solo en su propio archivo voltea el job
 Feature-modules + shared por capas. **La lógica de negocio no vive en el App Router.**
 
 - `src/modules/*` — slices de dominio, cada uno con `*.service.ts` / `*.schema.ts` (Zod) / `*.types.ts` / `*.errors.ts`.
-- `src/app/*` — presentación y ruteo. Route groups: `(admin)` (rutas en español: `grilla`, `caja`, `jugadores`…), `(player)`, `(public)`, `(auth)`, `(business)`, `(experiencia)`, `(seller)`, `(super-admin)`. Los route groups no van en la URL. Server Actions co-locadas en `actions.ts` con sufijo `Action`: guard → service.
+- `src/app/*` — presentación y ruteo. Route groups: `(admin)` (rutas en español: `grilla`, `caja`, `jugadores`…), `(player)`, `(public)`, `(auth)`, `(business)`, `(experiencia)`, `(lanzamientos)`, `(seller)`, `(super-admin)`. Los route groups no van en la URL. Server Actions co-locadas en `actions.ts` con sufijo `Action`: guard → service.
 - `src/shared/` — infraestructura (`db/`, `jobs/`, `time/`, `security/`, `observability/`, `rate-limit/`). `src/lib/` — adapters de terceros. `src/components/`, `src/hooks/` — UI.
 - `src/server/` — composition root del runtime web (`with-auth`, `with-player`, `with-role`, `with-tenant`). Importa dominio a propósito; está al lado de `app`. Por eso `@/shared` no puede importar `@/modules` (regla `turnogol/capas-shared`) pero `@/server` sí.
 

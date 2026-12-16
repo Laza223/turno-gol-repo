@@ -64,6 +64,13 @@ describe('GET /sitemap.xml (Next.js sitemap.ts)', () => {
     expect(urls.some((u) => u.endsWith('/terminos'))).toBe(true)
   })
 
+  it('de lo que está por salir, solo anuncia /cam', async () => {
+    const urls = (await sitemap()).map((e) => e.url)
+    expect(urls.some((u) => u.endsWith('/cam'))).toBe(true)
+    // Van con noindex hasta que haya producto: no pueden estar en el sitemap.
+    expect(urls.some((u) => u.endsWith('/replay') || u.endsWith('/organizadores'))).toBe(false)
+  })
+
   it('no fecha las páginas fijas con "hoy": lastmod solo cuando es real', async () => {
     const entries = await sitemap()
     for (const path of ['/para-complejos', '/precios', '/privacidad', '/terminos']) {

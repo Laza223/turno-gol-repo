@@ -1,0 +1,87 @@
+/* Lo propio de /replay: las tres palabras, en la letra del logo. */
+@layer components {
+  .rp-beat {
+    padding: 64px 0;
+    border-top: 1px solid var(--lz-line);
+  }
+  .rp-beat .lz-w {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .rp-beat h2 {
+    font-family: var(--font-archivo-brand), var(--font-archivo), sans-serif;
+    font-size: min(18.4vw, 9rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.055em;
+  }
+  .rp-beat .lz-p {
+    margin-top: 10px;
+  }
+  .rp-beat .lz-card {
+    width: 260px;
+    margin-inline: auto;
+  }
+  .rp-pic {
+    position: relative;
+    aspect-ratio: 16 / 10.5;
+    overflow: hidden;
+    border-radius: 28px;
+  }
+  .rp-pic img {
+    object-fit: cover;
+    object-position: 50% 45%;
+  }
+  .rp-ask {
+    padding-bottom: 72px;
+  }
+  .rp-ask .lz-paint {
+    padding: 30px 24px;
+    border-radius: 34px;
+  }
+
+  @media (min-width: 900px) {
+    .rp-beat {
+      padding: 110px 0;
+    }
+    .rp-beat .lz-w {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 60px;
+    }
+    .rp-beat h2 {
+      font-size: clamp(6rem, 10.4vw, 9.375rem);
+    }
+    .rp-beat .lz-p {
+      margin-top: 26px;
+      max-width: 22em;
+    }
+    .rp-beat:nth-of-type(odd) .lz-w > :last-child {
+      order: -1;
+    }
+    .rp-beat .lz-card {
+      width: 300px;
+    }
+    .rp-facts {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 48px;
+      margin-top: 48px;
+    }
+    .rp-ask {
+      padding-bottom: 105px;
+    }
+    .rp-ask .lz-paint {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 40px;
+      padding: 64px;
+    }
+    .rp-ask .lz-h2 {
+      max-width: 700px;
+      font-size: clamp(3rem, 4.8vw, 4.25rem);
+    }
+  }
+}

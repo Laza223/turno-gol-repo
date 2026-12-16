@@ -5,8 +5,10 @@ import {
   buildLeadWhatsappMessage,
   courtsLabel,
   hourLabel,
+  priceLabel,
   scheduleLabel,
 } from '@/modules/leads/lead-message'
+import { courtCountListPricesCents } from '@/modules/billing/pricing'
 
 const full: LeadDraft = {
   pain: 'siempre',
@@ -65,6 +67,35 @@ describe('mensaje de WhatsApp de la experiencia', () => {
     expect(scheduleLabel({ schedule: { openHour: 18, closeHour: 0 } })).toBe(
       'de las 18 a medianoche',
     )
+  })
+})
+
+describe('precio del cierre', () => {
+  const prices = courtCountListPricesCents()
+  // formatArs separa el signo con un espacio duro.
+  const label = (draft: LeadDraft) => priceLabel(draft, prices)?.replace(/\u00a0/g, ' ')
+
+  it('dice el precio de la lista para las canchas que tocó', () => {
+    expect(label({ courts: '1' })).toBe('Después de la prueba, $ 45.000 por mes por tu cancha.')
+    expect(label({ courts: '3' })).toBe('Después de la prueba, $ 80.000 por mes por tus 3 canchas.')
+    expect(label({ courts: '7' })).toBe(
+      'Después de la prueba, $ 135.000 por mes por tus 7 canchas.',
+    )
+  })
+
+  it('con más de 7 se cotiza y sin dato no inventa un número', () => {
+    expect(label({ courts: '8+' })).toBe('Con más de 7 canchas, te pasamos el precio por WhatsApp.')
+    expect(label({})).toBeUndefined()
+    expect(priceLabel({ courts: '3' }, [])).toBeNull()
+  })
+})
+
+describe('código de referido en el mensaje', () => {
+  it('va al final cuando llegó recomendado, y no aparece si no', () => {
+    expect(buildLeadWhatsappMessage({}, 'AH2K9MZP')).toBe(
+      'Hola, tengo un complejo de fútbol. Quiero probar TurnoGol los 30 días gratis. Me recomendaron con el código AH2K9MZP.',
+    )
+    expect(buildLeadWhatsappMessage({}, undefined)).not.toContain('código')
   })
 })
 

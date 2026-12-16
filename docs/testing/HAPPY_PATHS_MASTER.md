@@ -196,21 +196,21 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 
 ---
 
-## TG-HP-005 — Landing B2B `/para-complejos` → CTA a `/register`
+## TG-HP-005 — Landing B2B `/para-complejos` → CTA a `/para-complejos/armar`
 - **Rol:** Visitante (no autenticado)
 - **Prerrequisitos:** Ninguno.
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/para-complejos`.
   2. Esperar el render del h1 "Chau, reserva de palabra." (`src/app/(business)/para-complejos/page.tsx:71-72`).
   3. Verificar que "Escribinos por WhatsApp" apunta a `wa.me` con el mensaje cargado y abre en pestaña nueva (`para-complejos/page.tsx:43-45`). No se navega: es externo.
-  4. Click en el CTA "Probalo 30 días" del hero → navega a `/register` (`para-complejos/page.tsx:36-37`).
+  4. Click en el CTA "Probalo 30 días" del hero → navega a `/para-complejos/armar` (`para-complejos/page.tsx:36-37`).
   5. Scroll al recorrido y verificar el h2 "Así viaja una seña." (`para-complejos/page.tsx:141`).
   6. Verificar que existe el ancla `#features` a la que apunta "Funciones" del header (`para-complejos/page.tsx:221`).
-  7. Scroll al final y click en "Ver precios" → `/precios` (`para-complejos/page.tsx:262-265`). El "Probalo 30 días" del cierre va al mismo `/register` del paso 4.
+  7. Scroll al final y click en "Ver precios" → `/precios` (`para-complejos/page.tsx:262-265`). El "Probalo 30 días" del cierre va al mismo `/para-complejos/armar` del paso 4.
 - **Comportamiento de componentes:**
   - Loading: no aplica — página 100% estática (`export default function ParaComplejosPage()`, sin fetch/DB, sin `loading.tsx` propio en `(business)/para-complejos/`).
   - Anti-doble-submit: no aplica — los CTAs son `<Link>` de navegación, no forms.
-  - Feedback: sin toast; el resultado es la navegación del browser a `/register` o `/precios`.
+  - Feedback: sin toast; el resultado es la navegación del browser a `/para-complejos/armar` o `/precios`.
 - **Validación de datos:**
   - DB: ninguna.
   - API/Action: ninguna.
@@ -218,7 +218,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   - UI-sin-reload: no aplica (navegación completa a otra ruta).
 - **Evidencia (path:línea):**
   - `src/app/(business)/para-complejos/page.tsx:71-72` — h1 "Chau, reserva de palabra.".
-  - `src/app/(business)/para-complejos/page.tsx:36-37` — `<Link href="/register" ...>` texto "Probalo {TRIAL_DAYS} días".
+  - `src/app/(business)/para-complejos/page.tsx:36-37` — `<Link href="/para-complejos/armar" ...>` texto "Probalo {TRIAL_DAYS} días".
   - `src/app/(business)/para-complejos/page.tsx:43-45` — `<a href={WHATSAPP_URL} target="_blank">` texto "Escribinos por WhatsApp".
   - `src/app/(business)/para-complejos/page.tsx:262-265` — `<Link href="/precios" ...>` texto "Ver precios".
 
@@ -232,7 +232,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   2. Esperar el h1 "Lo que te deja un turno, una vez al mes." (`src/app/(business)/precios/page.tsx:141-156`).
   3. En el selector de plan, click en la opción "3" del radiogroup "¿Cuántas canchas tenés?" (`src/app/(business)/precios/PlanSelector.tsx:34-61`) y verificar el anuncio `aria-live` "Para 3 canchas, tu plan es Complejo." (`PlanSelector.tsx:103-106`, `PLANS[1].name==='Complejo'`, `plans-data.ts:36-43`).
   4. Click en el radio "Anual" del ciclo de facturación (`PlanSelector.tsx:64-100`) y verificar que la card activa muestra el precio tachado mensual + "Ahorrás $X al año" (`PlanSelector.tsx:172-194`).
-  5. Click en "Empezar 30 días gratis" de la card activa → navega a `/register` (`PlanSelector.tsx:200-214`).
+  5. Click en "Empezar 30 días gratis" de la card activa → navega a `/para-complejos/armar` (`PlanSelector.tsx:200-214`).
   6. Scroll a "Cuenta del clavo" (calculadora) (`precios/page.tsx:189-217`, componente `CalculadoraClavo`).
   7. Scroll al FAQ y click en la pregunta "¿Mis clientes tienen que bajarse una app?" para expandir el `<details>` (`precios/page.tsx:52-55,320-334`).
 - **Comportamiento de componentes:**
@@ -249,7 +249,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   - `src/app/(business)/precios/PlanSelector.tsx:104-106` — texto `aria-live` "Para {courts} canchas, tu plan es {active.name}.".
   - `src/app/(business)/precios/plans-data.ts:26-53` — 3 planes: Predio ($55.000/mes, 1-2 canchas), Complejo ($85.000/mes, 3-5 canchas), Estadio ($115.000/mes, 6+ canchas) — valores en centavos (`priceMonthly: 5500000/8500000/11500000`).
   - `src/app/(business)/precios/PlanSelector.tsx:209` — texto botón "Empezar 30 días gratis".
-  - `src/app/(business)/precios/PlanSelector.tsx:200-201` — `<Link href="/register" ...>`.
+  - `src/app/(business)/precios/PlanSelector.tsx:200-201` — `<Link href="/para-complejos/armar" ...>`.
   - `src/app/(business)/precios/page.tsx:53-54` — pregunta FAQ "¿Mis clientes tienen que bajarse una app?".
 
 ---

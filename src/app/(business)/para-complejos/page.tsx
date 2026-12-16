@@ -38,7 +38,10 @@ const WHATSAPP_URL = contactWhatsappUrl('Hola, quiero usar TurnoGol en mi comple
 function Ctas({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
     <div className={cn('bz-ctas', className)} style={style}>
-      <Link href="/register" className={cn(buttonVariants({ variant: 'pill', size: 'pill' }))}>
+      <Link
+        href="/para-complejos/armar"
+        className={cn(buttonVariants({ variant: 'pill', size: 'pill' }))}
+      >
         Probar 30 días gratis
         <ArrowRightIcon aria-hidden />
       </Link>

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { writeEvidence } from '../_qa/evidence'
 
 /**
- * TG-HP-005 — Landing B2B /para-complejos → CTA a /register.
+ * TG-HP-005 — Landing B2B /para-complejos → CTA a /para-complejos/armar.
  * Rol: Visitante (no auth). Prereq: ninguno — página 100% estática, sin fetch/DB.
  * Los CTAs son <Link> de navegación y un link externo a WhatsApp (sin forms, sin toast).
  *
@@ -12,7 +12,9 @@ import { writeEvidence } from '../_qa/evidence'
  * CTAs del hero/body citados por el manual, no los del nav global.
  */
 test.describe('TG-HP-005 — Landing B2B /para-complejos', () => {
-  test('hero + CTAs navegan a /register y /precios, y WhatsApp abre el chat', async ({ page }) => {
+  test('hero + CTAs navegan a /para-complejos/armar y /precios, y WhatsApp abre el chat', async ({
+    page,
+  }) => {
     const main = page.locator('#main-content')
 
     // Step 1-2: h1 "Chau cuaderno, chau WhatsApp."
@@ -26,13 +28,13 @@ test.describe('TG-HP-005 — Landing B2B /para-complejos', () => {
     await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/)
     await expect(whatsapp).toHaveAttribute('target', '_blank')
 
-    // Step 4: CTA hero "Probar 30 días gratis" → /register (hero + cierre; se prueba el primero)
+    // Step 4: CTA hero "Probar 30 días gratis" → /para-complejos/armar (hero + cierre; se prueba el primero)
     await main
       .getByRole('link', { name: /Probar 30 días gratis/ })
       .first()
       .click()
-    await page.waitForURL('/register')
-    expect(new URL(page.url()).pathname).toBe('/register')
+    await page.waitForURL('/para-complejos/armar')
+    expect(new URL(page.url()).pathname).toBe('/para-complejos/armar')
     await page.goBack()
     await page.waitForURL(/\/para-complejos$/)
 
@@ -52,9 +54,9 @@ test.describe('TG-HP-005 — Landing B2B /para-complejos', () => {
       finalUrl: page.url(),
       dbWrites: 'none (página 100% estática)',
       notes:
-        'Cubiertos: CTA hero "Empezá gratis"→/register, "Escribinos por WhatsApp" con ' +
+        'Cubiertos: CTA hero "Empezá gratis"→/para-complejos/armar, "Escribinos por WhatsApp" con ' +
         'href wa.me y target _blank (no se abre: es externo), ancla #features y "Ver precios"' +
-        '→/precios. El "Empezá gratis" del cierre apunta al mismo /register ya probado ' +
+        '→/precios. El "Empezá gratis" del cierre apunta al mismo /para-complejos/armar ya probado ' +
         'en el hero, no se re-testea por redundante. GAP anotado: BusinessHeader/BusinessFooter ' +
         '(fuera de #main-content) repiten CTAs sitewide y no se ejercitaron acá.',
     })

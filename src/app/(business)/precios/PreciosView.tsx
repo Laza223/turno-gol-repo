@@ -296,7 +296,7 @@ function FinalCta() {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
-              href="/register"
+              href="/para-complejos/armar"
               className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'whitespace-nowrap')}
             >
               Probar 30 días gratis

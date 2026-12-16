@@ -4,7 +4,14 @@ import { contactWhatsappUrl } from '@/lib/contact'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { BrandLogo } from '../BrandLogo'
 import { ClipDemo } from '../ClipDemo'
-import { ClipExample, LaunchFooter, LaunchHeader, PhoneExample, WhatsappCta } from '../pieces'
+import {
+  ClipExample,
+  LaunchFooter,
+  LaunchHeader,
+  PhoneExample,
+  PointList,
+  WhatsappCta,
+} from '../pieces'
 import './cam.css'
 
 export const metadata = buildMetadata({
@@ -70,20 +77,23 @@ function Jugadores() {
           <h2 id="jugadores" className="lz-h2">
             Así lo viven tus jugadores.
           </h2>
-          <ul className="lz-list">
-            <li>
-              <h3>Miran el partido en su celular</h3>
-              <p>Sin bajar ninguna app y sin crear una cuenta.</p>
-            </li>
-            <li>
-              <h3>Tocan el botón rojo</h3>
-              <p>Cortan cuando quieren, hasta un minuto, con el sonido de la cancha.</p>
-            </li>
-            <li>
-              <h3>Se llevan la jugada</h3>
-              <p>La mandan al grupo o la descargan. Solo ahí entran con Google, una única vez.</p>
-            </li>
-          </ul>
+          <PointList
+            className="lz-list"
+            points={[
+              {
+                title: 'Miran el partido en su celular',
+                text: 'Sin bajar ninguna app y sin crear una cuenta.',
+              },
+              {
+                title: 'Tocan el botón rojo',
+                text: 'Cortan cuando quieren, hasta un minuto, con el sonido de la cancha.',
+              },
+              {
+                title: 'Se llevan la jugada',
+                text: 'La mandan al grupo o la descargan. Solo ahí entran con Google, una única vez.',
+              },
+            ]}
+          />
           <p className="lz-ex">Imágenes de ejemplo.</p>
         </div>
         <div className="lz-stage">
@@ -150,20 +160,23 @@ function Camara() {
           <h2 id="camara" className="lz-h2">
             En tu complejo queda solo la cámara.
           </h2>
-          <ul className="lz-three">
-            <li>
-              <h3>Se cuelga en una esquina, en altura</h3>
-              <p>Una cancha de 5 lleva una cámara. Una de 7 puede necesitar dos.</p>
-            </li>
-            <li>
-              <h3>Se enchufa y se conecta al wifi</h3>
-              <p>Sin computadora y sin otro aparato en el mostrador.</p>
-            </li>
-            <li>
-              <h3>La instala un electricista</h3>
-              <p>Puede ser el tuyo. Si necesitás uno, te pasamos un contacto. Cobra aparte.</p>
-            </li>
-          </ul>
+          <PointList
+            className="lz-three"
+            points={[
+              {
+                title: 'Se cuelga en una esquina, en altura',
+                text: 'Una cancha de 5 lleva una cámara. Una de 7 puede necesitar dos.',
+              },
+              {
+                title: 'Se enchufa y se conecta al wifi',
+                text: 'Sin computadora y sin otro aparato en el mostrador.',
+              },
+              {
+                title: 'La instala un electricista',
+                text: 'Puede ser el tuyo. Si necesitás uno, te pasamos un contacto. Cobra aparte.',
+              },
+            ]}
+          />
           <p className="cam-req">
             <b>Qué internet hace falta.</b> Cada cámara necesita 2 Mbps de subida como mínimo.
             Recomendamos 4.
@@ -182,20 +195,23 @@ function Decidis() {
           <h2 id="decidis" className="lz-h2">
             Vos decidís qué se graba.
           </h2>
-          <ul className="lz-list">
-            <li>
-              <h3>Todos saben que se graba</h3>
-              <p>Un cartel en la cancha lo avisa, con imagen y sonido.</p>
-            </li>
-            <li>
-              <h3>Las escuelitas arrancan sin grabar</h3>
-              <p>Esos turnos vienen en &ldquo;No grabar&rdquo; y la cámara no guarda nada.</p>
-            </li>
-            <li>
-              <h3>El video se borra a los 7 días</h3>
-              <p>No aparece en Google y cualquiera puede pedir que lo bajen antes.</p>
-            </li>
-          </ul>
+          <PointList
+            className="lz-list"
+            points={[
+              {
+                title: 'Todos saben que se graba',
+                text: 'Un cartel en la cancha lo avisa, con imagen y sonido.',
+              },
+              {
+                title: 'Las escuelitas arrancan sin grabar',
+                text: 'Esos turnos vienen en “No grabar” y la cámara no guarda nada.',
+              },
+              {
+                title: 'El video se borra a los 7 días',
+                text: 'No aparece en Google y cualquiera puede pedir que lo bajen antes.',
+              },
+            ]}
+          />
         </div>
         <div className="cam-turns" aria-hidden>
           <div className="cam-ctl lz-paint">

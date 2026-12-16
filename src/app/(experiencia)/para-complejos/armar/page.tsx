@@ -1,4 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata'
+import { courtCountListPricesCents } from '@/modules/billing/pricing'
 import { Experience } from './Experience'
 
 export const metadata = buildMetadata({
@@ -11,5 +12,5 @@ export const metadata = buildMetadata({
 })
 
 export default function ArmarPage() {
-  return <Experience />
+  return <Experience prices={courtCountListPricesCents()} />
 }

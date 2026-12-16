@@ -7,6 +7,7 @@
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
 | 2026-12-16 | RIVAL: Hoy y 4 pestañas solo para la lista, cambios del complejo solo en pantalla y "Pedí tu cancha" sin prometer contacto | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-15 | Los botones "Probar 30 días gratis" llevan a la experiencia de venta, que muestra el precio al final | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-15 | RIVAL: estilo "Marino eléctrico" y diseño del Sprint 3 (Mis Fijos, Hoy y Canchas, Mi Club, búsquedas); construidos el estilo y Mis Fijos | vigente, en construcción | [producto/rival.md](producto/rival.md) |
 | 2026-12-15 | Los mails de plan y plata llegan solo al dueño, no al encargado | vigente | [producto/avisos.md](producto/avisos.md) |
 | 2026-12-15 | El bot de WhatsApp se cobra solo en el complejo piloto hasta que el dueño avise | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |

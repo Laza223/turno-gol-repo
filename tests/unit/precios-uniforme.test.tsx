@@ -14,7 +14,7 @@ describe('/precios: precio exacto por cancha', () => {
     // La prueba de 30 días arranca desde Completo (decisión 2026-11-27).
     const ctas = screen.getAllByRole('link', { name: /probar 30 días gratis/i })
     expect(ctas).toHaveLength(1)
-    for (const cta of ctas) expect(cta).toHaveAttribute('href', '/register')
+    for (const cta of ctas) expect(cta).toHaveAttribute('href', '/para-complejos/armar')
   })
 
   it.each([

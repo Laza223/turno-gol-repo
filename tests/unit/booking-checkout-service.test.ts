@@ -53,7 +53,7 @@ vi.mock('@/modules/payments/mp-oauth', () => ({ resolveTenantGateway }))
 vi.mock('@/shared/observability', () => ({ track: { funnel } }))
 vi.mock('@/lib/sentry', () => ({ captureMessage }))
 vi.mock('@/modules/players/player-name', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/modules/players/player-name')>()),
+  ...(await importOriginal<typeof PlayerName>()),
   getPlayerLastName,
   updatePlayerName,
 }))
@@ -73,6 +73,7 @@ import {
   TooManyActiveHoldsError,
 } from '@/modules/bookings/booking.errors'
 import { HOLD_TTL_SECONDS } from '@/lib/booking/hold'
+import type * as PlayerName from '@/modules/players/player-name'
 import { signCookieBookingIntent } from '@/shared/security/booking-intent'
 
 const COURT = '2f6c0f6e-1a3b-4c5d-8e9f-0a1b2c3d4e5f'

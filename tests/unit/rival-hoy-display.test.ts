@@ -91,7 +91,7 @@ describe('la tarjeta principal: la primera que exista', () => {
 describe('textos de Hoy', () => {
   it('el título dice "Hoy" o el día con su número', () => {
     expect(hoyHeadline(art('15', '21:00'), NOW)).toBe('Hoy 21:00')
-    expect(hoyHeadline(art('22', '21:00'), NOW)).toBe('Martes 22 21:00')
+    expect(hoyHeadline(art('22', '21:00'), NOW)).toBe('Martes\u00a022 21:00')
   })
 
   it('el día sale del reloj argentino: a las 23:00 ART sigue siendo hoy', () => {
@@ -136,7 +136,7 @@ describe('textos de Hoy', () => {
       ],
     )
     expect(rows.map((r) => [r.href, r.detail])).toEqual([
-      ['/rival/partido/v1', 'Complejo Sur · 7/10 · Te falta confirmar'],
+      ['/rival/partido/v1', 'Complejo Sur · 7/10 · Pedido enviado'],
       ['/rival/p/B', 'Complejo Norte · 6/10 · Te falta confirmar'],
     ])
   })
@@ -186,6 +186,15 @@ describe('el aviso de cambio de turno', () => {
     expect(turnChangeText(canceled, true).body).toContain('La tabla y el historial')
     expect(turnChangeText({ ...canceled, byPlayer: true }, false).title).toBe('Se canceló el turno')
     expect(turnChangeText(canceled, false).body).not.toContain('tabla')
+  })
+
+  it('cancelado, el mensaje al grupo dice "del martes"', () => {
+    const msg = turnChangeMessage(
+      { kind: 'canceled', startsAt: art('22', '21:00'), byPlayer: false },
+      'Complejo Norte',
+      'https://x/y',
+    )
+    expect(msg).toContain('se canceló el turno del martes 22 a las 21:00 en Complejo Norte.')
   })
 
   it('el mensaje al grupo lleva cuándo, dónde y el link', () => {

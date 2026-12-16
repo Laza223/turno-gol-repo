@@ -308,6 +308,43 @@ describe('lo que el grupo vio del turno', () => {
     expect(await change(org, m.code)).toMatchObject({ kind: 'canceled' })
   })
 
+  it('lo mueven y después lo cancelan: el aviso no se pierde aunque la hora original ya pasó', async () => {
+    const org = await player()
+    const b = await booking(org, 34)
+    const m = await createFor(org, b)
+    // La hora con la que se armó ya pasó; el complejo lo había pasado para más adelante.
+    await adminSql()`UPDATE rival_matchdays SET starts_at = now() - interval '1 day',
+      seen_starts_at = now() - interval '1 day' WHERE id = ${m.id}`
+    await panel(drizzleSql`UPDATE bookings SET status = 'canceled_no_refund', canceled_by = 'admin',
+      canceled_at = now() WHERE id = ${b} RETURNING id`)
+    expect(await change(org, m.code)).toMatchObject({ kind: 'canceled' })
+    expect((await ofKind(org, 'match'))[0]).toMatchObject({
+      code: m.code,
+      booking_state: 'lost',
+    })
+  })
+
+  it('Fijo sin turno: armar la misma fecha crea otro partido y cierra el perdido', async () => {
+    const org = await player()
+    const b = await booking(org, 36)
+    const lost = await createFor(org, b, 'fijo')
+    await panel(drizzleSql`UPDATE bookings SET status = 'canceled_no_refund', canceled_by = 'admin',
+      canceled_at = now() WHERE id = ${b} RETURNING id`)
+    const [row] = await adminSql()<Array<{ fijo_id: string; starts_at: Date }>>`
+      SELECT fijo_id, starts_at FROM rival_matchdays WHERE id = ${lost.id}`
+    const [next] = await q(
+      org,
+      drizzleSql`SELECT * FROM rival_md_create(
+        ${tenantId}::uuid, 'fijo', ${row!.fijo_id}::uuid, NULL::uuid,
+        ${row!.starts_at.toISOString()}::timestamptz, 5, 10, 'field')`,
+    )
+    expect(next).toMatchObject({ created: true })
+    expect(next!.invite_code).not.toBe(lost.code)
+    const [old] = await adminSql()<Array<{ status: string }>>`
+      SELECT status FROM rival_matchdays WHERE id = ${lost.id}`
+    expect(old!.status).toBe('canceled')
+  })
+
   it('pasada la hora no hay aviso', async () => {
     const org = await player()
     const b = await booking(org, 33)
@@ -330,7 +367,7 @@ describe('rival_home', () => {
 
   it('reserva sin partido; al armarlo pasa a ser mi partido y deja de ofrecerse', async () => {
     const org = await player()
-    const b = await booking(org, 8)
+    const b = await booking(org, 2)
     expect((await ofKind(org, 'booking'))[0]).toMatchObject({ booking_id: b })
     const m = await createFor(org, b)
     expect(await ofKind(org, 'booking')).toEqual([])
@@ -339,6 +376,12 @@ describe('rival_home', () => {
     ])
     await move(b, 1)
     expect((await ofKind(org, 'match'))[0]).toMatchObject({ moved: true })
+  })
+
+  it('no ofrece una reserva más lejana de lo que Armar acepta', async () => {
+    const org = await player()
+    await booking(org, 9)
+    expect(await ofKind(org, 'booking')).toEqual([])
   })
 
   it('los partidos, del más cercano al más lejano, y solo los míos o de mis Fijos', async () => {
@@ -460,10 +503,10 @@ describe('Pedí tu cancha', () => {
 describe('hoy.service (lo que ve la pantalla)', () => {
   it('arma Hoy, el aviso y "Ya avisé" con los tipos de la pantalla', async () => {
     const org = await player()
-    const b = await booking(org, 40)
+    const b = await booking(org, 2)
     const m = await createFor(org, b)
     await createUnlinked(org, at(90), 'fijo')
-    await booking(org, 41)
+    await booking(org, 3)
 
     const before = await getHome(org)
     expect(before.matches[0]).toMatchObject({ myStatus: 'starter', format: expect.any(Number) })

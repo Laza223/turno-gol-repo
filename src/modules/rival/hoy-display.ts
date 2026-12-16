@@ -16,8 +16,11 @@ import { artTimeOf, weekdayOf } from './rival-display'
 /** "Hoy 21:00", o "Martes 22 21:00". */
 export function hoyHeadline(startsAt: Date, now: Date): string {
   const date = artDateOf(startsAt)
+  // Espacio duro: en 390 px el número del día se iba al renglón de la hora.
   const day =
-    date === artDateOf(now) ? 'Hoy' : `${capitalizeFirst(weekdayOf(date))} ${Number(date.slice(8))}`
+    date === artDateOf(now)
+      ? 'Hoy'
+      : `${capitalizeFirst(weekdayOf(date))}\u00a0${Number(date.slice(8))}`
   return `${day} ${artTimeOf(startsAt)}`
 }
 
@@ -66,7 +69,7 @@ export function afterRows(home: Home, board: readonly HomeBoardMatch[]): AfterRo
       href: `/rival/partido/${b.id}`,
       startsAt: b.startsAt,
       detail: `${b.tenantName} · ${b.confirmed}/${b.capacity}${
-        b.pending ? ' · Te falta confirmar' : ''
+        b.pending ? ' · Pedido enviado' : ''
       }`,
     })),
   ]
@@ -133,7 +136,7 @@ export function turnChangeText(
 export function turnChangeMessage(change: TurnChange, tenantName: string, url: string): string {
   const at = `el ${weekdayDay(change.startsAt)} a las ${artTimeOf(change.startsAt)} en ${tenantName}`
   if (change.kind === 'canceled') {
-    return `Ojo: se canceló el turno de ${at}. Ya no tenemos esa cancha.\n${url}`
+    return `Ojo: se canceló el turno d${at}. Ya no tenemos esa cancha.\n${url}`
   }
   return `Ojo: cambió el turno. Ahora es ${at}, ${change.courtName}. Los anotados siguen anotados.\n${url}`
 }

@@ -3,8 +3,9 @@
 -- Decisión del dueño del 2026-12-15: docs/producto/rival.md.
 --
 -- Aditiva sobre la 130 a la 136: dos columnas y un trigger en `rival_matchdays`,
--- una tabla nueva (`rival_venue_requests`), cuatro funciones nuevas y una
--- redefinida con la misma firma (`rival_md_release_player`).
+-- una tabla nueva (`rival_venue_requests`), cinco funciones nuevas y tres
+-- redefinidas con la misma firma (`rival_md_booking_state`, `rival_md_create` y
+-- `rival_md_release_player`).
 --
 -- Mismo régimen que la 130: las tablas sin permisos para `turnogol_app`; todo
 -- pasa por funciones SECURITY DEFINER con `SET search_path`. Nunca se escribe ni
@@ -13,7 +14,8 @@
 -- Rollback manual (nada lo usa fuera de RIVAL Fase 1):
 --   DROP FUNCTION rival_md_change(text), rival_md_ack_change(text, timestamptz, uuid),
 --     rival_home(), rival_venue_request(text, text, text, text);
---   -- volver a crear rival_md_release_player con el cuerpo de la 136; después:
+--   -- volver a crear rival_md_release_player y rival_md_create con el cuerpo de
+--   -- la 136, y rival_md_booking_state con el de la 130; después:
 --   DROP TRIGGER trg_rival_matchdays_seen ON rival_matchdays;
 --   DROP FUNCTION rival_md_mark_seen();
 --   ALTER TABLE rival_matchdays DROP COLUMN seen_court_id, DROP COLUMN seen_starts_at;
@@ -59,6 +61,32 @@ CREATE TRIGGER trg_rival_matchdays_seen
   WHEN (NEW.booking_id IS NOT NULL)
   EXECUTE FUNCTION rival_md_mark_seen();
 
+-- ─── La hora de un turno perdido (redefine la 130) ──────────────────────────
+-- Único cambio: si el complejo movió el turno y después lo canceló, vale la hora
+-- que tenía al cancelarse (o la última vista, si la reserva ya no existe) y no la
+-- original. Con la original el partido "ya había pasado" y el aviso se perdía.
+CREATE OR REPLACE FUNCTION rival_md_booking_state(p_matchday uuid)
+RETURNS TABLE (booking_state text, starts_at timestamptz, court_name text)
+LANGUAGE sql
+STABLE
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    CASE
+      WHEN NOT m.booking_linked THEN 'unlinked'
+      WHEN b.id IS NOT NULL AND b.status IN ('confirmed', 'completed') THEN 'verified'
+      ELSE 'lost'
+    END,
+    CASE WHEN m.booking_linked THEN COALESCE(b.starts_at, m.seen_starts_at, m.starts_at)
+         ELSE m.starts_at END,
+    CASE WHEN b.id IS NOT NULL AND b.status IN ('confirmed', 'completed')
+         THEN c.name ELSE NULL END
+  FROM rival_matchdays m
+  LEFT JOIN bookings b ON b.id = m.booking_id
+  LEFT JOIN courts c ON c.id = b.court_id
+  WHERE m.id = p_matchday
+$$;
+
 -- ─── Cambio de turno ────────────────────────────────────────────────────────
 -- Una fila solo si hay algo para avisar y el partido no empezó:
 --   moved    = la reserva sigue viva y tiene otra hora u otra cancha;
@@ -95,14 +123,14 @@ AS $$
       OR b.court_id IS DISTINCT FROM m.seen_court_id)
   UNION ALL
   SELECT 'canceled'::text, m.seen_starts_at, sc.name,
-         COALESCE(m.seen_starts_at, m.starts_at), NULL::uuid, NULL::text, NULL::int, false,
+         s.starts_at, NULL::uuid, NULL::text, NULL::int, false,
          COALESCE(b.canceled_by::text = 'player', false)
   FROM rival_matchdays m
   CROSS JOIN LATERAL rival_md_booking_state(m.id) s
   LEFT JOIN bookings b ON b.id = m.booking_id
   LEFT JOIN courts sc ON sc.id = m.seen_court_id
   WHERE rival_actor() IS NOT NULL AND m.invite_code = p_code AND m.status = 'open'
-    AND s.booking_state = 'lost' AND COALESCE(m.seen_starts_at, m.starts_at) > now()
+    AND s.booking_state = 'lost' AND s.starts_at > now()
 $$;
 
 -- "Ya avisé": quien gestiona da por visto el cambio para todos, y solo lo que
@@ -250,8 +278,11 @@ BEGIN
   JOIN tenants t ON t.id = b.tenant_id
   WHERE b.player_id = v_actor AND b.status = 'confirmed' AND b.type = 'spontaneous'
     AND b.created_by_staff IS NULL
-    AND b.starts_at > now() AND b.starts_at < now() + interval '30 days'
-    AND NOT EXISTS (SELECT 1 FROM rival_matchdays m WHERE m.booking_id = b.id)
+    AND b.starts_at > now()
+    -- La misma ventana con la que se arma un partido (`rival-window.ts`).
+    AND (b.starts_at AT TIME ZONE v_tz)::date <= (now() AT TIME ZONE v_tz)::date + 7
+    AND NOT EXISTS (SELECT 1 FROM rival_matchdays m
+                    WHERE m.booking_id = b.id AND m.status = 'open')
     AND NOT EXISTS (SELECT 1 FROM rival_matches rm
                     WHERE rm.booking_id = b.id AND rm.status = 'open')
   ORDER BY b.starts_at, b.id
@@ -382,6 +413,207 @@ BEGIN
   VALUES (v_actor, v_venue, v_city, v_instagram, p_frequency)
   RETURNING id INTO v_id;
   RETURN v_id;
+END;
+$$;
+
+-- ─── Armar partido (redefine la 136) ────────────────────────────────────────
+-- Único cambio: "Armar en otro horario" en un Fijo no devuelve el partido cuyo
+-- turno canceló el complejo.
+CREATE OR REPLACE FUNCTION rival_md_create(
+  p_tenant_id    uuid,
+  p_kind         text,
+  p_fijo_id      uuid,
+  p_booking_id   uuid,
+  p_starts_at    timestamptz,
+  p_format       integer,
+  p_max_starters integer,
+  p_creator_role text
+)
+RETURNS TABLE (matchday_id uuid, invite_code text, created boolean)
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+#variable_conflict use_column
+DECLARE
+  v_actor    uuid := rival_actor();
+  v_starts   timestamptz := p_starts_at;
+  v_format   integer := p_format;
+  v_fijo     uuid := p_fijo_id;
+  v_booking  record;
+  v_local    timestamp;
+  v_weekday  smallint;
+  v_tenant   text;
+  v_id       uuid;
+  v_code     text;
+  v_active   integer;
+BEGIN
+  IF v_actor IS NULL THEN
+    RAISE EXCEPTION 'rival_no_session';
+  END IF;
+  IF pg_trigger_depth() > 0 THEN
+    RAISE EXCEPTION 'rival_forbidden_transition';
+  END IF;
+  IF p_kind NOT IN ('casual', 'fijo') OR p_creator_role NOT IN ('field', 'goalkeeper', 'none') THEN
+    RAISE EXCEPTION 'rival_invalid_input';
+  END IF;
+  IF p_kind = 'casual' AND p_fijo_id IS NOT NULL THEN
+    RAISE EXCEPTION 'rival_invalid_input';
+  END IF;
+
+  PERFORM rival_md_guard_removal(v_actor);
+  PERFORM rival_md_require_card(v_actor);
+  -- Que el complejo exista; si es visible al público lo valida la capa TS
+  -- (publicTenantVisibilityConds), igual que v1.
+  SELECT t.name INTO v_tenant FROM tenants t WHERE t.id = p_tenant_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'rival_tenant_unavailable';
+  END IF;
+  IF rival_is_banned(v_actor, p_tenant_id) THEN
+    RAISE EXCEPTION 'rival_banned';
+  END IF;
+
+  IF p_booking_id IS NOT NULL THEN
+    SELECT b.player_id, b.tenant_id, b.status::text AS status, b.starts_at, c.format
+      INTO v_booking
+      FROM bookings b JOIN courts c ON c.id = b.court_id
+      WHERE b.id = p_booking_id;
+    IF NOT FOUND
+       OR v_booking.player_id IS DISTINCT FROM v_actor
+       OR v_booking.tenant_id IS DISTINCT FROM p_tenant_id
+       OR v_booking.status <> 'confirmed' THEN
+      RAISE EXCEPTION 'rival_booking_mismatch';
+    END IF;
+    v_starts := v_booking.starts_at;
+    v_format := v_booking.format;
+    -- Convivencia con v1: una reserva, un solo partido.
+    IF EXISTS (
+      SELECT 1 FROM rival_matches rm WHERE rm.booking_id = p_booking_id AND rm.status = 'open'
+    ) THEN
+      RAISE EXCEPTION 'rival_booking_has_match';
+    END IF;
+  END IF;
+
+  IF v_starts IS NULL OR v_format IS NULL OR v_format NOT BETWEEN 4 AND 11 THEN
+    RAISE EXCEPTION 'rival_invalid_input';
+  END IF;
+  IF v_starts <= now() THEN
+    RAISE EXCEPTION 'rival_expired';
+  END IF;
+  IF v_starts > now() + interval '60 days' THEN
+    RAISE EXCEPTION 'rival_invalid_input';
+  END IF;
+  IF p_max_starters IS NULL OR p_max_starters NOT BETWEEN v_format * 2 AND v_format * 2 + 4 THEN
+    RAISE EXCEPTION 'rival_invalid_input';
+  END IF;
+
+  -- Serializa las altas del mismo creador (tope de activos y reuso).
+  PERFORM pg_advisory_xact_lock(hashtextextended('rival_md_org:' || v_actor::text, 0));
+
+  IF p_kind = 'fijo' THEN
+    IF v_fijo IS NOT NULL THEN
+      PERFORM 1 FROM rival_fijos f
+        WHERE f.id = v_fijo AND f.tenant_id = p_tenant_id AND f.archived_at IS NULL
+        FOR NO KEY UPDATE;
+      IF NOT FOUND OR NOT EXISTS (
+        SELECT 1 FROM rival_fijo_members fm
+        WHERE fm.fijo_id = v_fijo AND fm.player_id = v_actor AND fm.left_at IS NULL
+      ) THEN
+        RAISE EXCEPTION 'rival_fijo_forbidden';
+      END IF;
+    ELSE
+      v_local := date_trunc('minute', v_starts AT TIME ZONE 'America/Argentina/Buenos_Aires');
+      v_weekday := extract(isodow FROM v_local)::smallint;
+      SELECT f.id INTO v_fijo FROM rival_fijos f
+        WHERE f.created_by_player_id = v_actor AND f.tenant_id = p_tenant_id
+          AND f.weekday = v_weekday AND f.local_time = v_local::time
+          AND f.archived_at IS NULL AND f.creator_left_at IS NULL
+        FOR NO KEY UPDATE;
+      IF v_fijo IS NULL THEN
+        INSERT INTO rival_fijos (tenant_id, created_by_player_id, name, weekday, local_time)
+        VALUES (
+          p_tenant_id, v_actor,
+          rival_fijo_auto_name(v_weekday, v_local::time, v_tenant),
+          v_weekday, v_local::time
+        )
+        ON CONFLICT (created_by_player_id, tenant_id, weekday, local_time)
+          WHERE archived_at IS NULL AND creator_left_at IS NULL
+        DO NOTHING
+        RETURNING id INTO v_fijo;
+        IF v_fijo IS NULL THEN
+          RAISE EXCEPTION 'rival_conflict';
+        END IF;
+        INSERT INTO rival_fijo_members (fijo_id, player_id, role)
+        VALUES (v_fijo, v_actor, 'admin');
+      END IF;
+    END IF;
+  END IF;
+
+  -- La fecha del Fijo que se quedó sin turno no frena a la nueva: se cierra acá,
+  -- y solo si quien arma la puede gestionar.
+  IF v_fijo IS NOT NULL THEN
+    -- Primero el candado: si otro le está vinculando un turno, se lo vuelve a mirar después.
+    PERFORM 1 FROM rival_matchdays m
+      WHERE m.status = 'open' AND m.fijo_id = v_fijo AND m.starts_at = v_starts
+      FOR UPDATE;
+    UPDATE rival_matchdays m
+      SET status = 'canceled', canceled_at = now(), canceled_by = v_actor
+      WHERE m.status = 'open' AND m.fijo_id = v_fijo AND m.starts_at = v_starts
+        AND rival_md_can_manage(m.id, v_actor)
+        AND (SELECT s.booking_state FROM rival_md_booking_state(m.id) s) = 'lost';
+  END IF;
+
+  -- ¿Ya hay partido abierto para esta reserva o esta fecha del Fijo?
+  SELECT m.id, m.invite_code INTO v_id, v_code
+    FROM rival_matchdays m
+    WHERE m.status = 'open'
+      AND ((p_booking_id IS NOT NULL AND m.booking_id = p_booking_id)
+        OR (v_fijo IS NOT NULL AND m.fijo_id = v_fijo AND m.starts_at = v_starts));
+  IF FOUND THEN
+    RETURN QUERY SELECT v_id, v_code, false;
+    RETURN;
+  END IF;
+
+  SELECT count(*) INTO v_active
+    FROM rival_matchdays m
+    WHERE m.creator_player_id = v_actor AND m.status = 'open' AND m.starts_at > now();
+  IF v_active >= 3 THEN
+    RAISE EXCEPTION 'rival_limit_active';
+  END IF;
+
+  INSERT INTO rival_matchdays (
+    invite_code, tenant_id, creator_player_id, kind, fijo_id, booking_id, booking_linked,
+    starts_at, format, max_starters
+  ) VALUES (
+    rival_md_generate_code(), p_tenant_id, v_actor, p_kind, v_fijo, p_booking_id,
+    p_booking_id IS NOT NULL, v_starts, v_format, p_max_starters
+  )
+  ON CONFLICT DO NOTHING
+  RETURNING id, rival_matchdays.invite_code INTO v_id, v_code;
+
+  IF v_id IS NULL THEN
+    -- Otro miembro del Fijo armó la misma fecha en paralelo: se devuelve ese.
+    SELECT m.id, m.invite_code INTO v_id, v_code
+      FROM rival_matchdays m
+      WHERE m.status = 'open'
+        AND ((p_booking_id IS NOT NULL AND m.booking_id = p_booking_id)
+          OR (v_fijo IS NOT NULL AND m.fijo_id = v_fijo AND m.starts_at = v_starts));
+    IF v_id IS NULL THEN
+      RAISE EXCEPTION 'rival_conflict';
+    END IF;
+    RETURN QUERY SELECT v_id, v_code, false;
+    RETURN;
+  END IF;
+
+  IF p_creator_role <> 'none' THEN
+    UPDATE rival_matchdays SET entry_seq = 1 WHERE id = v_id;
+    INSERT INTO rival_matchday_entries (matchday_id, origin, player_id, role, status, queue_seq)
+    VALUES (v_id, 'self', v_actor, p_creator_role, 'starter', 1);
+    PERFORM rival_md_recount(v_id);
+  END IF;
+
+  RETURN QUERY SELECT v_id, v_code, true;
 END;
 $$;
 

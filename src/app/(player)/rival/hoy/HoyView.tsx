@@ -79,7 +79,7 @@ export function HoyView(props: Props) {
           label={
             <>
               <span className="rs-dot" aria-hidden="true" />
-              Turno reservado
+              <span>Turno reservado</span>
             </>
           }
           title={hoyHeadline(main.booking.startsAt, now)}
@@ -199,7 +199,7 @@ function MatchCard({ match, ...props }: Props & { match: HomeMatch }) {
   const full = match.startersCount >= match.maxStarters
   const canJoin = match.myStatus === null && !lost
   const showGk = !full && match.goalkeepersCount < 2
-  const side = quotaSide(match)
+  const side = lost ? null : quotaSide(match)
 
   function join(role: MatchdayRole) {
     setError(null)

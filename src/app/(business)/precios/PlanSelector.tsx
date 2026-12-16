@@ -353,7 +353,7 @@ function PlanCardView({
 
       <div className="grid gap-3">
         <Link
-          href="/register"
+          href="/para-complejos/armar"
           className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), CTA_FULL)}
         >
           Probar 30 días gratis

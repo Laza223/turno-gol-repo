@@ -16,11 +16,11 @@ import BusinessHeader from '@/components/site/BusinessHeader'
 afterEach(() => cleanup())
 
 describe('BusinessHeader', () => {
-  it('linkea Ingresar -> /login y Empezar gratis -> /register', () => {
+  it('linkea Ingresar -> /login y Probar 30 días gratis -> la experiencia', () => {
     render(<BusinessHeader />)
     expect(screen.getByRole('link', { name: 'Ingresar' }).getAttribute('href')).toBe('/login')
     expect(screen.getByRole('link', { name: /probar 30 días gratis/i }).getAttribute('href')).toBe(
-      '/register',
+      '/para-complejos/armar',
     )
   })
 

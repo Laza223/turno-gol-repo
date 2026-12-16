@@ -337,9 +337,10 @@ export default function PrivacidadPage() {
                 que tu grupo ya compartió, no la podemos borrar de afuera.
               </p>
               <p>
-                La tabla, los resultados anteriores y el plantel de un Fijo los ven solo los que
-                están en ese grupo. El nombre que le pone el grupo lo ve quien tenga el link y una
-                cuenta. Podés salir del grupo cuando quieras.
+                Los que están en un Fijo ven su tabla, los resultados anteriores y el plantel. La
+                tabla y el plantel no los ve nadie más. Cada resultado lo ve también quien tenga el
+                link de esa fecha y una cuenta. El nombre que le pone el grupo lo ve quien tenga el
+                link y una cuenta. Podés salir del grupo cuando quieras.
               </p>
               <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva

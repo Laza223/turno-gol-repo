@@ -1,3 +1,4 @@
+import { formatArs } from '@/lib/format'
 import type { LeadDraft } from './lead.schema'
 
 function joinEs(items: string[]): string {
@@ -31,10 +32,24 @@ export function scheduleLabel(draft: LeadDraft): string | null {
 }
 
 /**
+ * Cuánto paga después de la prueba, según las canchas que tocó. `prices` es la lista del plan por
+ * cantidad (centavos por mes, desde 1 cancha). Más de 7 canchas se cotiza: no se muestra número.
+ */
+export function priceLabel(draft: LeadDraft, prices: readonly number[]): string | null {
+  if (!draft.courts) return null
+  if (draft.courts === '8+') return 'Con más de 7 canchas, te pasamos el precio por WhatsApp.'
+  const price = prices[Number(draft.courts) - 1]
+  if (!price) return null
+  const whose = draft.courts === '1' ? 'tu cancha' : `tus ${draft.courts} canchas`
+  return `Después de la prueba, ${formatArs(price)} por mes por ${whose}.`
+}
+
+/**
  * Mensaje que queda escrito en el WhatsApp del dueño. Voz de él, en primera persona, y sin
  * nombrar a nadie de TurnoGol. Con lo que falte del borrador igual sale un mensaje que se entiende.
+ * Si llegó recomendado va el código: en el alta asistida es lo que le da el premio a quien lo trajo.
  */
-export function buildLeadWhatsappMessage(draft: LeadDraft): string {
+export function buildLeadWhatsappMessage(draft: LeadDraft, referralCode?: string | null): string {
   const parts: string[] = []
   parts.push(
     draft.name ? `Hola, tengo el complejo ${draft.name}.` : 'Hola, tengo un complejo de fútbol.',
@@ -46,5 +61,6 @@ export function buildLeadWhatsappMessage(draft: LeadDraft): string {
   else if (courts) parts.push(`${verb} ${courts}.`)
   else if (schedule) parts.push(`Abrimos ${schedule}.`)
   parts.push('Quiero probar TurnoGol los 30 días gratis.')
+  if (referralCode) parts.push(`Me recomendaron con el código ${referralCode}.`)
   return parts.join(' ')
 }

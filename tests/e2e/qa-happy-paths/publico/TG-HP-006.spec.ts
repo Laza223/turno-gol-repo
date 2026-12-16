@@ -29,10 +29,10 @@ test.describe('TG-HP-006 — Precios', () => {
     await expect(activeCard.locator('s')).toBeVisible() // precio mensual tachado
     await expect(activeCard.getByText(/Ahorrás .* al año/)).toBeVisible()
 
-    // Step 5: "Probar 30 días gratis" de la card activa → /register
+    // Step 5: "Probar 30 días gratis" de la card activa → /para-complejos/armar
     await activeCard.getByRole('link', { name: 'Probar 30 días gratis' }).click()
-    await page.waitForURL('/register')
-    expect(new URL(page.url()).pathname).toBe('/register')
+    await page.waitForURL('/para-complejos/armar')
+    expect(new URL(page.url()).pathname).toBe('/para-complejos/armar')
     await page.goBack()
     await page.waitForURL(/\/precios$/)
 

@@ -9,7 +9,7 @@ paths:
 
 # Next, React y UI: gotchas
 
-- **Los route groups no van en la URL**: `/admin/...` da 404 (`(admin)` no es un segmento). Los groups reales son `(admin)`, `(auth)`, `(business)`, `(experiencia)`, `(player)`, `(public)`, `(seller)` y `(super-admin)`.
+- **Los route groups no van en la URL**: `/admin/...` da 404 (`(admin)` no es un segmento). Los groups reales son `(admin)`, `(auth)`, `(business)`, `(experiencia)`, `(lanzamientos)`, `(player)`, `(public)`, `(seller)` y `(super-admin)`.
 - **La home (`/`) es ISR y Vercel la regenera como `/index`**: con `usePathname()` a secas el servidor dibuja otra cosa que el navegador, falla la hidratación (#418) y React redibuja la página entera. En lo que aparece en la home va `usePortalPathname()` (`@/hooks/use-portal-pathname`). No se ve en `pnpm dev` ni en `pnpm start`.
 - **`revalidatePath` desmonta el diálogo de éxito** si la acción saca de la lista la fila que lo renderiza (dura ~300 ms; unit, stories y `toBeVisible()` no lo ven). El diálogo va por encima de la lista, con un provider cliente si el contenedor es Server Component.
 - **Radix `RadioGroup` escucha el `reset` del form** y vuelve al valor de montaje; React 19 resetea todo `<form action>` al terminar la action. Parece que no guardó. Ver `components/ui/radix-form-detach.ts`.

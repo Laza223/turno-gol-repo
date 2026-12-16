@@ -1,4 +1,5 @@
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
+import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import {
@@ -62,6 +63,7 @@ export default function ParaComplejosPage() {
       <Hero />
       <TeSuena />
       <Noche />
+      <Cam />
       <Cierre />
     </>
   )
@@ -149,6 +151,35 @@ function Noche() {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  )
+}
+
+/** TurnoGol Cam todavía no salió: la franja solo anuncia y lleva a su página. */
+function Cam() {
+  return (
+    <section aria-labelledby="cam-title" className="bz-sec">
+      <div className="bz-wrap">
+        <Reveal className="pc-cam">
+          <Image src="/cam/partido.webp" alt="" fill sizes="(width < 1200px) 100vw, 1120px" />
+          <div className="pc-cam__t">
+            <h2 id="cam-title" className="bz-h2">
+              Y pronto, los partidos grabados.
+            </h2>
+            <p>
+              Una cámara fija graba cada turno y tus jugadores se llevan la jugada en el celular.
+            </p>
+            <Link
+              href="/cam"
+              className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }), 'pc-cam__go')}
+            >
+              Ver TurnoGol Cam
+              <ArrowRightIcon aria-hidden />
+            </Link>
+            <p className="pc-cam__soon">Próximamente</p>
+          </div>
+        </Reveal>
       </div>
     </section>
   )

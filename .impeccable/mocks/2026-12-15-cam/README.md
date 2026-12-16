@@ -27,7 +27,9 @@ Las tres juntas en el celular: `comparar-celu.jpg`. Se regeneran con `node .impe
 | `/replay`        | Jugador                | `replay-celu.jpg`        | `replay-compu.jpg`        |
 | `/organizadores` | Organizador de torneos | `organizadores-celu.jpg` | `organizadores-compu.jpg` |
 
-Pendientes de aprobación. `/replay` nunca dice "Cam".
+Aprobadas por Lazar el 2026-12-15, sin la pregunta de si hace falta usar TurnoGol. `/replay` nunca dice "Cam". Las páginas reales están en `src/app/(lanzamientos)/`: ahí el fondo es un video y las imágenes de la jugada salen de ese video.
+
+Las vistas previas para compartir (`public/cam/og-*.jpg`) salen de `og.html` con `og.mjs`.
 
 ## Logo
 

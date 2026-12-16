@@ -48,6 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     { url: absoluteUrl('/para-complejos'), changeFrequency: 'monthly', priority: 0.7 },
     { url: absoluteUrl('/precios'), changeFrequency: 'monthly', priority: 0.7 },
+    { url: absoluteUrl('/cam'), changeFrequency: 'monthly', priority: 0.6 },
     { url: absoluteUrl('/blog'), changeFrequency: 'weekly', priority: 0.6 },
     { url: absoluteUrl('/privacidad'), changeFrequency: 'yearly', priority: 0.3 },
     { url: absoluteUrl('/terminos'), changeFrequency: 'yearly', priority: 0.3 },

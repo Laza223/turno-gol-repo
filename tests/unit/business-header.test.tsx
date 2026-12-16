@@ -24,6 +24,11 @@ describe('BusinessHeader', () => {
     )
   })
 
+  it('lleva a TurnoGol Cam', () => {
+    render(<BusinessHeader />)
+    expect(screen.getByRole('link', { name: 'TurnoGol Cam' }).getAttribute('href')).toBe('/cam')
+  })
+
   it('no muestra navegación de jugador (Explorar)', () => {
     render(<BusinessHeader />)
     expect(screen.queryByRole('link', { name: /explorar/i })).toBeNull()

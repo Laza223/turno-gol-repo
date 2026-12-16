@@ -28,6 +28,7 @@ Esta carpeta es la **fuente de verdad** de TurnoGol: cómo funciona hoy, qué se
 | [staff-y-super-admin](producto/staff-y-super-admin.md) | Roles del staff y panel de super admin |
 | [metricas](producto/metricas.md) | Métricas y reportes del complejo |
 | [vendedores-y-referidos](producto/vendedores-y-referidos.md) | Vendedores y programa de referidos |
+| [turnogol-cam](producto/turnogol-cam.md) | TurnoGol Cam y TurnoGol Replay (por ahora, solo las páginas de "Próximamente") |
 | [torneos](producto/torneos.md) | Torneos (detrás del flag `tournaments`, apagado) |
 | [diseno-y-textos](producto/diseno-y-textos.md) | Reglas de UX, vocabulario y textos (el diseño visual está en [`DESIGN.md`](../DESIGN.md)) |
 

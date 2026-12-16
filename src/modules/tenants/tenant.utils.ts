@@ -88,6 +88,10 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'para-complejos',
   'precios',
   'vs',
+  // (lanzamientos)
+  'cam',
+  'organizadores',
+  'replay',
   // (player)
   'configuracion',
   'eliminar-cuenta',

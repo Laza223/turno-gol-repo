@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 620 180" fill="none">
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#248f72"/>
+      <stop offset="1" stop-color="#0b493c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ceffdf" stop-opacity=".8"/>
+      <stop offset=".27" stop-color="#64ffc5" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#29f5b1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#a3ffcf" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#5dffbc" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="grass" x2="0" y2="1">
+      <stop stop-color="#168562"/>
+      <stop offset="1" stop-color="#07372c"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".29" stop-color="white"/>
+      <stop offset=".7" stop-color="white"/>
+      <stop offset=".93" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="fade">
+      <path fill="url(#edge)" d="M0 0h620v180H0z"/>
+    </mask>
+    <pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path stroke="#a1f1cb" stroke-width=".55" d="M0 4V0h4"/>
+    </pattern>
+    <pattern id="fence" width="24" height="29" patternUnits="userSpaceOnUse">
+      <path stroke="#4aab87" stroke-width=".8" d="M0 29V0h24M0 13h24"/>
+    </pattern>
+    <g id="tower">
+      <path d="M137 56h2l1 75h-4zM126 51l12 13 13-17-13 11z" fill="#103b33"/>
+      <path d="m125 50 13 13 14-16m-13 9 1 75" stroke="#6ce1ac" stroke-opacity=".45"/>
+      <path d="M127 45l25-4 82 95H118z" fill="url(#beam)"/>
+      <circle cx="139" cy="46" r="48" fill="url(#glow)"/>
+      <g transform="rotate(-10 139 46)">
+        <path d="M124 39h30v14h-30z" fill="#54d4a4" fill-opacity=".55"/>
+        <path d="M126 43h27m-27 6h27" stroke="#dbffec" stroke-width="4.2" stroke-dasharray="3.7 2.1"/>
+      </g>
+    </g>
+  </defs>
+  <g mask="url(#fade)">
+    <ellipse cx="310" cy="134" rx="310" ry="132" fill="url(#sky)"/>
+    <!-- Siluetas del barrio detrás del alambrado. -->
+    <path fill="#104336" d="M0 91h68v-7h12V67h21v31h34v-7h32V80h18v-5h7v5h5v21h9V90h25v17h8V86h13v10h17v8h21V92h15v8h18V89h9v12h40V86h9v-7h7v7h5v5h12V72h21v17h28v15h13V93h30V80h19v-9h6v9h9v18h99v34H0z"/>
+    <path stroke="#83d6ac" opacity=".6" stroke-width="2" stroke-dasharray="3 4 2 9 2 4" d="M170 87h22m26 9h12m13-4h9m125 3h23m9-15h14m-14 5h11m24 10h9m-72-5h10m-122 18h8"/>
+    <path fill="#092c26" d="M0 93h117v9h37V90h18v11h14v-7h13v11h26v-3h25v9h42v-7h31v4h30V94h16v6h15v-5h14v12h30V97h13V84h15v17h29V90h45v13h90v29H0z"/>
+    <path fill="url(#fence)" d="M0 87h620v43H0z" opacity=".7"/>
+    <path stroke="#67cfa3" stroke-width=".75" d="M0 87h620M0 116h620" opacity=".5"/>
+    <use xlink:href="#tower"/>
+    <use xlink:href="#tower" transform="translate(620 0) scale(-1 1)"/>
+    <!-- Césped y líneas de la cancha. -->
+    <path fill="url(#grass)" d="M0 128h620v52H0z"/>
+    <path fill="#04382e" opacity=".35" d="M55 128h40L0 165v-18zm83 0h38L72 180H0zm76 0h38l-44 52h-68zm77 0h38l15 52h-68zm77 0h38l74 52h-68zm76 0h38l138 52h-72zm81 0h40l55 19v18z"/>
+    <g stroke="#85e5bb" opacity=".7">
+      <path d="M0 131h620M256 131l-15 7h138l-15-7m-153 0-60 25h318l-60-25"/>
+      <path d="M237 156c13 16 133 16 146 0"/>
+    </g>
+    <ellipse cx="310" cy="148" rx="2.5" ry=".9" fill="#85e5bb"/>
+    <path d="M271 131v-26h78v26" fill="url(#mesh)" stroke="#b9ffdc" stroke-width="2.2"/>
+    <path d="M271 105l4 6h70l4-6m-74 6v17h70v-17" stroke="#77caa7" stroke-width=".8"/>
+  </g>
+</svg>

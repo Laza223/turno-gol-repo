@@ -161,14 +161,20 @@ describe('SiteFooter (legal links)', () => {
     expect(text).toMatch(/Términos/)
   })
 
-  it('lleva las tres columnas del pie del portal de vidrio con sus destinos', () => {
+  it('separa los destinos de jugadores y complejos de los canales de contacto', () => {
     const tree = SiteFooter()
     const text = collectText(tree)
-    for (const label of ['Jugadores', 'Complejos', 'Ayuda', 'Buscar canchas', 'Escribinos']) {
+    for (const label of [
+      'Jugadores',
+      'Complejos',
+      'Contacto',
+      'Buscar canchas',
+      'Sumá tu complejo',
+    ]) {
       expect(text).toMatch(label)
     }
     const hrefs = collectHrefs(tree)
-    for (const href of ['/explorar', '/para-complejos', '/precios', '/blog']) {
+    for (const href of ['/explorar', '/para-complejos', '/precios', '/blog', '#top']) {
       expect(hrefs).toContain(href)
     }
   })

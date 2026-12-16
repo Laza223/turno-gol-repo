@@ -11,18 +11,13 @@ import {
   contactWhatsappUrl,
 } from '@/lib/contact'
 
-/**
- * Pie del portal de vidrio: la palabra gigante, la marca y tres columnas, sobre la luz del portal.
- * "Rival, partidos abiertos" aparece solo con el flag. Es de servidor; el link de Rival lee el flag del
- * `PortalSessionProvider`.
- */
 const meta = {
   title: 'Player/SiteFooter',
   component: SiteFooter,
   parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
-      <div data-portal-glass className="portal-ambient relative isolate pt-10">
+      <div data-portal-glass className="portal-ambient relative isolate flow-root">
         <Story />
       </div>
     ),
@@ -32,33 +27,32 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/**
- * Los tres canales de contacto y las tres columnas. Los `href` de contacto se comparan contra los
- * helpers y no contra literales: si mañana cambia el número, la story no tiene que enterarse.
- */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    for (const title of ['Jugadores', 'Complejos', 'Ayuda']) {
+    for (const title of ['Jugadores', 'Complejos', 'Contacto']) {
       await expect(canvas.getByRole('heading', { name: title })).toBeVisible()
     }
     for (const [name, href] of [
       ['Buscar canchas', '/explorar'],
-      ['TurnoGol para complejos', '/para-complejos'],
+      ['Mis reservas', '/mis-reservas'],
+      ['Sumá tu complejo', '/para-complejos'],
       ['Precios', '/precios'],
       ['Blog', '/blog'],
       ['Términos', '/terminos'],
       ['Privacidad', '/privacidad'],
-      ['Escribinos', contactWhatsappUrl()],
+      ['Volver arriba', '#top'],
     ] as const) {
       await expect(canvas.getByRole('link', { name })).toHaveAttribute('href', href)
     }
-    // Sin el flag no hay Rival, y el "Ingresar" del pie anterior ya no está.
-    await expect(canvas.queryByRole('link', { name: 'Rival, partidos abiertos' })).toBeNull()
-    await expect(canvas.queryByRole('link', { name: 'Ingresar' })).toBeNull()
-    // Navegación real, no texto corrido: 44 px de alto en todos los links y canales.
-    for (const link of canvas.getAllByRole('link')) {
+    await expect(canvas.queryByRole('link', { name: 'Partidos abiertos' })).toBeNull()
+    const links = canvas.getAllByRole('link')
+    await expect(
+      links.filter((link) => link.getAttribute('href') === contactWhatsappUrl()),
+    ).toHaveLength(1)
+    for (const link of links) {
       await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+      await expect(link.getBoundingClientRect().width).toBeGreaterThanOrEqual(44)
     }
     await expect(
       canvas.getByRole('link', { name: `WhatsApp ${CONTACT_WHATSAPP_DISPLAY}` }),
@@ -73,7 +67,6 @@ export const Default: Story = {
   },
 }
 
-/** Con el flag de RIVAL prendido aparece "Rival, partidos abiertos" en Jugadores. */
 export const ConRival: Story = {
   decorators: [
     (Story) => (
@@ -91,14 +84,30 @@ export const ConRival: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('link', { name: 'Rival, partidos abiertos' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Partidos abiertos' })).toHaveAttribute(
       'href',
       '/rival',
     )
   },
 }
 
-/** En el celu: la marca arriba a todo el ancho y las columnas de a dos, sin desbordar. */
+export const ConSesionDeComplejo: Story = {
+  decorators: [
+    (Story) => (
+      <PortalSessionProvider
+        initialValue={{ session: null, favoriteTenantIds: new Set(), staffPanelPath: '/dashboard' }}
+      >
+        <Story />
+      </PortalSessionProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole('link', { name: 'Mis reservas' })).toBeNull()
+    await expect(canvas.getByRole('link', { name: 'Buscar canchas' })).toBeVisible()
+  },
+}
+
 export const Celu: Story = {
   globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   play: async ({ canvasElement }) => {

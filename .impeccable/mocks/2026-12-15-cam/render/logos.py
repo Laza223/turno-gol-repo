@@ -173,4 +173,15 @@ for kind, w in (("cam", "CAM"), ("replay", "REPLAY")):
     svg(f"3-{kind}", (-PAD, yt - CAP * s - 40, max(end, x) + PAD * 2 + 60, CAP * (1 + s) + 200), P(t, WHITE) + P(g, GREEN) + P(second, WHITE), label)
     ini, e = word(w[0], 0)
     svg(f"3-{kind}-icono", (-60, -CAP - 70, e + 130, CAP + 140), P(ini, GREEN), label)
+# Elegido por Lazar el 2026-12-15: la palabra grande de la 3 con la O viva de la 1. Ícono: la O.
+for kind, w in (("cam", "CAM"), ("replay", "REPLAY")):
+    s, yt = 0.46, -CAP - 124
+    t, x = word("TURNO", 46, s, yt)
+    g, x = word("G", x, s, yt)
+    ox = x
+    x += adv("O") * s
+    l, x = word("L", x, s, yt)
+    second, end = word(w, 0)
+    body = P(t, WHITE) + P(g, GREEN) + live_o(kind, ox, s, yt) + P(l, GREEN) + P(second, WHITE)
+    svg(f"final-{kind}", (-6, yt - CAP * s - 12, max(end + 46, x + 24) + 6, CAP * (1 + s) + 148), body, "TurnoGol " + w.capitalize())
 print("CAP", CAP, "UPM", UPM, "O", CX, CY)

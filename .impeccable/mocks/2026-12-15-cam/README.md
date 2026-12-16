@@ -17,6 +17,17 @@ Las tres juntas en el celular: `comparar-celu.jpg`. Se regeneran con `node .impe
 ## Decisiones de Lazar
 
 - 2026-12-15, estilo: **A. Noche de cancha**. Es el más parecido al TurnoGol de hoy. B y C quedan como registro.
+- 2026-12-15, logo: **la palabra grande (CAM o REPLAY) con TURNOGOL chico arriba y la O de GOL viva**. La O es un lente en Cam y un play en Replay, y sola funciona como ícono. Archivos: `logo/final-cam.svg` y `logo/final-replay.svg`.
+
+## Páginas completas
+
+| Página           | Para quién             | Celular                  | Computadora               |
+| ---------------- | ---------------------- | ------------------------ | ------------------------- |
+| `/cam`           | Dueño del complejo     | `cam-celu.jpg`           | `cam-compu.jpg`           |
+| `/replay`        | Jugador                | `replay-celu.jpg`        | `replay-compu.jpg`        |
+| `/organizadores` | Organizador de torneos | `organizadores-celu.jpg` | `organizadores-compu.jpg` |
+
+Pendientes de aprobación. `/replay` nunca dice "Cam".
 
 ## Logo
 

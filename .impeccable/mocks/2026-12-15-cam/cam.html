@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="es-AR">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>/cam</title>
+  <link rel="stylesheet" href="base.css" /><link rel="stylesheet" href="pagina.css" />
+  <script src="icons.js"></script>
+  <style>
+    .hero > .bg {
+      object-position: 58% 100%;
+      filter: saturate(1.15) contrast(1.06);
+    }
+    .s-play {
+      background: radial-gradient(60% 46% at 78% 46%, rgb(16 185 129/0.2), transparent 70%);
+    }
+    .s-play .w {
+      display: grid;
+      gap: 34px;
+    }
+    /* El link */
+    .chat {
+      border-radius: 30px;
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+      max-width: 440px;
+    }
+    .turn {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      border-radius: 18px;
+      padding: 14px;
+      background: rgb(52 211 153/0.14);
+      border: 1px solid rgb(52 211 153/0.4);
+    }
+    .turn b {
+      font-size: 20px;
+    }
+    .turn span {
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    .turn span em {
+      display: block;
+      font-style: normal;
+      color: var(--mut);
+    }
+    .turn .s {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 99px;
+      background: #fff;
+      color: #06251b;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .msg {
+      justify-self: end;
+      width: 88%;
+      background: #0b4a39;
+      border-radius: 20px 20px 6px 20px;
+      padding: 8px;
+      font-size: 16px;
+    }
+    .msg .th {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+    }
+    .msg .th > img:first-child {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 60% 18%;
+      filter: brightness(0.8);
+    }
+    .msg .th img + img {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      height: 34px;
+    }
+    .msg p {
+      padding: 10px 8px 4px;
+    }
+    .msg p + p {
+      padding-top: 0;
+      color: #a7f3d0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    /* La cámara */
+    .s-cam {
+      overflow: hidden;
+      background: linear-gradient(180deg, transparent, #020506 30%, #020506 80%, transparent);
+    }
+    .s-cam .cam {
+      width: 640px;
+      max-width: none;
+      margin: -40px 0 -70px -118px;
+      -webkit-mask: linear-gradient(180deg, transparent 2%, #000 22%, #000 62%, transparent 92%);
+    }
+    .three {
+      margin-top: 8px;
+      display: grid;
+    }
+    .three li {
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+    .three p {
+      color: var(--mut);
+      margin-top: 4px;
+    }
+    .req {
+      margin-top: 18px;
+      color: var(--mut);
+    }
+    .req b {
+      color: #fff;
+      font-weight: 650;
+    }
+    /* Vos decidís */
+    .ctl {
+      border-radius: 30px;
+      padding: 22px;
+    }
+    .ctl .h {
+      font-weight: 650;
+      font-size: 18px;
+    }
+    .ctl .h em {
+      display: block;
+      font-style: normal;
+      font-weight: 400;
+      font-size: 15px;
+      color: var(--mut);
+    }
+    .rowx {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 60px;
+      border-top: 1px solid var(--line);
+      font-weight: 600;
+    }
+    .rowx:first-of-type {
+      margin-top: 16px;
+    }
+    .rowx i {
+      font-style: normal;
+      color: #fda4af;
+    }
+    .sw {
+      width: 56px;
+      height: 34px;
+      border-radius: 99px;
+      background: #34d399;
+      position: relative;
+    }
+    .sw::after {
+      content: '';
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .two {
+      display: grid;
+      gap: 14px;
+    }
+    .s-dec .w {
+      display: grid;
+      gap: 34px;
+    }
+    .say {
+      display: grid;
+      gap: 18px;
+      margin-top: 28px;
+    }
+    .say p {
+      color: var(--mut);
+      margin-top: 3px;
+    }
+    /* Preguntas */
+    .faq {
+      margin-top: 24px;
+    }
+    .faq div {
+      border-top: 1px solid var(--line);
+      padding: 20px 0;
+    }
+    .faq div:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+    .faq p {
+      color: var(--mut);
+      margin-top: 6px;
+      max-width: 44em;
+    }
+    .end {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      text-align: left;
+    }
+    .end img.bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 62%;
+      z-index: -2;
+    }
+    .end::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        180deg,
+        var(--bg),
+        rgb(3 9 10/0.5) 40%,
+        rgb(3 9 10/0.72) 80%,
+        var(--bg)
+      );
+    }
+    @media (min-width: 900px) {
+      .hero > .bg {
+        object-position: 50% 34%;
+      }
+      .s-play .w {
+        grid-template-columns: 400px 1fr;
+        gap: 72px;
+        align-items: center;
+      }
+      .s-link .w {
+        display: grid;
+        grid-template-columns: 1fr 600px;
+        gap: 80px;
+        align-items: center;
+      }
+      .chat {
+        max-width: none;
+        padding: 30px;
+        gap: 20px;
+      }
+      .turn {
+        padding: 18px 20px;
+        grid-template-columns: 80px 1fr auto;
+      }
+      .turn b {
+        font-size: 26px;
+      }
+      .turn span {
+        font-size: 17px;
+      }
+      .msg {
+        font-size: 18px;
+      }
+      .msg .th img + img {
+        height: 52px;
+        left: 18px;
+        bottom: 16px;
+      }
+      .s-cam .w {
+        position: relative;
+        min-height: 760px;
+        display: grid;
+        align-content: center;
+      }
+      .s-cam .t {
+        width: 560px;
+      }
+      .s-cam .cam {
+        position: absolute;
+        width: 1180px;
+        right: -250px;
+        top: -150px;
+        margin: 0;
+      }
+      .three {
+        margin-top: 34px;
+      }
+      .three li {
+        padding: 20px 0;
+      }
+      .s-dec .w {
+        grid-template-columns: 560px 1fr;
+        gap: 90px;
+        align-items: center;
+      }
+      .s-dec .t {
+        order: 2;
+      }
+      .s-faq .w {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 80px;
+      }
+      .faq {
+        margin: 0;
+      }
+      .end {
+        padding: 170px 0 190px;
+      }
+      .end h2 {
+        font-size: 84px;
+        max-width: 900px;
+      }
+    }
+  </style>
+  <section class="hero">
+    <img class="bg" src="img/bg-hero-2.webp" alt="" />
+    <header class="glass">
+      <img src="logo/final-cam.svg" alt="TurnoGol Cam" /><span>Próximamente</span>
+    </header>
+    <div class="copy">
+      <h1>Que el gol no quede en la cancha.</h1>
+      <p class="lead">
+        TurnoGol Cam es una cámara fija que graba los turnos de tu complejo de fútbol. Tus jugadores
+        abren un link, miran el partido y se llevan la jugada en el celular.
+      </p>
+      <div class="cta">
+        <a class="pill go"><svg class="ic" data-i="whatsapp"></svg>Quiero TurnoGol Cam</a>
+        <p class="note"><b>Próximamente.</b> Escribinos y te avisamos cuando salga.</p>
+      </div>
+    </div>
+    <div class="dock glass idle">
+      <span class="hint">Tocá el botón y cortá una jugada</span>
+      <div class="l"><svg class="ic" data-i="back"></svg><svg class="ic" data-i="pause"></svg></div>
+      <button class="rec" aria-label="Grabar"></button>
+      <div class="r"><svg class="ic" data-i="sound"></svg><svg class="ic" data-i="full"></svg></div>
+      <div class="bar">
+        14:06
+        <div class="tr"></div>
+        60:00
+      </div>
+    </div>
+  </section>
+
+  <section class="sec s-play">
+    <div class="w">
+      <div>
+        <h2>Así lo viven tus jugadores.</h2>
+        <ul class="st">
+          <li>
+            <h3>Miran el partido en su celular</h3>
+            <p>Sin bajar ninguna app y sin crear una cuenta.</p>
+          </li>
+          <li>
+            <h3>Tocan el botón rojo</h3>
+            <p>Cortan cuando quieren, hasta un minuto, con el sonido de la cancha.</p>
+          </li>
+          <li>
+            <h3>Se llevan la jugada</h3>
+            <p>La mandan al grupo o la descargan. Solo ahí entran con Google, una única vez.</p>
+          </li>
+        </ul>
+        <span class="ex">Imágenes de ejemplo.</span>
+      </div>
+      <div class="stage">
+        <div class="ph">
+          <div class="scr">
+            <img src="img/suscripcion-cancha.webp" alt="" />
+            <div class="ui">
+              <span class="rec on" style="--s: 54px"></span>
+              <div class="bar">
+                14:18
+                <div class="tr"></div>
+                60:00
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card glass">
+          <div class="clip">
+            <img class="f" src="img/suscripcion-cancha.webp" alt="" /><img
+              class="m"
+              src="logo/final-replay.svg"
+              alt="TurnoGol Replay"
+            />
+          </div>
+          <div class="act">
+            <span class="a"><svg class="ic" data-i="share"></svg>Compartir</span
+            ><span class="d"><svg class="ic" data-i="down"></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec s-link">
+    <div class="w">
+      <div>
+        <h2>Cada turno tiene su link.</h2>
+        <p class="p">
+          El jugador no busca complejo, cancha, día ni horario. El link sale del turno que cargaste
+          en la grilla y abre directo su partido.
+        </p>
+        <p class="p">Se lo mandás por WhatsApp desde el turno, o lo pasa uno del grupo.</p>
+      </div>
+      <div class="chat paint" style="margin-top: 30px">
+        <div class="turn">
+          <b>21:00</b><span>Tomás<em>Cancha 1</em></span
+          ><span class="s"><svg class="ic" data-i="whatsapp"></svg>Mandar</span>
+        </div>
+        <div class="msg">
+          <div class="th">
+            <img src="img/suscripcion-cancha.webp" alt="" /><img
+              src="logo/final-replay.svg"
+              alt=""
+            />
+          </div>
+          <p>Tomás, acá está el partido de las 21.</p>
+          <p>turnogol.app/replay</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec s-cam">
+    <div class="w">
+      <img class="cam" src="img/camara.webp" alt="" />
+      <div class="t">
+        <h2>En tu complejo queda solo la cámara.</h2>
+        <ul class="three">
+          <li>
+            <h3>Se cuelga en una esquina, en altura</h3>
+            <p>Una cancha de 5 lleva una cámara. Una de 7 puede necesitar dos.</p>
+          </li>
+          <li>
+            <h3>Se enchufa y se conecta al wifi</h3>
+            <p>Sin computadora y sin otro aparato en el mostrador.</p>
+          </li>
+          <li>
+            <h3>La instala un electricista</h3>
+            <p>Puede ser el tuyo. Si necesitás uno, te pasamos un contacto. Cobra aparte.</p>
+          </li>
+        </ul>
+        <p class="req">
+          <b>Qué internet hace falta.</b> Cada cámara necesita 2 Mbps de subida como mínimo.
+          Recomendamos 4.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec s-dec">
+    <div class="w">
+      <div class="t">
+        <h2>Vos decidís qué se graba.</h2>
+        <div class="say">
+          <div>
+            <h3>Todos saben que se graba</h3>
+            <p>Un cartel en la cancha lo avisa, con imagen y sonido.</p>
+          </div>
+          <div>
+            <h3>Las escuelitas arrancan sin grabar</h3>
+            <p>Esos turnos vienen en "No grabar" y la cámara no guarda nada.</p>
+          </div>
+          <div>
+            <h3>El video se borra a los 7 días</h3>
+            <p>No aparece en Google y cualquiera puede pedir que lo bajen antes.</p>
+          </div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="ctl paint">
+          <p class="h">19:00, escuelita<em>Cancha 2. La cámara no guarda este turno.</em></p>
+          <div class="rowx">No grabar este turno<span class="sw"></span></div>
+        </div>
+        <div class="ctl paint">
+          <p class="h">21:00, Tomás<em>Cancha 1. El video está listo.</em></p>
+          <div class="rowx">Ver el video</div>
+          <div class="rowx">Mandar el link por WhatsApp</div>
+          <div class="rowx"><i>Borrar el video</i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec s-faq">
+    <div class="w">
+      <h2>Lo que te vas a preguntar.</h2>
+      <div class="faq">
+        <div>
+          <h3>¿Cuánto sale?</h3>
+          <p>Todavía no está a la venta. Escribinos y te contamos.</p>
+        </div>
+        <div>
+          <h3>¿Tengo que usar TurnoGol en mi complejo?</h3>
+          <p>Sí. El link de cada partido sale del turno que cargás en la grilla.</p>
+        </div>
+        <div>
+          <h3>¿Y si se corta internet?</h3>
+          <p>Ese rato no queda grabado. Lo vas a ver en tu panel, en el estado de la cámara.</p>
+        </div>
+        <div>
+          <h3>¿Se puede descargar el partido entero?</h3>
+          <p>
+            No. El partido se mira con el link durante 7 días y se descargan jugadas de hasta un
+            minuto.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec end">
+    <img class="bg" src="img/bg-owner.webp" alt="" />
+    <div class="w">
+      <h2>El próximo golazo, que quede grabado.</h2>
+      <div class="cta">
+        <a class="pill go"><svg class="ic" data-i="whatsapp"></svg>Quiero TurnoGol Cam</a>
+        <p class="note"><b>Próximamente.</b> Escribinos y te avisamos cuando salga.</p>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <div class="w">
+      <img src="logo/final-cam.svg" alt="TurnoGol Cam" />
+      <nav>
+        <a>Cómo lo ve el jugador</a><a>TurnoGol para complejos</a><a>Organizo torneos</a
+        ><a>Privacidad</a><a>Términos</a>
+      </nav>
+    </div>
+  </footer>
+</html>

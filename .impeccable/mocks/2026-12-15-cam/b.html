@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="es-AR">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>
+    B. Transmisión
+  </title>
+  <link rel="stylesheet" href="base.css" />
+  <script src="icons.js"></script>
+  <style>
+    :root {
+      --accent: #19ff9c;
+      --ink: #f8fafc;
+      --mut: #aebbd6;
+      --bg: #050a17;
+      --up: #0d1832;
+      --k: -14deg;
+    }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .disp {
+      font-family: Archivo;
+      font-style: italic;
+      font-weight: 900;
+      font-stretch: 108%;
+      text-transform: uppercase;
+      letter-spacing: -0.045em;
+    }
+    header {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 0;
+    }
+    .bt {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 58px;
+      padding: 0 30px;
+      background: var(--accent);
+      color: #02150c;
+      font: italic 800 18px/1 Archivo;
+      letter-spacing: -0.02em;
+      clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+      white-space: nowrap;
+    }
+    .bt .ic {
+      font-size: 22px;
+    }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    h1 {
+      font-size: 12.1vw;
+      line-height: 0.88;
+    }
+    h1 span {
+      display: block;
+      white-space: nowrap;
+    }
+    .copy {
+      position: relative;
+      z-index: 3;
+      padding: 26px 20px 0;
+    }
+    /* La repetición: la misma jugada en tres cortes, cada vez más cerca */
+    .cuts {
+      position: relative;
+      height: 330px;
+      margin: 24px -30px 0;
+      display: flex;
+      gap: 7px;
+      transform: skewX(var(--k));
+    }
+    .cuts i {
+      position: relative;
+      overflow: hidden;
+      flex: 1;
+      background: #123;
+    }
+    .cuts i:nth-child(2) {
+      flex: 1.35;
+    }
+    .cuts i:nth-child(3) {
+      flex: 2.1;
+    }
+    .cuts i::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgb(5 10 23/0.15), rgb(5 10 23/0.5));
+    }
+    .cuts i:nth-child(1)::after {
+      background: rgb(5 14 34/0.62);
+    }
+    .cuts i:nth-child(2)::after {
+      background: rgb(5 14 34/0.3);
+    }
+    .cuts i:nth-child(3)::after {
+      background: linear-gradient(0deg, rgb(5 10 23/0.5), transparent 40%);
+    }
+    .cuts img {
+      position: absolute;
+      max-width: none;
+      transform: skewX(calc(var(--k) * -1));
+      filter: contrast(1.18) saturate(0.78) hue-rotate(14deg) brightness(0.9);
+    }
+    .third {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      margin: -46px 0 0 20px;
+      filter: drop-shadow(0 16px 24px rgb(0 0 0/0.5));
+    }
+    .third > * {
+      transform: skewX(var(--k));
+      display: flex;
+      align-items: center;
+      height: 52px;
+      padding: 0 14px;
+    }
+    .third > * > * {
+      transform: skewX(calc(var(--k) * -1));
+    }
+    .third .x {
+      background: var(--accent);
+      color: #02150c;
+      font-size: 21px;
+    }
+    .third .y {
+      background: #fff;
+      color: #0a142b;
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .sub {
+      padding: 26px 20px 56px;
+    }
+    .lead {
+      font-size: 17.5px;
+      line-height: 1.46;
+      color: var(--mut);
+    }
+    .cta {
+      margin-top: 22px;
+      display: grid;
+      gap: 14px;
+      justify-items: start;
+    }
+    .note {
+      font-size: 15px;
+      color: var(--mut);
+    }
+    .play {
+      position: relative;
+      background: var(--up);
+      padding: 70px 20px 80px;
+      clip-path: polygon(0 34px, 100% 0, 100% 100%, 0 100%);
+      overflow: hidden;
+    }
+    h2 {
+      font-size: 43px;
+      line-height: 0.88;
+    }
+    .tv {
+      position: relative;
+      margin: 30px -20px 0;
+      aspect-ratio: 16/10.4;
+      overflow: hidden;
+    }
+    .tv > img {
+      position: absolute;
+      width: 128%;
+      max-width: none;
+      left: -24%;
+      top: -4%;
+      filter: contrast(1.12) saturate(0.8) hue-rotate(14deg) brightness(0.9);
+    }
+    .tv::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgb(5 10 23/0.82), transparent 42%);
+    }
+    .bug {
+      position: absolute;
+      z-index: 2;
+      left: 20px;
+      top: 18px;
+      display: flex;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .bug span {
+      transform: skewX(var(--k));
+      padding: 8px 13px;
+      background: rgb(5 10 23/0.88);
+    }
+    .bug span + span {
+      background: #fff;
+      color: #0a142b;
+    }
+    .bug em {
+      display: block;
+      font-style: normal;
+      transform: skewX(calc(var(--k) * -1));
+    }
+    .ctl {
+      position: absolute;
+      z-index: 2;
+      inset: auto 20px 16px;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+    .ruler {
+      position: relative;
+      width: 100%;
+      height: 20px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgb(255 255 255/0.5) 0 2px,
+        transparent 2px 12px
+      );
+    }
+    .ruler::after {
+      content: '';
+      position: absolute;
+      left: 30%;
+      width: 22%;
+      inset-block: -5px;
+      background: rgb(25 255 156/0.28);
+      border-inline: 4px solid var(--accent);
+      transform: skewX(var(--k));
+    }
+    .st {
+      margin-top: 30px;
+      display: grid;
+      gap: 0;
+    }
+    .st li {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 16px;
+      align-items: baseline;
+      padding: 16px 0;
+      border-top: 1px solid rgb(255 255 255/0.16);
+      font-size: 16px;
+      line-height: 1.4;
+      color: var(--mut);
+    }
+    .st b {
+      font-size: 22px;
+      color: #fff;
+      line-height: 1;
+    }
+    .ex {
+      display: block;
+      margin-top: 14px;
+      font-size: 14px;
+      color: #8c9abb;
+    }
+    .out {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .clip {
+      position: relative;
+      width: 176px;
+      aspect-ratio: 9/14;
+      overflow: hidden;
+      flex: none;
+      box-shadow: 0 30px 60px -20px #000;
+      border: 3px solid #fff;
+    }
+    .clip img {
+      position: absolute;
+      max-width: none;
+      width: 330%;
+      left: -164%;
+      top: -32%;
+      filter: contrast(1.12);
+    }
+    .clip .logo {
+      position: absolute;
+      left: 10px;
+      bottom: 11px;
+      font-size: 15px;
+      text-shadow: 0 1px 8px #000;
+    }
+    .out p {
+      font-size: 15px;
+      line-height: 1.4;
+      color: var(--mut);
+    }
+    .out p b {
+      display: block;
+      color: #fff;
+      font-size: 22px;
+      line-height: 0.95;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 899px) {
+      .cuts i:nth-child(1) img {
+        width: 560px;
+        left: -170px;
+        top: -14px;
+      }
+      .cuts i:nth-child(2) img {
+        width: 760px;
+        left: -410px;
+        top: -120px;
+      }
+      .cuts i:nth-child(3) img {
+        width: 1180px;
+        left: -640px;
+        top: -330px;
+      }
+    }
+    @media (min-width: 900px) {
+      header {
+        padding: 30px 64px 0;
+      }
+      header .logo {
+        font-size: 30px;
+      }
+      .hero {
+        min-height: 900px;
+      }
+      .copy {
+        padding: 96px 64px 0;
+        max-width: none;
+      }
+      h1 {
+        font-size: 124px;
+        line-height: 0.84;
+      }
+      .cuts {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        bottom: 0;
+        right: -190px;
+        height: auto;
+        width: 900px;
+        margin: 0;
+        gap: 12px;
+      }
+      .cuts i:nth-child(1) img {
+        width: 900px;
+        left: -250px;
+        top: -20px;
+      }
+      .cuts i:nth-child(2) img {
+        width: 1240px;
+        left: -690px;
+        top: -60px;
+      }
+      .cuts i:nth-child(3) img {
+        width: 1900px;
+        left: -1060px;
+        top: -390px;
+      }
+      .third {
+        position: absolute;
+        margin: 0;
+        right: 120px;
+        bottom: 74px;
+      }
+      .third > * {
+        height: 76px;
+        padding: 0 30px;
+      }
+      .third .x {
+        font-size: 36px;
+      }
+      .third .y {
+        font-size: 18px;
+      }
+      .sub {
+        position: relative;
+        z-index: 3;
+        padding: 30px 64px 80px;
+        max-width: 590px;
+      }
+      .lead {
+        font-size: 19px;
+      }
+      .cta {
+        margin-top: 28px;
+      }
+      .play {
+        padding: 150px 64px 120px;
+        clip-path: polygon(0 90px, 100% 0, 100% 100%, 0 100%);
+      }
+      .play .g {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 88px;
+        align-items: end;
+      }
+      h2 {
+        font-size: 96px;
+      }
+      .tv {
+        margin: 44px 0 0;
+        aspect-ratio: 16/9;
+        clip-path: polygon(60px 0, 100% 0, calc(100% - 60px) 100%, 0 100%);
+      }
+      .tv > img {
+        width: 122%;
+        left: -26%;
+        top: -3%;
+      }
+      .bug {
+        left: 92px;
+        top: 34px;
+        font-size: 18px;
+      }
+      .bug span {
+        padding: 11px 18px;
+      }
+      .ctl {
+        inset: auto 110px 34px 60px;
+      }
+      .st li {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 20px 0;
+        font-size: 17px;
+      }
+      .st b {
+        font-size: 34px;
+      }
+      .out {
+        display: block;
+        margin: 0;
+      }
+      .out p {
+        display: none;
+      }
+      .clip {
+        position: absolute;
+        right: 396px;
+        bottom: -56px;
+        width: 226px;
+        transform: none;
+      }
+      .clip .logo {
+        font-size: 19px;
+        left: 13px;
+        bottom: 14px;
+      }
+    }
+  </style>
+  <section class="hero">
+    <header>
+      <span class="logo">Turno<b>Gol</b><i>Cam</i></span>
+    </header>
+    <div class="copy">
+      <h1 class="disp"><span>Que el gol</span><span>no quede en</span><span>la cancha.</span></h1>
+    </div>
+    <div class="cuts">
+      <i><img src="img/suscripcion-cancha.webp" alt="" /></i
+      ><i><img src="img/suscripcion-cancha.webp" alt="" /></i
+      ><i><img src="img/suscripcion-cancha.webp" alt="" /></i>
+    </div>
+    <div class="third">
+      <span class="x disp"><em>Próximamente</em></span
+      ><span class="y"><em style="font-style: normal">En tu complejo</em></span>
+    </div>
+    <div class="sub">
+      <p class="lead">
+        TurnoGol Cam es una cámara fija que graba los turnos de tu complejo de fútbol. Tus jugadores
+        abren un link, miran el partido y se llevan la jugada en el celular.
+      </p>
+      <div class="cta">
+        <a class="bt"><svg class="ic" data-i="whatsapp"></svg>Quiero TurnoGol Cam</a>
+        <p class="note">Escribinos y te avisamos cuando salga.</p>
+      </div>
+    </div>
+  </section>
+  <section class="play">
+    <h2 class="disp">Así lo viven<br />tus jugadores.</h2>
+    <div class="g">
+      <div class="tv">
+        <img src="img/suscripcion-cancha.webp" alt="" />
+        <div class="bug">
+          <span><em>Cancha 1</em></span
+          ><span><em>14:18</em></span>
+        </div>
+        <div class="ctl">
+          <span class="rec on" style="--s: 62px"></span>
+          <div class="ruler"></div>
+        </div>
+      </div>
+      <ul class="st">
+        <li><b class="disp">Abren</b>El link de su turno, sin buscar cancha ni horario.</li>
+        <li><b class="disp">Cortan</b>Con el botón rojo, hasta un minuto.</li>
+        <li><b class="disp">Mandan</b>La jugada al grupo, o la bajan al celular.</li>
+      </ul>
+    </div>
+    <div class="out">
+      <div class="clip">
+        <img src="img/suscripcion-cancha.webp" alt="" /><span class="logo"
+          >Turno<b>Gol</b><i>Replay</i></span
+        >
+      </div>
+      <p><b class="disp">Lista para el grupo</b>Con el sonido de la cancha.</p>
+    </div>
+    <span class="ex">Imágenes de ejemplo.</span>
+  </section>
+</html>

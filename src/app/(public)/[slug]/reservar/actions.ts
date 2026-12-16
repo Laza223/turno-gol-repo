@@ -3,7 +3,6 @@
 import { z } from 'zod'
 import { headers, cookies } from 'next/headers'
 import { redirect, RedirectType } from 'next/navigation'
-import { eq, sql } from 'drizzle-orm'
 import { signInWithPlayerMagicLink, signInWithGooglePlayer } from '@/modules/auth/auth.service'
 import {
   buildGoogleTermsCookie,
@@ -13,17 +12,13 @@ import {
 import {
   BOOKING_INTENT_COOKIE_NAME,
   BOOKING_INTENT_COOKIE_TTL_MS,
-  checkBookingIntent,
   signCookieBookingIntent,
   signEmailBookingIntent,
   type BookingIntentFields,
 } from '@/shared/security/booking-intent'
 import { isBookingPath } from '@/lib/auth-success'
 import { sanitizeNext } from '@/lib/safe-redirect'
-import { track } from '@/shared/observability'
 import { captureMessage } from '@/lib/sentry'
-import { getDb, withPlayerContext, withTenantContext } from '@/shared/db/client'
-import { tenants, tenantSubscriptions } from '@/shared/db/schema'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import {
   needsTermsAcceptance,
@@ -31,32 +26,11 @@ import {
   termsGateHref,
 } from '@/modules/players/terms-gate'
 import { enforce, parseClientIp } from '@/shared/rate-limit'
-import { createOnlineBooking } from '@/modules/bookings/booking.service'
 import {
-  getPlayerLastName,
-  needsPlayerName,
-  optionalPlayerPhone,
-  playerNameSchema,
-  updatePlayerName,
-} from '@/modules/players/player-name'
-import { findOwnLiveBookingOrNull } from './own-booking'
+  createBookingWithCheckout,
+  retryDepositCheckout,
+} from '@/modules/bookings/booking.checkout'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
-import { endLabelFromMins } from '@/shared/time/operating-day'
-import { createDepositPayment } from '@/modules/payments/payment.service'
-import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
-import {
-  BookingDateOutOfRangeError,
-  BookingValidationError,
-  CourtOfflineError,
-  PlayerBannedError,
-  PriceUnavailableError,
-  SlotTakenError,
-  TooManyActiveHoldsError,
-  OnlineBookingNotAvailableError,
-} from '@/modules/bookings/booking.errors'
-import { canTakeOnlineBookings, publicBookingAdvanceDays } from '@/modules/tenants/tenant.lifecycle'
-import type { TenantSettings } from '@/modules/tenants/tenant.types'
-import { bookingMinAdvanceHours } from '@/modules/tenants/tenant.utils'
 import { isValidCalendarDate } from '@/shared/validation/calendar-date'
 import { hhmm, isUuid, slug as slugSchema } from '@/shared/validation/primitives'
 import { CURRENT_TERMS_VERSION, TERMS_REQUIRED_MESSAGE } from '@/shared/terms'
@@ -71,7 +45,6 @@ import {
   parseFormato,
   parsePay,
 } from '@/lib/booking/reserve-url'
-import { holdAllowsRetry } from '@/lib/booking/hold'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -307,14 +280,6 @@ export async function startGoogleLoginFromReservar(
   redirect(result.url)
 }
 
-function addMins(hhmm: string, mins: number): string {
-  const [h, m] = hhmm.split(':').map(Number)
-  const total = h! * 60 + (m ?? 0) + mins
-  // El slot que termina en la medianoche calendario se guarda '24:00' (> '23:00'
-  // → pasa chk_time_valid); las madrugadas vuelven a 01:00, 02:00…
-  return endLabelFromMins(total)
-}
-
 export async function createBookingAndCheckout(formData: FormData): Promise<void> {
   const slug = String(formData.get('slug') ?? '')
   const court = String(formData.get('court') ?? '')
@@ -322,13 +287,14 @@ export async function createBookingAndCheckout(formData: FormData): Promise<void
   const time = String(formData.get('time') ?? '')
   const dur = Number(formData.get('dur') ?? '60') as 60 | 120
   const payRaw = String(formData.get('pay') ?? '')
+  const pay = parsePay(payRaw, PAY_METHODS)
   // Lo que el jugador había elegido (filtro de formato y forma de pago) vuelve en cada rebote.
   const backTo = buildReservarHref(slug, {
     courtId: court,
     date,
     time,
     formato: parseFormato(String(formData.get('formato') ?? ''), FORMAT_OPTIONS),
-    pay: parsePay(payRaw, PAY_METHODS),
+    pay,
   })
 
   // Basic format guard: the form should always send a valid date, but protect
@@ -354,218 +320,85 @@ export async function createBookingAndCheckout(formData: FormData): Promise<void
   const rl = await enforce('playerBooking', user!.playerId)
   if (!rl.ok) replaceTo(`${backTo}&error=rate_limited`)
 
-  const db = getDb()
-  const tRows = await db
-    .select({
-      id: tenants.id,
-      status: tenants.status,
-      settings: tenants.settings,
-      mpAccessToken: tenants.mpAccessToken,
-      mpDisconnectedAt: tenants.mpDisconnectedAt,
-    })
-    .from(tenants)
-    .where(eq(tenants.slug, slug))
-    .limit(1)
-  const tenant = tRows[0]
-  if (!tenant) replaceTo(`/${slug}`)
-
-  // El portal público sigue abierto durante la baja voluntaria hasta el fin del
-  // período ya pagado (docs/producto/plan-y-suscripcion.md, "acceso jugador: completo hasta fin período"),
-  // así que este guard NO puede decidir por `status` a secas. Se lee el período
-  // sólo cuando el estado lo pide y se resuelve con la MISMA función que usan
-  // las pages — el camino de escritura no confía en lo que decidió la page.
-  const canceledPeriodEnd =
-    tenant!.status === 'canceled'
-      ? await withTenantContext(tenant!.id, async (tx) =>
-          tx
-            .select({ currentPeriodEnd: tenantSubscriptions.currentPeriodEnd })
-            .from(tenantSubscriptions)
-            .where(eq(tenantSubscriptions.tenantId, tenant!.id))
-            .limit(1)
-            .then((r) => r[0]?.currentPeriodEnd ?? null),
-        )
-      : null
-  if (!canTakeOnlineBookings(tenant!.status, canceledPeriodEnd)) replaceTo(`/${slug}`)
-
-  // Nombre de verdad, una sola vez: quien no tiene apellido (el ingreso con mail inventaba el nombre
-  // con el correo) lo carga en esta pantalla antes de reservar. El servidor lo exige aunque el form
-  // no traiga los campos. El nombre nunca viaja en la URL del rebote: solo el código.
-  const askedName = needsPlayerName(await getPlayerLastName(user!.playerId))
-  if (askedName) {
-    const name = playerNameSchema.safeParse({
+  // El vínculo de intención viaja en el form (enlace del mail) y/o en la cookie (Google): el
+  // servicio los verifica y avisa cuándo se gastó la cookie.
+  const cookieStore = await cookies()
+  const linkToken = formData.get(BOOKING_INTENT_PARAM)
+  const result = await createBookingWithCheckout({
+    slug,
+    playerId: user!.playerId,
+    playerEmail: user!.email,
+    courtId: court,
+    date,
+    timeStart: time,
+    durationMinutes: dur,
+    pay,
+    nameInput: {
       firstName: formData.get('firstName') ?? '',
       lastName: formData.get('lastName') ?? '',
-    })
-    const phoneParsed = optionalPlayerPhone.safeParse(formData.get('phone') ?? undefined)
-    if (!name.success) replaceTo(`${backTo}&error=name_invalid`)
-    if (!phoneParsed.success) replaceTo(`${backTo}&error=phone_invalid`)
-    const saved = await updatePlayerName(user!.playerId, {
-      ...name.data!,
-      phone: phoneParsed.data ?? null,
-    })
-    if (!saved) replaceTo(backTo)
-  }
-
-  const settings = tenant!.settings as TenantSettings
-  const timeEnd = addMins(time, dur)
-
-  // Método de pago presencial elegido por el jugador. Solo aplica sin seña
-  // (con seña el flujo MP setea payment_method='mercadopago' vía webhook P10)
-  // y solo si el complejo lo acepta — re-validamos server-side: el form puede
-  // venir manipulado.
-  // 🔴 F-003 (QA de producción 2026-08-17): un complejo con "requerir seña"
-  // prendido y MercadoPago SIN conectar no puede crear la preferencia de pago, así
-  // que el booking nacía `pending_payment` y **expiraba solo por hold**: el jugador
-  // creía que había reservado y el complejo perdía el turno sin enterarse.
-  //
-  // Acá la reserva se confirma SIN seña (decisión del dueño, 2026-08-18): el
-  // complejo se queda con el turno y cobra en el mostrador, que es estrictamente
-  // mejor que perder al cliente en silencio. El estado ya no se puede volver a
-  // crear —la Server Action de Políticas de Reserva lo rechaza y el default de la
-  // columna nace en `false` (migr. 077)—, así que llegar acá significa que quedó un
-  // tenant inconsistente de antes: se reporta para poder encontrarlo.
-  //
-  // Mismo criterio mientras MercadoPago está marcado como desconectado (migr.
-  // 100, decisión 2026-10-22): hay token, pero MP ya no lo acepta y pedir la
-  // seña es mandar al jugador a una página de error. Ese caso no se reporta: el
-  // dueño ya tiene el aviso en Hoy.
-  const depositUnpayable =
-    settings.requires_deposit && (!tenant!.mpAccessToken || !!tenant!.mpDisconnectedAt)
-  if (settings.requires_deposit && !tenant!.mpAccessToken) {
-    captureMessage('checkout: requires_deposit sin MercadoPago conectado', 'warning')
-  }
-  const withDeposit =
-    settings.requires_deposit && !depositUnpayable && settings.deposit_percentage > 0
-  const paymentMethod: 'cash' | 'transfer' | undefined = withDeposit
-    ? undefined
-    : payRaw === 'cash' && (settings.accepts_cash ?? true)
-      ? 'cash'
-      : payRaw === 'transfer' && (settings.accepts_transfer ?? true)
-        ? 'transfer'
-        : undefined
-
-  // Vínculo de intención: el de este envío viene en el form (enlace del mail) y/o en la cookie
-  // (Google). Se RE-verifica acá contra lo que se va a reservar y la sesión; la page ya lo miró,
-  // pero el camino de escritura no confía en lo que decidió ella. Válido y sin seña = la reserva
-  // se confirmó sola. Con seña o inválido sigue IGUAL que un envío manual (el jugador puede estar
-  // tocando el botón él mismo): solo se deja la señal. La cookie se gasta al usarla.
-  const cookieStore = await cookies()
-  const cookieToken = cookieStore.get(BOOKING_INTENT_COOKIE_NAME)?.value
-  // Un auto-envío SIEMPRE lleva el campo oculto del vínculo (con la cookie de Google, el marcador),
-  // y con seña nunca se manda solo: el jugador toca "Pagar la seña", y ese form no lleva el campo.
-  // Se mira la PRESENCIA del campo, no su validez, para no trabar ese toque legítimo. Defensa en
-  // profundidad: la page ya no arma el auto-envío con seña.
-  if (withDeposit && formData.has(BOOKING_INTENT_PARAM)) {
-    if (cookieToken) cookieStore.delete(BOOKING_INTENT_COOKIE_NAME)
-    track.funnel('checkout.intent_degraded', { tenantId: tenant!.id, reason: 'deposit' })
-    replaceTo(backTo)
-  }
-  const linkToken = formData.get(BOOKING_INTENT_PARAM)
-  const intent = checkBookingIntent(
-    {
-      linkToken: typeof linkToken === 'string' ? linkToken : null,
-      cookieToken,
-      email: user!.email,
+      phone: formData.get('phone') ?? undefined,
     },
-    { slug, court, date, time, dur, pay: parsePay(payRaw, PAY_METHODS) },
-  )
-  if (cookieToken) cookieStore.delete(BOOKING_INTENT_COOKIE_NAME)
-  // Con el nombre pedido la pantalla no se confirmó sola: el envío fue manual aunque la cookie valga.
-  const intentValid = intent?.ok === true && !withDeposit && !askedName
-  if (intent && !intentValid) {
-    track.funnel('checkout.intent_degraded', {
-      tenantId: tenant!.id,
-      reason: intent.ok ? 'deposit' : intent.reason,
-    })
+    appUrl: process.env.NEXT_PUBLIC_APP_URL ?? '',
+    intent: {
+      linkToken: typeof linkToken === 'string' ? linkToken : null,
+      cookieToken: cookieStore.get(BOOKING_INTENT_COOKIE_NAME)?.value ?? null,
+      fieldPresent: formData.has(BOOKING_INTENT_PARAM),
+      spendIntentCookie: () => cookieStore.delete(BOOKING_INTENT_COOKIE_NAME),
+    },
+  })
+
+  if (result.ok) {
+    switch (result.kind) {
+      case 'confirmed':
+        return replaceTo(buildReservaHref(result.bookingId, 'exito'))
+      case 'pending':
+        return replaceTo(buildReservaHref(result.bookingId, 'pendiente'))
+      case 'checkout':
+        return replaceTo(result.initPoint)
+      case 'own_booking':
+        return replaceTo(
+          buildReservaHref(result.bookingId, result.status === 'confirmed' ? 'exito' : 'pendiente'),
+        )
+    }
   }
-
-  let redirectTo: string
-  try {
-    const booking = await withPlayerContext(user!.playerId, async (tx) => {
-      await tx.execute(sql`SELECT set_config('app.current_tenant_id', ${tenant!.id}, true)`)
-      return createOnlineBooking(
-        tenant!.id,
-        {
-          playerId: user!.playerId,
-          courtId: court,
-          date,
-          timeStart: time,
-          timeEnd,
-          // `&& !depositUnpayable` y no `withDeposit` a secas: `withDeposit`
-          // suma la condición `deposit_percentage > 0`, que este parámetro nunca
-          // tuvo. Se cambia solo lo que el hallazgo pide.
-          requiresDeposit: settings.requires_deposit && !depositUnpayable,
-          depositPercentage: settings.deposit_percentage,
-          // Recortado por el fin del período pago si el complejo está dado
-          // de baja: no puede vender turnos que caen después del corte, con la
-          // seña ya cobrada y él sin acceso para atenderlos.
-          maxAdvanceDays: publicBookingAdvanceDays(
-            settings.booking_advance_days ?? 6,
-            tenant!.status,
-            canceledPeriodEnd,
-          ),
-          minLeadMinutes: bookingMinAdvanceHours(settings) * 60,
-          ...(paymentMethod ? { paymentMethod } : {}),
-        },
-        tx,
-      )
-    })
-    if (intentValid) track.funnel('checkout.intent_confirmed', { tenantId: tenant!.id })
-
-    if (booking.status === 'confirmed') {
-      redirectTo = buildReservaHref(booking.id, 'exito')
-    } else {
-      if (!tenant!.mpAccessToken) {
-        redirectTo = buildReservaHref(booking.id, 'pendiente')
-      } else {
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
-        const gateway = resolveTenantGateway(tenant!.id, tenant!.mpAccessToken)
-        const pref = await createDepositPayment(booking.id, gateway, tenant!.id, appUrl)
-        redirectTo = pref.initPoint
-      }
-    }
-  } catch (err) {
-    if (err instanceof BookingValidationError) replaceTo(`${backTo}&error=unavailable`)
-    if (err instanceof BookingDateOutOfRangeError) {
-      replaceTo(`${backTo}&error=${err.reason === 'lead_time' ? 'too_soon' : 'date_out_of_range'}`)
-    }
-    // El turno ocupado puede ser el PROPIO: el doble envío o la recarga chocan con la reserva que
-    // acaba de crear el primer envío, y decirle "ya no está disponible" a quien lo acaba de
-    // reservar es mentirle. Si es suyo, va a su pantalla (idempotente). Si es de otra persona:
-    // sin código de error propio (decisión del dueño, 2026-08-14) el rebote vuelve al checkout
-    // pelado y el guard de disponibilidad de `page.tsx` muestra "Ese turno ya no está
-    // disponible"; con un vínculo válido (entró para confirmar y alguien se adelantó) lleva
-    // `taken_on_return` y la page le dice que se ocupó mientras entraba.
-    if (err instanceof SlotTakenError) {
-      const own = await findOwnLiveBookingOrNull(user!.playerId, {
-        courtId: court,
-        date,
-        timeStart: time,
-      })
-      if (own) {
-        replaceTo(buildReservaHref(own.id, own.status === 'confirmed' ? 'exito' : 'pendiente'))
-      }
-      replaceTo(intentValid ? `${backTo}&error=taken_on_return` : backTo)
-    }
-    if (err instanceof PlayerBannedError) {
-      const untilParam = err.until ? `&until=${encodeURIComponent(err.until.toISOString())}` : ''
+  switch (result.reason) {
+    case 'tenant_not_found':
+    // Plan no activo (trial_expired) o baja voluntaria vencida: la ficha ya muestra WhatsApp/Llamar.
+    case 'online_booking_closed':
+      return replaceTo(`/${slug}`)
+    case 'name_invalid':
+    case 'phone_invalid':
+      return replaceTo(`${backTo}&error=${result.reason}`)
+    case 'name_not_saved':
+    case 'intent_with_deposit':
+      return replaceTo(backTo)
+    case 'unavailable':
+      return replaceTo(`${backTo}&error=unavailable`)
+    case 'too_soon':
+      return replaceTo(`${backTo}&error=too_soon`)
+    case 'date_out_of_range':
+      return replaceTo(`${backTo}&error=date_out_of_range`)
+    case 'too_many_holds':
+      return replaceTo(`${backTo}&error=too_many_holds`)
+    // Si el turno es de otra persona, sin código de error propio (decisión del dueño, 2026-08-14) el
+    // rebote vuelve al checkout pelado y el guard de disponibilidad de `page.tsx` muestra "Ese
+    // turno ya no está disponible"; con un vínculo válido (entró para confirmar y alguien se
+    // adelantó) lleva `taken_on_return` y la page le dice que se ocupó mientras entraba.
+    case 'slot_taken':
+      return replaceTo(result.takenOnReturn ? `${backTo}&error=taken_on_return` : backTo)
+    case 'banned': {
+      const untilParam = result.until
+        ? `&until=${encodeURIComponent(result.until.toISOString())}`
+        : ''
       // R3-5: el `reason` YA NO viaja por la URL (antes permitía fabricar
       // URLs con texto arbitrario mostrado en un dominio legítimo —
       // ingeniería social — y lo filtraba a logs/analytics/referrers). El
       // query param solo lleva el flag; `page.tsx` relee el motivo real de
       // DB server-side vía `getActiveBanReason` cuando hay sesión de jugador
       // válida (ver CheckoutStates.tsx).
-      replaceTo(`${backTo}&error=banned${untilParam}`)
+      return replaceTo(`${backTo}&error=banned${untilParam}`)
     }
-    if (err instanceof TooManyActiveHoldsError) replaceTo(`${backTo}&error=too_many_holds`)
-    // Plan no activo (trial_expired): la ficha ya muestra WhatsApp/Llamar.
-    if (err instanceof OnlineBookingNotAvailableError) replaceTo(`/${slug}`)
-    if (err instanceof CourtOfflineError || err instanceof PriceUnavailableError)
-      replaceTo(`${backTo}&error=unavailable`)
-    throw err
   }
-
-  replaceTo(redirectTo)
 }
 
 export async function retryDepositPaymentAction(formData: FormData): Promise<void> {
@@ -579,60 +412,22 @@ export async function retryDepositPaymentAction(formData: FormData): Promise<voi
   const rl = await enforce('playerBooking', user.playerId)
   if (!rl.ok) redirect(`/reserva/${bookingId}/error`)
 
-  // Load booking player-scoped to verify ownership
-  const bookingRow = await withPlayerContext(user.playerId, async (tx) => {
-    const rows = (await tx.execute(sql`
-      SELECT b.status, b.player_id AS "playerId", b.tenant_id AS "tenantId",
-             b.created_at AS "createdAt"
-      FROM bookings b
-      WHERE b.id = ${bookingId} LIMIT 1
-    `)) as unknown as Array<{
-      status: string
-      playerId: string | null
-      tenantId: string
-      createdAt: string
-    }>
-    return rows[0] ?? null
+  const result = await retryDepositCheckout({
+    bookingId,
+    playerId: user.playerId,
+    appUrl: process.env.NEXT_PUBLIC_APP_URL ?? '',
   })
+  if (result.ok) redirect(result.initPoint)
 
-  if (!bookingRow || bookingRow.playerId !== user.playerId) redirect('/')
-
-  if (bookingRow.status !== 'pending_payment') {
+  switch (result.reason) {
+    case 'not_found':
+      return redirect('/')
     // Already resolved (webhook landed while player was on error page)
-    redirect(`/reserva/${bookingId}/exito`)
+    case 'already_resolved':
+      return redirect(`/reserva/${bookingId}/exito`)
+    case 'hold_expiring':
+      return redirect(`/reserva/${bookingId}/error`)
+    case 'mp_unavailable':
+      return redirect(`/reserva/${bookingId}/pendiente`)
   }
-
-  // La página de error se cargó con hold de sobra y el jugador tocó tarde (sin cuenta regresiva
-  // no ve cuánto queda): la preferencia nueva se comería el margen del webhook o sobreviviría al
-  // hold, y el pago entraría tarde. Vuelve al error, que ya muestra que el turno no está guardado.
-  if (!holdAllowsRetry(bookingRow.createdAt, Date.now())) {
-    redirect(`/reserva/${bookingId}/error`)
-  }
-
-  const tenantId = bookingRow.tenantId
-
-  const db = getDb()
-  const tRows = await db
-    .select({
-      mpAccessToken: tenants.mpAccessToken,
-      mpDisconnectedAt: tenants.mpDisconnectedAt,
-    })
-    .from(tenants)
-    .where(eq(tenants.id, tenantId))
-    .limit(1)
-
-  const mpAccessToken = tRows[0]?.mpAccessToken ?? null
-  // Sin token, o con MP marcado como desconectado (migr. 100): la preferencia
-  // fallaría. Drop player to pending watcher.
-  if (!mpAccessToken || tRows[0]?.mpDisconnectedAt) {
-    redirect(`/reserva/${bookingId}/pendiente`)
-  }
-
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
-  const gateway = resolveTenantGateway(tenantId, mpAccessToken)
-  // createDepositPayment reusa la preferencia pendiente vigente (no crea otra):
-  // dos preferencias vivas serían dos pagos posibles de la misma seña.
-  const pref = await createDepositPayment(bookingId, gateway, tenantId, appUrl)
-
-  redirect(pref.initPoint)
 }

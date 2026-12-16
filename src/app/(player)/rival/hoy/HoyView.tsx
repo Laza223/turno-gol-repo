@@ -77,10 +77,10 @@ export function HoyView(props: Props) {
       {main.kind === 'booking' ? (
         <Hero
           label={
-            <>
+            <span className="rs-state">
               <span className="rs-dot" aria-hidden="true" />
-              <span>Turno reservado</span>
-            </>
+              Turno reservado
+            </span>
           }
           title={hoyHeadline(main.booking.startsAt, now)}
           where={`${main.booking.tenantName} · ${main.booking.courtName} · Fútbol ${main.booking.format}`}

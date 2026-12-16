@@ -89,6 +89,7 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
       // Sync con purgeOldMatchdayData, paso 4 (migr. 131).
       rival_link_attempts: '30 days',
+      rival_venue_requests: '12 months',
       // Post-partido (migr. 134): cae con el partido.
       rival_matchday_results: '12 months after the match',
     })
@@ -168,9 +169,18 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     await sql`INSERT INTO rival_alert_subscriptions (player_id, tenant_id, only_goalkeeper)
               VALUES (${player.id}, ${tenant.id}, true)`
 
+    // "Pedí tu cancha" (migr. 137): solo sus pedidos.
+    await sql`INSERT INTO rival_venue_requests (player_id, venue_name, city, frequency)
+              VALUES (${player.id}, 'La Redonda', 'Luján', 'weekly'),
+                     (${other.id}, 'PedidoDeOtro', 'Luján', 'sometimes')`
+
     const res = await exportData(new NextRequest('http://localhost/api/player/data-export'))
     const json = await res.json()
     const rival = json.data.rival
+    expect(rival.venue_requests).toEqual([
+      expect.objectContaining({ venue_name: 'La Redonda', frequency: 'weekly' }),
+    ])
+    expect(JSON.stringify(json)).not.toContain('PedidoDeOtro')
 
     expect(rival.profile).toMatchObject({
       position: 'goalkeeper',

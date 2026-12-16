@@ -2568,3 +2568,77 @@ html[data-season='navidad'] #nprogress .peg {
     animation: none;
   }
 }
+
+/* ── RIVAL, barra de 4 pestañas (decisión 2026-12-15). Solo existe con `data-rival-screen` /
+   `data-rival`, que se ponen únicamente a quien está en la lista de RIVAL. Va sin capa: pisa a
+   `.portal-tabbar`. En las pantallas completas la barra es Marino eléctrico (colores de
+   `.rival-stadium`, que acá no llega) y en el celu no va el encabezado del portal. */
+[data-rival-screen='full'] {
+  --portal-tabbar-space: calc(66px + env(safe-area-inset-bottom));
+}
+[data-rival-screen='bare'] {
+  --portal-tabbar-space: env(safe-area-inset-bottom);
+}
+@media (max-width: 767.98px) {
+  [data-rival-screen] .portal-top {
+    display: none;
+  }
+}
+.portal-tabbar[data-rival] {
+  bottom: 0;
+  width: 100%;
+  height: calc(66px + env(safe-area-inset-bottom));
+  gap: 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border: 0;
+  border-top: 1px solid #1f2c4b;
+  border-radius: 0;
+  background: #0b1326;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:active-view-transition .portal-tabbar[data-rival] {
+  background: #0b1326;
+}
+.portal-tabbar[data-rival] .portal-tabbar__item {
+  border-radius: 0;
+  color: #8794b2;
+}
+.portal-tabbar[data-rival] .portal-tabbar__item[aria-current='page'] {
+  color: #19ff9c;
+}
+.portal-tabbar[data-rival] .portal-tabbar__item:focus-visible {
+  outline-color: #19ff9c;
+}
+/* La marca de la pestaña activa: un corte en diagonal arriba, como el ícono. */
+.portal-tabbar[data-rival] .portal-tabbar__pill {
+  top: 0;
+  bottom: auto;
+  left: 0;
+  width: calc(100% / var(--n));
+  height: 4px;
+  translate: calc(var(--i) * 100%) 0;
+  border-radius: 0;
+  background: none;
+}
+.portal-tabbar[data-rival] .portal-tabbar__pill::after {
+  content: '';
+  display: block;
+  width: 34px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: #19ff9c;
+  transform: skewX(-18deg);
+}
+/* Acá no se compacta al bajar: es una barra fija, no una píldora flotante. */
+.portal-tabbar[data-rival][data-compact] {
+  scale: 1;
+}
+.portal-tabbar[data-rival][data-compact] .portal-tabbar__item span {
+  opacity: 1;
+}
+.portal-tabbar[data-rival][data-compact] .portal-tabbar__item svg {
+  translate: none;
+}

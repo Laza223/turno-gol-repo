@@ -20,8 +20,11 @@ export function MatchdayHead({
   onShare,
   onState,
   fijo = null,
+  moved = false,
 }: {
   fijo?: { fijoId: string | null; customName: string | null } | null
+  /** El complejo movió el turno y el grupo todavía no lo dio por visto. */
+  moved?: boolean
   match: MatchdayPublic
   now: Date
   canShare: boolean
@@ -29,7 +32,7 @@ export function MatchdayHead({
   /** Quien gestiona toca "Turno reservado ›" para ver de dónde salió y desvincular (1G). */
   onState?: () => void
 }) {
-  const state = matchdayState(match)
+  const state = moved ? ({ label: 'Turno cambiado', tone: 'amber' } as const) : matchdayState(match)
   const dot = (
     <span
       className={cn(

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { signOutAction } from '@/modules/auth/sign-out.action'
+import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { getPortalSession } from '@/modules/players/portal-session'
-import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { isRivalEnabled, isRivalListMember } from '@/modules/rival/rival.flags'
 import { getRivalWelcomeState } from '@/modules/rival/rival.service'
 import PortalShell from '@/components/site/PortalShell'
 
@@ -32,11 +33,13 @@ export default async function PlayerLayout({ children }: { children: ReactNode }
           .then((s) => s?.welcomed === true)
           .catch(() => false)
       : false
+  // `extractAuthUser` es `React.cache`: no repite la lectura de auth.
+  const user = session ? await extractAuthUser().catch(() => null) : null
+  const rivalV2 = user?.type === 'player' ? await isRivalListMember(user.email) : false
 
   return (
     <PortalShell
       signOutAction={signOutAction}
-
       initialSession={
         session
           ? {
@@ -45,6 +48,7 @@ export default async function PlayerLayout({ children }: { children: ReactNode }
               staffPanelPath: null,
               rivalEnabled,
               rivalWelcomed,
+              rivalV2,
             }
           : undefined
       }

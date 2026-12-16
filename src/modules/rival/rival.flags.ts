@@ -44,3 +44,15 @@ export function canCreateAnyMatchday(email: string | null | undefined): boolean 
   if (!email) return false
   return matchdayAllowlist().includes(email.trim().toLowerCase())
 }
+
+/**
+ * ¿Ve lo nuevo del lado jugador (Hoy y la barra de 4 pestañas)? El modelo nuevo prendido Y el email
+ * en la lista. Ante cualquier error, `false`: el portal queda como siempre.
+ */
+export async function isRivalListMember(email: string | null | undefined): Promise<boolean> {
+  try {
+    return canCreateAnyMatchday(email) && (await isMatchdayEnabled())
+  } catch {
+    return false
+  }
+}

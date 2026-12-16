@@ -1,9 +1,13 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { usePortalPathname } from '@/hooks/use-portal-pathname'
 import { cn } from '@/lib/utils'
+import { CanchasSwitch } from './CanchasSwitch'
 import { PlayerBottomNav, useBottomNavVisible } from './PlayerBottomNav'
 import { PortalMotionProvider } from './PortalMotionProvider'
+import { usePortalSession } from './PortalSessionProvider'
+import { rivalScreenMode } from './rival-nav'
 
 type Props = {
   header: ReactNode
@@ -23,9 +27,15 @@ type Props = {
  */
 export default function PortalFrame({ header, footer, children }: Props) {
   const bottomNav = useBottomNavVisible()
+  const pathname = usePortalPathname()
+  const { rivalV2 } = usePortalSession()
+  // Solo para quien está en la lista de RIVAL: en sus pantallas completas no va el encabezado del
+  // celu (globals.css) y Canchas suma el selector. Para el resto, nada cambia.
+  const rivalScreen = rivalV2 ? rivalScreenMode(pathname) : null
   return (
     <div
       data-portal-glass
+      data-rival-screen={rivalScreen ?? undefined}
       className={cn(
         // La luz de fondo del vidrio en todo el marco, cabecera y pie incluidos: el fondo no cambia
         // de tono donde termina el contenido de cada pantalla.
@@ -48,6 +58,9 @@ export default function PortalFrame({ header, footer, children }: Props) {
       <PortalMotionProvider>
         {header}
         <main id="main-content" className="flex-1">
+          {rivalV2 && (pathname === '/explorar' || pathname === '/mis-reservas') ? (
+            <CanchasSwitch current={pathname} />
+          ) : null}
           {children}
         </main>
         {footer}

@@ -584,6 +584,8 @@ describe('0. controles', () => {
       // `rival_matchday_results` (migr. 134): el post-partido, solo por funciones.
       'rival_matchday_results',
       'rival_player_cards',
+      // "Pedí tu cancha" (migr. 137): solo por `rival_venue_request`.
+      'rival_venue_requests',
       // Vendedores (migr. 132): solo el worker.
       'sellers',
     ]) {

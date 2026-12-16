@@ -44,6 +44,7 @@ export async function deletePlayerMatchdayData(
   `
   await sql`DELETE FROM rival_fijo_members WHERE player_id IN (${ids})`
   await sql`DELETE FROM rival_fijos WHERE created_by_player_id IN (${ids})`
+  await sql`DELETE FROM rival_venue_requests WHERE player_id IN (${ids})`
   await sql`DELETE FROM rival_player_cards WHERE player_id IN (${ids})`
   await sql`DELETE FROM rival_link_attempts WHERE player_id IN (${ids})`
 }

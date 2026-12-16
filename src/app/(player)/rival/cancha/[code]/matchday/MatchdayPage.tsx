@@ -1,8 +1,10 @@
 import { headers } from 'next/headers'
+import { captureException } from '@/lib/sentry'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { absoluteUrl } from '@/lib/seo/metadata'
 import type { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { getMatchdayFijo, getRivalCard } from '@/modules/rival/fijo.service'
+import { getTurnChange } from '@/modules/rival/hoy.service'
 import { buildMatchdayInviteMessage } from '@/modules/rival/matchday-share'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import {
@@ -35,6 +37,7 @@ import {
   skipProfileAction,
   unlinkBookingAction,
 } from '../../../matchday-actions'
+import { ackTurnChangeAction } from '../../../hoy-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../../stadium/stadium-font'
@@ -92,6 +95,14 @@ function loadLinkInfo(
   return getMatchdayLinkInfo(player.playerId, canCreateAnyMatchday(player.email), code)
 }
 
+/** El aviso de cambio de turno. Si no se puede leer, el partido se muestra igual. */
+function loadTurnChange(playerId: string, code: string) {
+  return getTurnChange(playerId, code).catch((err: unknown) => {
+    captureException(err, { tags: { module: 'rival-hoy', step: 'turn-change' } })
+    return null
+  })
+}
+
 /**
  * `/rival/p/[code]` con código de 12 símbolos: La cancha de RIVAL Fase 1. Con la lista de emails
  * vacía, o el partido inexistente o en un complejo oculto, "no disponible" (sin datos).
@@ -116,7 +127,7 @@ export async function MatchdayPage({
   const match = await getMatchdayPublic(code, playerId)
   if (!match) return <MatchdayUnavailable fontClassName={font} />
 
-  const [roster, nicknameDefault, intent, ua, linkInfo, teams, result, fijo, card] =
+  const [roster, nicknameDefault, intent, ua, linkInfo, teams, result, fijo, card, turnChange] =
     await Promise.all([
       playerId ? getMatchdayRoster(playerId, code) : Promise.resolve([]),
       playerId ? getNicknameDefault(playerId) : Promise.resolve(''),
@@ -129,6 +140,7 @@ export async function MatchdayPage({
       // El nombre propio del Fijo y el link a su tabla (solo miembros).
       playerId && match.kind === 'fijo' ? getMatchdayFijo(playerId, code) : Promise.resolve(null),
       playerId ? getRivalCard(playerId) : Promise.resolve(null),
+      playerId ? loadTurnChange(playerId, code) : Promise.resolve(null),
     ])
   // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
   const autoClaim = intent?.ok === true && intent.claim === true
@@ -177,6 +189,8 @@ export async function MatchdayPage({
         result={result}
         saveResultAction={saveResultAction}
         fijo={fijo}
+        turnChange={turnChange}
+        ackChangeAction={ackTurnChangeAction}
       />
       {card && hasOutdatedRivalTerms(card) ? (
         <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />

@@ -1,10 +1,19 @@
 'use client'
 
 import { ViewTransition, useEffect, useState, type CSSProperties } from 'react'
-import { CalendarBlankIcon, CompassIcon, SwordIcon, UserIcon } from '@phosphor-icons/react/ssr'
+import {
+  CalendarBlankIcon,
+  CompassIcon,
+  HouseIcon,
+  ShieldIcon,
+  SwordIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import { usePortalPathname } from '@/hooks/use-portal-pathname'
+import { PitchIcon } from './PitchIcon'
 import { usePortalSession } from './PortalSessionProvider'
+import { isRivalTeamsPath, isRivalTodayPath, rivalScreenMode } from './rival-nav'
 
 const RIVAL_ITEM = {
   href: '/rival',
@@ -41,6 +50,22 @@ const NAV_ITEMS = [
   },
 ]
 
+/**
+ * La barra de quien está en la lista de RIVAL (decisión 2026-12-15): Hoy, Canchas, Equipos y
+ * Perfil. Canchas es el buscador y Mis reservas; Perfil es la Cuenta de siempre.
+ */
+const RIVAL_V2_ITEMS = [
+  { href: '/rival/hoy', label: 'Hoy', Icon: HouseIcon, match: isRivalTodayPath },
+  {
+    href: '/explorar',
+    label: 'Canchas',
+    Icon: PitchIcon,
+    match: (p: string) => NAV_ITEMS[0]!.match(p) || NAV_ITEMS[1]!.match(p),
+  },
+  { href: '/rival/equipos', label: 'Equipos', Icon: ShieldIcon, match: isRivalTeamsPath },
+  { href: '/configuracion', label: 'Perfil', Icon: UserIcon, match: NAV_ITEMS[2]!.match },
+]
+
 /** Páginas del portal que no son del jugador: la cuenta del complejo suspendido o por reactivar. */
 const NO_NAV_PATHS = ['/suspended', '/reactivar']
 
@@ -51,8 +76,9 @@ const NO_NAV_PATHS = ['/suspended', '/reactivar']
  */
 export function useBottomNavVisible(): boolean {
   const pathname = usePortalPathname()
-  const { staffPanelPath } = usePortalSession()
+  const { staffPanelPath, rivalV2 } = usePortalSession()
   if (staffPanelPath) return false
+  if (rivalV2 && rivalScreenMode(pathname) === 'bare') return false
   return !NO_NAV_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
@@ -104,9 +130,13 @@ function useCompactOnScroll(): boolean {
 export function PlayerBottomNav() {
   const pathname = usePortalPathname()
   const visible = useBottomNavVisible()
-  const { rivalEnabled } = usePortalSession()
+  const { rivalEnabled, rivalV2 } = usePortalSession()
   // Con RIVAL prendido, Rival va segundo: Explorar · Rival · Reservas · Cuenta.
-  const items = rivalEnabled ? [NAV_ITEMS[0]!, RIVAL_ITEM, ...NAV_ITEMS.slice(1)] : NAV_ITEMS
+  const items = rivalV2
+    ? RIVAL_V2_ITEMS
+    : rivalEnabled
+      ? [NAV_ITEMS[0]!, RIVAL_ITEM, ...NAV_ITEMS.slice(1)]
+      : NAV_ITEMS
   const activeIndex = items.findIndex((item) => item.match(pathname))
   const activeHref = items[activeIndex]?.href ?? null
   const justActivated = lastActiveHref !== null && activeHref !== lastActiveHref
@@ -123,6 +153,7 @@ export function PlayerBottomNav() {
       data-bottom-nav
       data-compact={compact ? '' : undefined}
       className="portal-tabbar md:hidden"
+      data-rival={rivalV2 && rivalScreenMode(pathname) === 'full' ? '' : undefined}
       style={{ '--n': items.length } as CSSProperties}
     >
       {activeIndex >= 0 && (

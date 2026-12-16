@@ -1661,4 +1661,173 @@
     font-size: 14px;
     font-weight: 600;
   }
+
+  /* ── Hoy (entrega 3 del Sprint 3, maquetas 2A a 2K) */
+  .rs-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 18px 18px 16px;
+    border-radius: 22px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+    isolation: isolate;
+  }
+  /* El ícono gigante y apagado de fondo. */
+  .rs-hero::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -30px;
+    right: -50px;
+    width: 280px;
+    height: 250px;
+    background: url('/brand-assets/rival/rival-icon.svg') center / contain no-repeat;
+    opacity: 0.16;
+  }
+  .rs-hero-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rs-secondary);
+  }
+  .rs-hero-label > .rs-dot + * {
+    margin-left: 6px;
+  }
+  .rs-hero-title {
+    margin-top: 12px;
+    font: italic 900 clamp(30px, 10vw, 44px) / 0.98 var(--rs-display);
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .rs-hero-where {
+    margin: 10px 0 14px;
+    font-size: 15px;
+    color: var(--rs-secondary);
+    overflow-wrap: anywhere;
+  }
+  .rs-hero-text {
+    margin: -4px 0 16px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--rs-secondary);
+  }
+  .rs-hero-quota {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .rs-hero-quota strong {
+    font: italic 900 22px/1 var(--rs-display);
+  }
+  .rs-hero-quota em {
+    font-style: normal;
+    color: var(--rs-bench);
+  }
+  .rs-hero-quota em[data-tone='green'] {
+    color: var(--rs-pitch);
+  }
+  .rs-hero-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin: 6px 0 -8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .rs-pending {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--rs-amber-line);
+    background: var(--rs-amber-bg);
+    color: var(--rs-amber-text);
+  }
+  .rs-pending > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rs-pending b {
+    display: block;
+    font-size: 15px;
+  }
+  .rs-pending span {
+    font-size: 13px;
+  }
+  .rs-pending a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-amber-line);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .rs-fijo-card > span.rs-team {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .rs-team > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rs-rank {
+    flex: none;
+    color: var(--rs-pitch);
+    font: italic 900 26px/1 var(--rs-display);
+  }
+  .rs-venue {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 16px;
+    color: var(--rs-secondary);
+    font-size: 14px;
+  }
+  .rs-venue .rs-text-btn {
+    color: var(--rs-text);
+  }
+  .rs-change {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid var(--rs-amber-line);
+    background: var(--rs-amber-bg);
+    color: var(--rs-amber-text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .rs-change h2 {
+    margin-bottom: 4px;
+    font:
+      700 16px var(--font-inter),
+      sans-serif;
+  }
+  .rs-change--red {
+    border-color: var(--rs-danger-line);
+    background: #240f16;
+    color: var(--rs-danger);
+  }
+  .rs-change-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
 }

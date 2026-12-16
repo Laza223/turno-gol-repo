@@ -38,7 +38,8 @@ jobs:
       - name: Instalar Semgrep
         run: |
           python3 -m venv "$RUNNER_TEMP/semgrep"
-          "$RUNNER_TEMP/semgrep/bin/python" -m pip install 'semgrep==1.145.0'
+          # El MCP incluido usa eval_type_backport, quitado de Pydantic en versiones posteriores.
+          "$RUNNER_TEMP/semgrep/bin/python" -m pip install 'semgrep==1.145.0' 'pydantic==2.12.5'
           echo "$RUNNER_TEMP/semgrep/bin" >> "$GITHUB_PATH"
 
       # BLOQUEANTE desde el día 1: una regla rota es un bug de tooling, no un

@@ -5,7 +5,8 @@ import { StadiumRoot } from '../stadium/StadiumRoot'
 import { HoyView } from './HoyView'
 
 const NOW = new Date('2026-12-15T15:00:00Z') // martes 15 dic, 12:00 ART
-const art = (day: number, time: string) => new Date(`2026-12-${String(day).padStart(2, '0')}T${time}:00-03:00`)
+const art = (day: number, time: string) =>
+  new Date(`2026-12-${String(day).padStart(2, '0')}T${time}:00-03:00`)
 
 const match: HomeMatch = {
   code: 'K7M2PQRSTVWX',
@@ -50,11 +51,19 @@ const meta = {
     board: [],
     now: NOW,
     myName: 'Nico',
-    joinAction: fn(async () => ({ ...ok, outcome: 'joined' as const, askProfile: false })),
+    joinAction: fn(async () => ({
+      ...ok,
+      outcome: 'joined' as const,
+      askProfile: false,
+      status: 'starter' as const,
+      completedQuota: false,
+    })),
     acceptCardAndJoinAction: fn(async () => ({
       ...ok,
       outcome: 'joined' as const,
       askProfile: false,
+      status: 'starter' as const,
+      completedQuota: false,
     })),
     acceptCardAction: fn(async () => ok),
     setProfileAction: fn(async () => ok),

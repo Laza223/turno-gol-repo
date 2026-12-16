@@ -16,8 +16,6 @@ export const venueRequestSchema = z.object({
     .string()
     .trim()
     .transform((v) => v.replace(/^@+/, ''))
-    .pipe(
-      z.string().regex(/^[A-Za-z0-9._]{0,30}$/, 'Revisá el Instagram: va solo el usuario.'),
-    ),
+    .pipe(z.string().regex(/^[A-Za-z0-9._]{0,30}$/, 'Revisá el Instagram: va solo el usuario.')),
   frequency: z.enum(['weekly', 'sometimes']),
 })

@@ -2,7 +2,14 @@
 // hora SIEMPRE salen del reloj ART.
 import { capitalizeFirst } from '@/lib/format'
 import { artDateOf } from '@/shared/time/art-date'
-import type { Home, HomeBoardMatch, HomeBooking, HomeFijo, HomeMatch, TurnChange } from './hoy.types'
+import type {
+  Home,
+  HomeBoardMatch,
+  HomeBooking,
+  HomeFijo,
+  HomeMatch,
+  TurnChange,
+} from './hoy.types'
 import { matchdayBadge } from './matchday-display'
 import { artTimeOf, weekdayOf } from './rival-display'
 
@@ -10,9 +17,7 @@ import { artTimeOf, weekdayOf } from './rival-display'
 export function hoyHeadline(startsAt: Date, now: Date): string {
   const date = artDateOf(startsAt)
   const day =
-    date === artDateOf(now)
-      ? 'Hoy'
-      : `${capitalizeFirst(weekdayOf(date))} ${Number(date.slice(8))}`
+    date === artDateOf(now) ? 'Hoy' : `${capitalizeFirst(weekdayOf(date))} ${Number(date.slice(8))}`
   return `${day} ${artTimeOf(startsAt)}`
 }
 

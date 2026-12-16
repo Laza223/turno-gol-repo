@@ -357,7 +357,8 @@ export function MatchdayView(props: Props) {
 
   const linkInfo = props.linkInfo
   const canLink = linkInfo?.canLink === true
-  const turnChange = signedIn && match.status === 'open' && !past ? (props.turnChange ?? null) : null
+  const turnChange =
+    signedIn && match.status === 'open' && !past ? (props.turnChange ?? null) : null
   // "Turno reservado ›" se toca solo con turno vigente y para quien puede desvincular.
   const canOpenLinked = match.bookingState === 'verified' && linkInfo?.canUnlink === true
 
@@ -440,20 +441,13 @@ export function MatchdayView(props: Props) {
           shareUrl={props.shareUrl}
           isFijo={match.kind === 'fijo'}
           canManage={match.canManage}
-          rearmHref={
-            props.fijo?.fijoId ? `/rival/armar?fijo=${props.fijo.fijoId}` : '/rival/armar'
-          }
+          rearmHref={props.fijo?.fijoId ? `/rival/armar?fijo=${props.fijo.fijoId}` : '/rival/armar'}
           ackAction={props.ackChangeAction}
         />
       ) : null}
       {/* Con el aviso de turno cancelado arriba, la nota de siempre repetiría lo mismo. */}
       {turnChange?.kind === 'canceled' ? null : (
-        <MatchdayStatusNote
-          match={match}
-          past={past}
-          canLink={canLink}
-          canLoadResult={canResult}
-        />
+        <MatchdayStatusNote match={match} past={past} canLink={canLink} canLoadResult={canResult} />
       )}
 
       {result ? (

@@ -14,11 +14,7 @@ import {
   weekdayDay,
 } from '@/modules/rival/hoy-display'
 import type { Home, HomeBoardMatch, HomeFijo, HomeMatch } from '@/modules/rival/hoy.types'
-import {
-  initialOf,
-  matchdayDayTime,
-  matchdayTitle,
-} from '@/modules/rival/matchday-display'
+import { initialOf, matchdayDayTime, matchdayTitle } from '@/modules/rival/matchday-display'
 import type { MatchdayRole } from '@/modules/rival/matchday.schema'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { RequestVenueAction } from '../hoy-actions'

@@ -23,7 +23,7 @@ export type HomeMatch = {
 }
 
 /** El partido jugado que puedo cargar. */
-export type HomePendingResult = {
+type HomePendingResult = {
   code: string
   startsAt: Date
   tenantName: string

@@ -19,7 +19,8 @@ export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
   return null
 }
 
-const isTeams = (p: string) => ['/rival/equipos', '/rival/fijos', '/rival/club'].some((b) => under(p, b))
+const isTeams = (p: string) =>
+  ['/rival/equipos', '/rival/fijos', '/rival/club'].some((b) => under(p, b))
 
 export const isRivalTodayPath = (p: string) => under(p, '/rival') && !isTeams(p)
 export const isRivalTeamsPath = isTeams

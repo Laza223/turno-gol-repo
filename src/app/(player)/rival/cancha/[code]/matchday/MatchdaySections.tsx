@@ -32,9 +32,7 @@ export function MatchdayHead({
   /** Quien gestiona toca "Turno reservado ›" para ver de dónde salió y desvincular (1G). */
   onState?: () => void
 }) {
-  const state = moved
-    ? ({ label: 'Turno cambiado', tone: 'amber' } as const)
-    : matchdayState(match)
+  const state = moved ? ({ label: 'Turno cambiado', tone: 'amber' } as const) : matchdayState(match)
   const dot = (
     <span
       className={cn(

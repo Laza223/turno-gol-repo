@@ -300,7 +300,9 @@ describe('lo que el grupo vio del turno', () => {
     const b = await booking(org, 28)
     const m = await createFor(org, b)
     const before = await seen(m.id)
-    expect(await panel(drizzleSql`DELETE FROM bookings WHERE id = ${b} RETURNING id`)).toHaveLength(1)
+    expect(await panel(drizzleSql`DELETE FROM bookings WHERE id = ${b} RETURNING id`)).toHaveLength(
+      1,
+    )
     // El SET NULL no ejecuta el trigger: lo visto queda como estaba.
     expect(await seen(m.id)).toEqual({ ...before, booking_id: null })
     expect(await change(org, m.code)).toMatchObject({ kind: 'canceled' })

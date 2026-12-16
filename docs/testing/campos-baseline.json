@@ -25,9 +25,6 @@
     "src/app/(auth)/reset-password/reset-form.tsx": {
       "crudo-input:dinamico": 2
     },
-    "src/app/(business)/precios/CalculadoraClavo.tsx": {
-      "crudo-input:text": 1
-    },
     "src/app/(experiencia)/para-complejos/armar/Experience.tsx": {
       "crudo-input:text": 1
     },

@@ -254,7 +254,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17-alpine
+        # Espejo público de la imagen oficial, fuera de los límites de Docker Hub.
+        image: public.ecr.aws/docker/library/postgres:17-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

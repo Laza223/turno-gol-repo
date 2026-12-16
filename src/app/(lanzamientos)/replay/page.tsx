@@ -2,7 +2,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { absoluteUrl, buildMetadata } from '@/lib/seo/metadata'
 import { ClipDemo } from '../ClipDemo'
-import { ClipExample, LaunchFooter, LaunchHeader, PhoneExample, WhatsappCta } from '../pieces'
+import {
+  ClipExample,
+  LaunchFooter,
+  LaunchHeader,
+  PhoneExample,
+  PointList,
+  WhatsappCta,
+} from '../pieces'
 import './replay.css'
 
 // Sin indexar hasta que haya un complejo grabando: hoy solo se llega desde `/cam` o por un link.
@@ -90,23 +97,23 @@ export default function ReplayPage() {
             <h2 id="simple" className="lz-h2">
               Simple para todo el equipo.
             </h2>
-            <ul className="lz-list rp-facts">
-              <li>
-                <h3>Mirar es libre</h3>
-                <p>
-                  El que tiene el link, mira. Para descargar o compartir una jugada entrás con
-                  Google, una sola vez.
-                </p>
-              </li>
-              <li>
-                <h3>Solo con el link</h3>
-                <p>El partido no aparece en Google ni en ninguna lista.</p>
-              </li>
-              <li>
-                <h3>¿No querés salir?</h3>
-                <p>En la página del partido podés pedir que lo bajen.</p>
-              </li>
-            </ul>
+            <PointList
+              className="lz-list rp-facts"
+              points={[
+                {
+                  title: 'Mirar es libre',
+                  text: 'El que tiene el link, mira. Para descargar o compartir una jugada entrás con Google, una sola vez.',
+                },
+                {
+                  title: 'Solo con el link',
+                  text: 'El partido no aparece en Google ni en ninguna lista.',
+                },
+                {
+                  title: '¿No querés salir?',
+                  text: 'En la página del partido podés pedir que lo bajen.',
+                },
+              ]}
+            />
             <p className="lz-ex">Imágenes de ejemplo.</p>
           </div>
         </section>

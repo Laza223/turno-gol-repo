@@ -6,7 +6,8 @@ import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { buttonVariants } from '@/components/ui/button'
 import { Logo } from '@/components/ui/logo'
 import { cn } from '@/lib/utils'
-import { BRANDS, BrandLogo } from './BrandLogo'
+import { BrandLogo } from './BrandLogo'
+import { BRANDS } from './brands'
 
 type Brand = keyof typeof BRANDS | 'turnogol'
 
@@ -121,5 +122,25 @@ export function ClipExample() {
         </span>
       </div>
     </div>
+  )
+}
+
+/** Lista de puntos: un título corto y una línea que lo explica. */
+export function PointList({
+  className,
+  points,
+}: {
+  className: string
+  points: ReadonlyArray<{ title: string; text: string }>
+}) {
+  return (
+    <ul className={className}>
+      {points.map(({ title, text }) => (
+        <li key={title}>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ul>
   )
 }

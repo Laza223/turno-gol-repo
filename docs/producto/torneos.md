@@ -65,6 +65,7 @@ Módulo para que el complejo arme torneos (liga, eliminación o grupos con playo
 - 2026-07-24: sin MercadoPago en v1 de torneos; el cobro es manual en Caja.
 - 2026-10-30: un organizador de torneos tipo "copa fácil" no se construye ahora; se posterga sin fecha y sería otra parte de TurnoGol más adelante. RIVAL no usa este módulo ni tiene copas. El módulo del complejo no se borra.
 - 2026-12-02: Torneos no entra en ningún alcance, aunque el código siga detrás del flag.
+- 2026-12-15: `/organizadores` anuncia con "Próximamente" algo para quien organiza torneos desde afuera del complejo. Es solo el anuncio: no usa este módulo, no nombra funciones y no reabre su alcance ([turnogol-cam](turnogol-cam.md)).
 
 ## Lo que ya no es así
 - "Torneos es módulo futuro v2 / descartado": ya no, se reabrió el 2026-07-24 y está construido.

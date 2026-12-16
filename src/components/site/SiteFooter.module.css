@@ -1,0 +1,147 @@
+.footer {
+  --footer-accent: #65efa9;
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+  overflow: clip;
+  background: #071e1b;
+  color: #ecf5f1;
+  font: 400 0.9375rem/1.5 var(--font-sans);
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 4px;
+  transition: color 150ms;
+}
+
+.footer a:hover {
+  color: var(--footer-accent);
+}
+
+.footer a:focus-visible {
+  outline: 2px solid var(--footer-accent);
+  outline-offset: 3px;
+}
+
+.navigation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem 1rem;
+  padding-bottom: 1.5rem;
+}
+
+.navigation h2 {
+  margin-bottom: 0.625rem;
+  color: var(--footer-accent);
+  font: 700 0.8125rem/1.5 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.brand {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / -1;
+  padding-block: 2rem clamp(5rem, 23vw, 6.5rem);
+  text-align: center;
+}
+
+.brand::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: min(135vw, 35rem);
+  aspect-ratio: 620 / 180;
+  background: url('/footer-pitch.svg') center / contain no-repeat;
+}
+
+@media (width < 64rem) {
+  .brand::before {
+    mask-image: linear-gradient(black 80%, transparent);
+  }
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  align-items: center;
+  padding-block: 1.25rem;
+  border-top: 1px solid #ffffff26;
+  font-size: 0.875rem;
+  color: #b5ccc5;
+}
+
+.backToTop {
+  margin-left: auto;
+  gap: 0.875rem;
+}
+
+@media (width < 48rem) {
+  /* El marco ya reserva este espacio. Extendemos el fondo bajo la barra flotante. */
+  .footer:has(+ [data-bottom-nav]) {
+    margin-bottom: calc(-1 * var(--portal-tabbar-space));
+    padding-bottom: var(--portal-tabbar-space);
+  }
+}
+
+@media (width < 40rem) {
+  .legal {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding-block: 0.75rem 1.5rem;
+  }
+
+  .legal > span {
+    grid-row: 2;
+    font-size: 0.8125rem;
+  }
+
+  .backToTop {
+    grid-area: 1 / 2 / 3;
+  }
+}
+
+@media (width < 23rem) {
+  .navigation {
+    font-size: 0.875rem;
+    column-gap: 0.5rem;
+  }
+}
+
+@media (width >= 40rem) {
+  .navigation {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2rem;
+    padding-bottom: 2.5rem;
+  }
+}
+
+@media (width >= 64rem) {
+  .navigation {
+    grid-template-columns: 1.85fr 1fr 1fr 1fr;
+    padding-block: 3.5rem;
+  }
+
+  .brand {
+    grid-column: auto;
+    padding: 0;
+    text-align: left;
+  }
+
+  .brand a {
+    margin-top: -0.625rem;
+  }
+
+  .brand::before {
+    left: 8rem;
+    bottom: -3.5rem;
+    width: min(154%, 38.75rem);
+  }
+}

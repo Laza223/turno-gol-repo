@@ -22,7 +22,7 @@ const meta = {
       formatChanged: false,
     },
     tenantName: 'Complejo Norte',
-    shareUrl: 'https://example.com/rival/p/K7M2PQRSTVWX',
+    shareUrl: '/rival/p/K7M2PQRSTVWX',
     isFijo: true,
     canManage: true,
     rearmHref: '/rival/armar',

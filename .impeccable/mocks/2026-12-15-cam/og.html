@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Imágenes para compartir</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+  body {
+    width: 1200px;
+    height: 630px;
+    position: relative;
+    overflow: hidden;
+    background: #03090a;
+    color: #f6faf8;
+  }
+  .bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 60% 60%;
+  }
+  .veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(3 9 10/0.94) 0, rgb(3 9 10/0.78) 42%, transparent 74%);
+  }
+  .t {
+    position: absolute;
+    inset: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .t img {
+    height: 112px;
+  }
+  h1 {
+    font: 750 82px/0.95 Archivo;
+    font-stretch: 104%;
+    letter-spacing: -0.04em;
+    max-width: 720px;
+  }
+  span {
+    font: 650 30px/1 Archivo;
+  }
+</style>
+<img class="bg" src="../../../public/cam/partido.webp" />
+<div class="veil"></div>
+<div class="t">
+  <img id="l" />
+  <h1 id="h"></h1>
+  <span>Próximamente</span>
+</div>
+<script>
+  const replay = location.hash === '#replay'
+  l.src = `logo/final-${replay ? 'replay' : 'cam'}.svg`
+  h.textContent = replay
+    ? 'Hay goles que merecen verse más de una vez.'
+    : 'Que el gol no quede en la cancha.'
+</script>

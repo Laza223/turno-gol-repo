@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-AR">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>
+    /organizadores
+  </title>
+  <link rel="stylesheet" href="base.css" /><link rel="stylesheet" href="pagina.css" />
+  <script src="icons.js"></script>
+  <style>
+    .hero > .bg {
+      object-position: 60% 50%;
+      filter: saturate(0.9);
+    }
+    .hero::before {
+      background:
+        linear-gradient(180deg, rgb(3 9 10/0.72), transparent 46%),
+        linear-gradient(0deg, var(--bg) 4%, rgb(3 9 10/0.8) 34%, transparent 62%);
+    }
+    .copy {
+      margin-top: auto;
+      padding-bottom: 40px;
+    }
+    h1 {
+      font-size: clamp(42px, 11.6vw, 58px);
+    }
+    @media (min-width: 900px) {
+      .hero > .bg {
+        object-position: 50% 58%;
+      }
+      .hero::before {
+        background:
+          linear-gradient(90deg, rgb(3 9 10/0.9) 0, rgb(3 9 10/0.6) 38%, transparent 70%),
+          linear-gradient(0deg, var(--bg), transparent 30%);
+      }
+      .copy {
+        margin: auto 0;
+        padding: 0 72px 40px;
+      }
+      h1 {
+        font-size: 104px;
+        max-width: 760px;
+      }
+    }
+  </style>
+  <section class="hero">
+    <img class="bg" src="img/bg-owner.webp" alt="" />
+    <header class="glass">
+      <span class="logo">Turno<b>Gol</b></span
+      ><span>Próximamente</span>
+    </header>
+    <div class="copy">
+      <h1>¿Organizás torneos de fútbol?</h1>
+      <p class="lead">Estamos preparando algo para vos.</p>
+      <div class="cta">
+        <a class="pill go"><svg class="ic" data-i="whatsapp"></svg>Contanos qué torneo armás</a>
+        <p class="note"><b>Próximamente.</b> Escribinos y te avisamos cuando salga.</p>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <div class="w">
+      <span class="logo" style="margin-right: auto">Turno<b>Gol</b></span>
+      <nav><a>Buscar cancha</a><a>Privacidad</a><a>Términos</a></nav>
+    </div>
+  </footer>
+</html>

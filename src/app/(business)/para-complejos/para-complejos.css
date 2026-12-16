@@ -183,6 +183,72 @@
   }
 }
 
+/* Franja de TurnoGol Cam: foto oscura en los dos temas, así que el texto es siempre claro. Va fuera
+   de la capa para ganarle al color de `pill-glass`. */
+.pc-cam {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 34px;
+  background: #03090a;
+  color: #f6faf8;
+}
+.pc-cam > img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 78% 100%;
+}
+.pc-cam::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, rgb(3 9 10 / 0.94) 0, rgb(3 9 10 / 0.8) 52%, transparent 88%);
+}
+.pc-cam__t {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 210px 24px 28px;
+}
+.pc-cam .bz-h2 {
+  color: inherit;
+}
+.pc-cam__t > p {
+  max-width: 28em;
+  font-size: 17px;
+  line-height: 1.45;
+  color: #dbe6e2;
+}
+.pc-cam .pc-cam__go {
+  margin-top: 6px;
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.pc-cam__t > .pc-cam__soon {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+@media (width >= 48rem) {
+  .pc-cam > img {
+    object-position: 60% 46%;
+  }
+  .pc-cam::before {
+    background: linear-gradient(
+      90deg,
+      rgb(3 9 10 / 0.92) 0,
+      rgb(3 9 10 / 0.72) 46%,
+      transparent 78%
+    );
+  }
+  .pc-cam__t {
+    max-width: 620px;
+    padding: 72px 56px;
+  }
+}
+
 /* Las escenas: el tachado y la solución entran cuando la escena se revela (`Reveal`). El reposo
    es el cuadro final, así que con "reducir movimiento" quedan tachadas y a la vista. */
 @media (prefers-reduced-motion: no-preference) {

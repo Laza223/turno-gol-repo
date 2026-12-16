@@ -20,11 +20,14 @@ export function ClosingCta() {
           </div>
           <Link
             href="/para-complejos"
-            className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'group')}
+            className={cn(
+              buttonVariants({ variant: 'pill', size: 'pill' }),
+              'group text-center leading-tight text-balance whitespace-normal',
+            )}
           >
             Ver TurnoGol para complejos
             <ArrowRightIcon
-              className="size-4.5 transition-transform duration-(--dur-2) group-hover:translate-x-[3px]"
+              className="size-4.5 shrink-0 transition-transform duration-(--dur-2) group-hover:translate-x-[3px]"
               aria-hidden
             />
           </Link>

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { ArrowRightIcon, CheckCircleIcon, CheckIcon } from '@phosphor-icons/react/ssr'
+import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { usePointerGlow } from '@/components/world/use-pointer-glow'
 import { formatArs } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -12,9 +13,8 @@ import { Input } from '@/components/ui/input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { GLASS_INPUT } from '@/components/world/portal-auth-styles'
 import {
-  annualMonthlyEquivalent,
+  buildPriceBreakdown,
   MAX_CATALOG_COURTS,
-  monthlyListAmount,
   PLUS_LIST_MONTHLY_CENTS,
   type PricingParams,
 } from '@/modules/billing/pricing'
@@ -32,8 +32,6 @@ import './precios.css'
 /** Accesos rápidos; el campo permite cualquier cantidad exacta. */
 const COURT_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const
 
-// El badge es un `span`: el componente `Badge` renderiza un `div`, y ni la tarjeta de Completo
-// (TG-HP-006) ni un botón admiten un `div` adentro.
 const GLASS_TAG = badgeVariants({ variant: 'glass' })
 
 const CYCLE_OPTIONS = [
@@ -50,12 +48,7 @@ const CYCLE_OPTIONS = [
   },
 ] as const
 
-/**
- * Selector de cantidad exacta de canchas y ciclo de facturación, con los dos
- * planes lado a lado: Completo (destacado, el que se vende) y Completo + WhatsApp
- * (el ancla). Los montos no
- * cambian: Completo es el precio por cancha y WhatsApp suma el Plus de lista.
- */
+/** Conserva los dos planes del catálogo anterior para las instalaciones que todavía lo usan. */
 export default function PlanSelector({ pricing = UNIFORM_PRICING }: { pricing?: PricingParams }) {
   return pricing.byCourtCount ? (
     <CourtCountOffer pricing={pricing} />
@@ -68,64 +61,98 @@ function CourtCountOffer({ pricing }: { pricing: PricingParams }) {
   const [courts, setCourts] = useState(1)
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
   const annual = cycle === 'annual'
-  const quote = courts > MAX_CATALOG_COURTS
-  const amount = quote
-    ? null
-    : annual
-      ? annualMonthlyEquivalent(courts, pricing) * 12
-      : monthlyListAmount(courts, pricing)
-  const offer = quote ? '8 canchas o más' : courts === 1 ? '1 cancha' : `${courts} canchas`
-  const price = amount === null ? null : `${formatArs(amount)} por ${annual ? 'año' : 'mes'}`
-  const message = price
-    ? `Hola, tengo ${offer} de fútbol y vi TurnoGol a ${price}. ¿Me mostrás cómo funciona?`
+  const total =
+    courts > MAX_CATALOG_COURTS
+      ? null
+      : buildPriceBreakdown({ ...pricing, billedCourts: courts, cycle, plusMonthlyCents: 0 })
+  const count = courts === 1 ? '1 cancha' : `${courts} canchas`
+  const price = total ? formatArs(total.chargePerCycleCents) : null
+  const period = annual ? 'año' : 'mes'
+  const message = total
+    ? `Hola, tengo ${count} y vi el abono de ${price} por ${period}. ¿Me cuentan cómo funciona?`
     : 'Hola, quiero cotizar TurnoGol para un complejo de 8 canchas o más.'
+
   return (
-    <div className="pr-plan glass-painted mx-auto max-w-xl">
-      <div className="pr-controls">
-        <span id="court-count-offer" className="text-center font-semibold">
-          ¿Cuántos partidos podés jugar a la vez?
-        </span>
-        <div
-          role="group"
-          aria-labelledby="court-count-offer"
-          className="flex flex-wrap justify-center gap-2"
-        >
+    <div className="pr-box">
+      <div role="group" aria-labelledby="court-count-offer" aria-describedby="court-count-hint">
+        <p id="court-count-offer" className="pr-label">
+          ¿Cuántas canchas tenés?
+        </p>
+        <p id="court-count-hint">Contá cuántos partidos pueden jugarse a la vez.</p>
+        <div className="pr-count">
           {COURT_OPTIONS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={n === courts}
-              onClick={() => setCourts(n)}
-              className={buttonVariants({ variant: 'pill-chip', size: 'pill-icon' })}
-            >
+            <button key={n} type="button" aria-pressed={n === courts} onClick={() => setCourts(n)}>
               {n === MAX_CATALOG_COURTS + 1 ? '8+' : n}
             </button>
           ))}
         </div>
-        {!quote && (
-          <SegmentedControl
-            variant="glass"
-            aria-label="Ciclo de facturación"
-            value={cycle}
-            onValueChange={setCycle}
-            options={[
-              { value: 'monthly', label: 'Mensual' },
-              { value: 'annual', label: `Anual −${pricing.annualDiscountBps / 100}%` },
-            ]}
-          />
-        )}
-        <div aria-live="polite" className="text-center">
-          <p className="pr-small">{offer}</p>
-          <p className="font-display text-3xl font-bold">{price ?? 'Cotización por WhatsApp'}</p>
-          {!quote && annual && <p className="pr-small">Un pago por los 12 meses.</p>}
-        </div>
-        <a
-          href={contactWhatsappUrl(message)}
-          className={buttonVariants({ variant: 'pill', size: 'pill' })}
-        >
-          {quote ? 'Pedir cotización' : 'Hablar por WhatsApp'}
-        </a>
       </div>
+      {total && (
+        <fieldset className="pr-period">
+          <legend className="pr-label">¿Cómo querés pagar?</legend>
+          <div>
+            {(['monthly', 'annual'] as const).map((option) => (
+              <label key={option}>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="billing-cycle"
+                  value={option}
+                  checked={cycle === option}
+                  onChange={() => setCycle(option)}
+                />
+                {option === 'monthly' ? 'Mensual' : 'Anual'}
+                {option === 'annual' && pricing.annualDiscountBps > 0 && (
+                  <span>−{pricing.annualDiscountBps / 100}%</span>
+                )}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <div className="pr-result" aria-live="polite" aria-atomic="true">
+        {total ? (
+          <>
+            <p>Total para {count}</p>
+            <p className="pr-amount">
+              {price} <span>ARS por {period}</span>
+            </p>
+            {annual && (
+              <p className="pr-saving">
+                Un solo pago. Equivale a {formatArs(total.monthlyEffectiveCents)} por mes.{' '}
+                {total.annualSavingsCents > 0 && (
+                  <strong>Ahorrás {formatArs(total.annualSavingsCents)} al año.</strong>
+                )}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <h2>Precio a medida</h2>
+            <p>Para 8 canchas o más, te pasamos una cotización por WhatsApp.</p>
+          </>
+        )}
+      </div>
+      {total ? (
+        <>
+          <Link href="/para-complejos/armar" className="pr-button">
+            Probar 30 días gratis <ArrowRightIcon aria-hidden />
+          </Link>
+          <p className="pr-terms">Sin tarjeta. Vos decidís si seguís.</p>
+          <a href={contactWhatsappUrl(message)} className="pr-link">
+            <WhatsappIcon aria-hidden /> Consultar por WhatsApp
+          </a>
+        </>
+      ) : (
+        <>
+          <a href={contactWhatsappUrl(message)} className="pr-button">
+            <WhatsappIcon aria-hidden /> Pedir cotización
+          </a>
+          <Link className="pr-link" href="/para-complejos/armar">
+            Probar 30 días gratis
+          </Link>
+        </>
+      )}
     </div>
   )
 }
@@ -315,8 +342,6 @@ function PlanCardView({
   const price = annual ? plan.priceAnnual : plan.priceMonthly
   const glow = usePointerGlow<HTMLDivElement>()
 
-  // La tarjeta es un `div` y la insignia cuelga directo de ella (no de un `div` interno): TG-HP-006
-  // ubica esta tarjeta con `div` + "Recomendado" y tomaría el `div` más interno.
   return (
     <div ref={glow} className={cn('pr-plan pr-plan--top glass-painted glow-follow', className)}>
       <div className="pr-plan__n">

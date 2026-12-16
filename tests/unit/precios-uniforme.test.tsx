@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import PlanSelector from '@/app/(business)/precios/PlanSelector'
 import CalculadoraClavo from '@/app/(business)/precios/CalculadoraClavo'
 import { catalogPricing, COURT_COUNT_PRICE_SLUG } from '@/modules/billing/pricing'
+import { PreciosView } from '@/app/(business)/precios/PreciosView'
 import { metadata } from '@/app/(business)/precios/page'
 
 describe('/precios: precio exacto por cancha', () => {
@@ -70,9 +71,19 @@ describe('/precios: precio exacto por cancha', () => {
     },
   )
 
-  it('muestra la base histórica en la calculadora y deja la metadata sin un importe fijo', () => {
+  it('calcula cuatro semanas sin comparar contra la tarifa histórica', () => {
     render(<CalculadoraClavo />)
-    expect(screen.getByText(/\$\s30\.000\/mes/)).toBeInTheDocument()
+    const output = screen.getByRole('status')
+    expect(output).toHaveTextContent(/240\.000 en 4 semanas/)
+    const price = screen.getByLabelText(/precio del turno/i)
+    fireEvent.change(price, { target: { value: '' } })
+    expect(output).toHaveTextContent(/completá los dos campos/i)
+    fireEvent.change(price, { target: { value: '25.000' } })
+    expect(output).toHaveTextContent(/200\.000 en 4 semanas/)
+    fireEvent.change(screen.getByLabelText(/turnos perdidos por semana/i), {
+      target: { value: '0' },
+    })
+    expect(output).toHaveTextContent(/\$\s0 en 4 semanas/)
     expect(metadata.description).toMatch(/según la cantidad de canchas/i)
   })
 })
@@ -85,15 +96,51 @@ it('muestra la tabla publicada, el anual prepago y la cotización sin importe pa
     annualDiscountBps: null,
   })!
   render(<PlanSelector pricing={pricing} />)
-  expect(screen.getByText(/45\.000 por mes/)).toBeInTheDocument()
+  const result = screen.getByText(/45\.000/).closest('[aria-live]')!
+  expect(result).toHaveTextContent(/45\.000 ARS por mes/)
+  expect(screen.getByRole('link', { name: /probar 30 días gratis/i })).toHaveAttribute(
+    'href',
+    '/para-complejos/armar',
+  )
   fireEvent.click(screen.getByRole('button', { name: /^5$/ }))
-  expect(screen.getByText(/110\.000 por mes/)).toBeInTheDocument()
+  expect(result).toHaveTextContent(/110\.000 ARS por mes/)
   fireEvent.click(screen.getByRole('radio', { name: /anual/i }))
-  expect(screen.getByText(/1\.056\.000 por año/)).toBeInTheDocument()
+  expect(result).toHaveTextContent(/1\.056\.000 ARS por año/)
+  expect(result).toHaveTextContent(/88\.000 por mes/)
+  expect(result).toHaveTextContent(/264\.000 al año/)
+  expect(
+    decodeURIComponent(
+      screen.getByRole('link', { name: /consultar por whatsapp/i }).getAttribute('href')!,
+    ),
+  ).toMatch(/5 canchas.*1\.056\.000 por año/)
   fireEvent.click(screen.getByRole('button', { name: '8+' }))
   expect(screen.getByRole('link', { name: 'Pedir cotización' })).toHaveAttribute(
     'href',
     expect.stringContaining('8%20canchas'),
   )
-  expect(screen.queryByText(/1\.056\.000/)).not.toBeInTheDocument()
+  expect(result).not.toHaveTextContent(/1\.056\.000/)
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '2' }))
+  expect(result).toHaveTextContent(/624\.000 ARS por año/)
+})
+
+it.each([
+  null,
+  {
+    priceFirstCourtCents: 18000000,
+    priceExtraCourtCents: 0,
+    annualDiscountBps: 2000,
+    byCourtCount: true as const,
+    quotedCourtCount: 9,
+  },
+])('ofrece contacto y prueba sin inventar un precio si falta el catálogo público', (pricing) => {
+  render(<PreciosView pricing={pricing} />)
+  expect(screen.getByRole('link', { name: /consultar por whatsapp/i })).toHaveAttribute(
+    'href',
+    expect.stringContaining('wa.me/'),
+  )
+  for (const cta of screen.getAllByRole('link', { name: /probar 30 días gratis/i })) {
+    expect(cta).toHaveAttribute('href', '/para-complejos/armar')
+  }
+  expect(screen.queryByText(/ARS por/)).not.toBeInTheDocument()
 })

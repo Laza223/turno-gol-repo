@@ -28,6 +28,7 @@ function useScrolledPast(px: number): boolean {
 const LINKS = [
   { href: '/para-complejos#features', label: 'Funciones', current: '/para-complejos' },
   { href: '/precios', label: 'Precios', current: '/precios' },
+  { href: '/cam', label: 'TurnoGol Cam', current: '/cam' },
   { href: '/blog', label: 'Blog', current: '/blog' },
 ] as const
 
@@ -39,11 +40,12 @@ const itemClass =
  * Cabecera de las páginas para complejos (para-complejos, precios, blog, comparativas, referidos).
  * Portal de vidrio (F8, decisión de Lazar del 2026-11-16): la misma píldora de vidrio que
  * `PortalHeader` (clases `.portal-top*`), con los links del dueño y no los del jugador:
- * Funciones, Precios y Blog, Ingresar → /login (password) y Probar 30 días gratis → la experiencia
- * de venta (/para-complejos/armar), que deja a mano crear la cuenta solo.
+ * Funciones, Precios, TurnoGol Cam y Blog, Ingresar → /login (password) y Probar 30 días gratis → la
+ * experiencia de venta (/para-complejos/armar), que deja a mano crear la cuenta solo.
  *
- * - Desde 1024 px los links van al centro de la píldora. Más angosto no entran junto al tema,
- *   Ingresar y Empezar gratis, y se agrupan en el menú.
+ * - Desde 1024 px los links van al centro del lugar libre entre el logo y los botones, no al centro
+ *   de la píldora como en `PortalHeader`: ahí, con cuatro links, "Blog" se encimaba con el tema.
+ *   Más angosto no entran, y se agrupan en el menú.
  * - En el celu no entran logo, Empezar gratis, tema y menú: el tema va adentro del menú, con el
  *   mismo control que el menú de la cuenta.
  * - `Popover` y no `DropdownMenu`: el control del tema es un `radiogroup`, que por ARIA no puede
@@ -78,7 +80,10 @@ export default function BusinessHeader() {
         >
           <Logo variant="horizontal" />
         </Link>
-        <nav aria-label="Principal" className="portal-top__nav hidden lg:flex">
+        <nav
+          aria-label="Principal"
+          className="portal-top__nav hidden static translate-none lg:flex"
+        >
           {LINKS.map((l) => (
             <Link
               key={l.href}

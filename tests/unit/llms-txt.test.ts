@@ -34,6 +34,13 @@ describe('public/llms.txt', () => {
     expect(text).toContain(`Prueba gratis de ${TRIAL_DAYS} días, sin tarjeta`)
   })
 
+  it('TurnoGol Cam figura como próximamente, sin precio ni fecha', () => {
+    const cam = text.split('## Próximamente')[1]?.split('## Precio')[0] ?? ''
+    expect(cam).toContain('TurnoGol Cam')
+    expect(cam).toContain('Todavía no está a la venta')
+    expect(cam).not.toMatch(/\$|20\d\d/)
+  })
+
   it('no promete lo que no existe ni nombra competidores', () => {
     const lower = text.toLowerCase()
     for (const vetado of [

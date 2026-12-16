@@ -1,0 +1,272 @@
+/* Lo propio de /cam. Los tokens y las piezas comunes están en `../lanzamientos.css`. */
+@layer components {
+  .cam-play {
+    background: radial-gradient(60% 46% at 78% 46%, rgb(16 185 129 / 0.2), transparent 70%);
+  }
+
+  /* El link del turno */
+  .cam-chat {
+    display: grid;
+    gap: 14px;
+    max-width: 440px;
+    padding: 18px;
+    border-radius: 30px;
+  }
+  .cam-turn {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid rgb(52 211 153 / 0.4);
+    border-radius: 18px;
+    background: rgb(52 211 153 / 0.14);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  .cam-turn b {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .cam-turn em {
+    display: block;
+    font-style: normal;
+    color: var(--lz-mut);
+  }
+  .cam-send {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 99px;
+    background: #fff;
+    font-weight: 650;
+    color: #06251b;
+  }
+  .cam-send svg {
+    width: 17px;
+    height: 17px;
+  }
+  .cam-msg {
+    justify-self: end;
+    width: 88%;
+    padding: 8px;
+    border-radius: 20px 20px 6px 20px;
+    background: #0b4a39;
+    font-size: 1rem;
+  }
+  .cam-msg__th {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+  .cam-msg__th > img:first-child {
+    object-fit: cover;
+    filter: brightness(0.85);
+  }
+  .lz .cam-msg__th .lz-mark {
+    left: 5%;
+    bottom: 8%;
+    width: 40%;
+  }
+  .cam-msg p {
+    padding: 10px 8px 4px;
+  }
+  .cam-msg p + p {
+    padding-top: 0;
+    color: #a7f3d0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* La cámara */
+  .cam-cam {
+    overflow: clip;
+    background: linear-gradient(180deg, transparent, #020506 30%, #020506 80%, transparent);
+  }
+  .cam-photo {
+    width: 640px;
+    max-width: none;
+    height: auto;
+    margin: -40px 0 -70px -118px;
+    -webkit-mask: linear-gradient(180deg, transparent 2%, #000 22%, #000 62%, transparent 92%);
+    mask: linear-gradient(180deg, transparent 2%, #000 22%, #000 62%, transparent 92%);
+  }
+  .lz-three {
+    margin-top: 22px;
+  }
+  .lz-three li {
+    padding: 18px 0;
+    border-top: 1px solid var(--lz-line);
+  }
+  .cam-req {
+    margin-top: 18px;
+    color: var(--lz-mut);
+  }
+  .cam-req b {
+    font-weight: 650;
+    color: #fff;
+  }
+
+  /* Vos decidís */
+  .cam-turns {
+    display: grid;
+    align-content: center;
+    gap: 14px;
+  }
+  .cam-ctl {
+    padding: 22px;
+    border-radius: 30px;
+    font-weight: 600;
+  }
+  .cam-ctl p {
+    margin-bottom: 16px;
+    font-size: 1.125rem;
+    font-weight: 650;
+  }
+  .cam-ctl em {
+    display: block;
+    font-size: 0.9375rem;
+    font-style: normal;
+    font-weight: 400;
+    color: var(--lz-mut);
+  }
+  .cam-ctl div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 60px;
+    border-top: 1px solid var(--lz-line);
+  }
+  .cam-ctl .cam-ctl__bad {
+    color: #fda4af;
+  }
+  .cam-sw {
+    position: relative;
+    flex: none;
+    width: 56px;
+    height: 34px;
+    border-radius: 99px;
+    background: #34d399;
+  }
+  .cam-sw::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  /* Preguntas */
+  .lz-faq li {
+    padding: 20px 0;
+    border-top: 1px solid var(--lz-line);
+  }
+  .lz-faq li:last-child {
+    border-bottom: 1px solid var(--lz-line);
+  }
+
+  /* Cierre */
+  .cam-end {
+    isolation: isolate;
+    overflow: hidden;
+    padding: 110px 0;
+  }
+  .cam-end__bg {
+    z-index: -2;
+    object-fit: cover;
+    object-position: 50% 62%;
+  }
+  .cam-end::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      var(--lz-bg),
+      rgb(3 9 10 / 0.5) 40%,
+      rgb(3 9 10 / 0.72) 80%,
+      var(--lz-bg)
+    );
+  }
+
+  @media (min-width: 900px) {
+    .cam-play .lz-split {
+      grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(40px, 5vw, 72px);
+    }
+    .cam-link .lz-split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+      align-items: center;
+      gap: clamp(40px, 5.5vw, 80px);
+    }
+    .cam-chat {
+      gap: 20px;
+      max-width: none;
+      padding: 30px;
+    }
+    .cam-turn {
+      gap: 20px;
+      padding: 18px 20px;
+      font-size: 1.0625rem;
+    }
+    .cam-turn b {
+      font-size: 1.625rem;
+    }
+    .cam-msg {
+      font-size: 1.125rem;
+    }
+    .cam-cam .lz-w {
+      position: relative;
+      display: grid;
+      align-content: center;
+      min-height: 760px;
+    }
+    .cam-cam__t {
+      position: relative;
+      z-index: 1;
+      width: min(560px, 48%);
+    }
+    .cam-photo {
+      position: absolute;
+      top: 50%;
+      right: max(-250px, -17.4vw);
+      width: min(1180px, 82vw);
+      margin: 0;
+      translate: 0 -54%;
+    }
+    .lz-three {
+      margin-top: 34px;
+    }
+    .lz-three li {
+      padding: 20px 0;
+    }
+    .cam-dec .lz-split {
+      grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(40px, 6vw, 90px);
+    }
+    .cam-dec .lz-split > :first-child {
+      order: 2;
+    }
+    .cam-faq .lz-split {
+      grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+      gap: clamp(40px, 5.5vw, 80px);
+    }
+    .cam-end {
+      padding: 170px 0 190px;
+    }
+    .cam-end .lz-h2 {
+      max-width: 900px;
+      font-size: clamp(3.75rem, 5.9vw, 5.25rem);
+    }
+  }
+}

@@ -1,0 +1,214 @@
+<!doctype html><meta charset="utf-8" /><style>
+  html,
+  body {
+    margin: 0;
+    background: transparent;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    }
+  }
+</script>
+<script type="module">
+  // Render propio de una cámara fija de cancha (sin marca). Se usa una sola vez para sacar el PNG.
+  import * as T from 'three'
+  import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
+  const q = new URLSearchParams(location.search)
+  const W = +(q.get('w') || 2000),
+    H = +(q.get('h') || 1600)
+  const yaw = +(q.get('yaw') || -0.62),
+    pitch = +(q.get('pitch') || 0.3),
+    roll = +(q.get('roll') || 0)
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  r.setSize(W, H)
+  r.setClearColor(0, 0)
+  r.toneMapping = T.ACESFilmicToneMapping
+  r.toneMappingExposure = +(q.get('e') || 0.8)
+  r.shadowMap.enabled = true
+  r.shadowMap.type = T.PCFSoftShadowMap
+  document.body.append(r.domElement)
+  const scene = new T.Scene()
+  const cam = new T.PerspectiveCamera(26, W / H, 0.1, 100)
+  cam.position.set(0, 0, 13.5)
+
+  // Estudio: cajas de luz sobre negro, con una tira verde atrás.
+  const env = new T.Scene()
+  env.background = new T.Color(0x020405)
+  const box = (x, y, z, w, h, c, i) => {
+    const m = new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: T.DoubleSide }),
+    )
+    m.position.set(x, y, z)
+    m.lookAt(0, 0, 0)
+    env.add(m)
+  }
+  box(-3, 7, 3, 7, 3, 0xf4f8ff, 5.5)
+  box(-8, 1.5, 3, 1.4, 7, 0xeaf2ff, 5)
+  box(7.5, 2, -3, 1.1, 6, 0x2dffac, 4)
+  box(5, -6, -2, 6, 1.4, 0x9fb4c4, 0.7)
+  box(2, 2, 9, 2.6, 0.7, 0xffffff, 1.6)
+  box(8, 1, 5, 1.6, 6, 0xdfeaf0, 1.5)
+  const pm = new T.PMREMGenerator(r)
+  scene.environment = pm.fromScene(env, 0.02).texture
+
+  const key = new T.DirectionalLight(0xf3f8ff, 1.5)
+  key.position.set(-4, 7, 6)
+  key.castShadow = true
+  key.shadow.mapSize.set(4096, 4096)
+  key.shadow.radius = 9
+  key.shadow.bias = -0.0004
+  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 })
+  scene.add(key)
+  const rim = new T.DirectionalLight(0x35ffb0, 1.1)
+  rim.position.set(6, 3.5, -7)
+  scene.add(rim)
+
+  const white = new T.MeshPhysicalMaterial({
+    color: 0xdfe4e8,
+    roughness: 0.42,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.35,
+  })
+  const dark = new T.MeshPhysicalMaterial({ color: 0x0a0d10, roughness: 0.5 })
+  const glass = new T.MeshPhysicalMaterial({
+    color: 0x030506,
+    roughness: 0.06,
+    clearcoat: 1,
+    clearcoatRoughness: 0.02,
+  })
+  const metal = new T.MeshPhysicalMaterial({ color: 0x59636c, roughness: 0.25, metalness: 0.9 })
+
+  // Solo arcos: un punto repetido en las uniones rompe el bisel.
+  const rr = (w, h, rad) => {
+    const s = new T.Shape(),
+      x = w / 2 - rad,
+      y = h / 2 - rad,
+      P = Math.PI
+    s.absarc(x, -y, rad, -P / 2, 0)
+    s.absarc(x, y, rad, 0, P / 2)
+    s.absarc(-x, y, rad, P / 2, P)
+    s.absarc(-x, -y, rad, P, P * 1.5)
+    return s
+  }
+  const ext = (s, d, b, m) => {
+    const g = new T.ExtrudeGeometry(s, {
+      depth: d,
+      bevelEnabled: b > 0,
+      bevelSize: b,
+      bevelThickness: b,
+      bevelSegments: 10,
+      curveSegments: 48,
+    })
+    g.translate(0, 0, -d / 2)
+    const k = new T.Mesh(toCreasedNormals(g, 0.7), m)
+    k.castShadow = k.receiveShadow = true
+    return k
+  }
+  const add = (p, m, x = 0, y = 0, z = 0) => {
+    m.position.set(x, y, z)
+    m.castShadow = m.receiveShadow = true
+    p.add(m)
+    return m
+  }
+
+  const g = new T.Group()
+  scene.add(g)
+  const head = new T.Group()
+  g.add(head)
+  // Cuerpo, junta y tapa trasera
+  add(head, ext(rr(1.62, 1.5, 0.6), 2.5, 0.1, white), 0, 0, -0.35)
+  add(head, ext(rr(1.74, 1.62, 0.65), 0.035, 0.0, dark), 0, 0, 1.02)
+  add(head, ext(rr(1.6, 1.48, 0.6), 0.42, 0.11, white), 0, 0, 1.28)
+  // Visera
+  const visor = new T.Shape()
+  visor.absarc(0, 0, 1.06, Math.PI * 0.14, Math.PI * 0.86, false)
+  visor.absarc(0, 0, 0.99, Math.PI * 0.86, Math.PI * 0.14, true)
+  const v = ext(visor, 3.15, 0.02, white)
+  add(head, v, 0, -0.06, 0.28)
+  // Frente de vidrio, lente y luces infrarrojas
+  add(head, ext(rr(1.42, 1.3, 0.53), 0.05, 0.03, glass), 0, 0, 1.66)
+  const ring = (R, t, m, z) =>
+    add(head, new T.Mesh(new T.TorusGeometry(R, t, 40, 120), m), 0, 0.12, z)
+  ring(0.45, 0.04, metal, 1.71)
+  ring(0.36, 0.03, dark, 1.73)
+  ring(0.3, 0.018, metal, 1.73)
+  const lensM = new T.MeshPhysicalMaterial({
+    color: 0x06121a,
+    roughness: 0.02,
+    metalness: 0.2,
+    clearcoat: 1,
+    clearcoatRoughness: 0,
+    iridescence: 1,
+    iridescenceIOR: 1.7,
+    iridescenceThicknessRange: [180, 420],
+  })
+  const lens = new T.Mesh(
+    new T.SphereGeometry(0.33, 96, 64, 0, Math.PI * 2, 0, Math.PI * 0.42),
+    lensM,
+  )
+  lens.rotation.x = Math.PI / 2
+  add(head, lens, 0, 0.12, 1.58)
+  for (const x of [-0.36, 0.36]) {
+    const c = new T.Mesh(
+      new T.CylinderGeometry(0.115, 0.115, 0.03, 48),
+      new T.MeshPhysicalMaterial({ color: 0x151b20, roughness: 0.2, metalness: 0.7, clearcoat: 1 }),
+    )
+    c.rotation.x = Math.PI / 2
+    add(head, c, x, -0.42, 1.71)
+    add(
+      head,
+      new T.Mesh(
+        new T.SphereGeometry(0.05, 32, 24),
+        new T.MeshPhysicalMaterial({ color: 0x3a4650, roughness: 0.1, clearcoat: 1 }),
+      ),
+      x,
+      -0.42,
+      1.73,
+    )
+  }
+  // Antena wifi
+  const ant = new T.Group()
+  ant.position.set(0.62, 0.35, -1.62)
+  ant.rotation.x = -0.18
+  head.add(ant)
+  add(ant, new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 0.3, 40), dark), 0, 0.1, 0)
+  add(ant, new T.Mesh(new T.CapsuleGeometry(0.075, 1.9, 12, 40), dark), 0, 1.15, 0)
+  // Soporte
+  const arm = new T.Group()
+  g.add(arm)
+  add(arm, new T.Mesh(new T.SphereGeometry(0.3, 48, 32), white), 0, -1.02, -0.95)
+  add(arm, new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.5, 48), white), 0, -0.84, -0.95)
+  const a = new T.Mesh(new T.CylinderGeometry(0.19, 0.24, 1.5, 48), white)
+  a.rotation.x = 0.95
+  add(arm, a, 0, -1.4, -1.5)
+  const plate = new T.Mesh(new T.CylinderGeometry(0.72, 0.78, 0.2, 80), white)
+  plate.rotation.x = 0.95
+  add(arm, plate, 0, -1.83, -2.13)
+
+  g.rotation.set(pitch, yaw, roll, 'YXZ')
+  g.position.set(+(q.get('x') || 0.2), +(q.get('y') || 0.15), 0)
+  g.updateMatrixWorld(true)
+  if (q.get('pole') !== '0') {
+    const w = plate.getWorldPosition(new T.Vector3())
+    const pole = new T.Mesh(
+      new T.CylinderGeometry(0.62, 0.62, 30, 96),
+      new T.MeshPhysicalMaterial({ color: 0x1b2a26, roughness: 0.45, metalness: 0.6 }),
+    )
+    pole.position.set(w.x + 0.42, 0, w.z - 1.25)
+    pole.receiveShadow = true
+    scene.add(pole)
+  }
+  cam.updateMatrixWorld(true)
+  const p = new T.Vector3(0, 0.12, 1.83).applyMatrix4(head.matrixWorld).project(cam)
+  window.lensAt = [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H]
+  r.render(scene, cam)
+  window.ready = true
+</script>

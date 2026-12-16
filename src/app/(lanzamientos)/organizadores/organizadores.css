@@ -1,0 +1,38 @@
+/* Lo propio de /organizadores: un solo pantallazo, con el texto abajo en el celular. */
+@layer components {
+  .org .lz-hero__bg img {
+    object-position: 60% 50%;
+    filter: saturate(0.9);
+  }
+  .org.lz-hero::before {
+    background:
+      linear-gradient(180deg, rgb(3 9 10 / 0.72), transparent 46%),
+      linear-gradient(0deg, var(--lz-bg) 4%, rgb(3 9 10 / 0.8) 34%, transparent 62%);
+  }
+  .org .lz-copy {
+    margin-top: auto;
+    padding-bottom: 40px;
+  }
+  .org h1 {
+    font-size: clamp(2.5rem, 11.6vw, 3.625rem);
+  }
+
+  @media (min-width: 900px) {
+    .org .lz-hero__bg img {
+      object-position: 50% 58%;
+    }
+    .org.lz-hero::before {
+      background:
+        linear-gradient(90deg, rgb(3 9 10 / 0.9) 0, rgb(3 9 10 / 0.6) 38%, transparent 70%),
+        linear-gradient(0deg, var(--lz-bg), transparent 30%);
+    }
+    .org .lz-copy {
+      margin: auto 0;
+      padding: 0 72px 40px;
+    }
+    .org h1 {
+      max-width: 760px;
+      font-size: clamp(4.5rem, 7.2vw, 6.5rem);
+    }
+  }
+}

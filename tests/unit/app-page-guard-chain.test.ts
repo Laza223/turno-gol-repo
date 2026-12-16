@@ -45,10 +45,18 @@ const GUARD_PATTERNS = [
  * las páginas comerciales; `(auth)` es login/registro (guardarlo sería un
  * bucle); `reserva/` es el retorno de MercadoPago, que llega sin sesión; la
  * `page.tsx` de la raíz es el landing; `(experiencia)` es la experiencia de
- * venta para dueños, a la que se llega desde un anuncio y sin cuenta.
+ * venta para dueños, a la que se llega desde un anuncio y sin cuenta;
+ * `(lanzamientos)` son las páginas de "Próximamente", estáticas y sin datos.
  * Enumerados a mano a propósito: un grupo nuevo NO hereda esta excepción.
  */
-const PUBLIC_ROOTS = ['(public)', '(business)', '(auth)', '(experiencia)', 'reserva'] as const
+const PUBLIC_ROOTS = [
+  '(public)',
+  '(business)',
+  '(auth)',
+  '(experiencia)',
+  '(lanzamientos)',
+  'reserva',
+] as const
 const PUBLIC_FILES = ['page.tsx'] as const
 
 /**

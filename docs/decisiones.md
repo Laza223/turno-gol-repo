@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-15 | TurnoGol Cam, TurnoGol Replay y organizadores se anuncian con "Próximamente": estilo, logo, sin precios ni fecha, y nada en el panel | vigente | [producto/turnogol-cam.md](producto/turnogol-cam.md) |
 | 2026-12-15 | Los botones "Probar 30 días gratis" llevan a la experiencia de venta, que muestra el precio al final | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-15 | RIVAL: estilo "Marino eléctrico" y diseño del Sprint 3 (Mis Fijos, Hoy y Canchas, Mi Club, búsquedas); construidos el estilo y Mis Fijos | vigente, en construcción | [producto/rival.md](producto/rival.md) |
 | 2026-12-15 | Los mails de plan y plata llegan solo al dueño, no al encargado | vigente | [producto/avisos.md](producto/avisos.md) |

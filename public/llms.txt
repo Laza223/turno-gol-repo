@@ -16,6 +16,10 @@ Sirve para cualquier complejo de fútbol, de fútbol 4 a fútbol 11. No es multi
 - Aviso por mail al complejo con cada reserva online.
 - Asistente de WhatsApp opcional, que contesta consultas de horarios y toma reservas.
 
+## Próximamente
+
+- TurnoGol Cam: una cámara fija que graba los turnos del complejo. El jugador abre un link, mira el partido y se lleva la jugada en el celular. Todavía no está a la venta.
+
 ## Precio
 
 - Prueba gratis de 30 días, sin tarjeta. Se cancela cuando se quiera, sin contratos.
@@ -27,5 +31,6 @@ Sirve para cualquier complejo de fútbol, de fútbol 4 a fútbol 11. No es multi
 
 - [Para complejos](https://turnogol.app/para-complejos): qué hace TurnoGol para el dueño.
 - [Precios](https://turnogol.app/precios): planes vigentes y preguntas frecuentes.
+- [TurnoGol Cam](https://turnogol.app/cam): la cámara para complejos, próximamente.
 - [Buscar cancha](https://turnogol.app/explorar): complejos con reserva online.
 - Contacto: hola@turnogol.app

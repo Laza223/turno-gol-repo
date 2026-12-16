@@ -13,3 +13,11 @@ Las tres juntas en el celular: `comparar-celu.jpg`. Se regeneran con `node .impe
 - El logo es provisorio: se elige después del estilo.
 - La cámara es un modelo 3D propio y sin marca (`render/`). El modelo usa three.js desde internet solo para sacar la imagen: no es una dependencia de la app.
 - Fotos: las que ya tiene el repo en `public/` y `src/components/world/fotos/`.
+
+## Decisiones de Lazar
+
+- 2026-12-15, estilo: **A. Noche de cancha**. Es el más parecido al TurnoGol de hoy. B y C quedan como registro.
+
+## Logo
+
+`logos.html` (foto: `logos.jpg`) muestra las tres propuestas en uso. Los SVG de `logo/` salen de `render/logos.py`, con los trazos de Archivo 900 itálica. En "La O viva" se probó una flecha de repetición para Replay y se descartó: en chico la O parecía una C al revés.

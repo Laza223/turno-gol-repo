@@ -475,7 +475,7 @@
     background: var(--pr-bg);
   }
   output {
-    color: var(--pr-accent);
+    color: var(--pr-ink);
   }
 }
 .pr-end {

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
+import { Input } from '@/components/ui/input'
 import { formatArs } from '@/lib/format'
 import './precios.css'
 
@@ -23,7 +24,7 @@ export default function CalculadoraClavo() {
       <div>
         <label>
           Precio del turno ($)
-          <input
+          <Input
             type="text"
             inputMode="numeric"
             maxLength={7}
@@ -36,7 +37,7 @@ export default function CalculadoraClavo() {
         </label>
         <label>
           Turnos perdidos por semana
-          <input
+          <Input
             type="text"
             inputMode="numeric"
             maxLength={3}

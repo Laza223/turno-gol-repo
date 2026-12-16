@@ -138,6 +138,9 @@ Las reservas se crean igual; solo falla el aviso. Mirar Resend (estado, API key,
 3. Verificar RLS como el rol de la app (no como superusuario), seteando `SET LOCAL app.current_tenant_id` y contando filas de `bookings` para dos complejos distintos. Si los conteos están mal, el RLS está roto: revisar `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public';`, habilitar RLS y recrear policies faltantes con una migración, y correr `pnpm test:isolation`.
 4. Notificar a los complejos afectados dentro de las 48 horas y seguir el protocolo de incidente de datos (`docs/legal/`); post-mortem completo y un test nuevo de aislamiento.
 
+### RIVAL: un nombre de grupo que no cumple las reglas (SEV-3)
+Llega por privacidad@turnogol.app. Con el `id` del Fijo, `SELECT rival_name_reset('fijo', '<id>');` con un rol que tenga el permiso (`turnogol_worker` o el SQL editor) lo devuelve al nombre automático (día y hora). Para encontrarlo: `SELECT id, name, tenant_id FROM rival_fijos WHERE name_is_custom AND name ILIKE '%<texto>%';`. Es un cambio en producción: confirmar el `id` antes.
+
 ## Restaurar un backup
 - Supabase Dashboard > Settings > Backups (backup diario). **No se restaura sobre producción.** Se usa "Restore to new project" a un proyecto temporal, se verifica ahí, y los datos necesarios se importan de forma selectiva con `pg_dump` / `pg_restore`.
 - Medido el 2026-08-24: la base (35 MB) volvió en menos de 5 minutos. Repuntar Vercel y Railway al proyecto restaurado no está cronometrado.

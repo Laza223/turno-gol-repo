@@ -36,7 +36,7 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'fijo-tabla',
-    text: 'Cuando te anotás en una fecha de un Fijo, entrás a ese grupo. Los que están en el grupo ven tus puntos, partidos jugados, victorias, racha y goles en la tabla, y los resultados anteriores. Nadie más los ve. La tabla no cuenta derrotas ni ausencias. En los resultados se ven también los goles y la Figura.',
+    text: 'Cuando te anotás en una fecha de un Fijo, entrás a ese grupo. Los que están en el grupo ven tus puntos, partidos jugados, victorias, racha y goles en la tabla, y los resultados anteriores. La tabla y el plantel no los ve nadie más. Cada resultado lo ve también quien tenga el link de esa fecha y una cuenta. La tabla no cuenta derrotas ni ausencias. En los resultados se ven también los goles y la Figura.',
   },
   {
     id: 'fijo-salir',
@@ -102,7 +102,7 @@ const DATA: { what: string; who: string; keep?: string }[] = [
   },
   {
     what: 'Tus Fijos',
-    who: 'El día y la hora, cualquiera que tenga el link. El nombre que le puso el grupo, quien además tenga una cuenta. La tabla, los resultados y el plantel, solo los miembros.',
+    who: 'El día y la hora, cualquiera que tenga el link. El nombre que le puso el grupo, quien además tenga una cuenta. La tabla y el plantel, solo los miembros. Cada resultado, también quien tenga el link de esa fecha y una cuenta.',
     keep: 'Hasta 12 meses después del último partido del Fijo.',
   },
   {

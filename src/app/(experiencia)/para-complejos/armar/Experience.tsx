@@ -22,9 +22,16 @@ import {
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { COURT_BUCKETS, type LeadDraft, type LeadStep } from '@/modules/leads/lead.schema'
 import { firstIncompleteStep, nextStep, prevStep, stepSegment } from '@/modules/leads/lead-machine'
-import { buildLeadWhatsappMessage, courtsLabel, scheduleLabel } from '@/modules/leads/lead-message'
+import {
+  buildLeadWhatsappMessage,
+  courtsLabel,
+  priceLabel,
+  scheduleLabel,
+} from '@/modules/leads/lead-message'
 import { wizardScheduleSchema } from '@/modules/onboarding/onboarding.schema'
+import { referralCodeSchema } from '@/modules/referrals/referral.schema'
 import { contactWhatsappUrl } from '@/lib/contact'
+import { readStoredReferralCode } from '@/lib/referral-storage'
 import { patchSignupDraft } from '@/app/(auth)/register/signup-draft'
 import { clearLeadDraft, patchLeadDraft, useLeadDraft } from './lead-draft-store'
 import { Mascot, type MascotState } from './Mascot'
@@ -634,7 +641,7 @@ function Noche({ draft, onDone }: { draft: LeadDraft; onDone: () => void }) {
 const FAQ = [
   {
     q: 'Mis clientes me escriben por WhatsApp',
-    a: 'No te sacamos WhatsApp. Al que pregunta horarios le pasás tu link y reserva solo. Y si querés, sumás el asistente que responde y reserva por WhatsApp.',
+    a: 'No te sacamos WhatsApp. Al que pregunta horarios le pasás tu link y reserva solo. Y si querés, sumás el asistente que responde y reserva por WhatsApp, que se paga aparte.',
   },
   {
     q: 'No quiero cobrar con Mercado Pago',
@@ -646,9 +653,19 @@ const FAQ = [
   },
 ]
 
-function Cierre({ draft, onRestart }: { draft: LeadDraft; onRestart: () => void }) {
+function Cierre({
+  draft,
+  prices,
+  onRestart,
+}: {
+  draft: LeadDraft
+  prices: readonly number[]
+  onRestart: () => void
+}) {
   const [copied, setCopied] = useState(false)
-  const message = buildLeadWhatsappMessage(draft)
+  // El storage es input no confiable: solo entra al mensaje un código con formato válido.
+  const [referral] = useState(() => referralCodeSchema.safeParse(readStoredReferralCode()).data)
+  const message = buildLeadWhatsappMessage(draft, referral)
   const details = [
     draft.name,
     courtsLabel(draft),
@@ -678,6 +695,9 @@ function Cierre({ draft, onRestart }: { draft: LeadDraft; onRestart: () => void 
           <b>Probalo 30 días gratis, sin tarjeta.</b> Mandanos una foto de tu cuaderno y te lo
           dejamos cargado. Si no te sirve, lo dejás cuando quieras.
         </p>
+        <p className="xp-price">
+          {priceLabel(draft, prices)} <Link href="/precios">Ver precios</Link>
+        </p>
         <div className="xp-faq">
           {FAQ.map((f) => (
             <details key={f.q}>
@@ -685,12 +705,6 @@ function Cierre({ draft, onRestart }: { draft: LeadDraft; onRestart: () => void 
               <p>{f.a}</p>
             </details>
           ))}
-          <details>
-            <summary>¿Cuánto sale después de los 30 días?</summary>
-            <p>
-              Depende de cuántas canchas tengas. <Link href="/precios">Ver precios</Link>
-            </p>
-          </details>
         </div>
         <div className="xp-msg">
           <small>Tu mensaje, ya escrito</small>
@@ -740,7 +754,8 @@ function VoiceToggle() {
   )
 }
 
-export function Experience() {
+/** `prices`: lista del plan por cantidad de canchas, en centavos. La pasa la página. */
+export function Experience({ prices }: { prices: readonly number[] }) {
   const { ready, draft } = useLeadDraft()
   const [picked, setPicked] = useState<LeadStep | null>(null)
   const step: LeadStep = picked ?? (ready ? firstIncompleteStep(draft) : 'entrada')
@@ -806,7 +821,7 @@ export function Experience() {
               />
             )}
             {step === 'noche' && <Noche draft={draft} onDone={() => save({ nightSeen: true })} />}
-            {step === 'cierre' && <Cierre draft={draft} onRestart={restart} />}
+            {step === 'cierre' && <Cierre draft={draft} prices={prices} onRestart={restart} />}
           </div>
         </div>
       </div>

@@ -37,7 +37,7 @@ export default function BusinessFooter() {
             <Link href="/login" className={linkCls}>
               Ingresar
             </Link>
-            <Link href="/register" className={linkCls}>
+            <Link href="/para-complejos/armar" className={linkCls}>
               Probar 30 días gratis
             </Link>
             <Link href="/privacidad" className={linkCls}>

@@ -39,7 +39,8 @@ const itemClass =
  * Cabecera de las páginas para complejos (para-complejos, precios, blog, comparativas, referidos).
  * Portal de vidrio (F8, decisión de Lazar del 2026-11-16): la misma píldora de vidrio que
  * `PortalHeader` (clases `.portal-top*`), con los links del dueño y no los del jugador:
- * Funciones, Precios y Blog, Ingresar → /login (password) y Empezar gratis → /register.
+ * Funciones, Precios y Blog, Ingresar → /login (password) y Probar 30 días gratis → la experiencia
+ * de venta (/para-complejos/armar), que deja a mano crear la cuenta solo.
  *
  * - Desde 1024 px los links van al centro de la píldora. Más angosto no entran junto al tema,
  *   Ingresar y Empezar gratis, y se agrupan en el menú.
@@ -97,7 +98,7 @@ export default function BusinessHeader() {
             {panelLabel}
           </Link>
           <Link
-            href="/register"
+            href="/para-complejos/armar"
             className={cn(
               buttonVariants({ variant: 'pill', size: 'pill-sm' }),
               'whitespace-nowrap',

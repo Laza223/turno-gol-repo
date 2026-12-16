@@ -1,9 +1,11 @@
 ---
 tema: Alta del complejo y onboarding
-verificado: 2026-12-13
+verificado: 2026-12-15
 codigo:
   - src/app/(auth)/register
   - src/app/(auth)/entrega
+  - src/app/(experiencia)
+  - src/modules/leads
   - src/app/onboarding
   - src/modules/onboarding
   - src/modules/auth
@@ -27,6 +29,13 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - El staff entra con mail y contraseña; el dueño también puede crear la cuenta con Google en el alta. El jugador entra sin contraseña (Magic Link o Google). El SuperAdmin entra por `pnpm seed:system-admin` más allowlist; el MFA TOTP todavía no se exige. (src/modules/auth/auth.service.ts)
 - El alta ofrece "Entrar con Google" y deja siempre el mail como opción: Google bloquea su login dentro del navegador de Instagram (`disallowed_useragent`), por donde llega el tráfico de la bio y los anuncios. Eso es una restricción del proveedor, no se puede comprobar desde el repo. (src/app/(auth)/register/actions.ts)
 - Si el complejo no se puede crear, se deshace la cuenta recién creada.
+
+### La experiencia de venta (/para-complejos/armar)
+- Pantalla completa, sin menú ni scroll, pensada para el celular: el dueño toca cuántas canchas tiene y su horario (el nombre es opcional), ve una noche de su complejo y cierra por WhatsApp con el mensaje ya escrito. No guarda nada en la base: el borrador queda en el `localStorage` del dueño. (src/app/(experiencia)/para-complejos/armar/Experience.tsx, src/modules/leads/)
+- Todos los botones "Probar 30 días gratis" del sitio para dueños (cabecera, pie, `/para-complejos` y `/precios`) llevan ahí. Crear la cuenta solo queda a un toque, en la primera y en la última pantalla, y `/login`, `/ingresar` y `/r/[code]` siguen yendo directo a `/register`.
+- El cierre dice el precio de las canchas que tocó, chico y después de la prueba gratis. Sale de `courtCountListPricesCents()` (`src/modules/billing/pricing.ts`), nunca escrito a mano; con más de 7 no muestra número.
+- Si el dueño llegó recomendado, el mensaje de WhatsApp lleva el código de referido para cargarlo en el alta asistida.
+- Tiene `noindex`: en Google compite `/para-complejos`.
 
 ### Alta por toques (/register y /onboarding)
 - Una pregunta por pantalla, con valores por defecto. El dueño arma el complejo primero (borrador guardado en el celular, `localStorage`) y al final crea la cuenta con mail o Google. No hay mail bloqueante ni paso obligatorio de primera reserva. (src/app/(auth)/register/SignupFlow.tsx, src/modules/onboarding/signup-draft.schema.ts)
@@ -77,7 +86,8 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - No se verifica la identidad del dueño: se confía en el mail.
 
 ## Por qué
-- **Alta por toques (2026-11-08):** antes pedía 13 campos obligatorios en 6 pantallas; ahora una pregunta por pantalla y cuenta al final.
+
+- **Los botones de prueba llevan a la experiencia y no al formulario** (2026-11-30, aplicado 2026-12-15): el dueño no busca en Google ni completa altas; toca un anuncio, quiere ver algo suyo y prefiere hablar por WhatsApp.- **Alta por toques (2026-11-08):** antes pedía 13 campos obligatorios en 6 pantallas; ahora una pregunta por pantalla y cuenta al final.
 - **Onboarding invertido (2026-08-07):** solo lo mínimo para ver la grilla y anotar un turno en menos de 10 minutos; MercadoPago, foto y portal son misiones posteriores en la checklist. Se vuelve a pedir MP en el wizard si, de los primeros 5 onboardings, la mayoría no lo conecta en 7 días. Ya está implementado: el alta no pide MP y `requires_deposit` arranca en false.
 - **Reglas del funnel (2026-11-12):** si un campo no ayuda a la primera reserva online, no va en el wizard; el progreso se guarda por paso; el mail de bienvenida lleva un solo CTA.
 - **Ubicación con GPS y dirección a mano (2026-12-10):** reemplazó la búsqueda con texto libre.

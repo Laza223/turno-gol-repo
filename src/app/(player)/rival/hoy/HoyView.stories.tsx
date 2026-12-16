@@ -1,0 +1,160 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import type { Home, HomeFijo, HomeMatch } from '@/modules/rival/hoy.types'
+import { StadiumRoot } from '../stadium/StadiumRoot'
+import { HoyView } from './HoyView'
+
+const NOW = new Date('2026-12-15T15:00:00Z') // martes 15 dic, 12:00 ART
+const art = (day: number, time: string) => new Date(`2026-12-${String(day).padStart(2, '0')}T${time}:00-03:00`)
+
+const match: HomeMatch = {
+  code: 'K7M2PQRSTVWX',
+  fijoId: '00000000-0000-4000-8000-000000000001',
+  fijoName: 'Los del martes',
+  nameIsCustom: true,
+  tenantName: 'Complejo Norte',
+  courtName: 'Cancha 2',
+  format: 5,
+  startsAt: art(15, '21:00'),
+  maxStarters: 10,
+  startersCount: 8,
+  goalkeepersCount: 1,
+  myStatus: null,
+  myTeam: null,
+  bookingState: 'verified',
+  moved: false,
+}
+
+const fijo: HomeFijo = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Los del martes',
+  nameIsCustom: true,
+  weekday: 2,
+  localTime: '21:00',
+  tenantName: 'Complejo Norte',
+  unarmedAt: null,
+  rank: 2,
+  points: 23,
+  dates: 12,
+}
+
+const empty: Home = { matches: [], pendingResult: null, booking: null, fijos: [] }
+const ok = { success: true as const }
+
+const meta = {
+  title: 'Player/Rival/Fase1/HoyView',
+  component: HoyView,
+  parameters: { layout: 'fullscreen', nextjs: { appDirectory: true } },
+  args: {
+    home: { ...empty, matches: [match], fijos: [fijo] },
+    board: [],
+    now: NOW,
+    myName: 'Nico',
+    joinAction: fn(async () => ({ ...ok, outcome: 'joined' as const, askProfile: false })),
+    acceptCardAndJoinAction: fn(async () => ({
+      ...ok,
+      outcome: 'joined' as const,
+      askProfile: false,
+    })),
+    acceptCardAction: fn(async () => ok),
+    setProfileAction: fn(async () => ok),
+    skipProfileAction: fn(async () => ok),
+    requestVenueAction: fn(async () => ok),
+  },
+  decorators: [
+    (Story) => (
+      <StadiumRoot>
+        <Story />
+      </StadiumRoot>
+    ),
+  ],
+} satisfies Meta<typeof HoyView>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const PartidoDeHoy: Story = {
+  args: {
+    home: {
+      ...empty,
+      matches: [match, { ...match, code: 'K7M2PQRSTVWY', startsAt: art(24, '20:00') }],
+      pendingResult: {
+        code: 'K7M2PQRSTVWZ',
+        fijoName: 'Los del martes',
+        tenantName: 'Complejo Norte',
+        startsAt: art(8, '21:00'),
+      },
+      fijos: [fijo],
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('heading', { name: 'Hoy 21:00' })).toBeVisible()
+    await expect(c.getByText('Faltan 2')).toBeVisible()
+    await expect(c.getByRole('link', { name: 'Cargar' })).toBeVisible()
+    await expect(c.getByText('23 puntos en 12 fechas')).toBeVisible()
+    await userEvent.click(c.getByRole('button', { name: 'Voy' }))
+    await expect(args.joinAction).toHaveBeenCalledWith('K7M2PQRSTVWX', 'field')
+  },
+}
+
+export const TurnoReservadoSinPartido: Story = {
+  args: {
+    home: {
+      ...empty,
+      booking: {
+        bookingId: '00000000-0000-4000-8000-000000000009',
+        startsAt: art(18, '22:00'),
+        tenantName: 'Complejo Norte',
+        courtName: 'Cancha 1',
+        format: 5,
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('link', { name: 'Armar partido' })).toHaveAttribute(
+      'href',
+      '/rival/armar?reserva=00000000-0000-4000-8000-000000000009',
+    )
+  },
+}
+
+export const FijoSinArmar: Story = {
+  args: { home: { ...empty, fijos: [{ ...fijo, unarmedAt: art(22, '21:00') }] } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('heading', { name: 'Falta armar el martes 22' }),
+    ).toBeVisible()
+  },
+}
+
+export const TurnoCancelado: Story = {
+  args: { home: { ...empty, matches: [{ ...match, bookingState: 'lost' }] } },
+}
+
+export const SinNada: Story = {
+  args: { home: empty },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('heading', { name: '¿Cuándo sale el próximo?' })).toBeVisible()
+  },
+}
+
+export const PediTuCancha: Story = {
+  args: { home: empty },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Pedí tu cancha' }))
+    const sheet = within(await screen.findByRole('dialog'))
+    await userEvent.type(sheet.getByLabelText('Complejo'), 'La Redonda')
+    await userEvent.type(sheet.getByLabelText('Localidad'), 'Luján')
+    await userEvent.click(sheet.getByRole('button', { name: 'Enviar pedido' }))
+    await expect(args.requestVenueAction).toHaveBeenCalledWith({
+      venueName: 'La Redonda',
+      city: 'Luján',
+      instagram: '',
+      frequency: 'weekly',
+    })
+    await expect(await screen.findByRole('heading', { name: 'Pedido enviado' })).toBeVisible()
+  },
+}

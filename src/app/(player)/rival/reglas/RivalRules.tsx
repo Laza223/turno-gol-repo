@@ -52,6 +52,10 @@ const RULES: { id: string; text: ReactNode }[] = [
     ),
   },
   {
+    id: 'pedido-cancha',
+    text: 'Si pedís una cancha, guardamos el complejo, la localidad y tu cuenta durante 12 meses. Lo usamos para decidir a qué complejos escribirles. No les decimos quién lo pidió.',
+  },
+  {
     id: 'calificaciones',
     text: 'No hay notas, comentarios ni calificaciones sobre otras personas. Lo único que carga quien armó el partido es el marcador, los goles y la Figura, y cualquiera puede pedir que lo saquen de ahí.',
   },
@@ -104,6 +108,11 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     what: 'Tus Fijos',
     who: 'El día y la hora, cualquiera que tenga el link. El nombre que le puso el grupo, quien además tenga una cuenta. La tabla y el plantel, solo los miembros. Cada resultado, también quien tenga el link de esa fecha y una cuenta.',
     keep: 'Hasta 12 meses después del último partido del Fijo.',
+  },
+  {
+    what: 'Un pedido de cancha',
+    who: 'TurnoGol. A los complejos no les decimos quién lo pidió.',
+    keep: '12 meses.',
   },
   {
     what: 'Marcador, goles y Figura',

@@ -46,7 +46,7 @@ const isCurrent = (pathname: string, href: string) =>
  * siempre el estado anónimo (habilita ISR). `variant="overlay"` flota sobre el hero de la home.
  */
 export default function PortalHeader({ variant = 'solid', signOutAction }: Props) {
-  const { session, staffPanelPath, rivalEnabled } = usePortalSession()
+  const { session, staffPanelPath, rivalEnabled, rivalV2 } = usePortalSession()
   const pathname = usePortalPathname()
   const condensed = useScrolledPast(8)
   // Precedencia: el jugador gana siempre. En la práctica son cookies mutuamente excluyentes (un
@@ -57,7 +57,9 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
   const onAuthPage = AUTH_PATHS.some((p) => isCurrent(pathname, p))
 
   const links = [
+    { href: '/rival/hoy', label: 'Hoy', show: rivalV2 },
     { href: '/explorar', label: 'Buscar canchas', show: true },
+    { href: '/rival/equipos', label: 'Equipos', show: rivalV2 },
     { href: '/rival', label: 'Rival', show: rivalEnabled },
     { href: '/mis-reservas', label: 'Mis reservas', show: session !== null && variant === 'solid' },
     { href: '/para-complejos', label: 'Para complejos', show: variant === 'overlay' || !session },
@@ -84,7 +86,13 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
             <Link
               key={l.href}
               href={l.href}
-              aria-current={isCurrent(pathname, l.href) ? 'page' : undefined}
+              aria-current={
+                // "Rival" (`/rival`) no se marca además de Hoy o Equipos, que cuelgan de ahí.
+                isCurrent(pathname, l.href) &&
+                !links.some((o) => o.href.length > l.href.length && isCurrent(pathname, o.href))
+                  ? 'page'
+                  : undefined
+              }
               className="portal-top__link"
             >
               {l.label}

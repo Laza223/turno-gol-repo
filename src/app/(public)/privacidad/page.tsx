@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 12 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 15 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -345,6 +345,11 @@ export default function PrivacidadPage() {
               <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva
                 con el de tu cuenta. No se lo mostramos a nadie.
+              </p>
+              <p>
+                Si pedís una cancha, guardamos el complejo, la localidad, el Instagram del complejo
+                si lo ponés, cada cuánto juegan ahí y tu cuenta durante 12 meses. Lo usamos para
+                decidir a qué complejos escribirles. No les decimos quién lo pidió.
               </p>
               <p>
                 Cuánto tiempo guardamos cada dato figura en las{' '}

@@ -346,6 +346,16 @@ async function purgeOldRivalData(): Promise<void> {
   })
 }
 
+/** "Pedí tu cancha" (migr. 137): el pedido se borra a los 12 meses. */
+async function purgeOldVenueRequests(): Promise<void> {
+  const sql = getWorkerSql()
+  const requests = await sql`
+    DELETE FROM rival_venue_requests
+    WHERE created_at < NOW() - INTERVAL '12 months'
+  `
+  logger.info('purged rival_venue_requests', { module: 'data-retention', count: requests.count })
+}
+
 /**
  * RIVAL Fase 1 (migr. 130), purga GLOBAL por antigüedad, pool worker BYPASSRLS. Sentencias
  * separadas: si una falla, las anteriores ya quedaron.
@@ -810,6 +820,15 @@ export async function runDataRetentionCleanup(): Promise<void> {
         error: err instanceof Error ? err.message : String(err),
       },
     )
+  }
+
+  try {
+    await purgeOldVenueRequests()
+  } catch (err) {
+    logger.error('purge rival_venue_requests failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 
   try {

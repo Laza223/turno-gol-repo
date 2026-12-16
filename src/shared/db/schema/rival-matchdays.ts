@@ -121,6 +121,10 @@ export const rivalMatchdays = pgTable(
     // Migr. 133: cuándo se guardaron los equipos (NULL = nunca) y si fue a mano.
     teamsSavedAt: timestamp('teams_saved_at', { withTimezone: true, mode: 'date' }),
     teamsManual: boolean('teams_manual').notNull().default(false),
+    // Migr. 137: el turno que el grupo vio por última vez (lo llena un trigger al vincular). La
+    // cancha va sin FK: borrarla no tiene que frenarse por esto.
+    seenStartsAt: timestamp('seen_starts_at', { withTimezone: true, mode: 'date' }),
+    seenCourtId: uuid('seen_court_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
@@ -231,5 +235,26 @@ export const rivalLinkAttempts = pgTable(
   (t) => [
     primaryKey({ columns: [t.playerId, t.day] }),
     index('idx_rival_link_attempts_day').on(t.day),
+  ],
+)
+
+// Sprint 3, entrega 3 (migr. 137): "Pedí tu cancha". Qué complejo falta, sin contacto de ninguna
+// persona; la cuenta queda para el tope diario y el export, y la baja la anula. Deny-all para la
+// app (la escribe `rival_venue_request`); el worker la exporta y la purga a los 12 meses.
+export const rivalVenueRequests = pgTable(
+  'rival_venue_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    playerId: uuid('player_id').references(() => players.id),
+    venueName: text('venue_name').notNull(),
+    city: text('city').notNull(),
+    instagram: text('instagram'),
+    frequency: text('frequency').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('idx_rival_venue_requests_player')
+      .on(t.playerId, t.createdAt)
+      .where(sql`${t.playerId} IS NOT NULL`),
   ],
 )

@@ -45,6 +45,9 @@
       "crudo-input:text": 1,
       "crudo-input:time": 1
     },
+    "src/app/(player)/rival/hoy/VenueRequestSheet.tsx": {
+      "crudo-input:text": 3
+    },
     "src/app/(player)/rival/RivalCheckbox.tsx": {
       "crudo-input:checkbox": 1
     },

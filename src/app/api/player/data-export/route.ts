@@ -4,7 +4,7 @@ import { withPlayer } from '@/server/middleware/with-player'
 import { notFound } from '@/shared/api-error'
 import { getWorkerSql } from '@/shared/db/client'
 import { players } from '@/shared/db/schema'
-import { captureMessage } from '@/lib/sentry'
+import { captureException, captureMessage } from '@/lib/sentry'
 
 export const dynamic = 'force-dynamic'
 
@@ -194,6 +194,20 @@ export const GET = withPlayer(async (_req, user, tx) => {
   `,
   ])
 
+  // Migr. 137: aislado. Si la lectura falla, se registra, el archivo dice qué parte faltó y el
+  // resto sale igual.
+  let venueRequests: Record<string, unknown>[] | null = null
+  try {
+    venueRequests = await adminSql<Record<string, unknown>[]>`
+      SELECT venue_name, city, instagram, frequency, created_at
+      FROM rival_venue_requests
+      WHERE player_id = ${user.playerId}
+      ORDER BY created_at DESC
+    `
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_venue_requests' } })
+  }
+
   const bundle = {
     exported_at: new Date().toISOString(),
     retention_policy: {
@@ -208,6 +222,8 @@ export const GET = withPlayer(async (_req, user, tx) => {
       // Mantener en sync con purgeOldMatchdayData (worker de retención).
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
       rival_link_attempts: '30 days',
+      // Mantener en sync con purgeOldVenueRequests (worker de retención).
+      rival_venue_requests: '12 months',
       // Cae con el partido (CASCADE): mismo plazo que rival_matchdays.
       rival_matchday_results: '12 months after the match',
     },
@@ -255,6 +271,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       guests_added: rivalGuestsAdded,
       grid_link_attempts: rivalLinkAttempts,
       results_saved: rivalResultsSaved,
+      ...(venueRequests === null
+        ? { venue_requests_error: 'No pudimos incluir tus pedidos de cancha. Volvé a descargar.' }
+        : { venue_requests: venueRequests }),
     },
   }
 

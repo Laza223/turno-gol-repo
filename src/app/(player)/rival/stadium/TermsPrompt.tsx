@@ -23,7 +23,7 @@ export function TermsPrompt({
       open={open}
       onOpenChange={setOpen}
       title="Cambiaron las reglas de RIVAL"
-      description="Ahora cada Fijo tiene su tabla: los del grupo ven tus puntos, partidos jugados, victorias, racha y goles. Para aparecer, aceptalas."
+      description="Los del grupo ven tus puntos, partidos, victorias, racha y goles en la tabla del Fijo. Y si pedís una cancha, guardamos el pedido 12 meses."
       defaultNickname={nickname}
       submitLabel="Aceptar y seguir"
       onSubmit={async (value) => {

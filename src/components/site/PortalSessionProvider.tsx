@@ -18,15 +18,18 @@ export type PortalSessionContextValue = {
   rivalEnabled: boolean
   /** El jugador ya aceptó la bienvenida de RIVAL (versión vigente): el nav lo manda directo al tablón. */
   rivalWelcomed: boolean
+  /** Jugador en la lista de RIVAL: ve Hoy y la barra de 4 pestañas. `false` para todos los demás. */
+  rivalV2: boolean
 }
 
-/** Semilla del provider (Storybook, tests, layout del jugador): `rivalEnabled` y `rivalWelcomed` son opcionales y caen en `false`. */
+/** Semilla del provider (Storybook, tests, layout del jugador): los campos de RIVAL caen en `false`. */
 export type PortalSessionSeed = Omit<
   PortalSessionContextValue,
-  'rivalEnabled' | 'rivalWelcomed'
+  'rivalEnabled' | 'rivalWelcomed' | 'rivalV2'
 > & {
   rivalEnabled?: boolean
   rivalWelcomed?: boolean
+  rivalV2?: boolean
 }
 
 const EMPTY_FAVORITES: ReadonlySet<string> = new Set()
@@ -38,6 +41,7 @@ const PortalSessionContext = createContext<PortalSessionContextValue>({
   staffPanelPath: null,
   rivalEnabled: false,
   rivalWelcomed: false,
+  rivalV2: false,
 })
 
 type SessionPayload = {
@@ -47,6 +51,7 @@ type SessionPayload = {
     staffPanelPath?: string | null
     rivalEnabled?: boolean
     rivalWelcomed?: boolean
+    rivalV2?: boolean
   }
 }
 
@@ -73,6 +78,7 @@ export function PortalSessionProvider({
         ...initialValue,
         rivalEnabled: initialValue.rivalEnabled ?? false,
         rivalWelcomed: initialValue.rivalWelcomed ?? false,
+        rivalV2: initialValue.rivalV2 ?? false,
       }) ??
       cachedSessionValue ?? {
         session: null,
@@ -80,12 +86,18 @@ export function PortalSessionProvider({
         staffPanelPath: null,
         rivalEnabled: false,
         rivalWelcomed: false,
+        rivalV2: false,
       }
     )
   })
 
   useEffect(() => {
-    if (initialValue) return
+    if (initialValue) {
+      // Quien está en la lista pasa de sus pantallas a las públicas sin que la barra parpadee a la
+      // de siempre mientras vuelve el fetch. Para el resto no cambia nada.
+      if (initialValue.rivalV2) cachedSessionValue = value
+      return
+    }
     let active = true
     fetch('/api/player/session', { cache: 'no-store' })
       .then(async (res) => {
@@ -97,6 +109,7 @@ export function PortalSessionProvider({
               staffPanelPath: null,
               rivalEnabled: false,
               rivalWelcomed: false,
+              rivalV2: false,
             }
             cachedSessionValue = fallback
             setValue(fallback)
@@ -112,6 +125,7 @@ export function PortalSessionProvider({
           staffPanelPath: json.data?.staffPanelPath ?? null,
           rivalEnabled: json.data?.rivalEnabled === true,
           rivalWelcomed: json.data?.rivalWelcomed === true,
+          rivalV2: json.data?.rivalV2 === true,
         }
         cachedSessionValue = newValue
         setValue(newValue)
@@ -125,6 +139,7 @@ export function PortalSessionProvider({
             staffPanelPath: null,
             rivalEnabled: false,
             rivalWelcomed: false,
+            rivalV2: false,
           }
           cachedSessionValue = fallback
           setValue(fallback)

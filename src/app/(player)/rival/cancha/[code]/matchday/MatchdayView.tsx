@@ -20,6 +20,8 @@ import type {
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { canLoadResult } from '@/modules/rival/post-match'
 import { teamsUneven } from '@/modules/rival/team-balance'
+import type { TurnChange } from '@/modules/rival/hoy.types'
+import type { AckTurnChangeAction } from '../../../hoy-actions'
 import type {
   AcceptCardAndClaimAction,
   AcceptCardAndJoinAction,
@@ -46,6 +48,7 @@ import { anonStarters } from './anon-starters'
 import { BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
 import { CancelSheet, PromotedSheet, ShareSheet, TeamsSavedSheet } from './MatchdaySheets'
 import { ProfileSheet } from './ProfileSheet'
+import { TurnChangeCard } from './TurnChangeCard'
 import { TeamPitch } from './TeamPitch'
 import { TeamsEditor, type TeamsEditorResult } from './TeamsEditor'
 import { MatchdayResultCard } from './MatchdayResult'
@@ -110,6 +113,9 @@ type Props = {
   saveResultAction: SaveResultAction
   /** El Fijo del partido: nombre propio y, si soy miembro, su id. Sin sesión, `null`. */
   fijo?: { fijoId: string | null; customName: string | null } | null
+  /** El complejo movió o canceló el turno y todavía no empezó. Sin sesión, `null`. */
+  turnChange?: TurnChange | null
+  ackChangeAction?: AckTurnChangeAction
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -351,6 +357,7 @@ export function MatchdayView(props: Props) {
 
   const linkInfo = props.linkInfo
   const canLink = linkInfo?.canLink === true
+  const turnChange = signedIn && match.status === 'open' && !past ? (props.turnChange ?? null) : null
   // "Turno reservado ›" se toca solo con turno vigente y para quien puede desvincular.
   const canOpenLinked = match.bookingState === 'verified' && linkInfo?.canUnlink === true
 
@@ -421,10 +428,33 @@ export function MatchdayView(props: Props) {
         canShare={open}
         onShare={() => setShareOpen(true)}
         fijo={props.fijo ?? null}
+        moved={turnChange?.kind === 'moved'}
         {...(canOpenLinked ? { onState: () => setLinkedOpen(true) } : {})}
       />
 
-      <MatchdayStatusNote match={match} past={past} canLink={canLink} canLoadResult={canResult} />
+      {turnChange && props.ackChangeAction ? (
+        <TurnChangeCard
+          code={code}
+          change={turnChange}
+          tenantName={match.tenantName}
+          shareUrl={props.shareUrl}
+          isFijo={match.kind === 'fijo'}
+          canManage={match.canManage}
+          rearmHref={
+            props.fijo?.fijoId ? `/rival/armar?fijo=${props.fijo.fijoId}` : '/rival/armar'
+          }
+          ackAction={props.ackChangeAction}
+        />
+      ) : null}
+      {/* Con el aviso de turno cancelado arriba, la nota de siempre repetiría lo mismo. */}
+      {turnChange?.kind === 'canceled' ? null : (
+        <MatchdayStatusNote
+          match={match}
+          past={past}
+          canLink={canLink}
+          canLoadResult={canResult}
+        />
+      )}
 
       {result ? (
         <MatchdayResultCard

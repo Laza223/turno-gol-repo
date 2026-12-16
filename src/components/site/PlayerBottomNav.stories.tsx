@@ -151,3 +151,43 @@ export const SeEscondeConUnaHoja: Story = {
     ).toBeNull()
   },
 }
+
+const inRivalList: Decorator = (Story) => (
+  <PortalSessionProvider
+    initialValue={{
+      session: null,
+      favoriteTenantIds: new Set(),
+      staffPanelPath: null,
+      rivalEnabled: true,
+      rivalV2: true,
+    }}
+  >
+    <Story />
+  </PortalSessionProvider>
+)
+
+/** Quien está en la lista de RIVAL ve las 4 pestañas nuevas; en el tablón va con el vidrio de hoy. */
+export const ListaDeRivalEnCanchas: Story = {
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/mis-reservas' } } },
+  decorators: [inRivalList],
+  play: async ({ canvasElement }) => {
+    const links = within(canvasElement).getAllByRole('link')
+    await expect(links.map((l) => l.textContent)).toEqual(['Hoy', 'Canchas', 'Equipos', 'Perfil'])
+    await expectActivo(canvasElement, 'Canchas')
+  },
+}
+
+/** En las pantallas completas de RIVAL la barra es fija y Marino eléctrico. */
+export const ListaDeRivalEnHoy: Story = {
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/rival/hoy' } } },
+  decorators: [inRivalList],
+  play: async ({ canvasElement }) => {
+    const nav = within(canvasElement).getByRole('navigation', { name: 'Navegación del jugador' })
+    await expect(nav).toHaveAttribute('data-rival')
+    await expect(getComputedStyle(nav).backgroundColor).toBe('rgb(11, 19, 38)')
+    await expect(within(nav).getByRole('link', { name: 'Hoy' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  },
+}

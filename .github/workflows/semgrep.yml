@@ -27,12 +27,6 @@ jobs:
     name: Semgrep (invariantes TurnoGol)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    container:
-      # Misma imagen pinneada que `pnpm semgrep` local (scripts/semgrep.mjs):
-      # si pasa en tu máquina, pasa acá. Trae su propio runtime, no hace falta
-      # node ni pip.
-      image: semgrep/semgrep:1.145.0
-
     steps:
       # fetch-depth: 0 — `--baseline-commit` necesita el merge-base presente
       # localmente para poder escanear las dos puntas.
@@ -40,10 +34,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Adentro del container, git ve el workdir como de otro usuario y aborta
-      # con "detected dubious ownership".
-      - name: Marcar el workspace como seguro para git
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      # Misma versión que `pnpm semgrep` local, sin descargar de Docker Hub.
+      - name: Instalar Semgrep
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/python" -m pip install 'semgrep==1.145.0'
+          echo "$RUNNER_TEMP/semgrep/bin" >> "$GITHUB_PATH"
 
       # BLOQUEANTE desde el día 1: una regla rota es un bug de tooling, no un
       # hallazgo de código. Cuesta ~3s.

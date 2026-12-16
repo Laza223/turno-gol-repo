@@ -116,5 +116,5 @@ export function leaveText(s: Pick<FijoSummary, 'isAdmin' | 'otherAdmin' | 'heir'
     : s.isAdmin
       ? ` ${s.heir} queda como admin.`
       : ''
-  return `No vas a ver más la tabla ni el historial.${admin} Si volvés a tocar «Voy» en una fecha, entrás de nuevo con lo que jugaste.`
+  return `No vas a ver más la tabla ni el historial.${admin} Si volvés a tocar «Voy» en una fecha, entrás de nuevo con lo que jugaste. Si ya estás anotado en una, seguís anotado.`
 }

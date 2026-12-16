@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   unlink: vi.fn(),
   capture: vi.fn(),
   clearIntent: vi.fn(async () => {}),
+  card: vi.fn(async () => null as unknown),
 }))
 // El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
 vi.mock('@/modules/players/terms-gate', () => ({
@@ -41,7 +42,7 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 vi.mock('@/app/(player)/rival/p/[code]/rival-intent.server', () => ({
   clearRivalIntentCookie: h.clearIntent,
 }))
-vi.mock('@/modules/rival/fijo.service', () => ({ getRivalCard: vi.fn(async () => null) }))
+vi.mock('@/modules/rival/fijo.service', () => ({ getRivalCard: h.card }))
 vi.mock('@/modules/rival/matchday.service', () => ({
   joinMatchday: h.join,
   createMatchday: h.create,
@@ -79,6 +80,11 @@ beforeEach(() => {
 })
 
 describe('guard', () => {
+  it('con las reglas viejas: no se anota hasta aceptar las nuevas', async () => {
+    h.card.mockResolvedValueOnce({ nickname: 'Tito', termsVersion: 'rival-fase1-2026-12-12' })
+    expect(await joinMatchdayAction(CODE, 'field')).toMatchObject({ code: 'welcome_required' })
+    expect(h.join).not.toHaveBeenCalled()
+  })
   it('apagado: rechaza sin mirar la sesión', async () => {
     h.enabled.mockResolvedValue(false)
     expect(await joinMatchdayAction(CODE, 'field')).toMatchObject({ success: false })

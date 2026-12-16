@@ -49,7 +49,8 @@ export default async function ArmarPage(props: {
   return (
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
       <ArmarForm
-        options={options}
+        // Quien ya tiene carta vuelve a aceptar con su apodo, no con el nombre de la cuenta.
+        options={card ? { ...options, nicknameDefault: card.nickname } : options}
         initialFijoId={fijo ?? null}
         today={today}
         nowTime={nowTime}

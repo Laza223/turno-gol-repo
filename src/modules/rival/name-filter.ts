@@ -102,5 +102,12 @@ export function isAllowedGroupName(name: string): boolean {
     },
     [''],
   )
-  return [...words, ...spelled].every((w) => !BANNED_WORDS.has(squash(w)))
+  return [...words, ...spelled].every((w) => !isBanned(squash(w)))
+}
+
+/** La palabra o su plural ("boludos", "cagones"). "Giles" queda afuera: es un pueblo. */
+function isBanned(word: string): boolean {
+  if (BANNED_WORDS.has(word)) return true
+  if (word === 'giles' || !word.endsWith('s')) return false
+  return BANNED_WORDS.has(word.slice(0, -1)) || BANNED_WORDS.has(word.replace(/es$/, ''))
 }

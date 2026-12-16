@@ -154,7 +154,8 @@ export async function MatchdayPage({
         autoJoinRole={autoJoinRole}
         autoClaim={autoClaim}
         intentParam={RIVAL_INTENT_PARAM}
-        nicknameDefault={nicknameDefault}
+        // Quien ya tiene carta vuelve a aceptar con su apodo: el nombre de la cuenta lo pisaría.
+        nicknameDefault={card?.nickname ?? nicknameDefault}
         entryGates={entryGates}
         joinAction={joinMatchdayAction}
         acceptCardAndJoinAction={acceptCardAndJoinAction}

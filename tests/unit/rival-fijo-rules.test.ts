@@ -43,13 +43,20 @@ beforeEach(() => {
 })
 
 describe('filtro del nombre de grupo', () => {
-  it.each(['Los Pibes', 'La Computadora FC', 'Jueves 21', 'Ñandúes'])('deja pasar %s', (name) => {
-    expect(isAllowedGroupName(name)).toBe(true)
-  })
+  it.each(['Los Pibes', 'La Computadora FC', 'Jueves 21', 'Ñandúes', 'Los de Giles'])(
+    'deja pasar %s',
+    (name) => {
+      expect(isAllowedGroupName(name)).toBe(true)
+    },
+  )
   it.each([
     'ab',
     'x'.repeat(25),
     'Los Putos',
+    'Los boludos',
+    'Las conchas',
+    'Los cagones',
+    'Los forros',
     'los p u t o s',
     'PÚUUT0',
     'llamá 1155667788',

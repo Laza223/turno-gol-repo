@@ -259,8 +259,8 @@ export function MemberSheet({
           </button>
         </div>
         <p className="rs-hint">
-          Si lo sacás, deja de ver la tabla y el historial. Si vuelve a tocar «Voy» en una fecha,
-          entra de nuevo con todo lo que jugó.
+          Si lo sacás, deja de ver la tabla y el historial. Entra de nuevo, con todo lo que jugó,
+          cuando vuelve a tocar «Voy» en una fecha. Si ya está anotado en una, sigue anotado.
         </p>
         <SheetError error={error} />
       </div>

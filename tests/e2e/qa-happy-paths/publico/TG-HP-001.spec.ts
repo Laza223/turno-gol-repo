@@ -12,9 +12,7 @@ test.describe('TG-HP-001 — Home + buscador', () => {
   test('home renders hero + search navigates to /explorar with query params', async ({ page }) => {
     // Step 1-2: home + h1 ("Tu cancha, a un toque.")
     await page.goto('/')
-    await expect(
-      page.getByRole('heading', { level: 1, name: /Encontrá cancha libre hoy/i }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /Dónde jugamos/i })).toBeVisible()
 
     // Step 3: barra overlay — Buscar canchas link + Ingresar CTA (deslogueado)
     await expect(page.getByRole('link', { name: 'Buscar canchas' }).first()).toBeVisible()

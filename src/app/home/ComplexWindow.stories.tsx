@@ -12,6 +12,7 @@ const COMPLEJOS = [
     id: 'a',
     slug: 'la-canchita',
     name: 'La Canchita',
+    fromPriceCents: null,
     city: 'Luján',
     coverUrl: '/bg-hero-2.webp',
   }),
@@ -37,7 +38,7 @@ const COMPLEJOS = [
 
 /**
  * La ventana del hero: complejos reales de la localidad con sus próximos horarios libres de hoy.
- * Solo los que reservan online, primero los que tienen foto, hasta 4. Sin distancia ni precios.
+ * Solo los que reservan online, primero los que tienen foto, hasta tres por búsqueda.
  */
 const meta = {
   title: 'Public/Landing/ComplexWindow',
@@ -72,22 +73,22 @@ export const Celu: Story = {
       name: 'Complejos de Luján con sus horarios libres de hoy',
     })
     await waitFor(() => expect(within(ventana).getAllByText('20:00').length).toBeGreaterThan(0))
-    // En el celu se ven dos; las otras dos aparecen con el ancho.
-    await expect(within(ventana).getAllByRole('link')).toHaveLength(2)
+    await expect(within(ventana).getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    const cards = within(ventana).getAllByRole('listitem')
+    await expect(cards[0]).not.toHaveTextContent('Desde')
+    await expect(cards[1]).toHaveTextContent('Desde')
     await expect(within(ventana).queryByText('El Galpón')).toBeNull()
-    // El total de la localidad va solo desde la tablet: en el celu no entra en la barra.
-    await expect(within(ventana).getByText('6 complejos')).not.toBeVisible()
-    await expect(ventana.textContent).not.toContain('$')
+    await expect(within(ventana).getByText('Ver todas')).toBeVisible()
   },
 }
 
-/** En la compu: las cuatro en fila, con el total de la localidad. */
+/** En la compu: tres tarjetas en fila. */
 export const Compu: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
     const ventana = await within(canvasElement).findByRole('region', { name: /^Complejos de / })
-    await expect(within(ventana).getAllByRole('link')).toHaveLength(4)
-    await expect(within(ventana).getByText('6 complejos')).toBeVisible()
+    await expect(within(ventana).getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    await expect(within(ventana).getByText('Ver todas')).toBeVisible()
   },
 }
 

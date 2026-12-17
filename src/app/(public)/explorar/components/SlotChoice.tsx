@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { GlassSheetContent } from '@/components/ui/glass-sheet'
 import { Sheet } from '@/components/ui/sheet'
-import { formatArs } from '@/lib/format'
+import { formatArs, formatDayHeader } from '@/lib/format'
 import { buildFichaHref, buildReservarHref } from '@/lib/booking/reserve-url'
 import { summarizeHours } from '@/lib/booking/hour-summary'
 import { useDayAvailability } from '../../[slug]/components/reserve-data'
@@ -19,7 +19,7 @@ function Options({ slug, name, formats, date, time }: Props) {
   return (
     <div className="grid gap-3 text-portal-ink">
       <p className="text-portal-soft">
-        {name} · Hoy, {time}
+        {name} · {formatDayHeader(date)}, {time}
       </p>
       {day.failure ? (
         <button className="min-h-12" onClick={day.retry}>

@@ -27,6 +27,7 @@ function distanceLabel(km: number): string {
  */
 export default function TenantCard({
   tenant,
+  day,
   initialFavorited = false,
   today,
   photo = tenant.coverUrl,
@@ -34,6 +35,7 @@ export default function TenantCard({
   variant = 'grid',
 }: {
   tenant: PublicTenantCard
+  day?: string
   initialFavorited?: boolean
   today?: TodayFreeSlots | null
   /** La portada o, sin portada, la primera foto de una cancha. */
@@ -42,7 +44,7 @@ export default function TenantCard({
   index?: number
   variant?: 'grid' | 'compact'
 }) {
-  const fichaHref = buildFichaHref(tenant.slug, {})
+  const fichaHref = buildFichaHref(tenant.slug, day ? { date: day } : {})
   const meta = [
     tenant.distanceKm != null ? distanceLabel(tenant.distanceKm) : null,
     formatsLabel(tenant.courtFormats),
@@ -148,7 +150,9 @@ export default function TenantCard({
                   {!tenant.allowOnlineBooking
                     ? 'Sin reserva online'
                     : today === null
-                      ? 'Sin turnos hoy'
+                      ? day
+                        ? 'Sin turnos para ese día'
+                        : 'Sin turnos hoy'
                       : 'No se cargaron los horarios'}
                 </p>
                 <Link
@@ -166,11 +170,12 @@ export default function TenantCard({
             ) : (
               <>
                 <p className="mb-2 flex items-center gap-1 text-[13px] font-semibold">
-                  <ClockIcon size={15} className="text-portal-green" aria-hidden /> Libres hoy
+                  <ClockIcon size={15} className="text-portal-green" aria-hidden />{' '}
+                  {day ? 'Horarios libres' : 'Libres hoy'}
                 </p>
 
                 <ul
-                  aria-label="Horarios libres de hoy"
+                  aria-label={day ? 'Horarios libres' : 'Horarios libres de hoy'}
                   // Solo las píldoras quedan arriba del link de la tarjeta: el hueco a su lado
                   // sigue abriendo la ficha.
                   className="pointer-events-none relative z-20 mt-1 grid grid-cols-2 gap-1.5"
@@ -206,7 +211,7 @@ export default function TenantCard({
                       <Link
                         transitionTypes={['nav-forward']}
                         href={fichaHref}
-                        aria-label={`+${today.more} más · Ver horarios de hoy`}
+                        aria-label={`+${today.more} más · Ver horarios${day ? '' : ' de hoy'}`}
                         className="ex-slot flex h-11 items-center justify-center rounded-full border border-portal-inner-line text-sm font-semibold text-portal-soft tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-green"
                       >
                         +{today.more} más

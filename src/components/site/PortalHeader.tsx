@@ -1,6 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import {
+  ArrowUpRightIcon,
+  HeartIcon,
+  CalendarBlankIcon,
+  SoccerBallIcon,
+} from '@phosphor-icons/react/ssr'
 import { useEffect, useState } from 'react'
 import { Logo } from '@/components/ui/logo'
 import { ThemeButton } from '@/components/theme/ThemeButton'
@@ -59,9 +65,18 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
   const links = [
     { href: '/rival/hoy', label: 'Hoy', show: rivalV2 },
     { href: '/explorar', label: 'Buscar canchas', show: true },
+    {
+      href: '/configuracion#favoritos',
+      label: 'Guardadas',
+      show: variant === 'overlay' && !staffOnly,
+    },
     { href: '/rival/equipos', label: 'Equipos', show: rivalV2 },
     { href: '/rival', label: 'Rival', show: rivalEnabled },
-    { href: '/mis-reservas', label: 'Mis reservas', show: session !== null && variant === 'solid' },
+    {
+      href: '/mis-reservas',
+      label: 'Mis reservas',
+      show: session !== null || (variant === 'overlay' && !staffOnly),
+    },
     { href: '/para-complejos', label: 'Para complejos', show: variant === 'overlay' || !session },
   ].filter((l) => l.show)
 
@@ -95,10 +110,30 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
               }
               className="portal-top__link"
             >
+              {variant === 'overlay' && l.href === '/explorar' && (
+                <SoccerBallIcon className="mr-2" size={18} aria-hidden />
+              )}
+              {variant === 'overlay' && l.href === '/mis-reservas' && (
+                <CalendarBlankIcon className="mr-2" size={18} aria-hidden />
+              )}
+              {l.href === '/configuracion#favoritos' && (
+                <HeartIcon className="mr-2" size={18} aria-hidden />
+              )}
               {l.label}
+              {variant === 'overlay' && l.href === '/para-complejos' && (
+                <ArrowUpRightIcon className="ml-1" aria-hidden />
+              )}
             </Link>
           ))}
         </nav>
+        {variant === 'overlay' && !staffOnly && (
+          <Link
+            href="/para-complejos"
+            className="ml-auto mr-2 inline-flex min-h-11 items-center text-xs font-semibold md:hidden"
+          >
+            Para complejos ↗
+          </Link>
+        )}
         <div className="portal-top__r">
           {/* En el celu flota en vidrio real sobre el hero; en la compu va plano dentro de la píldora. */}
           <ThemeButton className="portal-top__theme glass md:border-transparent md:bg-transparent md:bg-none md:shadow-none md:backdrop-filter-none md:hover:bg-portal-inner" />

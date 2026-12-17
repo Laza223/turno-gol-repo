@@ -1,3 +1,4 @@
+import { addDays, artTodayStr } from '@/shared/dates/art'
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -419,6 +420,15 @@ describe('HeroSearch — resto del formulario', () => {
     render(<HeroSearch cities={CITIES} />)
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(screen.queryByPlaceholderText('¿Qué club buscás?')).toBeNull()
+  })
+
+  it('lleva el día elegido al listado de canchas', () => {
+    render(<HeroSearch cities={CITIES} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Día:/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Mañana/ }))
+    fireEvent.submit(searchForm())
+    const url = new URL(String(pushMock.mock.calls[0]?.[0]), 'http://x')
+    expect(url.searchParams.get('day')).toBe(addDays(artTodayStr(), 1))
   })
 
   it('buscar con tamaños elegidos navega con formats y sin date ni time', () => {

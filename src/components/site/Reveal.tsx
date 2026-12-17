@@ -88,6 +88,8 @@ export default function Reveal({ children, className, delay = 0, style }: Props)
       style={delay ? { ...style, transitionDelay: `${delay}ms` } : style}
       className={cn(
         'transition-all duration-700 ease-out motion-reduce:translate-y-0! motion-reduce:opacity-100! motion-reduce:transition-none',
+        // Sin JavaScript nadie lo revela: se muestra de entrada.
+        'noscript:translate-y-0! noscript:opacity-100!',
         shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
         className,
       )}

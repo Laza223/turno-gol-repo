@@ -1,5 +1,5 @@
-/* /para-complejos en vidrio (F8). Medidas de `glass-app.css` ("páginas para complejos": .scenes,
-   .scene, .night, .agenda, .c-*). Lo genérico (hero, secciones, cierre, etiquetas) viene de
+/* /para-complejos en vidrio (F8). Medidas de `glass-app.css` ("páginas para complejos": .night,
+   .agenda, .c-*). Lo genérico (hero, secciones, cierre, etiquetas) viene de
    `../business.css`. Movimiento: solo `opacity`/`transform`, una vez, y solo sin "reducir
    movimiento"; con reducir movimiento el reposo ya es el estado final. */
 
@@ -31,46 +31,369 @@
     text-underline-offset: 4px;
   }
 
-  .pc-scenes {
-    display: grid;
-    gap: 10px;
+  /* El titular de venta es más largo que el de otras páginas: un punto más chico para que entre
+     en el primer pantallazo del celu. */
+  .pc-stage .pc-title {
+    font-size: clamp(38px, 10.9vw, 56px);
   }
-  .pc-scene {
+
+  /* Bloque de texto y ejemplo: uno abajo del otro en el celu, lado a lado en la compu. */
+  .pc-split {
+    display: grid;
+    gap: 28px;
+  }
+  .pc-ticks {
+    margin-top: 22px;
+  }
+
+  /* El mismo mensaje, dos finales. */
+  .pc-phones {
+    display: grid;
+    gap: 12px;
+  }
+  .pc-phone {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    border-radius: 28px;
+  }
+  .pc-phone h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--portal-soft);
+  }
+  .pc-phone[data-tone='turnogol'] h3 {
+    color: var(--portal-green);
+  }
+  .pc-phone ul {
     display: grid;
     gap: 8px;
-    padding: 18px 20px;
-    border-radius: 24px;
+    margin-top: 14px;
   }
-  .pc-scene__pain {
+  .pc-msg {
+    padding: 12px 16px 14px;
+    border-radius: 18px;
+    border: 1px solid var(--portal-inner-line);
+    background: var(--portal-inner);
     font-size: 17px;
     line-height: 1.4;
-    color: var(--portal-soft);
-    text-decoration: line-through;
-    text-decoration-thickness: 1.5px;
-    text-decoration-color: var(--portal-soft);
+    color: var(--portal-ink);
   }
-  .pc-scene__fix {
+  .pc-msg__top {
     display: flex;
-    align-items: flex-start;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 2px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--portal-soft);
+  }
+  .pc-msg__top b {
+    font-weight: 600;
+  }
+  .pc-phone[data-tone='hoy'] li + li {
+    border-color: var(--portal-bad-line);
+    background: var(--portal-bad-bg);
+  }
+  .pc-phone[data-tone='hoy'] li + li,
+  .pc-phone[data-tone='hoy'] li + li .pc-msg__top {
+    color: var(--portal-bad);
+  }
+  .pc-phone[data-tone='hoy'] li + li {
+    font-weight: 600;
+  }
+  .pc-phone[data-tone='turnogol'] .pc-msg {
+    border-color: var(--portal-slot-line);
+    background: var(--portal-slot-bg);
+    font-weight: 600;
+  }
+  .pc-phone__end {
+    margin-top: auto;
+    padding-top: 16px;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--portal-muted);
+  }
+
+  /* El dueño que pensaba lo mismo: el titular es la prueba, sin tarjeta alrededor. */
+  .pc-proof {
+    display: grid;
+    gap: 28px;
+  }
+  .pc-proof em {
+    font-style: normal;
+    color: var(--portal-green);
+  }
+  .pc-proof__side {
+    display: grid;
+    gap: 22px;
+  }
+  .pc-proof__stat {
     font-size: 18px;
     line-height: 1.4;
+    color: var(--portal-muted);
+  }
+  .pc-proof__stat b {
+    display: block;
+    font-size: clamp(40px, 11vw, 56px);
+    line-height: 1.05;
+    font-weight: 700;
+    font-stretch: 104%;
+    letter-spacing: -0.035em;
+    color: var(--portal-ink);
+  }
+  .pc-proof blockquote {
+    font-size: 19px;
+    line-height: 1.45;
+    color: var(--portal-ink);
+    text-wrap: pretty;
+  }
+  .pc-proof figcaption {
+    margin-top: 8px;
+    font-size: 15px;
+    color: var(--portal-soft);
+  }
+
+  /* Los martes de un fijo. */
+  .pc-fijo,
+  .pc-rival {
+    padding: 14px;
+    border-radius: 28px;
+  }
+  .pc-fijo ol {
+    display: grid;
+    gap: 6px;
+  }
+  .pc-fijo li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 16px;
+    border: 1px solid var(--portal-slot-line);
+    background: var(--portal-slot-bg);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--portal-ink);
+  }
+  .pc-fijo li b {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--portal-slot-ink);
+  }
+  .pc-fijo li svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pc-fijo li[data-libre] {
+    border: 1px dashed var(--portal-inner-line);
+    background: transparent;
+  }
+  .pc-fijo li[data-libre] b {
+    color: var(--portal-soft);
+  }
+  .pc-foto {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    padding-top: 24px;
+    border-top: 1px solid var(--portal-inner-line);
+  }
+  .pc-foto p {
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--portal-muted);
+  }
+  .pc-foto b {
     font-weight: 600;
     color: var(--portal-ink);
   }
-  .pc-scene__fix svg {
+
+  /* Los tres caminos de un turno: renglones, no tarjetas. */
+  .pc-ways li {
+    display: grid;
+    gap: 6px;
+    padding-block: 20px;
+    border-top: 1px solid var(--portal-inner-line);
+  }
+  .pc-ways li:last-child {
+    border-bottom: 1px solid var(--portal-inner-line);
+  }
+  .pc-ways h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 21px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--portal-ink);
+  }
+  .pc-ways h3 span {
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--portal-inner-line);
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--portal-soft);
+  }
+  .pc-ways p {
+    max-width: 34em;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--portal-muted);
+  }
+
+  .pc-rival__row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 8px;
+    border-top: 1px solid var(--portal-inner-line);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--portal-ink);
+  }
+  .pc-rival__row span {
+    color: var(--portal-soft);
+  }
+  .pc-rival__row b {
+    font-weight: 600;
+    color: var(--portal-bad);
+  }
+  .pc-rival__ok {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--portal-slot-line);
+    background: var(--portal-slot-bg);
+    font-size: 17px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: var(--portal-slot-ink);
+  }
+  .pc-rival__ok svg {
     flex: none;
     width: 20px;
     height: 20px;
-    margin-top: 3px;
-    color: var(--portal-green);
-    stroke-width: 2.6;
   }
-  .pc-scene__arrow {
+
+  .pc-prices {
+    padding: 6px 20px;
+    border-radius: 28px;
+  }
+  .pc-prices li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 68px;
+    font-size: 16px;
+    color: var(--portal-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .pc-prices li + li {
+    border-top: 1px solid var(--portal-inner-line);
+  }
+  .pc-prices li > span:first-child {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--portal-ink);
+  }
+  .pc-prices li > span:last-child {
+    text-align: right;
+  }
+  .pc-prices b {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--portal-ink);
+  }
+  .pc-prices small {
+    display: block;
+    font-size: 14px;
+    color: var(--portal-soft);
+  }
+
+  .pc-dueno-sec {
+    padding-block: 0;
+  }
+  .pc-dueno {
+    display: grid;
+    justify-items: start;
+    gap: 18px;
+    padding-block: 28px;
+    border-block: 1px solid var(--portal-inner-line);
+  }
+  .pc-dueno h2 {
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--portal-ink);
+  }
+  .pc-dueno p {
+    margin-top: 6px;
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--portal-muted);
+  }
+
+  .pc-faq {
+    display: grid;
+    gap: 20px;
+  }
+  .pc-faq details {
+    border-bottom: 1px solid var(--portal-inner-line);
+  }
+  .pc-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 60px;
+    padding-block: 14px;
+    border-radius: 8px;
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    color: var(--portal-ink);
+  }
+  .pc-faq summary::-webkit-details-marker {
     display: none;
+  }
+  .pc-faq summary:focus-visible {
+    outline: 2px solid var(--portal-green);
+    outline-offset: 2px;
+  }
+  .pc-faq summary svg {
+    flex: none;
     width: 20px;
     height: 20px;
-    color: var(--portal-soft);
+    color: var(--portal-green);
+    transition: transform var(--dur-2) var(--portal-ease-out);
+  }
+  .pc-faq details[open] summary svg {
+    transform: rotate(45deg);
+  }
+  .pc-faq p {
+    max-width: 38em;
+    padding: 0 36px 20px 0;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--portal-muted);
   }
 
   .pc-night {
@@ -158,6 +481,13 @@
     }
   }
   @media (width >= 48rem) {
+    .pc-phones {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .pc-phone {
+      padding: 28px;
+    }
     .pc-stage .hero-bg__img {
       top: 15svh;
       height: 96svh;
@@ -168,14 +498,44 @@
     .pc-stage .bz-title__line {
       display: block;
     }
-    .pc-scene {
-      grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
-      align-items: center;
-      gap: 24px;
-      padding: 20px 28px;
+    .pc-stage .pc-title {
+      font-size: clamp(64px, 5.6vw, 84px);
     }
-    .pc-scene__arrow {
-      display: block;
+    .pc-split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+      align-items: center;
+      gap: 40px 72px;
+    }
+    .pc-split--flip > :first-child {
+      order: 2;
+    }
+    .pc-foto {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .pc-proof {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 72px;
+    }
+    .pc-ways li {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+      gap: 40px;
+      padding-block: 26px;
+    }
+    .pc-dueno {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .pc-faq {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 72px;
+    }
+    .pc-fijo,
+    .pc-rival {
+      padding: 20px;
     }
     .pc-night {
       padding: 20px;
@@ -249,26 +609,32 @@
   }
 }
 
-/* Las escenas: el tachado y la solución entran cuando la escena se revela (`Reveal`). El reposo
-   es el cuadro final, así que con "reducir movimiento" quedan tachadas y a la vista. */
+/* El mensaje de las 23:40: entra la pregunta, pasa un rato y entra "ya conseguí en otra". El aviso
+   de TurnoGol entra junto con la pregunta. El reposo es el cuadro final. */
 @media (prefers-reduced-motion: no-preference) {
-  .pc-scene[data-revealed='true'] .tg-noche-strike {
-    animation: pc-tachar 400ms ease-out 1100ms both;
+  .pc-phones[data-revealed='true'] .pc-msg {
+    animation: pc-aviso 420ms var(--portal-ease-out) 500ms both;
   }
-  .pc-scene[data-revealed='true'] .tg-noche-solution {
-    animation: pc-solucion 500ms ease-out 1500ms both;
+  .pc-phones[data-revealed='true'] [data-tone='hoy'] .pc-msg + .pc-msg {
+    animation-delay: 2000ms;
   }
-  @keyframes pc-solucion {
+  @keyframes pc-aviso {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(-10px);
     }
   }
-  @keyframes pc-tachar {
-    from {
-      color: var(--portal-ink);
-      text-decoration-color: transparent;
-    }
+  [data-revealed='true'] .pc-fijo li {
+    animation: pc-celda 420ms var(--portal-ease-out) both;
+  }
+  [data-revealed='true'] .pc-fijo li:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  [data-revealed='true'] .pc-fijo li:nth-child(3) {
+    animation-delay: 320ms;
+  }
+  [data-revealed='true'] .pc-fijo li:nth-child(4) {
+    animation-delay: 480ms;
   }
 
   /* La agenda: las celdas se encienden por fila (--r) y la que quedó sin cobrar late una vez. */

@@ -17,10 +17,13 @@ test.describe('TG-HP-005 — Landing B2B /para-complejos', () => {
   }) => {
     const main = page.locator('#main-content')
 
-    // Step 1-2: h1 "Chau cuaderno, chau WhatsApp."
+    // Step 1-2: h1 "Juegan en la cancha que contesta primero."
     await page.goto('/para-complejos')
     await expect(
-      page.getByRole('heading', { level: 1, name: /Chau cuaderno,\s*chau WhatsApp\./ }),
+      page.getByRole('heading', {
+        level: 1,
+        name: /Juegan en la cancha\s*que contesta primero\./,
+      }),
     ).toBeVisible()
 
     // Step 3: "Escribinos por WhatsApp" es externo (wa.me, pestaña nueva) — no se navega.
@@ -38,13 +41,13 @@ test.describe('TG-HP-005 — Landing B2B /para-complejos', () => {
     await page.goBack()
     await page.waitForURL(/\/para-complejos$/)
 
-    // Step 5: h2 "¿Te suena?"
-    await expect(page.getByRole('heading', { name: '¿Te suena?' })).toBeVisible()
+    // Step 5: h2 de los turnos fijos
+    await expect(page.getByRole('heading', { name: /Sí, los fijos se cargan\./ })).toBeVisible()
 
     // Step 6: el ancla "Funciones" del header (#features) existe en la página
     await expect(page.locator('#features')).toHaveCount(1)
 
-    // Step 7: link del cierre "Ver precios" → /precios
+    // Step 7: link del bloque de precio "Ver precios" → /precios
     await main.getByRole('link', { name: 'Ver precios' }).click()
     await page.waitForURL('/precios')
     expect(new URL(page.url()).pathname).toBe('/precios')

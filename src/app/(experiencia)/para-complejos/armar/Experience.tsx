@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import {
   useEffect,
@@ -13,16 +14,25 @@ import { track } from '@vercel/analytics'
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowUpRightIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  CopyIcon,
+  LockSimpleIcon,
   PauseIcon,
   PlayIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
   UserIcon,
 } from '@phosphor-icons/react/ssr'
+import { Logo } from '@/components/ui/logo'
+import { formatArs } from '@/lib/format'
+import { nightPreview } from '@/modules/leads/lead-night'
+import { startLabelFromMins } from '@/shared/time/operating-day'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import { COURT_BUCKETS, type LeadDraft, type LeadStep } from '@/modules/leads/lead.schema'
 import { firstIncompleteStep, nextStep, prevStep, stepSegment } from '@/modules/leads/lead-machine'
-import { buildLeadWhatsappMessage, courtsLabel, scheduleLabel } from '@/modules/leads/lead-message'
+import { buildLeadWhatsappMessage, courtsLabel } from '@/modules/leads/lead-message'
 import { wizardScheduleSchema } from '@/modules/onboarding/onboarding.schema'
 import { contactWhatsappUrl } from '@/lib/contact'
 import { patchSignupDraft } from '@/app/(auth)/register/signup-draft'
@@ -34,111 +44,72 @@ import './experiencia.css'
 
 const OPEN_HOURS = [8, 9, 10, 12, 14, 15, 16, 17, 18, 19, 20, 21]
 const CLOSE_HOURS = [21, 22, 23, 0, 1, 2, 3, 4]
-const NAMES = ['Los Pibes', 'Fede', 'La 12', 'Martín', 'Veteranos', 'Nico', 'Taller', 'Juli']
+const NAMES = ['Fede', 'La 12', 'Martín', 'Veteranos', 'Nico', 'Taller', 'Juli']
 
-const pad = (h: number) => `${String(h % 24).padStart(2, '0')}:00`
+type Night = ReturnType<typeof nightPreview>
 
-type SlotKind = 'libre' | 'fijo' | 'turno' | 'debe'
-
-function slotFor(col: number, row: number): { kind: SlotKind; name?: string } {
-  const n = (col * 7 + row * 5 + col * row) % 9
-  if (n < 3) return { kind: 'fijo', name: NAMES[(col + row) % NAMES.length] }
-  if (n < 5) return { kind: 'turno', name: NAMES[(col * 3 + row) % NAMES.length] }
-  return { kind: 'libre' }
-}
-
-const KIND_LABEL: Record<SlotKind, string> = {
-  libre: '',
-  fijo: 'Fijo',
-  turno: 'Pagó',
-  debe: 'Falta cobrar',
-}
-
-/** Últimas horas de la noche del complejo (hasta 6 filas), en el orden en que pasan. */
-function gridHours(draft: LeadDraft): number[] {
-  const open = draft.schedule?.openHour ?? 18
-  const rawClose = draft.schedule?.closeHour ?? 0
-  const close = rawClose <= 4 ? rawClose + 24 : rawClose
-  const all: number[] = []
-  for (let h = open; h < close; h++) all.push(h)
-  return all.slice(-6)
-}
-
-function courtColumns(draft: LeadDraft): number {
-  if (!draft.courts) return 3
-  return Math.min(draft.courts === '8+' ? 8 : Number(draft.courts), 4)
-}
-
-function Grid({ draft, focus }: { draft: LeadDraft; focus?: GridFocus }) {
-  const cols = courtColumns(draft)
-  const hours = gridHours(draft)
-  // El momento se ancla a su hora real; si el complejo no abre a esa hora, a la última fila.
-  const hourRow = focus ? hours.findIndex((h) => h % 24 === focus.hour) : -1
-  const focusRow = hourRow >= 0 ? hourRow : hours.length - 1
-  const focusCol = focus ? Math.min(focus.col, cols - 1) : -1
+function Board({ draft, name }: { draft: LeadDraft; name?: string }) {
+  const { hours, courts, turn } = nightPreview(draft)
   return (
-    // Decorativa: los turnos son de ejemplo y lo que importa lo dice el globo del personaje.
-    <div className="xp-grid" aria-hidden style={{ '--cols': cols } as CSSProperties}>
-      <span />
-      {Array.from({ length: cols }, (_, c) => (
-        <span key={c} className="xp-grid__head">
-          Cancha {c + 1}
-        </span>
-      ))}
-      {hours.map((h, r) => [
-        <span key={`h${h}`} className="xp-grid__hour">
-          {pad(h)}
-        </span>,
-        ...Array.from({ length: cols }, (_, c) => {
-          const isFocus = focus !== undefined && c === focusCol && r === focusRow
-          const s = isFocus ? { kind: focus.kind, name: focus.name } : slotFor(c, r)
-          return (
-            <span
-              key={`${h}-${c}`}
-              className="xp-slot"
-              data-kind={s.kind}
-              data-focus={isFocus ? 'true' : undefined}
-              style={{ '--d': r + c * 2 } as CSSProperties}
-            >
-              {s.name}
-              {s.kind !== 'libre' && <small>{KIND_LABEL[s.kind]}</small>}
-            </span>
-          )
-        }),
-      ])}
+    <div className="xp-prop">
+      <div className="xp-board">
+        <div className="xp-sign">{name || 'Tu complejo'}</div>
+        <div className="xp-summary">
+          {courtsLabel(draft)} <span>Grilla de ejemplo</span>
+        </div>
+        <div className="xp-grid" aria-hidden style={{ '--cols': courts } as CSSProperties}>
+          <span />
+          {Array.from({ length: courts }, (_, c) => (
+            <span key={c}>Cancha {c + 1}</span>
+          ))}
+          {hours.map((h, r) => [
+            <span key={h} className="xp-hour">
+              {h}
+            </span>,
+            ...Array.from({ length: courts }, (_, c) => {
+              const isMatch = c === 0 && h === turn
+              const n = (c * 7 + r * 5 + c * r) % 9
+              const name = isMatch ? 'Los Pibes' : n < 5 ? NAMES[(c + r) % NAMES.length] : null
+              return (
+                <span
+                  key={h + '-' + c}
+                  className="xp-slot"
+                  data-booked={!!name}
+                  style={{ '--d': r + c } as CSSProperties}
+                >
+                  {name}
+                  {name && <small>{isMatch ? 'Por cobrar' : n < 3 ? 'Fijo' : 'Pagó'}</small>}
+                </span>
+              )
+            }),
+          ])}
+        </div>
+      </div>
     </div>
   )
 }
-
-type GridFocus = { hour: number; col: number; kind: SlotKind; name: string }
 
 function Talk({
   state,
   line,
+  title,
   children,
 }: {
   state: MascotState
-  line?: GuideLine
+  line: GuideLine
+  title: string
   children: ReactNode
 }) {
   const { on } = useGuideVoice()
   const speaking = useGuideLine(line)
-  // Con la voz prendida, la boca se mueve solo mientras suena la frase.
-  const shown: MascotState = on && state === 'habla' && !speaking ? 'reposo' : state
+  const shown = on && state === 'habla' && !speaking ? 'reposo' : state
   return (
-    <div className="xp-talk">
-      <Mascot state={speaking && state === 'reposo' ? 'habla' : shown} size={96} />
-      <p className="xp-bubble" aria-live="polite">
-        {children}
-      </p>
-    </div>
-  )
-}
-
-function Sign({ name }: { name?: string }) {
-  return (
-    <div className="xp-sign" data-empty={name ? undefined : 'true'}>
-      {name ?? 'Tu complejo'}
+    <div aria-live="polite">
+      <div className="xp-talk">
+        <Mascot state={shown} size={72} />
+        <p>{children}</p>
+      </div>
+      <h1 className="xp-title">{title}</h1>
     </div>
   )
 }
@@ -148,9 +119,9 @@ function Notebook() {
     <div className="xp-paper" aria-hidden>
       Martes
       <br />
-      20 hs <s>Los Pibes</s> Fede <em>(fijo?)</em>
+      20 hs <s>Martín</s> Fede <em>(¿fijo?)</em>
       <br />
-      21 hs La 12 · pagó la mitad
+      21 hs Los Pibes · pagó la mitad
       <br />
       22 hs <s>Martín</s> <s>Nico</s> libre
       <br />
@@ -225,18 +196,20 @@ function Voice({ moment, children }: { moment: keyof typeof OWNER_AUDIO; childre
         />
       )}
       <div>
-        <div className="xp-voice__row">
-          <div className="xp-voice__wave" aria-hidden>
-            {bars.map((h, i) => (
-              <i key={i} style={{ '--h': h } as CSSProperties} />
-            ))}
+        {src && (
+          <div className="xp-voice__row">
+            <div className="xp-voice__wave" aria-hidden>
+              {bars.map((h, i) => (
+                <i key={i} style={{ '--h': h } as CSSProperties} />
+              ))}
+            </div>
+            {seconds !== null && Number.isFinite(seconds) && (
+              <span className="xp-voice__time" aria-hidden>
+                {`0:${String(seconds).padStart(2, '0')}`}
+              </span>
+            )}
           </div>
-          {seconds !== null && Number.isFinite(seconds) && (
-            <span className="xp-voice__time" aria-hidden>
-              {`0:${String(seconds).padStart(2, '0')}`}
-            </span>
-          )}
-        </div>
+        )}
         {/* Con audio, el texto queda solo para lectores de pantalla: en pantalla sobra. */}
         <blockquote className={src ? 'sr-only' : undefined}>
           <p>{children}</p>
@@ -267,48 +240,69 @@ function VoiceButton() {
 
 function Entrada({ onStart }: { onStart: () => void }) {
   return (
-    <div className="xp-scene">
-      <div className="xp-stage">
-        <span className="xp-eyebrow">Solo para complejos de fútbol</span>
-        <h1 className="xp-h1">
-          Armá tu complejo y mirá cómo sería <em>esta noche</em>.
-        </h1>
-        <p className="xp-lead">Te lleva un minuto y es todo tocando. Sin cuenta y sin tarjeta.</p>
-        <div className="xp-hero-masc">
-          <Mascot state="festeja" size={150} />
-        </div>
-        <VoiceButton />
+    <div className="xp-cover">
+      <h1 className="xp-poster">
+        <span className="xp-script">Una noche</span>{' '}
+        <span className="xp-print">
+          en tu
+          <svg
+            aria-hidden
+            className="xp-chalk"
+            viewBox="0 0 166 78"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 58c47-38 74-29 68-9-5 20-36-15 9-30 19-7 37-4 62 8" strokeDasharray="7 9" />
+            <path d="m138 8 17 23-28 3" />
+          </svg>
+          <br />
+          complejo
+        </span>
+        <svg aria-hidden viewBox="0 0 418 26" fill="none">
+          <path d="M3 21Q147 0 414 8M21 24Q104 9 376 4" stroke="currentColor" strokeWidth="5" />
+          <path d="M1 17Q120 2 293 4L375 2Q125 10 9 25Z" fill="currentColor" />
+        </svg>
+      </h1>
+      <p className="xp-lead">
+        Esta noche te toca el mostrador. Armá tu grilla, cobrá un turno y cerrá la caja.
+      </p>
+      <div className="xp-start">
+        <button type="button" className="xp-btn xp-btn--go" onClick={onStart}>
+          <PlayIcon aria-hidden weight="fill" size={21} /> Empezar la historia
+        </button>
+        <p>
+          <ClockIcon aria-hidden size={16} /> 1 min · Sin cuenta ni tarjeta
+        </p>
       </div>
-      <button type="button" className="xp-btn xp-btn--go" onClick={onStart}>
-        Empezar
-        <ArrowRightIcon aria-hidden size={20} />
-      </button>
-      <Link href="/register" className="xp-link">
-        Prefiero crear mi cuenta solo
-      </Link>
     </div>
   )
 }
 
+const REQUEST = { from: 'Nico', text: '¿Tenés cancha para mañana a la noche?' }
 const NOTIFS = [
-  { from: 'Nico', text: '¿Tenés cancha mañana a las 9?' },
+  REQUEST,
   { from: 'Los Pibes', text: 'Che, ¿a qué hora jugamos el jueves?' },
-  { from: 'Tu encargado', text: 'El de las 21, ¿pagó o no pagó?' },
+  { from: 'Tu encargado', text: 'Los Pibes, ¿pagaron los dos equipos?' },
   { from: 'Fede', text: 'Guardame la de las 22, después te transfiero' },
 ]
 
 function Mensajes({ onAnswer }: { onAnswer: (pain: 'siempre' | 'a-veces') => void }) {
   return (
     <div className="xp-scene">
-      <div className="xp-stage">
+      <div className="xp-prop">
         <div className="xp-lock">
+          <LockSimpleIcon aria-hidden size={18} weight="fill" />
           <div className="xp-lock__time">23:40</div>
-          <div className="xp-lock__date">Un martes cualquiera</div>
+          <div>Un martes cualquiera</div>
           <div className="xp-notifs">
             {NOTIFS.map((n, i) => (
               <div key={n.from} className="xp-notif" style={{ '--d': i } as CSSProperties}>
                 <b>
-                  {n.from} <span>ahora</span>
+                  <WhatsappIcon className="xp-wa-icon" />
+                  {n.from} <small>ahora</small>
                 </b>
                 {n.text}
               </div>
@@ -316,16 +310,18 @@ function Mensajes({ onAnswer }: { onAnswer: (pain: 'siempre' | 'a-veces') => voi
           </div>
         </div>
       </div>
-      <Talk state="cabeza" line="01-mensajes">
-        Son las 23:40 y el teléfono no para. ¿Te pasa?
-      </Talk>
-      <div className="xp-answers xp-answers--2">
-        <button type="button" className="xp-btn" onClick={() => onAnswer('siempre')}>
-          Todas las noches
-        </button>
-        <button type="button" className="xp-btn" onClick={() => onAnswer('a-veces')}>
-          A veces
-        </button>
+      <div className="xp-copy">
+        <Talk state="cabeza" line="01-mensajes" title="¿Te pasa?">
+          Son las 23:40 y el teléfono no para.
+        </Talk>
+        <div className="xp-answers xp-answers--2">
+          <button type="button" className="xp-btn" onClick={() => onAnswer('siempre')}>
+            Todas las noches
+          </button>
+          <button type="button" className="xp-btn" onClick={() => onAnswer('a-veces')}>
+            A veces
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -340,25 +336,26 @@ function Canchas({
 }) {
   return (
     <div className="xp-scene">
-      <Sign />
-      <div className="xp-board" data-built="false">
+      <div className="xp-prop">
         <Notebook />
       </div>
-      <Talk state="habla" line="02-canchas">
-        Vamos a pasar tu cuaderno en limpio. ¿Cuántas canchas tenés?
-      </Talk>
-      <div className="xp-answers xp-answers--4">
-        {COURT_BUCKETS.map((n) => (
-          <button
-            key={n}
-            type="button"
-            className="xp-btn xp-btn--num"
-            aria-pressed={draft.courts === n}
-            onClick={() => onPick(n)}
-          >
-            {n}
-          </button>
-        ))}
+      <div className="xp-copy">
+        <Talk state="habla" line="02-canchas" title="¿Cuántas canchas tenés?">
+          Vamos a pasar tu cuaderno en limpio.
+        </Talk>
+        <div className="xp-answers">
+          {COURT_BUCKETS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className="xp-btn"
+              aria-pressed={draft.courts === n}
+              onClick={() => onPick(n)}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -366,54 +363,58 @@ function Canchas({
 
 function Horario({
   draft,
+  open,
+  onOpen,
   onDone,
 }: {
   draft: LeadDraft
+  open: number | null
+  onOpen: (hour: number) => void
   onDone: (s: NonNullable<LeadDraft['schedule']>) => void
 }) {
-  const [open, setOpen] = useState<number | null>(null)
-  const pickClose = (closeHour: number) => {
-    if (open === null) return
-    const parsed = wizardScheduleSchema.safeParse({ openHour: open, closeHour })
+  const hours = open === null ? OPEN_HOURS : CLOSE_HOURS.filter((h) => h !== open)
+  const pick = (hour: number) => {
+    if (open === null) return onOpen(hour)
+    const parsed = wizardScheduleSchema.safeParse({ openHour: open, closeHour: hour })
     if (parsed.success) onDone(parsed.data)
   }
   return (
     <div className="xp-scene">
-      <Sign />
-      <div className="xp-board" data-built="true">
-        <Grid
-          draft={open === null ? draft : { ...draft, schedule: { openHour: open, closeHour: 0 } }}
-        />
-      </div>
-      <Talk state="habla" line={open === null ? '03-abre' : '04-cierra'}>
-        {open === null
-          ? 'Ahí están tus canchas. ¿A qué hora abrís?'
-          : '¿Y hasta qué hora tenés turnos?'}
-      </Talk>
-      <div className="xp-answers xp-answers--4">
-        {open === null
-          ? OPEN_HOURS.map((h) => (
-              <button
-                key={h}
-                type="button"
-                className="xp-btn xp-btn--num"
-                aria-label={`Abro a las ${h}`}
-                onClick={() => setOpen(h)}
-              >
-                {h}
-              </button>
-            ))
-          : CLOSE_HOURS.filter((h) => h !== open).map((h) => (
-              <button
-                key={h}
-                type="button"
-                className="xp-btn xp-btn--num"
-                aria-label={h === 0 ? 'Hasta las 00, medianoche' : `Hasta las ${h}`}
-                onClick={() => pickClose(h)}
-              >
-                {String(h).padStart(2, '0')}
-              </button>
-            ))}
+      <Board
+        draft={open === null ? draft : { ...draft, schedule: { openHour: open, closeHour: 0 } }}
+      />
+      <div className="xp-copy">
+        <Talk
+          state="habla"
+          line={open === null ? '03-abre' : '04-cierra'}
+          title={open === null ? '¿A qué hora abrís?' : '¿Y hasta qué hora tenés turnos?'}
+        >
+          {open === null
+            ? 'Ahí están tus canchas.'
+            : 'Abrís a las ' + startLabelFromMins(open * 60) + '.'}
+        </Talk>
+        <div className="xp-answers">
+          {hours.map((h) => (
+            <button
+              key={h}
+              type="button"
+              className="xp-btn"
+              aria-pressed={
+                h === (open === null ? draft.schedule?.openHour : draft.schedule?.closeHour)
+              }
+              aria-label={
+                open === null
+                  ? 'Abro a las ' + h
+                  : h === 0
+                    ? 'Hasta las 00, medianoche'
+                    : 'Hasta las ' + h
+              }
+              onClick={() => pick(h)}
+            >
+              {startLabelFromMins(h * 60)}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -429,139 +430,120 @@ function Nombre({
   onSkip: () => void
 }) {
   const [value, setValue] = useState(draft.name ?? '')
+  const form = useRef<HTMLFormElement>(null)
+  // En iOS el teclado achica el viewport visual pero no la altura en CSS.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const resize = () => {
+      if (viewport.scale !== 1 || !form.current) return
+      form.current.style.setProperty('--visible-height', viewport.height + 'px')
+      form.current.dataset.compact = String(viewport.height < 560)
+    }
+    resize()
+    viewport.addEventListener('resize', resize)
+    return () => viewport.removeEventListener('resize', resize)
+  }, [])
   const clean = value.trim()
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (clean.length >= 2) onDone(clean)
   }
   return (
-    <form className="xp-scene" onSubmit={submit}>
-      <Sign name={clean || undefined} />
-      <div className="xp-board" data-built="true">
-        <Grid draft={draft} />
-      </div>
-      <Talk state="habla" line="05-nombre">
-        Ya es tu grilla. Solo le falta el cartel. ¿Cómo se llama tu complejo?
-      </Talk>
-      <div className="xp-field">
-        <input
-          className="xp-input"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Nombre del complejo"
-          aria-label="Nombre del complejo"
-          maxLength={100}
-          autoComplete="organization"
-          enterKeyHint="done"
-        />
-        <button type="submit" className="xp-btn xp-btn--go" disabled={clean.length < 2}>
-          Listo
+    <form ref={form} className="xp-scene" onSubmit={submit}>
+      <Board draft={draft} name={clean} />
+      <div className="xp-copy">
+        <Talk state="habla" line="05-nombre" title="¿Cómo se llama tu complejo?">
+          Ya es tu grilla. Solo le falta el cartel.
+        </Talk>
+        <div className="xp-field">
+          <input
+            className="xp-input"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Nombre del complejo"
+            aria-label="Nombre del complejo"
+            maxLength={100}
+            autoComplete="organization"
+            enterKeyHint="done"
+          />
+          <button type="submit" className="xp-btn xp-btn--go" disabled={clean.length < 2}>
+            Listo
+          </button>
+        </div>
+        <button type="button" className="xp-link" onClick={onSkip}>
+          Ahora no
         </button>
       </div>
-      <button type="button" className="xp-link" onClick={onSkip}>
-        Ahora no
-      </button>
     </form>
   )
 }
 
-type Beat = {
-  time: string
-  say: string
-  line: GuideLine
-  focus?: GridFocus
-  mascot: MascotState
-  /** Momento que espera un toque del dueño: qué dice después de hacerlo. */
-  done?: { say: string; line: GuideLine }
-}
+// Un único turno ficticio y su consumo, en centavos. No son tarifas del complejo.
+const TEAM_SHARE = 2_500_000
+const CANTEEN = 1_200_000
 
-const BEATS: Beat[] = [
-  {
-    time: '21:00',
-    say: 'Este turno lo pagan entre diez. Un equipo ya pagó y el otro no. Cobrale vos.',
-    line: '06-cobrar',
-    focus: { hour: 21, col: 0, kind: 'debe', name: 'Los Pibes' },
-    mascot: 'habla',
-    done: {
-      say: 'Cobrado. Así de fácil lo hace tu encargado desde el celular.',
-      line: '07-cobrado',
-    },
-  },
-  {
-    time: '23:40',
-    say: '¿Te acordás del mensaje de las 23:40? Ahora reservan solos desde tu link, sin bajar ninguna app.',
-    line: '08-reserva',
-    mascot: 'festeja',
-  },
-  {
-    time: '01:00',
-    say: 'Cerró la noche. Desde tu casa ves cuánto entró por turnos y cuánto por la cantina.',
-    line: '09-caja',
-    mascot: 'habla',
-  },
-]
-
-function ChargeCard({ charged, onCharge }: { charged: boolean; onCharge: () => void }) {
-  return (
-    <div className="xp-card">
-      <div className="xp-card__sub">Cancha 1 · 21:00</div>
-      <div className="xp-card__title">Turno de Los Pibes</div>
-      <div className="xp-row">
-        Equipo de Fede <span className="xp-tag xp-tag--ok">Pagó en efectivo</span>
-      </div>
-      <div className="xp-row">
-        Equipo de Nico
-        {charged ? (
-          <span className="xp-tag xp-tag--ok">Pagó por transferencia</span>
-        ) : (
-          <button type="button" className="xp-mini" onClick={onCharge}>
-            Cobrar
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function BookingCard() {
-  return (
-    <div className="xp-card">
-      <div className="xp-card__sub">Turno nuevo · reservó desde tu link</div>
-      <div className="xp-card__title">Nico · mañana 9:00 · Cancha 2</div>
-    </div>
-  )
-}
-
-function CashCard() {
-  return (
-    <div className="xp-card">
-      <div className="xp-card__sub">Ejemplo</div>
-      <div className="xp-card__title">Caja de la noche</div>
-      <div className="xp-bars">
-        <div className="xp-bar">
-          Turnos <i style={{ '--w': '78%' } as CSSProperties} />
+function Receipt({ night, index, charged }: { night: Night; index: number; charged: boolean }) {
+  if (index === 1)
+    return (
+      <>
+        <div className="xp-request">
+          <b>{REQUEST.from} · 23:40</b>
+          {REQUEST.text}
         </div>
-        <div className="xp-bar">
-          Cantina <i data-tone="b" style={{ '--w': '58%' } as CSSProperties} />
+        <div className="xp-confirmed">
+          <CheckCircleIcon weight="fill" size={26} aria-hidden />
+          Reservó desde tu link
         </div>
+        <div className="xp-row">
+          Mañana <b>{night.turn}</b>
+        </div>
+        <div className="xp-row">
+          Cancha <b>{night.bookingCourt}</b>
+        </div>
+      </>
+    )
+  if (index === 2)
+    return (
+      <>
+        <h2>Caja de la noche</h2>
+        <p>Un turno y su consumo</p>
+        <div className="xp-row">
+          Turnos <b>{formatArs(TEAM_SHARE * 2)}</b>
+        </div>
+        <div className="xp-row">
+          Cantina <b>{formatArs(CANTEEN)}</b>
+        </div>
+        <div className="xp-row xp-total">
+          Total <b>{formatArs(TEAM_SHARE * 2 + CANTEEN)}</b>
+        </div>
+      </>
+    )
+  return (
+    <>
+      <h2>Los Pibes</h2>
+      <p>Cancha 1 · {night.turn}</p>
+      <div className="xp-row">
+        <div>
+          Equipo de Fede<small>Pagó en efectivo</small>
+        </div>
+        <b>{formatArs(TEAM_SHARE)}</b>
       </div>
-    </div>
+      <div className="xp-row">
+        <div>
+          Equipo de Nico
+          <small data-pending={!charged}>
+            {charged ? 'Pagó por transferencia' : 'Falta cobrar'}
+          </small>
+        </div>
+        <b>{formatArs(TEAM_SHARE)}</b>
+      </div>
+      <div className="xp-row xp-total">
+        Cobrado <b>{formatArs(charged ? TEAM_SHARE * 2 : TEAM_SHARE)}</b>
+      </div>
+      {charged && <strong className="xp-stamp">Pagado</strong>}
+    </>
   )
-}
-
-/** Lo que agrega cada momento arriba de la grilla y, en dos de ellos, el audio del dueño. */
-function NightExtras({
-  step,
-  charged,
-  onCharge,
-}: {
-  step: number
-  charged: boolean
-  onCharge: () => void
-}) {
-  if (step === 0) return <ChargeCard charged={charged} onCharge={onCharge} />
-  if (step === 1) return <BookingCard />
-  return <CashCard />
 }
 
 function NightVoice({ step }: { step: number }) {
@@ -583,50 +565,58 @@ function NightVoice({ step }: { step: number }) {
   return null
 }
 
-function Noche({ draft, onDone }: { draft: LeadDraft; onDone: () => void }) {
-  const [i, setI] = useState(0)
-  const [charged, setCharged] = useState(false)
-  const beat = BEATS[i] ?? BEATS[0]!
-  const last = i === BEATS.length - 1
-  const done = charged ? beat.done : undefined
-  // El turno del primer momento pasa de "Falta cobrar" a "Pagó" cuando el dueño lo cobra.
-  const focus: GridFocus | undefined =
-    done && beat.focus ? { ...beat.focus, kind: 'turno' } : beat.focus
-  const advance = () => {
-    if (last) return onDone()
-    track('experiencia_paso', { paso: `noche-${i + 2}` })
-    setI(i + 1)
-  }
+function Noche({
+  draft,
+  moment,
+  onNext,
+}: {
+  draft: LeadDraft
+  moment: number
+  onNext: () => void
+}) {
+  const charged = moment > 0
+  const night = nightPreview(draft)
+  const index = Math.max(0, moment - 1)
   return (
     <div className="xp-scene">
-      <div className="xp-stories" aria-hidden>
-        {BEATS.map((b, n) => (
-          <i key={b.time} data-on={n <= i} />
-        ))}
+      <div className="xp-prop">
+        <div className="xp-receipt" aria-live="polite">
+          <div className="xp-receipt__head">
+            {draft.name || 'Tu complejo'} <span>Ejemplo</span>
+          </div>
+          <Receipt night={night} index={index} charged={charged} />
+        </div>
+        <NightVoice step={index} />
       </div>
-      <div className="xp-signrow">
-        <Sign name={draft.name} />
-        <span className="xp-clock" key={beat.time}>
-          {beat.time}
-        </span>
+      <div className="xp-copy">
+        {index === 0 &&
+          (charged ? (
+            <Talk state="festeja" line="07-cobrado" title="Turno cobrado.">
+              Cobrado. Así de fácil lo hace tu encargado desde el celular.
+            </Talk>
+          ) : (
+            <Talk state="habla" line="06-cobrar" title="Falta el equipo de Nico.">
+              Este turno lo pagan entre diez. Un equipo ya pagó y el otro no. Cobrale vos.
+            </Talk>
+          ))}
+        {index === 1 && (
+          <Talk state="festeja" line="08-reserva" title="Nico ya tiene cancha.">
+            ¿Te acordás del mensaje de las 23:40? Ahora reservan solos desde tu link, sin bajar
+            ninguna app.
+          </Talk>
+        )}
+        {index === 2 && (
+          <Talk state="habla" line="09-caja" title="Así cerró tu caja.">
+            Cerró la noche. Desde tu casa ves cuánto entró por turnos y cuánto por la cantina.
+          </Talk>
+        )}
+        <button type="button" className="xp-btn xp-btn--go" onClick={onNext}>
+          {!charged
+            ? 'Cobrar ' + formatArs(TEAM_SHARE)
+            : ['Ver la reserva de Nico', 'Ver la caja', 'Ver cómo empezar'][index]}
+          <ArrowRightIcon aria-hidden size={20} />
+        </button>
       </div>
-      <div className="xp-board" data-built="true" key={i}>
-        <Grid draft={draft} focus={focus} />
-        <NightExtras step={i} charged={charged} onCharge={() => setCharged(true)} />
-      </div>
-      <NightVoice step={i} />
-      <Talk state={done ? 'festeja' : beat.mascot} line={done?.line ?? beat.line}>
-        {done?.say ?? beat.say}
-      </Talk>
-      <button
-        type="button"
-        className="xp-btn xp-btn--go"
-        disabled={Boolean(beat.done) && !charged}
-        onClick={advance}
-      >
-        {last ? 'Ver cómo empezar' : 'Seguir'}
-        <ArrowRightIcon aria-hidden size={20} />
-      </button>
     </div>
   )
 }
@@ -634,7 +624,7 @@ function Noche({ draft, onDone }: { draft: LeadDraft; onDone: () => void }) {
 const FAQ = [
   {
     q: 'Mis clientes me escriben por WhatsApp',
-    a: 'No te sacamos WhatsApp. Al que pregunta horarios le pasás tu link y reserva solo. Y si querés, sumás el asistente que responde y reserva por WhatsApp.',
+    a: 'Podés seguir hablando por WhatsApp. Al que te pregunta por horarios le pasás tu link y reserva solo.',
   },
   {
     q: 'No quiero cobrar con Mercado Pago',
@@ -647,72 +637,70 @@ const FAQ = [
 ]
 
 function Cierre({ draft, onRestart }: { draft: LeadDraft; onRestart: () => void }) {
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle')
   const message = buildLeadWhatsappMessage(draft)
-  const details = [
-    draft.name,
-    courtsLabel(draft),
-    scheduleLabel(draft) && `abre ${scheduleLabel(draft)}`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const { open, close } = nightPreview(draft)
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(message)
-      setCopied(true)
+      setCopyState('copied')
     } catch {
-      setCopied(false)
+      setCopyState('manual')
     }
   }
   return (
-    <div className="xp-scene">
-      <div className="xp-close">
-        <div className="xp-summary">
-          <h2>Tu complejo ya está armado.</h2>
-          {details && <p>{details}</p>}
-          <button type="button" className="xp-link xp-link--restart" onClick={onRestart}>
-            Empezar de nuevo
+    <div className="xp-scene xp-close">
+      <div className="xp-copy">
+        <h1 className="xp-title">Probalo 30 días gratis, sin tarjeta.</h1>
+        <p className="xp-lead">
+          Mandanos una foto de tu cuaderno y te lo dejamos cargado. Si no te sirve, lo dejás cuando
+          quieras.
+        </p>
+        <div className="xp-msg">
+          <small>Así queda tu mensaje</small>
+          <p>{message}</p>
+          <button type="button" className="xp-link" onClick={copy}>
+            <CopyIcon aria-hidden size={16} />
+            {copyState === 'copied'
+              ? 'Mensaje copiado'
+              : copyState === 'manual'
+                ? 'Seleccioná el texto y copialo'
+                : 'Copiar el mensaje'}
           </button>
         </div>
-        <p className="xp-offer">
-          <b>Probalo 30 días gratis, sin tarjeta.</b> Mandanos una foto de tu cuaderno y te lo
-          dejamos cargado. Si no te sirve, lo dejás cuando quieras.
-        </p>
-        <div className="xp-faq">
-          {FAQ.map((f) => (
-            <details key={f.q}>
-              <summary>{f.q}</summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
-          <details>
-            <summary>¿Cuánto sale después de los 30 días?</summary>
-            <p>
-              Depende de cuántas canchas tengas. <Link href="/precios">Ver precios</Link>
-            </p>
-          </details>
-        </div>
-        <div className="xp-msg">
-          <small>Tu mensaje, ya escrito</small>
-          {message}
-        </div>
       </div>
-      <div className="xp-send">
+      <div className="xp-faq">
+        <h2>{draft.name || 'Tu complejo'}</h2>
+        <p>
+          {courtsLabel(draft)} · {open} a {close}
+        </p>
+        <button type="button" className="xp-link" onClick={onRestart}>
+          Empezar de nuevo
+        </button>
+        {FAQ.map((f) => (
+          <details key={f.q}>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+        <details>
+          <summary>¿Cuánto sale después de los 30 días?</summary>
+          <p>
+            Depende de cuántas canchas tengas. <Link href="/precios">Ver precios</Link>
+          </p>
+        </details>
+      </div>
+      <div className="xp-actions">
         <a
-          className="xp-btn xp-btn--wa"
+          className="xp-btn xp-btn--go"
           href={contactWhatsappUrl(message)}
           onClick={() => track('experiencia_whatsapp')}
         >
-          <WhatsappIcon className="xp-wa-icon" />
-          Enviar por WhatsApp
+          <WhatsappIcon className="xp-wa-icon" /> Abrir WhatsApp
         </a>
-        <button type="button" className="xp-link" onClick={copy}>
-          {copied ? 'Mensaje copiado' : 'Copiar el mensaje'}
-        </button>
         <Link
           href="/register"
           className="xp-link"
-          style={{ paddingTop: 0 }}
           onClick={() => draft.schedule && patchSignupDraft({ schedule: draft.schedule })}
         >
           Prefiero crear mi cuenta solo
@@ -722,21 +710,43 @@ function Cierre({ draft, onRestart }: { draft: LeadDraft; onRestart: () => void 
   )
 }
 
-/* ───────── Contenedor ───────── */
-
-function VoiceToggle() {
-  const { on, setOn } = useGuideVoice()
-  const activate = useActivateVoice()
+function Backdrop({ step }: { step: LeadStep }) {
+  const inside = step === 'canchas' || step === 'horario' || step === 'nombre' || step === 'noche'
   return (
-    <button
-      type="button"
-      className="xp-back xp-voicetoggle"
-      aria-label={on ? 'Apagar la voz' : 'Activar la voz'}
-      aria-pressed={on}
-      onClick={() => (on ? setOn(false) : activate())}
-    >
-      {on ? <SpeakerHighIcon aria-hidden size={20} /> : <SpeakerSlashIcon aria-hidden size={20} />}
-    </button>
+    <div className="xp-backdrop" aria-hidden>
+      <div className="xp-art">
+        <picture>
+          <source
+            media="(max-width: 900px) and (max-aspect-ratio: 3/4)"
+            srcSet="/story-art/barrio-vertical.webp"
+          />
+          <Image
+            src="/story-art/barrio.webp"
+            alt=""
+            fill
+            unoptimized
+            loading="eager"
+            fetchPriority="high"
+          />
+        </picture>
+        {inside && (
+          <Image
+            className="xp-interior"
+            src="/story-art/cantina.webp"
+            alt=""
+            fill
+            unoptimized
+            loading="eager"
+          />
+        )}
+        {!inside && (
+          <>
+            <i className="xp-lamp" />
+            <i className="xp-star" />
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -744,7 +754,20 @@ export function Experience() {
   const { ready, draft } = useLeadDraft()
   const [picked, setPicked] = useState<LeadStep | null>(null)
   const step: LeadStep = picked ?? (ready ? firstIncompleteStep(draft) : 'entrada')
-  const go = (to: LeadStep) => setPicked(to)
+  const [open, setOpen] = useState<number | null>(null)
+  const [moment, setMoment] = useState(0)
+  const go = (to: LeadStep) => {
+    setOpen(null)
+    setMoment(0)
+    setPicked(to)
+  }
+  const back = () => {
+    if (step === 'horario' && open !== null) return setOpen(null)
+    if (step === 'noche' && moment > 0) return setMoment(moment - 1)
+    go(prevStep(step))
+    if (step === 'cierre') setMoment(3)
+    if (step === 'nombre') setOpen(draft.schedule?.openHour ?? null)
+  }
   const restart = () => {
     clearLeadDraft()
     go('entrada')
@@ -758,54 +781,76 @@ export function Experience() {
     go(nextStep(step))
   }
 
+  const nextMoment = () => {
+    if (moment === 3) return save({ nightSeen: true })
+    if (moment > 0) track('experiencia_paso', { paso: 'noche-' + (moment + 1) })
+    setMoment(moment + 1)
+  }
+  const cover = step === 'entrada'
+  // El cobro se sella sobre el mismo comprobante, sin desmontar la escena.
+  const scene = step + '-' + Math.max(1, moment) + '-' + open
+  const view = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (picked !== null) {
+      view.current?.focus({ preventScroll: true })
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [scene, picked])
+  useEffect(() => () => stopGuide(), [])
+
   return (
     <GuideVoiceProvider>
-      <div className="xp">
-        <div className="xp__col">
-          <div className="xp-top">
-            <button
-              type="button"
-              className="xp-back"
-              hidden={step === 'entrada'}
-              aria-label="Volver"
-              onClick={() => go(prevStep(step))}
-            >
-              <ArrowLeftIcon aria-hidden size={22} />
-            </button>
-            <div className="xp-progress" aria-hidden>
-              {[0, 1, 2, 3, 4].map((n) => (
-                <i key={n} data-on={n <= stepSegment(step)} />
-              ))}
-            </div>
-            <VoiceToggle />
-            <span className="xp-brand">
-              Turno<b>Gol</b>
-            </span>
-          </div>
-
-          {/* Al cambiar de escena el foco va al contenedor nuevo: sin esto cae al body. */}
-          <div
-            key={step}
-            className="xp-view"
-            tabIndex={-1}
-            ref={(el) => {
-              if (picked !== null) el?.focus({ preventScroll: true })
-            }}
-          >
-            {step === 'entrada' && <Entrada onStart={() => go('mensajes')} />}
+      <div className="xp" data-step={step}>
+        <Backdrop step={step} />
+        <div className="xp-wrap">
+          <header className="xp-top">
+            {cover ? (
+              <Logo textClassName="text-white" accentClassName="xp-accent" />
+            ) : (
+              <button type="button" className="xp-back" aria-label="Volver" onClick={back}>
+                <ArrowLeftIcon aria-hidden size={22} />
+              </button>
+            )}
+            {cover ? (
+              <Link href="/register" className="xp-register">
+                Crear cuenta <ArrowUpRightIcon aria-hidden size={16} />
+              </Link>
+            ) : (
+              <div
+                className="xp-progress"
+                role="progressbar"
+                aria-label="Historia"
+                aria-valuemin={1}
+                aria-valuemax={5}
+                aria-valuenow={stepSegment(step) + 1}
+              >
+                {[0, 1, 2, 3, 4].map((n) => (
+                  <i key={n} data-on={n <= stepSegment(step)} />
+                ))}
+              </div>
+            )}
+            <VoiceButton />
+          </header>
+          <div key={scene} ref={view} className="xp-view" tabIndex={-1}>
+            {cover && <Entrada onStart={() => go('mensajes')} />}
             {step === 'mensajes' && <Mensajes onAnswer={(pain) => save({ pain })} />}
             {step === 'canchas' && <Canchas draft={draft} onPick={(courts) => save({ courts })} />}
             {step === 'horario' && (
-              <Horario draft={draft} onDone={(schedule) => save({ schedule })} />
+              <Horario
+                draft={draft}
+                open={open}
+                onOpen={setOpen}
+                onDone={(schedule) => save({ schedule })}
+              />
             )}
             {step === 'nombre' && (
               <Nombre
                 draft={draft}
-                onDone={(name) => save({ name })}
+                onDone={(name) => save({ name, nameSkipped: false })}
                 onSkip={() => save({ name: undefined, nameSkipped: true })}
               />
             )}
-            {step === 'noche' && <Noche draft={draft} onDone={() => save({ nightSeen: true })} />}
+            {step === 'noche' && <Noche draft={draft} moment={moment} onNext={nextMoment} />}
             {step === 'cierre' && <Cierre draft={draft} onRestart={restart} />}
           </div>
         </div>

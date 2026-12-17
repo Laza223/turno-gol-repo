@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { leadDraftSchema, type LeadDraft } from '@/modules/leads/lead.schema'
 import { firstIncompleteStep, nextStep, prevStep, stepSegment } from '@/modules/leads/lead-machine'
+import { nightPreview } from '@/modules/leads/lead-night'
 import {
   buildLeadWhatsappMessage,
   courtsLabel,
@@ -16,6 +17,30 @@ const full: LeadDraft = {
   name: 'La Bombonerita',
   nightSeen: true,
 }
+
+describe('la noche de ejemplo del complejo', () => {
+  it('el cobro y la reserva caben en la única cancha y antes del cierre', () => {
+    const night = nightPreview({ courts: '1', schedule: { openHour: 18, closeHour: 21 } })
+    expect(night.hours).toEqual(['18:00', '19:00', '20:00'])
+    expect(night.turn).toBe('20:00')
+    expect(night.bookingCourt).toBe(1)
+  })
+
+  it('cruza la medianoche sin correr el turno a la madrugada ni incluir el cierre', () => {
+    const night = nightPreview(full)
+    expect(night.hours).toEqual(['19:00', '20:00', '21:00', '22:00', '23:00', '00:00'])
+    expect(night.turn).toBe('21:00')
+    expect(night.bookingCourt).toBe(2)
+  })
+
+  it('incluye todas las canchas de la muestra y conserva un turno visible al cerrar tarde', () => {
+    const night = nightPreview({ courts: '8+', schedule: { openHour: 21, closeHour: 4 } })
+    expect(night.courts).toBe(8)
+    expect(night.hours).toContain(night.turn)
+    expect(night.turn).toBe('22:00')
+    expect(night.hours.at(-1)).toBe('03:00')
+  })
+})
 
 describe('mensaje de WhatsApp de la experiencia', () => {
   it('arma el mensaje completo en primera persona, con formatos ordenados', () => {

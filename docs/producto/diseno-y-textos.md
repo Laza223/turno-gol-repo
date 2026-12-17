@@ -18,6 +18,8 @@ codigo:
   - src/lib/booking/slot-visual.ts
   - src/app/globals.css
   - src/app/layout.tsx
+  - src/app/(experiencia)/para-complejos/armar/
+  - src/modules/leads/
   - src/app/(public)/[slug]/components/
   - src/app/(player)/rival/stadium/
 ---
@@ -103,6 +105,12 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - Tono de RIVAL: voseo, humor cariñoso y de potrero, autoironía y el chiste sobre el que no viene, nunca sobre plata ni con culpa (sin cara llorando al rechazar); "El que no viene paga la cancha" está vetado (queda "El que no viene se pierde el tercer tiempo"); secciones: El banco, Se juega, Se cayó, Se busca arquero.
 - Accesibilidad vigente en panel y portal: contraste AA en claro y oscuro (borde de campo 3:1, foco visible, objetivos táctiles de 44 px; en celular el blanco que manda es 44 px y 40 con mouse), el estado nunca solo con color, y los vetos de producto de CLAUDE.md. `DropdownMenu` de Radix usa `modal={false}`; el texto del heat map de `PricingGrid` se elige por contraste medido; `Reveal` muestra el contenido de inmediato con reduced-motion.
 
+### Una noche en tu complejo
+
+En `/para-complejos/armar` el dueño recorre una demo ilustrada. Pasa de la cancha al mostrador, convierte el cuaderno en una grilla y registra un cobro de ejemplo. La pregunta de Nico vuelve como una reserva por el link. La caja suma ese turno y un consumo ficticio. El recorrido usa las canchas y los horarios elegidos, incluidas las horas de madrugada. Con ocho o más canchas se muestran ocho como muestra.
+
+La voz se activa a pedido. Se puede avanzar sin escucharla y con movimiento reducido. El borrador queda en el dispositivo. Al final se puede revisar y copiar el mensaje, abrir WhatsApp o ir al registro. La demo no crea un complejo ni registra operaciones reales.
+
 ### Temporada: Navidad 2026
 
 - Del 8/12/2026 al 6/1/2027 inclusive, hora argentina. Se apaga sola y **no vuelve el año que viene**: para eso se cambian las dos fechas de `src/shared/season/navidad.ts`, después de mirar que el gorro siga calzando.
@@ -133,6 +141,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - Storybook: el inventario declara 331 componentes (docs/storybook/storybook-coverage.json) y hay 317 archivos `.stories.tsx`; el "300/300" del README es un número viejo.
 
 ## Por qué
+- 2026-12-15. En la demo, volver a ver el mensaje de Nico y reconocer el importe cobrado en la caja permite seguir un caso de principio a fin. La grilla y el cobro comparten el mismo turno para que la historia respete el horario del complejo.
 - 2026-09-24: números como están (Archivo en títulos y cifras clave, Inter tabular en filas); el dueño rechazó el look shadcn/v0 (17/9) y el austero "Tablero de partidas" (23/9). El panel se refina sobre el estilo actual (esmeralda sobre slate, elevación en claro y vidrio en oscuro); DESIGN.md es la única autoridad y toda propuesta visual refina sobre él, sin foundations nuevas.
 - 2026-10-22: se terminó el freeze; el panel vuelve a recibir mejoras (sin feature freeze).
 - 2026-11-13: portal de vidrio, con claro y oscuro de primera; el panel no cambia.
@@ -142,6 +151,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - Magnitud de plata: hacer imposible el error de $25 por $25.000 sin verlo (`MoneyInput` con relectura en palabras).
 
 ## Lo que ya no es así
+- La demo antes mostraba siempre el cobro de las 21 y la reserva de la cancha 2 a las 9, incluso cuando el complejo elegido no tenía esa cancha o no abría a esa hora.
 - La regla F2 del 2026-10-14 (el panel solo recibe bugs, seguridad, plata y fricción observada) quedó superada por el fin del freeze del 2026-10-22.
 - "Portal con taste" (2026-10-20), La Previa y el portal plano (2026-11-08) quedaron superados por el portal de vidrio del 2026-11-13.
 - La decisión D4 del 2026-08-01 (panel solo de tema claro) quedó superada: hoy hay claro y oscuro de primera en panel y portal.

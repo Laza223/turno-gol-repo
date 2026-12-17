@@ -1,4 +1,6 @@
+import Image from 'next/image'
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 import { ArrowRightIcon, CheckIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Reveal from '@/components/site/Reveal'
@@ -9,59 +11,87 @@ import { cn } from '@/lib/utils'
 import { courtCountListPricesCents } from '@/modules/billing/pricing'
 import { NO_SHOW_SOFTBAN_DAYS, NO_SHOW_STRIKE_WINDOW_DAYS, TRIAL_DAYS } from '@/shared/constants'
 import { ExampleTag } from './ExampleTag'
+import board from './cal/pizarra.webp'
+
+/** Las chapitas del DT, en porcentaje de la pizarra. El décimo lugar es el que falta. */
+const JUGADORES = [
+  { x: 9, y: 50, equipo: 'blanco' },
+  { x: 26, y: 24, equipo: 'blanco' },
+  { x: 26, y: 76, equipo: 'blanco' },
+  { x: 40, y: 30, equipo: 'blanco' },
+  { x: 91, y: 50, equipo: 'naranja' },
+  { x: 74, y: 24, equipo: 'naranja' },
+  { x: 74, y: 76, equipo: 'naranja' },
+  { x: 61, y: 34, equipo: 'naranja' },
+  { x: 61, y: 68, equipo: 'naranja' },
+]
+const LUGAR = { '--x': '39%', '--y': '66%' } as CSSProperties
 
 /** Sin link a los partidos abiertos: la página es para el dueño, no para el jugador. */
 export function RivalParaComplejos() {
   return (
-    <section aria-labelledby="rival-title" className="bz-sec bz-sec--glow">
-      <div className="bz-wrap pc-split pc-split--flip">
-        <Reveal>
-          <p className="bz-eyebrow">RIVAL, incluido con TurnoGol</p>
-          <h2 id="rival-title" className="bz-h2">
-            Se bajó uno y te quedó la cancha vacía.
-          </h2>
-          <p className="bz-lead2">
-            Con RIVAL publican que les falta uno, otro se suma y el partido se juega. En tu cancha.
-          </p>
-          <ul className="bz-ticks pc-ticks">
-            <li>
-              <CheckIcon aria-hidden />
-              También sirve para buscar arquero o encontrar equipo rival.
-            </li>
-            <li>
-              <CheckIcon aria-hidden />
-              Es gratis para tus jugadores y vos no tenés que hacer nada.
-            </li>
-          </ul>
-        </Reveal>
-        <Reveal>
-          <figure
-            role="img"
-            aria-label="Ejemplo de un partido en RIVAL. Faltaba un jugador, se sumó otro y el partido se juega."
-            className="pc-rival glass-painted"
-          >
-            <div aria-hidden>
-              <div className="pc-night__bar">
+    <section aria-labelledby="rival-title" className="pc-sec pc-rival">
+      <Reveal className="pc-rival__text">
+        <p className="pc-eyebrow">RIVAL, incluido con TurnoGol</p>
+        <h2 id="rival-title" className="pc-h2 pc-chalk">
+          Se bajó uno y te quedó la cancha vacía.
+        </h2>
+        <p className="pc-lead">
+          Con RIVAL publican que les falta uno, otro se suma y el partido se juega. En tu cancha.
+        </p>
+      </Reveal>
+      <Reveal className="pc-rival__match">
+        <figure
+          role="img"
+          aria-label="Ejemplo de un partido en RIVAL. Faltaba un jugador, se sumó otro y el partido se juega."
+        >
+          <div aria-hidden>
+            <div className="pc-board">
+              <Image src={board} alt="" fill sizes="(width < 1024px) 100vw, 620px" />
+              {JUGADORES.map((j) => (
+                <i
+                  key={`${j.x}-${j.y}`}
+                  data-team={j.equipo}
+                  style={{ '--x': `${j.x}%`, '--y': `${j.y}%` } as CSSProperties}
+                />
+              ))}
+              <i data-team="blanco" className="pc-board__sub" style={LUGAR} />
+              <b style={LUGAR}>Falta 1</b>
+            </div>
+            <div className="pc-rival__log">
+              <p className="pc-caption">
                 <b>Fútbol 5, hoy 21:00</b>
-                <ExampleTag />
-              </div>
-              <p className="pc-rival__row">
-                <span>18:10</span> Se bajó uno. <b>Falta 1</b>
+                <ExampleTag className="pc-tag" />
               </p>
-              <p className="pc-rival__row">
-                <span>18:25</span> Publicado en RIVAL
-              </p>
-              <p className="pc-rival__row">
-                <span>18:40</span> Se sumó Mati
-              </p>
+              <ol>
+                <li>
+                  <time>18:10</time> Se bajó uno.
+                </li>
+                <li>
+                  <time>18:25</time> Publicado en RIVAL
+                </li>
+                <li>
+                  <time>18:40</time> Se sumó Mati
+                </li>
+              </ol>
               <p className="pc-rival__ok">
-                <CheckIcon />
+                <CheckIcon weight="bold" />
                 Son 10 de 10. Se juega en tu cancha.
               </p>
             </div>
-          </figure>
-        </Reveal>
-      </div>
+          </div>
+        </figure>
+      </Reveal>
+      <ul className="pc-ticks">
+        <li>
+          <CheckIcon weight="bold" aria-hidden />
+          También sirve para buscar arquero o encontrar equipo rival.
+        </li>
+        <li>
+          <CheckIcon weight="bold" aria-hidden />
+          Es gratis para tus jugadores y vos no tenés que hacer nada.
+        </li>
+      </ul>
     </section>
   )
 }
@@ -73,39 +103,38 @@ const PRECIOS = courtCountListPricesCents()
 
 export function Precio() {
   return (
-    <section aria-labelledby="precio-title" className="bz-sec">
-      <div className="bz-wrap pc-split">
-        <Reveal>
-          <h2 id="precio-title" className="bz-h2">
-            Menos de lo que sale un turno.
-          </h2>
-          <p className="bz-lead2">
+    <section aria-labelledby="precio-title" className="pc-sec">
+      <Reveal className="pc-head">
+        <h2 id="precio-title" className="pc-h2 pc-chalk">
+          Menos de lo que sale un turno.
+        </h2>
+        <div>
+          <p className="pc-lead">
             Por cancha y por mes. Sin comisión por reserva y sin cobrarles nada a tus jugadores.
           </p>
           <Link
             href="/precios"
-            className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }), 'mt-6')}
+            className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill-sm' }), 'mt-5 gap-2')}
           >
             Ver precios
             <ArrowRightIcon aria-hidden />
           </Link>
-        </Reveal>
-        <Reveal>
-          <ul className="pc-prices glass-painted">
-            {PRECIOS.map((p) => (
-              <li key={p.canchas}>
-                <span>
-                  {p.canchas} {p.canchas === 1 ? 'cancha' : 'canchas'}
-                </span>
-                <span>
-                  <b>{formatArs(p.cents)}</b> por mes
-                  {p.canchas > 1 && <small>{formatArs(p.porCancha)} por cancha</small>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Reveal>
-      </div>
+        </div>
+      </Reveal>
+      <ul className="pc-prices">
+        {PRECIOS.map((p) => (
+          <li key={p.canchas} style={{ '--n': p.canchas } as CSSProperties}>
+            <i aria-hidden />
+            <span>
+              {p.canchas} {p.canchas === 1 ? 'cancha' : 'canchas'}
+            </span>
+            <span>
+              <b>{formatArs(p.cents)}</b> por mes
+              {p.canchas > 1 && <small>{formatArs(p.porCancha)} por cancha</small>}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -117,24 +146,22 @@ const DUENO_URL = `https://wa.me/?text=${encodeURIComponent(
 
 export function MandaseloAlDueno() {
   return (
-    <section aria-labelledby="dueno-title" className="bz-sec pc-dueno-sec">
-      <div className="bz-wrap">
-        <Reveal className="pc-dueno">
-          <div>
-            <h2 id="dueno-title">¿Lo tenés que hablar con el dueño?</h2>
-            <p>Te abrimos WhatsApp con el mensaje escrito. Solo elegís a quién.</p>
-          </div>
-          <a
-            href={DUENO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }))}
-          >
-            <WhatsappIcon className="size-5 shrink-0 text-portal-green" aria-hidden />
-            Mandáselo al dueño
-          </a>
-        </Reveal>
-      </div>
+    <section aria-labelledby="dueno-title" className="pc-sec pc-sec--off pc-owner">
+      <Reveal>
+        <div>
+          <h2 id="dueno-title">¿Lo tenés que hablar con el dueño?</h2>
+          <p>Te abrimos WhatsApp con el mensaje escrito. Solo elegís a quién.</p>
+        </div>
+        <a
+          href={DUENO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }))}
+        >
+          <WhatsappIcon className="size-5 shrink-0 text-portal-green" aria-hidden />
+          Mandáselo al dueño
+        </a>
+      </Reveal>
     </section>
   )
 }
@@ -164,21 +191,19 @@ const PREGUNTAS = [
 
 export function Preguntas() {
   return (
-    <section aria-labelledby="preguntas-title" className="bz-sec">
-      <div className="bz-wrap pc-faq">
-        <h2 id="preguntas-title" className="bz-h2">
-          Lo que nos pregunta todo el mundo.
-        </h2>
-        <div>
-          {PREGUNTAS.map(({ q, a }) => (
-            <details key={q}>
-              <summary>
-                {q} <PlusIcon aria-hidden />
-              </summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
+    <section aria-labelledby="preguntas-title" className="pc-sec pc-sec--off pc-faq">
+      <h2 id="preguntas-title" className="pc-h2 pc-chalk">
+        Lo que nos pregunta todo el mundo.
+      </h2>
+      <div className="glass-painted">
+        {PREGUNTAS.map(({ q, a }) => (
+          <details key={q}>
+            <summary>
+              {q} <PlusIcon weight="bold" aria-hidden />
+            </summary>
+            <p>{a}</p>
+          </details>
+        ))}
       </div>
     </section>
   )

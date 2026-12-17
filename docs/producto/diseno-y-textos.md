@@ -1,6 +1,6 @@
 ---
 tema: Diseño, UX y textos del panel y del portal
-verificado: 2026-12-15
+verificado: 2026-12-17
 codigo:
   - DESIGN.md
   - src/components/ui/
@@ -20,6 +20,7 @@ codigo:
   - src/app/layout.tsx
   - src/app/(public)/[slug]/components/
   - src/app/(player)/rival/stadium/
+  - src/app/(business)/para-complejos/
 ---
 # Diseño, UX y textos
 
@@ -100,6 +101,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - Movimiento del portal: explica, lo que toca el dedo responde en el mismo cuadro, casi todo dura 120 a 320 ms, solo transform y opacity, y con reducir movimiento todo sigue funcionando. Vetados: glassmorphism neón o arcoíris, rebotes de dibujito, parallax, confeti, texto en degradé, partículas, bucles infinitos fuera del brillo de carga, animar el desenfoque y repetir entradas al volver a una pantalla vista.
 - Reserva confirmada (rediseño 2026-12-11, #717): gota de vidrio, "¡Reserva confirmada!", día y hora grandes y pase con talón de la plata (sin QR); se festeja una sola vez por reserva (cookie `tg_celebrated`), sin confeti; "Falta la seña" y "Pago rechazado" no celebran. "Armar el partido" de RIVAL entra como acción secundaria.
 - RIVAL, "Marino eléctrico" (reemplaza a Dark Stadium, 2026-12-15): rige solo en las pantallas completas de RIVAL (La cancha, Armar, primer ingreso) y la tarjeta 9:16; lo incrustado en otras pantallas sigue en vidrio. Fondo marino #050a17, verde neón #19ff9c con texto #02150c, oro #ffc53d solo para la Figura y lo oficial, ámbar para banco y pendientes, celeste para "con pechera"; Archivo 900 itálica para títulos y números, Inter para el cuerpo con tabular-nums, logo de RIVAL en las cabeceras y cortes en diagonal como firma (src/app/(player)/rival/stadium/; detalle en DESIGN.md).
+- `/para-complejos`, "La cancha pintada" (2026-12-17): rige solo en esa página. Se recorre una cancha de arco a arco, con líneas y títulos de cal; prendida es que se juega y apagada, un turno perdido. En claro es una cancha de día y el texto sigue claro sobre el pasto. Cabecera, pie, botones y piezas de vidrio son los del portal. Detalle en `.impeccable/surfaces/src-app-business-para-complejos.md`.
 - Tono de RIVAL: voseo, humor cariñoso y de potrero, autoironía y el chiste sobre el que no viene, nunca sobre plata ni con culpa (sin cara llorando al rechazar); "El que no viene paga la cancha" está vetado (queda "El que no viene se pierde el tercer tiempo"); secciones: El banco, Se juega, Se cayó, Se busca arquero.
 - Accesibilidad vigente en panel y portal: contraste AA en claro y oscuro (borde de campo 3:1, foco visible, objetivos táctiles de 44 px; en celular el blanco que manda es 44 px y 40 con mouse), el estado nunca solo con color, y los vetos de producto de CLAUDE.md. `DropdownMenu` de Radix usa `modal={false}`; el texto del heat map de `PricingGrid` se elige por contraste medido; `Reveal` muestra el contenido de inmediato con reduced-motion.
 
@@ -139,7 +141,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - 2026-11-13: portal de vidrio, con claro y oscuro de primera; el panel no cambia.
 - 2026-11-27: "Probalo 30 días gratis, sin tarjeta" habilitado (supera el veto previo de la skill de copy).
 - 2026-12-02/03: botones del panel en píldora y confirmación deslizando para lo que mueve plata. 2026-12-04: avisos, formularios y molde de modales unificados. 2026-12-05: tarjetas y listas. 2026-12-06: encabezados (barra superior que dice dónde estás). 2026-12-11: borde de campo a 3:1 (#705).
-- 2026-12-17: la landing se reescribe para vender. La anterior abría con "Chau cuaderno, chau WhatsApp", y el dueño de un complejo no quiere dejar WhatsApp: quiere no perder turnos.
+- 2026-12-17: la landing se reescribe para vender. La anterior abría con "Chau cuaderno, chau WhatsApp", y el dueño de un complejo no quiere dejar WhatsApp: quiere no perder turnos. El mismo día cambió el diseño: bloque tras bloque se veía igual y nada quedaba grabado. El dueño eligió "La cancha pintada" entre tres direcciones; los textos no cambiaron.
 - Mostrador: el hardware real manda (notebook chica con mouse); por eso 1366×768 es el piso.
 - Magnitud de plata: hacer imposible el error de $25 por $25.000 sin verlo (`MoneyInput` con relectura en palabras).
 
@@ -158,7 +160,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - La campana de notificaciones del header se eliminó. La decisión del 2026-11-17 de sacar "Ayuda" del panel quedó superada por #625.
 - El diagnóstico previo a los avisos (2026-12-04: cartelito tapando la barra, ~50 carteles armados a mano, ~35 estilos de error) está resuelto con `Notice`/`FieldError`/toast.
 - Las clases `BusinessError`, `SlotUnavailableError` y `PlanLimitError` del protocolo de junio no existen; la clasificación crítico/importante/menor de auditoría de UI era del protocolo de lanzamiento de junio 2026; los defectos de UI de esa auditoría (doble `contentinfo`, "Invalid email", enums crudos en Caja) están superados.
-- Las páginas `/para-complejos` y `/precios` ya no están forzadas a oscuro (`html.dark`); están en vidrio con el tema del sistema.
+- Las páginas `/para-complejos` y `/precios` ya no están forzadas a oscuro (`html.dark`); siguen el tema del sistema. Desde el 2026-12-17 `/para-complejos` tampoco usa la foto del hero del portal.
 - GSAP con ScrollTrigger en la landing de RIVAL (aprobado el 2026-10-30) quedó superado: no está en package.json y la excepción de animación sigue limitada a `/onboarding` y al portal con `motion`.
 - El push web ya no existe desde el 2026-12-01 (queda `public/sw.js` solo como apagador del service worker viejo hasta 2027-02-01); no prometer notificaciones push en textos.
 

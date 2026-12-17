@@ -12,7 +12,6 @@ const COMPLEJOS = [
     id: 'a',
     slug: 'la-canchita',
     name: 'La Canchita',
-    fromPriceCents: null,
     city: 'Luján',
     coverUrl: '/bg-hero-2.webp',
   }),
@@ -74,9 +73,7 @@ export const Celu: Story = {
     })
     await waitFor(() => expect(within(ventana).getAllByText('20:00').length).toBeGreaterThan(0))
     await expect(within(ventana).getAllByRole('heading', { level: 3 })).toHaveLength(2)
-    const cards = within(ventana).getAllByRole('listitem')
-    await expect(cards[0]).not.toHaveTextContent('Desde')
-    await expect(cards[1]).toHaveTextContent('Desde')
+    await expect(ventana.textContent).not.toContain('$')
     await expect(within(ventana).queryByText('El Galpón')).toBeNull()
     await expect(within(ventana).getByText('Ver todas')).toBeVisible()
   },

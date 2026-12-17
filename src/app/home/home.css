@@ -219,8 +219,7 @@ html.dark .home-search .hero-search {
     width: 100%;
     margin-top: clamp(24px, 3vw, 44px);
   }
-  .home-win__bar,
-  .home-card__line {
+  .home-win__bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -280,10 +279,8 @@ html.dark .home-search .hero-search {
     padding: 5px 12px;
     border-radius: 20px;
   }
-  .home-card__line {
-    margin-top: 12px;
-  }
   .home-card h3 {
+    margin-top: 12px;
     font-size: clamp(19px, 1.55vw, 23px);
     font-weight: 710;
     letter-spacing: -0.035em;
@@ -294,15 +291,6 @@ html.dark .home-search .hero-search {
     position: absolute;
     inset: 0;
     content: '';
-  }
-  .home-card__line span {
-    white-space: nowrap;
-    font-size: 13px;
-    color: var(--portal-soft);
-  }
-  .home-card__line b {
-    font-size: 16px;
-    color: var(--portal-ink);
   }
   .home-card p {
     display: flex;

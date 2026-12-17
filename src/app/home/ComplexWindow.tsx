@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import FavoriteButton from '@/components/public/FavoriteButton'
 import { buildFichaHref } from '@/lib/booking/reserve-url'
-import { formatArs, formatDayHeader } from '@/lib/format'
+import { formatDayHeader } from '@/lib/format'
 import { ArrowRightIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import type { SearchZona } from '@/components/site/HeroSearch'
 import type { AvailabilityResponse } from '@/modules/tenants/public.service'
@@ -125,16 +125,9 @@ export function ComplexWindow({
                 {t.courtFormats.length > 0 && <small>{formatsLabel(t.courtFormats)}</small>}
                 <FavoriteButton tenantId={t.id} className="absolute right-3 top-3 z-20" />
               </div>
-              <div className="home-card__line">
-                <h3>
-                  <Link href={buildFichaHref(t.slug, selection)}>{t.name}</Link>
-                </h3>
-                {t.fromPriceCents != null && (
-                  <span>
-                    Desde <b>{formatArs(t.fromPriceCents)}</b>
-                  </span>
-                )}
-              </div>
+              <h3>
+                <Link href={buildFichaHref(t.slug, selection)}>{t.name}</Link>
+              </h3>
               <p>
                 <MapPinIcon aria-hidden />
                 {t.city}

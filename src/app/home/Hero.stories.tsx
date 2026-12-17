@@ -35,7 +35,7 @@ const ZONA_POR_IP = { match: '/api/public/zona', json: { zona: CABA } }
 
 /**
  * El hero de la home (portal de vidrio, F2): la foto en capas, el titular, el buscador y la ventana
- * con los complejos reales de la localidad. Solo se muestran precios públicos.
+ * con los complejos reales de la localidad. Los precios se consultan fuera de la home.
  */
 const meta = {
   title: 'Public/Landing/Hero',
@@ -70,6 +70,7 @@ export const Celu: Story = {
       name: `Complejos de ${CABA.city} con sus horarios libres de hoy`,
     })
     await waitFor(() => expect(within(ventana).getAllByText('20:00').length).toBeGreaterThan(0))
+    await expect(canvasElement.textContent).not.toContain('$')
     await expect(within(ventana).getByRole('link', { name: /^La Canchita$/ })).toHaveAttribute(
       'href',
       '/la-canchita',

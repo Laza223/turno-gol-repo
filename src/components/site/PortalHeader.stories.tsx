@@ -1,9 +1,9 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import type { PortalSession } from '@/modules/players/portal-session'
+import { withHome } from '../../../.storybook/decorators/with-home'
 import { PortalSessionProvider } from './PortalSessionProvider'
 import PortalHeader from './PortalHeader'
-import '@/app/home/home.css'
 
 const SESSION: PortalSession = {
   playerId: 'p1',
@@ -44,9 +44,7 @@ function withSession(
         data-portal-glass
         style={{ transform: 'translateZ(0)', height }}
         className={
-          context.args.variant === 'overlay'
-            ? 'home portal-ambient text-portal-ink'
-            : 'portal-ambient relative isolate'
+          context.args.variant === 'overlay' ? undefined : 'portal-ambient relative isolate'
         }
       >
         {context.args.variant !== 'overlay' && (
@@ -83,7 +81,7 @@ async function expectPildora(canvasElement: HTMLElement) {
 export const OverlayDeslogueado: Story = {
   args: { variant: 'overlay' },
   globals: DESKTOP,
-  decorators: withSession(null, { rivalEnabled: true }),
+  decorators: [...withSession(null, { rivalEnabled: true }), withHome],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('link', { name: 'Ingresar' })).toBeVisible()
@@ -99,7 +97,7 @@ export const OverlayDeslogueado: Story = {
 export const OverlayLogueado: Story = {
   args: { variant: 'overlay' },
   globals: DESKTOP,
-  decorators: withSession(SESSION),
+  decorators: [...withSession(SESSION), withHome],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('button', { name: 'Cuenta de Tomás' })).toBeVisible()
@@ -133,7 +131,7 @@ export const SolidLogueado: Story = {
 export const OverlayComplejoLogueado: Story = {
   args: { variant: 'overlay' },
   globals: DESKTOP,
-  decorators: withSession(null, { staffPanelPath: '/dashboard' }),
+  decorators: [...withSession(null, { staffPanelPath: '/dashboard' }), withHome],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('link', { name: 'Ir a mi panel' })).toBeVisible()

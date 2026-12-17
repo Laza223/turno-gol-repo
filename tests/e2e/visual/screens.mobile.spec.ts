@@ -1,7 +1,7 @@
 /**
  * Regresión visual — mobile (Pixel 5, 393×851 @2x).
  *
- * Pantallas públicas y de administración. el 70% del tráfico público es mobile, y
+ * Pantallas públicas y de administración. El 70% del tráfico público es mobile, y
  * la grilla mobile tiene layout propio (GridScroller, banda de madrugada, touch
  * targets de 44px) — es la que más se rompe y la que menos se mira.
  *

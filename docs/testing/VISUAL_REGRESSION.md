@@ -1,6 +1,6 @@
 # Regresión visual
 
-10 fotos de pantalla completa que vigilan una sola clase de bug: **un cambio en
+11 capturas que vigilan una sola clase de bug: **un cambio en
 `globals.css`, en un token de Tailwind o en una fuente que rompe el layout de una
 pantalla que no abriste en tres semanas.** Nada más.
 
@@ -17,9 +17,9 @@ rama se regeneran las fotos (ver "Regenerar las baselines"), se miran y se
 commitean en el mismo PR.
 
 El criterio original (canario advisory que se endurecía de a poco o se borraba) está en
-`docs/tecnico/testing-y-ci.md` y quedó **superado**: hoy son 10 fotos y el job es bloqueante desde el 2026-12-03, sin haber pasado por la etapa advisory.
+`docs/tecnico/testing-y-ci.md` y quedó **superado**: hoy son 11 fotos y el job es bloqueante desde el 2026-12-03, sin haber pasado por la etapa advisory.
 
-## Las 10 fotos
+## Las 11 fotos
 
 | Project | Foto | Auth | Por qué esta |
 |---|---|---|---|
@@ -29,6 +29,7 @@ El criterio original (canario advisory que se endurecía de a poco o se borraba)
 | `visual` | `admin-grilla.png` | admin | La pantalla del producto: donde el complejo pasa el día |
 | `visual` | `admin-canchas.png` | admin | Shell de lista del admin — representa `/staff`, `/jugadores`, `/abonados` |
 | `visual` | `admin-settings-reservas.png` | admin | Formulario denso — representa todos los formularios |
+| `visual-mobile` | `landing-mobile-dark.png` | — | Portada nocturna del celular con el tema del sistema y el buscador por zona y cancha |
 | `visual-mobile` | `perfil-publico-mobile.png` | — | El 70% del tráfico público es mobile |
 | `visual-mobile` | `admin-grilla-mobile.png` | admin | Layout propio (GridScroller, banda de madrugada): la que más se rompe y la que menos se mira |
 | `visual` | `reserva-confirmada.png` | jugador | La pantalla de cierre del portal (`ReservaDarkShell`): la gota, el día y la hora grandes, el pase con su talón y "Avisarle al grupo" (rediseño del 2026-12-11) |
@@ -48,7 +49,7 @@ para auditoría UX que escribe a `docs/README.md`. No compara nada y no
 se toca.
 
 El project `visual` lista **8** tests y no 7: el octavo es
-`stylepath-guard.spec.ts`, que no compara ninguna baseline (ver más abajo). `visual-mobile` lista 3.
+`stylepath-guard.spec.ts`, que no compara ninguna baseline (ver más abajo). `visual-mobile` lista 4.
 
 ## Cómo se logra el determinismo
 
@@ -186,7 +187,7 @@ seguirían "pasando" con los defaults de Playwright. Por eso el `stylePath` va e
 raíz (no hay overlay en producción), pero el `webServer` es **uno** para las 10
 suites de e2e y el mock de MercadoPago se apaga con `NODE_ENV=production`
 (`computeMpMockEnabled` en `mock-mp.ts`) — ver el comentario del step de e2e en
-`ci.yml`. Cambiarlo por estas 10 fotos rompería los flujos de checkout de todos los
+`ci.yml`. Cambiarlo por estas 11 fotos rompería los flujos de checkout de todos los
 demás specs.
 
 **Descartado: aflojar `maxDiffPixelRatio`.** Tapa el síntoma y baja la
@@ -220,12 +221,12 @@ gh run watch
 
 # En Windows `gh run download` no pisa archivos existentes: bajá a una carpeta
 # vacía, copiá con `cp -r` sobre __screenshots__ y revertí (git checkout) las
-# fotos que no son de tu rama: el workflow reescribe las 10.
+# fotos que no son de tu rama: el workflow reescribe las 11.
 
 # 4) Bajás el artifact al lugar exacto
 gh run download --name visual-baselines --dir tests/e2e/visual/__screenshots__
 
-# 4-bis) VERIFICÁS el path. Tiene que dar exactamente 10 líneas, todas con la
+# 4-bis) VERIFICÁS el path. Tiene que dar exactamente 11 líneas, todas con la
 #        forma __screenshots__/<project>/linux/<foto>.png. Si aparece un nivel
 #        `visual-baselines/` en el medio, ver la trampa de abajo.
 git status --porcelain tests/e2e/visual/__screenshots__

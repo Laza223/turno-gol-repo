@@ -23,15 +23,16 @@ const THEME_COLOR = { dark: '#020617', light: '#f3f6f3' } as const
  * del navegador (`theme-color`) acompaña al tema.
  */
 export function ThemeButton({ className }: { className?: string }) {
-  const { resolvedTheme, setTheme } = useTheme()
+  const { resolvedTheme, forcedTheme, setTheme } = useTheme()
+  const activeTheme = forcedTheme ?? resolvedTheme
 
   useEffect(() => {
-    if (resolvedTheme !== 'dark' && resolvedTheme !== 'light') return
+    if (activeTheme !== 'dark' && activeTheme !== 'light') return
     const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')]
     const before = metas.map((m) => m.content)
-    for (const m of metas) m.content = THEME_COLOR[resolvedTheme]
+    for (const m of metas) m.content = THEME_COLOR[activeTheme]
     return () => metas.forEach((m, i) => (m.content = before[i] ?? m.content))
-  }, [resolvedTheme])
+  }, [activeTheme])
 
   const toggle = (e: MouseEvent<HTMLButtonElement>) => {
     const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark'

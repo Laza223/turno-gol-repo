@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import FavoriteButton from '@/components/public/FavoriteButton'
 import { buildFichaHref } from '@/lib/booking/reserve-url'
-import { formatDayHeader } from '@/lib/format'
 import { ArrowRightIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import type { SearchZona } from '@/components/site/HeroSearch'
 import type { AvailabilityResponse } from '@/modules/tenants/public.service'
@@ -41,14 +40,12 @@ async function loadTimes(slug: string, date: string, formats: number[]): Promise
 /** Solo complejos reales con reserva online. Hasta tres consultas de disponibilidad por búsqueda. */
 export function ComplexWindow({
   zona,
-  day = '',
   formats = ALL_FORMATS,
 }: {
   zona: SearchZona | null
-  day?: string
   formats?: number[]
 }) {
-  const key = JSON.stringify([zona, day, formats])
+  const key = JSON.stringify([zona, formats])
   const [state, setState] = useState<WindowState>(null)
 
   useEffect(() => {
@@ -69,7 +66,7 @@ export function ComplexWindow({
         )
         if (cancelled) return
         setState({ key, cards: picked })
-        const date = day || todayART()
+        const date = todayART()
         const times = await Promise.all(picked.map((t) => loadTimes(t.slug, date, formats)))
         if (!cancelled) setState({ key, cards: picked.map((t, i) => ({ ...t, times: times[i] })) })
       } catch {
@@ -82,23 +79,21 @@ export function ComplexWindow({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [zona, day, formats, key])
+  }, [zona, formats, key])
 
   // Lo de otra localidad no se muestra mientras llega lo nuevo.
   if (!zona || !state || state.key !== key || state.cards.length === 0) return null
 
   const params = new URLSearchParams({ city: zona.city })
   if (zona.province) params.set('province', zona.province)
-  if (day) params.set('day', day)
   if (formats.length) params.set('formats', formats.join(','))
-  const label = day ? formatDayHeader(day) : 'hoy'
   return (
     <section
-      aria-label={`Complejos de ${zona.city} con sus horarios libres de ${label}`}
+      aria-label={`Complejos de ${zona.city} con sus horarios libres de hoy`}
       className="home-win home-rise"
     >
       <div className="home-win__bar">
-        <h2>Canchas {day ? `para el ${label}` : 'de hoy'}</h2>
+        <h2>Canchas de hoy</h2>
         <Link href={`/explorar?${params}`}>
           Ver todas <ArrowRightIcon aria-hidden />
         </Link>
@@ -106,7 +101,6 @@ export function ComplexWindow({
       <ul className="home-cards">
         {state.cards.map((t) => {
           const selection = {
-            date: day || undefined,
             formato: formats.length === 1 ? formats[0] : null,
           }
           return (
@@ -142,9 +136,7 @@ export function ComplexWindow({
                     {time}
                   </Link>
                 ))}
-                {t.times?.length === 0 && (
-                  <span>Sin horarios libres {day ? 'ese día' : 'hoy'}.</span>
-                )}
+                {t.times?.length === 0 && <span>Sin horarios libres hoy.</span>}
                 {t.times === null && <span>Ver horarios en la ficha</span>}
               </div>
             </li>

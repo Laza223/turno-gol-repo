@@ -3,11 +3,7 @@
 // Con la barra de progreso: sin ella, `router.push` no da ninguna señal mientras responde el server.
 import { useRouter } from 'nextjs-toploader/app'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Sheet } from '@/components/ui/sheet'
-import { GlassSheetContent } from '@/components/ui/glass-sheet'
-import { addDays, artTodayStr } from '@/shared/dates/art'
-import { formatDayHeader } from '@/lib/format'
-import { CalendarBlankIcon, MagnifyingGlassIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
+import { MagnifyingGlassIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import { usePointerGlow } from '@/components/world/use-pointer-glow'
 import { useHydrated } from '@/hooks/use-client-value'
 import { useIpZona } from '@/hooks/use-ip-zona'
@@ -33,9 +29,8 @@ export type SearchZona = { city: string; province: string }
 type Props = {
   cities: CityCount[]
   /** La localidad que muestra el campo (la ventana de complejos de la home la usa). */
-  onDayChange?: (day: string) => void
-  onFormatsChange?: (formats: number[]) => void
   onZonaChange?: (zona: SearchZona | null) => void
+  onFormatsChange?: (formats: number[]) => void
   /** El reflejo que cruza la tarjeta una vez por sesión (dirección §4.5, home). */
   reflejo?: boolean
   className?: string
@@ -61,7 +56,6 @@ const REFLEJO_KEY = 'turnogol:home-reflejo'
 export default function HeroSearch({
   cities,
   onZonaChange,
-  onDayChange,
   onFormatsChange,
   reflejo = false,
   className,
@@ -74,8 +68,7 @@ export default function HeroSearch({
   // Las coordenadas (a ~1 km) de la localidad elegida a mano, si la lista las trae.
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [formats, setFormats] = useState<number[]>([])
-  const [day, setDay] = useState('')
-  const [sheet, setSheet] = useState<'day' | 'localidad' | 'cancha' | null>(null)
+  const [sheet, setSheet] = useState<'localidad' | 'cancha' | null>(null)
   const [shine, setShine] = useState(false)
 
   const [zona, saveZona] = useSavedZona()
@@ -154,7 +147,6 @@ export default function HeroSearch({
         params.set('lng', String(coords.lng))
       }
     }
-    if (day) params.set('day', day)
     if (formats.length) params.set('formats', formats.join(','))
     const qs = params.toString()
     setSheet(null)
@@ -188,7 +180,7 @@ export default function HeroSearch({
         aria-label="Buscar canchas de fútbol"
         data-shine={shine ? '' : undefined}
         className={cn(
-          'hero-search glass glow-follow relative grid w-full grid-cols-2 gap-2 rounded-[32px] p-2 text-left font-display md:grid-cols-[1.3fr_1fr_1.2fr_auto] md:rounded-full',
+          'hero-search glass glow-follow relative grid w-full grid-cols-2 gap-2 rounded-[32px] p-2 text-left font-display md:grid-cols-[1.1fr_1fr_auto] md:rounded-full',
           className,
         )}
       >
@@ -200,13 +192,7 @@ export default function HeroSearch({
           icon={<MapPinIcon aria-hidden />}
           onClick={openLocalidad}
         />
-        <SearchField
-          label="Día"
-          value={day ? day.split('-').slice(1).reverse().join('/') : 'Hoy'}
-          icon={<CalendarBlankIcon aria-hidden />}
-          onClick={() => setSheet('day')}
-          divided
-        />
+
         <SearchField
           label="Cancha"
           value={canchaValue}
@@ -222,35 +208,6 @@ export default function HeroSearch({
         </button>
       </form>
 
-      <Sheet
-        open={sheet === 'day'}
-        onOpenChange={(open) => {
-          if (!open) setSheet(null)
-        }}
-      >
-        <GlassSheetContent title="¿Qué día jugás?">
-          {sheet === 'day' &&
-            Array.from({ length: 7 }, (_, i) => {
-              const date = addDays(artTodayStr(), i)
-              const value = i ? date : ''
-              return (
-                <button
-                  type="button"
-                  key={date}
-                  aria-pressed={day === value}
-                  className="block w-full rounded-xl p-4 text-left font-semibold text-portal-ink hover:bg-portal-inner aria-pressed:bg-portal-slot aria-pressed:text-portal-slot-ink"
-                  onClick={() => {
-                    setDay(value)
-                    onDayChange?.(value)
-                    setSheet(null)
-                  }}
-                >
-                  {i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : formatDayHeader(date)}
-                </button>
-              )
-            })}
-        </GlassSheetContent>
-      </Sheet>
       <LocalidadSheet
         open={sheet === 'localidad'}
         onClose={() => setSheet(null)}

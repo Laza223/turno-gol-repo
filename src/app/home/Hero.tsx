@@ -9,13 +9,25 @@ export function Hero({ cities }: { cities: CityCount[] }) {
     <div className="home-stage">
       <HomeEntry />
       <section className="home-hero" aria-labelledby="hero-title">
-        <Image
-          src="/home-pitch.webp"
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1440px) 1268px, 94vw"
-        />
+        <div className="home-media" aria-hidden="true">
+          {/* Las dos variantes conservan la carga diferida para que el navegador solo pida la visible. */}
+          <Image
+            className="dark:hidden"
+            src="/home-pitch.webp"
+            alt=""
+            fill
+            fetchPriority="high"
+            sizes="(min-width: 1440px) 1268px, 100vw"
+          />
+          <Image
+            className="hidden dark:block"
+            src="/home-night.webp"
+            alt=""
+            fill
+            fetchPriority="high"
+            sizes="(min-width: 1440px) 1268px, 100vw"
+          />
+        </div>
         <h1 id="hero-title" className="home-title">
           <span className="home-title__line" style={{ '--l': 0 } as CSSProperties}>
             <span>¿Dónde</span>

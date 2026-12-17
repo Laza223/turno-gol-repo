@@ -2536,13 +2536,11 @@ html[data-season='navidad'] .season-only {
 
 /* Con la guirnalda, el texto del hero baja lo que ella ocupa. Lo decide el script de arranque
    antes de pintar: no hay salto de layout. */
-html[data-season='navidad'] .home-hero > :first-child,
-html[data-season='navidad'] .bz-hero > :first-child {
+html[data-season='navidad'] .season-lights + .bz-hero > .bz-title {
   margin-top: 116px;
 }
 @media (min-width: 768px) {
-  html[data-season='navidad'] .home-hero > :first-child,
-  html[data-season='navidad'] .bz-hero > :first-child {
+  html[data-season='navidad'] .season-lights + .bz-hero > .bz-title {
     margin-top: 84px;
   }
 }

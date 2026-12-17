@@ -7,6 +7,22 @@ import { withGeolocation } from '@/test/storybook/with-geolocation'
 import { withHome } from '../../../.storybook/decorators/with-home'
 import { Hero } from './Hero'
 
+// El navegador automatizado no activa la temporada por fecha. El gorro no debe desplazar la foto.
+async function checkSeasonalLayout(canvas: HTMLElement) {
+  const root = document.documentElement
+  const previous = root.getAttribute('data-season')
+  const media = canvas.querySelector<HTMLElement>('.home-media')!
+  try {
+    delete root.dataset.season
+    const top = media.offsetTop
+    root.dataset.season = 'navidad'
+    await expect(media.offsetTop).toBe(top)
+  } finally {
+    if (previous === null) root.removeAttribute('data-season')
+    else root.dataset.season = previous
+  }
+}
+
 const clearZona = () => localStorage.removeItem(ZONA_STORAGE_KEY)
 
 const CABA = { city: 'Ciudad Autónoma de Buenos Aires', province: 'CABA' }
@@ -64,6 +80,7 @@ type Story = StoryObj<typeof meta>
 export const Celu: Story = {
   globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   play: async ({ canvasElement }) => {
+    await checkSeasonalLayout(canvasElement)
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1, name: '¿Dónde jugamos?' })).toBeVisible()
     await expect(canvas.queryByRole('button', { name: /^Día:/ })).toBeNull()
@@ -86,6 +103,7 @@ export const Celu: Story = {
 export const Compu: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
+    await checkSeasonalLayout(canvasElement)
     const canvas = within(canvasElement)
     const ventana = await canvas.findByRole('region', { name: /^Complejos de / })
     await expect(within(ventana).getByText('Ver todas')).toBeVisible()

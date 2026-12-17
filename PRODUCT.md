@@ -29,7 +29,7 @@ Estuvo en mantenimiento del 2026-10-14 al 2026-10-22 (F2). Desde que se levantó
 
 **Secundario: el dueño** (Marcelo, persona ficticia; rol `admin`). Paga TurnoGol. De noche no está en el complejo: mira desde el celular cómo va la noche y alguna vez carga un turno desde ahí. Configura canchas, precios y horarios en el alta y después solo cuando algo cambia. Casi no entra a Reportes. La evidencia de uso real contradice a las personas originales, que ponían al dueño atendiendo el mostrador. Manda la evidencia.
 
-La base de evidencia del panel es un solo complejo piloto en uso real desde el 2026-09-14: 5 canchas, turnos fijos y un encargado. Se lo toma como representante del ICP (complejos de 4 a 6 canchas; provisorio), no como un cliente a medida. Los números medidos en ese complejo viven en el repo privado `turnogol-negocio`, no acá.
+La base de evidencia del panel es un solo complejo piloto en uso real desde el 2026-09-14: 5 canchas, turnos fijos y un encargado. El cliente típico tiene de 1 a 4 canchas: este complejo es el más grande de los habituales, no un cliente a medida. Los números medidos en ese complejo viven en el repo privado `turnogol-negocio`, no acá.
 
 ## Product Purpose
 
@@ -55,7 +55,7 @@ El panel tiene éxito si:
 
 **Panel.** Está hecho para la forma en que se cobra una cancha de fútbol: después del partido y de a partes. Cada jugador paga lo suyo o paga un equipo por vez, en efectivo o con MercadoPago cargado a mano, y la cantina se atiende en el mismo mostrador.
 
-La promesa general es que el complejo funciona bajo control aunque el dueño no esté encima. La seña online es opcional y nunca va de titular. El orden del discurso es el de la landing actual (turnos, cobros, caja); el wedge provisional D→C→B→A de `docs/README.md` es la hipótesis de origen, con confianza baja y sin validar. Detalle comercial en el repo privado `turnogol-negocio`.
+La promesa general es que el complejo funciona bajo control aunque el dueño no esté encima. La seña online es opcional y nunca va de titular. El orden del discurso es el de la landing (`/para-complejos`), que desde el 2026-12-17 es la referencia de cómo habla TurnoGol cuando vende; el wedge provisional D→C→B→A de `docs/README.md` es la hipótesis de origen, con confianza baja y sin validar. Detalle comercial en el repo privado `turnogol-negocio`.
 
 **Portal.** La reserva del jugador cae en la misma grilla con la que el complejo trabaja todo el día: si el complejo carga ahí sus turnos, lo que el portal muestra libre está libre. RIVAL sale con el partido del grupo y el tablón juntos, sobre un solo modelo de partido. El partido del grupo sirve aunque no haya nadie más en la zona y se comparte en el WhatsApp del grupo. Es la respuesta al arranque en frío que hizo eliminar Falta Uno en junio. El tablón suma desconocidos cuando hay densidad. Confianza baja: el pedido es de un solo cliente. Aun así, el dueño va con todo y sin umbral de reversión (`docs/producto/rival.md`).
 
@@ -86,7 +86,7 @@ Lo que sigue sale de 8 días de producción del complejo piloto (14 al 22 de sep
 - **Cada tanto:** cancelaciones, fiados, eventos sin cargo (escuelitas) y unos pocos turnos fijos.
 - **Nunca, en los 8 días:** cierre de caja, reposición de stock, equipo, métricas, fotos, logo o perfil público.
 - **Dispositivo.** El mostrador usa una notebook chica con mouse. El piso de diseño es 1366×768, que con el navegador deja unos 1280×650 px útiles, sin scroll horizontal a 375 px. El dueño usa el celular.
-- **Cantidad de canchas.** El ICP comercial es de 4 a 6 canchas (provisorio). Los complejos de 10 o más son un **techo a no romper**, no el caso para el que se decide: la grilla de 12 canchas entra entera en 1280×650 sin barra horizontal (se probó con 12 y 16). Más de 16 queda sin diseñar. El precio del plan es por cantidad exacta de canchas, decreciente por cancha (`src/modules/billing/pricing.ts`).
+- **Cantidad de canchas.** El cliente típico tiene de 1 a 4 canchas (decisión del dueño del 2026-12-17; antes decía 4 a 6). Los complejos de 10 o más son un **techo a no romper**, no el caso para el que se decide: la grilla de 12 canchas entra entera en 1280×650 sin barra horizontal (se probó con 12 y 16). Más de 16 queda sin diseñar. El precio del plan es por cantidad exacta de canchas, decreciente por cancha (`src/modules/billing/pricing.ts`).
 - **Cuenta compartida.** Hoy el encargado entra con el usuario del dueño y el panel no sabe quién cobra. El código soporta el rol `manager` y la invitación de encargados, pero el diseño no puede depender de eso: ni la pantalla de inicio ni la navegación pueden suponer que el encargado tiene usuario propio.
 
 ## Capabilities and Constraints

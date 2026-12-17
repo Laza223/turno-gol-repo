@@ -16,32 +16,32 @@ const FILAS: { hora: string; celdas: Celda[] }[] = [
   {
     hora: '19:00',
     celdas: [
-      { tipo: 'ok', titulo: 'Reserva online', estado: 'Cobrado' },
-      { tipo: 'fix', titulo: 'Fijo del jueves', estado: 'Cobrado' },
+      { tipo: 'ok', titulo: 'Online', estado: 'Cobrado' },
+      { tipo: 'fix', titulo: 'Fijo', estado: 'Cobrado' },
       { tipo: 'free' },
     ],
   },
   {
     hora: '20:00',
     celdas: [
-      { tipo: 'due', titulo: 'Los del taller', estado: 'Sin cobrar' },
-      { tipo: 'ok', titulo: 'Reserva online', estado: 'Cobrado' },
-      { tipo: 'fix', titulo: 'Fijo del jueves', estado: 'Cobrado' },
+      { tipo: 'due', titulo: 'El taller', estado: 'Sin cobrar' },
+      { tipo: 'ok', titulo: 'Online', estado: 'Cobrado' },
+      { tipo: 'fix', titulo: 'Fijo', estado: 'Cobrado' },
     ],
   },
   {
     hora: '21:00',
     celdas: [
-      { tipo: 'ok', titulo: 'Reserva online', estado: 'Cobrado' },
+      { tipo: 'ok', titulo: 'Online', estado: 'Cobrado' },
       { tipo: 'free' },
-      { tipo: 'ok', titulo: 'Cumple de 10', estado: 'Cobrado' },
+      { tipo: 'ok', titulo: 'Cumple', estado: 'Cobrado' },
     ],
   },
   {
     hora: '22:00',
     celdas: [
-      { tipo: 'fix', titulo: 'Fijo del jueves', estado: 'Paga al llegar' },
-      { tipo: 'ok', titulo: 'Reserva online', estado: 'Cobrado' },
+      { tipo: 'fix', titulo: 'Fijo', estado: 'Paga al llegar' },
+      { tipo: 'ok', titulo: 'Online', estado: 'Cobrado' },
       { tipo: 'free' },
     ],
   },

@@ -201,12 +201,12 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 - **Prerrequisitos:** Ninguno.
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/para-complejos`.
-  2. Esperar el render del h1 "Chau, reserva de palabra." (`src/app/(business)/para-complejos/page.tsx:71-72`).
-  3. Verificar que "Escribinos por WhatsApp" apunta a `wa.me` con el mensaje cargado y abre en pestaña nueva (`para-complejos/page.tsx:43-45`). No se navega: es externo.
-  4. Click en el CTA "Probalo 30 días" del hero → navega a `/para-complejos/armar` (`para-complejos/page.tsx:36-37`).
-  5. Scroll al recorrido y verificar el h2 "Así viaja una seña." (`para-complejos/page.tsx:141`).
-  6. Verificar que existe el ancla `#features` a la que apunta "Funciones" del header (`para-complejos/page.tsx:221`).
-  7. Scroll al final y click en "Ver precios" → `/precios` (`para-complejos/page.tsx:262-265`). El "Probalo 30 días" del cierre va al mismo `/para-complejos/armar` del paso 4.
+  2. Esperar el render del h1 "Juegan en la cancha que contesta primero." (`Hero` en `src/app/(business)/para-complejos/page.tsx`).
+  3. Verificar que "Escribinos por WhatsApp" apunta a `wa.me` con el mensaje cargado y abre en pestaña nueva (`Ctas` en `para-complejos/page.tsx`). No se navega: es externo.
+  4. Click en el CTA "Probar 30 días gratis" del hero → navega a `/para-complejos/armar` (`Ctas`).
+  5. Scroll y verificar el h2 "Sí, los fijos se cargan." (`para-complejos/Fijos.tsx`).
+  6. Verificar que existe el ancla `#features` a la que apunta "Funciones" del header (`Noche` en `para-complejos/page.tsx`).
+  7. Scroll al bloque de precio y click en "Ver precios" → `/precios` (`Precio` en `para-complejos/Cierres.tsx`). El "Probar 30 días gratis" del cierre va al mismo `/para-complejos/armar` del paso 4.
 - **Comportamiento de componentes:**
   - Loading: no aplica — página 100% estática (`export default function ParaComplejosPage()`, sin fetch/DB, sin `loading.tsx` propio en `(business)/para-complejos/`).
   - Anti-doble-submit: no aplica — los CTAs son `<Link>` de navegación, no forms.
@@ -216,11 +216,9 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   - API/Action: ninguna.
   - Externos: ninguno.
   - UI-sin-reload: no aplica (navegación completa a otra ruta).
-- **Evidencia (path:línea):**
-  - `src/app/(business)/para-complejos/page.tsx:71-72` — h1 "Chau, reserva de palabra.".
-  - `src/app/(business)/para-complejos/page.tsx:36-37` — `<Link href="/para-complejos/armar" ...>` texto "Probalo {TRIAL_DAYS} días".
-  - `src/app/(business)/para-complejos/page.tsx:43-45` — `<a href={WHATSAPP_URL} target="_blank">` texto "Escribinos por WhatsApp".
-  - `src/app/(business)/para-complejos/page.tsx:262-265` — `<Link href="/precios" ...>` texto "Ver precios".
+- **Evidencia:**
+  - `src/app/(business)/para-complejos/page.tsx` — `Hero` (h1) y `Ctas` (`/para-complejos/armar` y WhatsApp).
+  - `src/app/(business)/para-complejos/Cierres.tsx` — `Precio` ("Ver precios") y `MandaseloAlDueno`.
 
 ---
 

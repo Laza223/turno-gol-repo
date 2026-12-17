@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
+import { formatArs } from '@/lib/format'
+import { courtCountListPricesCents } from '@/modules/billing/pricing'
 import BusinessLayout from '../layout'
 import ParaComplejosPage from './page'
 
@@ -29,7 +31,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent(
-      /chau cuaderno,\s*chau whatsapp\./i,
+      /juegan en la cancha\s*que contesta primero\./i,
     )
     // "Probar 30 días gratis" está en el hero y en el cierre: los dos van a la experiencia.
     const main = within(canvas.getByRole('main'))
@@ -46,7 +48,17 @@ export const Default: Story = {
       )
       await expect(wa).toHaveAttribute('target', '_blank')
     }
-    await expect(canvas.getByRole('heading', { name: '¿Te suena?' })).toBeInTheDocument()
+    await expect(canvas.getByRole('heading', { name: /los fijos se cargan/i })).toBeInTheDocument()
+    // Los precios salen de la lista con la que se cobra.
+    for (const cents of courtCountListPricesCents().slice(0, 4)) {
+      // `formatArs` separa el signo con un espacio duro y la búsqueda por texto lo normaliza.
+      await expect(canvas.getByText(formatArs(cents).replace(/\s/g, ' '))).toBeInTheDocument()
+    }
+    // El encargado elige a quién mandárselo: el link va sin número y con el mensaje escrito.
+    await expect(canvas.getByRole('link', { name: /mandáselo al dueño/i })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^https:\/\/wa\.me\/\?text=.*para-complejos$/),
+    )
     await expect(canvas.getByRole('link', { name: /ver precios/i })).toHaveAttribute(
       'href',
       '/precios',

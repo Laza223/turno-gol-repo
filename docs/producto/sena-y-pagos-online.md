@@ -136,8 +136,8 @@ El complejo puede pedir una seña para confirmar la reserva online. El jugador l
 - Los helpers de plata ya no viven en `mp-gateway.implementation.ts`: están en `money.ts`.
 - Las pestañas del brief de diseño del 2026-09-11 (Reservas de Configuración y Facturación de 6 bloques) ya no describen la pantalla.
 - El doc de rutas que decía "doc15: responde siempre 200 porque MP reintenta" y el listado de rutas REST de bans: no valen.
+- "Sin intermediarios" en la página de alternativas a ATC: corregido el 2026-12-17 con la redacción decidida (ver "Por qué").
 
 ## No decidido
 - Si el panel de MP encuentra el pago buscando por el código corto de la reserva (8 caracteres): hay que confirmarlo en el panel real.
 - "Modo degradado" automático ante caída de MP (reserva confirmada sin seña con aviso en el panel): fue una propuesta de diseño que no se construyó; no está decidido hacerlo.
-- Copy público que todavía dice "va directo a tu Mercado Pago sin intermediarios" (páginas de comparación y alternativas, y blog): la redacción correcta está decidida (ver "Por qué") pero el texto publicado no está corregido todavía.

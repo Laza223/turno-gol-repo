@@ -3,6 +3,7 @@ import { expect, fn, waitFor, within } from 'storybook/test'
 import type { PortalSession } from '@/modules/players/portal-session'
 import { PortalSessionProvider } from './PortalSessionProvider'
 import PortalHeader from './PortalHeader'
+import '@/app/home/home.css'
 
 const SESSION: PortalSession = {
   playerId: 'p1',
@@ -13,7 +14,7 @@ const SESSION: PortalSession = {
 }
 
 /**
- * Cabecera del portal de vidrio (decisión 2026-11-13). En el celu, solo el logo y el botón de tema;
+ * Cabecera del portal de vidrio (decisión 2026-11-13). En el celu el tema se elige en Cuenta;
  * en la compu, la píldora de vidrio con los links al centro y la cuenta a la derecha.
  * `usePortalSession` se siembra con `PortalSessionProvider initialValue=`, sin fetch real. Detrás
  * va una foto, para que el vidrio tenga algo que desenfocar. `transform` le da a la variante
@@ -38,18 +39,24 @@ function withSession(
   },
 ): Decorator[] {
   return [
-    (Story) => (
+    (Story, context) => (
       <div
         data-portal-glass
         style={{ transform: 'translateZ(0)', height }}
-        className="portal-ambient relative isolate"
+        className={
+          context.args.variant === 'overlay'
+            ? 'home portal-ambient text-portal-ink'
+            : 'portal-ambient relative isolate'
+        }
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- fondo de muestra, sin optimizar */}
-        <img
-          src="/bg-hero-desktop.webp"
-          alt=""
-          className="absolute inset-x-0 top-0 -z-10 h-[140px] w-full object-cover"
-        />
+        {context.args.variant !== 'overlay' && (
+          // eslint-disable-next-line @next/next/no-img-element -- fondo de muestra, sin optimizar
+          <img
+            src="/bg-hero-desktop.webp"
+            alt=""
+            className="absolute inset-x-0 top-0 -z-10 h-[140px] w-full object-cover"
+          />
+        )}
         <PortalSessionProvider
           initialValue={{ session, favoriteTenantIds: new Set(), staffPanelPath, rivalEnabled }}
         >
@@ -76,11 +83,15 @@ async function expectPildora(canvasElement: HTMLElement) {
 export const OverlayDeslogueado: Story = {
   args: { variant: 'overlay' },
   globals: DESKTOP,
-  decorators: withSession(null),
+  decorators: withSession(null, { rivalEnabled: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('link', { name: 'Ingresar' })).toBeVisible()
+    const nav = within(canvas.getByRole('navigation', { name: 'Principal' }))
+    await expect(nav.getByRole('link', { name: 'Rival' })).toHaveAttribute('href', '/rival')
+    await expect(nav.queryByRole('link', { name: 'Para complejos' })).toBeNull()
     await expect(canvas.getByRole('link', { name: 'Para complejos' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: /cambiar a tema/i })).toBeVisible()
     await expectPildora(canvasElement)
   },
 }
@@ -139,7 +150,7 @@ export const SolidComplejoLogueado: Story = {
   },
 }
 
-/** En el celu: el logo y el botón de tema. La navegación es la barra de abajo. */
+/** En el celu el tema se elige en Cuenta. La navegación es la barra de abajo. */
 export const CeluDeslogueado: Story = {
   args: { variant: 'solid' },
   globals: CELU,
@@ -147,9 +158,7 @@ export const CeluDeslogueado: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('link', { name: 'TurnoGol, inicio' })).toBeVisible()
-    const theme = canvas.getByRole('button', { name: /cambiar a tema/i })
-    await expect(theme).toBeVisible()
-    await expect(theme.getBoundingClientRect().width).toBeGreaterThanOrEqual(44)
+    await expect(canvas.queryByRole('button', { name: /cambiar a tema/i })).toBeNull()
     await expect(canvas.queryByRole('link', { name: 'Ingresar' })).toBeNull()
     await expect(canvas.queryByRole('navigation', { name: 'Principal' })).toBeNull()
   },

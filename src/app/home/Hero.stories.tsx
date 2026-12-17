@@ -66,6 +66,7 @@ export const Celu: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1, name: '¿Dónde jugamos?' })).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: /^Día:/ })).toBeNull()
     const ventana = await canvas.findByRole('region', {
       name: `Complejos de ${CABA.city} con sus horarios libres de hoy`,
     })

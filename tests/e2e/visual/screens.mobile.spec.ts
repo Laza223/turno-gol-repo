@@ -1,7 +1,7 @@
 /**
  * Regresión visual — mobile (Pixel 5, 393×851 @2x).
  *
- * Dos fotos, elegidas por dónde duele: el 70% del tráfico público es mobile, y
+ * Pantallas públicas y de administración. el 70% del tráfico público es mobile, y
  * la grilla mobile tiene layout propio (GridScroller, banda de madrugada, touch
  * targets de 44px) — es la que más se rompe y la que menos se mira.
  *
@@ -23,6 +23,22 @@ import {
   VISUAL_TENANT_SLUG,
   seedVisualData,
 } from './_seed'
+
+test('home de noche en celular @visual', async ({ page }) => {
+  // Visitante sin zona. Se fotografía solo la portada para no depender de los horarios.
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.route('**/api/public/zona', (route) => route.fulfill({ json: { zona: null } }))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: /cambiar a tema/i })).toBeHidden()
+  await expect(
+    page.getByRole('form', { name: 'Buscar canchas de fútbol' }).getByRole('button'),
+  ).toHaveCount(3)
+  await page
+    .locator('.home-media img[src*="home-night"]:visible')
+    .evaluate((img) => (img as HTMLImageElement).decode())
+  await expect(page.locator('.home-stage')).toHaveScreenshot('landing-mobile-dark.png')
+})
 
 test('ficha pública mobile @visual', async ({ page }) => {
   // Mañana, no hoy: hoy puede no tener horas (ya pasaron) y eso cambia la altura de la reserva y

@@ -47,12 +47,10 @@ test.describe('visual — público', () => {
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     // viewport-only (el default de toHaveScreenshot): la landing es larguísima y
     // un cambio abajo de todo no debería romper la foto del hero.
-    // El buscador del hero ya no muestra la fecha ("Hoy", no "29/07/2026"), así
-    // que la foto no caduca con el día y no hace falta máscara. NO congelar el
-    // reloj con `page.clock.setFixedTime`: congela el del BROWSER y no el del
-    // servidor, y garantiza un "Hydration failed … text didn't match" que tapa
-    // cualquier mismatch de verdad. Sin permiso de geolocalización, la tarjeta
-    // de al lado muestra las zonas del seed: determinista.
+    // La foto de cada tema carga cuando es visible. Esperar la decodificación evita capturar solo el fondo.
+    await page
+      .locator('.home-media img:visible')
+      .evaluate((img) => (img as HTMLImageElement).decode())
     await expect(page).toHaveScreenshot('landing.png')
   })
 

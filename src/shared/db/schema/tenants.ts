@@ -66,6 +66,17 @@ export const tenants = pgTable(
     // del sweep de dunning, donde la transición de estado ya evita el reenvío—
     // sin esta columna recibiría el mismo mail todos los días (migr. 068).
     trialWarningDaysSent: integer('trial_warning_days_sent'),
+    // Migr. 129: instante en que arrancó la prueba. El "día N" del seguimiento
+    // se cuenta desde acá. NULL = complejo anterior al seguimiento o borrador
+    // sin reclamar: queda afuera.
+    trialStartedAt: timestamp('trial_started_at', { withTimezone: true, mode: 'date' }),
+    // Migr. 129: celular al que TurnoGol le escribe por WhatsApp y cuándo el
+    // complejo lo aceptó. Van juntos (CHECK): o los dos o ninguno.
+    alertsWhatsapp: text('alerts_whatsapp'),
+    alertsWhatsappOptInAt: timestamp('alerts_whatsapp_opt_in_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
 
     settings: jsonb('settings')
       .notNull()

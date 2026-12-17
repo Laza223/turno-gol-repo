@@ -16,6 +16,7 @@ import { registerRetryRefundsWorker } from './retry-refunds.worker'
 import { registerHealthPingWorker } from './health-ping.worker'
 import { registerDailySummaryWorker } from './daily-summary.worker'
 import { registerOnboardingAbandonmentWorker } from './onboarding-abandonment.worker'
+import { registerTrialFollowupWorker } from './trial-followup.worker'
 import { registerWhatsappTurnWorker } from './whatsapp-turn.worker'
 import { registerRivalMailWorker } from './rival-mail.worker'
 import { attachFailureHandlers } from '../dlq'
@@ -62,6 +63,7 @@ export async function registerAllWorkers(boss: PgBoss): Promise<void> {
   await registerHealthPingWorker(boss)
   await registerDailySummaryWorker(boss)
   await registerOnboardingAbandonmentWorker(boss)
+  await registerTrialFollowupWorker(boss)
   await registerWhatsappTurnWorker(boss)
   await registerRivalMailWorker(boss)
   // DLQ visibility (B10 T7): emit Sentry + structured log when a job exhausts

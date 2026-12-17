@@ -365,6 +365,9 @@ export async function claimHandoff(token: string, input: ClaimInput): Promise<Cl
         .set({
           status: 'trialing',
           trialEndsAt,
+          // La prueba arranca acá, no cuando el vendedor creó el borrador: el
+          // seguimiento cuenta los días desde este instante (migr. 129).
+          trialStartedAt: now,
           slug,
           email: ownerEmail,
           phone: input.phone,

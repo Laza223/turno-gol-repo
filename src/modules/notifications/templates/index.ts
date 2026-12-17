@@ -45,6 +45,9 @@ import {
 } from './tenant-deletion-warning'
 import { renderDailySummary, type DailySummaryData } from './daily-summary'
 import { renderOnboardingAbandoned, type OnboardingAbandonedData } from './onboarding-abandoned'
+import { renderTrialShareLink, type TrialShareLinkData } from './trial-share-link'
+import { renderTrialFirstBooking, type TrialFirstBookingData } from './trial-first-booking'
+import { renderTrialWeekOne, type TrialWeekOneData } from './trial-week-one'
 import { renderRivalJoinRequest, type RivalJoinRequestData } from './rival-join-request'
 import { renderRivalAccepted, type RivalAcceptedData } from './rival-accepted'
 import { renderRivalCanceled, type RivalCanceledData } from './rival-canceled'
@@ -66,6 +69,9 @@ export {
   renderPlayerLatePaymentRefunded,
   renderAdminRefundPendingReminder,
   renderOnboardingAbandoned,
+  renderTrialShareLink,
+  renderTrialFirstBooking,
+  renderTrialWeekOne,
   // `renderAdminExternalRefundDetected` NO se re-exporta (B5): nadie lo
   // importaba por nombre. Sigue vivo vía el mapa RENDERERS de más abajo, que
   // es como lo despacha `renderTemplate`. Este bloque existe para que los
@@ -99,6 +105,9 @@ type TemplateDataMap = {
   tenant_deletion_warning: TenantDeletionWarningData
   daily_summary: DailySummaryData
   onboarding_abandoned: OnboardingAbandonedData
+  trial_share_link: TrialShareLinkData
+  trial_first_booking: TrialFirstBookingData
+  trial_week_one: TrialWeekOneData
   rival_join_request: RivalJoinRequestData
   rival_accepted: RivalAcceptedData
   rival_canceled: RivalCanceledData
@@ -132,6 +141,9 @@ const RENDERERS: { [K in TemplateName]: (data: TemplateDataMap[K]) => EmailConte
   tenant_deletion_warning: renderTenantDeletionWarning,
   daily_summary: renderDailySummary,
   onboarding_abandoned: renderOnboardingAbandoned,
+  trial_share_link: renderTrialShareLink,
+  trial_first_booking: renderTrialFirstBooking,
+  trial_week_one: renderTrialWeekOne,
   rival_join_request: renderRivalJoinRequest,
   rival_accepted: renderRivalAccepted,
   rival_canceled: renderRivalCanceled,

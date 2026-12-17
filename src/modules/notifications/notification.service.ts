@@ -87,17 +87,7 @@ export async function enqueueTenantOwnerNotification(
   tx: DbTx,
   opts?: { onlyRole?: StaffRole },
 ): Promise<string[]> {
-  const roleFilter = opts?.onlyRole ? drizzleSql`AND tsm.role = ${opts.onlyRole}` : drizzleSql``
-  const rows = (await tx.execute(
-    drizzleSql`
-      SELECT tsm.staff_user_id AS id
-      FROM tenant_staff_members tsm
-      WHERE tsm.tenant_id = ${params.tenantId}
-        AND tsm.is_active = true
-        ${roleFilter}
-      LIMIT 5
-    `,
-  )) as unknown as Array<{ id: string }>
+  const rows = await activeStaffRecipients(params.tenantId, tx, opts)
 
   const ids: string[] = []
   for (const row of rows) {
@@ -106,6 +96,74 @@ export async function enqueueTenantOwnerNotification(
       tx,
     )
     ids.push(id)
+  }
+  return ids
+}
+
+async function activeStaffRecipients(
+  tenantId: string,
+  tx: DbTx,
+  opts?: { onlyRole?: StaffRole },
+): Promise<Array<{ id: string }>> {
+  const roleFilter = opts?.onlyRole ? drizzleSql`AND tsm.role = ${opts.onlyRole}` : drizzleSql``
+  return (await tx.execute(
+    drizzleSql`
+      SELECT tsm.staff_user_id AS id
+      FROM tenant_staff_members tsm
+      WHERE tsm.tenant_id = ${tenantId}
+        AND tsm.is_active = true
+        ${roleFilter}
+      LIMIT 5
+    `,
+  )) as unknown as Array<{ id: string }>
+}
+
+/**
+ * Igual que `enqueueTenantOwnerNotification`, pero cada destinatario recibe el
+ * aviso UNA sola vez por `eventKey`: si ya existe la fila para ese complejo,
+ * esa persona, ese canal y esa clave, no se inserta otra.
+ *
+ * La marca es el índice único `idx_notifications_event_recipient_channel`
+ * (migr. 107). Es la base la que frena el duplicado, no un "leer y después
+ * escribir": dos corridas del mismo barrido que se pisan insertan una sola.
+ *
+ * Devuelve los ids insertados. Vacío = ya estaba avisado (o no hay staff).
+ */
+export async function enqueueTenantOwnerNotificationOnce(
+  params: Omit<EnqueueNotificationParams, 'recipientType' | 'recipientId'> & {
+    tenantId: string
+    eventKey: string
+  },
+  tx: DbTx,
+  opts?: { onlyRole?: StaffRole },
+): Promise<string[]> {
+  const rows = await activeStaffRecipients(params.tenantId, tx, opts)
+
+  const ids: string[] = []
+  for (const row of rows) {
+    const inserted = await tx
+      .insert(notifications)
+      .values({
+        tenantId: params.tenantId,
+        recipientType: 'tenant_owner',
+        recipientId: row.id,
+        channel: 'email',
+        triggerEvent: params.triggerEvent,
+        status: 'queued',
+        content: params.content,
+        templateName: params.templateName,
+        eventKey: params.eventKey,
+      })
+      .onConflictDoNothing({
+        target: [
+          notifications.tenantId,
+          notifications.recipientId,
+          notifications.channel,
+          notifications.eventKey,
+        ],
+      })
+      .returning({ id: notifications.id })
+    if (inserted[0]) ids.push(inserted[0].id)
   }
   return ids
 }

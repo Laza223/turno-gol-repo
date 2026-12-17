@@ -196,7 +196,10 @@ export async function createTenantWithTrial(
   // `trial_ends_at`, `current_period_end` y el copy del mail de bienvenida: son
   // tres lugares que un cliente puede comparar entre sí.
   const trialDays = input.trialDays ?? TRIAL_DAYS
-  const trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000)
+  // Un solo `now` para el arranque y el fin: el seguimiento de la prueba cuenta
+  // los días desde `trial_started_at` (migr. 129).
+  const trialStartedAt = new Date()
+  const trialEndsAt = new Date(trialStartedAt.getTime() + trialDays * 24 * 60 * 60 * 1000)
 
   // Se resuelve ANTES de insertar el tenant: `db` no es una transacción, así
   // que tirar después dejaba un complejo huérfano, sin suscripción.
@@ -217,6 +220,7 @@ export async function createTenantWithTrial(
       longitude: coordinateToColumn(input.longitude ?? null),
       status: 'trialing',
       trialEndsAt,
+      trialStartedAt,
       settings: DEFAULT_SETTINGS as unknown as Record<string, unknown>,
       // Programa de referidos (B2), ya resuelto por el caller.
       referredByTenantId: input.referredByTenantId ?? null,

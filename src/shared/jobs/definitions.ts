@@ -24,6 +24,7 @@ export const QUEUE_HEALTH_PING = 'health-ping'
 export const QUEUE_RECONCILE_ACCOUNTING_DRIFT = 'reconcile-accounting-drift'
 export const QUEUE_DAILY_SUMMARY = 'daily-summary'
 export const QUEUE_ONBOARDING_ABANDONMENT = 'onboarding-abandonment-sweep'
+export const QUEUE_TRIAL_FOLLOWUP = 'trial-followup-sweep'
 export const QUEUE_RECONCILE_SUBSCRIPTIONS = 'reconcile-subscriptions'
 export const QUEUE_WHATSAPP_TURN = 'whatsapp-turn'
 export const QUEUE_WHATSAPP_TURN_RESCUE = 'whatsapp-turn-rescue'
@@ -69,6 +70,7 @@ export const QUEUE_DEFINITIONS: readonly QueueDefinition[] = [
   { name: QUEUE_HEALTH_PING, options: NO_RETRY },
   { name: QUEUE_DAILY_SUMMARY, options: NO_RETRY },
   { name: QUEUE_ONBOARDING_ABANDONMENT, options: NO_RETRY },
+  { name: QUEUE_TRIAL_FOLLOWUP, options: NO_RETRY },
   { name: QUEUE_RECONCILE_SUBSCRIPTIONS, options: NO_RETRY },
   {
     name: QUEUE_WHATSAPP_TURN,

@@ -108,6 +108,7 @@ export function KindPicker({
 export function ManualSlotFields({
   ids,
   fijo,
+  fixedTenant = null,
   tenants,
   tenantId,
   onTenant,
@@ -125,7 +126,10 @@ export function ManualSlotFields({
   children,
 }: {
   ids: string
+  /** Con su día y hora fijos: solo se elige la fecha. */
   fijo: MyFijo | null
+  /** Fijo en otro horario: el complejo no se cambia, el día y la hora sí. */
+  fixedTenant?: string | null
   tenants: ArmarOptions['tenants']
   tenantId: string
   onTenant: (id: string) => void
@@ -150,6 +154,11 @@ export function ManualSlotFields({
           <p>
             {fijo.tenantName} · {fijo.localTime}
           </p>
+        </div>
+      ) : fixedTenant ? (
+        <div className="rs-field">
+          <span className="rs-label">Complejo</span>
+          <p>{fixedTenant}</p>
         </div>
       ) : (
         <div className="rs-field">

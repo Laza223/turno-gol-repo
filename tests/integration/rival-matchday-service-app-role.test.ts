@@ -176,6 +176,7 @@ function casual(o: Partial<CreateMatchdayInput> = {}): CreateMatchdayInput {
     maxStarters: 10,
     creatorRole: 'field',
     gridLink: null,
+    otherSlot: false,
     ...o,
   }
 }
@@ -339,6 +340,30 @@ describe('2. quién arma: la lista y los miembros de un Fijo', () => {
       casual({ kind: 'fijo', fijoId: fijo!.id, startsAt: nextWeek }),
     )
     expect(own.created).toBe(true)
+
+    // "Armar en otro horario": solo con la marca, solo del grupo y dentro de la ventana.
+    const later = new Date(first.getTime() + 24 * HOUR)
+    const input = casual({ kind: 'fijo', fijoId: fijo!.id, startsAt: later })
+    await rejectsRival('rival_invalid_input', createMatchday(member.id, false, input))
+    expect((await createMatchday(member.id, false, { ...input, otherSlot: true })).created).toBe(
+      true,
+    )
+    await rejectsRival(
+      'rival_invalid_input',
+      createMatchday(member.id, false, { ...input, startsAt: slot(24 * 12), otherSlot: true }),
+    )
+    await rejectsRival(
+      'rival_fijo_forbidden',
+      createMatchday((await player()).id, false, { ...input, otherSlot: true }),
+    )
+    // Para elegir la hora recibe el horario del complejo de su Fijo, y solo ese.
+    expect((await getArmarOptions(member.id, false, null)).tenants.map((t) => t.id)).toEqual([
+      tenantId,
+    ])
+    expect((await listMyFijos(member.id))[0]).toMatchObject({
+      weekday: fijo!.weekday,
+      localTime: fijo!.localTime,
+    })
 
     await rejectsRival('rival_fijo_forbidden', createMatchday(member.id, false, casual()))
     await rejectsRival(

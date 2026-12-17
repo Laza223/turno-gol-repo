@@ -54,9 +54,17 @@ export function matchdayTitle(m: Pick<MatchdayPublic, 'tenantName' | 'courtName'
   return m.courtName ? `${m.tenantName} · ${m.courtName}` : m.tenantName
 }
 
-/** La etiqueta de arriba: "Fijo · Martes 21:00" o "Partido suelto". */
-export function matchdayBadge(m: Pick<MatchdayPublic, 'kind' | 'startsAt'>): string {
+/**
+ * La etiqueta de arriba: "Fijo · Martes 21:00" o "Partido suelto". Es el horario del grupo y no el
+ * de esta fecha, que va en el título: una armada en otro horario, o movida por el complejo, sigue
+ * siendo del mismo grupo. Sale del nombre automático; sin él, de la fecha.
+ */
+export function matchdayBadge(
+  m: Pick<MatchdayPublic, 'kind' | 'startsAt'> & { fijoName?: string | null },
+): string {
   if (m.kind !== 'fijo') return 'Partido suelto'
+  const slot = /^\p{L}+ \d{2}:\d{2}(?= · )/u.exec(m.fijoName ?? '')?.[0]
+  if (slot) return `Fijo · ${slot}`
   return `Fijo · ${capitalizeFirst(weekdayOf(artDateOf(m.startsAt)))} ${artTimeOf(m.startsAt)}`
 }
 

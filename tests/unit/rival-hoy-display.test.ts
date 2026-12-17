@@ -11,6 +11,7 @@ import {
 } from '@/modules/rival/hoy-display'
 import type { Home, HomeFijo, HomeMatch, TurnChange } from '@/modules/rival/hoy.types'
 import { venueRequestSchema } from '@/modules/rival/hoy.schema'
+import { parseCreateMatchdayForm } from '@/modules/rival/matchday.schema'
 
 // Martes 15 dic 2026, 18:00 ART.
 const NOW = new Date('2026-12-15T21:00:00Z')
@@ -229,5 +230,27 @@ describe('"Pedí tu cancha": lo que se acepta', () => {
   ])('rechaza %j', (over, message) => {
     const res = venueRequestSchema.safeParse({ ...ok, ...over })
     expect(res.success ? null : res.error.issues[0]!.message).toBe(message)
+  })
+})
+
+describe('armar en otro horario: la marca del form', () => {
+  const raw = {
+    kind: 'fijo',
+    creatorRole: 'field',
+    fijoId: '00000000-0000-4000-8000-000000000001',
+    tenantId: '00000000-0000-4000-8000-000000000002',
+    date: '2099-01-05',
+    time: '22:00',
+    format: '5',
+    maxStarters: '10',
+  }
+  const flag = (extra: Record<string, string>) => {
+    const res = parseCreateMatchdayForm({ ...raw, ...extra })
+    return res.ok ? res.input.otherSlot : null
+  }
+
+  it('solo con otherSlot=1', () => {
+    expect(flag({})).toBe(false)
+    expect(flag({ otherSlot: '1' })).toBe(true)
   })
 })

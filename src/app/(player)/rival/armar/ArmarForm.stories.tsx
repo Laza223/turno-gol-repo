@@ -83,6 +83,51 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** "Armar en otro horario": el Fijo queda elegido y el día y la hora se eligen. */
+export const OtroHorario: Story = {
+  args: {
+    options: { ...sinTurno, fijos: [fijo] },
+    initialFijoId: fijo.id,
+    otherSlot: true,
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Complejo Norte')).toBeVisible()
+    // Abre en el próximo día del grupo (hoy es lunes 14; el grupo juega los martes) y no busca.
+    await expect(c.getByLabelText('Día')).toHaveValue('2026-12-15')
+    await expect(c.getByLabelText('Hora')).toHaveValue('21:00')
+    await expect(args.findAction).not.toHaveBeenCalled()
+    await userEvent.selectOptions(c.getByLabelText('Día'), '2026-12-16')
+    // Con cambiar solo el día ya busca el turno, a la hora del grupo.
+    await waitFor(() =>
+      expect(args.findAction).toHaveBeenCalledWith(
+        expect.objectContaining({ date: '2026-12-16', time: '21:00', fijoId: fijo.id }),
+      ),
+    )
+    await userEvent.selectOptions(c.getByLabelText('Hora'), '22:00')
+    await userEvent.click(c.getByRole('button', { name: /Crear partido/ }))
+    await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
+    const fd = (args.createAction as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
+    await expect(fd.get('otherSlot')).toBe('1')
+    await expect(fd.get('fijoId')).toBe(fijo.id)
+    await expect(fd.get('date')).toBe('2026-12-16')
+    await expect(fd.get('time')).toBe('22:00')
+  },
+}
+
+/** El grupo juega 21:15, que no está en la lista de horas: se ofrece igual y es la que abre. */
+export const OtroHorarioConHoraPropia: Story = {
+  args: {
+    options: { ...sinTurno, fijos: [{ ...fijo, localTime: '21:15' }] },
+    initialFijoId: fijo.id,
+    otherSlot: true,
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByLabelText('Hora')).toHaveValue('21:15')
+  },
+}
+
 /** A: con turno reservado. La píldora de la reserva y el Fijo de ese día ya elegido. */
 export const ConTurno: Story = {
   play: async ({ canvasElement, args }) => {

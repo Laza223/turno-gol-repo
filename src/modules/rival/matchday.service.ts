@@ -1,7 +1,7 @@
 import { and, eq, gt, sql } from 'drizzle-orm'
 import { publicTenantVisibilityConds } from '@/modules/tenants/search.service'
 import { artTodayStr } from '@/shared/dates/art'
-import { artDayRangeUtc } from '@/shared/time/art-date'
+import { artDateOf, artDayRangeUtc } from '@/shared/time/art-date'
 import { getDb, withPlayerContext, type DbTx } from '@/shared/db/client'
 import { bookings, courts, players, tenants } from '@/shared/db/schema'
 import { uuid } from '@/shared/validation/primitives'
@@ -9,7 +9,7 @@ import { isFijoSlot } from './matchday-display'
 import { mapRivalDbError, RivalError } from './rival.errors'
 import { scheduleRivalMail } from './rival-mail.service'
 import { listEligibleTenants } from './rival.service'
-import { rivalLastStartDay } from './rival-window'
+import { isInRivalStartWindow, rivalLastStartDay } from './rival-window'
 import {
   isMatchdayCode,
   maxStartersRange,
@@ -254,14 +254,18 @@ export async function getArmarOptions(
       const nicknameDefault = await readNicknameDefault(tx, playerId)
       return { fijos, booking, nicknameDefault }
     }),
-    canCreateAny ? listEligibleTenants() : Promise.resolve([]),
+    listEligibleTenants(),
   ])
   const booking = inner.booking && inner.booking.startsAt < toUtc ? inner.booking : null
+  // Fuera de la lista no se elige complejo: solo hace falta el horario de los de sus Fijos.
+  const offered = canCreateAny
+    ? eligible
+    : eligible.filter((t) => inner.fijos.some((f) => f.tenantId === t.id))
   return {
     canCreateAny,
     fijos: inner.fijos,
     booking,
-    tenants: eligible.map((t) => ({
+    tenants: offered.map((t) => ({
       id: t.id,
       name: t.name,
       city: t.city,
@@ -314,8 +318,12 @@ export async function createMatchday(
     if (input.kind === 'fijo' && input.fijoId) {
       const fijo = (await readMyFijos(tx)).find((f) => f.id === input.fijoId)
       if (!fijo || fijo.tenantId !== tenantId) throw new RivalError('rival_fijo_forbidden')
-      // "Solo fechas de ese Fijo": el día y la hora tienen que ser los del Fijo.
-      if (!isFijoSlot(fijo, startsAt)) throw new RivalError('rival_invalid_input')
+      // El día y la hora son los del Fijo, salvo "Armar en otro horario", que entra con la
+      // ventana de siempre.
+      const fits = input.otherSlot
+        ? isInRivalStartWindow(artDateOf(startsAt))
+        : isFijoSlot(fijo, startsAt)
+      if (!fits) throw new RivalError('rival_invalid_input')
     }
 
     const [r] = await rowsOf(

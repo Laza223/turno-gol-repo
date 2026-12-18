@@ -88,6 +88,17 @@ describe('textos de Mis Fijos', () => {
       'Falta armar el martes 22',
     )
   })
+  it('con la fecha en otro horario dice la hora; en el del grupo, no', () => {
+    const now = new Date('2026-12-14T15:00:00Z')
+    const vas = { ...fijo, myStatus: 'starter' as const }
+    // Martes 15 a las 21:00 y a las 18:00 ART.
+    expect(
+      fijoStatusLine({ ...vas, nextStartsAt: new Date('2026-12-16T00:00:00Z') }, now).text,
+    ).toBe('Vas el martes 15')
+    expect(
+      fijoStatusLine({ ...vas, nextStartsAt: new Date('2026-12-15T21:00:00Z') }, now).text,
+    ).toBe('Vas el martes 15 a las 18:00')
+  })
   it('la tabla de goles saca a quien no hizo ninguno y desempata por menos partidos', () => {
     const row = { points: 0, wins: 0, streak: 0, isMe: false }
     const rows = [

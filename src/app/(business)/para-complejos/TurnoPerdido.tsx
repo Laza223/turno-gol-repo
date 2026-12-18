@@ -1,75 +1,85 @@
+import Image from 'next/image'
 import Reveal from '@/components/site/Reveal'
 import { ExampleTag } from './ExampleTag'
+import tally from './cal/nueve.webp'
+import playMobile from './cal/medio-celular.webp'
+import playDesktop from './cal/medio-compu.webp'
 
-type Aviso = { hora: string; de: string; texto: string }
+type Aviso = { hora: string; de: string; texto: string; tono?: 'perdido' | 'reservado' }
 
-function Pantalla({
-  tono,
-  titulo,
-  avisos,
-  cierre,
-}: {
-  tono: 'hoy' | 'turnogol'
-  titulo: string
-  avisos: Aviso[]
-  cierre: string
-}) {
+function Avisos({ avisos }: { avisos: Aviso[] }) {
   return (
-    <div className="pc-phone glass-painted" data-tone={tono}>
-      <h3>{titulo}</h3>
-      <ul>
-        {avisos.map((a) => (
-          <li key={a.hora} className="pc-msg">
-            <span className="pc-msg__top">
-              <b>{a.de}</b>
-              <time>{a.hora}</time>
-            </span>
-            {a.texto}
-          </li>
-        ))}
-      </ul>
-      <p className="pc-phone__end">{cierre}</p>
-    </div>
+    <ul>
+      {avisos.map((a) => (
+        <li key={a.hora} className="pc-msg" data-tone={a.tono}>
+          <span className="pc-msg__top">
+            <b>{a.de}</b>
+            <time>{a.hora}</time>
+          </span>
+          {a.texto}
+        </li>
+      ))}
+    </ul>
   )
 }
 
-/** El mismo mensaje de las 23:40, sin TurnoGol y con TurnoGol. Los nombres son de ejemplo. */
+/**
+ * El mismo mensaje de las 23:40 en las dos mitades de la cancha: de un lado sigue a oscuras, del
+ * otro entra la reserva y se prenden las luces. Los nombres son de ejemplo. Sin JavaScript o con
+ * "reducir movimiento" se ven los dos finales, quietos.
+ */
 export function TurnoPerdido() {
   return (
-    <section aria-labelledby="perdido-title" className="bz-sec bz-sec--glow">
-      <div className="bz-wrap">
-        <Reveal className="bz-head">
-          <h2 id="perdido-title" className="bz-h2">
+    <section aria-labelledby="perdido-title" className="pc-half">
+      <div className="pc-half__off">
+        <i className="pc-half__circle" aria-hidden />
+        <Reveal>
+          <h2 id="perdido-title" className="pc-h2 pc-chalk">
             Ese turno era tuyo.
           </h2>
-          <p className="bz-lead2">
+          <p className="pc-lead">
             Cada mensaje que contestás tarde es un turno que se juega en otra cancha.
           </p>
         </Reveal>
-        <Reveal className="pc-phones">
-          <Pantalla
-            tono="hoy"
-            titulo="Hoy"
+        <Reveal className="pc-half__case">
+          <h3>Hoy</h3>
+          <Avisos
             avisos={[
               { hora: '23:40', de: 'Nico', texto: '¿Tenés cancha mañana a las 9?' },
-              { hora: '23:52', de: 'Nico', texto: 'Dejá, ya conseguí en otra.' },
+              {
+                hora: '23:52',
+                de: 'Nico',
+                texto: 'Dejá, ya conseguí en otra.',
+                tono: 'perdido',
+              },
             ]}
-            cierre="Vos ya dormías."
           />
-          <Pantalla
-            tono="turnogol"
-            titulo="Con TurnoGol"
+          <p>Vos ya dormías.</p>
+        </Reveal>
+      </div>
+      <div className="pc-half__on">
+        <Reveal className="pc-cue pc-half__case">
+          <h3>
+            Con TurnoGol
+            <ExampleTag className="pc-tag" />
+          </h3>
+          <Avisos
             avisos={[
               {
                 hora: '23:40',
                 de: 'Turno nuevo',
                 texto: 'Nico reservó la Cancha 2 para mañana a las 9.',
+                tono: 'reservado',
               },
             ]}
-            cierre="Vos ya dormías. El turno quedó agendado igual."
           />
+          <p>Vos ya dormías. El turno quedó agendado igual.</p>
         </Reveal>
-        <ExampleTag className="mt-4" />
+        <div className="pc-half__play" aria-hidden>
+          <Image src={playMobile} alt="" sizes="100vw" className="lg:hidden" />
+          <Image src={playDesktop} alt="" sizes="750px" className="hidden lg:block" />
+        </div>
+        <i className="pc-half__dark" aria-hidden />
       </div>
     </section>
   )
@@ -78,28 +88,28 @@ export function TurnoPerdido() {
 /** Sin nombre ni complejo, a propósito. La cita entre comillas es textual; lo de arriba, narrado. */
 export function PensabaLoMismo() {
   return (
-    <section aria-labelledby="miedo-title" className="bz-sec">
-      <div className="bz-wrap pc-proof">
-        <Reveal>
-          <p className="bz-eyebrow">Un dueño que pensaba lo mismo que vos</p>
-          <h2 id="miedo-title" className="bz-h2">
-            Juraba que sus clientes no iban a reservar por un link.{' '}
-            <em>Hoy siente que le entran más turnos que antes.</em>
-          </h2>
-        </Reveal>
-        <Reveal className="pc-proof__side">
-          <p className="pc-proof__stat">
-            <b>9 reservas</b>
-            le entraron solas el día que publicó su link.
-          </p>
-          <figure>
-            <blockquote>
-              “A veces extraño contestar mensajes, imaginate. Ahora siento que me sobra el tiempo.”
-            </blockquote>
-            <figcaption>Dueño de un complejo de fútbol</figcaption>
-          </figure>
-        </Reveal>
-      </div>
+    <section aria-labelledby="miedo-title" className="pc-sec pc-sec--off pc-proof">
+      <Reveal>
+        <p className="pc-eyebrow">Un dueño que pensaba lo mismo que vos</p>
+        <h2 id="miedo-title" className="pc-h2">
+          Juraba que sus clientes no iban a reservar por un link.{' '}
+          <em>Hoy siente que le entran más turnos que antes.</em>
+        </h2>
+      </Reveal>
+      <Reveal>
+        {/* Nueve palitos, uno por reserva. */}
+        <Image src={tally} alt="" sizes="346px" className="pc-proof__tally" />
+        <p className="pc-proof__stat">
+          <b>9 reservas</b>
+          le entraron solas el día que publicó su link.
+        </p>
+        <figure>
+          <blockquote>
+            “A veces extraño contestar mensajes, imaginate. Ahora siento que me sobra el tiempo.”
+          </blockquote>
+          <figcaption>Dueño de un complejo de fútbol</figcaption>
+        </figure>
+      </Reveal>
     </section>
   )
 }

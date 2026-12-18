@@ -5,7 +5,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
 import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
 import { maxStartersRange, type CreatorRole } from '@/modules/rival/matchday.schema'
-import type { ArmarOptions } from '@/modules/rival/matchday.types'
+import type { ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { artInstantOf } from '@/modules/rival/rival-display'
 import { rivalHourOptions } from '@/modules/rival/rival-hours'
@@ -45,9 +45,12 @@ export function ArmarForm({
   acceptCardAction,
   findAction,
   initialFijoId = null,
+  otherSlot = false,
 }: {
   /** "Armar próximo partido" desde un Fijo (`?fijo=`): entra elegido si se puede usar. */
   initialFijoId?: string | null
+  /** "Armar en otro horario" (`&otro=1`): a ese Fijo se le eligen día y hora. */
+  otherSlot?: boolean
   options: ArmarOptions
   /** Hoy y la hora en ART, del servidor (evita que la hidratación difiera). */
   today: string
@@ -78,16 +81,22 @@ export function ArmarForm({
     preset?.id ?? usableFijos[0]?.id ?? (canCreateAny ? 'new' : ''),
   )
   const fijo = kind === 'fijo' ? (usableFijos.find((f) => f.id === fijoId) ?? null) : null
+  // Solo el Fijo por el que se entró, y sin reserva (con reserva, el horario es el del turno).
+  const freeSlot = otherSlot && !booking && fijo !== null && fijo.id === initialFijoId
+  const lockedFijo = freeSlot ? null : fijo
 
   const [tenantId, setTenantId] = useState(options.tenants[0]?.id ?? '')
   const days = useMemo(() => daysBetween(today, lastDay), [today, lastDay])
-  // Hoy solo si la hora del Fijo todavía no pasó (si no, la base lo rechaza como vencido).
-  const fijoDays = fijo
-    ? days.filter(
-        (d) => isoWeekdayOf(d) === fijo.weekday && (d !== today || fijo.localTime > nowTime),
-      )
-    : days
-  const [date, setDate] = useState(today)
+  // Los días en que cae el Fijo. Hoy solo si su hora todavía no pasó (si no, la base lo rechaza
+  // como vencido).
+  const slotDays = (f: MyFijo) =>
+    days.filter((d) => isoWeekdayOf(d) === f.weekday && (d !== today || f.localTime > nowTime))
+  const fijoDays = lockedFijo ? slotDays(lockedFijo) : days
+  // En otro horario abre en el próximo día del grupo (suele ser el del turno que se cayó) y no en
+  // hoy: que "Crear partido" sin tocar nada no arme un día que nadie eligió.
+  const [date, setDate] = useState(() =>
+    otherSlot && preset ? (slotDays(preset)[0] ?? today) : today,
+  )
   const [time, setTime] = useState('')
   const [format, setFormat] = useState<number>(booking?.format ?? 5)
   const [maxStarters, setMaxStarters] = useState((booking?.format ?? 5) * 2)
@@ -101,13 +110,29 @@ export function ArmarForm({
   const effDate = fijo && !fijoDays.includes(date) ? (fijoDays[0] ?? '') : date
   const tenant = options.tenants.find((t) => t.id === effTenantId) ?? null
   const hours = rivalHourOptions({ date: effDate, today, nowTime, schedule: tenant })
-  const effTime = fijo ? fijo.localTime : hours.all.includes(time) ? time : (hours.all[0] ?? '')
+  // En otro horario la hora del grupo se ofrece siempre que no haya pasado, aunque no sea en punto o
+  // y media o quede fuera del horario cargado: abrir en otra armaría una hora que nadie eligió.
+  const addSlot =
+    freeSlot &&
+    (effDate !== today || fijo.localTime > nowTime) &&
+    !hours.all.includes(fijo.localTime)
+  const times = addSlot ? [...hours.all, fijo.localTime].sort() : hours.all
+  const wanted = time || (freeSlot ? fijo.localTime : '')
+  const effTime = lockedFijo
+    ? lockedFijo.localTime
+    : times.includes(wanted)
+      ? wanted
+      : (times[0] ?? '')
   // El turno de la grilla: busca recién cuando la persona eligió la hora (o un Fijo, que la trae).
   // Cada búsqueda que no termina en vínculo cuenta para el tope del día: cambiar el complejo o el
   // día con la hora de muestra no busca.
   const [timeTouched, setTimeTouched] = useState(false)
+  // En otro horario, elegir el día también busca, pero solo si ese día está la hora del grupo (con
+  // otra de muestra, no).
+  const [dayTouched, setDayTouched] = useState(false)
+  const picked = timeTouched || (freeSlot && dayTouched && effTime === fijo.localTime)
   const grid = useArmarGridLink({
-    enabled: !booking && !!effTenantId && !!effDate && !!effTime && (fijo !== null || timeTouched),
+    enabled: !booking && !!effTenantId && !!effDate && !!effTime && (lockedFijo !== null || picked),
     searchKey: `${effTenantId}|${effDate}|${effTime}|${fijo?.id ?? ''}`,
     query: { tenantId: effTenantId, date: effDate, time: effTime, fijoId: fijo?.id ?? null },
     findAction,
@@ -128,6 +153,7 @@ export function ArmarForm({
     const fd = new FormData()
     fd.set('kind', kind)
     if (kind === 'fijo') fd.set('fijoId', fijoId)
+    if (freeSlot) fd.set('otherSlot', '1')
     fd.set('maxStarters', String(effMax))
     fd.set('creatorRole', role)
     if (booking) {
@@ -216,15 +242,19 @@ export function ArmarForm({
         {!booking ? (
           <ManualSlotFields
             ids={ids}
-            fijo={fijo}
+            fijo={lockedFijo}
+            fixedTenant={freeSlot ? fijo.tenantName : null}
             tenants={options.tenants}
             tenantId={effTenantId}
             onTenant={setTenantId}
             days={fijoDays}
             today={today}
             date={effDate}
-            onDate={setDate}
-            hours={hours.all}
+            onDate={(d) => {
+              setDayTouched(true)
+              setDate(d)
+            }}
+            hours={times}
             time={effTime}
             onTime={(t) => {
               setTimeTouched(true)
@@ -266,7 +296,7 @@ export function ArmarForm({
           <button
             type="submit"
             className="rs-cta"
-            disabled={pending || noFijoChoice || (!booking && !fijo && !effTime)}
+            disabled={pending || noFijoChoice || (!booking && !lockedFijo && !effTime)}
             aria-busy={pending}
           >
             {pending

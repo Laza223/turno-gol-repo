@@ -441,7 +441,9 @@ export function MatchdayView(props: Props) {
           shareUrl={props.shareUrl}
           isFijo={match.kind === 'fijo'}
           canManage={match.canManage}
-          rearmHref={props.fijo?.fijoId ? `/rival/armar?fijo=${props.fijo.fijoId}` : '/rival/armar'}
+          rearmHref={
+            props.fijo?.fijoId ? `/rival/armar?fijo=${props.fijo.fijoId}&otro=1` : '/rival/armar'
+          }
           ackAction={props.ackChangeAction}
         />
       ) : null}

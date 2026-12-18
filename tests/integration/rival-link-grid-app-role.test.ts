@@ -995,6 +995,17 @@ describe('cadena del turno fijo', () => {
     ).toEqual(['choose'])
   })
 
+  it('una fecha armada en otro horario, sin turno, no corta la cadena', async () => {
+    const f = await fijoChain()
+    expect(outcomes(await link(f.admin, f.w1.code))).toEqual(['linked'])
+    // Entre la fecha 1 y la 2 el grupo arma otra, fuera de su horario.
+    const extra = new Date(f.weeks[0]!.getTime() + 26 * 3_600_000)
+    await create(f.admin, { kind: 'fijo', fijoId: f.fijoId, startsAt: extra })
+    const w2 = await create(f.member, { kind: 'fijo', fijoId: f.fijoId, startsAt: f.weeks[1]! })
+    const r = await link(f.member, w2.code, { inList: false })
+    expect(r[0]).toMatchObject({ outcome: 'linked', link_source: 'fijo' })
+  })
+
   it('con el turno del abonado a nombre de una cuenta ajena no vincula', async () => {
     const stranger = (await createTestPlayer(adminSql())).id
     const f = await fijoChain()

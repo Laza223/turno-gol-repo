@@ -90,6 +90,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       // Sync con purgeOldMatchdayData, paso 4 (migr. 131).
       rival_link_attempts: '30 days',
       rival_venue_requests: '12 months',
+      // Mi Club (migr. 139), sync con purgeOldClubData.
+      rival_club_members: 'while you are in the club; 60 days after you leave',
       // Post-partido (migr. 134): cae con el partido.
       rival_matchday_results: '12 months after the match',
     })
@@ -181,6 +183,21 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       expect.objectContaining({ venue_name: 'La Redonda', frequency: 'weekly' }),
     ])
     expect(JSON.stringify(json)).not.toContain('PedidoDeOtro')
+
+    // Mi Club (migr. 139): su club, nunca el link ni a los demás del plantel.
+    const [club] = await sql<{ id: string }[]>`
+      INSERT INTO rival_clubs (name, name_key, initials, shield, pattern, color_a, color_b, invite_token)
+      VALUES ('Deportivo Export', 'deportivoexport', 'DE', 'swiss', 'sash', 'blue', 'yellow',
+              'ABCDEFGHJKMNPQRSTUVWXYZ234567892') RETURNING id`
+    await sql`INSERT INTO rival_club_members (club_id, player_id, role, number, is_founder)
+              VALUES (${club!.id}, ${player.id}, 'captain', 10, true),
+                     (${club!.id}, ${other.id}, 'player', 7, false)`
+    const res2 = await exportData(new NextRequest('http://localhost/api/player/data-export'))
+    const json2 = await res2.json()
+    expect(json2.data.rival.clubs).toEqual([
+      expect.objectContaining({ club_name: 'Deportivo Export', role: 'captain', number: 10 }),
+    ])
+    expect(JSON.stringify(json2)).not.toContain('ABCDEFGHJKMNPQRSTUVWXYZ234567892')
 
     expect(rival.profile).toMatchObject({
       position: 'goalkeeper',

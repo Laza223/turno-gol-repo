@@ -38,6 +38,13 @@
     "src/app/(player)/rival/cancha/[code]/matchday/GuestSheets.tsx": {
       "crudo-input:text": 1
     },
+    "src/app/(player)/rival/club/ClubPickers.tsx": {
+      "crudo-input:text": 1
+    },
+    "src/app/(player)/rival/club/ClubSheets.tsx": {
+      "crudo-input:radio": 1,
+      "crudo-input:text": 2
+    },
     "src/app/(player)/rival/fijos/[id]/FijoSheets.tsx": {
       "crudo-input:text": 1,
       "crudo-input:time": 1

@@ -43,6 +43,12 @@ export async function deletePlayerMatchdayData(
     WHERE player_id IN (${ids}) OR added_by_player_id IN (${ids})
   `
   await sql`DELETE FROM rival_fijo_members WHERE player_id IN (${ids})`
+  // Mi Club (migr. 139): sus membresías, y los clubes que quedaron sin nadie.
+  await sql`DELETE FROM rival_club_members WHERE player_id IN (${ids})`
+  await sql`
+    DELETE FROM rival_clubs c
+    WHERE NOT EXISTS (SELECT 1 FROM rival_club_members cm WHERE cm.club_id = c.id)
+  `
   await sql`DELETE FROM rival_fijos WHERE created_by_player_id IN (${ids})`
   await sql`DELETE FROM rival_venue_requests WHERE player_id IN (${ids})`
   await sql`DELETE FROM rival_player_cards WHERE player_id IN (${ids})`

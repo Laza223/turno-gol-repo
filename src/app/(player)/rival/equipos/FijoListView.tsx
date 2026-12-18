@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { fijoHeading, fijoStatusLine } from '@/modules/rival/fijo-display'
 import type { FijoListItem } from '@/modules/rival/fijo.types'
 import { initialOf } from '@/modules/rival/matchday-display'
+import { TeamsSwitch } from '../club/ClubView'
 import { RivalLogo } from '../stadium/RivalLogo'
 
 /** Mis Fijos (maqueta 1A). Con uno solo se saltea y abre el grupo (lo hace la página). */
@@ -10,12 +11,15 @@ export function FijoListView({
   now,
   canArm,
   myName,
+  showClubSwitch = false,
 }: {
   fijos: FijoListItem[]
   now: Date
   /** Está en la lista o ya tiene un Fijo: puede armar. */
   canArm: boolean
   myName: string
+  /** Ve Mi Club: arriba va el switch Mis Fijos | Mi Club en vez del título. */
+  showClubSwitch?: boolean
 }) {
   return (
     <main className="rs-screen">
@@ -25,7 +29,14 @@ export function FijoListView({
           {initialOf(myName)}
         </Link>
       </header>
-      <h1 className="rs-h1 rs-title">Mis Fijos</h1>
+      {showClubSwitch ? (
+        <>
+          <TeamsSwitch current="fijos" />
+          <h1 className="sr-only">Mis Fijos</h1>
+        </>
+      ) : (
+        <h1 className="rs-h1 rs-title">Mis Fijos</h1>
+      )}
 
       {fijos.length === 0 ? (
         <div className="rs-empty">

@@ -41,7 +41,9 @@ describe('limpieza de tenants del seed e2e vs FKs reales a tenants', () => {
       JOIN pg_class cl ON cl.oid = c.conrelid
       WHERE c.contype = 'f'
         AND c.confrelid = 'public.tenants'::regclass
-        AND c.confdeltype <> 'c'
+        -- Solo las que bloquean el borrado (NO ACTION / RESTRICT): CASCADE se lleva la fila y
+        -- SET NULL / SET DEFAULT la sueltan (p. ej. rival_clubs.home_tenant_id), ninguna da 23503.
+        AND c.confdeltype IN ('a', 'r')
         AND c.conrelid <> c.confrelid
         AND cl.relnamespace = 'public'::regnamespace
       ORDER BY 1`

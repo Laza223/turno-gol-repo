@@ -4,7 +4,7 @@ const AFTER_FIXED: StoryStep[] = ['nico', 'rival', 'casa', 'dudas']
 
 /**
  * Primer paso con algo pendiente: de ahí retoma quien vuelve con un borrador.
- * Sin nada hecho se arranca por el mensaje de las 23:40, no por la mitad.
+ * Sin nada hecho se arranca por el mensaje de las 21:30, no por la mitad.
  */
 export function firstIncompleteStep(draft: LeadDraft): LeadStep {
   const seen = new Set(draft.seen ?? [])

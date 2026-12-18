@@ -40,13 +40,15 @@ function subLabel(view: View, sub: string): string {
   return sub.split('-')[0] ?? ''
 }
 
-function VoiceToggle() {
+/** `hidden`: en la primera pantalla la voz se prende desde su interruptor, junto a la pregunta. */
+function VoiceToggle({ hidden }: { hidden: boolean }) {
   const { on, setOn } = useGuideVoice()
   const activate = useActivateVoice()
   return (
     <button
       type="button"
       className="xp-back xp-voicetoggle"
+      hidden={hidden}
       aria-label={on ? 'Apagar la voz' : 'Activar la voz'}
       aria-pressed={on}
       onClick={() => (on ? setOn(false) : activate())}
@@ -91,7 +93,13 @@ function adoptShared(shared: LeadDraft, save: SceneProps['save']) {
 /** Cada escena, con qué guarda y a dónde sigue. */
 const SCENES: Record<View, (c: SceneCtx) => ReactNode> = {
   perder: (c) => <Perder today={c.today} nav={c.nav} onNext={() => c.seenAnd('perder')} />,
-  canchas: (c) => <Canchas nav={c.nav} onPick={(courts) => c.save({ courts }, 'horario')} />,
+  canchas: (c) => (
+    <Canchas
+      picked={c.draft.courts}
+      nav={c.nav}
+      onPick={(courts) => c.save({ courts }, 'horario')}
+    />
+  ),
   horario: (c) => (
     <Horario draft={c.draft} nav={c.nav} onDone={(schedule) => c.save({ schedule }, 'fijo')} />
   ),
@@ -169,7 +177,7 @@ function TopBar({ view, sub, onBack }: { view: View; sub: string; onBack: () => 
           <i key={n} data-on={n <= (view === 'dueno' ? 0 : stepSegment(view))} />
         ))}
       </div>
-      <VoiceToggle />
+      <VoiceToggle hidden={view === 'perder' && !sub} />
       <span className="xp-brand">
         Turno<b>Gol</b>
       </span>

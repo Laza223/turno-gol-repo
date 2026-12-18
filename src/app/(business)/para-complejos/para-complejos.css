@@ -1,89 +1,381 @@
-/* /para-complejos en vidrio (F8). Medidas de `glass-app.css` ("páginas para complejos": .night,
-   .agenda, .c-*). Lo genérico (hero, secciones, cierre, etiquetas) viene de
-   `../business.css`. Movimiento: solo `opacity`/`transform`, una vez, y solo sin "reducir
-   movimiento"; con reducir movimiento el reposo ya es el estado final. */
+/* /para-complejos, "La cancha pintada" (2026-12-17): la página es una cancha vista desde arriba que
+   se recorre de arco a arco. El pasto y las franjas del corte pasan por debajo de todos los
+   bloques; cada uno pone un velo encima: `pc-sec` es noche y `pc-sec--off` es la cancha apagada.
+
+   El texto sobre el pasto es claro en los dos temas (en claro el pasto es de día, no un fondo
+   blanco), así que acá NO se usa `--portal-ink` salvo adentro de un panel (`glass-painted`).
+   Las líneas de cal son imágenes de `cal/`; el filtro `.pc-chalk` queda solo para los títulos.
+
+   Movimiento: solo `opacity`/`transform`, una vez, y solo con JavaScript y sin "reducir
+   movimiento"; si no, el reposo ya es el estado final. */
 
 @layer components {
-  /* La foto del hero, ubicada como en el mockup (`.bg img`): más abajo en el celu. */
-  .pc-stage .hero-bg__img {
-    top: 25.5svh;
-    height: 80svh;
+  /* El vidrio va casi lleno en la página y en la cabecera que le flota encima: detrás hay pasto y
+     líneas blancas, no una foto desenfocada. */
+  .pc,
+  .bz:has(.pc) .portal-top {
+    --glass-a: rgb(255 255 255 / 0.98);
+    --glass-b: rgb(244 249 245 / 0.95);
+    --glass-shadow: 0 24px 44px -24px rgb(0 20 8 / 0.85);
+    --portal-win-a: var(--glass-a);
+    --portal-win-b: var(--glass-b);
   }
-  /* Las líneas finas caen sobre la foto: píldora del color del velo (como `.home-owner`). */
-  .pc-fine {
-    display: inline-block;
-    max-width: 100%;
-    margin-top: 10px;
-    padding: 6px 16px;
-    border-radius: 999px;
-    background: rgb(var(--portal-veil) / 0.92);
-    font-size: 14px;
-    line-height: 1.45;
-    color: var(--portal-muted);
+  html.dark .pc,
+  html.dark .bz:has(.pc) .portal-top {
+    --glass-a: rgb(20 34 62 / 0.94);
+    --glass-b: rgb(6 14 34 / 0.95);
+    --glass-line: rgb(255 255 255 / 0.17);
+    --glass-hi: rgb(255 255 255 / 0.2);
   }
-  .pc-fine a {
-    display: inline-block;
-    padding-block: 12px;
-    margin-block: -12px;
+  /* En el celular la cabecera del portal no lleva fondo: acá sí, porque el logo quedaba sobre los
+     palos del arco y, en claro, oscuro sobre el pasto. */
+  @media (width < 48rem) {
+    .bz:has(.pc) .portal-top {
+      padding-inline: 12px;
+    }
+    .bz:has(.pc) .portal-top__bar {
+      min-height: 54px;
+      padding: 0 5px 0 16px;
+    }
+    .bz:has(.pc) .portal-top__bg:not(.portal-top__bg--on) {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 999px;
+    }
+  }
+
+  .pc {
+    --pc-chalk: #f4f7f0;
+    --pc-text: #f1f6f1;
+    --pc-accent: #a8ffd9;
+    --pc-veil: rgb(8 44 14 / 0.4);
+    --pc-veil-off: rgb(4 28 18 / 0.72);
+    /* Las dos puntas de la página (el hero y el cierre) son la parte más iluminada. */
+    --pc-lit: rgb(8 44 14 / 0.3);
+    --pc-stripe: rgb(2 30 6 / 0.14);
+    --pc-edge: rgb(4 30 14 / 0.62);
+    /* Ancho de la imagen de la línea; la línea pintada ocupa poco más de la mitad. */
+    --pc-line: 11px;
+    --pc-side: 9px;
+    --pc-gut: 32px;
+
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    /* La cancha llega hasta el pie: descuenta el margen de arriba de `SiteFooter`. */
+    margin-bottom: calc(-1 * clamp(2.5rem, 5vw, 4.5rem));
+    background: #31591b url('./cal/pasto.webp') 50% 0 / 760px 620px;
+    color: #fff;
+  }
+  html.dark .pc {
+    --pc-accent: #5df0b4;
+    --pc-veil: rgb(3 12 40 / 0.6);
+    --pc-veil-off: rgb(2 7 28 / 0.85);
+    --pc-lit: rgb(3 13 34 / 0.3);
+    --pc-stripe: rgb(1 8 24 / 0.2);
+    --pc-edge: rgb(2 8 24 / 0.82);
+  }
+  /* Las franjas del corte del pasto. */
+  .pc::before {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: repeating-linear-gradient(transparent 0 150px, var(--pc-stripe) 150px 300px);
+  }
+  /* Las dos líneas laterales, de punta a punta. */
+  .pc::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 var(--pc-side);
+    pointer-events: none;
+    background:
+      url('./cal/linea-v.webp') 0 0 / var(--pc-line) auto repeat-y,
+      url('./cal/linea-v.webp') 100% 300px / var(--pc-line) auto repeat-y;
+  }
+  .pc .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* El anillo de foco cae sobre el pasto: blanco en los dos temas. */
+  .pc a:focus-visible {
+    outline-color: #fff;
+  }
+
+  /* ── Texto. */
+  .pc-sec {
+    position: relative;
+    isolation: isolate;
+    padding: 72px var(--pc-gut);
+    background: var(--pc-veil);
+  }
+  .pc-sec--off {
+    background: var(--pc-veil-off);
+  }
+  .pc-h1,
+  .pc-h2 {
+    font-weight: 800;
+    font-stretch: 104%;
+    letter-spacing: -0.045em;
+    line-height: 0.96;
+    text-wrap: balance;
+  }
+  .pc-h2 {
+    font-size: clamp(38px, 11.4vw, 58px);
+  }
+  .pc-chalk {
+    font-weight: 900;
+    line-height: 0.94;
+    color: var(--pc-chalk);
+    filter: url('#pc-chalk');
+  }
+  .pc em {
+    font-style: normal;
+    color: var(--pc-accent);
+  }
+  .pc-eyebrow {
+    margin-bottom: 10px;
+    font-size: 15px;
     font-weight: 600;
-    color: var(--portal-ink);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    color: var(--pc-accent);
   }
-
-  /* El titular de venta es más largo que el de otras páginas: un punto más chico para que entre
-     en el primer pantallazo del celu. */
-  .pc-stage .pc-title {
-    font-size: clamp(38px, 10.9vw, 56px);
+  .pc-lead {
+    margin-top: 16px;
+    max-width: 26em;
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--pc-text);
+    text-wrap: pretty;
   }
-
-  /* Bloque de texto y ejemplo: uno abajo del otro en el celu, lado a lado en la compu. */
-  .pc-split {
-    display: grid;
-    gap: 28px;
+  .pc-fine {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--pc-text);
+  }
+  .pc-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
   }
   .pc-ticks {
-    margin-top: 22px;
-  }
-
-  /* El mismo mensaje, dos finales. */
-  .pc-phones {
     display: grid;
-    gap: 12px;
-  }
-  .pc-phone {
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    border-radius: 28px;
-  }
-  .pc-phone h3 {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--portal-soft);
-  }
-  .pc-phone[data-tone='turnogol'] h3 {
-    color: var(--portal-green);
-  }
-  .pc-phone ul {
-    display: grid;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .pc-msg {
-    padding: 12px 16px 14px;
-    border-radius: 18px;
-    border: 1px solid var(--portal-inner-line);
-    background: var(--portal-inner);
+    gap: 14px;
+    margin-top: 34px;
     font-size: 17px;
     line-height: 1.4;
+  }
+  .pc-ticks li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 12px;
+  }
+  /* Los tildes, del grosor de la letra pintada que tienen al lado. */
+  .pc-ticks svg,
+  .pc-fixed__weeks svg,
+  .pc-rival__ok svg {
+    overflow: visible;
+    stroke: currentColor;
+    stroke-width: 14;
+    stroke-linejoin: round;
+  }
+  .pc-ticks svg {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    color: var(--pc-accent);
+  }
+  .pc-caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    font-size: 16px;
+  }
+  .pc-caption b {
+    font-weight: 700;
+  }
+  .pc-ball {
+    display: block;
+    filter: drop-shadow(8px 12px 6px rgb(0 10 0 / 0.55));
+  }
+  .pc-ball img {
+    width: 100%;
+    height: auto;
+  }
+
+  /* ── El área: arranca la página. El arco queda detrás de la cabecera. */
+  .pc-hero {
+    min-height: 844px;
+    padding-top: calc(112px + env(safe-area-inset-top));
+    background: radial-gradient(110% 74% at 50% 42%, var(--pc-lit) 20%, var(--pc-edge));
+  }
+  /* Navidad: las luces cuelgan del travesaño, entre la cabecera y el texto, que baja para no quedar
+     detrás de la pelota-adorno. */
+  html[data-season='navidad'] .pc-hero {
+    padding-top: calc(134px + env(safe-area-inset-top));
+  }
+  .pc-goal {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 50%;
+    width: 230px;
+    height: 86px;
+    margin-left: -115px;
+    border: solid #fff;
+    border-width: 0 7px;
+    background:
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.34) 0 1.5px, transparent 1.5px 11px),
+      repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.34) 0 1.5px, transparent 1.5px 11px),
+      rgb(2 10 24 / 0.3);
+  }
+  .pc-goal::after {
+    content: '';
+    position: absolute;
+    top: calc(100% - var(--pc-line) / 2);
+    left: 50%;
+    width: 100vw;
+    height: var(--pc-line);
+    margin-left: -50vw;
+    background: url('./cal/linea-h.webp') 0 0 / auto var(--pc-line) repeat-x;
+  }
+  .pc-area {
+    position: absolute;
+    z-index: -1;
+    inset: 86px var(--pc-side) 112px;
+    background: url('./cal/linea-h.webp') 0 100% / auto var(--pc-line) repeat-x;
+  }
+  /* La medialuna, pegada a la línea del área. */
+  .pc-area::after {
+    content: '';
+    position: absolute;
+    top: calc(100% - var(--pc-line) / 2);
+    left: 50%;
+    width: 156px;
+    aspect-ratio: 624 / 224;
+    margin-left: -78px;
+    background: url('./cal/arco.webp') 0 0 / 100% 100%;
+  }
+  .pc-h1 {
+    font-size: clamp(36px, 12vw, 58px);
+  }
+  .pc-h1 span,
+  .pc-h1 em {
+    display: block;
+  }
+  .pc-penalty {
+    position: absolute;
+    left: 50%;
+    bottom: 138px;
+    width: 46px;
+    margin-left: -23px;
+  }
+
+  /* ── La mitad de la cancha: de un lado a oscuras, del otro se prende. En el celular la línea del
+     medio es horizontal y en la compu, vertical. El medio círculo continúa el de la foto: centro al
+     51,7 % y radio del 41,3 % del ancho (medido en la foto de la home girada). */
+  .pc-half__off {
+    position: relative;
+    isolation: isolate;
+    padding: 84px var(--pc-gut) calc(41.3vw + 44px);
+    background: var(--pc-veil-off);
+  }
+  .pc-half__off::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: var(--pc-side);
+    right: var(--pc-side);
+    bottom: calc(var(--pc-line) / -2);
+    height: var(--pc-line);
+    background: url('./cal/linea-h.webp') 0 0 / auto var(--pc-line) repeat-x;
+  }
+  .pc-half__circle {
+    position: absolute;
+    z-index: -1;
+    bottom: 0;
+    left: 51.7%;
+    width: 84vw;
+    aspect-ratio: 2;
+    translate: -50% 0;
+    background: url('./cal/circulo-arriba.webp') 50% 100% / 100% auto no-repeat;
+    opacity: 0.6;
+  }
+  .pc-half .pc-h2 {
+    font-size: clamp(44px, 14.6vw, 72px);
+  }
+  .pc-half__case {
+    margin-top: 28px;
+  }
+  .pc-half__case h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .pc-half__case ul {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .pc-half__case > p {
+    margin-top: 14px;
+    font-size: 18px;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .pc-half__on {
+    position: relative;
+    isolation: isolate;
+    padding: calc(83.2vw + 14px) var(--pc-gut) 72px;
+    /* Verde y no el velo de la página: de noche, el velo azul volvía a apagar la mitad prendida. */
+    background: linear-gradient(transparent 52vw, rgb(3 30 16 / 0.42) 108vw);
+  }
+  .pc-half__on h3 {
+    color: var(--pc-accent);
+  }
+  .pc-half__on .pc-half__case {
+    margin-top: 0;
+  }
+  .pc-half__play {
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 auto;
+    mask-image: linear-gradient(#000 80%, transparent 99%);
+  }
+  .pc-half__play img {
+    width: 100%;
+    height: auto;
+  }
+  .pc-half__dark {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: rgb(2 7 28 / 0.88);
+    opacity: 0;
+  }
+  .pc-msg {
+    padding: 13px 18px 15px;
+    border-radius: 20px;
+    border: 1px solid var(--glass-line);
+    background: linear-gradient(var(--glass-a), var(--glass-b));
+    box-shadow: var(--glass-shadow);
+    font-size: 17px;
+    line-height: 1.35;
     color: var(--portal-ink);
   }
   .pc-msg__top {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 2px;
+    gap: 16px;
+    margin-bottom: 3px;
     font-size: 14px;
     font-variant-numeric: tabular-nums;
     color: var(--portal-soft);
@@ -91,285 +383,434 @@
   .pc-msg__top b {
     font-weight: 600;
   }
-  .pc-phone[data-tone='hoy'] li + li {
-    border-color: var(--portal-bad-line);
-    background: var(--portal-bad-bg);
-  }
-  .pc-phone[data-tone='hoy'] li + li,
-  .pc-phone[data-tone='hoy'] li + li .pc-msg__top {
-    color: var(--portal-bad);
-  }
-  .pc-phone[data-tone='hoy'] li + li {
+  .pc-msg[data-tone] {
     font-weight: 600;
+    color: #fff;
   }
-  .pc-phone[data-tone='turnogol'] .pc-msg {
-    border-color: var(--portal-slot-line);
-    background: var(--portal-slot-bg);
-    font-weight: 600;
+  .pc-msg[data-tone='perdido'] {
+    border-color: #e8798f;
+    background: linear-gradient(#8d1c42, #6b1233);
   }
-  .pc-phone__end {
-    margin-top: auto;
-    padding-top: 16px;
-    font-size: 17px;
-    line-height: 1.4;
-    color: var(--portal-muted);
+  .pc-msg[data-tone='perdido'] .pc-msg__top {
+    color: #fecdd3;
+  }
+  .pc-msg[data-tone='reservado'] {
+    border-color: #6ee7b7;
+    background: linear-gradient(#0a7a5a, #065f46);
+  }
+  .pc-msg[data-tone='reservado'] .pc-msg__top {
+    color: #d1fae5;
   }
 
-  /* El dueño que pensaba lo mismo: el titular es la prueba, sin tarjeta alrededor. */
+  /* ── El dueño que pensaba lo mismo: todo apagado menos la frase. */
   .pc-proof {
-    display: grid;
-    gap: 28px;
+    padding-block: 96px;
   }
-  .pc-proof em {
-    font-style: normal;
-    color: var(--portal-green);
+  .pc-proof .pc-h2 {
+    font-size: clamp(34px, 9.8vw, 52px);
+    line-height: 1;
   }
-  .pc-proof__side {
-    display: grid;
-    gap: 22px;
+  .pc-proof__tally {
+    width: 250px;
+    height: auto;
+    margin: 48px 0 18px -6px;
   }
   .pc-proof__stat {
-    font-size: 18px;
-    line-height: 1.4;
-    color: var(--portal-muted);
+    font-size: 19px;
+    line-height: 1.35;
   }
   .pc-proof__stat b {
     display: block;
-    font-size: clamp(40px, 11vw, 56px);
-    line-height: 1.05;
-    font-weight: 700;
-    font-stretch: 104%;
-    letter-spacing: -0.035em;
-    color: var(--portal-ink);
+    font-size: clamp(46px, 14.8vw, 58px);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+  }
+  .pc-proof figure {
+    margin-top: 32px;
   }
   .pc-proof blockquote {
-    font-size: 19px;
-    line-height: 1.45;
-    color: var(--portal-ink);
+    font-size: 22px;
+    line-height: 1.35;
     text-wrap: pretty;
   }
   .pc-proof figcaption {
-    margin-top: 8px;
+    margin-top: 10px;
     font-size: 15px;
-    color: var(--portal-soft);
+    color: var(--pc-text);
   }
 
-  /* Los martes de un fijo. */
-  .pc-fijo,
-  .pc-rival {
-    padding: 14px;
-    border-radius: 28px;
+  /* ── Los fijos: cada martes es una franja del corte. */
+  .pc-fixed .pc-h2 span {
+    opacity: 0.74;
   }
-  .pc-fijo ol {
-    display: grid;
-    gap: 6px;
+  .pc-fixed__weeks {
+    margin: 34px calc(var(--pc-side) + var(--pc-line) / 2 - var(--pc-gut)) 0;
   }
-  .pc-fijo li {
+  .pc-fixed__weeks .pc-caption,
+  .pc-fixed__weeks li {
+    padding-inline: calc(var(--pc-gut) - var(--pc-side) - var(--pc-line) / 2);
+  }
+  .pc-fixed__weeks .pc-caption {
+    padding-bottom: 14px;
+  }
+  .pc-fixed__weeks li {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    min-height: 52px;
-    padding: 0 16px;
-    border-radius: 16px;
-    border: 1px solid var(--portal-slot-line);
-    background: var(--portal-slot-bg);
-    font-size: 16px;
-    font-variant-numeric: tabular-nums;
-    color: var(--portal-ink);
+    gap: 10px;
+    height: 92px;
+    background: linear-gradient(90deg, rgb(150 255 90 / 0.2), rgb(150 255 90 / 0.34));
   }
-  .pc-fijo li b {
-    display: inline-flex;
+  .pc-fixed__weeks li:nth-child(even) {
+    background: linear-gradient(90deg, rgb(150 255 90 / 0.1), rgb(150 255 90 / 0.22));
+  }
+  .pc-fixed__weeks li[data-free] {
+    background: var(--pc-veil-off);
+  }
+  .pc-fixed__weeks li > b {
+    font-size: clamp(28px, 8.7vw, 44px);
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  .pc-fixed__weeks li[data-free] > b {
+    opacity: 0.58;
+  }
+  .pc-fixed__weeks li > span {
+    display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .pc-fixed__weeks li[data-free] > span {
+    font-size: 16px;
     font-weight: 600;
-    color: var(--portal-slot-ink);
+    text-align: right;
+    text-wrap: balance;
   }
-  .pc-fijo li svg {
-    width: 18px;
-    height: 18px;
+  .pc-fixed__weeks svg {
+    width: 34px;
+    height: 34px;
+    color: var(--pc-accent);
   }
-  .pc-fijo li[data-libre] {
-    border: 1px dashed var(--portal-inner-line);
-    background: transparent;
-  }
-  .pc-fijo li[data-libre] b {
-    color: var(--portal-soft);
-  }
-  .pc-foto {
+  .pc-photo {
     display: grid;
     justify-items: start;
-    gap: 14px;
-    padding-top: 24px;
-    border-top: 1px solid var(--portal-inner-line);
+    gap: 16px;
+    margin-top: 36px;
+    font-size: 19px;
+    line-height: 1.4;
   }
-  .pc-foto p {
-    font-size: 18px;
-    line-height: 1.45;
-    color: var(--portal-muted);
-  }
-  .pc-foto b {
-    font-weight: 600;
-    color: var(--portal-ink);
+  .pc-photo b {
+    font-weight: 700;
   }
 
-  /* Los tres caminos de un turno: renglones, no tarjetas. */
-  .pc-ways li {
+  /* ── Tres jugadas de pizarrón, el mismo arco. */
+  .pc-ways {
     display: grid;
-    gap: 6px;
-    padding-block: 20px;
-    border-top: 1px solid var(--portal-inner-line);
+    gap: 44px;
+    margin-top: 34px;
   }
-  .pc-ways li:last-child {
-    border-bottom: 1px solid var(--portal-inner-line);
+  .pc-ways img {
+    width: 100%;
+    max-width: 338px;
+    height: auto;
+    margin-left: -4px;
   }
   .pc-ways h3 {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    font-size: 21px;
-    line-height: 1.25;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--portal-ink);
+    margin-top: 12px;
+    font-size: 25px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
   .pc-ways h3 span {
-    padding: 2px 10px;
+    padding: 3px 12px;
     border-radius: 999px;
-    border: 1px solid var(--portal-inner-line);
-    font-size: 13px;
+    border: 1.5px solid currentColor;
+    font-size: 14px;
+    font-weight: 600;
     letter-spacing: 0;
-    color: var(--portal-soft);
   }
   .pc-ways p {
-    max-width: 34em;
+    margin-top: 8px;
+    max-width: 32em;
     font-size: 17px;
-    line-height: 1.5;
-    color: var(--portal-muted);
+    line-height: 1.45;
+    color: var(--pc-text);
   }
 
-  .pc-rival__row {
+  /* ── RIVAL: las chapitas del DT, con un lugar vacío. */
+  .pc-rival__match {
+    margin-top: 30px;
+  }
+  .pc-board {
+    position: relative;
+    aspect-ratio: 608 / 388;
+    margin-inline: -12px;
+  }
+  .pc-board > i,
+  .pc-board > b {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    translate: -50% -50%;
+    border-radius: 50%;
+  }
+  .pc-board > i {
+    width: 7.8%;
+    aspect-ratio: 1;
+    background: #f4f6f8;
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.5),
+      inset 0 -3px 4px rgb(0 0 0 / 0.28),
+      5px 8px 8px rgb(0 10 0 / 0.5);
+  }
+  .pc-board > i[data-team='naranja'] {
+    background: #ff6a1a;
+  }
+  .pc-board > .pc-board__sub {
+    opacity: 0;
+  }
+  .pc-board > b {
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 8px;
-    border-top: 1px solid var(--portal-inner-line);
-    font-size: 16px;
+    place-items: center;
+    width: 20%;
+    aspect-ratio: 1;
+    border: 3px dashed #fff;
+    background: rgb(141 28 66 / 0.94);
+    font-size: clamp(13px, 3.9vw, 22px);
+    font-weight: 700;
+  }
+  .pc-rival__log {
+    margin-top: 26px;
+  }
+  .pc-rival__log ol {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+  .pc-rival__log li {
+    display: flex;
+    gap: 16px;
+    padding-block: 7px;
+  }
+  .pc-rival__log time {
+    width: 50px;
     font-variant-numeric: tabular-nums;
-    color: var(--portal-ink);
-  }
-  .pc-rival__row span {
-    color: var(--portal-soft);
-  }
-  .pc-rival__row b {
-    font-weight: 600;
-    color: var(--portal-bad);
+    color: var(--pc-text);
+    opacity: 0.85;
   }
   .pc-rival__ok {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-top: 8px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    border: 1px solid var(--portal-slot-line);
-    background: var(--portal-slot-bg);
-    font-size: 17px;
-    line-height: 1.35;
-    font-weight: 600;
-    color: var(--portal-slot-ink);
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 700;
   }
   .pc-rival__ok svg {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 34px;
+    height: 34px;
+    color: var(--pc-accent);
   }
 
-  .pc-prices {
-    padding: 6px 20px;
-    border-radius: 28px;
-  }
-  .pc-prices li {
+  /* ── Cam: la única foto de borde a borde. Tapa las líneas laterales. */
+  .pc-cam {
+    z-index: 2;
     display: flex;
+    align-items: flex-end;
+    min-height: 680px;
+    padding-bottom: 44px;
+    background: #020812;
+  }
+  .pc-cam > img {
+    z-index: -2;
+    object-fit: cover;
+    object-position: 72% 50%;
+  }
+  .pc-cam::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(transparent 22%, rgb(2 8 18 / 0.92) 62%);
+  }
+  .pc-cam a {
+    margin-top: 20px;
+  }
+  .pc-cam__soon {
+    margin-top: 14px;
+    font-weight: 700;
+  }
+
+  /* ── La agenda de la noche. */
+  .pc-night {
+    margin: 30px -14px 0;
+    padding: 14px;
+    border-radius: 26px;
+    color: var(--portal-ink);
+  }
+  .pc-night__bar {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    min-height: 68px;
-    font-size: 16px;
-    color: var(--portal-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .pc-prices li + li {
-    border-top: 1px solid var(--portal-inner-line);
-  }
-  .pc-prices li > span:first-child {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--portal-ink);
-  }
-  .pc-prices li > span:last-child {
-    text-align: right;
-  }
-  .pc-prices b {
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--portal-ink);
-  }
-  .pc-prices small {
-    display: block;
+    gap: 4px 12px;
+    padding: 4px 6px 12px;
     font-size: 14px;
     color: var(--portal-soft);
   }
-
-  .pc-dueno-sec {
-    padding-block: 0;
-  }
-  .pc-dueno {
-    display: grid;
-    justify-items: start;
-    gap: 18px;
-    padding-block: 28px;
-    border-block: 1px solid var(--portal-inner-line);
-  }
-  .pc-dueno h2 {
-    font-size: 24px;
-    line-height: 1.2;
+  .pc-night__bar b {
+    font-size: 16px;
     font-weight: 600;
-    letter-spacing: -0.02em;
     color: var(--portal-ink);
   }
-  .pc-dueno p {
-    margin-top: 6px;
-    font-size: 17px;
-    line-height: 1.45;
-    color: var(--portal-muted);
+  .pc-agenda {
+    display: grid;
+    grid-template-columns: 42px repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pc-agenda > span {
+    display: grid;
+    align-content: center;
+    min-height: 56px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 16px;
+    overflow: hidden;
+  }
+  .pc-agenda .pc-hd {
+    min-height: 26px;
+    font-weight: 600;
+    color: var(--portal-soft);
+  }
+  .pc-agenda .pc-t {
+    padding: 0;
+    font-weight: 600;
+    color: var(--portal-soft);
+  }
+  .pc-agenda b {
+    display: block;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pc-agenda .pc-ok {
+    background: #a7e3ca;
+  }
+  html.dark .pc-agenda .pc-ok {
+    background: #0c4a45;
+  }
+  .pc-agenda .pc-fix {
+    background: color-mix(in srgb, var(--portal-ink) 12%, transparent);
+  }
+  .pc-agenda .pc-free {
+    border: 1px dashed color-mix(in srgb, var(--portal-ink) 34%, transparent);
+    color: var(--portal-soft);
+  }
+  .pc-agenda .pc-due {
+    background: #8d1c42;
+    color: #ffe4e6;
+  }
+  .pc-agenda .pc-due i {
+    font-style: normal;
+    font-weight: 600;
   }
 
-  .pc-faq {
-    display: grid;
-    gap: 20px;
+  /* ── Precio: una canchita pintada por cada cancha. */
+  .pc-prices {
+    --pc-mini: 31px;
+    margin-top: 30px;
   }
-  .pc-faq details {
-    border-bottom: 1px solid var(--portal-inner-line);
+  .pc-prices li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding-block: 16px;
+  }
+  .pc-prices li > i {
+    width: calc(var(--n) * var(--pc-mini));
+    height: calc(var(--pc-mini) * 200 / 136);
+    margin-left: -2px;
+    background: url('./cal/canchita.webp') 0 0 / var(--pc-mini) auto repeat-x;
+  }
+  .pc-prices li > span:nth-child(2) {
+    grid-row: 2;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .pc-prices li > span:last-child {
+    grid-area: 1 / 2 / 3;
+    text-align: right;
+    font-size: 16px;
+  }
+  .pc-prices b {
+    display: block;
+    font-size: clamp(38px, 11.6vw, 52px);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .pc-prices small {
+    display: block;
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--pc-accent);
+  }
+
+  /* ── Para leer tranquilo: el dueño y las preguntas. */
+  .pc-owner {
+    padding-bottom: 36px;
+  }
+  .pc-owner h2 {
+    font-size: 30px;
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .pc-owner p {
+    margin: 10px 0 18px;
+    font-size: 18px;
+    line-height: 1.4;
+    color: var(--pc-text);
+  }
+  .pc-faq {
+    padding-top: 36px;
+  }
+  .pc-faq > div {
+    margin: 24px -8px 0;
+    padding: 4px 20px;
+    border-radius: 26px;
+    color: var(--portal-ink);
   }
   .pc-faq summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    min-height: 60px;
-    padding-block: 14px;
-    border-radius: 8px;
+    gap: 14px;
+    min-height: 66px;
+    padding-block: 12px;
+    border-radius: 12px;
     font-size: 18px;
-    line-height: 1.35;
+    line-height: 1.3;
     font-weight: 600;
     cursor: pointer;
     list-style: none;
-    color: var(--portal-ink);
   }
   .pc-faq summary::-webkit-details-marker {
     display: none;
@@ -388,275 +829,759 @@
   .pc-faq details[open] summary svg {
     transform: rotate(45deg);
   }
-  .pc-faq p {
+  .pc-faq details p {
     max-width: 38em;
-    padding: 0 36px 20px 0;
+    padding: 0 30px 20px 0;
     font-size: 17px;
-    line-height: 1.55;
+    line-height: 1.5;
     color: var(--portal-muted);
   }
 
-  .pc-night {
-    padding: 14px;
-    border-radius: 32px;
-    overflow: hidden;
+  /* ── El otro arco. */
+  .pc-end {
+    padding-block: 146px 250px;
+    background: radial-gradient(110% 74% at 50% 50%, var(--pc-lit) 20%, var(--pc-edge));
   }
-  .pc-night__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 12px;
-    padding: 4px 6px 14px;
-    font-size: 14px;
-    color: var(--portal-soft);
+  .pc-end .pc-area {
+    inset: 100px var(--pc-side) auto;
+    height: var(--pc-line);
   }
-  .pc-night__bar b {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--portal-ink);
+  .pc-end .pc-area::after {
+    top: auto;
+    bottom: calc(100% - var(--pc-line) / 2);
+    rotate: 180deg;
   }
-  .pc-agenda {
-    display: grid;
-    grid-template-columns: 48px repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    font-variant-numeric: tabular-nums;
+  .pc-end .pc-goal {
+    top: auto;
+    bottom: 0;
+    width: 280px;
+    height: 150px;
+    margin-left: -140px;
   }
-  .pc-agenda > span {
-    display: grid;
-    align-content: center;
-    min-height: 54px;
-    padding: 6px 8px;
-    border-radius: 14px;
-    font-size: 13px;
-    line-height: 16px;
-    overflow: hidden;
-    color: var(--portal-ink);
+  .pc-end .pc-goal::after {
+    top: calc(var(--pc-line) / -2);
   }
-  .pc-agenda .pc-hd {
-    min-height: 30px;
-    font-weight: 600;
-    color: var(--portal-soft);
-  }
-  .pc-agenda .pc-t {
-    padding: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--portal-soft);
-  }
-  .pc-agenda b {
-    display: block;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .pc-agenda .pc-ok {
-    background: var(--portal-slot);
-    border: 1px solid var(--portal-slot-line);
-  }
-  .pc-agenda .pc-fix {
-    background: var(--portal-inner);
-    border: 1px solid var(--portal-inner-line);
-  }
-  .pc-agenda .pc-free {
-    border: 1px dashed var(--portal-inner-line);
-    color: var(--portal-soft);
-  }
-  .pc-agenda .pc-due {
-    background: var(--portal-bad-bg);
-    border: 1px solid var(--portal-bad-line);
-  }
-  .pc-agenda .pc-due i {
-    font-style: normal;
-    font-weight: 600;
-    color: var(--portal-bad);
+  .pc-end__shot {
+    position: absolute;
+    z-index: 1;
+    left: 56%;
+    top: 50px;
+    width: 50px;
   }
 
-  @media (width >= 40rem) {
-    .pc-agenda > span {
-      padding: 8px 12px;
-      font-size: 14px;
+  @media (width < 48rem) {
+    .pc-h2 {
+      font-size: clamp(38px, 12.8vw, 58px);
     }
-  }
-  @media (width >= 48rem) {
-    .pc-phones {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+    .pc-h2--xl,
+    .pc-faq .pc-h2,
+    .pc-end .pc-h2 {
+      font-size: clamp(38px, 11.4vw, 58px);
     }
-    .pc-phone {
-      padding: 28px;
+    .pc-half .pc-h2 {
+      font-size: clamp(46px, 15.6vw, 72px);
     }
-    .pc-stage .hero-bg__img {
-      top: 15svh;
-      height: 96svh;
-    }
-  }
-  @media (width >= 64rem) {
-    /* Como el mockup: el titular va en dos renglones también en la compu. */
-    .pc-stage .bz-title__line {
+    .pc-fixed .pc-h2 span {
       display: block;
     }
-    .pc-stage .pc-title {
-      font-size: clamp(64px, 5.6vw, 84px);
+    .pc-hero .pc-ctas > *,
+    .pc-end .pc-ctas > * {
+      width: 100%;
     }
-    .pc-split {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
-      align-items: center;
-      gap: 40px 72px;
+  }
+  @media (width < 23rem) {
+    .pc {
+      --pc-gut: 26px;
     }
-    .pc-split--flip > :first-child {
-      order: 2;
+    .pc-prices {
+      --pc-mini: 25px;
     }
-    .pc-foto {
-      grid-column: 1 / -1;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
+    /* Teléfonos de 320 px: logo, prueba y menú entran justos en la cabecera. */
+    .bz:has(.pc) .portal-top {
+      padding-inline: 8px;
     }
-    .pc-proof {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      align-items: end;
-      gap: 72px;
+    .bz:has(.pc) .portal-top__bar {
+      padding: 0 4px 0 12px;
     }
-    .pc-ways li {
-      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-      gap: 40px;
-      padding-block: 26px;
+    .bz:has(.pc) .portal-top__logo {
+      zoom: 0.82;
     }
-    .pc-dueno {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
+  }
+
+  @media (width >= 48rem) {
+    .pc {
+      --pc-line: 14px;
+      --pc-side: 20px;
+      --pc-gut: 64px;
     }
-    .pc-faq {
-      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-      align-items: start;
-      gap: 72px;
+    .pc-hero {
+      min-height: 940px;
     }
-    .pc-fijo,
-    .pc-rival {
-      padding: 20px;
+    .pc-h1 {
+      font-size: 80px;
+    }
+    .pc-h2 {
+      font-size: 68px;
+    }
+    .pc-half .pc-h2,
+    .pc-h2--xl {
+      font-size: 84px;
+    }
+    .pc-lead {
+      font-size: 19px;
+    }
+    .pc-half__case {
+      max-width: 440px;
+    }
+    .pc-rival__match {
+      max-width: 600px;
     }
     .pc-night {
+      margin-inline: 0;
       padding: 20px;
+    }
+    .pc-ticks--3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 64rem) {
+    .pc {
+      --pc-line: 18px;
+      --pc-side: 36px;
+      --pc-gut: max(104px, calc(50vw - 600px));
+    }
+    .pc-sec {
+      padding-block: 128px;
+    }
+    .pc-h2 {
+      font-size: clamp(64px, 6.1vw, 88px);
+    }
+    .pc-half .pc-h2,
+    .pc-h2--xl {
+      font-size: clamp(76px, 7.4vw, 108px);
+    }
+    .pc-lead {
+      margin-top: 24px;
+      font-size: 20px;
+    }
+    .pc-ticks {
+      font-size: 19px;
+    }
+    .pc-ticks--3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px 40px;
+      margin-top: 48px;
+    }
+    /* Título a la izquierda y bajada a la derecha, apoyadas en el mismo renglón. */
+    .pc-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 80px;
+    }
+    .pc-head .pc-lead {
+      margin-top: 0;
+    }
+
+    .pc-hero {
+      min-height: 900px;
+      text-align: center;
+    }
+    .pc-hero,
+    html[data-season='navidad'] .pc-hero {
+      padding-top: 176px;
+    }
+    .pc-goal {
+      width: 460px;
+      height: 112px;
+      margin-left: -230px;
+      border-width: 0 12px;
+    }
+    .pc-area {
+      inset: 112px max(84px, calc(50vw - 660px)) 118px;
+      background:
+        url('./cal/linea-h.webp') 0 100% / auto var(--pc-line) repeat-x,
+        url('./cal/linea-v.webp') 0 0 / var(--pc-line) auto repeat-y,
+        url('./cal/linea-v.webp') 100% 200px / var(--pc-line) auto repeat-y;
+      /* La imagen de la línea trae margen: se recorta para que las esquinas cierren en L. */
+      background-origin: border-box;
+      background-clip: content-box;
+      padding: 0 4px 4px;
+    }
+    .pc-area::after {
+      width: 290px;
+      margin-left: -145px;
+    }
+    .pc-h1 {
+      font-size: clamp(64px, 6.9vw, 101px);
+    }
+    .pc-h1 em {
+      white-space: nowrap;
+    }
+    .pc-hero .pc-lead,
+    .pc-end .pc-lead {
+      max-width: 30em;
+      margin-inline: auto;
+    }
+    .pc-hero .pc-ctas,
+    .pc-end .pc-ctas {
+      justify-content: center;
+      margin-top: 28px;
+    }
+    .pc-penalty {
+      bottom: 146px;
+      width: 62px;
+      margin-left: -31px;
+    }
+
+    /* El círculo de la foto: radio de 371 px y centro a 435 px con la foto a 900 px de alto. */
+    .pc-half {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 900px;
+    }
+    .pc-half__off {
+      padding: 150px 48px 0 var(--pc-gut);
+    }
+    .pc-half__off::after {
+      left: auto;
+      right: calc(var(--pc-line) / -2);
+      top: 0;
+      bottom: 0;
+      width: var(--pc-line);
+      height: auto;
+      background: url('./cal/linea-v.webp') 0 0 / var(--pc-line) auto repeat-y;
+    }
+    .pc-half__circle {
+      left: auto;
+      right: 0;
+      top: 60px;
+      bottom: auto;
+      width: 379px;
+      height: 750px;
+      aspect-ratio: auto;
+      translate: none;
+      background: url('./cal/circulo-lado.webp') 100% 0 / 100% 100% no-repeat;
+      opacity: 0.24;
+    }
+    .pc-half__off .pc-lead {
+      max-width: 17em;
+    }
+    .pc-half__off .pc-half__case {
+      max-width: 380px;
+    }
+    .pc-half__on {
+      padding: 0;
+      background: none;
+    }
+    .pc-half__play {
+      inset: 0 auto auto 0;
+      mask-image: linear-gradient(90deg, #000 86%, transparent);
+    }
+    .pc-half__play img {
+      width: 748px;
+      max-width: none;
+      height: 900px;
+    }
+    .pc-half__on .pc-half__case {
+      position: absolute;
+      right: max(84px, calc(50vw - 600px));
+      bottom: 40px;
+      width: 430px;
+      padding: 18px;
+      border-radius: 28px;
+      background: rgb(2 14 24 / 0.74);
+    }
+    .pc-half__on .pc-half__case > p {
+      margin-top: 12px;
+      font-size: 17px;
+    }
+
+    .pc-proof {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 90px;
+      padding-block: 168px;
+    }
+    .pc-proof .pc-h2 {
+      font-size: clamp(54px, 5vw, 72px);
+    }
+    .pc-proof__tally {
+      width: 360px;
+      margin: 0 0 26px -8px;
+    }
+    .pc-proof__stat b {
+      font-size: clamp(68px, 6.2vw, 90px);
+    }
+
+    .pc-fixed__weeks {
+      margin-top: 56px;
+    }
+    .pc-fixed__weeks .pc-caption {
+      justify-content: flex-start;
+      font-size: 20px;
+    }
+    .pc-fixed__weeks li {
+      height: 124px;
+    }
+    .pc-fixed__weeks li > b {
+      font-size: 74px;
+    }
+    .pc-fixed__weeks li > span,
+    .pc-fixed__weeks li[data-free] > span {
+      font-size: 26px;
+    }
+    .pc-fixed__weeks svg {
+      width: 48px;
+      height: 48px;
+    }
+    .pc-photo {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      margin-top: 64px;
+      font-size: 24px;
+    }
+
+    .pc-ways {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 64px;
+      margin-top: 68px;
+    }
+    .pc-ways img {
+      max-width: none;
+    }
+    .pc-ways h3 {
+      margin-top: 28px;
+      font-size: 28px;
+    }
+    .pc-ways p {
+      font-size: 18px;
+    }
+
+    .pc-rival {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      grid-template-rows: auto 1fr;
+      gap: 0 72px;
+    }
+    .pc-rival .pc-h2 {
+      font-size: clamp(56px, 5.4vw, 78px);
+    }
+    .pc-rival .pc-ticks {
+      grid-area: 2 / 1;
+      align-content: start;
+    }
+    .pc-rival__match {
+      grid-area: 1 / 2 / 3;
+      max-width: none;
+      margin-top: 8px;
+    }
+    .pc-board {
+      margin-inline: 0;
+    }
+    .pc-rival__log ol {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      margin-top: 16px;
+    }
+    .pc-rival__log li {
+      display: block;
+    }
+    .pc-rival__log time {
+      display: block;
+    }
+
+    .pc-cam {
+      align-items: center;
+      min-height: 860px;
+      padding-bottom: 128px;
+    }
+    .pc-cam > img {
+      object-position: 50% 50%;
+    }
+    .pc-cam::after {
+      background: linear-gradient(
+        90deg,
+        rgb(2 8 18 / 0.84),
+        rgb(2 8 18 / 0.54) 45%,
+        transparent 66%
+      );
+    }
+    .pc-cam__text {
+      max-width: 640px;
+    }
+    .pc-cam .pc-h2 {
+      font-size: clamp(72px, 6.6vw, 96px);
+    }
+
+    .pc-night {
+      margin-top: 56px;
+      padding: 24px;
+      border-radius: 36px;
+    }
+    .pc-night__bar {
+      padding-bottom: 18px;
+      font-size: 16px;
+    }
+    .pc-night__bar b {
+      font-size: 22px;
+    }
+    .pc-agenda {
+      grid-template-columns: 76px repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .pc-agenda > span {
+      min-height: 76px;
+      padding: 10px 18px;
+      border-radius: 18px;
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .pc-prices {
+      --pc-mini: 56px;
+      display: grid;
+      grid-template-columns: repeat(4, auto);
+      justify-content: space-between;
+      margin-top: 72px;
+    }
+    .pc-prices li {
+      display: block;
+      padding: 0;
+    }
+    .pc-prices li > i,
+    .pc-prices li > span {
+      display: block;
+    }
+    .pc-prices li > span:nth-child(2) {
+      margin: 24px 0 6px;
+      font-size: 20px;
+    }
+    .pc-prices li > span:last-child {
+      text-align: left;
+      font-size: 18px;
+    }
+    .pc-prices b {
+      font-size: clamp(46px, 4.3vw, 62px);
+    }
+    .pc-prices small {
+      font-size: 17px;
+    }
+
+    .pc-owner {
+      padding-bottom: 64px;
+    }
+    .pc-owner > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+    }
+    .pc-owner h2 {
+      font-size: 44px;
+    }
+    .pc-owner p {
+      margin-bottom: 0;
+      font-size: 20px;
+    }
+    .pc-faq {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      align-items: start;
+      gap: 72px;
+      padding-top: 64px;
+    }
+    .pc-faq .pc-h2 {
+      font-size: clamp(52px, 5vw, 72px);
+    }
+    .pc-faq > div {
+      margin: 0;
+      padding: 10px 32px;
+      border-radius: 34px;
+    }
+    .pc-faq summary {
+      min-height: 76px;
+      font-size: 20px;
+    }
+
+    .pc-end {
+      padding-block: 206px 320px;
+      text-align: center;
+    }
+    .pc-end .pc-h2 {
+      max-width: 9.5em;
+      margin-inline: auto;
+      font-size: clamp(72px, 7.2vw, 104px);
+    }
+    .pc-end .pc-area {
+      inset: 130px max(84px, calc(50vw - 660px)) 186px;
+      height: auto;
+      background:
+        url('./cal/linea-h.webp') 0 0 / auto var(--pc-line) repeat-x,
+        url('./cal/linea-v.webp') 0 0 / var(--pc-line) auto repeat-y,
+        url('./cal/linea-v.webp') 100% 200px / var(--pc-line) auto repeat-y;
+      background-origin: border-box;
+      background-clip: content-box;
+      padding: 4px 4px 0;
+    }
+    .pc-end .pc-goal {
+      width: 620px;
+      height: 190px;
+      margin-left: -310px;
+    }
+    .pc-end__shot {
+      top: 64px;
+      width: 74px;
     }
   }
 }
 
-/* Franja de TurnoGol Cam: foto oscura en los dos temas, así que el texto es siempre claro. Va fuera
-   de la capa para ganarle al color de `pill-glass`. */
-.pc-cam {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 34px;
-  background: #03090a;
-  color: #f6faf8;
-}
-.pc-cam > img {
-  z-index: -2;
-  object-fit: cover;
-  object-position: 78% 100%;
-}
-.pc-cam::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(0deg, rgb(3 9 10 / 0.94) 0, rgb(3 9 10 / 0.8) 52%, transparent 88%);
-}
-.pc-cam__t {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  padding: 210px 24px 28px;
-}
-.pc-cam .bz-h2 {
-  color: inherit;
-}
-.pc-cam__t > p {
-  max-width: 28em;
-  font-size: 17px;
-  line-height: 1.45;
-  color: #dbe6e2;
-}
-.pc-cam .pc-cam__go {
-  margin-top: 6px;
-  border-color: rgb(255 255 255 / 0.28);
-  background: rgb(255 255 255 / 0.16);
+/* La etiqueta "Ejemplo" sobre el pasto; adentro de la agenda sigue la del panel. Fuera de la capa
+   para ganarle a sus utilidades. */
+.pc-tag {
+  border-color: rgb(255 255 255 / 0.6);
   color: #fff;
-}
-.pc-cam__t > .pc-cam__soon {
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-}
-@media (width >= 48rem) {
-  .pc-cam > img {
-    object-position: 60% 46%;
-  }
-  .pc-cam::before {
-    background: linear-gradient(
-      90deg,
-      rgb(3 9 10 / 0.92) 0,
-      rgb(3 9 10 / 0.72) 46%,
-      transparent 78%
-    );
-  }
-  .pc-cam__t {
-    max-width: 620px;
-    padding: 72px 56px;
-  }
 }
 
-/* El mensaje de las 23:40: entra la pregunta, pasa un rato y entra "ya conseguí en otra". El aviso
-   de TurnoGol entra junto con la pregunta. El reposo es el cuadro final. */
-@media (prefers-reduced-motion: no-preference) {
-  .pc-phones[data-revealed='true'] .pc-msg {
-    animation: pc-aviso 420ms var(--portal-ease-out) 500ms both;
+/* ── Movimiento. Las luces, el gol y el cambio en RIVAL arrancan cuando `Reveal` ve pasar el
+   bloque. Las piezas con `pc-cue` son solo la señal: no aparecen ni se corren, por eso van fuera de
+   la capa, para ganarle a la entrada de `Reveal`. */
+.pc-cue[data-revealed] {
+  opacity: 1;
+  translate: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  /* Los mensajes: entra la pregunta, pasa un rato y entra "ya conseguí en otra". */
+  .pc-half__case[data-revealed='false'] .pc-msg {
+    opacity: 0;
   }
-  .pc-phones[data-revealed='true'] [data-tone='hoy'] .pc-msg + .pc-msg {
-    animation-delay: 2000ms;
+  .pc-half__case[data-revealed='true'] .pc-msg {
+    animation: pc-notice 420ms var(--portal-ease-out) 400ms both;
   }
-  @keyframes pc-aviso {
+  .pc-half__case[data-revealed='true'] .pc-msg + .pc-msg {
+    animation-delay: 1700ms;
+  }
+  /* Y recién ahí, "Vos ya dormías." */
+  .pc-half__off .pc-half__case[data-revealed='false'] > p {
+    opacity: 0;
+  }
+  .pc-half__off .pc-half__case[data-revealed='true'] > p {
+    animation: pc-appear 420ms ease-out 2400ms both;
+  }
+  /* Entra la reserva y la mitad de la cancha se prende por tramos, como los reflectores. La foto y
+     la oscuridad van después del aviso en el HTML para enlazarlas con `~`: con `:has()` el
+     navegador recalculaba la página entera en cada cuadro al bajar. */
+  .pc-cue[data-revealed='false'] ~ .pc-half__dark {
+    opacity: 1;
+  }
+  .pc-cue[data-revealed='false'] ~ .pc-half__play {
+    opacity: 0;
+  }
+  .pc-cue[data-revealed='true'] ~ .pc-half__dark {
+    animation: pc-lights 900ms linear 1100ms both;
+  }
+  .pc-cue[data-revealed='true'] ~ .pc-half__play {
+    animation: pc-appear 420ms ease-out 1640ms both;
+  }
+  .pc-fixed__weeks[data-revealed='true'] li {
+    animation: pc-cell 420ms var(--portal-ease-out) both;
+  }
+  .pc-fixed__weeks[data-revealed='true'] li:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .pc-fixed__weeks[data-revealed='true'] li:nth-child(3) {
+    animation-delay: 320ms;
+  }
+  .pc-fixed__weeks[data-revealed='true'] li:nth-child(4) {
+    animation-delay: 480ms;
+  }
+  /* "Falta 1" se va y entra el décimo. */
+  [data-revealed='true'] .pc-board > b {
+    animation: pc-gone 260ms ease-in 1900ms both;
+  }
+  [data-revealed='true'] .pc-board > .pc-board__sub {
+    animation: pc-sub 620ms var(--portal-ease-out) 2100ms both;
+  }
+  /* La agenda: las celdas se encienden por fila (--r) y la que quedó sin cobrar late una vez. */
+  [data-revealed='true'] .pc-agenda > span {
+    animation: pc-cell 420ms var(--portal-ease-out) both;
+    animation-delay: calc(300ms + var(--r, 0) * 140ms);
+  }
+  [data-revealed='true'] .pc-agenda > span.pc-due {
+    animation:
+      pc-cell 420ms var(--portal-ease-out) both,
+      pc-beat 700ms ease-out both;
+    animation-delay: calc(300ms + var(--r, 0) * 140ms), 1100ms;
+  }
+  /* El gol. */
+  .pc-end__shot .pc-ball {
+    transform: translate(-70px, -108px);
+  }
+  .pc-end__shot img {
+    transform: rotate(-300deg);
+  }
+  .pc-end__shot[data-revealed='true'] .pc-ball,
+  .pc-end__shot[data-revealed='true'] img {
+    animation: pc-shot 820ms cubic-bezier(0.22, 0.7, 0.3, 1) 500ms forwards;
+  }
+  @keyframes pc-notice {
     from {
       opacity: 0;
       transform: translateY(-10px);
     }
   }
-  [data-revealed='true'] .pc-fijo li {
-    animation: pc-celda 420ms var(--portal-ease-out) both;
+  @keyframes pc-lights {
+    0% {
+      opacity: 1;
+    }
+    12%,
+    34% {
+      opacity: 0.74;
+    }
+    46%,
+    62% {
+      opacity: 0.48;
+    }
+    74%,
+    86% {
+      opacity: 0.22;
+    }
+    100% {
+      opacity: 0;
+    }
   }
-  [data-revealed='true'] .pc-fijo li:nth-child(2) {
-    animation-delay: 160ms;
+  @keyframes pc-appear {
+    from {
+      opacity: 0;
+    }
   }
-  [data-revealed='true'] .pc-fijo li:nth-child(3) {
-    animation-delay: 320ms;
+  @keyframes pc-gone {
+    to {
+      opacity: 0;
+    }
   }
-  [data-revealed='true'] .pc-fijo li:nth-child(4) {
-    animation-delay: 480ms;
+  @keyframes pc-sub {
+    from {
+      opacity: 0;
+      transform: translate(-180%, 160%);
+    }
+    to {
+      opacity: 1;
+    }
   }
-
-  /* La agenda: las celdas se encienden por fila (--r) y la que quedó sin cobrar late una vez. */
-  [data-revealed='true'] .pc-agenda > span {
-    animation: pc-celda 420ms var(--portal-ease-out) both;
-    animation-delay: calc(300ms + var(--r, 0) * 140ms);
-  }
-  [data-revealed='true'] .pc-agenda > span.pc-due {
-    animation:
-      pc-celda 420ms var(--portal-ease-out) both,
-      pc-late 700ms ease-out both;
-    animation-delay: calc(300ms + var(--r, 0) * 140ms), 1100ms;
-  }
-  @keyframes pc-celda {
+  @keyframes pc-cell {
     from {
       opacity: 0;
       transform: translateY(6px);
     }
   }
-  @keyframes pc-late {
+  @keyframes pc-beat {
     40% {
       transform: scale(1.05);
     }
+  }
+  @keyframes pc-shot {
+    to {
+      transform: none;
+    }
+  }
+}
+
+/* ── El pie: el pasto de atrás del arco, con el nombre pintado como la publicidad de las canchas.
+   Es el `SiteFooter` de todo el sitio; solo acá cambia de piel. Fuera de la capa para ganarle a su
+   módulo, que tampoco usa capas. */
+.bz:has(.pc) > footer {
+  --footer-accent: #a8ffd9;
+
+  position: relative;
+  isolation: isolate;
+  border-top: 0;
+  background: #31591b url('./cal/pasto.webp') 50% 0 / 760px 620px;
+  color: #fff;
+}
+html.dark .bz:has(.pc) > footer {
+  --footer-accent: #5df0b4;
+}
+.bz:has(.pc) > footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(rgb(4 30 14 / 0.6), rgb(3 24 14 / 0.78) 45%);
+}
+html.dark .bz:has(.pc) > footer::before {
+  background: linear-gradient(rgb(2 8 24 / 0.78), rgb(2 7 26 / 0.86) 45%);
+}
+.bz:has(.pc) > footer nav {
+  padding-block: clamp(2.5rem, 6vw, 5rem) 2rem;
+  row-gap: 2rem;
+}
+.bz:has(.pc) > footer nav > :first-child {
+  grid-column: 1 / -1;
+  padding: 0;
+  text-align: center;
+}
+.bz:has(.pc) > footer nav > :first-child::before {
+  content: none;
+}
+/* 8 letras de borde a borde: la palabra mide unos 6em. */
+.bz:has(.pc) > footer nav > :first-child a {
+  margin: 0;
+}
+.bz:has(.pc) > footer nav > :first-child a > span {
+  padding-inline: 0.06em;
+  color: #f4f7f0;
+  font-size: min(14.2vw, 11.4rem);
+  line-height: 0.9;
+  filter: url('#pc-chalk');
+}
+/* El gorro ya está en el logo de la cabecera; pintado con cal no se entiende. */
+.bz:has(.pc) > footer nav .season-only {
+  display: none;
+}
+.bz:has(.pc) > footer nav > :first-child p {
+  margin-top: 1.25rem;
+  color: inherit;
+}
+.bz:has(.pc) > footer nav h2 {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 1rem;
+}
+.bz:has(.pc) > footer nav + div {
+  border-top: 0;
+  color: #dfe9df;
+}
+@media (width >= 40rem) {
+  .bz:has(.pc) > footer nav {
+    grid-template-columns: 1fr 1fr auto;
+  }
+}
+
+/* Con la letra del teléfono agrandada, los botones parten el texto y la cabecera deja de crecer, en
+   vez de empujar la página hacia el costado. */
+@media (width < 48rem) {
+  .pc a {
+    max-width: 100%;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .bz:has(.pc) .portal-top__logo > span {
+    font-size: min(1.5rem, 25px);
+  }
+  .bz:has(.pc) .portal-top__r > a {
+    padding-inline: min(1.125rem, 18px);
+  }
+  .bz:has(.pc) .portal-top__r > button {
+    width: min(2.75rem, 46px);
+  }
+}
+@media (width < 23rem) {
+  .bz:has(.pc) .portal-top__r > a {
+    padding-inline: 12px;
   }
 }

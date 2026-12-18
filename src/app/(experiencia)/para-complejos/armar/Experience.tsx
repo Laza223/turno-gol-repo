@@ -1,6 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { track } from '@vercel/analytics'
 import { ArrowLeftIcon, SpeakerHighIcon, SpeakerSlashIcon } from '@phosphor-icons/react/ssr'
 import type { LeadDraft, LeadStep, StoryStep } from '@/modules/leads/lead.schema'
@@ -61,94 +69,87 @@ type SceneProps = {
   save: (patch: LeadDraft, to: View) => void
 }
 
-/** La escena que toca. Cada una avisa qué guardar y a dónde sigue. */
-function SceneView({
-  view,
-  draft,
-  today,
-  nav,
-  shared,
-  prices,
-  nicoDay,
-  onBooked,
-  go,
-  save,
-}: SceneProps) {
-  const seenAnd = (step: StoryStep) => save({ seen: markSeen(draft, step) }, nextStep(step))
-  return (
-    <>
-      {view === 'perder' && <Perder today={today} nav={nav} onNext={() => seenAnd('perder')} />}
-      {view === 'canchas' && <Canchas nav={nav} onPick={(courts) => save({ courts }, 'horario')} />}
-      {view === 'horario' && (
-        <Horario draft={draft} nav={nav} onDone={(schedule) => save({ schedule }, 'fijo')} />
-      )}
-      {view === 'fijo' && today && (
-        <Fijo
-          draft={draft}
-          today={today}
-          nav={nav}
-          onFixed={(fixed) => patchLeadDraft({ fixed })}
-          onNext={() => go('nico')}
-        />
-      )}
-      {view === 'nico' && today && (
-        <Nico
-          draft={draft}
-          today={today}
-          nav={nav}
-          onBooked={onBooked}
-          onNext={() => seenAnd('nico')}
-        />
-      )}
-      {view === 'rival' && (
-        <Rival
-          weekday={nicoDay ?? draft.fixed?.day ?? 4}
-          nav={nav}
-          onNext={() => seenAnd('rival')}
-        />
-      )}
-      {view === 'casa' && <Casa draft={draft} onNext={() => seenAnd('casa')} />}
-      {view === 'dudas' && (
-        <Dudas
-          draft={draft}
-          onDoubt={(doubt) => patchLeadDraft({ doubt })}
-          onNext={() => seenAnd('dudas')}
-        />
-      )}
-      {view === 'cierre' && (
-        <Cierre
-          draft={draft}
-          prices={prices}
-          onName={(name) => patchLeadDraft({ name })}
-          onRestart={() => {
-            clearLeadDraft()
-            go('perder')
-          }}
-        />
-      )}
-      {view === 'dueno' && shared && (
-        <Dueno
-          draft={shared}
-          onNext={() => {
-            // El borrador pasa a ser el del dueño: lo que traía de otra visita se reemplaza.
-            save(
-              {
-                courts: shared.courts,
-                schedule: shared.schedule,
-                fixed: shared.fixed,
-                name: undefined,
-                doubt: undefined,
-                seen: ['perder'],
-              },
-              'nico',
-            )
-            // Sin el link en la dirección, recargar retoma donde iba y no vuelve a la portada.
-            window.history.replaceState(null, '', window.location.pathname)
-          }}
-        />
-      )}
-    </>
+type SceneCtx = Omit<SceneProps, 'view'> & { seenAnd: (step: StoryStep) => void }
+
+/** El borrador pasa a ser el del dueño que abrió el link: lo que traía de otra visita se reemplaza. */
+function adoptShared(shared: LeadDraft, save: SceneProps['save']) {
+  save(
+    {
+      courts: shared.courts,
+      schedule: shared.schedule,
+      fixed: shared.fixed,
+      name: undefined,
+      doubt: undefined,
+      seen: ['perder'],
+    },
+    'nico',
   )
+  // Sin el link en la dirección, recargar retoma donde iba y no vuelve a la portada.
+  window.history.replaceState(null, '', window.location.pathname)
+}
+
+/** Cada escena, con qué guarda y a dónde sigue. */
+const SCENES: Record<View, (c: SceneCtx) => ReactNode> = {
+  perder: (c) => <Perder today={c.today} nav={c.nav} onNext={() => c.seenAnd('perder')} />,
+  canchas: (c) => <Canchas nav={c.nav} onPick={(courts) => c.save({ courts }, 'horario')} />,
+  horario: (c) => (
+    <Horario draft={c.draft} nav={c.nav} onDone={(schedule) => c.save({ schedule }, 'fijo')} />
+  ),
+  fijo: (c) =>
+    c.today && (
+      <Fijo
+        draft={c.draft}
+        today={c.today}
+        nav={c.nav}
+        onFixed={(fixed) => patchLeadDraft({ fixed })}
+        onNext={() => c.go('nico')}
+      />
+    ),
+  nico: (c) =>
+    c.today && (
+      <Nico
+        draft={c.draft}
+        today={c.today}
+        nav={c.nav}
+        onBooked={c.onBooked}
+        onNext={() => c.seenAnd('nico')}
+      />
+    ),
+  rival: (c) => (
+    <Rival
+      weekday={c.nicoDay ?? c.draft.fixed?.day ?? 4}
+      nav={c.nav}
+      onNext={() => c.seenAnd('rival')}
+    />
+  ),
+  casa: (c) => <Casa draft={c.draft} onNext={() => c.seenAnd('casa')} />,
+  dudas: (c) => (
+    <Dudas
+      draft={c.draft}
+      onDoubt={(doubt) => patchLeadDraft({ doubt })}
+      onNext={() => c.seenAnd('dudas')}
+    />
+  ),
+  cierre: (c) => (
+    <Cierre
+      draft={c.draft}
+      prices={c.prices}
+      onName={(name) => patchLeadDraft({ name })}
+      onRestart={() => {
+        clearLeadDraft()
+        c.go('perder')
+      }}
+    />
+  ),
+  dueno: (c) => {
+    const shared = c.shared
+    return shared && <Dueno draft={shared} onNext={() => adoptShared(shared, c.save)} />
+  },
+}
+
+function SceneView({ view, ...ctx }: SceneProps) {
+  const seenAnd = (step: StoryStep) => ctx.save({ seen: markSeen(ctx.draft, step) }, nextStep(step))
+  return SCENES[view]({ ...ctx, seenAnd })
 }
 
 function TopBar({ view, sub, onBack }: { view: View; sub: string; onBack: () => void }) {

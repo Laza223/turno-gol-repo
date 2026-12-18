@@ -1,0 +1,344 @@
+'use client'
+
+import { SlidersHorizontalIcon, WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
+import Link from 'next/link'
+import { useState } from 'react'
+import { useDismissibleHint } from '@/hooks/use-dismissible-hint'
+import {
+  CLUB_OFFICIAL_AT,
+  CLUB_ROLE_LABEL,
+  clubDayMonth,
+  clubShareHref,
+  daysUntil,
+  formingMeterNote,
+} from '@/modules/rival/club-display'
+import type { ClubMember, MyClub, MyClubState } from '@/modules/rival/club.types'
+import { DEFAULT_CLUB_LOOK, type ClubLook } from '@/modules/rival/club-visual'
+import { initialOf } from '@/modules/rival/matchday-display'
+import type {
+  CheckClubNameAction,
+  LeaveClubAction,
+  PauseClubInviteAction,
+  RemoveClubMemberAction,
+  RenameClubAction,
+  RotateClubInviteAction,
+  SetClubNumberAction,
+  SetClubRoleAction,
+} from '../club-actions'
+import { RivalLogo } from '../stadium/RivalLogo'
+import { ClubAtmosphere, ClubCrest, ClubKit, ClubMeter, Kicker, LockedCrest } from './ClubArt'
+import { ClubMoment } from './ClubMoment'
+import {
+  ClubLeaveSheet,
+  ClubLinkSheet,
+  ClubMemberSheet,
+  ClubNameSheet,
+  ClubNumberSheet,
+  ClubSettingsSheet,
+  type ClubSettingsStep,
+} from './ClubSheets'
+
+type ClubActions = {
+  checkNameAction: CheckClubNameAction
+  renameAction: RenameClubAction
+  setNumberAction: SetClubNumberAction
+  setRoleAction: SetClubRoleAction
+  removeAction: RemoveClubMemberAction
+  leaveAction: LeaveClubAction
+  rotateAction: RotateClubInviteAction
+  pauseAction: PauseClubInviteAction
+}
+
+type Props = {
+  state: MyClubState
+  roster: ClubMember[]
+  now: Date
+  myName: string
+  /** Está en la lista de RIVAL: puede fundar. */
+  canFound: boolean
+  /** El link para fichar completo (solo el capitán). */
+  inviteUrl: string | null
+  actions: ClubActions
+}
+
+/** El switch de arriba de Equipos: Mis Fijos | Mi Club. */
+export function TeamsSwitch({ current }: { current: 'fijos' | 'club' }) {
+  return (
+    <nav className="rc-switch" aria-label="Equipos">
+      <Link href="/rival/equipos?ver=fijos" aria-current={current === 'fijos' ? 'page' : undefined}>
+        Mis Fijos
+      </Link>
+      <Link href="/rival/club" aria-current={current === 'club' ? 'page' : undefined}>
+        Mi Club
+      </Link>
+    </nav>
+  )
+}
+
+function TopBar({ myName }: { myName: string }) {
+  return (
+    <header className="rs-top">
+      <RivalLogo />
+      <Link href="/configuracion" className="rs-avatar" aria-label="Tu cuenta">
+        {initialOf(myName)}
+      </Link>
+    </header>
+  )
+}
+
+/** Mi Club (maquetas 3A, 3E, 3G y g6). */
+export function ClubView(props: Props) {
+  const { club } = props.state
+  return club ? <ClubHome {...props} club={club} /> : <NoClub {...props} />
+}
+
+const SAMPLE_LOOK: ClubLook = { ...DEFAULT_CLUB_LOOK, initials: 'DP' }
+
+function NoClub({ state, now, myName, canFound }: Props) {
+  // Esperas: irse de un club oficial (7 días) o de uno fundado (30). Las dos frenan fundar.
+  const waits = [state.transferUntil, state.foundUntil].filter((d): d is Date => d !== null)
+  const until = waits.length ? new Date(Math.max(...waits.map((d) => d.getTime()))) : null
+  const days = until ? daysUntil(until, now) : 0
+  const canJoin = state.transferUntil === null
+
+  if (until && (canFound || !canJoin)) {
+    // Sin la lista no se funda: la única espera que importa es la del pase.
+    const shown = canFound ? until : (state.transferUntil ?? until)
+    const shownDays = canFound ? days : daysUntil(shown, now)
+    return (
+      <main className="rs-screen rc-screen">
+        <ClubAtmosphere tone="neutral" />
+        <TopBar myName={myName} />
+        <TeamsSwitch current="club" />
+        <div className="rc-hero rc-hero--short">
+          <LockedCrest size={170} />
+        </div>
+        <Kicker tone="amber">{canFound ? 'Fundar · en espera' : 'Pase en espera'}</Kicker>
+        <h1 className="rc-mega rc-mega--m">
+          {canFound ? 'Fundá tu club' : `Tu pase se habilita el ${clubDayMonth(shown)}`}
+        </h1>
+        <div className="rc-big-count">
+          <b>{shownDays}</b>
+          <span>
+            {shownDays === 1 ? 'día' : 'días'}
+            <small>
+              {canFound
+                ? `Podés fundar otro desde el ${clubDayMonth(shown)}.`
+                : 'Saliste de un club oficial.'}
+            </small>
+          </span>
+        </div>
+        <p className="rc-fine rc-center">
+          {canJoin
+            ? 'Mientras tanto podés fichar en otro club. Pedile el link al capitán.'
+            : canFound
+              ? `Para fichar en otro club, desde el ${clubDayMonth(state.transferUntil ?? until)}.`
+              : 'Ese día pedile el link al capitán y fichás con tu número.'}
+        </p>
+        {canFound ? (
+          <div className="rs-dock">
+            <button type="button" className="rs-ghost" disabled>
+              Fundar club · desde el {clubDayMonth(shown)}
+            </button>
+          </div>
+        ) : null}
+      </main>
+    )
+  }
+
+  return (
+    <main className="rs-screen rc-screen">
+      <ClubAtmosphere look={SAMPLE_LOOK} />
+      <TopBar myName={myName} />
+      <TeamsSwitch current="club" />
+      <div className="rc-hero">
+        <ClubCrest look={SAMPLE_LOOK} size={170} className="rc-glow" />
+        <ClubKit look={SAMPLE_LOOK} number={10} size={150} className="rc-glow" />
+      </div>
+      <h1 className="rc-mega rc-mega--m">Fundá tu club</h1>
+      <p className="rc-lead">
+        Nombre, escudo, camiseta y tu número. Con {CLUB_OFFICIAL_AT} fichados el club es oficial.
+      </p>
+      {canFound ? (
+        <Link href="/rival/club/fundar" className="rs-cta mt-5 w-full">
+          Fundar club
+        </Link>
+      ) : null}
+      <p className="rc-fine rc-center">¿Ya hay uno? Pedile el link al capitán.</p>
+    </main>
+  )
+}
+
+/** El festejo de club oficial, una sola vez, en los 7 días siguientes a llegar a 5. */
+function useOfficialMoment(club: MyClub, now: Date): [boolean, () => void] {
+  const { dismissed, dismiss } = useDismissibleHint(`rival-club-official-${club.id}`)
+  const recent =
+    club.activatedAt !== null && now.getTime() - club.activatedAt.getTime() <= 7 * 86_400_000
+  return [recent && !dismissed, dismiss]
+}
+
+function ClubHome({ club, roster, now, myName, inviteUrl, actions }: Props & { club: MyClub }) {
+  const [step, setStep] = useState<ClubSettingsStep | null>(null)
+  const [member, setMember] = useState<ClubMember | null>(null)
+  const [moment, closeMoment] = useOfficialMoment(club, now)
+  const captain = club.myRole === 'captain'
+  const me = roster.find((m) => m.isMe) ?? null
+  const official = club.state === 'official'
+  const close = () => setStep(null)
+  const back = () => setStep('main')
+
+  if (moment) {
+    return (
+      <ClubMoment
+        name={club.name}
+        look={club.look}
+        moment={{ kind: 'official', members: club.members }}
+        now={now}
+        onClose={closeMoment}
+      />
+    )
+  }
+
+  return (
+    <main className="rs-screen rc-screen">
+      <ClubAtmosphere look={club.look} tone={official ? 'club' : 'dim'} />
+      <TopBar myName={myName} />
+      <TeamsSwitch current="club" />
+      <div className="rc-clubhead">
+        <ClubCrest look={club.look} size={96} className="rc-glow" />
+        <div>
+          <h1>{club.name}</h1>
+          <p data-tone={official ? 'gold' : undefined}>
+            {official ? `★ Club oficial · ${club.members} jugadores` : 'En formación'}
+            {club.homeTenantName ? (
+              <>
+                <br />
+                <span style={{ color: 'var(--rs-secondary)' }}>
+                  Locales en {club.homeTenantName}
+                </span>
+              </>
+            ) : null}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="rs-icon-btn self-start"
+          aria-label="Ajustes del club"
+          onClick={() => setStep('main')}
+        >
+          <SlidersHorizontalIcon aria-hidden="true" />
+        </button>
+      </div>
+
+      {official ? null : (
+        <div className="rc-pcard">
+          <p className="rc-count">
+            <span>
+              <b>{club.members}</b> de {CLUB_OFFICIAL_AT} fichados
+            </span>
+            <span data-tone={club.members === CLUB_OFFICIAL_AT - 1 ? 'pitch' : 'amber'}>
+              {formingMeterNote(club.members, club.createdAt, now)}
+            </span>
+          </p>
+          <ClubMeter total={CLUB_OFFICIAL_AT} on={club.members} />
+        </div>
+      )}
+
+      {captain && inviteUrl && !club.invite?.paused && !official ? (
+        <a
+          href={clubShareHref(club.name, inviteUrl)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rs-cta mt-4 w-full"
+        >
+          <WhatsappLogoIcon className="size-6" aria-hidden="true" />
+          Pasar link para fichar
+        </a>
+      ) : null}
+
+      <h2 className="rs-section">Plantel</h2>
+      <ul>
+        {roster.map((m) => {
+          const tags = [m.isMe ? 'Vos' : null, CLUB_ROLE_LABEL[m.role] || null].filter(Boolean)
+          return (
+            <li key={m.memberId} className="rs-member">
+              <span className="rc-num" aria-label={`Número ${m.number}`}>
+                {m.number}
+              </span>
+              <b>
+                {m.nickname}
+                {tags.length > 0 ? <small>{tags.join(' · ')}</small> : null}
+              </b>
+              {captain && !m.isMe ? (
+                <button
+                  type="button"
+                  className="rs-icon-btn"
+                  aria-label={`Opciones de ${m.nickname}`}
+                  onClick={() => setMember(m)}
+                >
+                  <span aria-hidden="true">···</span>
+                </button>
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="rs-hint">
+        {captain
+          ? 'Para sumar a alguien, pasale el link para fichar. Elige su número y entra al plantel.'
+          : 'Para sumar a alguien, pedile el link para fichar al capitán.'}
+      </p>
+
+      {step === 'main' ? <ClubSettingsSheet club={club} onClose={close} onStep={setStep} /> : null}
+      {step === 'name' ? (
+        <ClubNameSheet
+          club={club}
+          now={now}
+          onBack={back}
+          onClose={close}
+          renameAction={actions.renameAction}
+          checkAction={actions.checkNameAction}
+        />
+      ) : null}
+      {step === 'link' && inviteUrl ? (
+        <ClubLinkSheet
+          club={club}
+          url={inviteUrl}
+          onBack={back}
+          onClose={close}
+          rotateAction={actions.rotateAction}
+          pauseAction={actions.pauseAction}
+        />
+      ) : null}
+      {step === 'number' ? (
+        <ClubNumberSheet
+          club={club}
+          roster={roster}
+          nickname={me?.nickname ?? myName}
+          onBack={back}
+          onClose={close}
+          setNumberAction={actions.setNumberAction}
+        />
+      ) : null}
+      {step === 'leave' ? (
+        <ClubLeaveSheet
+          club={club}
+          roster={roster}
+          onBack={back}
+          onClose={close}
+          leaveAction={actions.leaveAction}
+        />
+      ) : null}
+      {member ? (
+        <ClubMemberSheet
+          club={club}
+          member={member}
+          me={me}
+          onClose={() => setMember(null)}
+          setRoleAction={actions.setRoleAction}
+          removeAction={actions.removeAction}
+        />
+      ) : null}
+    </main>
+  )
+}

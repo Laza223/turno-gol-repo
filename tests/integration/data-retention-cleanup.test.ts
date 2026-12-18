@@ -757,7 +757,9 @@ describe('data-retention-cleanup — Mi Club (migr. 139)', () => {
 
     await runDataRetentionCleanup()
 
-    const left = await sql<{ id: string }[]>`SELECT id FROM rival_clubs WHERE id IN (${old}, ${recent})`
+    const left = await sql<
+      { id: string }[]
+    >`SELECT id FROM rival_clubs WHERE id IN (${old}, ${recent})`
     expect(left.map((r) => r.id)).toEqual([recent])
     const members = await sql<{ n: number }[]>`
       SELECT count(*)::int AS n FROM rival_club_members WHERE club_id = ${recent}`
@@ -789,7 +791,10 @@ describe('data-retention-cleanup — Mi Club (migr. 139)', () => {
 
     const rows = await sql<{ id: string; released: boolean }[]>`
       SELECT id, name_released_at IS NOT NULL AS released FROM rival_clubs WHERE id IN (${a}, ${b})`
-    expect(Object.fromEntries(rows.map((r) => [r.id, r.released]))).toEqual({ [a]: true, [b]: false })
+    expect(Object.fromEntries(rows.map((r) => [r.id, r.released]))).toEqual({
+      [a]: true,
+      [b]: false,
+    })
   }, 60_000)
 
   it('si el complejo de local se va de TurnoGol, el club sigue sin local', async () => {

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
+import { canSeeClub, getMyClub } from '@/modules/rival/club.service'
 import { getFijoPage, getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
@@ -36,10 +37,11 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
   if (!user || user.type !== 'player') redirect(`/ingresar?next=${encodeURIComponent(back)}`)
   await requireAcceptedTerms(user.playerId, back)
 
-  const [data, card, fijos] = await Promise.all([
+  const [data, card, fijos, clubState] = await Promise.all([
     getFijoPage(user.playerId, id),
     getRivalCard(user.playerId),
     listFijos(user.playerId),
+    getMyClub(user.playerId),
   ])
   if (!data) notFound()
 
@@ -48,8 +50,15 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
       <FijoView
         data={data}
         now={new Date()}
-        // Con un solo Fijo, Mis Fijos vuelve a abrir este: la flecha sale a RIVAL.
-        backHref={fijos.length > 1 ? '/rival/equipos' : '/rival'}
+        // Quien ve Mi Club vuelve a la lista con el switch. Si no, con un solo Fijo, Mis Fijos
+        // vuelve a abrir este: la flecha sale a RIVAL.
+        backHref={
+          canSeeClub(user.email, clubState)
+            ? '/rival/equipos?ver=fijos'
+            : fijos.length > 1
+              ? '/rival/equipos'
+              : '/rival'
+        }
         renameAction={renameFijoAction}
         setSlotAction={setFijoSlotAction}
         makeAdminAction={makeFijoAdminAction}

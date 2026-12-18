@@ -7,7 +7,7 @@ paths:
 
 # RIVAL
 
-RIVAL es el lado jugador de TurnoGol (misma cuenta, misma web), no solo "buscar rival". Visión, vetos levantados y condiciones: `docs/producto/rival.md`. Lo construido es v1 más la Fase 1 parcial (migr. 130 a 136: partidos, Fijos con su tabla privada, equipos y resultados), detrás del flag global `rival` (`rival.flags.ts`, sin override por complejo). Todavía NO existen tablas públicas, media, perfil público, push ni texto de IA: hoy todo en RIVAL es privado.
+RIVAL es el lado jugador de TurnoGol (misma cuenta, misma web), no solo "buscar rival". Visión, vetos levantados y condiciones: `docs/producto/rival.md`. Lo construido es v1 más la Fase 1 parcial (migr. 130 a 139: partidos, Fijos con su tabla privada, equipos, resultados, Hoy y Mi Club sin partido de club), detrás del flag global `rival` (`rival.flags.ts`, sin override por complejo). Todavía NO existen tablas públicas, media, perfil público, push ni texto de IA: hoy todo en RIVAL es privado.
 
 - **Qué cuenta (decidido; el resultado oficial de dos capitanes todavía no está construido):** solo el partido oficial: turno en la grilla de un complejo TurnoGol y resultado confirmado por los dos capitanes o por el encargado. Nunca tablas públicas ni media sobre datos auto-reportados (la tabla privada de un Fijo usa el marcador que carga quien armó, con turno vinculado).
 - **Privado por defecto:** aparecer en una tabla, hacer pública la media o la figurita y entrar a Versus es opt-in, con consentimiento por finalidad (Ley 25.326).

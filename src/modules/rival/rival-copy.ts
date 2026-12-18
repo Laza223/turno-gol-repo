@@ -61,7 +61,8 @@ const COPY: Record<RivalErrorCode, string> = {
   // Mi Club.
   rival_club_name_taken: 'Ese nombre ya lo tiene otro club. Probá con otro.',
   rival_club_already: 'Ya estás en un club. Se juega en uno solo a la vez.',
-  rival_club_wait: 'Todavía estás en la espera por haberte ido de un club. Mirá la fecha en Mi Club.',
+  rival_club_wait:
+    'Todavía estás en la espera por haberte ido de un club. Mirá la fecha en Mi Club.',
   rival_club_full: 'El plantel ya tiene 25 jugadores, el máximo de un club.',
   rival_club_number_taken: 'Ese número ya lo tiene alguien del club. Elegí otro.',
   rival_club_link_invalid: 'Este link ya no anda. Pedile el de ahora al capitán.',

@@ -26,6 +26,7 @@
 --   -- volver a crear rival_md_release_player con el cuerpo de la 137 y
 --   -- rival_name_reset con el de la 136; después:
 --   DROP FUNCTION rival_club_mine(), rival_club_roster(uuid), rival_club_invite_info(text),
+--     rival_club_name_free(text, uuid),
 --     rival_club_create(text, text, text, text, text, text, uuid, integer),
 --     rival_club_join(text, integer), rival_club_set_number(uuid, integer),
 --     rival_club_rename(uuid, text, text),
@@ -354,6 +355,7 @@ RETURNS TABLE (
   members            integer,
   created_at         timestamptz,
   activated_at       timestamptz,
+  home_tenant_id     uuid,
   home_tenant_name   text,
   my_member_id       uuid,
   my_role            text,
@@ -383,7 +385,7 @@ BEGIN
   SELECT c.id, c.name, c.initials, c.shield, c.pattern, c.color_a, c.color_b, k.st,
          (SELECT count(*)::int FROM rival_club_members x
             WHERE x.club_id = c.id AND x.left_at IS NULL),
-         c.created_at, c.activated_at, t.name,
+         c.created_at, c.activated_at, c.home_tenant_id, t.name,
          cm.id, cm.role, cm.number::int,
          CASE WHEN cm.role = 'captain' THEN c.invite_token END,
          CASE WHEN cm.role = 'captain' THEN c.invite_paused END,
@@ -531,6 +533,35 @@ BEGIN
     CASE WHEN o.id <> c.id THEN o.color_a END,
     CASE WHEN o.id <> c.id THEN o.color_b END,
     CASE WHEN o.id <> c.id THEN o.official END;
+END;
+$$;
+
+-- ¿Está libre este nombre? Para avisar mientras se escribe; la que decide es la
+-- escritura, con el candado del nombre. Un club en formación vencido sin
+-- asentar ya no lo ocupa. `p_except`: el club propio, al renombrarlo.
+CREATE FUNCTION rival_club_name_free(p_name text, p_except uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_key text := rival_club_name_key(p_name);
+BEGIN
+  IF rival_actor() IS NULL THEN
+    RAISE EXCEPTION 'rival_no_session';
+  END IF;
+  IF v_key !~ '^[a-z0-9]{3,24}$' THEN
+    RETURN false;
+  END IF;
+  RETURN NOT EXISTS (
+    SELECT 1 FROM rival_clubs c
+    WHERE c.name_key = v_key AND c.name_released_at IS NULL
+      AND c.id IS DISTINCT FROM p_except
+      AND rival_club_state(c.id) <> 'expired'
+      AND NOT (c.archived_at IS NOT NULL AND now() >= c.archived_at + interval '90 days')
+  );
 END;
 $$;
 
@@ -1162,6 +1193,7 @@ BEGIN
     'rival_club_mine()',
     'rival_club_roster(uuid)',
     'rival_club_invite_info(text)',
+    'rival_club_name_free(text, uuid)',
     'rival_club_create(text, text, text, text, text, text, uuid, integer)',
     'rival_club_join(text, integer)',
     'rival_club_set_number(uuid, integer)',
@@ -1185,6 +1217,7 @@ BEGIN
     'rival_club_mine()',
     'rival_club_roster(uuid)',
     'rival_club_invite_info(text)',
+    'rival_club_name_free(text, uuid)',
     'rival_club_create(text, text, text, text, text, text, uuid, integer)',
     'rival_club_join(text, integer)',
     'rival_club_set_number(uuid, integer)',

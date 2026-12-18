@@ -13,6 +13,7 @@ export type MyClub = {
   members: number
   createdAt: Date
   activatedAt: Date | null
+  homeTenantId: string | null
   homeTenantName: string | null
   myMemberId: string
   myRole: ClubRole

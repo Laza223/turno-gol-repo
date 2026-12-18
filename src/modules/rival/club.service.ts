@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { uuid } from '@/shared/validation/primitives'
 import { isClubColor, isClubPattern, isClubShield, type ClubLook } from './club-visual'
+import { canCreateAnyMatchday } from './rival.flags'
 import { listEligibleTenants } from './rival.service'
 import { mapRivalDbError, RivalError } from './rival.errors'
 import type {
@@ -76,6 +77,7 @@ export async function getMyClub(playerId: string): Promise<MyClubState> {
             members: Number(r.members),
             createdAt: new Date(String(r.created_at)),
             activatedAt: dateOrNull(r.activated_at),
+            homeTenantId: strOrNull(r.home_tenant_id),
             homeTenantName: strOrNull(r.home_tenant_name),
             myMemberId: String(r.my_member_id),
             myRole: roleOf(r.my_role),
@@ -96,7 +98,10 @@ export async function getMyClub(playerId: string): Promise<MyClubState> {
 }
 
 /** El plantel. `null` = no existe o no soy del plantel (no se distingue). */
-export async function getClubRoster(playerId: string, clubId: string): Promise<ClubMember[] | null> {
+export async function getClubRoster(
+  playerId: string,
+  clubId: string,
+): Promise<ClubMember[] | null> {
   if (!uuid.safeParse(clubId).success) return null
   try {
     return await inPlayerContext(playerId, async (tx) =>
@@ -146,6 +151,22 @@ export async function getClubInvite(playerId: string, token: string): Promise<Cl
   })
 }
 
+/** ¿Está libre el nombre? Solo para avisar mientras se escribe: la que decide es la escritura. */
+export async function isClubNameFree(
+  playerId: string,
+  name: string,
+  exceptClubId: string | null,
+): Promise<boolean> {
+  if (exceptClubId !== null) requireId(exceptClubId)
+  return inPlayerContext(playerId, async (tx) => {
+    const [r] = await rowsOf(
+      tx,
+      sql`SELECT rival_club_name_free(${name}, ${exceptClubId}::uuid) AS free`,
+    )
+    return r?.free === true
+  })
+}
+
 /** Complejos que se pueden elegir como local (los mismos que ofrece Armar). */
 export async function listHomeTenants(): Promise<{ id: string; name: string; city: string }[]> {
   return (await listEligibleTenants()).map((t) => ({ id: t.id, name: t.name, city: t.city }))
@@ -181,10 +202,7 @@ export async function joinClub(
 ): Promise<JoinResult> {
   if (!isClubToken(token)) throw new RivalError('rival_club_link_invalid')
   return inPlayerContext(playerId, async (tx) => {
-    const [r] = await rowsOf(
-      tx,
-      sql`SELECT * FROM rival_club_join(${token}, ${number}::int)`,
-    )
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_club_join(${token}, ${number}::int)`)
     return {
       clubId: String(r?.club_id),
       activated: r?.activated === true,
@@ -235,10 +253,7 @@ export async function setClubRole(
 ): Promise<void> {
   requireId(clubId)
   requireId(memberId)
-  await run(
-    playerId,
-    sql`SELECT rival_club_set_role(${clubId}::uuid, ${memberId}::uuid, ${role})`,
-  )
+  await run(playerId, sql`SELECT rival_club_set_role(${clubId}::uuid, ${memberId}::uuid, ${role})`)
 }
 
 export async function removeClubMember(playerId: string, clubId: string, memberId: string) {
@@ -265,4 +280,15 @@ export async function rotateClubInvite(playerId: string, clubId: string): Promis
 export async function pauseClubInvite(playerId: string, clubId: string, paused: boolean) {
   requireId(clubId)
   await run(playerId, sql`SELECT rival_club_pause_invite(${clubId}::uuid, ${paused})`)
+}
+
+/**
+ * ¿Ve Mi Club? La lista de RIVAL (puede fundar), quien ya es de un club y quien espera su pase.
+ * El resto sigue viendo solo Mis Fijos.
+ */
+export function canSeeClub(
+  email: string | null | undefined,
+  state: { club: unknown; transferUntil: Date | null },
+): boolean {
+  return canCreateAnyMatchday(email) || state.club !== null || state.transferUntil !== null
 }

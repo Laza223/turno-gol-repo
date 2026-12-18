@@ -1,6 +1,6 @@
 ---
 tema: RIVAL (el lado jugador de TurnoGol)
-verificado: 2026-12-16
+verificado: 2026-12-18
 codigo:
   - src/modules/rival
   - src/app/(player)/rival
@@ -28,7 +28,7 @@ codigo:
 
 ## Qué es
 
-RIVAL es el lado jugador de TurnoGol: misma cuenta y misma web (no es una app ni una marca aparte; se presenta como "RIVAL powered by TurnoGol"). Sirve para juntar al grupo para un partido en un complejo que usa TurnoGol: quien arma pasa un link, cada uno confirma con "Voy" y los que sobran quedan en el banco. La visión es más grande (que el picado se viva como un club, con historia y figuras), pero hoy está construido armar y confirmar partidos, armar equipos, cargar y compartir el resultado y ver la tabla del grupo (Mis Fijos).
+RIVAL es el lado jugador de TurnoGol: misma cuenta y misma web (no es una app ni una marca aparte; se presenta como "RIVAL powered by TurnoGol"). Sirve para juntar al grupo para un partido en un complejo que usa TurnoGol: quien arma pasa un link, cada uno confirma con "Voy" y los que sobran quedan en el banco. La visión es más grande (que el picado se viva como un club, con historia y figuras), pero hoy está construido armar y confirmar partidos, armar equipos, cargar y compartir el resultado, ver la tabla del grupo (Mis Fijos) y fundar un club y fichar en él (Mi Club, sin partidos de club todavía).
 
 ## Qué está prendido y para quién
 
@@ -105,6 +105,15 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
   - **Ajustes**: un admin pone un nombre propio de 3 a 24 caracteres (filtro de insultos y datos de contacto, src/modules/rival/name-filter.ts; no reconoce nombres de personas) y cambia día y hora sin perder la tabla. Cualquiera puede salir.
   - El nombre propio nunca sale sin sesión, tampoco en la vista previa del link. Para sacar uno que no cumple: `docs/guias/runbook.md`.
   - Quien creó el grupo y se fue no vuelve como admin al armar otro en el mismo horario: se crea un Fijo nuevo.
+- **Mi Club** (`/rival/club`, `/rival/club/fundar`, `/rival/club/escudo` y `/rival/fichar/[token]`, migración 139, src/modules/rival/club.service.ts): entrega 4 del Sprint 3. Partido de club y resultado oficial (entrega 5) **no están construidos**.
+  - **Quién lo ve**: fundar, solo quien está en `RIVAL_V2_ALLOWLIST`. Fichar, cualquier cuenta con el link (Fase 1 prendida). Mi Club lo ven la lista, quien ya es de un club y quien espera su pase; para el resto Equipos sigue siendo Mis Fijos. En Equipos, quien ve Mi Club entra a su club (o a fundar) y tiene arriba el switch "Mis Fijos | Mi Club" (`?ver=fijos`).
+  - **Fundar**: nombre de 3 a 24 caracteres, único sin distinguir mayúsculas, tildes, espacios ni símbolos (avisa "Está libre" mientras se escribe), con el mismo filtro que el nombre de un Fijo; siglas de 2 o 3; escudo de 6 formas y 2 de 12 colores; camiseta de 8 diseños; número del 1 al 99; complejo local opcional. Todo en SVG, sin archivos. El que funda es capitán.
+  - **Formación y oficial**: nace en formación 14 días; con la 5ª cuenta pasa a oficial (tope 25). Si no llega, se cierra y el nombre queda libre. Un oficial que se queda sin nadie guarda el nombre 90 días. Los plazos se derivan al leer y se asientan cuando alguien escribe o en la limpieza diaria (sin jobs nuevos).
+  - **Una persona, un club**. Irse o ser sacado de un club oficial: 7 días para fichar en otro. Quien fundó y se va (o su club venció): 30 días para fundar otro (puede fichar). Los Fijos no cambian.
+  - **Link para fichar** (32 símbolos, solo el capitán lo ve): se pausa o se cambia por uno nuevo. Sin sesión no muestra qué club es; con sesión muestra nombre, escudo, camiseta y números tomados, nunca personas. La vista previa en WhatsApp es genérica.
+  - **Plantel**: lo ve solo el plantel (número, apodo, rol), nunca `player_id`. El capitán cambia el nombre (libre en formación y 48 h después de ser oficial; después, uno cada 180 días), el escudo y la camiseta (libre en formación; oficial, uno cada 30 días), nombra subcapitán (con 6 o más), pasa la capitanía y saca gente. El capitán que se va elige quién queda (si no, el subcapitán o el más antiguo).
+  - **Festejos**: club fundado, fichaje y club oficial (este, una vez a cada uno del plantel en los 7 días siguientes).
+  - Baja de cuenta: sale de su club (si era capitán, queda el subcapitán o el más antiguo; si era el último, el club se cierra). Si un complejo deja TurnoGol, los clubes que eran locales ahí quedan sin complejo local. Para sacar un nombre que no cumple: `docs/guias/runbook.md`.
 - **Hoy, las 4 pestañas y "Pedí tu cancha"** (migración 137, src/modules/rival/hoy.service.ts, `/rival/hoy`): solo para quien está en `RIVAL_V2_ALLOWLIST`; para el resto la barra, el encabezado, la home, `/explorar` y `/mis-reservas` no cambian, y cualquier error al calcularlo cuenta como "no está".
   - **Barra**: Hoy, Canchas (el buscador y Mis reservas de hoy, con el selector "Reservar cancha / Mis reservas" arriba en el celular), Equipos (Mis Fijos) y Perfil (la Cuenta de hoy). En las pantallas completas de RIVAL va en Marino eléctrico y en el celular no se ve el encabezado del portal; en La cancha y Armar no hay barra. En la compu el encabezado suma Hoy y Equipos. El logo de RIVAL lleva a Hoy. Quien está en la lista pierde en el celular la pestaña "Rival" del tablón (en la compu queda el link).
   - **Hoy**: arriba "Falta el resultado" si hay uno para cargar; una sola tarjeta principal (mi próximo partido, o mi próximo turno reservado online sin partido, o el Fijo sin fecha armada en los próximos 7 días, o el estado vacío); después mis otros partidos (con los del tablón) y mis equipos con puesto y puntos. Se puede tocar "Voy" o "Arquero" desde ahí.
@@ -117,7 +126,8 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - Sin notas, comentarios ni calificaciones sobre otras personas. Sin plata entre jugadores: TurnoGol no cobra ni reparte el costo de la cancha.
 - TurnoGol puede sacar un apodo, un invitado o un partido que no cumpla las reglas y avisa por qué.
 - Quién ve cada dato: apodo, foto, asistencia, invitados y marcador los ve cualquiera con el link y una cuenta de TurnoGol. De un Fijo, el día y la hora los ve cualquiera con el link; el nombre propio, quien además tenga cuenta; la tabla y el plantel, solo sus miembros; cada resultado, también quien tenga el link de esa fecha y una cuenta. El nombre con que se busca el turno se usa solo para encontrarlo y no se muestra.
-- Cuánto se guarda: apodo y fecha de aceptación mientras exista la cuenta; foto hasta que se saque o se borre la cuenta; asistencia, marcador, goles y Figura 12 meses después del partido; nombre de invitado 30 días; Fijos hasta 12 meses después de su último partido; un pedido de cancha, 12 meses.
+- De un club: apodo, número y rol los ve el plantel; nombre, escudo y camiseta, también quien tenga el link para fichar y una cuenta. Se juega en un club a la vez (7 días de pase al irse de uno oficial; 30 para fundar otro si lo fundaste).
+- Cuánto se guarda: apodo y fecha de aceptación mientras exista la cuenta; que estuviste en un club, 60 días después de irte; foto hasta que se saque o se borre la cuenta; asistencia, marcador, goles y Figura 12 meses después del partido; nombre de invitado 30 días; Fijos hasta 12 meses después de su último partido; un pedido de cancha, 12 meses.
 - Derechos: descargar los datos de RIVAL desde la cuenta; ver, corregir o borrar escribiendo a privacidad@turnogol.app; reclamo ante la AAIP (Ley 25.326). Al borrar la cuenta, salís de todos los partidos y Fijos y se borra el apodo; si eras titular, sube el primero del banco.
 - La tarjeta nunca muestra quién hizo un gol en contra; un invitado sin cuenta sale como "Invitado".
 
@@ -128,7 +138,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - **2026-10-30**: los goles los carga cada capitán y deben sumar el resultado confirmado (única excepción a "nada auto-reportado"); la comunidad de WhatsApp del complejo la maneja el complejo; el Crack del Día sale de RIVAL (ver No decidido); Torneos no entra en RIVAL.
 - **2026-11-03**: se descarta la landing de RIVAL (no se entendía y vendía lo que viene). `/rival` es la lista de partidos abiertos y la app no muestra nada "Próximamente"; la visión vive en el repo privado `turnogol-negocio` (vision-y-estrategia) hasta construir cada ola.
 - **2026-12-11, Fase 1**: RIVAL dentro de turnogol.app con la misma sesión, solo +18, sin subdominio ni app nativa por ahora; look Dark Stadium (reemplazado el 2026-12-15). Ante contradicción con los blueprints (rutas, tablas y enums "de trabajo") manda la decisión del Sprint 1. Escala de división, Armar equipos, Post-partido, Mi Club y Tu Carta están diseñados (ver No decidido). Una app nativa entra solo con decisión escrita del dueño.
-- **2026-12-15, estilo y Sprint 3** (decisiones del dueño). Construidos: **el estilo** (punto 1), **Mis Fijos** (punto 2) y **Hoy y Canchas** (puntos 3 y 4, con "Pedí tu cancha"); los puntos 5 a 7 y los mails de búsquedas **no están construidos**. El plan técnico de las 6 entregas y las maquetas aprobadas se leen en el commit `30861d346` (`git show 30861d346:<ruta>`, con las rutas que tenían ahí); las reglas finas de ese plan son propuesta de la sesión de diseño.
+- **2026-12-15, estilo y Sprint 3** (decisiones del dueño). Construidos: **el estilo** (punto 1), **Mis Fijos** (punto 2) y **Hoy y Canchas** (puntos 3 y 4, con "Pedí tu cancha"); del punto 5, **Mi Club: fundar y fichar** (entrega 4); el partido de club, el resto de los puntos y los mails de búsquedas **no están construidos**. El plan técnico de las 6 entregas y las maquetas aprobadas se leen en el commit `30861d346` (`git show 30861d346:<ruta>`, con las rutas que tenían ahí); las reglas finas de ese plan son propuesta de la sesión de diseño.
   1. Estilo "Marino eléctrico", con el logo de RIVAL, en las pantallas completas de RIVAL y la tarjeta 9:16, antes de que el dueño pruebe. Dark Stadium no usaba el logo y los colores no eran lo que buscaba.
   2. Mis Fijos: tabla del grupo, historial, plantel y ajustes, solo para los miembros. Un admin le pone nombre propio al grupo y puede cambiar día y hora sin perder la tabla.
   3. Navegación de 4 pestañas (Hoy, Canchas, Equipos, Perfil) solo para quien está en la lista. Canchas es el buscador y Mis reservas de hoy, sin modificarlos; Perfil es la Cuenta de hoy hasta el Sprint 4.
@@ -170,12 +180,12 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 ## No decidido
 
 ### Decidido pero no construido (Fase 1, resto del Sprint 3 y Sprint 4)
-El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); están hechos el estilo, Mis Fijos y Hoy y Canchas. Cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); y las 4 pestañas las ve solo quien está en la lista.
+El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); están hechos el estilo, Mis Fijos, Hoy y Canchas y Mi Club (fundar y fichar). Cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); y las 4 pestañas las ve solo quien está en la lista.
 
 Del orden de sprints (decisión 2026-12-11), el código tiene hechos los Sprints 1 y 2. Faltan:
 - **Resultado oficial verificado**: solo club oficial, con doble confirmación, inmutable; tope de 2 rondas de disputa y pasa al staff; nunca se aprueba solo por tiempo.
 - **Regenerar el link de un Fijo** no existe.
-- **Mi Club** (Sprint 3): partido de club oficial (capitán o vice de un club con 5+ miembros activos y turno verificado), nombre único de 3 a 24 caracteres moderado, escudo SVG de 6 formas, 8 tramas, 12 colores, 1 club por usuario, nace FORMING 14 días y pasa a OFFICIAL_ACTIVE con la 5ª cuenta real 18+ (tope 25), dorsales 1..99, "Agente libre" con 7 días de enfriamiento. No hay tablas de clubes.
+- **Partido de club** (Sprint 3, entrega 5): partido de club oficial (capitán o vice de un club con 5+ miembros activos y turno verificado) y su resultado oficial. Mi Club (fundar y fichar) ya está construido. No hay tablas de clubes.
 - **Tu Carta** (Sprint 4): PJ, VIC, FIG y RACHA (semanas ISO consecutivas con al menos un PJ verificado); avatar solo foto de Google o iniciales; escudo y dorsal solo con club oficial, si no "AGENTE LIBRE".
 - **Búsquedas**: avisos públicos "Se busca hoy" en `/busquedas/[searchId]` sin nombres ("Postularme"), búsqueda de jugadores o rival solo con turno verificado y WhatsApp verificado ("Buscamos rival" solo lo acepta un capitán de otro club oficial; "Descartar" silencioso; bloqueo mutuo).
 - **Moderación de Fase 1**: lista privada de bloqueados y reporte con 5 motivos cerrados (AGGRESSION, NO_SHOW_SEARCH, OFFENSIVE_NAME, WHATSAPP_SPAM, UNDERAGE_SUSPECTED) más check de bloquear. Hoy la moderación del super admin cubre partidos de v1 y fotos, no apodos ni invitados de Fase 1.

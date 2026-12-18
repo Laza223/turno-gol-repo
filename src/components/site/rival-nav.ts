@@ -13,7 +13,15 @@ const under = (pathname: string, base: string) =>
  */
 export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
   if (MATCHDAY_PATH.test(pathname) || pathname === '/rival/armar') return 'bare'
-  if (['/rival/hoy', '/rival/equipos', '/rival/fijos'].some((p) => under(pathname, p))) {
+  // Fundar, el escudo y el link para fichar tienen su propio pie.
+  if (
+    ['/rival/club/fundar', '/rival/club/escudo', '/rival/fichar'].some((p) => under(pathname, p))
+  ) {
+    return 'bare'
+  }
+  if (
+    ['/rival/hoy', '/rival/equipos', '/rival/fijos', '/rival/club'].some((p) => under(pathname, p))
+  ) {
     return 'full'
   }
   return null

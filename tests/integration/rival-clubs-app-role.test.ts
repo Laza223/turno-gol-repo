@@ -12,6 +12,7 @@ import {
   getClubInvite,
   getClubRoster,
   getMyClub,
+  isClubNameFree,
   joinClub,
   leaveClub,
   pauseClubInvite,
@@ -132,7 +133,13 @@ async function player(): Promise<string> {
   return id
 }
 
-const LOOK = { initials: 'DP', shield: 'swiss', pattern: 'sash', colorA: 'blue', colorB: 'yellow' } as const
+const LOOK = {
+  initials: 'DP',
+  shield: 'swiss',
+  pattern: 'sash',
+  colorA: 'blue',
+  colorB: 'yellow',
+} as const
 
 let clubSeq = 0
 const uniqueName = () => `Club Prueba ${++clubSeq}`
@@ -249,6 +256,21 @@ describe('fundar', () => {
     })
     expect(mine.club?.invite?.token).toMatch(/^[A-Z2-9]{32}$/)
     expect(mine.club?.homeTenantName).not.toBeNull()
+    expect(mine.club?.homeTenantId).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('¿está libre?: avisa lo mismo que decide la fundación, y el club propio no se cuenta', async () => {
+    const p = await player()
+    const name = uniqueName()
+    expect(await isClubNameFree(p, name, null)).toBe(true)
+    const clubId = await found(p, name)
+    expect(await isClubNameFree(await player(), name.toUpperCase(), null)).toBe(false)
+    expect(await isClubNameFree(p, name, clubId)).toBe(true)
+    expect(await isClubNameFree(p, '--', null)).toBe(false)
+    await rejects(
+      'rival_no_session',
+      q(null, drizzleSql`SELECT rival_club_name_free(${name}, NULL)`),
+    )
   })
 
   it('el nombre no se repite sin distinguir mayúsculas, tildes, espacios ni puntos', async () => {
@@ -283,11 +305,21 @@ describe('fundar', () => {
     const p = await player()
     await rejects(
       'rival_invalid_input',
-      createClub(p, { name: uniqueName(), look: { ...LOOK, colorA: 'pink' as never }, homeTenantId: null, number: 9 }),
+      createClub(p, {
+        name: uniqueName(),
+        look: { ...LOOK, colorA: 'pink' as never },
+        homeTenantId: null,
+        number: 9,
+      }),
     )
     await rejects(
       'rival_invalid_input',
-      createClub(p, { name: uniqueName(), look: { ...LOOK, colorB: 'blue' }, homeTenantId: null, number: 9 }),
+      createClub(p, {
+        name: uniqueName(),
+        look: { ...LOOK, colorB: 'blue' },
+        homeTenantId: null,
+        number: 9,
+      }),
     )
     await rejects(
       'rival_invalid_input',
@@ -490,7 +522,12 @@ describe('roles y plantel', () => {
     )
     await rejects(
       'rival_forbidden_transition',
-      setClubVisual(p, clubId, { shield: 'round', pattern: 'solid', colorA: 'red', colorB: 'white' }, null),
+      setClubVisual(
+        p,
+        clubId,
+        { shield: 'round', pattern: 'solid', colorA: 'red', colorB: 'white' },
+        null,
+      ),
     )
   })
 

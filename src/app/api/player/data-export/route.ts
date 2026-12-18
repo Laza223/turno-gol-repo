@@ -208,6 +208,22 @@ export const GET = withPlayer(async (_req, user, tx) => {
     captureException(err, { tags: { module: 'data-export', part: 'rival_venue_requests' } })
   }
 
+  // Migr. 139: sus clubes (también los que dejó, hasta que se purgan a los 60 días). Aislado como
+  // el anterior. Del club, lo que es suyo y lo que identifica al club; nunca el link ni el plantel.
+  let clubMemberships: Record<string, unknown>[] | null = null
+  try {
+    clubMemberships = await adminSql<Record<string, unknown>[]>`
+      SELECT c.name AS club_name, c.initials, cm.role, cm.number, cm.is_founder, cm.joined_at,
+             cm.left_at, cm.left_official
+      FROM rival_club_members cm
+      JOIN rival_clubs c ON c.id = cm.club_id
+      WHERE cm.player_id = ${user.playerId}
+      ORDER BY cm.joined_at DESC
+    `
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_club_members' } })
+  }
+
   const bundle = {
     exported_at: new Date().toISOString(),
     retention_policy: {
@@ -224,6 +240,8 @@ export const GET = withPlayer(async (_req, user, tx) => {
       rival_link_attempts: '30 days',
       // Mantener en sync con purgeOldVenueRequests (worker de retención).
       rival_venue_requests: '12 months',
+      // Mantener en sync con purgeOldClubData (worker de retención).
+      rival_club_members: 'while you are in the club; 60 days after you leave',
       // Cae con el partido (CASCADE): mismo plazo que rival_matchdays.
       rival_matchday_results: '12 months after the match',
     },
@@ -274,6 +292,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       ...(venueRequests === null
         ? { venue_requests_error: 'No pudimos incluir tus pedidos de cancha. Volvé a descargar.' }
         : { venue_requests: venueRequests }),
+      ...(clubMemberships === null
+        ? { clubs_error: 'No pudimos incluir tus clubes. Volvé a descargar.' }
+        : { clubs: clubMemberships }),
     },
   }
 

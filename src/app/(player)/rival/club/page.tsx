@@ -1,0 +1,82 @@
+import { notFound, redirect } from 'next/navigation'
+import type { Metadata } from 'next'
+import { absoluteUrl } from '@/lib/seo/metadata'
+import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { requireAcceptedTerms } from '@/modules/players/terms-gate'
+import { clubInvitePath } from '@/modules/rival/club-display'
+import { getClubRoster, getMyClub } from '@/modules/rival/club.service'
+import { getRivalCard } from '@/modules/rival/fijo.service'
+import { getNicknameDefault } from '@/modules/rival/matchday.service'
+import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
+import {
+  checkClubNameAction,
+  leaveClubAction,
+  pauseClubInviteAction,
+  removeClubMemberAction,
+  renameClubAction,
+  rotateClubInviteAction,
+  setClubNumberAction,
+  setClubRoleAction,
+} from '../club-actions'
+import { acceptCardAction } from '../matchday-actions'
+import { StadiumRoot } from '../stadium/StadiumRoot'
+import { stadiumDisplayFont } from '../stadium/stadium-font'
+import { TermsPrompt } from '../stadium/TermsPrompt'
+import { ClubView } from './ClubView'
+
+// El nombre del club es del plantel: ni indexado ni en el título de la pestaña.
+export const metadata: Metadata = {
+  title: 'Mi Club · RIVAL',
+  robots: { index: false, follow: false },
+}
+
+/**
+ * `/rival/club`: mi club, o fundar uno. Lo ve quien está en la lista de RIVAL, quien ya es de un
+ * club y quien espera su pase; el resto va a Equipos. Sin loading.tsx en /rival: el notFound()
+ * quedaría en 200.
+ */
+export default async function ClubPage() {
+  if (!(await isMatchdayEnabled())) notFound()
+  const user = await extractAuthUser()
+  if (!user || user.type !== 'player') redirect('/ingresar?next=%2Frival%2Fclub')
+  await requireAcceptedTerms(user.playerId, '/rival/club')
+
+  const [state, card, nickname] = await Promise.all([
+    getMyClub(user.playerId),
+    getRivalCard(user.playerId),
+    getNicknameDefault(user.playerId),
+  ])
+  const canFound = canCreateAnyMatchday(user.email)
+  // Sin Mi Club (fuera de la lista, sin club ni espera): a Equipos, que para él es Mis Fijos.
+  if (!state.club && !canFound && !state.transferUntil) redirect('/rival/equipos')
+
+  const roster = state.club ? ((await getClubRoster(user.playerId, state.club.id)) ?? []) : []
+  const token = state.club?.invite?.token ?? null
+
+  return (
+    <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
+      <ClubView
+        state={state}
+        roster={roster}
+        now={new Date()}
+        myName={card?.nickname ?? nickname}
+        canFound={canFound}
+        inviteUrl={token ? absoluteUrl(clubInvitePath(token)) : null}
+        actions={{
+          checkNameAction: checkClubNameAction,
+          renameAction: renameClubAction,
+          setNumberAction: setClubNumberAction,
+          setRoleAction: setClubRoleAction,
+          removeAction: removeClubMemberAction,
+          leaveAction: leaveClubAction,
+          rotateAction: rotateClubInviteAction,
+          pauseAction: pauseClubInviteAction,
+        }}
+      />
+      {card && hasOutdatedRivalTerms(card) ? (
+        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
+      ) : null}
+    </StadiumRoot>
+  )
+}

@@ -141,6 +141,8 @@ Las reservas se crean igual; solo falla el aviso. Mirar Resend (estado, API key,
 ### RIVAL: un nombre de grupo que no cumple las reglas (SEV-3)
 Llega por privacidad@turnogol.app. Con el `id` del Fijo, `SELECT rival_name_reset('fijo', '<id>');` con un rol que tenga el permiso (`turnogol_worker` o el SQL editor) lo devuelve al nombre automático (día y hora). Para encontrarlo: `SELECT id, name, tenant_id FROM rival_fijos WHERE name_is_custom AND name ILIKE '%<texto>%';`. Es un cambio en producción: confirmar el `id` antes.
 
+Un nombre de club (Mi Club, migr. 139): `SELECT rival_name_reset('club', '<id>');` lo cambia a "Club" más 6 símbolos del id, con siglas "CL", y el capitán lo puede volver a cambiar en el acto. Para encontrarlo: `SELECT id, name, archived_at FROM rival_clubs WHERE name ILIKE '%<texto>%';`.
+
 ## Restaurar un backup
 - Supabase Dashboard > Settings > Backups (backup diario). **No se restaura sobre producción.** Se usa "Restore to new project" a un proyecto temporal, se verifica ahí, y los datos necesarios se importan de forma selectiva con `pg_dump` / `pg_restore`.
 - Medido el 2026-08-24: la base (35 MB) volvió en menos de 5 minutos. Repuntar Vercel y Railway al proyecto restaurado no está cronometrado.

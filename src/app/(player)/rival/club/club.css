@@ -1,0 +1,685 @@
+/* Mi Club (Sprint 3, entrega 4): las pantallas grandes del club sobre Marino eléctrico. Usa los
+   tokens de `.rival-stadium` (stadium.css) más dos propios, `--ca` y `--cb`: los colores del club.
+   Solo se animan opacity y transform. */
+
+@layer components {
+  .rival-stadium .rc-svg-text {
+    font-family: var(--rs-display);
+    font-style: italic;
+    font-weight: 900;
+  }
+
+  /* ── Atmósfera: los colores del club arriba, que se apagan hacia abajo */
+  .rc-screen {
+    position: relative;
+    overflow-x: clip;
+  }
+  .rc-screen > :not(.rc-atm, .rs-dock) {
+    position: relative;
+    z-index: 1;
+  }
+  .rc-atm {
+    --ca: #0f3fa8;
+    --cb: #ffd21f;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 470px;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+    mask-image: linear-gradient(180deg, #000 55%, transparent);
+  }
+  .rc-atm::before {
+    content: '';
+    position: absolute;
+    inset: -40px;
+    background:
+      radial-gradient(
+        60% 50% at 28% 30%,
+        color-mix(in srgb, var(--ca) 70%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 40% at 85% 12%,
+        color-mix(in srgb, var(--cb) 38%, transparent),
+        transparent 70%
+      );
+  }
+  .rc-atm[data-tone='gold']::before {
+    background:
+      radial-gradient(60% 50% at 50% 26%, rgba(255, 197, 61, 0.42), transparent 70%),
+      radial-gradient(
+        40% 40% at 15% 10%,
+        color-mix(in srgb, var(--ca) 55%, transparent),
+        transparent 70%
+      );
+  }
+  .rc-atm[data-tone='dim']::before {
+    filter: saturate(0.25) brightness(0.6);
+  }
+  .rc-atm[data-tone='neutral']::before {
+    background:
+      radial-gradient(60% 50% at 30% 25%, rgba(25, 255, 156, 0.18), transparent 70%),
+      radial-gradient(45% 40% at 85% 10%, rgba(76, 195, 255, 0.16), transparent 70%);
+  }
+  .rc-band {
+    position: absolute;
+    left: -30%;
+    top: 150px;
+    width: 160%;
+    height: 74px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--cb) 30%, transparent) 30%,
+      color-mix(in srgb, var(--cb) 16%, transparent) 70%,
+      transparent
+    );
+    transform: rotate(-24deg);
+  }
+  .rc-band--thin {
+    top: 236px;
+    height: 16px;
+    background: linear-gradient(90deg, transparent, rgba(25, 255, 156, 0.45) 40%, transparent 80%);
+  }
+  .rc-wmk {
+    position: absolute;
+    right: -70px;
+    top: 20px;
+    opacity: 0.07;
+  }
+  .rc-rays {
+    position: absolute;
+    left: 50%;
+    top: 190px;
+    width: 900px;
+    height: 900px;
+    margin: -450px;
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 197, 61, 0.16) 0 4deg,
+      transparent 4deg 15deg
+    );
+    -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 46%);
+    mask-image: radial-gradient(circle, #000 8%, transparent 46%);
+  }
+
+  /* ── Héroe: el escudo o la camiseta, grandes, con el brillo de los colores del club */
+  .rc-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 250px;
+  }
+  .rc-hero--short {
+    min-height: 200px;
+  }
+  .rc-glow {
+    filter: drop-shadow(0 22px 34px color-mix(in srgb, var(--ca) 80%, transparent))
+      drop-shadow(0 0 26px color-mix(in srgb, var(--cb) 30%, transparent));
+  }
+  .rc-glow-gold {
+    filter: drop-shadow(0 0 30px rgba(255, 197, 61, 0.55))
+      drop-shadow(0 20px 30px rgba(0, 0, 0, 0.6));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .rc-pop {
+      animation: rc-pop 520ms cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+    }
+    @keyframes rc-pop {
+      from {
+        opacity: 0;
+        transform: scale(0.82) translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+
+  /* ── Kicker y títulos */
+  .rc-kick {
+    display: inline-flex;
+    margin: 0;
+  }
+  .rc-kick > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 5px;
+    background: var(--rs-pitch);
+    color: var(--rs-on-pitch);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 22px -6px var(--rs-pitch);
+    transform: skewX(-14deg);
+  }
+  .rc-kick[data-tone='gold'] > span {
+    background: var(--rs-gold);
+    color: #241800;
+    box-shadow: 0 6px 22px -6px var(--rs-gold);
+  }
+  .rc-kick[data-tone='amber'] > span {
+    background: var(--rs-bench);
+    color: #211400;
+    box-shadow: none;
+  }
+  .rc-kick[data-tone='neutral'] > span {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--rs-text);
+    box-shadow: inset 0 0 0 1px var(--rs-line-strong);
+  }
+  .rc-mega {
+    margin: 14px 0 10px;
+    font: italic 900 46px/0.9 var(--rs-display);
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    text-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+  }
+  .rc-mega--m {
+    font-size: 38px;
+  }
+  .rc-mega--s {
+    font-size: 32px;
+  }
+  .rc-mega em {
+    font-style: inherit;
+    color: var(--rs-pitch);
+  }
+  .rc-mega em[data-tone='gold'] {
+    color: var(--rs-gold);
+  }
+  .rc-lead {
+    color: var(--rs-secondary);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .rc-lead b {
+    color: var(--rs-text);
+  }
+  .rc-fine {
+    margin-top: 12px;
+    color: var(--rs-muted);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  /* ── Tarjeta del medidor (N de 5 fichados) */
+  .rc-pcard {
+    margin-top: 18px;
+    padding: 16px 16px 4px;
+    border-radius: 20px;
+    border: 1px solid var(--rs-line-strong);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  }
+  .rc-count {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .rc-count b {
+    font: italic 900 26px/1 var(--rs-display);
+  }
+  .rc-count span[data-tone='amber'] {
+    color: var(--rs-bench);
+  }
+  .rc-count span[data-tone='pitch'] {
+    color: var(--rs-pitch);
+  }
+  .rc-count span[data-tone='gold'] {
+    color: var(--rs-gold);
+  }
+  .rc-meter i {
+    height: 22px;
+  }
+  .rc-meter[data-tone='gold'] i[data-on='true'] {
+    background: var(--rs-gold);
+    box-shadow: 0 3px 16px -2px rgba(255, 197, 61, 0.6);
+  }
+  .rc-meter[data-tone='amber'] i[data-on='true'] {
+    background: var(--rs-bench);
+    box-shadow: none;
+  }
+  .rc-me-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    color: var(--rs-secondary);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .rc-me-line b {
+    color: var(--rs-text);
+  }
+
+  /* ── Cuenta regresiva grande (pase en espera, fundar en espera) */
+  .rc-big-count {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 18px 0 10px;
+  }
+  .rc-big-count > b {
+    font: italic 900 96px/0.8 var(--rs-display);
+    color: var(--rs-bench);
+  }
+  .rc-big-count span {
+    padding-bottom: 6px;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .rc-big-count small {
+    display: block;
+    margin-top: 4px;
+    color: var(--rs-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* ── Dos escudos (ya jugás en otro club) */
+  .rc-duo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 16px;
+    padding-top: 30px;
+    min-height: 250px;
+  }
+  .rc-duo figure {
+    margin: 0;
+    text-align: center;
+  }
+  .rc-duo figcaption {
+    margin-top: 10px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .rc-duo figcaption b {
+    display: block;
+    color: var(--rs-text);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .rc-duo figure[data-off='true'] {
+    padding-top: 16px;
+    opacity: 0.5;
+  }
+  .rc-arrow {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    margin-top: 52px;
+    border-radius: 50%;
+    border: 1.5px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+    color: var(--rs-muted);
+    font-size: 20px;
+  }
+
+  /* ── Grilla de números (dorsales) */
+  .rc-numbers {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .rc-numbers button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--rs-text);
+    font: italic 900 20px/1 var(--rs-display);
+    transform: skewX(-8deg);
+  }
+  .rc-numbers button:disabled {
+    border-color: var(--rs-line);
+    color: #56628a;
+    text-decoration: line-through;
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 6px,
+      rgba(255, 255, 255, 0.03) 6px 8px
+    );
+  }
+  .rc-numbers button[aria-pressed='true'] {
+    border: 0;
+    background: var(--rs-pitch);
+    color: var(--rs-on-pitch);
+    box-shadow: 0 8px 22px -8px var(--rs-pitch);
+  }
+  .rc-numbers .rc-other {
+    font:
+      800 14px var(--font-inter),
+      sans-serif;
+  }
+  .rc-other-input {
+    margin-top: 10px;
+    max-width: 140px;
+  }
+
+  /* ── Cabecera del club y plantel */
+  .rc-clubhead {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 4px 0 8px;
+  }
+  .rc-clubhead > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .rc-clubhead h1 {
+    font: italic 900 28px/0.95 var(--rs-display);
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .rc-clubhead p {
+    margin-top: 6px;
+    color: var(--rs-secondary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .rc-clubhead p[data-tone='gold'] {
+    color: var(--rs-gold);
+  }
+  .rc-num {
+    flex: none;
+    width: 34px;
+    font: italic 900 22px/1 var(--rs-display);
+    text-align: center;
+  }
+
+  /* ── El switch Mis Fijos | Mi Club */
+  .rc-switch {
+    display: flex;
+    margin: 0 0 14px;
+    padding: 3px;
+    border-radius: 14px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+  }
+  .rc-switch a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 11px;
+    color: var(--rs-secondary);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .rc-switch a[aria-current='page'] {
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+    color: var(--rs-text);
+  }
+
+  /* ── Hojas: vista previa de WhatsApp, escudo + nombre, fichas de capitanía */
+  .rc-wa {
+    margin: 4px 0 14px;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid #1f2c34;
+    background: #0b141a;
+  }
+  .rc-wa > small {
+    display: block;
+    margin: 0 0 6px 34px;
+    color: #8696a0;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .rc-wa-bubble {
+    margin-left: 34px;
+    padding: 9px 11px;
+    border-radius: 12px 12px 4px;
+    background: #005c4b;
+    color: #e9edef;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .rc-wa-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.22);
+  }
+  .rc-wa-card b {
+    display: block;
+    font-size: 13px;
+  }
+  .rc-wa-card small {
+    color: #a9c2bb;
+    font-size: 12px;
+  }
+  .rc-wa-bubble u {
+    color: #53bdeb;
+    text-decoration: none;
+  }
+  .rc-prev {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 8px 0 6px;
+    padding: 14px;
+    border-radius: 18px;
+    border: 1px solid var(--rs-line-strong);
+    background: linear-gradient(112deg, var(--rs-elevated) 0 54%, #0c2430 54%);
+  }
+  .rc-prev b {
+    display: block;
+    font: italic 900 22px/0.95 var(--rs-display);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .rc-prev small {
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+  .rc-ok {
+    margin-top: 6px;
+    color: var(--rs-pitch);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .rc-tokens {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 6px 0 12px;
+  }
+  .rc-tok {
+    position: relative;
+    width: 104px;
+    text-align: center;
+  }
+  .rc-tok > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 86px;
+    height: 86px;
+    margin: 0 auto;
+    border-radius: 24px;
+    border: 1.5px solid var(--rs-line-strong);
+    background: linear-gradient(160deg, var(--rs-elevated), var(--rs-surface));
+    font: italic 900 40px/1 var(--rs-display);
+    transform: skewX(-8deg);
+  }
+  .rc-tok[data-tone='to'] > span {
+    border-color: var(--rs-pitch);
+    box-shadow:
+      0 0 0 4px var(--rs-tint),
+      0 12px 30px -10px var(--rs-pitch);
+  }
+  .rc-tok[data-tone='from'] {
+    opacity: 0.55;
+  }
+  .rc-tok[data-tone='red'] > span {
+    border-color: var(--rs-danger-line);
+    background: linear-gradient(160deg, #2a1420, #140a12);
+  }
+  .rc-tok b {
+    display: block;
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .rc-tok .rc-armb {
+    position: absolute;
+    top: -14px;
+    right: -6px;
+    filter: drop-shadow(0 4px 10px rgba(25, 255, 156, 0.5));
+  }
+  .rc-center {
+    text-align: center;
+  }
+
+  /* ── El selector de piezas del escudo y la camiseta */
+  .rc-picks {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .rc-picks--4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .rc-picks button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 6px 0;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+  }
+  .rc-picks--4 button {
+    min-height: 76px;
+  }
+  .rc-picks button[aria-pressed='true'] {
+    border: 2px solid var(--rs-pitch);
+    background: var(--rs-tint);
+  }
+  .rc-swatch {
+    width: 100%;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .rc-colors button {
+    min-height: 0;
+    padding: 4px;
+  }
+  .rc-colors button:disabled {
+    opacity: 0.55;
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+  .rc-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 210px;
+    border-radius: 22px;
+    border: 1px solid var(--rs-line-strong);
+    background: linear-gradient(112deg, var(--rs-elevated) 0 56%, #0c2430 56%);
+  }
+  .rc-tenant {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .rc-tenant small {
+    color: var(--rs-secondary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .rc-tenant-list {
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+  .rc-tenant-list button[aria-pressed='true'] {
+    color: var(--rs-pitch);
+  }
+  .rc-toggle {
+    position: relative;
+    flex: none;
+    width: 50px;
+    height: 30px;
+    border-radius: 30px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+  }
+  .rc-toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--rs-secondary);
+    transition: transform 160ms ease;
+  }
+  [aria-checked='true'] > .rc-toggle {
+    border-color: var(--rs-pitch);
+    background: var(--rs-tint-strong);
+  }
+  [aria-checked='true'] > .rc-toggle::after {
+    background: var(--rs-pitch);
+    transform: translateX(20px);
+  }
+  .rc-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    color: var(--rs-text);
+    font-size: 15px;
+    font-weight: 700;
+  }
+}

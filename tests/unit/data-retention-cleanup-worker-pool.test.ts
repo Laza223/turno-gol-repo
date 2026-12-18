@@ -100,10 +100,11 @@ describe('runDataRetentionCleanup — usa el pool worker (bypass-capable), nunca
     // sumó booking_write_offs, antes de bookings; la 121 sumó booking_settlements, después de
     // bookings y antes de abonados; la 128 sumó tenant_handoffs, los links de entrega del borrador;
     // la 130 sumó los 3 DELETE de RIVAL Fase 1 (partidos, con sus entradas por CASCADE, miembros
-    // y Fijos), antes de bookings.)
+    // y Fijos), antes de bookings; la 139 sumó el lock de los clubes con ese complejo local y el
+    // UPDATE que les suelta home_tenant_id: el club no es del complejo y sigue vivo.)
     // Este número es el gate: si agregás una tabla tenant-aislada y no la
     // purgás acá, este test va rojo. Actualizalo SOLO junto con el DELETE nuevo.
-    expect(txExecute.mock.calls.length).toBe(48)
+    expect(txExecute.mock.calls.length).toBe(50)
     expect(h.getSql).not.toHaveBeenCalled()
     expect(h.getDb).not.toHaveBeenCalled()
     expect(h.withTenantContext).not.toHaveBeenCalled()

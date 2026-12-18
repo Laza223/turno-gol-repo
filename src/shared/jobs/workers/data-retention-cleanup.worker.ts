@@ -357,6 +357,63 @@ async function purgeOldVenueRequests(): Promise<void> {
 }
 
 /**
+ * Mi Club (migr. 139), pool worker BYPASSRLS. Sentencias separadas, en orden:
+ *  1. Un club en formación que pasó los 14 días sin llegar a 5 se asienta como lo haría
+ *     `rival_club_settle`: cierra las membresías y libera el nombre con la fecha en que venció.
+ *  2. Un oficial archivado libera el nombre a los 90 días.
+ *  3. Las membresías cerradas se borran a los 60 días (la espera más larga es de 30).
+ *  4. Un club archivado se borra cuando su nombre ya está libre y no le queda nadie, ni siquiera
+ *     una membresía cerrada: así la espera de 30 días del fundador no se pierde antes de tiempo.
+ * Los clubes se toman en orden de id antes de escribir, como las funciones `rival_club_*`.
+ */
+async function purgeOldClubData(): Promise<void> {
+  const sql = getWorkerSql()
+  const settled = await sql.begin(async (tx) => {
+    await tx`
+      SELECT id FROM rival_clubs
+      WHERE archived_at IS NULL AND activated_at IS NULL
+        AND created_at + INTERVAL '14 days' <= NOW()
+      ORDER BY id
+      FOR NO KEY UPDATE
+    `
+    await tx`
+      UPDATE rival_club_members cm
+      SET left_at = c.created_at + INTERVAL '14 days', left_official = false, role = 'player'
+      FROM rival_clubs c
+      WHERE c.id = cm.club_id AND cm.left_at IS NULL
+        AND c.archived_at IS NULL AND c.activated_at IS NULL
+        AND c.created_at + INTERVAL '14 days' <= NOW()
+    `
+    return tx`
+      UPDATE rival_clubs
+      SET archived_at = created_at + INTERVAL '14 days',
+          name_released_at = created_at + INTERVAL '14 days'
+      WHERE archived_at IS NULL AND activated_at IS NULL
+        AND created_at + INTERVAL '14 days' <= NOW()
+    `
+  })
+  logger.info('settled expired rival_clubs', { module: 'data-retention', count: settled.count })
+  const released = await sql`
+    UPDATE rival_clubs
+    SET name_released_at = archived_at + INTERVAL '90 days'
+    WHERE archived_at IS NOT NULL AND name_released_at IS NULL
+      AND archived_at + INTERVAL '90 days' <= NOW()
+  `
+  logger.info('released rival_clubs names', { module: 'data-retention', count: released.count })
+  const members = await sql`
+    DELETE FROM rival_club_members
+    WHERE left_at IS NOT NULL AND left_at < NOW() - INTERVAL '60 days'
+  `
+  logger.info('purged rival_club_members', { module: 'data-retention', count: members.count })
+  const clubs = await sql`
+    DELETE FROM rival_clubs c
+    WHERE c.archived_at IS NOT NULL AND c.name_released_at IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM rival_club_members cm WHERE cm.club_id = c.id)
+  `
+  logger.info('purged rival_clubs', { module: 'data-retention', count: clubs.count })
+}
+
+/**
  * RIVAL Fase 1 (migr. 130), purga GLOBAL por antigüedad, pool worker BYPASSRLS. Sentencias
  * separadas: si una falla, las anteriores ya quedaron.
  *
@@ -656,6 +713,14 @@ export async function wipeTenant(
     // por CASCADE: así el wipe toma los candados en el mismo orden que `rival_md_*` (partido →
     // entradas) y no se cruza en deadlock con una baja o un "Voy" en curso. Los partidos van antes
     // que los Fijos porque `rival_matchdays.fijo_id` es ON DELETE RESTRICT.
+    // Mi Club (migr. 139): los clubes no se borran (son de los jugadores), pero pierden el
+    // complejo de local. Se toman antes que los Fijos, en orden de id, como `rival_club_*`.
+    await tx.execute(drizzleSql`
+      SELECT id FROM rival_clubs WHERE home_tenant_id = ${tenantId} ORDER BY id FOR NO KEY UPDATE
+    `)
+    await tx.execute(drizzleSql`
+      UPDATE rival_clubs SET home_tenant_id = NULL WHERE home_tenant_id = ${tenantId}
+    `)
     // Desde la 136, los Fijos se toman antes que los partidos (mismo orden que las funciones).
     await tx.execute(drizzleSql`
       SELECT id FROM rival_fijos WHERE tenant_id = ${tenantId} ORDER BY id FOR NO KEY UPDATE
@@ -820,6 +885,15 @@ export async function runDataRetentionCleanup(): Promise<void> {
         error: err instanceof Error ? err.message : String(err),
       },
     )
+  }
+
+  try {
+    await purgeOldClubData()
+  } catch (err) {
+    logger.error('purge rival clubs failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 
   try {

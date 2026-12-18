@@ -7,6 +7,7 @@
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
 | 2026-12-18 | La home del jugador cuenta un solo partido: abajo del hero, el mismo complejo dibujado desde arriba en los tres bloques (la cancha que se reserva, el lugar que falta en Rival y la cancha apagada del que no está) | vigente | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
+| 2026-12-18 | RIVAL: Mi Club (fundar y fichar) construido, con las pantallas grandes aprobadas por el dueño; reglas de RIVAL con los clubes (versión nueva) | vigente, partido de club pendiente | [producto/rival.md](producto/rival.md) |
 | 2026-12-18 | La experiencia de venta pasa al recorrido nuevo: turno perdido a las 23:40, su fijo, reservar como cliente, RIVAL, tu casa, "¿Qué te frena?" y "Mandáselo al dueño" | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-18 | RIVAL, "Armar en otro horario": abre con el día y la hora del grupo, permite otra fecha en la misma semana, y elegir otra semana deja abierta la cancelada | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-17 | Diseño de `/para-complejos`: "La cancha pintada", una cancha que se recorre de arco a arco. En claro es de día, con texto claro sobre el pasto | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |

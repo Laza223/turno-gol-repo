@@ -689,3 +689,123 @@ describe('data-retention-cleanup — RIVAL Fase 1', () => {
     expect(left.map((r) => r.count)).toEqual([2])
   }, 60_000)
 })
+
+describe('data-retention-cleanup — Mi Club (migr. 139)', () => {
+  let tokenSeq = 0
+
+  async function seedClub(opts: {
+    name: string
+    createdSql?: string
+    activatedSql?: string | null
+    archivedSql?: string | null
+    homeTenantId?: string | null
+  }): Promise<string> {
+    const sql = getSql()
+    // 32 símbolos válidos y distintos en cada siembra.
+    const token = 'R'.repeat(31) + 'ABCDEFGHJKMNPQRSTUVWXYZ'[++tokenSeq % 23]
+    const [c] = await sql<{ id: string }[]>`
+      INSERT INTO rival_clubs (name, name_key, initials, shield, pattern, color_a, color_b,
+        home_tenant_id, invite_token, created_at, activated_at, archived_at)
+      VALUES (${opts.name}, ${opts.name.toLowerCase().replace(/[^a-z0-9]/g, '')}, 'CL', 'swiss',
+        'sash', 'blue', 'yellow', ${opts.homeTenantId ?? null}, ${token},
+        ${sql.unsafe(opts.createdSql ?? 'NOW()')},
+        ${opts.activatedSql ? sql.unsafe(opts.activatedSql) : null},
+        ${opts.archivedSql ? sql.unsafe(opts.archivedSql) : null})
+      RETURNING id`
+    return c!.id
+  }
+
+  it('asienta el club en formación vencido con la fecha en que venció y libera el nombre', async () => {
+    const sql = getSql()
+    const p = await createTestPlayer(sql)
+    const id = await seedClub({ name: 'Vencido Uno', createdSql: "NOW() - INTERVAL '20 days'" })
+    await sql`INSERT INTO rival_club_members (club_id, player_id, role, number, is_founder)
+              VALUES (${id}, ${p.id}, 'captain', 10, true)`
+
+    await runDataRetentionCleanup()
+
+    const [c] = await sql<{ archived: boolean; released: boolean; days: number }[]>`
+      SELECT archived_at IS NOT NULL AS archived, name_released_at IS NOT NULL AS released,
+             round(extract(epoch FROM now() - archived_at) / 86400)::int AS days
+      FROM rival_clubs WHERE id = ${id}`
+    expect(c).toEqual({ archived: true, released: true, days: 6 })
+    // La membresía del fundador queda cerrada (la espera de 30 días sale de ahí), no borrada.
+    const [m] = await sql<{ closed: boolean }[]>`
+      SELECT left_at IS NOT NULL AS closed FROM rival_club_members WHERE club_id = ${id}`
+    expect(m?.closed).toBe(true)
+  }, 60_000)
+
+  it('borra membresías cerradas a los 60 días y el club archivado que ya no tiene a nadie', async () => {
+    const sql = getSql()
+    const [a, b] = [await createTestPlayer(sql), await createTestPlayer(sql)]
+    const old = await seedClub({
+      name: 'Viejo Dos',
+      createdSql: "NOW() - INTERVAL '90 days'",
+      archivedSql: "NOW() - INTERVAL '76 days'",
+    })
+    await sql`UPDATE rival_clubs SET name_released_at = archived_at WHERE id = ${old}`
+    await sql`INSERT INTO rival_club_members (club_id, player_id, number, is_founder, left_at, left_official)
+              VALUES (${old}, ${a.id}, 10, true, NOW() - INTERVAL '76 days', false)`
+    const recent = await seedClub({
+      name: 'Reciente Tres',
+      createdSql: "NOW() - INTERVAL '30 days'",
+      archivedSql: "NOW() - INTERVAL '20 days'",
+    })
+    await sql`UPDATE rival_clubs SET name_released_at = archived_at WHERE id = ${recent}`
+    await sql`INSERT INTO rival_club_members (club_id, player_id, number, is_founder, left_at, left_official)
+              VALUES (${recent}, ${b.id}, 10, true, NOW() - INTERVAL '20 days', false)`
+
+    await runDataRetentionCleanup()
+
+    const left = await sql<
+      { id: string }[]
+    >`SELECT id FROM rival_clubs WHERE id IN (${old}, ${recent})`
+    expect(left.map((r) => r.id)).toEqual([recent])
+    const members = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM rival_club_members WHERE club_id = ${recent}`
+    expect(members[0]?.n).toBe(1)
+  }, 60_000)
+
+  it('un oficial archivado libera el nombre a los 90 días y no antes', async () => {
+    const sql = getSql()
+    const a = await seedClub({
+      name: 'Oficial Cuatro',
+      createdSql: "NOW() - INTERVAL '200 days'",
+      activatedSql: "NOW() - INTERVAL '190 days'",
+      archivedSql: "NOW() - INTERVAL '91 days'",
+    })
+    const b = await seedClub({
+      name: 'Oficial Cinco',
+      createdSql: "NOW() - INTERVAL '200 days'",
+      activatedSql: "NOW() - INTERVAL '190 days'",
+      archivedSql: "NOW() - INTERVAL '89 days'",
+    })
+    // Con una membresía cerrada reciente cada uno: sin eso, el liberado se borraría entero.
+    for (const club of [a, b]) {
+      const p = await createTestPlayer(sql)
+      await sql`INSERT INTO rival_club_members (club_id, player_id, number, left_at, left_official)
+                VALUES (${club}, ${p.id}, 9, NOW() - INTERVAL '10 days', true)`
+    }
+
+    await runDataRetentionCleanup()
+
+    const rows = await sql<{ id: string; released: boolean }[]>`
+      SELECT id, name_released_at IS NOT NULL AS released FROM rival_clubs WHERE id IN (${a}, ${b})`
+    expect(Object.fromEntries(rows.map((r) => [r.id, r.released]))).toEqual({
+      [a]: true,
+      [b]: false,
+    })
+  }, 60_000)
+
+  it('si el complejo de local se va de TurnoGol, el club sigue sin local', async () => {
+    const sql = getSql()
+    const { tenantId } = await setupTenant({ scheduleDaysAgo: 1 })
+    const id = await seedClub({ name: 'Local Seis', homeTenantId: tenantId })
+
+    await runDataRetentionCleanup()
+
+    const [c] = await sql<{ home: string | null }[]>`
+      SELECT home_tenant_id AS home FROM rival_clubs WHERE id = ${id}`
+    expect(c).toEqual({ home: null })
+  }, 60_000)
+})

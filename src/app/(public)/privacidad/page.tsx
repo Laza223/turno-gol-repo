@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 15 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 18 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -330,6 +330,7 @@ export default function PrivacidadPage() {
                 <li>El nombre de los invitados que alguien anota.</li>
                 <li>El marcador, los goles y la Figura que carga quien armó el partido.</li>
                 <li>Tus Fijos (los grupos que juegan todas las semanas) y la tabla de cada uno.</li>
+                <li>Tu club, si fundás uno o fichás: tu número y tu rol.</li>
               </ul>
               <p>
                 Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol. Tu grupo
@@ -341,6 +342,11 @@ export default function PrivacidadPage() {
                 tabla y el plantel no los ve nadie más. Cada resultado lo ve también quien tenga el
                 link de esa fecha y una cuenta. El nombre que le pone el grupo lo ve quien tenga el
                 link y una cuenta. Podés salir del grupo cuando quieras.
+              </p>
+              <p>
+                En un club, tu apodo, tu número y tu rol los ven tus compañeros de plantel. El
+                nombre, el escudo y la camiseta del club los ve también quien tenga el link para
+                fichar y una cuenta. Podés salir del club cuando quieras.
               </p>
               <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva

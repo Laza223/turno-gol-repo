@@ -42,9 +42,9 @@ Los textos se reescribieron el 2026-12-17 para vender: son la referencia de cóm
 8. **"Tu equipo labura. Vos mirás desde tu casa."** (`Noche`, `#features`): la agenda dibujada (`AgendaFragment`) y las pastillas.
 9. **Precio** (`Precio`): números pintados, de 1 a 4 canchas, siempre desde `courtCountListPricesCents()`.
 10. **"Mandáselo al dueño"** (`MandaseloAlDueno`): WhatsApp sin número y con el mensaje escrito.
-11. **Preguntas** (`Preguntas`, `<details>`), **cierre** (`.pc-end`, el otro arco y el gol) y **`BusinessFooter`**.
+11. **Preguntas** (`Preguntas`, `<details>`), **cierre** (`.pc-end`, el otro arco y el gol) y **`BusinessFooter`**. Acá el pie cambia de piel (pedido del dueño del 2026-12-17): es el pasto de atrás del arco, con TURNOGOL pintado con cal como la publicidad de las canchas. Mismos links; solo CSS en `para-complejos.css`, el resto del sitio conserva el suyo.
 
-Todo vive en vidrio pintado (`glass-painted`) salvo la cabecera. Textos visibles en español rioplatense, voz de empresa.
+El vidrio pintado (`glass-painted`) queda para lo que es producto; el resto va directo sobre el pasto. Textos visibles en español rioplatense, voz de empresa.
 
 ## Movimiento
 
@@ -60,11 +60,15 @@ Las celdas de la agenda se encienden por fila y la celda "Sin cobrar" late una v
 - **Líneas:** imágenes ya dibujadas en `para-complejos/cal/`. **Títulos:** texto de verdad con el filtro `#pc-chalk` (`Chalk.tsx`, clase `.pc-chalk`). Los ruidos del filtro también son imágenes: generarlos con `feTurbulence` le costaba casi 3 segundos de placa de video a la primera visita.
 - **Procedencia:** el pasto, las dos vistas de media cancha y la pizarra salen de `public/home-pitch.webp`, que ya era de TurnoGol. Las líneas, el arco, los círculos, las jugadas, los palitos, la canchita, la pelota y los dos ruidos se dibujaron para esta página. La foto del partido es la de `/cam`. No hay fotos de terceros.
 
-## Direction contract (histórico del 2026-09-27, actualizado)
+## Direction contract (`/para-complejos`, 2026-12-17)
 
-THESIS: La página se demuestra con fragmentos reales del producto (la agenda con sus cobros y lo que falta cobrar); rechaza la grilla de tarjetas de funciones con ícono y el titular "siempre lleno".
-OWN-WORLD: Vidrio sobre `portal-ambient`, en claro y oscuro; Archivo 700 con `font-stretch: 104%` en los titulares; un solo verde de acción (la píldora "Probalo 30 días"). Los fragmentos usan el vocabulario real (`slot-visual.ts`, `status-tone.ts`, `NO_SHOW_CONSEQUENCES`); la agenda dibujada es un ejemplo, rotulado como tal (`ExampleTag`).
-STORY: El dueño entiende que su noche se lleva desde el celular, cree que el que no paga o no viene no le cuesta plata, y toca "Probalo 30 días" o escribe por WhatsApp.
+Dirección elegida por el dueño entre tres, viendo imágenes. No llevarla de vuelta al vidrio sobre `portal-ambient`.
+
+THESIS: Un complejo es una cancha, y la página también. Prendida es que se juega; apagada, un turno perdido. Rechaza la pila de tarjetas iguales.
+OWN-WORLD: Pasto visto desde arriba, líneas y títulos de cal (Archivo 900 con `#pc-chalk`), un solo verde de acción. El vidrio pintado queda para lo que es producto: avisos, agenda y preguntas. Los ejemplos van rotulados (`ExampleTag`).
+FIRST VIEWPORT: En 390, el arco detrás de la cabecera, el título de cal, los dos botones y la pelota en el punto del penal.
+FORM: De arco a arco, sin secuestrar el scroll. La pelota sale del penal y termina en gol; atrás de ese arco, el pie.
+STORY: El dueño ve el turno que perdió, ve la misma hora con TurnoGol, entiende que sus fijos y su WhatsApp siguen, y toca "Probar 30 días gratis" o escribe por WhatsApp.
 FINISH: sin revisión ni documentación no está terminado; todo raster que se publica lleva su procedencia.
 
 ## Planes (`/precios`) y artículos

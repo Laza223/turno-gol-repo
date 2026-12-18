@@ -174,6 +174,15 @@
     grid-template-columns: 22px minmax(0, 1fr);
     gap: 12px;
   }
+  /* Los tildes, del grosor de la letra pintada que tienen al lado. */
+  .pc-ticks svg,
+  .pc-fixed__weeks svg,
+  .pc-rival__ok svg {
+    overflow: visible;
+    stroke: currentColor;
+    stroke-width: 14;
+    stroke-linejoin: round;
+  }
   .pc-ticks svg {
     width: 22px;
     height: 22px;
@@ -326,7 +335,8 @@
     position: relative;
     isolation: isolate;
     padding: calc(83.2vw + 14px) var(--pc-gut) 72px;
-    background: linear-gradient(transparent 52vw, var(--pc-veil) 108vw);
+    /* Verde y no el velo de la página: de noche, el velo azul volvía a apagar la mitad prendida. */
+    background: linear-gradient(transparent 52vw, rgb(3 30 16 / 0.42) 108vw);
   }
   .pc-half__on h3 {
     color: var(--pc-accent);
@@ -450,10 +460,10 @@
     justify-content: space-between;
     gap: 10px;
     height: 92px;
-    background: linear-gradient(90deg, rgb(150 255 90 / 0.16), rgb(150 255 90 / 0.28));
+    background: linear-gradient(90deg, rgb(150 255 90 / 0.2), rgb(150 255 90 / 0.34));
   }
   .pc-fixed__weeks li:nth-child(even) {
-    background: linear-gradient(90deg, rgb(150 255 90 / 0.08), rgb(150 255 90 / 0.18));
+    background: linear-gradient(90deg, rgb(150 255 90 / 0.1), rgb(150 255 90 / 0.22));
   }
   .pc-fixed__weeks li[data-free] {
     background: var(--pc-veil-off);
@@ -480,8 +490,8 @@
     text-wrap: balance;
   }
   .pc-fixed__weeks svg {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     color: var(--pc-accent);
   }
   .pc-photo {
@@ -606,8 +616,8 @@
   }
   .pc-rival__ok svg {
     flex: none;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     color: var(--pc-accent);
   }
 
@@ -860,6 +870,20 @@
   }
 
   @media (width < 48rem) {
+    .pc-h2 {
+      font-size: clamp(38px, 12.8vw, 58px);
+    }
+    .pc-h2--xl,
+    .pc-faq .pc-h2,
+    .pc-end .pc-h2 {
+      font-size: clamp(38px, 11.4vw, 58px);
+    }
+    .pc-half .pc-h2 {
+      font-size: clamp(46px, 15.6vw, 72px);
+    }
+    .pc-fixed .pc-h2 span {
+      display: block;
+    }
     .pc-hero .pc-ctas > *,
     .pc-end .pc-ctas > * {
       width: 100%;
@@ -881,9 +905,6 @@
     }
     .bz:has(.pc) .portal-top__logo {
       zoom: 0.82;
-    }
-    .bz:has(.pc) .portal-top__r > a {
-      padding-inline: 12px;
     }
   }
 
@@ -983,6 +1004,10 @@
         url('./cal/linea-h.webp') 0 100% / auto var(--pc-line) repeat-x,
         url('./cal/linea-v.webp') 0 0 / var(--pc-line) auto repeat-y,
         url('./cal/linea-v.webp') 100% 200px / var(--pc-line) auto repeat-y;
+      /* La imagen de la línea trae margen: se recorta para que las esquinas cierren en L. */
+      background-origin: border-box;
+      background-clip: content-box;
+      padding: 0 4px 4px;
     }
     .pc-area::after {
       width: 290px;
@@ -1298,6 +1323,9 @@
         url('./cal/linea-h.webp') 0 0 / auto var(--pc-line) repeat-x,
         url('./cal/linea-v.webp') 0 0 / var(--pc-line) auto repeat-y,
         url('./cal/linea-v.webp') 100% 200px / var(--pc-line) auto repeat-y;
+      background-origin: border-box;
+      background-clip: content-box;
+      padding: 4px 4px 0;
     }
     .pc-end .pc-goal {
       width: 620px;
@@ -1460,5 +1488,100 @@
     to {
       transform: none;
     }
+  }
+}
+
+/* ── El pie: el pasto de atrás del arco, con el nombre pintado como la publicidad de las canchas.
+   Es el `SiteFooter` de todo el sitio; solo acá cambia de piel. Fuera de la capa para ganarle a su
+   módulo, que tampoco usa capas. */
+.bz:has(.pc) > footer {
+  --footer-accent: #a8ffd9;
+
+  position: relative;
+  isolation: isolate;
+  border-top: 0;
+  background: #31591b url('./cal/pasto.webp') 50% 0 / 760px 620px;
+  color: #fff;
+}
+html.dark .bz:has(.pc) > footer {
+  --footer-accent: #5df0b4;
+}
+.bz:has(.pc) > footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(rgb(4 30 14 / 0.6), rgb(3 24 14 / 0.78) 45%);
+}
+html.dark .bz:has(.pc) > footer::before {
+  background: linear-gradient(rgb(2 8 24 / 0.78), rgb(2 7 26 / 0.86) 45%);
+}
+.bz:has(.pc) > footer nav {
+  padding-block: clamp(2.5rem, 6vw, 5rem) 2rem;
+  row-gap: 2rem;
+}
+.bz:has(.pc) > footer nav > :first-child {
+  grid-column: 1 / -1;
+  padding: 0;
+  text-align: center;
+}
+.bz:has(.pc) > footer nav > :first-child::before {
+  content: none;
+}
+/* 8 letras de borde a borde: la palabra mide unos 6em. */
+.bz:has(.pc) > footer nav > :first-child a {
+  margin: 0;
+}
+.bz:has(.pc) > footer nav > :first-child a > span {
+  padding-inline: 0.06em;
+  color: #f4f7f0;
+  font-size: min(14.2vw, 11.4rem);
+  line-height: 0.9;
+  filter: url('#pc-chalk');
+}
+/* El gorro ya está en el logo de la cabecera; pintado con cal no se entiende. */
+.bz:has(.pc) > footer nav .season-only {
+  display: none;
+}
+.bz:has(.pc) > footer nav > :first-child p {
+  margin-top: 1.25rem;
+  color: inherit;
+}
+.bz:has(.pc) > footer nav h2 {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 1rem;
+}
+.bz:has(.pc) > footer nav + div {
+  border-top: 0;
+  color: #dfe9df;
+}
+@media (width >= 40rem) {
+  .bz:has(.pc) > footer nav {
+    grid-template-columns: 1fr 1fr auto;
+  }
+}
+
+/* Con la letra del teléfono agrandada, los botones parten el texto y la cabecera deja de crecer, en
+   vez de empujar la página hacia el costado. */
+@media (width < 48rem) {
+  .pc a {
+    max-width: 100%;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .bz:has(.pc) .portal-top__logo > span {
+    font-size: min(1.5rem, 25px);
+  }
+  .bz:has(.pc) .portal-top__r > a {
+    padding-inline: min(1.125rem, 18px);
+  }
+  .bz:has(.pc) .portal-top__r > button {
+    width: min(2.75rem, 46px);
+  }
+}
+@media (width < 23rem) {
+  .bz:has(.pc) .portal-top__r > a {
+    padding-inline: 12px;
   }
 }

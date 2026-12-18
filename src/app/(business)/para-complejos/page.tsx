@@ -38,7 +38,7 @@ function Ctas({ className, style }: { className?: string; style?: CSSProperties 
         className={cn(buttonVariants({ variant: 'pill', size: 'pill' }))}
       >
         Probar 30 días gratis
-        <ArrowRightIcon aria-hidden />
+        <ArrowRightIcon aria-hidden weight="bold" />
       </Link>
       <a
         href={WHATSAPP_URL}
@@ -152,7 +152,13 @@ function Noche() {
 function Cam() {
   return (
     <section aria-labelledby="cam-title" className="pc-sec pc-cam">
-      <Image src="/cam/partido.webp" alt="" fill sizes="100vw" />
+      {/* La foto cubre un bloque alto: en el celular se dibuja mucho más ancha que la pantalla. */}
+      <Image
+        src="/cam/partido.webp"
+        alt=""
+        fill
+        sizes="(width < 64rem) 1210px, (width < 1530px) 1530px, 100vw"
+      />
       <Reveal className="pc-cam__text">
         <h2 id="cam-title" className="pc-h2">
           Los videos que te viven pidiendo.
@@ -162,7 +168,7 @@ function Cam() {
         </p>
         <Link href="/cam" className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }))}>
           Ver TurnoGol Cam
-          <ArrowRightIcon aria-hidden />
+          <ArrowRightIcon aria-hidden weight="bold" className="text-portal-green" />
         </Link>
         <p className="pc-cam__soon">Próximamente</p>
       </Reveal>

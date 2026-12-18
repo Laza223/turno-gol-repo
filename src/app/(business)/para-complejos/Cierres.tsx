@@ -117,7 +117,7 @@ export function Precio() {
             className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill-sm' }), 'mt-5 gap-2')}
           >
             Ver precios
-            <ArrowRightIcon aria-hidden />
+            <ArrowRightIcon aria-hidden weight="bold" className="text-portal-green" />
           </Link>
         </div>
       </Reveal>

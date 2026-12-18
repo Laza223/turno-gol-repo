@@ -421,6 +421,17 @@ describe('HeroSearch — resto del formulario', () => {
     expect(screen.queryByPlaceholderText('¿Qué club buscás?')).toBeNull()
   })
 
+  it('ofrece solo Zona y Cancha y busca sin fecha', () => {
+    render(<HeroSearch cities={CITIES} />)
+    expect(within(searchForm()).getAllByRole('button')).toEqual([
+      localidadField(),
+      canchaField(),
+      screen.getByRole('button', { name: 'Buscar canchas' }),
+    ])
+    fireEvent.submit(searchForm())
+    expect(pushMock).toHaveBeenCalledWith('/explorar')
+  })
+
   it('buscar con tamaños elegidos navega con formats y sin date ni time', () => {
     saveZonaInStorage({ city: 'Rosario', province: 'Santa Fe' })
     render(<HeroSearch cities={CITIES} />)
@@ -433,6 +444,7 @@ describe('HeroSearch — resto del formulario', () => {
     const url = new URL(String(pushMock.mock.calls[0]?.[0]), 'http://x')
     expect(url.pathname).toBe('/explorar')
     expect(url.searchParams.get('formats')).toBe('5,7')
+    expect(url.searchParams.has('day')).toBe(false)
     expect(url.searchParams.has('date')).toBe(false)
     expect(url.searchParams.has('time')).toBe(false)
   })

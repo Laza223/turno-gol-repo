@@ -930,6 +930,14 @@ export const ConEquipos: Story = {
   },
 }
 
+// El sello aparece incluso mientras se arma el borrador. Guardar se habilita cuando
+// el editor ya tiene equipos y terminó la transición.
+async function waitForTeams(editor: HTMLElement) {
+  const e = within(editor)
+  await waitFor(() => expect(e.getByRole('button', { name: 'Guardar equipos' })).toBeEnabled())
+  await expect(e.getByText('Equipos parejos')).toBeVisible()
+}
+
 /** 2E–2G: armar, cruzar dos a mano, guardar y la hoja para pasarlos por WhatsApp. */
 export const ArmarEquipos: Story = {
   args: {
@@ -943,7 +951,7 @@ export const ArmarEquipos: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
     const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
     const e = within(editor)
-    await expect(await e.findByText('Equipos parejos')).toBeVisible()
+    await waitForTeams(editor)
     await expect(args.draftTeamsAction).toHaveBeenCalledWith('K7M2PQRSTVWX', 'balance', null)
     await userEvent.click(e.getByRole('button', { name: /^Tincho.*sin pechera/ }))
     await expect(e.getByText('Ahora tocá a quién lo cambiás por Tincho.')).toBeVisible()
@@ -979,7 +987,7 @@ export const MezclarDeNuevo: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
     const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
     const e = within(editor)
-    await e.findByText('Equipos parejos')
+    await waitForTeams(editor)
     await userEvent.click(e.getByRole('button', { name: /Mezclar de nuevo/ }))
     await waitFor(() =>
       expect(args.draftTeamsAction).toHaveBeenLastCalledWith('K7M2PQRSTVWX', 'shuffle', {
@@ -987,6 +995,7 @@ export const MezclarDeNuevo: Story = {
         bib: draft8.bib,
       }),
     )
+    await waitForTeams(editor)
     await userEvent.click(e.getByRole('button', { name: /Pecheras/ }))
     await expect(e.getByRole('button', { name: /^Lucho.*arquero.*con pechera/ })).toBeVisible()
   },
@@ -1010,7 +1019,7 @@ export const DosArquerosJuntos: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
     const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
     const e = within(editor)
-    await e.findByText('Equipos parejos')
+    await waitForTeams(editor)
     await userEvent.click(e.getByRole('button', { name: /^Nico.*sin pechera/ }))
     await userEvent.click(e.getByRole('button', { name: /^Gonza.*arquero.*con pechera/ }))
     await userEvent.click(e.getByRole('button', { name: 'Guardar equipos' }))
@@ -1046,7 +1055,7 @@ export const CambioLaLista: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
     const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
     const e = within(editor)
-    await e.findByText('Equipos parejos')
+    await waitForTeams(editor)
     await userEvent.click(e.getByRole('button', { name: 'Guardar equipos' }))
     await expect(
       await e.findByText(
@@ -1073,7 +1082,7 @@ export const DescartarCambios: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
     const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
     const e = within(editor)
-    await e.findByText('Equipos parejos')
+    await waitForTeams(editor)
     await userEvent.click(e.getByRole('button', { name: /^Tincho.*sin pechera/ }))
     await userEvent.click(e.getByRole('button', { name: /^Mati.*con pechera/ }))
     await userEvent.keyboard('{Escape}')
@@ -1110,7 +1119,7 @@ export const CerrarSinCambios: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Armar equipos' }))
     const editor = await screen.findByRole('dialog', { name: 'Armar equipos' })
-    await within(editor).findByText('Equipos parejos')
+    await waitForTeams(editor)
     await userEvent.click(within(editor).getByRole('button', { name: 'Cancelar' }))
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Armar equipos' })).not.toBeInTheDocument(),

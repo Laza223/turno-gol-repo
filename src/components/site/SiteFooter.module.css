@@ -2,8 +2,9 @@
   --footer-accent: #65efa9;
   margin-top: clamp(2.5rem, 5vw, 4.5rem);
   overflow: clip;
-  background: #071e1b;
-  color: #ecf5f1;
+  border-top: 1px solid #ffffff1a;
+  background: #020617;
+  color: #f8fafc;
   font: 400 0.9375rem/1.5 var(--font-sans);
 }
 
@@ -59,6 +60,7 @@
   width: min(135vw, 35rem);
   aspect-ratio: 620 / 180;
   background: url('/footer-pitch.svg') center / contain no-repeat;
+  filter: hue-rotate(52deg);
 }
 
 @media (width < 64rem) {
@@ -75,7 +77,7 @@
   padding-block: 1.25rem;
   border-top: 1px solid #ffffff26;
   font-size: 0.875rem;
-  color: #b5ccc5;
+  color: #b6c0cf;
 }
 
 .backToTop {

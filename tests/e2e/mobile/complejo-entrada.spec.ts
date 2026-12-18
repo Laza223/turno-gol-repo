@@ -9,11 +9,9 @@
 import { test, expect } from '@playwright/test'
 
 test.describe('entrada del complejo desde el celu', () => {
-  test('home: "Sumalo a TurnoGol" lleva a /para-complejos', async ({ page }) => {
+  test('home: "Para complejos" lleva a /para-complejos', async ({ page }) => {
     await page.goto('/')
-    // La barra no la trae a este ancho: la entrada es la línea del hero.
-    await expect(page.locator('header').getByRole('link', { name: /para complejos/i })).toBeHidden()
-    const link = page.getByRole('link', { name: 'Sumalo a TurnoGol' })
+    const link = page.locator('header').getByRole('link', { name: /para complejos/i })
     await expect(link).toBeVisible()
     await link.click()
     await expect(page).toHaveURL(/\/para-complejos$/)

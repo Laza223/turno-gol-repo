@@ -131,7 +131,7 @@ Tan simple que un niño lo entienda (regla del dueño). Portal jugador: cero fri
 
 - **Orden de autoridad**: el código manda sobre cómo funciona hoy; las decisiones vigentes están en el doc de cada tema. Si un doc contradice al código, el doc está mal: corregilo en el mismo PR.
 - Mapa: `docs/README.md`. Un doc por tema en `docs/producto/` y `docs/tecnico/`, más `docs/legal/privacidad.md` y `docs/guias/` (runbook, migraciones, manual del dueño). Registro de decisiones: `docs/decisiones.md`.
-- **Negocio va aparte**: modelo comercial, precios especiales, clientes, ventas, marketing y competencia viven en el repo privado `turnogol-negocio` (clonado al lado de este, en `../turnogol-negocio`).
+- **Negocio va aparte**: modelo comercial, precios especiales, clientes, ventas, marketing y competencia viven en el repo privado `turnogol-negocio` (clonado al lado de este, en `../turnogol-negocio`; copia en GitHub: `Laza223/turnogol-negocio`). Ahí también: decisión y pantallas de TurnoGol Cam (`cam/`), audios y videos de la experiencia de venta (`experiencia/`) y guiones (`guias/`). Un doc con precios o clientes va ahí, no en este repo.
 - **Al cambiar comportamiento o tomar una decisión**, actualizá en el mismo PR el doc del tema (su frontmatter `codigo:` dice qué carpetas cubre) y agregá una línea a `docs/decisiones.md`. Lo que deja de valer pasa a "Lo que ya no es así" del mismo doc; no se crean docs paralelos.
 - `DESIGN.md` es la única autoridad de diseño; `PRODUCT.md`, el contexto de producto.
 

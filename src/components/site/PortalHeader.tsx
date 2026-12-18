@@ -1,7 +1,18 @@
 'use client'
 
 import Link from 'next/link'
+import {
+  ArrowUpRightIcon,
+  HeartIcon,
+  CalendarBlankIcon,
+  SoccerBallIcon,
+  HouseIcon,
+  SwordIcon,
+  ShieldIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
 import { useEffect, useState } from 'react'
+import { useMobileGuestTheme } from '@/components/theme/ThemeProvider'
 import { Logo } from '@/components/ui/logo'
 import { ThemeButton } from '@/components/theme/ThemeButton'
 import { usePortalPathname } from '@/hooks/use-portal-pathname'
@@ -34,7 +45,7 @@ const isCurrent = (pathname: string, href: string) =>
 
 /**
  * Cabecera única del portal, session-aware (portal de vidrio, decisión 2026-11-13).
- * - En el celu, solo el logo y el botón de tema: la navegación es la barra de abajo.
+ * - En el celu, el tema se elige en Cuenta. La navegación está en la barra de abajo.
  * - En la compu, una píldora de vidrio fija arriba con los links al centro y, a la derecha, el
  *   tema y la cuenta. Pasados los 8 px de scroll se condensa una vez (60 → 54 px, más opaca).
  * - Deslogueado: "Ingresar" → /ingresar?next=<página actual> (desde `md`; en el celu lo cubre
@@ -52,17 +63,35 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
   // Precedencia: el jugador gana siempre. En la práctica son cookies mutuamente excluyentes (un
   // solo auth user por navegador), pero el orden lo deja determinístico.
   const staffOnly = !session && staffPanelPath !== null
+  const home = variant === 'overlay'
+  useMobileGuestTheme(!session && !staffOnly)
   // En el ingreso mismo (/ingresar, /verify, /aceptar-terminos) "Ingresar" se apuntaría a sí mismo
   // y dejaría ese `next`: después de entrar, el jugador volvería al formulario o al error.
   const onAuthPage = AUTH_PATHS.some((p) => isCurrent(pathname, p))
 
   const links = [
-    { href: '/rival/hoy', label: 'Hoy', show: rivalV2 },
-    { href: '/explorar', label: 'Buscar canchas', show: true },
-    { href: '/rival/equipos', label: 'Equipos', show: rivalV2 },
-    { href: '/rival', label: 'Rival', show: rivalEnabled },
-    { href: '/mis-reservas', label: 'Mis reservas', show: session !== null && variant === 'solid' },
-    { href: '/para-complejos', label: 'Para complejos', show: variant === 'overlay' || !session },
+    { href: '/rival/hoy', label: 'Hoy', Icon: HouseIcon, show: rivalV2 },
+    { href: '/explorar', label: 'Buscar canchas', Icon: SoccerBallIcon, show: true },
+    {
+      href: '/configuracion#favoritos',
+      label: 'Guardadas',
+      Icon: HeartIcon,
+      show: home && !staffOnly,
+    },
+    { href: '/rival/equipos', label: 'Equipos', Icon: ShieldIcon, show: rivalV2 },
+    { href: '/rival', label: 'Rival', Icon: SwordIcon, show: rivalEnabled },
+    {
+      href: '/mis-reservas',
+      label: 'Mis reservas',
+      Icon: CalendarBlankIcon,
+      show: session !== null || (home && !staffOnly),
+    },
+    {
+      href: '/para-complejos',
+      label: 'Para complejos',
+      Icon: ArrowUpRightIcon,
+      show: !home && !session,
+    },
   ].filter((l) => l.show)
 
   return (
@@ -95,13 +124,18 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
               }
               className="portal-top__link"
             >
+              {home && <l.Icon size={19} aria-hidden />}
               {l.label}
             </Link>
           ))}
         </nav>
         <div className="portal-top__r">
-          {/* En el celu flota en vidrio real sobre el hero; en la compu va plano dentro de la píldora. */}
-          <ThemeButton className="portal-top__theme glass md:border-transparent md:bg-transparent md:bg-none md:shadow-none md:backdrop-filter-none md:hover:bg-portal-inner" />
+          {home && !staffOnly && (
+            <Link href="/para-complejos" className="home-business">
+              Para complejos <ArrowUpRightIcon size={16} aria-hidden />
+            </Link>
+          )}
+          <ThemeButton className="portal-top__theme glass hidden md:grid md:border-transparent md:bg-transparent md:bg-none md:shadow-none md:backdrop-filter-none md:hover:bg-portal-inner" />
           {session ? (
             <div className="hidden md:block">
               <AccountMenu
@@ -117,7 +151,9 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
               Ir a mi panel
             </Link>
           ) : onAuthPage ? null : (
-            <IngresarLink className="portal-top__in hidden md:inline-flex">Ingresar</IngresarLink>
+            <IngresarLink className="portal-top__in hidden md:inline-flex">
+              {home && <UserIcon size={18} aria-hidden />}Ingresar
+            </IngresarLink>
           )}
         </div>
       </div>

@@ -1,3 +1,6 @@
+import { addDays, artTodayStr } from '@/shared/dates/art'
+import { isValidCalendarDate } from '@/shared/validation/calendar-date'
+import { formatDayHeader } from '@/lib/format'
 import { ViewTransition } from 'react'
 import Link from 'next/link'
 import { unstable_cache } from 'next/cache'
@@ -79,7 +82,7 @@ type SP = Record<string, string | undefined>
 
 /**
  * Los únicos parámetros que lee el buscador (decisión de Lazar del 2026-11-14): Localidad, Cancha,
- * nombre, ubicación, vista y página. Un link viejo con fecha, hora, superficie, precio u orden
+ * nombre, ubicación, vista, página y día (`day`). Un link viejo con fecha, hora, superficie, precio u orden
  * abre igual: esos filtros se ignoran.
  */
 const KNOWN_PARAMS = ['city', 'province', 'formats', 'q', 'lat', 'lng', 'view', 'offset'] as const
@@ -154,6 +157,13 @@ function headline(total: number, city: string | undefined): string {
 export default async function ExplorarPage(props: { searchParams: Promise<SP> }) {
   const searchParams = await props.searchParams
   const params = knownParams(searchParams)
+  const today = artTodayStr()
+  const raw = searchParams.day
+  const day =
+    typeof raw === 'string' && isValidCalendarDate(raw) && raw > today && raw <= addDays(today, 6)
+      ? raw
+      : undefined
+  if (day) params.set('day', day)
   const offset = Math.max(num(searchParams.offset) ?? 0, 0)
   const view = searchParams.view === 'map' ? 'map' : 'list'
   // En el mapa mostramos más pines de una (sin paginar).
@@ -232,6 +242,7 @@ export default async function ExplorarPage(props: { searchParams: Promise<SP> })
       : ({} as Record<string, string[]>),
     wantCardExtras
       ? findTodayFreeSlotsByTenant({
+          date: day,
           tenantIds: results.filter((t) => t.allowOnlineBooking).map((t) => t.id),
           ...(formats.length ? { formats } : {}),
         }).catch((err: unknown) => {
@@ -246,7 +257,11 @@ export default async function ExplorarPage(props: { searchParams: Promise<SP> })
     nearby ? `Todavía no hay complejos en ${city}. Estos son los más cercanos.` : null,
     sizes ? `Con cancha de ${sizes}.` : null,
     q ? `Que se llaman “${q}”.` : null,
-    view === 'list' ? 'Los horarios son los libres de hoy.' : null,
+    day
+      ? `Horarios del ${formatDayHeader(day)}.`
+      : view === 'list'
+        ? 'Los horarios son los libres de hoy.'
+        : null,
   ]
     .filter(Boolean)
     .join(' ')
@@ -282,9 +297,20 @@ export default async function ExplorarPage(props: { searchParams: Promise<SP> })
               {nearby ? `Complejos cerca de ${city}` : headline(total, city)}
             </h1>
             {subtitle && (
-              <p className="mt-1.5 text-[15px] leading-[1.4] text-portal-soft">{subtitle}</p>
+              <p className="mt-1.5 text-[15px] leading-[1.4] text-portal-soft">
+                {subtitle}{' '}
+                {day && (
+                  <Link
+                    className="font-semibold text-portal-green underline"
+                    href={buildExplorarUrl(params, { day: undefined })}
+                  >
+                    Ver hoy
+                  </Link>
+                )}
+              </p>
             )}
           </div>
+
           {view === 'list' ? (
             <Link href={mapHref} className={pillLink}>
               <MapTrifoldIcon className="size-[18px]" aria-hidden />
@@ -314,6 +340,7 @@ export default async function ExplorarPage(props: { searchParams: Promise<SP> })
                 {results.map((t, i) => (
                   <TenantCard
                     key={t.id}
+                    day={day}
                     tenant={t}
                     index={i}
                     initialFavorited={favoriteIds.has(t.id)}

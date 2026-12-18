@@ -2,8 +2,10 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useState, type CSSProperties } from 'react'
-import { MapPinIcon } from '@phosphor-icons/react/ssr'
+import { useEffect, useState } from 'react'
+import FavoriteButton from '@/components/public/FavoriteButton'
+import { buildFichaHref } from '@/lib/booking/reserve-url'
+import { ArrowRightIcon, MapPinIcon } from '@phosphor-icons/react/ssr'
 import type { SearchZona } from '@/components/site/HeroSearch'
 import type { AvailabilityResponse } from '@/modules/tenants/public.service'
 import type { PublicTenantCard } from '@/modules/tenants/search.service'
@@ -11,139 +13,136 @@ import { todayART } from '@/shared/time/art-date'
 import { formatsLabel } from '@/lib/formats-label'
 import { freeTimes, pickWindowComplexes } from './nearby'
 
-/** Alcanza para juntar 4 con reserva online aunque algunos de la localidad no la tengan. */
+/** Alcanza para juntar 3 con reserva online aunque algunos de la localidad no la tengan. */
 const SEARCH_LIMIT = 8
-const SLOTS_PER_CARD = 2
+const SLOTS_PER_CARD = 4
+const ALL_FORMATS: number[] = []
 
 type Card = PublicTenantCard & {
   /** `undefined` mientras carga; `null` si no cargó (no es lo mismo que "no hay"). */
   times?: string[] | null
 }
 
-type WindowState = { key: string; total: number; cards: Card[] } | null
+type WindowState = { key: string; cards: Card[] } | null
 
-async function loadTimes(slug: string, date: string): Promise<string[] | null> {
+async function loadTimes(slug: string, date: string, formats: number[]): Promise<string[] | null> {
   try {
     const res = await fetch(`/api/public/availability?${new URLSearchParams({ slug, date })}`)
     if (!res.ok) return null
-    return freeTimes((await res.json()) as AvailabilityResponse, SLOTS_PER_CARD)
+    const data = (await res.json()) as AvailabilityResponse
+    const courts = data.courts.filter((c) => !formats.length || formats.includes(c.format))
+    return freeTimes({ ...data, courts }, SLOTS_PER_CARD)
   } catch {
     return null
   }
 }
 
-/**
- * Cuántas tarjetas entran a este ancho, con los mismos cortes que `home.css`: 2 en el celu, 3 desde
- * 640 px y 4 desde 1024 px. Solo de esas se piden horarios: cada pedido a `/api/public/*` gasta del
- * mismo balde por IP (`publicAvailability`, 30 por minuto) que usa la ficha para mostrar las horas.
- */
-function cardsThatFit(): number {
-  if (window.matchMedia('(width >= 64rem)').matches) return 4
-  if (window.matchMedia('(width >= 40rem)').matches) return 3
-  return 2
-}
-
-/**
- * La ventana del hero de la home (`home.html`, `.win`): complejos reales de la localidad del
- * buscador con sus próximos horarios libres de hoy. Sin localidad, sin complejos con reserva
- * online o si la búsqueda falla, no aparece (decisión del dueño: no se inventan datos).
- *
- * Pide la búsqueda pública y la disponibilidad de cada tarjeta que se ve: 3 pedidos en el celu y 5
- * en la compu, más el de `/api/public/zona` si no hay zona guardada (`useIpZona`). Sin distancia:
- * la zona de la conexión es aproximada.
- */
-export function ComplexWindow({ zona }: { zona: SearchZona | null }) {
-  const key = zona ? `${zona.city}||${zona.province}` : ''
+/** Solo complejos reales con reserva online. Hasta tres consultas de disponibilidad por búsqueda. */
+export function ComplexWindow({
+  zona,
+  formats = ALL_FORMATS,
+}: {
+  zona: SearchZona | null
+  formats?: number[]
+}) {
+  const key = JSON.stringify([zona, formats])
   const [state, setState] = useState<WindowState>(null)
 
   useEffect(() => {
     if (!zona) return
     let cancelled = false
-    const k = `${zona.city}||${zona.province}`
-    void (async () => {
+    const controller = new AbortController()
+    const load = async () => {
       try {
         const params = new URLSearchParams({ city: zona.city, limit: String(SEARCH_LIMIT) })
         if (zona.province) params.set('province', zona.province)
-        const res = await fetch(`/api/public/search?${params}`)
+        if (formats.length) params.set('formats', formats.join(','))
+        const res = await fetch(`/api/public/search?${params}`, { signal: controller.signal })
         if (!res.ok) throw new Error(String(res.status))
-        const { results = [], total = 0 } = (await res.json()) as {
-          results?: PublicTenantCard[]
-          total?: number
-        }
-        const picked = pickWindowComplexes(results).slice(0, cardsThatFit())
+        const { results = [] } = (await res.json()) as { results?: PublicTenantCard[] }
+        const picked = pickWindowComplexes(results).slice(
+          0,
+          window.matchMedia('(width < 40rem)').matches ? 2 : 3,
+        )
         if (cancelled) return
-        setState({ key: k, total, cards: picked })
+        setState({ key, cards: picked })
         const date = todayART()
-        const times = await Promise.all(picked.map((t) => loadTimes(t.slug, date)))
-        if (cancelled) return
-        setState({ key: k, total, cards: picked.map((t, i) => ({ ...t, times: times[i] })) })
+        const times = await Promise.all(picked.map((t) => loadTimes(t.slug, date, formats)))
+        if (!cancelled) setState({ key, cards: picked.map((t, i) => ({ ...t, times: times[i] })) })
       } catch {
-        if (!cancelled) setState({ key: k, total: 0, cards: [] })
+        if (!cancelled) setState({ key, cards: [] })
       }
-    })()
+    }
+    const timer = setTimeout(() => void load(), 180)
     return () => {
       cancelled = true
+      clearTimeout(timer)
+      controller.abort()
     }
-  }, [zona])
+  }, [zona, formats, key])
 
   // Lo de otra localidad no se muestra mientras llega lo nuevo.
   if (!zona || !state || state.key !== key || state.cards.length === 0) return null
 
+  const params = new URLSearchParams({ city: zona.city })
+  if (zona.province) params.set('province', zona.province)
+  if (formats.length) params.set('formats', formats.join(','))
   return (
     <section
       aria-label={`Complejos de ${zona.city} con sus horarios libres de hoy`}
-      className="home-win home-rise glass"
-      style={{ '--i': 3 } as CSSProperties}
+      className="home-win home-rise"
     >
       <div className="home-win__bar">
-        <span className="home-chip">
-          <MapPinIcon aria-hidden />
-          {zona.city}
-        </span>
-        <span className="home-win__n">
-          <b>{state.total === 1 ? '1 complejo' : `${state.total} complejos`}</b>
-        </span>
+        <h2>Canchas de hoy</h2>
+        <Link href={`/explorar?${params}`}>
+          Ver todas <ArrowRightIcon aria-hidden />
+        </Link>
       </div>
       <ul className="home-cards">
-        {state.cards.map((t) => (
-          <li key={t.id} className="home-card">
-            <Link href={`/${t.slug}`} className="home-card__link">
+        {state.cards.map((t) => {
+          const selection = {
+            formato: formats.length === 1 ? formats[0] : null,
+          }
+          return (
+            <li key={t.id} className="home-card">
               <div className="home-card__ph">
                 {t.coverUrl ? (
                   <Image
                     src={t.coverUrl}
                     alt=""
                     fill
-                    sizes="(width >= 1024px) 270px, (width >= 640px) 190px, 45vw"
+                    sizes="(width >= 1024px) 400px, (width >= 640px) 46vw, 92vw"
                   />
-                ) : null}
-              </div>
-              <div className="home-card__b">
-                <span className="home-card__n">{t.name}</span>
-                {formatsLabel(t.courtFormats) && (
-                  <span className="home-card__m">{formatsLabel(t.courtFormats)}</span>
+                ) : (
+                  <span>{t.name.slice(0, 2).toUpperCase()}</span>
                 )}
-                <Times times={t.times} />
+                {t.courtFormats.length > 0 && <small>{formatsLabel(t.courtFormats)}</small>}
+                <FavoriteButton tenantId={t.id} className="absolute right-3 top-3 z-20" />
               </div>
-            </Link>
-          </li>
-        ))}
+              <h3>
+                <Link href={buildFichaHref(t.slug, selection)}>{t.name}</Link>
+              </h3>
+              <p>
+                <MapPinIcon aria-hidden />
+                {t.city}
+              </p>
+              <div className="home-slots">
+                {t.times?.map((time) => (
+                  <Link
+                    key={time}
+                    aria-label={`${t.name} a las ${time}`}
+                    href={buildFichaHref(t.slug, { ...selection, hora: time })}
+                  >
+                    {time}
+                  </Link>
+                ))}
+                {t.times?.length === 0 && <span>Sin horarios libres hoy.</span>}
+                {t.times === null && <span>Ver horarios en la ficha</span>}
+              </div>
+            </li>
+          )
+        })}
       </ul>
     </section>
-  )
-}
-
-function Times({ times }: { times: string[] | null | undefined }) {
-  if (times === undefined) return <div className="home-slots" aria-hidden />
-  if (times === null) return null
-  if (times.length === 0) return <span className="home-card__none">Sin horarios libres hoy.</span>
-  return (
-    <div className="home-slots">
-      {times.map((time) => (
-        <span key={time} className="home-slot">
-          {time}
-        </span>
-      ))}
-    </div>
   )
 }

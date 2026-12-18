@@ -2,17 +2,7 @@ import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
-import {
-  ArrowRightIcon,
-  ChartBarIcon,
-  CheckIcon,
-  GlobeIcon,
-  LockIcon,
-  RepeatIcon,
-  ShieldWarningIcon,
-  StorefrontIcon,
-  UserGearIcon,
-} from '@phosphor-icons/react/ssr'
+import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { buildMetadata } from '@/lib/seo/metadata'
 import JsonLd from '@/components/seo/JsonLd'
 import { buildSoftwareApplication } from '@/lib/seo/structured-data'
@@ -22,7 +12,9 @@ import { LucesNavidad } from '@/components/season/LucesNavidad'
 import { contactWhatsappUrl } from '@/lib/contact'
 import { cn } from '@/lib/utils'
 import Reveal from '@/components/site/Reveal'
-import { Escenas } from './Escenas'
+import { MandaseloAlDueno, Precio, Preguntas, RivalParaComplejos } from './Cierres'
+import { Fijos, WhatsappIgual } from './Fijos'
+import { PensabaLoMismo, TurnoPerdido } from './TurnoPerdido'
 import { AgendaFragment } from './fragments'
 import './para-complejos.css'
 
@@ -30,7 +22,8 @@ export const metadata = buildMetadata({
   // La búsqueda adelante y la marca atrás (plan SEO, docs/tecnico/arquitectura.md).
   title: 'Sistema de gestión para complejos de fútbol | TurnoGol',
   titleAbsolute: true,
-  description: `Turnos, fijos, cobro por equipo y caja con cantina, todo desde el celular. Y si querés, tus jugadores reservan online. Probalo 30 días gratis, sin cargar tarjeta.`,
+  description:
+    'Cargá tus turnos fijos una vez, que tus jugadores reserven solos desde un link y mirá la caja desde tu casa. Solo fútbol. Probalo 30 días gratis, sin tarjeta.',
   path: '/para-complejos',
 })
 
@@ -52,21 +45,32 @@ function Ctas({ className, style }: { className?: string; style?: CSSProperties 
         rel="noopener noreferrer"
         className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }))}
       >
-        <WhatsappIcon className="text-portal-green" aria-hidden />
+        <WhatsappIcon className="size-5 shrink-0 text-portal-green" aria-hidden />
         Escribinos por WhatsApp
       </a>
     </div>
   )
 }
 
+/**
+ * La landing de venta para dueños, y la referencia de cómo habla TurnoGol cuando vende
+ * (docs/producto/diseno-y-textos.md, "Textos y voz"). El orden de los bloques es a propósito.
+ */
 export default function ParaComplejosPage() {
   return (
     <>
       <JsonLd data={buildSoftwareApplication()} />
       <Hero />
-      <TeSuena />
-      <Noche />
+      <TurnoPerdido />
+      <PensabaLoMismo />
+      <Fijos />
+      <WhatsappIgual />
+      <RivalParaComplejos />
       <Cam />
+      <Noche />
+      <Precio />
+      <MandaseloAlDueno />
+      <Preguntas />
       <Cierre />
     </>
   )
@@ -79,25 +83,22 @@ function Hero() {
       {/* Navidad 2026: la guirnalda, debajo de la cabecera (oculta fuera de fecha). */}
       <LucesNavidad className="top-[calc(66px+env(safe-area-inset-top))] md:top-[74px]" />
       <section className="bz-hero" aria-labelledby="hero-title">
-        <h1 id="hero-title" className="bz-title">
+        <p className="bz-eyebrow bz-rise">Hecho solo para complejos de fútbol</p>
+        <h1 id="hero-title" className="bz-title pc-title">
           <span className="bz-title__line" style={{ '--l': 0 } as CSSProperties}>
-            <span>Chau cuaderno,</span>
+            <span>Juegan en la cancha</span>
           </span>{' '}
           <span className="bz-title__line" style={{ '--l': 1 } as CSSProperties}>
-            <em>chau WhatsApp.</em>
+            <em>que contesta primero.</em>
           </span>
         </h1>
         <p className="bz-lead bz-rise" style={{ '--i': 1 } as CSSProperties}>
-          Turnos, cobros y caja de tu complejo, en el celular.
+          Te escribieron a vos y a otras dos. Con TurnoGol reservan solos desde tu link y a vos te
+          suena una notificación con el turno ya agendado.
         </p>
         <Ctas className="bz-rise" style={{ '--i': 2 } as CSSProperties} />
         <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
-          30 días de prueba gratis. No te pedimos tarjeta.
-        </p>
-        {/* Prueba de 30 días sin plan gratis (docs/producto/plan-y-suscripcion.md). */}
-        <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
-          Y aparecés donde los jugadores de tu zona buscan cancha.{' '}
-          <Link href="/precios">Ver los planes</Link>
+          30 días gratis, sin tarjeta. Te cargamos los fijos.
         </p>
       </section>
     </div>
@@ -105,29 +106,14 @@ function Hero() {
 }
 
 const CHIPS = [
-  { icon: RepeatIcon, label: 'Turnos fijos' },
-  { icon: StorefrontIcon, label: 'Cantina con stock' },
-  { icon: LockIcon, label: 'Cierre de caja' },
-  { icon: UserGearIcon, label: 'Usuario para tu encargado' },
-  { icon: ChartBarIcon, label: 'Estadísticas del mes' },
-  { icon: ShieldWarningIcon, label: 'Freno al que reserva y no viene' },
-  { icon: GlobeIcon, label: 'Seña online, si querés' },
+  'Cobro por equipo o por jugador',
+  'Lo que falta cobrar, a la vista',
+  'Cantina con stock',
+  'Cuánto entró en la noche',
+  'Historias con tus horarios libres',
+  'Freno al que reserva y no viene',
+  'Seña online, si querés',
 ]
-
-function TeSuena() {
-  return (
-    <section aria-labelledby="suena-title" className="bz-sec bz-sec--glow bz-sec--full">
-      <div className="bz-wrap">
-        <Reveal className="bz-head">
-          <h2 id="suena-title" className="bz-h2">
-            ¿Te suena?
-          </h2>
-        </Reveal>
-        <Escenas />
-      </div>
-    </section>
-  )
-}
 
 function Noche() {
   return (
@@ -139,15 +125,18 @@ function Noche() {
       <div className="bz-wrap">
         <Reveal className="bz-head">
           <h2 id="noche-title" className="bz-h2">
-            Así se ve la noche de tu complejo.
+            Tu equipo labura. Vos mirás desde tu casa.
           </h2>
-          <p className="bz-lead2">En la PC del mostrador o en tu celular. Sin instalar nada.</p>
+          <p className="bz-lead2">
+            Le creás un usuario a cada empleado y cargan todo desde el celular o la compu del
+            mostrador. Vos ves cómo viene la noche sin preguntarle a nadie.
+          </p>
         </Reveal>
         <Reveal>
           <AgendaFragment />
         </Reveal>
         <ul className="bz-feats">
-          {CHIPS.map(({ label }) => (
+          {CHIPS.map((label) => (
             <li key={label} className="bz-feat">
               <CheckIcon aria-hidden />
               {label}
@@ -168,7 +157,7 @@ function Cam() {
           <Image src="/cam/partido.webp" alt="" fill sizes="(width < 1200px) 100vw, 1120px" />
           <div className="pc-cam__t">
             <h2 id="cam-title" className="bz-h2">
-              Y pronto, los partidos grabados.
+              Los videos que te viven pidiendo.
             </h2>
             <p>
               Una cámara fija graba cada turno y tus jugadores se llevan la jugada en el celular.
@@ -195,20 +184,14 @@ function Cierre() {
         <Reveal className="bz-cta glass-painted">
           <div>
             <h2 id="cierre-title" className="bz-h2">
-              Probalo 30 días gratis en tu complejo.
+              El próximo que te escriba, que reserve solo.
             </h2>
             <p className="bz-lead2">
-              No te pedimos tarjeta. Mandanos una foto de tu cuaderno y te lo dejamos cargado.
+              Probalo 30 días gratis, sin tarjeta. Mandanos una foto de tu cuaderno y te lo dejamos
+              cargado.
             </p>
             <Ctas className="justify-start" style={{ marginTop: 24 }} />
           </div>
-          <Link
-            href="/precios"
-            className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))}
-          >
-            Ver precios
-            <ArrowRightIcon aria-hidden />
-          </Link>
         </Reveal>
       </div>
     </section>

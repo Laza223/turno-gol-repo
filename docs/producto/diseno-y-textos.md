@@ -38,7 +38,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - "Mejor" en un rediseño es hacer las tareas en menos interacciones y sacar lo que sobra (inventario y resta); una pantalla más linda con la misma cantidad de cosas es un fracaso. Una sola acción principal por superficie; máximo 5 a 7 opciones de la misma jerarquía; la tarea principal en 3 interacciones o menos; la grilla es el producto y reservar son 2 interacciones; ningún dato se repite entre pantallas; 44 px táctiles y nunca hover como única señal.
 - Se diseña para el mostrador: notebook chica con mouse, piso de diseño 1366×768 (unos 1280×650 px útiles) y sin scroll horizontal a 375 px; el dueño usa el celular. Si la persona imaginada y el mostrador no coinciden, gana el mostrador; lo de cada minuto (vender, cobrar, ver si hay lugar) le gana el lugar a lo de cada mes.
 - Personas de diseño (inventadas, no clientes reales): el dueño (35 a 60 años, tecnología 2,5/5, nunca lee un manual, quiere cobrar un turno en menos de 20 segundos desde el celular) y el encargado (4/5, prefiere atajos, a veces solo con el teléfono sonando, quiere confirmar en 15 segundos).
-- Complejo de referencia: de 4 a 6 canchas (provisorio). Los de 10 o más son un techo a no romper (la grilla de 12 canchas entra entera en 1280×650 sin barra horizontal; probado con 12 y 16); más de 16 queda sin diseñar.
+- Complejo de referencia: de 1 a 4 canchas (2026-12-17; antes decía 4 a 6). Los de 10 o más son un techo a no romper (la grilla de 12 canchas entra entera en 1280×650 sin barra horizontal; probado con 12 y 16); más de 16 queda sin diseñar.
 - Rediseñar el panel: la lógica de negocio, Server Actions, queries y schema no cambian; si una mejora de UX los necesita se frena y se consulta al dueño. El flujo sí se puede reordenar, fusionar o recortar; inventar funcionalidad (datos nuevos, circuitos de plata, pantallas nuevas, acciones inexistentes) no. El rediseño lo empuja el fundador, no un pedido de un cliente: no se presenta como pedido del cliente.
 - Si un pedido de UI usa un sustantivo ambiguo ("barra lateral"), se confirma con una captura antes de implementar. Una dirección visual nunca se aprueba desde texto: primero 2 o 3 pieles renderizadas de la misma pantalla, lado a lado.
 - Proceso: en una rama larga se mide el repo una sola vez al principio; antes de decir que una pieza no existe, mirar `origin/main`, no el árbol local.
@@ -117,6 +117,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - Prohibido: "fútbol 5, 7 y 11" (falso: sirve de fútbol 4 a fútbol 11, `courts.format` acepta 4 a 11) y "sin permanencia" (va "cancelás cuando querés" o "sin contratos"). Ninguna de las dos frases aparece hoy en src/ ni content/.
 - Habilitado: "Probalo 30 días gratis, sin tarjeta" (es lo que da el alta).
 - No se inventan datos en el portal: la tira de logos y los videos de dueños solo con logos y videos reales; no se vende un sello de "verificado" (no existe proceso de verificación). El testimonio fabricado de la página de login ya no existe.
+- **La referencia de venta es la landing `/para-complejos`** (2026-12-17): de ahí salen los ángulos, el orden y el tono de avisos y mensajes para dueños. Primero va la palabra que el dueño ya usa y después la exacta: "notificación" vale para cualquier aviso, "tu link" va antes que "la app" y "los fijos" antes que "abonados". El asistente de WhatsApp se nombra como extra, nunca como parte del plan.
 - Un texto de venta solo dice lo que es cierto; los precios publicados son los de la decisión vigente (detalle de planes en los docs de facturación; detalle comercial en el repo privado turnogol-negocio).
 
 ### Gotchas de implementación (UI)
@@ -138,6 +139,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - 2026-11-13: portal de vidrio, con claro y oscuro de primera; el panel no cambia.
 - 2026-11-27: "Probalo 30 días gratis, sin tarjeta" habilitado (supera el veto previo de la skill de copy).
 - 2026-12-02/03: botones del panel en píldora y confirmación deslizando para lo que mueve plata. 2026-12-04: avisos, formularios y molde de modales unificados. 2026-12-05: tarjetas y listas. 2026-12-06: encabezados (barra superior que dice dónde estás). 2026-12-11: borde de campo a 3:1 (#705).
+- 2026-12-17: la landing se reescribe para vender. La anterior abría con "Chau cuaderno, chau WhatsApp", y el dueño de un complejo no quiere dejar WhatsApp: quiere no perder turnos.
 - Mostrador: el hardware real manda (notebook chica con mouse); por eso 1366×768 es el piso.
 - Magnitud de plata: hacer imposible el error de $25 por $25.000 sin verlo (`MoneyInput` con relectura en palabras).
 

@@ -7,6 +7,22 @@ import { withGeolocation } from '@/test/storybook/with-geolocation'
 import { withHome } from '../../../.storybook/decorators/with-home'
 import { Hero } from './Hero'
 
+// El navegador automatizado no activa la temporada por fecha. El gorro no debe desplazar la foto.
+async function checkSeasonalLayout(canvas: HTMLElement) {
+  const root = document.documentElement
+  const previous = root.getAttribute('data-season')
+  const media = canvas.querySelector<HTMLElement>('.home-media')!
+  try {
+    delete root.dataset.season
+    const top = media.offsetTop
+    root.dataset.season = 'navidad'
+    await expect(media.offsetTop).toBe(top)
+  } finally {
+    if (previous === null) root.removeAttribute('data-season')
+    else root.dataset.season = previous
+  }
+}
+
 const clearZona = () => localStorage.removeItem(ZONA_STORAGE_KEY)
 
 const CABA = { city: 'Ciudad Autónoma de Buenos Aires', province: 'CABA' }
@@ -35,7 +51,7 @@ const ZONA_POR_IP = { match: '/api/public/zona', json: { zona: CABA } }
 
 /**
  * El hero de la home (portal de vidrio, F2): la foto en capas, el titular, el buscador y la ventana
- * con los complejos reales de la localidad. Ningún precio llega a la home.
+ * con los complejos reales de la localidad. Los precios se consultan fuera de la home.
  */
 const meta = {
   title: 'Public/Landing/Hero',
@@ -64,24 +80,22 @@ type Story = StoryObj<typeof meta>
 export const Celu: Story = {
   globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   play: async ({ canvasElement }) => {
+    await checkSeasonalLayout(canvasElement)
     const canvas = within(canvasElement)
-    await expect(
-      canvas.getByRole('heading', { level: 1, name: 'Encontrá cancha libre hoy' }),
-    ).toBeVisible()
+    await expect(canvas.getByRole('heading', { level: 1, name: '¿Dónde jugamos?' })).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: /^Día:/ })).toBeNull()
     const ventana = await canvas.findByRole('region', {
       name: `Complejos de ${CABA.city} con sus horarios libres de hoy`,
     })
     await waitFor(() => expect(within(ventana).getAllByText('20:00').length).toBeGreaterThan(0))
-    await expect(within(ventana).getByRole('link', { name: /La Canchita/ })).toHaveAttribute(
+    await expect(canvasElement.textContent).not.toContain('$')
+    await expect(within(ventana).getByRole('link', { name: /^La Canchita$/ })).toHaveAttribute(
       'href',
       '/la-canchita',
     )
-    // Los precios del complejo nunca llegan a la home.
-    await expect(canvasElement.textContent).not.toContain('$')
-    // En el celu la cabecera es solo el logo: la entrada del dueño va al pie del hero.
-    const dueno = canvas.getByRole('link', { name: 'Sumalo a TurnoGol' })
-    await expect(dueno).toHaveAttribute('href', '/para-complejos')
-    await expect(dueno.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+    await expect(
+      within(ventana).getByRole('link', { name: /La Canchita a las 20:00/ }),
+    ).toHaveAttribute('href', '/la-canchita?hora=20%3A00')
   },
 }
 
@@ -89,10 +103,10 @@ export const Celu: Story = {
 export const Compu: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
+    await checkSeasonalLayout(canvasElement)
     const canvas = within(canvasElement)
     const ventana = await canvas.findByRole('region', { name: /^Complejos de / })
-    await expect(within(ventana).getByText('34 complejos')).toBeVisible()
-    await expect(canvas.queryByRole('link', { name: 'Sumalo a TurnoGol' })).toBeNull()
+    await expect(within(ventana).getByText('Ver todas')).toBeVisible()
   },
 }
 

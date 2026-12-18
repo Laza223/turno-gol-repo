@@ -14,6 +14,7 @@ import {
 const meta = {
   title: 'Player/SiteFooter',
   component: SiteFooter,
+  args: { business: false },
   parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
@@ -25,7 +26,7 @@ const meta = {
 } satisfies Meta<typeof SiteFooter>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<{ business?: boolean }>
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {

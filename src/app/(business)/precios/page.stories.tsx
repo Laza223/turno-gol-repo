@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 import { catalogPricing, COURT_COUNT_PRICE_SLUG } from '@/modules/billing/pricing'
 import BusinessLayout from '../layout'
 import { PreciosView } from './PreciosView'
@@ -37,14 +37,14 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent(
-      /un precio para tu complejo/i,
+      /más reservas, mismo abono/i,
     )
-    const courts = canvas.getByRole('group', { name: /cuántos partidos/i })
+    const courts = canvas.getByRole('group', { name: /cuántas canchas/i })
     courts.scrollIntoView()
     await userEvent.click(within(courts).getByRole('button', { name: /^5$/ }))
-    await expect(canvas.getByText(/110\.000 por mes/)).toBeInTheDocument()
-    await userEvent.click(canvas.getByText(/Anual.*20%/))
-    await expect(canvas.getByText(/1\.056\.000 por año/)).toBeInTheDocument()
+    await expect(canvas.getByText(/110\.000/)).toHaveTextContent(/110\.000 ARS por mes/)
+    await userEvent.click(canvas.getByRole('radio', { name: /anual/i }))
+    await expect(canvas.getByText(/1\.056\.000/)).toHaveTextContent(/1\.056\.000 ARS por año/)
     await userEvent.click(within(courts).getByRole('button', { name: /^8\+$/ }))
     await expect(canvas.getByRole('link', { name: 'Pedir cotización' })).toBeInTheDocument()
   },
@@ -63,18 +63,11 @@ export const AntesDeActivarElCatalogo: Story = {
 export const FaqAbierta: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const question = canvas.getByText('¿Mis clientes tienen que bajarse una app?')
-    // El FAQ vive debajo del fold: `Reveal` (IntersectionObserver) solo
-    // saca el bloque de `opacity-0` cuando entra en viewport, igual que un
-    // visitante real que scrollea. Sin este scroll el wrapper de Reveal
-    // nunca revela y `toBeVisible()` da falso positivo/negativo por esa
-    // opacity heredada, no por el estado real del `<details>`.
-    question.scrollIntoView()
-    await waitFor(() => expect(question).toBeVisible())
-    await expect(canvas.queryByText(/reservan desde un link/i)).not.toBeVisible()
+    const question = canvas.getByText('¿Puedo tomar reservas por WhatsApp?')
+    const details = question.closest('details')
+    await expect(details).not.toHaveAttribute('open')
     await userEvent.click(question)
-    // La respuesta entra con un fundido corto (`pr-qa-in`): esperamos a que
-    // termine para no leer opacity a mitad de la animación.
-    await waitFor(() => expect(canvas.getByText(/reservan desde un link/i)).toBeVisible())
+    await expect(details).toHaveAttribute('open')
+    await expect(canvas.getByText(/anotás esos turnos/i)).toBeVisible()
   },
 }

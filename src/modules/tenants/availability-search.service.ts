@@ -306,11 +306,12 @@ export function todayFreeSlots(date: string, free: SlotPill[]): TodayFreeSlots |
  * que cierra a la 01:00 no muestra el turno de las 00:00 del día operativo anterior.
  */
 export async function findTodayFreeSlotsByTenant(params: {
+  date?: string
   tenantIds: string[]
   formats?: number[]
 }): Promise<Record<string, TodayFreeSlots>> {
   return withSpan('search.availability.pills', 'db.query.search', () =>
-    loadFreeSlotPillsByTenant({ ...params, date: artTodayStr() }),
+    loadFreeSlotPillsByTenant({ ...params, date: params.date ?? artTodayStr() }),
   )
 }
 

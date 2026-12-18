@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-17 | La landing `/para-complejos` se reescribe para vender y pasa a ser la referencia de cómo habla TurnoGol; el cliente típico tiene de 1 a 4 canchas | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
 | 2026-12-16 | RIVAL: en un Fijo, "Armar en otro horario" deja elegir día y hora sin cambiar el horario del grupo, y reemplaza la fecha sin turno de esa semana | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-16 | RIVAL: Hoy y 4 pestañas solo para la lista, cambios del complejo solo en pantalla y "Pedí tu cancha" sin prometer contacto | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-15 | TurnoGol Cam, TurnoGol Replay y organizadores se anuncian con "Próximamente": estilo, logo, sin precios ni fecha, y nada en el panel | vigente | [producto/turnogol-cam.md](producto/turnogol-cam.md) |

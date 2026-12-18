@@ -67,7 +67,7 @@ Es todo lo que hace que Google, Bing y los asistentes de IA puedan encontrar y l
 ### Metadatos
 - `buildMetadata` (src/lib/seo/metadata.ts) arma título, canonical y OG para la home, `/para-complejos`, `/precios`, `/explorar`, la ficha, `/[slug]/reservar`, torneos y `/rival`. Las páginas editoriales (`/blog/[slug]`, `/vs/alquila-tu-cancha`, `/alternativas-alquila-tu-cancha`) y las legales arman su metadata a mano. En el blog el título agrega "| TurnoGol" aunque el template del layout ya agrega " · TurnoGol": la marca se duplica.
 - URL base: `NEXT_PUBLIC_APP_URL`; si falta, `NEXT_PUBLIC_SITE_URL`; si faltan las dos o es inválida, `http://localhost:3000`. De ahí salen canonicals, OG y sitemap. Un valor mal pegado no tira el build: se recorta, se le antepone `https://` si falta y se valida.
-- `/para-complejos`: title "Sistema de gestión para complejos de fútbol | TurnoGol" (absoluto) y description que abre con "Turnos, fijos, cobro por equipo y caja con cantina" y "Probalo 30 días gratis, sin cargar tarjeta".
+- `/para-complejos`: title "Sistema de gestión para complejos de fútbol | TurnoGol" (absoluto) y description que abre con "Cargá tus turnos fijos una vez" y cierra con "Probalo 30 días gratis, sin tarjeta".
 - Ficha de complejo: el title es solo el nombre; la description lleva la ciudad ("Reservá cancha de fútbol en {nombre} ({ciudad})…").
 
 ### Contenido editorial (src/lib/content/posts.ts)

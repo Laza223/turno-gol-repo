@@ -5,7 +5,7 @@ import { ContactChannels } from './ContactChannels'
 import { FooterPlayerLinks } from './FooterPlayerLinks'
 import styles from './SiteFooter.module.css'
 
-export default function SiteFooter() {
+export default function SiteFooter({ business = false }: { business?: boolean } = {}) {
   return (
     <footer className={styles.footer}>
       <div className="mx-auto max-w-[1216px] px-5 md:px-6 lg:px-12">
@@ -17,25 +17,44 @@ export default function SiteFooter() {
                 accentClassName="text-(--footer-accent)"
               />
             </Link>
-            <p className="mt-1 hidden text-[#b5ccc5] lg:block">
-              Reservá tu cancha de fútbol online.
+            <p className="mt-1 hidden text-[#b6c0cf] lg:block">
+              {business ? 'Gestioná tu complejo de fútbol.' : 'Reservá tu cancha de fútbol online.'}
             </p>
           </div>
           <div>
-            <h2>Jugadores</h2>
-            <ul>
-              <li>
-                <Link href="/explorar" className="gap-2 font-semibold">
-                  Buscar canchas
-                  <ArrowRightIcon
-                    aria-hidden
-                    weight="bold"
-                    className="size-4 text-(--footer-accent)"
-                  />
-                </Link>
-              </li>
-              <FooterPlayerLinks />
-            </ul>
+            {business ? (
+              <>
+                <h2>TurnoGol</h2>
+                <ul>
+                  <li>
+                    <Link href="/para-complejos/armar">Probar 30 días gratis</Link>
+                  </li>
+                  <li>
+                    <Link href="/login">Ingresar</Link>
+                  </li>
+                  <li>
+                    <Link href="/blog">Blog</Link>
+                  </li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <h2>Jugadores</h2>
+                <ul>
+                  <li>
+                    <Link href="/explorar" className="gap-2 font-semibold">
+                      Buscar canchas
+                      <ArrowRightIcon
+                        aria-hidden
+                        weight="bold"
+                        className="size-4 text-(--footer-accent)"
+                      />
+                    </Link>
+                  </li>
+                  <FooterPlayerLinks />
+                </ul>
+              </>
+            )}
           </div>
           <div>
             <h2>Complejos</h2>
@@ -46,9 +65,20 @@ export default function SiteFooter() {
               <li>
                 <Link href="/precios">Precios</Link>
               </li>
-              <li>
-                <Link href="/blog">Blog</Link>
-              </li>
+              {business ? (
+                <>
+                  <li>
+                    <Link href="/cam">TurnoGol Cam</Link>
+                  </li>
+                  <li>
+                    <Link href="/organizadores">Organizo torneos</Link>
+                  </li>
+                </>
+              ) : (
+                <li>
+                  <Link href="/blog">Blog</Link>
+                </li>
+              )}
             </ul>
           </div>
           <div className="col-span-full sm:col-span-1">

@@ -110,13 +110,13 @@ Fixtures usadas: Tenant Demo `e2e-complejo-demo` (`requires_deposit:false`, `dep
 - **Prerrequisitos:** Ninguno (página pública, ISR `revalidate=300`, sin cookies de sesión requeridas).
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/`.
-  2. Esperar a que renderice el h1 "Tu cancha, a un toque." (`src/app/home/Hero.tsx`: un solo árbol y un solo h1 para todos los anchos).
+  2. Esperar a que renderice el h1 "¿Dónde jugamos?" (`src/app/home/Hero.tsx`: un solo árbol y un solo h1 para todos los anchos).
   3. Verificar la barra del portal (variante `overlay`, la pastilla flotante) con el link "Explorar" y el CTA "Ingresar" (`src/components/site/PortalHeader.tsx`); "Para complejos" está en la misma barra (desde `sm`).
   4. En el formulario "Buscar canchas de fútbol" (`src/components/site/HeroSearch.tsx`), tocar el campo "Cancha" (botón con `aria-haspopup="dialog"`, abre la hoja "Tamaño de cancha") y marcar "Fútbol 5" (clickear la etiqueta: el input es `sr-only`). "Localidad" es opcional: se precarga con la zona guardada o la de la conexión, y si no hay ninguna queda "¿Dónde?". Ya no hay Fecha ni Hora.
   5. Click en "Buscar canchas" (el de la hoja o el del formulario).
   6. Esperar la navegación a `/explorar?...` con los query params que se hayan elegido (`city`/`province`, `formats`; p. ej. `formats=5`).
 - **Comportamiento de componentes:**
-  - Loading: la home NO tiene `loading.tsx` propio — es un Server Component (`export default async function HomePage`, `src/app/page.tsx`). Desde F2 del portal de vidrio (2026-11-14): hero (titular, subtítulo, buscador y la ventana con los complejos de la localidad, que se carga en el cliente), "Reservás en una pantalla", Rival (solo con el flag `rival`) y el cierre para complejos.
+  - Loading: la home NO tiene `loading.tsx` propio — es un Server Component (`export default async function HomePage`, `src/app/page.tsx`). Desde F2 del portal de vidrio (2026-11-14): hero (titular, subtítulo, buscador y la ventana con los complejos de la localidad, que se carga en el cliente), "Reservás en una pantalla", Rival (solo con el flag `rival`) y el cierre para complejos. Desde el 2026-12-18 los tres bloques de abajo del hero llevan una escena dibujada (`public/home/`, `src/app/home/Escena.tsx`) con la etiqueta "Ejemplo".
   - Anti-doble-submit: no aplica — el submit del buscador es un `router.push` client-side, sin estado de loading.
   - Feedback: no hay toast; el resultado es una navegación a `/explorar?...`.
   - La barra inferior del celular (Explorar · Reservas · Cuenta) se ve también sin sesión.

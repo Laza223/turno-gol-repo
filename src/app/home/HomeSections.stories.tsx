@@ -37,6 +37,8 @@ export const ReservaEnUnaPantalla: Story = {
       canvas.getByRole('img', { name: /^Ejemplo de la página de un complejo/ }),
     ).toBeVisible()
     await expect(canvas.getByText('Ejemplo')).toBeVisible()
+    // La cancha del dibujo de arriba y la hora elegida abajo son el mismo turno.
+    await expect(canvas.getByText('21:00 a 22:00', { exact: false })).toBeVisible()
   },
 }
 
@@ -54,8 +56,9 @@ export const Rival: Story = {
     await expect(link).toHaveAttribute('href', '/rival')
     await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
     await expect(
-      canvas.getByRole('img', { name: /^Ejemplo de partidos publicados en Rival/ }),
+      canvas.getByRole('img', { name: /^Dibujo de un partido de ejemplo/ }),
     ).toBeVisible()
+    await expect(canvas.getByText('Ejemplo')).toBeVisible()
   },
 }
 
@@ -71,6 +74,9 @@ export const CierreParaComplejos: Story = {
     const link = within(canvasElement).getByRole('link', { name: 'Ver TurnoGol para complejos' })
     await expect(link).toHaveAttribute('href', '/para-complejos')
     await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+    await expect(
+      within(canvasElement).getByRole('img', { name: /^Dibujo del barrio/ }),
+    ).toBeVisible()
   },
 }
 

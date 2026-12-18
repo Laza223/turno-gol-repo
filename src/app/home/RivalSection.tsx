@@ -1,51 +1,34 @@
-import Link from 'next/link'
+import Image from 'next/image'
 import type { CSSProperties } from 'react'
+import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { Foto } from './Escena'
 
-// Partidos de EJEMPLO, y lo dice la etiqueta: cómo se ve el tablón, nunca partidos publicados de
-// verdad (decisión del dueño, 2026-11-14).
-const PARTIDOS = [
-  {
-    tag: 'Falta 1',
-    what: 'Fútbol 5 · hoy 21:00',
-    where: 'Complejo del Parque · ya son 9 de 10',
-    fill: 0.9,
-  },
-  {
-    tag: 'Faltan 3',
-    what: 'Fútbol 7 · sábado 19:00',
-    where: 'Club del Barrio · ya son 11 de 14',
-    fill: 0.78,
-  },
-  {
-    tag: 'Busca rival',
-    rival: true,
-    what: 'Fútbol 5 · domingo 20:00',
-    where: 'Fútbol Centro · equipo de 5 completo',
-    fill: 0.5,
-  },
-  {
-    tag: 'Faltan 2',
-    what: 'Fútbol 6 · viernes 22:00',
-    where: 'Club del Barrio · ya son 10 de 12',
-    fill: 0.83,
-  },
-] as const
+// El partido del dibujo es un EJEMPLO, y lo dice la etiqueta: es el mismo de toda la home (hoy a
+// las 21 en el Complejo del Parque), nunca un partido publicado de verdad (decisión del dueño,
+// 2026-11-14).
+const FALTAN = 1
+const SON = 10
 
 /**
  * Rival en la home (`home.html`, `#rival`). Solo con el flag `rival` prendido: lo decide la página.
- * El tablón es un dibujo con partidos de ejemplo; el lector de pantalla oye solo su descripción.
+ * La escena es la cancha del ejemplo con nueve jugando y el lugar que falta marcado; el lector de
+ * pantalla oye la descripción del dibujo. Va en la paleta de Rival (Marino eléctrico) en claro y
+ * en oscuro: es la puerta a Rival, y adentro todo es así.
  */
 export function RivalSection() {
   return (
-    <section
-      className="home-sec home-sec--glow home-sec--glow-l"
-      id="rival"
-      aria-labelledby="rival-title"
-    >
-      <div className="home-wrap home-split">
-        <div className="home-reveal">
+    <section className="home-rival" id="rival" aria-labelledby="rival-title">
+      <div className="home-rival__in">
+        <div className="home-rival__txt home-reveal">
+          <Image
+            src="/brand-assets/rival/rival-logo.svg"
+            alt="Rival"
+            width={188}
+            height={38}
+            className="home-rival__logo"
+          />
           <h2 id="rival-title" className="home-h2">
             Rival, los partidos abiertos de tu zona
           </h2>
@@ -53,42 +36,47 @@ export function RivalSection() {
             Si te faltan jugadores, publicás cuántos. Si tenés equipo, buscás rival. Los que juegan
             cerca piden sumarse y, cuando los aceptás, arreglan por WhatsApp.
           </p>
+        </div>
+
+        <div
+          className="home-escena home-escena--rival"
+          role="img"
+          aria-label={`Dibujo de un partido de ejemplo con ${SON - FALTAN} jugadores en la cancha y un lugar libre marcado`}
+        >
+          <Foto base="rival" width={624} height={760} />
+          <span className="home-escena__velo" aria-hidden />
+          <span className="home-hueco" aria-hidden>
+            <b>Falta {FALTAN}</b>
+          </span>
+        </div>
+
+        <div className="home-rival__pie home-reveal">
+          <p className="home-diez" aria-hidden>
+            {Array.from({ length: SON }, (_, i) => (
+              <i
+                key={i}
+                style={{ '--i': i } as CSSProperties}
+                data-libre={i >= SON - FALTAN ? '' : undefined}
+              />
+            ))}
+          </p>
+          <div className="home-rival__dato">
+            <p aria-hidden>
+              Fútbol 5 · hoy 21:00
+              <span>
+                Complejo del Parque · ya son {SON - FALTAN} de {SON}
+              </span>
+            </p>
+            <span className="home-tag home-tag--neutral" aria-hidden>
+              Ejemplo
+            </span>
+          </div>
           <Link
             href="/rival"
-            className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }), 'mt-6')}
+            className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'home-rival__cta')}
           >
             Ver partidos abiertos
           </Link>
-        </div>
-        <div className="home-reveal">
-          <p className="home-example-row" aria-hidden>
-            <span className="home-tag home-tag--neutral">Ejemplo</span>
-          </p>
-          <div
-            className="home-board"
-            role="img"
-            aria-label="Ejemplo de partidos publicados en Rival, con opciones para armar un partido o sumarse"
-          >
-            <div className="home-board__head" aria-hidden>
-              <span>Me faltan jugadores</span>
-              <span>Busco rival</span>
-            </div>
-            {PARTIDOS.map((p) => (
-              <div key={p.what} className="home-match glass-painted" aria-hidden>
-                <div className="home-match__k">
-                  <span className={'rival' in p ? 'home-tag home-tag--neutral' : 'home-tag'}>
-                    {p.tag}
-                  </span>
-                  <span className="home-match__t">{p.what}</span>
-                </div>
-                <span className="home-match__m">{p.where}</span>
-                <span className="home-match__bar">
-                  <i style={{ '--fill': p.fill } as CSSProperties} />
-                </span>
-                <span className="home-match__cta">Quiero sumarme</span>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </section>

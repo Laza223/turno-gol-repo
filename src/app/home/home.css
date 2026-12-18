@@ -17,6 +17,13 @@
     width: min(1120px, calc(100% - 2 * var(--home-gut)));
     margin-inline: auto;
   }
+  /* El color con el que cierra el fondo de la home: con él se funden las escenas dibujadas. */
+  .home {
+    --home-velo: #f8fbfa;
+  }
+  html.dark .home {
+    --home-velo: #020617;
+  }
 
   .home.portal-ambient::before {
     display: none;
@@ -600,30 +607,12 @@ html.dark .home-search button[type='submit'] {
     opacity: 0;
   }
   /* ── Secciones. */
+  /* La única sección con esta clase es "Reservás en una pantalla": su alto lo da la escena. */
   .home-sec {
     position: relative;
     isolation: isolate;
     overflow-x: clip;
-    padding: 56px 0;
-  }
-  .home-sec--glow::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    right: -12%;
-    top: 18%;
-    width: 64%;
-    height: 64%;
-    pointer-events: none;
-    background: radial-gradient(closest-side, rgb(var(--portal-glow) / 0.26), transparent);
-  }
-  .home-sec--glow-l::before {
-    right: auto;
-    left: -12%;
-  }
-  .home-sec__head {
-    max-width: 900px;
-    margin-bottom: 28px;
+    padding: 40px 0 0;
   }
   .home-h2 {
     font-weight: 700;
@@ -707,9 +696,6 @@ html.dark .home-search button[type='submit'] {
   .home-app__bar b {
     color: var(--portal-ink);
     font-weight: 600;
-  }
-  .home-app__list {
-    display: none;
   }
   .home-app__main {
     display: grid;
@@ -862,135 +848,267 @@ html.dark .home-search button[type='submit'] {
     font-weight: 600;
   }
 
-  /* El tablón de Rival dibujado. */
-  .home-split {
-    display: grid;
-    gap: 28px;
-  }
-  .home-board {
-    display: grid;
-    gap: 10px;
-    text-align: left;
-  }
-  .home-board__head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 2px;
-  }
-  .home-board__head span {
-    display: inline-flex;
-    align-items: center;
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 999px;
-    font-size: 15px;
-    font-weight: 600;
-    background: var(--portal-inner);
-    border: 1px solid var(--portal-inner-line);
-    color: var(--portal-ink);
-  }
-  .home-board__head span:first-child {
-    color: var(--portal-on-green);
-    border-color: transparent;
-    background: linear-gradient(180deg, var(--portal-btn-a), var(--portal-btn-b));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
-  }
-  .home-match {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px 14px;
-    padding: 16px;
-    border-radius: 24px;
-    color: var(--portal-ink);
-  }
-  .home-match:nth-child(n + 5) {
-    display: none;
-  }
-  .home-match__k {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .home-match__t {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .home-match__m {
-    grid-column: 1 / -1;
-    font-size: 14px;
-    color: var(--portal-soft);
-  }
-  .home-match__bar {
-    grid-column: 1 / -1;
-    height: 6px;
-    border-radius: 6px;
-    background: var(--portal-inner-line);
-    /* `clip` y no `hidden`: `hidden` lo vuelve el scroller del `view()` de adentro y la animación no avanza nunca. */
-    overflow: clip;
-  }
-  /* La barra crece en `scaleX` desde la izquierda: solo se anima `transform` (§4.7). */
-  .home-match__bar i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--portal-green);
-    transform-origin: left;
-    transform: scaleX(var(--fill, 1));
-  }
-  .home-match__cta {
-    grid-row: 1;
-    grid-column: 2;
-    display: inline-flex;
-    align-items: center;
-    height: 40px;
-    padding: 0 16px;
-    border-radius: 999px;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    color: var(--portal-on-green);
-    background: linear-gradient(180deg, var(--portal-btn-a), var(--portal-btn-b));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
-  }
-
-  /* El cierre para complejos. */
-  .home-closing {
+  /* ── Las escenas dibujadas: el complejo visto desde arriba, con la cancha del ejemplo marcada.
+     Cada archivo viene recortado con la relación del hueco donde entra, así que la imagen no se
+     recorta de nuevo y las marcas en SVG (`preserveAspectRatio: slice`) caen sobre la cancha. */
+  .home-escena {
     position: relative;
     isolation: isolate;
-    padding: 56px 0 0;
+    overflow: clip;
+    background: var(--home-velo);
   }
-  .home-cta {
-    display: grid;
-    gap: 24px;
-    padding: 28px 24px;
-    border-radius: 36px;
+  .home-escena picture {
+    position: absolute;
+    inset: 0;
   }
-  .home-cta .home-h2 {
-    font-size: clamp(28px, 3.4vw, 44px);
+  .home-escena img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
-  .home-cta > a {
-    justify-self: start;
+  /* El velo funde la escena con el fondo de la página, arriba y abajo. */
+  .home-escena__velo {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      var(--home-velo),
+      color-mix(in srgb, var(--home-velo) 28%, transparent) 16%,
+      transparent 40%,
+      transparent 72%,
+      color-mix(in srgb, var(--home-velo) 86%, transparent) 92%,
+      var(--home-velo)
+    );
+  }
+  /* Apaga todo menos la cancha del turno; de noche, además, se le encienden los reflectores. */
+  .home-marca {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .home-marca > rect {
+    fill: #08140f;
+    opacity: 0.42;
+  }
+  html.dark .home-marca > rect {
+    fill: #01040d;
+    opacity: 0.58;
+  }
+  .home-marca > polygon {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .home-marca--compu {
+    display: none;
+  }
+  .home-chapa {
+    position: absolute;
+    z-index: 3;
+    left: 51.6%;
+    top: 45.7%;
+    translate: -50% -50%;
+    white-space: nowrap;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--portal-on-green);
+    background: linear-gradient(180deg, var(--portal-btn-a), var(--portal-btn-b));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 12px 34px -8px var(--portal-btn-glow);
+  }
+  html.dark .home-chapa {
+    color: #022c22;
+    background: linear-gradient(180deg, #8dffca, #2fe3a4);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.6),
+      0 12px 34px -8px rgb(16 185 129 / 0.8);
+  }
+
+  /* "Reservás en una pantalla": la cancha arriba y la pantalla de la reserva abajo. */
+  .home-escena--reserva {
+    aspect-ratio: 624 / 592;
+  }
+  .home-reserva__txt {
+    margin-bottom: 20px;
+  }
+  .home-reserva__txt .home-lead2 {
+    margin-top: 10px;
+  }
+  .home-reserva__app {
+    position: relative;
+    z-index: 3;
+    margin-top: -56px;
+  }
+
+  /* Rival: la puerta a Rival va en su propia paleta (Marino eléctrico), en claro y en oscuro. */
+  .home-rival {
+    --rs-base: #050a17;
+    --rs-pitch: #19ff9c;
+    --rs-sec: #a9b5cf;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding: 56px 0 44px;
+    background: var(--rs-base);
+    color: #f8fafc;
+  }
+  .home-rival .home-h2,
+  .home-rival .home-h2 span {
+    color: #f8fafc;
+  }
+  .home-rival .home-lead2 {
+    color: var(--rs-sec);
+  }
+  .home-rival__in {
+    position: relative;
+  }
+  .home-rival__txt,
+  .home-rival__pie {
+    position: relative;
+    z-index: 3;
+    width: min(1120px, calc(100% - 2 * var(--home-gut)));
+    margin-inline: auto;
+  }
+  .home-rival__logo {
+    height: 30px;
+    width: auto;
+    margin-bottom: 20px;
+  }
+  .home-escena--rival {
+    aspect-ratio: 624 / 760;
+    background: var(--rs-base);
+    margin-block: 22px;
+  }
+  .home-escena--rival .home-escena__velo {
+    background: linear-gradient(var(--rs-base), transparent 16%, transparent 78%, var(--rs-base));
+  }
+  /* El lugar que falta. El corte en diagonal es la firma de Rival. */
+  .home-hueco {
+    position: absolute;
+    z-index: 3;
+    left: 31%;
+    top: 40.3%;
+    translate: -50% -50%;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2.5px dashed var(--rs-pitch);
+    box-shadow:
+      0 0 0 7px rgb(25 255 156 / 0.12),
+      0 0 46px rgb(25 255 156 / 0.55),
+      inset 0 0 18px rgb(25 255 156 / 0.35);
+  }
+  .home-hueco b {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 12px);
+    translate: -50% 0;
+    padding: 6px 14px;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 800;
+    color: #02150c;
+    background: var(--rs-pitch);
+    transform: skewX(-18deg);
+    box-shadow: 0 10px 30px -8px var(--rs-pitch);
+  }
+  .home-diez {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .home-diez i {
+    flex: 1;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--rs-pitch);
+    transform: skewX(-18deg);
+    box-shadow: 0 0 12px rgb(25 255 156 / 0.4);
+  }
+  .home-diez i[data-libre] {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px #33456e;
+  }
+  .home-rival__dato {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 20px;
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .home-rival__dato p {
+    min-width: 0;
+  }
+  .home-rival__dato span {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rs-sec);
+  }
+  .home-rival__dato .home-tag {
+    background: #0b1326;
+    border-color: #33456e;
+    color: #f8fafc;
+  }
+  .home-rival__cta {
+    width: 100%;
+    color: #02150c;
+    background: var(--rs-pitch);
+    box-shadow: 0 14px 40px -12px rgb(25 255 156 / 0.7);
+  }
+  .home-rival__cta:hover {
+    background: #4dffb3;
+  }
+
+  /* El cierre para complejos: el mismo barrio con una cancha apagada, la del que todavía no está. */
+  .home-cierre {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+  }
+  .home-escena--cierre {
+    aspect-ratio: 624 / 620;
+  }
+  .home-cierre__txt {
+    position: relative;
+    z-index: 3;
+    margin-top: -44px;
+  }
+  .home-apagada {
+    position: absolute;
+    z-index: 3;
+    left: 74%;
+    top: 44%;
+    translate: -50% -50%;
+    padding: 7px 15px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 650;
+    /* De día el cartel va oscuro y de noche claro: siempre corta contra lo que tiene detrás. */
+    color: #fff;
+    background: #0b1220;
+    box-shadow: 0 12px 30px -8px rgb(2 6 23 / 0.55);
+  }
+  html.dark .home-apagada {
+    color: #0b1220;
+    background: #fff;
+    box-shadow: 0 12px 30px -8px rgb(2 6 23 / 0.8);
   }
   @media (width >= 40rem) {
-    .home-match {
-      padding: 16px 20px;
-    }
-    .home-match:nth-child(n + 5) {
-      display: grid;
-    }
-    .home-match__m,
-    .home-match__bar {
-      grid-column: 1;
-    }
-    .home-match__cta {
-      grid-row: 1 / span 3;
-    }
-    .home-match__t {
-      font-size: 18px;
-    }
     .home-app__go {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
@@ -998,74 +1116,26 @@ html.dark .home-search button[type='submit'] {
     }
   }
   @media (width >= 48rem) {
-    .home-sec {
-      padding: 72px 0;
-    }
-    .home-sec__head {
-      margin-bottom: 40px;
-    }
-    .home-cta {
-      padding: 48px;
-    }
-    .home-closing {
-      padding-top: 72px;
+    .home-rival {
+      padding: 72px 0 56px;
     }
   }
   @media (width >= 64rem) {
-    .home-sec {
-      min-height: 100svh;
-      display: grid;
-      align-items: center;
-      padding: 104px 0 56px;
-    }
     .home-lead2 {
       font-size: 20px;
     }
-    .home-app__grid {
-      display: grid;
-      grid-template-columns: 340px minmax(0, 1fr);
-    }
-    .home-app__list {
-      display: grid;
-      align-content: start;
-      gap: 8px;
-      padding: 16px;
-      border-right: 1px solid var(--portal-inner-line);
-    }
-    .home-row {
-      display: grid;
-      grid-template-columns: 56px minmax(0, 1fr);
-      align-items: center;
-      gap: 12px;
-      padding: 10px;
-      border-radius: 18px;
-    }
-    .home-row img {
-      display: block;
-      width: 56px;
-      height: 56px;
-      border-radius: 14px;
-      object-fit: cover;
-    }
-    .home-row b {
-      display: block;
-      font-size: 16px;
-      font-weight: 600;
-    }
-    .home-row span {
-      font-size: 14px;
-      color: var(--portal-soft);
-    }
-    .home-row[data-on] {
-      background: var(--portal-slot-bg);
-      box-shadow: inset 0 0 0 1px var(--portal-slot-line);
-    }
     .home-app__main {
-      gap: 20px;
-      padding: 40px 48px 48px;
+      gap: 14px;
+      padding: 20px 22px 22px;
     }
     .home-app__q {
-      font-size: 34px;
+      font-size: 24px;
+    }
+    .home-dayp {
+      height: 70px;
+    }
+    .home-hourb {
+      padding: 10px 8px;
     }
     .home-daystrip {
       grid-auto-columns: minmax(0, 1fr);
@@ -1073,23 +1143,148 @@ html.dark .home-search button[type='submit'] {
       padding-inline: 0;
     }
     .home-hgrid {
-      max-width: 520px;
       gap: 10px;
     }
-    .home-split {
-      grid-template-columns: 5fr 6fr;
-      gap: 80px;
+    .home-reserva {
+      display: grid;
+      /* La primera columna vale lo que el margen de `.home-wrap`, así el texto queda alineado
+         con el resto de la página; la escena cruza las tres. */
+      grid-template-columns:
+        max(var(--home-gut), calc((100% - 1120px) / 2))
+        minmax(0, 520px)
+        minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
       align-items: center;
     }
-    .home-cta {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
-      gap: 48px;
-      padding: 56px;
-      border-radius: 44px;
+    .home-escena--reserva {
+      aspect-ratio: 1440 / 900;
     }
-    .home-cta > a {
-      justify-self: end;
+    .home-marca--cel {
+      display: none;
+    }
+    .home-marca--compu {
+      display: block;
+    }
+    .home-chapa {
+      left: 67.8%;
+      top: 42.6%;
+      padding: 9px 18px;
+      font-size: 17px;
+    }
+    .home-escena--reserva {
+      grid-column: 1 / -1;
+      grid-row: 1 / -1;
+    }
+    .home-reserva__txt,
+    .home-reserva__app {
+      position: relative;
+      z-index: 3;
+      grid-column: 2;
+      width: auto;
+      margin: 0;
+    }
+    .home-reserva__txt {
+      grid-row: 2;
+      margin-bottom: 22px;
+    }
+    .home-reserva__txt .home-h2 {
+      max-width: 13ch;
+    }
+    .home-reserva__app {
+      grid-row: 3;
+    }
+    .home-reserva__app .home-example-row {
+      justify-content: flex-start;
+    }
+    .home-rival {
+      padding: 0;
+    }
+    .home-rival__in {
+      display: grid;
+      align-items: center;
+      min-height: 100svh;
+    }
+    .home-escena--rival {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+      margin: 0;
+    }
+    .home-escena--rival .home-escena__velo {
+      background:
+        linear-gradient(90deg, var(--rs-base), rgb(5 10 23 / 0.82) 34%, transparent 58%),
+        linear-gradient(var(--rs-base), transparent 12%, transparent 88%, var(--rs-base));
+    }
+    .home-rival__txt {
+      grid-area: 1 / 1;
+      align-self: start;
+      margin-top: clamp(80px, 13vh, 140px);
+    }
+    .home-rival__txt .home-h2,
+    .home-rival__txt .home-lead2 {
+      max-width: 15ch;
+    }
+    .home-rival__txt .home-lead2 {
+      max-width: 34ch;
+    }
+    .home-rival__logo {
+      height: 38px;
+      margin-bottom: 26px;
+    }
+    .home-rival__pie {
+      grid-area: 1 / 1;
+      align-self: end;
+      margin-bottom: clamp(56px, 9vh, 92px);
+    }
+    .home-rival__pie .home-diez,
+    .home-rival__pie .home-rival__dato {
+      max-width: 480px;
+    }
+    .home-hueco {
+      left: 55.5%;
+      top: 42%;
+      width: 92px;
+      height: 92px;
+    }
+    .home-hueco b {
+      padding: 8px 18px;
+      font-size: 19px;
+    }
+    .home-rival__cta {
+      width: auto;
+    }
+    .home-cierre__in {
+      position: relative;
+      display: grid;
+      align-items: center;
+      min-height: 100svh;
+    }
+    .home-escena--cierre {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+    }
+    .home-escena--cierre .home-escena__velo {
+      background:
+        linear-gradient(
+          90deg,
+          var(--home-velo),
+          color-mix(in srgb, var(--home-velo) 78%, transparent) 36%,
+          transparent 60%
+        ),
+        linear-gradient(var(--home-velo), transparent 16%);
+    }
+    .home-cierre__txt {
+      grid-area: 1 / 1;
+      margin: 0;
+    }
+    .home-cierre__txt .home-h2 {
+      max-width: 14ch;
+      font-size: clamp(40px, 4.4vw, 60px);
+    }
+    .home-apagada {
+      left: 86%;
+      top: 42%;
     }
   }
 }
@@ -1213,6 +1408,75 @@ html.dark .home-search button[type='submit'] {
         transform: translateY(10px);
       }
     }
+    /* La cancha del turno se enciende cuando el bloque llega: es el mismo gesto que marcar la
+       hora de abajo. Sin esta animación (o con "reducir movimiento") ya está encendida. */
+    .home-escena__on,
+    .home-chapa {
+      animation-name: home-encender;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 46% entry 88%;
+    }
+    @keyframes home-encender {
+      from {
+        opacity: 0;
+      }
+    }
+    .home-chapa {
+      animation-name: home-chapa;
+    }
+    @keyframes home-chapa {
+      from {
+        opacity: 0;
+        scale: 0.94;
+      }
+    }
+    /* El lugar que falta, en Rival. */
+    .home-hueco {
+      animation-name: home-hueco;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 40% entry 80%;
+    }
+    @keyframes home-hueco {
+      from {
+        opacity: 0;
+        scale: 0.8;
+      }
+    }
+    /* Los nueve que ya están, uno por uno. */
+    .home-diez i {
+      transform-origin: left;
+      animation-name: home-sumarse;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry calc(26% + var(--i, 0) * 3%) entry calc(52% + var(--i, 0) * 3%);
+    }
+    @keyframes home-sumarse {
+      from {
+        transform: skewX(-18deg) scaleX(0);
+      }
+    }
+    @media (width >= 64rem) {
+      /* En la compu la escena de la reserva se acerca un poco mientras pasa. La marca lleva la
+         misma animación para no despegarse de la cancha. */
+      .home-escena--reserva picture,
+      .home-escena--reserva .home-marca {
+        animation-name: home-acercar;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 64%;
+      }
+      @keyframes home-acercar {
+        from {
+          transform: scale(1.09);
+        }
+      }
+    }
     .home-hourb[data-picked] {
       animation-name: home-toque;
       animation-timing-function: linear;
@@ -1231,19 +1495,6 @@ html.dark .home-search button[type='submit'] {
       }
       100% {
         transform: scale(1);
-      }
-    }
-    /* En Rival, las barras de avance crecen. */
-    .home-match__bar i {
-      animation-name: home-crecer;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 38%;
-    }
-    @keyframes home-crecer {
-      from {
-        transform: scaleX(0);
       }
     }
   }

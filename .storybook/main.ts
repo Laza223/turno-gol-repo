@@ -7,7 +7,7 @@ const repoRoot = process.cwd()
 
 const config: StorybookConfig = {
   // Stories colocadas junto al componente: es el único lugar donde `eslint src/`
-  // (type-aware), el `content` de Tailwind y `prettier --write src/` ya aplican.
+  // (type-aware), el `content` de Tailwind y `pnpm format` (oxfmt) ya aplican.
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
 
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],

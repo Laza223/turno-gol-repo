@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # B8d — el gate de formato, que hasta acá NO corría: Prettier estaba
+      # B8d — el gate de formato (oxfmt desde 2026-12-18), que hasta acá NO corría: Prettier estaba
       # configurado pero nunca se había pasado en bulk, así que la deriva crecía
       # sin nada que la frenara (1071 archivos al enchufarlo). Va PRIMERO y no
       # último: es el más rápido de los tres y el de arreglo más barato

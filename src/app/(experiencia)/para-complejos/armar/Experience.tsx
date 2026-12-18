@@ -14,7 +14,7 @@ import {
 import { parseSharedLead } from '@/modules/leads/lead-message'
 import { clearLeadDraft, patchLeadDraft, useLeadDraft } from './lead-draft-store'
 import { GuideVoiceProvider, useActivateVoice, useGuideVoice } from './guide-voice'
-import { useToday } from './parts'
+import { useToday } from './escena-datos'
 import { Canchas, Fijo, Horario, Perder, type SceneNav } from './escenas-armar'
 import { Casa, Nico, Rival } from './escenas-noche'
 import { Cierre, Dudas, Dueno } from './escenas-cierre'
@@ -45,6 +45,134 @@ function VoiceToggle() {
     >
       {on ? <SpeakerHighIcon aria-hidden size={20} /> : <SpeakerSlashIcon aria-hidden size={20} />}
     </button>
+  )
+}
+
+type SceneProps = {
+  view: View
+  draft: LeadDraft
+  today: Date | null
+  nav: SceneNav
+  shared: LeadDraft | null
+  prices: readonly number[]
+  nicoDay: number | null
+  onBooked: (weekday: number) => void
+  go: (to: View) => void
+  save: (patch: LeadDraft, to: View) => void
+}
+
+/** La escena que toca. Cada una avisa qué guardar y a dónde sigue. */
+function SceneView({
+  view,
+  draft,
+  today,
+  nav,
+  shared,
+  prices,
+  nicoDay,
+  onBooked,
+  go,
+  save,
+}: SceneProps) {
+  const seenAnd = (step: StoryStep) => save({ seen: markSeen(draft, step) }, nextStep(step))
+  return (
+    <>
+      {view === 'perder' && <Perder today={today} nav={nav} onNext={() => seenAnd('perder')} />}
+      {view === 'canchas' && <Canchas nav={nav} onPick={(courts) => save({ courts }, 'horario')} />}
+      {view === 'horario' && (
+        <Horario draft={draft} nav={nav} onDone={(schedule) => save({ schedule }, 'fijo')} />
+      )}
+      {view === 'fijo' && today && (
+        <Fijo
+          draft={draft}
+          today={today}
+          nav={nav}
+          onFixed={(fixed) => patchLeadDraft({ fixed })}
+          onNext={() => go('nico')}
+        />
+      )}
+      {view === 'nico' && today && (
+        <Nico
+          draft={draft}
+          today={today}
+          nav={nav}
+          onBooked={onBooked}
+          onNext={() => seenAnd('nico')}
+        />
+      )}
+      {view === 'rival' && (
+        <Rival
+          weekday={nicoDay ?? draft.fixed?.day ?? 4}
+          nav={nav}
+          onNext={() => seenAnd('rival')}
+        />
+      )}
+      {view === 'casa' && <Casa draft={draft} onNext={() => seenAnd('casa')} />}
+      {view === 'dudas' && (
+        <Dudas
+          draft={draft}
+          onDoubt={(doubt) => patchLeadDraft({ doubt })}
+          onNext={() => seenAnd('dudas')}
+        />
+      )}
+      {view === 'cierre' && (
+        <Cierre
+          draft={draft}
+          prices={prices}
+          onName={(name) => patchLeadDraft({ name })}
+          onRestart={() => {
+            clearLeadDraft()
+            go('perder')
+          }}
+        />
+      )}
+      {view === 'dueno' && shared && (
+        <Dueno
+          draft={shared}
+          onNext={() => {
+            // El borrador pasa a ser el del dueño: lo que traía de otra visita se reemplaza.
+            save(
+              {
+                courts: shared.courts,
+                schedule: shared.schedule,
+                fixed: shared.fixed,
+                name: undefined,
+                doubt: undefined,
+                seen: ['perder'],
+              },
+              'nico',
+            )
+            // Sin el link en la dirección, recargar retoma donde iba y no vuelve a la portada.
+            window.history.replaceState(null, '', window.location.pathname)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+function TopBar({ view, sub, onBack }: { view: View; sub: string; onBack: () => void }) {
+  return (
+    <div className="xp-top">
+      <button
+        type="button"
+        className="xp-back"
+        hidden={(view === 'perder' && !sub) || view === 'dueno'}
+        aria-label="Volver"
+        onClick={onBack}
+      >
+        <ArrowLeftIcon aria-hidden size={22} />
+      </button>
+      <div className="xp-progress" aria-hidden>
+        {[0, 1, 2, 3, 4].map((n) => (
+          <i key={n} data-on={n <= (view === 'dueno' ? 0 : stepSegment(view))} />
+        ))}
+      </div>
+      <VoiceToggle />
+      <span className="xp-brand">
+        Turno<b>Gol</b>
+      </span>
+    </div>
   )
 }
 
@@ -85,7 +213,6 @@ export function Experience({ prices }: { prices: readonly number[] }) {
     patchLeadDraft(patch)
     go(to)
   }
-  const seenAnd = (step: StoryStep) => save({ seen: markSeen(draft, step) }, nextStep(step))
 
   const paso = [view, subLabel(view, sub)].filter(Boolean).join('-')
   // Un evento por pantalla vista: muestra en qué escena se va la gente.
@@ -109,102 +236,21 @@ export function Experience({ prices }: { prices: readonly number[] }) {
     <GuideVoiceProvider>
       <div className={night ? 'xp xp--noche' : 'xp'}>
         <div className="xp__col">
-          <div className="xp-top">
-            <button
-              type="button"
-              className="xp-back"
-              hidden={(view === 'perder' && !sub) || view === 'dueno'}
-              aria-label="Volver"
-              onClick={back}
-            >
-              <ArrowLeftIcon aria-hidden size={22} />
-            </button>
-            <div className="xp-progress" aria-hidden>
-              {[0, 1, 2, 3, 4].map((n) => (
-                <i key={n} data-on={n <= (view === 'dueno' ? 0 : stepSegment(view))} />
-              ))}
-            </div>
-            <VoiceToggle />
-            <span className="xp-brand">
-              Turno<b>Gol</b>
-            </span>
-          </div>
+          <TopBar view={view} sub={sub} onBack={back} />
 
           <div key={view} ref={viewRef} className="xp-view" tabIndex={-1}>
-            {view === 'perder' && (
-              <Perder today={today} nav={nav} onNext={() => seenAnd('perder')} />
-            )}
-            {view === 'canchas' && (
-              <Canchas nav={nav} onPick={(courts) => save({ courts }, 'horario')} />
-            )}
-            {view === 'horario' && (
-              <Horario draft={draft} nav={nav} onDone={(schedule) => save({ schedule }, 'fijo')} />
-            )}
-            {view === 'fijo' && today && (
-              <Fijo
-                draft={draft}
-                today={today}
-                nav={nav}
-                onFixed={(fixed) => patchLeadDraft({ fixed })}
-                onNext={() => go('nico')}
-              />
-            )}
-            {view === 'nico' && today && (
-              <Nico
-                draft={draft}
-                today={today}
-                nav={nav}
-                onBooked={setNicoDay}
-                onNext={() => seenAnd('nico')}
-              />
-            )}
-            {view === 'rival' && (
-              <Rival
-                weekday={nicoDay ?? draft.fixed?.day ?? 4}
-                nav={nav}
-                onNext={() => seenAnd('rival')}
-              />
-            )}
-            {view === 'casa' && <Casa draft={draft} onNext={() => seenAnd('casa')} />}
-            {view === 'dudas' && (
-              <Dudas
-                draft={draft}
-                onDoubt={(doubt) => patchLeadDraft({ doubt })}
-                onNext={() => seenAnd('dudas')}
-              />
-            )}
-            {view === 'cierre' && (
-              <Cierre
-                draft={draft}
-                prices={prices}
-                onName={(name) => patchLeadDraft({ name })}
-                onRestart={() => {
-                  clearLeadDraft()
-                  go('perder')
-                }}
-              />
-            )}
-            {view === 'dueno' && shared && (
-              <Dueno
-                draft={shared}
-                onNext={() => {
-                  // El borrador pasa a ser el del dueño: lo que traía de otra visita se reemplaza.
-                  save(
-                    {
-                      courts: shared.courts,
-                      schedule: shared.schedule,
-                      fixed: shared.fixed,
-                      name: undefined,
-                      doubt: undefined,
-                      seen: ['perder'],
-                    },
-                    'nico',
-                  )
-                  // Sin el link en la dirección, recargar retoma donde iba y no vuelve a la portada.
-                  window.history.replaceState(null, '', window.location.pathname)
-                }}
-              />
-            )}
+            <SceneView
+              view={view}
+              draft={draft}
+              today={today}
+              nav={nav}
+              shared={shared}
+              prices={prices}
+              nicoDay={nicoDay}
+              onBooked={setNicoDay}
+              go={go}
+              save={save}
+            />
           </div>
         </div>
       </div>

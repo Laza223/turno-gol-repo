@@ -6,18 +6,8 @@ import { dayName, openHours } from '@/modules/leads/lead-message'
 import { Mascot } from './Mascot'
 import { useGuideLine } from './guide-voice'
 import type { SceneNav } from './escenas-armar'
-import {
-  addDays,
-  clock,
-  courtColumns,
-  GoButton,
-  Grid,
-  nextWeekday,
-  OwnerVoice,
-  saidHour,
-  Talk,
-  type Slot,
-} from './parts'
+import { GoButton, Grid, OwnerVoice, Talk } from './parts'
+import { addDays, clock, courtColumns, nextWeekday, saidHour, type Slot } from './escena-datos'
 
 /* ───────── 5 · Ahora sos Nico ───────── */
 
@@ -320,7 +310,7 @@ export function Rival({
           const gone = i === 4
           return (
             <div
-              key={i}
+              key={`${x}-${y}`}
               className="xp-player"
               data-missing={gone && !ok ? 'true' : undefined}
               data-new={gone && ok ? 'true' : undefined}

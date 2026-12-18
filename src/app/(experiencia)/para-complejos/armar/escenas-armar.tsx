@@ -7,19 +7,8 @@ import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import type { LeadDraft, LeadFixed } from '@/modules/leads/lead.schema'
 import { wizardScheduleSchema } from '@/modules/onboarding/onboarding.schema'
 import { dayName, openHours } from '@/modules/leads/lead-message'
-import {
-  addDays,
-  clock,
-  courtColumns,
-  GoButton,
-  Grid,
-  monthName,
-  monthShort,
-  nextWeekday,
-  Notebook,
-  Sign,
-  Talk,
-} from './parts'
+import { GoButton, Grid, Notebook, Sign, Talk } from './parts'
+import { addDays, clock, courtColumns, monthName, monthShort, nextWeekday } from './escena-datos'
 import { useActivateVoice, useGuideVoice } from './guide-voice'
 
 /** Cada escena recibe en qué parte de sí misma está (`sub`) y cómo moverse dentro de ella. */

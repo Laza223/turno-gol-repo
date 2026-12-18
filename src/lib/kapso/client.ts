@@ -1,7 +1,12 @@
 import { z } from 'zod'
 
 const KAPSO_BASE_URL = 'https://api.kapso.ai/meta/whatsapp/v24.0'
-const SEND_TIMEOUT_MS = 10_000
+/**
+ * Cortar antes de tiempo no cancela el envío: Kapso lo manda igual y nosotros lo
+ * damos por fallado. Lo normal es 1–2 s, pero el 2026-12-18 tardó 10,76 s en
+ * contestar 200 y con el límite en 10 s el bot quedó callado media hora.
+ */
+const SEND_TIMEOUT_MS = 30_000
 
 const sendResponseSchema = z.object({
   messages: z.array(z.object({ id: z.string().min(1) }).loose()).min(1),

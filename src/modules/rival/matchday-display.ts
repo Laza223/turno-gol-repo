@@ -54,6 +54,27 @@ export function matchdayTitle(m: Pick<MatchdayPublic, 'tenantName' | 'courtName'
   return m.courtName ? `${m.tenantName} · ${m.courtName}` : m.tenantName
 }
 
+const AUTO_SLOT = /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{2}:\d{2}(?= · )/
+
+/** El "Martes 21:00" con el que empieza el nombre automático de un Fijo; `null` si es propio. */
+function autoSlot(fijoName: string | null | undefined): string | null {
+  return AUTO_SLOT.exec(fijoName ?? '')?.[0] ?? null
+}
+
+/** El "Martes 21:00" de una fecha. */
+function slotOf(startsAt: Date): string {
+  return `${capitalizeFirst(weekdayOf(artDateOf(startsAt)))} ${artTimeOf(startsAt)}`
+}
+
+/**
+ * El nombre del grupo para un texto que al lado ya pone el día y la hora de la fecha: el automático
+ * se contradice si la fecha cae en otro horario, y ahí no va.
+ */
+export function fijoNameFor(m: Pick<MatchdayPublic, 'fijoName' | 'startsAt'>): string | null {
+  const slot = autoSlot(m.fijoName)
+  return slot && slot !== slotOf(m.startsAt) ? null : m.fijoName
+}
+
 /**
  * La etiqueta de arriba: "Fijo · Martes 21:00" o "Partido suelto". Es el horario del grupo y no el
  * de esta fecha, que va en el título: una armada en otro horario, o movida por el complejo, sigue
@@ -63,9 +84,7 @@ export function matchdayBadge(
   m: Pick<MatchdayPublic, 'kind' | 'startsAt'> & { fijoName?: string | null },
 ): string {
   if (m.kind !== 'fijo') return 'Partido suelto'
-  const slot = /^\p{L}+ \d{2}:\d{2}(?= · )/u.exec(m.fijoName ?? '')?.[0]
-  if (slot) return `Fijo · ${slot}`
-  return `Fijo · ${capitalizeFirst(weekdayOf(artDateOf(m.startsAt)))} ${artTimeOf(m.startsAt)}`
+  return `Fijo · ${autoSlot(m.fijoName) ?? slotOf(m.startsAt)}`
 }
 
 export type MatchdayTone = 'ok' | 'amber' | 'red'

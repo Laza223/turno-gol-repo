@@ -115,6 +115,19 @@ export const OtroHorario: Story = {
   },
 }
 
+/** El grupo juega 21:15, que no está en la lista de horas: se ofrece igual y es la que abre. */
+export const OtroHorarioConHoraPropia: Story = {
+  args: {
+    options: { ...sinTurno, fijos: [{ ...fijo, localTime: '21:15' }] },
+    initialFijoId: fijo.id,
+    otherSlot: true,
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByLabelText('Hora')).toHaveValue('21:15')
+  },
+}
+
 /** A: con turno reservado. La píldora de la reserva y el Fijo de ese día ya elegido. */
 export const ConTurno: Story = {
   play: async ({ canvasElement, args }) => {

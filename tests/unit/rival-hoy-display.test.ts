@@ -114,8 +114,8 @@ describe('textos de Hoy', () => {
     expect(homeMatchBadge(match({ fijoName: 'Los del martes', nameIsCustom: true }))).toBe(
       'Los del martes',
     )
-    expect(homeMatchBadge(match({ fijoName: 'Martes 21:00 · Complejo Norte' }))).toBe(
-      'Fijo · Martes 21:00',
+    expect(homeMatchBadge(match({ fijoName: 'Viernes 21:00 · Complejo Norte' }))).toBe(
+      'Fijo · Viernes 21:00',
     )
     expect(homeMatchBadge(match())).toBe('Partido suelto')
   })

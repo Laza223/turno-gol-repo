@@ -110,13 +110,19 @@ export function ArmarForm({
   const effDate = fijo && !fijoDays.includes(date) ? (fijoDays[0] ?? '') : date
   const tenant = options.tenants.find((t) => t.id === effTenantId) ?? null
   const hours = rivalHourOptions({ date: effDate, today, nowTime, schedule: tenant })
-  // En otro horario arranca en la hora de siempre, si ese día todavía se puede.
+  // En otro horario la hora del grupo se ofrece siempre que no haya pasado, aunque no sea en punto o
+  // y media o quede fuera del horario cargado: abrir en otra armaría una hora que nadie eligió.
+  const addSlot =
+    freeSlot &&
+    (effDate !== today || fijo.localTime > nowTime) &&
+    !hours.all.includes(fijo.localTime)
+  const times = addSlot ? [...hours.all, fijo.localTime].sort() : hours.all
   const wanted = time || (freeSlot ? fijo.localTime : '')
   const effTime = lockedFijo
     ? lockedFijo.localTime
-    : hours.all.includes(wanted)
+    : times.includes(wanted)
       ? wanted
-      : (hours.all[0] ?? '')
+      : (times[0] ?? '')
   // El turno de la grilla: busca recién cuando la persona eligió la hora (o un Fijo, que la trae).
   // Cada búsqueda que no termina en vínculo cuenta para el tope del día: cambiar el complejo o el
   // día con la hora de muestra no busca.
@@ -248,7 +254,7 @@ export function ArmarForm({
               setDayTouched(true)
               setDate(d)
             }}
-            hours={hours.all}
+            hours={times}
             time={effTime}
             onTime={(t) => {
               setTimeTouched(true)

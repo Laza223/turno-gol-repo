@@ -68,26 +68,30 @@ export function Dudas({
   }
   return (
     <div className="xp-scene">
-      <h2 className="xp-title xp-title--top">¿Qué te frena?</h2>
-      <div className="xp-doubts">
-        {LEAD_DOUBTS.map((key) => (
-          <div key={key} className="xp-doubt" data-on={open === key ? 'true' : undefined}>
-            <button
-              type="button"
-              aria-expanded={open === key}
-              aria-controls={`xp-duda-${key}`}
-              onClick={() => toggle(key)}
-            >
-              {DOUBTS[key].q}
-              <span aria-hidden>{open === key ? '−' : '+'}</span>
-            </button>
-            {open === key && <p id={`xp-duda-${key}`}>{DOUBTS[key].a}</p>}
-          </div>
-        ))}
+      <div className="xp-show xp-show--fit">
+        <h2 className="xp-title xp-title--top">¿Qué te frena?</h2>
       </div>
-      <GoButton onClick={onNext}>
-        {draft.doubt ? 'Listo, quiero probarlo' : 'Nada, quiero probarlo'}
-      </GoButton>
+      <div className="xp-act xp-act--fill">
+        <div className="xp-doubts">
+          {LEAD_DOUBTS.map((key) => (
+            <div key={key} className="xp-doubt" data-on={open === key ? 'true' : undefined}>
+              <button
+                type="button"
+                aria-expanded={open === key}
+                aria-controls={`xp-duda-${key}`}
+                onClick={() => toggle(key)}
+              >
+                {DOUBTS[key].q}
+                <span aria-hidden>{open === key ? '−' : '+'}</span>
+              </button>
+              {open === key && <p id={`xp-duda-${key}`}>{DOUBTS[key].a}</p>}
+            </div>
+          ))}
+        </div>
+        <GoButton onClick={onNext}>
+          {draft.doubt ? 'Listo, quiero probarlo' : 'Nada, quiero probarlo'}
+        </GoButton>
+      </div>
     </div>
   )
 }
@@ -197,7 +201,7 @@ export function Cierre({
 export function Dueno({ draft, onNext }: { draft: LeadDraft; onNext: () => void }) {
   return (
     <div className="xp-scene">
-      <div className="xp-stage">
+      <div className="xp-show xp-show--center">
         <p className="xp-kicker">Solo para complejos de fútbol</p>
         <h1 className="xp-title">Ya te dejaron el complejo armado.</h1>
         <div className="xp-summary xp-summary--big">
@@ -211,10 +215,12 @@ export function Dueno({ draft, onNext }: { draft: LeadDraft; onNext: () => void 
           </h2>
         </div>
       </div>
-      <Talk state="habla" line="22-faltas-vos">
-        Faltás vos. Mirá cómo entra un turno sin que toques nada.
-      </Talk>
-      <GoButton onClick={onNext}>Mostrame</GoButton>
+      <div className="xp-act">
+        <Talk state="habla" line="22-faltas-vos">
+          Faltás vos. Mirá cómo entra un turno sin que toques nada.
+        </Talk>
+        <GoButton onClick={onNext}>Mostrame</GoButton>
+      </div>
     </div>
   )
 }

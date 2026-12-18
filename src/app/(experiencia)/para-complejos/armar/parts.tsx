@@ -59,15 +59,13 @@ export function Grid({
   cols,
   hours,
   slot = () => ({ kind: 'libre' }),
-  style,
 }: {
   cols: number
   hours: number[]
   slot?: (col: number, row: number) => Slot
-  style?: CSSProperties
 }) {
   return (
-    <div className="xp-grid" aria-hidden style={{ '--cols': cols, ...style } as CSSProperties}>
+    <div className="xp-grid" aria-hidden style={{ '--cols': cols } as CSSProperties}>
       <span />
       {Array.from({ length: cols }, (_, c) => (
         <span key={c} className="xp-grid__head">
@@ -121,12 +119,12 @@ export function Notebook() {
 
 /**
  * Audios reales de un dueño que usa TurnoGol, sin su nombre ni el de su complejo (así lo pidió).
- * Van en `public/audios/dueno/`.
+ * Van en `public/audios/dueno/` con nombres neutros y sin metadatos que lo identifiquen.
  * Sin audio se ve solo el texto: no se muestra un botón de reproducir que no reproduce nada.
  */
 const OWNER_AUDIO: Record<'reserva' | 'caja', string | undefined> = {
-  reserva: undefined,
-  caja: undefined,
+  reserva: '/audios/dueno/reserva.mp3',
+  caja: '/audios/dueno/caja.mp3',
 }
 
 const WAVE = [6, 12, 4, 14, 9, 3, 11, 13, 5, 8, 14, 6, 10, 3, 12, 7, 4, 9, 13, 5, 8, 3]
@@ -203,8 +201,8 @@ export function OwnerVoice({
             </span>
           )}
         </div>
-        {/* Con audio, el texto queda solo para lectores de pantalla: en pantalla sobra. */}
-        <blockquote className={src ? 'sr-only' : undefined}>
+        {/* El texto queda a la vista aunque haya audio: muchos lo miran sin sonido. */}
+        <blockquote>
           <p>{children}</p>
         </blockquote>
         <cite>Dueño de un complejo con TurnoGol</cite>

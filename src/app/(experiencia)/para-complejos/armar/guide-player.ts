@@ -1,6 +1,6 @@
 /**
  * Reproductor de la voz del personaje. Cada frase es un archivo en `public/audios/guia/` con el
- * mismo texto que su globo (dicho, no leído: "23:40" se dice "las once y cuarenta").
+ * mismo texto que su globo (dicho, no leído: "21:30" se dice "las nueve y media").
  *
  * Un único elemento de audio para todas las frases, porque iOS solo deja reproducir sin un toque
  * de por medio a un elemento que ya sonó una vez desde un toque; el que lo destraba es el de

@@ -21,7 +21,7 @@ const QUESTION = '¿Tenés cancha mañana a las 9?'
 /** Lo que pasa según cómo reacciona. Las tres pierden el turno: ese es el golpe. */
 const LOST = {
   contesto: {
-    clock: '23:41',
+    clock: '21:31',
     reply: 'Sí, te la guardo',
     nico: 'Uh, recién reservé en otra. Tenían un link.',
     gap: 'mañana',
@@ -33,7 +33,7 @@ const LOST = {
     gap: 'hoy',
   },
   nada: {
-    clock: '23:41',
+    clock: '21:31',
     reply: null,
     nico: 'Dejá, ya reservé en otra. Tenían un link.',
     gap: 'mañana',
@@ -74,12 +74,13 @@ function VoiceLink() {
   return (
     <button
       type="button"
-      className="xp-link xp-link--voice"
-      aria-pressed={on}
+      className="xp-voicebar"
+      data-on={on}
       onClick={() => (on ? setOn(false) : activate())}
     >
-      {on ? <SpeakerHighIcon aria-hidden size={16} /> : <SpeakerSlashIcon aria-hidden size={16} />}
-      {on ? 'Voz activada' : 'Activar voz'}
+      {on ? <SpeakerHighIcon aria-hidden size={20} /> : <SpeakerSlashIcon aria-hidden size={20} />}
+      <span className="xp-voicebar__txt">{on ? 'Voz activada' : 'Activar voz'}</span>
+      <span className="xp-switch" aria-hidden />
     </button>
   )
 }
@@ -105,12 +106,14 @@ export function Perder({
   if (!isLost(sub)) {
     return (
       <div className="xp-scene">
-        <div className="xp-bigclock">23:40</div>
-        <div className="xp-date">{longDate(today)}</div>
-        <div className="xp-chat">
-          <Notice time="ahora" text={QUESTION} delay={0.5} />
+        <div className="xp-show">
+          <div className="xp-bigclock">21:30</div>
+          <div className="xp-date">{longDate(today)}</div>
+          <div className="xp-chat">
+            <Notice time="ahora" text={QUESTION} delay={0.5} />
+          </div>
         </div>
-        <div className="xp-foot">
+        <div className="xp-act">
           <p className="xp-kicker">Solo para complejos de fútbol</p>
           <h1 className="xp-title">Te escribieron a vos y a otras dos.</h1>
           <div className="xp-answers xp-answers--2">
@@ -121,12 +124,10 @@ export function Perder({
               Mañana lo veo
             </button>
           </div>
-          <div className="xp-links">
-            <Link href="/register" className="xp-link">
-              Prefiero crear mi cuenta solo
-            </Link>
-            <VoiceLink />
-          </div>
+          <VoiceLink />
+          <Link href="/register" className="xp-link">
+            Prefiero crear mi cuenta solo
+          </Link>
         </div>
       </div>
     )
@@ -135,22 +136,24 @@ export function Perder({
   const lost = LOST[sub]
   return (
     <div className="xp-scene">
-      <div className="xp-bigclock xp-bigclock--sm">{lost.clock}</div>
-      <div className="xp-date">{sub === 'manana' ? 'Al otro día' : longDate(today)}</div>
-      <div className="xp-chat">
-        <Notice time="23:40" text={QUESTION} delay={0} />
-        {lost.reply && (
-          <div className="xp-mine">
-            {lost.reply}
-            <small>{lost.clock}</small>
+      <div className="xp-show">
+        <div className="xp-bigclock xp-bigclock--sm">{lost.clock}</div>
+        <div className="xp-date">{sub === 'manana' ? 'Al otro día' : longDate(today)}</div>
+        <div className="xp-chat">
+          <Notice time="21:30" text={QUESTION} delay={0} />
+          {lost.reply && (
+            <div className="xp-mine">
+              {lost.reply}
+              <small>{lost.clock}</small>
+            </div>
+          )}
+          <Notice time={lost.clock} text={lost.nico} delay={1} />
+          <div className="xp-gap" style={{ '--w': '1.8s' } as CSSProperties}>
+            Tu cancha, {lost.gap} 21:00 <b>Vacía</b>
           </div>
-        )}
-        <Notice time={lost.clock} text={lost.nico} delay={1} />
-        <div className="xp-gap" style={{ '--w': '1.8s' } as CSSProperties}>
-          Tu cancha, {lost.gap} 21:00 <b>Vacía</b>
         </div>
       </div>
-      <div className="xp-foot xp-enter" style={{ '--w': '2.3s' } as CSSProperties}>
+      <div className="xp-act xp-enter" style={{ '--w': '2.3s' } as CSSProperties}>
         <Talk state="cabeza" line="10-era-tuyo">
           Ese turno era tuyo. Se lo llevó otra cancha, y su dueño estaba durmiendo. Tiene un link y
           le reservan solos.
@@ -164,9 +167,12 @@ export function Perder({
 /* ───────── 2 · Tus canchas ───────── */
 
 export function Canchas({
+  picked,
   nav,
   onPick,
 }: {
+  /** Lo que ya había elegido, para marcarlo si vuelve a esta pregunta. */
+  picked?: LeadDraft['courts']
   nav: SceneNav
   onPick: (courts: NonNullable<LeadDraft['courts']>) => void
 }) {
@@ -174,23 +180,36 @@ export function Canchas({
   const options = more ? (['5', '6', '7', '8+'] as const) : (['1', '2', '3', '4'] as const)
   return (
     <div className="xp-scene">
-      <Sign />
-      <div className="xp-board" data-built="false">
-        <Notebook />
+      <div className="xp-show">
+        <Sign />
+        <div className="xp-board" data-built="false">
+          <Notebook />
+        </div>
       </div>
-      <Talk state="habla" line="11-canchas">
-        Armemos el tuyo. ¿Cuántas canchas tenés?
-      </Talk>
-      <div className={`xp-answers xp-answers--4${more ? '' : ' xp-answers--big'}`}>
-        {options.map((n) => (
-          <button key={n} type="button" className="xp-btn xp-btn--num" onClick={() => onPick(n)}>
-            {n}
-          </button>
-        ))}
+      <div className="xp-act">
+        <Talk state="habla" line="11-canchas">
+          Armemos el tuyo. ¿Cuántas canchas tenés?
+        </Talk>
+        <div
+          key={more ? 'mas' : 'menos'}
+          className={`xp-answers xp-answers--4${more ? '' : ' xp-answers--big'}`}
+        >
+          {options.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className="xp-btn xp-btn--num"
+              aria-pressed={picked === n}
+              onClick={() => onPick(n)}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="xp-link" onClick={() => nav.setSub(more ? '' : 'mas')}>
+          {more ? 'Tengo menos' : 'Tengo más'}
+        </button>
       </div>
-      <button type="button" className="xp-link" onClick={() => nav.setSub(more ? '' : 'mas')}>
-        {more ? 'Tengo menos' : 'Tengo más'}
-      </button>
     </div>
   )
 }
@@ -219,41 +238,49 @@ export function Horario({
     const parsed = wizardScheduleSchema.safeParse({ openHour: open, closeHour })
     if (parsed.success) onDone(parsed.data)
   }
+  // Lo que ya había elegido queda marcado si vuelve a esta pregunta.
+  const saved = draft.schedule
   return (
     <div className="xp-scene">
-      <Sign />
-      <div className="xp-board" data-built="true">
-        <Grid cols={cols} hours={hours} />
+      <div className="xp-show">
+        <Sign />
+        <div className="xp-board" data-built="true">
+          <Grid cols={cols} hours={hours} />
+        </div>
       </div>
-      <Talk state="habla" line={open === null ? '03-abre' : '04-cierra'}>
-        {open === null
-          ? 'Ahí están tus canchas. ¿A qué hora abrís?'
-          : '¿Y hasta qué hora tenés turnos?'}
-      </Talk>
-      <div className="xp-answers xp-answers--4">
-        {open === null
-          ? OPEN_HOURS.map((h) => (
-              <button
-                key={h}
-                type="button"
-                className="xp-btn xp-btn--num"
-                aria-label={`Abro a las ${h}`}
-                onClick={() => nav.setSub(String(h))}
-              >
-                {h}
-              </button>
-            ))
-          : CLOSE_HOURS.filter((h) => h <= 4 || h > open).map((h) => (
-              <button
-                key={h}
-                type="button"
-                className="xp-btn xp-btn--num"
-                aria-label={h === 0 ? 'Hasta las 00, medianoche' : `Hasta las ${h}`}
-                onClick={() => pickClose(h)}
-              >
-                {String(h).padStart(2, '0')}
-              </button>
-            ))}
+      <div className="xp-act">
+        <Talk state="habla" line={open === null ? '03-abre' : '04-cierra'}>
+          {open === null
+            ? 'Ahí están tus canchas. ¿A qué hora abrís?'
+            : '¿Y hasta qué hora tenés turnos?'}
+        </Talk>
+        <div key={open === null ? 'abre' : 'cierra'} className="xp-answers xp-answers--4">
+          {open === null
+            ? OPEN_HOURS.map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  className="xp-btn xp-btn--num"
+                  aria-label={`Abro a las ${h}`}
+                  aria-pressed={saved?.openHour === h}
+                  onClick={() => nav.setSub(String(h))}
+                >
+                  {h}
+                </button>
+              ))
+            : CLOSE_HOURS.filter((h) => h <= 4 || h > open).map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  className="xp-btn xp-btn--num"
+                  aria-label={h === 0 ? 'Hasta las 00, medianoche' : `Hasta las ${h}`}
+                  aria-pressed={saved?.openHour === open && saved.closeHour === h}
+                  onClick={() => pickClose(h)}
+                >
+                  {String(h).padStart(2, '0')}
+                </button>
+              ))}
+        </div>
       </div>
     </div>
   )
@@ -359,27 +386,31 @@ export function Fijo({
     const fixed = draft.fixed
     return (
       <div className="xp-scene">
-        <Sign />
-        <FixedDates
-          today={today}
-          cols={cols}
-          day={fixed.day}
-          fixed={fixed}
-          free={free}
-          onToggle={(row) => setFree(free === row ? null : row)}
-        />
-        <p className="xp-hint">
-          {free === null
-            ? `¿Un ${dayName(fixed.day)} no vienen? Tocalo.`
-            : 'Ese día queda libre. Los demás siguen igual.'}
-        </p>
-        <Talk state="festeja" line="14-fijo-listo">
-          Listo. Ese turno no lo cargás nunca más.
-        </Talk>
-        <p className="xp-note">
-          ¿Son muchos? Mandanos una foto del cuaderno y los cargamos nosotros.
-        </p>
-        <GoButton onClick={onNext}>Ahora que reserven solos</GoButton>
+        <div className="xp-show">
+          <Sign />
+          <FixedDates
+            today={today}
+            cols={cols}
+            day={fixed.day}
+            fixed={fixed}
+            free={free}
+            onToggle={(row) => setFree(free === row ? null : row)}
+          />
+          <p className="xp-hint">
+            {free === null
+              ? `¿Un ${dayName(fixed.day)} no vienen? Tocalo.`
+              : 'Ese día queda libre. Los demás siguen igual.'}
+          </p>
+        </div>
+        <div className="xp-act">
+          <Talk state="festeja" line="14-fijo-listo">
+            Listo. Ese turno no lo cargás nunca más.
+          </Talk>
+          <p className="xp-note">
+            ¿Son muchos? Mandanos una foto del cuaderno y los cargamos nosotros.
+          </p>
+          <GoButton onClick={onNext}>Ahora que reserven solos</GoButton>
+        </div>
       </div>
     )
   }
@@ -392,35 +423,40 @@ export function Fijo({
     const canGoEarlier = !picking.earlier && all.length > 8
     return (
       <div className="xp-scene">
-        <Sign />
-        <FixedDates today={today} cols={cols} day={picking.day} free={null} onToggle={() => {}} />
-        <Talk state="habla" line="13-fijo-hora">
-          ¿Y a qué hora juegan?
-        </Talk>
-        <div className="xp-answers xp-answers--4">
-          {hours.map((h) => (
-            <button
-              key={h}
-              type="button"
-              className="xp-btn xp-btn--num"
-              aria-label={`A las ${clock(h)}`}
-              onClick={() => {
-                onFixed({ day: picking.day, hour: h % 24 })
-                nav.setSub('listo')
-              }}
-            >
-              {String(h % 24).padStart(2, '0')}
-            </button>
-          ))}
-          {canGoEarlier && (
-            <button
-              type="button"
-              className="xp-btn"
-              onClick={() => nav.setSub(`${picking.day}-antes`)}
-            >
-              Antes
-            </button>
-          )}
+        <div className="xp-show">
+          <Sign />
+          <FixedDates today={today} cols={cols} day={picking.day} free={null} onToggle={() => {}} />
+        </div>
+        <div className="xp-act">
+          <Talk state="habla" line="13-fijo-hora">
+            ¿Y a qué hora juegan?
+          </Talk>
+          <div key={picking.earlier ? 'antes' : 'hora'} className="xp-answers xp-answers--4">
+            {hours.map((h) => (
+              <button
+                key={h}
+                type="button"
+                className="xp-btn xp-btn--num"
+                aria-label={`A las ${clock(h)}`}
+                aria-pressed={draft.fixed?.day === picking.day && draft.fixed.hour === h % 24}
+                onClick={() => {
+                  onFixed({ day: picking.day, hour: h % 24 })
+                  nav.setSub('listo')
+                }}
+              >
+                {String(h % 24).padStart(2, '0')}
+              </button>
+            ))}
+            {canGoEarlier && (
+              <button
+                type="button"
+                className="xp-btn"
+                onClick={() => nav.setSub(`${picking.day}-antes`)}
+              >
+                Antes
+              </button>
+            )}
+          </div>
         </div>
       </div>
     )
@@ -428,23 +464,28 @@ export function Fijo({
 
   return (
     <div className="xp-scene">
-      <Sign />
-      <FixedDates today={today} cols={cols} day={null} free={null} onToggle={() => {}} />
-      <Talk state="habla" line="12-fijo">
-        La pregunta del millón. ¿Se pueden cargar los fijos? Decime uno tuyo.
-      </Talk>
-      <div className="xp-answers xp-answers--4">
-        {WEEK.map((d) => (
-          <button
-            key={d}
-            type="button"
-            className="xp-btn xp-btn--day"
-            aria-label={dayName(d)}
-            onClick={() => nav.setSub(String(d))}
-          >
-            {dayName(d).slice(0, 3)}
-          </button>
-        ))}
+      <div className="xp-show">
+        <Sign />
+        <FixedDates today={today} cols={cols} day={null} free={null} onToggle={() => {}} />
+      </div>
+      <div className="xp-act">
+        <Talk state="habla" line="12-fijo">
+          La pregunta del millón. ¿Se pueden cargar los fijos? Decime uno tuyo.
+        </Talk>
+        <div key="dia" className="xp-answers xp-answers--4">
+          {WEEK.map((d) => (
+            <button
+              key={d}
+              type="button"
+              className="xp-btn xp-btn--day"
+              aria-label={dayName(d)}
+              aria-pressed={draft.fixed?.day === d}
+              onClick={() => nav.setSub(String(d))}
+            >
+              {dayName(d).slice(0, 3)}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )

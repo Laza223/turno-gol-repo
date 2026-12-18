@@ -72,36 +72,40 @@ export function Nico({
   if (!pick) {
     return (
       <div className="xp-scene">
-        <Taps done={0} />
-        <div className="xp-wa">
-          <div className="xp-wa__top">
-            <i aria-hidden>TG</i>
-            <div>
-              Tu complejo
-              <small>Tu WhatsApp de siempre</small>
+        <div className="xp-show">
+          <Taps done={0} />
+          <div className="xp-wa">
+            <div className="xp-wa__top">
+              <i aria-hidden>TG</i>
+              <div>
+                Tu complejo
+                <small>Tu WhatsApp de siempre</small>
+              </div>
             </div>
-          </div>
-          <div className="xp-wa__b">
-            <div className="xp-out">
-              ¿Tenés cancha el {dayName(fixed.day)} {saidHour(fixedHour)}?<small>23:40</small>
-            </div>
-            <div className="xp-reply">
-              <p>¡Hola! Elegí tu horario y reservá acá.</p>
-              <button
-                type="button"
-                className="xp-wlink"
-                onClick={() => nav.setSub(`dia-${daysAhead}`)}
-              >
-                <b>Reservar cancha</b>
-                <span>turnogol.app/tu-complejo</span>
-              </button>
-              <div className="xp-auto">Respuesta automática, 23:40</div>
+            <div className="xp-wa__b">
+              <div className="xp-out">
+                ¿Tenés cancha el {dayName(fixed.day)} {saidHour(fixedHour)}?<small>21:30</small>
+              </div>
+              <div className="xp-reply">
+                <p>¡Hola! Elegí tu horario y reservá acá.</p>
+                <button
+                  type="button"
+                  className="xp-wlink"
+                  onClick={() => nav.setSub(`dia-${daysAhead}`)}
+                >
+                  <b>Reservar cancha</b>
+                  <span>turnogol.app/tu-complejo</span>
+                </button>
+                <div className="xp-auto">Respuesta automática, 21:30</div>
+              </div>
             </div>
           </div>
         </div>
-        <Talk state="habla" line="15-sos-nico">
-          Ahora sos Nico, el que te escribió. Reservá un turno.
-        </Talk>
+        <div className="xp-act">
+          <Talk state="habla" line="15-sos-nico">
+            Ahora sos Nico, el que te escribió. Reservá un turno.
+          </Talk>
+        </div>
       </div>
     )
   }
@@ -112,21 +116,23 @@ export function Nico({
   if (pick.stage === 'entro') {
     return (
       <div className="xp-scene">
-        <div className="xp-phone">
-          <div className="xp-bigclock xp-bigclock--sm">23:40</div>
-          <div className="xp-date">Tu celular</div>
-          <div className="xp-notice" data-app="tg" style={{ '--w': '0.4s' } as CSSProperties}>
-            <i aria-hidden>TG</i>
-            <div>
-              <b>
-                Turno nuevo <span>ahora</span>
-              </b>
-              Nico, {label} a las {clock(pick.hour)}, Cancha 1
+        <div className="xp-show">
+          <div className="xp-phone">
+            <div className="xp-bigclock xp-bigclock--sm">21:30</div>
+            <div className="xp-date">Tu celular</div>
+            <div className="xp-notice" data-app="tg" style={{ '--w': '0.4s' } as CSSProperties}>
+              <i aria-hidden>TG</i>
+              <div>
+                <b>
+                  Turno nuevo <span>ahora</span>
+                </b>
+                Nico, {label} a las {clock(pick.hour)}, Cancha 1
+              </div>
             </div>
           </div>
+          <Celebrate />
         </div>
-        <Celebrate />
-        <div className="xp-foot">
+        <div className="xp-act">
           <OwnerVoice moment="reserva" delay={2}>
             Yo pensaba que mis clientes no iban a reservar por una página ni locos. Son medio duros
             con la tecnología. Y nada que ver, aprietan tres botones y listo.
@@ -150,91 +156,95 @@ export function Nico({
   const days = [0, 1, 2, 3, 4].map((i) => firstOffset + i)
   return (
     <div className="xp-scene">
-      <Taps done={pick.stage === 'hora' ? 2 : 1} />
-      <div className="xp-web">
-        <div className="xp-web__url">turnogol.app/tu-complejo</div>
-        <div className="xp-web__b">
-          <h2>Elegí tu horario</h2>
-          <div className="xp-days">
-            {days.map((offset) => {
-              const d = addDays(today, offset)
-              return (
-                <button
-                  key={offset}
-                  type="button"
-                  className="xp-day"
-                  aria-pressed={offset === pick.offset}
-                  onClick={() => {
-                    setRefused(false)
-                    nav.setSub(`dia-${offset}`)
-                  }}
-                >
-                  {dayName(d.getDay()).slice(0, 3)}
-                  <b>{d.getDate()}</b>
-                </button>
-              )
-            })}
-          </div>
-          <div className="xp-hours">
-            {hours.map((h) => {
-              const full = selectedFixedDay && h === fixedHour
-              return (
-                <button
-                  key={`${pick.offset}-${h}`}
-                  type="button"
-                  className="xp-hourbtn"
-                  data-full={full ? 'true' : undefined}
-                  data-no={full && refused ? 'true' : undefined}
-                  aria-pressed={pick.stage === 'hora' && h === pick.hour}
-                  aria-label={`${clock(h)}, ${full ? 'ocupado' : 'libre'}`}
-                  onClick={() => {
-                    if (full) {
-                      setRefused(true)
-                      nav.setSub(`dia-${pick.offset}`)
-                      return
-                    }
-                    setRefused(false)
-                    nav.setSub(`hora-${pick.offset}-${h}`)
-                  }}
-                >
-                  <b>{clock(h)}</b>
-                  <span>{full ? 'Ocupado' : 'Libre'}</span>
-                </button>
-              )
-            })}
-          </div>
-          {pick.stage === 'hora' ? (
-            <div className="xp-checkout">
-              <div>
-                <b>
-                  {label}, {clock(pick.hour)}
-                </b>
-                <span>Cancha 1. Pagás en el complejo.</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  onBooked(date.getDay())
-                  nav.setSub(`entro-${pick.offset}-${pick.hour}`)
-                }}
-              >
-                Reservar
-              </button>
+      <div className="xp-show">
+        <Taps done={pick.stage === 'hora' ? 2 : 1} />
+        <div className="xp-web">
+          <div className="xp-web__url">turnogol.app/tu-complejo</div>
+          <div className="xp-web__b">
+            <h2>Elegí tu horario</h2>
+            <div className="xp-days">
+              {days.map((offset) => {
+                const d = addDays(today, offset)
+                return (
+                  <button
+                    key={offset}
+                    type="button"
+                    className="xp-day"
+                    aria-pressed={offset === pick.offset}
+                    onClick={() => {
+                      setRefused(false)
+                      nav.setSub(`dia-${offset}`)
+                    }}
+                  >
+                    {dayName(d.getDay()).slice(0, 3)}
+                    <b>{d.getDate()}</b>
+                  </button>
+                )
+              })}
             </div>
-          ) : (
-            <p className="xp-wait">Tocá una hora libre</p>
-          )}
+            <div className="xp-hours">
+              {hours.map((h) => {
+                const full = selectedFixedDay && h === fixedHour
+                return (
+                  <button
+                    key={`${pick.offset}-${h}`}
+                    type="button"
+                    className="xp-hourbtn"
+                    data-full={full ? 'true' : undefined}
+                    data-no={full && refused ? 'true' : undefined}
+                    aria-pressed={pick.stage === 'hora' && h === pick.hour}
+                    aria-label={`${clock(h)}, ${full ? 'ocupado' : 'libre'}`}
+                    onClick={() => {
+                      if (full) {
+                        setRefused(true)
+                        nav.setSub(`dia-${pick.offset}`)
+                        return
+                      }
+                      setRefused(false)
+                      nav.setSub(`hora-${pick.offset}-${h}`)
+                    }}
+                  >
+                    <b>{clock(h)}</b>
+                    <span>{full ? 'Ocupado' : 'Libre'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {pick.stage === 'hora' ? (
+              <div className="xp-checkout">
+                <div>
+                  <b>
+                    {label}, {clock(pick.hour)}
+                  </b>
+                  <span>Cancha 1. Pagás en el complejo.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onBooked(date.getDay())
+                    nav.setSub(`entro-${pick.offset}-${pick.hour}`)
+                  }}
+                >
+                  Reservar
+                </button>
+              </div>
+            ) : (
+              <p className="xp-wait">Tocá una hora libre</p>
+            )}
+          </div>
         </div>
       </div>
-      {refused ? (
-        <Talk state="cabeza" line="17-es-tu-fijo" size={78}>
-          Esa no se puede. Es de tu fijo y nadie se la saca.
-        </Talk>
-      ) : (
-        <Talk state="habla" line="16-elegi-hora" size={78}>
-          Elegí la hora. La de tu fijo ya está ocupada.
-        </Talk>
-      )}
+      <div className="xp-act">
+        {refused ? (
+          <Talk state="cabeza" line="17-es-tu-fijo" size={78}>
+            Esa no se puede. Es de tu fijo y nadie se la saca.
+          </Talk>
+        ) : (
+          <Talk state="habla" line="16-elegi-hora" size={78}>
+            Elegí la hora. La de tu fijo ya está ocupada.
+          </Talk>
+        )}
+      </div>
     </div>
   )
 }
@@ -290,57 +300,65 @@ export function Rival({
   const ok = nav.sub === 'juega'
   return (
     <div className="xp-scene">
-      <div className="xp-row">
-        <span className="xp-cap">
-          {dayName(weekday)}, {ok ? '18:25' : '18:10'}
-        </span>
-        <span className="xp-rival">
-          RIVAL <small>incluido con TurnoGol</small>
-        </span>
-      </div>
-      {!ok && (
-        <p className="xp-from">
-          <b>Nico</b>
-          <br />
-          Se nos bajó uno. Si no consigo otro, te cancelo el turno.
-        </p>
-      )}
-      <div className="xp-pitch" role="img" aria-label={ok ? 'Son 10 jugadores' : 'Son 9 jugadores'}>
-        {PLAYERS.map(([name, x, y, team], i) => {
-          const gone = i === 4
-          return (
-            <div
-              key={`${x}-${y}`}
-              className="xp-player"
-              data-missing={gone && !ok ? 'true' : undefined}
-              data-new={gone && ok ? 'true' : undefined}
-              style={{ left: `${x}%`, top: `${y}%` }}
-            >
-              <Shirt color={team ? '#fde68a' : '#4ade80'} missing={gone && !ok} />
-              {gone ? (ok ? 'Mati' : 'Falta 1') : name}
-            </div>
-          )
-        })}
-        <div className="xp-count" data-ok={ok ? 'true' : undefined}>
-          {ok ? 'Son 10. Se juega.' : 'Son 9'}
+      <div className="xp-show">
+        <div className="xp-row">
+          <span className="xp-cap">
+            {dayName(weekday)}, {ok ? '18:25' : '18:10'}
+          </span>
+          <span className="xp-rival">
+            RIVAL <small>incluido con TurnoGol</small>
+          </span>
+        </div>
+        {!ok && (
+          <p className="xp-from">
+            <b>Nico</b>
+            <br />
+            Se nos bajó uno. Si no consigo otro, te cancelo el turno.
+          </p>
+        )}
+        <div
+          className="xp-pitch"
+          role="img"
+          aria-label={ok ? 'Son 10 jugadores' : 'Son 9 jugadores'}
+        >
+          {PLAYERS.map(([name, x, y, team], i) => {
+            const gone = i === 4
+            return (
+              <div
+                key={`${x}-${y}`}
+                className="xp-player"
+                data-missing={gone && !ok ? 'true' : undefined}
+                data-new={gone && ok ? 'true' : undefined}
+                style={{ left: `${x}%`, top: `${y}%` }}
+              >
+                <Shirt color={team ? '#fde68a' : '#4ade80'} missing={gone && !ok} />
+                {gone ? (ok ? 'Mati' : 'Falta 1') : name}
+              </div>
+            )
+          })}
+          <div className="xp-count" data-ok={ok ? 'true' : undefined}>
+            {ok ? 'Son 10. Se juega.' : 'Son 9'}
+          </div>
         </div>
       </div>
-      {ok ? (
-        <Talk state="festeja" line="20-se-juega">
-          Se juega. En tu cancha. Y vos no tocaste nada.
-        </Talk>
-      ) : (
-        <Talk state="cabeza" line="19-se-bajo">
-          Seguís siendo Nico. Se bajó uno a último momento y se quedan sin partido.
-        </Talk>
-      )}
-      {ok ? (
-        <GoButton onClick={onNext}>Seguir</GoButton>
-      ) : (
-        <button type="button" className="xp-btn xp-btn--go" onClick={() => nav.setSub('juega')}>
-          Publicar que falta uno
-        </button>
-      )}
+      <div className="xp-act">
+        {ok ? (
+          <Talk state="festeja" line="20-se-juega">
+            Se juega. En tu cancha. Y vos no tocaste nada.
+          </Talk>
+        ) : (
+          <Talk state="cabeza" line="19-se-bajo">
+            Seguís siendo Nico. Se bajó uno a último momento y se quedan sin partido.
+          </Talk>
+        )}
+        {ok ? (
+          <GoButton onClick={onNext}>Seguir</GoButton>
+        ) : (
+          <button type="button" className="xp-btn xp-btn--go" onClick={() => nav.setSub('juega')}>
+            Publicar que falta uno
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -358,49 +376,48 @@ function homeSlot(c: number, r: number): Slot {
 export function Casa({ draft, onNext }: { draft: LeadDraft; onNext: () => void }) {
   return (
     <div className="xp-scene">
-      <div className="xp-row">
-        <span>Tu casa, 23:40</span>
-        <span className="xp-tag">Ejemplo</span>
-      </div>
-      <div className="xp-board" data-built="true">
-        <Grid
-          cols={courtColumns(draft)}
-          hours={[19, 20, 21, 22, 23]}
-          slot={homeSlot}
-          style={{ bottom: 104 }}
-        />
-        <span
-          className="xp-who"
-          style={{ left: '34%', top: '12.5%', '--w': '1s' } as CSSProperties}
-        >
-          Cami cobró
-        </span>
-        <span
-          className="xp-who xp-who--b"
-          style={{ left: '34%', top: '44.5%', '--w': '1.8s' } as CSSProperties}
-        >
-          Leo cobró
-        </span>
-        <div className="xp-card">
-          <div className="xp-card__title">La caja de hoy</div>
-          <div className="xp-bars">
-            <div className="xp-bar">
-              Turnos <i style={{ '--w': '78%' } as CSSProperties} />
-            </div>
-            <div className="xp-bar">
-              Cantina <i data-tone="b" style={{ '--w': '58%' } as CSSProperties} />
+      <div className="xp-show">
+        <div className="xp-row">
+          <span>Tu casa, 21:30</span>
+          <span className="xp-tag">Ejemplo</span>
+        </div>
+        <div className="xp-board xp-board--caja" data-built="true">
+          <Grid cols={courtColumns(draft)} hours={[19, 20, 21, 22, 23]} slot={homeSlot} />
+          <span
+            className="xp-who"
+            style={{ left: '34%', top: '12.5%', '--w': '1s' } as CSSProperties}
+          >
+            Cami cobró
+          </span>
+          <span
+            className="xp-who xp-who--b"
+            style={{ left: '34%', top: '44.5%', '--w': '1.8s' } as CSSProperties}
+          >
+            Leo cobró
+          </span>
+          <div className="xp-card">
+            <div className="xp-card__title">La caja de hoy</div>
+            <div className="xp-bars">
+              <div className="xp-bar">
+                Turnos <i style={{ '--w': '78%' } as CSSProperties} />
+              </div>
+              <div className="xp-bar">
+                Cantina <i data-tone="b" style={{ '--w': '58%' } as CSSProperties} />
+              </div>
             </div>
           </div>
         </div>
       </div>
-      <OwnerVoice moment="caja">
-        Yo no tenía idea de cuánta plata hacía el complejo. Cuando lo vi todo junto no lo podía
-        creer.
-      </OwnerVoice>
-      <Talk state="habla" line="21-tu-casa">
-        Tu gente carga todo, cada uno con su usuario. Vos mirás desde tu casa.
-      </Talk>
-      <GoButton onClick={onNext}>Seguir</GoButton>
+      <div className="xp-act">
+        <OwnerVoice moment="caja">
+          Yo no tenía idea de cuánta plata hacía el complejo. Cuando lo vi todo junto no lo podía
+          creer.
+        </OwnerVoice>
+        <Talk state="habla" line="21-tu-casa">
+          Tu gente carga todo, cada uno con su usuario. Vos mirás desde tu casa.
+        </Talk>
+        <GoButton onClick={onNext}>Seguir</GoButton>
+      </div>
     </div>
   )
 }

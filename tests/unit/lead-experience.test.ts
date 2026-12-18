@@ -147,7 +147,7 @@ describe('mandáselo al dueño', () => {
 })
 
 describe('pasos de la experiencia', () => {
-  it('sin nada hecho arranca por el mensaje de las 23:40', () => {
+  it('sin nada hecho arranca por el mensaje de las 21:30', () => {
     expect(firstIncompleteStep({})).toBe('perder')
   })
 

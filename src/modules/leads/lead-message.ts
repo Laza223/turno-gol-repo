@@ -1,29 +1,44 @@
 import { formatArs } from '@/lib/format'
-import type { LeadDraft } from './lead.schema'
+import { leadDraftSchema, type LeadDoubt, type LeadDraft, type LeadFixed } from './lead.schema'
 
-function joinEs(items: string[]): string {
-  if (items.length <= 1) return items.join('')
-  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`
+const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
+
+/** "martes", "sábado": el día de la semana como se dice. 0 es domingo. */
+export function dayName(day: number): string {
+  return DAYS[((day % 7) + 7) % 7] ?? 'domingo'
+}
+
+/** "los martes", "los sábados". */
+function dayPlural(day: number): string {
+  const name = dayName(day)
+  return name.endsWith('s') ? name : `${name}s`
 }
 
 /** "17", "medianoche" o "la 1 de la mañana": como lo dice un dueño, no como lo guarda la base. */
 export function hourLabel(hour: number): string {
-  if (hour === 0) return 'medianoche'
-  if (hour <= 4) return hour === 1 ? 'la 1 de la mañana' : `las ${hour} de la mañana`
-  return `las ${hour}`
+  const h = ((hour % 24) + 24) % 24
+  if (h === 0) return 'medianoche'
+  if (h <= 4) return h === 1 ? 'la 1 de la mañana' : `las ${h} de la mañana`
+  return `las ${h}`
+}
+
+/**
+ * Horas en que el complejo tiene turnos, en el orden en que pasan. Un cierre de 0 a 4 es de la
+ * madrugada siguiente y sigue contando desde 24 (la 1 es 25), para no cortar la noche.
+ */
+export function openHours(schedule: LeadDraft['schedule']): number[] {
+  const open = schedule?.openHour ?? 17
+  const rawClose = schedule?.closeHour ?? 0
+  const close = rawClose <= 4 ? rawClose + 24 : rawClose
+  const hours: number[] = []
+  for (let h = open; h < close; h++) hours.push(h)
+  return hours
 }
 
 export function courtsLabel(draft: LeadDraft): string | null {
   if (!draft.courts) return null
-  const amount =
-    draft.courts === '8+'
-      ? 'más de 7 canchas'
-      : draft.courts === '1'
-        ? '1 cancha'
-        : `${draft.courts} canchas`
-  if (!draft.formats?.length) return amount
-  const sizes = joinEs([...draft.formats].sort((a, b) => a - b).map((f) => `fútbol ${f}`))
-  return `${amount} de ${sizes}`
+  if (draft.courts === '8+') return 'más de 7 canchas'
+  return draft.courts === '1' ? '1 cancha' : `${draft.courts} canchas`
 }
 
 export function scheduleLabel(draft: LeadDraft): string | null {
@@ -31,17 +46,32 @@ export function scheduleLabel(draft: LeadDraft): string | null {
   return `de ${hourLabel(draft.schedule.openHour)} a ${hourLabel(draft.schedule.closeHour)}`
 }
 
+/** "los martes a las 21". */
+export function fixedLabel(fixed: LeadFixed): string {
+  return `los ${dayPlural(fixed.day)} a ${hourLabel(fixed.hour)}`
+}
+
 /**
  * Cuánto paga después de la prueba, según las canchas que tocó. `prices` es la lista del plan por
  * cantidad (centavos por mes, desde 1 cancha). Más de 7 canchas se cotiza: no se muestra número.
+ * Desde 2 canchas, lo de cada cancha queda por debajo de lo que sale un turno; con 1 no se afirma.
  */
 export function priceLabel(draft: LeadDraft, prices: readonly number[]): string | null {
   if (!draft.courts) return null
   if (draft.courts === '8+') return 'Con más de 7 canchas, te pasamos el precio por WhatsApp.'
   const price = prices[Number(draft.courts) - 1]
   if (!price) return null
-  const whose = draft.courts === '1' ? 'tu cancha' : `tus ${draft.courts} canchas`
-  return `Después de la prueba, ${formatArs(price)} por mes por ${whose}.`
+  if (draft.courts === '1') return `Después de la prueba, ${formatArs(price)} por mes.`
+  return `Después de la prueba, ${formatArs(price)} por mes por tus ${draft.courts} canchas. Por cancha, menos de lo que sale un turno.`
+}
+
+/** La frase que suma al mensaje la duda que abrió, dicha por el dueño. */
+const DOUBT_SENTENCE: Record<LeadDoubt, string> = {
+  acostumbran: 'Me quedó la duda de si mis clientes van a reservar por el link.',
+  whatsapp: 'Lo que más me complica es el WhatsApp.',
+  faltan: 'Me quedó la duda de qué pasa con los que no vienen.',
+  mercadopago: 'No quiero cobrar con Mercado Pago.',
+  encargado: 'Quiero saber bien qué ve mi encargado.',
 }
 
 /**
@@ -61,6 +91,67 @@ export function buildLeadWhatsappMessage(draft: LeadDraft, referralCode?: string
   else if (courts) parts.push(`${verb} ${courts}.`)
   else if (schedule) parts.push(`Abrimos ${schedule}.`)
   parts.push('Quiero probar TurnoGol los 30 días gratis.')
+  if (draft.fixed) parts.push(`Tengo fijos, por ejemplo ${fixedLabel(draft.fixed)}.`)
+  if (draft.doubt) parts.push(DOUBT_SENTENCE[draft.doubt])
+  parts.push('¿Les mando la foto del cuaderno?')
   if (referralCode) parts.push(`Me recomendaron con el código ${referralCode}.`)
   return parts.join(' ')
+}
+
+/**
+ * Lo que el encargado le manda al dueño. Lleva solo canchas, horario y el fijo en el link, para
+ * que el dueño abra su complejo ya armado; nunca el nombre, que es un dato que no hace falta.
+ */
+export function buildOwnerShareMessage(draft: LeadDraft, url: string): string {
+  const fixed = draft.fixed ? ` Ya está cargado el fijo de ${fixedLabel(draft.fixed)}.` : ''
+  return [
+    `Mirá, armé nuestras canchas acá.${fixed}`,
+    'Los pibes reservan solos desde un link y vos ves todo desde tu casa. Son 30 días gratis y no piden tarjeta.',
+    url,
+  ].join('\n\n')
+}
+
+/** Parámetros del link que recibe el dueño. Solo números: canchas, horario y el fijo. */
+export function sharedLeadSearch(draft: LeadDraft): string {
+  const params = new URLSearchParams()
+  if (draft.courts) params.set('canchas', draft.courts)
+  if (draft.schedule) {
+    params.set('abre', String(draft.schedule.openHour))
+    params.set('cierra', String(draft.schedule.closeHour))
+  }
+  if (draft.fixed) {
+    params.set('dia', String(draft.fixed.day))
+    params.set('hora', String(draft.fixed.hour))
+  }
+  const query = params.toString()
+  return query ? `?${query}` : ''
+}
+
+const intParam = (params: URLSearchParams, key: string): number | undefined => {
+  const raw = params.get(key)
+  return raw !== null && /^\d{1,2}$/.test(raw) ? Number(raw) : undefined
+}
+
+/**
+ * Lee el link que mandó el encargado. Es input no confiable: cada dato se valida con el schema del
+ * borrador y, si faltan las canchas o el fijo, no hay complejo armado que mostrar.
+ */
+export function parseSharedLead(search: string): LeadDraft | null {
+  const params = new URLSearchParams(search)
+  const shape = leadDraftSchema.shape
+  const courts = shape.courts.safeParse(params.get('canchas') ?? undefined)
+  const fixed = shape.fixed.safeParse({
+    day: intParam(params, 'dia'),
+    hour: intParam(params, 'hora'),
+  })
+  if (!courts.data || !fixed.data) return null
+  const schedule = shape.schedule.safeParse({
+    openHour: intParam(params, 'abre'),
+    closeHour: intParam(params, 'cierra'),
+  })
+  return {
+    courts: courts.data,
+    fixed: fixed.data,
+    ...(schedule.success && schedule.data ? { schedule: schedule.data } : {}),
+  }
 }

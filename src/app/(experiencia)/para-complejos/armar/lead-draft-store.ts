@@ -6,7 +6,8 @@ import { leadDraftSchema, type LeadDraft } from '@/modules/leads/lead.schema'
  * (`register/signup-draft.ts`): respaldo en memoria si el storage no anda y validación por bloque.
  * Solo guarda datos del complejo, ningún dato de la persona.
  */
-const KEY = 'tg_lead_draft_v1'
+// v2 desde el guion del 2026-12-17: un borrador del recorrido viejo no sirve para retomar este.
+const KEY = 'tg_lead_draft_v2'
 
 let memoryRaw: string | null = null
 const listeners = new Set<() => void>()
@@ -51,20 +52,18 @@ function parseLeadDraft(raw: string | null): LeadDraft {
   const source = json as Record<string, unknown>
   const shape = leadDraftSchema.shape
   const out: LeadDraft = {}
-  const pain = shape.pain.safeParse(source.pain)
-  if (pain.success && pain.data) out.pain = pain.data
   const courts = shape.courts.safeParse(source.courts)
   if (courts.success && courts.data) out.courts = courts.data
-  const formats = shape.formats.safeParse(source.formats)
-  if (formats.success && formats.data) out.formats = formats.data
   const schedule = shape.schedule.safeParse(source.schedule)
   if (schedule.success && schedule.data) out.schedule = schedule.data
+  const fixed = shape.fixed.safeParse(source.fixed)
+  if (fixed.success && fixed.data) out.fixed = fixed.data
   const name = shape.name.safeParse(source.name)
   if (name.success && name.data) out.name = name.data
-  const nameSkipped = shape.nameSkipped.safeParse(source.nameSkipped)
-  if (nameSkipped.success && nameSkipped.data) out.nameSkipped = nameSkipped.data
-  const nightSeen = shape.nightSeen.safeParse(source.nightSeen)
-  if (nightSeen.success && nightSeen.data) out.nightSeen = nightSeen.data
+  const doubt = shape.doubt.safeParse(source.doubt)
+  if (doubt.success && doubt.data) out.doubt = doubt.data
+  const seen = shape.seen.safeParse(source.seen)
+  if (seen.success && seen.data) out.seen = seen.data
   return out
 }
 

@@ -31,7 +31,11 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - Si el complejo no se puede crear, se deshace la cuenta recién creada.
 
 ### La experiencia de venta (/para-complejos/armar)
-- Pantalla completa, sin menú ni scroll, pensada para el celular: el dueño toca cuántas canchas tiene y su horario (el nombre es opcional), ve una noche de su complejo y cierra por WhatsApp con el mensaje ya escrito. No guarda nada en la base: el borrador queda en el `localStorage` del dueño. (src/app/(experiencia)/para-complejos/armar/Experience.tsx, src/modules/leads/)
+- Pantalla completa, sin menú ni scroll, pensada para el celular. Es un recorrido en el que el dueño hace cada argumento él mismo: arranca a las 23:40 con un mensaje que, conteste o no, termina en un turno perdido; arma sus canchas, su horario y uno de sus fijos (que se ve cargado en las cuatro fechas que vienen); reserva como si fuera su cliente en tres toques y ve entrar el turno "sin tocar nada"; ve RIVAL completar un equipo y su gente cargando todo desde sus usuarios; abre las dudas de "¿Qué te frena?" y cierra por WhatsApp con el mensaje ya escrito. No guarda nada en la base: el borrador queda en el `localStorage` del dueño y retoma donde quedó. (src/app/(experiencia)/para-complejos/armar/Experience.tsx y escenas-*.tsx, src/modules/leads/)
+- El nombre del complejo es opcional y va al final, en el cierre. El mensaje de WhatsApp lleva canchas, horario, el fijo y, si abrió una duda, una frase con esa duda.
+- **Mandáselo al dueño**: para el encargado que no decide. Abre WhatsApp sin destinatario con un mensaje y un link a la misma experiencia que trae canchas, horario y el fijo en la dirección (nunca el nombre). El dueño que lo abre arranca en "Ya te dejaron el complejo armado" y sigue desde la reserva de Nico. (src/modules/leads/lead-message.ts: `sharedLeadSearch`, `parseSharedLead`)
+- Voz del personaje opcional: arranca en silencio y suena solo si el dueño la prende. Una frase por archivo en `public/audios/guia/`, con el mismo texto que el globo; un test chequea que estén todas.
+- Medición (Vercel Analytics, nunca con el nombre del complejo): `experiencia_paso` por cada pantalla y parte de escena (muestra dónde se van), `experiencia_duda` con la duda que abren, `experiencia_mandar_dueno` y `experiencia_whatsapp`.
 - Todos los botones "Probar 30 días gratis" del sitio para dueños (cabecera, pie, `/para-complejos` y `/precios`) llevan ahí. Crear la cuenta solo queda a un toque, en la primera y en la última pantalla, y `/login`, `/ingresar` y `/r/[code]` siguen yendo directo a `/register`.
 - El cierre dice el precio de las canchas que tocó, chico y después de la prueba gratis. Sale de `courtCountListPricesCents()` (`src/modules/billing/pricing.ts`), nunca escrito a mano; con más de 7 no muestra número.
 - Si el dueño llegó recomendado, el mensaje de WhatsApp lleva el código de referido para cargarlo en el alta asistida.
@@ -87,6 +91,7 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 
 ## Por qué
 
+- **La experiencia hace vivir el turno perdido** (2026-12-18, guion del 2026-12-17): en las visitas a complejos el miedo era que cambiar de sistema haga perder turnos y que los clientes no se acostumbren. El recorrido le hace ver que hoy ya los pierde por no contestar a tiempo, que sus fijos se cargan una vez y que un cliente reserva solo en tres toques. Se sacaron el cobro dividido y las preguntas del inicio; el horario se quedó y el nombre pasó al final, opcional.
 - **Los botones de prueba llevan a la experiencia y no al formulario** (2026-11-30, aplicado 2026-12-15): el dueño no busca en Google ni completa altas; toca un anuncio, quiere ver algo suyo y prefiere hablar por WhatsApp.- **Alta por toques (2026-11-08):** antes pedía 13 campos obligatorios en 6 pantallas; ahora una pregunta por pantalla y cuenta al final.
 - **Onboarding invertido (2026-08-07):** solo lo mínimo para ver la grilla y anotar un turno en menos de 10 minutos; MercadoPago, foto y portal son misiones posteriores en la checklist. Se vuelve a pedir MP en el wizard si, de los primeros 5 onboardings, la mayoría no lo conecta en 7 días. Ya está implementado: el alta no pide MP y `requires_deposit` arranca en false.
 - **Reglas del funnel (2026-11-12):** si un campo no ayuda a la primera reserva online, no va en el wizard; el progreso se guarda por paso; el mail de bienvenida lleva un solo CTA.
@@ -95,6 +100,7 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - **Fuera de alcance de v1 (2026-12-11):** importar datos de otro sistema, varios complejos en un wizard, verificar identidad del dueño, app nativa, onboarding guiado con video.
 
 ## Lo que ya no es así
+- Experiencia con entrada "Armá tu complejo", pregunta de las 23:40, nombre del complejo antes de la noche, momento de "Cobrar" un turno dividido y preguntas frecuentes en el cierre: superada por el recorrido del 2026-12-18.
 - Wizards viejos de 4 u 8 pasos, con primera reserva, Pagos/MercadoPago y "Terminar sin seña": superados por el alta por toques (2026-11-08) y el refactor del 2026-08-16.
 - Registro con apellido/teléfono, confirmación obligatoria antes de la sesión, token de 15 minutos y "repetir contraseña": ya no; hoy el token dura 48 horas y no bloquea.
 - `staff_users` creado recién en el primer login: ya no; se crea en el registro.

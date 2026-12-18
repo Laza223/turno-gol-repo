@@ -125,6 +125,8 @@ export const rivalMatchdays = pgTable(
     // cancha va sin FK: borrarla no tiene que frenarse por esto.
     seenStartsAt: timestamp('seen_starts_at', { withTimezone: true, mode: 'date' }),
     seenCourtId: uuid('seen_court_id'),
+    // Migr. 138: la fecha se armó fuera del día y la hora del Fijo (no origina la cadena).
+    offSlot: boolean('off_slot').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [

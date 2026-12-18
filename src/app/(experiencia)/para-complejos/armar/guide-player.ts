@@ -7,17 +7,27 @@
  * "Activar voz". Vive aparte de `guide-voice.tsx` para que ese archivo exporte solo componentes y
  * hooks (Fast Refresh).
  */
-export type GuideLine =
-  | '00-hola'
-  | '01-mensajes'
-  | '02-canchas'
-  | '03-abre'
-  | '04-cierra'
-  | '05-nombre'
-  | '06-cobrar'
-  | '07-cobrado'
-  | '08-reserva'
-  | '09-caja'
+/** Una por archivo de `public/audios/guia/`: un test chequea que estén todas y que no sobre ninguna. */
+export const GUIDE_LINES = [
+  '00-hola',
+  '03-abre',
+  '04-cierra',
+  '10-era-tuyo',
+  '11-canchas',
+  '12-fijo',
+  '13-fijo-hora',
+  '14-fijo-listo',
+  '15-sos-nico',
+  '16-elegi-hora',
+  '17-es-tu-fijo',
+  '18-no-tocaste',
+  '19-se-bajo',
+  '20-se-juega',
+  '21-tu-casa',
+  '22-faltas-vos',
+] as const
+
+export type GuideLine = (typeof GUIDE_LINES)[number]
 
 let player: HTMLAudioElement | null = null
 const speakingListeners = new Set<(speaking: boolean) => void>()

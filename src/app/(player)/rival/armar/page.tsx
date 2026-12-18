@@ -19,22 +19,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
+type ArmarSearch = { reserva?: string; fijo?: string; otro?: string }
+
+/** La dirección con la que se entró, para volver después del ingreso o de los términos. */
+function backPath({ reserva, fijo, otro }: ArmarSearch): string {
+  if (reserva) return `/rival/armar?reserva=${encodeURIComponent(reserva)}`
+  if (!fijo) return '/rival/armar'
+  return `/rival/armar?fijo=${encodeURIComponent(fijo)}${otro === '1' ? '&otro=1' : ''}`
+}
+
 /**
  * `/rival/armar` (RIVAL Fase 1, maqueta 3). 404 con la lista de emails vacía o si no puede armar:
  * ni está en la lista ni es miembro de un Fijo. Sin sesión, al ingreso con la vuelta acá.
  * Sin loading.tsx en /rival: el notFound() quedaría en 200.
  */
-export default async function ArmarPage(props: {
-  searchParams: Promise<{ reserva?: string; fijo?: string }>
-}) {
+export default async function ArmarPage(props: { searchParams: Promise<ArmarSearch> }) {
   if (!(await isMatchdayEnabled())) notFound()
-  const [{ reserva, fijo }, user] = await Promise.all([props.searchParams, extractAuthUser()])
-  const query = reserva
-    ? `?reserva=${encodeURIComponent(reserva)}`
-    : fijo
-      ? `?fijo=${encodeURIComponent(fijo)}`
-      : ''
-  const back = `/rival/armar${query}`
+  const [search, user] = await Promise.all([props.searchParams, extractAuthUser()])
+  const { reserva, fijo, otro } = search
+  const back = backPath(search)
   if (!user || user.type !== 'player') redirect(`/ingresar?next=${encodeURIComponent(back)}`)
   await requireAcceptedTerms(user.playerId, back)
 
@@ -52,6 +55,7 @@ export default async function ArmarPage(props: {
         // Quien ya tiene carta vuelve a aceptar con su apodo, no con el nombre de la cuenta.
         options={card ? { ...options, nicknameDefault: card.nickname } : options}
         initialFijoId={fijo ?? null}
+        otherSlot={otro === '1'}
         today={today}
         nowTime={nowTime}
         lastDay={rivalLastStartDay(today)}

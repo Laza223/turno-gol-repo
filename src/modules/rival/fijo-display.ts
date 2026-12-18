@@ -53,7 +53,9 @@ export function fijoStatusLine(f: FijoListItem, now: Date): { text: string; pend
     const date = nextSlotDate(f, now)
     return { text: `Falta armar el ${weekdayOf(date)} ${Number(date.slice(8))}`, pending: true }
   }
-  const day = weekdayDay(f.nextStartsAt)
+  // Con la fecha en otro horario (o movida por el complejo) va la hora: si no, se lee la de siempre.
+  const time = artTimeOf(f.nextStartsAt)
+  const day = weekdayDay(f.nextStartsAt) + (time === f.localTime ? '' : ` a las ${time}`)
   if (f.myStatus === 'starter') return { text: `Vas el ${day}`, pending: false }
   if (f.myStatus === 'bench') return { text: `Estás en el banco el ${day}`, pending: true }
   return { text: `Te falta el «Voy» del ${day}`, pending: true }

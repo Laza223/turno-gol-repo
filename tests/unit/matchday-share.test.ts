@@ -37,6 +37,18 @@ describe('texto para el grupo', () => {
       buildMatchdayInviteMessage({ ...base, fijoName: 'Martes 21:00 · Complejo Norte' }, URL_),
     ).toMatch(/^⚽ \*Martes 21:00 · Complejo Norte\*/)
   })
+  it('una fecha en otro horario no se titula con el día y la hora del grupo', () => {
+    const msg = buildMatchdayInviteMessage(
+      { ...base, fijoName: 'Viernes 21:00 · Complejo Norte' },
+      URL_,
+    )
+    expect(msg).toMatch(/^⚽ \*Martes 21:00 · Complejo Norte\*/)
+    expect(msg).not.toContain('Viernes')
+    // El nombre propio se queda, sea el horario que sea.
+    expect(buildMatchdayInviteMessage({ ...base, fijoName: 'Los pibes' }, URL_)).toMatch(
+      /^⚽ \*Los pibes\*/,
+    )
+  })
   it('sin turno (plantilla 3): no promete cancha', () => {
     const msg = buildMatchdayInviteMessage(
       { ...base, bookingState: 'unlinked', courtName: null },

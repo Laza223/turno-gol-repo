@@ -14,7 +14,12 @@ import {
   weekdayDay,
 } from '@/modules/rival/hoy-display'
 import type { Home, HomeBoardMatch, HomeFijo, HomeMatch } from '@/modules/rival/hoy.types'
-import { initialOf, matchdayDayTime, matchdayTitle } from '@/modules/rival/matchday-display'
+import {
+  fijoNameFor,
+  initialOf,
+  matchdayDayTime,
+  matchdayTitle,
+} from '@/modules/rival/matchday-display'
 import type { MatchdayRole } from '@/modules/rival/matchday.schema'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { RequestVenueAction } from '../hoy-actions'
@@ -66,7 +71,7 @@ export function HoyView(props: Props) {
             <b>Falta el resultado</b>
             <span>
               {matchdayDayTime(pending.startsAt).split(' · ')[0]} ·{' '}
-              {pending.fijoName ?? pending.tenantName}
+              {fijoNameFor(pending) ?? pending.tenantName}
             </span>
           </div>
           <Link href={`/rival/p/${pending.code}`}>Cargar</Link>

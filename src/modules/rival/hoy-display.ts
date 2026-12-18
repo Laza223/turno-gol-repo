@@ -79,7 +79,8 @@ export function afterRows(home: Home, board: readonly HomeBoardMatch[]): AfterRo
 /** La etiqueta de la tarjeta: el nombre del grupo, "Fijo · Martes 21:00" o "Partido suelto". */
 export function homeMatchBadge(m: HomeMatch): string {
   if (m.nameIsCustom && m.fijoName) return m.fijoName
-  return matchdayBadge({ kind: m.fijoName === null ? 'casual' : 'fijo', startsAt: m.startsAt })
+  const kind = m.fijoName === null ? 'casual' : 'fijo'
+  return matchdayBadge({ kind, startsAt: m.startsAt, fijoName: m.fijoName })
 }
 
 /** Lo que va a la derecha del cupo. */

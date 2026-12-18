@@ -52,6 +52,28 @@ const RULES: { id: string; text: ReactNode }[] = [
     ),
   },
   {
+    id: 'club-plantel',
+    text: 'En un club, tu apodo, tu número y tu rol los ven tus compañeros de plantel. Nadie más.',
+  },
+  {
+    id: 'club-oficial',
+    text: 'Un club nace en formación y es oficial cuando llega a 5 fichados. Si no llega en 14 días, se cierra y el nombre queda libre. Un club oficial que se queda sin nadie guarda el nombre 90 días.',
+  },
+  {
+    id: 'club-uno',
+    text: 'Se juega en un solo club a la vez. Si te vas o te sacan de un club oficial, esperás 7 días para fichar en otro. Si fundaste un club y te vas, esperás 30 días para fundar otro. Tus Fijos no cambian.',
+  },
+  {
+    id: 'club-nombre',
+    text: (
+      <>
+        El nombre del club lo ve quien tenga el link para fichar y una cuenta. No puede ser el de
+        una persona ni un insulto. Si ves uno que no cumple, escribinos a {PRIVACY_MAIL} y lo
+        cambiamos.
+      </>
+    ),
+  },
+  {
     id: 'pedido-cancha',
     text: 'Si pedís una cancha, guardamos el complejo, la localidad y tu cuenta durante 12 meses. Lo usamos para decidir a qué complejos escribirles. No les decimos quién lo pidió.',
   },
@@ -108,6 +130,11 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     what: 'Tus Fijos',
     who: 'El día y la hora, cualquiera que tenga el link. El nombre que le puso el grupo, quien además tenga una cuenta. La tabla y el plantel, solo los miembros. Cada resultado, también quien tenga el link de esa fecha y una cuenta.',
     keep: 'Hasta 12 meses después del último partido del Fijo.',
+  },
+  {
+    what: 'Tu club',
+    who: 'Tu apodo, tu número y tu rol, los del plantel. El nombre, el escudo y la camiseta del club, también quien tenga el link para fichar y una cuenta.',
+    keep: 'Mientras estés en el club. Que estuviste, 60 días después de que te vas.',
   },
   {
     what: 'Un pedido de cancha',

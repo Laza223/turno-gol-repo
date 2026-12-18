@@ -1,6 +1,6 @@
-import Image from 'next/image'
 import type { CSSProperties } from 'react'
 import { addDays } from '@/shared/dates/art'
+import { Foto } from './Escena'
 
 const DAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const
 const DAY_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
@@ -12,23 +12,16 @@ function dayParts(date: string): { weekday: number; day: number } {
   return { weekday: utc.getUTCDay(), day: utc.getUTCDate() }
 }
 
-// Todo lo de este dibujo es un EJEMPLO (complejos, estados, cancha y precio) y lo dice la etiqueta:
-// es cómo se ve la ficha, nunca datos de un complejo real (decisión del dueño, 2026-11-14).
-const COMPLEJOS = [
-  { name: 'Complejo del Parque', free: 5, photo: '/bg-hero-2.webp' },
-  { name: 'Fútbol Centro', free: 2, photo: '/bg-owner.webp' },
-  { name: 'Club del Barrio', free: 3, photo: '/hero-bg.webp' },
-  { name: 'Canchas del Sur', free: 4, photo: '/bg-how-it-works.webp' },
-] as const
-
 /** Estado de cada uno de los siete días de la fila: 2 lleno, 4 cerrado. */
 const DAY_STATE: Record<number, 'Lleno' | 'Cerrado'> = { 2: 'Lleno', 4: 'Cerrado' }
 
+// La hora elegida es la misma que el partido de Rival (hoy 21:00): es el mismo ejemplo de punta a
+// punta de la home, y la cancha que se enciende en el dibujo de arriba es esa.
 const HORAS = [
   { time: '18:00', label: 'Lleno' },
   { time: '19:00', label: '2 libres' },
-  { time: '20:00', label: '1 libre', picked: true },
-  { time: '21:00', label: 'Lleno' },
+  { time: '20:00', label: '1 libre' },
+  { time: '21:00', label: '1 libre', picked: true },
   { time: '22:00', label: '2 libres' },
   { time: '23:00', label: '3 libres' },
   { time: '00:00', label: '1 libre' },
@@ -36,23 +29,79 @@ const HORAS = [
 ] as const
 
 /**
- * "Reservás en una pantalla" (`home.html`, `#reservar`): la ficha nueva dibujada. Los días salen
- * de la fecha de hoy, así "Hoy" siempre es hoy. Es un dibujo: el lector de pantalla oye solo su
- * descripción.
+ * Las cuatro esquinas de la cancha del ejemplo dentro de cada recorte, en las coordenadas del
+ * archivo. Salen de comparar el render con las luces apagadas y encendidas, así que la marca cae
+ * exactamente sobre esa cancha; si se cambia una imagen, hay que volver a medirlas.
+ */
+const CANCHA = {
+  cel: { box: '0 0 624 592', pts: '205,119 354,92 495,419 234,452' },
+  compu: { box: '0 0 1440 900', pts: '829,197 1018,163 1194,570 862,605' },
+} as const
+
+/** Apaga todo menos la cancha elegida y la encierra, para que se vea cuál es la del turno. */
+function Marca({ en }: { en: 'cel' | 'compu' }) {
+  const { box, pts } = CANCHA[en]
+  const id = `home-cancha-${en}`
+  return (
+    <svg
+      className={`home-marca home-marca--${en}`}
+      viewBox={box}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden
+    >
+      <defs>
+        <mask id={id}>
+          <rect width="100%" height="100%" fill="#fff" />
+          <polygon points={pts} fill="#000" />
+        </mask>
+      </defs>
+      <rect width="100%" height="100%" mask={`url(#${id})`} />
+      <polygon points={pts} />
+    </svg>
+  )
+}
+
+/**
+ * "Reservás en una pantalla" (`home.html`, `#reservar`): arriba el complejo visto desde arriba con
+ * la cancha del turno encendida, abajo la pantalla de la reserva dibujada. Los días salen de la
+ * fecha de hoy, así "Hoy" siempre es hoy. Es un dibujo: el lector de pantalla oye su descripción.
  */
 export function ReservaDibujo({ today }: { today: string }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i))
   const hoy = dayParts(today)
 
   return (
-    <section className="home-sec home-sec--glow" id="reservar" aria-labelledby="reservar-title">
-      <div className="home-wrap">
-        <div className="home-sec__head home-reveal">
+    <section className="home-sec" id="reservar" aria-labelledby="reservar-title">
+      <div className="home-reserva">
+        <div className="home-wrap home-reserva__txt home-reveal">
           <h2 id="reservar-title" className="home-h2">
-            Reservás en una pantalla. <span>Elegís el día, tocás una hora y confirmás.</span>
+            Reservás en una pantalla.
           </h2>
+          <p className="home-lead2">Elegís el día, tocás una hora y confirmás.</p>
         </div>
-        <div className="home-reveal">
+
+        <div
+          className="home-escena home-escena--reserva"
+          role="img"
+          aria-label="Dibujo de un complejo visto desde arriba, con la cancha del turno del ejemplo encendida"
+        >
+          <Foto base="reserva-noche-off" width={624} height={592} className="hidden dark:block" />
+          <Foto
+            base="reserva-noche-on"
+            width={624}
+            height={592}
+            className="home-escena__on hidden dark:block"
+          />
+          <Foto base="reserva-dia" width={624} height={592} className="dark:hidden" />
+          <span className="home-escena__velo" aria-hidden />
+          <Marca en="cel" />
+          <Marca en="compu" />
+          <span className="home-chapa" aria-hidden>
+            Cancha 2 · 21:00
+          </span>
+        </div>
+
+        <div className="home-wrap home-reserva__app">
           <p className="home-example-row" aria-hidden>
             <span className="home-tag home-tag--neutral">Ejemplo</span>
           </p>
@@ -66,61 +115,48 @@ export function ReservaDibujo({ today }: { today: string }) {
               <b>Complejo del Parque</b>
               <span>Abierto</span>
             </div>
-            <div className="home-app__grid" aria-hidden>
-              <div className="home-app__list">
-                {COMPLEJOS.map((c, i) => (
-                  <div key={c.name} className="home-row" data-on={i === 0 ? '' : undefined}>
-                    <Image src={c.photo} alt="" width={56} height={56} sizes="56px" />
-                    <div>
-                      <b>{c.name}</b>
-                      <span>{c.free} horarios libres hoy</span>
+            <div className="home-app__main" aria-hidden>
+              <p className="home-app__q">Reservá tu turno</p>
+              <div className="home-daystrip">
+                {days.map((d, i) => {
+                  const { weekday, day } = dayParts(d)
+                  const state = DAY_STATE[i]
+                  return (
+                    <div
+                      key={d}
+                      className="home-dayp"
+                      data-picked={i === 0 ? '' : undefined}
+                      data-off={state ? '' : undefined}
+                    >
+                      <small>{i === 0 ? 'Hoy' : DAY_SHORT[weekday]}</small>
+                      <b>{day}</b>
+                      {state ? <em>{state}</em> : <i />}
                     </div>
+                  )
+                })}
+              </div>
+              <div className="home-hgrid">
+                {HORAS.map((h, i) => (
+                  <div
+                    key={h.time}
+                    className="home-hourb"
+                    style={{ '--h': i } as CSSProperties}
+                    data-picked={'picked' in h ? '' : undefined}
+                    data-off={h.label === 'Lleno' ? '' : undefined}
+                  >
+                    <b>{h.time}</b>
+                    <span>{h.label}</span>
                   </div>
                 ))}
               </div>
-              <div className="home-app__main">
-                <p className="home-app__q">Reservá tu turno</p>
-                <div className="home-daystrip">
-                  {days.map((d, i) => {
-                    const { weekday, day } = dayParts(d)
-                    const state = DAY_STATE[i]
-                    return (
-                      <div
-                        key={d}
-                        className="home-dayp"
-                        data-picked={i === 0 ? '' : undefined}
-                        data-off={state ? '' : undefined}
-                      >
-                        <small>{i === 0 ? 'Hoy' : DAY_SHORT[weekday]}</small>
-                        <b>{day}</b>
-                        {state ? <em>{state}</em> : <i />}
-                      </div>
-                    )
-                  })}
+              <div className="home-app__go">
+                <div>
+                  <span>
+                    Hoy, {DAY_LONG[hoy.weekday]} {hoy.day} · 21:00 a 22:00
+                  </span>
+                  <b>Cancha 2 · Fútbol 5</b>
                 </div>
-                <div className="home-hgrid">
-                  {HORAS.map((h, i) => (
-                    <div
-                      key={h.time}
-                      className="home-hourb"
-                      style={{ '--h': i } as CSSProperties}
-                      data-picked={'picked' in h ? '' : undefined}
-                      data-off={h.label === 'Lleno' ? '' : undefined}
-                    >
-                      <b>{h.time}</b>
-                      <span>{h.label}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="home-app__go">
-                  <div>
-                    <span>
-                      Hoy, {DAY_LONG[hoy.weekday]} {hoy.day} · 20:00 a 21:00
-                    </span>
-                    <b>Cancha 2 · Fútbol 5</b>
-                  </div>
-                  <span className="home-btn">Reservar</span>
-                </div>
+                <span className="home-btn">Reservar</span>
               </div>
             </div>
           </div>

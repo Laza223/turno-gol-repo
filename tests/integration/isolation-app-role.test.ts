@@ -586,6 +586,9 @@ describe('0. controles', () => {
       'rival_player_cards',
       // "Pedí tu cancha" (migr. 137): solo por `rival_venue_request`.
       'rival_venue_requests',
+      // Mi Club (migr. 139): solo por `rival_club_*`.
+      'rival_club_members',
+      'rival_clubs',
       // Vendedores (migr. 132): solo el worker.
       'sellers',
     ]) {

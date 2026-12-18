@@ -1,10 +1,8 @@
 'use client'
 
-import { unstable_rethrow } from 'next/navigation'
-import { startTransition, useId, useState, useTransition, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { fijoSlotLabel, leaveText, WEEKDAYS } from '@/modules/rival/fijo-display'
 import type { FijoMember, FijoSummary } from '@/modules/rival/fijo.types'
-import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type {
   LeaveFijoAction,
   MakeFijoAdminAction,
@@ -12,40 +10,10 @@ import type {
   RenameFijoAction,
   SetFijoSlotAction,
 } from '../../fijo-actions'
+import { SheetError, useSheetAction } from '../../stadium/sheet-action'
 import { StadiumSheet } from '../../stadium/StadiumSheet'
 
 const NAME_MAX = 24
-
-/** Corre una action de la hoja: el error queda a la vista y al salir bien se llama `onDone`. */
-function useSheetAction() {
-  const [error, setError] = useState<string | null>(null)
-  const [pending, start] = useTransition()
-  function run(
-    action: () => Promise<{ success: true } | { success: false; error: string }>,
-    onDone: () => void,
-  ) {
-    setError(null)
-    start(async () => {
-      try {
-        const res = await action()
-        startTransition(() => (res.success ? onDone() : setError(res.error)))
-      } catch (err) {
-        // El redirect de "Salir" viaja como excepción: no se traga.
-        unstable_rethrow(err)
-        startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
-      }
-    })
-  }
-  return { error, pending, run, clear: () => setError(null) }
-}
-
-function SheetError({ error }: { error: string | null }) {
-  return error ? (
-    <p role="alert" className="rs-error">
-      {error}
-    </p>
-  ) : null
-}
 
 type Step = 'main' | 'slot' | 'leave'
 

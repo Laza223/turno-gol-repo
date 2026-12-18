@@ -260,3 +260,77 @@ export const rivalVenueRequests = pgTable(
       .where(sql`${t.playerId} IS NOT NULL`),
   ],
 )
+
+// Sprint 3, entrega 4 (migr. 139): Mi Club. Sin `tenant_id` (el club es de los jugadores; el
+// complejo de local es opcional y el wipe lo anula). Deny-all para la app: se lee y escribe por
+// `rival_club_*`. El worker exporta, asienta lo vencido y purga las membresías cerradas a 60 días.
+export const rivalClubs = pgTable(
+  'rival_clubs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+    initials: text('initials').notNull(),
+    shield: text('shield').notNull(),
+    pattern: text('pattern').notNull(),
+    colorA: text('color_a').notNull(),
+    colorB: text('color_b').notNull(),
+    homeTenantId: uuid('home_tenant_id').references(() => tenants.id, { onDelete: 'set null' }),
+    inviteToken: text('invite_token').notNull(),
+    invitePaused: boolean('invite_paused').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    activatedAt: timestamp('activated_at', { withTimezone: true, mode: 'date' }),
+    nameChangedAt: timestamp('name_changed_at', { withTimezone: true, mode: 'date' }),
+    visualChangedAt: timestamp('visual_changed_at', { withTimezone: true, mode: 'date' }),
+    archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
+    nameReleasedAt: timestamp('name_released_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_clubs_name')
+      .on(t.nameKey)
+      .where(sql`${t.nameReleasedAt} IS NULL`),
+    uniqueIndex('uq_rival_clubs_invite').on(t.inviteToken),
+    index('idx_rival_clubs_home_tenant')
+      .on(t.homeTenantId)
+      .where(sql`${t.homeTenantId} IS NOT NULL`),
+  ],
+)
+
+export const rivalClubMembers = pgTable(
+  'rival_club_members',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clubId: uuid('club_id')
+      .notNull()
+      .references(() => rivalClubs.id, { onDelete: 'cascade' }),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    role: text('role').notNull().default('player'),
+    number: smallint('number').notNull(),
+    isFounder: boolean('is_founder').notNull().default(false),
+    joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    leftAt: timestamp('left_at', { withTimezone: true, mode: 'date' }),
+    leftOfficial: boolean('left_official'),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_club_members_player')
+      .on(t.playerId)
+      .where(sql`${t.leftAt} IS NULL`),
+    uniqueIndex('uq_rival_club_members_number')
+      .on(t.clubId, t.number)
+      .where(sql`${t.leftAt} IS NULL`),
+    uniqueIndex('uq_rival_club_members_captain')
+      .on(t.clubId)
+      .where(sql`${t.leftAt} IS NULL AND ${t.role} = 'captain'`),
+    uniqueIndex('uq_rival_club_members_vice')
+      .on(t.clubId)
+      .where(sql`${t.leftAt} IS NULL AND ${t.role} = 'vice'`),
+    index('idx_rival_club_members_club')
+      .on(t.clubId)
+      .where(sql`${t.leftAt} IS NULL`),
+    index('idx_rival_club_members_history')
+      .on(t.playerId, t.leftAt)
+      .where(sql`${t.leftAt} IS NOT NULL`),
+  ],
+)

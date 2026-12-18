@@ -55,7 +55,15 @@ type Flow = {
 type TimelineEvent = {
   t: number
   type:
-    'goto' | 'ready' | 'caption' | 'click' | 'fill' | 'waitText' | 'done' | 'cutStart' | 'cutEnd'
+    | 'goto'
+    | 'ready'
+    | 'caption'
+    | 'click'
+    | 'fill'
+    | 'waitText'
+    | 'done'
+    | 'cutStart'
+    | 'cutEnd'
   text?: string
   x?: number
   y?: number

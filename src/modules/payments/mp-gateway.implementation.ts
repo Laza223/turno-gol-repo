@@ -395,7 +395,8 @@ export class MercadoPagoGateway implements PaymentGateway {
         const pago = await this.mpGet(`/v1/payments/${encodeURIComponent(dataId)}`)
         if (!pago) return null
         const poi = pago.point_of_interaction as
-          { transaction_data?: { subscription_id?: unknown } } | undefined
+          | { transaction_data?: { subscription_id?: unknown } }
+          | undefined
         const suscripcion = poi?.transaction_data?.subscription_id
         if (typeof suscripcion !== 'string' || suscripcion === '') return null
         preapprovalId = suscripcion

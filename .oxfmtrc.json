@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    ".next/",
+    "node_modules/",
+    "coverage/",
+    "storybook-static/",
+    "e2e-results/",
+    "visual-results/",
+    "semgrep-sarif/",
+    "playwright-report/",
+    "blob-report/",
+    "test-results/",
+    "scripts/demo/out/",
+    "**/*-snapshots/",
+    "pnpm-lock.yaml",
+    "src/shared/db/migrations/",
+    "supabase/migrations/",
+    "src/modules/geo/data/"
+  ]
+}

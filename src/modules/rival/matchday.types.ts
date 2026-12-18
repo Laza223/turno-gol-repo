@@ -159,7 +159,9 @@ export type MatchdayLinkInfo = {
  * de v1 (se linkea a ese).
  */
 export type BookingBridge =
-  { kind: 'none' } | { kind: 'matchday'; match: MatchdayPublic } | { kind: 'v1'; code: string }
+  | { kind: 'none' }
+  | { kind: 'matchday'; match: MatchdayPublic }
+  | { kind: 'v1'; code: string }
 
 /** Equipo de un titular: sin pechera (`white`) o con pechera (`bib`). */
 export type TeamSide = 'white' | 'bib'
@@ -218,4 +220,5 @@ export type ResultInput = {
 
 /** Guardar el resultado: `stale` = cambió el plantel; trae los titulares de ahora. */
 export type SaveResultOutcome =
-  { outcome: 'saved' } | { outcome: 'stale'; starters: MatchdayRosterEntry[] }
+  | { outcome: 'saved' }
+  | { outcome: 'stale'; starters: MatchdayRosterEntry[] }

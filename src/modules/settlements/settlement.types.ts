@@ -84,7 +84,8 @@ export type SettlementVoidScope = {
 }
 
 export type SettlementVoidScopeResult =
-  { success: true; scope: SettlementVoidScope } | { success: false; error: string }
+  | { success: true; scope: SettlementVoidScope }
+  | { success: false; error: string }
 
 export type AbonadoCoverageSummary = {
   abonadoId: string
@@ -120,7 +121,9 @@ export type SettlementActionResult =
     }
 
 export type UpdateAbonadoAgreementResult =
-  { success: true; updatedBookings: number } | { success: false; error: string }
+  | { success: true; updatedBookings: number }
+  | { success: false; error: string }
 
 export type AbonadoBillingOverviewResult =
-  { success: true; overview: AbonadoBillingOverview } | { success: false; error: string }
+  | { success: true; overview: AbonadoBillingOverview }
+  | { success: false; error: string }

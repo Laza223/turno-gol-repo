@@ -95,7 +95,8 @@ export function WizardChrome({ children }: Props) {
   // desde OTRA ruta del wizard.
   useEffect(() => {
     const nav = performance.getEntriesByType('navigation')[0] as
-      PerformanceNavigationTiming | undefined
+      | PerformanceNavigationTiming
+      | undefined
     if (nav?.type !== 'navigate') return
     let fromWizard = false
     try {

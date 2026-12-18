@@ -7,7 +7,13 @@ export type PreferenceResult = {
 }
 
 export type MpPaymentStatus =
-  'pending' | 'in_process' | 'approved' | 'rejected' | 'refunded' | 'charged_back' | 'cancelled'
+  | 'pending'
+  | 'in_process'
+  | 'approved'
+  | 'rejected'
+  | 'refunded'
+  | 'charged_back'
+  | 'cancelled'
 
 export type GatewayPaymentInfo = {
   mpPaymentId: string

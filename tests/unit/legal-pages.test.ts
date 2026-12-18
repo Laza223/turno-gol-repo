@@ -15,7 +15,13 @@ import SiteFooter from '@/components/site/SiteFooter'
  */
 
 type ReactNodeLike =
-  ReactElement | string | number | boolean | null | undefined | Iterable<ReactNodeLike>
+  | ReactElement
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Iterable<ReactNodeLike>
 
 function walkAll(
   node: ReactNodeLike,

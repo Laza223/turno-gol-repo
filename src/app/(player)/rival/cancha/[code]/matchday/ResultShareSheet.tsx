@@ -12,7 +12,8 @@ import { StadiumSheet } from '../../../stadium/StadiumSheet'
 type Mode = 'solo' | 'destacados'
 
 type Loaded =
-  { ok: true; url: string; file: File; canShare: boolean } | { ok: false; message: string }
+  | { ok: true; url: string; file: File; canShare: boolean }
+  | { ok: false; message: string }
 
 /** Ruta del PNG de la tarjeta (con sesión: las dos rutas la exigen). */
 function resultCardPath(code: string, mode: Mode): string {

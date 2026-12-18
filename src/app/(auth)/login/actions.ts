@@ -127,7 +127,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 // ── Reenvío de confirmación de alta (caso email no confirmado) ──────────────
 
 export type ResendState =
-  { status: 'idle' } | { status: 'sent' } | { status: 'error'; message: string }
+  | { status: 'idle' }
+  | { status: 'sent' }
+  | { status: 'error'; message: string }
 
 export async function resendConfirmationAction(
   _prev: ResendState,

@@ -105,7 +105,10 @@ export async function setWhatsappBotEnabled(
 }
 
 export type WhatsappConnectError =
-  'kapso_no_disponible' | 'numero_de_otro_complejo' | 'conexion_incompleta' | KapsoSetupError
+  | 'kapso_no_disponible'
+  | 'numero_de_otro_complejo'
+  | 'conexion_incompleta'
+  | KapsoSetupError
 
 /** Lo que Kapso pone en `error_code` al volver de un setup link fallido, en nuestro código. */
 const KAPSO_SETUP_ERRORS = {

@@ -118,7 +118,8 @@ export async function markChecklistDismissedAction(): Promise<MarkChecklistDismi
 }
 
 export type MarkReferralBannerDismissedResult =
-  { success: true } | { success: false; error: string }
+  | { success: true }
+  | { success: false; error: string }
 
 /**
  * Persiste `referral_banner_dismissed_at`: el admin cerró el aviso de

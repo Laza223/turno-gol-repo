@@ -42,7 +42,8 @@ export type CreateMultiDateEventAction = (
 ) => Promise<MultiDateEventActionResult>
 
 type CreateDayBlockActionResult =
-  { success: true; bookings: BookingRow[] } | { success: false; error: string }
+  | { success: true; bookings: BookingRow[] }
+  | { success: false; error: string }
 
 /** "Bloquear todo el día": un bloqueo por tramo libre, en una sola transacción. */
 export type CreateDayBlockAction = (input: {
@@ -59,7 +60,8 @@ export type CheckSlotAvailabilityAction = (input: {
 }) => Promise<{ available: boolean }>
 
 export type SearchBookingPlayersResult =
-  { success: true; players: PlayerSearchResult[] } | { success: false; error: string }
+  | { success: true; players: PlayerSearchResult[] }
+  | { success: false; error: string }
 
 export type SearchBookingPlayersAction = (input: unknown) => Promise<SearchBookingPlayersResult>
 

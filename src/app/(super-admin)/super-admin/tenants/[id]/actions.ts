@@ -75,7 +75,8 @@ import type { ActionResult } from '@/shared/types/action-result'
  */
 
 export type SupportActionResult =
-  { success: true; message?: string } | { success: false; error: string }
+  | { success: true; message?: string }
+  | { success: false; error: string }
 
 const CONFIRM_MISMATCH =
   'El nombre ingresado no coincide con el nombre exacto del complejo. No se ejecutó la acción.'

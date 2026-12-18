@@ -900,7 +900,11 @@ async function sendOwnerHandoffWhatsappAlert(params: {
 export async function pauseChatForHuman(
   ctx: Pick<ToolContext, 'tenant' | 'chatId' | 'now'>,
   pauseReason:
-    'handoff_weather' | 'handoff_complaint' | 'handoff_event' | 'handoff_other' | 'bot_error',
+    | 'handoff_weather'
+    | 'handoff_complaint'
+    | 'handoff_event'
+    | 'handoff_other'
+    | 'bot_error',
   label: string,
   pauseMs: number = HANDOFF_PAUSE_MS,
 ): Promise<void> {

@@ -106,7 +106,8 @@ export type CreateMatchdayInput = {
 }
 
 type ParseResult =
-  { ok: true; input: CreateMatchdayInput } | { ok: false; error: string; field?: string }
+  | { ok: true; input: CreateMatchdayInput }
+  | { ok: false; error: string; field?: string }
 
 const optionalString = (v: unknown): string | null =>
   typeof v === 'string' && v.trim() !== '' ? v.trim() : null

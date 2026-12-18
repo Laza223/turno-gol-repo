@@ -1,7 +1,7 @@
 # Normalize line endings across the team (Windows + macOS + Linux + CI).
 # The repo had a mix of CRLF/LF; this enforces LF in the repository and on
 # checkout for every text file, which keeps diffs clean and matches what CI
-# (ubuntu-latest) and the tooling (eslint, prettier, tsc) expect.
+# (ubuntu-latest) and the tooling (eslint, oxfmt, tsc) expect.
 * text=auto eol=lf
 
 # Shell scripts must stay LF or they break on POSIX shells.

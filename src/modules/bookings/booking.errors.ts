@@ -194,7 +194,11 @@ export class BookingDateOutOfRangeError extends Error {
      * mínima del complejo (`booking_min_advance_hours`). Solo reserva online.
      */
     public readonly reason:
-      'past_date' | 'past_slot' | 'advance_exceeded' | 'after_period_end' | 'lead_time',
+      | 'past_date'
+      | 'past_slot'
+      | 'advance_exceeded'
+      | 'after_period_end'
+      | 'lead_time',
     /**
      * Sólo con `after_period_end`: el último día operativo pago ('YYYY-MM-DD'
      * ART). Viaja en el error porque el mensaje útil para el admin es la FECHA

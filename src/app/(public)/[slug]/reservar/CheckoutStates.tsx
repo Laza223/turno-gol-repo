@@ -156,7 +156,11 @@ export function CheckoutErrorBanner({
 
 /** Por qué no se puede mostrar la pantalla de confirmar. Cada uno dice qué pasó y adónde seguir. */
 export type CheckoutInvalidKind =
-  'no-online' | 'missing' | 'not-found' | 'taken' | 'taken-on-return'
+  | 'no-online'
+  | 'missing'
+  | 'not-found'
+  | 'taken'
+  | 'taken-on-return'
 
 const INVALID: Record<CheckoutInvalidKind, { title: string; message?: string; cta: string }> = {
   'no-online': {

@@ -8,7 +8,9 @@ import { echoFields } from '@/shared/forms/echo'
 
 // Respuesta SIEMPRE genérica: no revela si el email existe (§6.2).
 export type ForgotState =
-  { status: 'idle' } | { status: 'sent' } | { status: 'error'; message: string; email?: string }
+  | { status: 'idle' }
+  | { status: 'sent' }
+  | { status: 'error'; message: string; email?: string }
 
 export async function forgotPasswordAction(
   _prev: ForgotState,

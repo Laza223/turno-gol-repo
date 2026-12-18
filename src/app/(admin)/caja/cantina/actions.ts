@@ -37,13 +37,16 @@ import { formatArs } from '@/lib/format'
 import { rejectUncheckedKey } from '@/shared/types/action-result'
 
 export type SellTicketActionResult =
-  { success: true; total: number } | { success: false; error: string }
+  | { success: true; total: number }
+  | { success: false; error: string }
 
 export type CreateTabActionResult =
-  { success: true; debtorName: string; total: number } | { success: false; error: string }
+  | { success: true; debtorName: string; total: number }
+  | { success: false; error: string }
 
 export type SettleTabActionResult =
-  { success: true; total: number } | { success: false; error: string }
+  | { success: true; total: number }
+  | { success: false; error: string }
 
 export type CancelTabActionResult = { success: true } | { success: false; error: string }
 
@@ -119,7 +122,8 @@ export async function sellTicketAction(input: unknown): Promise<SellTicketAction
 }
 
 export type CanteenCatalogActionResult =
-  { success: true; products: CanteenProductRow[] } | { success: false; error: string }
+  | { success: true; products: CanteenProductRow[] }
+  | { success: false; error: string }
 
 /**
  * Catálogo de cantina bajo demanda, para el panel del turno en la grilla
@@ -201,7 +205,8 @@ export async function createTabAction(input: unknown): Promise<CreateTabActionRe
 }
 
 export type BookingConsumosActionResult =
-  { success: true; consumos: BookingConsumo[] } | { success: false; error: string }
+  | { success: true; consumos: BookingConsumo[] }
+  | { success: false; error: string }
 
 /**
  * Los consumos anotados y sin cobrar de un turno, para el modal de cobro de Hoy.

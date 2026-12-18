@@ -40,7 +40,8 @@ type RivalIntentRole = 'field' | 'goalkeeper'
 type RivalIntentFailure = 'invalid' | 'expired' | 'email_mismatch' | 'fields_mismatch'
 /** `claim`: tocó "Reclamar mi lugar" (invitado), no "Voy": al volver elige cuál es su ficha. */
 export type RivalIntentCheck =
-  { ok: true; role?: RivalIntentRole; claim?: true } | { ok: false; reason: RivalIntentFailure }
+  | { ok: true; role?: RivalIntentRole; claim?: true }
+  | { ok: false; reason: RivalIntentFailure }
 
 const INVALID: RivalIntentCheck = { ok: false, reason: 'invalid' }
 

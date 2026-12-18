@@ -233,7 +233,8 @@ type Tone = 'club' | 'gold' | 'dim' | 'neutral'
 /** La atmósfera de arriba de la pantalla: los colores del club, una banda y el escudo gigante. */
 export function ClubAtmosphere({ look, tone = 'club' }: { look?: ClubLook | null; tone?: Tone }) {
   const style = (look ? { '--ca': hex(look.colorA), '--cb': hex(look.colorB) } : undefined) as
-    CSSProperties | undefined
+    | CSSProperties
+    | undefined
   return (
     <div className="rc-atm" data-tone={tone} style={style} aria-hidden="true">
       {tone === 'gold' ? <div className="rc-rays" /> : null}

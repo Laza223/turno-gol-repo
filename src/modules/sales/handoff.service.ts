@@ -51,7 +51,8 @@ type EmailCollision = 'player_account' | 'staff_account' | 'seller_account'
 export type IssueHandoffRejection = 'not_draft' | 'incomplete' | EmailCollision
 
 export type IssueHandoffResult =
-  { ok: true; token: string; expiresAt: Date } | { ok: false; reason: IssueHandoffRejection }
+  | { ok: true; token: string; expiresAt: Date }
+  | { ok: false; reason: IssueHandoffRejection }
 
 /** `players.email` y `staff_users.email` se guardan en minúsculas: el mail ya llega bajado. */
 async function emailCollision(email: string): Promise<EmailCollision | null> {
@@ -232,7 +233,12 @@ export type ClaimInput = {
 }
 
 export type ClaimRejection =
-  'gone' | 'paused' | 'claimed' | EmailCollision | 'email_taken' | 'weak_password'
+  | 'gone'
+  | 'paused'
+  | 'claimed'
+  | EmailCollision
+  | 'email_taken'
+  | 'weak_password'
 
 export type ClaimResult =
   | { ok: true; tenantId: string; staffUserId: string; ownerEmail: string }

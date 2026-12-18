@@ -20,7 +20,13 @@
  */
 
 export type StatusTone =
-  'success' | 'warning' | 'info' | 'destructive' | 'neutral' | 'brand' | 'plus'
+  | 'success'
+  | 'warning'
+  | 'info'
+  | 'destructive'
+  | 'neutral'
+  | 'brand'
+  | 'plus'
 
 /**
  * Pill de badge dual-theme (MASTER §6.5): tinte 10%/15% + texto AA + ring.

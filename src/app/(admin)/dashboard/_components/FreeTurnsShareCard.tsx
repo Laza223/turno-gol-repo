@@ -30,7 +30,8 @@ const StoryShareDialog = dynamic(
 type FreeToday = { date: string; hours: StoryHour[] } | 'unknown' | null
 
 type Plate =
-  { key: string; ok: true; url: string; file: File; canShare: boolean } | { key: string; ok: false }
+  | { key: string; ok: true; url: string; file: File; canShare: boolean }
+  | { key: string; ok: false }
 
 // El botón verde va plano acá: sin la sombra de color ni el salto al pasar el
 // mouse del `Button` por defecto (muestra del refinamiento del 2026-12-01).

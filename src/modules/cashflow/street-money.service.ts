@@ -78,7 +78,9 @@ type TournamentStreetMoneyRow = {
 }
 
 export type StreetMoneyRow =
-  BookingStreetMoneyRow | CanteenStreetMoneyRow | TournamentStreetMoneyRow
+  | BookingStreetMoneyRow
+  | CanteenStreetMoneyRow
+  | TournamentStreetMoneyRow
 
 /**
  * Los 3 orígenes, unidos y ordenados por antigüedad ascendente (más vieja

@@ -21,7 +21,8 @@
  * conserva el árbol de React y deja animar la transición entre pasos.
  */
 export type WizardActionResult =
-  { success: true; next?: string; hardNavigate?: boolean } | { success: false; error: string }
+  | { success: true; next?: string; hardNavigate?: boolean }
+  | { success: false; error: string }
 
 /**
  * Paso visible del wizard. 1..5 son pasos reales (`WIZARD_STEPS`); 6 es el cierre

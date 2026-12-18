@@ -195,7 +195,8 @@ export type UpdateAbonadoActionResult =
   | { success: false; error: string; conflictDates?: string[]; fixedConflict?: boolean }
 
 export type PreviewUpdateAbonadoActionResult =
-  { success: true; preview: UpdateAbonadoPreview } | { success: false; error: string }
+  | { success: true; preview: UpdateAbonadoPreview }
+  | { success: false; error: string }
 
 /** Errores de dominio de editar un turno fijo, con el texto que ve el encargado. */
 function updateAbonadoErrorMessage(err: unknown): string | null {
@@ -300,7 +301,8 @@ const searchAbonadoPlayersSchema = z.object({
 })
 
 export type SearchAbonadoPlayersActionResult =
-  { success: true; players: PlayerSearchResult[] } | { success: false; error: string }
+  | { success: true; players: PlayerSearchResult[] }
+  | { success: false; error: string }
 
 /**
  * H124: mismo autocomplete de jugador registrado que ya tiene BookingFormModal

@@ -120,16 +120,20 @@ import type { SlotConflict } from '@/modules/tournaments/tournament.types'
 import { rejectUncheckedKey } from '@/shared/types/action-result'
 
 export type TournamentActionResult =
-  { success: true; id?: string } | { success: false; error: string }
+  | { success: true; id?: string }
+  | { success: false; error: string }
 
 export type ReserveSlotsActionResult =
-  { success: true; reserved: number; conflicts: SlotConflict[] } | { success: false; error: string }
+  | { success: true; reserved: number; conflicts: SlotConflict[] }
+  | { success: false; error: string }
 
 export type GenerateFixtureActionResult =
-  { success: true; matches: number; unscheduled: number } | { success: false; error: string }
+  | { success: true; matches: number; unscheduled: number }
+  | { success: false; error: string }
 
 export type SearchPlayersActionResult =
-  { success: true; players: PlayerSearchResult[] } | { success: false; error: string }
+  | { success: true; players: PlayerSearchResult[] }
+  | { success: false; error: string }
 
 function revalidateTorneos(id?: string): void {
   revalidatePath('/torneos')

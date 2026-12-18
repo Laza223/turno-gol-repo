@@ -157,7 +157,8 @@ export async function signInWithGooglePlayer(
 }
 
 export type PasswordSignInResult =
-  { ok: true; user: User } | { ok: false; code: 'invalid_credentials' | 'email_not_confirmed' }
+  | { ok: true; user: User }
+  | { ok: false; code: 'invalid_credentials' | 'email_not_confirmed' }
 
 /**
  * Login de staff por email + contraseña. No revela al caller si el email existe:

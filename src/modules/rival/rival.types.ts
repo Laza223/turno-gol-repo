@@ -12,7 +12,12 @@ export type RivalSeekingPosition = (typeof RIVAL_SEEKING_POSITIONS)[number]
 export type RivalMatchStatus = 'open' | 'canceled'
 export type RivalParticipantRole = 'player' | 'rival_captain'
 export type RivalParticipantStatus =
-  'requested' | 'confirmed' | 'bench' | 'declined' | 'left' | 'removed'
+  | 'requested'
+  | 'confirmed'
+  | 'bench'
+  | 'declined'
+  | 'left'
+  | 'removed'
 export type RivalParticipantOrigin = 'invite' | 'board'
 
 /** Datos del partido y contador, sin personas (`rival_public_match`). */

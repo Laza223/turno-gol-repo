@@ -313,7 +313,8 @@ export async function approveReferralReward(
 // ─── Cierre a mano (método A) y rechazo ──────────────────────────────────────
 
 export type CloseReferralRewardResult =
-  { ok: true } | { ok: false; reason: 'not_found' | 'already_processed' | 'referrer_inactive' }
+  | { ok: true }
+  | { ok: false; reason: 'not_found' | 'already_processed' | 'referrer_inactive' }
 
 /**
  * "Ya lo apliqué": el founder devolvió el cobro en el panel de MP. Si el

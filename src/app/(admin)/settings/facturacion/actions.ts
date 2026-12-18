@@ -78,7 +78,9 @@ export async function disconnectMercadoPagoAction(): Promise<DisconnectMpResult>
  * `useState` del cliente.
  */
 export type UpdateMpPayerEmailResult =
-  { success: true } | { success: true; email: string | null } | { success: false; error: string }
+  | { success: true }
+  | { success: true; email: string | null }
+  | { success: false; error: string }
 
 /**
  * Declara con qué cuenta de MercadoPago paga el complejo la suscripción
@@ -170,7 +172,8 @@ function plusErrorMessage(err: unknown): string | null {
 }
 
 export type DisablePlusResult =
-  { success: true; accessUntil: string | null } | { success: false; error: string }
+  | { success: true; accessUntil: string | null }
+  | { success: false; error: string }
 
 /**
  * Baja del Asistente de WhatsApp (Plus) desde Facturación: el próximo débito ya
@@ -215,7 +218,8 @@ export async function disablePlusAction(): Promise<DisablePlusResult> {
 }
 
 export type StartPlusProratePaymentResult =
-  { success: true; checkoutUrl: string } | { success: false; error: string }
+  | { success: true; checkoutUrl: string }
+  | { success: false; error: string }
 
 /**
  * Link de pago de los meses que faltan del plan anual para sumar el Asistente

@@ -83,7 +83,8 @@ import { MatchdayUnavailable } from '@/app/(player)/rival/cancha/[code]/matchday
 
 const PLAYER = { type: 'player', playerId: 'p-1', email: 'alguien@example.com' }
 const CODE = 'K7M2PQRSTVWX'
-const armar = (q: { reserva?: string } = {}) => ArmarPage({ searchParams: Promise.resolve(q) })
+const armar = (q: { reserva?: string; fijo?: string; otro?: string } = {}) =>
+  ArmarPage({ searchParams: Promise.resolve(q) })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -114,6 +115,16 @@ describe('/rival/armar', () => {
     mocks.extractAuthUser.mockResolvedValue(null)
     await expect(armar({ reserva: 'r-1' })).rejects.toThrow(
       `REDIRECT:/ingresar?next=${encodeURIComponent('/rival/armar?reserva=r-1')}`,
+    )
+  })
+
+  it('sin sesión: la vuelta conserva el Fijo y "otro horario"', async () => {
+    mocks.extractAuthUser.mockResolvedValue(null)
+    await expect(armar({ fijo: 'f-1', otro: '1' })).rejects.toThrow(
+      `REDIRECT:/ingresar?next=${encodeURIComponent('/rival/armar?fijo=f-1&otro=1')}`,
+    )
+    await expect(armar({ fijo: 'f-1' })).rejects.toThrow(
+      `REDIRECT:/ingresar?next=${encodeURIComponent('/rival/armar?fijo=f-1')}`,
     )
   })
 

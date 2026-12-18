@@ -5,10 +5,12 @@ import { requireAdminStaff } from '@/modules/staff/guards'
 import { getWhatsappPlusState } from '@/modules/whatsapp-bot/whatsapp-bot.connection'
 import { SettingsHeader } from '../SettingsHeader'
 import { ConnectWhatsappButtons } from './ConnectWhatsappButton'
+import { WhatsappAlertPhoneForm } from './WhatsappAlertPhoneForm'
 import { WhatsappBotToggle } from './WhatsappBotToggle'
 import { CONNECT_ERROR_MESSAGE } from './connect-messages'
 import {
   checkWhatsappConnectionAction,
+  setWhatsappAlertPhoneAction,
   setWhatsappBotEnabledAction,
   startWhatsappConnectAction,
 } from './actions'
@@ -55,7 +57,7 @@ export default async function WhatsappSettingsPage({
           </p>
           <p>
             Cuando contestás vos desde el celular, se calla 6 horas en ese chat. Lluvia, reclamos y
-            eventos te los pasa a vos con una notificación.
+            eventos te los pasa a vos y te avisa por mail.
           </p>
         </div>
 
@@ -99,6 +101,16 @@ export default async function WhatsappSettingsPage({
               checkAction={checkWhatsappConnectionAction}
             />
           </div>
+        )}
+
+        {connection && (
+          <WhatsappAlertPhoneForm
+            // Reconectar con otro número puede borrar el de avisos: se remonta
+            // para que el campo no siga mostrando el viejo.
+            key={connection.displayPhoneNumber}
+            phone={connection.ownerAlertPhone}
+            action={setWhatsappAlertPhoneAction}
+          />
         )}
       </div>
     </div>

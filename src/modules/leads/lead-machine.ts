@@ -1,16 +1,17 @@
-import { LEAD_STEPS, type LeadDraft, type LeadStep } from './lead.schema'
+import { LEAD_STEPS, type LeadDraft, type LeadStep, type StoryStep } from './lead.schema'
+
+const AFTER_FIXED: StoryStep[] = ['nico', 'rival', 'casa', 'dudas']
 
 /**
- * Primer paso con respuesta pendiente: de ahí retoma quien vuelve con un borrador.
- * Sin ninguna respuesta se arranca por la entrada, no por la mitad.
+ * Primer paso con algo pendiente: de ahí retoma quien vuelve con un borrador.
+ * Sin nada hecho se arranca por el mensaje de las 23:40, no por la mitad.
  */
 export function firstIncompleteStep(draft: LeadDraft): LeadStep {
-  if (!draft.pain && !draft.courts) return 'entrada'
-  if (!draft.courts) return 'canchas'
+  const seen = new Set(draft.seen ?? [])
+  if (!draft.courts) return seen.has('perder') ? 'canchas' : 'perder'
   if (!draft.schedule) return 'horario'
-  if (!draft.name && !draft.nameSkipped) return 'nombre'
-  if (!draft.nightSeen) return 'noche'
-  return 'cierre'
+  if (!draft.fixed) return 'fijo'
+  return AFTER_FIXED.find((step) => !seen.has(step)) ?? 'cierre'
 }
 
 export function nextStep(step: LeadStep): LeadStep {
@@ -20,23 +21,31 @@ export function nextStep(step: LeadStep): LeadStep {
 
 export function prevStep(step: LeadStep): LeadStep {
   const i = LEAD_STEPS.indexOf(step)
-  return LEAD_STEPS[Math.max(i - 1, 0)] ?? 'entrada'
+  return LEAD_STEPS[Math.max(i - 1, 0)] ?? 'perder'
 }
 
 /** Tramo de la barra de avance (0 a 4) al que pertenece cada paso. */
 export function stepSegment(step: LeadStep): number {
   switch (step) {
-    case 'entrada':
-    case 'mensajes':
+    case 'perder':
       return 0
     case 'canchas':
-      return 1
     case 'horario':
-    case 'nombre':
+    case 'fijo':
+      return 1
+    case 'nico':
       return 2
-    case 'noche':
+    case 'rival':
+    case 'casa':
       return 3
+    case 'dudas':
     case 'cierre':
       return 4
   }
+}
+
+/** Marca una escena de historia como vista, sin repetirla. */
+export function markSeen(draft: LeadDraft, step: StoryStep): StoryStep[] {
+  const seen = draft.seen ?? []
+  return seen.includes(step) ? seen : [...seen, step]
 }

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { uuid } from '@/shared/validation/primitives'
 import { isClubColor, isClubPattern, isClubShield, type ClubLook } from './club-visual'
+import { captureException } from '@/lib/sentry'
 import { canCreateAnyMatchday } from './rival.flags'
 import { listEligibleTenants } from './rival.service'
 import { mapRivalDbError, RivalError } from './rival.errors'
@@ -95,6 +96,19 @@ export async function getMyClub(playerId: string): Promise<MyClubState> {
       foundUntil: dateOrNull(r.found_until),
     }
   })
+}
+
+/**
+ * Mi club para pantallas que no son de Mi Club (Mis Fijos): si la lectura falla (p. ej. la
+ * migración 139 todavía no llegó), cuenta como "sin club" en vez de tirar la pantalla.
+ */
+export async function getMyClubOrNone(playerId: string): Promise<MyClubState> {
+  try {
+    return await getMyClub(playerId)
+  } catch (err) {
+    captureException(err, { tags: { module: 'rival-club' } })
+    return { club: null, transferUntil: null, foundUntil: null }
+  }
 }
 
 /** El plantel. `null` = no existe o no soy del plantel (no se distingue). */

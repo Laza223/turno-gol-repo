@@ -1,7 +1,7 @@
 'use client'
 
 import { CaretRightIcon } from '@phosphor-icons/react/ssr'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { CLUB_GRID_NUMBERS, isClubNumber } from '@/modules/rival/club-display'
 import {
   CLUB_COLOR_KEYS,
@@ -40,9 +40,16 @@ export function NumberPicker({
   const isOther = value !== null && value > 11
   const [other, setOther] = useState(isOther)
   const [raw, setRaw] = useState(isOther ? String(value) : '')
+  const otherRef = useRef<HTMLInputElement | null>(null)
   const takenSet = new Set(taken)
   const rawNumber = Number(raw)
-  const otherTaken = raw !== '' && takenSet.has(rawNumber)
+  const outOfRange = raw !== '' && (rawNumber < 12 || rawNumber > 99)
+  const otherTaken = raw !== '' && !outOfRange && takenSet.has(rawNumber)
+  const otherError = outOfRange
+    ? 'Con "Otro" va del 12 al 99. Del 1 al 11, elegilo arriba.'
+    : otherTaken
+      ? `El ${rawNumber} ya lo tiene alguien.`
+      : null
   return (
     <div>
       <p className="rs-label" id={id}>
@@ -70,6 +77,7 @@ export function NumberPicker({
           aria-pressed={other}
           onClick={() => {
             setOther(true)
+            requestAnimationFrame(() => otherRef.current?.focus())
             onChange(isClubNumber(rawNumber) && rawNumber > 11 && !otherTaken ? rawNumber : null)
           }}
         >
@@ -81,6 +89,7 @@ export function NumberPicker({
           <label htmlFor={`${id}-other`}>Del 12 al 99</label>
           <input
             id={`${id}-other`}
+            ref={otherRef}
             className="rs-input rc-other-input"
             inputMode="numeric"
             autoComplete="off"
@@ -92,11 +101,12 @@ export function NumberPicker({
               const n = Number(v)
               onChange(v !== '' && n >= 12 && n <= 99 && !takenSet.has(n) ? n : null)
             }}
-            aria-describedby={otherTaken ? `${id}-taken` : undefined}
+            aria-invalid={otherError ? true : undefined}
+            aria-describedby={otherError ? `${id}-taken` : undefined}
           />
-          {otherTaken ? (
+          {otherError ? (
             <p id={`${id}-taken`} className="rs-error">
-              El {raw} ya lo tiene alguien.
+              {otherError}
             </p>
           ) : null}
         </div>
@@ -159,7 +169,9 @@ export function ColorPicker({
             key={c}
             type="button"
             aria-pressed={value === c}
-            aria-label={CLUB_COLOR_LABELS[c]}
+            aria-label={
+              other === c ? `${CLUB_COLOR_LABELS[c]}, ya es el otro color` : CLUB_COLOR_LABELS[c]
+            }
             disabled={other === c}
             onClick={() => onChange(c)}
           >

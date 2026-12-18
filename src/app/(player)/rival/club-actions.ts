@@ -27,6 +27,7 @@ import {
   isClubColor,
   isClubPattern,
   isClubShield,
+  clubNameKey,
   isValidInitials,
   normalizeClubName,
   normalizeInitials,
@@ -84,6 +85,9 @@ function failure(err: unknown): Failure {
   if (err.code === 'rival_forbidden_transition') {
     return { success: false, error: 'Eso lo hace el capitán. Actualizá la página.' }
   }
+  if (err.code === 'rival_invalid_input') {
+    return { success: false, error: 'Revisá los datos del club y probá de nuevo.' }
+  }
   return { success: false, error: rivalErrorMessage(err) }
 }
 
@@ -92,8 +96,9 @@ const CLUB_PATH = '/rival/club'
 /** El nombre del club: el mismo filtro que el de un Fijo. `null` = válido. */
 function nameProblem(name: string): string | null {
   if (name.length < 3 || name.length > 24) return 'El nombre va de 3 a 24 letras.'
-  if (!/[\p{L}\p{N}].*[\p{L}\p{N}].*[\p{L}\p{N}]/u.test(name)) {
-    return 'El nombre necesita al menos 3 letras o números.'
+  // Lo mismo que la base: sin tildes ni símbolos tienen que quedar 3 letras (a-z) o números.
+  if (!/^[a-z0-9]{3,24}$/.test(clubNameKey(name))) {
+    return 'El nombre necesita al menos 3 letras o números, sin símbolos raros.'
   }
   if (!isAllowedGroupName(name)) return 'Ese nombre no se puede usar. Probá con otro.'
   return null
@@ -110,10 +115,17 @@ function parseLook(v: LookInput): Omit<ClubLook, 'initials'> | null {
   return { shield: v.shield, pattern: v.pattern, colorA: v.colorA, colorB: v.colorB }
 }
 
-/** El complejo local, si viene, tiene que ser uno de los que se ofrecen. */
-async function parseHome(id: unknown): Promise<string | null | false> {
+/**
+ * El complejo local, si viene, tiene que ser uno de los que se ofrecen. El que el club ya tiene
+ * vale aunque hoy no se ofrezca (p. ej. dejó de verse en el buscador): cambiar colores no lo pide.
+ */
+async function parseHome(
+  id: unknown,
+  current: string | null = null,
+): Promise<string | null | false> {
   if (id === null || id === undefined || id === '') return null
   if (typeof id !== 'string') return false
+  if (current !== null && id === current) return id
   return (await listHomeTenants()).some((t) => t.id === id) ? id : false
 }
 
@@ -238,9 +250,18 @@ export async function setClubVisualAction(
   if (typeof input !== 'object' || input === null) return { success: false, error: 'Revisá.' }
   const look = parseLook(input)
   if (!look) return { success: false, error: 'Elegí la forma, los dos colores y la camiseta.' }
-  const home = await parseHome(input.homeTenantId)
-  if (home === false) return { success: false, error: 'Elegí el complejo de nuevo.' }
-  return write((p) => setClubVisual(p, clubId, look, home))
+  const g = await guard(true, CLUB_PATH)
+  if ('success' in g) return g
+  const { club } = await getMyClub(g.playerId)
+  const home = await parseHome(input.homeTenantId, club?.id === clubId ? club.homeTenantId : null)
+  if (home === false) return { success: false, error: 'Ese complejo ya no está. Elegí otro.' }
+  try {
+    await setClubVisual(g.playerId, clubId, look, home)
+  } catch (err) {
+    return failure(err)
+  }
+  revalidatePath(CLUB_PATH)
+  return { success: true }
 }
 
 export async function setClubRoleAction(

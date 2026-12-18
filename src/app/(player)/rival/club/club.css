@@ -604,7 +604,9 @@
     padding: 4px;
   }
   .rc-colors button:disabled {
-    opacity: 0.25;
+    opacity: 0.55;
+    border-style: dashed;
+    cursor: not-allowed;
   }
   .rc-preview {
     display: flex;

@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
-import { canSeeClub, getMyClub } from '@/modules/rival/club.service'
+import { canSeeClub, getMyClubOrNone } from '@/modules/rival/club.service'
 import { getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
@@ -36,7 +36,7 @@ export default async function EquiposPage(props: {
     listFijos(user.playerId),
     getRivalCard(user.playerId),
     getNicknameDefault(user.playerId),
-    getMyClub(user.playerId),
+    getMyClubOrNone(user.playerId),
     props.searchParams,
   ])
   // Mi Club lo ve la lista de RIVAL, quien ya es de un club y quien espera su pase.

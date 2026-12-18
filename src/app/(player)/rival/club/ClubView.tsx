@@ -2,7 +2,7 @@
 
 import { SlidersHorizontalIcon, WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDismissibleHint } from '@/hooks/use-dismissible-hint'
 import {
   CLUB_OFFICIAL_AT,
@@ -184,7 +184,12 @@ function ClubHome({ club, roster, now, myName, inviteUrl, actions }: Props & { c
   const captain = club.myRole === 'captain'
   const me = roster.find((m) => m.isMe) ?? null
   const official = club.state === 'official'
-  const close = () => setStep(null)
+  const settingsRef = useRef<HTMLButtonElement | null>(null)
+  // Las hojas hijas se abren desde Ajustes, que ya no está: el foco vuelve al botón de Ajustes.
+  const close = () => {
+    setStep(null)
+    requestAnimationFrame(() => settingsRef.current?.focus())
+  }
   const back = () => setStep('main')
 
   if (moment) {
@@ -223,6 +228,7 @@ function ClubHome({ club, roster, now, myName, inviteUrl, actions }: Props & { c
         <button
           type="button"
           className="rs-icon-btn self-start"
+          ref={settingsRef}
           aria-label="Ajustes del club"
           onClick={() => setStep('main')}
         >
@@ -285,7 +291,7 @@ function ClubHome({ club, roster, now, myName, inviteUrl, actions }: Props & { c
       </ul>
       <p className="rs-hint">
         {captain
-          ? 'Para sumar a alguien, pasale el link para fichar. Elige su número y entra al plantel.'
+          ? 'Para sumar a alguien, pasale el link para fichar. Con ese link elige su número y queda en el plantel.'
           : 'Para sumar a alguien, pedile el link para fichar al capitán.'}
       </p>
 

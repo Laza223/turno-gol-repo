@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
-import { canSeeClub, getMyClub } from '@/modules/rival/club.service'
+import { canSeeClub, getMyClubOrNone } from '@/modules/rival/club.service'
 import { getFijoPage, getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
@@ -41,7 +41,7 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
     getFijoPage(user.playerId, id),
     getRivalCard(user.playerId),
     listFijos(user.playerId),
-    getMyClub(user.playerId),
+    getMyClubOrNone(user.playerId),
   ])
   if (!data) notFound()
 

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { startTransition, useState, useTransition } from 'react'
+import { startTransition, useEffect, useRef, useState, useTransition } from 'react'
 import { unstable_rethrow, useRouter } from 'next/navigation'
 import { clubShareHref, isClubNumber } from '@/modules/rival/club-display'
 import {
@@ -67,6 +67,16 @@ export function FoundWizard({
   const [pending, start] = useTransition()
   const [done, setDone] = useState<{ inviteUrl: string | null; createdAt: Date } | null>(null)
   const check = useNameCheck(name, null, '', checkNameAction)
+  // Al cambiar de paso, el foco va al título del paso nuevo (teclado y lector de pantalla).
+  const titleRef = useRef<HTMLHeadingElement | null>(null)
+  const firstStep = useRef(true)
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false
+      return
+    }
+    titleRef.current?.focus()
+  }, [step])
 
   const full: ClubLook = { ...look, initials: initials || '?' }
   const value = normalizeClubName(name)
@@ -157,7 +167,9 @@ export function FoundWizard({
 
       {step === 1 ? (
         <>
-          <h1 className="rs-h1 rs-title">{TITLES[1]}</h1>
+          <h1 ref={titleRef} tabIndex={-1} className="rs-h1 rs-title">
+            {TITLES[1]}
+          </h1>
           <ClubNameFields
             name={name}
             initials={initials}
@@ -168,6 +180,9 @@ export function FoundWizard({
             }}
             check={check}
             initialsTouched={initialsTouched}
+            onEnter={() => {
+              if (stepOk) next()
+            }}
           />
           <TenantPicker tenants={tenants} value={home} onChange={setHome} />
           <p className="rs-hint">
@@ -179,7 +194,9 @@ export function FoundWizard({
 
       {step === 2 ? (
         <>
-          <h1 className="sr-only">{TITLES[2]}</h1>
+          <h1 ref={titleRef} tabIndex={-1} className="sr-only">
+            {TITLES[2]}
+          </h1>
           <div className="rc-preview">
             <ClubCrest look={full} size={170} className="rc-glow" />
           </div>
@@ -201,7 +218,9 @@ export function FoundWizard({
 
       {step === 3 ? (
         <>
-          <h1 className="sr-only">{TITLES[3]}</h1>
+          <h1 ref={titleRef} tabIndex={-1} className="sr-only">
+            {TITLES[3]}
+          </h1>
           <div className="rc-preview">
             <ClubKit
               look={look}

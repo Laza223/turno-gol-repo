@@ -158,6 +158,7 @@ export function ClubNameFields({
   onInitials,
   check,
   initialsTouched,
+  onEnter,
 }: {
   name: string
   initials: string
@@ -166,6 +167,8 @@ export function ClubNameFields({
   onInitials: (v: string, manual: boolean) => void
   check: { tone: 'ok' | 'bad' | null; text: string | null }
   initialsTouched: boolean
+  /** Enter en el nombre (el asistente avanza). */
+  onEnter?: () => void
 }) {
   const id = useId()
   return (
@@ -190,12 +193,18 @@ export function ClubNameFields({
             if (!initialsTouched) onInitials(suggestInitials(e.target.value), false)
           }}
           aria-describedby={`${id}-check`}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && onEnter) {
+              e.preventDefault()
+              onEnter()
+            }
+          }}
         />
         <p
           id={`${id}-check`}
           aria-live="polite"
           className={check.tone === 'bad' ? 'rs-error' : 'rc-ok'}
-          style={check.text ? undefined : { minHeight: 0, margin: 0 }}
+          style={{ minHeight: '1.4em' }}
         >
           {check.text}
         </p>
@@ -314,6 +323,7 @@ export function ClubLinkSheet({
   const [link, setLink] = useState(url)
   const [paused, setPaused] = useState(club.invite?.paused ?? false)
   const [note, setNote] = useState<string | null>(null)
+  const [confirmRotate, setConfirmRotate] = useState(false)
   const { error, pending, run } = useSheetAction()
 
   async function copy() {
@@ -372,7 +382,10 @@ export function ClubLinkSheet({
             onClick={() =>
               run(
                 () => pauseAction(club.id, !paused),
-                () => setPaused(!paused),
+                () => {
+                  setPaused(!paused)
+                  setNote(null)
+                },
               )
             }
           >
@@ -382,27 +395,51 @@ export function ClubLinkSheet({
             </span>
             <span className="rc-toggle" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            className="rs-menu-item"
-            disabled={pending}
-            onClick={() =>
-              run(
-                () => rotateAction(club.id),
-                (res) => {
-                  setLink(url.replace(/[A-Z2-9]{32}$/, res.token))
-                  setPaused(false)
-                  setNote('Listo. El link anterior ya no anda.')
-                },
-              )
-            }
-          >
-            <span>
-              Generar un link nuevo
-              <small className="block">El de ahora deja de andar</small>
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
+          {confirmRotate ? (
+            <div className="rs-stack" style={{ marginTop: 8 }}>
+              <p className="rs-hint">
+                El link de ahora deja de andar, también donde ya lo pasaste. ¿Generás uno nuevo?
+              </p>
+              <button
+                type="button"
+                className="rs-ghost rs-ghost--danger"
+                disabled={pending}
+                aria-busy={pending}
+                onClick={() =>
+                  run(
+                    () => rotateAction(club.id),
+                    (res) => {
+                      setLink(url.replace(/[A-Z2-9]{32}$/, res.token))
+                      setPaused(false)
+                      setConfirmRotate(false)
+                      setNote('Listo. El link anterior ya no anda.')
+                    },
+                  )
+                }
+              >
+                {pending ? 'Generando…' : 'Sí, generar uno nuevo'}
+              </button>
+              <button type="button" className="rs-ghost" onClick={() => setConfirmRotate(false)}>
+                No, dejar el de ahora
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="rs-menu-item"
+              disabled={pending}
+              onClick={() => {
+                setNote(null)
+                setConfirmRotate(true)
+              }}
+            >
+              <span>
+                Generar un link nuevo
+                <small className="block">El de ahora deja de andar</small>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
         </div>
         <SheetError error={error} />
         <button type="button" className="rs-ghost" onClick={onBack}>
@@ -460,14 +497,17 @@ export function ClubNumberSheet({
 
 /** Lo que pasa al salir: espera para fichar, espera para fundar o el club que se cierra. */
 function leaveClubText(club: MyClub, iAmFounder: boolean, alone: boolean): string {
-  if (alone) {
-    return club.state === 'official'
-      ? 'Sos el único. El club se cierra y el nombre queda guardado 90 días.'
-      : 'Sos el único. El club se cierra y el nombre queda libre.'
-  }
   const parts: string[] = []
+  if (alone) {
+    parts.push(
+      club.state === 'official'
+        ? 'Sos el único. El club se cierra y el nombre queda guardado 90 días.'
+        : 'Sos el único. El club se cierra y el nombre queda libre.',
+    )
+  }
   if (club.state === 'official') parts.push('Para fichar en otro club vas a esperar 7 días.')
-  if (iAmFounder) parts.push('Para fundar uno nuevo, 30 días.')
+  if (iAmFounder && alone) parts.push('Para fundar uno nuevo vas a esperar 30 días.')
+  else if (iAmFounder) parts.push('Para fundar uno nuevo, 30 días.')
   return parts.join(' ') || 'Podés fichar en otro club cuando quieras.'
 }
 

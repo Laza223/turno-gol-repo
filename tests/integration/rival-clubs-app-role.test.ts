@@ -392,6 +392,17 @@ describe('fichar', () => {
     expect(info?.other?.official).toBe(false)
   })
 
+  it('la misma persona en dos links a la vez: entra a uno y el otro dice que ya tiene club', async () => {
+    for (let i = 0; i < 5; i++) {
+      const [a, b] = await Promise.all([clubWith(1), clubWith(1)])
+      const p = await player()
+      const res = await Promise.allSettled([joinClub(p, a.token, 30), joinClub(p, b.token, 30)])
+      expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+      const bad = res.find((r) => r.status === 'rejected') as PromiseRejectedResult
+      expect(codeOf(bad.reason)).toBe('rival_club_already')
+    }
+  })
+
   it('volver a tocar Fichar en el mismo club no es un error', async () => {
     const { token, others, clubId } = await clubWith(2)
     expect(await joinClub(others[0]!, token, 99)).toEqual({ clubId, activated: false, members: 2 })

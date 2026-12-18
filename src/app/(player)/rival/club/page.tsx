@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 
 /**
  * `/rival/club`: mi club, o fundar uno. Lo ve quien está en la lista de RIVAL, quien ya es de un
- * club y quien espera su pase; para el resto, 404. Sin loading.tsx en /rival: el notFound()
+ * club y quien espera su pase; el resto va a Equipos. Sin loading.tsx en /rival: el notFound()
  * quedaría en 200.
  */
 export default async function ClubPage() {
@@ -48,7 +48,8 @@ export default async function ClubPage() {
     getNicknameDefault(user.playerId),
   ])
   const canFound = canCreateAnyMatchday(user.email)
-  if (!state.club && !canFound && !state.transferUntil) notFound()
+  // Sin Mi Club (fuera de la lista, sin club ni espera): a Equipos, que para él es Mis Fijos.
+  if (!state.club && !canFound && !state.transferUntil) redirect('/rival/equipos')
 
   const roster = state.club ? ((await getClubRoster(user.playerId, state.club.id)) ?? []) : []
   const token = state.club?.invite?.token ?? null

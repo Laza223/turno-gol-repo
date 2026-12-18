@@ -677,6 +677,7 @@ DECLARE
   v_mine  uuid;
   c       rival_clubs;
   v_count integer;
+  v_cons  text;
   w       record;
 BEGIN
   IF v_actor IS NULL THEN
@@ -735,8 +736,21 @@ BEGIN
     RAISE EXCEPTION 'rival_club_number_taken';
   END IF;
 
-  INSERT INTO rival_club_members (club_id, player_id, role, number)
-  VALUES (v_club, v_actor, 'player', p_number);
+  -- Dos fichajes de la misma persona en dos clubes a la vez: cada uno toma su
+  -- club, así que el que pierde choca con el único por persona.
+  BEGIN
+    INSERT INTO rival_club_members (club_id, player_id, role, number)
+    VALUES (v_club, v_actor, 'player', p_number);
+  EXCEPTION
+    WHEN unique_violation THEN
+      GET STACKED DIAGNOSTICS v_cons = CONSTRAINT_NAME;
+      IF v_cons = 'uq_rival_club_members_player' THEN
+        RAISE EXCEPTION 'rival_club_already';
+      ELSIF v_cons = 'uq_rival_club_members_number' THEN
+        RAISE EXCEPTION 'rival_club_number_taken';
+      END IF;
+      RAISE;
+  END;
   v_count := v_count + 1;
   IF c.activated_at IS NULL AND v_count >= 5 THEN
     UPDATE rival_clubs SET activated_at = now() WHERE id = v_club;

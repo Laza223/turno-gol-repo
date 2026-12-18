@@ -355,6 +355,149 @@ describe('lo que el grupo vio del turno', () => {
   })
 })
 
+/** El lunes (00:00 ART) de dentro de `weeks` semanas, más `day` días y `hour` horas. */
+function inWeek(weeks: number, day: number, hour: number): Date {
+  const art = new Date(Date.now() - 3 * 3_600_000)
+  const monday = art.getUTCDate() - ((art.getUTCDay() + 6) % 7)
+  return new Date(
+    Date.UTC(art.getUTCFullYear(), art.getUTCMonth(), monday + weeks * 7 + day, hour + 3),
+  )
+}
+
+describe('armar en otro horario en un Fijo', () => {
+  /** Una fecha de un Fijo en `at` a la que el complejo le canceló el turno. */
+  async function lostDate(
+    org: string,
+    at: Date,
+    fijoId: string | null = null,
+    movedTo?: Date,
+    movedCourt?: string,
+  ) {
+    const b = await booking(org, 45)
+    await adminSql()`UPDATE bookings SET starts_at = ${at},
+      ends_at = ${new Date(at.getTime() + 3_600_000)} WHERE id = ${b}`
+    const [r] = await q(
+      org,
+      drizzleSql`SELECT * FROM rival_md_create(
+        ${tenantId}::uuid, 'fijo', ${fijoId}::uuid, ${b}::uuid, ${at.toISOString()}::timestamptz,
+        5, 10, 'field')`,
+    )
+    if (movedTo) {
+      await adminSql()`UPDATE bookings SET starts_at = ${movedTo},
+        ends_at = ${new Date(movedTo.getTime() + 3_600_000)},
+        court_id = COALESCE(${movedCourt ?? null}::uuid, court_id) WHERE id = ${b}`
+    }
+    await panel(drizzleSql`UPDATE bookings SET status = 'canceled_no_refund', canceled_by = 'admin',
+      canceled_at = now() WHERE id = ${b} RETURNING id`)
+    const [m] = await adminSql()<Array<{ fijo_id: string }>>`
+      SELECT fijo_id FROM rival_matchdays WHERE id = ${String(r!.matchday_id)}`
+    return { id: String(r!.matchday_id), code: String(r!.invite_code), fijoId: m!.fijo_id }
+  }
+
+  const arm = async (actor: string, fijoId: string, at: Date) => {
+    const [r] = await q(
+      actor,
+      drizzleSql`SELECT * FROM rival_md_create(
+        ${tenantId}::uuid, 'fijo', ${fijoId}::uuid, NULL::uuid, ${at.toISOString()}::timestamptz,
+        5, 10, 'field')`,
+    )
+    return r!
+  }
+
+  const statusOf = async (id: string) =>
+    (
+      await adminSql()<Array<{ status: string }>>`
+      SELECT status FROM rival_matchdays WHERE id = ${id}`
+    )[0]!.status
+
+  const slotOf = async (fijoId: string) =>
+    (
+      await adminSql()<Array<{ weekday: number; local_time: string }>>`
+      SELECT weekday, local_time::text FROM rival_fijos WHERE id = ${fijoId}`
+    )[0]!
+
+  it.each([
+    ['otra hora el mismo día', 1, 22],
+    ['otro día de la semana', 3, 20],
+    ['el domingo de esa semana', 6, 23],
+  ])('%s: cierra la perdida y el grupo conserva su horario', async (_, day, hour) => {
+    const org = await player()
+    const lost = await lostDate(org, inWeek(2, 1, 21))
+    const before = await slotOf(lost.fijoId)
+    expect(await arm(org, lost.fijoId, inWeek(2, day, hour))).toMatchObject({ created: true })
+    expect(await statusOf(lost.id)).toBe('canceled')
+    expect(await slotOf(lost.fijoId)).toEqual(before)
+  })
+
+  it('no toca la fecha perdida de la semana que viene', async () => {
+    const org = await player()
+    const lost = await lostDate(org, inWeek(2, 1, 21))
+    const next = await lostDate(org, inWeek(3, 1, 21), lost.fijoId)
+    await arm(org, lost.fijoId, inWeek(2, 4, 20))
+    expect(await statusOf(lost.id)).toBe('canceled')
+    expect(await statusOf(next.id)).toBe('open')
+  })
+
+  it('pasado a otra semana y cancelado: armar el horario de siempre no devuelve ese', async () => {
+    const org = await player()
+    const at = inWeek(2, 1, 21)
+    const lost = await lostDate(org, at, null, inWeek(3, 2, 21))
+    expect(await arm(org, lost.fijoId, at)).toMatchObject({ created: true })
+    expect(await statusOf(lost.id)).toBe('canceled')
+  })
+
+  it('una fecha sin turno que ya tiene resultado no se cierra', async () => {
+    const org = await player()
+    const lost = await lostDate(org, inWeek(2, 1, 21))
+    await adminSql()`INSERT INTO rival_matchday_results
+      (matchday_id, white_score, bib_score, split, saved_by) VALUES (${lost.id}, 3, 2, false, ${org})`
+    await arm(org, lost.fijoId, inWeek(2, 3, 20))
+    expect(await statusOf(lost.id)).toBe('open')
+  })
+
+  /** El lunes de la semana de `d`, en hora argentina. */
+  const weekOf = (d: Date) => {
+    const art = new Date(d.getTime() - 3 * 3_600_000)
+    return art.getUTCDate() - ((art.getUTCDay() + 6) % 7)
+  }
+  const played = new Date(Date.now() - 2 * 60_000)
+  const soon = new Date(Date.now() + 20 * 60_000)
+
+  // Sin lugar para las dos en la misma semana justo al filo del lunes.
+  it.skipIf(weekOf(played) !== weekOf(soon))(
+    'una fecha sin turno que ya pasó no se cierra',
+    async () => {
+      const org = await player()
+      // El turno se adelantó a hace un rato y después se cayó.
+      // En otra cancha: cerca de "ahora" las demás pruebas ya ocupan la de siempre.
+      const other = await insertCourt(adminSql(), tenantId)
+      const lost = await lostDate(org, inWeek(2, 1, 21), null, played, other)
+      await arm(org, lost.fijoId, soon)
+      expect(await statusOf(lost.id)).toBe('open')
+    },
+  )
+
+  it('dos admins a la vez: un solo partido nuevo y la perdida cerrada', async () => {
+    const org = await player()
+    const mate = await player()
+    const lost = await lostDate(org, inWeek(2, 1, 21))
+    await adminSql()`INSERT INTO rival_fijo_members (fijo_id, player_id, role)
+      VALUES (${lost.fijoId}, ${mate}, 'admin')`
+    const at = inWeek(2, 2, 22)
+    const [a, b] = await Promise.all([arm(org, lost.fijoId, at), arm(mate, lost.fijoId, at)])
+    expect(a.invite_code).toBe(b.invite_code)
+    expect([a.created, b.created].filter(Boolean)).toHaveLength(1)
+    expect(await statusOf(lost.id)).toBe('canceled')
+  })
+
+  it('quien no es del grupo no puede, y la fecha queda como estaba', async () => {
+    const org = await player()
+    const lost = await lostDate(org, inWeek(2, 1, 21))
+    await rejectsRival('rival_fijo_forbidden', arm(await player(), lost.fijoId, inWeek(2, 2, 22)))
+    expect(await statusOf(lost.id)).toBe('open')
+  })
+})
+
 const home = async (actor: string) => q(actor, drizzleSql`SELECT * FROM rival_home()`)
 const ofKind = async (actor: string, kind: string) =>
   (await home(actor)).filter((r) => r.kind === kind)

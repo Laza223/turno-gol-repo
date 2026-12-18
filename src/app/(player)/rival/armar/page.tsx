@@ -25,14 +25,14 @@ export const metadata: Metadata = {
  * Sin loading.tsx en /rival: el notFound() quedaría en 200.
  */
 export default async function ArmarPage(props: {
-  searchParams: Promise<{ reserva?: string; fijo?: string }>
+  searchParams: Promise<{ reserva?: string; fijo?: string; otro?: string }>
 }) {
   if (!(await isMatchdayEnabled())) notFound()
-  const [{ reserva, fijo }, user] = await Promise.all([props.searchParams, extractAuthUser()])
+  const [{ reserva, fijo, otro }, user] = await Promise.all([props.searchParams, extractAuthUser()])
   const query = reserva
     ? `?reserva=${encodeURIComponent(reserva)}`
     : fijo
-      ? `?fijo=${encodeURIComponent(fijo)}`
+      ? `?fijo=${encodeURIComponent(fijo)}${otro === '1' ? '&otro=1' : ''}`
       : ''
   const back = `/rival/armar${query}`
   if (!user || user.type !== 'player') redirect(`/ingresar?next=${encodeURIComponent(back)}`)
@@ -52,6 +52,7 @@ export default async function ArmarPage(props: {
         // Quien ya tiene carta vuelve a aceptar con su apodo, no con el nombre de la cuenta.
         options={card ? { ...options, nicknameDefault: card.nickname } : options}
         initialFijoId={fijo ?? null}
+        otherSlot={otro === '1'}
         today={today}
         nowTime={nowTime}
         lastDay={rivalLastStartDay(today)}

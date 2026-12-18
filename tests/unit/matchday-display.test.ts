@@ -37,6 +37,12 @@ describe('matchday-display', () => {
   it('etiqueta: Fijo con día y hora, o partido suelto', () => {
     expect(matchdayBadge({ kind: 'fijo', startsAt: LATE })).toBe('Fijo · Martes 21:30')
     expect(matchdayBadge({ kind: 'casual', startsAt: LATE })).toBe('Partido suelto')
+    // Una fecha en otro horario sigue rotulada con el del grupo.
+    const fijoName = 'Viernes 21:00 · Complejo Norte'
+    expect(matchdayBadge({ kind: 'fijo', startsAt: LATE, fijoName })).toBe('Fijo · Viernes 21:00')
+    expect(matchdayBadge({ kind: 'fijo', startsAt: LATE, fijoName: 'Los pibes' })).toBe(
+      'Fijo · Martes 21:30',
+    )
   })
 
   it('estado: cancelado manda sobre el turno', () => {

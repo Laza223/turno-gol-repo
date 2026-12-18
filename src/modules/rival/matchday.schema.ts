@@ -101,6 +101,8 @@ export type CreateMatchdayInput = {
   creatorRole: CreatorRole
   /** Sin reserva propia: vincular el turno de la grilla al armar. `null` = sin turno. */
   gridLink: GridLinkInput | null
+  /** "Armar en otro horario": una fecha del Fijo fuera de su día y hora, que no cambian. */
+  otherSlot: boolean
 }
 
 type ParseResult =
@@ -156,6 +158,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
         maxStarters,
         creatorRole,
         gridLink: null,
+        otherSlot: false,
       },
     }
   }
@@ -219,6 +222,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
       maxStarters,
       creatorRole,
       gridLink,
+      otherSlot: raw.otherSlot === '1',
     },
   }
 }

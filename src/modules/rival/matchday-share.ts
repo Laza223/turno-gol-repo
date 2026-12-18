@@ -2,6 +2,7 @@
 // la hoja "Subió X del banco"). Puros y SIN precios: el día y la hora salen del reloj ART.
 import { capitalizeFirst } from '@/lib/format'
 import { artDateOf } from '@/shared/time/art-date'
+import { fijoNameFor } from './matchday-display'
 import { artTimeOf, weekdayOf } from './rival-display'
 import type { MatchdayBookingState } from './matchday.types'
 
@@ -34,7 +35,7 @@ function dayMonthOf(startsAt: Date): string {
 export function buildMatchdayInviteMessage(m: ShareMatchday, url: string): string {
   const when = whenOf(m.startsAt)
   if (m.bookingState === 'verified') {
-    const title = m.fijoName ?? `${when} · ${m.tenantName}`
+    const title = fijoNameFor(m) ?? `${when} · ${m.tenantName}`
     const where = m.courtName ? `${m.tenantName} · ${m.courtName}` : m.tenantName
     return [
       `⚽ *${title}*`,

@@ -1175,6 +1175,19 @@ html.dark .home-search button[type='submit'] {
       grid-column: 1 / -1;
       grid-row: 1 / -1;
     }
+    /* De día la escena es clara y el texto negro va encima: el velo la apaga del lado del
+       texto (medido: sin esto la bajada quedaba en 2,4:1 sobre la foto). De noche el texto es
+       blanco sobre un barrio oscuro y el velo lateral solo taparía las canchas. */
+    html:not(.dark) .home-escena--reserva .home-escena__velo {
+      background:
+        linear-gradient(
+          90deg,
+          var(--home-velo),
+          color-mix(in srgb, var(--home-velo) 88%, transparent) 34%,
+          transparent 62%
+        ),
+        linear-gradient(var(--home-velo), transparent 14%, transparent 86%, var(--home-velo));
+    }
     .home-reserva__txt,
     .home-reserva__app {
       position: relative;
@@ -1236,9 +1249,12 @@ html.dark .home-search button[type='submit'] {
       align-self: end;
       margin-bottom: clamp(56px, 9vh, 92px);
     }
-    .home-rival__pie .home-diez,
-    .home-rival__pie .home-rival__dato {
+    .home-rival__pie .home-diez {
       max-width: 480px;
+    }
+    .home-rival__pie .home-rival__dato {
+      justify-content: flex-start;
+      gap: 20px;
     }
     .home-hueco {
       left: 55.5%;
@@ -1264,19 +1280,33 @@ html.dark .home-search button[type='submit'] {
       inset: 0;
       aspect-ratio: auto;
     }
-    .home-escena--cierre .home-escena__velo {
+    html:not(.dark) .home-escena--cierre .home-escena__velo {
       background:
         linear-gradient(
           90deg,
           var(--home-velo),
           color-mix(in srgb, var(--home-velo) 78%, transparent) 36%,
-          transparent 60%
+          transparent 58%
+        ),
+        linear-gradient(var(--home-velo), transparent 16%);
+    }
+    /* De noche el texto es blanco y las canchas están iluminadas: el velo tiene que apagar
+       lo que queda debajo del texto (termina en el 47 % del ancho) y soltar enseguida, para
+       que se vean las otras dos canchas y la apagada. */
+    html.dark .home-escena--cierre .home-escena__velo {
+      background:
+        linear-gradient(
+          90deg,
+          var(--home-velo) 0 20%,
+          color-mix(in srgb, var(--home-velo) 84%, transparent) 38%,
+          transparent 56%
         ),
         linear-gradient(var(--home-velo), transparent 16%);
     }
     .home-cierre__txt {
       grid-area: 1 / 1;
-      margin: 0;
+      /* El mismo margen izquierdo que el resto de la página; a la derecha, la escena. */
+      margin: 0 auto 0 max(var(--home-gut), calc((100% - 1120px) / 2));
     }
     .home-cierre__txt .home-h2 {
       max-width: 14ch;

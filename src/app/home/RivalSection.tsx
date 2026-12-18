@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
@@ -22,10 +21,12 @@ export function RivalSection() {
     <section className="home-rival" id="rival" aria-labelledby="rival-title">
       <div className="home-rival__in">
         <div className="home-rival__txt home-reveal">
-          <Image
+          {/* SVG estático de public/, como en `RivalLogo`: next/image no optimiza SVG. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             src="/brand-assets/rival/rival-logo.svg"
             alt="Rival"
-            width={188}
+            width={190}
             height={38}
             className="home-rival__logo"
           />

@@ -58,6 +58,15 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_result_closed: 'Ya no se puede cargar ni corregir el resultado de este partido.',
   rival_goals_over: 'Hay más goles que en el marcador. Revisá los goles de cada equipo.',
   rival_figura_invalid: 'La Figura tiene que ser alguien que jugó.',
+  // Mi Club.
+  rival_club_name_taken: 'Ese nombre ya lo tiene otro club. Probá con otro.',
+  rival_club_already: 'Ya estás en un club. Se juega en uno solo a la vez.',
+  rival_club_wait: 'Todavía estás en la espera por haberte ido de un club. Mirá la fecha en Mi Club.',
+  rival_club_full: 'El plantel ya tiene 25 jugadores, el máximo de un club.',
+  rival_club_number_taken: 'Ese número ya lo tiene alguien del club. Elegí otro.',
+  rival_club_link_invalid: 'Este link ya no anda. Pedile el de ahora al capitán.',
+  rival_club_too_soon: 'Todavía no se puede cambiar. La fecha está en Ajustes del club.',
+  rival_club_too_few: 'Para tener subcapitán, el club necesita 6 jugadores o más.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

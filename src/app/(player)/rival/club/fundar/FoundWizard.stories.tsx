@@ -20,7 +20,7 @@ const meta = {
       Promise.resolve({
         success: true as const,
         clubId: '00000000-0000-4000-8000-000000000001',
-        inviteUrl: 'https://turnogol.app/rival/fichar/K3P9ABCDEFGHJKMNPQRSTUVWXYZ23456',
+        inviteUrl: 'http://localhost:3000/rival/fichar/K3P9ABCDEFGHJKMNPQRSTUVWXYZ23456',
         createdAt: NOW.toISOString(),
       }),
     ),

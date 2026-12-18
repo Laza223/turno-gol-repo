@@ -13,7 +13,12 @@ const meta = {
     look: LOOK,
     now: NOW,
     onClose: fn(),
-    moment: { kind: 'founded', number: 10, createdAt: NOW, shareHref: 'https://wa.me/?text=x' },
+    moment: {
+      kind: 'founded',
+      number: 10,
+      createdAt: NOW,
+      shareHref: 'http://localhost:3000/compartir',
+    },
   },
   decorators: [
     (Story) => (

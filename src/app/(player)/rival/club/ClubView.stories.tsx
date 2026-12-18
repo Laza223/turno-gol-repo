@@ -80,7 +80,7 @@ export const EnFormacion: Story = {
   args: {
     state: { club: forming, transferUntil: null, foundUntil: null },
     roster,
-    inviteUrl: 'https://turnogol.app/rival/fichar/K3P9ABCDEFGHJKMNPQRSTUVWXYZ23456',
+    inviteUrl: 'http://localhost:3000/rival/fichar/K3P9ABCDEFGHJKMNPQRSTUVWXYZ23456',
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
@@ -97,7 +97,7 @@ export const OficialCapitan: Story = {
   args: {
     state: { club: official, transferUntil: null, foundUntil: null },
     roster: bigRoster,
-    inviteUrl: 'https://turnogol.app/rival/fichar/K3P9ABCDEFGHJKMNPQRSTUVWXYZ23456',
+    inviteUrl: 'http://localhost:3000/rival/fichar/K3P9ABCDEFGHJKMNPQRSTUVWXYZ23456',
   },
   play: async ({ canvasElement, args }) => {
     const c = within(canvasElement)

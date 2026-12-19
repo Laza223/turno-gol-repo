@@ -224,6 +224,28 @@ export const GET = withPlayer(async (_req, user, tx) => {
     captureException(err, { tags: { module: 'data-export', part: 'rival_club_members' } })
   }
 
+  // Migr. 140: los partidos de club en los que se anotó. Aislado como los anteriores. Los dos clubes,
+  // el marcador oficial (o el que quedó sin confirmar), sus goles y si fue la Figura; de los demás,
+  // nada (sus goles son datos de ellos).
+  let clubMatches: Record<string, unknown>[] | null = null
+  try {
+    clubMatches = await adminSql<Record<string, unknown>[]>`
+      SELECT m.starts_at, h.name AS home_club, a.name AS away_club, e.role, e.status,
+             e.created_at, r.home_score, r.away_score, r.status AS result_status, r.confirmed_at,
+             e.goals AS my_goals, (r.figura_entry_id = e.id) AS was_figura
+      FROM rival_matchday_entries e
+      JOIN rival_matchdays m ON m.id = e.matchday_id
+      JOIN rival_club_matches x ON x.matchday_id = m.id
+      JOIN rival_clubs h ON h.id = x.home_club_id
+      LEFT JOIN rival_clubs a ON a.id = x.away_club_id
+      LEFT JOIN rival_club_results r ON r.matchday_id = m.id
+      WHERE e.player_id = ${user.playerId}
+      ORDER BY m.starts_at DESC
+    `
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_club_matches' } })
+  }
+
   const bundle = {
     exported_at: new Date().toISOString(),
     retention_policy: {
@@ -244,6 +266,8 @@ export const GET = withPlayer(async (_req, user, tx) => {
       rival_club_members: 'while you are in the club; 60 days after you leave',
       // Cae con el partido (CASCADE): mismo plazo que rival_matchdays.
       rival_matchday_results: '12 months after the match',
+      // Cae con el partido (CASCADE): mismo plazo que rival_matchdays.
+      rival_club_matches: '12 months after the match',
     },
     profile: {
       id: profile.id,
@@ -295,6 +319,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       ...(clubMemberships === null
         ? { clubs_error: 'No pudimos incluir tus clubes. Volvé a descargar.' }
         : { clubs: clubMemberships }),
+      ...(clubMatches === null
+        ? { club_matches_error: 'No pudimos incluir tus partidos de club. Volvé a descargar.' }
+        : { club_matches: clubMatches }),
     },
   }
 

@@ -4,6 +4,7 @@ import { getPortalSession } from '@/modules/players/portal-session'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { resolveStaffPanelPath } from '@/modules/auth/staff-panel-path'
 import { isRivalEnabled, isRivalListMember } from '@/modules/rival/rival.flags'
+import { isClubNavMember } from '@/modules/rival/club.service'
 import { getRivalWelcomeState } from '@/modules/rival/rival.service'
 import { withPlayerContext } from '@/shared/db/client'
 import { playerFavorites } from '@/shared/db/schema'
@@ -49,6 +50,8 @@ export async function GET() {
       : false
   // Lo nuevo del lado jugador (Hoy y la barra de 4): solo para quien está en la lista.
   const rivalV2 = session && user?.type === 'player' ? await isRivalListMember(user.email) : false
+  // De un club sin estar en la lista: "Mi Club" en la barra de siempre (`false` ante cualquier error).
+  const rivalClub = session && !rivalV2 ? await isClubNavMember(session.playerId) : false
 
   if (!session) {
     return NextResponse.json(
@@ -60,6 +63,7 @@ export async function GET() {
           rivalEnabled,
           rivalWelcomed,
           rivalV2,
+          rivalClub,
         },
       },
       { headers: { 'Cache-Control': 'private, no-store' } },
@@ -77,7 +81,15 @@ export async function GET() {
 
   return NextResponse.json(
     {
-      data: { session, favoriteTenantIds, staffPanelPath, rivalEnabled, rivalWelcomed, rivalV2 },
+      data: {
+        session,
+        favoriteTenantIds,
+        staffPanelPath,
+        rivalEnabled,
+        rivalWelcomed,
+        rivalV2,
+        rivalClub,
+      },
     },
     { headers: { 'Cache-Control': 'private, no-store' } },
   )

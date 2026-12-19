@@ -3,6 +3,7 @@ import { signOutAction } from '@/modules/auth/sign-out.action'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { getPortalSession } from '@/modules/players/portal-session'
 import { isRivalEnabled, isRivalListMember } from '@/modules/rival/rival.flags'
+import { isClubNavMember } from '@/modules/rival/club.service'
 import { getRivalWelcomeState } from '@/modules/rival/rival.service'
 import PortalShell from '@/components/site/PortalShell'
 
@@ -36,6 +37,8 @@ export default async function PlayerLayout({ children }: { children: ReactNode }
   // `extractAuthUser` es `React.cache`: no repite la lectura de auth.
   const user = session ? await extractAuthUser().catch(() => null) : null
   const rivalV2 = user?.type === 'player' ? await isRivalListMember(user.email) : false
+  // De un club sin estar en la lista: "Mi Club" en la barra de siempre.
+  const rivalClub = session && !rivalV2 ? await isClubNavMember(session.playerId) : false
 
   return (
     <PortalShell
@@ -49,6 +52,7 @@ export default async function PlayerLayout({ children }: { children: ReactNode }
               rivalEnabled,
               rivalWelcomed,
               rivalV2,
+              rivalClub,
             }
           : undefined
       }

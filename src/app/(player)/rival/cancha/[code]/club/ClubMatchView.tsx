@@ -561,30 +561,7 @@ function ResultNotices({
   const deadline = clubDeadlineLabel(view.resultUntil)
   return (
     <>
-      {view.canConfirm && r ? (
-        <section className="rs-card" aria-labelledby="cm-confirm">
-          <h2 id="cm-confirm" className="rs-h1 !text-[28px]">
-            ¿Salió así?
-          </h2>
-          <p className="rs-note text-left">
-            {`Lo cargó ${r.proposedBy === 'home' ? view.home.name : (view.away?.name ?? '')}.`}
-            {r.figuraEntryId
-              ? ` La Figura es ${roster.find((p) => p.entryId === r.figuraEntryId)?.nickname ?? 'Jugador'}.`
-              : ''}
-          </p>
-          <div className="cm-stack mt-3">
-            <button type="button" className="rs-cta" onClick={() => onSheet('confirm')}>
-              Sí, confirmar
-            </button>
-            <button type="button" className="rs-ghost" onClick={() => onSheet('propose')}>
-              Corregir marcador
-            </button>
-          </div>
-          <p className="rs-note text-left">
-            Al confirmar queda como resultado oficial de los dos clubes y no se puede cambiar.
-          </p>
-        </section>
-      ) : null}
+      {view.canConfirm && r ? <ConfirmCard view={view} roster={roster} onSheet={onSheet} /> : null}
 
       {proposedByMe && r ? (
         <Amber>
@@ -620,14 +597,10 @@ function ResultNotices({
       {iRun &&
       started &&
       open &&
-      view.away &&
       !r &&
       !view.canPropose &&
-      now.getTime() < view.resultUntil.getTime() &&
-      (view.home.signed < view.minPlayers || view.away.signed < view.minPlayers) ? (
-        <Amber>
-          {`Para que el resultado sea oficial, cada club necesita al menos ${view.minPlayers} jugadores anotados con su cuenta.`}
-        </Amber>
+      now.getTime() < view.resultUntil.getTime() ? (
+        <MinPlayersNotice view={view} />
       ) : null}
 
       {view.official ? (
@@ -703,6 +676,223 @@ function JoinDock({
         </>
       )}
     </div>
+  )
+}
+
+function ConfirmCard({
+  view,
+  roster,
+  onSheet,
+}: {
+  view: View
+  roster: ClubMatchPlayer[]
+  onSheet: (s: Sheet) => void
+}) {
+  const r = view.result
+  if (!r) return null
+  const loader = r.proposedBy === 'home' ? view.home.name : (view.away?.name ?? '')
+  const figura = r.figuraEntryId
+    ? (roster.find((p) => p.entryId === r.figuraEntryId)?.nickname ?? 'Jugador')
+    : null
+  return (
+    <section className="rs-card" aria-labelledby="cm-confirm">
+      <h2 id="cm-confirm" className="rs-h1 !text-[28px]">
+        ¿Salió así?
+      </h2>
+      <p className="rs-note text-left">
+        {`Lo cargó ${loader}.`}
+        {figura ? ` La Figura es ${figura}.` : ''}
+      </p>
+      <div className="cm-stack mt-3">
+        <button type="button" className="rs-cta" onClick={() => onSheet('confirm')}>
+          Sí, confirmar
+        </button>
+        <button type="button" className="rs-ghost" onClick={() => onSheet('propose')}>
+          Corregir marcador
+        </button>
+      </div>
+      <p className="rs-note text-left">
+        Al confirmar queda como resultado oficial de los dos clubes y no se puede cambiar.
+      </p>
+    </section>
+  )
+}
+
+/** Con rival y sin el mínimo de cuentas en algún club. */
+function MinPlayersNotice({ view }: { view: View }) {
+  const short =
+    view.away !== null && (view.home.signed < view.minPlayers || view.away.signed < view.minPlayers)
+  if (!short) return null
+  return (
+    <Amber>
+      {`Para que el resultado sea oficial, cada club necesita al menos ${view.minPlayers} jugadores anotados con su cuenta.`}
+    </Amber>
+  )
+}
+
+/** Partido cancelado, turno caído o sin turno vinculado. */
+function BookingNotices({
+  match,
+  canLink,
+  onLink,
+}: {
+  match: MatchdayPublic
+  canLink: boolean
+  onLink: () => void
+}) {
+  if (match.status === 'canceled') return <Amber>Este partido se canceló.</Amber>
+  if (match.status !== 'open') return null
+  if (match.bookingState === 'lost') {
+    return (
+      <Amber>
+        El complejo canceló el turno de este partido. Sin turno no hay resultado oficial.
+      </Amber>
+    )
+  }
+  if (match.bookingState !== 'unlinked') return null
+  return (
+    <Amber>
+      Sin turno vinculado. Para que el resultado sea oficial, el partido necesita el turno reservado
+      en el complejo.
+      {canLink ? (
+        <button type="button" className="rs-link block" onClick={onLink}>
+          Vincular turno
+        </button>
+      ) : null}
+    </Amber>
+  )
+}
+
+/** Las hojas de la pantalla (una abierta a la vez). */
+function ClubMatchSheets({
+  sheet,
+  setSheet,
+  match,
+  view,
+  roster,
+  shareUrl,
+  challengeUrl,
+  inviteMessage,
+  justCreated,
+  lastScore,
+  setLastScore,
+  linkInfo,
+  actions,
+}: {
+  sheet: Sheet | null
+  setSheet: (s: Sheet | null) => void
+  match: MatchdayPublic
+  view: View
+  roster: ClubMatchPlayer[]
+  shareUrl: string
+  challengeUrl: string | null
+  inviteMessage: string
+  justCreated: boolean
+  lastScore: { home: number; away: number } | null
+  setLastScore: (s: { home: number; away: number } | null) => void
+  linkInfo: MatchdayLinkInfo | null
+  actions: ClubMatchActions
+}) {
+  const router = useRouter()
+  const r = view.result
+  const mySide = view.mySide
+  return (
+    <>
+      {sheet === 'share' ? (
+        <ShareLinkSheet
+          title={justCreated ? '¡Partido armado!' : 'Pasar el link'}
+          description="Pasáselo a los de tu club: se anotan con un toque."
+          message={inviteMessage}
+          url={shareUrl}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === 'challenge' && challengeUrl ? (
+        <ShareLinkSheet
+          title="Pasar link al otro capitán"
+          description="Este link es solo para el capitán o el subcapitán del club rival."
+          message={clubChallengeMessage(
+            { startsAt: match.startsAt, tenantName: match.tenantName, home: view.home.name },
+            challengeUrl,
+          )}
+          url={challengeUrl}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === 'notify' && view.away && (r || lastScore) ? (
+        <ShareLinkSheet
+          title="Avisarle al otro capitán"
+          description="Que lo confirme para que quede oficial."
+          message={clubResultMessage(
+            {
+              home: view.home.name,
+              away: view.away.name,
+              homeScore: lastScore?.home ?? r?.home ?? 0,
+              awayScore: lastScore?.away ?? r?.away ?? 0,
+            },
+            shareUrl,
+          )}
+          url={shareUrl}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === 'propose' && mySide ? (
+        <ProposeSheet
+          code={match.code}
+          view={view}
+          roster={roster}
+          side={mySide}
+          onClose={() => setSheet(null)}
+          proposeAction={actions.proposeAction}
+          onSaved={(noAgreement, s) => {
+            setLastScore(s)
+            setSheet(noAgreement ? null : 'notify')
+            router.refresh()
+          }}
+        />
+      ) : null}
+      {sheet === 'confirm' && mySide ? (
+        <ConfirmSheet
+          code={match.code}
+          view={view}
+          roster={roster}
+          side={mySide}
+          onClose={() => setSheet(null)}
+          confirmAction={actions.confirmAction}
+        />
+      ) : null}
+      <CancelSheet
+        open={sheet === 'cancel'}
+        onOpenChange={(o) => setSheet(o ? 'cancel' : null)}
+        hasBooking={match.bookingState === 'verified'}
+        onConfirm={async () => {
+          const res = await actions.cancelAction(match.code)
+          if (!res.success) return { error: res.error }
+          setSheet(null)
+          router.refresh()
+          return null
+        }}
+      />
+      {sheet === 'link' && linkInfo ? (
+        <LinkSheet
+          match={match}
+          byName={linkInfo.byName}
+          onOpenChange={(o) => setSheet(o ? 'link' : null)}
+          linkAction={actions.linkAction}
+          onLinked={() => {
+            setSheet(null)
+            router.refresh()
+          }}
+        />
+      ) : null}
+      {sheet === 'card' ? (
+        <ResultShareSheet
+          code={match.code}
+          hasHighlights={roster.some((p) => p.goals > 0) || r?.figuraEntryId != null}
+          onOpenChange={(o) => setSheet(o ? 'card' : null)}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -822,24 +1012,11 @@ export function ClubMatchView({
         />
       ) : null}
 
-      {/* Estados del resultado. */}
-      {match.status === 'canceled' ? <Amber>Este partido se canceló.</Amber> : null}
-      {match.bookingState === 'lost' && match.status === 'open' ? (
-        <Amber>
-          El complejo canceló el turno de este partido. Sin turno no hay resultado oficial.
-        </Amber>
-      ) : null}
-      {open && match.bookingState === 'unlinked' ? (
-        <Amber>
-          Sin turno vinculado. Para que el resultado sea oficial, el partido necesita el turno
-          reservado en el complejo.
-          {linkInfo?.canLink ? (
-            <button type="button" className="rs-link block" onClick={() => setSheet('link')}>
-              Vincular turno
-            </button>
-          ) : null}
-        </Amber>
-      ) : null}
+      <BookingNotices
+        match={match}
+        canLink={linkInfo?.canLink === true}
+        onLink={() => setSheet('link')}
+      />
 
       <ResultNotices
         view={view}
@@ -890,100 +1067,21 @@ export function ClubMatchView({
         />
       ) : null}
 
-      {sheet === 'share' ? (
-        <ShareLinkSheet
-          title={justCreated ? '¡Partido armado!' : 'Pasar el link'}
-          description="Pasáselo a los de tu club: se anotan con un toque."
-          message={inviteMessage}
-          url={shareUrl}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-      {sheet === 'challenge' && challengeUrl ? (
-        <ShareLinkSheet
-          title="Pasar link al otro capitán"
-          description="Este link es solo para el capitán o el subcapitán del club rival."
-          message={clubChallengeMessage(
-            { startsAt: match.startsAt, tenantName: match.tenantName, home: view.home.name },
-            challengeUrl,
-          )}
-          url={challengeUrl}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-      {sheet === 'notify' && view.away && (r || lastScore) ? (
-        <ShareLinkSheet
-          title="Avisarle al otro capitán"
-          description="Que lo confirme para que quede oficial."
-          message={clubResultMessage(
-            {
-              home: view.home.name,
-              away: view.away.name,
-              homeScore: lastScore?.home ?? r?.home ?? 0,
-              awayScore: lastScore?.away ?? r?.away ?? 0,
-            },
-            shareUrl,
-          )}
-          url={shareUrl}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-      {sheet === 'propose' && mySide ? (
-        <ProposeSheet
-          code={match.code}
-          view={view}
-          roster={roster}
-          side={mySide}
-          onClose={() => setSheet(null)}
-          proposeAction={actions.proposeAction}
-          onSaved={(noAgreement, s) => {
-            setLastScore(s)
-            setSheet(noAgreement ? null : 'notify')
-            router.refresh()
-          }}
-        />
-      ) : null}
-      {sheet === 'confirm' && mySide ? (
-        <ConfirmSheet
-          code={match.code}
-          view={view}
-          roster={roster}
-          side={mySide}
-          onClose={() => setSheet(null)}
-          confirmAction={actions.confirmAction}
-        />
-      ) : null}
-      <CancelSheet
-        open={sheet === 'cancel'}
-        onOpenChange={(o) => setSheet(o ? 'cancel' : null)}
-        hasBooking={match.bookingState === 'verified'}
-        onConfirm={async () => {
-          const res = await actions.cancelAction(match.code)
-          if (!res.success) return { error: res.error }
-          setSheet(null)
-          router.refresh()
-          return null
-        }}
+      <ClubMatchSheets
+        sheet={sheet}
+        setSheet={setSheet}
+        match={match}
+        view={view}
+        roster={roster}
+        shareUrl={shareUrl}
+        challengeUrl={challengeUrl}
+        inviteMessage={inviteMessage}
+        justCreated={justCreated}
+        lastScore={lastScore}
+        setLastScore={setLastScore}
+        linkInfo={linkInfo}
+        actions={actions}
       />
-      {sheet === 'link' && linkInfo ? (
-        <LinkSheet
-          match={match}
-          byName={linkInfo.byName}
-          onOpenChange={(o) => setSheet(o ? 'link' : null)}
-          linkAction={actions.linkAction}
-          onLinked={() => {
-            setSheet(null)
-            router.refresh()
-          }}
-        />
-      ) : null}
-      {sheet === 'card' ? (
-        <ResultShareSheet
-          code={match.code}
-          hasHighlights={roster.some((p) => p.goals > 0) || r?.figuraEntryId != null}
-          onOpenChange={(o) => setSheet(o ? 'card' : null)}
-        />
-      ) : null}
     </main>
   )
 }

@@ -24,7 +24,7 @@ export const metadata = buildMetadata({
   title: 'Sistema de gestión para complejos de fútbol | TurnoGol',
   titleAbsolute: true,
   description:
-    'Cargá tus turnos fijos una vez, que tus jugadores reserven solos desde un link y mirá la caja desde tu casa. Solo fútbol. Probalo 30 días gratis, sin tarjeta.',
+    'Cargá tus turnos fijos una vez, que tus jugadores reserven solos desde un link y mirá la caja desde tu casa. Solo fútbol. Probalo 30 días gratis.',
   path: '/para-complejos',
 })
 
@@ -101,7 +101,7 @@ function Hero() {
         </p>
         <Ctas className="bz-rise" style={{ '--i': 2 } as CSSProperties} />
         <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
-          30 días gratis, sin tarjeta. Te cargamos los fijos.
+          30 días gratis. Te cargamos los fijos.
         </p>
       </div>
       <div className="pc-penalty pc-ball" aria-hidden>
@@ -186,8 +186,7 @@ function Cierre() {
           El próximo que te escriba, que reserve solo.
         </h2>
         <p className="pc-lead">
-          Probalo 30 días gratis, sin tarjeta. Mandanos una foto de tu cuaderno y te lo dejamos
-          cargado.
+          Probalo 30 días gratis. Mandanos una foto de tu cuaderno y te lo dejamos cargado.
         </p>
         <Ctas />
       </Reveal>

@@ -138,7 +138,7 @@ export function StepCuenta({
   return (
     <StepScreen
       title="Creá tu cuenta"
-      description="Con tu cuenta entrás al panel de tu complejo. Empezás con 30 días gratis, sin tarjeta."
+      description="Con tu cuenta entrás al panel de tu complejo. Empezás con 30 días gratis."
       nextLabel="Crear mi cuenta"
       onNext={() => void createWithMail()}
       isPending={pending === 'mail'}

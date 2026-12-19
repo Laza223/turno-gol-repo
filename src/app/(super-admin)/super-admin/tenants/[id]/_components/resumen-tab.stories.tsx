@@ -25,7 +25,7 @@ const meta = {
     plusState: {
       kind: 'off' as const,
       specialPriceCents: null,
-      effectiveCents: 5_000_000,
+      effectiveCents: 7_500_000,
       accessUntil: null,
       quote: null,
     },

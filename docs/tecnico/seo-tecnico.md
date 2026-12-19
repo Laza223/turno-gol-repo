@@ -76,7 +76,7 @@ Es todo lo que hace que Google, Bing y los asistentes de IA puedan encontrar y l
 - `ArticleShell` ignora la prop `addFaqSchema` (es un no-op), aunque `/vs` y `/alternativas` la pasan en `true`.
 
 ### llms.txt y bots de IA (public/llms.txt)
-- Existe `public/llms.txt`; no existe `llms-full.txt`. Describe a TurnoGol con la frase larga, funciones en producción, precios por cantidad de canchas ($45.000 a $135.000 de 1 a 7 canchas, 20% menos pagando el año, 8 o más a cotizar), asistente de WhatsApp $50.000 por mes aparte, prueba de 30 días sin tarjeta, "sin contratos" y "de fútbol 4 a fútbol 11". No nombra competidores. Los precios son los de `pricing.ts`: si cambian, se cambian en los dos.
+- Existe `public/llms.txt`; no existe `llms-full.txt`. Describe a TurnoGol con la frase larga, funciones en producción, precios por cantidad de canchas ($45.000 a $135.000 de 1 a 7 canchas, 20% menos pagando el año, 8 o más a cotizar), asistente de WhatsApp $75.000 por mes aparte, prueba de 30 días sin tarjeta, "sin contratos" y "de fútbol 4 a fútbol 11". No nombra competidores. Los precios son los de `pricing.ts`: si cambian, se cambian en los dos.
 - `llms.txt` es una convención de la comunidad sin respaldo declarado de los buscadores: es prolijidad, no se espera resultado (depende de terceros).
 
 ### Avisos a buscadores: IndexNow

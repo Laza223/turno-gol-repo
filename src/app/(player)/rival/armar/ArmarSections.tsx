@@ -24,6 +24,9 @@ export function BookingPill({ booking }: { booking: ArmarBooking }) {
 }
 
 /** "¿Qué partido es?": suelto o un Fijo, con los chips de Fijos y "+ Nuevo". */
+/** Qué se arma: un partido suelto, una fecha de un Fijo o un partido de mi club. */
+export type ArmarKind = 'casual' | 'fijo' | 'club'
+
 export function KindPicker({
   name,
   canCreateAny,
@@ -32,11 +35,14 @@ export function KindPicker({
   fijos,
   fijoId,
   onFijo,
+  club = null,
 }: {
+  /** Mi club, si puedo armar un partido de club (capitán o subcapitán, oficial con 5 o más). */
+  club?: { name: string } | null
   name: string
   canCreateAny: boolean
-  kind: 'casual' | 'fijo'
-  onKind: (kind: 'casual' | 'fijo') => void
+  kind: ArmarKind
+  onKind: (kind: ArmarKind) => void
   fijos: MyFijo[]
   fijoId: string
   onFijo: (id: string) => void
@@ -95,6 +101,18 @@ export function KindPicker({
             </div>
           ) : null}
         </div>
+        {club ? (
+          <label className="rs-option">
+            <input
+              type="radio"
+              name={name}
+              checked={kind === 'club'}
+              onChange={() => onKind('club')}
+            />
+            <b>Partido de Mi Club</b>
+            <small>{`${club.name} contra otro club, por un resultado oficial.`}</small>
+          </label>
+        ) : null}
       </div>
     </fieldset>
   )
@@ -253,7 +271,10 @@ export function QuickSettings({
   onMaxStarters,
   role,
   onRole,
+  fixedQuota = null,
 }: {
+  /** Partido de club: el cupo no se elige (es por club). */
+  fixedQuota?: string | null
   ids: string
   maxStarters: number
   range: { min: number; max: number }
@@ -264,6 +285,9 @@ export function QuickSettings({
   return (
     <>
       <h2 className="rs-section">Ajuste rápido</h2>
+      {fixedQuota ? (
+        <p className="rs-card">{fixedQuota}</p>
+      ) : (
       <div className="rs-card flex items-center justify-between">
         <span id={`${ids}-max`} className="font-semibold">
           En cancha
@@ -288,6 +312,7 @@ export function QuickSettings({
           </button>
         </div>
       </div>
+      )}
 
       <div className="rs-card">
         <span id={`${ids}-role`} className="rs-label">

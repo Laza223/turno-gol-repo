@@ -13,6 +13,7 @@ import {
   quotaSide,
   weekdayDay,
 } from '@/modules/rival/hoy-display'
+import type { ClubHomeRow } from '@/modules/rival/club-match.types'
 import type { Home, HomeBoardMatch, HomeFijo, HomeMatch } from '@/modules/rival/hoy.types'
 import {
   fijoNameFor,
@@ -38,6 +39,8 @@ import { VenueRequestSheet } from './VenueRequestSheet'
 type Props = {
   home: Home
   board: HomeBoardMatch[]
+  /** Lo de mi club: partidos que vienen y resultados para cargar o confirmar. */
+  club?: ClubHomeRow[]
   now: Date
   myName: string
   joinAction: JoinMatchdayAction
@@ -77,6 +80,21 @@ export function HoyView(props: Props) {
           <Link href={`/rival/p/${pending.code}`}>Cargar</Link>
         </section>
       ) : null}
+
+      {(props.club ?? [])
+        .filter((r) => r.kind !== 'match')
+        .map((r) => (
+          <section key={r.code} className="rs-pending" aria-label="Partido de club">
+            <div>
+              <b>{r.kind === 'load' ? 'Cargá el resultado del club' : 'Confirmá el resultado del club'}</b>
+              <span>
+                {r.away ? `${r.home.name} vs ${r.away.name}` : r.home.name} ·{' '}
+                {matchdayDayTime(r.startsAt).split(' · ')[0]}
+              </span>
+            </div>
+            <Link href={`/rival/p/${r.code}`}>{r.kind === 'load' ? 'Cargar' : 'Confirmar'}</Link>
+          </section>
+        ))}
 
       {main.kind === 'match' ? <MatchCard match={main.match} {...props} /> : null}
       {main.kind === 'booking' ? (
@@ -127,6 +145,29 @@ export function HoyView(props: Props) {
                 </Link>
               </li>
             ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {(props.club ?? []).some((r) => r.kind === 'match') ? (
+        <section aria-labelledby="hoy-club">
+          <h2 id="hoy-club" className="rs-section">
+            Partidos de club
+          </h2>
+          <ul>
+            {(props.club ?? [])
+              .filter((r) => r.kind === 'match')
+              .map((r) => (
+                <li key={r.code}>
+                  <Link href={`/rival/p/${r.code}`} className="rs-fijo-card">
+                    <span>
+                      <b>{r.away ? `${r.home.name} vs ${r.away.name}` : `${r.home.name} · Falta rival`}</b>
+                      <small>{`${matchdayDayTime(r.startsAt)} · ${r.tenantName}`}</small>
+                    </span>
+                    <i aria-hidden="true">›</i>
+                  </Link>
+                </li>
+              ))}
           </ul>
         </section>
       ) : null}

@@ -12,6 +12,7 @@ import {
   daysUntil,
   formingMeterNote,
 } from '@/modules/rival/club-display'
+import type { ClubHistoryRow } from '@/modules/rival/club-match.types'
 import type { ClubMember, MyClub, MyClubState } from '@/modules/rival/club.types'
 import { DEFAULT_CLUB_LOOK, type ClubLook } from '@/modules/rival/club-visual'
 import { initialOf } from '@/modules/rival/matchday-display'
@@ -58,6 +59,10 @@ type Props = {
   canFound: boolean
   /** El link para fichar completo (solo el capitán). */
   inviteUrl: string | null
+  /** Resultados oficiales del club (los últimos 12 meses). */
+  history?: ClubHistoryRow[]
+  /** Puede armar un partido de club (capitán o subcapitán, oficial con 5 o más, en la lista). */
+  canArmMatch?: boolean
   actions: ClubActions
 }
 
@@ -177,7 +182,16 @@ function useOfficialMoment(club: MyClub, now: Date): [boolean, () => void] {
   return [recent && !dismissed, dismiss]
 }
 
-function ClubHome({ club, roster, now, myName, inviteUrl, actions }: Props & { club: MyClub }) {
+function ClubHome({
+  club,
+  roster,
+  now,
+  myName,
+  inviteUrl,
+  actions,
+  history = [],
+  canArmMatch = false,
+}: Props & { club: MyClub }) {
   const [step, setStep] = useState<ClubSettingsStep | null>(null)
   const [member, setMember] = useState<ClubMember | null>(null)
   const [moment, closeMoment] = useOfficialMoment(club, now)
@@ -261,6 +275,14 @@ function ClubHome({ club, roster, now, myName, inviteUrl, actions }: Props & { c
           Pasar link para fichar
         </a>
       ) : null}
+
+      {canArmMatch ? (
+        <Link href="/rival/armar?club=1" className="rs-cta mt-4 w-full">
+          Armar partido del club
+        </Link>
+      ) : null}
+
+      {history.length > 0 ? <OfficialHistory rows={history} /> : null}
 
       <h2 className="rs-section">Plantel</h2>
       <ul>
@@ -346,5 +368,36 @@ function ClubHome({ club, roster, now, myName, inviteUrl, actions }: Props & { c
         />
       ) : null}
     </main>
+  )
+}
+
+const HISTORY_DATE = new Intl.DateTimeFormat('es-AR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'America/Argentina/Buenos_Aires',
+})
+
+/** Historial oficial (maqueta 3H): solo resultados confirmados por los dos clubes con turno. */
+function OfficialHistory({ rows }: { rows: ClubHistoryRow[] }) {
+  return (
+    <>
+      <h2 className="rs-section">Historial oficial</h2>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.code}>
+            <Link href={`/rival/p/${r.code}`} className="rs-member">
+              <ClubCrest look={r.rival.look} size={36} />
+              <b>
+                {r.rival.name}
+                <small>{HISTORY_DATE.format(r.startsAt)}</small>
+              </b>
+              <span className="rc-num" aria-label={`${r.myScore} a ${r.rivalScore}`}>
+                {`${r.myScore}-${r.rivalScore}`}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

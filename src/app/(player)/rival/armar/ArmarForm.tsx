@@ -10,6 +10,7 @@ import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { artInstantOf } from '@/modules/rival/rival-display'
 import { rivalHourOptions } from '@/modules/rival/rival-hours'
 import { addDays } from '@/shared/dates/art'
+import type { CreateClubMatchAction } from '../club-match-actions'
 import type {
   AcceptCardAction,
   CreateMatchdayAction,
@@ -18,7 +19,13 @@ import type {
 import { NicknameSheet } from '../stadium/NicknameSheet'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { ArmarGridLink, useArmarGridLink } from './ArmarGridLink'
-import { BookingPill, KindPicker, ManualSlotFields, QuickSettings } from './ArmarSections'
+import {
+  BookingPill,
+  KindPicker,
+  ManualSlotFields,
+  QuickSettings,
+  type ArmarKind,
+} from './ArmarSections'
 
 /** Los días de `today` a `lastDay`, ambos incluidos. */
 function daysBetween(today: string, lastDay: string): string[] {
@@ -46,7 +53,15 @@ export function ArmarForm({
   findAction,
   initialFijoId = null,
   otherSlot = false,
+  club = null,
+  initialClub = false,
+  createClubAction,
 }: {
+  /** Mi club, si puedo armar un partido de club (capitán o subcapitán, oficial con 5 o más). */
+  club?: { name: string } | null
+  /** "Armar partido del club" desde la página del club (`?club=1`). */
+  initialClub?: boolean
+  createClubAction: CreateClubMatchAction
   /** "Armar próximo partido" desde un Fijo (`?fijo=`): entra elegido si se puede usar. */
   initialFijoId?: string | null
   /** "Armar en otro horario" (`&otro=1`): a ese Fijo se le eligen día y hora. */
@@ -74,8 +89,12 @@ export function ArmarForm({
     [booking, fijos],
   )
   const preset = usableFijos.find((f) => f.id === initialFijoId) ?? null
-  const [kind, setKind] = useState<'casual' | 'fijo'>(
-    preset || !canCreateAny || (booking && usableFijos.length > 0) ? 'fijo' : 'casual',
+  const [kind, setKind] = useState<ArmarKind>(
+    club && initialClub && !preset
+      ? 'club'
+      : preset || !canCreateAny || (booking && usableFijos.length > 0)
+        ? 'fijo'
+        : 'casual',
   )
   const [fijoId, setFijoId] = useState<string>(
     preset?.id ?? usableFijos[0]?.id ?? (canCreateAny ? 'new' : ''),
@@ -177,7 +196,10 @@ export function ArmarForm({
 
   /** `null` = salió (la action redirige a La cancha). */
   async function send(): Promise<{ error: string; welcome?: boolean } | null> {
-    const res = await createAction({ success: true }, formData())
+    const res =
+      kind === 'club'
+        ? await createClubAction({ success: true }, formData())
+        : await createAction({ success: true }, formData())
     if (res.success) return null
     return { error: res.error, welcome: 'code' in res && res.code === 'welcome_required' }
   }
@@ -237,6 +259,7 @@ export function ArmarForm({
           fijos={usableFijos}
           fijoId={fijoId}
           onFijo={setFijoId}
+          club={club}
         />
 
         {!booking ? (
@@ -281,6 +304,11 @@ export function ArmarForm({
           onMaxStarters={(update) => setMaxStarters((n) => update(clampMax(n)))}
           role={role}
           onRole={setRole}
+          fixedQuota={
+            kind === 'club'
+              ? `Juegan hasta ${(booking?.format ?? linkedFormat ?? format) + 2} por club, con suplentes.`
+              : null
+          }
         />
 
         {/* Arriba del dock: al final del form quedaría tapado por él. */}

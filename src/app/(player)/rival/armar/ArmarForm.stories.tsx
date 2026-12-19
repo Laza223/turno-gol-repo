@@ -63,6 +63,7 @@ const meta = {
     nowTime: '12:00',
     lastDay: '2026-12-20',
     createAction: fn(async () => ({ success: true as const })),
+    createClubAction: fn(async () => ({ success: true as const })),
     acceptCardAction: fn(async () => ({ success: true as const })),
     findAction: fn<FindGridBookingAction>(async () => ({
       success: true,

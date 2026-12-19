@@ -19,6 +19,14 @@ export type EnqueueNotificationParams = {
   templateName: TemplateName
   content: Record<string, unknown>
   triggerEvent: string
+  /**
+   * Clave de anti-repetición (`notifications.event_key`, índice único por
+   * complejo + destinatario + canal, migr. 107). Con clave, un segundo encolado
+   * del mismo evento no inserta nada: un barrido que corre dos veces, o un
+   * webhook que llega repetido, no manda el mail dos veces. Sin clave (NULL)
+   * no hay conflicto posible, como hasta ahora.
+   */
+  eventKey?: string
 }
 
 export type NotificationRow = {
@@ -45,9 +53,19 @@ export type NotificationRow = {
  * Call dispatchEmail(id) AFTER the tx commits.
  */
 export async function enqueueNotification(
-  params: EnqueueNotificationParams,
+  params: Omit<EnqueueNotificationParams, 'eventKey'>,
   tx: DbTx,
 ): Promise<string> {
+  const id = await insertNotification(params, tx)
+  // Sin `eventKey` no hay conflicto posible: el INSERT siempre devuelve la fila.
+  return id!
+}
+
+/** INSERT con `ON CONFLICT DO NOTHING`: devuelve null si el evento ya estaba encolado. */
+async function insertNotification(
+  params: EnqueueNotificationParams,
+  tx: DbTx,
+): Promise<string | null> {
   const inserted = await tx
     .insert(notifications)
     .values({
@@ -59,10 +77,12 @@ export async function enqueueNotification(
       status: 'queued',
       content: params.content,
       templateName: params.templateName,
+      eventKey: params.eventKey ?? null,
     })
+    .onConflictDoNothing()
     .returning({ id: notifications.id })
 
-  return inserted[0]!.id
+  return inserted[0]?.id ?? null
 }
 
 /**
@@ -120,11 +140,12 @@ export async function enqueueTenantOwnerNotification(
 
   const ids: string[] = []
   for (const row of rows) {
-    const id = await enqueueNotification(
+    const id = await insertNotification(
       { ...params, recipientType: 'tenant_owner', recipientId: row.id },
       tx,
     )
-    ids.push(id)
+    // null = ese evento ya se le había encolado a esta persona (`eventKey`).
+    if (id !== null) ids.push(id)
   }
   return ids
 }

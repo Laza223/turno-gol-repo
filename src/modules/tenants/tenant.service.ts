@@ -174,7 +174,7 @@ export async function insertTrialScaffolding(tx: DbTx, input: TrialScaffolding):
       templateName: 'trial_welcome',
       triggerEvent: 'tenant.created',
       content: {
-        ownerName: ownerRows[0]?.first_name ?? 'Hola',
+        ownerName: ownerRows[0]?.first_name ?? '',
         tenantName: input.tenantName,
         // Solo cuando el alta fijó los días explícitamente. El self-signup NO los
         // manda: su trial de `TRIAL_DAYS` se extiende después desde soporte y el mail ya

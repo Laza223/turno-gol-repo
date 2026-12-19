@@ -18,7 +18,8 @@ import { InvalidTransitionError } from './billing.errors'
  * Either way, the tenant_id literal in the WHERE clause is the source of truth.
  */
 
-const PAST_DUE_TO_SUSPENDED_DAYS = 7
+/** Días de mora con acceso completo antes de pasar a solo lectura. Lo usa también el mail del primer rechazo. */
+export const PAST_DUE_TO_SUSPENDED_DAYS = 7
 const SUSPENDED_TO_EXPIRED_DAYS = 14
 const BLOCKED_TO_CHURNED_DAYS = 90
 

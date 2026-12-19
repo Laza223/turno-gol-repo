@@ -12,8 +12,8 @@ const owner = { ownerName: 'Ana', tenantName: 'El Complejo' }
 const CASES: Array<[TemplateName, Record<string, unknown>, string]> = [
   ['trial_ending', { ...owner, daysLeft: 7 }, '/settings/facturacion'],
   ['trial_expired', owner, '/reactivar'],
-  ['dunning_payment_failed', { ...owner, retryDate: '15/10/2026' }, '/settings/facturacion'],
-  ['subscription_suspended', owner, '/settings/facturacion'],
+  ['trial_welcome', owner, '/abonados'],
+  ['subscription_suspended', owner, '/reactivar'],
   ['plan_not_active', { ...owner, reason: 'dunning' }, '/reactivar'],
   [
     'tenant_deletion_warning',
@@ -39,7 +39,8 @@ describe('links de los mails al panel', () => {
   it.each(CASES)('%s linkea a la app configurada, en html y en texto', (name, data, path) => {
     const { html, text } = renderTemplate(name, data)
 
-    expect(html).toContain(`href="${BASE}${path}"`)
+    // El link puede llevar la marca de qué mail lo trajo (`?utm_...`).
+    expect(html).toMatch(new RegExp(`href="${BASE}${path}["?]`))
     expect(text).toContain(`${BASE}${path}`)
     expect(html).not.toContain('app.turnogol.app')
     expect(text).not.toContain('app.turnogol.app')

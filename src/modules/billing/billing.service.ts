@@ -1106,7 +1106,7 @@ export async function cancel(
         templateName: 'subscription_canceled',
         triggerEvent: 'subscription.cancel',
         content: {
-          ownerName: owner.ownerName ?? 'Hola',
+          ownerName: owner.ownerName ?? '',
           tenantName: owner.tenantName,
           accessUntil: formatDate(toDate(sub.current_period_end)),
         },

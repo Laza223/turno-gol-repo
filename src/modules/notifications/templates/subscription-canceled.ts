@@ -1,5 +1,6 @@
 import type { EmailContent } from './index'
 import { escapeHtml } from './html-escape'
+import { greeting } from './lifecycle-layout'
 
 export type SubscriptionCanceledData = {
   ownerName: string
@@ -14,13 +15,13 @@ export function renderSubscriptionCanceled(data: SubscriptionCanceledData): Emai
 <html lang="es">
 <body style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1e293b">
   <h2 style="color:#475569">Suscripción cancelada</h2>
-  <p>Hola ${escapeHtml(data.ownerName)},</p>
+  <p>${escapeHtml(greeting(data.ownerName))}</p>
   <p>Cancelamos la suscripción de <strong>${escapeHtml(data.tenantName)}</strong>.</p>
   <p>Tu acceso completo continúa hasta <strong>${data.accessUntil}</strong>. Después el plan queda no activo: tus datos quedan guardados, la ficha se ve sin horarios y las reservas online se pausan hasta que vuelvas.</p>
   <p style="color:#64748b;font-size:14px">¿Cambiaste de idea? Reactivá desde el panel.</p>
   <p style="color:#64748b;font-size:14px">— El equipo de TurnoGol</p>
 </body>
 </html>`
-  const text = `Suscripción cancelada\n\nHola ${data.ownerName},\n\nCancelamos la suscripción de ${data.tenantName}.\n\nTu acceso completo continúa hasta ${data.accessUntil}. Después el plan queda no activo y tus datos quedan guardados para cuando vuelvas.\n\n— El equipo de TurnoGol`
+  const text = `Suscripción cancelada\n\n${greeting(data.ownerName)}\n\nCancelamos la suscripción de ${data.tenantName}.\n\nTu acceso completo continúa hasta ${data.accessUntil}. Después el plan queda no activo y tus datos quedan guardados para cuando vuelvas.\n\n— El equipo de TurnoGol`
   return { subject, html, text }
 }

@@ -5,6 +5,7 @@ import { enqueueTenantOwnerNotification } from '@/modules/notifications/notifica
 import { artTodayStr } from '@/shared/dates/art'
 import {
   CHURNED_DELETION_DAYS,
+  PAST_DUE_TO_SUSPENDED_DAYS,
   transitionBlockedToChurned,
   transitionPastDueToSuspended,
   transitionToExpired,
@@ -24,6 +25,7 @@ import { MP_MOCK_ENABLED } from '@/modules/payments/mock-mp'
 import { insertSystemAuditLog } from '@/shared/db/audit'
 import { CRON_WORK_OPTIONS, QUEUE_DUNNING_RETRY } from '../definitions'
 import { logger } from '@/shared/lib/logger'
+import { DUNNING_SWEEP_UTC_HOUR } from '@/modules/billing/dunning-dates'
 
 /** dd/mm/aaaa, el formato de fecha que usan el mail y el push de aviso de borrado. */
 function ddmmyyyy(d: Date): string {
@@ -75,7 +77,7 @@ async function loadTenantOwners(tenantIds: string[]): Promise<TenantOwnerInfo[]>
 }
 
 function ownerName(map: Map<string, TenantOwnerInfo>, tenantId: string): string {
-  return map.get(tenantId)?.ownerName ?? 'Hola'
+  return map.get(tenantId)?.ownerName ?? ''
 }
 
 function tenantName(map: Map<string, TenantOwnerInfo>, tenantId: string): string {
@@ -90,7 +92,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
     SELECT tenant_id FROM tenant_subscriptions
     WHERE status = 'past_due'
       AND dunning_started_at IS NOT NULL
-      AND dunning_started_at <= NOW() - INTERVAL '7 days'
+      AND dunning_started_at <= NOW() - (${PAST_DUE_TO_SUSPENDED_DAYS} || ' days')::interval
   `
   const pastDueIds = pastDueRows.map((r) => r.tenant_id)
 
@@ -433,7 +435,7 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
 
 export async function registerDunningRetryWorker(boss: PgBoss): Promise<void> {
   // 13:00 ART = 16:00 UTC.
-  await boss.schedule(QUEUE_DUNNING_RETRY, '0 16 * * *', {})
+  await boss.schedule(QUEUE_DUNNING_RETRY, `0 ${DUNNING_SWEEP_UTC_HOUR} * * *`, {})
   await boss.work(QUEUE_DUNNING_RETRY, CRON_WORK_OPTIONS, async () => {
     await runDunningSweep()
   })

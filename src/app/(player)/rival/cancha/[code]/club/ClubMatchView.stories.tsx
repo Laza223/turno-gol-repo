@@ -240,8 +240,9 @@ export const SinAcuerdo: Story = {
       canPropose: true,
       result: {
         status: 'no_agreement',
-        home: 2,
-        away: 1,
+        // Sin acuerdo, la base no devuelve nada de la propuesta.
+        home: null,
+        away: null,
         round: 2,
         proposedBy: 'away',
         figuraEntryId: null,
@@ -253,5 +254,33 @@ export const SinAcuerdo: Story = {
     const c = within(canvasElement)
     await expect(c.getByText('Los capitanes no coinciden')).toBeVisible()
     await expect(c.getByRole('button', { name: 'Cargar de nuevo' })).toBeVisible()
+  },
+}
+
+/** Un jugador del club (no capitán) con el resultado sin confirmar: no ve el marcador propuesto. */
+export const EsperandoConfirmacion: Story = {
+  args: {
+    match: played,
+    view: {
+      ...view,
+      myClubRole: 'player',
+      away: { ...BRAVOS, signed: 3 },
+      rivalToken: null,
+      result: {
+        status: 'pending',
+        home: null,
+        away: null,
+        round: 1,
+        proposedBy: 'home',
+        figuraEntryId: null,
+      },
+    },
+    roster: [...homeRoster, ...awayRoster],
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Falta que Los Bravos confirme el resultado.')).toBeVisible()
+    await expect(c.queryByText('3–1')).not.toBeInTheDocument()
+    await expect(c.queryByRole('button', { name: 'Avisarle por WhatsApp' })).not.toBeInTheDocument()
   },
 }

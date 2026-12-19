@@ -367,8 +367,10 @@ function ConfirmSheet({
   const r = view.result
   const [goals, setGoals] = useState<Goals>(() => initialGoals(roster, side))
   const act = useSheetAction()
-  if (!r) return null
-  const myScore = side === 'home' ? r.home : r.away
+  // Quien confirma es capitán o subcapitán: la base le devuelve el marcador propuesto.
+  if (!r || r.home === null || r.away === null) return null
+  const { home: rHome, away: rAway } = r
+  const myScore = side === 'home' ? rHome : rAway
   const total = Object.values(goals).reduce((a, b) => a + b, 0)
   return (
     <StadiumSheet
@@ -393,8 +395,7 @@ function ConfirmSheet({
             aria-busy={act.pending}
             onClick={() =>
               act.run(
-                () =>
-                  confirmAction(code, { home: r.home, away: r.away, goals: goalsPayload(goals) }),
+                () => confirmAction(code, { home: rHome, away: rAway, goals: goalsPayload(goals) }),
                 () => {
                   onClose()
                   router.refresh()
@@ -557,7 +558,11 @@ function ResultNotices({
   const r = view.result
   const mySide = view.mySide
   const otherName = mySide === 'home' ? view.away?.name : view.home.name
-  const proposedByMe = r?.status === 'pending' && r.proposedBy === mySide
+  // El aviso con "Avisarle por WhatsApp" es para quien cargó (capitán o subcapitán).
+  const proposedByMe = iRun && r?.status === 'pending' && r.proposedBy === mySide
+  // El resto ve solo que falta la confirmación, sin el marcador propuesto.
+  const waiting = r?.status === 'pending' && !view.canConfirm && !proposedByMe
+  const confirmer = r?.proposedBy === 'home' ? view.away?.name : view.home.name
   const deadline = clubDeadlineLabel(view.resultUntil)
   return (
     <>
@@ -570,6 +575,10 @@ function ResultNotices({
             Avisarle por WhatsApp
           </button>
         </Amber>
+      ) : null}
+
+      {waiting ? (
+        <Amber>{`Falta que ${confirmer ?? 'el otro club'} confirme el resultado.`}</Amber>
       ) : null}
 
       {r?.status === 'no_agreement' ? (
@@ -937,7 +946,8 @@ export function ClubMatchView({
   const full = mySigned >= view.cap
   const hasGk = roster.some((p) => p.side === mySide && p.role === 'goalkeeper')
   const showScore = view.official || r?.status === 'pending'
-  const score = showScore && r ? { home: r.home, away: r.away } : null
+  const score =
+    showScore && r && r.home !== null && r.away !== null ? { home: r.home, away: r.away } : null
 
   const join = (role: 'field' | 'goalkeeper') =>
     act.run(

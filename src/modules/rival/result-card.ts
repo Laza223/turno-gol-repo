@@ -145,6 +145,7 @@ export function buildClubCardModel(input: {
 }): ClubCardModel | null {
   const { matchday: m, view, roster, mode } = input
   if (!view.official || !view.result || !view.away) return null
+  if (view.result.home === null || view.result.away === null) return null
   const highlights = mode === 'destacados'
   const figuraEntry =
     highlights && view.result.figuraEntryId

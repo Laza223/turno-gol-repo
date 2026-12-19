@@ -154,7 +154,7 @@ const DATA: { what: string; who: string; keep?: string }[] = [
   },
   {
     what: 'Un resultado entre clubes',
-    who: 'El marcador, los goles y la Figura, quien tenga el link del partido y una cuenta. El historial oficial, los del club.',
+    who: 'El marcador, los goles y la Figura, quien tenga el link del partido y una cuenta, recién cuando el resultado es oficial. Antes, solo los capitanes y subcapitanes de los dos clubes. El historial oficial, los del club.',
     keep: '12 meses después del partido.',
   },
   {

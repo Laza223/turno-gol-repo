@@ -604,7 +604,7 @@ export function ClubMatchView({
           <p className="rs-note text-left">
             {`Lo cargó ${r.proposedBy === 'home' ? view.home.name : (view.away?.name ?? '')}.`}
             {r.figuraEntryId
-              ? ` Figura: ${roster.find((p) => p.entryId === r.figuraEntryId)?.nickname ?? 'Jugador'}.`
+              ? ` La Figura es ${roster.find((p) => p.entryId === r.figuraEntryId)?.nickname ?? 'Jugador'}.`
               : ''}
           </p>
           <div className="cm-stack mt-3">

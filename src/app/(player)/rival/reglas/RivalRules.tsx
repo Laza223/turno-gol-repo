@@ -43,6 +43,10 @@ const RULES: { id: string; text: ReactNode }[] = [
     text: 'Podés salir del grupo cuando quieras. Dejás de aparecer en la tabla y, si volvés, aparecés de nuevo con lo que jugaste.',
   },
   {
+    id: 'fijo-sacado',
+    text: 'Si un admin te saca del grupo, salís también de las fechas que todavía no se jugaron, con tus invitados sin reclamar. Si eras titular, sube el primero del banco. Si habías armado una fecha, ya no la manejás. Si te vas vos, seguís anotado hasta que te bajes.',
+  },
+  {
     id: 'fijo-nombre',
     text: (
       <>
@@ -53,7 +57,7 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'club-plantel',
-    text: 'En un club, tu apodo, tu número y tu rol los ven tus compañeros de plantel. Nadie más.',
+    text: 'En un club, tu apodo, tu número y tu rol los ven tus compañeros de plantel. Si jugás un partido del club, tu apodo y tu número también los ve quien tenga el link del partido y una cuenta.',
   },
   {
     id: 'club-oficial',
@@ -67,11 +71,23 @@ const RULES: { id: string; text: ReactNode }[] = [
     id: 'club-nombre',
     text: (
       <>
-        El nombre del club lo ve quien tenga el link para fichar y una cuenta. No puede ser el de
+        El nombre del club lo ve quien tenga un link del club o de sus partidos y una cuenta. No puede ser el de
         una persona ni un insulto. Si ves uno que no cumple, escribinos a {PRIVACY_MAIL} y lo
         cambiamos.
       </>
     ),
+  },
+  {
+    id: 'club-resultado',
+    text: 'Un resultado entre clubes es oficial cuando lo confirman los dos clubes y el partido tiene el turno reservado en el complejo. Después no se cambia. Si no coinciden, no cuenta.',
+  },
+  {
+    id: 'club-tarjeta',
+    text: 'La tarjeta de un resultado oficial muestra los dos clubes y el marcador. Con destacados suma los goleadores y la Figura por su apodo, sin número.',
+  },
+  {
+    id: 'club-complejo',
+    text: 'Si un complejo deja TurnoGol, se borran los partidos que tu club jugó ahí. El club sigue.',
   },
   {
     id: 'pedido-cancha',
@@ -133,8 +149,13 @@ const DATA: { what: string; who: string; keep?: string }[] = [
   },
   {
     what: 'Tu club',
-    who: 'Tu apodo, tu número y tu rol, los del plantel. El nombre, el escudo y la camiseta del club, también quien tenga el link para fichar y una cuenta.',
+    who: 'Tu apodo, tu número y tu rol, los del plantel. En un partido del club, tu apodo y tu número también quien tenga el link del partido y una cuenta. El nombre, el escudo y la camiseta del club, quien tenga un link del club o de sus partidos y una cuenta.',
     keep: 'Mientras estés en el club. Que estuviste, 60 días después de que te vas.',
+  },
+  {
+    what: 'Un resultado entre clubes',
+    who: 'El marcador, los goles y la Figura, quien tenga el link del partido y una cuenta. El historial oficial, los del club.',
+    keep: '12 meses después del partido.',
   },
   {
     what: 'Un pedido de cancha',
@@ -232,8 +253,9 @@ export function RivalRules({ version }: { version: string }) {
             .
           </li>
           <li>
-            Si borrás tu cuenta, salís de todos los partidos y Fijos y se borra tu apodo. Si eras
-            titular, sube el primero del banco.
+            Si borrás tu cuenta, salís de todos los partidos, Fijos y clubes y se borra tu apodo. Si
+            eras titular, sube el primero del banco. Un partido de club que armaste y todavía no se
+            jugó pasa al capitán de tu club.
           </li>
           <li>Si un complejo deja TurnoGol, se borran los partidos y Fijos de ese complejo.</li>
         </ul>

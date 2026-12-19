@@ -161,8 +161,11 @@ export function ManualSlotFields({
   onFormat,
   linked = false,
   slotNote = true,
+  clubNote = false,
   children,
 }: {
+  /** Partido de club: el aviso dice que sin turno el resultado no es oficial. */
+  clubNote?: boolean
   ids: string
   /** Con su día y hora fijos: solo se elige la fecha. */
   fijo: MyFijo | null
@@ -273,8 +276,9 @@ export function ManualSlotFields({
           </div>
           {slotNote ? (
             <p className="rs-amber">
-              Sin turno reservado en TurnoGol. Sirve para juntar los &quot;Voy&quot;. Reservalo con
-              el complejo como siempre.
+              {clubNote
+                ? 'Sin turno reservado en TurnoGol. Reservalo con el complejo y vinculalo desde el partido: sin turno, el resultado no es oficial.'
+                : 'Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". Reservalo con el complejo como siempre.'}
             </p>
           ) : null}
         </>

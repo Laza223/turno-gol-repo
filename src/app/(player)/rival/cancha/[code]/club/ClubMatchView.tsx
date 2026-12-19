@@ -211,6 +211,13 @@ function GoalsEditor({
   return (
     <div>
       <h3>Goles de tu club (opcional)</h3>
+      <p className="rs-note text-left">
+        {limit === 0
+          ? 'Primero cargá cuántos hizo tu club.'
+          : limit - total > 0
+            ? `Quedan ${limit - total} ${limit - total === 1 ? 'gol' : 'goles'} por repartir.`
+            : 'Ya repartiste todos los goles de tu club.'}
+      </p>
       <ul>
         {mine.map((p) => (
           <li key={p.entryId} className="rs-row">
@@ -313,6 +320,7 @@ function ProposeSheet({
                 key={p.entryId}
                 type="button"
                 className="rs-pill cm-figura"
+                aria-label={`${p.nickname}, de ${p.side === 'home' ? view.home.name : (view.away?.name ?? '')}`}
                 aria-pressed={figura === p.entryId}
                 onClick={() => setFigura(figura === p.entryId ? null : p.entryId)}
               >
@@ -323,15 +331,17 @@ function ProposeSheet({
           </div>
         </div>
         <SheetError error={act.error} />
-        <button
-          type="button"
-          className="rs-cta"
-          disabled={act.pending || total > myScore}
-          aria-busy={act.pending}
-          onClick={save}
-        >
-          {act.pending ? 'Guardando…' : 'Guardar y avisarle'}
-        </button>
+        <div className="cm-sheet-cta">
+          <button
+            type="button"
+            className="rs-cta"
+            disabled={act.pending || total > myScore}
+            aria-busy={act.pending}
+            onClick={save}
+          >
+            {act.pending ? 'Guardando…' : 'Guardar y avisarle'}
+          </button>
+        </div>
       </div>
     </StadiumSheet>
   )
@@ -365,7 +375,7 @@ function ConfirmSheet({
       open
       onOpenChange={(o) => (o ? null : onClose())}
       title="Confirmar el resultado"
-      description="Al confirmar queda como resultado oficial de los dos clubes y no se puede cambiar."
+      description="Si querés, sumá quién hizo los goles de tu club."
     >
       <div className="cm-sheet-body">
         <GoalsEditor
@@ -375,23 +385,26 @@ function ConfirmSheet({
           limit={myScore}
         />
         <SheetError error={act.error} />
-        <button
-          type="button"
-          className="rs-cta"
-          disabled={act.pending || total > myScore}
-          aria-busy={act.pending}
-          onClick={() =>
-            act.run(
-              () => confirmAction(code, { home: r.home, away: r.away, goals: goalsPayload(goals) }),
-              () => {
-                onClose()
-                router.refresh()
-              },
-            )
-          }
-        >
-          {act.pending ? 'Confirmando…' : 'Sí, confirmar'}
-        </button>
+        <div className="cm-sheet-cta">
+          <button
+            type="button"
+            className="rs-cta"
+            disabled={act.pending || total > myScore}
+            aria-busy={act.pending}
+            onClick={() =>
+              act.run(
+                () =>
+                  confirmAction(code, { home: r.home, away: r.away, goals: goalsPayload(goals) }),
+                () => {
+                  onClose()
+                  router.refresh()
+                },
+              )
+            }
+          >
+            {act.pending ? 'Confirmando…' : 'Sí, confirmar'}
+          </button>
+        </div>
       </div>
     </StadiumSheet>
   )

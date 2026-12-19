@@ -287,6 +287,7 @@ export function ArmarForm({
             onFormat={changeFormat}
             linked={grid.linked}
             slotNote={!grid.quietSlotNote}
+            clubNote={kind === 'club'}
           >
             <ArmarGridLink
               ids={ids}

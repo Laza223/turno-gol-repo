@@ -604,6 +604,12 @@
     background: var(--rs-surface);
     text-align: left;
   }
+  /* El radio está escondido: el foco con teclado se dibuja en la tarjeta. */
+  .rs-option:has(input:focus-visible),
+  .rs-pill:has(input:focus-visible) {
+    outline: 2px solid var(--rs-pitch);
+    outline-offset: 2px;
+  }
   .rs-option[aria-pressed='true'],
   .rs-option:has(input:checked) {
     border-color: var(--rs-pitch);

@@ -115,6 +115,18 @@
   .cm-sheet-body {
     display: grid;
     gap: 14px;
+    margin-top: 16px;
+  }
+  /* El botón de la hoja queda siempre a la vista, aunque el plantel sea largo. */
+  .cm-sheet-cta {
+    position: sticky;
+    bottom: 0;
+    padding-top: 16px;
+    padding-bottom: 4px;
+    background: linear-gradient(180deg, transparent, var(--rs-sheet) 16px);
+  }
+  .cm-sheet-cta > .rs-cta {
+    width: 100%;
   }
   .cm-sheet-body h3 {
     font-weight: 700;

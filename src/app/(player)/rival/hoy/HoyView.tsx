@@ -91,10 +91,10 @@ export function HoyView(props: Props) {
                   ? 'Cargá el resultado del club'
                   : 'Confirmá el resultado del club'}
               </b>
-              <span>
-                {r.away ? `${r.home.name} vs ${r.away.name}` : r.home.name} ·{' '}
-                {matchdayDayTime(r.startsAt).split(' · ')[0]}
+              <span className="block">
+                {r.away ? `${r.home.name} vs ${r.away.name}` : r.home.name}
               </span>
+              <span className="block">{matchdayDayTime(r.startsAt).split(' · ')[0]}</span>
             </div>
             <Link href={`/rival/p/${r.code}`}>{r.kind === 'load' ? 'Cargar' : 'Confirmar'}</Link>
           </section>

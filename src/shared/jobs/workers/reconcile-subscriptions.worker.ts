@@ -561,7 +561,7 @@ async function reconcileOne(
           templateName: template,
           triggerEvent: 'sweep.subscription_reconciled',
           content: {
-            ownerName: t.ownerName ?? 'Hola',
+            ownerName: t.ownerName ?? '',
             tenantName: t.tenantName,
             planName: t.planName ?? 'tu plan',
             periodEnd: formatDate(decision.periodEnd),

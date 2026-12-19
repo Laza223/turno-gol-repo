@@ -12,6 +12,7 @@ import {
   transitionTrialingToActive,
 } from './lifecycle.service'
 import type { BillingCycle, SubscriptionStatus } from './billing.types'
+import { suspensionDateOf } from './dunning-dates'
 
 /**
  * Webhook-driven dunning. Handles MP `subscription_authorized_payment` events
@@ -177,11 +178,7 @@ export async function onPaymentRejected(
   rawPayload: unknown,
   failedAt: Date,
   tx: DbTx,
-): Promise<{
-  alreadyProcessed: boolean
-  /** Fecha de reintento que dice el mail: si viene, se encoló el aviso al dueño y el caller manda el push. */
-  retryDate?: string
-}> {
+): Promise<{ alreadyProcessed: boolean }> {
   const fresh = await lockWebhook(mpEventId, eventType, rawPayload, tx)
   if (!fresh) return { alreadyProcessed: true }
 
@@ -199,9 +196,11 @@ export async function onPaymentRejected(
     // Guard de status en el WHERE (defensa en profundidad): con el `FOR
     // UPDATE OF ts` de arriba ya no hay ventana entre la lectura y este
     // UPDATE, pero repetir la condición que decidió esta rama deja el UPDATE
-    // consistente con lo que se leyó — nunca toca `last_payment_failed_at` de
-    // una fila que (por algún camino no contemplado) ya no está en uno de
-    // estos 3 estados.
+    // consistente con lo que se leyó.
+    //
+    // Sin mail: es un reintento de Mercado Pago dentro de una mora que ya
+    // avisó. Antes cada reintento (hasta 4 en unos 10 días) repetía el mismo
+    // mail con una fecha de reintento que inventábamos nosotros.
     await tx.execute(sql`
       UPDATE tenant_subscriptions
       SET last_payment_failed_at = ${failedAt.toISOString()}::timestamptz,
@@ -209,30 +208,33 @@ export async function onPaymentRejected(
       WHERE tenant_id = ${tenantId}
         AND status IN ('past_due', 'suspended', 'blocked')
     `)
+    return { alreadyProcessed: false }
   } else {
     // trialing/canceled/churned — spurious recurring rejection. Record but
     // don't change state.
     return { alreadyProcessed: false }
   }
 
+  // Un solo mail por mora: sale en el pase `active → past_due`. La clave lleva
+  // el inicio de la mora, así una mora nueva (otro mes) vuelve a avisar y un
+  // webhook repetido de la misma no.
   const tenantInfo = await loadTenantInfo(tenantId, tx)
   if (tenantInfo) {
-    const retryDate = formatDate(new Date(failedAt.getTime() + 3 * 86_400_000))
     await enqueueTenantOwnerNotification(
       {
         tenantId,
         templateName: 'dunning_payment_failed',
         triggerEvent: 'subscription_payment_rejected',
+        eventKey: `dunning:${failedAt.toISOString()}:failed`,
         content: {
-          ownerName: tenantInfo.ownerName ?? 'Hola',
+          ownerName: tenantInfo.ownerName ?? '',
           tenantName: tenantInfo.tenantName,
-          retryDate,
+          suspendsOn: suspensionDateOf(failedAt),
         },
       },
       tx,
       { onlyRole: 'admin' },
     )
-    return { alreadyProcessed: false, retryDate }
   }
 
   return { alreadyProcessed: false }
@@ -468,7 +470,7 @@ export async function onPaymentApproved(
         templateName: template,
         triggerEvent: 'subscription_payment_approved',
         content: {
-          ownerName: tenantInfo.ownerName ?? 'Hola',
+          ownerName: tenantInfo.ownerName ?? '',
           tenantName: tenantInfo.tenantName,
           planName: sub.plan_name,
           periodEnd: formatDate(newPeriodEnd),

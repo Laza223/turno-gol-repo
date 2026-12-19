@@ -224,28 +224,37 @@ describe('renderTrialWelcome', () => {
     expect(subject).toContain('Complejo Norte')
   })
 
-  it('html greets owner by name', () => {
-    const { html } = renderTrialWelcome(WELCOME_DATA)
-    expect(html).toContain('Marcelo')
+  it('saluda al dueño y lleva un solo botón, a cargar los fijos', () => {
+    const { html, text } = renderTrialWelcome(WELCOME_DATA)
+    expect(html).toContain('Hola Marcelo,')
+    expect(html).toContain('Cargar mis fijos')
+    expect(html).toContain('/abonados?utm_source=mail')
+    expect(text).toContain('/abonados')
+  })
+
+  // "Plan Completo" no existe (hay un solo plan) y el mail sale de no-reply@:
+  // "respondé este mail" mandaba la respuesta a ninguna parte.
+  it('no nombra un plan que no existe ni pide responder el mail', () => {
+    const { html, text } = renderTrialWelcome(WELCOME_DATA)
+    for (const body of [html, text ?? '']) {
+      expect(body).not.toContain('Completo')
+      expect(body.toLowerCase()).not.toContain('respondé')
+      expect(body).toContain('wa.me/')
+    }
   })
 
   // El copy tenía "30 días" fijo. El self-signup crea el trial en TRIAL_DAYS y a los
-  // pilotos se les extiende después desde soporte, cuando este mail ya salió:
-  // el número quedaba contradiciendo lo pactado. Sin días explícitos no se
-  // afirma ninguno.
+  // pilotos se les extiende después desde soporte, cuando este mail ya salió.
   it('sin días explícitos no afirma ningún plazo', () => {
     const { html, text } = renderTrialWelcome(WELCOME_DATA)
-    expect(html).not.toContain('30 días')
-    expect(text).not.toContain('30 días')
-    expect(html).toContain('Te regalamos la prueba del plan Completo')
-    expect(text).toContain('Te regalamos la prueba del plan Completo')
+    expect(html).not.toMatch(/\d+ días?/)
+    expect(text).not.toMatch(/\d+ días?/)
   })
 
   it('con días explícitos los dice, en html y en text', () => {
     const { html, text } = renderTrialWelcome({ ...WELCOME_DATA, trialDays: 90 })
     expect(html).toContain('90 días')
     expect(text).toContain('90 días')
-    expect(html).not.toContain('30 días')
   })
 
   it('singulariza un trial de un solo día', () => {
@@ -256,9 +265,6 @@ describe('renderTrialWelcome', () => {
   })
 
   // `content` sale del JSONB de `notifications`: el tipo no rige en runtime.
-  // Una fila encolada antes de este cambio no trae la clave, y un 0 o un
-  // negativo tampoco describen un plazo real. Los tres caen en la frase neutra
-  // en vez de renderizar "undefined días".
   it.each([
     ['ausente', undefined],
     ['cero', 0],
@@ -268,31 +274,100 @@ describe('renderTrialWelcome', () => {
       ...WELCOME_DATA,
       trialDays: dias as number | undefined,
     })
-    expect(html).toContain('Te regalamos la prueba del plan Completo')
     expect(html).not.toContain('undefined')
     expect(text).not.toContain('undefined')
     expect(html).not.toMatch(/-?\d+ días? de prueba/)
   })
 })
 
-describe('renderTrialEnding', () => {
-  it('subject includes days remaining', () => {
-    const { subject } = renderTrialEnding({
-      ownerName: 'Marcelo',
+describe('saludo de los mails al dueño', () => {
+  // Los workers mandaban `ownerName ?? 'Hola'` y salía "Hola Hola,".
+  it.each([
+    ['vacío', ''],
+    ['la marca vieja', 'Hola'],
+    ['ausente', undefined],
+  ])('con nombre %s saluda "Hola," sin repetir', (_caso, name) => {
+    const { html, text } = renderTrialExpired({
+      ownerName: name as string,
       tenantName: 'Norte',
-      daysLeft: 3,
     })
-    expect(subject).toContain('3')
+    expect(html).toContain('<p>Hola,</p>')
+    expect(text!.startsWith('Hola,\n')).toBe(true)
+    expect(html + text).not.toMatch(/Hola Hola/i)
+  })
+})
+
+describe('renderTrialEnding', () => {
+  const BASE = { ownerName: 'Marcelo', tenantName: 'Norte', endsOn: '20/01/2027' }
+
+  it('7 días, con uso: cuenta lo que hizo y que no se cobra hasta el fin de la prueba', () => {
+    const { subject, html } = renderTrialEnding({
+      ...BASE,
+      daysLeft: 7,
+      activity: { staffBookings: 12, fijos: 3, onlineBookings: 2 },
+    })
+    expect(subject).toBe('Te quedan 7 días de prueba en Norte')
+    expect(html).toContain('12 turnos y 3 fijos')
+    expect(html).toContain('te entraron 2 reservas online')
+    expect(html).toContain('no se cobra nada hasta ese día')
+    expect(html).toContain('20/01/2027')
+    expect(html).toContain('/settings/facturacion')
   })
 
-  it('singular form for 1 day', () => {
-    const { subject } = renderTrialEnding({
+  it('7 días, sin uso: ofrece cargarle los fijos por WhatsApp', () => {
+    const { subject, html } = renderTrialEnding({
+      ...BASE,
+      daysLeft: 7,
+      activity: { staffBookings: 0, fijos: 0, onlineBookings: 0 },
+    })
+    expect(subject).toBe('Te quedan 7 días para probar TurnoGol')
+    expect(html).toContain('Mandar la foto por WhatsApp')
+    expect(html).toContain('wa.me/')
+    expect(html).toContain('no se borra nada')
+  })
+
+  it('fila vieja sin actividad ni fecha: versión sin números', () => {
+    const { html, text } = renderTrialEnding({
       ownerName: 'Marcelo',
       tenantName: 'Norte',
-      daysLeft: 1,
+      daysLeft: 5,
     })
-    expect(subject).toContain('1 día ')
-    expect(subject).not.toContain('días')
+    expect(html).not.toContain('undefined')
+    expect(text).not.toContain('undefined')
+    expect(html).toContain('hasta que termine la prueba')
+  })
+
+  // Quien ya tocó "Activar plan" sigue en `trialing` hasta el primer cobro y el
+  // barrido le avisa igual: no se le puede decir "si no activás el plan".
+  it.each([7, 1])('a %i días, si ya activó, no le pide activar', (daysLeft) => {
+    const { subject, html } = renderTrialEnding({ ...BASE, daysLeft, subscribed: true })
+    expect(subject).toBe('Tu plan de Norte arranca el 20/01/2027')
+    expect(html).not.toContain('Si no activás')
+    expect(html).not.toContain('Activar el plan')
+    expect(html).toContain('Ver mi plan')
+  })
+
+  it('con solo reservas online no le dice que no hay nada cargado', () => {
+    const { html } = renderTrialEnding({
+      ...BASE,
+      daysLeft: 7,
+      activity: { staffBookings: 0, fijos: 0, onlineBookings: 4 },
+    })
+    expect(html).toContain('te entraron 4 reservas online')
+    expect(html).not.toContain('todavía no hay turnos')
+    expect(html).not.toMatch(/\b0 (turnos|fijos)/)
+  })
+
+  it('el último día dice qué se pausa mañana y que no se pierde nada', () => {
+    const { subject, html } = renderTrialEnding({ ...BASE, daysLeft: 1 })
+    expect(subject).toBe('Mañana se pausan las reservas online de Norte')
+    expect(html).toContain('sin horarios')
+    expect(html).toContain('no se pierde')
+  })
+
+  it('con 3 días usa el plural', () => {
+    const { subject } = renderTrialEnding({ ...BASE, daysLeft: 3 })
+    expect(subject).toContain('3 días')
   })
 })
 
@@ -315,22 +390,45 @@ describe('renderTrialExpired', () => {
 })
 
 describe('renderDunningPaymentFailed', () => {
-  it('subject signals payment problem', () => {
-    const { subject } = renderDunningPaymentFailed({
+  it('avisa el problema y la fecha en que el panel pasa a solo lectura', () => {
+    const { subject, html } = renderDunningPaymentFailed({
       ownerName: 'Marcelo',
       tenantName: 'Norte',
-      retryDate: '15/06/2027',
+      suspendsOn: '22/06/2027',
     })
-    expect(subject.toLowerCase()).toContain('pago')
+    expect(subject).toBe('No se pudo cobrar el plan de Norte')
+    expect(html).toContain('22/06/2027')
+    expect(html).toContain('wa.me/')
   })
 
-  it('html includes retry date', () => {
-    const { html } = renderDunningPaymentFailed({
+  // Las filas encoladas antes traían `retryDate`: una fecha inventada (rechazo +
+  // 3 días) que no era la de Mercado Pago. Ya no se muestra.
+  it('una fila vieja con retryDate no muestra esa fecha', () => {
+    const { html, text } = renderDunningPaymentFailed({
       ownerName: 'Marcelo',
       tenantName: 'Norte',
       retryDate: '15/06/2027',
-    })
-    expect(html).toContain('15/06/2027')
+    } as Parameters<typeof renderDunningPaymentFailed>[0])
+    expect(html + text).not.toContain('15/06/2027')
+    expect(html + text).not.toContain('undefined')
+  })
+})
+
+describe('subjects de plan y cuenta', () => {
+  // Regla de textos (skill turnogol-copy): sin guiones largos ni dos puntos
+  // como separador en lo que lee el dueño.
+  const owner = { ownerName: 'Ana', tenantName: 'El Complejo' }
+  it.each([
+    ['trial_welcome', owner],
+    ['trial_ending', { ...owner, daysLeft: 7 }],
+    ['trial_ending', { ...owner, daysLeft: 1 }],
+    ['trial_expired', owner],
+    ['dunning_payment_failed', owner],
+    ['subscription_suspended', owner],
+    ['plan_not_active', { ...owner, reason: 'dunning' }],
+  ] as const)('%s', (name, data) => {
+    const { subject } = renderTemplate(name, data)
+    expect(subject).not.toMatch(/[—–:]|--/)
   })
 })
 

@@ -947,6 +947,21 @@ describe('reactivate', () => {
       ),
     )
     expect(await fetchSubStatus(tenant.id)).toBe('active')
+
+    // Un rechazo tardío del débito viejo (o el `cancelled` de su baja) no
+    // vuelve a meter en mora a quien ya pagó con el nuevo.
+    await withTenantContext(tenant.id, (tx) =>
+      onPaymentRejected(
+        tenant.id,
+        'mp-evt-late-old-rej',
+        'subscription_authorized_payment',
+        {},
+        new Date(),
+        tx,
+        'mp-old',
+      ),
+    )
+    expect(await fetchSubStatus(tenant.id)).toBe('active')
   })
 })
 

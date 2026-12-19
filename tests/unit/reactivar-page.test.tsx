@@ -276,7 +276,8 @@ describe('/reactivar — past_due (pagar con otra tarjeta desde el primer rechaz
     render(await ReactivarPage())
 
     expect(screen.getByText('No se pudo cobrar tu último pago')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Reactivar ·/ })).toBeTruthy()
+    // El plan nunca se desactivó: el botón dice "Pagar", no "Reactivar".
+    expect(screen.getByRole('button', { name: /^Pagar ·/ })).toBeTruthy()
     expect(screen.getByText('Volver al panel')).toBeTruthy()
     expect(screen.queryByText('Contactar a soporte')).toBeNull()
   })

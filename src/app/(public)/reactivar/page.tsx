@@ -65,7 +65,7 @@ const STATUS_COPY: Record<string, { title: string; description: string }> = {
   past_due: {
     title: 'No se pudo cobrar tu último pago',
     description:
-      'Tu complejo sigue andando normal y Mercado Pago lo vuelve a intentar solo. Si querés pagar con otra tarjeta, hacelo acá. Se da de baja el débito anterior y se crea uno nuevo.',
+      'Tu complejo sigue andando normal. Para pagar con otra tarjeta, tocá el botón y terminá el pago en Mercado Pago. Al tocarlo se da de baja el débito anterior, que ya no se vuelve a intentar.',
   },
   suspended: {
     title: 'Tu cuenta está suspendida',
@@ -255,6 +255,7 @@ export default async function ReactivarPage() {
               billingCycle={sub?.billingCycle ?? 'monthly'}
               plusMonthlyCents={plusBilledCents}
               verifyEmail={verifyEmail}
+              reactivateVerb={tenant.status === 'past_due' ? 'Pagar' : 'Reactivar'}
             />
           </div>
         )}

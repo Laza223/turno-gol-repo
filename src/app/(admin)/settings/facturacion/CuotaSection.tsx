@@ -90,6 +90,11 @@ type CuotaSectionProps = {
   /** Jerarquía de precio y controles de Ajustes → Suscripción. */
   subscriptionLayout?: boolean
   /**
+   * Verbo del botón en `reactivate`. En mora (`past_due`) el plan nunca se
+   * desactivó: ahí dice "Pagar", no "Reactivar".
+   */
+  reactivateVerb?: 'Reactivar' | 'Pagar'
+  /**
    * Mail del dueño y acciones para confirmarlo. Si el server contesta
    * `EMAIL_NOT_VERIFIED`, se ofrece reenviar acá mismo, sin ir a buscar el banner.
    */
@@ -146,6 +151,7 @@ export function CuotaSection({
   plusMonthlyCents,
   verifyEmail,
   subscriptionLayout = false,
+  reactivateVerb = 'Reactivar',
 }: CuotaSectionProps) {
   const router = useRouter()
 
@@ -296,7 +302,7 @@ export function CuotaSection({
 
   // Activar mueve plata: se desliza (rediseño de botones, Lazar 2026-12-03), aunque después
   // Mercado Pago vuelva a pedir confirmación. El monto arriba y "por mes" abajo, más chico.
-  const slideLabel = `${mode === 'activate' ? 'Activar' : 'Reactivar'} · ${chargeAmount}`
+  const slideLabel = `${mode === 'activate' ? 'Activar' : reactivateVerb} · ${chargeAmount}`
   const price = <PriceBreakdown breakdown={breakdown} receipt={subscriptionLayout} />
   const cycleControl =
     mode === 'manage' ? (

@@ -581,6 +581,28 @@ $$;
 -- ─── Lecturas del partido de club ───────────────────────────────────────────
 -- Con sesión (cualquier cuenta con el link): los dos clubes, cuántos van, qué
 -- puedo hacer y el resultado. Sin sesión, ninguna fila.
+-- Quién ve el marcador, los goles y la Figura de un partido de club: todos con
+-- el resultado oficial (confirmado y turno vigente); con uno pendiente, solo los
+-- capitanes y subcapitanes de los dos clubes. Sin acuerdo o sin resultado,
+-- nadie. Sin EXECUTE para nadie.
+CREATE FUNCTION rival_club_result_visible(p_matchday uuid, p_actor uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = public, pg_temp
+AS $$
+  SELECT COALESCE((
+    SELECT CASE r.status
+             WHEN 'confirmed' THEN
+               (SELECT s.booking_state = 'verified' FROM rival_md_booking_state(p_matchday) s)
+             WHEN 'pending' THEN rival_club_match_role(p_matchday, p_actor) IS NOT NULL
+             ELSE false
+           END
+    FROM rival_club_results r
+    WHERE r.matchday_id = p_matchday
+  ), false)
+$$;
+
 CREATE FUNCTION rival_club_match_view(p_code text)
 RETURNS TABLE (
   home_name       text,
@@ -630,6 +652,7 @@ DECLARE
   v_run   text;
   v_role  text;
   v_open  boolean;
+  v_see   boolean;
 BEGIN
   IF v_actor IS NULL THEN
     RETURN;
@@ -655,6 +678,10 @@ BEGIN
     AND rival_club_match_signed(m.id, x.away_club_id) >= rival_club_match_min(m.format)
     AND NOT EXISTS (SELECT 1 FROM rival_clubs c
                     WHERE c.id IN (x.home_club_id, x.away_club_id) AND c.archived_at IS NOT NULL);
+  -- Marcador y Figura: de todos recién con el resultado oficial. Pendiente, solo
+  -- los capitanes y subcapitanes de los dos clubes (para confirmar o corregir).
+  -- Sin acuerdo, nadie: no queda ningún dato de la propuesta a la vista.
+  v_see := rival_club_result_visible(m.id, v_actor);
 
   RETURN QUERY
   SELECT h.name, h.initials, h.shield, h.pattern, h.color_a, h.color_b,
@@ -668,10 +695,13 @@ BEGIN
          (SELECT e.id FROM rival_matchday_entries e
             WHERE e.matchday_id = m.id AND e.player_id = v_actor),
          CASE WHEN v_run = 'home' AND x.away_club_id IS NULL THEN x.rival_token END,
-         r.status, r.home_score::int, r.away_score::int, r.round::int,
+         r.status,
+         CASE WHEN v_see THEN r.home_score::int END,
+         CASE WHEN v_see THEN r.away_score::int END,
+         r.round::int,
          CASE WHEN r.matchday_id IS NULL THEN NULL
               WHEN r.proposed_by_club = x.home_club_id THEN 'home' ELSE 'away' END,
-         r.figura_entry_id,
+         CASE WHEN v_see THEN r.figura_entry_id END,
          s.starts_at + interval '7 days',
          COALESCE(v_open AND v_run IS NOT NULL
            AND (r.matchday_id IS NULL OR r.status = 'no_agreement'
@@ -689,7 +719,8 @@ END;
 $$;
 
 -- Los anotados, con sesión: apodo, número, arco y goles. El rol en el club solo
--- lo ve quien juega en ese mismo club. Nunca player_id ni foto.
+-- lo ve quien juega en ese mismo club. Los goles, con la misma regla que el
+-- marcador (`rival_club_result_visible`); si no, 0. Nunca player_id ni foto.
 CREATE FUNCTION rival_club_match_roster(p_code text)
 RETURNS TABLE (
   entry_id  uuid,
@@ -712,6 +743,7 @@ DECLARE
   v_md    uuid;
   x       rival_club_matches;
   v_mine  uuid;
+  v_see   boolean;
 BEGIN
   IF v_actor IS NULL THEN
     RAISE EXCEPTION 'rival_no_session';
@@ -723,6 +755,7 @@ BEGIN
   END IF;
   SELECT club_id INTO v_mine FROM rival_club_members
     WHERE player_id = v_actor AND left_at IS NULL;
+  v_see := rival_club_result_visible(v_md, v_actor);
   RETURN QUERY
   SELECT e.id,
          CASE WHEN e.club_id = x.home_club_id THEN 'home' ELSE 'away' END,
@@ -730,7 +763,7 @@ BEGIN
          cm.number::int,
          e.role,
          CASE WHEN e.club_id = v_mine THEN cm.role END,
-         e.goals::int,
+         CASE WHEN v_see THEN e.goals::int ELSE 0 END,
          e.player_id = v_actor
   FROM rival_matchday_entries e
   LEFT JOIN rival_player_cards pc ON pc.player_id = e.player_id
@@ -2074,6 +2107,7 @@ BEGIN
     'rival_club_can_play(uuid)',
     'rival_club_match_signed(uuid, uuid)',
     'rival_club_match_min(integer)',
+    'rival_club_result_visible(uuid, uuid)',
     'rival_club_result_lock(text)',
     'rival_club_set_goals(uuid, uuid, integer, uuid[], integer[])',
     'rival_club_unsign(uuid, uuid)',

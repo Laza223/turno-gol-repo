@@ -296,6 +296,7 @@ describe('Partido de club con el rol real: permisos', () => {
       drizzleSql`SELECT rival_club_match_role(gen_random_uuid(), gen_random_uuid())`,
       drizzleSql`SELECT rival_md_can_run(gen_random_uuid(), gen_random_uuid())`,
       drizzleSql`SELECT rival_club_can_play(gen_random_uuid())`,
+      drizzleSql`SELECT rival_club_result_visible(gen_random_uuid(), gen_random_uuid())`,
       drizzleSql`SELECT rival_club_unsign(gen_random_uuid(), gen_random_uuid())`,
       drizzleSql`SELECT * FROM rival_club_result_lock('ABCDEFGHJKLM')`,
     ]) {
@@ -559,6 +560,66 @@ describe('Partido de club: resultado oficial', () => {
     expect(ah.map((h) => [h.myScore, h.rivalScore])).toEqual([[1, 2]])
     // Quien no es del club no lee su historial.
     await rejects('rival_not_found', getClubHistory(away.captain, home.clubId))
+  })
+
+  it('la propuesta (marcador, goles y Figura) solo la leen los capitanes hasta que es oficial', async () => {
+    const { home, away, m } = await readyMatch()
+    const scorer = await entryOf(m.id, home.others[0]!)
+    const member = home.others[0]!
+    const outsider = await player()
+    const seen = async (who: string) => {
+      const v = await getClubMatchView(who, m.code)
+      const roster = await getClubMatchRoster(who, m.code)
+      return {
+        score: v?.result ? [v.result.home, v.result.away] : null,
+        figura: v?.result?.figuraEntryId ?? null,
+        goals: roster.find((p) => p.entryId === scorer)?.goals ?? null,
+      }
+    }
+    const hidden = { score: [null, null], figura: null, goals: 0 }
+    const shown = { score: [2, 0], figura: scorer, goals: 2 }
+
+    await proposeClubResult(home.captain, m.code, {
+      home: 2,
+      away: 0,
+      goals: [{ entryId: scorer, count: 2 }],
+      figuraEntryId: scorer,
+    })
+    // Pendiente: los capitanes de los dos clubes sí; un jugador del club y un tercero, no.
+    expect(await seen(home.captain)).toEqual(shown)
+    expect(await seen(away.captain)).toEqual(shown)
+    expect(await seen(member)).toEqual(hidden)
+    expect(await seen(outsider)).toEqual(hidden)
+    expect((await getClubMatchView(member, m.code))?.result?.status).toBe('pending')
+
+    // Sin acuerdo: nadie ve nada de la propuesta, tampoco los capitanes.
+    await proposeClubResult(away.captain, m.code, score(1, 1))
+    await proposeClubResult(home.captain, m.code, {
+      home: 2,
+      away: 0,
+      goals: [{ entryId: scorer, count: 2 }],
+      figuraEntryId: scorer,
+    })
+    expect((await result(m.id))?.status).toBe('no_agreement')
+    for (const who of [home.captain, away.captain, member, outsider]) {
+      expect(await seen(who)).toEqual(hidden)
+    }
+
+    // Oficial: todos los que tienen el link y una cuenta.
+    await proposeClubResult(away.captain, m.code, {
+      home: 2,
+      away: 0,
+      goals: [],
+      figuraEntryId: scorer,
+    })
+    await confirmClubResult(home.captain, m.code, {
+      home: 2,
+      away: 0,
+      goals: [{ entryId: scorer, count: 2 }],
+    })
+    for (const who of [home.captain, away.captain, member, outsider]) {
+      expect(await seen(who)).toEqual(shown)
+    }
   })
 
   it('el club que cargó no confirma, aunque cambien los roles', async () => {

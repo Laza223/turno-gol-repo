@@ -133,8 +133,8 @@ export async function getClubMatchView(
                 r.result_status === 'confirmed' || r.result_status === 'no_agreement'
                   ? r.result_status
                   : 'pending',
-              home: Number(r.home_score),
-              away: Number(r.away_score),
+              home: r.home_score == null ? null : Number(r.home_score),
+              away: r.away_score == null ? null : Number(r.away_score),
               round: Number(r.result_round),
               proposedBy: sideOf(r.proposed_side),
               figuraEntryId: r.figura_entry_id == null ? null : String(r.figura_entry_id),

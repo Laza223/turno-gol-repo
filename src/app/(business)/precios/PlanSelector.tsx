@@ -138,7 +138,7 @@ function CourtCountOffer({ pricing }: { pricing: PricingParams }) {
           <Link href="/para-complejos/armar" className="pr-button">
             Probar 30 días gratis <ArrowRightIcon aria-hidden />
           </Link>
-          <p className="pr-terms">Sin tarjeta. Vos decidís si seguís.</p>
+          <p className="pr-terms">Vos decidís si seguís.</p>
           <a href={contactWhatsappUrl(message)} className="pr-link">
             <WhatsappIcon aria-hidden /> Consultar por WhatsApp
           </a>
@@ -233,10 +233,8 @@ function LegacyPlanSelector({ pricing }: { pricing: PricingParams }) {
         <p className="glass-painted inline-flex max-w-[680px] items-center gap-3 rounded-3xl px-5 py-4 text-[15px] leading-snug text-portal-muted">
           <CheckCircleIcon className="h-5 w-5 shrink-0 text-portal-green" aria-hidden />
           <span>
-            <span className="font-semibold text-portal-ink">
-              Probalo 30 días gratis, sin tarjeta.
-            </span>{' '}
-            Después elegís Completo según tus canchas, con todo lo que ya cargaste.
+            <span className="font-semibold text-portal-ink">Probalo 30 días gratis.</span> Después
+            elegís Completo según tus canchas, con todo lo que ya cargaste.
           </span>
         </p>
       </div>
@@ -384,7 +382,6 @@ function PlanCardView({
           Probar 30 días gratis
           <ArrowRightIcon aria-hidden />
         </Link>
-        <p className="pr-note">No te pedimos tarjeta · Lo dejás cuando quieras</p>
       </div>
     </div>
   )

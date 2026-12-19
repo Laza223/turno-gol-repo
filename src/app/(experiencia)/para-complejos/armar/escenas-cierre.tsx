@@ -141,8 +141,7 @@ export function Cierre({
           </button>
         </div>
         <p className="xp-offer">
-          <b>30 días gratis, sin tarjeta.</b> Mandanos una foto del cuaderno y te lo dejamos
-          cargado.
+          <b>30 días gratis.</b> Mandanos una foto del cuaderno y te lo dejamos cargado.
         </p>
         {price && (
           <p className="xp-price">

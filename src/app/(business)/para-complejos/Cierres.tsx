@@ -141,7 +141,7 @@ export function Precio() {
 
 /** Muchas veces el que mira es el encargado: sin número, WhatsApp le pide a quién mandárselo. */
 const DUENO_URL = `https://wa.me/?text=${encodeURIComponent(
-  `Mirá esto para las canchas. Se cargan los fijos, los pibes reservan solos desde un link y ves todo desde tu casa. Son ${TRIAL_DAYS} días gratis y no piden tarjeta.\n${absoluteUrl('/para-complejos')}`,
+  `Mirá esto para las canchas. Se cargan los fijos, los pibes reservan solos desde un link y ves todo desde tu casa. Son ${TRIAL_DAYS} días gratis.\n${absoluteUrl('/para-complejos')}`,
 )}`
 
 export function MandaseloAlDueno() {
@@ -185,7 +185,7 @@ const PREGUNTAS = [
   },
   {
     q: `¿Y si a los ${TRIAL_DAYS} días no me convence?`,
-    a: 'No hacés nada y listo. No hay ninguna tarjeta cargada, así que no se te cobra nada.',
+    a: 'No hacés nada y listo. No se te cobra nada.',
   },
 ]
 

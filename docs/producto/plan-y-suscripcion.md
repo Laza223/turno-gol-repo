@@ -28,7 +28,7 @@ codigo:
 
 ## Qué es
 
-Cada complejo tiene 30 días de prueba con todo incluido y sin tarjeta. Después paga una suscripción mensual o anual, que depende de cuántas canchas tiene. No hay plan gratis. Si no paga, el complejo no se borra: queda en un estado limitado (`trial_expired`) hasta que active el plan.
+Cada complejo tiene 30 días de prueba con todo incluido. Después paga una suscripción mensual o anual, que depende de cuántas canchas tiene. No hay plan gratis. Si no paga, el complejo no se borra: queda en un estado limitado (`trial_expired`) hasta que active el plan.
 
 ## Cómo funciona hoy
 
@@ -116,7 +116,7 @@ Precio por mes según la cantidad exacta de canchas (catálogo `turnogol-por-can
 
 ### La prueba de 30 días
 
-- `TRIAL_DAYS = 30` (src/shared/constants.ts). Acceso completo, sin tarjeta. Copy habilitado: "Probalo 30 días gratis, sin tarjeta". "Sin permanencia" está prohibido: usar "cancelás cuando querés" o "sin contratos".
+- `TRIAL_DAYS = 30` (src/shared/constants.ts). Acceso completo. Copy (2026-12-19): "Probalo 30 días gratis", directo, sin aclarar tarjetas ni pagos ni cómo salirse; las frases prohibidas están en [diseno-y-textos.md](diseno-y-textos.md).
 - El alta crea el tenant en `trialing` y su suscripción con el plan activo del catálogo (`resolveActivePlanId`) y `billed_courts = 1`; no hay techo de canchas en la prueba. (src/modules/tenants/tenant.service.ts)
 - Avisos por mail: solo dos, a 7 días y a 1 día de vencer (`TRIAL_ENDING_WARNING_DAYS = [1, 7]`), marcados en `tenants.trial_warning_days_sent` para no repetir; el texto usa los días reales restantes. Además existe el mail de bienvenida (`trial_welcome`) al crear el complejo. `trial_ends_at` solo manda si el estado es `trialing`.
 - El barrido `expire-trials` corre todos los días a las 08:00 ART (11:00 UTC): avisa a los que están por vencer y pasa a `trial_expired` (audit `tenant.expired`, mail `trial_expired`) a los `trialing` con `trial_ends_at` vencido. Si el complejo ya tocó "Activar plan" (tiene `mp_subscription_id`), espera `SUBSCRIBED_TRIAL_GRACE_DAYS = 3` días para dejar entrar el primer cobro. (src/shared/jobs/workers/expire-trials.worker.ts)

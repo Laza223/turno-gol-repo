@@ -31,7 +31,7 @@ describe('public/llms.txt', () => {
 
   it('el asistente de WhatsApp y la prueba dicen lo vigente', () => {
     expect(text).toContain(`Asistente de WhatsApp: ${pesos(PLUS_LIST_MONTHLY_CENTS)} por mes`)
-    expect(text).toContain(`Prueba gratis de ${TRIAL_DAYS} días, sin tarjeta`)
+    expect(text).toContain(`Prueba gratis de ${TRIAL_DAYS} días.`)
   })
 
   it('TurnoGol Cam figura como próximamente, sin precio ni fecha', () => {
@@ -50,6 +50,9 @@ describe('public/llms.txt', () => {
       'torneo',
       'plan gratis',
       'sin permanencia',
+      'tarjeta',
+      'sin contratos',
+      'cuando se quiera',
       'fútbol 5, 7 y 11',
       'atc',
       'turnito',

@@ -63,10 +63,12 @@ export function clubMatchState(
 }
 
 /** "24 de diciembre": hasta cuándo se puede volver a cargar. */
+const DEADLINE_FMT = new Intl.DateTimeFormat('es-AR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'America/Argentina/Buenos_Aires',
+})
+
 export function clubDeadlineLabel(until: Date): string {
-  return new Intl.DateTimeFormat('es-AR', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'America/Argentina/Buenos_Aires',
-  }).format(until)
+  return DEADLINE_FMT.format(until)
 }

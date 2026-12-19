@@ -444,12 +444,14 @@ function ShareLinkSheet({
         <button
           type="button"
           className="rs-ghost"
-          onClick={() =>
-            void navigator.clipboard.writeText(url).then(
-              () => setCopied(true),
-              () => setCopied(false),
-            )
-          }
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url)
+              setCopied(true)
+            } catch {
+              setCopied(false)
+            }
+          }}
         >
           {copied ? 'Link copiado' : 'Copiar link'}
         </button>
@@ -474,6 +476,235 @@ function Amber({ children }: { children: ReactNode }) {
 }
 
 type Sheet = 'share' | 'challenge' | 'propose' | 'confirm' | 'cancel' | 'link' | 'card' | 'notify'
+
+function StateBadges({ label, tone }: { label: string; tone: 'ok' | 'amber' | 'red' | 'gold' }) {
+  return (
+    <div className="rs-badges">
+      <span className="rs-badge">Partido de club</span>
+      <span className={cn('rs-state', tone === 'gold' && 'cm-state--gold')}>
+        {tone === 'gold' ? (
+          <span aria-hidden="true">★ </span>
+        ) : (
+          <span
+            className={cn(
+              'rs-dot',
+              tone === 'amber' && 'rs-dot--amber',
+              tone === 'red' && 'rs-dot--red',
+            )}
+            aria-hidden="true"
+          />
+        )}
+        {label}
+      </span>
+    </div>
+  )
+}
+
+/** Entró con el link del desafío: aceptar, o por qué no puede. */
+function OfferCard({
+  homeName,
+  offer,
+  error,
+  pending,
+  onAccept,
+}: {
+  homeName: string
+  offer: { status: ClubMatchOfferStatus; myClubName: string | null }
+  error: string | null
+  pending: boolean
+  onAccept: () => void
+}) {
+  if (offer.status === 'own') return null
+  if (offer.status !== 'ok') return <Amber>{OFFER_COPY[offer.status]}</Amber>
+  return (
+    <div className="rs-card">
+      <h2>{`${homeName} desafía a ${offer.myClubName ?? 'tu club'}`}</h2>
+      <p className="rs-note text-left">
+        Si aceptan, el resultado que confirmen los dos clubes queda oficial.
+      </p>
+      <SheetError error={error} />
+      <button
+        type="button"
+        className="rs-cta mt-3 w-full"
+        disabled={pending}
+        aria-busy={pending}
+        onClick={onAccept}
+      >
+        {pending ? 'Aceptando…' : 'Aceptar el partido'}
+      </button>
+    </div>
+  )
+}
+
+/** Cargar, confirmar, esperar, sin acuerdo u oficial. */
+function ResultNotices({
+  view,
+  roster,
+  started,
+  open,
+  iRun,
+  now,
+  onSheet,
+}: {
+  view: View
+  roster: ClubMatchPlayer[]
+  started: boolean
+  open: boolean
+  iRun: boolean
+  now: Date
+  onSheet: (s: Sheet) => void
+}) {
+  const r = view.result
+  const mySide = view.mySide
+  const otherName = mySide === 'home' ? view.away?.name : view.home.name
+  const proposedByMe = r?.status === 'pending' && r.proposedBy === mySide
+  const deadline = clubDeadlineLabel(view.resultUntil)
+  return (
+    <>
+      {view.canConfirm && r ? (
+        <section className="rs-card" aria-labelledby="cm-confirm">
+          <h2 id="cm-confirm" className="rs-h1 !text-[28px]">
+            ¿Salió así?
+          </h2>
+          <p className="rs-note text-left">
+            {`Lo cargó ${r.proposedBy === 'home' ? view.home.name : (view.away?.name ?? '')}.`}
+            {r.figuraEntryId
+              ? ` La Figura es ${roster.find((p) => p.entryId === r.figuraEntryId)?.nickname ?? 'Jugador'}.`
+              : ''}
+          </p>
+          <div className="cm-stack mt-3">
+            <button type="button" className="rs-cta" onClick={() => onSheet('confirm')}>
+              Sí, confirmar
+            </button>
+            <button type="button" className="rs-ghost" onClick={() => onSheet('propose')}>
+              Corregir marcador
+            </button>
+          </div>
+          <p className="rs-note text-left">
+            Al confirmar queda como resultado oficial de los dos clubes y no se puede cambiar.
+          </p>
+        </section>
+      ) : null}
+
+      {proposedByMe && r ? (
+        <Amber>
+          {`Falta que ${otherName ?? 'el otro club'} lo confirme. Si no lo confirman antes del ${deadline}, no cuenta.`}
+          <button type="button" className="rs-link block" onClick={() => onSheet('notify')}>
+            Avisarle por WhatsApp
+          </button>
+        </Amber>
+      ) : null}
+
+      {r?.status === 'no_agreement' ? (
+        <div className="rs-amber">
+          <b className="block">Los capitanes no coinciden</b>
+          {`El partido queda jugado, sin resultado oficial. Si se ponen de acuerdo antes del ${deadline}, cualquiera de los dos puede cargarlo de nuevo.`}
+          {view.canPropose ? (
+            <button type="button" className="rs-link block" onClick={() => onSheet('propose')}>
+              Cargar de nuevo
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {view.canPropose && !r ? (
+        <>
+          <Amber>Ya se jugó. Cargá el resultado: el otro club lo confirma y queda oficial.</Amber>
+          <button type="button" className="rs-cta mt-3 w-full" onClick={() => onSheet('propose')}>
+            Cargar resultado
+          </button>
+        </>
+      ) : null}
+
+      {/* Sin el mínimo de cuentas no hay resultado oficial: se avisa a quien lo carga. */}
+      {iRun &&
+      started &&
+      open &&
+      view.away &&
+      !r &&
+      !view.canPropose &&
+      now.getTime() < view.resultUntil.getTime() &&
+      (view.home.signed < view.minPlayers || view.away.signed < view.minPlayers) ? (
+        <Amber>
+          {`Para que el resultado sea oficial, cada club necesita al menos ${view.minPlayers} jugadores anotados con su cuenta.`}
+        </Amber>
+      ) : null}
+
+      {view.official ? (
+        <div className="cm-stack mt-4">
+          <button type="button" className="rs-cta" onClick={() => onSheet('card')}>
+            Compartir en WhatsApp o Instagram
+          </button>
+          <Link href="/rival/club" className="rs-ghost text-center">
+            Ver historial oficial
+          </Link>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+/** El pie para anotarse o bajarse. */
+function JoinDock({
+  view,
+  mySide,
+  imIn,
+  full,
+  hasGk,
+  error,
+  pending,
+  onJoin,
+  onLeave,
+}: {
+  view: View
+  mySide: ClubSide
+  imIn: boolean
+  full: boolean
+  hasGk: boolean
+  error: string | null
+  pending: boolean
+  onJoin: (role: 'field' | 'goalkeeper') => void
+  onLeave: () => void
+}) {
+  return (
+    <div className="rs-dock">
+      {error ? (
+        <p role="alert" className="rs-error absolute -top-6 left-4">
+          {error}
+        </p>
+      ) : null}
+      {imIn ? (
+        <button type="button" className="rs-ghost" disabled={pending} onClick={onLeave}>
+          Me bajo
+        </button>
+      ) : full ? (
+        <p className="rs-note">Tu club ya completó sus lugares.</p>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="rs-cta rs-grow"
+            disabled={pending}
+            aria-busy={pending}
+            onClick={() => onJoin('field')}
+          >
+            {`Voy por ${shortName(mySide === 'home' ? view.home.name : (view.away?.name ?? ''))}`}
+          </button>
+          {hasGk ? null : (
+            <button
+              type="button"
+              className="rs-ghost"
+              disabled={pending}
+              onClick={() => onJoin('goalkeeper')}
+            >
+              Arquero
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
 
 export function ClubMatchView({
   match,
@@ -515,9 +746,6 @@ export function ClubMatchView({
   const mySigned = mySide === 'home' ? view.home.signed : (view.away?.signed ?? 0)
   const full = mySigned >= view.cap
   const hasGk = roster.some((p) => p.side === mySide && p.role === 'goalkeeper')
-  const otherName = mySide === 'home' ? view.away?.name : view.home.name
-  const proposedByMe = r?.status === 'pending' && r.proposedBy === mySide
-  const deadline = clubDeadlineLabel(view.resultUntil)
   const showScore = view.official || r?.status === 'pending'
   const score = showScore && r ? { home: r.home, away: r.away } : null
 
@@ -549,24 +777,7 @@ export function ClubMatchView({
         ) : null}
       </header>
 
-      <div className="rs-badges">
-        <span className="rs-badge">Partido de club</span>
-        <span className={cn('rs-state', state.tone === 'gold' && 'cm-state--gold')}>
-          {state.tone === 'gold' ? (
-            <span aria-hidden="true">★ </span>
-          ) : (
-            <span
-              className={cn(
-                'rs-dot',
-                state.tone === 'amber' && 'rs-dot--amber',
-                state.tone === 'red' && 'rs-dot--red',
-              )}
-              aria-hidden="true"
-            />
-          )}
-          {state.label}
-        </span>
-      </div>
+      <StateBadges label={state.label} tone={state.tone} />
       <h1 className="rs-h1">{matchdayHeadline(match.startsAt, now)}</h1>
       <p className="rs-when">{matchdayWhere(match)}</p>
 
@@ -597,31 +808,18 @@ export function ClubMatchView({
 
       {/* Entró con el link del desafío. */}
       {offer && !view.away ? (
-        offer.status === 'ok' ? (
-          <div className="rs-card">
-            <h2>{`${view.home.name} desafía a ${offer.myClubName ?? 'tu club'}`}</h2>
-            <p className="rs-note text-left">
-              Si aceptan, el resultado que confirmen los dos clubes queda oficial.
-            </p>
-            <SheetError error={act.error} />
-            <button
-              type="button"
-              className="rs-cta mt-3 w-full"
-              disabled={act.pending}
-              aria-busy={act.pending}
-              onClick={() =>
-                act.run(
-                  () => actions.acceptAction(match.code, offer.token),
-                  () => router.refresh(),
-                )
-              }
-            >
-              {act.pending ? 'Aceptando…' : 'Aceptar el partido'}
-            </button>
-          </div>
-        ) : offer.status !== 'own' ? (
-          <Amber>{OFFER_COPY[offer.status]}</Amber>
-        ) : null
+        <OfferCard
+          homeName={view.home.name}
+          offer={offer}
+          error={act.error}
+          pending={act.pending}
+          onAccept={() =>
+            act.run(
+              () => actions.acceptAction(match.code, offer.token),
+              () => router.refresh(),
+            )
+          }
+        />
       ) : null}
 
       {/* Estados del resultado. */}
@@ -643,85 +841,15 @@ export function ClubMatchView({
         </Amber>
       ) : null}
 
-      {view.canConfirm && r ? (
-        <section className="rs-card" aria-labelledby="cm-confirm">
-          <h2 id="cm-confirm" className="rs-h1 !text-[28px]">
-            ¿Salió así?
-          </h2>
-          <p className="rs-note text-left">
-            {`Lo cargó ${r.proposedBy === 'home' ? view.home.name : (view.away?.name ?? '')}.`}
-            {r.figuraEntryId
-              ? ` La Figura es ${roster.find((p) => p.entryId === r.figuraEntryId)?.nickname ?? 'Jugador'}.`
-              : ''}
-          </p>
-          <div className="cm-stack mt-3">
-            <button type="button" className="rs-cta" onClick={() => setSheet('confirm')}>
-              Sí, confirmar
-            </button>
-            <button type="button" className="rs-ghost" onClick={() => setSheet('propose')}>
-              Corregir marcador
-            </button>
-          </div>
-          <p className="rs-note text-left">
-            Al confirmar queda como resultado oficial de los dos clubes y no se puede cambiar.
-          </p>
-        </section>
-      ) : null}
-
-      {proposedByMe && r ? (
-        <Amber>
-          {`Falta que ${otherName ?? 'el otro club'} lo confirme. Si no lo confirman antes del ${deadline}, no cuenta.`}
-          <button type="button" className="rs-link block" onClick={() => setSheet('notify')}>
-            Avisarle por WhatsApp
-          </button>
-        </Amber>
-      ) : null}
-
-      {r?.status === 'no_agreement' ? (
-        <div className="rs-amber">
-          <b className="block">Los capitanes no coinciden</b>
-          {`El partido queda jugado, sin resultado oficial. Si se ponen de acuerdo antes del ${deadline}, cualquiera de los dos puede cargarlo de nuevo.`}
-          {view.canPropose ? (
-            <button type="button" className="rs-link block" onClick={() => setSheet('propose')}>
-              Cargar de nuevo
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {view.canPropose && !r ? (
-        <>
-          <Amber>Ya se jugó. Cargá el resultado: el otro club lo confirma y queda oficial.</Amber>
-          <button type="button" className="rs-cta mt-3 w-full" onClick={() => setSheet('propose')}>
-            Cargar resultado
-          </button>
-        </>
-      ) : null}
-
-      {/* Sin el mínimo de cuentas no hay resultado oficial: se avisa a quien lo carga. */}
-      {iRun &&
-      started &&
-      open &&
-      view.away &&
-      !r &&
-      !view.canPropose &&
-      now.getTime() < view.resultUntil.getTime() &&
-      (view.home.signed < view.minPlayers || view.away.signed < view.minPlayers) ? (
-        <Amber>
-          {`Para que el resultado sea oficial, cada club necesita al menos ${view.minPlayers} jugadores anotados con su cuenta.`}
-        </Amber>
-      ) : null}
-
-      {view.official ? (
-        <div className="cm-stack mt-4">
-          <button type="button" className="rs-cta" onClick={() => setSheet('card')}>
-            Compartir en WhatsApp o Instagram
-          </button>
-          <Link href="/rival/club" className="rs-ghost text-center">
-            Ver historial oficial
-          </Link>
-        </div>
-      ) : null}
+      <ResultNotices
+        view={view}
+        roster={roster}
+        started={started}
+        open={open}
+        iRun={iRun}
+        now={now}
+        onSheet={setSheet}
+      />
 
       <SideList
         title={`Van por ${view.home.name}`}
@@ -744,52 +872,22 @@ export function ClubMatchView({
 
       {/* Anotarse: solo los de los dos clubes, antes de la hora. */}
       {mySide && open && !started ? (
-        <div className="rs-dock">
-          {act.error && !offer ? (
-            <p role="alert" className="rs-error absolute -top-6 left-4">
-              {act.error}
-            </p>
-          ) : null}
-          {imIn ? (
-            <button
-              type="button"
-              className="rs-ghost"
-              disabled={act.pending}
-              onClick={() =>
-                act.run(
-                  () => actions.leaveAction(match.code),
-                  () => router.refresh(),
-                )
-              }
-            >
-              Me bajo
-            </button>
-          ) : full ? (
-            <p className="rs-note">Tu club ya completó sus lugares.</p>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="rs-cta rs-grow"
-                disabled={act.pending}
-                aria-busy={act.pending}
-                onClick={() => join('field')}
-              >
-                {`Voy por ${shortName(mySide === 'home' ? view.home.name : (view.away?.name ?? ''))}`}
-              </button>
-              {hasGk ? null : (
-                <button
-                  type="button"
-                  className="rs-ghost"
-                  disabled={act.pending}
-                  onClick={() => join('goalkeeper')}
-                >
-                  Arquero
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        <JoinDock
+          view={view}
+          mySide={mySide}
+          imIn={imIn}
+          full={full}
+          hasGk={hasGk}
+          error={offer ? null : act.error}
+          pending={act.pending}
+          onJoin={join}
+          onLeave={() =>
+            act.run(
+              () => actions.leaveAction(match.code),
+              () => router.refresh(),
+            )
+          }
+        />
       ) : null}
 
       {sheet === 'share' ? (

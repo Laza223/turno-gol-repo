@@ -1,11 +1,12 @@
 ---
 tema: Testing y CI
-verificado: 2026-12-13
+verificado: 2026-12-19
 codigo:
   - .github/workflows/
   - .github/actions/
   - package.json
   - vitest.config.ts
+  - vitest.unit.config.ts
   - vitest.storybook.config.ts
   - vitest.mutation.config.ts
   - stryker.config.mjs
@@ -50,7 +51,7 @@ Dispara en push a `main` (y `claude-code`), en PRs a `main` y a mano. Sin `conti
 | Job (nombre del check) | Qué corre |
 |---|---|
 | `Lint & Types` | `pnpm format:check`, `pnpm lint` (con 4 GB de memoria), `pnpm typecheck`, `pnpm knip` |
-| `Unit Tests` | `pnpm test` (`vitest run tests/unit src`) |
+| `Unit Tests` | `pnpm test` (`vitest run --config vitest.unit.config.ts`: `tests/unit` y `src`, en paralelo) |
 | `Stories (BLOCKING)` | Agrega 3 shards x 2 temas (claro/oscuro) de `pnpm test:storybook:ci`; falla si algún shard falla |
 | `Integration & Isolation (BLOCKING)` | Postgres 17 con las migraciones aplicadas por `psql`; `pnpm test:integration`, `pnpm test:isolation` y `pnpm test:isolation:rol-real` |
 | `E2E Tests` | Solo los `@critical` en chromium. Depende de lint, unit e integración |
@@ -81,12 +82,14 @@ Un bump de framework se verifica con `pnpm build`, no con la suite: los tests co
 - No existen `test:unit`, `test:watch`, `test:coverage` ni `db:bootstrap`.
 - Supabase local: base en :54322, API en :54331, Inbucket (mails) en :54324. Una migración nueva se aplica con `pnpm supabase:reset`.
 
-### Vitest (vitest.config.ts, tests/setup.ts)
+### Vitest (vitest.config.ts, vitest.unit.config.ts, tests/setup.ts)
 
-- Vitest `^5.0.5`. `pool: 'threads'`, `maxWorkers: 1` e `isolate: false`: un solo thread compartido y archivos en serie, porque la integración comparte Postgres y RLS. `unstubEnvs` y `unstubGlobals` en `true`. Excluye `tests/e2e`, worktrees y `.stryker-tmp`. No tiene bloque `coverage` ni umbrales: el 100 % de cobertura no garantiza que el software funcione.
+- Vitest `^5.0.5`. `vitest.config.ts`: `pool: 'threads'`, `maxWorkers: 1` e `isolate: false`, un solo thread y archivos en serie, porque la integración y el aislamiento comparten Postgres y RLS. Cualquier `vitest run` que no diga otra config corre así. `unstubEnvs` y `unstubGlobals` en `true`. Excluye `tests/e2e`, worktrees y `.stryker-tmp`. No tiene bloque `coverage` ni umbrales: el 100 % de cobertura no garantiza que el software funcione.
+- `pnpm test` usa `vitest.unit.config.ts`, que parte de la anterior: solo `tests/unit` y `src` (su `include` deja afuera la integración aunque se corra sin filtro), `maxWorkers: '50%'` (8 en una notebook de 16 hilos, 2 en el runner de CI) y `tests/environment-sequencer.ts`, que ordena la cola agrupando por entorno (`node` y `happy-dom`). Con `isolate: false` Vitest reusa un worker solo si el archivo siguiente pide el mismo entorno; con su orden por defecto, que los mezcla, tiraba el worker casi en cada archivo. Medido el 2026-12-19 en la notebook del dueño con la máquina tranquila: en serie 368 s; 8 workers con el orden de Vitest 351 s (y seis veces la CPU); 8 workers agrupados 124-158 s. 16 workers tardaba más que 8 y dejaba la máquina sin memoria.
+- **Un test no mide con un reloj corto algo que se estira con la máquina ocupada.** En paralelo (o con otras sesiones cargando la máquina) la primera carga de un módulo pesado tarda segundos: un import grande dentro del primer `it` se come los 10 s del test, y un `next/dynamic` dentro de un `waitFor`/`findBy` se come su segundo. El módulo se precarga en un `beforeAll` (`await import(...)`), que corre contra el `hookTimeout` de 30 s, y el test mide solo lo suyo. Ejemplos: `impersonation-actions.test.ts`, `staff-actions.test.tsx`, `abonados-list.test.tsx`. Una espera fija ("dormir 20 ms y mirar") se cambia por la señal real de que terminó (por ejemplo `Sentry.flush()` en `sentry-early-errors.test.ts`). No se sube el timeout para taparlo: eso fue lo que hizo crecer el de `abonados-list` de 1 s a 25 s.
 - `tests/setup.ts` hace `vi.resetModules()` por archivo y repone `process.env` al final de cada uno.
 - La config de Storybook es aparte (`vitest.storybook.config.ts`); `vitest.config.ts` nunca tiene key `browser`.
-- Los tests de componentes usan happy-dom `^21.0.4`. `form.requestSubmit()` sin botón arma el submitter con el form mismo (el estándar da `null`) y React 19.3 se cae: `tests/setup.ts` lo normaliza. Deuda conocida: los archivos de happy-dom comparten el `window`, y con `--sequence.shuffle.files` fallan 6 tests en 2 archivos (`court-list-photo-gaps.test.tsx`, `rival-voy-leave-component.test.tsx`); si aparece un rojo en CI que solo se explica por orden, mirar eso primero. El conteo de 6 no se re-midió.
+- Los tests de componentes usan happy-dom `^21.0.4`. `form.requestSubmit()` sin botón arma el submitter con el form mismo (el estándar da `null`) y React 19.3 se cae: `tests/setup.ts` lo normaliza. Deuda conocida: los archivos de happy-dom comparten el `window`, y con `--sequence.shuffle.files` fallan 6 tests en 2 archivos (`court-list-photo-gaps.test.tsx`, `rival-voy-leave-component.test.tsx`); si aparece un rojo en CI que solo se explica por orden, mirar eso primero. El conteo de 6 no se re-midió en serie; con 8 workers y tres semillas (1111, 2222, 3333) no apareció ninguno (2026-12-19).
 - Los unit no tocan una base real. La regla "nunca importan de `shared/db`" **no se cumple** al pie de la letra: unos 159 archivos de `tests/unit` importan `@/shared/db` (casi todos mockeando el módulo o importando solo tipos). Si un test necesita DB para ser válido, es de integración (PostgreSQL real con las mismas migraciones, RLS y triggers).
 - Con Vitest 3 en adelante `typecheck` detecta lo que el runtime deja pasar (por ejemplo los genéricos de `vi.fn`): correr solo `pnpm test` no alcanza.
 - Cantidad de tests: ronda unos 700 archivos entre `tests/unit` y `src`, unos 200 de integración y unos 100 specs e2e (60 en `qa-happy-paths`). Se mueve con cada PR: no copiar números, usar el comando.
@@ -193,6 +196,7 @@ La auditoría de rendimiento de 2026-08 midió 16 caminos calientes con `EXPLAIN
 
 ## Por qué
 
+- **2026-12-19, unit en paralelo con config propia**: `pnpm test` tardaba unos 6 minutos en la notebook del dueño (en CI, Linux, un minuto y medio). La integración sigue en serie y con la config de siempre porque comparte una base; los unit no tocan base, disco ni puertos. El paralelo va en un archivo aparte para que ninguna corrida de integración lo herede por error.
 - **2026-12-03, e2e y regresión visual en cada PR y obligatorios**: antes (desde 2026-08-10) no corrían en PRs por costo de minutos y porque se creía que el deploy esperaba al CI de `main`. Ninguna de las dos razones se sostenía (el repo es público, los runners estándar no se cobran, y Vercel publica sin esperar al CI), y `main` quedó rojo por cambios que nadie vio antes de mergear.
 - **2026-07-29, la regresión visual en su propio job**: como step del job de e2e sobre el mismo runner de 2 cores no podía terminar (las fotos de admin morían por timeout en `page.goto`); `visual-baseline.yml` corre los mismos tests sobre un runner fresco en unos 2 minutos, sin problema.
 - **Stories dentro de `src/`**: ahí ya aplican Tailwind, el lint tipado, `no-restricted-imports` y el formato (oxfmt), sin config extra.
@@ -214,6 +218,7 @@ La auditoría de rendimiento de 2026-08 midió 16 caminos calientes con `EXPLAIN
 - **El mock de MP con monto fijo (`amount: 1`)** y la decisión del 2026-07-17 de aceptar ese riesgo: `getPaymentStatus` ahora lee `bookings.deposit_amount`.
 - **`-x storage` en `e2e-stack`** que no excluía nada: hoy arranca con `supabase start -x studio,imgproxy,edge-runtime,logflare,vector,storage-api` y reintento si falla.
 - **Vitest 3 con `poolOptions.threads.singleThread`**: hoy es Vitest 5 sin `poolOptions`.
+- **Unit en serie por "una carrera real" en `staff-actions`** (2026-08-10 a 2026-12-19): no era una carrera de estado sino la primera carga de un `next/dynamic` dentro de un `waitFor` de 1 s, que se pasaba con la CPU repartida. Hoy ese tipo de test precarga el módulo y `pnpm test` corre en paralelo.
 - **Prettier fuera del CI y tests de `src/` que nunca corrían** (auditoría de 2026-08-11: `prettier --check .` reportaba 1748 archivos, `format:check` cubría solo `src/` y 14 guards `if (!dbAvailable)` hacían pasar la integración en verde sin base): hoy `format:check` cubre `src`, `tests` y `scripts` y corre primero en CI, `pnpm test` colecta `tests/unit` y `src`, y `knip` corre en CI.
 - **Prettier como formateador** (hasta 2026-12-18): `format:check` y `format` usaban `prettier`; se cambió a oxfmt porque el chequeo tardaba más de un minuto en Windows y es el comando que más corren los agentes. Prettier sigue en `node_modules` solo como dependencia interna de Storybook.
 - **Reporte de QA de Storybook (julio-agosto 2026)**: histórico. El 2026-08-05 la suite tenía 66 tests rojos en 23 archivos sobre 1024 (el 864/864 de julio dejó de ser cierto porque la suite nunca estuvo en el CI); los números de ese reporte (unit, integración, aislamiento, build y e2e de julio) quedan reemplazados por el CI actual.

@@ -48,6 +48,7 @@ Se quedan en `adminSql()`, con comentario: lecturas cross-tenant a propósito, t
 | `abonados-crud` e2e falla en paralelo | Choca consigo mismo; correrlo solo |
 | Vitest verde pero la página revienta | El borde RSC / `'use client'` no se ve en unit: probar con `pnpm dev` |
 | Borraste un archivo sin stagear y `pnpm test` da ENOENT | Hay tests que listan con `git ls-files`; `git rm` |
+| Unit que pasa solo y en `pnpm test` (paralelo) da timeout | Mide la primera carga de un módulo: un import pesado en el `it` o un `next/dynamic` en un `waitFor`. Precargarlo en `beforeAll`; no subir el timeout |
 | Story con `next/dynamic` que falla solo en CI | La primera story paga la transformación del chunk: importar el módulo estático en el archivo de story |
 | `toHaveStyle` rojo sin explicación | No imprime el valor recibido: comparar `getComputedStyle(el).prop` con `toBe` |
 | Story de hover rompe solo en un shard | El mouse real es uno para toda la página: `unhover` al arrancar |

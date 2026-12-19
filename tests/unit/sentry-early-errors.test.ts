@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { collectEarlyErrors, EARLY_ERRORS_MAX, flushEarlyErrors } from '@/lib/sentry-early-errors'
 
 function throwOnWindow(error: Error): void {
@@ -78,6 +78,12 @@ describe('flushEarlyErrors', () => {
 describe('error lanzado antes de Sentry.init (SDK real)', () => {
   const DSN = 'https://publickey@o0.ingest.sentry.io/0'
 
+  // La primera carga del SDK tarda segundos con la máquina ocupada: en el hook corre contra
+  // el `hookTimeout` y no contra el tiempo del test.
+  beforeAll(async () => {
+    await import('@sentry/nextjs')
+  })
+
   afterEach(async () => {
     const Sentry = await import('@sentry/nextjs')
     await Sentry.close()
@@ -90,10 +96,13 @@ describe('error lanzado antes de Sentry.init (SDK real)', () => {
     return { Sentry, beforeSend }
   }
 
+  // `flush` espera a que el cliente termine de procesar todo lo capturado (beforeSend
+  // incluido). Una espera fija (eran 20 ms) no alcanzaba con la máquina ocupada: el evento
+  // seguía en proceso y el test fallaba sin que el código anduviera mal.
   it('sin buffer se pierde (el bug)', async () => {
     throwOnWindow(new Error('React error #418'))
-    const { beforeSend } = await initConBeforeSend()
-    await new Promise((r) => setTimeout(r, 20))
+    const { Sentry, beforeSend } = await initConBeforeSend()
+    await Sentry.flush(5000)
     expect(beforeSend).not.toHaveBeenCalled()
   })
 
@@ -104,7 +113,7 @@ describe('error lanzado antes de Sentry.init (SDK real)', () => {
 
     const { Sentry, beforeSend } = await initConBeforeSend()
     flushEarlyErrors(early.drain(), (e, hint) => Sentry.captureException(e, hint))
-    await new Promise((r) => setTimeout(r, 20))
+    await Sentry.flush(5000)
 
     expect(beforeSend).toHaveBeenCalledTimes(1)
     const [event, hint] = beforeSend.mock.calls[0] as unknown as [

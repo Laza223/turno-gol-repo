@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // B2: "Asignar referidor" del panel SuperAdmin. Mismo patrón de neutralización
 // del grafo de imports pesado que impersonation-actions.test.ts (mismo archivo
@@ -58,6 +58,13 @@ vi.mock('@/modules/referrals/referral.service', () => ({
 async function loadActions() {
   return import('@/app/(super-admin)/super-admin/tenants/[id]/actions')
 }
+
+// Como en impersonation-actions.test.ts: la primera carga del módulo tarda segundos (con
+// la suite en paralelo midió 19 s), y en un hook corre contra el `hookTimeout` (30 s), no
+// contra los 10 s del primer `it`.
+beforeAll(async () => {
+  await loadActions()
+})
 
 beforeEach(() => {
   vi.clearAllMocks()

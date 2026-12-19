@@ -67,7 +67,7 @@ Es todo lo que hace que Google, Bing y los asistentes de IA puedan encontrar y l
 ### Metadatos
 - `buildMetadata` (src/lib/seo/metadata.ts) arma título, canonical y OG para la home, `/para-complejos`, `/precios`, `/explorar`, la ficha, `/[slug]/reservar`, torneos y `/rival`. Las páginas editoriales (`/blog/[slug]`, `/vs/alquila-tu-cancha`, `/alternativas-alquila-tu-cancha`) y las legales arman su metadata a mano. En el blog el título agrega "| TurnoGol" aunque el template del layout ya agrega " · TurnoGol": la marca se duplica.
 - URL base: `NEXT_PUBLIC_APP_URL`; si falta, `NEXT_PUBLIC_SITE_URL`; si faltan las dos o es inválida, `http://localhost:3000`. De ahí salen canonicals, OG y sitemap. Un valor mal pegado no tira el build: se recorta, se le antepone `https://` si falta y se valida.
-- `/para-complejos`: title "Sistema de gestión para complejos de fútbol | TurnoGol" (absoluto) y description que abre con "Cargá tus turnos fijos una vez" y cierra con "Probalo 30 días gratis, sin tarjeta".
+- `/para-complejos`: title "Sistema de gestión para complejos de fútbol | TurnoGol" (absoluto) y description que abre con "Cargá tus turnos fijos una vez" y cierra con "Probalo 30 días gratis".
 - Ficha de complejo: el title es solo el nombre; la description lleva la ciudad ("Reservá cancha de fútbol en {nombre} ({ciudad})…").
 
 ### Contenido editorial (src/lib/content/posts.ts)
@@ -76,7 +76,7 @@ Es todo lo que hace que Google, Bing y los asistentes de IA puedan encontrar y l
 - `ArticleShell` ignora la prop `addFaqSchema` (es un no-op), aunque `/vs` y `/alternativas` la pasan en `true`.
 
 ### llms.txt y bots de IA (public/llms.txt)
-- Existe `public/llms.txt`; no existe `llms-full.txt`. Describe a TurnoGol con la frase larga, funciones en producción, precios por cantidad de canchas ($45.000 a $135.000 de 1 a 7 canchas, 20% menos pagando el año, 8 o más a cotizar), asistente de WhatsApp $75.000 por mes aparte, prueba de 30 días sin tarjeta, "sin contratos" y "de fútbol 4 a fútbol 11". No nombra competidores. Los precios son los de `pricing.ts`: si cambian, se cambian en los dos.
+- Existe `public/llms.txt`; no existe `llms-full.txt`. Describe a TurnoGol con la frase larga, funciones en producción, precios por cantidad de canchas ($45.000 a $135.000 de 1 a 7 canchas, 20% menos pagando el año, 8 o más a cotizar), asistente de WhatsApp $75.000 por mes aparte, prueba de 30 días y "de fútbol 4 a fútbol 11". No nombra competidores. Los precios son los de `pricing.ts`: si cambian, se cambian en los dos.
 - `llms.txt` es una convención de la comunidad sin respaldo declarado de los buscadores: es prolijidad, no se espera resultado (depende de terceros).
 
 ### Avisos a buscadores: IndexNow

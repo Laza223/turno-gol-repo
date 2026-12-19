@@ -116,8 +116,8 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 ### Textos y voz
 - Los textos visibles pasan por la skill `turnogol-copy`; por defecto se conserva el texto de producción y cambian solo los que nombra la decisión.
 - Voz de empresa en primera del plural ("Escribinos", "Te ayudamos"), nunca en nombre de una persona ("Escribime", "Te ayudo"). El WhatsApp precargado no nombra a nadie y el nombre del fundador no aparece en la web ni en `/nosotros`. Rioplatense, directo, voseo de mostrador, sin tecnicismos, con el vocabulario del cliente (seña, turno, cancha, "fijo"). Tono de marca: directo, tecnológico, simple, deportivo, ágil, con impronta argentina. Marketing agresivo sí; datos inflados o cupos falsos, nunca.
-- Prohibido: "fútbol 5, 7 y 11" (falso: sirve de fútbol 4 a fútbol 11, `courts.format` acepta 4 a 11) y "sin permanencia" (va "cancelás cuando querés" o "sin contratos"). Ninguna de las dos frases aparece hoy en src/ ni content/.
-- Habilitado: "Probalo 30 días gratis, sin tarjeta" (es lo que da el alta).
+- Prohibido: "fútbol 5, 7 y 11" (falso: sirve de fútbol 4 a fútbol 11, `courts.format` acepta 4 a 11). En textos de venta, además: "sin tarjeta", "no te pedimos tarjeta", "no te pedimos ningún dato de pago", "sin permanencia", "sin compromiso", "sin contratos", "cancelás cuando querés" y "lo dejás cuando quieras". No tienen reemplazo.
+- La prueba se comunica directa: "Probalo 30 días gratis", sin aclarar tarjetas ni métodos de pago ni cómo salirse.
 - No se inventan datos en el portal: la tira de logos y los videos de dueños solo con logos y videos reales; no se vende un sello de "verificado" (no existe proceso de verificación). El testimonio fabricado de la página de login ya no existe.
 - **La referencia de venta es la landing `/para-complejos`** (2026-12-17): de ahí salen los ángulos, el orden y el tono de avisos y mensajes para dueños. Primero va la palabra que el dueño ya usa y después la exacta: "notificación" vale para cualquier aviso, "tu link" va antes que "la app" y "los fijos" antes que "abonados". El asistente de WhatsApp se nombra como extra, nunca como parte del plan.
 - Un texto de venta solo dice lo que es cierto; los precios publicados son los de la decisión vigente (detalle de planes en los docs de facturación; detalle comercial en el repo privado turnogol-negocio).
@@ -139,13 +139,14 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - 2026-09-24: números como están (Archivo en títulos y cifras clave, Inter tabular en filas); el dueño rechazó el look shadcn/v0 (17/9) y el austero "Tablero de partidas" (23/9). El panel se refina sobre el estilo actual (esmeralda sobre slate, elevación en claro y vidrio en oscuro); DESIGN.md es la única autoridad y toda propuesta visual refina sobre él, sin foundations nuevas.
 - 2026-10-22: se terminó el freeze; el panel vuelve a recibir mejoras (sin feature freeze).
 - 2026-11-13: portal de vidrio, con claro y oscuro de primera; el panel no cambia.
-- 2026-11-27: "Probalo 30 días gratis, sin tarjeta" habilitado (supera el veto previo de la skill de copy).
 - 2026-12-02/03: botones del panel en píldora y confirmación deslizando para lo que mueve plata. 2026-12-04: avisos, formularios y molde de modales unificados. 2026-12-05: tarjetas y listas. 2026-12-06: encabezados (barra superior que dice dónde estás). 2026-12-11: borde de campo a 3:1 (#705).
 - 2026-12-17: la landing se reescribe para vender. La anterior abría con "Chau cuaderno, chau WhatsApp", y el dueño de un complejo no quiere dejar WhatsApp: quiere no perder turnos. El mismo día cambió el diseño: bloque tras bloque se veía igual y nada quedaba grabado. El dueño eligió "La cancha pintada" entre tres direcciones; los textos no cambiaron.
+- 2026-12-19: la prueba se dice "30 días gratis", sin aclarar nada sobre tarjetas, pagos ni cómo salirse. Aclararlo instala la duda que quiere sacar.
 - Mostrador: el hardware real manda (notebook chica con mouse); por eso 1366×768 es el piso.
 - Magnitud de plata: hacer imposible el error de $25 por $25.000 sin verlo (`MoneyInput` con relectura en palabras).
 
 ## Lo que ya no es así
+- "Probalo 30 días gratis, sin tarjeta" (habilitado el 2026-11-27) y las frases de salida "cancelás cuando querés" o "sin contratos": no van desde el 2026-12-19.
 - La regla F2 del 2026-10-14 (el panel solo recibe bugs, seguridad, plata y fricción observada) quedó superada por el fin del freeze del 2026-10-22.
 - "Portal con taste" (2026-10-20), La Previa y el portal plano (2026-11-08) quedaron superados por el portal de vidrio del 2026-11-13.
 - La decisión D4 del 2026-08-01 (panel solo de tema claro) quedó superada: hoy hay claro y oscuro de primera en panel y portal.

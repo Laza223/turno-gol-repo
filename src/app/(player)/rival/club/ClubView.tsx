@@ -391,7 +391,7 @@ function OfficialHistory({ rows }: { rows: ClubHistoryRow[] }) {
                 {r.rival.name}
                 <small>{HISTORY_DATE.format(r.startsAt)}</small>
               </b>
-              <span className="rc-num" aria-label={`${r.myScore} a ${r.rivalScore}`}>
+              <span className="rc-score" aria-label={`${r.myScore} a ${r.rivalScore}`}>
                 {`${r.myScore}-${r.rivalScore}`}
               </span>
             </Link>

@@ -683,3 +683,12 @@
     font-weight: 700;
   }
 }
+
+@layer components {
+  /* Historial oficial: el marcador en una línea. */
+  .rival-stadium .rc-score {
+    flex-shrink: 0;
+    font: italic 900 22px/1 var(--rs-display);
+    white-space: nowrap;
+  }
+}

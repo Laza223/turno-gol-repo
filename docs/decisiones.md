@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-18 | El bot de WhatsApp pasa a $75.000 por mes fijo por complejo (antes $50.000), por costos; un débito ya autorizado se corrige desde Superadmin (si no, toma la lista nueva la próxima vez que el sistema lo recalcula) | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-18 | El formato pasa de Prettier a oxfmt (mismo estilo salvo los tipos unión, revisa en ~1 s contra más de un minuto) y el ESLint de `pnpm lint` guarda caché local | vigente | [tecnico/testing-y-ci.md](tecnico/testing-y-ci.md) |
 | 2026-12-18 | La experiencia de venta cambia de estética a "Cancha de noche": teclas que se hunden, verde para avanzar y para lo ya elegido, y dos columnas en pantallas anchas; el recorrido y los textos no cambian | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-18 | La home del jugador cuenta un solo partido: abajo del hero, el mismo complejo dibujado desde arriba en los tres bloques (la cancha que se reserva, el lugar que falta en Rival y la cancha apagada del que no está) | vigente | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |

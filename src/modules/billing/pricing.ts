@@ -6,7 +6,7 @@ import type { BillingCycle } from './billing.types'
  * canchas que tenga. Vale para cualquier catálogo. Centavos ARS. Es provisorio
  * (docs/producto/plan-y-suscripcion.md).
  */
-export const PLUS_LIST_MONTHLY_CENTS = 5_000_000
+export const PLUS_LIST_MONTHLY_CENTS = 7_500_000
 
 export const COURT_COUNT_PRICE_SLUG = 'turnogol-por-cantidad'
 export const COURT_COUNT_QUOTE_PREFIX = 'turnogol-cotizacion-'

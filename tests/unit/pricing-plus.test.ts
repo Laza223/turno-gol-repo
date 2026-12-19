@@ -3,7 +3,7 @@ import { addDays, addMonths } from 'date-fns'
 
 // TurnoGol Plus en el monto del débito (decisión 2026-10-22, P3/P6/P7/P10).
 // Los montos esperados están escritos a mano a propósito, no derivados de la
-// fórmula: plan $30.000 por cancha, Plus de lista $50.000 por complejo
+// fórmula: plan $30.000 por cancha, Plus de lista $75.000 por complejo
 // (docs/producto/plan-y-suscripcion.md).
 
 import {
@@ -25,8 +25,8 @@ const PLAN = {
 }
 
 describe('PR1 — Plus en el monto del débito', () => {
-  it('el bot de lista suma $50.000 tenga las canchas que tenga', () => {
-    expect(PLUS_LIST_MONTHLY_CENTS).toBe(5_000_000)
+  it('el bot de lista suma $75.000 tenga las canchas que tenga', () => {
+    expect(PLUS_LIST_MONTHLY_CENTS).toBe(7_500_000)
     for (const billedCourts of [1, 5, 12]) {
       const sinBot = computeSubscriptionAmount({
         billedCourts,
@@ -42,7 +42,7 @@ describe('PR1 — Plus en el monto del débito', () => {
           ...PLAN,
         }),
         `${billedCourts} canchas`,
-      ).toBe(sinBot + 5_000_000)
+      ).toBe(sinBot + 7_500_000)
     }
   })
 
@@ -133,7 +133,7 @@ describe('PR3 — precio impar: enteros y sin divergencia con la cotización', (
 
 describe('PR4 — precio especial (P10)', () => {
   it('NULL => lista; prendido con especial => el especial', () => {
-    expect(effectivePlusCents(true, null)).toBe(5_000_000)
+    expect(effectivePlusCents(true, null)).toBe(7_500_000)
     expect(effectivePlusCents(true, 1_200_000)).toBe(1_200_000)
   })
 

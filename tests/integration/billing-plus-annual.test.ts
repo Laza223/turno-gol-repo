@@ -36,7 +36,7 @@ import type { Sql } from 'postgres'
  * Cobro de TurnoGol Plus, Fase B: acreditar el pago único del alta de Plus en un
  * anual ya pago (P7) y los avisos por mail al dueño de TurnoGol (P11).
  *
- * Montos a mano (plan $30.000 por cancha, Plus de lista $50.000, anual 10% sobre
+ * Montos a mano (plan $30.000 por cancha, Plus de lista $75.000, anual 10% sobre
  * la suma, 5 canchas): un test que recalcula con la fórmula del código no prueba
  * nada. Las fechas salen de un `NOW` inyectado.
  */
@@ -50,8 +50,8 @@ const SPECIAL_PRICE = 6_000_000
 const QUOTE_CENTS = 27_000_000
 /** (150.000 + 60.000) x 0,9 x 12. */
 const ANNUAL_WITH_SPECIAL = 226_800_000
-/** (150.000 + 50.000) x 0,9 x 12. */
-const ANNUAL_WITH_LIST = 216_000_000
+/** (150.000 + 75.000) x 0,9 x 12. */
+const ANNUAL_WITH_LIST = 243_000_000
 const PAYMENT = 'mp-pay-100'
 
 type Sent = Parameters<EmailProvider['send']>[0]
@@ -243,11 +243,11 @@ describe('acreditación del pago anual (AN2, AN3)', () => {
 
   it('AN2: sin precio especial el débito anual usa la lista de Plus', async () => {
     const t = await seed({ quote: false })
-    // Cotización a precio de lista (price NULL): 5 meses x 50.000 x 0,9 = 225.000.
+    // Cotización a precio de lista (price NULL): 5 meses x 75.000 x 0,9 = 337.500.
     await enablePlus(t, { priceCents: null }, actor, gateway, NOW)
     gateway.updatePreapprovalCalls.length = 0
 
-    await pay(t, { amount: 22_500_000 })
+    await pay(t, { amount: 33_750_000 })
 
     expect(gateway.updatePreapprovalCalls[0]?.amount).toBe(ANNUAL_WITH_LIST)
   })
@@ -565,7 +565,7 @@ describe('drift del débito con Plus (mail)', () => {
     expect(sent[0]?.subject).toBe(
       'Complejo Drift: el débito de MercadoPago no refleja TurnoGol Plus',
     )
-    expect(sent[0]?.text).toContain('200.000')
+    expect(sent[0]?.text).toContain('225.000')
     expect(sent[0]?.text).toContain('100.000')
   })
 

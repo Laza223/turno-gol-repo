@@ -81,7 +81,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 - El código asume los topes de Kapso Free en `KAPSO_PLAN` (src/modules/super-admin/kapso-plan.ts).
 
 ### Precio y cobro
-- $50.000 por mes fijo por complejo, sin importar las canchas (provisorio, se están evaluando costos). `PLUS_LIST_MONTHLY_CENTS = 5_000_000` (src/modules/billing/pricing.ts), y el código ya lo cobra.
+- $75.000 por mes fijo por complejo, sin importar las canchas (provisorio, se están evaluando costos). `PLUS_LIST_MONTHLY_CENTS = 7_500_000` (src/modules/billing/pricing.ts), y el código ya lo cobra.
 - Un precio especial por complejo pisa la lista (columna `plus_price_per_court_cents`: el nombre quedó viejo, guarda el monto mensual). Debe ser mayor a cero: 0 es un error. Detalle comercial en el repo privado turnogol-negocio.
 - El interruptor del bot solo se puede prender con la suscripción en `trialing` o `active`. En `past_due`, `suspended`, `blocked`, `canceled` y `churned` lo niega con "Primero tenés que regularizar el pago de tu cuota." (src/modules/billing/plus.service.ts, src/app/(admin)/settings/facturacion/actions.ts).
 - El bot se calla del todo en `suspended`, `blocked`, `churned`, `deleted`, `draft` y `trial_expired` (y en `canceled` cuando venció el período) y sigue igual en `past_due` (src/modules/tenants/tenant.lifecycle.ts, src/modules/whatsapp-bot/whatsapp-bot.connection.ts).
@@ -101,6 +101,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 
 - 2026-10-20: se libera el bot del freeze como extra pago; límite en lo que Meta permite (atención de un negocio, no asistente general) y sin librerías no oficiales.
 - 2026-11-27: OpenAI queda como proveedor y la identidad del bot no se toca (nunca dice que es bot o IA). Ese mismo día se fijó el precio fijo de $50.000.
+- 2026-12-18: el precio fijo sube de $50.000 a $75.000 por mes, por costos.
 - Texto libre del dueño: vetado, para no meter texto libre sobre personas (Ley 25.326).
 - 2026-12-12: se levanta la regla de "un solo proveedor de IA" solo para el agente de TurnoGol (usa Claude); el bot de cada complejo sigue con OpenAI.
 
@@ -113,6 +114,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 - El bot se apagaba en el plan gratis y "se apaga solo si el complejo baja a Gratis": superado por la prueba de 30 días sin freemium; el corte hoy es por estado (`trial_expired` y los no públicos). El plan gratis sigue vivo en el código, pero `isBotTenantOpen` no lo consulta.
 - Plan original de WhatsApp (MVP con links `wa.me` y mensajes prearmados, API oficial de Meta en vez de QR, recordatorios 30 min/1 h/3 h o 3 h/24 h antes, confirmación y "vendedor automático", bot de respuestas predefinidas): superado por el bot con IA vía Kapso y por el veto de recordatorios al jugador.
 - Descartar WhatsApp en la v1 (avisos al jugador por mail y al complejo por push) y la decisión D6 de agosto (ninguna automatización dependiente de WhatsApp, se reabría con 10 complejos pagando o un design partner): superadas para el bot del complejo por la liberación del 2026-10-20. Los recordatorios y la re-oferta de horas liberadas siguen sin existir.
+- Precio de $50.000 por mes (2026-11-27 a 2026-12-18): hoy $75.000.
 - `KAPSO_PLAN_MONTHLY_MESSAGES` de `whatsapp-monitor.service.ts` ya no existe, y el gasto de Anthropic ya no aplica al monitoreo (el bot usa OpenAI).
 
 ## No decidido / falta construir

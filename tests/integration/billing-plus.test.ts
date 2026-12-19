@@ -40,15 +40,15 @@ import type { Sql } from 'postgres'
  * TurnoGol Plus en el cobro (Fase A). Decisión: `docs/producto/plan-y-suscripcion.md`.
  *
  * Los montos están escritos a mano (plan $30.000 por cancha, Plus de lista
- * $50.000 por complejo, anual 10% sobre la suma): un test que recalcula con la
+ * $75.000 por complejo, anual 10% sobre la suma): un test que recalcula con la
  * misma fórmula que el código no prueba nada. Las fechas salen de un `NOW`
  * inyectado, nunca del reloj.
  */
 
 const NOW = new Date('2027-03-10T12:00:00Z')
-/** 5 canchas: plan $150.000 + Plus $50.000. */
+/** 5 canchas: plan $150.000 + Plus $75.000. */
 const PLAN_5 = 15_000_000
-const WITH_PLUS_5 = 20_000_000
+const WITH_PLUS_5 = 22_500_000
 /** Plus especial $60.000 por mes. */
 const WITH_SPECIAL_5 = 21_000_000
 const PLUS_REASON_5 = 'TurnoGol — 5 canchas + Asistente de WhatsApp (mensual)'
@@ -265,8 +265,8 @@ describe('alta de Plus (AL1-AL6)', () => {
 
     await withTenantContext(t, (tx) => billingSubscribe(t, 2, 'monthly', gateway, tx, NOW))
     expect(gateway.preapprovalCalls).toHaveLength(1)
-    // 2 canchas: plan $60.000 + Plus $50.000.
-    expect(gateway.preapprovalCalls[0]!.amount).toBe(11_000_000)
+    // 2 canchas: plan $60.000 + Plus $75.000.
+    expect(gateway.preapprovalCalls[0]!.amount).toBe(13_500_000)
     expect(gateway.preapprovalCalls[0]!.reason).toBe(
       'TurnoGol — 2 canchas + Asistente de WhatsApp (mensual)',
     )
@@ -298,7 +298,7 @@ describe('alta de Plus (AL1-AL6)', () => {
     await withTenantContext(t, (tx) => billingSubscribe(t, 2, 'monthly', gateway, tx, NOW))
 
     expect(gateway.preapprovalCalls).toHaveLength(1)
-    expect(gateway.preapprovalCalls[0]!.amount).toBe(11_000_000)
+    expect(gateway.preapprovalCalls[0]!.amount).toBe(13_500_000)
   })
 
   it.each(['past_due', 'suspended', 'blocked', 'canceled', 'churned'] as const)(
@@ -365,15 +365,15 @@ describe('alta en un anual ya pago (AN1)', () => {
       periodEnd: addDays(addMonths(NOW, 5), 12),
     })
 
-    const res = await enable(t, 7_500_000)
+    const res = await enable(t, 8_000_000)
 
-    // 5 meses x ($75.000 x 0,9 = $67.500) = $337.500
-    expect(res).toEqual({ kind: 'quote_pending', months: 5, amountCents: 33_750_000 })
+    // 5 meses x ($80.000 x 0,9 = $72.000) = $360.000
+    expect(res).toEqual({ kind: 'quote_pending', months: 5, amountCents: 36_000_000 })
     const row = await plusRow(t)
     expect(row.plus_enabled).toBe(false)
-    expect(row.plus_prorate_cents).toBe(33_750_000)
+    expect(row.plus_prorate_cents).toBe(36_000_000)
     expect(row.plus_prorate_months).toBe(5)
-    expect(row.plus_price_per_court_cents).toBe(7_500_000)
+    expect(row.plus_price_per_court_cents).toBe(8_000_000)
     expect(gateway.updatePreapprovalCalls).toHaveLength(0)
     expect(await overrideRows(t)).toEqual([])
     expect(await auditCount(t, 'plus.quote_created')).toBe(1)
@@ -385,9 +385,9 @@ describe('alta en un anual ya pago (AN1)', () => {
       periodEnd: addMonths(NOW, 5),
     })
 
-    await enable(t, 7_500_000)
+    await enable(t, 8_000_000)
     // Pasó un día: recalcular daría lo mismo acá, pero con 6 meses justos cambiaría.
-    expect(await enable(t, 7_500_000, addDays(NOW, 1))).toEqual({ kind: 'unchanged' })
+    expect(await enable(t, 8_000_000, addDays(NOW, 1))).toEqual({ kind: 'unchanged' })
     expect(await auditCount(t, 'plus.quote_created')).toBe(1)
   })
 
@@ -407,7 +407,7 @@ describe('alta en un anual ya pago (AN1)', () => {
       billingCycle: 'annual',
       periodEnd: addMonths(NOW, 5),
     })
-    await enable(t, 7_500_000)
+    await enable(t, 8_000_000)
 
     const { checkoutUrl } = await startPlusProratePayment(t, gateway, NOW)
 
@@ -415,7 +415,7 @@ describe('alta en un anual ya pago (AN1)', () => {
     expect(gateway.plusPreferenceCalls).toHaveLength(1)
     const call = gateway.plusPreferenceCalls[0]!
     expect(call.externalReference).toBe(`saas-plus:${t}`)
-    expect(call.amount).toBe(33_750_000)
+    expect(call.amount).toBe(36_000_000)
     expect(call.notificationUrl).toContain('source=saas')
     expect(call.expiresAt.getTime()).toBe(NOW.getTime() + 24 * 60 * 60 * 1000)
   })
@@ -433,7 +433,7 @@ describe('alta en un anual ya pago (AN1)', () => {
       billingCycle: 'annual',
       periodEnd: addMonths(NOW, 5),
     })
-    await enable(t, 7_500_000)
+    await enable(t, 8_000_000)
 
     expect(await disable(t)).toEqual({ kind: 'quote_cleared' })
 
@@ -573,7 +573,7 @@ describe('baja de Plus (BJ1-BJ6)', () => {
       periodEnd: oldEnd,
       scheduledDeletionAt: addDays(NOW, 60),
     })
-    await enable(t, 7_500_000)
+    await enable(t, 8_000_000)
     await withTenantContext(t, (tx) => billingCancel(t, 'pausa', gateway, tx))
     await sql`UPDATE tenant_subscriptions SET scheduled_deletion_at = ${addDays(new Date(), 60).toISOString()}::timestamptz WHERE tenant_id = ${t}`
     await sql`UPDATE tenants SET scheduled_deletion_at = ${addDays(new Date(), 60).toISOString()}::timestamptz WHERE id = ${t}`
@@ -589,13 +589,13 @@ describe('baja de Plus (BJ1-BJ6)', () => {
     `
     gateway.updatePreapprovalCalls.length = 0
 
-    const res = await enable(t, 7_500_000, addDays(NOW, 1))
+    const res = await enable(t, 8_000_000, addDays(NOW, 1))
 
-    // 11 meses completos x ($75.000 x 0,9 = $67.500)
-    expect(res).toEqual({ kind: 'quote_pending', months: 11, amountCents: 74_250_000 })
+    // 11 meses completos x ($80.000 x 0,9 = $72.000)
+    expect(res).toEqual({ kind: 'quote_pending', months: 11, amountCents: 79_200_000 })
     const row = await plusRow(t)
     expect(row.plus_enabled).toBe(false)
-    expect(row.plus_prorate_cents).toBe(74_250_000)
+    expect(row.plus_prorate_cents).toBe(79_200_000)
     expect(gateway.updatePreapprovalCalls).toHaveLength(0)
   })
 
@@ -605,13 +605,13 @@ describe('baja de Plus (BJ1-BJ6)', () => {
       billingCycle: 'annual',
       periodEnd: addMonths(NOW, 5),
       plusEnabled: true,
-      plusPrice: 7_500_000,
+      plusPrice: 8_000_000,
     })
     await disable(t)
     const mid = await plusRow(t)
     expect(mid.plus_enabled).toBe(false)
 
-    const res = await enable(t, 7_500_000, addDays(NOW, 1))
+    const res = await enable(t, 8_000_000, addDays(NOW, 1))
 
     expect(res).toEqual({ kind: 'enabled' })
     const row = await plusRow(t)
@@ -723,11 +723,11 @@ describe('todos los sitios que arman el monto llevan Plus (CB1-CB3)', () => {
 
     await runDunningSweep(NOW)
 
-    // 4 canchas: plan $120.000 + Plus $50.000.
+    // 4 canchas: plan $120.000 + Plus $75.000.
     expect(gateway.updatePreapprovalCalls).toEqual([
       {
         preapprovalId: `mp-preapp-${t}`,
-        amount: 17_000_000,
+        amount: 19_500_000,
         reason: 'TurnoGol — 4 canchas + Asistente de WhatsApp (mensual)',
       },
     ])

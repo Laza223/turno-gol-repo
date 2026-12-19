@@ -75,7 +75,7 @@ Precio por mes según la cantidad exacta de canchas (catálogo `turnogol-por-can
 
 ### Bot de WhatsApp (Plus)
 
-- Cuesta $50.000 por mes fijo por complejo, sin importar las canchas. Es provisorio mientras se evalúan costos. (`PLUS_LIST_MONTHLY_CENTS` en src/modules/billing/pricing.ts)
+- Cuesta $75.000 por mes fijo por complejo, sin importar las canchas. Es provisorio mientras se evalúan costos. (`PLUS_LIST_MONTHLY_CENTS` en src/modules/billing/pricing.ts)
 - Un precio especial mensual por complejo pisa la lista (`tenant_subscriptions.plus_price_per_court_cents`: el nombre quedó viejo, guarda el monto mensual en centavos). Detalle de esos precios en el repo privado turnogol-negocio.
 - Va sumado al mismo débito del plan (un solo preapproval, un solo cobro por mes o por año). Prenderlo, bajarlo o cambiarle el precio cambia el monto del débito en MercadoPago; MP va último y, si falla, se hace rollback y no queda nada prendido. (src/modules/billing/plus.service.ts)
 - Lo prende solo TurnoGol desde el interruptor de Superadmin (el dueño no puede prenderlo). Exige suscripción `trialing` o `active` y un catálogo no cotizado. Se cobra solo en el complejo piloto hasta que el dueño avise (confirmado el 2026-12-15): no se ofrece ni se prende en otros. Es una decisión, no una restricción del código. Sin cargo de alta; se cobra desde el próximo débito, sin prorrateo. En prueba no se cobra hasta el primer débito, que ya sale con Plus.
@@ -178,7 +178,8 @@ Mecanismo para `suspended` y `trial_expired`: el guard central (`requireStaffWit
 
 - **Sin freemium: prueba de 30 días y después se paga** (2026-11-27, decisión del 2026-11-27). Reemplaza el plan gratis. No volver a proponer plan gratis ni topes de reservas.
 - **Precio por cantidad exacta de canchas, decreciente por cancha** (2026-11-23, decisión del 2026-11-23). La pregunta abierta de cómo contar una cancha 11 partida en dos de 7 quedó cubierta por la regla de capacidad simultánea.
-- **Bot a $50.000 fijos por complejo** (2026-11-27), en vez de precio por cancha.
+- **Bot a un precio fijo por complejo** (2026-11-27), en vez de precio por cancha.
+- **Bot a $75.000 por mes** (2026-12-18, antes $50.000): subió por costos. Un débito ya autorizado no cambia al publicar: se corrige a mano con "Aplicar tarifa de lista" (que además pasa el complejo al catálogo vigente y borra su precio especial). Si no se corrige, toma la lista nueva la próxima vez que el sistema recalcule el débito (cambio de canchas, alta o reactivación).
 - **Precio final, sin IVA aparte** (2026-10-31, decisión del 2026-10-31); pasar a "+ IVA" sería un cambio de precio.
 - **Sin costos de instalación** (2026-11-27): el mercado no paga instalación.
 - **La mora y la baja terminan en `trial_expired`, no en borrado** (2026-11-27): el complejo conserva sus datos.
@@ -198,6 +199,7 @@ Mecanismo para `suspended` y `trial_expired`: el guard central (`requireStaffWit
 - Lista lineal del 2026-09-17 ($47.000 la primera cancha + $30.000 por extra, anual 10%) y la baja a $30.000 uniforme del 2026-10-20: la comercialización la superó el precio por cantidad del 2026-11-23. La fórmula sigue viva solo para mandatos viejos.
 - Planes del 2026-11-19 (Completo $30.000 por cancha, Completo + WhatsApp $45.000 por cancha): superados por el precio por cantidad y el fin del gratis.
 - Precio del bot por cancha ($20.000, $15.000, $30.000, $45.000 en sus distintas versiones) y la tabla del 23/11 (1-2 canchas $25.000, 3-5 $35.000, 6-7 $45.000): superados el 2026-11-27 por $50.000 fijo por complejo. La constante por cancha ya no existe. "Hasta entonces se cobra a mano": ya no, el cobro automático de Plus en el mismo débito está implementado.
+- Bot a $50.000 por mes (2026-11-27 a 2026-12-18): hoy $75.000.
 - Un precio distinto para un solo complejo mediante una columna en `plans` que apunte al tenant: propuesta superada; los mandatos conservan su `plan_id`, las cotizaciones 8+ son filas privadas y el bot tiene precio especial propio.
 - Alcance inicial de la tarifa por cantidad ("solo precio y facturación, la prueba sin cambios"): superado por la decisión del 2026-11-27.
 - Endpoints `upgrade` y `downgrade`, prorrateo con checkout, `PLAN_LIMIT_EXCEEDED`, `changePlanForSupport`, `handleUpgradeApproved`, pagos `saas-upgrade:<tenant>:<plan>` y el soft-limit `history_months`: no existen.

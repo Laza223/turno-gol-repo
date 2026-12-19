@@ -7,7 +7,7 @@ import { cleanupAll, createTestTenant, ensureRoles } from '../helpers/tenant'
 
 /**
  * F6 (revisión Plus): el MRR del super-admin (lista y dashboard) incluye Plus.
- * Montos a mano: plan $30.000 por cancha, Plus de lista $50.000, anual 10% sobre
+ * Montos a mano: plan $30.000 por cancha, Plus de lista $75.000, anual 10% sobre
  * la suma, 5 canchas.
  */
 
@@ -67,9 +67,9 @@ describe('MRR del super-admin con Plus (F6)', () => {
     const baja = await seedActive('Baja agendada', { plusPrice: 6_000_000 })
 
     expect(await mrrOf(sin)).toBe(15_000_000) // 5 x 30.000
-    expect(await mrrOf(lista)).toBe(20_000_000) // 150.000 + 50.000
+    expect(await mrrOf(lista)).toBe(22_500_000) // 150.000 + 75.000
     expect(await mrrOf(especial)).toBe(21_000_000) // 150.000 + 60.000
-    expect(await mrrOf(anual)).toBe(18_000_000) // 200.000 x 0,9
+    expect(await mrrOf(anual)).toBe(20_250_000) // 225.000 x 0,9
     expect(await mrrOf(anualSin)).toBe(13_500_000) // 150.000 x 0,9
     expect(await mrrOf(baja)).toBe(15_000_000)
   })
@@ -83,7 +83,7 @@ describe('MRR del super-admin con Plus (F6)', () => {
 
     const data = await getDashboardData()
 
-    // 150.000 + 200.000 + 180.000 pesos, en centavos
-    expect(data.mrrCents).toBe(53_000_000)
+    // 150.000 + 225.000 + 202.500 pesos, en centavos
+    expect(data.mrrCents).toBe(57_750_000)
   })
 })

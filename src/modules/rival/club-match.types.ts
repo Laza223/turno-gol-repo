@@ -27,8 +27,12 @@ export type ClubMatchView = {
   rivalToken: string | null
   result: {
     status: ClubResultStatus
-    home: number
-    away: number
+    /**
+     * Marcador y Figura: `null` salvo con el resultado oficial, o pendiente para los capitanes y
+     * subcapitanes de los dos clubes. Con "Sin acuerdo", nadie (lo decide la base).
+     */
+    home: number | null
+    away: number | null
     round: number
     proposedBy: ClubSide
     figuraEntryId: string | null

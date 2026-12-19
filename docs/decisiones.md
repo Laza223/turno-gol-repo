@@ -6,6 +6,12 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-19 | RIVAL, partido de club: marcador, goles y Figura sin confirmar los ven solo los capitanes y subcapitanes de los dos clubes; el resto, recién con el resultado oficial; con "Sin acuerdo", nadie | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-19 | RIVAL, partido de club: "Sin acuerdo" a la segunda corrección que no coincide | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-19 | RIVAL, partido de club: hasta formato + 2 por club y, para que sea oficial, el 60% del formato anotado con cuenta en cada club | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-19 | RIVAL: los avisos de partido de club en Hoy, solo para la lista; "Mi Club" en la barra, para todo miembro de un club | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-19 | RIVAL, Mis Fijos: el arreglo de "quien armó maneja la fecha solo mientras es miembro" corre también para las fechas ya armadas | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-19 | RIVAL: la tarjeta de un resultado oficial de club la puede compartir cualquier miembro de los dos clubes | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | RIVAL, Mis Fijos: sacar a alguien lo saca de las fechas que no empezaron (sube el banco), y quien armó una fecha la maneja solo mientras sea miembro; quien se va solo sigue anotado hasta bajarse | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | RIVAL: tarjeta 9:16 del partido de club solo con resultado oficial, "Solo marcador" sin personas y "Con destacados" con goleadores y Figura por apodo | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | RIVAL: partido de club y resultado oficial construidos (los dos clubes confirman, nadie más define); Mi Club en la navegación de todo miembro de un club; reglas de RIVAL con versión nueva | vigente | [producto/rival.md](producto/rival.md) |

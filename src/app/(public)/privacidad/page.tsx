@@ -352,8 +352,10 @@ export default function PrivacidadPage() {
                 nombre, el escudo y la camiseta del club los ve también quien tenga un link del club
                 o de sus partidos y una cuenta. Si jugás un partido del club, tu apodo y tu número
                 los ve quien tenga el link del partido y una cuenta. Un resultado entre clubes es
-                oficial cuando lo confirman los dos clubes; lo guardamos 12 meses. Podés salir del
-                club cuando quieras.
+                oficial cuando lo confirman los dos clubes; lo guardamos 12 meses. El marcador, los
+                goles y la Figura los ve quien tenga el link y una cuenta recién cuando el resultado
+                es oficial; antes, solo los capitanes y subcapitanes de los dos clubes. Podés salir
+                del club cuando quieras.
               </p>
               <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva

@@ -68,6 +68,18 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_club_link_invalid: 'Este link ya no anda. Pedile el de ahora al capitán.',
   rival_club_too_soon: 'Todavía no se puede cambiar. La fecha está en Ajustes del club.',
   rival_club_too_few: 'Para tener subcapitán, el club necesita 6 jugadores o más.',
+  // Partido de club.
+  rival_club_only: 'Esto no se puede hacer en un partido de club.',
+  rival_club_match_ineligible:
+    'Esto lo hace el capitán o el subcapitán de un club oficial con 5 jugadores o más.',
+  rival_club_match_taken: 'Este partido ya tiene rival.',
+  rival_club_match_full: 'Tu club ya completó sus lugares en este partido.',
+  rival_club_result_unlinked:
+    'Para que el resultado sea oficial, el partido tiene que tener el turno vinculado.',
+  rival_club_result_players:
+    'Para que el resultado sea oficial, cada club tiene que tener anotados a los jugadores que faltan.',
+  rival_club_result_waiting: 'Ya lo cargó tu club. Ahora lo confirma el otro club.',
+  rival_club_result_same: 'Es el mismo marcador que cargaron: tocá "Sí, confirmar".',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

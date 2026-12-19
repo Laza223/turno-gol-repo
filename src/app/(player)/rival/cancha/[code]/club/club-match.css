@@ -1,0 +1,130 @@
+/* Partido de club (Sprint 3, entrega 5): el versus con los dos escudos y las listas por club.
+   Tokens de `.rival-stadium` (stadium.css). Solo se animan opacity y transform. */
+
+@layer components {
+  .cm-versus {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 18px 10px 16px;
+    border-radius: 22px;
+    border: 1px solid var(--rs-line-strong);
+    background: linear-gradient(105deg, var(--rs-elevated) 0 52%, #0b2230 52% 100%);
+    overflow: hidden;
+  }
+  .cm-versus[data-gold] {
+    border-color: color-mix(in srgb, var(--rs-gold) 55%, transparent);
+  }
+  .cm-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    text-align: center;
+  }
+  .cm-side b {
+    max-width: 100%;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .cm-side small {
+    font-size: 13px;
+    color: var(--rs-secondary);
+  }
+  .cm-mid {
+    font: italic 900 34px/1 var(--rs-display);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .cm-mid--score {
+    font-size: 44px;
+  }
+  .cm-missing {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 77px;
+    border: 2px dashed var(--rs-pitch);
+    border-radius: 14px 14px 32px 32px;
+    color: var(--rs-pitch);
+    font: italic 900 30px/1 var(--rs-display);
+  }
+  .cm-state--gold {
+    color: var(--rs-gold);
+    font-weight: 700;
+  }
+  .cm-list {
+    margin-top: 18px;
+  }
+  .cm-list h2 {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rs-line);
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .cm-player {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--rs-line);
+  }
+  .cm-player > .cm-num {
+    font: italic 900 22px/1 var(--rs-display);
+    text-align: center;
+  }
+  .cm-player small {
+    margin-left: 6px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+  .cm-player .cm-tag {
+    font-size: 13px;
+    color: var(--rs-secondary);
+    white-space: nowrap;
+  }
+  .cm-score-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 18px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+  }
+  .cm-score-row + .cm-score-row {
+    margin-top: 10px;
+  }
+  .cm-score-row b {
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .cm-figura[aria-pressed='true'] {
+    border-color: var(--rs-gold);
+    color: var(--rs-gold);
+  }
+  .cm-sheet-body {
+    display: grid;
+    gap: 14px;
+  }
+  .cm-sheet-body h3 {
+    font-weight: 700;
+    font-size: 15px;
+  }
+}
+
+@layer components {
+  .cm-stack {
+    display: grid;
+    gap: 10px;
+  }
+}

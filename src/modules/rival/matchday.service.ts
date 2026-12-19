@@ -109,7 +109,7 @@ function toPublic(r: Row): MatchdayPublic {
     benchCount: Number(r.bench_count),
     status: r.status === 'canceled' ? 'canceled' : 'open',
     bookingState: r.booking_state as MatchdayBookingState,
-    kind: r.kind === 'fijo' ? 'fijo' : 'casual',
+    kind: r.kind === 'fijo' || r.kind === 'club' ? r.kind : 'casual',
     fijoName: strOrNull(r.fijo_name),
     myStatus: r.my_status === 'starter' || r.my_status === 'bench' ? r.my_status : null,
     myRole: r.my_role === 'goalkeeper' || r.my_role === 'field' ? r.my_role : null,
@@ -774,7 +774,7 @@ export async function draftTeams(
 }
 
 /** Arma `ARRAY[...]::uuid[]` (interpolar el array de JS directo rompe con postgres-js). */
-function uuidArray(ids: readonly string[]) {
+export function uuidArray(ids: readonly string[]) {
   if (ids.length === 0) return sql`ARRAY[]::uuid[]`
   return sql`ARRAY[${sql.join(
     ids.map((id) => sql`${id}::uuid`),
@@ -853,7 +853,7 @@ export async function getMatchdayResult(
 }
 
 /** Arma `ARRAY[...]::int[]` (mismo motivo que `uuidArray`). */
-function intArray(values: readonly number[]) {
+export function intArray(values: readonly number[]) {
   if (values.length === 0) return sql`ARRAY[]::int[]`
   return sql`ARRAY[${sql.join(
     values.map((v) => sql`${v}::int`),

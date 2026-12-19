@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { uuid } from '@/shared/validation/primitives'
 import { isMatchdayCode } from './matchday.schema'
+import { scheduleRivalMail } from './rival-mail.service'
 import { mapRivalDbError, RivalError } from './rival.errors'
 import type {
   FijoHistoryRow,
@@ -226,8 +227,21 @@ export async function removeFijoMember(
 ): Promise<void> {
   requireId(fijoId)
   requireId(memberId)
-  await inPlayerContext(playerId, (tx) =>
-    tx.execute(sql`SELECT rival_fijo_remove_member(${fijoId}::uuid, ${memberId}::uuid)`),
+  // También lo baja de las fechas del Fijo que no empezaron (decisión 2026-12-19). Ya commiteado,
+  // a quien subió del banco le llega el mail de siempre (`scheduleRivalMail` nunca lanza).
+  const promoted = await inPlayerContext(playerId, async (tx) =>
+    ((await tx.execute(
+      sql`SELECT * FROM rival_fijo_remove(${fijoId}::uuid, ${memberId}::uuid)`,
+    )) as unknown as Record<string, unknown>[]).filter((r) => r.player_id != null),
+  )
+  await Promise.all(
+    promoted.map((r) =>
+      scheduleRivalMail({
+        type: 'md_promoted',
+        matchdayId: String(r.matchday_id),
+        entryId: String(r.entry_id),
+      }),
+    ),
   )
 }
 

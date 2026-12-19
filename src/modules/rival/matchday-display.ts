@@ -83,6 +83,7 @@ export function fijoNameFor(m: Pick<MatchdayPublic, 'fijoName' | 'startsAt'>): s
 export function matchdayBadge(
   m: Pick<MatchdayPublic, 'kind' | 'startsAt'> & { fijoName?: string | null },
 ): string {
+  if (m.kind === 'club') return 'Partido de club'
   if (m.kind !== 'fijo') return 'Partido suelto'
   return `Fijo · ${autoSlot(m.fijoName) ?? slotOf(m.startsAt)}`
 }

@@ -13,7 +13,10 @@ import {
   type ResultCardHighlights,
   type ResultCardModel,
 } from '@/lib/rival-result-image/model'
+import type { ClubCardModel, ClubCardSide } from '@/lib/rival-result-image/club-plate'
 import { sanitizeName } from '@/modules/tenants/story-summary'
+import { crestDataUri } from './club-crest-svg'
+import type { ClubBadge, ClubMatchPlayer, ClubMatchView, ClubSide } from './club-match.types'
 import { matchdayDayTime } from './matchday-display'
 import type { MatchdayPublic, MatchdayResult, MatchdayRosterEntry } from './matchday.types'
 
@@ -92,5 +95,66 @@ export function buildResultCardModel(input: {
     whiteScore: result.whiteScore,
     bibScore: result.bibScore,
     highlights: mode === 'destacados' ? highlightsOf(result, roster) : null,
+  }
+}
+
+/** El nombre de un club en la tarjeta (moderado, pero igual saneado al subconjunto latino). */
+const MAX_CLUB_NAME = 22
+function clubName(name: string): string {
+  const clean = sanitizeName(name, 'Club')
+  return clean.length > MAX_CLUB_NAME ? `${clean.slice(0, MAX_CLUB_NAME - 1).trimEnd()}…` : clean
+}
+
+function clubSide(
+  badge: ClubBadge,
+  score: number,
+  side: ClubSide,
+  roster: ClubMatchPlayer[],
+  highlights: boolean,
+): ClubCardSide {
+  const list = highlights
+    ? roster
+        .filter((p) => p.side === side && p.goals > 0)
+        .sort((a, b) => b.goals - a.goals)
+        .map((p) => `${cardNameOf({ origin: 'self', claimed: false, displayName: p.nickname })} ${p.goals}`)
+    : []
+  return {
+    name: clubName(badge.name),
+    initials: /^[A-ZÑ0-9]{2,3}$/.test(badge.look.initials) ? badge.look.initials : '',
+    crest: crestDataUri(badge.look),
+    score,
+    scorers: list.slice(0, MAX_SCORERS_PER_SIDE),
+    more: Math.max(0, list.length - MAX_SCORERS_PER_SIDE),
+  }
+}
+
+/**
+ * La tarjeta de un resultado OFICIAL de club (decisión del dueño 2026-12-19). `null` si no es
+ * oficial: sin confirmar, sin acuerdo o con el turno caído no hay tarjeta. "Solo marcador" no lleva
+ * ninguna persona; "Con destacados" suma goleadores (nunca en contra: el partido de club no los
+ * carga) y la Figura por apodo, sin número.
+ */
+export function buildClubCardModel(input: {
+  matchday: Pick<MatchdayPublic, 'tenantName' | 'courtName' | 'format' | 'startsAt'>
+  view: ClubMatchView
+  roster: ClubMatchPlayer[]
+  mode: ResultCardMode
+}): ClubCardModel | null {
+  const { matchday: m, view, roster, mode } = input
+  if (!view.official || !view.result || !view.away) return null
+  const highlights = mode === 'destacados'
+  const figuraEntry = highlights && view.result.figuraEntryId
+    ? roster.find((p) => p.entryId === view.result?.figuraEntryId)
+    : undefined
+  const tenant = sanitizeName(m.tenantName, 'Tu complejo')
+  return {
+    venue: m.courtName ? `${tenant} · ${sanitizeName(m.courtName, 'Cancha')} · F${m.format}` : `${tenant} · Fútbol ${m.format}`,
+    when: matchdayDayTime(m.startsAt),
+    home: clubSide(view.home, view.result.home, 'home', roster, highlights),
+    away: clubSide(view.away, view.result.away, 'away', roster, highlights),
+    highlights,
+    figura: figuraEntry
+      ? cardNameOf({ origin: 'self', claimed: false, displayName: figuraEntry.nickname })
+      : null,
   }
 }

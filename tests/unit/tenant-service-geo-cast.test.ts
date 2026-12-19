@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 
 /**
  * Borde de conversión de las coordenadas del complejo.
@@ -48,6 +48,12 @@ vi.mock('@/shared/db/client', () => ({
   getDb: vi.fn(() => ({ select: selectMock, update: updateMock })),
   getSql: vi.fn(),
 }))
+
+// La primera carga del service tarda segundos con la máquina ocupada: en el hook corre
+// contra el `hookTimeout` (30 s) y no contra los 10 s del primer `it`.
+beforeAll(async () => {
+  await import('@/modules/tenants/tenant.service')
+})
 
 beforeEach(() => {
   vi.clearAllMocks()

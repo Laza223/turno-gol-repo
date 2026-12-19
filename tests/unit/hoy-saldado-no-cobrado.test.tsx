@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import type { EarlierBooking } from '@/components/dashboard/CourtBoard'
@@ -42,6 +42,12 @@ vi.mock('next/dynamic', async () => {
 import { HoyShell } from '@/app/(admin)/dashboard/_components/HoyShell'
 import { ChargeCard } from '@/app/(admin)/dashboard/_components/ChargeCard'
 import type { HoyCourt } from '@/app/(admin)/dashboard/_components/HoyChargeModal'
+
+// El diálogo de mes / pack entra diferido y su primera carga tarda segundos con la máquina
+// ocupada. Precargado acá, la paga el hook y no el `findBy` (1 s) del test.
+beforeAll(async () => {
+  await import('@/app/(admin)/abonados/AbonadoSettlementDialog')
+})
 
 afterEach(() => {
   cleanup()
@@ -170,9 +176,7 @@ async function summary() {
 /** Abre "Gestionar mes / pack" y confirma, cobrando en Caja salvo que ya estuviera saldado. */
 async function settlePeriod(opts: { month?: boolean; alreadySettled?: boolean }) {
   await pickMenuItem('Gestionar mes / pack')
-  // El primer test que lo abre paga la carga diferida del diálogo: con la máquina
-  // ocupada pasa del segundo que espera `findBy` por defecto.
-  await screen.findByText(/Saldar o cobrar/, undefined, { timeout: 5000 })
+  await screen.findByText(/Saldar o cobrar/)
   if (opts.month) fireEvent.click(screen.getByRole('radio', { name: 'Todo el mes' }))
   if (opts.alreadySettled) {
     fireEvent.click(screen.getByRole('radio', { name: 'Ya estaba saldado' }))

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Regresión TG-P0-RETENTION-02: el worker de retención (Ley 25.326 §16) corría
 // bajo `withTenantContext` (pool de app, rol `turnogol_app`) — un rol sin
@@ -49,6 +49,12 @@ const TRAP = () => {
       'la retención debe usar getWorkerSql/getWorkerDb, nunca getSql/getDb/withTenantContext',
   )
 }
+
+// La primera carga del worker tarda segundos con la máquina ocupada: en el hook corre
+// contra el `hookTimeout` (30 s) y no contra los 10 s del primer `it`.
+beforeAll(async () => {
+  await import('@/shared/jobs/workers/data-retention-cleanup.worker')
+})
 
 beforeEach(() => {
   vi.clearAllMocks()

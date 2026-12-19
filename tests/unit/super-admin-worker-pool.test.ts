@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SQL } from 'drizzle-orm'
 
 // caza-bugs #9/#10: tenant_subscriptions tiene RLS+FORCE (NO es una tabla
@@ -58,6 +58,13 @@ function makeChain(rows: FakeRow[]) {
 // RLS en vez de getWorkerDb(), el valor devuelto sería este centinela
 // reconocible en vez del real (la RLS real bajo turnogol_app daría 0 filas).
 const RESTRICTED_POOL_TRAP: FakeRow[] = [{ TRAP: 'FROM_RESTRICTED_POOL' }]
+
+// La primera carga de los services tarda segundos con la máquina ocupada: en el hook corre
+// contra el `hookTimeout` (30 s) y no contra los 10 s del primer `it`.
+beforeAll(async () => {
+  await import('@/modules/super-admin/dashboard.service')
+  await import('@/modules/super-admin/tenants.service')
+})
 
 beforeEach(() => {
   vi.clearAllMocks()

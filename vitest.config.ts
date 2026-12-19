@@ -30,11 +30,12 @@ export default defineConfig({
     // singleThread hacía solo (reevaluar módulos y no arrastrar env ni stubs al
     // archivo siguiente) ahora lo hace tests/setup.ts.
     //
-    // Probado (2026-08-10) sacarle singleThread a unit, separando en un config
-    // propio: tests/unit/staff-actions.test.tsx > "clicking Desactivar abre el
-    // ConfirmDialog" pasa aislado pero falla 2/2 corriendo la suite completa en
-    // paralelo real — una carrera real, no flake preexistente. La ganancia
-    // (~15-20s) no vale romper un check requerido. Revertido.
+    // Los unit (`pnpm test`) corren en paralelo con `vitest.unit.config.ts`, que
+    // parte de esta. Acá se queda en 1 porque esta config la usan integración y
+    // aislamiento. Lo que en 2026-08 frenó el paralelo (staff-actions fallaba 2/2)
+    // no era una carrera de estado: el test esperaba 1 s algo que con la CPU
+    // repartida tardaba más (la primera carga de un `next/dynamic`). Esa clase de
+    // test precarga el módulo en un `beforeAll` (ver testing-y-ci.md).
     pool: 'threads',
     maxWorkers: 1,
     isolate: false,

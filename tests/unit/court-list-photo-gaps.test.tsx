@@ -4,7 +4,7 @@
 // crear una cancha sin foto y en el perfil público sale como un fondo verde
 // vacío: sin esta miniatura el dueño no se entera de cuáles le faltan.
 import '@testing-library/jest-dom/vitest'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { court, openingHours } from '@/test/fixtures'
 
@@ -43,6 +43,16 @@ function renderList(
     />,
   )
 }
+
+// El editor de cancha (CourtForm) entra por next/dynamic y él carga ConfirmDialog igual:
+// su primera carga tarda segundos con la máquina ocupada. Precargados acá, la paga el hook
+// y no el `findByRole` (1 s) del test.
+beforeAll(async () => {
+  await Promise.all([
+    import('@/app/(admin)/canchas/components/CourtForm'),
+    import('@/components/ui/confirm-dialog'),
+  ])
+})
 
 afterEach(cleanup)
 
@@ -84,9 +94,7 @@ describe('CourtList — miniatura de canchas sin foto', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Agregar foto a Cancha 1' }))
 
-    expect(
-      await screen.findByRole('heading', { name: 'Cancha 1' }, { timeout: 10_000 }),
-    ).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Cancha 1' })).toBeVisible()
   })
 
   // La foto se guarda en la DB apenas se elige. Si "Cancelar" dejara `courts` como
@@ -98,7 +106,7 @@ describe('CourtList — miniatura de canchas sin foto', () => {
       vi.fn(async () => ({ success: true as const, photos: [PHOTO] })),
     )
     fireEvent.click(screen.getByRole('button', { name: 'Agregar foto a Cancha 1' }))
-    await screen.findByRole('heading', { name: 'Cancha 1' }, { timeout: 10_000 })
+    await screen.findByRole('heading', { name: 'Cancha 1' })
 
     fireEvent.change(screen.getByLabelText('Agregar foto'), {
       target: { files: [new File(['x'], 'foto.png', { type: 'image/png' })] },

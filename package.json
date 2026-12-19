@@ -41,7 +41,7 @@
     "scan": "react-scan http://localhost:3000",
     "format": "oxfmt src/ tests/ scripts/",
     "format:check": "oxfmt --check src/ tests/ scripts/",
-    "test": "vitest run tests/unit src",
+    "test": "vitest run --config vitest.unit.config.ts",
     "test:integration": "vitest run --dir tests/integration --exclude \"**/isolation.test.ts\" --exclude \"**/isolation-app-role.test.ts\" --exclude \"**/mis-reservas-app-role.test.ts\" --exclude \"**/rival-db-app-role.test.ts\" --exclude \"**/rival-service-app-role.test.ts\" --exclude \"**/rival-matchdays-app-role.test.ts\" --exclude \"**/rival-matchday-service-app-role.test.ts\" --exclude \"**/rival-link-grid-app-role.test.ts\" --exclude \"**/rival-teams-app-role.test.ts\" --exclude \"**/rival-results-app-role.test.ts\" --exclude \"**/rival-fijos-app-role.test.ts\" --exclude \"**/rival-hoy-app-role.test.ts\" --exclude \"**/rival-clubs-app-role.test.ts\"",
     "test:isolation": "vitest run tests/integration/isolation.test.ts",
     "test:bot-bench": "vitest run tests/bot-bench",

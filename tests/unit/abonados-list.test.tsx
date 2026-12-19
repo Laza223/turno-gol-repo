@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 vi.mock('@/hooks/use-toast', () => ({
@@ -77,6 +77,17 @@ function renderList(abonados: AbonadoRow[], filterLabel?: string) {
     />,
   )
 }
+
+// Los diálogos de AbonadosList entran por next/dynamic y su primera carga llegó a medir
+// ~19 s con la máquina cargada. Precargados acá, la paga el hook y no el `waitFor` del test.
+beforeAll(async () => {
+  await Promise.all([
+    import('@/app/(admin)/abonados/AbonadoDialogs'),
+    import('@/app/(admin)/abonados/AbonadoEditDialog'),
+    import('@/app/(admin)/abonados/AbonadoSettlementDialog'),
+    import('@/app/(admin)/abonados/AbonadoAgreementDialog'),
+  ])
+}, 60_000)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -167,20 +178,10 @@ describe('AbonadosList — Cancel action', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Cancelar turno fijo' })[0]!)
 
-    // timeout explícito: este es el PRIMER test del archivo que dispara el
-    // next/dynamic de AbonadoDialogs, así que paga el cold-start del chunk. Bajo
-    // Next 16 esa primera resolución se pasa del waitFor default de 1s de RTL
-    // (~1.5s medido); los tests siguientes reusan el módulo cacheado y tardan
-    // ~70ms. No se relaja el contrato: si el diálogo no abre, igual falla.
-    // 2026-12-03: con el deslizable y las píldoras de decisión el chunk creció y, con la
-    // máquina cargada, el primer import midió ~19 s; de ahí los 25 s (y 30 s del test).
-    await waitFor(
-      () => {
-        // Dialog title is in a heading element
-        expect(screen.getByRole('heading', { name: 'Cancelar turno fijo' })).toBeTruthy()
-      },
-      { timeout: 25000 },
-    )
+    await waitFor(() => {
+      // Dialog title is in a heading element
+      expect(screen.getByRole('heading', { name: 'Cancelar turno fijo' })).toBeTruthy()
+    })
 
     // Rediseño de botones 2026-12-03: se confirma deslizando, sin escribir CANCELAR.
     expect(screen.queryByLabelText(/Escribí/i)).toBeNull()
@@ -188,7 +189,7 @@ describe('AbonadosList — Cancel action', () => {
       name: 'Cancelar turno fijo',
     }) as HTMLButtonElement
     expect(confirmBtn.disabled).toBe(false)
-  }, 30000)
+  })
 
   it('server error keeps dialog open and shows error message', async () => {
     cancelAbonadoAction.mockResolvedValue({

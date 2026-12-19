@@ -51,7 +51,7 @@ export type ClubMatchActions = {
   linkAction: LinkGridBookingAction
 }
 
-/** "Dep. Potrero" en el versus si el nombre es largo: el completo va en la lista. */
+/** El botón "Voy por …" con un nombre largo: el completo va en el versus y en la lista. */
 function shortName(name: string): string {
   return name.length > 16 ? `${name.slice(0, 15).trimEnd()}…` : name
 }
@@ -62,7 +62,10 @@ function Versus({
   score,
   gold,
   cap,
+  counts,
 }: {
+  /** "4 de 7" bajo cada club: solo antes de la hora. */
+  counts: boolean
   home: ClubBadge & { signed: number }
   away: (ClubBadge & { signed: number }) | null
   score: { home: number; away: number } | null
@@ -73,8 +76,8 @@ function Versus({
     <section className="cm-versus" data-gold={gold ? '' : undefined} aria-label="Los dos clubes">
       <div className="cm-side">
         <ClubCrest look={home.look} size={92} />
-        <b>{shortName(home.name)}</b>
-        {score ? null : <small>{`${home.signed} de ${cap}`}</small>}
+        <b>{home.name}</b>
+        {counts && !score ? <small>{`${home.signed} de ${cap}`}</small> : null}
       </div>
       <p className={cn('cm-mid', score && 'cm-mid--score')}>
         {score ? (
@@ -90,8 +93,8 @@ function Versus({
         {away ? (
           <>
             <ClubCrest look={away.look} size={92} />
-            <b>{shortName(away.name)}</b>
-            {score ? null : <small>{`${away.signed} de ${cap}`}</small>}
+            <b>{away.name}</b>
+            {counts && !score ? <small>{`${away.signed} de ${cap}`}</small> : null}
           </>
         ) : (
           <>
@@ -554,7 +557,14 @@ export function ClubMatchView({
       <h1 className="rs-h1">{matchdayHeadline(match.startsAt, now)}</h1>
       <p className="rs-when">{matchdayWhere(match)}</p>
 
-      <Versus home={view.home} away={view.away} score={score} gold={view.official} cap={view.cap} />
+      <Versus
+        home={view.home}
+        away={view.away}
+        score={score}
+        gold={view.official}
+        cap={view.cap}
+        counts={!started}
+      />
 
       {/* Falta rival: el desafío lo pasa el dirigente local (maqueta 3L). */}
       {challengeUrl && open && !started ? (

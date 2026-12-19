@@ -386,3 +386,14 @@ export const TopeDeBusquedas: Story = {
     await expect(c.getByRole('button', { name: 'Crear partido sin turno' })).toBeVisible()
   },
 }
+
+/** Capitán de un club oficial: "Partido de Mi Club", sin elegir el cupo. */
+export const PartidoDeMiClub: Story = {
+  args: { options: sinTurno, club: { name: 'Deportivo Potrero' }, initialClub: true },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('radio', { name: /Partido de Mi Club/ })).toBeChecked()
+    await expect(c.getByText(/Juegan hasta 7 por club/)).toBeVisible()
+    await expect(c.queryByRole('group', { name: 'En cancha' })).not.toBeInTheDocument()
+  },
+}

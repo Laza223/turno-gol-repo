@@ -27,6 +27,30 @@ export function BookingPill({ booking }: { booking: ArmarBooking }) {
 /** Qué se arma: un partido suelto, una fecha de un Fijo o un partido de mi club. */
 export type ArmarKind = 'casual' | 'fijo' | 'club'
 
+function KindOption({
+  name,
+  value,
+  kind,
+  onKind,
+  title,
+  hint,
+}: {
+  name: string
+  value: ArmarKind
+  kind: ArmarKind
+  onKind: (kind: ArmarKind) => void
+  title: string
+  hint: string
+}) {
+  return (
+    <label className="rs-option">
+      <input type="radio" name={name} checked={kind === value} onChange={() => onKind(value)} />
+      <b>{title}</b>
+      <small>{hint}</small>
+    </label>
+  )
+}
+
 export function KindPicker({
   name,
   canCreateAny,
@@ -52,16 +76,14 @@ export function KindPicker({
       <legend className="rs-section">¿Qué partido es?</legend>
       <div className="grid gap-2">
         {canCreateAny ? (
-          <label className="rs-option">
-            <input
-              type="radio"
-              name={name}
-              checked={kind === 'casual'}
-              onChange={() => onKind('casual')}
-            />
-            <b>Partido suelto</b>
-            <small>Una sola fecha.</small>
-          </label>
+          <KindOption
+            name={name}
+            value="casual"
+            kind={kind}
+            onKind={onKind}
+            title="Partido suelto"
+            hint="Una sola fecha."
+          />
         ) : null}
         <div className="rs-option">
           <label className="block">
@@ -102,16 +124,14 @@ export function KindPicker({
           ) : null}
         </div>
         {club ? (
-          <label className="rs-option">
-            <input
-              type="radio"
-              name={name}
-              checked={kind === 'club'}
-              onChange={() => onKind('club')}
-            />
-            <b>Partido de Mi Club</b>
-            <small>{`${club.name} contra otro club, por un resultado oficial.`}</small>
-          </label>
+          <KindOption
+            name={name}
+            value="club"
+            kind={kind}
+            onKind={onKind}
+            title="Partido de Mi Club"
+            hint={`${club.name} contra otro club, por un resultado oficial.`}
+          />
         ) : null}
       </div>
     </fieldset>

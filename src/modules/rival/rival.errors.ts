@@ -63,6 +63,15 @@ const DB_ERROR_CODES = [
   'rival_club_link_invalid',
   'rival_club_too_soon',
   'rival_club_too_few',
+  // RIVAL Fase 1, Sprint 3 (migr. 140): partido de club y resultado oficial.
+  'rival_club_only',
+  'rival_club_match_ineligible',
+  'rival_club_match_taken',
+  'rival_club_match_full',
+  'rival_club_result_unlinked',
+  'rival_club_result_players',
+  'rival_club_result_waiting',
+  'rival_club_result_same',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */

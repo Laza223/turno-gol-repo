@@ -63,6 +63,7 @@ const meta = {
     nowTime: '12:00',
     lastDay: '2026-12-20',
     createAction: fn(async () => ({ success: true as const })),
+    createClubAction: fn(async () => ({ success: true as const })),
     acceptCardAction: fn(async () => ({ success: true as const })),
     findAction: fn<FindGridBookingAction>(async () => ({
       success: true,
@@ -383,5 +384,16 @@ export const TopeDeBusquedas: Story = {
     await pickHour(canvasElement)
     await expect(await c.findByText(/Ya buscaste muchas veces hoy/)).toBeVisible()
     await expect(c.getByRole('button', { name: 'Crear partido sin turno' })).toBeVisible()
+  },
+}
+
+/** Capitán de un club oficial: "Partido de Mi Club", sin elegir el cupo. */
+export const PartidoDeMiClub: Story = {
+  args: { options: sinTurno, club: { name: 'Deportivo Potrero' }, initialClub: true },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('radio', { name: /Partido de Mi Club/ })).toBeChecked()
+    await expect(c.getByText(/Juegan hasta 7 por club/)).toBeVisible()
+    await expect(c.queryByRole('group', { name: 'En cancha' })).not.toBeInTheDocument()
   },
 }

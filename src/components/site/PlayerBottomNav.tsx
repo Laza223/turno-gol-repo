@@ -66,6 +66,17 @@ const RIVAL_V2_ITEMS = [
   { href: '/configuracion', label: 'Perfil', Icon: UserIcon, match: NAV_ITEMS[2]!.match },
 ]
 
+/**
+ * "Mi Club" para quien es de un club sin estar en la lista (decisión del dueño, PR #775): la barra
+ * de siempre con una pestaña más. Equipos (`/rival/equipos`) también es suyo: Mis Fijos | Mi Club.
+ */
+const CLUB_ITEM = {
+  href: '/rival/club',
+  label: 'Mi Club',
+  Icon: ShieldIcon,
+  match: isRivalTeamsPath,
+}
+
 /** Páginas del portal que no son del jugador: la cuenta del complejo suspendido o por reactivar. */
 const NO_NAV_PATHS = ['/suspended', '/reactivar']
 
@@ -130,13 +141,26 @@ function useCompactOnScroll(): boolean {
 export function PlayerBottomNav() {
   const pathname = usePortalPathname()
   const visible = useBottomNavVisible()
-  const { rivalEnabled, rivalV2 } = usePortalSession()
-  // Con RIVAL prendido, Rival va segundo: Explorar · Rival · Reservas · Cuenta.
+  const { rivalEnabled, rivalV2, rivalClub } = usePortalSession()
+  // Con RIVAL prendido, Rival va segundo: Explorar · Rival · Reservas · Cuenta. De un club, Mi Club
+  // va antes de Cuenta.
+  const base = rivalEnabled ? [NAV_ITEMS[0]!, RIVAL_ITEM, ...NAV_ITEMS.slice(1)] : NAV_ITEMS
   const items = rivalV2
     ? RIVAL_V2_ITEMS
-    : rivalEnabled
-      ? [NAV_ITEMS[0]!, RIVAL_ITEM, ...NAV_ITEMS.slice(1)]
-      : NAV_ITEMS
+    : rivalClub
+      ? [
+          // Mi Club no se marca también como Rival.
+          ...base
+            .slice(0, -1)
+            .map((i) =>
+              i === RIVAL_ITEM
+                ? { ...i, match: (p: string) => i.match(p) && !isRivalTeamsPath(p) }
+                : i,
+            ),
+          CLUB_ITEM,
+          base[base.length - 1]!,
+        ]
+      : base
   const activeIndex = items.findIndex((item) => item.match(pathname))
   const activeHref = items[activeIndex]?.href ?? null
   const justActivated = lastActiveHref !== null && activeHref !== lastActiveHref

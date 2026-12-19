@@ -364,6 +364,8 @@ async function purgeOldVenueRequests(): Promise<void> {
  *  3. Las membresías cerradas se borran a los 60 días (la espera más larga es de 30).
  *  4. Un club archivado se borra cuando su nombre ya está libre y no le queda nadie, ni siquiera
  *     una membresía cerrada: así la espera de 30 días del fundador no se pierde antes de tiempo.
+ *     Tampoco mientras quede un partido de club suyo (migr. 140, FK sin cascada): el historial
+ *     oficial del otro club lo sigue mostrando hasta que el partido se purga a los 12 meses.
  * Los clubes se toman en orden de id antes de escribir, como las funciones `rival_club_*`.
  */
 async function purgeOldClubData(): Promise<void> {
@@ -409,6 +411,9 @@ async function purgeOldClubData(): Promise<void> {
     DELETE FROM rival_clubs c
     WHERE c.archived_at IS NOT NULL AND c.name_released_at IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM rival_club_members cm WHERE cm.club_id = c.id)
+      AND NOT EXISTS (
+        SELECT 1 FROM rival_club_matches x WHERE c.id IN (x.home_club_id, x.away_club_id)
+      )
   `
   logger.info('purged rival_clubs', { module: 'data-retention', count: clubs.count })
 }
@@ -419,7 +424,8 @@ async function purgeOldClubData(): Promise<void> {
  *
  *  1. El nombre de los invitados (texto libre sobre una persona sin cuenta) se anula a los 30
  *     días del partido (decisión 2026-12-11). La fila queda: el lugar existió.
- *  2. El partido entero a los 12 meses, como v1. Las entradas caen por el ON DELETE CASCADE.
+ *  2. El partido entero a los 12 meses, como v1. Las entradas caen por el ON DELETE CASCADE, y
+ *     también el partido de club y su resultado oficial (migr. 140).
  *  3. Un Fijo sin partidos que lo referencien (la FK es RESTRICT) se borra con sus membresías
  *     (CASCADE) si no le quedan miembros activos, o si se creó hace más de 12 meses: los partidos
  *     viejos ya se fueron en el paso 2, así que eso es "12 meses después del último partido", lo

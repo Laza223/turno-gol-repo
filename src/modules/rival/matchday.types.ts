@@ -24,7 +24,7 @@ export type MatchdayPublic = {
   benchCount: number
   status: 'open' | 'canceled'
   bookingState: MatchdayBookingState
-  kind: 'casual' | 'fijo'
+  kind: 'casual' | 'fijo' | 'club'
   fijoName: string | null
   /** Mi lugar: `null` si no estoy anotado o no hay sesión. */
   myStatus: 'starter' | 'bench' | null

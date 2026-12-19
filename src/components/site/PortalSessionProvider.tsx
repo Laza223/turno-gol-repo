@@ -20,16 +20,19 @@ export type PortalSessionContextValue = {
   rivalWelcomed: boolean
   /** Jugador en la lista de RIVAL: ve Hoy y la barra de 4 pestañas. `false` para todos los demás. */
   rivalV2: boolean
+  /** De un club sin estar en la lista (con el modelo nuevo prendido): "Mi Club" en la barra. */
+  rivalClub: boolean
 }
 
 /** Semilla del provider (Storybook, tests, layout del jugador): los campos de RIVAL caen en `false`. */
 export type PortalSessionSeed = Omit<
   PortalSessionContextValue,
-  'rivalEnabled' | 'rivalWelcomed' | 'rivalV2'
+  'rivalEnabled' | 'rivalWelcomed' | 'rivalV2' | 'rivalClub'
 > & {
   rivalEnabled?: boolean
   rivalWelcomed?: boolean
   rivalV2?: boolean
+  rivalClub?: boolean
 }
 
 const EMPTY_FAVORITES: ReadonlySet<string> = new Set()
@@ -42,6 +45,7 @@ const PortalSessionContext = createContext<PortalSessionContextValue>({
   rivalEnabled: false,
   rivalWelcomed: false,
   rivalV2: false,
+  rivalClub: false,
 })
 
 type SessionPayload = {
@@ -52,6 +56,7 @@ type SessionPayload = {
     rivalEnabled?: boolean
     rivalWelcomed?: boolean
     rivalV2?: boolean
+    rivalClub?: boolean
   }
 }
 
@@ -79,6 +84,7 @@ export function PortalSessionProvider({
         rivalEnabled: initialValue.rivalEnabled ?? false,
         rivalWelcomed: initialValue.rivalWelcomed ?? false,
         rivalV2: initialValue.rivalV2 ?? false,
+        rivalClub: initialValue.rivalClub ?? false,
       }) ??
       cachedSessionValue ?? {
         session: null,
@@ -87,6 +93,7 @@ export function PortalSessionProvider({
         rivalEnabled: false,
         rivalWelcomed: false,
         rivalV2: false,
+        rivalClub: false,
       }
     )
   })
@@ -95,7 +102,7 @@ export function PortalSessionProvider({
     if (initialValue) {
       // Quien está en la lista pasa de sus pantallas a las públicas sin que la barra parpadee a la
       // de siempre mientras vuelve el fetch. Para el resto no cambia nada.
-      if (initialValue.rivalV2) cachedSessionValue = value
+      if (initialValue.rivalV2 || initialValue.rivalClub) cachedSessionValue = value
       return
     }
     let active = true
@@ -110,6 +117,7 @@ export function PortalSessionProvider({
               rivalEnabled: false,
               rivalWelcomed: false,
               rivalV2: false,
+              rivalClub: false,
             }
             cachedSessionValue = fallback
             setValue(fallback)
@@ -126,6 +134,7 @@ export function PortalSessionProvider({
           rivalEnabled: json.data?.rivalEnabled === true,
           rivalWelcomed: json.data?.rivalWelcomed === true,
           rivalV2: json.data?.rivalV2 === true,
+          rivalClub: json.data?.rivalClub === true,
         }
         cachedSessionValue = newValue
         setValue(newValue)
@@ -140,6 +149,7 @@ export function PortalSessionProvider({
             rivalEnabled: false,
             rivalWelcomed: false,
             rivalV2: false,
+            rivalClub: false,
           }
           cachedSessionValue = fallback
           setValue(fallback)

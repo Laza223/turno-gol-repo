@@ -24,6 +24,33 @@ export function BookingPill({ booking }: { booking: ArmarBooking }) {
 }
 
 /** "¿Qué partido es?": suelto o un Fijo, con los chips de Fijos y "+ Nuevo". */
+/** Qué se arma: un partido suelto, una fecha de un Fijo o un partido de mi club. */
+export type ArmarKind = 'casual' | 'fijo' | 'club'
+
+function KindOption({
+  name,
+  value,
+  kind,
+  onKind,
+  title,
+  hint,
+}: {
+  name: string
+  value: ArmarKind
+  kind: ArmarKind
+  onKind: (kind: ArmarKind) => void
+  title: string
+  hint: string
+}) {
+  return (
+    <label className="rs-option">
+      <input type="radio" name={name} checked={kind === value} onChange={() => onKind(value)} />
+      <b>{title}</b>
+      <small>{hint}</small>
+    </label>
+  )
+}
+
 export function KindPicker({
   name,
   canCreateAny,
@@ -32,11 +59,14 @@ export function KindPicker({
   fijos,
   fijoId,
   onFijo,
+  club = null,
 }: {
+  /** Mi club, si puedo armar un partido de club (capitán o subcapitán, oficial con 5 o más). */
+  club?: { name: string } | null
   name: string
   canCreateAny: boolean
-  kind: 'casual' | 'fijo'
-  onKind: (kind: 'casual' | 'fijo') => void
+  kind: ArmarKind
+  onKind: (kind: ArmarKind) => void
   fijos: MyFijo[]
   fijoId: string
   onFijo: (id: string) => void
@@ -46,16 +76,14 @@ export function KindPicker({
       <legend className="rs-section">¿Qué partido es?</legend>
       <div className="grid gap-2">
         {canCreateAny ? (
-          <label className="rs-option">
-            <input
-              type="radio"
-              name={name}
-              checked={kind === 'casual'}
-              onChange={() => onKind('casual')}
-            />
-            <b>Partido suelto</b>
-            <small>Una sola fecha.</small>
-          </label>
+          <KindOption
+            name={name}
+            value="casual"
+            kind={kind}
+            onKind={onKind}
+            title="Partido suelto"
+            hint="Una sola fecha."
+          />
         ) : null}
         <div className="rs-option">
           <label className="block">
@@ -95,6 +123,16 @@ export function KindPicker({
             </div>
           ) : null}
         </div>
+        {club ? (
+          <KindOption
+            name={name}
+            value="club"
+            kind={kind}
+            onKind={onKind}
+            title="Partido de Mi Club"
+            hint={`${club.name} contra otro club, por un resultado oficial.`}
+          />
+        ) : null}
       </div>
     </fieldset>
   )
@@ -123,8 +161,11 @@ export function ManualSlotFields({
   onFormat,
   linked = false,
   slotNote = true,
+  clubNote = false,
   children,
 }: {
+  /** Partido de club: el aviso dice que sin turno el resultado no es oficial. */
+  clubNote?: boolean
   ids: string
   /** Con su día y hora fijos: solo se elige la fecha. */
   fijo: MyFijo | null
@@ -235,8 +276,9 @@ export function ManualSlotFields({
           </div>
           {slotNote ? (
             <p className="rs-amber">
-              Sin turno reservado en TurnoGol. Sirve para juntar los &quot;Voy&quot;. Reservalo con
-              el complejo como siempre.
+              {clubNote
+                ? 'Sin turno reservado en TurnoGol. Reservalo con el complejo y vinculalo desde el partido: sin turno, el resultado no es oficial.'
+                : 'Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". Reservalo con el complejo como siempre.'}
             </p>
           ) : null}
         </>
@@ -253,7 +295,10 @@ export function QuickSettings({
   onMaxStarters,
   role,
   onRole,
+  fixedQuota = null,
 }: {
+  /** Partido de club: el cupo no se elige (es por club). */
+  fixedQuota?: string | null
   ids: string
   maxStarters: number
   range: { min: number; max: number }
@@ -264,30 +309,34 @@ export function QuickSettings({
   return (
     <>
       <h2 className="rs-section">Ajuste rápido</h2>
-      <div className="rs-card flex items-center justify-between">
-        <span id={`${ids}-max`} className="font-semibold">
-          En cancha
-        </span>
-        <div className="rs-stepper" role="group" aria-labelledby={`${ids}-max`}>
-          <button
-            type="button"
-            aria-label="Uno menos"
-            disabled={maxStarters <= range.min}
-            onClick={() => onMaxStarters((n) => Math.max(range.min, n - 1))}
-          >
-            −
-          </button>
-          <output aria-live="polite">{maxStarters}</output>
-          <button
-            type="button"
-            aria-label="Uno más"
-            disabled={maxStarters >= range.max}
-            onClick={() => onMaxStarters((n) => Math.min(range.max, n + 1))}
-          >
-            +
-          </button>
+      {fixedQuota ? (
+        <p className="rs-card">{fixedQuota}</p>
+      ) : (
+        <div className="rs-card flex items-center justify-between">
+          <span id={`${ids}-max`} className="font-semibold">
+            En cancha
+          </span>
+          <div className="rs-stepper" role="group" aria-labelledby={`${ids}-max`}>
+            <button
+              type="button"
+              aria-label="Uno menos"
+              disabled={maxStarters <= range.min}
+              onClick={() => onMaxStarters((n) => Math.max(range.min, n - 1))}
+            >
+              −
+            </button>
+            <output aria-live="polite">{maxStarters}</output>
+            <button
+              type="button"
+              aria-label="Uno más"
+              disabled={maxStarters >= range.max}
+              onClick={() => onMaxStarters((n) => Math.min(range.max, n + 1))}
+            >
+              +
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="rs-card">
         <span id={`${ids}-role`} className="rs-label">

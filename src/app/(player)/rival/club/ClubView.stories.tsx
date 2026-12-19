@@ -159,3 +159,39 @@ export const RecienOficial: Story = {
     await expect(screen.getByRole('dialog', { name: /ya es oficial/ })).toBeVisible()
   },
 }
+
+/** 3H: capitán de un club oficial con resultados oficiales. */
+export const HistorialOficial: Story = {
+  args: {
+    state: { club: official, transferUntil: null, foundUntil: null },
+    roster: bigRoster,
+    inviteUrl: 'http://localhost:3000/rival/fichar/K3P9ABCDEFGHJKMNPQRSTUVWXYZ23456',
+    canArmMatch: true,
+    history: [
+      {
+        code: 'K7M2PQRSTVWX',
+        startsAt: days(-5),
+        rival: {
+          name: 'Los Bravos',
+          look: {
+            initials: 'LB',
+            shield: 'modern',
+            pattern: 'stripes',
+            colorA: 'red',
+            colorB: 'white',
+          },
+        },
+        myScore: 3,
+        rivalScore: 1,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('heading', { name: 'Historial oficial' })).toBeVisible()
+    await expect(c.getByRole('link', { name: 'Armar partido del club' })).toHaveAttribute(
+      'href',
+      '/rival/armar?club=1',
+    )
+  },
+}

@@ -1,9 +1,10 @@
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { captureException } from '@/lib/sentry'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getRivalCard } from '@/modules/rival/fijo.service'
+import { captureException } from '@/lib/sentry'
+import { getClubHome } from '@/modules/rival/club-match.service'
 import { getHome } from '@/modules/rival/hoy.service'
 import type { HomeBoardMatch } from '@/modules/rival/hoy.types'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
@@ -65,11 +66,16 @@ export default async function HoyPage() {
   await requireAcceptedTerms(user.playerId, '/rival/hoy')
 
   const now = new Date()
-  const [home, board, card, nickname] = await Promise.all([
+  const [home, board, card, nickname, club] = await Promise.all([
     getHome(user.playerId),
     boardMatches(user.playerId, now),
     getRivalCard(user.playerId),
     getNicknameDefault(user.playerId),
+    // Lo de club no frena Hoy: si falla, la pantalla sale sin esa parte.
+    getClubHome(user.playerId).catch((err: unknown) => {
+      captureException(err, { tags: { module: 'rival-club-match' } })
+      return []
+    }),
   ])
 
   return (
@@ -77,6 +83,7 @@ export default async function HoyPage() {
       <HoyView
         home={home}
         board={board}
+        club={club}
         now={now}
         myName={card?.nickname ?? nickname}
         joinAction={joinMatchdayAction}

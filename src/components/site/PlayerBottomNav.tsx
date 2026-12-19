@@ -153,7 +153,9 @@ export function PlayerBottomNav() {
           ...base
             .slice(0, -1)
             .map((i) =>
-              i === RIVAL_ITEM ? { ...i, match: (p: string) => i.match(p) && !isRivalTeamsPath(p) } : i,
+              i === RIVAL_ITEM
+                ? { ...i, match: (p: string) => i.match(p) && !isRivalTeamsPath(p) }
+                : i,
             ),
           CLUB_ITEM,
           base[base.length - 1]!,

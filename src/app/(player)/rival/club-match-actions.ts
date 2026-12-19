@@ -106,7 +106,10 @@ export async function createClubMatchAction(_prev: Result, formData: FormData): 
   const g = await guard('rivalCreate')
   if ('success' in g) return g
   if (!canCreateAnyMatchday(g.email)) {
-    return { success: false, error: rivalErrorMessage(new RivalError('rival_club_match_ineligible')) }
+    return {
+      success: false,
+      error: rivalErrorMessage(new RivalError('rival_club_match_ineligible')),
+    }
   }
   const raw = Object.fromEntries(formData)
   // El cupo no lo elige nadie: se valida con el mínimo del formato y la base pone el del club.

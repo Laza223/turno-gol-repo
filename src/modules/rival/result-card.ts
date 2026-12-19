@@ -116,7 +116,10 @@ function clubSide(
     ? roster
         .filter((p) => p.side === side && p.goals > 0)
         .sort((a, b) => b.goals - a.goals)
-        .map((p) => `${cardNameOf({ origin: 'self', claimed: false, displayName: p.nickname })} ${p.goals}`)
+        .map(
+          (p) =>
+            `${cardNameOf({ origin: 'self', claimed: false, displayName: p.nickname })} ${p.goals}`,
+        )
     : []
   return {
     name: clubName(badge.name),
@@ -143,12 +146,15 @@ export function buildClubCardModel(input: {
   const { matchday: m, view, roster, mode } = input
   if (!view.official || !view.result || !view.away) return null
   const highlights = mode === 'destacados'
-  const figuraEntry = highlights && view.result.figuraEntryId
-    ? roster.find((p) => p.entryId === view.result?.figuraEntryId)
-    : undefined
+  const figuraEntry =
+    highlights && view.result.figuraEntryId
+      ? roster.find((p) => p.entryId === view.result?.figuraEntryId)
+      : undefined
   const tenant = sanitizeName(m.tenantName, 'Tu complejo')
   return {
-    venue: m.courtName ? `${tenant} · ${sanitizeName(m.courtName, 'Cancha')} · F${m.format}` : `${tenant} · Fútbol ${m.format}`,
+    venue: m.courtName
+      ? `${tenant} · ${sanitizeName(m.courtName, 'Cancha')} · F${m.format}`
+      : `${tenant} · Fútbol ${m.format}`,
     when: matchdayDayTime(m.startsAt),
     home: clubSide(view.home, view.result.home, 'home', roster, highlights),
     away: clubSide(view.away, view.result.away, 'away', roster, highlights),

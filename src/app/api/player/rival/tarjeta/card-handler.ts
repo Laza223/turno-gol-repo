@@ -95,12 +95,12 @@ async function clubCard(
 
 function pngResponse(png: ArrayBuffer, mode: ResultCardMode): NextResponse {
   return new NextResponse(png, {
-      status: 200,
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'private, no-store',
-        Vary: 'Cookie',
-        'Content-Disposition': `inline; filename="rival-${mode}.png"`,
-      },
+    status: 200,
+    headers: {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'private, no-store',
+      Vary: 'Cookie',
+      'Content-Disposition': `inline; filename="rival-${mode}.png"`,
+    },
   })
 }

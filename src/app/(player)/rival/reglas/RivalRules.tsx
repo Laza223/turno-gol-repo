@@ -71,9 +71,9 @@ const RULES: { id: string; text: ReactNode }[] = [
     id: 'club-nombre',
     text: (
       <>
-        El nombre del club lo ve quien tenga un link del club o de sus partidos y una cuenta. No puede ser el de
-        una persona ni un insulto. Si ves uno que no cumple, escribinos a {PRIVACY_MAIL} y lo
-        cambiamos.
+        El nombre del club lo ve quien tenga un link del club o de sus partidos y una cuenta. No
+        puede ser el de una persona ni un insulto. Si ves uno que no cumple, escribinos a{' '}
+        {PRIVACY_MAIL} y lo cambiamos.
       </>
     ),
   },

@@ -42,8 +42,11 @@ const GOLD_TEXT = '#ffe7a8'
 const GOLD_BG = 'rgba(255,197,61,0.12)'
 const DISPLAY = { fontFamily: 'Archivo', fontStyle: 'italic', fontWeight: 900 } as const
 
-const CREST_H = 300
-const CREST_W = (CREST_H * 100) / 120
+// Con destacados el escudo y el marcador se achican: así goleadores y Figura entran sobre la firma.
+const crestSize = (highlights: boolean) => {
+  const h = highlights ? 220 : 300
+  return { h, w: (h * 100) / 120 }
+}
 
 function Star({ size }: { size: number }): ReactNode {
   return (
@@ -56,7 +59,8 @@ function Star({ size }: { size: number }): ReactNode {
   )
 }
 
-function Crest({ side }: { side: ClubCardSide }): ReactNode {
+function Crest({ side, small }: { side: ClubCardSide; small: boolean }): ReactNode {
+  const { h: CREST_H, w: CREST_W } = crestSize(small)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 400 }}>
       <div style={{ display: 'flex', position: 'relative', width: CREST_W, height: CREST_H }}>
@@ -73,7 +77,7 @@ function Crest({ side }: { side: ClubCardSide }): ReactNode {
             alignItems: 'center',
             justifyContent: 'center',
             ...DISPLAY,
-            fontSize: side.initials.length > 2 ? 84 : 100,
+            fontSize: (side.initials.length > 2 ? 84 : 100) * (small ? 0.75 : 1),
             color: '#fff',
             textShadow: '0 0 12px #050a17, 0 0 4px #050a17',
           }}
@@ -128,7 +132,8 @@ export function ClubResultCardPlate({
         background: `radial-gradient(ellipse 900px 760px at 50% 40%, ${HALO} 0%, ${BG} 72%)`,
         color: TEXT,
         fontFamily: 'Inter',
-        paddingTop: model.highlights ? 230 : 330,
+        paddingTop: model.highlights ? 200 : 330,
+        paddingBottom: 230,
       }}
     >
       {/* Sello dorado de lo oficial. */}
@@ -175,11 +180,11 @@ export function ClubResultCardPlate({
           width: CARD_WIDTH - 120,
           justifyContent: 'space-between',
           alignItems: 'flex-start',
-          marginTop: 80,
+          marginTop: model.highlights ? 50 : 80,
         }}
       >
-        <Crest side={model.home} />
-        <Crest side={model.away} />
+        <Crest side={model.home} small={model.highlights} />
+        <Crest side={model.away} small={model.highlights} />
       </div>
 
       <div
@@ -187,11 +192,11 @@ export function ClubResultCardPlate({
           display: 'flex',
           alignItems: 'center',
           gap: 48,
-          marginTop: 40,
+          marginTop: model.highlights ? 24 : 40,
           ...DISPLAY,
-          fontSize: 230,
+          fontSize: model.highlights ? 180 : 230,
           lineHeight: 1,
-          height: 230,
+          height: model.highlights ? 180 : 230,
         }}
       >
         <div style={{ display: 'flex' }}>{String(model.home.score)}</div>
@@ -206,7 +211,7 @@ export function ClubResultCardPlate({
             flexDirection: 'column',
             alignItems: 'center',
             gap: 18,
-            marginTop: 70,
+            marginTop: 40,
             width: CARD_WIDTH - 160,
             borderTop: `2px solid ${LINE}`,
             paddingTop: 40,
@@ -263,11 +268,10 @@ export function ClubResultCardPlate({
         </div>
       ) : null}
 
+      {/* Firma al pie, en el flujo: nunca queda encima de los destacados. */}
+      <div style={{ display: 'flex', flexGrow: 1 }} />
       <div
         style={{
-          position: 'absolute',
-          bottom: 230,
-          left: 0,
           width: CARD_WIDTH,
           display: 'flex',
           flexDirection: 'column',

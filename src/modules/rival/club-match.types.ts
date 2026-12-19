@@ -8,7 +8,7 @@ export type ClubSide = 'home' | 'away'
 export type ClubBadge = { name: string; look: ClubLook }
 
 /** Estado del resultado: pendiente de confirmar, oficial o sin acuerdo. */
-export type ClubResultStatus = 'pending' | 'confirmed' | 'no_agreement'
+type ClubResultStatus = 'pending' | 'confirmed' | 'no_agreement'
 
 export type ClubMatchView = {
   home: ClubBadge & { signed: number }

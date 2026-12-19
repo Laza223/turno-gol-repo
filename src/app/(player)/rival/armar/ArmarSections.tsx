@@ -288,30 +288,30 @@ export function QuickSettings({
       {fixedQuota ? (
         <p className="rs-card">{fixedQuota}</p>
       ) : (
-      <div className="rs-card flex items-center justify-between">
-        <span id={`${ids}-max`} className="font-semibold">
-          En cancha
-        </span>
-        <div className="rs-stepper" role="group" aria-labelledby={`${ids}-max`}>
-          <button
-            type="button"
-            aria-label="Uno menos"
-            disabled={maxStarters <= range.min}
-            onClick={() => onMaxStarters((n) => Math.max(range.min, n - 1))}
-          >
-            −
-          </button>
-          <output aria-live="polite">{maxStarters}</output>
-          <button
-            type="button"
-            aria-label="Uno más"
-            disabled={maxStarters >= range.max}
-            onClick={() => onMaxStarters((n) => Math.min(range.max, n + 1))}
-          >
-            +
-          </button>
+        <div className="rs-card flex items-center justify-between">
+          <span id={`${ids}-max`} className="font-semibold">
+            En cancha
+          </span>
+          <div className="rs-stepper" role="group" aria-labelledby={`${ids}-max`}>
+            <button
+              type="button"
+              aria-label="Uno menos"
+              disabled={maxStarters <= range.min}
+              onClick={() => onMaxStarters((n) => Math.max(range.min, n - 1))}
+            >
+              −
+            </button>
+            <output aria-live="polite">{maxStarters}</output>
+            <button
+              type="button"
+              aria-label="Uno más"
+              disabled={maxStarters >= range.max}
+              onClick={() => onMaxStarters((n) => Math.min(range.max, n + 1))}
+            >
+              +
+            </button>
+          </div>
         </div>
-      </div>
       )}
 
       <div className="rs-card">

@@ -23,7 +23,10 @@ function patternSvg(pattern: ClubPattern, a: string, b: string): string {
     case 'sash':
       return `${base}<path d="M-10 22L22 -10L112 96L86 128Z" fill="${b}"/>`
     case 'stripes':
-      return base + [14, 43, 72].map((x) => `<rect x="${x}" width="14" height="130" fill="${b}"/>`).join('')
+      return (
+        base +
+        [14, 43, 72].map((x) => `<rect x="${x}" width="14" height="130" fill="${b}"/>`).join('')
+      )
     case 'halves':
       return `${base}<rect x="50" width="60" height="130" fill="${b}"/>`
     case 'hoop':

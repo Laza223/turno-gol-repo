@@ -33,11 +33,13 @@ export default async function RivalCanchaPage(props: {
     const query = { creado, [RIVAL_INTENT_PARAM]: linkToken, desafio }
     await requireAcceptedTerms(user.playerId, pathWithQuery(`/rival/p/${code}`, query))
   }
-  return <MatchdayPage
+  return (
+    <MatchdayPage
       code={code}
       creado={creado}
       linkToken={linkToken}
       challenge={typeof desafio === 'string' ? desafio : undefined}
       user={user}
     />
+  )
 }

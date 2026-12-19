@@ -13,7 +13,6 @@ import './club.css'
  * subidos). Mismas piezas que las maquetas aprobadas del Sprint 3 (entrega 4).
  */
 
-
 const KIT_PATH = 'M30 8L42 14H58L70 8L96 26L86 48L76 42V114H24V42L14 48L4 26Z'
 
 function Pattern({ pattern, a, b }: { pattern: ClubPattern; a: string; b: string }) {

@@ -230,9 +230,11 @@ export async function removeFijoMember(
   // También lo baja de las fechas del Fijo que no empezaron (decisión 2026-12-19). Ya commiteado,
   // a quien subió del banco le llega el mail de siempre (`scheduleRivalMail` nunca lanza).
   const promoted = await inPlayerContext(playerId, async (tx) =>
-    ((await tx.execute(
-      sql`SELECT * FROM rival_fijo_remove(${fijoId}::uuid, ${memberId}::uuid)`,
-    )) as unknown as Record<string, unknown>[]).filter((r) => r.player_id != null),
+    (
+      (await tx.execute(
+        sql`SELECT * FROM rival_fijo_remove(${fijoId}::uuid, ${memberId}::uuid)`,
+      )) as unknown as Record<string, unknown>[]
+    ).filter((r) => r.player_id != null),
   )
   await Promise.all(
     promoted.map((r) =>

@@ -86,7 +86,11 @@ export function HoyView(props: Props) {
         .map((r) => (
           <section key={r.code} className="rs-pending" aria-label="Partido de club">
             <div>
-              <b>{r.kind === 'load' ? 'Cargá el resultado del club' : 'Confirmá el resultado del club'}</b>
+              <b>
+                {r.kind === 'load'
+                  ? 'Cargá el resultado del club'
+                  : 'Confirmá el resultado del club'}
+              </b>
               <span>
                 {r.away ? `${r.home.name} vs ${r.away.name}` : r.home.name} ·{' '}
                 {matchdayDayTime(r.startsAt).split(' · ')[0]}
@@ -161,7 +165,11 @@ export function HoyView(props: Props) {
                 <li key={r.code}>
                   <Link href={`/rival/p/${r.code}`} className="rs-fijo-card">
                     <span>
-                      <b>{r.away ? `${r.home.name} vs ${r.away.name}` : `${r.home.name} · Falta rival`}</b>
+                      <b>
+                        {r.away
+                          ? `${r.home.name} vs ${r.away.name}`
+                          : `${r.home.name} · Falta rival`}
+                      </b>
                       <small>{`${matchdayDayTime(r.startsAt)} · ${r.tenantName}`}</small>
                     </span>
                     <i aria-hidden="true">›</i>

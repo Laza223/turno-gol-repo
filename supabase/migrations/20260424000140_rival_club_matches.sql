@@ -894,7 +894,9 @@ BEGIN
       IF r.home_score = p_home AND r.away_score = p_away THEN
         RAISE EXCEPTION 'rival_club_result_same';
       END IF;
-      IF r.round >= 3 THEN
+      -- Carga (ronda 1), primera corrección (2) y la segunda corrección que tampoco coincide
+      -- cierra sin acuerdo: no hay una ronda 3 pendiente.
+      IF r.round >= 2 THEN
         UPDATE rival_club_results SET status = 'no_agreement', updated_at = now()
           WHERE matchday_id = k.matchday_id;
         RETURN 'no_agreement';

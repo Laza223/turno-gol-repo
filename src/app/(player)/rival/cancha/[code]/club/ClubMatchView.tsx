@@ -211,7 +211,9 @@ function GoalsEditor({
       <ul>
         {mine.map((p) => (
           <li key={p.entryId} className="rs-row">
-            <span className="text-[var(--rs-text)]">{`${p.number ?? ''} ${p.nickname}`.trim()}</span>
+            <span className="text-[var(--rs-text)]">
+              {`${p.number ?? ''} ${p.nickname}`.trim()}
+            </span>
             <Stepper
               label={`Goles de ${p.nickname}`}
               value={goals[p.entryId] ?? 0}
@@ -407,7 +409,12 @@ function ShareLinkSheet({
 }) {
   const [copied, setCopied] = useState(false)
   return (
-    <StadiumSheet open onOpenChange={(o) => (o ? null : onClose())} title={title} description={description}>
+    <StadiumSheet
+      open
+      onOpenChange={(o) => (o ? null : onClose())}
+      title={title}
+      description={description}
+    >
       <p className="rs-message">{message}</p>
       <div className="rs-stack">
         <a
@@ -499,10 +506,18 @@ export function ClubMatchView({
   const score = showScore && r ? { home: r.home, away: r.away } : null
 
   const join = (role: 'field' | 'goalkeeper') =>
-    act.run(() => actions.joinAction(match.code, role), () => router.refresh())
+    act.run(
+      () => actions.joinAction(match.code, role),
+      () => router.refresh(),
+    )
 
   const inviteMessage = clubMatchInviteMessage(
-    { startsAt: match.startsAt, tenantName: match.tenantName, home: view.home.name, away: view.away?.name ?? null },
+    {
+      startsAt: match.startsAt,
+      tenantName: match.tenantName,
+      home: view.home.name,
+      away: view.away?.name ?? null,
+    },
     shareUrl,
   )
   const challengeUrl = view.rivalToken ? clubChallengeUrl(shareUrl, view.rivalToken) : null
@@ -544,7 +559,11 @@ export function ClubMatchView({
       {/* Falta rival: el desafío lo pasa el dirigente local (maqueta 3L). */}
       {challengeUrl && open && !started ? (
         <>
-          <button type="button" className="rs-cta mt-4 w-full" onClick={() => setSheet('challenge')}>
+          <button
+            type="button"
+            className="rs-cta mt-4 w-full"
+            onClick={() => setSheet('challenge')}
+          >
             Pasar link al otro capitán
           </button>
           <p className="rs-note text-left">
@@ -568,7 +587,10 @@ export function ClubMatchView({
               disabled={act.pending}
               aria-busy={act.pending}
               onClick={() =>
-                act.run(() => actions.acceptAction(match.code, offer.token), () => router.refresh())
+                act.run(
+                  () => actions.acceptAction(match.code, offer.token),
+                  () => router.refresh(),
+                )
               }
             >
               {act.pending ? 'Aceptando…' : 'Aceptar el partido'}
@@ -582,7 +604,9 @@ export function ClubMatchView({
       {/* Estados del resultado. */}
       {match.status === 'canceled' ? <Amber>Este partido se canceló.</Amber> : null}
       {match.bookingState === 'lost' && match.status === 'open' ? (
-        <Amber>El complejo canceló el turno de este partido. Sin turno no hay resultado oficial.</Amber>
+        <Amber>
+          El complejo canceló el turno de este partido. Sin turno no hay resultado oficial.
+        </Amber>
       ) : null}
       {open && match.bookingState === 'unlinked' ? (
         <Amber>
@@ -652,7 +676,12 @@ export function ClubMatchView({
       ) : null}
 
       {/* Sin el mínimo de cuentas no hay resultado oficial: se avisa a quien lo carga. */}
-      {iRun && started && open && view.away && !r && !view.canPropose &&
+      {iRun &&
+      started &&
+      open &&
+      view.away &&
+      !r &&
+      !view.canPropose &&
       now.getTime() < view.resultUntil.getTime() &&
       (view.home.signed < view.minPlayers || view.away.signed < view.minPlayers) ? (
         <Amber>
@@ -671,9 +700,17 @@ export function ClubMatchView({
         </div>
       ) : null}
 
-      <SideList title={`Van por ${view.home.name}`} players={homeList} figuraId={r?.figuraEntryId ?? null} />
+      <SideList
+        title={`Van por ${view.home.name}`}
+        players={homeList}
+        figuraId={r?.figuraEntryId ?? null}
+      />
       {view.away ? (
-        <SideList title={`Van por ${view.away.name}`} players={awayList} figuraId={r?.figuraEntryId ?? null} />
+        <SideList
+          title={`Van por ${view.away.name}`}
+          players={awayList}
+          figuraId={r?.figuraEntryId ?? null}
+        />
       ) : null}
 
       {iRunHome && open && !started && !r ? (
@@ -695,7 +732,12 @@ export function ClubMatchView({
               type="button"
               className="rs-ghost"
               disabled={act.pending}
-              onClick={() => act.run(() => actions.leaveAction(match.code), () => router.refresh())}
+              onClick={() =>
+                act.run(
+                  () => actions.leaveAction(match.code),
+                  () => router.refresh(),
+                )
+              }
             >
               Me bajo
             </button>

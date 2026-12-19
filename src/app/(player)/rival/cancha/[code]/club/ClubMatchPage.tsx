@@ -57,7 +57,9 @@ export async function ClubMatchPage({
   const now = new Date()
   if (!playerId) {
     const ua = (await headers()).get('user-agent')
-    const next = challenge ? `/rival/p/${code}?${CLUB_CHALLENGE_PARAM}=${challenge}` : `/rival/p/${code}`
+    const next = challenge
+      ? `/rival/p/${code}?${CLUB_CHALLENGE_PARAM}=${challenge}`
+      : `/rival/p/${code}`
     return (
       <StadiumRoot fontClassName={fontClassName}>
         <main className="rs-screen">

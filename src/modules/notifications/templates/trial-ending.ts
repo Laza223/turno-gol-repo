@@ -98,8 +98,15 @@ export function renderTrialEnding(data: TrialEndingData): EmailContent {
   const body: string[] = []
   if (a !== undefined) {
     const online = n(a.onlineBookings)
+    // Solo lo que hay: "cargó 5 turnos y 0 fijos" suena a reproche.
+    const loaded = [
+      n(a.staffBookings) > 0 ? plural(n(a.staffBookings), 'turno', 'turnos') : null,
+      n(a.fijos) > 0 ? plural(n(a.fijos), 'fijo', 'fijos') : null,
+    ].filter((x): x is string => x !== null)
     body.push(
-      `En estas semanas ${data.tenantName} cargó ${plural(n(a.staffBookings), 'turno', 'turnos')} y ${plural(n(a.fijos), 'fijo', 'fijos')} en TurnoGol.` +
+      (loaded.length > 0
+        ? `En estas semanas ${data.tenantName} cargó ${loaded.join(' y ')} en TurnoGol.`
+        : `En estas semanas ${data.tenantName} empezó a usar TurnoGol.`) +
         (online > 0
           ? ` Además te ${online === 1 ? 'entró' : 'entraron'} ${plural(online, 'reserva online', 'reservas online')} sin contestar un solo mensaje.`
           : ''),

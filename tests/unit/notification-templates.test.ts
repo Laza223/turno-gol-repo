@@ -355,6 +355,7 @@ describe('renderTrialEnding', () => {
     })
     expect(html).toContain('te entraron 4 reservas online')
     expect(html).not.toContain('todavía no hay turnos')
+    expect(html).not.toMatch(/\b0 (turnos|fijos)/)
   })
 
   it('el último día dice qué se pausa mañana y que no se pierde nada', () => {

@@ -34,7 +34,10 @@ type PaymentEvent =
   | 'payment.subscription.courts_over_billed'
 
 type WebhookEvent =
-  'mp.webhook.received' | 'mp.webhook.duplicate' | 'mp.webhook.processed' | 'mp.webhook.failed'
+  | 'mp.webhook.received'
+  | 'mp.webhook.duplicate'
+  | 'mp.webhook.processed'
+  | 'mp.webhook.failed'
 
 type BookingCtx = {
   bookingId?: string
@@ -145,7 +148,13 @@ type FunnelCtx = {
   withDeposit?: boolean
   /** checkout.intent_degraded: por qué el vínculo no confirmó solo. */
   reason?:
-    'deposit' | 'invalid' | 'expired' | 'email_mismatch' | 'fields_mismatch' | 'taken' | 'name'
+    | 'deposit'
+    | 'invalid'
+    | 'expired'
+    | 'email_mismatch'
+    | 'fields_mismatch'
+    | 'taken'
+    | 'name'
   /** expired.contact_clicked: el canal tocado. */
   channel?: 'whatsapp' | 'phone'
 }

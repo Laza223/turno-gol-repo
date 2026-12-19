@@ -27,7 +27,8 @@ type ProfileField = keyof z.infer<typeof profileSchema>
 
 /** `field` solo viaja en los errores de validación: dice junto a qué campo se pinta el mensaje. */
 export type UpdateProfileResult =
-  { success: true } | { success: false; error: string; field?: ProfileField }
+  | { success: true }
+  | { success: false; error: string; field?: ProfileField }
 
 function isProfileField(key: unknown): key is ProfileField {
   return typeof key === 'string' && key in profileSchema.shape

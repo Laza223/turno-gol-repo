@@ -30,7 +30,13 @@ import { hasAutoCredit } from './booking.auto-credit'
 export type VoidWindow = { fromUtc: Date; toUtc: Date }
 
 export type VoidBlockReason =
-  'no_es_cobro' | 'sena' | 'saldado' | 'no_pago' | 'acreditado_solo' | 'estado' | 'otra_noche'
+  | 'no_es_cobro'
+  | 'sena'
+  | 'saldado'
+  | 'no_pago'
+  | 'acreditado_solo'
+  | 'estado'
+  | 'otra_noche'
 
 const VOID_BLOCK_MESSAGE: Record<VoidBlockReason, string> = {
   no_es_cobro: 'Ese pago no se puede anular desde acá.',

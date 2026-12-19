@@ -62,7 +62,8 @@ export type EnablePlusResult =
   | { kind: 'quote_pending'; months: number; amountCents: number }
 
 export type DisablePlusResult =
-  { kind: 'scheduled'; accessUntil: Date } | { kind: 'turned_off' | 'quote_cleared' | 'unchanged' }
+  | { kind: 'scheduled'; accessUntil: Date }
+  | { kind: 'turned_off' | 'quote_cleared' | 'unchanged' }
 
 function toDate(v: Date | string): Date {
   return v instanceof Date ? v : new Date(v)

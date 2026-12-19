@@ -259,7 +259,7 @@ una línea de config:
 | `content` de Tailwind | ya cubierto por `./src/**/*.{ts,tsx}` | hace falta un 4º glob, y las clases usadas solo ahí se purgan |
 | `pnpm lint` (`eslint src/`, **type-aware**) | **linteadas** | **no linteadas** |
 | `no-restricted-imports` (server code) | enforced | no enforced |
-| `prettier --write src/` | formateadas | no |
+| `pnpm format` (oxfmt) | formateadas | no |
 
 El costo aceptado: `tsconfig.include` es `**/*.tsx` y `next build` no ignora errores de TS, así que
 **una story que no typechequea rompe `next build`**. Pero también rompe `pnpm typecheck`, que corre

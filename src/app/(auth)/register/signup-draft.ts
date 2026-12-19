@@ -95,7 +95,12 @@ export function useSignupDraft(): { ready: boolean; draft: SignupDraftData } {
 }
 
 export type SignupScreen =
-  'complejo' | 'canchas' | 'horarios' | 'precios' | 'tu-complejo' | 'cuenta'
+  | 'complejo'
+  | 'canchas'
+  | 'horarios'
+  | 'precios'
+  | 'tu-complejo'
+  | 'cuenta'
 
 /**
  * Orden de las pantallas y a cuál de los 5 tramos de la barra pertenece cada una. La

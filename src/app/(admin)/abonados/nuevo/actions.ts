@@ -91,7 +91,8 @@ const previewSchema = z
 export type PreviewAbonadoSlotsInput = z.infer<typeof previewSchema>
 
 export type PreviewAbonadoSlotsResult =
-  { success: true; dates: string[]; conflicts: string[] } | { success: false; error: string }
+  | { success: true; dates: string[]; conflicts: string[] }
+  | { success: false; error: string }
 
 export async function previewAbonadoSlotsAction(
   input: PreviewAbonadoSlotsInput,

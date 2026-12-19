@@ -21,7 +21,9 @@ import type { NoShowMetric } from '@/modules/metrics/metrics.service'
 export const MIN_FINISHED_FOR_TREND = 30
 
 export type NoShowTrend =
-  { kind: 'no_prev' } | { kind: 'low_sample' } | { kind: 'up' | 'down' | 'flat'; deltaPts: number }
+  | { kind: 'no_prev' }
+  | { kind: 'low_sample' }
+  | { kind: 'up' | 'down' | 'flat'; deltaPts: number }
 
 /**
  * Tendencia de la tasa de ausencias vs la ventana anterior, en puntos

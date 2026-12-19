@@ -933,7 +933,8 @@ async function prepareLatePaymentRefund(
 export type ManualDepositMethod = 'cash' | 'transfer' | 'other'
 
 export type ConfirmManualDepositOutcome =
-  { won: false } | { won: true; booking: BookingRow; notificationIds: string[] }
+  | { won: false }
+  | { won: true; booking: BookingRow; notificationIds: string[] }
 
 /**
  * Confirmación MANUAL de una seña (efectivo/transferencia/otro), disparada por

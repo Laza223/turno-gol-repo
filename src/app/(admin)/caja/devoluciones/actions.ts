@@ -16,7 +16,8 @@ const settleSchema = z.object({
 })
 
 export type MarkRefundSettledResult =
-  { success: true; alreadySettled?: boolean } | { success: false; error: string }
+  | { success: true; alreadySettled?: boolean }
+  | { success: false; error: string }
 
 /**
  * El complejo marca que ya devolvió la seña.

@@ -59,7 +59,7 @@ Las policies RLS referencian los roles `turnogol_app` y `authenticated`. En el e
 - **Servicios externos.** Antes de crear algo en un servicio de terceros (por ejemplo una plantilla de WhatsApp en Meta o Kapso), mirar qué código ya publicado va a usar eso en cuanto exista.
 - **Post-mortems sin culpables.** Se busca la causa del sistema; el arreglo es un cambio en el sistema (un test, una alerta, un proceso).
 - **Fin de línea.** El repo fuerza **LF** (`.gitattributes`: `* text=auto eol=lf`); `*.bat` y `*.cmd` quedan en CRLF. En Windows Git normaliza al commitear.
-- **Docs en Markdown.** No se corre `prettier --write` sobre los `.md` de `docs/` ni de `.impeccable/`: no están formateados con Prettier y el diff se llena de ruido. `pnpm format:check` solo mira `src/`, `tests/` y `scripts/`.
+- **Docs en Markdown.** No se corre `oxfmt` (ni `prettier --write`) sobre los `.md` de `docs/` ni de `.impeccable/`: no están formateados y el diff se llena de ruido. `pnpm format:check` solo mira `src/`, `tests/` y `scripts/`.
 - **Texto visible al usuario.** Pasa por la skill `turnogol-copy` (voz de empresa, español rioplatense).
 - **Si te toca arreglar un bug**, buscá la clase de bug (con `grep`: ¿dónde más pasa lo mismo?), no solo el caso.
 

@@ -25,7 +25,8 @@
  * es oportunístico, al tocar el archivo por otro motivo.
  */
 export type ActionResult<TExtra extends object = Record<never, never>> =
-  ({ success: true } & TExtra) | { success: false; error: string }
+  | ({ success: true } & TExtra)
+  | { success: false; error: string }
 
 /**
  * Rechazo contestado SIN haber mirado la clientIdempotencyKey (rol, estado del

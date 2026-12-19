@@ -19,7 +19,9 @@ import { cn } from '@/lib/utils'
 
 /** Lo mínimo que tiene que contestar una action que manda el enlace. */
 export type MailActionState =
-  { status: 'idle' } | { status: 'sent'; email: string } | { status: 'error'; message: string }
+  | { status: 'idle' }
+  | { status: 'sent'; email: string }
+  | { status: 'error'; message: string }
 export type MailAction<S extends MailActionState> = (prev: S, formData: FormData) => Promise<S>
 
 /**
@@ -29,7 +31,8 @@ export type MailAction<S extends MailActionState> = (prev: S, formData: FormData
  * la pantalla quiere conservar de lo tipeado cuando la request no llegó.
  */
 export type MailState<S extends MailActionState, E extends object = object> = (
-  S | ({ status: 'unreached'; message: string } & E)
+  | S
+  | ({ status: 'unreached'; message: string } & E)
 ) & { at: number }
 
 const OFFLINE_MESSAGE = 'No pudimos mandar el link. Fijate tu conexión y probá de nuevo.'

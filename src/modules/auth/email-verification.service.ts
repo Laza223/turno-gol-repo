@@ -56,7 +56,8 @@ export async function claimUnverifiedAccountWithGoogle(
 }
 
 export type SendVerificationResult =
-  { ok: true } | { ok: false; reason: 'already_verified' | 'rate_limited' | 'send_failed' }
+  | { ok: true }
+  | { ok: false; reason: 'already_verified' | 'rate_limited' | 'send_failed' }
 
 /**
  * Genera un token nuevo (el anterior deja de valer) y manda el mail. Un fallo del

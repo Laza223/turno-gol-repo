@@ -26,7 +26,8 @@ import { tenantImageKindSchema } from './perfil.schema'
 import { compressUpload } from '@/shared/images/compress-image'
 
 export type TenantImageActionResult =
-  { success: true; url: string } | { success: false; error: string }
+  | { success: true; url: string }
+  | { success: false; error: string }
 
 const MAX_BYTES = 2 * 1024 * 1024
 
@@ -255,7 +256,8 @@ export async function updateTenantLocationAction(
 }
 
 export type UpdateEmailActionResult =
-  { success: true; message: string } | { success: false; error: string }
+  | { success: true; message: string }
+  | { success: false; error: string }
 
 /**
  * "Ese email ya existe" es, en la práctica, casi siempre la MISMA persona: el

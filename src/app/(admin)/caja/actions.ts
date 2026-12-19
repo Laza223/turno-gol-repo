@@ -75,7 +75,8 @@ const createCashFlowSchema = z.object({
 })
 
 export type CashFlowActionResult =
-  { success: true; cashFlow: CashFlowRow } | { success: false; error: string }
+  | { success: true; cashFlow: CashFlowRow }
+  | { success: false; error: string }
 
 export async function createCashFlowAction(
   input: CreateCashFlowInput,

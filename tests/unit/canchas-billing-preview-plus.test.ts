@@ -89,7 +89,7 @@ describe('createCourtAction — preview de la cuota al sumar una cancha', () => 
     })
   })
 
-  it('Plus a precio de lista: suma $50.000 fijos, no se mueve con la cancha nueva', async () => {
+  it('Plus a precio de lista: suma $75.000 fijos, no se mueve con la cancha nueva', async () => {
     vi.mocked(loadSub).mockResolvedValue({
       plan_id: 'plan-1',
       plus_enabled: true,
@@ -100,8 +100,8 @@ describe('createCourtAction — preview de la cuota al sumar una cancha', () => 
 
     expect(res).toMatchObject({
       requiresBillingConfirmation: {
-        currentMonthlyCents: 20_000_000,
-        nextMonthlyCents: 23_000_000,
+        currentMonthlyCents: 22_500_000,
+        nextMonthlyCents: 25_500_000,
       },
     })
   })

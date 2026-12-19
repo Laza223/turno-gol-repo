@@ -125,7 +125,11 @@ export async function listSellers(): Promise<SellerListItem[]> {
 }
 
 export type CreateSellerRejection =
-  'player_account' | 'staff_account' | 'seller_account' | 'admin_account' | 'email_taken'
+  | 'player_account'
+  | 'staff_account'
+  | 'seller_account'
+  | 'admin_account'
+  | 'email_taken'
 
 export type CreateSellerResult =
   | { ok: true; sellerId: string; tempPassword: string }

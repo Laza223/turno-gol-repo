@@ -409,7 +409,8 @@ export async function getCourtDeactivationImpactAction(
 }
 
 export type CourtPhotoActionResult =
-  { success: true; photos: string[] } | { success: false; error: string }
+  | { success: true; photos: string[] }
+  | { success: false; error: string }
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024
 

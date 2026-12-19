@@ -117,7 +117,8 @@ async function findAuthUserByEmail(
 // `existingAccount`: el email ya tenía cuenta en Supabase Auth, así que GoTrue
 // no manda mail de invitación — la UI tiene que decirlo en vez de prometer uno.
 export type StaffActionResult =
-  { success: true; existingAccount?: true } | { success: false; error: string }
+  | { success: true; existingAccount?: true }
+  | { success: false; error: string }
 
 /**
  * Estados de tenant que bloquean la gestión de staff (Fase 3 #14).

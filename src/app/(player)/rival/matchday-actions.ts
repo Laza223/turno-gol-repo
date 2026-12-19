@@ -75,7 +75,13 @@ import { clearRivalIntentCookie } from './p/[code]/rival-intent.server'
  */
 
 type FailCode =
-  'welcome_required' | 'no_session' | 'gk_full' | 'stale' | 'limit' | 'taken' | 'link_limit'
+  | 'welcome_required'
+  | 'no_session'
+  | 'gk_full'
+  | 'stale'
+  | 'limit'
+  | 'taken'
+  | 'link_limit'
 type Failure = { success: false; error: string; code?: FailCode; field?: string }
 type Result<T extends object = Record<never, never>> = ActionResult<T> | Failure
 

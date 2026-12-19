@@ -127,13 +127,16 @@ import {
 import { cancelReasonSchema, type CancelReason } from '@/shared/cancel-reasons'
 
 export type BookingActionResult =
-  { success: true; booking: BookingRow } | { success: false; error: string }
+  | { success: true; booking: BookingRow }
+  | { success: false; error: string }
 
 export type CreateBookingActionResult =
-  { success: true; booking: BookingRow } | { success: false; error: string }
+  | { success: true; booking: BookingRow }
+  | { success: false; error: string }
 
 export type BookingChargeActionResult =
-  { success: true; cashFlow: CashFlowRow } | { success: false; error: string }
+  | { success: true; cashFlow: CashFlowRow }
+  | { success: false; error: string }
 
 export async function createBookingAction(data: unknown): Promise<CreateBookingActionResult> {
   // Cruce #1: rol leído de DB — solo admin/manager operan reservas.
@@ -211,7 +214,8 @@ export async function createBookingAction(data: unknown): Promise<CreateBookingA
 }
 
 export type CreateDayBlockActionResult =
-  { success: true; bookings: BookingRow[] } | { success: false; error: string }
+  | { success: true; bookings: BookingRow[] }
+  | { success: false; error: string }
 
 /**
  * "Bloquear todo el día" (decisión del dueño, 2026-12-06): un bloqueo por tramo libre, todos en
@@ -328,7 +332,8 @@ const searchBookingPlayersSchema = z.object({
 })
 
 export type SearchBookingPlayersActionResult =
-  { success: true; players: PlayerSearchResult[] } | { success: false; error: string }
+  | { success: true; players: PlayerSearchResult[] }
+  | { success: false; error: string }
 
 /**
  * Autocomplete de jugador registrado para la reserva manual (BookingFormModal,
@@ -807,7 +812,8 @@ export async function listRescheduleSlotsAction(
 export type RescheduleBookingActionInput = z.input<typeof rescheduleBookingSchema>
 
 export type RescheduleBookingActionResult =
-  { success: true; booking: BookingRow; priceChanged: boolean } | { success: false; error: string }
+  | { success: true; booking: BookingRow; priceChanged: boolean }
+  | { success: false; error: string }
 
 /**
  * Reprogramar un turno (Fase 3): moverlo a otra cancha, otro día u otro horario
@@ -1147,7 +1153,8 @@ const completeAndChargeSchema = z.object({
 export type CompleteAndChargeInput = z.input<typeof completeAndChargeSchema>
 
 export type CompleteAndChargeResult =
-  { success: true; booking: BookingRow } | { success: false; error: string }
+  | { success: true; booking: BookingRow }
+  | { success: false; error: string }
 
 export async function completeAndChargeBookingAction(
   input: CompleteAndChargeInput,

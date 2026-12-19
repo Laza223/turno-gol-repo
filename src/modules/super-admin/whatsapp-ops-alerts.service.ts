@@ -149,7 +149,8 @@ async function silentWithFlag(db: Db, now: Date): Promise<SilentNumber[]> {
 type NumberDownCause = WhatsappDisconnectCause | 'bloqueado' | 'otro'
 
 type NumberVerdict =
-  { kind: 'ok' | 'degraded' | 'unknown' } | { kind: 'down'; cause: NumberDownCause }
+  | { kind: 'ok' | 'degraded' | 'unknown' }
+  | { kind: 'down'; cause: NumberDownCause }
 
 /**
  * Qué le pasa al número según Kapso. `null` es un 404: Kapso ya no lo tiene.

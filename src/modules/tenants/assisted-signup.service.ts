@@ -11,7 +11,10 @@ import { createTenantWithTrial } from './tenant.service'
 import type { AssistedSignupInput } from './tenant.schema'
 
 export type AssistedSignupRejection =
-  'player_account' | 'staff_account' | 'email_taken' | 'invalid_referral'
+  | 'player_account'
+  | 'staff_account'
+  | 'email_taken'
+  | 'invalid_referral'
 
 export type AssistedSignupResult =
   | { ok: true; tenantId: string; slug: string; tempPassword: string }

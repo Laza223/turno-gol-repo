@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { courtFutbol5, courtOffline, openingHours } from '@/test/fixtures'
 import type { CourtActionResult } from '@/app/(admin)/canchas/actions'
@@ -55,6 +55,11 @@ async function undoFromToast(title: string) {
   return action!.onClick
 }
 
+// ConfirmDialog entra por next/dynamic: su primera carga tarda segundos con la máquina
+// ocupada. Precargado acá, la paga el hook y no el `findByRole` (1 s) del test.
+beforeAll(async () => {
+  await import('@/components/ui/confirm-dialog')
+})
 beforeEach(() => vi.clearAllMocks())
 afterEach(cleanup)
 
@@ -85,9 +90,7 @@ describe('CourtList — Deshacer fallido deja la tarjeta en el estado real', () 
   it('Pausar (diálogo) → Deshacer falla: sigue Pausada con botón Reactivar', async () => {
     renderList([courtFutbol5()])
     fireEvent.click(screen.getByRole('button', { name: 'Pausar' }))
-    // ConfirmDialog entra por next/dynamic: el primer mount paga el cold-start
-    // del chunk (~1.5s, ver abonados-list.test.tsx), más que el default de RTL.
-    const dialog = await screen.findByRole('dialog', {}, { timeout: 5000 })
+    const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Pausar' }))
     await screen.findByRole('button', { name: 'Reactivar' })
 

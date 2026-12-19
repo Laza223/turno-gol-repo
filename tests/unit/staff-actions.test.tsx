@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, type Mock } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 
 vi.mock('@/hooks/use-toast', () => ({
@@ -76,6 +76,13 @@ async function openDropdown(member: MemberProp, activeAdminCount = 3) {
   return within(document.body)
 }
 
+// ConfirmDialog entra por next/dynamic: la primera carga del módulo tarda segundos con la
+// máquina ocupada (fue la "carrera" que frenó el paralelo en 2026-08). Precargado acá, la
+// paga el hook (30 s) y el `waitFor` de 1 s mide solo que el diálogo se abra.
+beforeAll(async () => {
+  await import('@/components/ui/confirm-dialog')
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   deactivateAction = vi.fn<StaffActionsProps['deactivateAction']>()
@@ -133,20 +140,13 @@ describe('StaffActions — deactivate dialog', () => {
     const item = body.getByRole('menuitem', { name: 'Desactivar' })
     fireEvent.click(item)
 
-    // timeout explícito: primer test del archivo que dispara el next/dynamic de
-    // ConfirmDialog, así que paga el cold-start del chunk (~1.4s medido, más que
-    // el waitFor default de 1s de RTL). No depende del reloj ni de la TZ; los
-    // tests siguientes reusan el módulo cacheado. Si el diálogo no abre, igual falla.
-    await waitFor(
-      () => {
-        expect(
-          screen.getByRole('heading', {
-            name: `Sacar acceso a ${ACTIVE_MEMBER.firstName} ${ACTIVE_MEMBER.lastName}`,
-          }),
-        ).toBeTruthy()
-      },
-      { timeout: 5000 },
-    )
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', {
+          name: `Sacar acceso a ${ACTIVE_MEMBER.firstName} ${ACTIVE_MEMBER.lastName}`,
+        }),
+      ).toBeTruthy()
+    })
   })
 
   // Tiene vuelta atrás ("Reactivar"): ya no se pide escribir el email (Lazar, 2026-12-03).

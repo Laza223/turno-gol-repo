@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 2026-09-20: "Ir a mi panel" del super admin mandaba a /super-admin y la
 // página quedaba cargando hasta el timeout de 300 s de Vercel. La única espera
@@ -67,6 +67,12 @@ function sqlText(query: unknown): string {
 // La de profundidad (`AS depth`); la de jobs fallidos (`AS failed`) es otra y devuelve vacío.
 const isQueueQuery = (query: unknown) =>
   sqlText(query).includes('pgboss_v12.job') && sqlText(query).includes('AS depth')
+
+// La primera carga del service tarda segundos con la máquina ocupada: en el hook corre
+// contra el `hookTimeout` (30 s) y no contra los 10 s del primer `it`.
+beforeAll(async () => {
+  await import('@/modules/super-admin/dashboard.service')
+})
 
 beforeEach(() => {
   vi.clearAllMocks()

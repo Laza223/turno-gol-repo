@@ -354,6 +354,33 @@ describe('cobro de la suscripción (mora y cobros)', () => {
     await expectOnlyOwnerGotIt(bajaVencida, 'plan_not_active')
     await expectOnlyOwnerGotIt(aEliminar, 'tenant_deletion_warning')
   })
+
+  /**
+   * Recordatorios de mora (decisión del 2026-12-19): día 3 y día 6, una vez
+   * cada uno por mora, solo al dueño, y solo mientras siga en `past_due`.
+   * Ventanas de un día: fuera de ellas no sale nada (ni atrasado).
+   */
+  it('recordatorios de mora: día 3 y día 6, una sola vez, solo al dueño', async () => {
+    const sql = getSql()
+    const dia3 = await seed(sql, { status: 'past_due', dunningStartedAgo: '3 days 2 hours' })
+    const dia6 = await seed(sql, { status: 'past_due', dunningStartedAgo: '6 days 2 hours' })
+    const dia5 = await seed(sql, { status: 'past_due', dunningStartedAgo: '5 days' })
+    const pagado = await seed(sql, { status: 'active', dunningStartedAgo: '3 days 2 hours' })
+
+    await runDunningSweep(NOW)
+    await runDunningSweep(NOW)
+
+    await expectOnlyOwnerGotIt(dia3, 'dunning_reminder')
+    await expectOnlyOwnerGotIt(dia6, 'dunning_reminder')
+    const rows = await sql<{ tenant_id: string; step: number }[]>`
+      SELECT tenant_id, (content->>'step')::int AS step FROM notifications
+      WHERE template_name = 'dunning_reminder'
+        AND tenant_id IN (${dia3.tenantId}, ${dia6.tenantId}, ${dia5.tenantId}, ${pagado.tenantId})
+    `
+    expect(rows).toHaveLength(2)
+    expect(rows.find((r) => r.tenant_id === dia3.tenantId)?.step).toBe(1)
+    expect(rows.find((r) => r.tenant_id === dia6.tenantId)?.step).toBe(2)
+  })
 })
 
 describe('baja de la suscripción', () => {

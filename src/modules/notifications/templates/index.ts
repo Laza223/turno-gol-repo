@@ -13,6 +13,7 @@ import { renderTrialWelcome, type TrialWelcomeData } from './trial-welcome'
 import { renderTrialEnding, type TrialEndingData } from './trial-ending'
 import { renderTrialExpired, type TrialExpiredData } from './trial-expired'
 import { renderDunningPaymentFailed, type DunningPaymentFailedData } from './dunning-payment-failed'
+import { renderDunningReminder, type DunningReminderData } from './dunning-reminder'
 import { renderDepositExpired, type DepositExpiredData } from './deposit-expired'
 import { renderAdminTransferExpired, type AdminTransferExpiredData } from './admin-transfer-expired'
 import { renderAdminLatePayment, type AdminLatePaymentData } from './admin-late-payment'
@@ -61,6 +62,7 @@ export {
   renderTrialEnding,
   renderTrialExpired,
   renderDunningPaymentFailed,
+  renderDunningReminder,
   renderDepositExpired,
   renderAdminTransferExpired,
   renderAdminLatePayment,
@@ -86,6 +88,7 @@ type TemplateDataMap = {
   trial_ending: TrialEndingData
   trial_expired: TrialExpiredData
   dunning_payment_failed: DunningPaymentFailedData
+  dunning_reminder: DunningReminderData
   deposit_expired: DepositExpiredData
   admin_transfer_expired: AdminTransferExpiredData
   admin_late_payment: AdminLatePaymentData
@@ -120,6 +123,7 @@ const RENDERERS: { [K in TemplateName]: (data: TemplateDataMap[K]) => EmailConte
   trial_ending: renderTrialEnding,
   trial_expired: renderTrialExpired,
   dunning_payment_failed: renderDunningPaymentFailed,
+  dunning_reminder: renderDunningReminder,
   deposit_expired: renderDepositExpired,
   admin_transfer_expired: renderAdminTransferExpired,
   admin_late_payment: renderAdminLatePayment,

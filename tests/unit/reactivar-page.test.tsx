@@ -268,16 +268,17 @@ describe('/reactivar — admin en estado elegible', () => {
   })
 })
 
-describe('/reactivar — past_due (sigue con acceso completo al panel)', () => {
-  it('no muestra botón de reactivar (evita duplicar el reintento automático de MP) y linkea a /dashboard', async () => {
+describe('/reactivar — past_due (pagar con otra tarjeta desde el primer rechazo)', () => {
+  it('ofrece pagar con otra tarjeta y deja volver al panel', async () => {
     vi.mocked(getStaffTenant).mockResolvedValue(tenant('past_due') as never)
     vi.mocked(getSubscriptionState).mockResolvedValue(sub('past_due') as never)
 
     render(await ReactivarPage())
 
-    expect(screen.getByText('Tu último pago falló')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /^Reactivar ·/ })).toBeNull()
+    expect(screen.getByText('No se pudo cobrar tu último pago')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Reactivar ·/ })).toBeTruthy()
     expect(screen.getByText('Volver al panel')).toBeTruthy()
+    expect(screen.queryByText('Contactar a soporte')).toBeNull()
   })
 })
 
@@ -332,7 +333,7 @@ describe('/reactivar — sección de baja (Fix 2, R2-4 residual)', () => {
     expect(screen.queryByRole('button', { name: 'Dar de baja' })).toBeNull()
   })
 
-  it('past_due: ve el botón de cancelar (CANCELABLE lo incluye) junto al fallback de soporte', async () => {
+  it('past_due: ve el botón de cancelar (CANCELABLE lo incluye)', async () => {
     vi.mocked(getStaffTenant).mockResolvedValue(tenant('past_due') as never)
     vi.mocked(getSubscriptionState).mockResolvedValue(sub('past_due') as never)
 

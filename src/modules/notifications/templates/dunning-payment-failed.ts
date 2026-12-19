@@ -1,5 +1,5 @@
 import type { EmailContent } from './index'
-import { renderLifecycleMail, supportWhatsapp } from './lifecycle-layout'
+import { mailLink, renderLifecycleMail } from './lifecycle-layout'
 
 export type DunningPaymentFailedData = {
   ownerName: string
@@ -30,14 +30,8 @@ export function renderDunningPaymentFailed(data: DunningPaymentFailedData): Emai
         (suspendsOn
           ? ` Si para el ${suspendsOn} no entra el pago, el panel pasa a solo lectura.`
           : ''),
-      'Si la tarjeta venció o querés pagar con otra, escribinos por WhatsApp y lo arreglamos con vos.',
+      'Si la tarjeta venció o querés usar otra, podés pagar con otra tarjeta ahora. Se da de baja el débito anterior y Mercado Pago deja de reintentarlo.',
     ],
-    cta: {
-      label: 'Escribir por WhatsApp',
-      href: supportWhatsapp(
-        `Hola, soy de ${data.tenantName}. No se pudo cobrar el plan y quiero cambiar la tarjeta.`,
-      ),
-    },
-    helpLine: false,
+    cta: { label: 'Pagar con otra tarjeta', href: mailLink('/reactivar', 'mora_0') },
   })
 }

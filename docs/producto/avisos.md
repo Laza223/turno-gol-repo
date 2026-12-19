@@ -50,7 +50,7 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 | Resumen semanal (opt-in) | `daily_summary` (template) | Solo admin |
 
 - `enqueueTenantOwnerNotification` manda a todo el staff activo del complejo (hasta 5 personas) salvo que se pase `onlyRole` (src/modules/notifications/notification.service.ts). Van únicamente al admin: el reembolso externo, MP desconectado, el resumen semanal y todos los mails de plan y cuenta de la tabla de arriba. Lo operativo (reserva nueva, transferencia vencida, pago tardío, devolución pendiente, pase a humano del bot) sigue a todo el staff.
-- Anti-repetición: `enqueueTenantOwnerNotification` acepta `eventKey` (columna `notifications.event_key`, índice único por complejo, destinatario y canal, migración 107). Con clave, encolar dos veces el mismo evento no inserta la segunda fila. Lo usa el mail de cobro rechazado (uno por mora).
+- Anti-repetición: `enqueueTenantOwnerNotification` acepta `eventKey` (columna `notifications.event_key`, índice único por complejo, destinatario y canal, migración 107). Con clave, encolar dos veces el mismo evento no inserta la segunda fila. Lo usan el mail de cobro rechazado y los recordatorios de mora de los días 3 y 6 (uno por mora cada uno).
 - Un aviso con `onlyRole` y ningún staff activo con ese rol no se manda a otro rol: queda un `logger.error` (llega a Sentry) con el complejo y la plantilla. La pantalla de Equipo no deja desactivar al último admin, así que es un estado roto. El saludo ("Hola …") sale del admin más antiguo, no de cualquier staff.
 - El dueño del plan Gratis también recibe el mail de reserva online.
 - La cancelación del jugador y la reprogramación por el bot no avisan al complejo: se ven en la grilla.

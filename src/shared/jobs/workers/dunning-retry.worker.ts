@@ -25,7 +25,7 @@ import { MP_MOCK_ENABLED } from '@/modules/payments/mock-mp'
 import { insertSystemAuditLog } from '@/shared/db/audit'
 import { CRON_WORK_OPTIONS, QUEUE_DUNNING_RETRY } from '../definitions'
 import { logger } from '@/shared/lib/logger'
-import { DUNNING_SWEEP_UTC_HOUR } from '@/modules/billing/dunning-dates'
+import { DUNNING_SWEEP_UTC_HOUR, suspensionDateOf } from '@/modules/billing/dunning-dates'
 
 /** dd/mm/aaaa, el formato de fecha que usan el mail y el push de aviso de borrado. */
 function ddmmyyyy(d: Date): string {
@@ -140,7 +140,27 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
       AND status = 'active'
   `
 
+  // ─── 6. recordatorios de una mora todavía abierta (M1 día 3, M2 día 6) ─
+  // Ventanas de un día, no "desde el día X": así un complejo que ya pasó esa
+  // etapa (o un deploy a mitad de una mora) no recibe un mail atrasado. M2 cae
+  // en el barrido en que la mora tiene entre 6 y 7 días: el siguiente la pasa a
+  // solo lectura, por eso el mail puede decir "mañana". El `event_key` es por
+  // mora (`dunning_started_at`): un barrido repetido el mismo día no duplica.
+  const reminderRows = await sql<{ tenant_id: string; dunning_started_at: Date; step: 1 | 2 }[]>`
+    SELECT tenant_id, dunning_started_at,
+           CASE WHEN dunning_started_at <= NOW() - INTERVAL '6 days' THEN 2 ELSE 1 END AS step
+    FROM tenant_subscriptions
+    WHERE status = 'past_due'
+      AND dunning_started_at IS NOT NULL
+      AND (
+        (dunning_started_at <= NOW() - INTERVAL '3 days' AND dunning_started_at > NOW() - INTERVAL '4 days')
+        OR (dunning_started_at <= NOW() - INTERVAL '6 days'
+            AND dunning_started_at > NOW() - (${PAST_DUE_TO_SUSPENDED_DAYS} || ' days')::interval)
+      )
+  `
+
   const dedupSet = new Set<string>()
+  reminderRows.forEach((r) => dedupSet.add(r.tenant_id))
   pastDueIds.forEach((id) => dedupSet.add(id))
   suspendedIds.forEach((id) => dedupSet.add(id))
   blockedIds.forEach((id) => dedupSet.add(id))
@@ -209,6 +229,37 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
       })
     } catch (err) {
       logger.warn('failed suspended→trial_expired', {
+        module: 'dunning-retry',
+        tenantId: id,
+        error: String(err),
+      })
+    }
+  }
+
+  for (const r of reminderRows) {
+    const id = r.tenant_id
+    const startedAt = new Date(r.dunning_started_at)
+    try {
+      await withTenantContext(id, (tx) =>
+        enqueueTenantOwnerNotification(
+          {
+            tenantId: id,
+            templateName: 'dunning_reminder',
+            triggerEvent: 'sweep.dunning_reminder',
+            eventKey: `dunning:${startedAt.toISOString()}:reminder${r.step}`,
+            content: {
+              ownerName: ownerName(ownerMap, id),
+              tenantName: tenantName(ownerMap, id),
+              step: r.step,
+              suspendsOn: suspensionDateOf(startedAt),
+            },
+          },
+          tx,
+          { onlyRole: 'admin' },
+        ),
+      )
+    } catch (err) {
+      logger.warn('failed dunning reminder', {
         module: 'dunning-retry',
         tenantId: id,
         error: String(err),

@@ -3,10 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // ENS-20: reactivate() (billing.service.ts) solo permitía pedir un preapproval
 // nuevo desde canceled/churned — dejaba afuera justo los 2 estados que más
 // necesitan un botón de "pagar ahora" según docs/producto/plan-y-suscripcion.md (`suspended`: "Reintento
-// manual"; `blocked`: "Re-activación"). `past_due` queda deliberadamente
-// AFUERA: tiene reintento automático de MP en curso (docs/producto/plan-y-suscripcion.md: "Reintento
-// automático") y crear un segundo preapproval mientras el primero sigue vivo
-// arriesga un doble cobro cuando ambos terminen aprobándose.
+// manual"; `blocked`: "Re-activación"). `past_due` se sumó el 2026-12-19
+// (pagar con otra tarjeta desde el primer rechazo): el débito viejo se cancela
+// en MP antes de crear el nuevo, así MP deja de reintentarlo.
 
 vi.mock('@/shared/db/audit', () => ({ insertSystemAuditLog: vi.fn() }))
 
@@ -97,7 +96,7 @@ beforeEach(() => {
 })
 
 describe('reactivate — estados habilitados (ENS-20)', () => {
-  it.each(['suspended', 'blocked', 'churned', 'canceled'])(
+  it.each(['past_due', 'suspended', 'blocked', 'churned', 'canceled'])(
     'permite pedir un preapproval nuevo desde %s',
     async (status) => {
       const tx = txForStatus(status)
@@ -112,15 +111,26 @@ describe('reactivate — estados habilitados (ENS-20)', () => {
     },
   )
 
-  it('rechaza past_due — MP ya reintenta automáticamente, evita un segundo preapproval', async () => {
+  it('past_due: cancela el débito viejo ANTES de crear el nuevo (MP deja de reintentarlo)', async () => {
     const tx = txForStatus('past_due')
     const gateway = new MockGateway()
 
-    await expect(
-      reactivate(TENANT_ID, BILLED_COURTS, 'monthly', gateway, tx),
-    ).rejects.toBeInstanceOf(ReactivateNotAllowedError)
+    const result = await reactivate(TENANT_ID, BILLED_COURTS, 'monthly', gateway, tx)
+
+    expect(result.checkoutUrl).toContain('mp.test')
+    expect(gateway.cancelPreapprovalCalls).toEqual(['mp-old'])
+    expect(gateway.preapprovalCalls).toHaveLength(1)
+  })
+
+  it('past_due: si MP no deja cancelar el débito viejo, no crea uno nuevo', async () => {
+    const tx = txForStatus('past_due')
+    const gateway = new MockGateway()
+    gateway.cancelPreapproval = async () => {
+      throw new MpGatewayError('mp caído')
+    }
+
+    await expect(reactivate(TENANT_ID, BILLED_COURTS, 'monthly', gateway, tx)).rejects.toThrow()
     expect(gateway.preapprovalCalls).toHaveLength(0)
-    expect(gateway.cancelPreapprovalCalls).toHaveLength(0)
   })
 
   it('rechaza active — no hay nada que reactivar', async () => {
@@ -170,7 +180,7 @@ describe('reactivate — el piso de canchas prendidas también aplica al volver'
 // que `cancelPreapproval('mp-old')` se llama ANTES de `createPreapproval`
 // (mismo patrón que `cancel()`).
 describe('reactivate — cancela el preapproval viejo antes de crear el nuevo (Fix 1, R2 🔴)', () => {
-  it.each(['suspended', 'blocked', 'churned', 'canceled'])(
+  it.each(['past_due', 'suspended', 'blocked', 'churned', 'canceled'])(
     '%s: cancela mp-old en MP antes de pedir el preapproval nuevo',
     async (status) => {
       const tx = txForStatus(status)

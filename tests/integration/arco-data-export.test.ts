@@ -94,6 +94,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       rival_club_members: 'while you are in the club; 60 days after you leave',
       // Post-partido (migr. 134): cae con el partido.
       rival_matchday_results: '12 months after the match',
+      // Partido de club (migr. 140): cae con el partido.
+      rival_club_matches: '12 months after the match',
     })
   })
 

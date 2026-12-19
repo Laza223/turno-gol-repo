@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { absoluteUrl } from '@/lib/seo/metadata'
+import { captureException } from '@/lib/sentry'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { clubInvitePath } from '@/modules/rival/club-display'
@@ -56,7 +57,13 @@ export default async function ClubPage() {
   const [roster, history] = club
     ? await Promise.all([
         getClubRoster(user.playerId, club.id).then((r) => r ?? []),
-        club.state === 'official' ? getClubHistory(user.playerId, club.id) : Promise.resolve([]),
+        club.state === 'official'
+          ? getClubHistory(user.playerId, club.id).catch((err: unknown) => {
+              // El historial es un extra: si falla, Mi Club se sigue viendo.
+              captureException(err, { tags: { module: 'rival-club', step: 'history' } })
+              return []
+            })
+          : Promise.resolve([]),
       ])
     : [[], []]
   const canArmMatch =

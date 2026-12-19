@@ -324,6 +324,28 @@ describe('Partido de club: armar y aceptar', () => {
     expect((await getClubMatchView(official.others[0]!, m.code))?.rivalToken).toBeNull()
   })
 
+  it('desde una reserva propia: el complejo sale del turno (Armar no lo manda)', async () => {
+    const club = await clubWith(5)
+    const bookingId = await gridBooking(50)
+    await adminSql()`UPDATE bookings SET player_id = ${club.captain}, guest_name = NULL
+      WHERE id = ${bookingId}`
+    const input = {
+      tenantId: '',
+      bookingId,
+      startsAt: null,
+      format: null,
+      creatorRole: 'field' as const,
+    }
+    // Una reserva ajena no sirve.
+    await rejects('rival_booking_mismatch', createClubMatch(club.others[0]!, input))
+    const { code } = await createClubMatch(club.captain, input)
+    const view = await getClubMatchView(club.captain, code)
+    expect(view?.mySide).toBe('home')
+    const [m] = await adminSql()<Array<{ tenant_id: string; booking_id: string }>>`
+      SELECT tenant_id, booking_id FROM rival_matchdays WHERE invite_code = ${code}`
+    expect(m).toEqual({ tenant_id: tenantId, booking_id: bookingId })
+  })
+
   it('acepta el capitán de otro club oficial; el propio, uno en formación o un jugador, no', async () => {
     const home = await clubWith(5)
     const m = await arm(home.captain)

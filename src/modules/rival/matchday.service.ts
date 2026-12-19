@@ -84,7 +84,10 @@ async function rowsOf(tx: Pick<DbTx, 'execute'>, query: ReturnType<typeof sql>):
 const toDate = (v: unknown): Date => new Date(String(v))
 const strOrNull = (v: unknown): string | null => (v == null ? null : String(v))
 
-async function isTenantVisible(tx: Pick<DbTx, 'select'>, tenantId: string): Promise<boolean> {
+export async function isTenantVisible(
+  tx: Pick<DbTx, 'select'>,
+  tenantId: string,
+): Promise<boolean> {
   const [t] = await tx
     .select({ id: tenants.id })
     .from(tenants)
@@ -190,7 +193,7 @@ async function readMyFijos(tx: DbTx): Promise<MyFijo[]> {
 }
 
 /** Reserva propia, confirmada y futura, con su cancha y complejo. `null` si no cumple. */
-async function readOwnBooking(
+export async function readOwnBooking(
   tx: DbTx,
   playerId: string,
   bookingId: string,

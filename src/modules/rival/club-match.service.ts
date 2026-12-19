@@ -4,7 +4,7 @@ import { uuid } from '@/shared/validation/primitives'
 import { isClubColor, isClubPattern, isClubShield, type ClubLook } from './club-visual'
 import { isClubToken } from './club.service'
 import { isMatchdayCode } from './matchday.schema'
-import { intArray, uuidArray } from './matchday.service'
+import { intArray, isTenantVisible, readOwnBooking, uuidArray } from './matchday.service'
 import type { MatchdayRole } from './matchday.schema'
 import { mapRivalDbError, RivalError } from './rival.errors'
 import type { ClubRole } from './club.types'
@@ -83,14 +83,23 @@ export async function createClubMatch(
   playerId: string,
   input: CreateClubMatchInput,
 ): Promise<{ code: string; created: boolean }> {
-  if (!uuid.safeParse(input.tenantId).success) throw new RivalError('rival_tenant_unavailable')
   if (input.bookingId !== null && !uuid.safeParse(input.bookingId).success) {
     throw new RivalError('rival_booking_mismatch')
   }
   return inPlayerContext(playerId, async (tx) => {
+    // Con reserva, el complejo sale de ella (Armar desde Mis reservas no manda el complejo).
+    let tenantId = input.tenantId
+    if (input.bookingId) {
+      const b = await readOwnBooking(tx, playerId, input.bookingId)
+      if (!b) throw new RivalError('rival_booking_mismatch')
+      tenantId = b.tenantId
+    }
+    if (!uuid.safeParse(tenantId).success || !(await isTenantVisible(tx, tenantId))) {
+      throw new RivalError('rival_tenant_unavailable')
+    }
     const [r] = await rowsOf(
       tx,
-      sql`SELECT * FROM rival_club_match_create(${input.tenantId}::uuid, ${input.bookingId}::uuid,
+      sql`SELECT * FROM rival_club_match_create(${tenantId}::uuid, ${input.bookingId}::uuid,
         ${input.startsAt ? input.startsAt.toISOString() : null}::timestamptz,
         ${input.format}::int, ${input.creatorRole})`,
     )

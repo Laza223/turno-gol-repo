@@ -146,6 +146,9 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
   // en el barrido en que la mora tiene entre 6 y 7 días: el siguiente la pasa a
   // solo lectura, por eso el mail puede decir "mañana". El `event_key` es por
   // mora (`dunning_started_at`): un barrido repetido el mismo día no duplica.
+  // En serie a propósito: `getWorkerSql()` es una conexión compartida que no
+  // corre queries en paralelo (ver `loadTenantOwners`).
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const reminderRows = await sql<{ tenant_id: string; dunning_started_at: Date; step: 1 | 2 }[]>`
     SELECT tenant_id, dunning_started_at,
            CASE WHEN dunning_started_at <= NOW() - INTERVAL '6 days' THEN 2 ELSE 1 END AS step
@@ -240,6 +243,9 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
     const id = r.tenant_id
     const startedAt = new Date(r.dunning_started_at)
     try {
+      // Un complejo por vez, igual que los otros pasos del barrido: cada uno en
+      // su transacción, y un fallo no frena a los demás.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await withTenantContext(id, (tx) =>
         enqueueTenantOwnerNotification(
           {

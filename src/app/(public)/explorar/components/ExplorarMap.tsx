@@ -2,13 +2,14 @@
 
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useMemo } from 'react'
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import Link from 'next/link'
 import { MapPinIcon } from '@phosphor-icons/react/ssr'
 import type { PublicTenantCard } from '@/modules/tenants/search.service'
 import { formatArs, formatPerPlayerArs } from '@/lib/format'
 import RatingStars from '@/components/public/RatingStars'
+import BaseMapLayer from '@/components/maps/BaseMapLayer'
 
 type Located = PublicTenantCard & { latitude: number; longitude: number }
 
@@ -137,10 +138,7 @@ export default function ExplorarMap({
         dragging={!L.Browser.mobile}
         className="h-full w-full"
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <BaseMapLayer />
         <FitBounds points={points} />
         <WheelZoomOnFocus />
         {located.map((t) => (

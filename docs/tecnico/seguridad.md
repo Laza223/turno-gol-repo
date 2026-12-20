@@ -62,7 +62,7 @@ Las defensas de TurnoGol: cómo se prueba que un webhook es de MercadoPago, cóm
 ### Cabeceras y CSP
 - Configuradas en next.config.ts: CSP condicional dev/prod, HSTS `max-age=63072000; includeSubDomains; preload`, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy y Permissions-Policy.
 - La CSP usa `script-src 'self' 'unsafe-inline'` (más `'unsafe-eval'` solo en dev). Se probó nonce + `strict-dynamic` y se revirtió: rompe la hidratación de las páginas estáticas, porque Next solo inyecta el nonce en SSR dinámico. Se decidió no usar nonce.
-- `connect-src` incluye `*.supabase.co` y `wss://*.supabase.co` explícito (si no, se bloquea el WebSocket de Realtime) y `*.mercadopago.com`. `img-src` incluye unsplash, OpenStreetMap y R2.
+- `connect-src` incluye `*.supabase.co` y `wss://*.supabase.co` explícito (si no, se bloquea el WebSocket de Realtime) , `*.mercadopago.com` y `tiles.openfreemap.org` (estilo, tiles y fuentes del mapa). `img-src` incluye unsplash, `tile.openstreetmap.org` (respaldo del mapa) y R2. `worker-src` sigue en `'self'`: el worker de MapLibre se sirve desde nuestro dominio.
 - Los reportes de violación van a `POST /api/csp-report` (rate limit `cspReport`, 20 por minuto por IP). Se deduplican por (directiva, URI bloqueada) con un mapa acotado y se loguean a Sentry en nivel warning (src/shared/observability/csp-report.ts).
 - `/monitoring` es el túnel de Sentry del navegador (`tunnelRoute`) y no debe bloquearse en proxies ni WAF.
 - Un `backdrop-filter` crea bloque contenedor: un `position: fixed` dentro de un vidrio se ubica contra el vidrio. Menú de cuenta, hojas y avisos van en portal de Radix fuera del vidrio (src/components/ui/glass-sheet.tsx).

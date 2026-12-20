@@ -2,8 +2,9 @@
 
 import 'leaflet/dist/leaflet.css'
 import { useCallback, useEffect } from 'react'
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet'
 import L, { type Map as LeafletMap } from 'leaflet'
+import BaseMapLayer from './BaseMapLayer'
 
 // divIcon en vez del ícono por defecto: el de Leaflet rompe con bundlers
 // (busca sus PNG por ruta relativa). Mismo criterio que `ExplorarMap`.
@@ -120,10 +121,7 @@ export default function LocationPicker({
       scrollWheelZoom={false}
       className="h-64 w-full rounded-xl"
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <BaseMapLayer />
       <RecenterWhenEmpty center={fallbackCenter} zoom={fallbackZoom} hasPoint={hasPoint} />
       <FlyToTarget target={flyTo} />
       <ClickToPlace onPick={onPick} />

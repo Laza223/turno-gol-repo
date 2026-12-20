@@ -92,16 +92,24 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a))
 }
 
-/** La localidad del dataset más cercana al punto, a `maxKm` o menos y (opcional) del mismo departamento. */
+/**
+ * La localidad del dataset más cercana al punto, a `maxKm` o menos, (opcional) del mismo
+ * departamento y (opcional) que pase `accept`.
+ */
 export function nearestLocality(
   lat: number,
   lng: number,
-  { departmentId, maxKm }: { departmentId?: string; maxKm: number },
+  {
+    departmentId,
+    maxKm,
+    accept,
+  }: { departmentId?: string; maxKm: number; accept?: (locality: GeoLocality) => boolean },
 ): GeoLocality | null {
   let best: GeoLocality | null = null
   let bestKm = maxKm
   for (const entry of load()) {
     if (departmentId && entry.departmentId !== departmentId) continue
+    if (accept && !accept(entry.locality)) continue
     const { lat: eLat, lng: eLng } = entry.locality
     if (eLat === null || eLng === null) continue
     const km = haversineKm(lat, lng, eLat, eLng)

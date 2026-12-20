@@ -148,7 +148,9 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 - Se resuelve en capas en `src/modules/geo/`: dataset propio de localidades (`data/localities.json`, regenerado con `scripts/geo/build-localities.ts`), OpenStreetMap vía Photon (`photon.komoot.io`, solo desde el servidor) y Georef. Siempre hay salida manual (carga a mano).
 - Las consultas pasan por `/api/public/geo/{localidades,direcciones,reverse}` con rate limit, porque el CSP (`connect-src`) no deja que el navegador hable con terceros (next.config.ts).
 - Timeouts: Photon 3,5 s, Georef 5 s; si fallan, degrada a carga manual (`degraded: true`).
-- El mapa es Leaflet 1.9.4 y react-leaflet 5 con OpenStreetMap.
+- El mapa es Leaflet 1.9.4 y react-leaflet 5 (pines, popups y gestos). El fondo lo pinta MapLibre GL 6 con el estilo `liberty` de OpenFreeMap (`tiles.openfreemap.org`), a través de `@maplibre/maplibre-gl-leaflet`, en un solo componente para los dos mapas (src/components/maps/BaseMapLayer.tsx). El worker de MapLibre se publica desde nuestro dominio con `setWorkerUrl` (sin eso Turbopack no lo emite y el mapa no arranca).
+- Si OpenFreeMap no carga, o el equipo no tiene WebGL2, el fondo cae solo a los tiles de OpenStreetMap (`tile.openstreetmap.org`). En Storybook se fuerza ese respaldo y los tiles se reemplazan por uno en blanco (`.storybook/decorators/with-offline-tiles.tsx`).
+- "Usar mi ubicación" en CABA devuelve el barrio: OpenStreetMap contesta la ciudad entera ("Buenos Aires") y Georef solo la comuna, así que se toma el barrio del dataset más cercano dentro de esa comuna (aproximado en el borde entre dos barrios).
 - Georef (externo) ignora el parámetro `localidad=` (devuelve 200 sin filtrar), no cubre todo (Jáuregui no figura) y trae datos sucios (guion blando U+00AD); `georef.client.ts` y `normalize.ts` lo manejan.
 
 ## Por qué
@@ -156,12 +158,15 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 - **Dos apps de MercadoPago** (2026-08-22): MercadoPago deriva los permisos del producto de la aplicación y pide una por solución. Cada circuito de plata tiene su aplicación y su clave de firma.
 - **Sin reembolso por API** (2026-12-03): el permiso `payments:refunds` solo funcionó con la cuenta dueña de las dos apps; con la cuenta de cualquier complejo real da 403. Resuelto: el complejo devuelve a mano y el sistema registra. No perseguir un token con permiso.
 - **Sin servicios de mapas nuevos** (2026-12-10): se descartaron Google Maps Platform y Mapbox (los términos de Google no dejan usar sus resultados sobre un mapa no-Google, piden cuenta con pago adelantado y no dejan guardar coordenadas más de 30 días, y ambos cobran) y TomTom (cuenta gratis solo para evaluación). Georef y OpenStreetMap siguen como buscadores opcionales; Google Maps queda para más adelante (decisión del 2026-12-10).
+- **Fondo del mapa en OpenFreeMap** (2026-12-19): la política de los servidores de tiles de OpenStreetMap avisa que a un servicio comercial le pueden cortar el acceso en cualquier momento y sin aviso, y la dirección con subdominios (`{s}.tile…`) que se usaba puede darse de baja. OpenFreeMap permite uso comercial, sin cuenta, sin clave y sin límite de vistas, pero no garantiza el servicio: por eso los tiles de OSM quedan de respaldo. No contradice la decisión del 2026-12-10: aquella descartó servicios pagos o con cuenta.
 - **Imágenes en R2** y no en Supabase Storage: es lo que está en el código hoy.
 
 ## Lo que ya no es así
 
 - El gate del runbook de migración a dos apps (exigir que el scope traiga `urn:mp:online:payments:refunds`, o revertir credenciales a las de App A) ya no aplica desde 2026-12-03: TurnoGol dejó de reembolsar por API.
 - El hallazgo de junio de un gateway con `access_token` fijo y sin refresh ante 401 está resuelto: el gateway usa `withRefresh` y el OAuth renueva tokens cada 4 horas.
+- Hasta el 2026-12-19 el mapa pedía las imágenes directo a `{s}.tile.openstreetmap.org`; hoy esos tiles son solo el respaldo, sin subdominios.
+- Hasta el 2026-12-19, "Usar mi ubicación" devolvía "Buenos Aires" en casi toda la Capital, porque se le creía a OpenStreetMap. Las zonas ya guardadas así en el celular del jugador quedan hasta que elija otra.
 - Google Places (Autocomplete y Place Details) se planeó en julio de 2026 para el alta del complejo y nunca se integró; la ubicación usa dataset propio, Photon y Georef.
 - "El token OAuth expira a las ~6 horas" era un error de la doc vieja: son 180 días.
 - Los webhooks no se resuelven con rol de servicio buscando por `payments.mp_payment_id`: se usa el tenant de la `notification_url`.

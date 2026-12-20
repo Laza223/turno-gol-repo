@@ -4,7 +4,9 @@ import {
   GEOREF_ADDRESSES,
   GEOREF_EMPTY,
   GEOREF_LOCATION,
+  PHOTON_CABA_CITY,
   PHOTON_JAUREGUI,
+  georefCabaLocation,
   PHOTON_MITRE_STREET,
   jsonResponse,
 } from './fixtures'
@@ -182,6 +184,43 @@ describe('locate', () => {
 
     stubFetch({ georef: () => jsonResponse(GEOREF_LOCATION), photon: () => jsonResponse({}, 500) })
     expect((await locate(-34.5663, -59.1147, 'address')).result).toMatchObject({ city: 'Luján' })
+  })
+
+  it('CABA: da el barrio, no la "Buenos Aires" entera que contesta OpenStreetMap', async () => {
+    stubFetch({
+      georef: () => jsonResponse(georefCabaLocation({ id: '02098', nombre: 'Comuna 14' })),
+      photon: () => jsonResponse(PHOTON_CABA_CITY),
+    })
+    const res = await locate(-34.579, -58.425, 'locality')
+    expect(res.result).toMatchObject({
+      city: 'Palermo',
+      province: 'CABA',
+      department: 'Comuna 14',
+    })
+  })
+
+  // Comunas con varios barrios: el más cercano de esa comuna.
+  it.each([
+    ['Barrancas de Belgrano', -34.5617, -58.4505, { id: '02091', nombre: 'Comuna 13' }, 'Belgrano'],
+    ['La Bombonera', -34.6356, -58.3647, { id: '02028', nombre: 'Comuna 4' }, 'Boca'],
+    ['Estadio de Vélez', -34.6354, -58.5204, { id: '02063', nombre: 'Comuna 9' }, 'Liniers'],
+  ])('CABA: el barrio de %s', async (_name, lat, lng, comuna, barrio) => {
+    stubFetch({
+      georef: () => jsonResponse(georefCabaLocation(comuna)),
+      photon: () => jsonResponse(PHOTON_CABA_CITY),
+    })
+    expect((await locate(lat, lng, 'locality')).result?.city).toBe(barrio)
+  })
+
+  it('CABA: sin comuna de Georef, igual un barrio y nunca la fila de la ciudad entera', async () => {
+    const sinComuna = {
+      ubicacion: { provincia: { id: '02', nombre: 'Ciudad Autónoma de Buenos Aires' } },
+    }
+    stubFetch({ georef: () => jsonResponse(sinComuna), photon: () => jsonResponse({}, 500) })
+    // Plaza de Mayo: a metros de "Ciudad Autónoma de Buenos Aires" del dataset.
+    const res = await locate(-34.6083, -58.3712, 'locality')
+    expect(res.result?.province).toBe('CABA')
+    expect(res.result?.city).not.toMatch(/buenos aires/i)
   })
 
   it('fuera de Argentina: result null sin llamar a nadie', async () => {

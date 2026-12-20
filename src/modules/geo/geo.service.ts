@@ -29,6 +29,13 @@ const NEAREST_LOCALITY_MAX_KM = 6
 // Argentina continental, Tierra del Fuego e islas (sur, norte, oeste, este).
 const AR_BOUNDS = { minLat: -55.1, maxLat: -21.7, minLng: -73.6, maxLng: -53.6 }
 
+// En CABA la zona útil es el barrio. OpenStreetMap contesta la ciudad entera ("Buenos Aires") y
+// Georef solo sabe la comuna: el barrio sale del dataset (el más cercano de esa comuna). Las dos
+// filas que son la ciudad entera ("Ciudad Autónoma de Buenos Aires") no son un barrio.
+const CABA = 'CABA'
+const isCabaBarrio = (l: GeoLocality) =>
+  l.province === CABA && !comparable(l.city).includes('buenos aires')
+
 const KNOWN_PROVINCES: ReadonlySet<string> = new Set(PROVINCES)
 const localityKey = (l: Pick<GeoLocality, 'city' | 'province'>) =>
   `${comparable(l.city)}|${comparable(l.province)}`
@@ -92,7 +99,8 @@ function inArgentina(lat: number, lng: number): boolean {
 /**
  * "Usar mi ubicación". Georef pone la provincia y el partido; OpenStreetMap dice qué pueblo es
  * (Jáuregui, no el barrio vecino del dataset) y solo vale si coincide en provincia. Si OSM no
- * contesta, queda la localidad del dataset a ≤ 6 km o, si no, el partido. `address` además
+ * contesta, queda la localidad del dataset a ≤ 6 km o, si no, el partido. En CABA no se le cree a
+ * OSM ("Buenos Aires"): manda el barrio del dataset más cercano en la comuna. `address` además
  * pide la calle, y si falla igual devuelve la localidad. Las tres consultas van en paralelo.
  */
 export async function locate(
@@ -111,7 +119,9 @@ export async function locate(
   const place = georef.data
   if (!place) return { result: null }
 
+  const inCaba = place.province === CABA
   const osm =
+    !inCaba &&
     osmPlace.ok &&
     osmPlace.data &&
     comparable(osmPlace.data.province) === comparable(place.province)
@@ -122,6 +132,7 @@ export async function locate(
     : nearestLocality(lat, lng, {
         departmentId: place.departmentId,
         maxKm: NEAREST_LOCALITY_MAX_KM,
+        ...(inCaba ? { accept: isCabaBarrio } : {}),
       })
   const city = osm?.city ?? wide?.city ?? place.municipality ?? place.department
   if (!city) return { result: null }

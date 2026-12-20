@@ -25,6 +25,40 @@ export const GEOREF_LOCATION = {
   },
 }
 
+/** `/ubicacion` real en CABA: Georef dice la comuna, nunca el barrio. */
+export function georefCabaLocation(comuna: { id: string; nombre: string }) {
+  return {
+    ubicacion: {
+      departamento: comuna,
+      municipio: { id: `02${comuna.id}`, nombre: comuna.nombre },
+      provincia: { id: '02', nombre: 'Ciudad Autónoma de Buenos Aires' },
+    },
+  }
+}
+
+/** `/reverse?layer=city` real en Palermo (19/12/2026): OSM contesta la ciudad entera. */
+export const PHOTON_CABA_CITY = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      properties: {
+        osm_type: 'R',
+        osm_id: 1224652,
+        osm_key: 'place',
+        osm_value: 'city',
+        type: 'city',
+        name: 'Buenos Aires',
+        county: 'Comuna 1',
+        state: 'Ciudad Autónoma de Buenos Aires',
+        country: 'Argentina',
+        countrycode: 'AR',
+      },
+      geometry: { type: 'Point', coordinates: [-58.3887904, -34.6095579] },
+    },
+  ],
+}
+
 export const PHOTON_JAUREGUI = {
   type: 'FeatureCollection',
   features: [

@@ -27,8 +27,8 @@ const scriptSrc =
 // el comentario anterior afirmaba "ya cubierto" sin haberlo verificado).
 const connectSrc =
   process.env.NODE_ENV === 'production'
-    ? "connect-src 'self' *.supabase.co wss://*.supabase.co *.mercadopago.com"
-    : "connect-src 'self' *.supabase.co wss://*.supabase.co *.mercadopago.com ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*"
+    ? "connect-src 'self' *.supabase.co wss://*.supabase.co *.mercadopago.com tiles.openfreemap.org"
+    : "connect-src 'self' *.supabase.co wss://*.supabase.co *.mercadopago.com tiles.openfreemap.org ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*"
 
 // CSP violation reports are POSTed to /api/csp-report. We emit both the legacy
 // `report-uri` (Firefox/Safari + older Chrome) and the modern `report-to`
@@ -63,7 +63,7 @@ const securityHeaders = [
       "default-src 'self'",
       scriptSrc,
       "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' *.supabase.co images.unsplash.com *.tile.openstreetmap.org ${MEDIA_HOSTS.join(' ')} data: blob:`,
+      `img-src 'self' *.supabase.co images.unsplash.com tile.openstreetmap.org ${MEDIA_HOSTS.join(' ')} data: blob:`,
       "font-src 'self'",
       connectSrc,
       'frame-src *.mercadopago.com',

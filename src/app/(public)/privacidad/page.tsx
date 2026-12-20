@@ -177,6 +177,12 @@ export default function PrivacidadPage() {
                   coordenadas de la posición, siempre desde nuestro servidor: no recibe tu nombre,
                   tu email, tu cuenta ni tu IP.
                 </li>
+                <li>
+                  <strong>OpenFreeMap</strong> (Hyperknot Software, Hungría): dibuja el mapa de
+                  canchas. Tu navegador le pide las imágenes del mapa, así que recibe tu IP y la
+                  zona que estás mirando; nada de tu cuenta. Si no responde, esas imágenes se le
+                  piden a OpenStreetMap, con los mismos datos.
+                </li>
               </ul>
               <p>
                 Cuando reservás en un complejo específico, ese complejo (tenant) accede a tu nombre,

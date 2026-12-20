@@ -299,9 +299,18 @@ describe('Partido de club con el rol real: permisos', () => {
       drizzleSql`SELECT rival_club_result_visible(gen_random_uuid(), gen_random_uuid())`,
       drizzleSql`SELECT rival_club_unsign(gen_random_uuid(), gen_random_uuid())`,
       drizzleSql`SELECT * FROM rival_club_result_lock('ABCDEFGHJKLM')`,
+      drizzleSql`SELECT rival_md_result_from(gen_random_uuid())`,
     ]) {
       await rejectsPermission(q(p, fn))
     }
+  })
+
+  it('desde cuándo se carga: la app lo lee con sesión; sin sesión, nada (migr. 143)', async () => {
+    const p = await player()
+    const [r] = await q(p, drizzleSql`SELECT rival_md_result_opens_at('ABCDEFGHJKLM') AS t`)
+    expect(r?.t).toBeNull()
+    const [anon] = await q(null, drizzleSql`SELECT rival_md_result_opens_at('ABCDEFGHJKLM') AS t`)
+    expect(anon?.t).toBeNull()
   })
 })
 
@@ -711,6 +720,54 @@ describe('Partido de club: resultado oficial', () => {
     expect(codeOf(e)).toMatch(/rival_booking_lost|rival_club_result_unlinked/)
     expect((await result(m.id))?.status).toBe('pending')
     expect((await getClubMatchView(home.captain, m.code))?.official).toBe(false)
+  })
+
+  it('se carga y se confirma recién al terminar el turno, no al empezar (migr. 143)', async () => {
+    const { home, away, m } = await readyMatch()
+    const setEnd = (when: string) => adminSql()`
+      UPDATE bookings SET ends_at = now() + ${when}::interval
+      WHERE id = (SELECT booking_id FROM rival_matchdays WHERE id = ${m.id})`
+    // Empezó hace 2 h y es un evento que termina en 1 h: en juego.
+    await setEnd('1 hour')
+    await rejects('rival_result_early', proposeClubResult(home.captain, m.code, score(1, 0)))
+    const playing = await getClubMatchView(home.captain, m.code)
+    expect(playing?.canPropose).toBe(false)
+    expect(playing!.resultFrom.getTime()).toBeGreaterThan(Date.now())
+    expect((await getClubHome(home.captain)).find((r) => r.code === m.code)).toBeUndefined()
+    expect(await result(m.id)).toBeNull()
+
+    await setEnd('-1 minute')
+    expect((await getClubMatchView(home.captain, m.code))?.canPropose).toBe(true)
+    expect((await getClubHome(home.captain)).find((r) => r.code === m.code)?.kind).toBe('load')
+    await proposeClubResult(home.captain, m.code, score(2, 1))
+
+    // Confirmar tiene la misma regla: si el turno vuelve a "en juego", rebota.
+    await setEnd('1 hour')
+    await rejects('rival_result_early', confirmClubResult(away.captain, m.code, score(2, 1)))
+    expect((await result(m.id))?.status).toBe('pending')
+    await setEnd('-1 minute')
+    await confirmClubResult(away.captain, m.code, score(2, 1))
+    expect((await result(m.id))?.status).toBe('confirmed')
+  })
+
+  it('Hoy marca "Turno cancelado" en un partido de club que viene (migr. 143)', async () => {
+    const home = await clubWith(5)
+    const m = await arm(home.captain)
+    const bookingId = await gridBooking(48)
+    await adminSql()`
+      UPDATE rival_matchdays
+      SET booking_id = ${bookingId}, booking_linked = true, booking_link_source = 'grid'
+      WHERE id = ${m.id}`
+    const row = async () => (await getClubHome(home.captain)).find((r) => r.code === m.code)
+    expect(await row()).toMatchObject({ kind: 'match', bookingState: 'verified' })
+    await adminSql()`UPDATE bookings SET status = 'canceled_no_refund' WHERE id = ${bookingId}`
+    expect(await row()).toMatchObject({ kind: 'match', bookingState: 'lost' })
+    // Sin turno vinculado sigue como siempre.
+    const loose = await arm(home.captain, slot(72))
+    expect((await getClubHome(home.captain)).find((r) => r.code === loose.code)).toMatchObject({
+      kind: 'match',
+      bookingState: 'unlinked',
+    })
   })
 
   it('Hoy avisa al capitán que cargue y al otro que confirme', async () => {

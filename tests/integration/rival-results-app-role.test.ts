@@ -19,6 +19,7 @@ vi.mock('@/lib/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.f
 import { sql as drizzleSql, type SQL } from 'drizzle-orm'
 import { closeSql, getDb, getSql, getWorkerSql, withPlayerContext } from '@/shared/db/client'
 import { rivalErrorCode } from '@/shared/db/pg-errors'
+import { artTodayStr } from '@/shared/dates/art'
 import { adminSql } from '../helpers/admin-db'
 import {
   cleanupAll,
@@ -246,7 +247,10 @@ async function playedAgo(matchdayId: string, hoursAgo: number) {
     WHERE id = ${matchdayId}`
 }
 
-/** Partido con el creador y `extra` jugadores más (todos titulares), ya jugado hace 1 h. */
+/**
+ * Partido con el creador y `extra` jugadores más (todos titulares), ya jugado: empezó hace 2 h, así
+ * que sin turno terminó hace 1 h (el resultado abre al terminar, migr. 143).
+ */
 async function played(extra: number, o: { fijo?: boolean } = {}) {
   const creator = await player()
   const m = await create(creator, o)
@@ -256,7 +260,7 @@ async function played(extra: number, o: { fijo?: boolean } = {}) {
     await join(p, m.code)
     others.push(p)
   }
-  await playedAgo(m.id, 1)
+  await playedAgo(m.id, 2)
   const starters = (await entries(m.id)).filter((e) => e.status === 'starter').map((e) => e.id)
   const half = Math.ceil(starters.length / 2)
   return {
@@ -382,11 +386,42 @@ describe('2. rival_md_save_result: quién, cuándo y qué', () => {
     await rejectsRival('rival_no_session', saveRaw(null as unknown as string, m.code, m))
   })
 
-  it('antes de la hora: rival_result_early (control: un minuto después, sí)', async () => {
+  it('antes de la hora: rival_result_early (control: terminado, sí)', async () => {
     const m = await played(3)
     await adminSql()`UPDATE rival_matchdays SET starts_at = now() + interval '5 minutes' WHERE id = ${m.id}`
     await rejectsRival('rival_result_early', saveRaw(m.creator, m.code, m))
-    await playedAgo(m.id, 1 / 60)
+    await playedAgo(m.id, 61 / 60)
+    await saveRaw(m.creator, m.code, m)
+    expect(await resultRow(m.id)).not.toBeNull()
+  })
+
+  it('en juego no se carga: sin turno, hasta la hora + 60 min (migr. 143)', async () => {
+    const m = await played(3)
+    await playedAgo(m.id, 59 / 60)
+    await rejectsRival('rival_result_early', saveRaw(m.creator, m.code, m))
+    expect(await resultRow(m.id)).toBeNull()
+    await playedAgo(m.id, 61 / 60)
+    await saveRaw(m.creator, m.code, m)
+    expect(await resultRow(m.id)).not.toBeNull()
+  })
+
+  it('en juego no se carga: con turno, hasta su hora de fin (un evento largo, migr. 143)', async () => {
+    const m = await played(3)
+    const today = artTodayStr()
+    const booking = await insertBooking(adminSql(), {
+      tenantId,
+      courtId,
+      date: today,
+      status: 'confirmed',
+    })
+    // Empezó hace 2 h y termina en 1 h: un evento de 3 horas del staff.
+    await adminSql()`UPDATE bookings SET starts_at = now() - interval '2 hours',
+        ends_at = now() + interval '1 hour' WHERE id = ${booking}`
+    await adminSql()`UPDATE rival_matchdays SET booking_id = ${booking}, booking_linked = true WHERE id = ${m.id}`
+    await rejectsRival('rival_result_early', saveRaw(m.creator, m.code, m))
+    const [o] = await q(m.creator, drizzleSql`SELECT rival_md_result_opens_at(${m.code}) AS t`)
+    expect(new Date(String(o?.t)).getTime()).toBeGreaterThan(Date.now())
+    await adminSql()`UPDATE bookings SET ends_at = now() - interval '1 minute' WHERE id = ${booking}`
     await saveRaw(m.creator, m.code, m)
     expect(await resultRow(m.id)).not.toBeNull()
   })

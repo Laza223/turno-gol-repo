@@ -47,9 +47,7 @@ export function canLoadResult(
     return false
   }
   const start = match.startsAt.getTime()
-  return (
-    now.getTime() >= resultOpensAt(match).getTime() && now.getTime() < start + RESULT_WINDOW_MS
-  )
+  return now.getTime() >= resultOpensAt(match).getTime() && now.getTime() < start + RESULT_WINDOW_MS
 }
 
 /**

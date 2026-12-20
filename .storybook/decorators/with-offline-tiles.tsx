@@ -1,5 +1,5 @@
 import type { Decorator } from '@storybook/nextjs-vite'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import L from 'leaflet'
 
 /**
@@ -40,7 +40,9 @@ function blockWebGL2(): () => void {
   }
 }
 
-export const withOfflineTiles: Decorator = (Story) => {
+// Componente con nombre (y no hooks sueltos en el decorador): `rules-of-hooks` solo acepta
+// hooks dentro de un componente o de un hook. Su render corre antes que el de los hijos.
+function OfflineTiles({ children }: { children: ReactNode }) {
   const [restoreWebGL2] = useState(blockWebGL2)
 
   useEffect(() => {
@@ -52,5 +54,11 @@ export const withOfflineTiles: Decorator = (Story) => {
     }
   }, [restoreWebGL2])
 
-  return <Story />
+  return children
 }
+
+export const withOfflineTiles: Decorator = (Story) => (
+  <OfflineTiles>
+    <Story />
+  </OfflineTiles>
+)

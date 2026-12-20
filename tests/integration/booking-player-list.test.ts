@@ -12,7 +12,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql } from '@/shared/db/client'
-import { listPlayerBookings } from '@/modules/bookings/booking.player-list'
+import { listPlayerBookings, nextPlayerBooking } from '@/modules/bookings/booking.player-list'
 import {
   cleanupAll,
   createTestPlayer,
@@ -104,6 +104,20 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await closeSql()
+})
+
+describe('nextPlayerBooking', () => {
+  it('muestra el primer turno futuro de cada jugador, incluso si comparten complejo', async () => {
+    const first = await nextPlayerBooking(playerA)
+    expect(first).toMatchObject({
+      startsOn: dayOffset(5),
+      court: 'Cancha lista',
+      status: 'confirmed',
+    })
+    expect(first).not.toHaveProperty('price_snapshot')
+    expect(await nextPlayerBooking(playerB)).toMatchObject({ startsOn: dayOffset(40) })
+    expect(await nextPlayerBooking(crypto.randomUUID())).toBeNull()
+  })
 })
 
 describe('listPlayerBookings', () => {

@@ -24,11 +24,11 @@ export const Activo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByRole('heading', { level: 2, name: 'Tu actividad' }),
+      canvas.getByRole('heading', { level: 2, name: 'Mi actividad' }),
     ).toBeInTheDocument()
     await expect(canvas.getByText('Partidos jugados').nextElementSibling).toHaveTextContent('12')
     await expect(canvas.getByText('Complejos visitados').nextElementSibling).toHaveTextContent('3')
-    await expect(canvas.getByText('Racha').nextElementSibling).toHaveTextContent('4 semanas')
+    await expect(canvas.getByText('Racha actual').nextElementSibling).toHaveTextContent('4 semanas')
     await expect(canvas.queryByRole('link')).not.toBeInTheDocument()
   },
 }
@@ -36,9 +36,9 @@ export const Activo: Story = {
 export const UnaSemanaDeRacha: Story = {
   args: { played: 1, venues: 1, streakWeeks: 1 },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Racha').nextElementSibling).toHaveTextContent(
-      '1 semana',
-    )
+    await expect(
+      within(canvasElement).getByText('Racha actual').nextElementSibling,
+    ).toHaveTextContent('1 semana')
   },
 }
 

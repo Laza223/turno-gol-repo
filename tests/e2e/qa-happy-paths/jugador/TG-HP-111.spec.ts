@@ -21,8 +21,8 @@ test.describe('TG-HP-111 — Exportar datos ARCO', () => {
     const page = await ctx.newPage()
 
     try {
-      await page.goto('/configuracion')
-      await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()
+      await page.goto('/configuracion#mis-datos')
+      await expect(page.getByRole('dialog', { name: 'Privacidad y cuenta' })).toBeVisible()
       await expect(page.getByText('Tus datos personales')).toBeVisible()
 
       const downloadBtn = page.getByRole('button', { name: 'Descargar mis datos' })

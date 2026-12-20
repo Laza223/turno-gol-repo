@@ -1,3 +1,4 @@
+import { nextPlayerBooking } from '@/modules/bookings/booking.player-list'
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import type { Metadata } from 'next'
@@ -56,13 +57,14 @@ export default async function ConfiguracionPage() {
     redirect(`/ingresar?next=${encodeURIComponent('/configuracion')}`)
   await requireAcceptedTerms(user.playerId, '/configuracion')
 
-  const [rows, favorites, activityRaw, rivalOn] = await Promise.all([
+  const [rows, favorites, activityRaw, rivalOn, nextBooking] = await Promise.all([
     withPlayerContext(user.playerId, (tx) =>
       tx.select().from(players).where(eq(players.id, user.playerId)).limit(1),
     ),
     loadFavorites(user.playerId),
     withPlayerContext(user.playerId, (tx) => getPlayerActivity(user.playerId, tx)),
     isRivalEnabled(),
+    nextPlayerBooking(user.playerId),
   ])
 
   const player = rows[0]
@@ -78,6 +80,7 @@ export default async function ConfiguracionPage() {
         preferredArea: player.preferredArea ?? '',
       }}
       email={player.email}
+      nextBooking={nextBooking}
       favorites={favorites}
       // Día actual en ART (UTC-3) para anclar la semana de la racha.
       activity={{

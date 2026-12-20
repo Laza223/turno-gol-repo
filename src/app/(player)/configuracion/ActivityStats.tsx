@@ -1,3 +1,6 @@
+import './account.css'
+import { SoccerBallIcon, FireIcon } from '@phosphor-icons/react/ssr'
+import { PitchIcon } from '@/components/site/PitchIcon'
 import Link from 'next/link'
 import '@/components/booking/reserva.css'
 import '@/components/world/portal-app.css'
@@ -19,10 +22,11 @@ export default function ActivityStats({
   streakWeeks: number
 }) {
   const rows = [
-    { label: 'Partidos jugados', value: String(played), unit: '' },
-    { label: 'Complejos visitados', value: String(venues), unit: '' },
+    { Icon: SoccerBallIcon, label: 'Partidos jugados', value: String(played), unit: '' },
+    { Icon: PitchIcon, label: 'Complejos visitados', value: String(venues), unit: '' },
     {
-      label: 'Racha',
+      Icon: FireIcon,
+      label: 'Racha actual',
       value: String(streakWeeks),
       unit: streakWeeks === 1 ? ' semana' : ' semanas',
     },
@@ -31,15 +35,18 @@ export default function ActivityStats({
   return (
     <section id="actividad" aria-labelledby="actividad-titulo" className="scroll-mt-20 grid gap-3">
       <h2 id="actividad-titulo" className="rv-h2">
-        Tu actividad
+        Mi actividad
       </h2>
-      <dl className="pa-stats">
-        {rows.map(({ label, value, unit }) => (
-          <div key={label} className="pa-stat glass-painted">
-            <dt>{label}</dt>
+      <dl className="acct-log">
+        {rows.map(({ Icon, label, value, unit }) => (
+          <div key={label}>
+            <dt>
+              <Icon aria-hidden />
+              {label}
+            </dt>
             <dd>
               {value}
-              {unit && <span className="text-base font-semibold text-portal-soft">{unit}</span>}
+              {unit && <span>{unit}</span>}
             </dd>
           </div>
         ))}

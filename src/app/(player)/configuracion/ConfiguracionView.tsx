@@ -1,13 +1,33 @@
-import type { CSSProperties } from 'react'
+'use client'
+
 import Link from 'next/link'
-import { SignOutIcon } from '@phosphor-icons/react/ssr'
+import { useState, useEffect, useRef } from 'react'
+import { Sheet } from '@/components/ui/sheet'
+import { GlassSheetContent } from '@/components/ui/glass-sheet'
+import {
+  SignOutIcon,
+  UserIcon,
+  CameraIcon,
+  BellSimpleIcon,
+  ShieldCheckIcon,
+  MapPinIcon,
+  PencilSimpleIcon,
+  CircleHalfIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  ArrowUpRightIcon,
+  CaretRightIcon,
+} from '@phosphor-icons/react/ssr'
+import { Logo } from '@/components/ui/logo'
+import type { NextPlayerBooking } from '@/modules/bookings/booking.player-list'
+import { formatLabel } from '@/components/public/courtFacets'
+import './account.css'
 import {
   PlayerPhotoField,
   type PhotoRemoveAction,
   type PhotoUploadAction,
 } from '@/components/rival/PlayerPhotoField'
-import { Button, buttonVariants } from '@/components/ui/button'
-import Reveal from '@/components/site/Reveal'
+import { buttonVariants } from '@/components/ui/button'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -40,14 +60,58 @@ type RivalAlertsProps = {
   unsubscribeAction: UnsubscribeAlertAction
 }
 
-/**
- * Vista presentacional de /configuracion: la Cuenta del jugador en una sola página, en el orden del
- * portal de vidrio (`cuenta.html`, decisión de Lazar del 2026-11-15): quién sos, tu actividad, tus
- * datos, tu perfil en RIVAL, tus avisos de partidos (2026-11-29), favoritos, tema, tus datos personales, y salir o darte de baja. Extraída de page.tsx (que solo aporta auth y las consultas) para poder aislarla
- * en Storybook; las dos Server Actions entran por PROP por la misma razón que en `ProfileForm`.
- */
+function BookingTicket({ booking: b }: { booking: NextPlayerBooking }) {
+  const date = new Date(b.startsOn + 'T12:00:00Z')
+  const part = (field: 'weekday' | 'month') =>
+    date.toLocaleDateString('es-AR', { [field]: 'short', timeZone: 'UTC' }).replace('.', '')
+  return (
+    <Link href={'/mis-reservas#reserva-' + b.id + '-cuando'} className="acct-ticket">
+      <time dateTime={b.startsOn}>
+        {part('weekday')}
+        <strong>{date.getUTCDate()}</strong>
+        {part('month')}
+      </time>
+      <span className="acct-info">
+        <span>
+          {b.status === 'confirmed' ? (
+            <>
+              <CheckCircleIcon weight="fill" aria-hidden />
+              Confirmada
+            </>
+          ) : (
+            <>
+              <ClockIcon aria-hidden />
+              Pago pendiente
+            </>
+          )}
+        </span>
+        <strong>
+          {b.time.slice(0, 5)} <small>h</small>
+        </strong>
+        <b>{b.venue}</b>
+        {b.court} · {formatLabel(b.format)}
+      </span>
+      <ArrowUpRightIcon aria-hidden />
+    </Link>
+  )
+}
+const tabs = ['Resumen', 'Favoritos', 'Ajustes'] as const
+type Tab = (typeof tabs)[number]
+
+const panels = {
+  'tus-datos': 'Editar perfil',
+  foto: 'Foto de Rival',
+  'avisos-de-partidos': 'Avisos de partidos',
+  tema: 'Apariencia',
+  'mis-datos': 'Privacidad y cuenta',
+}
+type Panel = keyof typeof panels
+function isPanel(id: string): id is Panel {
+  return Object.hasOwn(panels, id)
+}
 export function ConfiguracionView({
   profile,
+  nextBooking,
   email,
   favorites,
   activity,
@@ -57,6 +121,7 @@ export function ConfiguracionView({
   rivalAlerts,
 }: {
   profile: ProfileValues
+  nextBooking?: NextPlayerBooking | null
   email: string
   favorites: FavoriteRow[]
   activity: { played: number; venues: number; streakWeeks: number }
@@ -72,141 +137,210 @@ export function ConfiguracionView({
 }) {
   const fullName = `${profile.firstName} ${profile.lastName}`.trim()
 
-  const rise = (i: number) => ({ '--i': i }) as CSSProperties
-
+  const [tab, setTab] = useState<Tab>('Resumen')
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const trigger = useRef<HTMLElement | null>(null)
+  const photoEnabled = Boolean(rivalPhoto)
+  const alertsEnabled = Boolean(rivalAlerts)
+  useEffect(() => {
+    function navigate() {
+      const id = window.location.hash.slice(1)
+      setTab(id === 'favoritos' ? 'Favoritos' : isPanel(id) ? 'Ajustes' : 'Resumen')
+      if ((id === 'foto' && !photoEnabled) || (id === 'avisos-de-partidos' && !alertsEnabled))
+        return
+      setPanel(isPanel(id) ? id : null)
+    }
+    navigate()
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [photoEnabled, alertsEnabled])
+  function clearHash() {
+    if (window.location.hash)
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+  function open(key: Panel) {
+    trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setPanel(key)
+  }
+  const options = [
+    { id: 'tus-datos', Icon: UserIcon },
+    ...(rivalPhoto ? [{ id: 'foto' as const, Icon: CameraIcon }] : []),
+    ...(rivalAlerts ? [{ id: 'avisos-de-partidos' as const, Icon: BellSimpleIcon }] : []),
+    { id: 'tema', Icon: CircleHalfIcon },
+    { id: 'mis-datos', Icon: ShieldCheckIcon },
+  ] as const
   return (
-    <div className="portal-ambient min-h-[88vh]">
-      <div className="pa-col rv-stack gap-3.5">
-        <header className="rv-rise">
-          <p className="pa-eyebrow">Tu cuenta</p>
-          <h1 className="rv-h1">Mi cuenta</h1>
-        </header>
-
-        <section
-          aria-labelledby="quien-sos-titulo"
-          className="pa-me glass-painted rv-rise"
-          style={rise(1)}
-        >
-          <h2 id="quien-sos-titulo" className="sr-only">
-            Quién sos
-          </h2>
-          <span aria-hidden className="pa-avatar">
-            {initials(profile.firstName, profile.lastName)}
+    <div className="acct">
+      <header className="acct-hero">
+        <div className="acct-bar">
+          <Link href="/" aria-label="TurnoGol, inicio">
+            <Logo textClassName="text-white" accentClassName="text-emerald-300" />
+          </Link>
+          <button type="button" onClick={() => open('tema')} aria-label="Apariencia">
+            <CircleHalfIcon aria-hidden />
+          </button>
+        </div>
+        <div className="acct-player">
+          <span className="acct-face" aria-hidden>
+            {rivalPhoto?.url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- foto de perfil ya optimizada por RIVAL
+              <img src={rivalPhoto.url} alt="" />
+            ) : (
+              initials(profile.firstName, profile.lastName)
+            )}
           </span>
           <div className="min-w-0">
-            <b className="pa-me__name">{fullName}</b>
-            <span className="pa-me__mail block">{email}</span>
-            <p className="rv-small mt-1">El email no se puede cambiar.</p>
+            <h1 className="sr-only">Mi cuenta</h1>
+            <b>{fullName}</b>
+            {profile.preferredArea && (
+              <span>
+                <MapPinIcon aria-hidden />
+                {profile.preferredArea}
+              </span>
+            )}
           </div>
-        </section>
-
-        <div className="rv-rise" style={rise(2)}>
-          <ActivityStats {...activity} />
+          <button type="button" onClick={() => open('tus-datos')} aria-label="Editar perfil">
+            <PencilSimpleIcon aria-hidden />
+          </button>
         </div>
-
-        <Reveal>
-          <section
-            id="tus-datos"
-            aria-labelledby="tus-datos-titulo"
-            className="rv-panel glass-painted scroll-mt-20"
+      </header>
+      <div className="acct-tabs" role="group" aria-label="Secciones de mi cuenta">
+        {tabs.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={name === tab}
+            onClick={() => {
+              clearHash()
+              setTab(name)
+            }}
           >
-            <h2 id="tus-datos-titulo" className="rv-h2">
-              Tus datos
-            </h2>
-            <ProfileForm defaultValues={profile} action={updateProfileAction} />
-            <p className="rv-small">
-              Te mandamos siempre un mail cuando se confirma o se cancela una reserva, cuando cambia
-              el horario y cuando se vence la seña.
-            </p>
-          </section>
-        </Reveal>
-
-        {rivalPhoto && (
-          <Reveal>
-            <section aria-labelledby="rival-perfil-titulo" className="rv-panel glass-painted">
-              <h2 id="rival-perfil-titulo" className="rv-h2">
-                Tu perfil en RIVAL
-              </h2>
-              <PlayerPhotoField
-                url={rivalPhoto.url}
-                initials={initials(profile.firstName, profile.lastName)}
-                uploadAction={rivalPhoto.uploadAction}
-                removeAction={rivalPhoto.removeAction}
-              />
-              <p className="rv-small">
-                Tu foto la ve quien tenga el link de un partido tuyo y haya iniciado sesión, y el
-                organizador. Podés quitarla cuando quieras.
-              </p>
-            </section>
-          </Reveal>
-        )}
-
-        {rivalAlerts && (
-          <Reveal>
-            <RivalAlertsList
-              alerts={rivalAlerts.alerts}
-              unsubscribeAction={rivalAlerts.unsubscribeAction}
-            />
-          </Reveal>
-        )}
-
-        <Reveal>
-          <FavoritesList favorites={favorites} />
-        </Reveal>
-
-        <Reveal>
-          <section aria-labelledby="tema-titulo" className="rv-panel glass-painted">
-            <h2 id="tema-titulo" className="rv-h2">
-              Tema
-            </h2>
-            <ThemeToggle variant="glass" />
-          </section>
-        </Reveal>
-
-        <Reveal>
-          <section
-            id="mis-datos"
-            aria-labelledby="mis-datos-titulo"
-            className="rv-panel glass-painted scroll-mt-20"
-          >
-            <h2 id="mis-datos-titulo" className="rv-h2">
-              Tus datos personales
-            </h2>
-            <p className="rv-sub mt-0">
-              Bajá una copia de lo que guardamos de vos en TurnoGol: tu perfil, tus reservas y tus
-              pagos.
-            </p>
-            <DataExportButton />
-            <p className="rv-small">Es tu derecho de acceso, según la Ley 25.326.</p>
-          </section>
-        </Reveal>
-
-        <Reveal>
-          <section aria-labelledby="baja-titulo" className="rv-panel glass-painted">
-            <h2 id="baja-titulo" className="rv-h2">
-              Salir o darte de baja
-            </h2>
-            <p className="rv-small">Si ya no vas a usar TurnoGol, podés borrar tu cuenta.</p>
-            <div className="pa-links">
-              <form action={signOutAction}>
-                <Button type="submit" variant="pill-link" size="pill-sm">
-                  <SignOutIcon aria-hidden />
-                  Salir
-                </Button>
-              </form>
-              <Link
-                href="/eliminar-cuenta"
-                className={cn(
-                  buttonVariants({ variant: 'pill-link', size: 'pill-sm' }),
-                  'border-portal-bad-line bg-portal-bad-bg text-portal-bad [&_svg]:text-portal-bad',
-                )}
-              >
-                Eliminar la cuenta
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="acct-body">
+        <div hidden={tab !== 'Resumen'}>
+          <div className="acct-title">
+            <h2>Próxima reserva</h2>
+            <Link href="/mis-reservas">
+              Ver todas <CaretRightIcon aria-hidden />
+            </Link>
+          </div>
+          {nextBooking ? (
+            <BookingTicket booking={nextBooking} />
+          ) : (
+            <div className="acct-empty">
+              No tenés reservas próximas.
+              <Link href="/explorar">
+                Buscar cancha <ArrowUpRightIcon aria-hidden />
               </Link>
             </div>
-          </section>
-        </Reveal>
+          )}
+          <ActivityStats {...activity} />
+        </div>
+        <div hidden={tab !== 'Favoritos'}>
+          <FavoritesList favorites={favorites} />
+        </div>
+
+        <div hidden={tab !== 'Ajustes'}>
+          {options.map(({ id, Icon }) => (
+            <button type="button" className="acct-row" key={id} onClick={() => open(id)}>
+              <Icon aria-hidden />
+              {panels[id]}
+              <CaretRightIcon aria-hidden />
+            </button>
+          ))}
+          <form action={signOutAction}>
+            <button type="submit" className="acct-row">
+              <SignOutIcon aria-hidden />
+              Salir
+            </button>
+          </form>
+        </div>
       </div>
+      <Sheet
+        open={panel !== null}
+        onOpenChange={(value) => {
+          if (!value) {
+            setPanel(null)
+            clearHash()
+          }
+        }}
+      >
+        <GlassSheetContent
+          title={panel ? panels[panel] : ''}
+          onCloseAutoFocus={(e) => {
+            if (trigger.current) {
+              e.preventDefault()
+              trigger.current.focus()
+              trigger.current = null
+            }
+          }}
+        >
+          <div className="rv-stack gap-4" data-portal-fields>
+            {panel === 'tus-datos' && (
+              <section id="tus-datos" className="rv-stack gap-3">
+                <div>
+                  <b className="break-all">{email}</b>
+                  <p className="rv-small">El email no se puede cambiar.</p>
+                </div>
+                <ProfileForm defaultValues={profile} action={updateProfileAction} />
+                <p className="rv-small">
+                  Te mandamos siempre un mail cuando se confirma o se cancela una reserva, cuando
+                  cambia el horario y cuando se vence la seña.
+                </p>
+              </section>
+            )}
+            {panel === 'foto' && rivalPhoto && (
+              <section className="rv-stack gap-3">
+                <PlayerPhotoField
+                  url={rivalPhoto.url}
+                  initials={initials(profile.firstName, profile.lastName)}
+                  uploadAction={rivalPhoto.uploadAction}
+                  removeAction={rivalPhoto.removeAction}
+                />
+                <p className="rv-small">
+                  Tu foto la ve quien tenga el link de un partido tuyo y haya iniciado sesión, y el
+                  organizador. Podés quitarla cuando quieras.
+                </p>
+              </section>
+            )}
+            {panel === 'avisos-de-partidos' && rivalAlerts && (
+              <RivalAlertsList
+                alerts={rivalAlerts.alerts}
+                unsubscribeAction={rivalAlerts.unsubscribeAction}
+              />
+            )}
+            {panel === 'tema' && <ThemeToggle variant="glass" />}
+            {panel === 'mis-datos' && (
+              <>
+                <section id="mis-datos" className="rv-stack gap-3">
+                  <h2 className="rv-h2">Tus datos personales</h2>
+                  <p className="rv-sub">
+                    Bajá una copia de lo que guardamos de vos en TurnoGol: tu perfil, tus reservas y
+                    tus pagos.
+                  </p>
+                  <DataExportButton />
+                  <p className="rv-small">Es tu derecho de acceso, según la Ley 25.326.</p>
+                </section>
+                <section className="rv-stack gap-3">
+                  <p className="rv-small">Si ya no vas a usar TurnoGol, podés borrar tu cuenta.</p>
+                  <Link
+                    href="/eliminar-cuenta"
+                    className={cn(
+                      buttonVariants({ variant: 'pill-link', size: 'pill-sm' }),
+                      'border-portal-bad-line bg-portal-bad-bg text-portal-bad',
+                    )}
+                  >
+                    Eliminar la cuenta
+                  </Link>
+                </section>
+              </>
+            )}
+          </div>
+        </GlassSheetContent>
+      </Sheet>
     </div>
   )
 }

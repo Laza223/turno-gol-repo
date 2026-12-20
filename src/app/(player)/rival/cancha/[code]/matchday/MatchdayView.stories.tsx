@@ -1216,6 +1216,27 @@ export const ResultadoPendienteSinGestionar: Story = {
   },
 }
 
+/** En juego (empezó y el turno no terminó): todavía no se carga el resultado (migr. 143). */
+export const EnJuego: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    roster: starters8,
+    match: {
+      ...managing,
+      startsAt: new Date(NOW.getTime() - 30 * 60_000),
+      resultFrom: new Date(NOW.getTime() + 30 * 60_000),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(
+      c.getByText('Se está jugando. El resultado se carga cuando termina el partido.'),
+    ).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Cargar resultado' })).not.toBeInTheDocument()
+  },
+}
+
 /** 3B y 3C: con equipos. Marcador, un gol con tope, gol en contra sin nombre y Figura. */
 export const PostPartidoConEquipos: Story = {
   args: {

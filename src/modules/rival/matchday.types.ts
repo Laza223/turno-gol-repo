@@ -31,6 +31,11 @@ export type MatchdayPublic = {
   myRole: MatchdayRole | null
   /** El creador o el admin del Fijo. */
   canManage: boolean
+  /**
+   * Desde cuándo se carga el resultado: el fin del turno vigente, o la hora + 60 min sin turno
+   * (`rival_md_result_from`, migr. 143). Solo con sesión; sin el dato vale `resultOpensAt`.
+   */
+  resultFrom?: Date | null
 }
 
 /** Una ficha del plantel (solo con sesión). Nunca trae el id de la persona. */

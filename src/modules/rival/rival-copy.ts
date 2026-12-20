@@ -54,7 +54,7 @@ const COPY: Record<RivalErrorCode, string> = {
     'Ya buscaste muchas veces hoy. Mañana podés vincular el turno desde el partido.',
   rival_teams_too_few: 'Para armar equipos hacen falta al menos 4 titulares.',
   // Post-partido.
-  rival_result_early: 'El resultado se carga cuando arranca el partido.',
+  rival_result_early: 'El resultado se carga cuando termina el partido.',
   rival_result_closed: 'Ya no se puede cargar ni corregir el resultado de este partido.',
   rival_goals_over: 'Hay más goles que en el marcador. Revisá los goles de cada equipo.',
   rival_figura_invalid: 'La Figura tiene que ser alguien que jugó.',

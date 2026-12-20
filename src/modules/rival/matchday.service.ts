@@ -121,6 +121,23 @@ function toPublic(r: Row): MatchdayPublic {
 }
 
 /**
+ * Desde cuándo se carga el resultado (fin del turno, migr. 143), con sesión. Es un dato de apoyo: si
+ * la lectura falla (p. ej. el código llegó antes que la migración) da `null` y la pantalla usa la
+ * hora + 60 min (`resultOpensAt`); la base igual rechaza una carga temprana. En un savepoint para no
+ * abortar la transacción del que llama.
+ */
+export async function readResultFrom(tx: DbTx, code: string): Promise<Date | null> {
+  try {
+    return await tx.transaction(async (sp) => {
+      const [o] = await rowsOf(sp, sql`SELECT rival_md_result_opens_at(${code}) AS t`)
+      return o?.t == null ? null : toDate(o.t)
+    })
+  } catch {
+    return null
+  }
+}
+
+/**
  * El partido por su link, visible solo si el complejo lo es. Sin `playerId` no trae personas (lo
  * garantiza `rival_md_public`); con sesión suma mi lugar y si lo gestiono. `null` = no existe, el
  * código no tiene la forma del modelo nuevo o el complejo no está visible.
@@ -134,7 +151,9 @@ export async function getMatchdayPublic(
     const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_public(${code})`)
     if (!r) return null
     if (!(await isTenantVisible(tx, String(r.tenant_id)))) return null
-    return toPublic(r)
+    const pub = toPublic(r)
+    if (!playerId) return pub
+    return { ...pub, resultFrom: await readResultFrom(tx, code) }
   }
   if (playerId) return inPlayerContext(playerId, read)
   try {

@@ -84,11 +84,14 @@ export function MatchdayHead({
 export function MatchdayStatusNote({
   match,
   past,
+  playing = false,
   canLink = false,
   canLoadResult = false,
 }: {
   match: MatchdayPublic
   past: boolean
+  /** Empezó y el turno no terminó: el resultado todavía no se carga. */
+  playing?: boolean
   /** Quien gestiona, pasada la hora y sin resultado (maqueta 3A). */
   canLoadResult?: boolean
   /** Quien gestiona puede vincular el turno que anotó el complejo. */
@@ -108,6 +111,15 @@ export function MatchdayStatusNote({
     return (
       <p className="rs-amber">
         Este partido ya se jugó. Cargá el resultado para que quede en el historial del grupo.
+      </p>
+    )
+  }
+  if (playing) {
+    return (
+      <p className="rs-amber">
+        {match.canManage
+          ? 'Se está jugando. El resultado se carga cuando termina el partido.'
+          : 'Se está jugando.'}
       </p>
     )
   }

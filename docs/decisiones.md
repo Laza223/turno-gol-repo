@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-20 | RIVAL: el post-partido y el resultado oficial de club se cargan al terminar el turno (no al empezar), y Hoy marca "Turno cancelado" en un partido de club | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-20 | RIVAL: Búsquedas ("Se busca"), con dos mails nuevos y reglas versión rival-fase1-2026-12-20 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | El fondo de los mapas pasa a OpenFreeMap (MapLibre sobre Leaflet), con los tiles de OpenStreetMap de respaldo, porque OSM puede cortar sin aviso a un servicio comercial | vigente | [tecnico/integraciones.md](tecnico/integraciones.md) |
 | 2026-12-19 | Bot de WhatsApp con menos vueltas: reserva directo si el jugador ya dio todo, elige la cancha si pidió un formato, supone hoy si no dice el día (y lo ofrece), propone el nombre de la última reserva del chat en vez de pedirlo, no pregunta "le erraste de chat?" por un saludo y espera 10 s cuando solo saludan | vigente | [producto/bot-whatsapp.md](producto/bot-whatsapp.md) |

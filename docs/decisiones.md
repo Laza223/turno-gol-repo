@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-19 | Bot de WhatsApp con menos vueltas: reserva directo si el jugador ya dio todo, elige la cancha si pidió un formato, supone hoy si no dice el día (y lo ofrece), propone el nombre de la última reserva del chat en vez de pedirlo, no pregunta "le erraste de chat?" por un saludo y espera 10 s cuando solo saludan | vigente | [producto/bot-whatsapp.md](producto/bot-whatsapp.md) |
 | 2026-12-19 | Mails de prueba, plan no activo y mora: el cobro rechazado avisa una sola vez por mora y sin fecha de reintento; el aviso de 7 días cuenta lo que hizo el complejo o le ofrece cargarle los fijos; ningún mail pide "respondé este mail" (sale de no-reply): la ayuda es por WhatsApp | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-19 | Mails de seguimiento al dueño: en la prueba según lo que falta (días 2, 5 y 12), del primer débito a quien ya activó (reemplaza los avisos de 7 y 1 día), tres después de quedar sin plan (días 3, 7 y 21) y aviso de la renovación anual; ventanas de días, uno cada 48 h como mucho | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-19 | Extensión de prueba de 14 días, a mano por soporte, solo a quien nunca recibió una reserva online y dice que no tuvo tiempo o que sus jugadores no reservan | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |

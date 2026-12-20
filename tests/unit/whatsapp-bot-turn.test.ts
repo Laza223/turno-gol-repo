@@ -115,6 +115,7 @@ function setupDbMocks(takeover: OwnerTakeoverState = {}) {
     ], // history
     [{ n: 0 }], // repliesLastHour
     [], // chatBookings
+    [], // lastChatBookingName
     [], // phoneBookings
     [], // courtPricing
   ]

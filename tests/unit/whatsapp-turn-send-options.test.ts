@@ -26,6 +26,16 @@ describe('whatsappTurnSendOptions', () => {
     expect(options).not.toHaveProperty('expireInMinutes')
   })
 
+  it('si lo único nuevo es un saludo, espera 10 s en vez de 4', () => {
+    expect(whatsappTurnSendOptions('chat-1', { greetingOnly: true })).toEqual({
+      singletonKey: 'chat-1',
+      startAfter: 10,
+      retryLimit: 0,
+      expireInSeconds: 900,
+    })
+    expect(whatsappTurnSendOptions('chat-1', { greetingOnly: false }).startAfter).toBe(4)
+  })
+
   it('la cola es stately (1 esperando + 1 corriendo por chat) y manda sus fallos a la DLQ', () => {
     const def = QUEUE_DEFINITIONS.find((q) => q.name === QUEUE_WHATSAPP_TURN)
     expect(def?.options).toMatchObject({

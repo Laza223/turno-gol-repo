@@ -137,6 +137,9 @@ async function trialSweep(): Promise<void> {
 
   const unsubscribed = rows.filter((r) => r.mp_subscription_id === null)
   const activity = await loadTenantActivity(unsubscribed.map((r) => r.id))
+  // En serie a propósito: las dos consultas van por `getWorkerSql()`, una
+  // conexión compartida que no corre queries en paralelo.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const capped = await recentlyFollowedUp(unsubscribed.map((r) => r.id))
 
   for (const t of unsubscribed) {

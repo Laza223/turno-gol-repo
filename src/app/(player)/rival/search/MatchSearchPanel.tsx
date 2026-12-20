@@ -42,9 +42,7 @@ type Actions = {
 
 /** "Se busca" dentro de La cancha, para quien maneja el partido (maquetas 4A a 4C). */
 export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData } & Actions) {
-  const router = useRouter()
   const [sheet, setSheet] = useState<'publish' | 'applicants' | null>(null)
-  const close = useSheetAction()
   const { search } = data
   const published = search !== null && !search.hidden && (search.isOpen || search.pending > 0)
 
@@ -57,52 +55,12 @@ export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData }
       ) : null}
 
       {published ? (
-        <section className="rs-search-card" aria-label="Tu aviso">
-          <b>{search.isOpen ? searchSummary(search) : 'Tu aviso ya no se ve'}</b>
-          <p>
-            {search.isOpen
-              ? `Publicado en RIVAL hasta ${matchdayDayTime(data.startsAt)}`
-              : 'El aviso ya se cerró. Podés descartar a quienes quedaron esperando.'}
-          </p>
-          {search.pending > 0 ? (
-            <button type="button" className="rs-cta w-full" onClick={() => setSheet('applicants')}>
-              {search.pending === 1 ? 'Ver 1 postulado' : `Ver ${search.pending} postulados`}
-            </button>
-          ) : null}
-          {search.isOpen ? (
-            <div className="rs-search-row">
-              <a
-                className="rs-ghost"
-                href={buildGroupShareHref(
-                  buildSearchMessage(
-                    search,
-                    data,
-                    matchdayDayTime(data.startsAt),
-                    `${data.avisoBase}${search.id}`,
-                  ),
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Pasar aviso
-              </a>
-              <button
-                type="button"
-                className="rs-ghost"
-                disabled={close.pending}
-                onClick={() =>
-                  close.run(
-                    () => actions.closeAction(data.code, search.id),
-                    () => router.refresh(),
-                  )
-                }
-              >
-                {close.pending ? 'Cerrando…' : 'Dejar de buscar'}
-              </button>
-            </div>
-          ) : null}
-          <SheetError error={close.error} />
-        </section>
+        <PublishedCard
+          data={data}
+          search={search}
+          closeAction={actions.closeAction}
+          onApplicants={() => setSheet('applicants')}
+        />
       ) : null}
 
       {!published && !search?.hidden && data.canPublish ? (
@@ -131,6 +89,71 @@ export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData }
   )
 }
 
+/** La tarjeta del aviso ya publicado (maqueta 4B). */
+function PublishedCard({
+  data,
+  search,
+  closeAction,
+  onApplicants,
+}: {
+  data: MatchSearchData
+  search: MatchSearch
+  closeAction: CloseSearchAction
+  onApplicants: () => void
+}) {
+  const router = useRouter()
+  const close = useSheetAction()
+
+  return (
+    <section className="rs-search-card" aria-label="Tu aviso">
+      <b>{search.isOpen ? searchSummary(search) : 'Tu aviso ya no se ve'}</b>
+      <p>
+        {search.isOpen
+          ? `Publicado en RIVAL hasta ${matchdayDayTime(data.startsAt)}`
+          : 'El aviso ya se cerró. Podés descartar a quienes quedaron esperando.'}
+      </p>
+      {search.pending > 0 ? (
+        <button type="button" className="rs-cta w-full" onClick={onApplicants}>
+          {search.pending === 1 ? 'Ver 1 postulado' : `Ver ${search.pending} postulados`}
+        </button>
+      ) : null}
+      {search.isOpen ? (
+        <div className="rs-search-row">
+          <a
+            className="rs-ghost"
+            href={buildGroupShareHref(
+              buildSearchMessage(
+                search,
+                data,
+                matchdayDayTime(data.startsAt),
+                `${data.avisoBase}${search.id}`,
+              ),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Pasar aviso
+          </a>
+          <button
+            type="button"
+            className="rs-ghost"
+            disabled={close.pending}
+            onClick={() =>
+              close.run(
+                () => closeAction(data.code, search.id),
+                () => router.refresh(),
+              )
+            }
+          >
+            {close.pending ? 'Cerrando…' : 'Dejar de buscar'}
+          </button>
+        </div>
+      ) : null}
+      <SheetError error={close.error} />
+    </section>
+  )
+}
+
 function PublishSheet({
   data,
   action,
@@ -147,7 +170,6 @@ function PublishSheet({
   const [players, setPlayers] = useState(() => (data.freeSlots > (goalkeeper ? 1 : 0) ? 1 : 0))
   const [phone, setPhone] = useState(data.defaultPhone)
   const send = useSheetAction()
-  const maxPlayers = Math.max(0, data.freeSlots - (goalkeeper ? 1 : 0))
   const nothing = !data.club && players === 0 && !goalkeeper
 
   function submit(e: React.FormEvent) {
@@ -176,47 +198,14 @@ function PublishSheet({
     >
       <form onSubmit={submit}>
         {data.club ? null : (
-          <>
-            <div className="rs-search-line">
-              <span id={`${id}-players`}>Jugadores</span>
-              <div className="rs-stepper" role="group" aria-labelledby={`${id}-players`}>
-                <button
-                  type="button"
-                  aria-label="Un jugador menos"
-                  disabled={players <= 0}
-                  onClick={() => setPlayers(players - 1)}
-                >
-                  −
-                </button>
-                <output>{players}</output>
-                <button
-                  type="button"
-                  aria-label="Un jugador más"
-                  disabled={players >= maxPlayers}
-                  onClick={() => setPlayers(players + 1)}
-                >
-                  +
-                </button>
-              </div>
-            </div>
-            {canGoalkeeper ? (
-              <div className="rs-search-line">
-                <span>Arquero</span>
-                <button
-                  type="button"
-                  className="rs-pill"
-                  aria-pressed={goalkeeper}
-                  onClick={() => {
-                    const next = !goalkeeper
-                    setGoalkeeper(next)
-                    if (next && players > data.freeSlots - 1) setPlayers(data.freeSlots - 1)
-                  }}
-                >
-                  {goalkeeper ? 'Buscamos arquero' : 'Sumar arquero'}
-                </button>
-              </div>
-            ) : null}
-          </>
+          <NeedFields
+            freeSlots={data.freeSlots}
+            canGoalkeeper={canGoalkeeper}
+            players={players}
+            goalkeeper={goalkeeper}
+            onPlayers={setPlayers}
+            onGoalkeeper={setGoalkeeper}
+          />
         )}
         <div className="rs-field">
           <label htmlFor={`${id}-phone`}>Tu WhatsApp</label>
@@ -249,6 +238,72 @@ function PublishSheet({
         </div>
       </form>
     </StadiumSheet>
+  )
+}
+
+/** Cuántos jugadores faltan y si también arquero, sin pasar los lugares libres. */
+function NeedFields({
+  freeSlots,
+  canGoalkeeper,
+  players,
+  goalkeeper,
+  onPlayers,
+  onGoalkeeper,
+}: {
+  freeSlots: number
+  canGoalkeeper: boolean
+  players: number
+  goalkeeper: boolean
+  onPlayers: (n: number) => void
+  onGoalkeeper: (v: boolean) => void
+}) {
+  const id = useId()
+  const maxPlayers = Math.max(0, freeSlots - (goalkeeper ? 1 : 0))
+
+  function toggleGoalkeeper() {
+    const next = !goalkeeper
+    onGoalkeeper(next)
+    if (next && players > freeSlots - 1) onPlayers(freeSlots - 1)
+  }
+
+  return (
+    <>
+      <div className="rs-search-line">
+        <span id={`${id}-players`}>Jugadores</span>
+        <div className="rs-stepper" role="group" aria-labelledby={`${id}-players`}>
+          <button
+            type="button"
+            aria-label="Un jugador menos"
+            disabled={players <= 0}
+            onClick={() => onPlayers(players - 1)}
+          >
+            −
+          </button>
+          <output>{players}</output>
+          <button
+            type="button"
+            aria-label="Un jugador más"
+            disabled={players >= maxPlayers}
+            onClick={() => onPlayers(players + 1)}
+          >
+            +
+          </button>
+        </div>
+      </div>
+      {canGoalkeeper ? (
+        <div className="rs-search-line">
+          <span>Arquero</span>
+          <button
+            type="button"
+            className="rs-pill"
+            aria-pressed={goalkeeper}
+            onClick={toggleGoalkeeper}
+          >
+            {goalkeeper ? 'Buscamos arquero' : 'Sumar arquero'}
+          </button>
+        </div>
+      ) : null}
+    </>
   )
 }
 

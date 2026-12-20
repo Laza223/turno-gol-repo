@@ -22,9 +22,10 @@ export default async function AvisosPage() {
   await requireAcceptedTerms(user.playerId, '/rival/avisos')
 
   const items = await listSearches(user.playerId)
+  const now = new Date()
   return (
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
-      <SearchList items={items} now={new Date()} />
+      <SearchList items={items} now={now} />
     </StadiumRoot>
   )
 }

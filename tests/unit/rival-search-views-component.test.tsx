@@ -1,0 +1,144 @@
+// @vitest-environment happy-dom
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { SearchView } from '@/app/(player)/rival/aviso/[id]/SearchView'
+import {
+  MatchSearchPanel,
+  type MatchSearchData,
+} from '@/app/(player)/rival/search/MatchSearchPanel'
+import type { SearchPublic } from '@/modules/rival/search.types'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
+const NOW = new Date('2026-12-20T15:00:00Z')
+
+const search: SearchPublic = {
+  rival: false,
+  needPlayers: 1,
+  needGoalkeeper: true,
+  tenantName: 'Complejo de prueba',
+  courtName: null,
+  startsAt: new Date('2026-12-21T22:00:00Z'),
+  format: 5,
+  maxStarters: 12,
+  startersCount: 2,
+  isOpen: true,
+  club: null,
+  myStatus: null,
+  myRole: null,
+  canManage: false,
+  amIn: false,
+  canChallenge: false,
+  code: null,
+}
+
+const action = vi.fn(async () => ({ success: true as const }))
+
+function view(over: Partial<SearchPublic>, whatsappHref: string | null = null) {
+  return render(
+    <SearchView
+      id="11111111-1111-4111-8111-111111111111"
+      search={{ ...search, ...over }}
+      signedIn
+      now={NOW}
+      whatsappHref={whatsappHref}
+      nickname="Nico"
+      canBrowse
+      gates={null}
+      actions={{
+        applyAction: action,
+        acceptCardAndApplyAction: action,
+        withdrawAction: action,
+        reportAction: action,
+      }}
+    />,
+  )
+}
+
+describe('el aviso según quién lo mira', () => {
+  it('abierto: los dos puestos y la denuncia', () => {
+    view({})
+    expect(screen.getByRole('heading', { name: 'Faltan 1 jugador y 1 arquero' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'De jugador' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'De arquero' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Denunciar aviso' })).toBeVisible()
+  })
+
+  it('cerrado: dice lo mismo al descartado y ofrece otros', () => {
+    view({ myStatus: 'rejected' })
+    expect(screen.getByRole('heading', { name: 'Ese lugar ya no está' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Ver otros avisos' })).toBeVisible()
+  })
+
+  it('aceptado: con número escribe; sin número, el aviso ya cerró', () => {
+    const accepted = { myStatus: 'accepted' as const, amIn: true, code: 'ABCDEFGH2345' }
+    const { unmount } = view(accepted, 'https://wa.me/5491100000000')
+    expect(screen.getByRole('heading', { name: 'Estás adentro' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Escribirle por WhatsApp' })).toBeVisible()
+    unmount()
+    view(accepted)
+    expect(screen.getByRole('heading', { name: 'Este aviso ya cerró' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Escribirle por WhatsApp' })).toBeNull()
+  })
+
+  it('esperando respuesta: puede retirarse', () => {
+    view({ myStatus: 'pending' })
+    expect(screen.getByRole('button', { name: 'Retirar mi postulación' })).toBeVisible()
+  })
+})
+
+const data: MatchSearchData = {
+  code: 'ABCDEFGH2345',
+  tenantName: 'Complejo de prueba',
+  startsAt: search.startsAt,
+  format: 5,
+  freeSlots: 3,
+  goalkeepers: 0,
+  club: false,
+  canPublish: true,
+  search: null,
+  applicants: [],
+  defaultPhone: '',
+  avisoBase: 'https://ejemplo.test/rival/aviso/',
+}
+
+const panel = (over: Partial<MatchSearchData> = {}) =>
+  render(
+    <MatchSearchPanel
+      data={{ ...data, ...over }}
+      publishAction={vi.fn()}
+      closeAction={action}
+      decideAction={action}
+    />,
+  )
+
+describe('"Se busca" en La cancha', () => {
+  it('la hoja de publicar no deja pasarse de los lugares libres', () => {
+    panel()
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar gente' }))
+    const more = screen.getByRole('button', { name: 'Un jugador más' })
+    fireEvent.click(more)
+    // 3 libres, uno para el arquero: hasta 2 jugadores.
+    expect(more).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Buscamos arquero' }))
+    expect(more).toBeEnabled()
+  })
+
+  it('publicado: resumen, postulados y las dos acciones', () => {
+    panel({
+      search: {
+        id: '22222222-2222-4222-8222-222222222222',
+        rival: false,
+        needPlayers: 2,
+        needGoalkeeper: false,
+        isOpen: true,
+        hidden: false,
+        pending: 2,
+      },
+    })
+    expect(screen.getByText('Buscan 2 jugadores')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Ver 2 postulados' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Pasar aviso' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Dejar de buscar' })).toBeEnabled()
+  })
+})

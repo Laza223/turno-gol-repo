@@ -48,6 +48,34 @@ function gateFor(id: string, search: SearchPublic, inAppBrowser: boolean) {
   )
 }
 
+type Player = { playerId: string; email: string }
+
+/** Lo que depende de quién mira: el WhatsApp, el apodo, la carta y qué botones le tocan. */
+async function loadViewer(player: Player | null, id: string, search: SearchPublic) {
+  if (!player) {
+    const ua = (await headers()).get('user-agent')
+    return {
+      phone: null,
+      card: null,
+      nickname: '',
+      canBrowse: false,
+      gates: gateFor(id, search, isInAppBrowser(ua)),
+    }
+  }
+  const [phone, card, fallback] = await Promise.all([
+    search.myStatus === 'accepted' ? getSearchContact(player.playerId, id) : null,
+    getRivalCard(player.playerId),
+    getNicknameDefault(player.playerId),
+  ])
+  return {
+    phone,
+    card,
+    nickname: card?.nickname ?? fallback,
+    canBrowse: canCreateAnyMatchday(player.email),
+    gates: null,
+  }
+}
+
 /**
  * `/rival/aviso/[id]`: un aviso "Se busca". Se ve sin cuenta (sin personas ni nombres de clubes) y
  * para postularse pide cuenta. Sin loading.tsx en /rival: el notFound() quedaría en 200.
@@ -61,13 +89,10 @@ export default async function AvisoPage(props: { params: Promise<{ id: string }>
   const search = await getSearch(id, player?.playerId ?? null)
   if (!search) notFound()
 
-  const [phone, card, nickname, ua] = await Promise.all([
-    player && search.myStatus === 'accepted' ? getSearchContact(player.playerId, id) : null,
-    player ? getRivalCard(player.playerId) : null,
-    player ? getNicknameDefault(player.playerId) : '',
-    headers().then((h) => h.get('user-agent')),
-  ])
+  const { phone, card, nickname, canBrowse, gates } = await loadViewer(player, id, search)
   const message = `Hola, me aceptaste para el partido del ${matchdayDayTime(search.startsAt)} en ${search.tenantName}.`
+
+  const now = new Date()
 
   return (
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
@@ -75,11 +100,11 @@ export default async function AvisoPage(props: { params: Promise<{ id: string }>
         id={id}
         search={search}
         signedIn={player !== null}
-        now={new Date()}
+        now={now}
         whatsappHref={phone ? buildWhatsappUrl(phone, message) : null}
-        nickname={card?.nickname ?? nickname}
-        canBrowse={player !== null && canCreateAnyMatchday(player.email)}
-        gates={player ? null : gateFor(id, search, isInAppBrowser(ua))}
+        nickname={nickname}
+        canBrowse={canBrowse}
+        gates={gates}
         actions={{
           applyAction: applyToSearchAction,
           acceptCardAndApplyAction,

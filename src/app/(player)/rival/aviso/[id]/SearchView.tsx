@@ -62,68 +62,85 @@ function stateOf(s: SearchPublic, hasContact: boolean): State {
 
 /** El aviso (maquetas 4F a 4J). Nunca muestra quiénes juegan. */
 export function SearchView(props: Props) {
-  const { search, now } = props
-  const state = stateOf(search, props.whatsappHref !== null)
-  const where = `${matchdayDayTime(search.startsAt)} · ${search.tenantName} · Fútbol ${search.format}`
+  const state = stateOf(props.search, props.whatsappHref !== null)
 
   return (
     <main className="rs-screen pb-40">
       <header className="rs-top">
         <RivalLogo />
       </header>
-
-      {state === 'over' ? (
-        <div className="rs-empty">
-          <h1 className="rs-h1">Este aviso ya cerró</h1>
-          <p>{where}</p>
-          <p>El WhatsApp ya no se ve. Mirá el partido para saber cómo quedó.</p>
-          {search.code ? (
-            <Link href={`/rival/p/${search.code}`} className="rs-cta">
-              Ver partido
-            </Link>
-          ) : null}
-        </div>
-      ) : state === 'gone' ? (
-        <div className="rs-empty">
-          <h1 className="rs-h1">Ese lugar ya no está</h1>
-          <p>{where}</p>
-          {props.canBrowse ? (
-            <div className="grid gap-2">
-              <Link href="/rival/avisos" className="rs-cta">
-                Ver otros avisos
-              </Link>
-            </div>
-          ) : null}
-        </div>
+      {state === 'over' || state === 'gone' ? (
+        <ClosedSearch {...props} state={state} />
       ) : (
-        <>
-          <div className="rs-badges">
-            <span className="rs-badge">{search.rival ? 'Buscan rival' : 'Se busca'}</span>
-            {state !== 'manage' || search.isOpen ? (
-              <span className="rs-state">
-                <span className="rs-dot" aria-hidden="true" />
-                Turno reservado
-              </span>
-            ) : null}
-          </div>
-          <h1 className="rs-h1">
-            {state === 'accepted'
-              ? 'Estás adentro'
-              : search.rival
-                ? matchdayHeadline(search.startsAt, now)
-                : searchTitle(search)}
-          </h1>
-          <p className="rs-when">{where}</p>
-          {search.club ? (
-            <div className="rs-search-club">
-              <ClubCrest look={search.club.look} size={64} />
-              <b>{search.club.name}</b>
-            </div>
-          ) : null}
-          <Body {...props} state={state} />
-        </>
+        <LiveSearch {...props} state={state} />
       )}
     </main>
+  )
+}
+
+const whereOf = (s: SearchPublic) =>
+  `${matchdayDayTime(s.startsAt)} · ${s.tenantName} · Fútbol ${s.format}`
+
+function ClosedSearch({ state, search, canBrowse }: Props & { state: 'over' | 'gone' }) {
+  if (state === 'over') {
+    return (
+      <div className="rs-empty">
+        <h1 className="rs-h1">Este aviso ya cerró</h1>
+        <p>{whereOf(search)}</p>
+        <p>El WhatsApp ya no se ve. Mirá el partido para saber cómo quedó.</p>
+        {search.code ? (
+          <Link href={`/rival/p/${search.code}`} className="rs-cta">
+            Ver partido
+          </Link>
+        ) : null}
+      </div>
+    )
+  }
+  return (
+    <div className="rs-empty">
+      <h1 className="rs-h1">Ese lugar ya no está</h1>
+      <p>{whereOf(search)}</p>
+      {canBrowse ? (
+        <div className="grid gap-2">
+          <Link href="/rival/avisos" className="rs-cta">
+            Ver otros avisos
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+type LiveState = Exclude<State, 'over' | 'gone'>
+
+function headlineOf(state: LiveState, search: SearchPublic, now: Date): string {
+  if (state === 'accepted') return 'Estás adentro'
+  return search.rival ? matchdayHeadline(search.startsAt, now) : searchTitle(search)
+}
+
+function LiveSearch(props: Props & { state: LiveState }) {
+  const { state, search, now } = props
+  return (
+    <>
+      <div className="rs-badges">
+        <span className="rs-badge">{search.rival ? 'Buscan rival' : 'Se busca'}</span>
+        {state !== 'manage' || search.isOpen ? (
+          <span className="rs-state">
+            <span className="rs-dot" aria-hidden="true" />
+            Turno reservado
+          </span>
+        ) : null}
+      </div>
+      <h1 className="rs-h1">{headlineOf(state, search, now)}</h1>
+      <p className="rs-when">{whereOf(search)}</p>
+      {search.club ? (
+        <div className="rs-search-club">
+          <ClubCrest look={search.club.look} size={64} />
+          <b>{search.club.name}</b>
+        </div>
+      ) : null}
+      <Body {...props} />
+    </>
   )
 }
 

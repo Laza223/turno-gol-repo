@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 18 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 19 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -176,6 +176,12 @@ export default function PrivacidadPage() {
                   Georef con pueblos y calles que no figuran. Recibe el texto que buscás o las
                   coordenadas de la posición, siempre desde nuestro servidor: no recibe tu nombre,
                   tu email, tu cuenta ni tu IP.
+                </li>
+                <li>
+                  <strong>OpenFreeMap</strong> (Hyperknot Software, Hungría): dibuja el mapa de
+                  canchas. Tu navegador le pide las imágenes del mapa, así que recibe tu IP y la
+                  zona que estás mirando; nada de tu cuenta. Si no responde, esas imágenes se le
+                  piden a OpenStreetMap, con los mismos datos.
                 </li>
               </ul>
               <p>

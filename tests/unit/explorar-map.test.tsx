@@ -10,6 +10,8 @@ import { publicTenantCard } from '@/test/fixtures/tenant'
  */
 
 vi.mock('leaflet/dist/leaflet.css', () => ({}))
+// El fondo (MapLibre) necesita WebGL2 y red: acá no aporta nada.
+vi.mock('@/components/maps/BaseMapLayer', () => ({ default: () => null }))
 vi.mock('leaflet', () => ({
   default: {
     divIcon: (o: { html: string }) => o,

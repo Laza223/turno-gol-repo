@@ -6,8 +6,8 @@
  * Equivocarse acá solo cambia CUÁNDO arranca el turno (10 s en vez de 4 s),
  * nunca qué contesta el bot: por eso alcanza con una regla corta. Después del
  * saludo se acepta relleno ("cómo andás", "todo bien") y una sola palabra más,
- * que suele ser un nombre; un número o dos palabras sueltas ("hay turno?") ya
- * son un pedido.
+ * que suele ser un nombre; un número, dos palabras sueltas o una palabra de
+ * pedido ("hola, hay?") ya son un pedido.
  */
 
 const GREETING_START =
@@ -31,6 +31,23 @@ const FILLER = new Set([
   'bien',
   'che',
 ])
+/** Una sola palabra así después del saludo ya es un pedido ("hola, hay?"). */
+const REQUEST_WORDS = new Set([
+  'hay',
+  'tenes',
+  'tienen',
+  'cancha',
+  'canchas',
+  'turno',
+  'turnos',
+  'libre',
+  'lugar',
+  'reserva',
+  'reservar',
+  'precio',
+  'hoy',
+  'manana',
+])
 const MAX_OTHER_WORDS = 1
 
 export function isBareGreeting(text: string | null): boolean {
@@ -46,5 +63,6 @@ export function isBareGreeting(text: string | null): boolean {
   const start = GREETING_START.exec(norm)
   if (!start) return false
   const rest = norm.slice(start[0].length).split(' ').filter(Boolean)
+  if (rest.some((w) => REQUEST_WORDS.has(w))) return false
   return rest.filter((w) => !FILLER.has(w)).length <= MAX_OTHER_WORDS
 }

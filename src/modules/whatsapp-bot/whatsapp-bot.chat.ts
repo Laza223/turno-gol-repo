@@ -68,7 +68,8 @@ export async function lastChatBookingName(
         eq(bookings.tenantId, tenantId),
         eq(bookings.whatsappChatId, chatId),
         isNotNull(bookings.guestName),
-        // Un jugador que pidió borrar sus datos (ARCO) no se le vuelve a proponer.
+        // Defensa: un nombre ya anonimizado nunca se propone (hoy la anonimización
+        // lo escribe en turnos fijos, que no nacen en el bot).
         ne(bookings.guestName, REMOVED_CONTACT_NAME),
       ),
     )

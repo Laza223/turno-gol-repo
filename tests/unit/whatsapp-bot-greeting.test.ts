@@ -24,6 +24,10 @@ describe('isBareGreeting', () => {
     'Tenés cancha?',
     'mañana a la noche',
     'Hola, quería saber si tienen lugar el jueves',
+    'hola, hay?',
+    'Buenas, cancha?',
+    'hola mañana?',
+    'buenas, turno',
     '',
   ])('"%s" ya trae un pedido (o no es saludo)', (text) => {
     expect(isBareGreeting(text)).toBe(false)

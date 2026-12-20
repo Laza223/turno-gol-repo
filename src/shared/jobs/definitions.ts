@@ -30,6 +30,7 @@ export const QUEUE_WHATSAPP_TURN_RESCUE = 'whatsapp-turn-rescue'
 export const QUEUE_WHATSAPP_OPS_ALERTS = 'whatsapp-ops-alerts'
 export const QUEUE_RIVAL_MAIL = 'rival-mail'
 export const QUEUE_GENERATE_ABONADO_SLOTS = 'generate-abonado-slots'
+export const QUEUE_LIFECYCLE_EMAILS = 'lifecycle-emails'
 export const QUEUE_DEAD_LETTER = 'dead-letter'
 
 // ─── Registro de colas ───────────────────────────────────────────────────────
@@ -69,6 +70,7 @@ export const QUEUE_DEFINITIONS: readonly QueueDefinition[] = [
   { name: QUEUE_HEALTH_PING, options: NO_RETRY },
   { name: QUEUE_DAILY_SUMMARY, options: NO_RETRY },
   { name: QUEUE_ONBOARDING_ABANDONMENT, options: NO_RETRY },
+  { name: QUEUE_LIFECYCLE_EMAILS, options: NO_RETRY },
   { name: QUEUE_RECONCILE_SUBSCRIPTIONS, options: NO_RETRY },
   {
     name: QUEUE_WHATSAPP_TURN,

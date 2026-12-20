@@ -9,12 +9,6 @@ export type TrialEndingData = {
   endsOn?: string
   /** Lo que hizo el complejo en la prueba. Ausente en filas viejas: va la versión sin números. */
   activity?: { staffBookings: number; fijos: number; onlineBookings: number }
-  /**
-   * Ya tocó "Activar plan" (tiene débito cargado en Mercado Pago). Sigue en
-   * `trialing` hasta el primer cobro, así que el barrido le avisa igual: a ese
-   * dueño no se le puede decir "si no activás el plan".
-   */
-  subscribed?: boolean
 }
 
 const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -31,22 +25,6 @@ export function renderTrialEnding(data: TrialEndingData): EmailContent {
   const days = Math.max(1, Math.round(n(data.daysLeft)))
   const endsOn = typeof data.endsOn === 'string' && data.endsOn !== '' ? data.endsOn : null
   const activate = mailLink('/settings/facturacion', days <= 1 ? 'prueba_1_dia' : 'prueba_7_dias')
-
-  if (data.subscribed === true) {
-    const when = days <= 1 ? 'mañana' : endsOn ? `el ${endsOn}` : 'cuando termine la prueba'
-    return renderLifecycleMail({
-      subject: endsOn
-        ? `Tu plan de ${data.tenantName} arranca el ${endsOn}`
-        : `Tu plan de ${data.tenantName} arranca cuando termine la prueba`,
-      preview: 'Si ya confirmaste el débito en Mercado Pago, no tenés que hacer nada.',
-      ownerName: data.ownerName,
-      body: [
-        `Ya elegiste el plan de ${data.tenantName}. Si confirmaste el débito en Mercado Pago, no tenés que hacer nada. El primer cobro sale ${when} y seguís igual.`,
-        'Si no llegaste a confirmarlo, terminalo desde Facturación antes de esa fecha, así no se pausan las reservas online.',
-      ],
-      cta: { label: 'Ver mi plan', href: activate },
-    })
-  }
 
   if (days <= 1) {
     return renderLifecycleMail({

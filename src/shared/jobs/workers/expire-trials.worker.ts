@@ -54,7 +54,6 @@ async function warnEndingTrials(): Promise<void> {
       days_left: number
       warned: number | null
       ends_at: Date | string
-      subscribed: boolean
       owner_name: string | null
     }[]
   >`
@@ -63,7 +62,6 @@ async function warnEndingTrials(): Promise<void> {
            CEIL(EXTRACT(EPOCH FROM (t.trial_ends_at - NOW())) / 86400)::int AS days_left,
            t.trial_warning_days_sent AS warned,
            t.trial_ends_at AS ends_at,
-           (ts.mp_subscription_id IS NOT NULL) AS subscribed,
            o.first_name AS owner_name
     FROM tenants t
     LEFT JOIN tenant_subscriptions ts ON ts.tenant_id = t.id
@@ -79,6 +77,10 @@ async function warnEndingTrials(): Promise<void> {
       AND t.trial_ends_at IS NOT NULL
       AND t.trial_ends_at > NOW()
       AND t.trial_ends_at <= NOW() + (${maxDays} || ' days')::interval
+      -- Quien ya tocó "Activar plan" sigue en trialing hasta el primer cobro.
+      -- A ese dueño no se le habla de activar: recibe el aviso del primer
+      -- débito (o de que le faltó confirmarlo) del barrido lifecycle-emails.
+      AND ts.mp_subscription_id IS NULL
   `
 
   if (candidates.length === 0) return
@@ -122,7 +124,6 @@ async function warnEndingTrials(): Promise<void> {
               daysLeft: Math.max(1, t.days_left),
               // `getWorkerSql` crudo devuelve el timestamptz como string.
               endsOn: formatArtDate(new Date(t.ends_at)),
-              subscribed: t.subscribed === true,
               activity: {
                 staffBookings: a.staffBookings,
                 fijos: a.fijos,

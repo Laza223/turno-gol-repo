@@ -14,6 +14,10 @@ import { renderTrialEnding, type TrialEndingData } from './trial-ending'
 import { renderTrialExpired, type TrialExpiredData } from './trial-expired'
 import { renderDunningPaymentFailed, type DunningPaymentFailedData } from './dunning-payment-failed'
 import { renderDunningReminder, type DunningReminderData } from './dunning-reminder'
+import { renderTrialFollowup, type TrialFollowupData } from './trial-followup'
+import { renderTrialFirstCharge, type TrialFirstChargeData } from './trial-first-charge'
+import { renderExpiredFollowup, type ExpiredFollowupData } from './expired-followup'
+import { renderAnnualRenewal, type AnnualRenewalData } from './annual-renewal'
 import { renderDepositExpired, type DepositExpiredData } from './deposit-expired'
 import { renderAdminTransferExpired, type AdminTransferExpiredData } from './admin-transfer-expired'
 import { renderAdminLatePayment, type AdminLatePaymentData } from './admin-late-payment'
@@ -89,6 +93,10 @@ type TemplateDataMap = {
   trial_expired: TrialExpiredData
   dunning_payment_failed: DunningPaymentFailedData
   dunning_reminder: DunningReminderData
+  trial_followup: TrialFollowupData
+  trial_first_charge: TrialFirstChargeData
+  expired_followup: ExpiredFollowupData
+  annual_renewal: AnnualRenewalData
   deposit_expired: DepositExpiredData
   admin_transfer_expired: AdminTransferExpiredData
   admin_late_payment: AdminLatePaymentData
@@ -124,6 +132,10 @@ const RENDERERS: { [K in TemplateName]: (data: TemplateDataMap[K]) => EmailConte
   trial_expired: renderTrialExpired,
   dunning_payment_failed: renderDunningPaymentFailed,
   dunning_reminder: renderDunningReminder,
+  trial_followup: renderTrialFollowup,
+  trial_first_charge: renderTrialFirstCharge,
+  expired_followup: renderExpiredFollowup,
+  annual_renewal: renderAnnualRenewal,
   deposit_expired: renderDepositExpired,
   admin_transfer_expired: renderAdminTransferExpired,
   admin_late_payment: renderAdminLatePayment,

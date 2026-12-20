@@ -19,8 +19,8 @@ function ensureOutputDir(): void {
 
 function runLhci(): { exitCode: number } {
   const result = spawnSync(
-    'npx',
-    ['@lhci/cli@latest', 'autorun', '--config=lighthouserc.public.json'],
+    'pnpm',
+    ['exec', 'lhci', 'autorun', '--config=lighthouserc.public.json'],
     {
       stdio: 'inherit',
       shell: true,

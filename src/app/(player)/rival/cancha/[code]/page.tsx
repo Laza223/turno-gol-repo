@@ -20,18 +20,26 @@ export const metadata: Metadata = {
  */
 export default async function RivalCanchaPage(props: {
   params: Promise<{ code: string }>
-  searchParams: Promise<{ creado?: string; rival_intent?: string }>
+  searchParams: Promise<{ creado?: string; rival_intent?: string; desafio?: string }>
 }) {
   if (!(await isRivalEnabled())) notFound()
-  const [{ code }, { creado, rival_intent: linkToken }, user] = await Promise.all([
+  const [{ code }, { creado, rival_intent: linkToken, desafio }, user] = await Promise.all([
     props.params,
     props.searchParams,
     extractAuthUser(),
   ])
   if (user?.type === 'player') {
     // La URL del navegador es `/rival/p/<code>`: `/rival/cancha` es solo el destino del rewrite.
-    const query = { creado, [RIVAL_INTENT_PARAM]: linkToken }
+    const query = { creado, [RIVAL_INTENT_PARAM]: linkToken, desafio }
     await requireAcceptedTerms(user.playerId, pathWithQuery(`/rival/p/${code}`, query))
   }
-  return <MatchdayPage code={code} creado={creado} linkToken={linkToken} user={user} />
+  return (
+    <MatchdayPage
+      code={code}
+      creado={creado}
+      linkToken={linkToken}
+      challenge={typeof desafio === 'string' ? desafio : undefined}
+      user={user}
+    />
+  )
 }

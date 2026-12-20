@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ImageResponse } from 'next/og'
 import { CARD_HEIGHT, CARD_WIDTH, type ResultCardModel } from './model'
+import { ClubResultCardPlate, type ClubCardModel } from './club-plate'
 import { ResultCardPlate } from './plate'
 
 type LoadedFont = {
@@ -52,6 +53,16 @@ function loadFonts(): Promise<LoadedFont[]> {
 export async function renderResultCardPng(model: ResultCardModel): Promise<ArrayBuffer> {
   const [fonts, logoSrc] = await Promise.all([loadFonts(), loadLogo()])
   return new ImageResponse(<ResultCardPlate model={model} logoSrc={logoSrc} />, {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    fonts,
+  }).arrayBuffer()
+}
+
+/** La tarjeta de un resultado oficial de club. Mismas fuentes, logo y forma de devolver los bytes. */
+export async function renderClubResultCardPng(model: ClubCardModel): Promise<ArrayBuffer> {
+  const [fonts, logoSrc] = await Promise.all([loadFonts(), loadLogo()])
+  return new ImageResponse(<ClubResultCardPlate model={model} logoSrc={logoSrc} />, {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
     fonts,

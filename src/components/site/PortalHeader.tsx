@@ -57,7 +57,7 @@ const isCurrent = (pathname: string, href: string) =>
  * siempre el estado anónimo (habilita ISR). `variant="overlay"` flota sobre el hero de la home.
  */
 export default function PortalHeader({ variant = 'solid', signOutAction }: Props) {
-  const { session, staffPanelPath, rivalEnabled, rivalV2 } = usePortalSession()
+  const { session, staffPanelPath, rivalEnabled, rivalV2, rivalClub } = usePortalSession()
   const pathname = usePortalPathname()
   const condensed = useScrolledPast(8)
   // Precedencia: el jugador gana siempre. En la práctica son cookies mutuamente excluyentes (un
@@ -79,6 +79,7 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
       show: home && !staffOnly,
     },
     { href: '/rival/equipos', label: 'Equipos', Icon: ShieldIcon, show: rivalV2 },
+    { href: '/rival/club', label: 'Mi Club', Icon: ShieldIcon, show: rivalClub && !rivalV2 },
     { href: '/rival', label: 'Rival', Icon: SwordIcon, show: rivalEnabled },
     {
       href: '/mis-reservas',

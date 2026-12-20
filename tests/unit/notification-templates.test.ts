@@ -9,6 +9,7 @@ import {
   renderTrialEnding,
   renderTrialExpired,
   renderDunningPaymentFailed,
+  renderDunningReminder,
   renderDepositExpired,
   renderAdminLatePayment,
   renderPlayerLatePaymentRefunded,
@@ -224,28 +225,37 @@ describe('renderTrialWelcome', () => {
     expect(subject).toContain('Complejo Norte')
   })
 
-  it('html greets owner by name', () => {
-    const { html } = renderTrialWelcome(WELCOME_DATA)
-    expect(html).toContain('Marcelo')
+  it('saluda al dueño y lleva un solo botón, a cargar los fijos', () => {
+    const { html, text } = renderTrialWelcome(WELCOME_DATA)
+    expect(html).toContain('Hola Marcelo,')
+    expect(html).toContain('Cargar mis fijos')
+    expect(html).toContain('/abonados?utm_source=mail')
+    expect(text).toContain('/abonados')
+  })
+
+  // "Plan Completo" no existe (hay un solo plan) y el mail sale de no-reply@:
+  // "respondé este mail" mandaba la respuesta a ninguna parte.
+  it('no nombra un plan que no existe ni pide responder el mail', () => {
+    const { html, text } = renderTrialWelcome(WELCOME_DATA)
+    for (const body of [html, text ?? '']) {
+      expect(body).not.toContain('Completo')
+      expect(body.toLowerCase()).not.toContain('respondé')
+      expect(body).toContain('wa.me/')
+    }
   })
 
   // El copy tenía "30 días" fijo. El self-signup crea el trial en TRIAL_DAYS y a los
-  // pilotos se les extiende después desde soporte, cuando este mail ya salió:
-  // el número quedaba contradiciendo lo pactado. Sin días explícitos no se
-  // afirma ninguno.
+  // pilotos se les extiende después desde soporte, cuando este mail ya salió.
   it('sin días explícitos no afirma ningún plazo', () => {
     const { html, text } = renderTrialWelcome(WELCOME_DATA)
-    expect(html).not.toContain('30 días')
-    expect(text).not.toContain('30 días')
-    expect(html).toContain('Te regalamos la prueba del plan Completo')
-    expect(text).toContain('Te regalamos la prueba del plan Completo')
+    expect(html).not.toMatch(/\d+ días?/)
+    expect(text).not.toMatch(/\d+ días?/)
   })
 
   it('con días explícitos los dice, en html y en text', () => {
     const { html, text } = renderTrialWelcome({ ...WELCOME_DATA, trialDays: 90 })
     expect(html).toContain('90 días')
     expect(text).toContain('90 días')
-    expect(html).not.toContain('30 días')
   })
 
   it('singulariza un trial de un solo día', () => {
@@ -256,9 +266,6 @@ describe('renderTrialWelcome', () => {
   })
 
   // `content` sale del JSONB de `notifications`: el tipo no rige en runtime.
-  // Una fila encolada antes de este cambio no trae la clave, y un 0 o un
-  // negativo tampoco describen un plazo real. Los tres caen en la frase neutra
-  // en vez de renderizar "undefined días".
   it.each([
     ['ausente', undefined],
     ['cero', 0],
@@ -268,31 +275,90 @@ describe('renderTrialWelcome', () => {
       ...WELCOME_DATA,
       trialDays: dias as number | undefined,
     })
-    expect(html).toContain('Te regalamos la prueba del plan Completo')
     expect(html).not.toContain('undefined')
     expect(text).not.toContain('undefined')
     expect(html).not.toMatch(/-?\d+ días? de prueba/)
   })
 })
 
-describe('renderTrialEnding', () => {
-  it('subject includes days remaining', () => {
-    const { subject } = renderTrialEnding({
-      ownerName: 'Marcelo',
+describe('saludo de los mails al dueño', () => {
+  // Los workers mandaban `ownerName ?? 'Hola'` y salía "Hola Hola,".
+  it.each([
+    ['vacío', ''],
+    ['la marca vieja', 'Hola'],
+    ['ausente', undefined],
+  ])('con nombre %s saluda "Hola," sin repetir', (_caso, name) => {
+    const { html, text } = renderTrialExpired({
+      ownerName: name as string,
       tenantName: 'Norte',
-      daysLeft: 3,
     })
-    expect(subject).toContain('3')
+    expect(html).toContain('<p>Hola,</p>')
+    expect(text!.startsWith('Hola,\n')).toBe(true)
+    expect(html + text).not.toMatch(/Hola Hola/i)
+  })
+})
+
+describe('renderTrialEnding', () => {
+  const BASE = { ownerName: 'Marcelo', tenantName: 'Norte', endsOn: '20/01/2027' }
+
+  it('7 días, con uso: cuenta lo que hizo y que no se cobra hasta el fin de la prueba', () => {
+    const { subject, html } = renderTrialEnding({
+      ...BASE,
+      daysLeft: 7,
+      activity: { staffBookings: 12, fijos: 3, onlineBookings: 2 },
+    })
+    expect(subject).toBe('Te quedan 7 días de prueba en Norte')
+    expect(html).toContain('12 turnos y 3 fijos')
+    expect(html).toContain('te entraron 2 reservas online')
+    expect(html).toContain('no se cobra nada hasta ese día')
+    expect(html).toContain('20/01/2027')
+    expect(html).toContain('/settings/facturacion')
   })
 
-  it('singular form for 1 day', () => {
-    const { subject } = renderTrialEnding({
+  it('7 días, sin uso: ofrece cargarle los fijos por WhatsApp', () => {
+    const { subject, html } = renderTrialEnding({
+      ...BASE,
+      daysLeft: 7,
+      activity: { staffBookings: 0, fijos: 0, onlineBookings: 0 },
+    })
+    expect(subject).toBe('Te quedan 7 días para probar TurnoGol')
+    expect(html).toContain('Mandar la foto por WhatsApp')
+    expect(html).toContain('wa.me/')
+    expect(html).toContain('no se borra nada')
+  })
+
+  it('fila vieja sin actividad ni fecha: versión sin números', () => {
+    const { html, text } = renderTrialEnding({
       ownerName: 'Marcelo',
       tenantName: 'Norte',
-      daysLeft: 1,
+      daysLeft: 5,
     })
-    expect(subject).toContain('1 día ')
-    expect(subject).not.toContain('días')
+    expect(html).not.toContain('undefined')
+    expect(text).not.toContain('undefined')
+    expect(html).toContain('hasta que termine la prueba')
+  })
+
+  it('con solo reservas online no le dice que no hay nada cargado', () => {
+    const { html } = renderTrialEnding({
+      ...BASE,
+      daysLeft: 7,
+      activity: { staffBookings: 0, fijos: 0, onlineBookings: 4 },
+    })
+    expect(html).toContain('te entraron 4 reservas online')
+    expect(html).not.toContain('todavía no hay turnos')
+    expect(html).not.toMatch(/\b0 (turnos|fijos)/)
+  })
+
+  it('el último día dice qué se pausa mañana y que no se pierde nada', () => {
+    const { subject, html } = renderTrialEnding({ ...BASE, daysLeft: 1 })
+    expect(subject).toBe('Mañana se pausan las reservas online de Norte')
+    expect(html).toContain('sin horarios')
+    expect(html).toContain('no se pierde')
+  })
+
+  it('con 3 días usa el plural', () => {
+    const { subject } = renderTrialEnding({ ...BASE, daysLeft: 3 })
+    expect(subject).toContain('3 días')
   })
 })
 
@@ -315,22 +381,173 @@ describe('renderTrialExpired', () => {
 })
 
 describe('renderDunningPaymentFailed', () => {
-  it('subject signals payment problem', () => {
-    const { subject } = renderDunningPaymentFailed({
+  it('avisa el problema y la fecha en que el panel pasa a solo lectura', () => {
+    const { subject, html } = renderDunningPaymentFailed({
       ownerName: 'Marcelo',
       tenantName: 'Norte',
-      retryDate: '15/06/2027',
+      suspendsOn: '22/06/2027',
     })
-    expect(subject.toLowerCase()).toContain('pago')
+    expect(subject).toBe('No se pudo cobrar el plan de Norte')
+    expect(html).toContain('22/06/2027')
+    // Desde el primer rechazo se puede pagar con otra tarjeta (2026-12-19).
+    expect(html).toContain('Pagar con otra tarjeta')
+    expect(html).toContain('/reactivar?utm_source=mail&amp;utm_campaign=mora_0')
   })
 
-  it('html includes retry date', () => {
-    const { html } = renderDunningPaymentFailed({
+  // Las filas encoladas antes traían `retryDate`: una fecha inventada (rechazo +
+  // 3 días) que no era la de Mercado Pago. Ya no se muestra.
+  it('una fila vieja con retryDate no muestra esa fecha', () => {
+    const { html, text } = renderDunningPaymentFailed({
       ownerName: 'Marcelo',
       tenantName: 'Norte',
       retryDate: '15/06/2027',
+    } as Parameters<typeof renderDunningPaymentFailed>[0])
+    expect(html + text).not.toContain('15/06/2027')
+    expect(html + text).not.toContain('undefined')
+  })
+})
+
+describe('renderDunningReminder', () => {
+  it('día 3: sigue pendiente, con la fecha de solo lectura y botón para pagar', () => {
+    const { subject, html } = renderDunningReminder({
+      ownerName: 'Marcelo',
+      tenantName: 'Norte',
+      step: 1,
+      suspendsOn: '22/06/2027',
     })
-    expect(html).toContain('15/06/2027')
+    expect(subject).toBe('El cobro de Norte sigue pendiente')
+    expect(html).toContain('funciona normal hasta el 22/06/2027')
+    expect(html).toContain('Pagar con otra tarjeta')
+    expect(html).toContain('utm_campaign=mora_1')
+  })
+
+  it('día 6: dice qué pasa mañana y que no se pierden los turnos', () => {
+    const { subject, html } = renderDunningReminder({
+      ownerName: 'Marcelo',
+      tenantName: 'Norte',
+      step: 2,
+      suspendsOn: '22/06/2027',
+    })
+    expect(subject).toBe('Mañana se pausa el panel de Norte')
+    expect(html).toContain('no pierden sus turnos confirmados')
+    expect(html).toContain('utm_campaign=mora_2')
+  })
+
+  it('sin fecha no deja huecos', () => {
+    const { html, text } = renderDunningReminder({ ownerName: '', tenantName: 'Norte', step: 1 })
+    expect(html + text).not.toContain('undefined')
+    expect(html + text).not.toContain('hasta el .')
+  })
+})
+
+describe('subjects de plan y cuenta', () => {
+  // Regla de textos (skill turnogol-copy): sin guiones largos ni dos puntos
+  // como separador en lo que lee el dueño.
+  const owner = { ownerName: 'Ana', tenantName: 'El Complejo' }
+  it.each([
+    ['trial_welcome', owner],
+    ['trial_ending', { ...owner, daysLeft: 7 }],
+    ['trial_ending', { ...owner, daysLeft: 1 }],
+    ['trial_expired', owner],
+    ['dunning_payment_failed', owner],
+    ['dunning_reminder', { ...owner, step: 1 }],
+    ['dunning_reminder', { ...owner, step: 2 }],
+    ['subscription_suspended', owner],
+    ['plan_not_active', { ...owner, reason: 'dunning' }],
+    ['trial_followup', { ...owner, step: 1 }],
+    ['trial_followup', { ...owner, step: 2 }],
+    ['trial_followup', { ...owner, step: 3, daysLeft: 18 }],
+    ['trial_first_charge', { ...owner, endsOn: '20/01/2027', authorized: true }],
+    ['trial_first_charge', { ...owner, endsOn: '20/01/2027', authorized: false }],
+    ['expired_followup', { ...owner, step: 1, contactClicks: 4 }],
+    ['expired_followup', { ...owner, step: 1, contactClicks: 0 }],
+    ['expired_followup', { ...owner, step: 2 }],
+    ['expired_followup', { ...owner, step: 2, fromDunning: true }],
+    ['expired_followup', { ...owner, step: 3 }],
+    ['annual_renewal', { ...owner, renewsOn: '20/01/2027' }],
+  ] as const)('%s', (name, data) => {
+    const { subject, html, text } = renderTemplate(name, data)
+    expect(subject).not.toMatch(/[—–:]|--/)
+    expect(html + (text ?? '')).not.toContain('undefined')
+    expect(html).not.toMatch(/Hola Hola/)
+  })
+})
+
+describe('mails de seguimiento (lifecycle-emails)', () => {
+  const owner = { ownerName: 'Marcelo', tenantName: 'Norte' }
+
+  it('P1 ofrece cargarle los fijos por WhatsApp con el mensaje escrito', () => {
+    const { html } = renderTemplate('trial_followup', { ...owner, step: 1 })
+    expect(html).toContain('Mandar la foto por WhatsApp')
+    expect(html).toContain(encodeURIComponent('Les mando la foto de mis fijos'))
+  })
+
+  it('P2 lleva a Hoy, donde está la imagen de horarios libres', () => {
+    const { html } = renderTemplate('trial_followup', { ...owner, step: 2 })
+    expect(html).toContain('/dashboard?utm_source=mail&amp;utm_campaign=prueba_link')
+  })
+
+  it('P3 dice cuántos días de prueba quedan, en singular y plural', () => {
+    expect(renderTemplate('trial_followup', { ...owner, step: 3, daysLeft: 1 }).html).toContain(
+      'Te queda 1 día de prueba.',
+    )
+    expect(renderTemplate('trial_followup', { ...owner, step: 3, daysLeft: 18 }).html).toContain(
+      'Te quedan 18 días de prueba.',
+    )
+  })
+
+  it('P6 dice el monto que tiene Mercado Pago; sin monto, no inventa uno', () => {
+    const con = renderTemplate('trial_first_charge', {
+      ...owner,
+      endsOn: '20/01/2027',
+      authorized: true,
+      amountCents: 4_700_000,
+      cycle: 'mensual',
+    })
+    expect(con.subject).toBe('Tu plan arranca el 20/01/2027')
+    expect(con.html).toMatch(/47\.000/)
+    expect(con.html).toContain('(mensual)')
+    const sin = renderTemplate('trial_first_charge', {
+      ...owner,
+      endsOn: '20/01/2027',
+      authorized: true,
+    })
+    expect(sin.html).not.toContain('$')
+  })
+
+  it('P6b pide terminar la activación y aclara que no se cobra antes', () => {
+    const { subject, html } = renderTemplate('trial_first_charge', {
+      ...owner,
+      endsOn: '20/01/2027',
+      authorized: false,
+    })
+    expect(subject).toBe('Te faltó un paso para activar Norte')
+    expect(html).toContain('No se cobra nada hasta el 20/01/2027')
+    expect(html).toContain('Terminar la activación')
+  })
+
+  it('E1 con clics cuenta las veces; con uno solo, en singular', () => {
+    expect(
+      renderTemplate('expired_followup', { ...owner, step: 1, contactClicks: 4 }).subject,
+    ).toBe('4 veces quisieron escribirte desde tu ficha')
+    expect(
+      renderTemplate('expired_followup', { ...owner, step: 1, contactClicks: 1 }).subject,
+    ).toBe('Una vez quisieron escribirte desde tu ficha')
+  })
+
+  it('E2 abre WhatsApp con el motivo escrito; la versión ex cliente pregunta por la tarjeta', () => {
+    const e2 = renderTemplate('expired_followup', { ...owner, step: 2 })
+    expect(e2.html).toContain('No tuve tiempo de cargar todo')
+    expect(e2.html).toContain(encodeURIComponent('Mis jugadores no reservan online.'))
+    const e2b = renderTemplate('expired_followup', { ...owner, step: 2, fromDunning: true })
+    expect(e2b.subject).toBe('¿Qué pasó con el plan de Norte?')
+    expect(e2b.html).toContain('Se cortó por la tarjeta')
+  })
+
+  it('E3 avisa que es el último y lleva a activar', () => {
+    const { html } = renderTemplate('expired_followup', { ...owner, step: 3 })
+    expect(html).toContain('último mail')
+    expect(html).toContain('/reactivar?utm_source=mail&amp;utm_campaign=vencido_3')
   })
 })
 
@@ -664,6 +881,11 @@ describe('isTemplateName', () => {
       'trial_welcome',
       'trial_ending',
       'dunning_payment_failed',
+      'dunning_reminder',
+      'trial_followup',
+      'trial_first_charge',
+      'expired_followup',
+      'annual_renewal',
       'deposit_expired',
       'admin_late_payment',
       'admin_transfer_expired',

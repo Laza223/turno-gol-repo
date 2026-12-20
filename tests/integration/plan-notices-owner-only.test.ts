@@ -200,7 +200,13 @@ describe('el filtro por rol', () => {
 
 describe('prueba de 30 días', () => {
   it('"te quedan días" le llega solo al dueño', async () => {
-    const t = await seed(getSql(), { status: 'trialing', trialEndsIn: '5 days' })
+    // Sin "Activar plan": quien ya lo tocó recibe el aviso del primer débito
+    // (lifecycle-emails), no este.
+    const t = await seed(getSql(), {
+      status: 'trialing',
+      trialEndsIn: '5 days',
+      mpSubscriptionId: null,
+    })
 
     await runExpireTrials()
 
@@ -243,6 +249,79 @@ describe('cobro de la suscripción (mora y cobros)', () => {
     await expectOnlyOwnerGotIt(t, 'dunning_payment_failed')
   })
 
+  /**
+   * Un solo mail por mora. Mercado Pago reintenta el cobro varias veces y cada
+   * rechazo repetía "problema con tu pago". Ahora sale solo al entrar en mora;
+   * los rechazos siguientes no mandan nada, y un webhook repetido del mismo
+   * rechazo tampoco (clave `dunning:<inicio>:failed` en `event_key`).
+   */
+  it('un segundo rechazo en la misma mora no repite el mail', async () => {
+    const sql = getSql()
+    const t = await seed(sql, { status: 'active' })
+    const later = new Date(NOW.getTime() + 2 * 86_400_000)
+
+    await withTenantContext(t.tenantId, (tx) =>
+      onPaymentRejected(t.tenantId, 'mp-evt-rej-a', 'subscription_authorized_payment', {}, NOW, tx),
+    )
+    await withTenantContext(t.tenantId, (tx) =>
+      onPaymentRejected(
+        t.tenantId,
+        'mp-evt-rej-b',
+        'subscription_authorized_payment',
+        {},
+        later,
+        tx,
+      ),
+    )
+
+    const rows = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM notifications
+      WHERE tenant_id = ${t.tenantId} AND template_name = 'dunning_payment_failed'
+    `
+    expect(rows[0]!.n).toBe(1)
+  })
+
+  it('el mail de la mora dice la fecha de solo lectura y no una de reintento', async () => {
+    const sql = getSql()
+    const t = await seed(sql, { status: 'active' })
+
+    await withTenantContext(t.tenantId, (tx) =>
+      onPaymentRejected(t.tenantId, 'mp-evt-rej-c', 'subscription_authorized_payment', {}, NOW, tx),
+    )
+
+    const rows = await sql<{ content: Record<string, unknown>; event_key: string | null }[]>`
+      SELECT content, event_key FROM notifications
+      WHERE tenant_id = ${t.tenantId} AND template_name = 'dunning_payment_failed'
+    `
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.content).not.toHaveProperty('retryDate')
+    expect(rows[0]!.content.suspendsOn).toMatch(/^\d{2}\/\d{2}\/\d{4}$/)
+    expect(rows[0]!.event_key).toBe(`dunning:${NOW.toISOString()}:failed`)
+  })
+
+  it('la misma clave no se encola dos veces, y una clave nueva sí', async () => {
+    const sql = getSql()
+    const t = await seed(sql, { status: 'active', withManager: false })
+    const enqueue = (eventKey: string) =>
+      withTenantContext(t.tenantId, (tx) =>
+        enqueueTenantOwnerNotification(
+          {
+            tenantId: t.tenantId,
+            templateName: 'dunning_payment_failed',
+            triggerEvent: 'test',
+            eventKey,
+            content: { ownerName: '', tenantName: 'X' },
+          },
+          tx,
+          { onlyRole: 'admin' },
+        ),
+      )
+
+    expect(await enqueue('dunning:mora-1:failed')).toHaveLength(1)
+    expect(await enqueue('dunning:mora-1:failed')).toHaveLength(0)
+    expect(await enqueue('dunning:mora-2:failed')).toHaveLength(1)
+  })
+
   it('primer cobro aprobado ("plan activado") le llega solo al dueño', async () => {
     const t = await seed(getSql(), { status: 'trialing' })
 
@@ -280,6 +359,33 @@ describe('cobro de la suscripción (mora y cobros)', () => {
     await expectOnlyOwnerGotIt(moraTerminada, 'plan_not_active')
     await expectOnlyOwnerGotIt(bajaVencida, 'plan_not_active')
     await expectOnlyOwnerGotIt(aEliminar, 'tenant_deletion_warning')
+  })
+
+  /**
+   * Recordatorios de mora (decisión del 2026-12-19): día 3 y día 6, una vez
+   * cada uno por mora, solo al dueño, y solo mientras siga en `past_due`.
+   * Ventanas de un día: fuera de ellas no sale nada (ni atrasado).
+   */
+  it('recordatorios de mora: día 3 y día 6, una sola vez, solo al dueño', async () => {
+    const sql = getSql()
+    const dia3 = await seed(sql, { status: 'past_due', dunningStartedAgo: '3 days 2 hours' })
+    const dia6 = await seed(sql, { status: 'past_due', dunningStartedAgo: '6 days 2 hours' })
+    const dia5 = await seed(sql, { status: 'past_due', dunningStartedAgo: '5 days' })
+    const pagado = await seed(sql, { status: 'active', dunningStartedAgo: '3 days 2 hours' })
+
+    await runDunningSweep(NOW)
+    await runDunningSweep(NOW)
+
+    await expectOnlyOwnerGotIt(dia3, 'dunning_reminder')
+    await expectOnlyOwnerGotIt(dia6, 'dunning_reminder')
+    const rows = await sql<{ tenant_id: string; step: number }[]>`
+      SELECT tenant_id, (content->>'step')::int AS step FROM notifications
+      WHERE template_name = 'dunning_reminder'
+        AND tenant_id IN (${dia3.tenantId}, ${dia6.tenantId}, ${dia5.tenantId}, ${pagado.tenantId})
+    `
+    expect(rows).toHaveLength(2)
+    expect(rows.find((r) => r.tenant_id === dia3.tenantId)?.step).toBe(1)
+    expect(rows.find((r) => r.tenant_id === dia6.tenantId)?.step).toBe(2)
   })
 })
 

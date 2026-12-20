@@ -1,9 +1,11 @@
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { absoluteUrl } from '@/lib/seo/metadata'
+import { captureException } from '@/lib/sentry'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { clubInvitePath } from '@/modules/rival/club-display'
+import { getClubHistory } from '@/modules/rival/club-match.service'
 import { getClubRoster, getMyClub } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
@@ -51,7 +53,25 @@ export default async function ClubPage() {
   // Sin Mi Club (fuera de la lista, sin club ni espera): a Equipos, que para él es Mis Fijos.
   if (!state.club && !canFound && !state.transferUntil) redirect('/rival/equipos')
 
-  const roster = state.club ? ((await getClubRoster(user.playerId, state.club.id)) ?? []) : []
+  const club = state.club
+  const [roster, history] = club
+    ? await Promise.all([
+        getClubRoster(user.playerId, club.id).then((r) => r ?? []),
+        club.state === 'official'
+          ? getClubHistory(user.playerId, club.id).catch((err: unknown) => {
+              // El historial es un extra: si falla, Mi Club se sigue viendo.
+              captureException(err, { tags: { module: 'rival-club', step: 'history' } })
+              return []
+            })
+          : Promise.resolve([]),
+      ])
+    : [[], []]
+  const canArmMatch =
+    canFound &&
+    club !== null &&
+    club.state === 'official' &&
+    club.members >= 5 &&
+    (club.myRole === 'captain' || club.myRole === 'vice')
   const token = state.club?.invite?.token ?? null
 
   return (
@@ -63,6 +83,8 @@ export default async function ClubPage() {
         myName={card?.nickname ?? nickname}
         canFound={canFound}
         inviteUrl={token ? absoluteUrl(clubInvitePath(token)) : null}
+        history={history}
+        canArmMatch={canArmMatch}
         actions={{
           checkNameAction: checkClubNameAction,
           renameAction: renameClubAction,

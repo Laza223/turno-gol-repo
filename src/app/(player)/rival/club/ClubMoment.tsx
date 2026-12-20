@@ -191,7 +191,7 @@ function Official({ name, members }: { name: string; members: number }) {
         <ClubMeter total={CLUB_OFFICIAL_AT} on={CLUB_OFFICIAL_AT} tone="gold" />
       </div>
       <p className="rc-lead mt-4">
-        Llegaron a {CLUB_OFFICIAL_AT}. El nombre ya es del club y pueden seguir fichando hasta 25.
+        Llegaron a {CLUB_OFFICIAL_AT}. Ya pueden jugarle a otro club por un resultado oficial.
       </p>
     </>
   )

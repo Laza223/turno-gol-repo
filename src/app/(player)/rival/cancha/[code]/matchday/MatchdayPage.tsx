@@ -48,6 +48,7 @@ import {
 } from '../../../p/[code]/login-actions'
 import { readRivalIntent } from '../../../p/[code]/rival-intent.server'
 import type { MatchdayEntryGates } from './MatchdayDock'
+import { ClubMatchPage } from '../club/ClubMatchPage'
 import { MatchdayUnavailable } from './MatchdayUnavailable'
 import { MatchdayView } from './MatchdayView'
 
@@ -111,8 +112,11 @@ export async function MatchdayPage({
   code,
   creado,
   linkToken,
+  challenge,
   user,
 }: {
+  /** El link del desafío de un partido de club (`?desafio=`). */
+  challenge?: string | undefined
   code: string
   creado: string | undefined
   linkToken: string | undefined
@@ -126,6 +130,18 @@ export async function MatchdayPage({
   const playerId = player ? player.playerId : null
   const match = await getMatchdayPublic(code, playerId)
   if (!match) return <MatchdayUnavailable fontClassName={font} />
+  if (match.kind === 'club') {
+    return (
+      <ClubMatchPage
+        match={match}
+        playerId={playerId}
+        email={player?.email ?? null}
+        creado={creado}
+        challenge={challenge}
+        fontClassName={font}
+      />
+    )
+  }
 
   const [roster, nicknameDefault, intent, ua, linkInfo, teams, result, fijo, card, turnChange] =
     await Promise.all([

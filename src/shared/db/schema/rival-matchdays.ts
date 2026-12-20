@@ -167,6 +167,8 @@ export const rivalMatchdayEntries = pgTable(
     team: text('team'),
     // Migr. 134: goles del titular en el post-partido (0..99). Se van con el lugar.
     goals: smallint('goals').notNull().default(0),
+    // Migr. 140: por qué club juega el lugar en un partido de club; NULL en sueltos y Fijos.
+    clubId: uuid('club_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
@@ -332,5 +334,55 @@ export const rivalClubMembers = pgTable(
     index('idx_rival_club_members_history')
       .on(t.playerId, t.leftAt)
       .where(sql`${t.leftAt} IS NOT NULL`),
+  ],
+)
+
+// Sprint 3, entrega 5 (migr. 140): partido de club. `awayClubId` NULL = falta rival; sin CASCADE
+// desde el club (un club con partidos no se borra). Deny-all para la app (`rival_club_match_*`); el
+// worker la lee (export y purga) y cae por CASCADE con el partido.
+export const rivalClubMatches = pgTable(
+  'rival_club_matches',
+  {
+    matchdayId: uuid('matchday_id')
+      .primaryKey()
+      .references(() => rivalMatchdays.id, { onDelete: 'cascade' }),
+    homeClubId: uuid('home_club_id')
+      .notNull()
+      .references(() => rivalClubs.id),
+    awayClubId: uuid('away_club_id').references(() => rivalClubs.id),
+    rivalToken: text('rival_token').notNull(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    index('idx_rival_club_matches_home').on(t.homeClubId),
+    index('idx_rival_club_matches_away')
+      .on(t.awayClubId)
+      .where(sql`${t.awayClubId} IS NOT NULL`),
+  ],
+)
+
+// El resultado entre clubes (migr. 140): `pending` → `confirmed` o `no_agreement`; confirmado no
+// cambia. Deny-all para la app (`rival_club_result_*`); cae por CASCADE con el partido.
+export const rivalClubResults = pgTable(
+  'rival_club_results',
+  {
+    matchdayId: uuid('matchday_id')
+      .primaryKey()
+      .references(() => rivalClubMatches.matchdayId, { onDelete: 'cascade' }),
+    homeScore: smallint('home_score').notNull(),
+    awayScore: smallint('away_score').notNull(),
+    proposedByClub: uuid('proposed_by_club').notNull(),
+    round: smallint('round').notNull().default(1),
+    status: text('status').notNull().default('pending'),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true, mode: 'date' }),
+    figuraEntryId: uuid('figura_entry_id').references(() => rivalMatchdayEntries.id, {
+      onDelete: 'set null',
+    }),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('idx_rival_club_results_figura')
+      .on(t.figuraEntryId)
+      .where(sql`${t.figuraEntryId} IS NOT NULL`),
   ],
 )

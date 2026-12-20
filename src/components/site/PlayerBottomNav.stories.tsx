@@ -191,3 +191,35 @@ export const ListaDeRivalEnHoy: Story = {
     )
   },
 }
+
+const inClubOnly: Decorator = (Story) => (
+  <PortalSessionProvider
+    initialValue={{
+      session: null,
+      favoriteTenantIds: new Set(),
+      staffPanelPath: null,
+      rivalEnabled: true,
+      rivalClub: true,
+    }}
+  >
+    <Story />
+  </PortalSessionProvider>
+)
+
+/** De un club sin estar en la lista: la barra de siempre con Mi Club, que no marca también Rival. */
+export const DeUnClubSinLista: Story = {
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/rival/club' } } },
+  decorators: [inClubOnly],
+  play: async ({ canvasElement }) => {
+    const links = within(canvasElement).getAllByRole('link')
+    await expect(links.map((l) => l.textContent)).toEqual([
+      'Canchas',
+      'Rival',
+      'Reservas',
+      'Mi Club',
+      'Cuenta',
+    ])
+    const current = links.filter((l) => l.getAttribute('aria-current') === 'page')
+    await expect(current.map((l) => l.textContent)).toEqual(['Mi Club'])
+  },
+}

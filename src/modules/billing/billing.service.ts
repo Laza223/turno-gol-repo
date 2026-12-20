@@ -1106,7 +1106,7 @@ export async function cancel(
         templateName: 'subscription_canceled',
         triggerEvent: 'subscription.cancel',
         content: {
-          ownerName: owner.ownerName ?? 'Hola',
+          ownerName: owner.ownerName ?? '',
           tenantName: owner.tenantName,
           accessUntil: formatDate(toDate(sub.current_period_end)),
         },
@@ -1137,16 +1137,22 @@ export async function reactivate(
 
   // ENS-20: se suman `suspended` y `blocked` — docs/producto/plan-y-suscripcion.md los clasifica como
   // "Reintento manual" y "Re-activación" respectivamente, así que necesitan el
-  // mismo botón de "pagar ahora" que ya tenían canceled/churned. `past_due`
-  // queda deliberadamente afuera: todavía tiene un preapproval de MP vivo
-  // reintentando automáticamente (docs/producto/plan-y-suscripcion.md: "Reintento automático", día 0/2/5);
-  // pedir uno nuevo acá arriesgaría un doble cobro si el viejo también termina
-  // aprobándose. onPaymentApproved ya reactiva sea cual sea el origen
-  // (transitionToActiveFromAny) una vez que ESE pago se acredita.
+  // mismo botón de "pagar ahora" que ya tenían canceled/churned.
   // `trial_expired` es el estado del que no paga, así que es el origen más común
   // de "activar el plan" (docs/producto/plan-y-suscripcion.md).
   // `free` es el alias viejo hasta migrar las filas.
+  //
+  // `past_due` (decisión del 2026-12-19: pagar con otra tarjeta desde el primer
+  // rechazo). Antes quedaba afuera porque el débito viejo sigue vivo y Mercado
+  // Pago lo reintenta solo. El riesgo de doble cobro está acotado por dos cosas
+  // que ya existen: el bloque de abajo cancela el débito viejo en MP ANTES de
+  // crear el nuevo (MP deja de reintentarlo), y si un reintento que ya estaba
+  // en vuelo igual se aprueba, `onPaymentApproved` ve que no es el débito
+  // vigente (`preapprovalIdMatches`), no reactiva por él, lo cancela y avisa
+  // para devolverlo a mano. Lo que reactiva el plan es el cobro del débito
+  // nuevo (`transitionToActiveFromAny` ya acepta `past_due`).
   const allowed: SubscriptionStatus[] = [
+    'past_due',
     'canceled',
     'churned',
     'suspended',

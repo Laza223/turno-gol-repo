@@ -4,24 +4,14 @@ import {
   type ClubColor,
   type ClubLook,
   type ClubPattern,
-  type ClubShield,
 } from '@/modules/rival/club-visual'
+import { SHIELD_PATHS } from '@/modules/rival/club-crest-svg'
 import './club.css'
 
 /**
  * El escudo y la camiseta de un club, en SVG puro: 6 formas, 8 diseños y 12 colores (sin archivos
  * subidos). Mismas piezas que las maquetas aprobadas del Sprint 3 (entrega 4).
  */
-
-const SHIELD_PATHS: Record<ClubShield, string> = {
-  swiss:
-    'M50 4C66 12 82 14 94 12L94 62C94 92 72 108 50 117C28 108 6 92 6 62L6 12C18 14 34 12 50 4Z',
-  french: 'M6 6H94V84Q94 100 78 100H62Q52 100 50 115Q48 100 38 100H22Q6 100 6 84Z',
-  round: 'M50 8A50 50 0 0 1 50 112A50 50 0 0 1 50 8Z',
-  english: 'M6 6H94V58C94 88 70 106 50 116C30 106 6 88 6 58Z',
-  banner: 'M8 6H92V112L50 92L8 112Z',
-  modern: 'M50 4L94 22V74L50 116L6 74V22Z',
-}
 
 const KIT_PATH = 'M30 8L42 14H58L70 8L96 26L86 48L76 42V114H24V42L14 48L4 26Z'
 

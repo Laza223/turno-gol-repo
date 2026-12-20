@@ -589,6 +589,9 @@ describe('0. controles', () => {
       // Mi Club (migr. 139): solo por `rival_club_*`.
       'rival_club_members',
       'rival_clubs',
+      // Partido de club (migr. 140): solo por `rival_club_match_*` y `rival_club_result_*`.
+      'rival_club_matches',
+      'rival_club_results',
       // Vendedores (migr. 132): solo el worker.
       'sellers',
     ]) {

@@ -106,7 +106,7 @@ export function buildOwnerShareMessage(draft: LeadDraft, url: string): string {
   const fixed = draft.fixed ? ` Ya está cargado el fijo de ${fixedLabel(draft.fixed)}.` : ''
   return [
     `Mirá, armé nuestras canchas acá.${fixed}`,
-    'Los pibes reservan solos desde un link y vos ves todo desde tu casa. Son 30 días gratis y no piden tarjeta.',
+    'Los pibes reservan solos desde un link y vos ves todo desde tu casa. Son 30 días gratis.',
     url,
   ].join('\n\n')
 }

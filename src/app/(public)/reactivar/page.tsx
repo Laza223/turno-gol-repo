@@ -44,6 +44,8 @@ export const metadata: Metadata = {
 
 /** Estados desde los que billing.service.reactivate() permite pedir un preapproval nuevo. */
 const REACTIVATE_ELIGIBLE = new Set([
+  // Pagar con otra tarjeta desde el primer rechazo (decisión del 2026-12-19).
+  'past_due',
   'canceled',
   'churned',
   'suspended',
@@ -61,9 +63,9 @@ const EXPIRED_COPY = {
 
 const STATUS_COPY: Record<string, { title: string; description: string }> = {
   past_due: {
-    title: 'Tu último pago falló',
+    title: 'No se pudo cobrar tu último pago',
     description:
-      'Todavía tenés acceso completo al panel (gracia de 7 días). Mercado Pago va a reintentar el cobro automáticamente. Si el problema persiste, contactá a soporte.',
+      'Tu complejo sigue andando normal. Para pagar con otra tarjeta, tocá el botón y terminá el pago en Mercado Pago. Al tocarlo se da de baja el débito anterior, que ya no se vuelve a intentar.',
   },
   suspended: {
     title: 'Tu cuenta está suspendida',
@@ -253,6 +255,7 @@ export default async function ReactivarPage() {
               billingCycle={sub?.billingCycle ?? 'monthly'}
               plusMonthlyCents={plusBilledCents}
               verifyEmail={verifyEmail}
+              reactivateVerb={tenant.status === 'past_due' ? 'Pagar' : 'Reactivar'}
             />
           </div>
         )}
@@ -272,11 +275,14 @@ export default async function ReactivarPage() {
             <a href={`mailto:${SUPPORT_EMAIL}`} className={PILL_GO}>
               Contactar a soporte
             </a>
-            {tenant.status === 'past_due' && (
-              <Link href="/dashboard" className={PILL_GLASS}>
-                Volver al panel
-              </Link>
-            )}
+          </div>
+        )}
+
+        {tenant.status === 'past_due' && (
+          <div className="flex justify-center">
+            <Link href="/dashboard" className={PILL_GLASS}>
+              Volver al panel
+            </Link>
           </div>
         )}
 

@@ -143,8 +143,8 @@ export function StatusBanner({
         {readOnly?.until && (
           <>
             {' '}
-            Tenés hasta el <strong>{formatArtDate(readOnly.until)}</strong> para activarlo; después
-            se corta el acceso.
+            Si no lo activás antes del <strong>{formatArtDate(readOnly.until)}</strong>, el plan
+            queda no activo. No se borra nada.
           </>
         )}
         {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}

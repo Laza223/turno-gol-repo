@@ -80,7 +80,7 @@ export async function runOnboardingAbandonmentSweep(): Promise<void> {
             templateName: 'onboarding_abandoned',
             triggerEvent: 'sweep.onboarding_abandoned',
             content: {
-              ownerName: t.owner_name ?? 'Hola',
+              ownerName: t.owner_name ?? '',
               tenantName: t.name,
               lastStepLabel,
             },

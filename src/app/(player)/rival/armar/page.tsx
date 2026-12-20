@@ -2,12 +2,14 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
+import { getMyClubOrNone } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getArmarOptions } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { rivalLastStartDay } from '@/modules/rival/rival-window'
 import { artNowParts } from '@/shared/dates/art'
+import { createClubMatchAction } from '../club-match-actions'
 import { acceptCardAction, createMatchdayAction, findGridBookingAction } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
@@ -19,12 +21,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-type ArmarSearch = { reserva?: string; fijo?: string; otro?: string }
+type ArmarSearch = { reserva?: string; fijo?: string; otro?: string; club?: string }
 
 /** La dirección con la que se entró, para volver después del ingreso o de los términos. */
-function backPath({ reserva, fijo, otro }: ArmarSearch): string {
+function backPath(search: ArmarSearch): string {
+  const { reserva, fijo, otro } = search
   if (reserva) return `/rival/armar?reserva=${encodeURIComponent(reserva)}`
-  if (!fijo) return '/rival/armar'
+  if (!fijo) return search.club === '1' ? '/rival/armar?club=1' : '/rival/armar'
   return `/rival/armar?fijo=${encodeURIComponent(fijo)}${otro === '1' ? '&otro=1' : ''}`
 }
 
@@ -42,10 +45,21 @@ export default async function ArmarPage(props: { searchParams: Promise<ArmarSear
   await requireAcceptedTerms(user.playerId, back)
 
   const canCreateAny = canCreateAnyMatchday(user.email)
-  const [options, card] = await Promise.all([
+  const [options, card, mine] = await Promise.all([
     getArmarOptions(user.playerId, canCreateAny, reserva ?? null),
     getRivalCard(user.playerId),
+    canCreateAny ? getMyClubOrNone(user.playerId) : Promise.resolve(null),
   ])
+  // Partido de Mi Club: lo arma el capitán o el subcapitán de un club oficial con 5 o más, y
+  // solo quien está en la lista de emails. La base lo vuelve a controlar.
+  const myClub = mine?.club ?? null
+  const club =
+    myClub &&
+    myClub.state === 'official' &&
+    myClub.members >= 5 &&
+    (myClub.myRole === 'captain' || myClub.myRole === 'vice')
+      ? { name: myClub.name }
+      : null
   if (!canCreateAny && options.fijos.length === 0) notFound()
 
   const { date: today, time: nowTime } = artNowParts()
@@ -60,6 +74,9 @@ export default async function ArmarPage(props: { searchParams: Promise<ArmarSear
         nowTime={nowTime}
         lastDay={rivalLastStartDay(today)}
         createAction={createMatchdayAction}
+        createClubAction={createClubMatchAction}
+        club={club}
+        initialClub={search.club === '1'}
         acceptCardAction={acceptCardAction}
         findAction={findGridBookingAction}
       />

@@ -41,11 +41,11 @@
     "scan": "react-scan http://localhost:3000",
     "format": "oxfmt src/ tests/ scripts/",
     "format:check": "oxfmt --check src/ tests/ scripts/",
-    "test": "vitest run tests/unit src",
-    "test:integration": "vitest run --dir tests/integration --exclude \"**/isolation.test.ts\" --exclude \"**/isolation-app-role.test.ts\" --exclude \"**/mis-reservas-app-role.test.ts\" --exclude \"**/rival-db-app-role.test.ts\" --exclude \"**/rival-service-app-role.test.ts\" --exclude \"**/rival-matchdays-app-role.test.ts\" --exclude \"**/rival-matchday-service-app-role.test.ts\" --exclude \"**/rival-link-grid-app-role.test.ts\" --exclude \"**/rival-teams-app-role.test.ts\" --exclude \"**/rival-results-app-role.test.ts\" --exclude \"**/rival-fijos-app-role.test.ts\" --exclude \"**/rival-hoy-app-role.test.ts\" --exclude \"**/rival-clubs-app-role.test.ts\"",
+    "test": "vitest run --config vitest.unit.config.ts",
+    "test:integration": "vitest run --dir tests/integration --exclude \"**/isolation.test.ts\" --exclude \"**/isolation-app-role.test.ts\" --exclude \"**/mis-reservas-app-role.test.ts\" --exclude \"**/rival-db-app-role.test.ts\" --exclude \"**/rival-service-app-role.test.ts\" --exclude \"**/rival-matchdays-app-role.test.ts\" --exclude \"**/rival-matchday-service-app-role.test.ts\" --exclude \"**/rival-link-grid-app-role.test.ts\" --exclude \"**/rival-teams-app-role.test.ts\" --exclude \"**/rival-results-app-role.test.ts\" --exclude \"**/rival-fijos-app-role.test.ts\" --exclude \"**/rival-hoy-app-role.test.ts\" --exclude \"**/rival-clubs-app-role.test.ts\" --exclude \"**/rival-club-matches-app-role.test.ts\"",
     "test:isolation": "vitest run tests/integration/isolation.test.ts",
     "test:bot-bench": "vitest run tests/bot-bench",
-    "test:isolation:rol-real": "vitest run tests/integration/isolation-app-role.test.ts tests/integration/mis-reservas-app-role.test.ts tests/integration/rival-db-app-role.test.ts tests/integration/rival-service-app-role.test.ts tests/integration/rival-matchdays-app-role.test.ts tests/integration/rival-matchday-service-app-role.test.ts tests/integration/rival-link-grid-app-role.test.ts tests/integration/rival-teams-app-role.test.ts tests/integration/rival-results-app-role.test.ts tests/integration/rival-fijos-app-role.test.ts tests/integration/rival-hoy-app-role.test.ts tests/integration/rival-clubs-app-role.test.ts",
+    "test:isolation:rol-real": "vitest run tests/integration/isolation-app-role.test.ts tests/integration/mis-reservas-app-role.test.ts tests/integration/rival-db-app-role.test.ts tests/integration/rival-service-app-role.test.ts tests/integration/rival-matchdays-app-role.test.ts tests/integration/rival-matchday-service-app-role.test.ts tests/integration/rival-link-grid-app-role.test.ts tests/integration/rival-teams-app-role.test.ts tests/integration/rival-results-app-role.test.ts tests/integration/rival-fijos-app-role.test.ts tests/integration/rival-hoy-app-role.test.ts tests/integration/rival-clubs-app-role.test.ts tests/integration/rival-club-matches-app-role.test.ts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:storybook": "vitest run --config vitest.storybook.config.ts",
@@ -144,7 +144,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@faker-js/faker": "^10.6.0",
-    "@lhci/cli": "^0.15.1",
+    "@lhci/cli": "0.18.0",
     "@next/bundle-analyzer": "16.4.6",
     "@playwright/test": "1.64.1",
     "@storybook/addon-a11y": "10.6.5",
@@ -190,7 +190,7 @@
     "tw-animate-css": "^1.4.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vitest": "^5.0.5"
   }
 }

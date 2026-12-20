@@ -6,6 +6,8 @@ import { SUBSCRIBED_TRIAL_GRACE_DAYS, TRIAL_ENDING_WARNING_DAYS } from '@/shared
 import { transitionToExpired } from '@/modules/billing/lifecycle.service'
 import { CRON_WORK_OPTIONS, QUEUE_EXPIRE_TRIALS } from '../definitions'
 import { logger } from '@/shared/lib/logger'
+import { formatArtDate } from '@/shared/time/art-date'
+import { activityOf, loadTenantActivity } from '@/modules/billing/lifecycle-activity'
 
 /**
  * Avisa a los complejos cuya prueba está por vencer, antes de que el barrido
@@ -51,6 +53,7 @@ async function warnEndingTrials(): Promise<void> {
       name: string
       days_left: number
       warned: number | null
+      ends_at: Date | string
       owner_name: string | null
     }[]
   >`
@@ -58,8 +61,10 @@ async function warnEndingTrials(): Promise<void> {
            t.name,
            CEIL(EXTRACT(EPOCH FROM (t.trial_ends_at - NOW())) / 86400)::int AS days_left,
            t.trial_warning_days_sent AS warned,
+           t.trial_ends_at AS ends_at,
            o.first_name AS owner_name
     FROM tenants t
+    LEFT JOIN tenant_subscriptions ts ON ts.tenant_id = t.id
     LEFT JOIN LATERAL (
       SELECT su.first_name
       FROM tenant_staff_members tsm
@@ -72,13 +77,22 @@ async function warnEndingTrials(): Promise<void> {
       AND t.trial_ends_at IS NOT NULL
       AND t.trial_ends_at > NOW()
       AND t.trial_ends_at <= NOW() + (${maxDays} || ' days')::interval
+      -- Quien ya tocó "Activar plan" sigue en trialing hasta el primer cobro.
+      -- A ese dueño no se le habla de activar: recibe el aviso del primer
+      -- débito (o de que le faltó confirmarlo) del barrido lifecycle-emails.
+      AND ts.mp_subscription_id IS NULL
   `
 
   if (candidates.length === 0) return
 
+  // Lo que hizo cada complejo, para la versión del aviso de 7 días ("cargaste N
+  // turnos" o "te cargamos los fijos"). Una sola consulta para todo el barrido.
+  const activity = await loadTenantActivity(candidates.map((c) => c.id))
+
   const db = getWorkerDb()
 
   for (const t of candidates) {
+    const a = activityOf(activity, t.id)
     // Ascendente ⇒ el primero que matchea es el más chico que aplica.
     const threshold = ascendingThresholds.find(
       (d) => t.days_left <= d && (t.warned === null || t.warned > d),
@@ -105,9 +119,16 @@ async function warnEndingTrials(): Promise<void> {
             templateName: 'trial_ending',
             triggerEvent: 'sweep.trial_ending',
             content: {
-              ownerName: t.owner_name ?? 'Hola',
+              ownerName: t.owner_name ?? '',
               tenantName: t.name,
               daysLeft: Math.max(1, t.days_left),
+              // `getWorkerSql` crudo devuelve el timestamptz como string.
+              endsOn: formatArtDate(new Date(t.ends_at)),
+              activity: {
+                staffBookings: a.staffBookings,
+                fijos: a.fijos,
+                onlineBookings: a.onlineBookings,
+              },
             },
           },
           tx,
@@ -212,7 +233,7 @@ export async function runExpireTrials(): Promise<void> {
             templateName: 'trial_expired',
             triggerEvent: 'sweep.trial_expired',
             content: {
-              ownerName: t.owner_name ?? 'Hola',
+              ownerName: t.owner_name ?? '',
               tenantName: t.name,
             },
           },

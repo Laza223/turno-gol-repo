@@ -70,7 +70,7 @@ export const LAST_MINUTE_CANCEL_HOURS = 24
  * para que los avisos de abajo se lean contra el mismo número.
  *
  * 30 desde el 2026-11-27 (`docs/producto/plan-y-suscripcion.md`),
- * y el sitio la anuncia: "Probalo 30 días gratis, sin tarjeta". Si este número
+ * y el sitio la anuncia: "Probalo 30 días gratis". Si este número
  * cambia, ese copy cambia con él.
  */
 export const TRIAL_DAYS = 30

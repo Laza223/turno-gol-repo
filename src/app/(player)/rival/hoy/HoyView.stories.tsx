@@ -167,3 +167,42 @@ export const PediTuCancha: Story = {
     await expect(await screen.findByRole('heading', { name: 'Pedido enviado' })).toBeVisible()
   },
 }
+
+const DP = {
+  name: 'Deportivo Potrero',
+  look: { initials: 'DP', shield: 'swiss', pattern: 'sash', colorA: 'blue', colorB: 'yellow' },
+} as const
+const LB = {
+  name: 'Los Bravos',
+  look: { initials: 'LB', shield: 'modern', pattern: 'stripes', colorA: 'red', colorB: 'white' },
+} as const
+
+/** Capitán: un resultado del club para confirmar y el próximo partido del club. */
+export const PartidoDeClub: Story = {
+  args: {
+    home: { ...empty, matches: [match] },
+    club: [
+      {
+        kind: 'confirm',
+        code: 'K7M2PQRSTVWX',
+        startsAt: art(14, '21:00'),
+        tenantName: 'Complejo Norte',
+        home: DP,
+        away: LB,
+      },
+      {
+        kind: 'match',
+        code: 'K7M2PQRSTVWY',
+        startsAt: art(18, '22:00'),
+        tenantName: 'Complejo Norte',
+        home: DP,
+        away: null,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Confirmá el resultado del club')).toBeVisible()
+    await expect(c.getByRole('heading', { name: 'Partidos de club' })).toBeVisible()
+  },
+}

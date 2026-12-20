@@ -22,6 +22,7 @@ import type {
 } from '@/modules/rival/club-match.types'
 import { CLUB_ROLE_LABEL } from '@/modules/rival/club-display'
 import { matchdayHeadline, matchdayWhere } from '@/modules/rival/matchday-display'
+import { resultOpensAt } from '@/modules/rival/post-match'
 import type { MatchdayLinkInfo, MatchdayPublic } from '@/modules/rival/matchday.types'
 import type {
   AcceptClubMatchAction,
@@ -542,6 +543,7 @@ function ResultNotices({
   view,
   roster,
   started,
+  ended,
   open,
   iRun,
   now,
@@ -550,6 +552,8 @@ function ResultNotices({
   view: View
   roster: ClubMatchPlayer[]
   started: boolean
+  /** Terminó el turno: desde acá se carga el resultado (migr. 143). */
+  ended: boolean
   open: boolean
   iRun: boolean
   now: Date
@@ -593,7 +597,7 @@ function ResultNotices({
         </div>
       ) : null}
 
-      {iRun && open && started && !r && now.getTime() < view.resultFrom.getTime() ? (
+      {iRun && open && started && !ended && !r ? (
         <Amber>Se está jugando. El resultado se carga cuando termina el partido.</Amber>
       ) : null}
 
@@ -608,7 +612,7 @@ function ResultNotices({
 
       {/* Sin el mínimo de cuentas no hay resultado oficial: se avisa a quien lo carga. */}
       {iRun &&
-      now.getTime() >= view.resultFrom.getTime() &&
+      ended &&
       open &&
       !r &&
       !view.canPropose &&
@@ -940,6 +944,7 @@ export function ClubMatchView({
   const act = useSheetAction()
 
   const started = match.startsAt.getTime() <= now.getTime()
+  const ended = now.getTime() >= (view.resultFrom ?? resultOpensAt(match)).getTime()
   const open = match.status === 'open' && match.bookingState !== 'lost'
   const state = clubMatchState(view, match)
   const r = view.result
@@ -1041,6 +1046,7 @@ export function ClubMatchView({
         view={view}
         roster={roster}
         started={started}
+        ended={ended}
         open={open}
         iRun={iRun}
         now={now}

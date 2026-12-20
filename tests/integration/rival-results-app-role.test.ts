@@ -581,7 +581,7 @@ describe('2. rival_md_save_result: quién, cuándo y qué', () => {
     const m = await create(creator)
     const guest = await addGuest(creator, m.code)
     for (let i = 0; i < 3; i++) await join(await player(), m.code)
-    await playedAgo(m.id, 1)
+    await playedAgo(m.id, 2)
     const starters = (await entries(m.id)).map((e) => e.id)
     const white = starters.slice(0, 3)
     const bib = starters.slice(3)

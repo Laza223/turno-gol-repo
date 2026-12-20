@@ -589,6 +589,24 @@ describe('4. historial y cabecera', () => {
     expect(rest).toHaveLength(2)
   })
 
+  it('"Cargar" recién al terminar el turno: un evento largo todavía en juego, no (migr. 143)', async () => {
+    const g = await group(1)
+    const id = await played(g.fijoId, g.admin, { daysAgo: 1, white: [g.admin] })
+    const history = async () =>
+      (
+        await q(g.admin, drizzleSql`SELECT * FROM rival_fijo_history(${g.fijoId}::uuid, NULL, 20)`)
+      )[0]
+    expect((await history())?.can_load).toBe(true)
+    // Empezó y el turno vinculado todavía no terminó.
+    await adminSql()`UPDATE bookings SET starts_at = now() - interval '1 hour',
+        ends_at = now() + interval '1 hour'
+      WHERE id = (SELECT booking_id FROM rival_matchdays WHERE id = ${id})`
+    expect((await history())?.can_load).toBe(false)
+    await adminSql()`UPDATE bookings SET ends_at = now() - interval '1 minute'
+      WHERE id = (SELECT booking_id FROM rival_matchdays WHERE id = ${id})`
+    expect((await history())?.can_load).toBe(true)
+  })
+
   it('la cabecera señala la fecha sin turno que todavía se puede vincular', async () => {
     const g = await group(1)
     await played(g.fijoId, g.admin, { daysAgo: 2, white: [g.admin], booking: 'unlinked' })

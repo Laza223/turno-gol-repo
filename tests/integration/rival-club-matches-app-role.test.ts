@@ -732,7 +732,7 @@ describe('Partido de club: resultado oficial', () => {
     await rejects('rival_result_early', proposeClubResult(home.captain, m.code, score(1, 0)))
     const playing = await getClubMatchView(home.captain, m.code)
     expect(playing?.canPropose).toBe(false)
-    expect(playing!.resultFrom.getTime()).toBeGreaterThan(Date.now())
+    expect(playing!.resultFrom!.getTime()).toBeGreaterThan(Date.now())
     expect((await getClubHome(home.captain)).find((r) => r.code === m.code)).toBeUndefined()
     expect(await result(m.id)).toBeNull()
 

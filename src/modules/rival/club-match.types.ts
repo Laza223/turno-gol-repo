@@ -38,8 +38,11 @@ export type ClubMatchView = {
     proposedBy: ClubSide
     figuraEntryId: string | null
   } | null
-  /** Desde cuándo se puede cargar o confirmar: al terminar el turno (migr. 143). */
-  resultFrom: Date
+  /**
+   * Desde cuándo se puede cargar o confirmar: al terminar el turno (migr. 143). `null` si no se
+   * pudo leer: la pantalla usa la hora + 60 min (`resultOpensAt`).
+   */
+  resultFrom: Date | null
   /** Hasta cuándo se puede cargar o confirmar (7 días desde la hora vigente). */
   resultUntil: Date
   canPropose: boolean

@@ -153,7 +153,10 @@ export const RECONCILE_SUBSCRIPTIONS_SEND_OPTIONS = {
 // ─── Bot de WhatsApp ──────────────────────────────────────────────────────────
 // Un turno del bot por chat. Los jugadores escriben en ráfagas ("hola" /
 // "tenés para hoy?" / "a las 21"): el job arranca 4 s después del primer
-// mensaje y contesta todo junto.
+// mensaje y contesta todo junto. Si lo único nuevo es un saludo, arranca a los
+// 10 s: en uso real (dic 2026) la mayoría de los "hola" sueltos trajo otro
+// mensaje en menos de un minuto (mediana 13 s), y con 4 s el bot contestaba el
+// saludo solo y después el pedido, dos mensajes donde alcanzaba uno.
 //
 // La exclusión por chat la da la POLÍTICA `stately` de la cola (`QUEUE_DEFINITIONS`,
 // índice `job_i3` de pg-boss 12): por `singletonKey` hay 1 job esperando + 1 corriendo.
@@ -168,11 +171,14 @@ export const RECONCILE_SUBSCRIPTIONS_SEND_OPTIONS = {
 export type WhatsappTurnJobData = { tenantId: string; chatId: string }
 
 const WHATSAPP_TURN_DEBOUNCE_SECONDS = 4
+const WHATSAPP_TURN_GREETING_DEBOUNCE_SECONDS = 10
 
-export function whatsappTurnSendOptions(chatId: string) {
+export function whatsappTurnSendOptions(chatId: string, opts: { greetingOnly?: boolean } = {}) {
   return {
     singletonKey: chatId,
-    startAfter: WHATSAPP_TURN_DEBOUNCE_SECONDS,
+    startAfter: opts.greetingOnly
+      ? WHATSAPP_TURN_GREETING_DEBOUNCE_SECONDS
+      : WHATSAPP_TURN_DEBOUNCE_SECONDS,
     retryLimit: 0,
     // Más que el peor turno: 5 llamadas al modelo × (30 s de timeout × 3
     // intentos del SDK) ≈ 8 min. Un job que vence con el handler vivo deja de

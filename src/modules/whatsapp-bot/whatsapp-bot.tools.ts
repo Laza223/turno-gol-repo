@@ -276,7 +276,7 @@ function bookTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
       type: 'function',
       name: 'reservar',
       description:
-        'Reserva un turno de 60 minutos. Antes verificá disponibilidad con ver_disponibilidad y confirmá cancha exacta, día, hora, nombre (y seña si aplica), sin dudas ni condiciones especiales sin resolver. ' +
+        'Reserva un turno de 60 minutos. Antes verificá disponibilidad con ver_disponibilidad y tené cancha, día, hora y nombre que el jugador pidió o aceptó (y seña si aplica), sin dudas ni condiciones especiales sin resolver. Si pidió un formato y no una cancha, la cancha puede ser una libre de ese formato que elegiste vos. ' +
         'Prohibido usarla junto con cancelar para cambiar un turno existente. Si devuelve no_se_puede_reservar_por_aca, llamá directo a pasar_a_humano.',
       strict: true,
       parameters: {
@@ -296,7 +296,7 @@ function bookTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
           confirmado_por_jugador: {
             type: 'boolean',
             description:
-              'true únicamente si el jugador ya confirmó explícitamente reservar esa cancha, día y hora.',
+              'true únicamente si el jugador pidió reservar (no solo preguntó si hay) o aceptó tu oferta, con ese día, esa hora y esa cancha o su formato.',
           },
         },
         required: ['cancha', 'fecha', 'hora', 'nombre', 'confirmado_por_jugador'],
@@ -310,7 +310,8 @@ function bookTool(ctx: ToolContext, courts: BotCourt[]): BotTool {
           kind: 'continue',
           output: json({
             error: 'falta_confirmacion_del_jugador',
-            detalle: 'Pedí confirmación explícita de cancha, día, hora y nombre antes de reservar.',
+            detalle:
+              'Ofrecele el turno con cancha, día, hora y nombre y esperá su sí antes de reservar.',
           }),
         }
       }

@@ -189,6 +189,12 @@ export function HoyView(props: Props) {
                           : `${r.home.name} · Falta rival`}
                       </b>
                       <small>{`${matchdayDayTime(r.startsAt)} · ${r.tenantName}`}</small>
+                      {r.bookingState === 'lost' ? (
+                        <span className="rs-state">
+                          <span className="rs-dot rs-dot--red" aria-hidden="true" />
+                          Turno cancelado
+                        </span>
+                      ) : null}
                     </span>
                     <i aria-hidden="true">›</i>
                   </Link>

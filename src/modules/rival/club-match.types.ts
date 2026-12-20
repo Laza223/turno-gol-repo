@@ -1,5 +1,6 @@
 import type { ClubLook } from './club-visual'
 import type { ClubRole } from './club.types'
+import type { MatchdayBookingState } from './matchday.types'
 
 /** Partido de club (migr. 140): lo que devuelven las lecturas. Ninguna trae `player_id`. */
 
@@ -37,6 +38,8 @@ export type ClubMatchView = {
     proposedBy: ClubSide
     figuraEntryId: string | null
   } | null
+  /** Desde cuándo se puede cargar o confirmar: al terminar el turno (migr. 143). */
+  resultFrom: Date
   /** Hasta cuándo se puede cargar o confirmar (7 días desde la hora vigente). */
   resultUntil: Date
   canPropose: boolean
@@ -83,6 +86,8 @@ export type ClubHomeRow = {
   tenantName: string
   home: ClubBadge
   away: ClubBadge | null
+  /** `lost`: el complejo canceló la reserva (Hoy lo marca "Turno cancelado"). */
+  bookingState: MatchdayBookingState
 }
 
 export type ClubResultInput = {

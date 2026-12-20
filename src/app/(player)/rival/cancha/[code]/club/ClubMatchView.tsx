@@ -593,6 +593,10 @@ function ResultNotices({
         </div>
       ) : null}
 
+      {iRun && open && started && !r && now.getTime() < view.resultFrom.getTime() ? (
+        <Amber>Se está jugando. El resultado se carga cuando termina el partido.</Amber>
+      ) : null}
+
       {view.canPropose && !r ? (
         <>
           <Amber>Ya se jugó. Cargá el resultado: el otro club lo confirma y queda oficial.</Amber>
@@ -604,7 +608,7 @@ function ResultNotices({
 
       {/* Sin el mínimo de cuentas no hay resultado oficial: se avisa a quien lo carga. */}
       {iRun &&
-      started &&
+      now.getTime() >= view.resultFrom.getTime() &&
       open &&
       !r &&
       !view.canPropose &&

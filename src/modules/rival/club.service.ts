@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { sql } from 'drizzle-orm'
 import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { uuid } from '@/shared/validation/primitives'
@@ -62,8 +63,14 @@ function lookOf(r: Row, prefix = ''): ClubLook {
 
 const roleOf = (v: unknown): ClubRole => (v === 'captain' || v === 'vice' ? v : 'player')
 
-/** Mi club vigente (si tengo) y mis esperas. */
-export async function getMyClub(playerId: string): Promise<MyClubState> {
+/**
+ * Mi club vigente (si tengo) y mis esperas. Cacheado por pedido (React.cache): el layout del
+ * jugador (la pestaña "Mi Club") y la página comparten una sola lectura. Fuera de un render de
+ * servidor (Server Actions, route handlers, tests) no cachea: lee siempre.
+ */
+export const getMyClub = cache(readMyClub)
+
+async function readMyClub(playerId: string): Promise<MyClubState> {
   return inPlayerContext(playerId, async (tx) => {
     const [r] = await rowsOf(tx, sql`SELECT * FROM rival_club_mine()`)
     if (!r) return { club: null, transferUntil: null, foundUntil: null }
@@ -116,14 +123,14 @@ export async function getMyClubOrNone(playerId: string): Promise<MyClubState> {
  * (flag y lista con algún email) y si es de un club. Ante cualquier error, `false`: el portal queda
  * como siempre (decisión del dueño, PR #775).
  */
-export async function isClubNavMember(playerId: string): Promise<boolean> {
+export const isClubNavMember = cache(async (playerId: string): Promise<boolean> => {
   try {
     if (!(await isMatchdayEnabled())) return false
     return (await getMyClub(playerId)).club !== null
   } catch {
     return false
   }
-}
+})
 
 /** El plantel. `null` = no existe o no soy del plantel (no se distingue). */
 export async function getClubRoster(

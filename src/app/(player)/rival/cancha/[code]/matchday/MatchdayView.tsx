@@ -18,7 +18,7 @@ import type {
   MatchdayTeams,
 } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
-import { canLoadResult } from '@/modules/rival/post-match'
+import { canLoadResult, resultOpensAt } from '@/modules/rival/post-match'
 import { teamsUneven } from '@/modules/rival/team-balance'
 import type { TurnChange } from '@/modules/rival/hoy.types'
 import type { AckTurnChangeAction } from '../../../hoy-actions'
@@ -411,6 +411,12 @@ export function MatchdayView(props: Props) {
   const result = signedIn ? props.result : null
   const canResult = signedIn && canLoadResult(match, result, now)
   const canCorrect = signedIn && match.canManage && result?.correctable === true
+  // Empezó y el turno no terminó: el resultado se carga al final (migr. 143).
+  const playing =
+    match.status === 'open' &&
+    match.bookingState !== 'lost' &&
+    past &&
+    now.getTime() < resultOpensAt(match).getTime()
 
   function closeResult(res: PostMatchResult | null) {
     setResultOpen(false)
@@ -451,7 +457,13 @@ export function MatchdayView(props: Props) {
       ) : null}
       {/* Con el aviso de turno cancelado arriba, la nota de siempre repetiría lo mismo. */}
       {turnChange?.kind === 'canceled' ? null : (
-        <MatchdayStatusNote match={match} past={past} canLink={canLink} canLoadResult={canResult} />
+        <MatchdayStatusNote
+          match={match}
+          past={past}
+          playing={playing}
+          canLink={canLink}
+          canLoadResult={canResult}
+        />
       )}
 
       {result ? (

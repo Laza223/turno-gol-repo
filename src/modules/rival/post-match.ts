@@ -2,6 +2,7 @@
 // quien mira, cómo arranca el editor, los topes de goles y qué se manda a la action. La base
 // vuelve a validar todo (`rival_md_save_result`); esto es para que la pantalla no deje armar algo
 // que después rebota.
+import { SLOT_DURATION_MINUTES } from '@/shared/constants'
 import { MAX_SCORE } from './matchday.schema'
 import type {
   MatchdayPublic,
@@ -11,8 +12,16 @@ import type {
   TeamSide,
 } from './matchday.types'
 
-/** Ventana para cargar: desde la hora vigente hasta 7 días después (y nunca antes). */
+/** Ventana para cargar: hasta 7 días después de la hora vigente. */
 const RESULT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * Desde cuándo se carga el resultado: al terminar el turno (decisión del 2026-12-20). Lo dice la
+ * base (`resultFrom`); sin el dato, la hora más un turno.
+ */
+export function resultOpensAt(match: Pick<MatchdayPublic, 'startsAt' | 'resultFrom'>): Date {
+  return match.resultFrom ?? new Date(match.startsAt.getTime() + SLOT_DURATION_MINUTES * 60_000)
+}
 
 /** Lo que el editor tiene en la mano. */
 export type PostMatchState = {
@@ -30,7 +39,7 @@ export type PostMatchState = {
 
 /** ¿Quien mira puede cargar el resultado ahora? (3A). Corregir lo dice `result.correctable`. */
 export function canLoadResult(
-  match: Pick<MatchdayPublic, 'startsAt' | 'canManage' | 'status' | 'bookingState'>,
+  match: Pick<MatchdayPublic, 'startsAt' | 'resultFrom' | 'canManage' | 'status' | 'bookingState'>,
   result: MatchdayResult | null,
   now: Date,
 ): boolean {
@@ -38,7 +47,9 @@ export function canLoadResult(
     return false
   }
   const start = match.startsAt.getTime()
-  return now.getTime() >= start && now.getTime() < start + RESULT_WINDOW_MS
+  return (
+    now.getTime() >= resultOpensAt(match).getTime() && now.getTime() < start + RESULT_WINDOW_MS
+  )
 }
 
 /**

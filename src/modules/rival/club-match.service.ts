@@ -116,6 +116,7 @@ export async function getClubMatchView(
   return inPlayerContext(playerId, async (tx) => {
     const [r] = await rowsOf(tx, sql`SELECT * FROM rival_club_match_view(${code})`)
     if (!r) return null
+    const [o] = await rowsOf(tx, sql`SELECT rival_md_result_opens_at(${code}) AS t`)
     return {
       home: { ...badgeOf(r, 'home_'), signed: Number(r.home_signed) },
       away: r.away_name == null ? null : { ...badgeOf(r, 'away_'), signed: Number(r.away_signed) },
@@ -139,6 +140,7 @@ export async function getClubMatchView(
               proposedBy: sideOf(r.proposed_side),
               figuraEntryId: r.figura_entry_id == null ? null : String(r.figura_entry_id),
             },
+      resultFrom: toDate(o?.t),
       resultUntil: toDate(r.result_until),
       canPropose: r.can_propose === true,
       canConfirm: r.can_confirm === true,
@@ -304,6 +306,8 @@ export async function getClubHome(playerId: string): Promise<ClubHomeRow[]> {
       tenantName: String(r.tenant_name),
       home: badgeOf(r, 'home_'),
       away: r.away_name == null ? null : badgeOf(r, 'away_'),
+      bookingState:
+        r.booking_state === 'verified' || r.booking_state === 'lost' ? r.booking_state : 'unlinked',
     })),
   )
 }

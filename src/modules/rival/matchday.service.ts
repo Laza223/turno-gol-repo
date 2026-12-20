@@ -134,7 +134,11 @@ export async function getMatchdayPublic(
     const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_public(${code})`)
     if (!r) return null
     if (!(await isTenantVisible(tx, String(r.tenant_id)))) return null
-    return toPublic(r)
+    const pub = toPublic(r)
+    if (!playerId) return pub
+    // Desde cuándo se carga el resultado (fin del turno): solo con sesión (migr. 143).
+    const [o] = await rowsOf(tx, sql`SELECT rival_md_result_opens_at(${code}) AS t`)
+    return { ...pub, resultFrom: o?.t == null ? null : toDate(o.t) }
   }
   if (playerId) return inPlayerContext(playerId, read)
   try {

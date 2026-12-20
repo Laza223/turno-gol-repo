@@ -50,6 +50,7 @@ const view: View = {
   myEntryId: 'e1',
   rivalToken: 'ZZZZABCDEFGHJKMNPQRSTUVWXYZ23456',
   result: null,
+  resultFrom: new Date(STARTS.getTime() + 3_600_000),
   resultUntil: new Date('2026-12-21T00:00:00Z'),
   canPropose: false,
   canConfirm: false,

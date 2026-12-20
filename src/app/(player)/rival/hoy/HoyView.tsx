@@ -22,6 +22,8 @@ import {
   matchdayTitle,
 } from '@/modules/rival/matchday-display'
 import type { MatchdayRole } from '@/modules/rival/matchday.schema'
+import { hoySearches } from '@/modules/rival/search-display'
+import type { SearchListItem } from '@/modules/rival/search.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { RequestVenueAction } from '../hoy-actions'
 import type {
@@ -32,6 +34,7 @@ import type {
   SkipProfileAction,
 } from '../matchday-actions'
 import { ProfileSheet } from '../cancha/[code]/matchday/ProfileSheet'
+import { SearchRows } from '../search/SearchRows'
 import { NicknameSheet } from '../stadium/NicknameSheet'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { VenueRequestSheet } from './VenueRequestSheet'
@@ -41,6 +44,8 @@ type Props = {
   board: HomeBoardMatch[]
   /** Lo de mi club: partidos que vienen y resultados para cargar o confirmar. */
   club?: ClubHomeRow[]
+  /** Avisos "Se busca" (entrega 6). Sin avisos, el bloque no existe. */
+  searches?: SearchListItem[]
   now: Date
   myName: string
   joinAction: JoinMatchdayAction
@@ -57,6 +62,7 @@ export function HoyView(props: Props) {
   const main = mainCard(home)
   const after = afterRows(home, props.board)
   const pending = home.pendingResult
+  const wanted = hoySearches(props.searches ?? [], now)
 
   return (
     <main className="rs-screen">
@@ -131,6 +137,18 @@ export function HoyView(props: Props) {
         </Hero>
       ) : null}
       {main.kind === 'empty' ? <EmptyHome {...props} /> : null}
+
+      {wanted ? (
+        <section aria-labelledby="hoy-wanted">
+          <h2 id="hoy-wanted" className="rs-section">
+            {wanted.title}
+          </h2>
+          <SearchRows items={wanted.items} now={now} withDay={wanted.title === 'Se busca'} />
+          <Link href="/rival/avisos" className="rs-hero-more">
+            Ver todos los avisos
+          </Link>
+        </section>
+      ) : null}
 
       {after.length > 0 ? (
         <section aria-labelledby="hoy-after">

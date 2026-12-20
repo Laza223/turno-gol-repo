@@ -94,6 +94,18 @@ const RULES: { id: string; text: ReactNode }[] = [
     text: 'Si pedís una cancha, guardamos el complejo, la localidad y tu cuenta durante 12 meses. Lo usamos para decidir a qué complejos escribirles. No les decimos quién lo pidió.',
   },
   {
+    id: 'aviso-publicar',
+    text: 'Si a un partido con turno reservado le falta gente, arquero o rival, quien lo maneja puede publicar un aviso. El aviso muestra el complejo, el día, la hora y lo que falta, y lo ve quien tenga el link. También sale en la lista de avisos de RIVAL. No muestra nombres de personas. Se cierra solo cuando se completa o llega la hora.',
+  },
+  {
+    id: 'aviso-postularse',
+    text: 'Para postularte necesitás una cuenta. Quien maneja el partido decide si te acepta. Aceptar un jugador lo suma al partido, no al Fijo.',
+  },
+  {
+    id: 'aviso-denunciar',
+    text: 'Si un aviso no es real o no cumple estas reglas, denuncialo desde el aviso. Con varias denuncias deja de mostrarse.',
+  },
+  {
     id: 'calificaciones',
     text: 'No hay notas, comentarios ni calificaciones sobre otras personas. Lo único que carga quien armó el partido es el marcador, los goles y la Figura, y cualquiera puede pedir que lo saquen de ahí.',
   },
@@ -168,6 +180,16 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     keep: '12 meses después del partido.',
   },
   {
+    what: 'El WhatsApp que ponés al publicar un aviso',
+    who: 'Solo las personas aceptadas en ese partido, hasta que empiece.',
+    keep: 'Deja de verse cuando empieza el partido y lo borramos dentro de los 7 días.',
+  },
+  {
+    what: 'Tu postulación a un aviso',
+    who: 'Quienes manejan el partido ven tu apodo, tu foto si tenés una y el puesto. Si te postulás con tu club, ven tu apodo y el club.',
+    keep: '30 días después del partido.',
+  },
+  {
     what: 'El nombre con que buscamos tu turno',
     who: 'Lo usamos solo para encontrarlo y no lo mostramos.',
   },
@@ -222,7 +244,12 @@ export function RivalRules({ version }: { version: string }) {
             nombres ni fotos.
           </li>
           <li>El complejo no ve el plantel de RIVAL.</li>
-          <li>Te mandamos un solo mail de RIVAL, cuando subís del banco a titular.</li>
+          <li>
+            Te mandamos mail cuando subís del banco a titular, cuando te aceptan en un partido,
+            cuando alguien pide sumarse al tuyo o se postula el primero a tu aviso, y cuando se
+            cancela un partido publicado al que te sumaste. Las alertas de partidos nuevos llegan
+            solo si las activás y se apagan desde el mismo mail.
+          </li>
         </ul>
       </section>
 
@@ -254,8 +281,8 @@ export function RivalRules({ version }: { version: string }) {
           </li>
           <li>
             Si borrás tu cuenta, salís de todos los partidos, Fijos y clubes y se borra tu apodo. Si
-            eras titular, sube el primero del banco. Un partido de club que armaste y todavía no se
-            jugó pasa al capitán de tu club.
+            eras titular, sube el primero del banco. Tus avisos se cierran y tus postulaciones se
+            borran. Un partido de club que armaste y todavía no se jugó pasa al capitán de tu club.
           </li>
           <li>Si un complejo deja TurnoGol, se borran los partidos y Fijos de ese complejo.</li>
         </ul>

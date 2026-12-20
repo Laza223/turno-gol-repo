@@ -96,6 +96,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       rival_matchday_results: '12 months after the match',
       // Partido de club (migr. 140): cae con el partido.
       rival_club_matches: '12 months after the match',
+      rival_searches:
+        '12 months after the match; applications 30 days after it; saved WhatsApp hidden when it starts and deleted within 7 days',
     })
   })
 

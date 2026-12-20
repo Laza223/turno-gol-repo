@@ -419,6 +419,48 @@ async function purgeOldClubData(): Promise<void> {
 }
 
 /**
+ * "Se busca" (migr. 142), pool worker BYPASSRLS. El aviso y sus denuncias caen por CASCADE con el
+ * partido (12 meses). Antes de eso:
+ *  1. El WhatsApp se borra cuando el partido empezó o se canceló, o si el aviso se cerró sin
+ *     ningún aceptado (nadie más lo puede ver).
+ *  2. Las postulaciones, a los 30 días del partido.
+ */
+async function purgeOldSearchData(): Promise<void> {
+  const sql = getWorkerSql()
+  const contacts = await sql`
+    DELETE FROM rival_search_contacts c
+    USING rival_searches s, rival_matchdays m
+    LEFT JOIN bookings b ON b.id = m.booking_id
+    WHERE s.id = c.search_id
+      AND m.id = s.matchday_id
+      AND (
+        -- La hora sale de la reserva: si el complejo movió el turno, el partido todavía no pasó.
+        COALESCE(b.starts_at, m.starts_at) <= NOW()
+        OR m.status <> 'open'
+        OR (
+          s.closed_at IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM rival_search_applications a
+            WHERE a.search_id = s.id AND a.status = 'accepted'
+          )
+        )
+      )
+  `
+  logger.info('purged rival_search_contacts', { module: 'data-retention', count: contacts.count })
+  const applications = await sql`
+    DELETE FROM rival_search_applications a
+    USING rival_searches s, rival_matchdays m
+    WHERE s.id = a.search_id
+      AND m.id = s.matchday_id
+      AND m.starts_at < NOW() - INTERVAL '30 days'
+  `
+  logger.info('purged rival_search_applications', {
+    module: 'data-retention',
+    count: applications.count,
+  })
+}
+
+/**
  * RIVAL Fase 1 (migr. 130), purga GLOBAL por antigüedad, pool worker BYPASSRLS. Sentencias
  * separadas: si una falla, las anteriores ya quedaron.
  *
@@ -891,6 +933,15 @@ export async function runDataRetentionCleanup(): Promise<void> {
         error: err instanceof Error ? err.message : String(err),
       },
     )
+  }
+
+  try {
+    await purgeOldSearchData()
+  } catch (err) {
+    logger.error('purge rival searches failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 
   try {

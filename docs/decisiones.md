@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-20 | RIVAL: Búsquedas ("Se busca"), con dos mails nuevos y reglas versión rival-fase1-2026-12-20 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | El fondo de los mapas pasa a OpenFreeMap (MapLibre sobre Leaflet), con los tiles de OpenStreetMap de respaldo, porque OSM puede cortar sin aviso a un servicio comercial | vigente | [tecnico/integraciones.md](tecnico/integraciones.md) |
 | 2026-12-19 | Bot de WhatsApp con menos vueltas: reserva directo si el jugador ya dio todo, elige la cancha si pidió un formato, supone hoy si no dice el día (y lo ofrece), propone el nombre de la última reserva del chat en vez de pedirlo, no pregunta "le erraste de chat?" por un saludo y espera 10 s cuando solo saludan | vigente | [producto/bot-whatsapp.md](producto/bot-whatsapp.md) |
 | 2026-12-19 | Mails de prueba, plan no activo y mora: el cobro rechazado avisa una sola vez por mora y sin fecha de reintento; el aviso de 7 días cuenta lo que hizo el complejo o le ofrece cargarle los fijos; ningún mail pide "respondé este mail" (sale de no-reply): la ayuda es por WhatsApp | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |

@@ -80,6 +80,17 @@ const COPY: Record<RivalErrorCode, string> = {
     'Para que el resultado sea oficial, cada club tiene que tener anotados a los jugadores que faltan.',
   rival_club_result_waiting: 'Ya lo cargó tu club. Ahora lo confirma el otro club.',
   rival_club_result_same: 'Es el mismo marcador que cargaron: tocá "Sí, confirmar".',
+  // "Se busca".
+  rival_search_unlinked: 'Para publicar un aviso, el partido tiene que tener el turno reservado.',
+  rival_search_nothing: 'Eso ya no falta. Actualizá la página y mirá cómo quedó.',
+  rival_search_hidden:
+    'El aviso de este partido se ocultó por denuncias, así que no se puede publicar otro.',
+  rival_search_closed: 'Ese lugar ya no está.',
+  rival_search_own: 'Este aviso es de tu partido.',
+  rival_search_limit:
+    'Ya tenés 5 postulaciones esperando respuesta. Retirá una o esperá a que te contesten.',
+  rival_search_applicant_unavailable:
+    'Esa persona ya no puede entrar a este partido. Descartala y elegí otra.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

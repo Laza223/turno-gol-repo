@@ -1837,3 +1837,83 @@
     margin-top: 12px;
   }
 }
+
+/* ── "Se busca" (entrega 6): la tarjeta del aviso, los renglones de la hoja y los postulados */
+@layer components {
+  .rs-search-card {
+    margin-top: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--rs-turf-line);
+    background: var(--rs-turf);
+  }
+  .rs-search-card > b {
+    display: block;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+  .rs-search-card > p {
+    margin: 4px 0 12px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .rs-search-card > p:last-child {
+    margin-bottom: 0;
+  }
+  .rs-search-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .rs-search-row > * {
+    flex: 1;
+    text-align: center;
+  }
+  .rs-search-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--rs-line);
+    font-weight: 600;
+  }
+  .rs-search-line .rs-stepper {
+    border: 0;
+    background: none;
+  }
+  .rs-search-people li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rs-line);
+  }
+  .rs-search-people li:last-child {
+    border-bottom: 0;
+  }
+  .rs-search-person,
+  .rs-search-club {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .rs-search-person b,
+  .rs-search-club b {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .rs-search-person small {
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+  .rs-search-person img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+  .rs-search-club {
+    margin-top: 16px;
+    font-size: 18px;
+  }
+}

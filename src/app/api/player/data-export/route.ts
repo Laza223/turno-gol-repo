@@ -246,6 +246,40 @@ export const GET = withPlayer(async (_req, user, tx) => {
     captureException(err, { tags: { module: 'data-export', part: 'rival_club_matches' } })
   }
 
+  // Migr. 142: "Se busca". Aislado como los anteriores. Los avisos que publicó (con el WhatsApp
+  // mientras siga guardado), sus postulaciones y sus denuncias; de los demás, nada.
+  let searches: Record<string, unknown> | null = null
+  try {
+    const published = await adminSql<Record<string, unknown>[]>`
+      SELECT s.players_wanted, s.goalkeeper, s.rival, s.created_at, s.consent_at, s.closed_at,
+             m.starts_at AS match_starts_at, c.whatsapp_digits AS whatsapp
+      FROM rival_searches s
+      JOIN rival_matchdays m ON m.id = s.matchday_id
+      LEFT JOIN rival_search_contacts c ON c.search_id = s.id
+      WHERE s.published_by = ${user.playerId}
+      ORDER BY s.created_at DESC
+    `
+    const applications = await adminSql<Record<string, unknown>[]>`
+      SELECT a.role, a.status, a.created_at, a.decided_at, k.name AS club_name,
+             m.starts_at AS match_starts_at
+      FROM rival_search_applications a
+      JOIN rival_searches s ON s.id = a.search_id
+      JOIN rival_matchdays m ON m.id = s.matchday_id
+      LEFT JOIN rival_clubs k ON k.id = a.club_id
+      WHERE a.player_id = ${user.playerId}
+      ORDER BY a.created_at DESC
+    `
+    const reports = await adminSql<Record<string, unknown>[]>`
+      SELECT reason, created_at
+      FROM rival_search_reports
+      WHERE reporter_player_id = ${user.playerId}
+      ORDER BY created_at DESC
+    `
+    searches = { published, applications, reports_made: reports }
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_searches' } })
+  }
+
   const bundle = {
     exported_at: new Date().toISOString(),
     retention_policy: {
@@ -268,6 +302,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       rival_matchday_results: '12 months after the match',
       // Cae con el partido (CASCADE): mismo plazo que rival_matchdays.
       rival_club_matches: '12 months after the match',
+      // Mantener en sync con purgeOldSearchData (worker de retención).
+      rival_searches:
+        '12 months after the match; applications 30 days after it; saved WhatsApp hidden when it starts and deleted within 7 days',
     },
     profile: {
       id: profile.id,
@@ -322,6 +359,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       ...(clubMatches === null
         ? { club_matches_error: 'No pudimos incluir tus partidos de club. Volvé a descargar.' }
         : { club_matches: clubMatches }),
+      ...(searches === null
+        ? { searches_error: 'No pudimos incluir tus avisos. Volvé a descargar.' }
+        : { searches }),
     },
   }
 

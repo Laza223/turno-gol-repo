@@ -17,6 +17,8 @@ vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))
 
 import { closeSql } from '@/shared/db/client'
 import { QUEUE_RIVAL_MAIL, QUEUE_SEND_EMAIL } from '@/shared/jobs/definitions'
+import { createMatchday } from '@/modules/rival/matchday.service'
+import { applyToSearch, decideApplication, publishSearch } from '@/modules/rival/search.service'
 import { anonymizePlayer } from '@/modules/players/player.anonymization'
 import { RivalError } from '@/modules/rival/rival.errors'
 import { createRivalMatchSchema, publishBoardSchema } from '@/modules/rival/rival.schema'
@@ -37,6 +39,7 @@ import {
   unsubscribeAlert,
   unsubscribeByToken,
 } from '@/modules/rival/rival-alerts.service'
+import { runDataRetentionCleanup } from '@/shared/jobs/workers/data-retention-cleanup.worker'
 import { processRivalMailJob } from '@/modules/rival/rival-mail.service'
 import { signAlertUnsubToken } from '@/shared/security/rival-alert-token'
 import { adminSql } from '../helpers/admin-db'
@@ -47,7 +50,7 @@ import {
   createTestTenant,
   ensureRoles,
 } from '../helpers/tenant'
-import { insertBan } from '../helpers/factories'
+import { insertBan, insertCourt } from '../helpers/factories'
 
 const HOUR = 3_600_000
 const WHATSAPP = '11 5555-1234'
@@ -873,5 +876,100 @@ describe('8. ARCO: rival_alert_sends no bloquea la anonimización', () => {
       await adminSql()`SELECT 1 FROM rival_alert_subscriptions WHERE player_id = ${P}`,
     ).toHaveLength(0)
     expect(await adminSql()`SELECT 1 FROM rival_alert_sends WHERE player_id = ${P}`).toHaveLength(1)
+  })
+})
+
+describe('mails de "Se busca" (migr. 142)', () => {
+  async function cardPlayer(nickname: string): Promise<string> {
+    const { id } = await createTestPlayer(adminSql())
+    await adminSql()`
+      INSERT INTO rival_player_cards (player_id, nickname, terms_version, accepted_at)
+      VALUES (${id}, ${nickname}, 'rival-fase1-2026-12-20', now())`
+    return id
+  }
+
+  async function searchWithApplicants() {
+    const owner = await cardPlayer('Armador')
+    const startsAt = new Date(Date.now() + 48 * HOUR)
+    startsAt.setUTCMinutes(0, 0, 0)
+    const { code } = await createMatchday(owner, true, {
+      kind: 'casual',
+      fijoId: null,
+      tenantId: tenant.id,
+      bookingId: null,
+      startsAt,
+      format: 5,
+      maxStarters: 14,
+      creatorRole: 'field',
+      gridLink: null,
+      otherSlot: false,
+    })
+    const courtId = await insertCourt(adminSql(), tenant.id)
+    const [b] = await adminSql()<{ id: string }[]>`
+      INSERT INTO bookings (
+        tenant_id, court_id, guest_name, type, status, date, time_start, time_end,
+        starts_at, ends_at, price_snapshot, deposit_amount, deposit_status
+      ) VALUES (
+        ${tenant.id}, ${courtId}, 'Turno de prueba', 'spontaneous'::booking_type,
+        'confirmed'::booking_status, ${startsAt}::date, '20:00', '21:00',
+        ${startsAt}, ${new Date(startsAt.getTime() + HOUR)}, 800000, 0, 'not_required'
+      ) RETURNING id`
+    await adminSql()`
+      UPDATE rival_matchdays SET booking_id = ${b!.id}, booking_linked = true,
+        booking_link_source = 'grid' WHERE invite_code = ${code}`
+    const searchId = await publishSearch(owner, code, {
+      players: 2,
+      goalkeeper: false,
+      rival: false,
+      phone: '5491155551234',
+    })
+    const first = await cardPlayer('Primero')
+    const second = await cardPlayer('Segundo')
+    await applyToSearch(first, searchId, 'field')
+    await applyToSearch(second, searchId, 'field')
+    return { owner, searchId, first }
+  }
+
+  const mails = (template: string) => adminSql()<{ recipient: string; body: string }[]>`
+    SELECT recipient_id AS recipient, content::text AS body FROM notifications
+    WHERE tenant_id = ${tenant.id} AND template_name = ${template}`
+
+  it('al organizador le llega uno solo por aviso, sin teléfonos', async () => {
+    const { owner, searchId } = await searchWithApplicants()
+    await processRivalMailJob({ type: 'search_applied', searchId })
+    await processRivalMailJob({ type: 'search_applied', searchId })
+    const sent = await mails('rival_search_applied')
+    expect(sent.map((m) => m.recipient)).toEqual([owner])
+    expect(sent[0]!.body).not.toContain('5491155551234')
+  })
+
+  it('al aceptado le llega el suyo, sin el WhatsApp', async () => {
+    const { owner, searchId, first } = await searchWithApplicants()
+    const [a] = await adminSql()<{ id: string }[]>`
+      SELECT id FROM rival_search_applications WHERE search_id = ${searchId} AND player_id = ${first}`
+    await decideApplication(owner, a!.id, true)
+    await processRivalMailJob({ type: 'search_accepted', applicationId: a!.id })
+    await processRivalMailJob({ type: 'search_accepted', applicationId: a!.id })
+    const sent = await mails('rival_search_accepted')
+    expect(sent.map((m) => m.recipient)).toEqual([first])
+    expect(sent[0]!.body).not.toContain('5491155551234')
+  })
+
+  it('la purga borra el WhatsApp cuando pasó la hora del turno, no la que tenía al armar', async () => {
+    const { searchId } = await searchWithApplicants()
+    const kept = async () =>
+      (await adminSql()`SELECT 1 FROM rival_search_contacts WHERE search_id = ${searchId}`).length
+    // El complejo movió el turno para más adelante: la hora vieja ya pasó, el partido no.
+    await adminSql()`
+      UPDATE rival_matchdays m SET starts_at = now() - interval '1 day'
+      FROM rival_searches s WHERE s.matchday_id = m.id AND s.id = ${searchId}`
+    await runDataRetentionCleanup()
+    expect(await kept()).toBe(1)
+    await adminSql()`
+      UPDATE bookings b SET starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour'
+      FROM rival_matchdays m, rival_searches s
+      WHERE b.id = m.booking_id AND s.matchday_id = m.id AND s.id = ${searchId}`
+    await runDataRetentionCleanup()
+    expect(await kept()).toBe(0)
   })
 })

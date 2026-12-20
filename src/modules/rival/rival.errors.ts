@@ -72,6 +72,14 @@ const DB_ERROR_CODES = [
   'rival_club_result_players',
   'rival_club_result_waiting',
   'rival_club_result_same',
+  // RIVAL Fase 1, Sprint 3 (migr. 142): "Se busca".
+  'rival_search_unlinked',
+  'rival_search_nothing',
+  'rival_search_hidden',
+  'rival_search_closed',
+  'rival_search_own',
+  'rival_search_limit',
+  'rival_search_applicant_unavailable',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */

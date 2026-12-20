@@ -7,6 +7,7 @@
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
 | 2026-12-19 | Mails de prueba, plan no activo y mora: el cobro rechazado avisa una sola vez por mora y sin fecha de reintento; el aviso de 7 días cuenta lo que hizo el complejo o le ofrece cargarle los fijos; ningún mail pide "respondé este mail" (sale de no-reply): la ayuda es por WhatsApp | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-12-19 | Mails de seguimiento al dueño: en la prueba según lo que falta (días 2, 5 y 12), del primer débito a quien ya activó (reemplaza los avisos de 7 y 1 día), tres después de quedar sin plan (días 3, 7 y 21) y aviso de la renovación anual; ventanas de días, uno cada 48 h como mucho | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-19 | Extensión de prueba de 14 días, a mano por soporte, solo a quien nunca recibió una reserva online y dice que no tuvo tiempo o que sus jugadores no reservan | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-19 | En mora se puede pagar con otra tarjeta desde el primer rechazo (`/reactivar` en `past_due`), con recordatorios de mora los días 3 y 6 | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-19 | RIVAL, partido de club: marcador, goles y Figura sin confirmar los ven solo los capitanes y subcapitanes de los dos clubes; el resto, recién con el resultado oficial; con "Sin acuerdo", nadie | vigente | [producto/rival.md](producto/rival.md) |

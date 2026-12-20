@@ -24,7 +24,7 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 - Se conecta con `WORKER_DATABASE_URL` (rol `turnogol_worker`, BYPASSRLS). En producción pg-boss va por el pooler de Supabase (puerto 6543); el TLS se decide en código (src/shared/db/ssl.ts).
 
 ### Cantidad (verificado en código el 2026-12-13)
-- `registerAllWorkers` registra **19 workers** (src/shared/jobs/workers/index.ts), sobre 22 colas más la dead-letter (23 entradas en `QUEUE_DEFINITIONS`, src/shared/jobs/definitions.ts) y **18 schedules** cron.
+- `registerAllWorkers` registra **20 workers** (src/shared/jobs/workers/index.ts), sobre 23 colas más la dead-letter (24 entradas en `QUEUE_DEFINITIONS`, src/shared/jobs/definitions.ts) y **19 schedules** cron.
 - Los números 8, 14, 15, 17 o 21 que figuran en otros documentos no coinciden con el código.
 
 ### pg-boss 12
@@ -44,7 +44,7 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 - Cada 30 min: `auto-complete-bookings` (pasa `confirmed` a `completed` con gracia de 30 min).
 - Cada hora: minuto 0 `onboarding-abandonment` y `reconcile-accounting-drift`; minuto 15 `auto-credit-unpaid`; minuto 20 `reconcile-subscriptions`.
 - Cada 4 h: `refresh-mp-tokens`.
-- Diarios: `generate-abonado-slots` 06:00, `expire-trials` 11:00, `retry-pending-refunds` 12:00, `dunning-retry` 16:00.
+- Diarios: `generate-abonado-slots` 06:00, `expire-trials` 11:00, `retry-pending-refunds` 12:00, `lifecycle-emails` 13:00 (mails de seguimiento al dueño: prueba, plan no activo y renovación anual), `dunning-retry` 16:00.
 - Domingos 10:00 UTC (07:00 ART): `data-retention-cleanup`.
 - Más los jobs por evento: `process-mp-webhook`, `expire-pending-booking` (uno por reserva), `rival-mail`, `whatsapp-turn`.
 
@@ -84,11 +84,11 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 
 ## Lo que ya no es así
 - El worker `booking-reminder` (recordatorio de 24 h al jugador), su template y su cola se eliminaron en junio 2026; no existe en el código.
-- La tabla de colas del ADR-005 (expire-trials 08:00 ART, generate-abonado-slots 03:00 ART, dunning-retry 10:00 ART, trial-notification) y el plan de sistema de jobs (`generate-fixed-bookings`, `send-reminders`, `check-trial-expiry`, `cleanup-expired-preauths`, `purge-blocked-accounts`) eran el diseño original (abril 2026); hoy valen los 18 crons de los workers actuales, en UTC.
+- La tabla de colas del ADR-005 (expire-trials 08:00 ART, generate-abonado-slots 03:00 ART, dunning-retry 10:00 ART, trial-notification) y el plan de sistema de jobs (`generate-fixed-bookings`, `send-reminders`, `check-trial-expiry`, `cleanup-expired-preauths`, `purge-blocked-accounts`) eran el diseño original (abril 2026); hoy valen los 19 crons de los workers actuales, en UTC.
 - Los reintentos de email del diseño original (backoff 1, 5 y 30 min) quedaron superados desde noviembre 2026: ahora es el cron cada minuto con claim por `attempt_count`.
 - El listado de mails transaccionales del plan de sistema (booking-confirmation, booking-reminder, trial-reminder, welcome…) era de junio; la fuente hoy son los templates de `src/modules/notifications` y el recordatorio al jugador no se envía.
 - ADR-005 decía limpieza de completados a los 30 días y pool de 5 sobre 20: hoy son 7 días y pool máximo 5.
-- Tras la migración a pg-boss 12 (octubre 2026) eran 25 colas; hoy son 23 entradas (con dead-letter) y `push-send` y `player-reminders` son colas retiradas.
+- Tras la migración a pg-boss 12 (octubre 2026) eran 25 colas; hoy son 24 entradas (con dead-letter) y `push-send` y `player-reminders` son colas retiradas.
 - "Todos los jobs que fallan van a la DLQ" es falso: solo `whatsapp-turn`.
 - `retry-refunds` ya no reintenta devoluciones cada hora (decisión del 2026-08-22: no se reembolsa por API).
 

@@ -200,7 +200,13 @@ describe('el filtro por rol', () => {
 
 describe('prueba de 30 días', () => {
   it('"te quedan días" le llega solo al dueño', async () => {
-    const t = await seed(getSql(), { status: 'trialing', trialEndsIn: '5 days' })
+    // Sin "Activar plan": quien ya lo tocó recibe el aviso del primer débito
+    // (lifecycle-emails), no este.
+    const t = await seed(getSql(), {
+      status: 'trialing',
+      trialEndsIn: '5 days',
+      mpSubscriptionId: null,
+    })
 
     await runExpireTrials()
 

@@ -338,16 +338,6 @@ describe('renderTrialEnding', () => {
     expect(html).toContain('hasta que termine la prueba')
   })
 
-  // Quien ya tocó "Activar plan" sigue en `trialing` hasta el primer cobro y el
-  // barrido le avisa igual: no se le puede decir "si no activás el plan".
-  it.each([7, 1])('a %i días, si ya activó, no le pide activar', (daysLeft) => {
-    const { subject, html } = renderTrialEnding({ ...BASE, daysLeft, subscribed: true })
-    expect(subject).toBe('Tu plan de Norte arranca el 20/01/2027')
-    expect(html).not.toContain('Si no activás')
-    expect(html).not.toContain('Activar el plan')
-    expect(html).toContain('Ver mi plan')
-  })
-
   it('con solo reservas online no le dice que no hay nada cargado', () => {
     const { html } = renderTrialEnding({
       ...BASE,
@@ -464,9 +454,100 @@ describe('subjects de plan y cuenta', () => {
     ['dunning_reminder', { ...owner, step: 2 }],
     ['subscription_suspended', owner],
     ['plan_not_active', { ...owner, reason: 'dunning' }],
+    ['trial_followup', { ...owner, step: 1 }],
+    ['trial_followup', { ...owner, step: 2 }],
+    ['trial_followup', { ...owner, step: 3, daysLeft: 18 }],
+    ['trial_first_charge', { ...owner, endsOn: '20/01/2027', authorized: true }],
+    ['trial_first_charge', { ...owner, endsOn: '20/01/2027', authorized: false }],
+    ['expired_followup', { ...owner, step: 1, contactClicks: 4 }],
+    ['expired_followup', { ...owner, step: 1, contactClicks: 0 }],
+    ['expired_followup', { ...owner, step: 2 }],
+    ['expired_followup', { ...owner, step: 2, fromDunning: true }],
+    ['expired_followup', { ...owner, step: 3 }],
+    ['annual_renewal', { ...owner, renewsOn: '20/01/2027' }],
   ] as const)('%s', (name, data) => {
-    const { subject } = renderTemplate(name, data)
+    const { subject, html, text } = renderTemplate(name, data)
     expect(subject).not.toMatch(/[—–:]|--/)
+    expect(html + (text ?? '')).not.toContain('undefined')
+    expect(html).not.toMatch(/Hola Hola/)
+  })
+})
+
+describe('mails de seguimiento (lifecycle-emails)', () => {
+  const owner = { ownerName: 'Marcelo', tenantName: 'Norte' }
+
+  it('P1 ofrece cargarle los fijos por WhatsApp con el mensaje escrito', () => {
+    const { html } = renderTemplate('trial_followup', { ...owner, step: 1 })
+    expect(html).toContain('Mandar la foto por WhatsApp')
+    expect(html).toContain(encodeURIComponent('Les mando la foto de mis fijos'))
+  })
+
+  it('P2 lleva a Hoy, donde está la imagen de horarios libres', () => {
+    const { html } = renderTemplate('trial_followup', { ...owner, step: 2 })
+    expect(html).toContain('/dashboard?utm_source=mail&amp;utm_campaign=prueba_link')
+  })
+
+  it('P3 dice cuántos días de prueba quedan, en singular y plural', () => {
+    expect(renderTemplate('trial_followup', { ...owner, step: 3, daysLeft: 1 }).html).toContain(
+      'Te queda 1 día de prueba.',
+    )
+    expect(renderTemplate('trial_followup', { ...owner, step: 3, daysLeft: 18 }).html).toContain(
+      'Te quedan 18 días de prueba.',
+    )
+  })
+
+  it('P6 dice el monto que tiene Mercado Pago; sin monto, no inventa uno', () => {
+    const con = renderTemplate('trial_first_charge', {
+      ...owner,
+      endsOn: '20/01/2027',
+      authorized: true,
+      amountCents: 4_700_000,
+      cycle: 'mensual',
+    })
+    expect(con.subject).toBe('Tu plan arranca el 20/01/2027')
+    expect(con.html).toMatch(/47\.000/)
+    expect(con.html).toContain('(mensual)')
+    const sin = renderTemplate('trial_first_charge', {
+      ...owner,
+      endsOn: '20/01/2027',
+      authorized: true,
+    })
+    expect(sin.html).not.toContain('$')
+  })
+
+  it('P6b pide terminar la activación y aclara que no se cobra antes', () => {
+    const { subject, html } = renderTemplate('trial_first_charge', {
+      ...owner,
+      endsOn: '20/01/2027',
+      authorized: false,
+    })
+    expect(subject).toBe('Te faltó un paso para activar Norte')
+    expect(html).toContain('No se cobra nada hasta el 20/01/2027')
+    expect(html).toContain('Terminar la activación')
+  })
+
+  it('E1 con clics cuenta las veces; con uno solo, en singular', () => {
+    expect(
+      renderTemplate('expired_followup', { ...owner, step: 1, contactClicks: 4 }).subject,
+    ).toBe('4 veces quisieron escribirte desde tu ficha')
+    expect(
+      renderTemplate('expired_followup', { ...owner, step: 1, contactClicks: 1 }).subject,
+    ).toBe('Una vez quisieron escribirte desde tu ficha')
+  })
+
+  it('E2 abre WhatsApp con el motivo escrito; la versión ex cliente pregunta por la tarjeta', () => {
+    const e2 = renderTemplate('expired_followup', { ...owner, step: 2 })
+    expect(e2.html).toContain('No tuve tiempo de cargar todo')
+    expect(e2.html).toContain(encodeURIComponent('Mis jugadores no reservan online.'))
+    const e2b = renderTemplate('expired_followup', { ...owner, step: 2, fromDunning: true })
+    expect(e2b.subject).toBe('¿Qué pasó con el plan de Norte?')
+    expect(e2b.html).toContain('Se cortó por la tarjeta')
+  })
+
+  it('E3 avisa que es el último y lleva a activar', () => {
+    const { html } = renderTemplate('expired_followup', { ...owner, step: 3 })
+    expect(html).toContain('último mail')
+    expect(html).toContain('/reactivar?utm_source=mail&amp;utm_campaign=vencido_3')
   })
 })
 
@@ -801,6 +882,10 @@ describe('isTemplateName', () => {
       'trial_ending',
       'dunning_payment_failed',
       'dunning_reminder',
+      'trial_followup',
+      'trial_first_charge',
+      'expired_followup',
+      'annual_renewal',
       'deposit_expired',
       'admin_late_payment',
       'admin_transfer_expired',

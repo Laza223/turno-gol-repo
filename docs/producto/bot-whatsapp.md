@@ -42,14 +42,17 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 
 ### IA y personalidad
 - Modelo: OpenAI `gpt-6.2-sol` vía Responses API (`BOT_MODEL` en src/modules/whatsapp-bot/whatsapp-bot.agent.ts). `@anthropic-ai/sdk` queda solo en `tests/bot-bench`.
-- Habla como una persona del complejo, en nombre del complejo: voseo, directo, 1 o 2 líneas, sin menús ni jerga vulgar. Regla de identidad: nunca dice que es asistente virtual, bot o IA. No usa el nombre del jugador salvo al confirmar una reserva (src/modules/whatsapp-bot/whatsapp-bot.prompt.ts).
-- Si un mensaje es personal para alguien del complejo, pasa la conversación a una persona.
+- Habla como una persona del complejo, en nombre del complejo: voseo, directo, 1 o 2 líneas, sin menús ni jerga vulgar. Regla de identidad: nunca dice que es asistente virtual, bot o IA. No usa el nombre del jugador salvo al ofrecer o confirmar una reserva (src/modules/whatsapp-bot/whatsapp-bot.prompt.ts).
+- Si un mensaje es personal para alguien del complejo, pasa la conversación a una persona. Un saludo solo, aunque nombre a alguien ("buenas Carlos"), no cuenta: lo contesta con el saludo del complejo y pregunta día y hora.
+- Jerga: "la de 5/7" es formato; "juntamos la mitad" o "somos la mitad" es que tienen medio equipo y buscan rival o jugadores (pasa a una persona), nunca pagar la mitad.
 
 ### Qué hace (seis herramientas)
 `ver_disponibilidad`, `reservar`, `cancelar`, `reprogramar`, `no_responder` y `pasar_a_humano` (src/modules/whatsapp-bot/whatsapp-bot.tools.ts).
 - Contesta preguntas frecuentes con datos del complejo y muestra turnos libres.
 - Reserva dentro del chat respetando `settings.requires_deposit`: si hay seña manda el link de MercadoPago y confirma al acreditarse el pago. Si MercadoPago devuelve al jugador a la web después de pagar, cae en `/reserva/{id}/whatsapp` (página estática) y el resultado se confirma por el chat (src/app/reserva/[bookingId]/whatsapp/page.tsx).
-- Antes de reservar necesita cancha, día, hora y nombre confirmados. Si el jugador dice "a las 8" y el complejo abre a la mañana y a la noche, pregunta cuál.
+- Antes de reservar necesita cancha, día, hora y nombre que el jugador dijo o aceptó. Si el jugador dice "a las 8" y el complejo abre a la mañana y a la noche, pregunta cuál.
+- Pocas vueltas: si el jugador ya eligió una opción ofrecida, o dio día, hora, nombre y cancha o formato y está libre, reserva directo sin "te la reservo?". Si pidió un formato y no una cancha, el bot elige una libre de ese formato y la nombra (pregunta cuál solo si difieren en precio o en techo). Si no dice el día y esa hora de hoy no pasó, ofrece hoy y espera el sí. No repregunta lo que ya contestó.
+- Nombre recordado: el contexto suma "Nombre de su última reserva por este chat" (la última reserva que el bot hizo en ese chat, de cualquier fecha). El bot lo propone en la oferta ("Te la reservo a nombre de X, como la otra vez?") y nunca reserva con él sin mostrárselo, por si el teléfono es compartido o reserva para otro. Dura lo que dura el chat (30 días sin mensajes del jugador). Ese bloque va con rol `developer`, así que el nombre entra solo si son hasta 4 palabras de letras (`safeBookingName`); si no, el bot lo pide como siempre. Cuesta unos 25 tokens sin caché por respuesta (src/modules/whatsapp-bot/whatsapp-bot.chat.ts).
 - Límites por chat: hasta 2 reservas confirmadas sin seña (`MAX_WHATSAPP_UNPAID_CONFIRMED_PER_CHAT`) y hasta 3 retenciones activas con seña (`MAX_WHATSAPP_ACTIVE_HOLDS_PER_CHAT`) (src/shared/constants.ts). Para una tercera sin seña manda el link de la página del complejo (motivo `demasiadas_reservas_sin_sena`).
 - Tope anti-abuso: 30 respuestas del bot por chat y por hora, contadas en la base (src/modules/whatsapp-bot/whatsapp-bot.turn.ts).
 - Pasa a una persona, con un tipo de lista cerrada (clima, reclamo, evento, otro), ante rival o jugadores, imágenes o archivos y mensajes dirigidos al dueño. Esa pausa es de 6 horas (`HANDOFF_PAUSE_MS`).
@@ -61,11 +64,11 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 
 ### Audios
 - Kapso manda el texto del audio cuando puede. Como respaldo, Groq (Whisper `whisper-large-v3-turbo`) transcribe solo el audio, sin número ni nombre, con tope de 3 audios por turno. Se prende con `GROQ_API_KEY` en el worker. OpenAI no es proveedor de audio (src/lib/groq/transcribe.ts, src/modules/whatsapp-bot/whatsapp-bot.audio.ts).
-- Hecho operativo del 2026-11-27 (depende de Kapso, no se pudo confirmar en el código): la cuota gratis de transcripción de Kapso se agotó ese día y el respaldo con Groq quedó probado en producción. Que los audios que entran con el chat en pausa no se transcriben no se pudo confirmar.
+- Hecho operativo del 2026-11-27 (depende de Kapso, no se pudo confirmar en el código): la cuota gratis de transcripción de Kapso se agotó ese día y el respaldo con Groq quedó probado en producción. En uso real de diciembre, los audios que entran con el chat en pausa llegan casi siempre con el texto de Kapso; nuestro código no los transcribe (Groq corre solo dentro de un turno). Con el bot activo, el bot contesta los audios como cualquier mensaje.
 
 ### Arquitectura
 - Webhook `/api/webhooks/whatsapp` (el tercer webhook, junto a los de MercadoPago). Resuelve el complejo por `whatsapp_connections.phone_number_id` (UNIQUE global) desde el pool worker, porque todavía no hay contexto de tenant (migración 096) (src/app/api/webhooks/whatsapp/route.ts, src/modules/whatsapp-bot/whatsapp-bot.ingest.ts).
-- El turno corre como job de pg-boss en el worker de Railway, nunca en Vercel (src/shared/jobs/workers/whatsapp-turn.worker.ts).
+- El turno corre como job de pg-boss en el worker de Railway, nunca en Vercel (src/shared/jobs/workers/whatsapp-turn.worker.ts). Arranca 4 s después del primer mensaje; si lo único nuevo es un saludo ("hola", "buenas Carlos"), a los 10 s, porque casi siempre el pedido llega atrás y con 4 s el bot contestaba el saludo solo y después el pedido (`whatsappTurnSendOptions` en src/shared/jobs/definitions.ts, `isBareGreeting` en src/modules/whatsapp-bot/whatsapp-bot.greeting.ts). Equivocarse en esa detección solo cambia cuándo arranca el turno, no qué contesta.
 - `bookings.whatsapp_chat_id` va sin foreign key a propósito: con `ON DELETE SET NULL`, purgar un chat haría un UPDATE sobre reservas terminales.
 - Retención: `whatsapp_messages` (por `created_at`) y `whatsapp_chats` (por `last_inbound_at`) se purgan a los 30 días; son la instrumentación del piloto (src/shared/jobs/workers/data-retention-cleanup.worker.ts).
 
@@ -104,6 +107,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 - 2026-12-18: el precio fijo sube de $50.000 a $75.000 por mes, por costos.
 - Texto libre del dueño: vetado, para no meter texto libre sobre personas (Ley 25.326).
 - 2026-12-12: se levanta la regla de "un solo proveedor de IA" solo para el agente de TurnoGol (usa Claude); el bot de cada complejo sigue con OpenAI.
+- 2026-12-19: el dueño del complejo piloto pidió que "dé menos vueltas" y que recuerde el nombre. Revisando las reservas reales, la mayoría de las vueltas eran necesarias (faltaba hora, formato o nombre) y unas pocas sobraban: se recortaron esas sin dejar de exigir cancha, día, hora y nombre. El nombre se propone en vez de darse por hecho, para no cargar una reserva a nombre de otra persona.
 
 ## Lo que ya no es así
 
@@ -115,6 +119,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 - Plan original de WhatsApp (MVP con links `wa.me` y mensajes prearmados, API oficial de Meta en vez de QR, recordatorios 30 min/1 h/3 h o 3 h/24 h antes, confirmación y "vendedor automático", bot de respuestas predefinidas): superado por el bot con IA vía Kapso y por el veto de recordatorios al jugador.
 - Descartar WhatsApp en la v1 (avisos al jugador por mail y al complejo por push) y la decisión D6 de agosto (ninguna automatización dependiente de WhatsApp, se reabría con 10 complejos pagando o un design partner): superadas para el bot del complejo por la liberación del 2026-10-20. Los recordatorios y la re-oferta de horas liberadas siguen sin existir.
 - Precio de $50.000 por mes (2026-11-27 a 2026-12-18): hoy $75.000.
+- Hasta el 2026-12-19: el bot pedía el nombre en cada reserva aunque el jugador ya hubiera reservado por ese chat; preguntaba "te la reservo?" aunque el jugador hubiera dado todo, y "cuál cancha" cuando había dicho el formato; le preguntaba "le erraste de chat?" a quien saludaba al dueño por su nombre o apodo; y "juntamos la mitad" lo llegó a leer como pagar la mitad.
 - `KAPSO_PLAN_MONTHLY_MESSAGES` de `whatsapp-monitor.service.ts` ya no existe, y el gasto de Anthropic ya no aplica al monitoreo (el bot usa OpenAI).
 
 ## No decidido / falta construir

@@ -21,7 +21,7 @@ import { PHONE_HINT_DIGITS } from '@/modules/bookings/guest-late-cancel'
 import { suggestionPhoneSql } from '@/modules/relationships/contact-identity'
 import { getPublicCourtCards, getPublicTenant } from '@/modules/tenants/public.service'
 import { runAgent, type AgentUsage, type OpenAiTracePayload } from './whatsapp-bot.agent'
-import { hasUnseenInbound, listActiveChatBookings } from './whatsapp-bot.chat'
+import { hasUnseenInbound, lastChatBookingName, listActiveChatBookings } from './whatsapp-bot.chat'
 import { buildDynamicTurnContext, buildStaticComplexContext } from './whatsapp-bot.prompt'
 import {
   buildBotTools,
@@ -380,6 +380,7 @@ export async function processWhatsappTurn(
         ),
       )
     const chatBookings = await listActiveChatBookings(tx, tenantId, chatId, now)
+    const lastBookingName = await lastChatBookingName(tx, tenantId, chatId)
 
     const hint =
       chat && chat.waPhone.length >= PHONE_HINT_DIGITS
@@ -424,6 +425,7 @@ export async function processWhatsappTurn(
       connection,
       chat,
       chatBookings,
+      lastBookingName,
       phoneBookings: phoneBookings.map(({ type, ...b }) => ({ ...b, fixed: type === 'fixed' })),
       priceRules: new Map(
         courtPricing.map((c) => [c.id, (c.pricing as CourtPricingData | null)?.rules ?? []]),
@@ -533,6 +535,7 @@ export async function processWhatsappTurn(
           contactDisplayName: state.chat.displayName,
           chatBookings: state.chatBookings,
           phoneBookings: state.phoneBookings,
+          lastBookingName: state.lastBookingName,
         }),
         historyBeforePending,
         pendingUserItems,

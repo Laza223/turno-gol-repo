@@ -5,6 +5,7 @@ import type { NormalizedWhatsappEvent } from '@/lib/kapso/events.schema'
 import { isFeatureEnabled } from '@/shared/feature-flags'
 import { logger } from '@/shared/lib/logger'
 import { BOT_FEATURE_FLAG, isBotTenantOpen } from './whatsapp-bot.connection'
+import { isBareGreeting } from './whatsapp-bot.greeting'
 
 /**
  * Ingesta de eventos de WhatsApp: guarda el mensaje y decide si hay que
@@ -37,8 +38,11 @@ function isKnownBusinessAutoReply(text: string | null): boolean {
 }
 
 export type IngestResult = {
-  /** Chats con mensajes nuevos del jugador: hay que encolar un turno del bot. */
-  chatsToProcess: { tenantId: string; chatId: string }[]
+  /**
+   * Chats con mensajes nuevos del jugador: hay que encolar un turno del bot.
+   * `greetingOnly`: todo lo que llegó de ese chat en este lote es un saludo.
+   */
+  chatsToProcess: { tenantId: string; chatId: string; greetingOnly: boolean }[]
   /** Eventos de un número que no está conectado a ningún complejo. */
   unknownNumbers: number
   /** Eventos descartados porque el asistente del complejo está apagado. */
@@ -96,7 +100,7 @@ export async function ingestWhatsappEvents(
     now,
   )
 
-  const toProcess = new Map<string, { tenantId: string; chatId: string }>()
+  const toProcess = new Map<string, IngestResult['chatsToProcess'][number]>()
   let unknownNumbers = 0
   let botOff = 0
 
@@ -155,7 +159,12 @@ export async function ingestWhatsappEvents(
       // Reintento del webhook: el mensaje ya estaba, no se reprocesa nada.
       if (inserted.length === 0 || paused) return
 
-      toProcess.set(chat.id, { tenantId, chatId: chat.id })
+      const greeting = event.messageKind === 'text' && isBareGreeting(event.text)
+      toProcess.set(chat.id, {
+        tenantId,
+        chatId: chat.id,
+        greetingOnly: (toProcess.get(chat.id)?.greetingOnly ?? true) && greeting,
+      })
     })
   }
 

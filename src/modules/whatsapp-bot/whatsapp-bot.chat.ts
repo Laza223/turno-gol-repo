@@ -1,6 +1,19 @@
-import { and, asc, eq, gt, inArray, isNull, notInArray, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notInArray,
+  sql,
+} from 'drizzle-orm'
 import type { DbTx } from '@/shared/db/client'
 import { bookings, courts, whatsappMessages } from '@/shared/db/schema'
+import { REMOVED_CONTACT_NAME } from '@/modules/relationships/contact-identity'
 import type { ChatBooking } from './whatsapp-bot.prompt'
 
 /** Lecturas del chat que comparten el turno y las herramientas. */
@@ -34,6 +47,35 @@ export async function listActiveChatBookings(
     // Holgado a propósito: una lista cortada se leería como completa.
     .limit(20)
   return rows.map((b) => ({ ...b, status: b.status as ChatBooking['status'] }))
+}
+
+/**
+ * Nombre de la última reserva que el bot hizo en este chat, de cualquier fecha
+ * y estado. El bot lo PROPONE al reservar ("a nombre de X, como la otra vez?"),
+ * nunca lo da por hecho: el teléfono puede ser compartido o reservar para otro.
+ * Dura lo que dura el chat (se purga a los 30 días sin mensajes del jugador).
+ */
+export async function lastChatBookingName(
+  tx: DbTx,
+  tenantId: string,
+  chatId: string,
+): Promise<string | null> {
+  const [row] = await tx
+    .select({ name: bookings.guestName })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.tenantId, tenantId),
+        eq(bookings.whatsappChatId, chatId),
+        isNotNull(bookings.guestName),
+        // Un jugador que pidió borrar sus datos (ARCO) no se le vuelve a proponer.
+        ne(bookings.guestName, REMOVED_CONTACT_NAME),
+      ),
+    )
+    .orderBy(desc(bookings.createdAt))
+    .limit(1)
+  const name = row?.name?.trim()
+  return name ? name : null
 }
 
 /** ¿El jugador mandó algo que este turno no leyó? */

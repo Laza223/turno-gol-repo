@@ -346,7 +346,7 @@ describe('ingestWhatsappEvents — entrantes', () => {
     })
     expect(chat!.last_inbound_at).toEqual(now)
     expect(res).toEqual({
-      chatsToProcess: [{ tenantId: s.tenantId, chatId: chat!.id }],
+      chatsToProcess: [{ tenantId: s.tenantId, chatId: chat!.id, greetingOnly: false }],
       unknownNumbers: 0,
       botOff: 0,
     })
@@ -381,7 +381,17 @@ describe('ingestWhatsappEvents — entrantes', () => {
     )
 
     expect(res.chatsToProcess).toHaveLength(1)
+    // El pedido del mismo lote saca al chat de la espera larga del saludo.
+    expect(res.chatsToProcess[0]!.greetingOnly).toBe(false)
     expect(await countRows(s.tenantId)).toEqual({ chats: 1, messages: 2 })
+  })
+
+  it('un saludo solo marca el chat para esperar más antes del turno', async () => {
+    const s = await seed()
+    const res = await ingestWhatsappEvents([inboundEvent(s, { text: 'Buenas!' })], new Date())
+
+    expect(res.chatsToProcess).toHaveLength(1)
+    expect(res.chatsToProcess[0]!.greetingOnly).toBe(true)
   })
 
   it('un evento sin nombre de perfil no pisa el displayName ya guardado', async () => {
@@ -808,7 +818,7 @@ describe('processWhatsappTurn — respuesta', () => {
         [inboundEvent(s, { text: 'una cosa más' })],
         new Date(),
       )
-      expect(late.chatsToProcess).toEqual([{ tenantId: s.tenantId, chatId }])
+      expect(late.chatsToProcess).toEqual([{ tenantId: s.tenantId, chatId, greetingOnly: false }])
       return agentResult('Respuesta al primer mensaje')
     })
 

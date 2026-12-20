@@ -9,6 +9,7 @@ import {
   renderTrialEnding,
   renderTrialExpired,
   renderDunningPaymentFailed,
+  renderDunningReminder,
   renderDepositExpired,
   renderAdminLatePayment,
   renderPlayerLatePaymentRefunded,
@@ -398,7 +399,9 @@ describe('renderDunningPaymentFailed', () => {
     })
     expect(subject).toBe('No se pudo cobrar el plan de Norte')
     expect(html).toContain('22/06/2027')
-    expect(html).toContain('wa.me/')
+    // Desde el primer rechazo se puede pagar con otra tarjeta (2026-12-19).
+    expect(html).toContain('Pagar con otra tarjeta')
+    expect(html).toContain('/reactivar?utm_source=mail&amp;utm_campaign=mora_0')
   })
 
   // Las filas encoladas antes traían `retryDate`: una fecha inventada (rechazo +
@@ -414,6 +417,39 @@ describe('renderDunningPaymentFailed', () => {
   })
 })
 
+describe('renderDunningReminder', () => {
+  it('día 3: sigue pendiente, con la fecha de solo lectura y botón para pagar', () => {
+    const { subject, html } = renderDunningReminder({
+      ownerName: 'Marcelo',
+      tenantName: 'Norte',
+      step: 1,
+      suspendsOn: '22/06/2027',
+    })
+    expect(subject).toBe('El cobro de Norte sigue pendiente')
+    expect(html).toContain('funciona normal hasta el 22/06/2027')
+    expect(html).toContain('Pagar con otra tarjeta')
+    expect(html).toContain('utm_campaign=mora_1')
+  })
+
+  it('día 6: dice qué pasa mañana y que no se pierden los turnos', () => {
+    const { subject, html } = renderDunningReminder({
+      ownerName: 'Marcelo',
+      tenantName: 'Norte',
+      step: 2,
+      suspendsOn: '22/06/2027',
+    })
+    expect(subject).toBe('Mañana se pausa el panel de Norte')
+    expect(html).toContain('no pierden sus turnos confirmados')
+    expect(html).toContain('utm_campaign=mora_2')
+  })
+
+  it('sin fecha no deja huecos', () => {
+    const { html, text } = renderDunningReminder({ ownerName: '', tenantName: 'Norte', step: 1 })
+    expect(html + text).not.toContain('undefined')
+    expect(html + text).not.toContain('hasta el .')
+  })
+})
+
 describe('subjects de plan y cuenta', () => {
   // Regla de textos (skill turnogol-copy): sin guiones largos ni dos puntos
   // como separador en lo que lee el dueño.
@@ -424,6 +460,8 @@ describe('subjects de plan y cuenta', () => {
     ['trial_ending', { ...owner, daysLeft: 1 }],
     ['trial_expired', owner],
     ['dunning_payment_failed', owner],
+    ['dunning_reminder', { ...owner, step: 1 }],
+    ['dunning_reminder', { ...owner, step: 2 }],
     ['subscription_suspended', owner],
     ['plan_not_active', { ...owner, reason: 'dunning' }],
   ] as const)('%s', (name, data) => {
@@ -762,6 +800,7 @@ describe('isTemplateName', () => {
       'trial_welcome',
       'trial_ending',
       'dunning_payment_failed',
+      'dunning_reminder',
       'deposit_expired',
       'admin_late_payment',
       'admin_transfer_expired',

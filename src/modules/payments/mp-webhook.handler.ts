@@ -274,7 +274,15 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
           resolveBillingCancelGateway(),
         )
       } else if (info.status === 'rejected' || info.status === 'cancelled') {
-        await onPaymentRejected(job.tenantId, job.mpEventId, job.eventType, job.rawPayload, at, tx)
+        await onPaymentRejected(
+          job.tenantId,
+          job.mpEventId,
+          job.eventType,
+          job.rawPayload,
+          at,
+          tx,
+          info.preapprovalId,
+        )
       }
       // pending / in_process: no-op until next event.
       return
@@ -327,7 +335,15 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
           resolveBillingCancelGateway(),
         )
       } else if (info.status === 'rejected' || info.status === 'cancelled') {
-        await onPaymentRejected(job.tenantId, job.mpEventId, job.eventType, job.rawPayload, at, tx)
+        await onPaymentRejected(
+          job.tenantId,
+          job.mpEventId,
+          job.eventType,
+          job.rawPayload,
+          at,
+          tx,
+          info.preapprovalId,
+        )
       }
       // pending / in_process: no-op hasta el próximo evento.
       return

@@ -178,6 +178,7 @@ export async function onPaymentRejected(
   rawPayload: unknown,
   failedAt: Date,
   tx: DbTx,
+  preapprovalId?: string | null,
 ): Promise<{ alreadyProcessed: boolean }> {
   const fresh = await lockWebhook(mpEventId, eventType, rawPayload, tx)
   if (!fresh) return { alreadyProcessed: true }
@@ -189,6 +190,18 @@ export async function onPaymentRejected(
   // por pisar.
   const sub = await loadSub(tenantId, tx)
   if (!sub) return { alreadyProcessed: false }
+
+  // Un rechazo (o el `cancelled` de la baja) de un débito que ya no es el
+  // vigente no dice nada del plan actual. Desde el 2026-12-19 se puede pagar
+  // con otra tarjeta en `past_due`: `reactivate()` cancela el débito viejo,
+  // y un aviso tardío de ese débito llegaba cuando el complejo ya había vuelto
+  // a `active` con el nuevo, lo metía de nuevo en mora y le mandaba otro
+  // "No se pudo cobrar". Mismo criterio que `preapprovalIdMatches` en el cobro
+  // aprobado. Sin `preapprovalId` (callers que no lo conocen) se confía en la
+  // máquina de estados como antes.
+  if (preapprovalId && sub.mp_subscription_id && preapprovalId !== sub.mp_subscription_id) {
+    return { alreadyProcessed: false }
+  }
 
   if (sub.status === 'active') {
     await transitionActiveToPastDue(tenantId, failedAt, tx)

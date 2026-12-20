@@ -898,19 +898,70 @@ describe('reactivate', () => {
     expect(mockGateway.preapprovalCalls).toHaveLength(1)
   })
 
-  it('past_due → reactivate sigue lanzando ReactivateNotAllowedError (MP ya reintenta solo)', async () => {
+  // Pagar con otra tarjeta desde el primer rechazo (decisión del 2026-12-19).
+  // El riesgo era el doble cobro: el débito viejo sigue vivo y MP lo reintenta.
+  // Se acota así: el viejo se cancela ANTES de crear el nuevo, y si un
+  // reintento que ya estaba en vuelo igual se aprueba, no reactiva el plan.
+  it('past_due → paga con otra tarjeta: cancela el débito viejo y un cobro tardío de ese débito no reactiva', async () => {
     const sql = getSql()
     const tenant = await createTestTenant(sql)
     const staff = await createTestStaffUser(sql)
     await linkStaffToTenant(sql, tenant.id, staff.id)
-    await seedSubscription(sql, tenant.id, 'past_due')
+    await seedSubscription(sql, tenant.id, 'past_due', { mpSubscriptionId: 'mp-old' })
 
-    await expect(
-      withTenantContext(tenant.id, async (tx) => {
-        await billingReactivate(tenant.id, 1, 'monthly', mockGateway, tx)
-      }),
-    ).rejects.toBeInstanceOf(ReactivateNotAllowedError)
-    expect(mockGateway.preapprovalCalls).toHaveLength(0)
+    const result = await withTenantContext(tenant.id, (tx) =>
+      billingReactivate(tenant.id, 1, 'monthly', mockGateway, tx),
+    )
+    expect(mockGateway.cancelPreapprovalCalls).toContain('mp-old')
+    expect(mockGateway.preapprovalCalls).toHaveLength(1)
+    expect(await fetchSubStatus(tenant.id)).toBe('past_due')
+
+    await withTenantContext(tenant.id, (tx) =>
+      onPaymentApproved(
+        tenant.id,
+        'mp-evt-late-old',
+        'subscription_authorized_payment',
+        {},
+        new Date(),
+        tx,
+        'pay-late-old',
+        'mp-old',
+        'charge-late-old',
+        mockGateway,
+      ),
+    )
+    expect(await fetchSubStatus(tenant.id)).toBe('past_due')
+
+    await withTenantContext(tenant.id, (tx) =>
+      onPaymentApproved(
+        tenant.id,
+        'mp-evt-new',
+        'subscription_authorized_payment',
+        {},
+        new Date(),
+        tx,
+        'pay-new',
+        result.preapprovalId,
+        'charge-new',
+        mockGateway,
+      ),
+    )
+    expect(await fetchSubStatus(tenant.id)).toBe('active')
+
+    // Un rechazo tardío del débito viejo (o el `cancelled` de su baja) no
+    // vuelve a meter en mora a quien ya pagó con el nuevo.
+    await withTenantContext(tenant.id, (tx) =>
+      onPaymentRejected(
+        tenant.id,
+        'mp-evt-late-old-rej',
+        'subscription_authorized_payment',
+        {},
+        new Date(),
+        tx,
+        'mp-old',
+      ),
+    )
+    expect(await fetchSubStatus(tenant.id)).toBe('active')
   })
 })
 

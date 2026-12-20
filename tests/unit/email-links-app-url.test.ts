@@ -14,6 +14,8 @@ const CASES: Array<[TemplateName, Record<string, unknown>, string]> = [
   ['trial_expired', owner, '/reactivar'],
   ['trial_welcome', owner, '/abonados'],
   ['subscription_suspended', owner, '/reactivar'],
+  ['dunning_payment_failed', owner, '/reactivar'],
+  ['dunning_reminder', { ...owner, step: 2 }, '/reactivar'],
   ['plan_not_active', { ...owner, reason: 'dunning' }, '/reactivar'],
   [
     'tenant_deletion_warning',

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { unstable_rethrow, useRouter } from 'next/navigation'
-import { startTransition, useEffect, useRef, useState, useTransition } from 'react'
+import { startTransition, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { defaultPitchView, type PitchView } from '@/modules/rival/matchday-pitch'
 import { buildPromotedMessage, buildTeamsMessage } from '@/modules/rival/matchday-share'
 import {
@@ -116,6 +116,8 @@ type Props = {
   /** El complejo movió o canceló el turno y todavía no empezó. Sin sesión, `null`. */
   turnChange?: TurnChange | null
   ackChangeAction?: AckTurnChangeAction
+  /** "Se busca" (entrega 6): solo para quien maneja. */
+  searchSlot?: ReactNode
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -486,6 +488,8 @@ export function MatchdayView(props: Props) {
         onAddGuest={() => setGuestOpen(true)}
         onCancel={() => setCancelOpen(true)}
       />
+
+      {props.searchSlot}
 
       {teamsBroken ? <p className="rs-note">Cambió la lista. Rearmá los equipos.</p> : null}
 

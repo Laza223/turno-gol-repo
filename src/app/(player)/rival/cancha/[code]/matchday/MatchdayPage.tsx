@@ -39,6 +39,13 @@ import {
 } from '../../../matchday-actions'
 import { ackTurnChangeAction } from '../../../hoy-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
+import {
+  closeSearchAction,
+  decideApplicationAction,
+  publishSearchAction,
+} from '../../../search-actions'
+import { loadMatchSearch } from '../../../search/load-match-search'
+import { MatchSearchPanel } from '../../../search/MatchSearchPanel'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../../stadium/stadium-font'
 import { TermsPrompt } from '../../../stadium/TermsPrompt'
@@ -162,6 +169,10 @@ export async function MatchdayPage({
   const autoClaim = intent?.ok === true && intent.claim === true
   const autoJoinRole = intent?.ok && !autoClaim ? (intent.role ?? 'field') : null
 
+  const searchData = player
+    ? await loadMatchSearch(player, match, { canRun: match.canManage, needsRival: false })
+    : null
+
   const shareUrl = absoluteUrl(`/rival/p/${code}`)
   const entryGates = playerId ? null : entryGatesFor(code, match, isInAppBrowser(ua))
 
@@ -207,6 +218,16 @@ export async function MatchdayPage({
         fijo={fijo}
         turnChange={turnChange}
         ackChangeAction={ackTurnChangeAction}
+        searchSlot={
+          searchData ? (
+            <MatchSearchPanel
+              data={searchData}
+              publishAction={publishSearchAction}
+              closeAction={closeSearchAction}
+              decideAction={decideApplicationAction}
+            />
+          ) : null
+        }
       />
       {card && hasOutdatedRivalTerms(card) ? (
         <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />

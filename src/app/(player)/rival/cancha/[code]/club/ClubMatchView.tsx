@@ -915,6 +915,7 @@ export function ClubMatchView({
   linkInfo,
   justCreated,
   actions,
+  searchSlot,
 }: {
   match: MatchdayPublic
   view: View
@@ -926,6 +927,8 @@ export function ClubMatchView({
   linkInfo: MatchdayLinkInfo | null
   justCreated: boolean
   actions: ClubMatchActions
+  /** "Se busca" rival (entrega 6): solo para el local. */
+  searchSlot?: ReactNode
 }) {
   const router = useRouter()
   const [sheet, setSheet] = useState<Sheet | null>(justCreated ? 'share' : null)
@@ -1005,6 +1008,8 @@ export function ClubMatchView({
           </p>
         </>
       ) : null}
+
+      {searchSlot}
 
       {/* Entró con el link del desafío. */}
       {offer && !view.away ? (

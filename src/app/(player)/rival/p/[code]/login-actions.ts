@@ -67,7 +67,9 @@ function targetFromNext(rawNext: unknown): GateTarget | null {
   const url = new URL(next, 'http://localhost')
   const path = url.pathname
   const [, , section, id] = path.split('/')
-  if (section === 'nuevo' || section === 'partido') return { next: path, code: null }
+  if (section === 'nuevo' || section === 'partido' || section === 'aviso') {
+    return { next: path, code: null }
+  }
   if (section !== 'p') return null
   const code = inviteCodeSchema.safeParse(id)
   if (code.success) return { next: `/rival/p/${code.data}`, code: code.data }

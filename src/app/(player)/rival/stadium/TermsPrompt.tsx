@@ -23,7 +23,7 @@ export function TermsPrompt({
       open={open}
       onOpenChange={setOpen}
       title="Cambiaron las reglas de RIVAL"
-      description="Sumamos los clubes. Los de tu plantel ven tu apodo, tu número y tu rol, y se juega en un solo club a la vez. Lo demás sigue igual. La tabla del Fijo la ven los del grupo y un pedido de cancha lo guardamos 12 meses."
+      description="Sumamos los avisos para cuando falta gente o rival. Si te postulás, quien lo publicó ve tu apodo, tu foto y el puesto o tu club. Si publicás uno, tu WhatsApp lo ven solo las personas aceptadas. Si no los viste, también están las reglas de los clubes."
       defaultNickname={nickname}
       submitLabel="Aceptar y seguir"
       onSubmit={async (value) => {

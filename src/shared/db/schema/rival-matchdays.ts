@@ -386,3 +386,84 @@ export const rivalClubResults = pgTable(
       .where(sql`${t.figuraEntryId} IS NOT NULL`),
   ],
 )
+
+// Sprint 3, entrega 6 (migr. 142): "Se busca". Deny-all para la app (`rival_search_*`); el worker
+// las lee (export y mails) y las purga. El aviso cae por CASCADE con el partido.
+export const rivalSearches = pgTable(
+  'rival_searches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    matchdayId: uuid('matchday_id')
+      .notNull()
+      .references(() => rivalMatchdays.id, { onDelete: 'cascade' }),
+    playersWanted: smallint('players_wanted').notNull().default(0),
+    goalkeeper: boolean('goalkeeper').notNull().default(false),
+    rival: boolean('rival').notNull().default(false),
+    publishedBy: uuid('published_by')
+      .notNull()
+      .references(() => players.id),
+    consentAt: timestamp('consent_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    closedAt: timestamp('closed_at', { withTimezone: true, mode: 'date' }),
+    hiddenAt: timestamp('hidden_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_searches_open')
+      .on(t.matchdayId)
+      .where(sql`${t.closedAt} IS NULL`),
+    index('idx_rival_searches_matchday').on(t.matchdayId),
+    index('idx_rival_searches_publisher').on(t.publishedBy),
+  ],
+)
+
+export const rivalSearchContacts = pgTable('rival_search_contacts', {
+  searchId: uuid('search_id')
+    .primaryKey()
+    .references(() => rivalSearches.id, { onDelete: 'cascade' }),
+  whatsappDigits: text('whatsapp_digits').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+})
+
+export const rivalSearchApplications = pgTable(
+  'rival_search_applications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    searchId: uuid('search_id')
+      .notNull()
+      .references(() => rivalSearches.id, { onDelete: 'cascade' }),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    clubId: uuid('club_id').references(() => rivalClubs.id, { onDelete: 'cascade' }),
+    role: text('role'),
+    status: text('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'date' }),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_search_applications').on(t.searchId, t.playerId),
+    index('idx_rival_search_applications_player').on(t.playerId),
+    index('idx_rival_search_applications_club')
+      .on(t.clubId)
+      .where(sql`${t.clubId} IS NOT NULL`),
+  ],
+)
+
+export const rivalSearchReports = pgTable(
+  'rival_search_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    searchId: uuid('search_id')
+      .notNull()
+      .references(() => rivalSearches.id, { onDelete: 'cascade' }),
+    reporterPlayerId: uuid('reporter_player_id').references(() => players.id),
+    reason: text('reason').notNull(),
+    counts: boolean('counts').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_search_reports').on(t.searchId, t.reporterPlayerId),
+    index('idx_rival_search_reports_reporter').on(t.reporterPlayerId),
+  ],
+)

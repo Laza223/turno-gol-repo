@@ -82,6 +82,11 @@ describe('isRivalPath', () => {
     expect(isRivalPath(`/rival/p/${CODE}`)).toBe(true)
     expect(isRivalPath(`/rival/p/${CODE}?rival_intent=abc.def`)).toBe(true)
   })
+  it('true para un aviso de "Se busca" (para volver a postularse)', () => {
+    expect(isRivalPath('/rival/aviso/11111111-1111-4111-8111-111111111111')).toBe(true)
+    expect(isRivalPath('/rival/aviso/no-es-un-id')).toBe(false)
+    expect(isRivalPath('/rival/avisos')).toBe(false)
+  })
   it('false para otros destinos de RIVAL o del sitio', () => {
     expect(isRivalPath('/rival')).toBe(false)
     expect(isRivalPath('/rival/nuevo')).toBe(false)

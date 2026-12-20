@@ -50,7 +50,7 @@ export function isBookingPath(next: string): boolean {
 const RIVAL_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const RIVAL_ID_PATTERN = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const RIVAL_PATH_RE = new RegExp(
-  `^/rival/(?:p/(?:[${RIVAL_CODE_ALPHABET}]{10}|[${RIVAL_CODE_ALPHABET}]{12})|partido/${RIVAL_ID_PATTERN})(?:\\?|$)`,
+  `^/rival/(?:p/(?:[${RIVAL_CODE_ALPHABET}]{10}|[${RIVAL_CODE_ALPHABET}]{12})|(?:partido|aviso)/${RIVAL_ID_PATTERN})(?:\\?|$)`,
 )
 
 /**

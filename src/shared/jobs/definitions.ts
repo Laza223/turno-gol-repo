@@ -200,6 +200,10 @@ export type RivalMailJobData =
   | { type: 'alert_publish'; matchId: string }
   // RIVAL Fase 1 (migr. 130): al que sube del banco a titular. `ref` = entryId.
   | { type: 'md_promoted'; matchdayId: string; entryId: string }
+  // "Se busca" (migr. 142): el primer postulado de un aviso (`ref` = searchId) y el aceptado
+  // (`ref` = applicationId).
+  | { type: 'search_applied'; searchId: string }
+  | { type: 'search_accepted'; applicationId: string }
 
 export const RIVAL_MAIL_SEND_OPTIONS = {
   retryLimit: 3,

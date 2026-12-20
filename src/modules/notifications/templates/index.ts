@@ -55,6 +55,11 @@ import { renderRivalAccepted, type RivalAcceptedData } from './rival-accepted'
 import { renderRivalCanceled, type RivalCanceledData } from './rival-canceled'
 import { renderRivalAlert, type RivalAlertData } from './rival-alert'
 import { renderRivalPromoted, type RivalPromotedData } from './rival-promoted'
+import {
+  renderRivalSearchAccepted,
+  renderRivalSearchApplied,
+  type RivalSearchMailData,
+} from './rival-search'
 
 export {
   renderBookingConfirmed,
@@ -116,6 +121,8 @@ type TemplateDataMap = {
   rival_canceled: RivalCanceledData
   rival_alert: RivalAlertData
   rival_md_promoted: RivalPromotedData
+  rival_search_applied: RivalSearchMailData
+  rival_search_accepted: RivalSearchMailData
 }
 
 export type TemplateName = keyof TemplateDataMap
@@ -155,6 +162,8 @@ const RENDERERS: { [K in TemplateName]: (data: TemplateDataMap[K]) => EmailConte
   rival_canceled: renderRivalCanceled,
   rival_alert: renderRivalAlert,
   rival_md_promoted: renderRivalPromoted,
+  rival_search_applied: renderRivalSearchApplied,
+  rival_search_accepted: renderRivalSearchAccepted,
 }
 
 export function renderTemplate(name: TemplateName, data: unknown): EmailContent {

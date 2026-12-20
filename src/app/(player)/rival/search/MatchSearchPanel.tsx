@@ -1,0 +1,397 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useId, useState } from 'react'
+import { buildGroupShareHref } from '@/lib/booking/group-share'
+import { initialOf, matchdayDayTime } from '@/modules/rival/matchday-display'
+import { buildSearchMessage, searchSummary } from '@/modules/rival/search-display'
+import type { MatchSearch, SearchApplicant } from '@/modules/rival/search.types'
+import { ClubCrest } from '../club/ClubArt'
+import { SheetError, useSheetAction } from '../stadium/sheet-action'
+import { StadiumSheet } from '../stadium/StadiumSheet'
+import type {
+  CloseSearchAction,
+  DecideApplicationAction,
+  PublishSearchAction,
+} from '../search-actions'
+
+export type MatchSearchData = {
+  code: string
+  tenantName: string
+  startsAt: Date
+  format: number
+  /** Lugares libres y arqueros ya anotados (no aplica a un partido de club). */
+  freeSlots: number
+  goalkeepers: number
+  /** Partido de club: se busca rival. */
+  club: boolean
+  /** En la lista, con turno reservado, antes de la hora y con algo para buscar. */
+  canPublish: boolean
+  search: MatchSearch | null
+  applicants: SearchApplicant[]
+  defaultPhone: string
+  /** `https://…/rival/aviso/`, para "Pasar aviso". */
+  avisoBase: string
+}
+
+type Actions = {
+  publishAction: PublishSearchAction
+  closeAction: CloseSearchAction
+  decideAction: DecideApplicationAction
+}
+
+/** "Se busca" dentro de La cancha, para quien maneja el partido (maquetas 4A a 4C). */
+export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData } & Actions) {
+  const [sheet, setSheet] = useState<'publish' | 'applicants' | null>(null)
+  const { search } = data
+  const published = search !== null && !search.hidden && (search.isOpen || search.pending > 0)
+
+  return (
+    <>
+      {search?.hidden ? (
+        <div className="rs-amber">
+          El aviso de este partido se ocultó por denuncias, así que no se puede publicar otro.
+        </div>
+      ) : null}
+
+      {published ? (
+        <PublishedCard
+          data={data}
+          search={search}
+          closeAction={actions.closeAction}
+          onApplicants={() => setSheet('applicants')}
+        />
+      ) : null}
+
+      {!published && !search?.hidden && data.canPublish ? (
+        <button
+          type="button"
+          className="rs-ghost rs-ghost--green mt-2 w-full"
+          onClick={() => setSheet('publish')}
+        >
+          {data.club ? 'Buscar rival' : 'Buscar gente'}
+        </button>
+      ) : null}
+
+      {sheet === 'publish' ? (
+        <PublishSheet data={data} action={actions.publishAction} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet === 'applicants' && search ? (
+        <ApplicantsSheet
+          code={data.code}
+          search={search}
+          applicants={data.applicants}
+          action={actions.decideAction}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+    </>
+  )
+}
+
+/** La tarjeta del aviso ya publicado (maqueta 4B). */
+function PublishedCard({
+  data,
+  search,
+  closeAction,
+  onApplicants,
+}: {
+  data: MatchSearchData
+  search: MatchSearch
+  closeAction: CloseSearchAction
+  onApplicants: () => void
+}) {
+  const router = useRouter()
+  const close = useSheetAction()
+
+  return (
+    <section className="rs-search-card" aria-label="Tu aviso">
+      <b>{search.isOpen ? searchSummary(search) : 'Tu aviso ya no se ve'}</b>
+      <p>
+        {search.isOpen
+          ? `Publicado en RIVAL hasta ${matchdayDayTime(data.startsAt)}`
+          : 'El aviso ya se cerró. Podés descartar a quienes quedaron esperando.'}
+      </p>
+      {search.pending > 0 ? (
+        <button type="button" className="rs-cta w-full" onClick={onApplicants}>
+          {search.pending === 1 ? 'Ver 1 postulado' : `Ver ${search.pending} postulados`}
+        </button>
+      ) : null}
+      {search.isOpen ? (
+        <div className="rs-search-row">
+          <a
+            className="rs-ghost"
+            href={buildGroupShareHref(
+              buildSearchMessage(
+                search,
+                data,
+                matchdayDayTime(data.startsAt),
+                `${data.avisoBase}${search.id}`,
+              ),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Pasar aviso
+          </a>
+          <button
+            type="button"
+            className="rs-ghost"
+            disabled={close.pending}
+            onClick={() =>
+              close.run(
+                () => closeAction(data.code, search.id),
+                () => router.refresh(),
+              )
+            }
+          >
+            {close.pending ? 'Cerrando…' : 'Dejar de buscar'}
+          </button>
+        </div>
+      ) : null}
+      <SheetError error={close.error} />
+    </section>
+  )
+}
+
+function PublishSheet({
+  data,
+  action,
+  onClose,
+}: {
+  data: MatchSearchData
+  action: PublishSearchAction
+  onClose: () => void
+}) {
+  const router = useRouter()
+  const id = useId()
+  const canGoalkeeper = !data.club && data.goalkeepers < 2
+  const [goalkeeper, setGoalkeeper] = useState(canGoalkeeper && data.goalkeepers === 0)
+  const [players, setPlayers] = useState(() => (data.freeSlots > (goalkeeper ? 1 : 0) ? 1 : 0))
+  const [phone, setPhone] = useState(data.defaultPhone)
+  const send = useSheetAction()
+  const nothing = !data.club && players === 0 && !goalkeeper
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    send.run(
+      () => action(data.code, { players, goalkeeper, rival: data.club, phone }),
+      () => {
+        onClose()
+        router.refresh()
+      },
+    )
+  }
+
+  return (
+    <StadiumSheet
+      open
+      onOpenChange={(o) => (o ? null : onClose())}
+      title={data.club ? 'Buscar rival' : '¿Qué les falta?'}
+      description={
+        data.club
+          ? 'El aviso muestra tu club, el día, la hora y el complejo.'
+          : data.freeSlots === 1
+            ? 'Hay 1 lugar libre.'
+            : `Hay ${data.freeSlots} lugares libres.`
+      }
+    >
+      <form onSubmit={submit}>
+        {data.club ? null : (
+          <NeedFields
+            freeSlots={data.freeSlots}
+            canGoalkeeper={canGoalkeeper}
+            players={players}
+            goalkeeper={goalkeeper}
+            onPlayers={setPlayers}
+            onGoalkeeper={setGoalkeeper}
+          />
+        )}
+        <div className="rs-field">
+          <label htmlFor={`${id}-phone`}>Tu WhatsApp</label>
+          <input
+            id={`${id}-phone`}
+            className="rs-input"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="11 2345 6789"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </div>
+        <p className="rs-note text-left">
+          Lo ven solo las personas aceptadas, para escribirte. Deja de verse cuando empieza el
+          partido.
+        </p>
+        <SheetError error={send.error} />
+        <div className="rs-stack">
+          <button
+            type="submit"
+            className="rs-cta"
+            disabled={send.pending || nothing}
+            aria-busy={send.pending}
+          >
+            {send.pending ? 'Publicando…' : 'Publicar aviso'}
+          </button>
+        </div>
+      </form>
+    </StadiumSheet>
+  )
+}
+
+/** Cuántos jugadores faltan y si también arquero, sin pasar los lugares libres. */
+function NeedFields({
+  freeSlots,
+  canGoalkeeper,
+  players,
+  goalkeeper,
+  onPlayers,
+  onGoalkeeper,
+}: {
+  freeSlots: number
+  canGoalkeeper: boolean
+  players: number
+  goalkeeper: boolean
+  onPlayers: (n: number) => void
+  onGoalkeeper: (v: boolean) => void
+}) {
+  const id = useId()
+  const maxPlayers = Math.max(0, freeSlots - (goalkeeper ? 1 : 0))
+
+  function toggleGoalkeeper() {
+    const next = !goalkeeper
+    onGoalkeeper(next)
+    if (next && players > freeSlots - 1) onPlayers(freeSlots - 1)
+  }
+
+  return (
+    <>
+      <div className="rs-search-line">
+        <span id={`${id}-players`}>Jugadores</span>
+        <div className="rs-stepper" role="group" aria-labelledby={`${id}-players`}>
+          <button
+            type="button"
+            aria-label="Un jugador menos"
+            disabled={players <= 0}
+            onClick={() => onPlayers(players - 1)}
+          >
+            −
+          </button>
+          <output>{players}</output>
+          <button
+            type="button"
+            aria-label="Un jugador más"
+            disabled={players >= maxPlayers}
+            onClick={() => onPlayers(players + 1)}
+          >
+            +
+          </button>
+        </div>
+      </div>
+      {canGoalkeeper ? (
+        <div className="rs-search-line">
+          <span>Arquero</span>
+          <button
+            type="button"
+            className="rs-pill"
+            aria-pressed={goalkeeper}
+            onClick={toggleGoalkeeper}
+          >
+            {goalkeeper ? 'Buscamos arquero' : 'Sumar arquero'}
+          </button>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function offer(a: SearchApplicant): string {
+  if (a.club) return a.club.name
+  return a.role === 'goalkeeper' ? 'Se ofrece de arquero' : 'Se ofrece de jugador'
+}
+
+function ApplicantsSheet({
+  code,
+  search,
+  applicants,
+  action,
+  onClose,
+}: {
+  code: string
+  search: MatchSearch
+  applicants: SearchApplicant[]
+  action: DecideApplicationAction
+  onClose: () => void
+}) {
+  const router = useRouter()
+  const decide = useSheetAction()
+
+  function run(applicationId: string, accept: boolean) {
+    decide.run(
+      () => action(code, search.id, applicationId, accept),
+      () => router.refresh(),
+    )
+  }
+
+  return (
+    <StadiumSheet
+      open
+      onOpenChange={(o) => (o ? null : onClose())}
+      title="Postulados"
+      description={
+        search.rival
+          ? 'Al aceptar, su club juega este partido y puede escribir por WhatsApp. Si lo descartás, le aparece que ese lugar ya no está.'
+          : 'Al aceptar entra al partido y puede escribir por WhatsApp al número del aviso. No entra al grupo ni ve la tabla. Si lo descartás, le aparece que ese lugar ya no está.'
+      }
+    >
+      <SheetError error={decide.error} />
+      {applicants.length === 0 ? <p className="rs-note">No queda nadie esperando.</p> : null}
+      <ul className="rs-search-people">
+        {applicants.map((a) => (
+          <li key={a.applicationId}>
+            <div className="rs-search-person">
+              {a.club ? (
+                <ClubCrest look={a.club.look} size={44} />
+              ) : (
+                <span className="rs-avatar" aria-hidden="true">
+                  {a.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- R2, mismo patrón que el plantel
+                    <img src={a.avatarUrl} alt="" />
+                  ) : (
+                    initialOf(a.nickname)
+                  )}
+                </span>
+              )}
+              <span>
+                <b>{a.nickname}</b>
+                <small>{offer(a)}</small>
+              </span>
+            </div>
+            <div className="rs-search-row">
+              <button
+                type="button"
+                className="rs-cta"
+                aria-label={`Aceptar a ${a.nickname}`}
+                disabled={decide.pending}
+                onClick={() => run(a.applicationId, true)}
+              >
+                Aceptar
+              </button>
+              <button
+                type="button"
+                className="rs-ghost"
+                aria-label={`Descartar a ${a.nickname}`}
+                disabled={decide.pending}
+                onClick={() => run(a.applicationId, false)}
+              >
+                Descartar
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </StadiumSheet>
+  )
+}

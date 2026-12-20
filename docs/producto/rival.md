@@ -1,6 +1,6 @@
 ---
 tema: RIVAL (el lado jugador de TurnoGol)
-verificado: 2026-12-18
+verificado: 2026-12-20
 codigo:
   - src/modules/rival
   - src/app/(player)/rival
@@ -20,6 +20,7 @@ codigo:
   - supabase/migrations/20260424000136_rival_fijos.sql
   - supabase/migrations/20260424000137_rival_hoy.sql
   - supabase/migrations/20260424000138_rival_fijo_otro_horario.sql
+  - supabase/migrations/20260424000142_rival_searches.sql
 ---
 
 # RIVAL
@@ -28,7 +29,7 @@ codigo:
 
 ## Qué es
 
-RIVAL es el lado jugador de TurnoGol: misma cuenta y misma web (no es una app ni una marca aparte; se presenta como "RIVAL powered by TurnoGol"). Sirve para juntar al grupo para un partido en un complejo que usa TurnoGol: quien arma pasa un link, cada uno confirma con "Voy" y los que sobran quedan en el banco. La visión es más grande (que el picado se viva como un club, con historia y figuras), pero hoy está construido armar y confirmar partidos, armar equipos, cargar y compartir el resultado, ver la tabla del grupo (Mis Fijos) y fundar un club y fichar en él (Mi Club, sin partidos de club todavía).
+RIVAL es el lado jugador de TurnoGol: misma cuenta y misma web (no es una app ni una marca aparte; se presenta como "RIVAL powered by TurnoGol"). Sirve para juntar al grupo para un partido en un complejo que usa TurnoGol: quien arma pasa un link, cada uno confirma con "Voy" y los que sobran quedan en el banco. La visión es más grande (que el picado se viva como un club, con historia y figuras), pero hoy está construido armar y confirmar partidos, armar equipos, cargar y compartir el resultado, ver la tabla del grupo (Mis Fijos) y fundar un club y fichar en él, jugar partidos entre clubes y publicar avisos de "Se busca".
 
 ## Qué está prendido y para quién
 
@@ -82,7 +83,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - **Cupo**: base = formato × 2 (F4=8, F5=10, F6=12, F7=14, F8=16, F9=18, F11=22; el código acepta formatos de 4 a 11) y hasta 4 lugares extra de titulares; el excedente va a El banco. Hasta 2 arqueros titulares; un arquero que sube con los 2 arcos ocupados entra como jugador. El ascenso del banco llena todos los lugares libres en orden de llegada y saltea baneados. Pasada la hora del partido no se anota ni se baja nadie. Si el complejo cancela o mueve el turno nadie recibe mail (se ve en Hoy y en La cancha); si lo cancela, nadie más se anota, pero sí se puede bajar y cancelar. Al bajarse, el primero del banco sube y recibe mail.
 - **Invitados** (+1): los anota alguien que ya está en el partido, con nombre de pila (hasta 18 caracteres), vínculo (Amigo, Familiar, Compañero, Invitado) y puesto; hasta 3 por persona por partido; quien anota declara que es mayor de 18 y está avisado (frase bajo el botón, sin casilla). Si el anfitrión se baja, sus invitados sin reclamar salen con él. El invitado puede reclamar su lugar con su cuenta (con confirmación) y desde ahí se ve su apodo; el anfitrión o el admin del Fijo pueden revertirlo mientras el partido no haya pasado de hora. Quien no quiere figurar escribe a privacidad@turnogol.app.
 - **Fijos**: membresía estilo WhatsApp, una fila por (fijo, jugador); quien confirma "Voy" entra solo, el ex-miembro se reactiva, cualquier miembro arma la próxima fecha, y si el único admin sale hereda el miembro más antiguo. El nombre del Fijo se deriva del día y la hora, salvo que un admin le ponga uno (ver Mis Fijos).
-- **Primer ingreso**: la hoja de apodo no tiene casillas; el apodo (1 a 18 caracteres) es lo único que se pide y "Al seguir aceptás las reglas de RIVAL" es la aceptación, que se graba en `rival_player_cards` con la versión `rival-fase1-2026-12-16` (`RIVAL_CARD_TERMS_VERSION`, src/modules/rival/rival-terms.ts). Quien tiene una versión anterior ve la hoja "Cambiaron las reglas de RIVAL" y no puede escribir nada nuevo hasta aceptar; bajarse, cancelar y salir de un grupo no la piden.
+- **Primer ingreso**: la hoja de apodo no tiene casillas; el apodo (1 a 18 caracteres) es lo único que se pide y "Al seguir aceptás las reglas de RIVAL" es la aceptación, que se graba en `rival_player_cards` con la versión `rival-fase1-2026-12-20` (`RIVAL_CARD_TERMS_VERSION`, src/modules/rival/rival-terms.ts). Quien tiene una versión anterior ve la hoja "Cambiaron las reglas de RIVAL" y no puede escribir nada nuevo hasta aceptar; bajarse, cancelar y salir de un grupo no la piden.
 - **Vincular el turno que carga el encargado** (migración 131; sin tocar `bookings` ni el panel; el vínculo vive solo en `rival_matchdays.booking_id` + `booking_link_source`): `rival_md_find_grid` busca un turno del mismo complejo y la misma hora, sin cuenta (o de la propia), de tipo spontaneous o fixed, confirmado o completado, con la cantidad por lado igual a `courts.format` y sin otro partido abierto. El nombre anotado debe coincidir con nombre y apellido de la cuenta (no con el apodo): minúsculas, sin tildes, palabras de 3+ letras, cada palabra igual o comienzo de 4+ letras. Si no hay match, la persona escribe "¿A nombre de quién lo anotó el encargado?"; con dos candidatos se elige mostrando cancha y formato, nunca el nombre anotado. Se puede vincular hasta 7 días después de la hora. Un Fijo se vincula una vez: la fecha nueva se vincula sola al turno del mismo abonado; se desvincula con "No es nuestro turno".
 - **Anti-adivinanza**: tope de 5 búsquedas por día ART por persona que no terminen en vínculo (`rival_link_attempts`) más rate limit `rivalLinkGuess` (10 por 10 min, fail closed); la respuesta no distingue "no existe" de "ya tiene partido".
 - **Cuestionario de división** (migración 133): se abre una vez, después de un "Voy" que anota de verdad, si la cuenta nunca respondió ni salteó (`rival_card_profile_pending()`). No se abre al armar ni al reclamar un lugar de invitado. Cerrar la hoja es "Saltar": guarda arquero si se anotó de arquero, si no mediocampista, y `primera_c`. Un cuestionario completo le gana a "Saltar" y no se pisa. Escala: AMATEUR, PRIMERA D, PRIMERA C (por defecto), B METRO (techo de lo que uno declara), NACIONAL y PRIMERA (solo con partidos oficiales verificados). El número nunca se muestra.
@@ -131,6 +132,16 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
   - **Cambio de turno**: si el complejo mueve o cancela el turno vinculado, La cancha lo dice en pantalla (antes y ahora), sin mails ni jobs. Quien gestiona tiene "Avisar al grupo" (WhatsApp); "Ya avisé" apaga el aviso de movido para todos y solo da por visto lo que tenía en pantalla. Cancelado ofrece "Armar en otro horario". En un Fijo abre Armar con el grupo elegido y deja elegir día y hora (`?fijo=<id>&otro=1`): es una fecha más del grupo, que conserva su horario habitual, y cierra las fechas sin turno de esa semana (lunes a domingo, hora argentina) que todavía no pasaron, y la que ocupaba ese mismo horario, siempre que quien arma la pueda gestionar y no tenga resultado cargado. Abre en el próximo día del grupo. Una fecha armada fuera del horario no es origen del vínculo automático del turno fijo (`off_slot`, migración 138). La etiqueta "Fijo · Viernes 21:00" de La cancha y de Hoy muestra siempre el horario del grupo (la fecha y la hora reales van en el título), también cuando el complejo movió el turno. Donde el texto ya trae el día de la fecha (el mensaje para convocar y "Falta el resultado"), el nombre automático no va si la fecha cae en otro horario, y "Mis equipos" agrega la hora. Si la hora del grupo no es en punto o y media, "Armar en otro horario" igual la ofrece. Por cualquier otro camino el Fijo arma en su día y hora. Lo "visto" vive en `rival_matchdays` (`seen_starts_at`, `seen_court_id`); el panel y `bookings` no se tocan.
   - **Pedí tu cancha** (solo en Hoy vacío): complejo, localidad, Instagram del complejo y cada cuánto juegan. Ningún contacto de una persona. Hasta 3 por día argentino. TurnoGol recibe el mail de alertas internas sin datos del jugador. No promete escribirle al complejo. Se guarda en `rival_venue_requests` 12 meses; al borrar la cuenta queda sin dueño.
 
+- **Búsquedas, "Se busca"** (migración 142, src/modules/rival/search.service.ts, `/rival/avisos` y `/rival/aviso/[id]`): entrega 6 y última del Sprint 3.
+  - **Publicar**: quien maneja un partido con turno vinculado y vigente, antes de la hora y con lugares libres, y que además está en `RIVAL_V2_ALLOWLIST`. Busca jugadores y/o arquero, o (en un partido de club sin rival) busca rival. Un aviso abierto por partido. Pide un WhatsApp.
+  - **Quién ve qué**: el aviso lo ve quien tenga el link, sin nombres de personas (sin sesión tampoco el nombre del club). La pantalla de todos los avisos es solo para la lista y junta los de v1. Postularse, con cualquier cuenta.
+  - **Postulaciones**: hasta 5 pendientes a la vez por persona. Se puede retirar y volver; a quien se descartó no, y ve lo mismo que quien llegó tarde ("Ese lugar ya no está"). Aceptar un jugador lo anota en el partido, no en el Fijo; aceptar un club lo suma como rival. Los chequeos de "Voy" (cuenta activa, baneo) valen también para quien se postula.
+  - **WhatsApp**: el de quien publicó lo ve solo la persona aceptada y anotada (o el capitán del club que entró), hasta la hora del partido. Si quien publicó deja de manejar el partido, el aviso y su número se apagan.
+  - **Cierre**: a mano, o solo al completarse, llegar la hora, cancelarse o perder el turno (se deriva al leer, sin jobs).
+  - **Denuncias**: los 4 motivos cerrados de v1; con 3 que cuentan se oculta, y ese partido no puede volver a publicar.
+  - **Mails** (cola `rival-mail`): al que aceptaron y al organizador con el primer postulado de cada aviso.
+  - **Datos**: el WhatsApp deja de verse cuando el partido empieza o se cancela y se borra en la limpieza semanal; las postulaciones a los 30 días; el aviso cae con el partido. Salen en la descarga de datos y la baja de cuenta cierra sus avisos y borra sus postulaciones.
+
 ### Reglas y privacidad publicadas
 `/rival/reglas` (src/app/(player)/rival/reglas/RivalRules.tsx) es el texto legal vigente desde el 2026-12-12, con la revisión legal aplicada. Su fuente es este doc: un cambio de fondo se copia a la pantalla y obliga a cambiar `RIVAL_CARD_TERMS_VERSION`. Los términos (sección 10) y la privacidad (sección 9) remiten a esa página. Lo vigente:
 - Apodo: lo único que se publica de lo que escribís sobre vos; lo ven los del partido y puede salir en la tarjeta con destacados. Nada ofensivo, nada que identifique a otra persona, nada de datos de contacto.
@@ -138,9 +149,11 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - TurnoGol puede sacar un apodo, un invitado o un partido que no cumpla las reglas y avisa por qué.
 - Quién ve cada dato: apodo, foto, asistencia, invitados y marcador los ve cualquiera con el link y una cuenta de TurnoGol. De un Fijo, el día y la hora los ve cualquiera con el link; el nombre propio, quien además tenga cuenta; la tabla y el plantel, solo sus miembros; cada resultado, también quien tenga el link de esa fecha y una cuenta. El nombre con que se busca el turno se usa solo para encontrarlo y no se muestra.
 - De un club: apodo, número y rol los ve el plantel; en un partido del club, apodo y número también quien tenga el link del partido y una cuenta; nombre, escudo y camiseta, quien tenga un link del club o de sus partidos y una cuenta. Se juega en un club a la vez (7 días de pase al irse de uno oficial; 30 para fundar otro si lo fundaste). Un resultado entre clubes es oficial cuando lo confirman los dos clubes con el turno reservado; después no se cambia y si no coinciden no cuenta. Si un complejo deja TurnoGol se borran los partidos que el club jugó ahí.
-- De un Fijo: si un admin te saca, salís también de las fechas que no se jugaron; si te vas vos, seguís anotado hasta que te bajes (versión `rival-fase1-2026-12-19`).
+- De un Fijo: si un admin te saca, salís también de las fechas que no se jugaron; si te vas vos, seguís anotado hasta que te bajes.
 - Cuánto se guarda: apodo y fecha de aceptación mientras exista la cuenta; que estuviste en un club, 60 días después de irte; foto hasta que se saque o se borre la cuenta; asistencia, marcador, goles y Figura 12 meses después del partido; nombre de invitado 30 días; Fijos hasta 12 meses después de su último partido; un pedido de cancha, 12 meses.
 - Derechos: descargar los datos de RIVAL desde la cuenta; ver, corregir o borrar escribiendo a privacidad@turnogol.app; reclamo ante la AAIP (Ley 25.326). Al borrar la cuenta, salís de todos los partidos y Fijos y se borra el apodo; si eras titular, sube el primero del banco.
+- Avisos: qué muestran, quién ve el WhatsApp y la postulación, y que se pueden denunciar (versión `rival-fase1-2026-12-20`).
+- Mails: banco a titular, aceptado, pedido de sumarse o primer postulado, partido publicado cancelado, y alertas si se activan.
 - La tarjeta nunca muestra quién hizo un gol en contra; un invitado sin cuenta sale como "Invitado".
 
 ## Por qué
@@ -150,7 +163,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - **2026-10-30**: los goles los carga cada capitán y deben sumar el resultado confirmado (única excepción a "nada auto-reportado"); la comunidad de WhatsApp del complejo la maneja el complejo; el Crack del Día sale de RIVAL (ver No decidido); Torneos no entra en RIVAL.
 - **2026-11-03**: se descarta la landing de RIVAL (no se entendía y vendía lo que viene). `/rival` es la lista de partidos abiertos y la app no muestra nada "Próximamente"; la visión vive en el repo privado `turnogol-negocio` (vision-y-estrategia) hasta construir cada ola.
 - **2026-12-11, Fase 1**: RIVAL dentro de turnogol.app con la misma sesión, solo +18, sin subdominio ni app nativa por ahora; look Dark Stadium (reemplazado el 2026-12-15). Ante contradicción con los blueprints (rutas, tablas y enums "de trabajo") manda la decisión del Sprint 1. Escala de división, Armar equipos, Post-partido, Mi Club y Tu Carta están diseñados (ver No decidido). Una app nativa entra solo con decisión escrita del dueño.
-- **2026-12-15, estilo y Sprint 3** (decisiones del dueño). Construidos: **el estilo** (punto 1), **Mis Fijos** (punto 2) y **Hoy y Canchas** (puntos 3 y 4, con "Pedí tu cancha"); del punto 5, **Mi Club: fundar y fichar** (entrega 4); el partido de club, el resto de los puntos y los mails de búsquedas **no están construidos**. El plan técnico de las 6 entregas y las maquetas aprobadas se leen en el commit `30861d346` (`git show 30861d346:<ruta>`, con las rutas que tenían ahí); las reglas finas de ese plan son propuesta de la sesión de diseño.
+- **2026-12-15, estilo y Sprint 3** (decisiones del dueño). Construidos: **el estilo** (punto 1), **Mis Fijos** (punto 2) y **Hoy y Canchas** (puntos 3 y 4, con "Pedí tu cancha"); del punto 5, **Mi Club: fundar y fichar** (entrega 4); el partido de club y las búsquedas con sus mails (entregas 5 y 6) también. El plan técnico de las 6 entregas y las maquetas aprobadas se leen en el commit `30861d346` (`git show 30861d346:<ruta>`, con las rutas que tenían ahí); las reglas finas de ese plan son propuesta de la sesión de diseño.
   1. Estilo "Marino eléctrico", con el logo de RIVAL, en las pantallas completas de RIVAL y la tarjeta 9:16, antes de que el dueño pruebe. Dark Stadium no usaba el logo y los colores no eran lo que buscaba.
   2. Mis Fijos: tabla del grupo, historial, plantel y ajustes, solo para los miembros. Un admin le pone nombre propio al grupo y puede cambiar día y hora sin perder la tabla.
   3. Navegación de 4 pestañas (Hoy, Canchas, Equipos, Perfil) solo para quien está en la lista. Canchas es el buscador y Mis reservas de hoy, sin modificarlos; Perfil es la Cuenta de hoy hasta el Sprint 4.
@@ -196,16 +209,16 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - La nota de que `/terminos` y `/privacidad` no mencionaban RIVAL quedó vieja: ambas tienen sección de RIVAL.
 - `push-quiet-hours.ts` ya no existe (queda `src/modules/notifications/quiet-hours.ts`) y `src/modules/referrals` es el premio por referidos, no "Pedí tu cancha".
 - El Crack del Día ya no es parte de RIVAL.
+- `/rival/reglas` decía "un solo mail, cuando subís del banco a titular" mientras v1 mandaba otros. Desde el 2026-12-20 el texto lista todos los mails.
 
 ## No decidido
 
 ### Decidido pero no construido (Fase 1, resto del Sprint 3 y Sprint 4)
-El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); están hechos el estilo, Mis Fijos, Hoy y Canchas y Mi Club (fundar y fichar). Cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); y las 4 pestañas las ve solo quien está en la lista.
+El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); las 6 entregas están hechas (ver "Cómo funciona hoy"). Cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); y las 4 pestañas las ve solo quien está en la lista.
 
 Del orden de sprints (decisión 2026-12-11), el código tiene hechos los Sprints 1 y 2. Faltan:
 - **Regenerar el link de un Fijo** no existe.
 - **Tu Carta** (Sprint 4): PJ, VIC, FIG y RACHA (semanas ISO consecutivas con al menos un PJ verificado); avatar solo foto de Google o iniciales; escudo y dorsal solo con club oficial, si no "AGENTE LIBRE".
-- **Búsquedas**: avisos públicos "Se busca hoy" en `/busquedas/[searchId]` sin nombres ("Postularme"), búsqueda de jugadores o rival solo con turno verificado y WhatsApp verificado ("Buscamos rival" solo lo acepta un capitán de otro club oficial; "Descartar" silencioso; bloqueo mutuo).
 - **Moderación de Fase 1**: lista privada de bloqueados y reporte con 5 motivos cerrados (AGGRESSION, NO_SHOW_SEARCH, OFFENSIVE_NAME, WHATSAPP_SPAM, UNDERAGE_SUSPECTED) más check de bloquear. Hoy la moderación del super admin cubre partidos de v1 y fotos, no apodos ni invitados de Fase 1.
 - **Reglas del 2026-10-29 sin construir**: nivel numérico, tablas de clubes e individuales, G/E/P del partido oficial, Versus, perfil y figurita públicos, contador del complejo y Diario semanal, partido de la casa, feed agregado sin personas. No existen tablas de clubes, media, perfil público ni generación de texto de IA para RIVAL.
 
@@ -218,6 +231,3 @@ Del orden de sprints (decisión 2026-12-11), el código tiene hechos los Sprints
 - **Crack del Día**: jueguito de TurnoGol, fuera de RIVAL desde el 2026-10-30 (adivinar un futbolista en 6 intentos, igual para todos, cambia a medianoche ART, vive en la home junto al buscador de canchas). No está construido; los modos, la grilla y el guardado de racha (cuenta de mayor de 18) son propuesta; el "sin push salvo opt-in" ya no aplica.
 - Pendiente técnico de v1: borrar `players.preferred_area` (con migración propia), editar posición y zona en la tarjeta "Tu perfil en RIVAL" de `/configuracion` (hoy solo tiene la foto) y dos métricas de super admin (bajas y entradas del banco) que piden una migración con `left_at` y sello en la promoción.
 - Cada ola nueva necesita asesoría legal externa antes de construir; depende de afuera y no se puede comprobar desde el repo.
-
-### Conflicto a resolver
-- **Mails**: `/rival/reglas` dice que RIVAL manda "un solo mail, cuando subís del banco a titular", pero v1 sigue mandando cuatro tipos más. Mientras v1 siga prendido el texto publicado no coincide con el código (ver "Problemas de producto").

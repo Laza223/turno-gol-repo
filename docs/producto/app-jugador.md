@@ -3,6 +3,9 @@ tema: App oficial para iPhone y Android
 verificado: 2026-12-22
 codigo:
   - mobile/
+  - src/app/api/mobile
+  - src/shared/mobile-api
+  - src/server/middleware/with-player-app.ts
 ---
 # App oficial de TurnoGol (iPhone y Android)
 
@@ -19,6 +22,8 @@ Una sola app, "TurnoGol", para App Store y Play Store. La primera versión es pa
 - Está hecha con Expo (React Native) y Expo Router, en TypeScript.
 - `mobile/` es un proyecto aparte, con su propio `package.json` y su propio lockfile. La raíz fuerza una sola versión de React para la web y React Native exige la suya. Se trabaja parado en `mobile/`, nunca desde la raíz.
 - `ios/` y `android/` se generan solos y no se commitean.
+
+**Ingreso (servidor hecho, faltan las pantallas).** La app pide un código con `POST /api/mobile/v1/auth/code`, lo verifica directo contra Supabase y con el token llama a `POST /session`, que da de alta al jugador. El mail de la app trae solo el código, sin enlace. `GET /me` devuelve el jugador y `POST /terms` acepta términos y +18: una cuenta nueva nace sin aceptarlos y no puede escribir hasta hacerlo. Google y Apple todavía no están.
 
 ## Alcance de la primera versión (decidido, sin construir)
 

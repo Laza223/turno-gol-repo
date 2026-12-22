@@ -1,6 +1,6 @@
 /**
  * Modelo de la imagen 9:16 de Tu Carta (Sprint 4, maquetas de la tanda 1). Lo arma
- * `buildPlayerCardModel` (`modules/rival/card-display.ts`); el dibujo solo pinta esto.
+ * `buildPlayerCardModel` (`modules/rival/card-image.ts`); el dibujo solo pinta esto.
  *
  * Es la única imagen de RIVAL que puede llevar una foto (decisión del dueño 2026-12-22): la propia, en
  * la Carta propia y compartida por su dueño. Las tarjetas de resultados siguen sin fotos. La división
@@ -18,7 +18,7 @@ export type PlayerCardModel = {
   /** La foto propia como `data:image/png;base64,…`. `null` = sale la inicial. */
   photo: string | null
   /** Solo con club oficial. `null` = "Agente libre". */
-  club: { line: string; initials: string; crest: string } | null
+  club: { name: string; number: number; initials: string; crest: string } | null
   /** Solo lo que es mayor que cero. */
   stats: PlayerCardStat[]
 }

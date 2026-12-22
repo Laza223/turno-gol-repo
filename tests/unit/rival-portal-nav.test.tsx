@@ -55,7 +55,7 @@ const active = (el: HTMLElement) =>
   [...el.querySelectorAll('a[aria-current="page"]')].map((a) => a.textContent)
 
 describe('fuera de la lista de RIVAL el portal no cambia', () => {
-  it.each(['/', '/explorar', '/mis-reservas', '/rival/fijos/x', '/rival/armar'])(
+  it.each(['/', '/explorar', '/mis-reservas', '/rival/fijos/x', '/rival/perfil', '/rival/armar'])(
     '%s: sin selector, sin estilo nuevo y con las pestañas de siempre',
     (pathname) => {
       const { container } = portal(pathname, false)
@@ -89,6 +89,7 @@ describe('en la lista de RIVAL', () => {
     ['/rival/equipos', 'Equipos'],
     ['/rival/fijos/abc', 'Equipos'],
     ['/configuracion', 'Perfil'],
+    ['/rival/perfil', 'Perfil'],
   ])('%s deja activa %s', (pathname, tab) => {
     portal(pathname, true)
     expect(links(bar()!)).toEqual(['Hoy', 'Canchas', 'Equipos', 'Perfil'])
@@ -113,16 +114,27 @@ describe('en la lista de RIVAL', () => {
     expect(frame.className).not.toContain('pb-(--portal-tabbar-space)')
   })
 
-  it('el encabezado de la compu suma Hoy y Equipos y marca solo uno', () => {
+  it('el encabezado de la compu suma Hoy, Equipos y Perfil y marca solo uno', () => {
     portal('/rival/hoy', true)
     const main = screen.getByRole('navigation', { name: 'Principal' })
-    expect(links(main)).toEqual(['Hoy', 'Buscar canchas', 'Equipos', 'Rival', 'Mis reservas'])
+    expect(links(main)).toEqual([
+      'Hoy',
+      'Buscar canchas',
+      'Equipos',
+      'Rival',
+      'Mis reservas',
+      'Perfil',
+    ])
     expect(active(main)).toEqual(['Hoy'])
+    cleanup()
+    portal('/rival/perfil', true)
+    expect(active(screen.getByRole('navigation', { name: 'Principal' }))).toEqual(['Perfil'])
   })
 
   it('las pantallas completas son las de RIVAL; el tablón (8 símbolos) no', () => {
     expect(rivalScreenMode('/rival/hoy')).toBe('full')
     expect(rivalScreenMode('/rival/equipos')).toBe('full')
+    expect(rivalScreenMode('/rival/perfil')).toBe('full')
     expect(rivalScreenMode('/rival/fijos/1')).toBe('full')
     expect(rivalScreenMode('/rival/p/ABCDEFGHJKMN')).toBe('bare')
     expect(rivalScreenMode('/rival/p/ABCDEFGH')).toBeNull()

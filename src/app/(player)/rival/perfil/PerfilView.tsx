@@ -1,0 +1,128 @@
+'use client'
+
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import type { PlayerCard } from '@/modules/rival/card.types'
+import { ProfileSheet } from '../cancha/[code]/matchday/ProfileSheet'
+import type { AcceptCardAction, EditCardAction, SetProfileAction } from '../matchday-actions'
+import { NicknameSheet } from '../stadium/NicknameSheet'
+import { RivalLogo } from '../stadium/RivalLogo'
+import { TermsPrompt } from '../stadium/TermsPrompt'
+import { CardFace } from './CardFace'
+import { EditCardSheet, ShareCardSheet, WhatCountsSheet } from './CardSheets'
+
+type Sheet = 'counts' | 'edit' | 'share' | 'questions' | 'terms'
+
+const EMPTY = {
+  position: null,
+  photoUrl: null,
+  club: null,
+  played: 0,
+  wins: 0,
+  figuras: 0,
+  weeks: 0,
+}
+
+/** Tu Carta (maquetas 1A a 1F). La ve solo su dueño. */
+export function PerfilView({
+  card,
+  nicknameDefault,
+  outdatedTerms,
+  canArm,
+  acceptCardAction,
+  editCardAction,
+  setProfileAction,
+}: {
+  /** `null` = está en la lista y todavía no eligió apodo. */
+  card: PlayerCard | null
+  nicknameDefault: string
+  /** Aceptó reglas viejas: mira su Carta, pero para editar o compartir primero acepta las nuevas. */
+  outdatedTerms: boolean
+  /** Está en la lista: puede armar un partido. */
+  canArm: boolean
+  acceptCardAction: AcceptCardAction
+  editCardAction: EditCardAction
+  setProfileAction: SetProfileAction
+}) {
+  const router = useRouter()
+  const [sheet, setSheet] = useState<Sheet | null>(outdatedTerms ? 'terms' : null)
+  const close = () => setSheet(null)
+  const openGuarded = (s: Sheet) => setSheet(outdatedTerms ? 'terms' : s)
+  const done = () => {
+    close()
+    router.refresh()
+  }
+
+  return (
+    <main className="rs-screen">
+      <header className="rs-top">
+        <RivalLogo />
+        <Link href="/configuracion" className="rs-ghost">
+          Cuenta
+        </Link>
+      </header>
+      <h1 className="sr-only">Tu Carta</h1>
+
+      <CardFace card={card ?? { ...EMPTY, nickname: nicknameDefault }} />
+      <p className="rk-caption">
+        Últimos 12 meses ·{' '}
+        <button type="button" className="rs-link" onClick={() => setSheet('counts')}>
+          Qué cuenta
+        </button>
+      </p>
+
+      {card && card.played > 0 ? (
+        <button type="button" className="rs-cta w-full" onClick={() => openGuarded('share')}>
+          Compartir en WhatsApp/IG
+        </button>
+      ) : (
+        <Link href={canArm ? '/rival/armar' : '/explorar'} className="rs-cta w-full">
+          {canArm ? 'Armar partido' : 'Reservar cancha'}
+        </Link>
+      )}
+
+      <button type="button" className="rk-row" onClick={() => openGuarded('edit')}>
+        Editar apodo y puesto
+        <CaretRightIcon size={18} aria-hidden="true" />
+      </button>
+
+      {sheet === 'counts' ? <WhatCountsSheet onClose={close} /> : null}
+      {sheet === 'share' && card ? (
+        <ShareCardSheet hasPhoto={card.photoUrl !== null} onClose={close} />
+      ) : null}
+      {sheet === 'edit' && card ? (
+        <EditCardSheet
+          nickname={card.nickname}
+          position={card.position}
+          onClose={close}
+          onSaved={done}
+          onQuestionnaire={card.questionnaireDone ? null : () => setSheet('questions')}
+          editAction={editCardAction}
+        />
+      ) : null}
+      {/* Sin carta todavía: primero el apodo y las reglas, como en el primer "Voy". */}
+      {sheet === 'edit' && !card ? (
+        <NicknameSheet
+          open
+          onOpenChange={(o) => !o && close()}
+          defaultNickname={nicknameDefault}
+          submitLabel="Guardar"
+          onSubmit={async (value) => {
+            const res = await acceptCardAction(value)
+            if (!res.success) return { error: res.error }
+            done()
+            return null
+          }}
+        />
+      ) : null}
+      {sheet === 'questions' ? (
+        <ProfileSheet onClose={done} setProfileAction={setProfileAction} />
+      ) : null}
+      {sheet === 'terms' && card ? (
+        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} onClose={close} />
+      ) : null}
+    </main>
+  )
+}

@@ -87,6 +87,7 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
       Icon: CalendarBlankIcon,
       show: session !== null || (home && !staffOnly),
     },
+    { href: '/rival/perfil', label: 'Perfil', Icon: UserIcon, show: rivalV2 },
     {
       href: '/para-complejos',
       label: 'Para complejos',

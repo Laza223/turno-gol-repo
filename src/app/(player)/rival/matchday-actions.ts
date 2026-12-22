@@ -18,6 +18,7 @@ import {
 } from '@/modules/rival/rival-copy'
 import {
   addGuestSchema,
+  editCardSchema,
   gridNameSchema,
   matchdayCodeSchema,
   matchdayRoleSchema,
@@ -46,6 +47,7 @@ import {
   skipPlayerProfile,
   unlinkBooking,
 } from '@/modules/rival/matchday.service'
+import { editCard } from '@/modules/rival/card.service'
 import { artInstantOf } from '@/modules/rival/rival-display'
 import type {
   AddGuestResult,
@@ -306,6 +308,22 @@ export async function acceptCardAction(nickname: string): Promise<Result> {
   }
   try {
     await acceptRivalCard(g.playerId, parsed.data)
+  } catch (err) {
+    return failure(err)
+  }
+  return { success: true }
+}
+
+/** Tu Carta: cambia el apodo y el puesto. Con las reglas viejas pide aceptarlas primero. */
+export async function editCardAction(input: unknown): Promise<Result> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const parsed = editCardSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? 'Revisá tu apodo.' }
+  }
+  try {
+    await editCard(g.playerId, parsed.data)
   } catch (err) {
     return failure(err)
   }
@@ -620,6 +638,7 @@ export async function saveResultAction(
 /** Firmas que reciben las vistas por PROP (un módulo `'use server'` no se importa como valor). */
 export type CreateMatchdayAction = typeof createMatchdayAction
 export type AcceptCardAction = typeof acceptCardAction
+export type EditCardAction = typeof editCardAction
 export type JoinMatchdayAction = typeof joinMatchdayAction
 export type AcceptCardAndJoinAction = typeof acceptCardAndJoinAction
 export type LeaveMatchdayAction = typeof leaveMatchdayAction

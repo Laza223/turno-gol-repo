@@ -1,8 +1,6 @@
 // Tu Carta: lo que se muestra y cómo. Puro: lo usan la pantalla y la imagen 9:16.
-import type { PlayerCardModel, PlayerCardStat } from '@/lib/rival-result-image/player-card-model'
-import { sanitizeName } from '@/modules/tenants/story-summary'
-import type { CardTotals, PlayerCard } from './card.types'
-import { crestDataUri } from './club-crest-svg'
+import type { PlayerCardStat } from '@/lib/rival-result-image/player-card-model'
+import type { CardTotals } from './card.types'
 import type { ProfilePosition } from './matchday.schema'
 
 export const POSITION_LABEL: Record<ProfilePosition, string> = {
@@ -39,30 +37,18 @@ export function playedText(played: number | null): string | null {
   return played === 1 ? 'Jugó 1 partido' : `Jugó ${played} partidos`
 }
 
-/**
- * Cuánto se achica el apodo para entrar en un renglón (1 = tamaño de la maqueta). Archivo 900
- * itálica en mayúsculas mide hasta ~0,86 em por letra: a 42 px, 7 letras anchas en 264 px.
- */
-export function nicknameScale(nickname: string): number {
-  return Math.min(1, 7.3 / Math.max(1, [...nickname].length))
+/** Ancho disponible sobre el tamaño del apodo en la maqueta: 264 px a 42 px. */
+const NAME_ROOM_EM = 264 / 42
+
+/** Ancho aproximado, en em, de una letra en Archivo 900 itálica mayúscula (tirando a ancho). */
+function letterEm(ch: string): number {
+  if (/[MWmw@%&]/.test(ch)) return 1.08
+  if (/[IiÍí1l.,'’ -]/.test(ch)) return 0.5
+  return 0.86
 }
 
-/** El modelo de la imagen. Todo texto se sanea al subconjunto latino de las fuentes embebidas. */
-export function buildPlayerCardModel(card: PlayerCard, photo: string | null): PlayerCardModel {
-  const nickname = sanitizeName(card.nickname, 'Jugador')
-  return {
-    position: card.position ? POSITION_SHORT[card.position] : null,
-    nickname,
-    nicknameScale: nicknameScale(nickname),
-    initial: [...nickname][0]!.toUpperCase(),
-    photo,
-    club: card.club
-      ? {
-          line: `${sanitizeName(card.club.name, 'Club')} · ${card.club.number}`,
-          initials: /^[A-ZÑ0-9]{2,3}$/.test(card.club.look.initials) ? card.club.look.initials : '',
-          crest: crestDataUri(card.club.look),
-        }
-      : null,
-    stats: cardStats(card),
-  }
+/** Cuánto se achica el apodo para entrar en un renglón (1 = tamaño de la maqueta). */
+export function nicknameScale(nickname: string): number {
+  const em = [...nickname].reduce((sum, ch) => sum + letterEm(ch), 0)
+  return Math.min(1, NAME_ROOM_EM / Math.max(em, 1))
 }

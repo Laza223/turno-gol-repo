@@ -290,6 +290,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       profile_source: 'questionnaire',
     })
     expect(rival.card.profile_set_at).toBeTruthy()
+    // Tu Carta (migr. 144): los números, aunque estén en cero.
+    expect(rival.card_totals_12_months).toEqual({ played: 0, wins: 0, figuras: 0, weeks: 0 })
     // El equipo (con o sin pechera) que le tocó, en sus entradas y en sus invitados.
     expect(rival.matchday_entries[0].team).toBe('bib')
     expect(rival.guests_added[0].team).toBe('white')

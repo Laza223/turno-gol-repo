@@ -6,6 +6,8 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-22 | RIVAL, Tu Carta: la ve solo su dueño, sin división; la imagen para compartir sale con la foto propia y se puede apagar (única excepción a "sin fotos en la tarjeta") | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-22 | RIVAL: quien maneja un aviso ve cuántos partidos jugó quien se postula, y el apodo pasa por un filtro al elegirlo o cambiarlo; reglas versión rival-fase1-2026-12-22 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-20 | RIVAL: el post-partido y el resultado oficial de club se cargan al terminar el turno (no al empezar), y Hoy marca "Turno cancelado" en un partido de club | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-20 | RIVAL: Búsquedas ("Se busca"), con dos mails nuevos y reglas versión rival-fase1-2026-12-20 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | El fondo de los mapas pasa a OpenFreeMap (MapLibre sobre Leaflet), con los tiles de OpenStreetMap de respaldo, porque OSM puede cortar sin aviso a un servicio comercial | vigente | [tecnico/integraciones.md](tecnico/integraciones.md) |

@@ -542,6 +542,7 @@ function OfferCard({
 function ResultNotices({
   view,
   roster,
+  hasCard,
   started,
   ended,
   open,
@@ -551,6 +552,7 @@ function ResultNotices({
 }: {
   view: View
   roster: ClubMatchPlayer[]
+  hasCard: boolean
   started: boolean
   /** Terminó el turno: desde acá se carga el resultado (migr. 143). */
   ended: boolean
@@ -628,6 +630,11 @@ function ResultNotices({
           <Link href="/rival/club" className="rs-ghost text-center">
             Ver historial oficial
           </Link>
+          {hasCard ? (
+            <Link href="/rival/perfil" className="rs-ghost text-center">
+              Ver tu Carta
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </>
@@ -923,6 +930,7 @@ export function ClubMatchView({
   linkInfo,
   justCreated,
   actions,
+  hasCard = false,
   searchSlot,
 }: {
   match: MatchdayPublic
@@ -936,6 +944,8 @@ export function ClubMatchView({
   justCreated: boolean
   actions: ClubMatchActions
   /** "Se busca" rival (entrega 6): solo para el local. */
+  /** Aceptó las reglas de RIVAL: tiene Carta para ver. */
+  hasCard?: boolean
   searchSlot?: ReactNode
 }) {
   const router = useRouter()
@@ -1043,6 +1053,7 @@ export function ClubMatchView({
       />
 
       <ResultNotices
+        hasCard={hasCard}
         view={view}
         roster={roster}
         started={started}

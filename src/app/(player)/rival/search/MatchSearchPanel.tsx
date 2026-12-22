@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { buildGroupShareHref } from '@/lib/booking/group-share'
+import { playedText } from '@/modules/rival/card-display'
 import { initialOf, matchdayDayTime } from '@/modules/rival/matchday-display'
 import { buildSearchMessage, searchSummary } from '@/modules/rival/search-display'
 import type { MatchSearch, SearchApplicant } from '@/modules/rival/search.types'
@@ -309,7 +310,9 @@ function NeedFields({
 
 function offer(a: SearchApplicant): string {
   if (a.club) return a.club.name
-  return a.role === 'goalkeeper' ? 'Se ofrece de arquero' : 'Se ofrece de jugador'
+  const role = a.role === 'goalkeeper' ? 'Se ofrece de arquero' : 'Se ofrece de jugador'
+  const played = playedText(a.played)
+  return played ? `${role} · ${played}` : role
 }
 
 function ApplicantsSheet({

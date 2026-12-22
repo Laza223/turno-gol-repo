@@ -243,6 +243,12 @@ export const profileSchema = z.object({
 })
 export type ProfileInput = z.infer<typeof profileSchema>
 
+/** Editar Tu Carta. `position: null` = todavía no eligió puesto. */
+export const editCardSchema = z.object({
+  nickname: nicknameSchema,
+  position: z.enum(PROFILE_POSITIONS).nullable(),
+})
+
 /** Mínimo de titulares para armar equipos (también lo exige `rival_md_save_teams`). */
 export const MIN_TEAM_STARTERS = 4
 

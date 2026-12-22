@@ -121,6 +121,7 @@ export async function ClubMatchPage({
         match={match}
         view={view}
         roster={roster}
+        hasCard={card !== null}
         now={now}
         shareUrl={absoluteUrl(`/rival/p/${code}`)}
         offer={offer && challenge ? { token: challenge, ...offer } : null}

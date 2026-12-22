@@ -15,12 +15,7 @@ import {
 } from '@/modules/rival/hoy-display'
 import type { ClubHomeRow } from '@/modules/rival/club-match.types'
 import type { Home, HomeBoardMatch, HomeFijo, HomeMatch } from '@/modules/rival/hoy.types'
-import {
-  fijoNameFor,
-  initialOf,
-  matchdayDayTime,
-  matchdayTitle,
-} from '@/modules/rival/matchday-display'
+import { fijoNameFor, matchdayDayTime, matchdayTitle } from '@/modules/rival/matchday-display'
 import type { MatchdayRole } from '@/modules/rival/matchday.schema'
 import { hoySearches } from '@/modules/rival/search-display'
 import type { SearchListItem } from '@/modules/rival/search.types'
@@ -36,6 +31,7 @@ import type {
 import { ProfileSheet } from '../cancha/[code]/matchday/ProfileSheet'
 import { SearchRows } from '../search/SearchRows'
 import { NicknameSheet } from '../stadium/NicknameSheet'
+import { ProfileAvatar } from '../stadium/ProfileAvatar'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { VenueRequestSheet } from './VenueRequestSheet'
 
@@ -68,9 +64,7 @@ export function HoyView(props: Props) {
     <main className="rs-screen">
       <header className="rs-top">
         <RivalLogo />
-        <Link href="/configuracion" className="rs-avatar" aria-label="Tu cuenta">
-          {initialOf(props.myName)}
-        </Link>
+        <ProfileAvatar name={props.myName} />
       </header>
       <h1 className="sr-only">Hoy</h1>
 
@@ -433,10 +427,9 @@ function MatchCard({ match, ...props }: Props & { match: HomeMatch }) {
       />
       {joining.profileRole ? (
         <ProfileSheet
-          role={joining.profileRole}
+          skip={{ role: joining.profileRole, action: props.skipProfileAction }}
           onClose={joining.closeProfile}
           setProfileAction={props.setProfileAction}
-          skipProfileAction={props.skipProfileAction}
         />
       ) : null}
     </>

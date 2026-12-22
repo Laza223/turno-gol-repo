@@ -134,6 +134,8 @@ export async function getSearchApplicants(
       avatarUrl: strOrNull(r.avatar_url),
       role: roleOrNull(r.role),
       club: clubOf(r),
+      // La columna es de la 144: si el código llega antes que la migración, no dice nada.
+      played: r.played == null ? null : Number(r.played),
     }))
   })
 }

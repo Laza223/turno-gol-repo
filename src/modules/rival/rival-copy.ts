@@ -48,6 +48,7 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_guest_limit: 'Ya anotaste a 3 personas en este partido.',
   rival_guest_taken: 'Otra persona ya reclamó ese lugar.',
   rival_already_in: 'Ya estás anotado en este partido.',
+  rival_nickname_rejected: 'Ese apodo no se puede usar. Probá con otro.',
   rival_invalid_input: 'Revisá los datos del partido y probá de nuevo.',
   rival_conflict: 'Justo hubo varios cambios al mismo tiempo. Probá de nuevo.',
   rival_link_limit:

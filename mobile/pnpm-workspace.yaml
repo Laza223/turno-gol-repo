@@ -1,0 +1,6 @@
+# La app es un proyecto aparte, con su propio lockfile. La raíz fuerza una sola
+# versión de React para la web (override del catálogo) y React Native exige la
+# suya: si compartieran árbol, subir una rompería la otra.
+packages:
+  - '.'
+verifyDepsBeforeRun: false

@@ -3,7 +3,7 @@
 import { CaretRightIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { PlayerCard } from '@/modules/rival/card.types'
 import { ProfileSheet } from '../cancha/[code]/matchday/ProfileSheet'
 import type { AcceptCardAction, EditCardAction, SetProfileAction } from '../matchday-actions'
@@ -48,6 +48,7 @@ export function PerfilView({
 }) {
   const router = useRouter()
   const [sheet, setSheet] = useState<Sheet | null>(outdatedTerms ? 'terms' : null)
+  const [thenEdit, setThenEdit] = useState(false)
   const close = () => setSheet(null)
   const openGuarded = (s: Sheet) => setSheet(outdatedTerms ? 'terms' : s)
   // Fuera de la transición de la action: si la hoja se cierra y la pantalla se refresca en el mismo
@@ -58,6 +59,18 @@ export function PerfilView({
       router.refresh()
     }, 0)
   }
+
+  // Eligió el apodo recién: cuando llega su carta, sigue el puesto. En un efecto y no junto con el
+  // refresco, por lo mismo que `done`.
+  const hasCard = card !== null
+  useEffect(() => {
+    if (!hasCard || !thenEdit) return
+    const t = setTimeout(() => {
+      setThenEdit(false)
+      setSheet('edit')
+    }, 0)
+    return () => clearTimeout(t)
+  }, [hasCard, thenEdit])
 
   return (
     <main className="rs-screen">
@@ -116,8 +129,8 @@ export function PerfilView({
           onSubmit={async (value) => {
             const res = await acceptCardAction(value)
             if (!res.success) return { error: res.error }
-            // La hoja sigue abierta: al llegar la carta nueva pasa sola al apodo y el puesto.
-            router.refresh()
+            setThenEdit(true)
+            done()
             return null
           }}
         />

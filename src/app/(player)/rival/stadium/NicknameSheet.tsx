@@ -39,6 +39,7 @@ export function NicknameSheet({
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    setError(null)
     startTransition(async () => {
       try {
         const res = await onSubmit(nickname)

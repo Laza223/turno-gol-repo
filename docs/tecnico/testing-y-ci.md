@@ -57,7 +57,7 @@ Dispara en push a `main` (y `claude-code`), en PRs a `main` y a mano. Sin `conti
 | `E2E Tests` | Solo los `@critical` en chromium. Depende de lint, unit e integración |
 | `Regresión visual` | Las 10 fotos (ver más abajo). Depende de lint y unit; corre en paralelo con integración y e2e |
 
-Los otros workflows **no** son check obligatorio de `main`: `security.yml` (gitleaks y `pnpm audit --prod --audit-level=high`: corren pero no bloquean; un rojo que la rama no causó igual se mira, porque una ejecución remota de código sobre producción se arregla siempre), `semgrep.yml`, `dependency-cruiser.yml`, `react-doctor.yml`, `indexnow.yml`, `db-migrate.yml`. `visual-baseline.yml` es manual.
+Los otros workflows **no** son check obligatorio de `main`: `security.yml` (gitleaks y `pnpm audit --prod --audit-level=high`: corren pero no bloquean; un rojo que la rama no causó igual se mira, porque una ejecución remota de código sobre producción se arregla siempre), `semgrep.yml`, `dependency-cruiser.yml`, `react-doctor.yml`, `indexnow.yml`, `db-migrate.yml`. `mobile.yml` controla la app (`mobile/`): formato, lint, tipos y armado del JavaScript para iPhone y Android; corre solo si el PR toca `mobile/` o su contrato. `visual-baseline.yml` es manual.
 
 Los checks obligatorios de `main` se leen del ruleset, no de la API de branch protection (que puede devolver vacío).
 

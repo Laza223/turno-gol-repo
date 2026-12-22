@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-22 | App oficial: la primera versión sale con recordatorio, aviso si el complejo cancela y repetir turno; "Avisame si se libera" y el turno en pantalla bloqueada van en la primera actualización. Android sale en paralelo con iPhone | vigente, en construcción | [producto/app-jugador.md](producto/app-jugador.md) |
 | 2026-12-20 | RIVAL: el post-partido y el resultado oficial de club se cargan al terminar el turno (no al empezar), y Hoy marca "Turno cancelado" en un partido de club | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-20 | RIVAL: Búsquedas ("Se busca"), con dos mails nuevos y reglas versión rival-fase1-2026-12-20 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | El fondo de los mapas pasa a OpenFreeMap (MapLibre sobre Leaflet), con los tiles de OpenStreetMap de respaldo, porque OSM puede cortar sin aviso a un servicio comercial | vigente | [tecnico/integraciones.md](tecnico/integraciones.md) |
@@ -40,6 +41,7 @@
 | 2026-12-15 | Los botones "Probar 30 días gratis" llevan a la experiencia de venta, que muestra el precio al final | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-15 | RIVAL: estilo "Marino eléctrico" y diseño del Sprint 3 (Mis Fijos, Hoy y Canchas, Mi Club, búsquedas); construidos el estilo y Mis Fijos | vigente, en construcción | [producto/rival.md](producto/rival.md) |
 | 2026-12-15 | Los mails de plan y plata llegan solo al dueño, no al encargado | vigente | [producto/avisos.md](producto/avisos.md) |
+| 2026-12-15 | App oficial para iPhone y Android: una sola app con Expo, jugador primero; RIVAL y modo complejo después | vigente, en construcción | [producto/app-jugador.md](producto/app-jugador.md) |
 | 2026-12-15 | El bot de WhatsApp se cobra solo en el complejo piloto hasta que el dueño avise | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-14 | TurnoGol navideño 2026, del 8/12 al 6/1, solo esta vez | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
 | 2026-12-14 | RIVAL: guardar el resultado pide lo mismo que "Voy"; ajustes del post-partido | vigente | [producto/rival.md](producto/rival.md) |

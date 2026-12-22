@@ -1,0 +1,65 @@
+# App oficial (mobile/). Corre aparte del CI de la web porque es otro proyecto, con su propio
+# lockfile. No es check obligatorio de `main`.
+#
+# La raíz también se instala: de ahí salen oxfmt y oxlint, y el contrato compartido
+# (`src/shared/mobile-api/`) resuelve `zod` desde el node_modules de la raíz.
+name: Mobile
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'src/shared/mobile-api/**'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (iPhone y Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6.1.0
+        with:
+          version: 12.16.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install (raíz)
+        run: pnpm install --frozen-lockfile
+
+      - name: Install (app)
+        run: pnpm install --frozen-lockfile
+        working-directory: mobile
+
+      - name: Format
+        run: pnpm exec oxfmt --check mobile/src
+
+      - name: Lint
+        run: pnpm exec oxlint -c mobile/.oxlintrc.json mobile/src
+
+      - name: Type-check
+        run: pnpm typecheck
+        working-directory: mobile
+
+      # Arma el paquete de JavaScript de las dos plataformas: agarra imports rotos que el
+      # type-check no ve, sin gastar armados de EAS.
+      - name: Bundle
+        run: pnpm run bundle
+        working-directory: mobile

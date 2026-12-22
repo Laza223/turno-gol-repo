@@ -94,7 +94,7 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 ## Por qué
 
 - **Sin push web (2026-12-01):** nunca anduvo de forma confiable. Se eliminó entero, para staff y jugador. El push vuelve solo con la app nativa. No reintroducir service worker, VAPID ni carteles de permiso, ni prometer notificaciones push en textos (decisión del 2026-12-01).
-- **Sin recordatorio de turno al jugador (2026-11-27):** ni 24 h ni 2 h. Queda como idea para la app nativa. No existe template ni worker, y el bot no habilita recordatorios por template.
+- **Sin recordatorio de turno al jugador (2026-11-27):** ni 24 h ni 2 h. Desde el 2026-12-15 está decidido para la app nativa, sin construir ([app-jugador](app-jugador.md)). No existe template ni worker, y el bot no habilita recordatorios por template.
 - **La caja del día se eliminó (2026-09-11)** y con ella su alerta y el mail asociado.
 - **"Turno terminado sin cobrar" dejó de ser alerta (2026-09-19):** pasó a "Cobrar ahora".
 - **Horario silencioso según el aviso (decisión 2026-12-13):** ver "No decidido / falta construir".

@@ -30,6 +30,9 @@ const NO_INPUT_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   // sql`` parametrizado de Drizzle (sin riesgo de inyección) o un cast
   // ::booking_status que falla limpio en la DB si el valor es inválido.
   'src/app/api/bookings/route.ts',
+  // Imagen de Tu Carta (RIVAL): GET sin parámetros; el jugador sale de la sesión, a propósito.
+  'src/app/api/player/rival/carta/foto/route.ts',
+  'src/app/api/player/rival/carta/solo/route.ts',
   // Pure session-driven trigger; no user-supplied input from request.
   'src/app/api/mp/oauth-start/route.ts',
   // disconnectMercadoPagoAction() takes no args — el tenant y el rol salen de

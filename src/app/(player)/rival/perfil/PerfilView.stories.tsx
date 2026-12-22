@@ -202,7 +202,7 @@ export const SinApodoTodavia: Story = {
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: 'Editar apodo y puesto' }),
     )
-    await userEvent.click(await page().findByRole('button', { name: 'Guardar' }))
+    await userEvent.click(await page().findByRole('button', { name: 'Seguir' }))
     await waitFor(() => expect(args.acceptCardAction).toHaveBeenCalledWith('Nico'))
   },
 }

@@ -39,7 +39,15 @@ export function CardFace({
           <div className="rk-pic">
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element -- foto propia en R2, 512 px
-              <img src={photo} alt="" onError={() => setFailedPhoto(photo)} />
+              <img
+                src={photo}
+                alt=""
+                onError={() => setFailedPhoto(photo)}
+                // Si falló antes de que React se enganche, `onError` ya no llega.
+                ref={(img) => {
+                  if (img?.complete && img.naturalWidth === 0) setFailedPhoto(photo)
+                }}
+              />
             ) : (
               <span aria-hidden="true">{initialOf(card.nickname)}</span>
             )}

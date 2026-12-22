@@ -22,6 +22,7 @@ const LOAD_FAILED = 'No se pudo armar la imagen. Probá de nuevo en un rato.'
 export function useShareImages(sources: ShareImageSource[]) {
   const [images, setImages] = useState<Record<string, ShareImage>>({})
   const [shareError, setShareError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const key = sources.map((s) => `${s.path}|${s.fileName}`).join('\n')
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export function useShareImages(sources: ShareImageSource[]) {
       controller.abort()
       for (const url of urls) URL.revokeObjectURL(url)
     }
-  }, [key])
+  }, [key, attempt])
 
   async function share(image: ShareImage | undefined) {
     if (!image?.ok) return
@@ -64,5 +65,12 @@ export function useShareImages(sources: ShareImageSource[]) {
     }
   }
 
-  return { images, share, shareError }
+  /** Vuelve a pedir las imágenes. */
+  function retry() {
+    setImages({})
+    setShareError(null)
+    setAttempt((n) => n + 1)
+  }
+
+  return { images, share, shareError, retry }
 }

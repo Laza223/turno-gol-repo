@@ -522,6 +522,19 @@ describe('la Carta y su edición', () => {
     expect(await getMyCard(p)).toMatchObject({ position: 'forward', questionnaireDone: true })
   })
 
+  it('el puesto de relleno de "Saltar" no se muestra hasta que lo elige', async () => {
+    const p = await player()
+    await q(p, drizzleSql`SELECT rival_card_skip_profile('field')`)
+    const [row] = await adminSql()`SELECT position FROM rival_player_cards WHERE player_id = ${p}`
+    expect(row).toEqual({ position: 'midfielder' })
+    expect((await getMyCard(p))!.position).toBeNull()
+    // Cambiar solo el apodo tampoco lo da por elegido.
+    await editCard(p, { nickname: 'Rulo', position: null })
+    expect((await getMyCard(p))!.position).toBeNull()
+    await editCard(p, { nickname: 'Rulo', position: 'midfielder' })
+    expect((await getMyCard(p))!.position).toBe('midfielder')
+  })
+
   it('una cuenta suspendida no edita', async () => {
     const p = await player()
     await adminSql()`UPDATE players SET status = 'banned' WHERE id = ${p}`

@@ -34,6 +34,8 @@ export const rivalPlayerCards = pgTable('rival_player_cards', {
   // Migr. 133: puesto y división del cuestionario (las respuestas no se guardan). Origen NULL =
   // no se le preguntó (el puesto igual puede estar, elegido en Tu Carta, migr. 144); `profile_source` = 'questionnaire' | 'skipped'. La división es el peso oculto.
   position: text('position'),
+  // Eligió el puesto en Tu Carta (migr. 144): el de "Saltar" es de relleno y no se muestra.
+  positionChosen: boolean('position_chosen').notNull().default(false),
   division: text('division'),
   profileSource: text('profile_source'),
   profileSetAt: timestamp('profile_set_at', { withTimezone: true, mode: 'date' }),

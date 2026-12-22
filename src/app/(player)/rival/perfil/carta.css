@@ -14,6 +14,13 @@
       linear-gradient(165deg, #0f5145, #0a2030 70%);
     box-shadow: 0 26px 60px -26px rgba(25, 255, 156, 0.45);
   }
+  /* Celular bajo (con las barras del navegador): la Carta se achica para que el botón y "Editar"
+     queden sobre la barra de abajo. */
+  @media (max-height: 720px) {
+    .rk-card {
+      zoom: 0.82;
+    }
+  }
   .rk-mark {
     position: absolute;
     top: -14px;

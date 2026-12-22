@@ -31,6 +31,9 @@ function findStories(dir: string, out: string[] = []): string[] {
  * hay que reemplazarla por un `data:` URI.
  */
 const ALLOWLIST: Record<string, string> = {
+  'src/app/(player)/rival/perfil/PerfilView.stories.tsx':
+    'http://www.w3.org/2000/svg es el namespace del <svg> de la foto de muestra, que viaja ' +
+    'dentro de un data: URI — no se fetchea.',
   'src/components/rival/PlayerPhotoField.stories.tsx':
     'http://www.w3.org/2000/svg es el namespace del <svg> del avatar de muestra, que viaja ' +
     'dentro de un data: URI — no se fetchea.',

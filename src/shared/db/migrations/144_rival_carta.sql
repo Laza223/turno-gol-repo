@@ -22,7 +22,7 @@
 -- `rival_search_applicants` de la 142 (con sus permisos); DROP FUNCTION
 -- rival_card_edit(text, text), rival_card_me(), rival_card_totals(uuid),
 -- rival_card_counted(uuid). El CHECK viejo vuelve solo si antes se pone en NULL el
--- puesto de las cartas sin división.
+-- puesto de las cartas sin división. `position_chosen` puede quedar.
 
 -- ─── El puesto sin el cuestionario ──────────────────────────────────────────
 -- Antes: puesto, división y origen, los tres o ninguno. Ahora el puesto puede ir
@@ -37,6 +37,11 @@ ALTER TABLE rival_player_cards ADD CONSTRAINT rival_player_cards_profile_check C
   AND ((profile_source IS NULL) = (division IS NULL))
   AND (profile_source IS NULL OR position IS NOT NULL)
 );
+
+-- "Saltar" guarda un puesto de relleno (mediocampista o arquero) que solo sirve para
+-- armar equipos. La Carta muestra el puesto únicamente si la persona lo eligió: en el
+-- cuestionario (`profile_source`) o editando su Carta (esta columna).
+ALTER TABLE rival_player_cards ADD COLUMN position_chosen boolean NOT NULL DEFAULT false;
 
 -- "Saltar" (redefine la 133). Único cambio: respeta el puesto que ya eligió.
 CREATE OR REPLACE FUNCTION rival_card_skip_profile(p_role text)
@@ -178,7 +183,9 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-  SELECT pc.nickname, pc.terms_version, pc.position, p.avatar_url::text,
+  SELECT pc.nickname, pc.terms_version,
+         CASE WHEN pc.position_chosen OR pc.profile_source = 'questionnaire' THEN pc.position END,
+         p.avatar_url::text,
          pc.profile_source IS NOT DISTINCT FROM 'questionnaire',
          t.played, t.wins, t.figuras, t.weeks,
          c.name, c.initials, c.shield, c.pattern, c.color_a, c.color_b, c.number
@@ -221,9 +228,10 @@ BEGIN
   PERFORM rival_md_guard_removal(v_actor);
   PERFORM rival_md_require_card(v_actor);
   UPDATE rival_player_cards SET
-    nickname   = btrim(p_nickname),
-    position   = COALESCE(p_position, position),
-    updated_at = now()
+    nickname        = btrim(p_nickname),
+    position        = COALESCE(p_position, position),
+    position_chosen = position_chosen OR p_position IS NOT NULL,
+    updated_at      = now()
   WHERE player_id = v_actor;
 END;
 $$;

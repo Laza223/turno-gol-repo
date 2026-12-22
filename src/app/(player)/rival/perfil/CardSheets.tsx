@@ -6,11 +6,10 @@ import { cn } from '@/lib/utils'
 import { POSITION_LABEL } from '@/modules/rival/card-display'
 import { PROFILE_POSITIONS, type ProfilePosition } from '@/modules/rival/matchday.schema'
 import type { EditCardAction } from '../matchday-actions'
+import { NicknameField } from '../stadium/NicknameField'
 import { SheetError, useSheetAction } from '../stadium/sheet-action'
 import { StadiumSheet } from '../stadium/StadiumSheet'
 import { useShareImages } from '../stadium/use-share-images'
-
-const NICKNAME_MAX = 18
 
 /** "Qué cuenta" (maqueta 1D). */
 export function WhatCountsSheet({ onClose }: { onClose: () => void }) {
@@ -76,22 +75,7 @@ export function EditCardSheet({
           run(() => editAction({ nickname, position }), onSaved)
         }}
       >
-        <div className="rs-field">
-          <div className="flex items-baseline justify-between">
-            <label htmlFor={id}>Apodo</label>
-            <span className="rs-label" aria-hidden="true">
-              {nickname.length}/{NICKNAME_MAX}
-            </span>
-          </div>
-          <input
-            id={id}
-            className="rs-input"
-            value={nickname}
-            maxLength={NICKNAME_MAX}
-            autoComplete="nickname"
-            onChange={(e) => setNickname(e.target.value)}
-          />
-        </div>
+        <NicknameField value={nickname} onChange={setNickname} error={error} />
         <div className="rs-field">
           <span id={`${id}-pos`} className="rs-label">
             Puesto
@@ -111,7 +95,6 @@ export function EditCardSheet({
           </div>
         </div>
         <p className="rs-note text-left">Tu foto se cambia desde Cuenta.</p>
-        <SheetError error={error} />
         <button type="submit" className="rs-cta" disabled={pending} aria-busy={pending}>
           {pending ? 'Guardando…' : 'Guardar'}
         </button>
@@ -134,7 +117,9 @@ const WITH_PHOTO = { path: '/api/player/rival/carta/foto', fileName: 'mi-carta-r
  */
 export function ShareCardSheet({ hasPhoto, onClose }: { hasPhoto: boolean; onClose: () => void }) {
   const [withPhoto, setWithPhoto] = useState(hasPhoto)
-  const { images, share, shareError } = useShareImages(hasPhoto ? [WITH_PHOTO, SOLO] : [SOLO])
+  const { images, share, shareError, retry } = useShareImages(
+    hasPhoto ? [WITH_PHOTO, SOLO] : [SOLO],
+  )
   const image = images[(withPhoto ? WITH_PHOTO : SOLO).path]
   const photoMissing = withPhoto && image?.ok && image.headers.get('X-Rival-Photo') === 'missing'
   const canShare = image?.ok === true && image.canShare
@@ -181,18 +166,27 @@ export function ShareCardSheet({ hasPhoto, onClose }: { hasPhoto: boolean; onClo
       ) : null}
       <SheetError error={shareError} />
       <div className="rs-stack">
-        {canShare ? (
-          <button type="button" className="rs-cta" onClick={() => void share(image)}>
+        {!image || canShare ? (
+          <button
+            type="button"
+            className="rs-cta"
+            disabled={!image}
+            onClick={() => void share(image)}
+          >
             Compartir en WhatsApp/IG
           </button>
         ) : null}
+        {image && !image.ok ? (
+          <button type="button" className="rs-cta" onClick={retry}>
+            Probar de nuevo
+          </button>
+        ) : null}
         {/* Sin menú de compartir (la compu), o si falló: el mismo archivo, para bajarlo. */}
-        {!canShare || shareError ? (
+        {image?.ok && (!canShare || shareError) ? (
           <button
             type="button"
             className={canShare ? 'rs-ghost' : 'rs-cta'}
-            disabled={!image?.ok}
-            onClick={() => image?.ok && downloadImage(image.url, image.file.name)}
+            onClick={() => downloadImage(image.url, image.file.name)}
           >
             Descargar imagen
           </button>

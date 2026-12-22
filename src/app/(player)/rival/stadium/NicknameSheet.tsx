@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { RIVAL_RULES_PATH } from '@/modules/rival/rival-terms'
 import { unstable_rethrow } from 'next/navigation'
-import { useId, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { NicknameField } from './NicknameField'
 import { StadiumSheet } from './StadiumSheet'
 
 const MAX = 18
@@ -32,7 +33,6 @@ export function NicknameSheet({
   submitLabel: string
   onSubmit: (nickname: string) => Promise<{ error: string } | null>
 }) {
-  const inputId = useId()
   const [nickname, setNickname] = useState(() => defaultNickname.slice(0, MAX))
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -54,29 +54,7 @@ export function NicknameSheet({
   return (
     <StadiumSheet open={open} onOpenChange={onOpenChange} title={title} description={description}>
       <form onSubmit={submit} className="rs-stack" noValidate>
-        <div className="rs-field">
-          <div className="flex items-baseline justify-between">
-            <label htmlFor={inputId}>Apodo</label>
-            <span className="rs-label" aria-hidden="true">
-              {nickname.length}/{MAX}
-            </span>
-          </div>
-          <input
-            id={inputId}
-            className="rs-input"
-            value={nickname}
-            maxLength={MAX}
-            autoComplete="nickname"
-            onChange={(e) => setNickname(e.target.value)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${inputId}-error` : undefined}
-          />
-          {error ? (
-            <p id={`${inputId}-error`} role="alert" className="rs-error">
-              {error}
-            </p>
-          ) : null}
-        </div>
+        <NicknameField value={nickname} onChange={setNickname} error={error} />
         <button type="submit" className="rs-cta" disabled={pending} aria-busy={pending}>
           {pending ? 'Guardando…' : submitLabel}
         </button>

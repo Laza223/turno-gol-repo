@@ -50,9 +50,13 @@ export function PerfilView({
   const [sheet, setSheet] = useState<Sheet | null>(outdatedTerms ? 'terms' : null)
   const close = () => setSheet(null)
   const openGuarded = (s: Sheet) => setSheet(outdatedTerms ? 'terms' : s)
+  // Fuera de la transición de la action: si la hoja se cierra y la pantalla se refresca en el mismo
+  // golpe, corre una transición de vista que en WebKit tiró abajo la pestaña.
   const done = () => {
-    close()
-    router.refresh()
+    setTimeout(() => {
+      close()
+      router.refresh()
+    }, 0)
   }
 
   return (
@@ -102,17 +106,18 @@ export function PerfilView({
           editAction={editCardAction}
         />
       ) : null}
-      {/* Sin carta todavía: primero el apodo y las reglas, como en el primer "Voy". */}
+      {/* Sin carta todavía: primero el apodo y las reglas, como en el primer "Voy"; después, el puesto. */}
       {sheet === 'edit' && !card ? (
         <NicknameSheet
           open
           onOpenChange={(o) => !o && close()}
           defaultNickname={nicknameDefault}
-          submitLabel="Guardar"
+          submitLabel="Seguir"
           onSubmit={async (value) => {
             const res = await acceptCardAction(value)
             if (!res.success) return { error: res.error }
-            done()
+            // La hoja sigue abierta: al llegar la carta nueva pasa sola al apodo y el puesto.
+            router.refresh()
             return null
           }}
         />

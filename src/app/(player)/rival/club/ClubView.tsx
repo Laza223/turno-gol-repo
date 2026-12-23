@@ -15,7 +15,6 @@ import {
 import type { ClubHistoryRow } from '@/modules/rival/club-match.types'
 import type { ClubMember, MyClub, MyClubState } from '@/modules/rival/club.types'
 import { DEFAULT_CLUB_LOOK, type ClubLook } from '@/modules/rival/club-visual'
-import { initialOf } from '@/modules/rival/matchday-display'
 import type {
   CheckClubNameAction,
   LeaveClubAction,
@@ -26,6 +25,7 @@ import type {
   SetClubNumberAction,
   SetClubRoleAction,
 } from '../club-actions'
+import { ProfileAvatar } from '../stadium/ProfileAvatar'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { ClubAtmosphere, ClubCrest, ClubKit, ClubMeter, Kicker, LockedCrest } from './ClubArt'
 import { ClubMoment } from './ClubMoment'
@@ -84,9 +84,7 @@ function TopBar({ myName }: { myName: string }) {
   return (
     <header className="rs-top">
       <RivalLogo />
-      <Link href="/configuracion" className="rs-avatar" aria-label="Tu cuenta">
-        {initialOf(myName)}
-      </Link>
+      <ProfileAvatar name={myName} />
     </header>
   )
 }

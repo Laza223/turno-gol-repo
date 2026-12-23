@@ -113,6 +113,8 @@ type Props = {
   saveResultAction: SaveResultAction
   /** El Fijo del partido: nombre propio y, si soy miembro, su id. Sin sesión, `null`. */
   fijo?: { fijoId: string | null; customName: string | null } | null
+  /** Aceptó las reglas de RIVAL: tiene Carta para ver. */
+  hasCard?: boolean
   /** El complejo movió o canceló el turno y todavía no empezó. Sin sesión, `null`. */
   turnChange?: TurnChange | null
   ackChangeAction?: AckTurnChangeAction
@@ -479,6 +481,11 @@ export function MatchdayView(props: Props) {
           Ver tabla del grupo
         </Link>
       ) : null}
+      {result && props.hasCard ? (
+        <Link href="/rival/perfil" className="rs-ghost mt-3 w-full">
+          Ver tu Carta
+        </Link>
+      ) : null}
 
       {myTeam ? (
         <p className="rs-mypill">
@@ -671,10 +678,9 @@ export function MatchdayView(props: Props) {
       ) : null}
       {profileRole ? (
         <ProfileSheet
-          role={profileRole}
+          skip={{ role: profileRole, action: props.skipProfileAction }}
           onClose={() => setProfileRole(null)}
           setProfileAction={props.setProfileAction}
-          skipProfileAction={props.skipProfileAction}
         />
       ) : null}
       {teamsOpen && canTeams ? (

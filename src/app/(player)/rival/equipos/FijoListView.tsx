@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { fijoHeading, fijoStatusLine } from '@/modules/rival/fijo-display'
 import type { FijoListItem } from '@/modules/rival/fijo.types'
-import { initialOf } from '@/modules/rival/matchday-display'
 import { TeamsSwitch } from '../club/ClubView'
+import { ProfileAvatar } from '../stadium/ProfileAvatar'
 import { RivalLogo } from '../stadium/RivalLogo'
 
 /** Mis Fijos (maqueta 1A). Con uno solo se saltea y abre el grupo (lo hace la página). */
@@ -25,9 +25,7 @@ export function FijoListView({
     <main className="rs-screen">
       <header className="rs-top">
         <RivalLogo />
-        <Link href="/configuracion" className="rs-avatar" aria-label="Tu cuenta">
-          {initialOf(myName)}
-        </Link>
+        <ProfileAvatar name={myName} />
       </header>
       {showClubSwitch ? (
         <>

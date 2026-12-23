@@ -2,18 +2,15 @@
 
 import { unstable_rethrow } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import type { MatchdayRole, ProfilePosition } from '@/modules/rival/matchday.schema'
+import { POSITION_LABEL } from '@/modules/rival/card-display'
+import {
+  PROFILE_POSITIONS,
+  type MatchdayRole,
+  type ProfilePosition,
+} from '@/modules/rival/matchday.schema'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { SetProfileAction, SkipProfileAction } from '../../../matchday-actions'
 import { StadiumSheet } from '../../../stadium/StadiumSheet'
-
-/** Puestos del paso 1 (Blueprint 2B-2, textos exactos). */
-const POSITIONS: { value: ProfilePosition; label: string }[] = [
-  { value: 'goalkeeper', label: 'Arquero' },
-  { value: 'defender', label: 'Defensor' },
-  { value: 'midfielder', label: 'Mediocampista' },
-  { value: 'forward', label: 'Delantero' },
-]
 
 /** Las tres preguntas cerradas (Blueprint 2B-2, textos exactos). La opción n vale n puntos. */
 const QUESTIONS: { title: string; answers: { label: string; detail: string }[] }[] = [
@@ -57,19 +54,19 @@ const STEPS = 1 + QUESTIONS.length
  * El cuestionario de división (maquetas 2A a 2C): se abre solo, una vez, después del primer "Voy".
  * Un toque por pregunta y pasa sola a la siguiente. "Saltar" (o cerrar la hoja) guarda el puesto
  * según cómo se anotó y la división del medio. Al terminar dice "¡Listo!" y NO muestra la división
- * (se ve recién en Tu Carta). Las respuestas viajan a la base y no se guardan.
+ * (tampoco Tu Carta: decisión 2026-12-22). Las respuestas viajan a la base y no se guardan.
+ *
+ * Desde Tu Carta se abre a pedido, sin `skip`: cerrarla no guarda nada y se puede volver a abrir.
  */
 export function ProfileSheet({
-  role,
+  skip,
   onClose,
   setProfileAction,
-  skipProfileAction,
 }: {
-  /** Cómo se anotó: si saltea, arquero o jugador de campo. */
-  role: MatchdayRole
+  /** Después de un "Voy": cómo se anotó (si saltea, arquero o jugador de campo). */
+  skip?: { role: MatchdayRole; action: SkipProfileAction }
   onClose: () => void
   setProfileAction: SetProfileAction
-  skipProfileAction: SkipProfileAction
 }) {
   const [step, setStep] = useState(0)
   const [position, setPosition] = useState<ProfilePosition | null>(null)
@@ -90,7 +87,7 @@ export function ProfileSheet({
     closing.current = true
     // Cerrar sin terminar es "Saltar": no se vuelve a preguntar. Si falla, se pregunta en el
     // próximo "Voy" (no vale la pena frenar a la persona por esto).
-    if (!done) void skipProfileAction(role).catch(() => undefined)
+    if (!done && skip) void skip.action(skip.role).catch(() => undefined)
     onClose()
   }
 
@@ -131,7 +128,7 @@ export function ProfileSheet({
         <p className="rs-profile-done">Con esto armamos equipos parejos.</p>
         <div className="rs-stack">
           <button type="button" className="rs-cta" onClick={close}>
-            Volver al partido
+            {skip ? 'Volver al partido' : 'Listo'}
           </button>
         </div>
       </StadiumSheet>
@@ -146,7 +143,7 @@ export function ProfileSheet({
       title={TITLE}
       titleHidden={step > 0}
       description={step === 0 ? SUBTITLE : undefined}
-      closeLabel="Saltar"
+      {...(skip ? { closeLabel: 'Saltar' } : {})}
     >
       <ol className="rs-progress" aria-label={`Paso ${step + 1} de ${STEPS}`}>
         {Array.from({ length: STEPS }, (_, i) => (
@@ -160,18 +157,18 @@ export function ProfileSheet({
             ¿De qué jugás habitualmente?
           </h3>
           <div className="rs-chips" role="group" aria-labelledby="rs-profile-q0">
-            {POSITIONS.map((p) => (
+            {PROFILE_POSITIONS.map((p) => (
               <button
-                key={p.value}
+                key={p}
                 type="button"
                 className="rs-pill"
-                aria-pressed={position === p.value}
+                aria-pressed={position === p}
                 onClick={() => {
-                  setPosition(p.value)
+                  setPosition(p)
                   setStep(1)
                 }}
               >
-                {p.label}
+                {POSITION_LABEL[p]}
               </button>
             ))}
           </div>

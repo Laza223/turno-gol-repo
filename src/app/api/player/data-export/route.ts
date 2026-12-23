@@ -280,6 +280,18 @@ export const GET = withPlayer(async (_req, user, tx) => {
     captureException(err, { tags: { module: 'data-export', part: 'rival_searches' } })
   }
 
+  // Migr. 144: los números de Tu Carta. No se guardan: se calculan igual que en la pantalla. Aislado
+  // como los anteriores.
+  let cardTotals: Record<string, unknown> | null = null
+  try {
+    const rows = await adminSql<Record<string, unknown>[]>`
+      SELECT played, wins, figuras, weeks FROM rival_card_totals(${user.playerId}::uuid)
+    `
+    cardTotals = rows[0] ?? null
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_card_totals' } })
+  }
+
   const bundle = {
     exported_at: new Date().toISOString(),
     retention_policy: {
@@ -344,6 +356,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       reports_made: rivalReports,
       alert_subscriptions: rivalAlertSubscriptions,
       card: rivalCard[0] ?? null,
+      ...(cardTotals === null
+        ? { card_totals_error: 'No pudimos incluir los números de tu Carta. Volvé a descargar.' }
+        : { card_totals_12_months: cardTotals }),
       fijos: rivalFijos,
       matchdays_created: rivalMatchdaysCreated,
       matchday_entries: rivalMatchdayEntries,

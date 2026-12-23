@@ -1,6 +1,6 @@
 ---
 tema: RIVAL (el lado jugador de TurnoGol)
-verificado: 2026-12-20
+verificado: 2026-12-22
 codigo:
   - src/modules/rival
   - src/app/(player)/rival
@@ -21,6 +21,8 @@ codigo:
   - supabase/migrations/20260424000137_rival_hoy.sql
   - supabase/migrations/20260424000138_rival_fijo_otro_horario.sql
   - supabase/migrations/20260424000142_rival_searches.sql
+  - supabase/migrations/20260424000144_rival_carta.sql
+  - src/lib/rival-result-image
 ---
 
 # RIVAL
@@ -127,7 +129,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
   - **Salir, sacar y baja**: quien sale o es sacado del club sale de los partidos de club que no empezaron. Si quien armó un partido de club futuro borra la cuenta, el partido pasa al capitán vigente; si el club quedó sin nadie, se cancela.
   - **Datos**: el export ARCO suma los partidos de club (los dos clubes, el marcador, sus goles y si fue Figura). Los partidos y resultados se borran con el partido a los 12 meses o con el complejo. Un club archivado no se borra mientras le quede un partido.
 - **Hoy, las 4 pestañas y "Pedí tu cancha"** (migración 137, src/modules/rival/hoy.service.ts, `/rival/hoy`): solo para quien está en `RIVAL_V2_ALLOWLIST`; para el resto la barra, el encabezado, la home, `/explorar` y `/mis-reservas` no cambian, y cualquier error al calcularlo cuenta como "no está".
-  - **Barra**: Hoy, Canchas (el buscador y Mis reservas de hoy, con el selector "Reservar cancha / Mis reservas" arriba en el celular), Equipos (Mis Fijos) y Perfil (la Cuenta de hoy). En las pantallas completas de RIVAL va en Marino eléctrico y en el celular no se ve el encabezado del portal; en La cancha y Armar no hay barra. En la compu el encabezado suma Hoy y Equipos. El logo de RIVAL lleva a Hoy. Quien está en la lista pierde en el celular la pestaña "Rival" del tablón (en la compu queda el link).
+  - **Barra**: Hoy, Canchas (el buscador y Mis reservas de hoy, con el selector "Reservar cancha / Mis reservas" arriba en el celular), Equipos (Mis Fijos) y Perfil (Tu Carta, con la Cuenta de siempre adentro). En las pantallas completas de RIVAL va en Marino eléctrico y en el celular no se ve el encabezado del portal; en La cancha y Armar no hay barra. En la compu el encabezado suma Hoy, Equipos y Perfil. El logo de RIVAL lleva a Hoy. Quien está en la lista pierde en el celular la pestaña "Rival" del tablón (en la compu queda el link).
   - **Hoy**: arriba "Falta el resultado" si hay uno para cargar; una sola tarjeta principal (mi próximo partido, o mi próximo turno reservado online sin partido, o el Fijo sin fecha armada en los próximos 7 días, o el estado vacío); después mis otros partidos (con los del tablón) y mis equipos con puesto y puntos. Se puede tocar "Voy" o "Arquero" desde ahí.
   - **Cambio de turno**: si el complejo mueve o cancela el turno vinculado, La cancha lo dice en pantalla (antes y ahora), sin mails ni jobs. Quien gestiona tiene "Avisar al grupo" (WhatsApp); "Ya avisé" apaga el aviso de movido para todos y solo da por visto lo que tenía en pantalla. Cancelado ofrece "Armar en otro horario". En un Fijo abre Armar con el grupo elegido y deja elegir día y hora (`?fijo=<id>&otro=1`): es una fecha más del grupo, que conserva su horario habitual, y cierra las fechas sin turno de esa semana (lunes a domingo, hora argentina) que todavía no pasaron, y la que ocupaba ese mismo horario, siempre que quien arma la pueda gestionar y no tenga resultado cargado. Abre en el próximo día del grupo. Una fecha armada fuera del horario no es origen del vínculo automático del turno fijo (`off_slot`, migración 138). La etiqueta "Fijo · Viernes 21:00" de La cancha y de Hoy muestra siempre el horario del grupo (la fecha y la hora reales van en el título), también cuando el complejo movió el turno. Donde el texto ya trae el día de la fecha (el mensaje para convocar y "Falta el resultado"), el nombre automático no va si la fecha cae en otro horario, y "Mis equipos" agrega la hora. Si la hora del grupo no es en punto o y media, "Armar en otro horario" igual la ofrece. Por cualquier otro camino el Fijo arma en su día y hora. Lo "visto" vive en `rival_matchdays` (`seen_starts_at`, `seen_court_id`); el panel y `bookings` no se tocan.
   - **Pedí tu cancha** (solo en Hoy vacío): complejo, localidad, Instagram del complejo y cada cuánto juegan. Ningún contacto de una persona. Hasta 3 por día argentino. TurnoGol recibe el mail de alertas internas sin datos del jugador. No promete escribirle al complejo. Se guarda en `rival_venue_requests` 12 meses; al borrar la cuenta queda sin dueño.
@@ -142,6 +144,15 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
   - **Mails** (cola `rival-mail`): al que aceptaron y al organizador con el primer postulado de cada aviso.
   - **Datos**: el WhatsApp deja de verse cuando el partido empieza o se cancela y se borra en la limpieza semanal; las postulaciones a los 30 días; el aviso cae con el partido. Salen en la descarga de datos y la baja de cuenta cierra sus avisos y borra sus postulaciones.
 
+- **Tu Carta** (migración 144, src/modules/rival/card.service.ts, `/rival/perfil`): entrega 1 del Sprint 4.
+  - **Quién entra**: la pestaña Perfil es solo para la lista. El resto llega por "Ver tu Carta" desde un resultado si ya aceptó las reglas de RIVAL (si no, 404). La Carta es siempre la de la sesión: ninguna función que la app pueda llamar recibe de quién (`rival_card_me()`; `rival_card_counted` no la ejecuta nadie y `rival_card_totals` solo el worker, para la descarga de datos).
+  - **Qué suma**: partidos de los últimos 12 meses jugados de titular con su cuenta, con turno vinculado y vigente. Suelto y Fijo: igual que la tabla del Fijo (con resultado, o pasadas 48 h sin él). De club: solo el resultado oficial. Ganados pide equipos y marcador; Figura, haber sido elegida.
+  - **Semanas**: seguidas, de lunes a domingo por día operativo, con al menos un partido que cuenta. La semana en curso no corta, ni una con un partido jugado hace menos de 48 h que todavía no tiene resultado. Se muestran desde 2.
+  - **Qué se ve**: puesto, foto propia o inicial, apodo, club oficial con escudo y número (o "Agente libre") y los números mayores que cero. Lo que está en cero no aparece. La división no se muestra nunca, ni en la imagen.
+  - **Editar apodo y puesto**: el puesto se puede elegir sin contestar el cuestionario, que se sigue ofreciendo. El puesto de relleno que guarda "Saltar" sirve para armar equipos y no se muestra: la Carta usa solo el elegido (`position_chosen` o el cuestionario). El apodo pasa por `isAllowedNickname` (las palabras y los datos de contacto del filtro de grupos, sin mínimo de letras y sin "gil") al elegirlo y al cambiarlo; nunca al aceptar reglas nuevas con el apodo de siempre.
+  - **Compartir**: imagen 9:16 (`/api/player/rival/carta/solo` y `/foto`; sesión, términos y reglas vigentes, tope `rivalCard`, `private, no-store`). Arranca con la foto propia si hay una y se apaga en la misma hoja; la vista previa es el mismo archivo. La foto se baja solo de nuestro R2 (`rival/avatars/`, 3 s, 2 MB, sin redirecciones, sin guardarla en memoria); si falla, sale la inicial y la hoja lo dice. Los emojis y letras no latinas del apodo no salen en la imagen (las fuentes embebidas son latinas), igual que en las tarjetas de resultados.
+  - **Postulados**: quien maneja el aviso ve "Jugó N partidos" si N es mayor que cero y la persona aceptó las reglas del 2026-12-22 o posteriores. Antes de postularse, el aviso lo dice.
+
 ### Reglas y privacidad publicadas
 `/rival/reglas` (src/app/(player)/rival/reglas/RivalRules.tsx) es el texto legal vigente desde el 2026-12-12, con la revisión legal aplicada. Su fuente es este doc: un cambio de fondo se copia a la pantalla y obliga a cambiar `RIVAL_CARD_TERMS_VERSION`. Los términos (sección 10) y la privacidad (sección 9) remiten a esa página. Lo vigente:
 - Apodo: lo único que se publica de lo que escribís sobre vos; lo ven los del partido y puede salir en la tarjeta con destacados. Nada ofensivo, nada que identifique a otra persona, nada de datos de contacto.
@@ -153,6 +164,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - Cuánto se guarda: apodo y fecha de aceptación mientras exista la cuenta; que estuviste en un club, 60 días después de irte; foto hasta que se saque o se borre la cuenta; asistencia, marcador, goles y Figura 12 meses después del partido; nombre de invitado 30 días; Fijos hasta 12 meses después de su último partido; un pedido de cancha, 12 meses.
 - Derechos: descargar los datos de RIVAL desde la cuenta; ver, corregir o borrar escribiendo a privacidad@turnogol.app; reclamo ante la AAIP (Ley 25.326). Al borrar la cuenta, salís de todos los partidos y Fijos y se borra el apodo; si eras titular, sube el primero del banco.
 - Avisos: qué muestran, quién ve el WhatsApp y la postulación, y que se pueden denunciar (versión `rival-fase1-2026-12-20`).
+- Tu Carta: qué suma, que la ve solo su dueño, que la imagen la ve quien la reciba y que la foto se puede sacar; y que quien maneja un aviso ve cuántos partidos jugó quien se postula (versión `rival-fase1-2026-12-22`).
 - Mails: banco a titular, aceptado, pedido de sumarse o primer postulado, partido publicado cancelado, y alertas si se activan.
 - La tarjeta nunca muestra quién hizo un gol en contra; un invitado sin cuenta sale como "Invitado".
 
@@ -175,6 +187,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
   - Mails de búsquedas: se suman dos al que hoy prometen las reglas publicadas (al que aceptaron y al organizador con el primer postulado de cada aviso), por el worker de mails que ya existe. Van los dos por ahora; con la app nativa pasan a ser notificaciones.
 - **2026-12-13 y 2026-12-14, ajustes del dueño al Sprint 2**: descartar cambios del editor pregunta antes; cerrar el cuestionario equivale a "Saltar"; equipos desparejos se avisan solo a quien gestiona; guardar el resultado pide lo mismo que "Voy"; el marcador va solo con sesión, como dicen las reglas publicadas.
 - **2026-12-12, revisión legal**: invitados como "Invitado" en la tarjeta, sin fotos, la baja de cuenta quita goles y Figura. Mientras no se cambie el texto publicado, manda el texto.
+- **2026-12-22, Sprint 4** (decisiones del dueño; plan y maquetas en `docs/producto/rival-sprint4/`): la división no se muestra en la Carta ni en la imagen (sale de tres preguntas propias: si se luce, se contesta para arriba). La foto propia sale de entrada en la imagen de la Carta y se puede apagar: es la única excepción a "sin fotos en la tarjeta", y las tarjetas de resultados siguen sin fotos. El marco "Fundador" queda para más adelante.
 - **2026-12-18, "Armar en otro horario"** (decisiones del dueño): el formulario abre con el día y la hora del grupo aunque sea lo que canceló el complejo, sin obligar a elegir; se puede armar otra fecha en la misma semana (vale el tope de 3 partidos activos); y si la fecha nueva es de otra semana, la cancelada queda abierta.
 - **Siguen vetados** (decisión escrita del dueño para cambiar): texto libre sobre personas (Ley 25.326), notas o estrellas de una persona a otra, escrache y ausencias visibles, derrotas individuales visibles, karma canjeable, plata entre jugadores, apuestas y billeteras, precio en tarjetas o mensajes de WhatsApp, feed de publicaciones, chat, geolocalización, menores de 18, torneos/copas, mensajes masivos desde el sistema. Las tablas viejas de partidos abiertos no se resucitan.
 - **Excepciones escritas al texto libre sobre personas**: el apodo (`rival_player_cards.nickname`, hasta 18 caracteres), el nombre de pila de un invitado (`rival_matchday_entries.guest_name`, 30 días de retención), el nombre propio de un Fijo (privado y filtrado) y, cuando exista, el nombre de club moderado. CLAUDE.md dice que la única es el nombre de club: está desactualizado desde el 2026-12-11.
@@ -191,6 +204,9 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 
 ## Lo que ya no es así
 
+- La pestaña Perfil abría la Cuenta de siempre; desde el 2026-12-22 abre Tu Carta, y Cuenta es un botón arriba.
+- El apodo no pasaba por ningún filtro; desde el 2026-12-22 pasa por uno al elegirlo o cambiarlo.
+- El puesto se guardaba solo junto con la división (cuestionario o "Saltar"); desde la migración 144 se puede elegir solo.
 - El resultado (post-partido y oficial de club) se podía cargar desde la hora del partido, con el turno en juego; desde el 2026-12-20 (migración 143), recién al terminar el turno.
 - El resultado oficial con "tope de 2 rondas de disputa y pasa al staff" (2026-12-11) ya no es así desde el 2026-12-15: si los capitanes no coinciden, nadie define y no cuenta.
 - "Sacar a alguien de un Fijo" lo dejaba anotado en las fechas armadas, y quien armó una fecha la seguía manejando aunque lo sacaran; cambió el 2026-12-19.
@@ -220,8 +236,7 @@ El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); las 6 entre
 
 Del orden de sprints (decisión 2026-12-11), el código tiene hechos los Sprints 1 y 2. Faltan:
 - **Regenerar el link de un Fijo** no existe.
-- **Tu Carta** (Sprint 4): PJ, VIC, FIG y RACHA (semanas ISO consecutivas con al menos un PJ verificado); avatar solo foto de Google o iniciales; escudo y dorsal solo con club oficial, si no "AGENTE LIBRE".
-- **Moderación de Fase 1**: lista privada de bloqueados y reporte con 5 motivos cerrados (AGGRESSION, NO_SHOW_SEARCH, OFFENSIVE_NAME, WHATSAPP_SPAM, UNDERAGE_SUSPECTED) más check de bloquear. Hoy la moderación del super admin cubre partidos de v1 y fotos, no apodos ni invitados de Fase 1.
+- **Moderación de Fase 1** (Sprint 4, entregas 2 y 3, `docs/producto/rival-sprint4/PLAN.md`): lista privada de bloqueados y reporte con 5 motivos cerrados (AGGRESSION, NO_SHOW_SEARCH, OFFENSIVE_NAME, WHATSAPP_SPAM, UNDERAGE_SUSPECTED) más check de bloquear. Hoy la moderación del super admin cubre partidos de v1 y fotos, no apodos ni invitados de Fase 1.
 - **Reglas del 2026-10-29 sin construir**: nivel numérico, tablas de clubes e individuales, G/E/P del partido oficial, Versus, perfil y figurita públicos, contador del complejo y Diario semanal, partido de la casa, feed agregado sin personas. No existen tablas de clubes, media, perfil público ni generación de texto de IA para RIVAL.
 
 ### Propuestas sin decidir

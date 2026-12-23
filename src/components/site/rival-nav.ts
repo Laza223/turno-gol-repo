@@ -22,9 +22,14 @@ export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
     return 'bare'
   }
   if (
-    ['/rival/hoy', '/rival/avisos', '/rival/equipos', '/rival/fijos', '/rival/club'].some((p) =>
-      under(pathname, p),
-    )
+    [
+      '/rival/hoy',
+      '/rival/avisos',
+      '/rival/equipos',
+      '/rival/fijos',
+      '/rival/club',
+      '/rival/perfil',
+    ].some((p) => under(pathname, p))
   ) {
     return 'full'
   }
@@ -34,5 +39,8 @@ export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
 const isTeams = (p: string) =>
   ['/rival/equipos', '/rival/fijos', '/rival/club'].some((b) => under(p, b))
 
-export const isRivalTodayPath = (p: string) => under(p, '/rival') && !isTeams(p)
+/** Tu Carta, la pestaña Perfil. */
+export const isRivalProfilePath = (p: string) => under(p, '/rival/perfil')
+export const isRivalTodayPath = (p: string) =>
+  under(p, '/rival') && !isTeams(p) && !isRivalProfilePath(p)
 export const isRivalTeamsPath = isTeams

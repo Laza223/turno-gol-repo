@@ -216,6 +216,7 @@ export async function MatchdayPage({
         result={result}
         saveResultAction={saveResultAction}
         fijo={fijo}
+        hasCard={card !== null}
         turnChange={turnChange}
         ackChangeAction={ackTurnChangeAction}
         searchSlot={

@@ -238,7 +238,7 @@ function choicesOf(search: SearchPublic): Choice[] {
 
 function applyNote(search: SearchPublic, blocked: boolean): string {
   if (!search.rival) {
-    return 'Quien armó el partido va a ver tu apodo, tu foto si tenés una y el puesto. Si te acepta, entrás al partido y te pasamos su WhatsApp.'
+    return 'Quien armó el partido va a ver tu apodo, tu foto si tenés una, el puesto y cuántos partidos jugaste en los últimos 12 meses. Si te acepta, entrás al partido y te pasamos su WhatsApp.'
   }
   return blocked
     ? 'Lo acepta el capitán o el subcapitán de un club con 5 jugadores o más.'

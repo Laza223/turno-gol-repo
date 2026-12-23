@@ -35,6 +35,10 @@ const RULES: { id: string; text: ReactNode }[] = [
     ),
   },
   {
+    id: 'carta',
+    text: 'Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que ganaste, las veces que fuiste Figura y tus semanas seguidas jugando. La ves solo vos. Si la compartís, la imagen la ve quien la reciba. Si tenés foto, sale en la imagen, y la podés sacar antes de compartir.',
+  },
+  {
     id: 'fijo-tabla',
     text: 'Cuando te anotás en una fecha de un Fijo, entrás a ese grupo. Los que están en el grupo ven tus puntos, partidos jugados, victorias, racha y goles en la tabla, y los resultados anteriores. La tabla y el plantel no los ve nadie más. Cada resultado lo ve también quien tenga el link de esa fecha y una cuenta. La tabla no cuenta derrotas ni ausencias. En los resultados se ven también los goles y la Figura.',
   },
@@ -99,7 +103,7 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'aviso-postularse',
-    text: 'Para postularte necesitás una cuenta. Quien maneja el partido decide si te acepta. Aceptar un jugador lo suma al partido, no al Fijo.',
+    text: 'Para postularte necesitás una cuenta. Quien maneja el partido decide si te acepta. Aceptar un jugador lo suma al partido, no al Fijo. Si te postulás a un aviso, quien maneja el partido ve también cuántos partidos jugaste en los últimos 12 meses.',
   },
   {
     id: 'aviso-denunciar',
@@ -170,6 +174,11 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     keep: '12 meses después del partido.',
   },
   {
+    what: 'Tu Carta (partidos, ganados, Figura, semanas seguidas y tu puesto)',
+    who: 'Solo vos. Si la compartís, la imagen la ve quien la reciba.',
+    keep: 'Los números se calculan con tus partidos de los últimos 12 meses. El puesto, mientras tengas la cuenta. Una imagen que ya compartiste no la podemos borrar de afuera.',
+  },
+  {
     what: 'Un pedido de cancha',
     who: 'TurnoGol. A los complejos no les decimos quién lo pidió.',
     keep: '12 meses.',
@@ -186,7 +195,7 @@ const DATA: { what: string; who: string; keep?: string }[] = [
   },
   {
     what: 'Tu postulación a un aviso',
-    who: 'Quienes manejan el partido ven tu apodo, tu foto si tenés una y el puesto. Si te postulás con tu club, ven tu apodo y el club.',
+    who: 'Quienes manejan el partido ven tu apodo, tu foto si tenés una, el puesto y cuántos partidos jugaste en los últimos 12 meses. Si te postulás con tu club, ven tu apodo y el club.',
     keep: '30 días después del partido.',
   },
   {

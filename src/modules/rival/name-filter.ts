@@ -1,5 +1,5 @@
 /**
- * El filtro de nombres de grupo (Fijo; en la entrega 4, también el del club). Puro y sin DB.
+ * El filtro de nombres de grupo (Fijo y club) y el del apodo. Puro y sin DB.
  * Frena insultos y datos de contacto; no detecta todo ni reconoce nombres de personas: para eso
  * están la línea de la pantalla, las reglas y `rival_name_reset` (docs/guias/runbook.md).
  */
@@ -89,6 +89,18 @@ const CONTACT = /\d(?:[\s.-]*\d){5,}|\S@\S|(?:^|\s)@\S|https?:|www\.|\.com\b|wa\
 /** ¿Se puede usar este nombre de grupo? Recibe el nombre ya recortado y no vacío. */
 export function isAllowedGroupName(name: string): boolean {
   if (name.length < GROUP_NAME_MIN || name.length > GROUP_NAME_MAX) return false
+  return isClean(name, isBanned)
+}
+
+/**
+ * ¿Se puede usar este apodo? Las mismas palabras y datos de contacto que un nombre de grupo, sin el
+ * mínimo de 3 letras ("Jo") y sin "gil", que es apellido. El largo lo valida `nicknameSchema`.
+ */
+export function isAllowedNickname(nickname: string): boolean {
+  return isClean(nickname, (word) => word !== 'gil' && isBanned(word))
+}
+
+function isClean(name: string, banned: (word: string) => boolean): boolean {
   // Saltos de línea, controles e invisibles (ancho cero, cambios de dirección).
   if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)) return false
   if (CONTACT.test(name)) return false
@@ -102,7 +114,7 @@ export function isAllowedGroupName(name: string): boolean {
     },
     [''],
   )
-  return [...words, ...spelled].every((w) => !isBanned(squash(w)))
+  return [...words, ...spelled].every((w) => !banned(squash(w)))
 }
 
 /** La palabra o su plural ("boludos", "cagones"). "Giles" queda afuera: es un pueblo. */

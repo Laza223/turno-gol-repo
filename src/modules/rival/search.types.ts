@@ -51,6 +51,8 @@ export type SearchApplicant = {
   avatarUrl: string | null
   role: SearchRole | null
   club: { name: string; look: ClubLook } | null
+  /** Partidos jugados en los últimos 12 meses. `null` = ninguno, o no aceptó las reglas que lo cuentan. */
+  played: number | null
 }
 
 export type PublishSearchInput = {

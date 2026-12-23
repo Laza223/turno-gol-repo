@@ -12,24 +12,31 @@ import { NicknameSheet } from './NicknameSheet'
 export function TermsPrompt({
   nickname,
   acceptAction,
+  onClose,
 }: {
   nickname: string
   acceptAction: AcceptCardAction
+  /** Para quien la vuelve a abrir (Tu Carta): avisa que se cerró. */
+  onClose?: () => void
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(true)
+  const close = () => {
+    setOpen(false)
+    onClose?.()
+  }
   return (
     <NicknameSheet
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(o) => !o && close()}
       title="Cambiaron las reglas de RIVAL"
-      description="Sumamos los avisos para cuando falta gente o rival. Si te postulás, quien lo publicó ve tu apodo, tu foto y el puesto o tu club. Si publicás uno, tu WhatsApp lo ven solo las personas aceptadas. Si no los viste, también están las reglas de los clubes."
+      description="Sumamos Tu Carta: tus partidos de los últimos 12 meses, que ves solo vos salvo que la compartas. Si te postulás a un aviso, quien maneja el partido ve también cuántos jugaste. Los cambios anteriores, de avisos y clubes, están en las reglas."
       defaultNickname={nickname}
       submitLabel="Aceptar y seguir"
       onSubmit={async (value) => {
         const res = await acceptAction(value)
         if (!res.success) return { error: res.error }
-        setOpen(false)
+        close()
         router.refresh()
         return null
       }}

@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 20 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 22 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -341,6 +341,7 @@ export default function PrivacidadPage() {
                   Los partidos de tu club contra otros: quién se anotó, el marcador, los goles y la
                   Figura que cargan los capitanes.
                 </li>
+                <li>El puesto en el que jugás, si lo elegís.</li>
                 <li>
                   Los avisos para cuando falta gente o rival: qué falta, el WhatsApp de quien lo
                   publica, las postulaciones y las denuncias.
@@ -368,12 +369,20 @@ export default function PrivacidadPage() {
                 del club cuando quieras.
               </p>
               <p>
+                Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que
+                ganaste, las veces que fuiste Figura y tus semanas seguidas jugando. La ves solo
+                vos. Si la compartís, la imagen la ve quien la reciba. Si tenés foto, sale en la
+                imagen, y la podés sacar antes de compartir.
+              </p>
+              <p>
                 Un aviso muestra el complejo, el día, la hora y lo que falta a quien tenga el link,
                 y sale en la lista de avisos de RIVAL, sin nombres de personas. Si te postulás,
                 quienes manejan el partido ven tu apodo, tu foto si tenés una y el puesto, o tu
-                apodo y tu club. El WhatsApp de quien publica lo ven solo las personas aceptadas,
-                hasta que empiece el partido, y lo borramos dentro de los 7 días. Las postulaciones
-                las borramos dentro de la semana en que se cumplen 30 días del partido.
+                apodo y tu club. Si te postulás a un aviso, quien maneja el partido ve también
+                cuántos partidos jugaste en los últimos 12 meses. El WhatsApp de quien publica lo
+                ven solo las personas aceptadas, hasta que empiece el partido, y lo borramos dentro
+                de los 7 días. Las postulaciones las borramos dentro de la semana en que se cumplen
+                30 días del partido.
               </p>
               <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva

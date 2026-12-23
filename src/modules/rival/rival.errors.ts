@@ -84,6 +84,8 @@ const DB_ERROR_CODES = [
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */
 const SERVICE_ERROR_CODES = [
+  // El apodo no pasó `isAllowedNickname` (insultos o datos de contacto).
+  'rival_nickname_rejected',
   // La RLS rechazó la escritura (42501): el jugador tocó algo que no es suyo.
   'rival_forbidden',
   // Deadlock (40P01), fallo de serialización (40001) o lock_timeout (55P03): la

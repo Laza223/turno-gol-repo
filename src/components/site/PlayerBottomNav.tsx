@@ -13,7 +13,12 @@ import Link from 'next/link'
 import { usePortalPathname } from '@/hooks/use-portal-pathname'
 import { PitchIcon } from './PitchIcon'
 import { usePortalSession } from './PortalSessionProvider'
-import { isRivalTeamsPath, isRivalTodayPath, rivalScreenMode } from './rival-nav'
+import {
+  isRivalProfilePath,
+  isRivalTeamsPath,
+  isRivalTodayPath,
+  rivalScreenMode,
+} from './rival-nav'
 
 const RIVAL_ITEM = {
   href: '/rival',
@@ -52,7 +57,7 @@ const NAV_ITEMS = [
 
 /**
  * La barra de quien está en la lista de RIVAL (decisión 2026-12-15): Hoy, Canchas, Equipos y
- * Perfil. Canchas es el buscador y Mis reservas; Perfil es la Cuenta de siempre.
+ * Perfil. Canchas es el buscador y Mis reservas; Perfil es Tu Carta (Sprint 4), con la Cuenta de siempre adentro.
  */
 const RIVAL_V2_ITEMS = [
   { href: '/rival/hoy', label: 'Hoy', Icon: HouseIcon, match: isRivalTodayPath },
@@ -63,7 +68,12 @@ const RIVAL_V2_ITEMS = [
     match: (p: string) => NAV_ITEMS[0]!.match(p) || NAV_ITEMS[1]!.match(p),
   },
   { href: '/rival/equipos', label: 'Equipos', Icon: ShieldIcon, match: isRivalTeamsPath },
-  { href: '/configuracion', label: 'Perfil', Icon: UserIcon, match: NAV_ITEMS[2]!.match },
+  {
+    href: '/rival/perfil',
+    label: 'Perfil',
+    Icon: UserIcon,
+    match: (p: string) => isRivalProfilePath(p) || NAV_ITEMS[2]!.match(p),
+  },
 ]
 
 /**

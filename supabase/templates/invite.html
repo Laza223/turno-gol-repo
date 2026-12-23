@@ -3,7 +3,7 @@
   admin.inviteUserByEmail). Patrón token_hash (NO PKCE `.ConfirmationURL`), igual
   que confirmation.html/recovery.html — el callback solo soporta token_hash+
   verifyOtp. `redirectTo` ya viene armado como `/api/auth/callback?next=...`
-  (staff/actions.ts), así que `{{ .RedirectTo }}&token_hash=...` arma una
+  (staff/actions.ts), así que `.RedirectTo&token_hash=...` arma una
   querystring válida. type=invite cae en la rama "Staff" del callback
   (provisionAndRouteStaff) — el invitado no es nunca jugador.
 -->

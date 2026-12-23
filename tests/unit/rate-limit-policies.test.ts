@@ -64,4 +64,19 @@ describe('rate-limit policies (docs/tecnico/testing-y-ci.md)', () => {
       failMode: 'closed',
     })
   })
+
+  it('políticas de la API de la app', () => {
+    expect(POLICIES.mobileAuthCode).toEqual({
+      limit: 20,
+      window: '10 m',
+      keyBy: 'ip',
+      failMode: 'closed',
+    })
+    expect(POLICIES.mobileSession).toEqual({
+      limit: 30,
+      window: '60 s',
+      keyBy: 'player',
+      failMode: 'open',
+    })
+  })
 })

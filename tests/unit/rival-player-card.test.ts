@@ -7,6 +7,9 @@ vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: vi.fn() }))
 vi.mock('@/modules/players/terms-gate', () => ({ needsTermsAcceptance: vi.fn() }))
 vi.mock('@/shared/rate-limit/route-guard', () => ({ guard: vi.fn() }))
 vi.mock('@/modules/rival/card.service', () => ({ getMyCard: vi.fn() }))
+// El dibujo real está en `rival-result-card-render.test.ts`: junto con `sharp` en el mismo hilo de
+// Vitest tiraba abajo el proceso en Windows.
+vi.mock('@/lib/rival-result-image/render', () => ({ renderPlayerCardPng: vi.fn() }))
 
 import { GET as fotoGET } from '@/app/api/player/rival/carta/foto/route'
 import { GET as soloGET } from '@/app/api/player/rival/carta/solo/route'
@@ -50,14 +53,9 @@ const webp = async () =>
       .toBuffer(),
   )
 
-const realFetch = globalThis.fetch
-
 function stubFetch(impl: () => Promise<Response>) {
   const spy = vi.fn((_url: string, _init?: RequestInit) => impl())
-  // Solo la red: `next/og` carga su motor de dibujo con el `fetch` de verdad.
-  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
-    String(url).startsWith('http') ? spy(url, init) : realFetch(url, init),
-  )
+  vi.stubGlobal('fetch', spy)
   return spy
 }
 
@@ -73,6 +71,7 @@ beforeEach(() => {
   vi.mocked(needsTermsAcceptance).mockResolvedValue(false)
   vi.mocked(guard).mockResolvedValue(null)
   vi.mocked(getMyCard).mockResolvedValue(CARD)
+  vi.mocked(renderPlayerCardPng).mockResolvedValue(new ArrayBuffer(8))
 })
 
 afterEach(() => {
@@ -173,16 +172,7 @@ describe('la foto para la imagen', () => {
 })
 
 describe('/api/player/rival/carta', () => {
-  /** El color en el centro de la foto (marco de la Carta, arriba a la derecha). */
-  async function pictureColor(res: Response) {
-    const png = sharp(Buffer.from(await res.arrayBuffer()))
-    expect(await png.metadata()).toMatchObject({ format: 'png', width: 1080, height: 1920 })
-    const { data } = await png
-      .extract({ left: 640, top: 420, width: 1, height: 1 })
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-    return [data[0]!, data[1]!, data[2]!]
-  }
+  const drawn = () => vi.mocked(renderPlayerCardPng).mock.lastCall![0]
 
   it('con foto la dibuja; "solo" ni la pide; si falla, sale la inicial y lo avisa', async () => {
     const fetchSpy = stubFetch(async () => new Response(await webp()))
@@ -190,22 +180,20 @@ describe('/api/player/rival/carta', () => {
     expect(withPhoto.status).toBe(200)
     expect(withPhoto.headers.get('X-Rival-Photo')).toBe('ok')
     expect(withPhoto.headers.get('Cache-Control')).toBe('private, no-store')
-    const [r, g] = await pictureColor(withPhoto)
-    expect(r).toBeGreaterThan(150)
-    expect(g).toBeLessThan(80)
+    expect(drawn().photo).toMatch(/^data:image\/png;base64,/)
 
     fetchSpy.mockClear()
     const solo = await soloGET()
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(solo.headers.get('X-Rival-Photo')).toBeNull()
-    expect((await pictureColor(solo))[0]).toBeLessThan(60)
+    expect(drawn().photo).toBeNull()
 
     stubFetch(async () => new Response('no', { status: 500 }))
     const failed = await fotoGET()
     expect(failed.status).toBe(200)
     expect(failed.headers.get('X-Rival-Photo')).toBe('missing')
-    expect((await pictureColor(failed))[0]).toBeLessThan(60)
-  }, 30_000)
+    expect(drawn()).toMatchObject({ photo: null, initial: 'N' })
+  })
 
   it.each([
     ['lista vacía', 404, () => vi.mocked(isMatchdayEnabled).mockResolvedValue(false)],
@@ -241,9 +229,8 @@ describe('/api/player/rival/carta', () => {
     for (const [id] of vi.mocked(getMyCard).mock.calls) expect(id).toBe('p1')
   })
 
-  it('un apodo con letras fuera de las fuentes no rompe el dibujo', async () => {
+  it('un apodo sin letras que las fuentes tengan sale como "Jugador"', () => {
     const model = buildPlayerCardModel({ ...CARD, nickname: '🔥', club: null }, null)
     expect(model.nickname).toBe('Jugador')
-    expect((await renderPlayerCardPng(model)).byteLength).toBeGreaterThan(10_000)
-  }, 30_000)
+  })
 })

@@ -1,6 +1,6 @@
 import { inflateSync } from 'node:zlib'
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import { renderResultCardPng } from '@/lib/rival-result-image/render'
+import { renderPlayerCardPng, renderResultCardPng } from '@/lib/rival-result-image/render'
 import type { ResultCardModel } from '@/lib/rival-result-image/model'
 
 // Mismo motivo que `story-render.test.ts`: un `fetch` mockeado por otro archivo rompe el wasm de
@@ -152,4 +152,29 @@ describe('tarjeta sin goleadores ni Figura (decisión del dueño, 2026-12-14)', 
       expect((withHighlights.top + withHighlights.bottom) / 2).toBeLessThan(center - 120)
     },
   )
+})
+
+describe('imagen de Tu Carta', () => {
+  // 8×8 px, todo rojo.
+  const RED =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4oKCAFTEMLQkAKj9AAXjm1WMAAAAASUVORK5CYII='
+  const CARD = {
+    position: 'DEL',
+    nickname: 'Nico',
+    nicknameScale: 1,
+    initial: 'N',
+    club: null,
+    stats: [{ label: 'Partidos', value: 14 }],
+  }
+
+  it('dibuja la foto en su marco; sin foto, no', { timeout: TIMEOUT }, async () => {
+    for (const photo of [RED, null]) {
+      const bytes = await renderPlayerCardPng({ ...CARD, photo })
+      expectCardPng(bytes)
+      const { width, px } = decodeRgba(bytes)
+      const red = px[(420 * width + 640) * 4]!
+      if (photo) expect(red).toBeGreaterThan(150)
+      else expect(red).toBeLessThan(60)
+    }
+  })
 })

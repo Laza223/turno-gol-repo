@@ -512,6 +512,7 @@ html.dark .home-search button[type='submit'] {
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.25;
+    text-wrap: balance;
   }
   .home-game__lead {
     font-size: 13px;

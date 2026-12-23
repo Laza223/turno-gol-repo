@@ -49,8 +49,6 @@ export function MatchSearchPanel({
   ...actions
 }: { data: MatchSearchData; safety?: SafetyActions | undefined } & Actions) {
   const [sheet, setSheet] = useState<'publish' | 'applicants' | null>(null)
-  /** El menú de un postulado: tapa la lista y al cerrarlo vuelve. */
-  const [picked, setPicked] = useState<SearchApplicant | null>(null)
   const { search } = data
   const published = search !== null && !search.hidden && (search.isOpen || search.pending > 0)
 
@@ -84,20 +82,46 @@ export function MatchSearchPanel({
       {sheet === 'publish' ? (
         <PublishSheet data={data} action={actions.publishAction} onClose={() => setSheet(null)} />
       ) : null}
-      {sheet === 'applicants' && search && !picked ? (
-        <ApplicantsSheet
-          code={data.code}
+      {sheet === 'applicants' && search ? (
+        <Applicants
+          data={data}
           search={search}
-          applicants={data.applicants}
           action={actions.decideAction}
+          safety={safety}
           onClose={() => setSheet(null)}
-          onOptions={safety ? setPicked : null}
         />
       ) : null}
-      {picked && safety ? (
-        <ApplicantMenu applicant={picked} safety={safety} onClose={() => setPicked(null)} />
-      ) : null}
     </>
+  )
+}
+
+/** La lista de postulados y el menú de cada uno, que la tapa y al cerrarse vuelve a ella. */
+function Applicants({
+  data,
+  search,
+  action,
+  safety,
+  onClose,
+}: {
+  data: MatchSearchData
+  search: MatchSearch
+  action: DecideApplicationAction
+  safety: SafetyActions | undefined
+  onClose: () => void
+}) {
+  const [picked, setPicked] = useState<SearchApplicant | null>(null)
+  if (picked && safety) {
+    return <ApplicantMenu applicant={picked} safety={safety} onClose={() => setPicked(null)} />
+  }
+  return (
+    <ApplicantsSheet
+      code={data.code}
+      search={search}
+      applicants={data.applicants}
+      action={action}
+      onClose={onClose}
+      onOptions={safety ? setPicked : null}
+    />
   )
 }
 

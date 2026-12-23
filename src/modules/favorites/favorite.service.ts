@@ -1,7 +1,11 @@
 import { and, desc, eq } from 'drizzle-orm'
-import type { DbTx } from '@/shared/db/client'
+import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { playerFavorites, tenants } from '@/shared/db/schema'
-import { visibleFromPriceCentsSql } from '@/modules/tenants/search.service'
+import {
+  searchPublicTenants,
+  visibleFromPriceCentsSql,
+  type PublicTenantCard,
+} from '@/modules/tenants/search.service'
 import type { FavoriteCard, ToggleFavoriteResult } from './favorite.types'
 
 // Todas las funciones corren dentro de withPlayerContext (RLS app.current_player_id).
@@ -29,6 +33,49 @@ export async function toggleFavorite(
 
   await tx.insert(playerFavorites).values({ playerId, tenantId }).onConflictDoNothing()
   return { favorited: true }
+}
+
+/**
+ * Deja el favorito como se pide, sin alternar: repetirlo no cambia nada (el celular reintenta con
+ * mala señal). `false` = el complejo que se quiere guardar no existe.
+ */
+export async function setFavorite(
+  playerId: string,
+  tenantId: string,
+  favorite: boolean,
+  tx: DbTx,
+): Promise<boolean> {
+  if (!favorite) {
+    await tx
+      .delete(playerFavorites)
+      .where(and(eq(playerFavorites.playerId, playerId), eq(playerFavorites.tenantId, tenantId)))
+    return true
+  }
+  const tenant = await tx
+    .select({ id: tenants.id })
+    .from(tenants)
+    .where(eq(tenants.id, tenantId))
+    .limit(1)
+  if (!tenant[0]) return false
+  await tx.insert(playerFavorites).values({ playerId, tenantId }).onConflictDoNothing()
+  return true
+}
+
+/**
+ * Los favoritos que se muestran, el más reciente primero: los ids salen de player_favorites (RLS por
+ * jugador) y los datos de `searchPublicTenants` (mismo origen que /explorar: no lista un complejo que
+ * ya no está visible). Tope de 50, el del search público. Abre su propia transacción.
+ */
+export async function listVisibleFavorites(playerId: string): Promise<PublicTenantCard[]> {
+  const favs = await withPlayerContext(playerId, (tx) => getFavorites(playerId, tx))
+  if (favs.length === 0) return []
+
+  const ids = favs.slice(0, 50).map((f) => f.tenantId)
+  const { results } = await searchPublicTenants({ tenantIds: ids, limit: 50 })
+  const order = new Map(ids.map((id, i) => [id, i]))
+  return [...results].sort(
+    (a, b) => (order.get(a.id) ?? ids.length) - (order.get(b.id) ?? ids.length),
+  )
 }
 
 export async function isFavorite(playerId: string, tenantId: string, tx: DbTx): Promise<boolean> {

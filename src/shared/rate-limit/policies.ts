@@ -120,6 +120,12 @@ export const POLICIES = {
   // acceso (todavía no hay `player_id`). Fail open: ya exige un token válido, y frenar acá deja
   // afuera a quien ya verificó su código.
   mobileSession: { limit: 30, window: '60 s', keyBy: 'player', failMode: 'open' },
+  // API de la app: buscar, ficha y horarios, sin cuenta. Por IP no hay otra clave honesta, y en datos
+  // móviles cientos de celulares salen por la misma: por eso 300 y no los 30 de `publicAvailability`.
+  // El CDN absorbe lo repetido, así que esto solo cuenta lo que llega al servidor. Fail open.
+  mobileCatalog: { limit: 300, window: '60 s', keyBy: 'ip', failMode: 'open' },
+  // API de la app: mis reservas y favoritos. Fail open: es lectura propia y un favorito es inocuo.
+  mobilePlayer: { limit: 120, window: '60 s', keyBy: 'player', failMode: 'open' },
 } as const satisfies Record<string, Policy>
 
 export type PolicyName = keyof typeof POLICIES

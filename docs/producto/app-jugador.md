@@ -25,6 +25,8 @@ Una sola app, "TurnoGol", para App Store y Play Store. La primera versión es pa
 
 **Ingreso (servidor hecho, faltan las pantallas).** La app pide un código con `POST /api/mobile/v1/auth/code`, lo verifica directo contra Supabase y con el token llama a `POST /session`, que da de alta al jugador. El mail de la app trae solo el código, sin enlace. `GET /me` devuelve el jugador y `POST /terms` acepta términos y +18: una cuenta nueva nace sin aceptarlos y no puede escribir hasta hacerlo. Google y Apple todavía no están.
 
+**Lectura y favoritos (servidor hecho, faltan las pantallas).** Sin cuenta: `GET /complexes` (mismo buscador que `/explorar`), `GET /cities`, la ficha `GET /complexes/[slug]` y sus horarios `/availability?date=`. Con sesión: `GET /bookings` (próximos e historial, con lo que pasa si cancela ahora), `GET /favorites` y `PUT`/`DELETE /favorites/[complexId]`, que se pueden repetir sin efecto. Reservar, pagar y cancelar desde la app todavía no están. Si el complejo oculta sus precios no viaja el precio del turno; la seña de una reserva propia sí, como en la web.
+
 ## Alcance de la primera versión (decidido, sin construir)
 
 **Entra:** explorar, ficha con horarios, reservar con y sin seña, mis reservas, cancelar, cómo llegar, compartir con el grupo, favoritos, perfil y baja de cuenta. Ingreso con código por mail, Google y Apple.

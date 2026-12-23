@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type {
   BlockPersonAction,
@@ -7,7 +8,7 @@ import type {
   UnblockPersonAction,
 } from '../safety-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
-import { NameReportSheet, PersonMenuSheet, type SafetyActions } from './PersonSheets'
+import { DotsButton, NameReportSheet, PersonMenuSheet, type SafetyActions } from './PersonSheets'
 
 // Personas inventadas.
 const info = (over: { blockId?: string; canReportNoShow?: boolean } = {}) =>
@@ -131,5 +132,26 @@ export const NombreQueOfende: Story = {
   play: async () => {
     await expect(await page().findByRole('heading', { name: '¿El nombre ofende?' })).toBeVisible()
     await expect(page().getByRole('button', { name: 'Enviar denuncia' })).toBeEnabled()
+  },
+}
+
+/** Cerrar en el segundo paso devuelve el foco a los tres puntos. */
+export const FocoVuelve: Story = {
+  render: function Abrible(args) {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <DotsButton name="Rulo" onClick={() => setOpen(true)} />
+        {open ? <PersonMenuSheet {...args} onClose={() => setOpen(false)} /> : null}
+      </>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const dots = within(canvasElement).getByRole('button', { name: 'Opciones de Rulo' })
+    await userEvent.click(dots)
+    await userEvent.click(await ready('Denunciar'))
+    await page().findByRole('heading', { name: 'Denunciar a Rulo' })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(dots).toHaveFocus())
   },
 }

@@ -26,8 +26,13 @@ type ReviewActions = {
     kind: ReviewTargetKind
     targetId: string
     action: ReviewAction
+    reportIds: string[]
   }) => Promise<ActionResult>
-  reviewSearch: (input: { searchId: string; hide: boolean }) => Promise<ActionResult>
+  reviewSearch: (input: {
+    searchId: string
+    hide: boolean
+    reportIds: string[]
+  }) => Promise<ActionResult>
 }
 
 type Pending = {
@@ -78,9 +83,9 @@ function ReportCard({
   actions: ReviewActions
   onAsk: (p: Pending) => void
 }) {
-  const { kind, targetId, name } = report
+  const { kind, targetId, name, reportIds } = report
   const ask = (action: ReviewAction, copy: Omit<Pending, 'run'>) =>
-    onAsk({ ...copy, run: () => actions.review({ kind, targetId, action }) })
+    onAsk({ ...copy, run: () => actions.review({ kind, targetId, action, reportIds }) })
 
   return (
     <li className="space-y-3 px-4 py-4 sm:px-6">
@@ -114,7 +119,7 @@ function ReportCard({
             className="min-h-11"
             onClick={() =>
               ask('remove_nickname', {
-                title: `Sacar el apodo ${name}`,
+                title: `Sacar el apodo «${name}»`,
                 description: 'Queda como "Jugador" y RIVAL le pide otro al entrar.',
                 label: 'Sacar apodo',
                 destructive: true,
@@ -146,7 +151,7 @@ function ReportCard({
             className="min-h-11"
             onClick={() =>
               ask('remove_name', {
-                title: `Sacar el nombre ${name}`,
+                title: `Sacar el nombre «${name}»`,
                 description: 'Queda el nombre que pone el sistema.',
                 label: 'Sacar nombre',
                 destructive: true,
@@ -194,9 +199,9 @@ function SearchCard({
   actions: ReviewActions
   onAsk: (p: Pending) => void
 }) {
-  const { searchId, hidden } = search
+  const { searchId, hidden, reportIds } = search
   const ask = (hide: boolean, copy: Omit<Pending, 'run'>) =>
-    onAsk({ ...copy, run: () => actions.reviewSearch({ searchId, hide }) })
+    onAsk({ ...copy, run: () => actions.reviewSearch({ searchId, hide, reportIds }) })
 
   return (
     <li className="space-y-3 px-4 py-4 sm:px-6">
@@ -329,10 +334,9 @@ export function RivalReviewView({
           variant={pending.destructive ? 'destructive' : 'default'}
           onConfirm={async () => {
             const res = await pending.run()
-            if (res.success) {
-              setPending(null)
-              router.refresh()
-            }
+            if (res.success) setPending(null)
+            // También si falló: pueden haber entrado denuncias nuevas.
+            router.refresh()
             return res
           }}
         />

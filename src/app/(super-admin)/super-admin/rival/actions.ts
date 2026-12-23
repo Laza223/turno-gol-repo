@@ -25,6 +25,7 @@ import type { ActionResult } from '@/shared/types/action-result'
  */
 
 const FAILED = 'No se pudo completar la acción.'
+const STALE = 'Entraron denuncias nuevas sobre esto. Cerrá este cartel y miralas antes de decidir.'
 
 const matchInput = z.object({ matchId: uuid })
 const avatarInput = z.object({ playerId: uuid, matchId: uuid })
@@ -32,14 +33,15 @@ const avatarInput = z.object({ playerId: uuid, matchId: uuid })
 async function run<T>(
   input: unknown,
   schema: z.ZodType<T>,
-  op: (adminId: string, data: T) => Promise<void>,
+  op: (adminId: string, data: T) => Promise<unknown>,
 ): Promise<ActionResult> {
   const auth = await requireSystemAdminAction()
   if (!auth.ok) return { success: false, error: auth.error }
   const parsed = schema.safeParse(input)
   if (!parsed.success) return { success: false, error: FAILED }
+  let outcome: unknown
   try {
-    await op(auth.admin.id, parsed.data)
+    outcome = await op(auth.admin.id, parsed.data)
   } catch (err) {
     logger.error('super-admin rival: moderación falló', {
       error: err instanceof Error ? err.message : String(err),
@@ -47,7 +49,7 @@ async function run<T>(
     return { success: false, error: FAILED }
   }
   revalidatePath('/super-admin/rival')
-  return { success: true }
+  return outcome === 'stale' ? { success: false, error: STALE } : { success: true }
 }
 
 export async function hideRivalMatchAction(input: { matchId: string }): Promise<ActionResult> {
@@ -69,6 +71,8 @@ const reviewInput = z.object({
   kind: z.enum(['player', 'guest', 'fijo', 'club']),
   targetId: uuid,
   action: z.enum(['remove_nickname', 'remove_photo', 'remove_name', 'close']),
+  /** Las denuncias que mostraba la tarjeta. */
+  reportIds: z.array(uuid).min(1).max(1000),
 })
 
 /** Lo que se hace con algo denunciado (migr. 145). Cada medida vale solo para lo suyo. */
@@ -76,25 +80,30 @@ export async function reviewRivalReportAction(
   input: z.input<typeof reviewInput>,
 ): Promise<ActionResult> {
   return run(input, reviewInput, async (adminId, d) => {
-    if (d.action === 'close') return closeReport(d.kind, d.targetId, adminId)
+    if (d.action === 'close') return closeReport(d.kind, d.targetId, d.reportIds, adminId)
     if (d.action === 'remove_name' && d.kind !== 'player') {
-      return removeName(d.kind, d.targetId, adminId)
+      return removeName(d.kind, d.targetId, d.reportIds, adminId)
     }
     if (d.action === 'remove_nickname' && d.kind === 'player') {
-      return removeNickname(d.targetId, adminId)
+      return removeNickname(d.targetId, d.reportIds, adminId)
     }
     if (d.action === 'remove_photo' && d.kind === 'player') {
-      return removePhoto(d.targetId, adminId)
+      return removePhoto(d.targetId, d.reportIds, adminId)
     }
     throw new Error('rival_review_invalid_action')
   })
 }
 
-const searchInput = z.object({ searchId: uuid, hide: z.boolean() })
+const searchInput = z.object({
+  searchId: uuid,
+  hide: z.boolean(),
+  reportIds: z.array(uuid).min(1).max(1000),
+})
 
-export async function reviewRivalSearchAction(input: {
-  searchId: string
-  hide: boolean
-}): Promise<ActionResult> {
-  return run(input, searchInput, (adminId, d) => setSearchHidden(d.searchId, d.hide, adminId))
+export async function reviewRivalSearchAction(
+  input: z.input<typeof searchInput>,
+): Promise<ActionResult> {
+  return run(input, searchInput, (adminId, d) =>
+    setSearchHidden(d.searchId, d.hide, d.reportIds, adminId),
+  )
 }

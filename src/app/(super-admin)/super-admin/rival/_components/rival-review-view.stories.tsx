@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { ReviewQueue } from '@/modules/super-admin/rival-review.service'
 import { RivalReviewView } from './rival-review-view'
 
@@ -16,6 +16,7 @@ const queue: ReviewQueue = {
       urgent: true,
       latestAt: new Date('2026-12-22T22:10:00Z'),
       acted: false,
+      reportIds: ['r1', 'r2'],
       canRemoveNickname: true,
       canRemovePhoto: false,
       canRemoveName: false,
@@ -30,6 +31,7 @@ const queue: ReviewQueue = {
       urgent: false,
       latestAt: new Date('2026-12-21T15:00:00Z'),
       acted: false,
+      reportIds: ['r3'],
       canRemoveNickname: false,
       canRemovePhoto: false,
       canRemoveName: true,
@@ -47,6 +49,7 @@ const queue: ReviewQueue = {
       reasons: ['spam'],
       reports: 3,
       hidden: true,
+      reportIds: ['s-r1', 's-r2', 's-r3'],
     },
   ],
 }
@@ -80,7 +83,8 @@ export const ConfirmarSacarApodo: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Sacar apodo' }))
     const dialog = within(await within(document.body).findByRole('dialog'))
-    await expect(dialog.getByText('Sacar el apodo Rulo')).toBeVisible()
+    // El diálogo entra con animación: el título no se ve en el primer cuadro.
+    await waitFor(() => expect(dialog.getByText('Sacar el apodo «Rulo»')).toBeVisible())
   },
 }
 

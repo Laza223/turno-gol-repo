@@ -43,6 +43,7 @@ import {
   decideRequest,
   getBoardMatch,
   getContactLink,
+  getRoster,
   listBoard,
   publishToBoard,
   requestToJoin,
@@ -389,8 +390,8 @@ describe('permisos', () => {
       drizzleSql`SELECT * FROM rival_name_ref('club', ${u}, NULL, ${u})`,
       drizzleSql`SELECT rival_report_no_show(${u}, ${u}, ${u})`,
       drizzleSql`SELECT rival_mod_measure('player', ${u}, 'nickname_removed')`,
-      drizzleSql`SELECT rival_mod_close('player', ${u})`,
-      drizzleSql`SELECT rival_mod_search(${u}, true)`,
+      drizzleSql`SELECT rival_mod_close('player', ${u}, ARRAY[${u}])`,
+      drizzleSql`SELECT rival_mod_search(${u}, true, ARRAY[${u}])`,
     ]) {
       await rejectsPermission(q(p, call))
     }
@@ -620,6 +621,29 @@ describe('un bloqueo en v1', () => {
     await requestToJoin(other, { matchId, tenantId })
   })
 
+  it('el pedido pendiente deja de verse y no se puede aceptar', async () => {
+    const organizer = await welcomed()
+    const [p, other] = [await welcomed(), await welcomed()]
+    const matchId = await boardMatch(organizer)
+    const blockedRequest = await requestToJoin(p, { matchId, tenantId })
+    const otherRequest = await requestToJoin(other, { matchId, tenantId })
+    const pending = async () =>
+      (await getRoster(organizer, matchId))
+        .filter((r) => r.status === 'requested')
+        .map((r) => r.participantId)
+        .toSorted()
+    expect(await pending()).toEqual(
+      [blockedRequest.participantId, otherRequest.participantId].toSorted(),
+    )
+    await blockViaPhase1(organizer, p)
+    expect(await pending()).toEqual([otherRequest.participantId])
+    await rejects(
+      'rival_not_found',
+      decideRequest(organizer, blockedRequest.participantId, 'accept'),
+    )
+    await decideRequest(organizer, otherRequest.participantId, 'accept')
+  })
+
   it('el aceptado deja de tener el link de WhatsApp', async () => {
     const organizer = await welcomed()
     const p = await welcomed()
@@ -840,6 +864,11 @@ async function queued(targetId: string) {
   return (await listReviewQueue()).reports.find((r) => r.targetId === targetId)
 }
 
+/** Las denuncias que mostraría la tarjeta: lo que se manda al decidir. */
+const seen = async (targetId: string) => (await queued(targetId))?.reportIds ?? []
+const seenSearch = async (searchId: string) =>
+  (await listReviewQueue()).searches.find((r) => r.searchId === searchId)?.reportIds ?? []
+
 const auditFor = (resourceId: string) =>
   adminSql()<Array<{ action: string; actor_id: string; metadata: Record<string, unknown> | null }>>`
     SELECT action, actor_id, metadata FROM audit_logs WHERE resource_id = ${resourceId}
@@ -879,7 +908,7 @@ describe('revisar en el super admin', () => {
   it('sacar el apodo deja "Jugador", pide otro y audita; elegirlo apaga el aviso', async () => {
     const { target } = await reportedPlayer()
     expect(await wasNicknameRemoved(target)).toBe(false)
-    await removeNickname(target, ADMIN_ID)
+    await removeNickname(target, await seen(target), ADMIN_ID)
     expect(await nickname(target)).toBe('Jugador')
     expect(await wasNicknameRemoved(target)).toBe(true)
     expect(await queued(target)).toBeUndefined()
@@ -892,7 +921,7 @@ describe('revisar en el super admin', () => {
     await acceptRivalCard(target, 'Nuevo')
     expect(await wasNicknameRemoved(target)).toBe(false)
     // Un segundo clic sobre algo ya cerrado no hace nada ni audita.
-    await removeNickname(target, ADMIN_ID)
+    await removeNickname(target, await seen(target), ADMIN_ID)
     expect(await nickname(target)).toBe('Nuevo')
     expect(await auditFor(target)).toHaveLength(1)
   })
@@ -901,11 +930,11 @@ describe('revisar en el super admin', () => {
     const { target } = await reportedPlayer('aggression')
     await adminSql()`UPDATE players SET avatar_url = 'https://example.com/a.jpg'
       WHERE id = ${target}`
-    await removePhoto(target, ADMIN_ID)
+    await removePhoto(target, await seen(target), ADMIN_ID)
     const [row] = await adminSql()`SELECT avatar_url FROM players WHERE id = ${target}`
     expect(row!.avatar_url).toBeNull()
     expect(await queued(target)).toMatchObject({ acted: true, canRemovePhoto: false })
-    await closeReport('player', target, ADMIN_ID)
+    await closeReport('player', target, await seen(target), ADMIN_ID)
     expect(await queued(target)).toBeUndefined()
     expect((await auditFor(target)).map((a) => a.action)).toEqual([
       'rival.avatar_removed',
@@ -914,10 +943,58 @@ describe('revisar en el super admin', () => {
     expect((await auditFor(target))[1]!.metadata).toEqual({ outcome: 'actioned' })
   })
 
+  it('una denuncia que entró después no se cierra ni se actúa sin verla', async () => {
+    const g = await together(3)
+    const [a, b, target] = g.people as [string, string, string]
+    await reportPerson(a, await g.ref(target), 'offensive_name')
+    const old = await seen(target)
+    await reportPerson(b, await g.ref(target), 'underage_suspected')
+    const was = await nickname(target)
+    expect(await closeReport('player', target, old, ADMIN_ID)).toBe('stale')
+    expect(await removeNickname(target, old, ADMIN_ID)).toBe('stale')
+    expect(await nickname(target)).toBe(was)
+    expect((await reportRows(target)).map((r) => r.status)).toEqual(['open', 'open'])
+    expect(await auditFor(target)).toEqual([])
+    expect(await queued(target)).toMatchObject({
+      urgent: true,
+      reasons: expect.arrayContaining(['offensive_name', 'underage_suspected']),
+    })
+    // Control: habiéndolas visto, sí.
+    expect(await closeReport('player', target, await seen(target), ADMIN_ID)).toBe('done')
+  })
+
+  it('lo mismo con un aviso: con denuncias sin ver no se vuelve a mostrar', async () => {
+    const s = await published()
+    await reportSearch(await player(), s.searchId, 'spam')
+    const old = await seenSearch(s.searchId)
+    await reportSearch(await player(), s.searchId, 'minor')
+    await adminSql()`UPDATE rival_searches SET hidden_at = now() WHERE id = ${s.searchId}`
+    expect(await setSearchHidden(s.searchId, false, old, ADMIN_ID)).toBe('stale')
+    const [row] = await adminSql()`SELECT hidden_at FROM rival_searches WHERE id = ${s.searchId}`
+    expect(row!.hidden_at).not.toBeNull()
+  })
+
+  it('el nombre de un invitado que ya reclamó su lugar también se saca', async () => {
+    const m = await match()
+    const [viewer, claimer] = [await player(), await player()]
+    const [guest] = await adminSql()<Array<{ id: string }>>`
+      INSERT INTO rival_matchday_entries (matchday_id, origin, added_by_player_id, guest_name,
+        guest_relation, role, status, queue_seq)
+      VALUES (${m.id}, 'guest', ${m.owner}, 'Fulano', 'friend', 'field', 'starter', 90)
+      RETURNING id`
+    await reportPerson(viewer, { kind: 'guest', ref: guest!.id, code: m.code }, 'offensive_name')
+    await adminSql()`UPDATE rival_matchday_entries SET player_id = ${claimer}, claimed_at = now()
+      WHERE id = ${guest!.id}`
+    await removeName('guest', guest!.id, await seen(guest!.id), ADMIN_ID)
+    const [row] = await adminSql()`
+      SELECT guest_name FROM rival_matchday_entries WHERE id = ${guest!.id}`
+    expect(row!.guest_name).toBeNull()
+  })
+
   it('desestimar no toca nada', async () => {
     const { target } = await reportedPlayer()
     const was = await nickname(target)
-    await closeReport('player', target, ADMIN_ID)
+    await closeReport('player', target, await seen(target), ADMIN_ID)
     expect(await nickname(target)).toBe(was)
     expect(await reportRows(target)).toEqual([{ status: 'dismissed', actions: [] }])
     expect(await auditFor(target)).toMatchObject([{ metadata: { outcome: 'dismissed' } }])
@@ -946,9 +1023,9 @@ describe('revisar en el super admin', () => {
     )
     expect(await queued(f!.fijo_id)).toMatchObject({ name: 'Los Feos', canRemoveName: true })
 
-    await removeName('fijo', f!.fijo_id, ADMIN_ID)
-    await removeName('guest', guest!.id, ADMIN_ID)
-    await removeName('club', club.clubId, ADMIN_ID)
+    await removeName('fijo', f!.fijo_id, await seen(f!.fijo_id), ADMIN_ID)
+    await removeName('guest', guest!.id, await seen(guest!.id), ADMIN_ID)
+    await removeName('club', club.clubId, await seen(club.clubId), ADMIN_ID)
 
     const [after] = await su`SELECT name, name_is_custom FROM rival_fijos WHERE id = ${f!.fijo_id}`
     expect(after).toMatchObject({ name_is_custom: false })
@@ -971,14 +1048,14 @@ describe('revisar en el super admin', () => {
     const inQueue = async () =>
       (await listReviewQueue()).searches.find((r) => r.searchId === s.searchId)
     expect(await inQueue()).toMatchObject({ hidden: true, reports: 3 })
-    await setSearchHidden(s.searchId, false, ADMIN_ID)
+    await setSearchHidden(s.searchId, false, await seenSearch(s.searchId), ADMIN_ID)
     expect(await inQueue()).toBeUndefined()
     const viewer = await player()
     expect(await getSearch(s.searchId, viewer)).toMatchObject({ isOpen: true })
     // Una denuncia nueva no lo vuelve a ocultar sola.
     await reportSearch(await player(), s.searchId, 'spam')
     expect(await getSearch(s.searchId, viewer)).not.toBeNull()
-    await setSearchHidden(s.searchId, true, ADMIN_ID)
+    await setSearchHidden(s.searchId, true, await seenSearch(s.searchId), ADMIN_ID)
     expect(await getSearch(s.searchId, viewer)).toBeNull()
     expect((await auditFor(s.searchId)).map((a) => a.action)).toEqual([
       'rival.search_restored',
@@ -993,7 +1070,7 @@ describe('datos personales', () => {
   it('la descarga trae lo propio y, de lo recibido, solo la medida', async () => {
     const { g, reporter, target } = await reportedPlayer()
     await blockPerson(target, await g.ref(reporter))
-    await removeNickname(target, ADMIN_ID)
+    await removeNickname(target, await seen(target), ADMIN_ID)
     const download = async (playerId: string) => {
       ;(globalThis as Record<string, unknown>).__AS_PLAYER__ = playerId
       const res = await exportData(new NextRequest('http://localhost/api/player/data-export'))

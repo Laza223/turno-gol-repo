@@ -126,6 +126,7 @@ async function processJoinRequest(
       WHERE p.id = ${job.participantId}::uuid
         AND p.match_id = ${job.matchId}::uuid
         AND p.status = 'requested'
+        AND NOT ${blockedPair(sql`p.player_id`, sql`m.organizer_player_id`)}
         AND m.status = 'open'
         AND m.hidden_at IS NULL
         AND m.starts_at > ${asTs(now)}
@@ -167,6 +168,8 @@ async function processAccepted(
         AND p.match_id = ${job.matchId}::uuid
         AND p.status = 'confirmed'
         AND p.origin = 'board'
+        -- Con un bloqueo no hay WhatsApp que prometerle.
+        AND NOT ${blockedPair(sql`p.player_id`, sql`m.organizer_player_id`)}
         AND m.status = 'open'
         AND m.hidden_at IS NULL
         AND m.starts_at > ${asTs(now)}

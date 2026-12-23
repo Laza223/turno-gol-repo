@@ -535,6 +535,22 @@ AS $$
     AND rival_blocked_pair(rival_actor(), m.organizer_player_id)
 $$;
 
+-- Los pedidos pendientes de ese partido con los que hay un bloqueo, para quien lo
+-- organiza: dejan de verse y no se pueden aceptar.
+CREATE FUNCTION rival_block_v1_requests(p_match uuid)
+RETURNS SETOF uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT p.id FROM rival_participants p
+  JOIN rival_matches m ON m.id = p.match_id
+  WHERE p.match_id = p_match AND p.status = 'requested'
+    AND m.organizer_player_id = rival_actor()
+    AND rival_blocked_pair(rival_actor(), p.player_id)
+$$;
+
 -- ─── Revisar (solo el worker: el super admin) ───────────────────────────────
 
 -- Toma las denuncias abiertas sobre eso y dice cuántas son: dos clics no actúan a la
@@ -549,6 +565,15 @@ AS $$
 DECLARE
   v_rows integer;
 BEGIN
+  -- Primero la fila de la que cuelgan las denuncias, en el orden en que la toma quien la
+  -- borra: al revés se trababan contra "Me bajo" o la limpieza.
+  IF p_kind = 'club' THEN
+    PERFORM 1 FROM rival_clubs WHERE id = p_target FOR NO KEY UPDATE;
+  ELSIF p_kind = 'fijo' THEN
+    PERFORM 1 FROM rival_fijos WHERE id = p_target FOR NO KEY UPDATE;
+  ELSIF p_kind = 'guest' THEN
+    PERFORM 1 FROM rival_matchday_entries WHERE id = p_target FOR UPDATE;
+  END IF;
   PERFORM 1 FROM rival_person_reports r
     WHERE r.status = 'open' AND r.target_kind = p_kind
       AND COALESCE(r.target_player_id, r.target_entry_id, r.target_fijo_id, r.target_club_id)
@@ -575,9 +600,9 @@ BEGIN
                                   updated_at = now()
       WHERE player_id = p_target;
   ELSIF p_action = 'name_removed' AND p_kind = 'guest' THEN
-    -- Sin nombre se muestra "Invitado", como a los 30 días.
-    UPDATE rival_matchday_entries SET guest_name = NULL
-      WHERE id = p_target AND player_id IS NULL;
+    -- Sin nombre se muestra "Invitado", como a los 30 días. Aunque ya haya reclamado su
+    -- lugar: si el reclamo se deshace, el nombre no puede volver.
+    UPDATE rival_matchday_entries SET guest_name = NULL WHERE id = p_target;
   ELSIF p_action = 'name_removed' AND p_kind IN ('fijo', 'club') THEN
     PERFORM rival_name_reset(p_kind, p_target);
   ELSIF NOT (p_action = 'photo_removed' AND p_kind = 'player') THEN
@@ -593,8 +618,9 @@ BEGIN
 END;
 $$;
 
--- Cierra todo lo abierto sobre eso: con medida si se tomó alguna, desestimado si no.
-CREATE FUNCTION rival_mod_close(p_kind text, p_target uuid)
+-- Cierra las denuncias que se miraron (`p_reports`): con medida si se tomó alguna,
+-- desestimadas si no. Una que entró después queda abierta.
+CREATE FUNCTION rival_mod_close(p_kind text, p_target uuid, p_reports uuid[])
 RETURNS integer
 LANGUAGE plpgsql
 VOLATILE
@@ -610,7 +636,7 @@ BEGIN
     INTO v_actions, v_acted
     FROM rival_person_reports r
     LEFT JOIN LATERAL unnest(r.actions) AS u(a) ON true
-    WHERE r.status = 'open' AND r.target_kind = p_kind
+    WHERE r.status = 'open' AND r.target_kind = p_kind AND r.id = ANY (p_reports)
       AND COALESCE(r.target_player_id, r.target_entry_id, r.target_fijo_id, r.target_club_id)
           = p_target;
   v_actions := array_remove(v_actions, NULL);
@@ -619,7 +645,7 @@ BEGIN
     actions     = v_actions,
     acted_at    = v_acted,
     resolved_at = now()
-  WHERE status = 'open' AND target_kind = p_kind
+  WHERE status = 'open' AND target_kind = p_kind AND id = ANY (p_reports)
     AND COALESCE(target_player_id, target_entry_id, target_fijo_id, target_club_id) = p_target;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   RETURN v_rows;
@@ -627,8 +653,9 @@ END;
 $$;
 
 -- Ocultar o volver a mostrar un aviso. Mostrarlo anula las denuncias que lo ocultaron:
--- si no, la próxima lo oculta de nuevo. Devuelve falso si el aviso no existe.
-CREATE FUNCTION rival_mod_search(p_search uuid, p_hide boolean)
+-- si no, la próxima lo oculta de nuevo. `p_reports` son las que se miraron: con otras sin
+-- revisar no hace nada. Devuelve falso en ese caso o si el aviso no existe.
+CREATE FUNCTION rival_mod_search(p_search uuid, p_hide boolean, p_reports uuid[])
 RETURNS boolean
 LANGUAGE plpgsql
 VOLATILE
@@ -639,6 +666,12 @@ BEGIN
   IF p_hide IS NULL THEN
     RAISE EXCEPTION 'rival_invalid_input';
   END IF;
+  PERFORM 1 FROM rival_searches WHERE id = p_search FOR UPDATE;
+  IF EXISTS (SELECT 1 FROM rival_search_reports r
+             WHERE r.search_id = p_search AND r.reviewed_at IS NULL
+               AND NOT COALESCE(r.id = ANY (p_reports), false)) THEN
+    RETURN false;
+  END IF;
   UPDATE rival_searches SET hidden_at = CASE WHEN p_hide THEN COALESCE(hidden_at, now()) END
     WHERE id = p_search;
   IF NOT FOUND THEN
@@ -647,7 +680,7 @@ BEGIN
   UPDATE rival_search_reports SET
     reviewed_at = COALESCE(reviewed_at, now()),
     counts      = counts AND p_hide
-  WHERE search_id = p_search;
+  WHERE search_id = p_search AND (id = ANY (p_reports) OR reviewed_at IS NOT NULL);
   RETURN true;
 END;
 $$;
@@ -1293,10 +1326,11 @@ BEGIN
     'rival_person_report(text, uuid, text, text)',
     'rival_card_nickname_removed()',
     'rival_block_v1_hidden(uuid[])',
+    'rival_block_v1_requests(uuid)',
     'rival_mod_lock(text, uuid)',
     'rival_mod_measure(text, uuid, text)',
-    'rival_mod_close(text, uuid)',
-    'rival_mod_search(uuid, boolean)'
+    'rival_mod_close(text, uuid, uuid[])',
+    'rival_mod_search(uuid, boolean, uuid[])'
   ] LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f);
     FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'turnogol_app'] LOOP
@@ -1314,7 +1348,8 @@ BEGIN
     'rival_search_accepted(text)',
     'rival_person_report(text, uuid, text, text)',
     'rival_card_nickname_removed()',
-    'rival_block_v1_hidden(uuid[])'
+    'rival_block_v1_hidden(uuid[])',
+    'rival_block_v1_requests(uuid)'
   ] LOOP
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO turnogol_app', f);
   END LOOP;
@@ -1322,7 +1357,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'turnogol_worker') THEN
     EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_lock(text, uuid) TO turnogol_worker';
     EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_measure(text, uuid, text) TO turnogol_worker';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_close(text, uuid) TO turnogol_worker';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_search(uuid, boolean) TO turnogol_worker';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_close(text, uuid, uuid[]) TO turnogol_worker';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_search(uuid, boolean, uuid[]) TO turnogol_worker';
   END IF;
 END $$;

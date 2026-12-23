@@ -31,7 +31,7 @@ import { artTimeOf } from './rival-display'
 import { playerPhoneOf, type NewMatchBooking, type RepeatSource } from './rival-form'
 import { scheduleRivalMail } from './rival-mail.service'
 import { rivalLastStartDay } from './rival-window'
-import { blockedBoardMatches } from './safety.service'
+import { blockedBoardMatches, blockedBoardRequests } from './safety.service'
 import type {
   RivalBoardCursor,
   RivalBoardItem,
@@ -432,12 +432,29 @@ async function updateParticipantAsOrganizer(
   })
 }
 
+async function assertRequestNotBlocked(organizerId: string, participantId: string): Promise<void> {
+  if (!uuid.safeParse(participantId).success) throw new RivalError('rival_not_found')
+  const [target] = await inPlayerContext(organizerId, (tx) =>
+    tx
+      .select({ matchId: rivalParticipants.matchId })
+      .from(rivalParticipants)
+      .where(eq(rivalParticipants.id, participantId))
+      .limit(1),
+  )
+  if (!target) return
+  if ((await blockedBoardRequests(organizerId, target.matchId)).has(participantId)) {
+    throw new RivalError('rival_not_found')
+  }
+}
+
 /** El organizador acepta o rechaza un pedido del tablón. Aceptar exige cupo (`rival_full`). */
 export async function decideRequest(
   organizerId: string,
   participantId: string,
   decision: 'accept' | 'decline',
 ): Promise<void> {
+  // Con un bloqueo el pedido dejó de verse: tampoco se acepta.
+  if (decision === 'accept') await assertRequestNotBlocked(organizerId, participantId)
   const matchId = await updateParticipantAsOrganizer(
     organizerId,
     participantId,
@@ -563,7 +580,7 @@ export async function getRoster(
   inviteCode?: string | null,
 ): Promise<RivalRosterEntry[]> {
   const code = inviteCode ? inviteCodeSchema.safeParse(inviteCode) : null
-  return inPlayerContext(playerId, async (tx) => {
+  const roster = await inPlayerContext(playerId, async (tx) => {
     const rows = (await tx.execute(
       sql`SELECT * FROM rival_roster(${matchId}::uuid, ${code?.success ? code.data : null}::text)`,
     )) as unknown as Row[]
@@ -583,6 +600,10 @@ export async function getRoster(
       memberSince: toDateOrNull(r.member_since),
     }))
   })
+  // Con pedidos pendientes, el organizador no ve los de gente con la que hay un bloqueo.
+  if (!roster.some((r) => r.status === 'requested' && !r.isMe)) return roster
+  const hidden = await blockedBoardRequests(playerId, matchId)
+  return roster.filter((r) => !hidden.has(r.participantId))
 }
 
 /**

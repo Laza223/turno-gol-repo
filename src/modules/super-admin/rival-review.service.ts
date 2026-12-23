@@ -32,6 +32,8 @@ export type ReviewReport = {
   latestAt: Date
   /** Ya se tomó alguna medida mirando estas denuncias. */
   acted: boolean
+  /** Las denuncias que se ven en la tarjeta: se decide solo sobre estas. */
+  reportIds: string[]
   canRemoveNickname: boolean
   canRemovePhoto: boolean
   canRemoveName: boolean
@@ -48,9 +50,13 @@ export type ReviewSearch = {
   reasons: RivalReportReason[]
   reports: number
   hidden: boolean
+  reportIds: string[]
 }
 
 export type ReviewQueue = { reports: ReviewReport[]; searches: ReviewSearch[] }
+
+/** `stale` = entró una denuncia que quien decide no había visto: no se hizo nada. */
+type ReviewOutcome = 'done' | 'stale'
 
 type Row = Record<string, unknown>
 
@@ -76,11 +82,13 @@ function reportsQuery(only: SQL = sql``): SQL {
              array_agg(DISTINCT reason) AS reasons,
              bool_or(reason IN ('aggression', 'underage_suspected')) AS urgent,
              bool_or(acted_at IS NOT NULL) AS acted,
+             array_agg(id::text) AS report_ids,
              max(created_at) AS latest_at
       FROM open
       GROUP BY kind, target_id
     )
     SELECT g.kind, g.target_id, g.reporters, g.reasons, g.urgent, g.acted, g.latest_at,
+           g.report_ids,
            CASE g.kind
              WHEN 'player' THEN COALESCE(pc.nickname, 'Jugador')
              WHEN 'guest' THEN COALESCE(e.guest_name, 'Invitado')
@@ -118,6 +126,7 @@ function toReport(r: Row): ReviewReport {
     urgent: r.urgent === true,
     latestAt: new Date(String(r.latest_at)),
     acted: r.acted === true,
+    reportIds: r.report_ids as string[],
     canRemoveNickname: r.can_nickname === true,
     canRemovePhoto: photoUrl !== null,
     canRemoveName: r.can_name === true,
@@ -131,6 +140,7 @@ async function searchRows(tx: Pick<DbTx, 'execute'>): Promise<ReviewSearch[]> {
       SELECT q.id, q.rival, q.players_wanted, q.goalkeeper, q.hidden_at IS NOT NULL AS hidden,
              t.name AS tenant_name, m.starts_at, c.name AS club_name,
              count(r.id)::int AS reports, array_agg(DISTINCT r.reason) AS reasons,
+             array_agg(r.id::text) AS report_ids,
              max(r.created_at) AS latest_at
       FROM rival_search_reports r
       JOIN rival_searches q ON q.id = r.search_id
@@ -155,6 +165,7 @@ async function searchRows(tx: Pick<DbTx, 'execute'>): Promise<ReviewSearch[]> {
     reasons: r.reasons as RivalReportReason[],
     reports: Number(r.reports),
     hidden: r.hidden === true,
+    reportIds: r.report_ids as string[],
   }))
 }
 
@@ -212,8 +223,22 @@ async function audit(
   })
 }
 
-async function closeTarget(tx: DbTx, kind: ReviewTargetKind, id: string): Promise<void> {
-  await rowsOf(tx, sql`SELECT rival_mod_close(${kind}, ${id}::uuid)`)
+/** Un `uuid[]` para SQL: drizzle expande un array de JS como lista, no como array. */
+function uuidArray(ids: readonly string[]): SQL {
+  if (ids.length === 0) return sql`'{}'::uuid[]`
+  const list = sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )
+  return sql`ARRAY[${list}]`
+}
+
+async function closeTarget(tx: DbTx, target: OpenTarget): Promise<void> {
+  await rowsOf(
+    tx,
+    sql`SELECT rival_mod_close(${target.kind}, ${target.targetId}::uuid,
+      ${uuidArray(target.reportIds)})`,
+  )
 }
 
 /**
@@ -237,20 +262,43 @@ async function measure(
     photo_removed: target.canRemovePhoto && action !== 'photo_removed',
     name_removed: target.canRemoveName && action !== 'name_removed',
   }
-  if (!target.urgent && !Object.values(left).some(Boolean)) {
-    await closeTarget(tx, target.kind, target.targetId)
-  }
+  if (!target.urgent && !Object.values(left).some(Boolean)) await closeTarget(tx, target)
 }
 
-async function write(fn: (tx: DbTx) => Promise<void>): Promise<void> {
-  await withDisposableWorkerDb(WRITE_TIMEOUT_MS, (db) => db.transaction(fn))
+async function write(fn: (tx: DbTx) => Promise<ReviewOutcome>): Promise<ReviewOutcome> {
+  return withDisposableWorkerDb(WRITE_TIMEOUT_MS, (db) => db.transaction(fn))
+}
+
+/**
+ * Actúa sobre algo denunciado, con sus denuncias tomadas. `seen` son las que mostraba la
+ * pantalla: si entró otra (puede ser urgente), no se hace nada.
+ */
+async function actOn(
+  kind: ReviewTargetKind,
+  id: string,
+  seen: readonly string[],
+  fn: (tx: DbTx, target: OpenTarget) => Promise<void>,
+  lockFirst?: (tx: DbTx) => Promise<unknown>,
+): Promise<ReviewOutcome> {
+  return write(async (tx) => {
+    await lockFirst?.(tx)
+    const target = await lockTarget(tx, kind, id)
+    // Nada abierto: otro clic ya lo cerró.
+    if (!target) return 'done'
+    if (target.reportIds.some((reportId) => !seen.includes(reportId))) return 'stale'
+    await fn(tx, target)
+    return 'done'
+  })
 }
 
 /** Saca el apodo: queda "Jugador" y RIVAL le pide otro al entrar. */
-export async function removeNickname(playerId: string, adminId: string): Promise<void> {
-  await write(async (tx) => {
-    const target = await lockTarget(tx, 'player', playerId)
-    if (!target?.canRemoveNickname) return
+export async function removeNickname(
+  playerId: string,
+  seen: readonly string[],
+  adminId: string,
+): Promise<ReviewOutcome> {
+  return actOn('player', playerId, seen, async (tx, target) => {
+    if (!target.canRemoveNickname) return
     await measure(tx, target, adminId, 'nickname_removed', 'rival.nickname_removed')
   })
 }
@@ -259,11 +307,11 @@ export async function removeNickname(playerId: string, adminId: string): Promise
 export async function removeName(
   kind: Exclude<ReviewTargetKind, 'player'>,
   id: string,
+  seen: readonly string[],
   adminId: string,
-): Promise<void> {
-  await write(async (tx) => {
-    const target = await lockTarget(tx, kind, id)
-    if (!target?.canRemoveName) return
+): Promise<ReviewOutcome> {
+  return actOn(kind, id, seen, async (tx, target) => {
+    if (!target.canRemoveName) return
     await measure(tx, target, adminId, 'name_removed', 'rival.name_removed')
   })
 }
@@ -272,28 +320,38 @@ export async function removeName(
  * Saca la foto de la cuenta. El objeto en R2 se borra DESPUÉS del commit y es best-effort, como
  * en la baja del propio jugador (el barrido diario de huérfanos lo termina).
  */
-export async function removePhoto(playerId: string, adminId: string): Promise<void> {
+export async function removePhoto(
+  playerId: string,
+  seen: readonly string[],
+  adminId: string,
+): Promise<ReviewOutcome> {
   let previousUrl: string | null = null
-  await write(async (tx) => {
-    const target = await lockTarget(tx, 'player', playerId)
-    if (!target?.canRemovePhoto) return
-    await rowsOf(tx, sql`UPDATE players SET avatar_url = NULL WHERE id = ${playerId}::uuid`)
-    previousUrl = target.photoUrl
-    await measure(tx, target, adminId, 'photo_removed', 'rival.avatar_removed')
-  })
+  const outcome = await actOn(
+    'player',
+    playerId,
+    seen,
+    async (tx, target) => {
+      if (!target.canRemovePhoto) return
+      await rowsOf(tx, sql`UPDATE players SET avatar_url = NULL WHERE id = ${playerId}::uuid`)
+      previousUrl = target.photoUrl
+      await measure(tx, target, adminId, 'photo_removed', 'rival.avatar_removed')
+    },
+    // La cuenta antes que las denuncias, como la baja: al revés se traban entre sí.
+    (tx) => rowsOf(tx, sql`SELECT id FROM players WHERE id = ${playerId}::uuid FOR UPDATE`),
+  )
   await deletePlayerPhotoObject(previousUrl)
+  return outcome
 }
 
 /** "Desestimar", o "Cerrar" si ya se tomó alguna medida. */
 export async function closeReport(
   kind: ReviewTargetKind,
   id: string,
+  seen: readonly string[],
   adminId: string,
-): Promise<void> {
-  await write(async (tx) => {
-    const target = await lockTarget(tx, kind, id)
-    if (!target) return
-    await closeTarget(tx, kind, id)
+): Promise<ReviewOutcome> {
+  return actOn(kind, id, seen, async (tx, target) => {
+    await closeTarget(tx, target)
     await audit(tx, target, adminId, 'rival.report_closed', {
       outcome: target.acted ? 'actioned' : 'dismissed',
     })
@@ -304,9 +362,10 @@ export async function closeReport(
 export async function setSearchHidden(
   searchId: string,
   hide: boolean,
+  seen: readonly string[],
   adminId: string,
-): Promise<void> {
-  await write(async (tx) => {
+): Promise<ReviewOutcome> {
+  return write(async (tx) => {
     const pending = await rowsOf(
       tx,
       sql`SELECT m.tenant_id FROM rival_searches q
@@ -315,12 +374,13 @@ export async function setSearchHidden(
           SELECT 1 FROM rival_search_reports r
           WHERE r.search_id = q.id AND r.reviewed_at IS NULL)`,
     )
-    if (!pending[0]) return
+    if (!pending[0]) return 'done'
     const [done] = await rowsOf(
       tx,
-      sql`SELECT rival_mod_search(${searchId}::uuid, ${hide}::boolean) AS ok`,
+      sql`SELECT rival_mod_search(${searchId}::uuid, ${hide}::boolean, ${uuidArray(seen)}) AS ok`,
     )
-    if (done?.ok !== true) return
+    // Hay denuncias sin revisar que no estaban en la pantalla.
+    if (done?.ok !== true) return 'stale'
     await insertAuditLog(tx, {
       tenantId: String(pending[0].tenant_id),
       actorId: adminId,
@@ -329,5 +389,6 @@ export async function setSearchHidden(
       resourceType: 'rival_search',
       resourceId: searchId,
     })
+    return 'done'
   })
 }

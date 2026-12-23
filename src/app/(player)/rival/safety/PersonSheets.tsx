@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { startTransition, useEffect, useState, type ReactNode } from 'react'
+import { startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type {
   NameRef,
@@ -51,6 +51,24 @@ export function DotsButton({ name, onClick }: { name: string; onClick: () => voi
 type Step = 'menu' | 'report' | 'block' | 'sent'
 
 /**
+ * Cada paso monta su propia hoja, y la última no sabe qué botón abrió la primera: al cerrar todo,
+ * el foco quedaba en `<body>`. Se guarda ese botón al abrir y se vuelve a él.
+ */
+function useReturnFocus() {
+  const [origin] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  const timer = useRef(0)
+  useEffect(() => {
+    window.clearTimeout(timer.current)
+    return () => {
+      timer.current = window.setTimeout(() => {
+        const lost = document.activeElement === document.body
+        if (lost && origin instanceof HTMLElement && origin.isConnected) origin.focus()
+      }, 0)
+    }
+  }, [origin])
+}
+
+/**
  * El menú de una persona (maquetas 2A a 2D). `safety` sin definir = solo `extra` (las opciones de
  * quien administra el grupo o el club). A quién se señala lo resuelve la base a partir de `person`.
  */
@@ -71,6 +89,7 @@ export function PersonMenuSheet({
   nameOption?: NameOption
   onClose: () => void
 }) {
+  useReturnFocus()
   const [step, setStep] = useState<Step>('menu')
   const [naming, setNaming] = useState(false)
   const [info, setInfo] = useState<PersonInfo | null>(null)
@@ -379,6 +398,7 @@ export function NameReportSheet({
   safety: SafetyActions
   onClose: () => void
 }) {
+  useReturnFocus()
   const router = useRouter()
   const send = useSheetAction()
   const [picked, setPicked] = useState<NameOption | null>(options.length === 1 ? options[0]! : null)
@@ -415,7 +435,7 @@ export function NameReportSheet({
       open
       onOpenChange={close}
       title="¿El nombre ofende?"
-      description={`Vas a denunciar el nombre «${picked.name}». La revisa TurnoGol y no le decimos a nadie quién la hizo.`}
+      description={`Vas a denunciar el nombre «${picked.name}». La denuncia la revisa TurnoGol y no le decimos a nadie quién la hizo.`}
     >
       <div className="rs-stack">
         <SheetError error={send.error} />

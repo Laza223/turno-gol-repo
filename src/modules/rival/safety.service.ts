@@ -154,3 +154,23 @@ export async function blockedBoardMatches(
     return new Set()
   }
 }
+
+/**
+ * De un partido de v1 que organizo, los pedidos pendientes de gente con la que hay un bloqueo.
+ * Igual que arriba: ante un error devuelve vacío y v1 sigue como antes.
+ */
+export async function blockedBoardRequests(
+  playerId: string,
+  matchId: string,
+): Promise<Set<string>> {
+  if (!uuid.safeParse(matchId).success) return new Set()
+  try {
+    return await inPlayerContext(playerId, async (tx) => {
+      const rows = await rowsOf(tx, sql`SELECT rival_block_v1_requests(${matchId}::uuid) AS id`)
+      return new Set(rows.map((r) => String(r.id)))
+    })
+  } catch (err) {
+    captureException(err, { tags: { module: 'rival-safety', step: 'requests' } })
+    return new Set()
+  }
+}

@@ -71,13 +71,13 @@ afterAll(async () => {
   await closeSql()
 })
 
-describe('refresh-mp-tokens advisory lock', () => {
+describe('refresh-mp-tokens: un refresh por complejo a la vez', () => {
   it('N=5 concurrent runRefreshMpTokens on same tenant → exactly 1 MP fetch, 4 skipped_locked', async () => {
     const tenantId = await seedTenantWithMpTokens()
 
-    // Hold the MP fetch long enough for the other 4 workers to race the lock
-    // attempt before the lock-holder commits. Without this delay, the 5 calls
-    // are likely to serialize fast enough that all observe `locked=true`.
+    // Hold the MP fetch long enough for the other 4 workers to race the claim
+    // before the winner releases it. Without this delay, the 5 calls are likely
+    // to serialize fast enough that all of them get the claim, one after another.
     mpCallDelayMs = 200
 
     const results = await Promise.allSettled(Array.from({ length: 5 }, () => runRefreshMpTokens()))
@@ -87,7 +87,7 @@ describe('refresh-mp-tokens advisory lock', () => {
       expect(r.status).toBe('fulfilled')
     }
 
-    // Only the lock-holder hits MP. The other 4 see `locked=false` and skip.
+    // Only the claim holder hits MP. The other 4 skip.
     expect(mpCallSeq).toBe(1)
 
     const sql = getSql()
@@ -99,14 +99,13 @@ describe('refresh-mp-tokens advisory lock', () => {
     expect(decrypt(row.refresh)).toBe('fresh-refresh-1')
   }, 30_000)
 
-  it('lock auto-releases after tx commit: second pass refreshes normally', async () => {
+  it('the claim is released: second pass refreshes normally', async () => {
     const tenantId = await seedTenantWithMpTokens()
 
     await runRefreshMpTokens()
     expect(mpCallSeq).toBe(1)
 
-    // Run again immediately; the prior tx (and its advisory lock) already
-    // committed, so this pass acquires the lock and refreshes again.
+    // Run again immediately; the prior pass released its claim.
     await runRefreshMpTokens()
     expect(mpCallSeq).toBe(2)
 
@@ -126,7 +125,7 @@ describe('refresh-mp-tokens advisory lock', () => {
     expect(mpCallSeq).toBe(0)
   }, 30_000)
 
-  it('multiple tenants refresh independently in one pass (lock is per-tenant)', async () => {
+  it('multiple tenants refresh independently in one pass (the claim is per-tenant)', async () => {
     const tenantA = await seedTenantWithMpTokens()
     const tenantB = await seedTenantWithMpTokens()
 
@@ -142,5 +141,89 @@ describe('refresh-mp-tokens advisory lock', () => {
     for (const r of rows) {
       expect(decrypt(r.access)).toMatch(/^fresh-access-\d+$/)
     }
+  }, 30_000)
+
+  const tokens = async (tenantId: string) => {
+    const [row] = await getSql()<{ access: string | null }[]>`
+      SELECT mp_access_token AS access FROM tenants WHERE id = ${tenantId}
+    `
+    return row!.access ? decrypt(row!.access) : null
+  }
+
+  const claims = async () =>
+    getSql()<{ key: string }[]>`SELECT key FROM ops_alerts WHERE key LIKE 'mp-refresh:%'`
+
+  /** Corre `during` mientras la llamada a MP está en vuelo. */
+  const whileMpCallIsInFlight = (during: () => Promise<void>): void => {
+    const mpFetch = global.fetch
+    global.fetch = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      await during()
+      return mpFetch(...args)
+    }) as typeof fetch
+  }
+
+  it('la llamada a MP sale sin transacción ni candado de base abiertos', async () => {
+    await seedTenantWithMpTokens()
+    let abiertos: { txs: number; candados: number } | undefined
+    whileMpCallIsInFlight(async () => {
+      const [row] = await getSql()<{ txs: number; candados: number }[]>`
+        SELECT
+          (SELECT count(*)::int FROM pg_stat_activity
+            WHERE datname = current_database() AND state LIKE 'idle in transaction%') AS txs,
+          (SELECT count(*)::int FROM pg_locks WHERE locktype = 'advisory') AS candados
+      `
+      abiertos = row
+    })
+
+    await runRefreshMpTokens()
+
+    expect(abiertos).toEqual({ txs: 0, candados: 0 })
+  }, 30_000)
+
+  it('un turno vigente se respeta y uno de un proceso muerto vence', async () => {
+    const tenantId = await seedTenantWithMpTokens()
+    const sql = getSql()
+    await sql`INSERT INTO ops_alerts (key) VALUES (${`mp-refresh:${tenantId}`})`
+
+    await runRefreshMpTokens()
+    expect(mpCallSeq).toBe(0)
+    expect(await claims()).toHaveLength(1)
+
+    await sql`UPDATE ops_alerts SET created_at = now() - interval '6 minutes'`
+    await runRefreshMpTokens()
+
+    expect(mpCallSeq).toBe(1)
+    expect(await tokens(tenantId)).toBe('fresh-access-1')
+    expect(await claims()).toHaveLength(0)
+  }, 30_000)
+
+  it('si MP falla, el turno se libera y el próximo barrido reintenta', async () => {
+    await seedTenantWithMpTokens()
+    const mpFetch = global.fetch
+    global.fetch = vi.fn(async () => new Response('{}', { status: 503 })) as typeof fetch
+
+    await runRefreshMpTokens()
+    expect(await claims()).toHaveLength(0)
+
+    global.fetch = mpFetch
+    await runRefreshMpTokens()
+    expect(mpCallSeq).toBe(1)
+  }, 30_000)
+
+  it('si el dueño reconecta mientras se renueva, no se pisa la credencial nueva', async () => {
+    const tenantId = await seedTenantWithMpTokens()
+    whileMpCallIsInFlight(async () => {
+      await getSql()`
+        UPDATE tenants
+        SET mp_access_token = ${encrypt('reconnected-access')},
+            mp_refresh_token = ${encrypt('reconnected-refresh')}
+        WHERE id = ${tenantId}
+      `
+    })
+
+    await runRefreshMpTokens()
+
+    expect(mpCallSeq).toBe(1)
+    expect(await tokens(tenantId)).toBe('reconnected-access')
   }, 30_000)
 })

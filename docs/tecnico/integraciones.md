@@ -58,6 +58,7 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 ### Token OAuth de cada complejo
 
 - Dura **180 días** (medido en producción). El worker lo renueva cada 4 horas igual, porque es barato y mantiene circulando el `refresh_token`, que está atado al par (aplicación, vendedor) (src/shared/jobs/workers/refresh-mp-tokens.worker.ts).
+- El cron toma un turno por complejo (fila `mp-refresh:<tenant>` en `ops_alerts`, vence a los 5 minutos) y llama a MercadoPago sin transacción ni candado de base abiertos. Guarda el par nuevo solo si el refresh token sigue siendo el que usó, así no pisa una reconexión o desconexión hecha en el medio (src/modules/payments/mp-oauth.ts).
 - La revocación del permiso se detecta de tres formas: el aviso `application.deauthorized` de MercadoPago, un refresh que falla con `invalid_grant` / `unauthorized_client`, o el cron de 4 horas. Se guarda en `tenants.mp_disconnected_at` (src/modules/payments/mp-connection.service.ts).
 - El aviso `deauthorized` llega por el canal global, sin `?tenant=`; el route handler lo atiende antes de exigir tenant. El handler no actúa y loguea error si `user_id` difiere de `data.id` (src/app/api/webhooks/mercadopago/route.ts).
 - Se "rota" reconectando el complejo desde su configuración.
@@ -65,6 +66,7 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 ### Cómo llega y se procesa un webhook
 
 - **Firma** (src/modules/payments/webhook-auth.ts): el manifest usa el `id` en minúsculas. Se valida la antigüedad del `ts` con ventana de 6 horas y **falla abierto**: un `ts` ilegible o en el futuro pasa, y uno menor a 1e12 se interpreta como segundos. Un rechazo por vieja se loguea con `logger.error`; si aparece, la ventana está corta y hay que ensancharla.
+- **Firma rechazada**: si el aviso tiene la forma de uno de MercadoPago y no valida, además del 401 sale un mail a los superadmins, como mucho uno por hora (canal `ops_alerts`). Cubre la clave mal cargada o faltante (src/app/api/webhooks/mercadopago/route.ts).
 - **Tipo de evento**: los que se procesan son `payment` (señas), `subscription_preapproval` y `subscription_authorized_payment` (suscripciones), y `application.deauthorized` / `application.authorized` (desvinculación). No existen `subscription.created`, `payment.approved` ni `payment.rejected` como tipos (src/app/api/webhooks/mercadopago/route.ts).
 - **Cuál es el tenant**: no hay búsqueda con rol de servicio. La `notification_url` de cada preferencia lleva `?tenant=<uuid>`, y la de las suscripciones además `&source=saas`. El route handler encola `process-mp-webhook` con ese tenant (o lo resuelve contra MercadoPago para suscripciones y desvinculaciones) y el handler opera con `withTenantContext` (src/modules/payments/mp-webhook.handler.ts).
 - **Pago master o del complejo**: un `payment` puede ser de la cuenta master o de la del complejo y el tipo de evento no alcanza para distinguirlos. El discriminador es `source=saas` en la `notification_url` (también se considera SaaS si MercadoPago resuelve el complejo por la suscripción) (src/modules/billing/billing.service.ts).
@@ -86,7 +88,8 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 ### Plan SaaS: historial de cobros
 
 - Las suscripciones y el historial de cobros se leen **en vivo** de MercadoPago, sin tabla local: `GET /api/billing/invoices` usa `listInvoices` y `searchPaymentsByReference(tenantId)` (el `external_reference` es el `tenantId`) (src/app/api/billing/invoices/route.ts, src/modules/billing/billing.service.ts).
-- Esa búsqueda **no pagina** (sin `limit` / `offset`): deuda técnica conocida.
+- La búsqueda recorre todas las páginas (50 por pedido, tope de 20 páginas; sin `limit` / `offset` MercadoPago devuelve 30) (src/modules/payments/mp-gateway.implementation.ts).
+- **Cobro de un débito que ya no es el vigente** (checkout viejo pagado, o pago en vuelo tras una baja): no reactiva el plan y el worker cancela ese preapproval antes de abrir la transacción que registra el cobro; si MercadoPago falla, el aviso no queda registrado y se reintenta (`cancelOrphanPreapproval`, src/modules/billing/dunning.service.ts).
 
 ### Devoluciones de seña
 
@@ -173,9 +176,9 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 - `GET /api/billing/invoices` ya existe (la doc vieja lo daba por sin implementar) y no usa `/authorized_payments/search`.
 - Las filas de `processed_webhooks` se purgan a los 30 días, no a los 90 que se habían recomendado.
 - Ya no hace falta polling manual a las 24 horas para señas sin webhook: lo hace `reconcile-pending-payments` cada 5 minutos.
+- "La búsqueda de cobros no pagina": pagina desde el 2026-12-23.
 - La premisa "MercadoPago no tiene pausa de suscripción" era incorrecta: MercadoPago sí pausa (PUT con status `paused`) y cambia el día de cobro; lo que pasa es que el gateway propio no lo implementa.
 
 ## No decidido
 
 - **Referidos con método A**: queda condicionado a una medición en el sandbox de MercadoPago (devolución total y parcial de un cobro de suscripción) antes de aprobar el primer premio. Lo que el sandbox no muestre se confirma con el primer premio real (decisión del 2026-10-22). No hay código asociado.
-- **Búsqueda de cobros sin paginar**: `searchPaymentsByReference` no pagina; está anotado como deuda técnica y no hay decisión de cuándo resolverlo.

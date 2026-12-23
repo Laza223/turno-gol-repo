@@ -6,7 +6,11 @@ import type { PaymentGateway } from './mp-gateway'
 import { dispatchPaymentInfo, lockMpEvent } from './payment.service'
 import { MpGrantRevokedError, TenantMpNotConnectedError } from './payment.errors'
 import { parseSaasPlusRef, parseSaasUpgradeRef, type GatewayPaymentInfo } from './payment.types'
-import { onPaymentApproved, onPaymentRejected } from '@/modules/billing/dunning.service'
+import {
+  cancelOrphanPreapproval,
+  onPaymentApproved,
+  onPaymentRejected,
+} from '@/modules/billing/dunning.service'
 import { buildSubscriptionChargeKey } from '@/modules/billing/subscription-reconcile.service'
 import { getBillingGateway } from '@/modules/billing/billing.gateway'
 import { applyPlusProratePayment, ensurePlusFlagOn } from '@/modules/billing/plus.service'
@@ -207,23 +211,35 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
   // commit (regla de `plus.service.ts`), mismo patrón que `confirmedBookingId`.
   let plusFlagTenantId: string | null = null
 
-  // Fix "checkout viejo pagado": el gateway que `onPaymentApproved` usa para
-  // cancelar un preapproval huérfano (mismatch, ver dunning.service.ts) tiene
-  // que ser SIEMPRE la cuenta MASTER — un preapproval SaaS nunca se cancela
-  // con el token OAuth del complejo, ni siquiera cuando este job resolvió
-  // `gateway` como el del tenant (rama `payment` sin `source=saas`).
-  //
-  // LAZY a propósito (se llama recién adentro de las dos ramas que de verdad
-  // invocan `onPaymentApproved`, más abajo): si `gateway` YA es la cuenta
-  // master (`isMasterAccountEvent`), la reusa sin pegarle a MP de nuevo — un
-  // evento de suscripción o un `payment` con `source=saas` no necesita un
-  // segundo `getBillingGateway()`. Si no, pide uno nuevo — modo mock (E2E/dev):
-  // `getBillingGateway()` NO honra `MP_MOCK_ENABLED` (mismo guard que
-  // `reconcile-subscriptions.worker.ts`/`dunning-retry.worker.ts`) — sin este
-  // chequeo, un cancel real pegaría contra MP con el token vacío.
-  function resolveBillingCancelGateway(): Pick<PaymentGateway, 'cancelPreapproval'> | undefined {
-    if (isMasterAccountEvent) return gateway
-    return MP_MOCK_ENABLED ? undefined : getBillingGateway()
+  // Fix "checkout viejo pagado": si el cobro aprobado es de un preapproval que
+  // ya no es el vigente, se cancela ACÁ, antes de la tx (ninguna llamada a MP
+  // con una transacción abierta). Siempre con la cuenta MASTER — un preapproval
+  // SaaS nunca se cancela con el token OAuth del complejo, ni cuando `gateway`
+  // es el del tenant (rama `payment` sin `source=saas`). En esa rama, en modo
+  // mock no se pide la cuenta master: `getBillingGateway()` NO honra
+  // `MP_MOCK_ENABLED` y el cancel pegaría contra MP con el token vacío.
+  let orphanCanceled: boolean | undefined
+  if (
+    info?.status === 'approved' &&
+    info.preapprovalId &&
+    info.externalReference === job.tenantId
+  ) {
+    const masterGateway = isMasterAccountEvent
+      ? gateway
+      : MP_MOCK_ENABLED
+        ? undefined
+        : getBillingGateway()
+    if (masterGateway) {
+      orphanCanceled = await cancelOrphanPreapproval(
+        {
+          tenantId: job.tenantId,
+          mpPaymentId: info.mpPaymentId,
+          preapprovalId: info.preapprovalId,
+          chargeKey: buildSubscriptionChargeKey(info.mpPaymentId),
+        },
+        masterGateway,
+      )
+    }
   }
 
   // Fase PROCESS: tx tenant-scoped, solo DB — usa el `info` ya resuelto
@@ -268,10 +284,7 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
           // encuentra `reconcile-subscriptions.worker`. Sin esto, dos caminos
           // que apliquen el mismo cobro extienden el período dos veces.
           buildSubscriptionChargeKey(info.mpPaymentId),
-          // Cuenta MASTER siempre para cancelar un preapproval huérfano si el
-          // mismatch se da de verdad — nunca el `gateway` de esta función
-          // (acá SÍ es el master, pero no hay que asumirlo).
-          resolveBillingCancelGateway(),
+          orphanCanceled,
         )
       } else if (info.status === 'rejected' || info.status === 'cancelled') {
         await onPaymentRejected(
@@ -328,11 +341,7 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
           // Misma clave por cobro que la rama de arriba: acá `info.mpPaymentId`
           // ya es el id del pago porque el evento vino como `payment`.
           buildSubscriptionChargeKey(info.mpPaymentId),
-          // Cuenta MASTER siempre: a diferencia de la rama de arriba, acá
-          // `gateway` puede ser el OAuth del complejo (si esto llegó sin
-          // `source=saas`) — el cancel de un preapproval SaaS nunca usa ese
-          // token.
-          resolveBillingCancelGateway(),
+          orphanCanceled,
         )
       } else if (info.status === 'rejected' || info.status === 'cancelled') {
         await onPaymentRejected(

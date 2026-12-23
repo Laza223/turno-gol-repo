@@ -7,6 +7,8 @@ import { verifyWebhookSignature, webhookSecretsStatus } from '@/modules/payments
 import { MP_MOCK_ENABLED } from '@/modules/payments/mock-mp'
 import { getBillingGateway } from '@/modules/billing/billing.gateway'
 import { findTenantUsingMpAccount } from '@/modules/tenants/tenant.service'
+import { artHourKey, sendOpsAlerts } from '@/modules/super-admin/ops-alerts.service'
+import { getWorkerDb } from '@/shared/db/client'
 import { track, withSpan } from '@/shared/observability'
 import { logger } from '@/shared/lib/logger'
 import { validatedJson } from '@/shared/api-output'
@@ -66,6 +68,60 @@ function ignorar(eventType: string): NextResponse {
     { ok: true, ignored: eventType },
     'POST /api/webhooks/mercadopago',
   )
+}
+
+let lastSignatureAlertMinute = ''
+
+/**
+ * Mail a los super admins cuando se descarta un aviso con forma de MercadoPago:
+ * con una clave mal cargada la plata se cobra del otro lado y acá no entra, y el
+ * `warn` del rechazo no lo mira nadie.
+ *
+ * Los dos frenos son porque el endpoint es público: solo cuenta lo que trae la
+ * forma de una firma de MP, y sale como mucho un mail por hora (`ops_alerts`,
+ * con un intento por minuto por instancia). Nunca cambia el 401.
+ */
+async function alertSignatureRejected(
+  xSignature: string | null,
+  xRequestId: string | null,
+): Promise<void> {
+  if (!xRequestId || !xSignature?.includes('ts=') || !xSignature.includes('v1=')) return
+
+  const now = new Date()
+  const minute = now.toISOString().slice(0, 16)
+  if (minute === lastSignatureAlertMinute) return
+  lastSignatureAlertMinute = minute
+
+  const secretos = webhookSecretsStatus()
+  const faltantes = [
+    ...(secretos.suscripciones ? [] : ['MP_WEBHOOK_SECRET']),
+    ...(secretos.checkout ? [] : ['MP_WEBHOOK_SECRET_CHECKOUT']),
+  ]
+  try {
+    await sendOpsAlerts(
+      getWorkerDb(),
+      [
+        {
+          key: `mp-firma-rechazada:${artHourKey(now)}`,
+          subject: 'MercadoPago: estamos rechazando avisos de pago',
+          lines: [
+            'Llegó un aviso con forma de MercadoPago que no pasó la validación de firma y lo descartamos.',
+            'Si la clave está mal cargada, los pagos se cobran en MercadoPago y acá no se registran al momento: puede quedar una reserva pendiente o un plan sin activar aunque la plata ya esté cobrada.',
+            faltantes.length > 0
+              ? `Falta configurar ${faltantes.join(' y ')} en Vercel.`
+              : 'Revisá que MP_WEBHOOK_SECRET y MP_WEBHOOK_SECRET_CHECKOUT en Vercel sean las claves que muestra el panel de cada aplicación de MercadoPago.',
+            'También puede ser una prueba o un tercero. Este aviso sale como mucho una vez por hora.',
+          ],
+        },
+      ],
+      { path: '/super-admin', label: 'Abrir el panel' },
+    )
+  } catch (err) {
+    logger.error('mp-webhook: no se pudo avisar el rechazo de firma', {
+      module: 'mp-webhook',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 /**
@@ -199,6 +255,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         checkoutConfigurada: secretos.checkout,
       })
     }
+    await alertSignatureRejected(xSignature, xRequestId)
     return rechazar('invalid signature', 401, body)
   }
 

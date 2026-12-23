@@ -50,7 +50,7 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 
 ### Reglas por worker
 - **Reservas pendientes de pago**: un job diferido por booking (`startAfter` 6 min) más el barrido cada 5 min como red de seguridad. Si el worker cae más de una hora, el slot se libera al volver (src/shared/jobs/workers/expire-pending-booking.worker.ts).
-- **refresh-mp-tokens**: cada 4 h renueva tenants en activo/trialing/past_due/suspended/trial_expired/free; un complejo en `canceled` queda fuera. Si el worker estuvo caído se arregla solo al volver.
+- **refresh-mp-tokens**: cada 4 h renueva tenants en activo/trialing/past_due/suspended/trial_expired/free; un complejo en `canceled` queda fuera. Si el worker estuvo caído se arregla solo al volver. Un turno por complejo en `ops_alerts` evita dos refrescos a la vez.
 - **retry-refunds**: la cola se sigue llamando `retry-pending-refunds` por compatibilidad. Ya no reintenta devoluciones: corre una vez por día y solo le recuerda al complejo las devoluciones pendientes de más de 7 días, porque TurnoGol no reembolsa por API.
 - **data-retention-cleanup**: purga `audit_logs` (24 meses), `notifications` (6 meses) y `analytics_events` (12 meses), anonimiza nombres de invitados de RIVAL y borra datos de tenants churned/blocked vencidos. **No** anonimiza jugadores inactivos de más de 12 meses ni manda el mail de reactivación (ver No decidido).
 

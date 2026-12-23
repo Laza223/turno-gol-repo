@@ -1,9 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { findAuthUserByEmail } from '@/lib/supabase/find-auth-user'
 import { captureException } from '@/lib/sentry'
 import { getWorkerDb } from '@/shared/db/client'
-import { players, staffUsers } from '@/shared/db/schema'
+import {
+  players,
+  sellers,
+  staffUsers,
+  systemAdmins,
+  tenantStaffMembers,
+} from '@/shared/db/schema'
+import { isForeignKeyViolation } from '@/shared/db/pg-errors'
+import { hasStaffOrAdminClaims, isPlayerAccount, isSellerAccount } from '@/modules/auth/account-kind'
 import { generateTempPassword } from '@/modules/auth/password'
 import { extractReferralCode } from '@/modules/referrals/referral.schema'
 import { resolveSignupReferrer } from '@/modules/referrals/referral.service'
@@ -32,6 +42,9 @@ export type AssistedSignupResult =
  * Todo lo que puede rechazar el alta se chequea antes de crear nada. Después,
  * Auth va primero porque es el único efecto externo y `deleteUser` lo deshace
  * limpio. Si falla la base, se compensa y el error sube.
+ *
+ * Un acceso a medias con ese mail (nunca tuvo complejo) no frena el alta: se
+ * borra y se crea de cero (ver `discardHalfCreatedAccount`).
  */
 export async function createAssistedTenant(
   input: AssistedSignupInput,
@@ -52,12 +65,13 @@ export async function createAssistedTenant(
   if (player) return { ok: false, reason: 'player_account' }
 
   // Un dueño con cuenta que suma un segundo complejo queda fuera de esta versión.
+  // Una fila sin ningún complejo (ni uno dado de baja) es un alta a medias.
   const [staff] = await workerDb
-    .select({ id: staffUsers.id })
+    .select({ id: staffUsers.id, signupReferralCode: staffUsers.signupReferralCode })
     .from(staffUsers)
     .where(eq(staffUsers.email, input.email))
     .limit(1)
-  if (staff) return { ok: false, reason: 'staff_account' }
+  if (staff && (await hasAnyComplex(staff.id))) return { ok: false, reason: 'staff_account' }
 
   // Pre-generado para el chequeo de "no autoreferirse", como `createTenantAction`.
   const tenantId = randomUUID()
@@ -75,33 +89,52 @@ export async function createAssistedTenant(
         })
       : null
     if (!referredByTenantId) return { ok: false, reason: 'invalid_referral' }
+  } else if (staff?.signupReferralCode) {
+    // El código con el que empezó el registro que quedó a medias no se pierde. A
+    // diferencia del que tipea el super-admin, si ya no vale no frena el alta.
+    referredByTenantId = await resolveSignupReferrer({
+      code: staff.signupReferralCode,
+      excludeTenantId: tenantId,
+    })
+    if (referredByTenantId) referralCode = staff.signupReferralCode
   }
 
   const staffUserId = randomUUID()
   const tempPassword = generateTempPassword()
   const adminClient = createAdminClient()
 
+  let replacedHalfAccount = false
+  if (staff) {
+    replacedHalfAccount = await discardHalfCreatedAccount(adminClient, input.email, staff.id)
+    if (!replacedHalfAccount) return { ok: false, reason: 'staff_account' }
+  }
+
   // El login con `force_password_change` va directo a /reset-password y no pasa
   // por `provisionAndRouteStaff`, así que los claims del tenant nacen acá.
   // `staff_invited` solo cambia el copy a "Creá tu contraseña".
-  const { data, error } = await adminClient.auth.admin.createUser({
-    email: input.email,
-    password: tempPassword,
-    email_confirm: true,
-    user_metadata: { first_name: input.firstName, last_name: input.lastName },
-    app_metadata: {
-      staff_user_id: staffUserId,
-      tenant_id: tenantId,
-      role: 'admin',
-      force_password_change: true,
-      staff_invited: true,
-    },
-  })
-  if (error?.code === 'email_exists' || error?.code === 'user_already_exists') {
-    // Cuenta de Auth sin fila de staff ni de jugador: un /register que nunca se
-    // confirmó, un alta anterior que no se pudo deshacer, o un super admin.
-    return { ok: false, reason: 'email_taken' }
+  const createOwnerAuthUser = () =>
+    adminClient.auth.admin.createUser({
+      email: input.email,
+      password: tempPassword,
+      email_confirm: true,
+      user_metadata: { first_name: input.firstName, last_name: input.lastName },
+      app_metadata: {
+        staff_user_id: staffUserId,
+        tenant_id: tenantId,
+        role: 'admin',
+        force_password_change: true,
+        staff_invited: true,
+      },
+    })
+
+  let { data, error } = await createOwnerAuthUser()
+  if (isEmailTaken(error) && (await discardHalfCreatedAccount(adminClient, input.email, null))) {
+    replacedHalfAccount = true
+    ;({ data, error } = await createOwnerAuthUser())
   }
+  // Acceso sin fila de staff ni de jugador que no es un alta a medias (una cuenta
+  // interna, un jugador que no terminó de entrar): no se toca.
+  if (isEmailTaken(error)) return { ok: false, reason: 'email_taken' }
   if (error || !data.user) {
     // Solo el código: el mensaje de GoTrue no tiene por qué saber de la
     // contraseña, pero no hay motivo para arriesgarlo.
@@ -140,6 +173,7 @@ export async function createAssistedTenant(
           owner_email: input.email,
           system_admin_email: actor.email,
           referral_code: referralCode,
+          replaced_half_account: replacedHalfAccount,
         },
       },
     })
@@ -149,6 +183,91 @@ export async function createAssistedTenant(
     await undoOwnerAccount(authUserId, staffUserId)
     throw err
   }
+}
+
+function isEmailTaken(error: { code?: string } | null): boolean {
+  return error?.code === 'email_exists' || error?.code === 'user_already_exists'
+}
+
+/** Cuenta cualquier membresía, activa o no: con una sola, la cuenta tiene historia. */
+async function hasAnyComplex(staffUserId: string): Promise<boolean> {
+  const [member] = await getWorkerDb()
+    .select({ id: tenantStaffMembers.id })
+    .from(tenantStaffMembers)
+    .where(eq(tenantStaffMembers.staffUserId, staffUserId))
+    .limit(1)
+  return Boolean(member)
+}
+
+/**
+ * Borra los restos de un alta de complejo que nunca se completó (registro
+ * abandonado, alta que falló a mitad) para que el alta asistida arranque de cero.
+ * Con ids nuevos a propósito: el registro no comprueba que el mail sea de quien
+ * lo escribe, así que una sesión abierta del intento viejo no puede heredar el
+ * complejo.
+ *
+ * `staffUserId` es la fila con ese mail, ya verificada sin complejos, o `null`
+ * si solo quedó el acceso en Auth. Devuelve `false` sin borrar nada si la cuenta
+ * es otra cosa: super admin, vendedor, jugador, o el acceso de otro staff.
+ */
+async function discardHalfCreatedAccount(
+  adminClient: SupabaseClient,
+  email: string,
+  staffUserId: string | null,
+): Promise<boolean> {
+  const workerDb = getWorkerDb()
+  const [internal] = await workerDb
+    .select({ id: systemAdmins.id })
+    .from(systemAdmins)
+    .where(eq(systemAdmins.email, email))
+    .limit(1)
+  if (internal) return false
+  const [seller] = await workerDb
+    .select({ id: sellers.id })
+    .from(sellers)
+    .where(eq(sellers.email, email))
+    .limit(1)
+  if (seller) return false
+
+  const authUser = await findAuthUserByEmail(adminClient, email)
+  if (!authUser && !staffUserId) return false
+  if (authUser) {
+    const claims = authUser.app_metadata ?? {}
+    if (claims.is_system_admin === true || isSellerAccount(claims) || isPlayerAccount(authUser)) {
+      return false
+    }
+    const claimed = typeof claims.staff_user_id === 'string' ? claims.staff_user_id : null
+    if (staffUserId) {
+      if (claimed && claimed !== staffUserId) return false
+    } else if (claimed) {
+      // El acceso apunta a una fila: solo está roto si esa fila no existe.
+      const [owner] = await workerDb
+        .select({ id: staffUsers.id })
+        .from(staffUsers)
+        .where(eq(staffUsers.id, claimed))
+        .limit(1)
+      if (owner) return false
+    } else if (authUser.email_confirmed_at || hasStaffOrAdminClaims(claims)) {
+      // Sin fila ni rastro de alta: solo uno que nunca se confirmó (nadie pudo entrar).
+      return false
+    }
+  }
+
+  // La fila va primero: si algo la referencia, no era un alta a medias y el
+  // acceso no se toca.
+  if (staffUserId) {
+    try {
+      await workerDb.delete(staffUsers).where(eq(staffUsers.id, staffUserId))
+    } catch (err) {
+      if (isForeignKeyViolation(err)) return false
+      throw err
+    }
+  }
+  if (authUser) {
+    const { error } = await adminClient.auth.admin.deleteUser(authUser.id)
+    if (error) throw new Error(`createAssistedTenant: deleteUser falló (${error.code ?? '?'})`)
+  }
+  return true
 }
 
 /**

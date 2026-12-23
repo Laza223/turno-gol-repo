@@ -5,8 +5,8 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { findAuthUserByEmail } from '@/lib/supabase/find-auth-user'
 import { formatArs } from '@/lib/format'
 import { formatArtDate } from '@/shared/time/art-date'
 import { staffUsers, tenantStaffMembers } from '@/shared/db/schema'
@@ -356,29 +356,6 @@ const resetStaffPasswordInputSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
 })
 
-type AuthUserLite = { id: string; email?: string; app_metadata?: Record<string, unknown> }
-
-/**
- * supabase-js no expone lookup por email: paginamos listUsers de forma acotada
- * (mismo patrón que staff/actions.ts). null si no se ubica.
- */
-async function findAuthUserByEmail(
-  adminClient: SupabaseClient,
-  email: string,
-): Promise<AuthUserLite | null> {
-  const PER_PAGE = 1000
-  const MAX_PAGES = 10
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: PER_PAGE })
-    const users = data?.users ?? []
-    if (error || users.length === 0) return null
-    const found = users.find((u) => u.email?.toLowerCase() === email)
-    if (found) return found as AuthUserLite
-    if (users.length < PER_PAGE) return null
-  }
-  return null
-}
-
 /**
  * Reset de contraseña de un staff (soporte telefónico). Genera una contraseña
  * temporal + `force_password_change=true`: el titular entra con la temporal y el
@@ -419,7 +396,7 @@ export async function resetStaffPasswordAction(input: unknown): Promise<SupportA
   }
 
   const adminClient = createAdminClient()
-  const authUser = await findAuthUserByEmail(adminClient, email)
+  const authUser = await findAuthUserByEmail(adminClient, email).catch(() => null)
   if (!authUser) {
     return { success: false, error: 'No se encontró la cuenta de acceso para ese email.' }
   }

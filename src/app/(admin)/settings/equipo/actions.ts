@@ -22,20 +22,13 @@ import {
   isStaffMemberOfTenant,
   upsertStaffUser,
 } from '@/modules/staff/staff.service'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { findAuthUserByEmail } from '@/lib/supabase/find-auth-user'
 import {
   INVITE_NOT_VERIFIED_MESSAGE,
   requireVerifiedOwnerEmail,
 } from '@/modules/auth/email-verification.service'
 import { captureException } from '@/lib/sentry'
-
-type AuthUserLite = {
-  id: string
-  email?: string
-  app_metadata?: Record<string, unknown>
-  user_metadata?: Record<string, unknown>
-}
 
 /**
  * Hallazgo 03-invite-staff-rollback: el envío real de la invitación
@@ -91,28 +84,6 @@ const PLAYER_ACCOUNT_ERROR =
 
 const SELLER_ACCOUNT_ERROR =
   'Ese email es de un vendedor de TurnoGol. Invitá a esa persona con otro email.'
-
-/**
- * Busca un auth user por email. supabase-js no expone lookup por email, así que
- * paginamos listUsers de forma acotada. Best-effort: si no se ubica, el callback
- * de login sincroniza staff_user_id igual (#47).
- */
-async function findAuthUserByEmail(
-  adminClient: SupabaseClient,
-  email: string,
-): Promise<AuthUserLite | null> {
-  const PER_PAGE = 1000
-  const MAX_PAGES = 10
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: PER_PAGE })
-    const users = data?.users ?? []
-    if (error || users.length === 0) return null
-    const found = users.find((u) => u.email?.toLowerCase() === email)
-    if (found) return found as AuthUserLite
-    if (users.length < PER_PAGE) return null
-  }
-  return null
-}
 
 // `existingAccount`: el email ya tenía cuenta en Supabase Auth, así que GoTrue
 // no manda mail de invitación — la UI tiene que decirlo en vez de prometer uno.
@@ -357,7 +328,8 @@ export async function inviteStaffAction(formData: FormData): Promise<StaffAction
         // otro complejo). inviteUserByEmail no devuelve su id, así que lo buscamos y
         // sincronizamos SOLO staff_user_id, preservando su tenant_id/role actuales
         // para no pisar la sesión de otros complejos (#47).
-        const existingAuth = await findAuthUserByEmail(adminClient, lowerEmail)
+        // Best-effort: si no se ubica, el callback de login sincroniza staff_user_id igual (#47).
+        const existingAuth = await findAuthUserByEmail(adminClient, lowerEmail).catch(() => null)
         if (existingAuth && isPlayerAccount(existingAuth)) {
           throw new InvitePlayerAccountError(PLAYER_ACCOUNT_ERROR)
         }

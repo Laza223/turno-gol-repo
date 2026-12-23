@@ -103,7 +103,7 @@ El usuario principal del portal es el jugador amateur que quiere jugar: reserva 
 
 ## Por qué
 
-- **Sin recordatorio de turno al jugador** (2026-11-27, deja sin efecto la del 2026-11-16): no es una función de la web a promover ni ampliar. Queda como idea para la app oficial iOS/Android. El worker `player-reminders` se retiró con el push web (2026-12-01).
+- **Sin recordatorio de turno al jugador** (2026-11-27, deja sin efecto la del 2026-11-16): no es una función de la web a promover ni ampliar. Desde el 2026-12-15 está decidido para la app oficial, sin construir ([app-jugador](app-jugador.md)). El worker `player-reminders` se retiró con el push web (2026-12-01).
 - **Push solo con app nativa** (2026-12-01): el push web se eliminó entero, sin service worker ni VAPID. No reintroducir ni prometer notificaciones push en textos (decisión del 2026-12-01).
 - **El jugador no tiene Realtime ni billetera virtual** (CLAUDE.md, vetos de producto).
 - **Sin QR ni código ni comprobante en la pantalla de éxito** (2026-11-19): el comprobante es el turno. No reponer sin decisión del dueño.

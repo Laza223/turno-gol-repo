@@ -2,10 +2,19 @@
   Magic link del JUGADOR (passwordless, ADR-002). El staff ya NO usa magic link.
   Obligatorio token_hash: el callback quitó la rama `code` (PKCE), así que el
   template default `.ConfirmationURL` rompería el login del jugador.
-  `{{ .RedirectTo }}` ya trae `/api/auth/callback?next=…` (lo arma el sender):
+  `.RedirectTo` ya trae `/api/auth/callback?next=…` (lo arma el sender):
   por eso se le concatena `&token_hash…`, preservando el `next` de la reserva.
   La rama jugador del callback se detecta por metadata is_player, no por type.
+  La app pide su código con RedirectTo `turnogol://ingreso`: ese mail lleva solo el código, sin
+  enlace (un lector de correo que abre enlaces lo gastaría).
 -->
+{{ if eq .RedirectTo "turnogol://ingreso" -}}
+<h2>Tu código para entrar a TurnoGol</h2>
+<p style="font-size: 32px; font-weight: bold; letter-spacing: 6px">{{ .Token }}</p>
+<p>Escribilo en la app. Vence en una hora.</p>
+<p>No se lo pases a nadie: TurnoGol nunca te lo va a pedir.</p>
+<p>Si no lo pediste, ignorá este mail.</p>
+{{- else -}}
 <h2>Tu acceso a TurnoGol</h2>
 <p>Hacé click para entrar y ver tus reservas:</p>
 <p>
@@ -14,3 +23,4 @@
   </a>
 </p>
 <p>Si no pediste este acceso, ignorá este email.</p>
+{{- end }}

@@ -112,6 +112,14 @@ export const POLICIES = {
   // cuenta), así que el tope va por jugador: la hoja de compartir pide los dos modos al abrir y
   // vuelve a pedir al tocar "Compartir"; 20/60s sobra. Fail open: es lectura sin efectos.
   rivalCard: { limit: 20, window: '60 s', keyBy: 'player', failMode: 'open' },
+  // API de la app: pedir el código de ingreso. 20 cada 10 min por IP, no menos, porque en datos
+  // móviles muchos celulares comparten la misma; el tope fino por mail es `authMagicLink`. Fail
+  // closed: cada pedido manda un mail y puede crear una cuenta.
+  mobileAuthCode: { limit: 20, window: '10 m', keyBy: 'ip', failMode: 'closed' },
+  // API de la app: `POST /session`, que da de alta al jugador. La clave es el id de la cuenta de
+  // acceso (todavía no hay `player_id`). Fail open: ya exige un token válido, y frenar acá deja
+  // afuera a quien ya verificó su código.
+  mobileSession: { limit: 30, window: '60 s', keyBy: 'player', failMode: 'open' },
 } as const satisfies Record<string, Policy>
 
 export type PolicyName = keyof typeof POLICIES

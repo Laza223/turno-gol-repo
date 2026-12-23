@@ -94,7 +94,7 @@ type AuthCtx = {
    * `reaccess_rate_limited`: email existente que volvió a pedir dentro del mínimo
    * de Supabase — mismo `ok: true`, sin mail nuevo (vale el enlace anterior).
    */
-  flow?: 'signup' | 'reaccess' | 'reaccess_unknown_email' | 'reaccess_rate_limited'
+  flow?: 'signup' | 'reaccess' | 'reaccess_unknown_email' | 'reaccess_rate_limited' | 'app'
   /** magiclink.clicked: si el intercambio del código terminó en sesión. */
   ok?: boolean
 }

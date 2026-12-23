@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createStatelessClient } from '@/lib/supabase/stateless'
 import type { PlayerVia } from '@/lib/auth-success'
 import { getWorkerSql } from '@/shared/db/client'
 import { isUniqueViolation } from '@/shared/db/pg-errors'
@@ -10,6 +11,7 @@ import { sendVerificationEmail } from '@/modules/auth/email-verification.service
 import { SELLER_HOME_PATH, isSellerAccount } from '@/modules/auth/account-kind'
 import { track } from '@/shared/observability'
 import { referralCodeSchema } from '@/modules/referrals/referral.schema'
+import { logger } from '@/shared/lib/logger'
 
 export type SignInResult = { ok: true } | { ok: false; error: string }
 
@@ -123,6 +125,46 @@ export async function signInWithExistingPlayerMagicLink(
     return { ok: false, error: error.message }
   }
   track.auth('magiclink.sent', { flow: 'reaccess' })
+  return { ok: true }
+}
+
+/**
+ * `redirectTo` de los mails que pide la app. Las plantillas (`supabase/templates/magic_link.html`
+ * y `confirmation.html`) comparan contra este texto exacto para mandar el código en vez del enlace,
+ * y tiene que estar en las Redirect URLs de Supabase: si no, GoTrue lo pisa con la Site URL.
+ */
+const APP_SIGN_IN_REDIRECT = 'turnogol://ingreso'
+
+/**
+ * Código de ingreso para la app. Crea la cuenta si el mail es nuevo, sin términos a propósito: el
+ * alta los deja en NULL y el guard de la API los exige antes de escribir.
+ */
+export async function sendPlayerAppCode(email: string): Promise<SignInResult> {
+  const { error } = await createStatelessClient().auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo: APP_SIGN_IN_REDIRECT,
+      shouldCreateUser: true,
+      data: { is_player: true },
+    },
+  })
+  if (error) {
+    // Supabase usa el mismo `code` para dos límites y solo el texto los separa. El de esta dirección
+    // ("For security purposes…", 60 s entre mails): el código anterior sigue valiendo. El otro es el
+    // cupo de mails del proyecto entero: no salió nada, así que decir "enviado" sería mentira.
+    if (error.code === 'over_email_send_rate_limit') {
+      if (error.message.startsWith('For security purposes')) return { ok: true }
+      captureException(new Error('Supabase sin cupo de mails: no salen los códigos de la app'))
+    }
+    // Sin `error.message`: GoTrue puede repetir el mail adentro.
+    logger.error('No se pudo mandar el código de la app', {
+      module: 'mobile-api',
+      code: error.code,
+      status: error.status,
+    })
+    return { ok: false, error: error.message }
+  }
+  track.auth('magiclink.sent', { flow: 'app' })
   return { ok: true }
 }
 

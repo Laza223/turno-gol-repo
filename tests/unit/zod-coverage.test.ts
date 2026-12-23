@@ -78,6 +78,8 @@ function usesZod(src: string): boolean {
     /from\s+['"]zod['"]/.test(src) ||
     /from\s+['"]@\/shared\/validation/.test(src) ||
     /from\s+['"][^'"]+\/[a-z-]+\.schema['"]/.test(src) ||
+    // Contrato de la app (`/api/mobile/v1`): esquemas Zod compartidos con `mobile/`.
+    /from\s+['"]@\/shared\/mobile-api\//.test(src) ||
     // parseRouteUuid() validates the route's UUID param and returns a clean
     // 400 on a malformed id (F4-T6 shared helper). Routes whose only input
     // is that id — no body/query — are fully covered by it (e.g.

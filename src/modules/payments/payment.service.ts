@@ -156,6 +156,44 @@ export async function createDepositPayment(
   return { ...preference, expiresAt }
 }
 
+/**
+ * Corta los links de seña de una reserva (seña pagada dos veces). Va DESPUÉS
+ * del commit y sin ninguna tx abierta mientras MP contesta. Nunca tira: el
+ * aviso ya quedó procesado y no se va a reintentar, y el link vence solo con
+ * el plazo de la reserva.
+ */
+export async function expireDepositLinks(
+  bookingId: string,
+  tenantId: string,
+  gateway: Pick<PaymentGateway, 'expirePreference'>,
+): Promise<void> {
+  const report = (err: unknown) =>
+    captureMessage('duplicate payment: the deposit link could not be expired', {
+      level: 'warning',
+      extra: { bookingId, tenantId, error: err instanceof Error ? err.message : String(err) },
+    })
+  try {
+    const rows = await withTenantContext(tenantId, (tx) =>
+      tx
+        .select({ mpPreferenceId: payments.mpPreferenceId })
+        .from(payments)
+        .where(
+          and(
+            eq(payments.tenantId, tenantId),
+            eq(payments.bookingId, bookingId),
+            eq(payments.type, 'deposit'),
+            isNotNull(payments.mpPreferenceId),
+          ),
+        ),
+    )
+    for (const { mpPreferenceId } of rows) {
+      if (mpPreferenceId) await gateway.expirePreference(mpPreferenceId).catch(report)
+    }
+  } catch (err) {
+    report(err)
+  }
+}
+
 /** Tx 1 de `createDepositPayment`: reusa, pide esperar (`inFlight`) o deja la intención durable. */
 async function prepareDeposit(bookingId: string, tenantId: string, giveUpWaiting: boolean) {
   return withTenantContext(tenantId, async (tx) => {
@@ -863,6 +901,32 @@ async function handleApproved(
         tx,
       )
       notificationIds.push(...ids)
+
+      // El jugador es quien puso la plata de más. Sin devolución recién anotada
+      // no sale, así no se manda dos veces.
+      if (preparedRefund && row.player_id) {
+        notificationIds.push(
+          await enqueueNotification(
+            {
+              tenantId,
+              recipientType: 'player',
+              recipientId: row.player_id,
+              templateName: 'player_late_payment_refunded',
+              content: {
+                playerFirstName: row.player_first_name ?? '',
+                courtName: row.court_name,
+                date: formatArtDate(new Date(row.starts_at)),
+                timeStart: row.time_start.slice(0, 5),
+                tenantName: row.tenant_name,
+                amountArs: formatArs(preparedRefund.refundAmount),
+                duplicate: true,
+              },
+              triggerEvent: 'booking.duplicate_payment',
+            },
+            tx,
+          ),
+        )
+      }
       return { won: false, notificationIds, preparedRefund, duplicate: true }
     }
   }

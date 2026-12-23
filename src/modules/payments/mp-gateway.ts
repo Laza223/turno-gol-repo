@@ -17,6 +17,8 @@ import type {
  */
 export interface PaymentGateway {
   createPreference(input: CreatePreferenceInput): Promise<PreferenceResult>
+  /** Vence ya un link de seña: la preferencia deja de estar vigente. */
+  expirePreference(preferenceId: string): Promise<void>
   getPaymentStatus(mpPaymentId: string): Promise<GatewayPaymentInfo>
   searchPaymentsByReference(externalReference: string): Promise<GatewayPaymentInfo[]>
 

@@ -91,6 +91,10 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 - La búsqueda recorre todas las páginas (50 por pedido, tope de 20 páginas; sin `limit` / `offset` MercadoPago devuelve 30) (src/modules/payments/mp-gateway.implementation.ts).
 - **Cobro de un débito que ya no es el vigente** (checkout viejo pagado, o pago en vuelo tras una baja): no reactiva el plan y el worker cancela ese preapproval antes de abrir la transacción que registra el cobro; si MercadoPago falla, el aviso no queda registrado y se reintenta (`cancelOrphanPreapproval`, src/modules/billing/dunning.service.ts).
 
+### Seña pagada dos veces
+
+Se anota la devolución, se avisa por mail al complejo y al jugador, y después del commit se vencen las preferencias de esa reserva (`expireDepositLinks`, src/modules/payments/payment.service.ts). La devolución la hace el complejo.
+
 ### Devoluciones de seña
 
 - TurnoGol **no reembolsa por la API de MercadoPago**. `PaymentGateway` no tiene método de reembolso (src/modules/payments/mp-gateway.ts).

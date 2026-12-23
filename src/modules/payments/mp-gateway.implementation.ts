@@ -79,6 +79,8 @@ const MP_ID_RE = /^\d{1,32}$/
 const MP_SEARCH_PAGE_SIZE = 50
 /** Freno: una referencia con más pagos que esto es una anomalía, no un historial. */
 const MP_SEARCH_MAX_PAGES = 20
+/** Con cuánta anticipación se fecha el vencimiento de un link que hay que cortar. */
+const MP_EXPIRE_LEAD_MS = 30_000
 
 /**
  * MP payment_type_id values that settle as `in_process` for 24-48h instead of
@@ -194,6 +196,32 @@ export class MercadoPagoGateway implements PaymentGateway {
     } catch (err) {
       if (err instanceof MpGatewayError) throw err
       throw new MpGatewayError(`Failed to create MP preference for booking ${input.bookingId}`, err)
+    }
+  }
+
+  /**
+   * La documentación de MP solo describe la vigencia al CREAR la preferencia;
+   * el PUT acepta los mismos campos. Se manda una fecha apenas futura porque
+   * una ya pasada puede rechazarse.
+   */
+  async expirePreference(preferenceId: string): Promise<void> {
+    try {
+      const vigencia = {
+        expires: true,
+        expiration_date_to: new Date(Date.now() + MP_EXPIRE_LEAD_MS).toISOString(),
+      }
+      await this.withRefresh(() =>
+        new Preference(this.config).update({
+          id: preferenceId,
+          // El SDK tipa el PUT con el body del alta (`items` obligatorio); la
+          // API actualiza solo los campos que recibe.
+          updatePreferenceRequest: vigencia as Parameters<
+            Preference['update']
+          >[0]['updatePreferenceRequest'],
+        }),
+      )
+    } catch (err) {
+      throw new MpGatewayError(`Failed to expire MP preference ${preferenceId}`, err)
     }
   }
 

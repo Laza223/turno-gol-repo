@@ -1,7 +1,7 @@
 import { withTenantContext } from '@/shared/db/client'
 import type { PaymentGateway } from './mp-gateway'
 import type { WebhookEvent } from './payment.types'
-import { dispatchPaymentInfo, lockMpEvent } from './payment.service'
+import { dispatchPaymentInfo, expireDepositLinks, lockMpEvent } from './payment.service'
 
 export type ReconcileMpOutcome = {
   confirmed: boolean
@@ -96,6 +96,8 @@ export async function reconcileApprovedPaymentForBooking(
   if (!outcome || outcome.alreadyProcessed) {
     return { confirmed: false, notificationIds: [] }
   }
+
+  if (outcome.duplicate) await expireDepositLinks(bookingId, tenantId, gateway)
 
   // R1-B (rechazo review): `won` de transitionFromPendingPayment es la ÚNICA
   // fuente de verdad de que ESTA corrida confirmó la reserva — el lock fresco

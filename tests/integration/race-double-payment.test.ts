@@ -269,6 +269,15 @@ describe('race: dos eventos DISTINTOS sobre la misma reserva (la UPDATE condicio
     `
     expect(dupAudits[0].c).toBe(1)
 
+    // El jugador también se entera: un solo mail, con el texto de pago doble.
+    const playerMails = await sql<{ c: number }[]>`
+      SELECT COUNT(*)::int AS c FROM notifications
+      WHERE recipient_id = ${playerId}
+        AND template_name = 'player_late_payment_refunded'
+        AND content->>'duplicate' = 'true'
+    `
+    expect(playerMails[0].c).toBe(1)
+
     // Sigue siendo UNA sola reserva activa sobre ese court/slot (no se duplicó).
     const active = await sql<{ c: number }[]>`
       SELECT COUNT(*)::int AS c FROM bookings

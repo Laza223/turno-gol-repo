@@ -3,7 +3,7 @@ import { tenants } from '@/shared/db/schema'
 import { getDb, withTenantContext } from '@/shared/db/client'
 import { refreshTenantMpToken, resolveTenantGateway } from './mp-oauth'
 import type { PaymentGateway } from './mp-gateway'
-import { dispatchPaymentInfo, lockMpEvent } from './payment.service'
+import { dispatchPaymentInfo, expireDepositLinks, lockMpEvent } from './payment.service'
 import { MpGrantRevokedError, TenantMpNotConnectedError } from './payment.errors'
 import { parseSaasPlusRef, parseSaasUpgradeRef, type GatewayPaymentInfo } from './payment.types'
 import {
@@ -207,6 +207,8 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
   let confirmedBookingId: string | null = null
   // Pago tardío con la devolución anotada: el invitado del bot se entera por WhatsApp.
   let refundedBookingId: string | null = null
+  // Seña pagada dos veces: después del commit se corta el link.
+  let duplicateBookingId: string | null = null
   // Pago anual de Plus acreditado: el flag `whatsapp_bot` se prende DESPUÉS del
   // commit (regla de `plus.service.ts`), mismo patrón que `confirmedBookingId`.
   let plusFlagTenantId: string | null = null
@@ -480,6 +482,9 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
     ) {
       refundedBookingId = info.externalReference
     }
+    if (depositOutcome && !depositOutcome.alreadyProcessed && depositOutcome.duplicate) {
+      duplicateBookingId = info.externalReference
+    }
     return depositOutcome
   })
 
@@ -488,6 +493,10 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
   // the send-email worker reads them.
   if (outcome && !outcome.alreadyProcessed) {
     await Promise.all((outcome.notificationIds ?? []).map((id) => dispatchEmail(id)))
+  }
+
+  if (duplicateBookingId) {
+    await expireDepositLinks(duplicateBookingId, job.tenantId, gateway)
   }
 
   // Aviso por WhatsApp al jugador del bot, ya commiteada la tx (no lanza).

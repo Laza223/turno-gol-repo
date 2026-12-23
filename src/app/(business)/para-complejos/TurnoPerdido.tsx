@@ -24,9 +24,10 @@ function Avisos({ avisos }: { avisos: Aviso[] }) {
 }
 
 /**
- * El mismo mensaje de las 23:40 en las dos mitades de la cancha: de un lado sigue a oscuras, del
- * otro entra la reserva y se prenden las luces. Los nombres son de ejemplo. Sin JavaScript o con
- * "reducir movimiento" se ven los dos finales, quietos.
+ * El mismo turno en las dos mitades de la cancha. Hoy: Nico escribe a la tarde, nadie le contesta y
+ * se va a otra. Con TurnoGol: reserva solo a las 23:40, entra la reserva y se prenden las luces. No
+ * poner un mensaje a esa hora: nadie escribe si sabe que no le contestan. Los nombres son de
+ * ejemplo. Sin JavaScript o con "reducir movimiento" se ven los dos finales, quietos.
  */
 export function TurnoPerdido() {
   return (
@@ -45,16 +46,16 @@ export function TurnoPerdido() {
           <h3>Hoy</h3>
           <Avisos
             avisos={[
-              { hora: '23:40', de: 'Nico', texto: '¿Tenés cancha mañana a las 9?' },
+              { hora: '19:10', de: 'Nico', texto: '¿Tenés cancha mañana a las 9?' },
               {
-                hora: '23:52',
+                hora: '19:45',
                 de: 'Nico',
                 texto: 'Dejá, ya conseguí en otra.',
                 tono: 'perdido',
               },
             ]}
           />
-          <p>Vos ya dormías.</p>
+          <p>Vos estabas atendiendo.</p>
         </Reveal>
       </div>
       <div className="pc-half__on">
@@ -73,7 +74,7 @@ export function TurnoPerdido() {
               },
             ]}
           />
-          <p>Vos ya dormías. El turno quedó agendado igual.</p>
+          <p>Vos ya dormías. Nico no tuvo que esperarte.</p>
         </Reveal>
         <div className="pc-half__play" aria-hidden>
           <Image src={playMobile} alt="" sizes="100vw" className="lg:hidden" />

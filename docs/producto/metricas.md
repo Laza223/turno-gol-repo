@@ -59,7 +59,7 @@ Es la pantalla donde el dueño ve cuánta plata entró en el mes, qué cancha ri
 - Portal: funciona si entran reservas que no pasaron por el WhatsApp del complejo y el jugador reserva solo y rápido. El rediseño del portal se mide contra la línea base del 2026-10-14.
 - Panel: funciona si de 20 a 22 el encargado registra cada cobro y venta sin errores de plata.
 - No se inventan volúmenes, entrevistas, testimonios ni cupos.
-- Las métricas del Crack del día (jugadores por día, retorno, compartidos, llegadas que reservan) son para decidir y no se usan en ventas ni marketing hasta estar medidas.
+- De "Adiviná el jugador del día" solo se mide la visita a la página, y no se usa en ventas ni marketing.
 - Foto de fricción del portal al 2026-10-14 (dato histórico, del commit ece4ef34, no re-medido tras el rediseño): reservar un turno de hoy sin seña en celular de 390 px costaba 6 pantallas y 5 toques a un jugador nuevo con Google, 7 y 6 con email, y 3 y 2 a quien vuelve con sesión; 40 de 70 textos de error y estado no decían qué pasó o qué hacer.
 
 ## Por qué

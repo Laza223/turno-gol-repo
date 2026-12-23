@@ -21,6 +21,7 @@ Esta carpeta es la **fuente de verdad** de TurnoGol: cómo funciona hoy, qué se
 | [caja-y-cantina](producto/caja-y-cantina.md) | Cobros, Cuentas, Productos, cantina y día operativo de caja |
 | [jugadores-y-portal](producto/jugadores-y-portal.md) | Cuenta del jugador, portal público, ficha y buscador |
 | [app-jugador](producto/app-jugador.md) | App oficial para iPhone y Android (en construcción) |
+| [jugador-del-dia](producto/jugador-del-dia.md) | Adiviná el jugador del día, el juego diario |
 | [rival](producto/rival.md) | RIVAL, el lado jugador de TurnoGol |
 | [bot-whatsapp](producto/bot-whatsapp.md) | Bot de WhatsApp del complejo y agente de TurnoGol |
 | [avisos](producto/avisos.md) | Avisos al complejo (mail y WhatsApp) y horario silencioso |

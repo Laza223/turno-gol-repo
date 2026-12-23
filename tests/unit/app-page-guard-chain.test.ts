@@ -46,7 +46,8 @@ const GUARD_PATTERNS = [
  * bucle); `reserva/` es el retorno de MercadoPago, que llega sin sesión; la
  * `page.tsx` de la raíz es el landing; `(experiencia)` es la experiencia de
  * venta para dueños, a la que se llega desde un anuncio y sin cuenta;
- * `(lanzamientos)` son las páginas de "Próximamente", estáticas y sin datos.
+ * `(lanzamientos)` son las páginas de "Próximamente", estáticas y sin datos;
+ * `jugador-del-dia` es el juego diario, que se juega sin cuenta.
  * Enumerados a mano a propósito: un grupo nuevo NO hereda esta excepción.
  */
 const PUBLIC_ROOTS = [
@@ -55,6 +56,7 @@ const PUBLIC_ROOTS = [
   '(auth)',
   '(experiencia)',
   '(lanzamientos)',
+  'jugador-del-dia',
   'reserva',
 ] as const
 const PUBLIC_FILES = ['page.tsx'] as const

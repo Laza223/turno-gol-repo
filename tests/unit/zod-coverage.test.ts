@@ -44,6 +44,8 @@ const NO_INPUT_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   'src/app/(admin)/settings/invitar/actions.ts',
   // GET with no input; returns global cities list.
   'src/app/api/public/cities/route.ts',
+  // El jugador del día: GET sin parámetros; el día sale del reloj del servidor.
+  'src/app/api/public/jugador-del-dia/route.ts',
   // Health endpoint, no input.
   'src/app/api/status/route.ts',
   // Health alias of /api/status (B10): re-export, no input.

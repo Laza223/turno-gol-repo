@@ -105,6 +105,51 @@ export function PerfilView({
         <CaretRightIcon size={18} aria-hidden="true" />
       </button>
 
+      <PerfilSheets
+        sheet={sheet}
+        setSheet={setSheet}
+        card={card}
+        nicknameDefault={nicknameDefault}
+        done={done}
+        onAccepted={() => {
+          setThenEdit(true)
+          done()
+        }}
+        acceptCardAction={acceptCardAction}
+        editCardAction={editCardAction}
+        setProfileAction={setProfileAction}
+      />
+    </main>
+  )
+}
+
+/** La hoja abierta, si hay una. */
+function PerfilSheets({
+  sheet,
+  setSheet,
+  card,
+  nicknameDefault,
+  done,
+  onAccepted,
+  acceptCardAction,
+  editCardAction,
+  setProfileAction,
+}: {
+  sheet: Sheet | null
+  setSheet: (sheet: Sheet | null) => void
+  card: PlayerCard | null
+  nicknameDefault: string
+  /** Cierra y refresca. */
+  done: () => void
+  /** Eligió el apodo por primera vez. */
+  onAccepted: () => void
+  acceptCardAction: AcceptCardAction
+  editCardAction: EditCardAction
+  setProfileAction: SetProfileAction
+}) {
+  const close = () => setSheet(null)
+  return (
+    <>
       {sheet === 'counts' ? <WhatCountsSheet onClose={close} /> : null}
       {sheet === 'share' && card ? (
         <ShareCardSheet hasPhoto={card.photoUrl !== null} onClose={close} />
@@ -129,8 +174,7 @@ export function PerfilView({
           onSubmit={async (value) => {
             const res = await acceptCardAction(value)
             if (!res.success) return { error: res.error }
-            setThenEdit(true)
-            done()
+            onAccepted()
             return null
           }}
         />
@@ -141,6 +185,6 @@ export function PerfilView({
       {sheet === 'terms' && card ? (
         <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} onClose={close} />
       ) : null}
-    </main>
+    </>
   )
 }

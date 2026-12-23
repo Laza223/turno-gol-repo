@@ -9,7 +9,7 @@ import type { EditCardAction } from '../matchday-actions'
 import { NicknameField } from '../stadium/NicknameField'
 import { SheetError, useSheetAction } from '../stadium/sheet-action'
 import { StadiumSheet } from '../stadium/StadiumSheet'
-import { useShareImages } from '../stadium/use-share-images'
+import { useShareImages, type ShareImage } from '../stadium/use-share-images'
 
 /** "Qué cuenta" (maqueta 1D). */
 export function WhatCountsSheet({ onClose }: { onClose: () => void }) {
@@ -122,7 +122,6 @@ export function ShareCardSheet({ hasPhoto, onClose }: { hasPhoto: boolean; onClo
   )
   const image = images[(withPhoto ? WITH_PHOTO : SOLO).path]
   const photoMissing = withPhoto && image?.ok && image.headers.get('X-Rival-Photo') === 'missing'
-  const canShare = image?.ok === true && image.canShare
   return (
     <StadiumSheet open onOpenChange={(o) => !o && onClose()} title="Compartir tu Carta">
       <div className={cn('rs-card-preview rk-preview', !image?.ok && 'rs-card-preview--empty')}>
@@ -165,33 +164,52 @@ export function ShareCardSheet({ hasPhoto, onClose }: { hasPhoto: boolean; onClo
         </p>
       ) : null}
       <SheetError error={shareError} />
-      <div className="rs-stack">
-        {!image || canShare ? (
-          <button
-            type="button"
-            className="rs-cta"
-            disabled={!image}
-            onClick={() => void share(image)}
-          >
-            Compartir en WhatsApp/IG
-          </button>
-        ) : null}
-        {image && !image.ok ? (
-          <button type="button" className="rs-cta" onClick={retry}>
-            Probar de nuevo
-          </button>
-        ) : null}
-        {/* Sin menú de compartir (la compu), o si falló: el mismo archivo, para bajarlo. */}
-        {image?.ok && (!canShare || shareError) ? (
-          <button
-            type="button"
-            className={canShare ? 'rs-ghost' : 'rs-cta'}
-            onClick={() => downloadImage(image.url, image.file.name)}
-          >
-            Descargar imagen
-          </button>
-        ) : null}
-      </div>
+      <ShareActions image={image} failed={shareError !== null} share={share} retry={retry} />
     </StadiumSheet>
+  )
+}
+
+/** Compartir, probar de nuevo o descargar, según cómo haya salido la imagen. */
+function ShareActions({
+  image,
+  failed,
+  share,
+  retry,
+}: {
+  image: ShareImage | undefined
+  /** El menú de compartir falló. */
+  failed: boolean
+  share: (image: ShareImage | undefined) => Promise<void>
+  retry: () => void
+}) {
+  const canShare = image?.ok === true && image.canShare
+  return (
+    <div className="rs-stack">
+      {!image || canShare ? (
+        <button
+          type="button"
+          className="rs-cta"
+          disabled={!image}
+          onClick={() => void share(image)}
+        >
+          Compartir en WhatsApp/IG
+        </button>
+      ) : null}
+      {image && !image.ok ? (
+        <button type="button" className="rs-cta" onClick={retry}>
+          Probar de nuevo
+        </button>
+      ) : null}
+      {/* Sin menú de compartir (la compu), o si falló: el mismo archivo, para bajarlo. */}
+      {image?.ok && (!canShare || failed) ? (
+        <button
+          type="button"
+          className={canShare ? 'rs-ghost' : 'rs-cta'}
+          onClick={() => downloadImage(image.url, image.file.name)}
+        >
+          Descargar imagen
+        </button>
+      ) : null}
+    </div>
   )
 }

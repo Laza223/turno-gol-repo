@@ -12,7 +12,7 @@ export function ownPhotoUrl(url: string | null): string | null {
   if (!url || !AVATAR_KEY.test(keyFromPublicUrl(url) ?? '')) return null
   // `keyFromPublicUrl` compara el host; acá se exige también el protocolo configurado.
   const base = process.env.R2_PUBLIC_BASE_URL
-  return base && new URL(url).origin === new URL(base).origin ? url : null
+  return base && url.startsWith(`${new URL(base).origin}/`) ? url : null
 }
 
 /**

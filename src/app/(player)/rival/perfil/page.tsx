@@ -6,7 +6,9 @@ import { getMyCard } from '@/modules/rival/card.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
+import { listBlocked, wasNicknameRemoved } from '@/modules/rival/safety.service'
 import { acceptCardAction, editCardAction, setProfileAction } from '../matchday-actions'
+import { chooseNewNicknameAction } from '../safety-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
 import { PerfilView } from './PerfilView'
@@ -28,11 +30,13 @@ export default async function PerfilPage() {
   await requireAcceptedTerms(user.playerId, '/rival/perfil')
 
   const listed = canCreateAnyMatchday(user.email)
-  const [card, nicknameDefault] = await Promise.all([
+  const [card, nicknameDefault, blocked] = await Promise.all([
     getMyCard(user.playerId),
     getNicknameDefault(user.playerId),
+    listBlocked(user.playerId),
   ])
   if (!card && !listed) notFound()
+  const removed = card?.nickname === 'Jugador' && (await wasNicknameRemoved(user.playerId))
 
   return (
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
@@ -44,6 +48,8 @@ export default async function PerfilPage() {
         acceptCardAction={acceptCardAction}
         editCardAction={editCardAction}
         setProfileAction={setProfileAction}
+        hasBlocked={blocked.length > 0}
+        chooseNicknameAction={removed ? chooseNewNicknameAction : undefined}
       />
     </StadiumRoot>
   )

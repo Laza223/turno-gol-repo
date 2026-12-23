@@ -1668,6 +1668,59 @@
     font-weight: 600;
   }
 
+  /* "Bloquear también" en la hoja de denuncia. */
+  .rs-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+  }
+  .rs-switch b {
+    display: block;
+    font-size: 16px;
+  }
+  .rs-switch small {
+    display: block;
+    color: var(--rs-secondary);
+    font-size: 14px;
+  }
+  .rs-switch input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--rs-line-strong);
+  }
+  .rs-switch input::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--rs-text);
+    transition: translate 0.15s;
+  }
+  .rs-switch input:checked {
+    background: var(--rs-pitch);
+  }
+  .rs-switch input:checked::after {
+    translate: 20px 0;
+  }
+  .rs-switch input:focus-visible {
+    outline: 2px solid var(--rs-pitch);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rs-switch input::after {
+      transition: none;
+    }
+  }
+
   /* ── Hoy (entrega 3 del Sprint 3, maquetas 2A a 2K) */
   .rs-hero {
     position: relative;

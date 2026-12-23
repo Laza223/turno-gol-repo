@@ -40,6 +40,14 @@ import type {
   SkipProfileAction,
   UnlinkBookingAction,
 } from '../../../matchday-actions'
+import {
+  DotsButton,
+  NameReportSheet,
+  PersonMenuSheet,
+  type NameOption,
+  type SafetyActions,
+} from '../../../safety/PersonSheets'
+import type { AcceptedApplicant, PersonRef } from '@/modules/rival/safety.types'
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
 import { dropUrlParam } from '../../../p/[code]/drop-url-param'
 import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveWithGuestsSheet } from './GuestSheets'
@@ -120,6 +128,10 @@ type Props = {
   ackChangeAction?: AckTurnChangeAction
   /** "Se busca" (entrega 6): solo para quien maneja. */
   searchSlot?: ReactNode
+  /** Bloquear y denunciar (Sprint 4). Sin sesión, no hay menús. */
+  safety?: SafetyActions | undefined
+  /** Ya jugado y lo manejo: quienes entraron por un aviso (su lugar puede no estar en la lista). */
+  fromSearch?: AcceptedApplicant[]
 }
 
 type Promoted = { names: string[]; quota: string; message: string }
@@ -157,6 +169,8 @@ export function MatchdayView(props: Props) {
   const [teamsMessage, setTeamsMessage] = useState<string | null>(null)
   const [resultOpen, setResultOpen] = useState(false)
   const [resultShareOpen, setResultShareOpen] = useState(false)
+  const [person, setPerson] = useState<{ person: PersonRef; name: string } | null>(null)
+  const [nameReport, setNameReport] = useState<NameOption[] | null>(null)
   const autoStarted = useRef(false)
   const autoClaimStarted = useRef(false)
 
@@ -431,6 +445,25 @@ export function MatchdayView(props: Props) {
     ? starters
     : anonStarters(match.startersCount, match.goalkeepersCount)
 
+  // A alguien con cuenta se lo bloquea o denuncia; a un invitado sin cuenta, solo el nombre.
+  function optionsFor(e: MatchdayRosterEntry): (() => void) | null {
+    if (!signedIn || !props.safety || e.isMe) return null
+    if (e.origin === 'self' || e.claimed) {
+      return () =>
+        setPerson({ person: { kind: 'entry', ref: e.entryId, code }, name: e.displayName })
+    }
+    if (e.isMyGuest) return null
+    return () =>
+      setNameReport([
+        {
+          label: 'Denunciar el nombre',
+          name: e.displayName,
+          target: { kind: 'guest', ref: e.entryId, code },
+        },
+      ])
+  }
+  const customName = signedIn && props.safety ? (props.fijo?.customName ?? null) : null
+
   return (
     <main className="rs-screen">
       <MatchdayHead
@@ -520,6 +553,7 @@ export function MatchdayView(props: Props) {
           bib={bibTeam}
           maxStarters={match.maxStarters}
           lightsOn={full && match.status === 'open'}
+          optionsFor={optionsFor}
         />
       ) : view === 'pitch' ? (
         <Pitch
@@ -527,6 +561,7 @@ export function MatchdayView(props: Props) {
           maxStarters={match.maxStarters}
           lightsOn={full && match.status === 'open'}
           animate={animateLights}
+          optionsFor={optionsFor}
         />
       ) : (
         <StartersList
@@ -534,9 +569,35 @@ export function MatchdayView(props: Props) {
           {...(teams ? { teamOf } : {})}
           anonCount={signedIn ? null : match.startersCount}
           missing={missing}
+          optionsFor={optionsFor}
         />
       )}
-      <BenchCard bench={bench} anonCount={signedIn ? null : match.benchCount} />
+      <BenchCard
+        bench={bench}
+        anonCount={signedIn ? null : match.benchCount}
+        optionsFor={optionsFor}
+      />
+      {props.safety && props.fromSearch && props.fromSearch.length > 0 ? (
+        <section className="rs-card" aria-labelledby="rs-from-search">
+          <h2 id="rs-from-search">Entraron por un aviso</h2>
+          <ul>
+            {props.fromSearch.map((a) => (
+              <li key={a.applicationId} className="rs-row">
+                <b className="font-medium">{a.nickname}</b>
+                <DotsButton
+                  name={a.nickname}
+                  onClick={() =>
+                    setPerson({
+                      person: { kind: 'application', ref: a.applicationId, code: null },
+                      name: a.nickname,
+                    })
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {open ? (
         <GuestsCard
           guests={manageableGuests}
@@ -555,6 +616,26 @@ export function MatchdayView(props: Props) {
 
       {!signedIn && canJoin ? (
         <p className="rs-note">Entrás con Google o con tu mail. Es la misma cuenta de TurnoGol.</p>
+      ) : null}
+
+      {customName ? (
+        <p className="mt-4 text-center">
+          <button
+            type="button"
+            className="rs-link"
+            onClick={() =>
+              setNameReport([
+                {
+                  label: 'Denunciar el nombre',
+                  name: customName,
+                  target: { kind: 'fijo', ref: null, code },
+                },
+              ])
+            }
+          >
+            Denunciar el nombre del grupo
+          </button>
+        </p>
       ) : null}
 
       {/* Errores y avisos arriba del dock: al final de la página quedarían tapados por él. */}
@@ -713,6 +794,21 @@ export function MatchdayView(props: Props) {
             result.figuraEntryId !== null || Object.values(result.goals).some((n) => n > 0)
           }
           onOpenChange={setResultShareOpen}
+        />
+      ) : null}
+      {person && props.safety ? (
+        <PersonMenuSheet
+          person={person.person}
+          name={person.name}
+          safety={props.safety}
+          onClose={() => setPerson(null)}
+        />
+      ) : null}
+      {nameReport && props.safety ? (
+        <NameReportSheet
+          options={nameReport}
+          safety={props.safety}
+          onClose={() => setNameReport(null)}
         />
       ) : null}
       {teamsMessage ? (

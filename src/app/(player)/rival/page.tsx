@@ -40,9 +40,16 @@ export default async function RivalPage(props: {
   const selectedTenantId = tenantFilter.success ? tenantFilter.data : null
 
   // Un cursor inválido se ignora: es la primera página.
+  const user = await extractAuthUser()
+  const playerId = user?.type === 'player' ? user.playerId : null
   const [tenants, board] = await Promise.all([
     listBoardTenants(),
-    listBoard({ tenantId: selectedTenantId, after: parseBoardCursor(despues), limit: PAGE_SIZE }),
+    listBoard({
+      tenantId: selectedTenantId,
+      after: parseBoardCursor(despues),
+      limit: PAGE_SIZE,
+      viewerId: playerId,
+    }),
   ])
 
   const next = new URLSearchParams()
@@ -50,8 +57,6 @@ export default async function RivalPage(props: {
   if (board.nextCursor) next.set('despues', encodeBoardCursor(board.nextCursor))
 
   // El aviso se ofrece en el tablón vacío y en el complejo filtrado sin partidos, pero la lista es barata y evita otro round-trip.
-  const user = await extractAuthUser()
-  const playerId = user?.type === 'player' ? user.playerId : null
   if (playerId) await requireAcceptedTerms(playerId, pathWithQuery('/rival', { complejo, despues }))
   const [eligible, mine] = await Promise.all([
     listEligibleTenants(),

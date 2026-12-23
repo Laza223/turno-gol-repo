@@ -9,6 +9,13 @@ import {
   removePlayerAvatar,
   restoreMatch,
 } from '@/modules/super-admin/rival-moderation.service'
+import {
+  closeReport,
+  removeName,
+  removeNickname,
+  removePhoto,
+  setSearchHidden,
+} from '@/modules/super-admin/rival-review.service'
 import { logger } from '@/shared/lib/logger'
 import type { ActionResult } from '@/shared/types/action-result'
 
@@ -56,4 +63,38 @@ export async function removeRivalAvatarAction(input: {
   matchId: string
 }): Promise<ActionResult> {
   return run(input, avatarInput, (adminId, d) => removePlayerAvatar(d.playerId, d.matchId, adminId))
+}
+
+const reviewInput = z.object({
+  kind: z.enum(['player', 'guest', 'fijo', 'club']),
+  targetId: uuid,
+  action: z.enum(['remove_nickname', 'remove_photo', 'remove_name', 'close']),
+})
+
+/** Lo que se hace con algo denunciado (migr. 145). Cada medida vale solo para lo suyo. */
+export async function reviewRivalReportAction(
+  input: z.input<typeof reviewInput>,
+): Promise<ActionResult> {
+  return run(input, reviewInput, async (adminId, d) => {
+    if (d.action === 'close') return closeReport(d.kind, d.targetId, adminId)
+    if (d.action === 'remove_name' && d.kind !== 'player') {
+      return removeName(d.kind, d.targetId, adminId)
+    }
+    if (d.action === 'remove_nickname' && d.kind === 'player') {
+      return removeNickname(d.targetId, adminId)
+    }
+    if (d.action === 'remove_photo' && d.kind === 'player') {
+      return removePhoto(d.targetId, adminId)
+    }
+    throw new Error('rival_review_invalid_action')
+  })
+}
+
+const searchInput = z.object({ searchId: uuid, hide: z.boolean() })
+
+export async function reviewRivalSearchAction(input: {
+  searchId: string
+  hide: boolean
+}): Promise<ActionResult> {
+  return run(input, searchInput, (adminId, d) => setSearchHidden(d.searchId, d.hide, adminId))
 }

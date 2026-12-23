@@ -369,7 +369,7 @@ const notFound = (): { success: false; error: string } => ({
 
 /** Pedido del tablón: el complejo sale de la tarjeta publicada, no del cliente. */
 async function requestFromBoard(playerId: string, matchId: string): Promise<void> {
-  const card = await getBoardMatch(matchId)
+  const card = await getBoardMatch(matchId, playerId)
   if (!card) throw new RivalError('rival_not_found')
   try {
     await requestToJoin(playerId, { matchId, tenantId: card.tenantId })
@@ -412,7 +412,7 @@ export async function acceptWelcomeAndRequestAction(
   let pending: Failure | null = null
   try {
     // El propósito sale del partido leído acá, no de un campo del form (decisión 15).
-    const card = await getBoardMatch(id.data)
+    const card = await getBoardMatch(id.data, g.playerId)
     if (!card) return notFound()
     pending = await completeWelcome(
       g.playerId,

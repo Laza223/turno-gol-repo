@@ -712,7 +712,8 @@ describe('requestToJoinAction y acceptWelcomeAndRequestAction', () => {
     mocks.getBoardMatch.mockResolvedValue({ id: MATCH, tenantId: TENANT })
     mocks.requestToJoin.mockResolvedValue({ participantId: PARTICIPANT })
     expect(await requestToJoinAction(MATCH)).toEqual({ success: true })
-    expect(mocks.getBoardMatch).toHaveBeenCalledWith(MATCH)
+    // Con quien pide: un bloqueo saca el partido (migr. 145).
+    expect(mocks.getBoardMatch).toHaveBeenCalledWith(MATCH, 'player-1')
     expect(mocks.requestToJoin).toHaveBeenCalledWith('player-1', {
       matchId: MATCH,
       tenantId: TENANT,

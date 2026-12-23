@@ -63,7 +63,10 @@ export function TeamPitch({
   lightsOn = false,
   showCounts = false,
   picking,
+  optionsFor,
 }: {
+  /** En La cancha: tocar una ficha abre su menú. En el editor manda `picking`. */
+  optionsFor?: (entry: MatchdayRosterEntry) => (() => void) | null
   white: MatchdayRosterEntry[]
   bib: MatchdayRosterEntry[]
   maxStarters: number
@@ -131,9 +134,26 @@ export function TeamPitch({
               const key = `${side}-${slot.kind}-${slot.x}-${slot.y}`
               const style = { left: `${slot.x}%`, top: `${slot.y}%` }
               if (!picking) {
+                const open = entry ? (optionsFor?.(entry) ?? null) : null
                 return (
-                  <li key={key} className="rs-player" style={style} aria-label={label(entry, side)}>
-                    {body}
+                  <li
+                    key={key}
+                    className="rs-player"
+                    style={style}
+                    aria-label={open ? undefined : label(entry, side)}
+                  >
+                    {open ? (
+                      <button
+                        type="button"
+                        className="rs-pick"
+                        aria-label={`Opciones de ${label(entry, side)}`}
+                        onClick={open}
+                      >
+                        {body}
+                      </button>
+                    ) : (
+                      body
+                    )}
                   </li>
                 )
               }

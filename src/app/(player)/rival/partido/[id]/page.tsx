@@ -69,7 +69,7 @@ export default async function RivalBoardMatchPage(props: { params: Promise<{ id:
     }
   }
 
-  const match = await getBoardMatch(matchId)
+  const match = await getBoardMatch(matchId, playerId)
   if (!match) notFound()
 
   let viewer: BoardViewer = { kind: 'anon' }

@@ -5,7 +5,6 @@ import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { canSeeClub, getMyClubOrNone } from '@/modules/rival/club.service'
 import { getFijoPage, getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import {
   leaveFijoAction,
   loadFijoHistoryAction,
@@ -14,10 +13,10 @@ import {
   renameFijoAction,
   setFijoSlotAction,
 } from '../../fijo-actions'
-import { acceptCardAction } from '../../matchday-actions'
 import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../stadium/stadium-font'
-import { TermsPrompt } from '../../stadium/TermsPrompt'
+import { safetyActions } from '../../safety/safety-props'
+import { RivalCardPrompts } from '../../stadium/RivalCardPrompts'
 import { FijoView } from './FijoView'
 
 // El nombre del grupo es privado: ni indexado ni en el título de la pestaña.
@@ -65,10 +64,9 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
         removeAction={removeFijoMemberAction}
         leaveAction={leaveFijoAction}
         historyAction={loadFijoHistoryAction}
+        safety={safetyActions}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={user.playerId} card={card} />
     </StadiumRoot>
   )
 }

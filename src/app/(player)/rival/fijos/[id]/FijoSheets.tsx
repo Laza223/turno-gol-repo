@@ -10,6 +10,7 @@ import type {
   RenameFijoAction,
   SetFijoSlotAction,
 } from '../../fijo-actions'
+import { PersonMenuSheet, type SafetyActions } from '../../safety/PersonSheets'
 import { SheetError, useSheetAction } from '../../stadium/sheet-action'
 import { StadiumSheet } from '../../stadium/StadiumSheet'
 
@@ -182,8 +183,46 @@ export function SettingsSheet({
   )
 }
 
-/** El menú de una persona del grupo (maqueta 1G). */
+/** El menú de una persona del grupo (maqueta 1G): bloquear y denunciar, y lo del admin. */
 export function MemberSheet({
+  fijoId,
+  member,
+  onClose,
+  makeAdminAction,
+  removeAction,
+  canManage,
+  safety,
+}: {
+  fijoId: string
+  member: FijoMember
+  onClose: () => void
+  makeAdminAction: MakeFijoAdminAction
+  removeAction: RemoveFijoMemberAction
+  canManage: boolean
+  safety?: SafetyActions | undefined
+}) {
+  return (
+    <PersonMenuSheet
+      person={{ kind: 'fijo_member', ref: member.memberId, code: null }}
+      name={member.nickname}
+      safety={safety}
+      onClose={onClose}
+      extra={
+        canManage ? (
+          <AdminItems
+            fijoId={fijoId}
+            member={member}
+            onClose={onClose}
+            makeAdminAction={makeAdminAction}
+            removeAction={removeAction}
+          />
+        ) : null
+      }
+    />
+  )
+}
+
+function AdminItems({
   fijoId,
   member,
   onClose,
@@ -198,40 +237,32 @@ export function MemberSheet({
 }) {
   const { error, pending, run } = useSheetAction()
   return (
-    <StadiumSheet
-      open
-      onOpenChange={(o) => {
-        if (!o) onClose()
-      }}
-      title={member.nickname}
-    >
-      <div className="rs-stack">
-        <div>
-          {member.isAdmin ? null : (
-            <button
-              type="button"
-              className="rs-menu-item"
-              disabled={pending}
-              onClick={() => run(() => makeAdminAction(fijoId, member.memberId), onClose)}
-            >
-              Hacer admin
-            </button>
-          )}
+    <>
+      <div>
+        {member.isAdmin ? null : (
           <button
             type="button"
-            className="rs-menu-item rs-menu-item--danger"
+            className="rs-menu-item"
             disabled={pending}
-            onClick={() => run(() => removeAction(fijoId, member.memberId), onClose)}
+            onClick={() => run(() => makeAdminAction(fijoId, member.memberId), onClose)}
           >
-            Sacar del grupo
+            Hacer admin
           </button>
-        </div>
-        <p className="rs-hint">
-          Si lo sacás, deja de ver la tabla y el historial. Entra de nuevo, con todo lo que jugó,
-          cuando vuelve a tocar «Voy» en una fecha. Si ya está anotado en una, sigue anotado.
-        </p>
-        <SheetError error={error} />
+        )}
+        <button
+          type="button"
+          className="rs-menu-item rs-menu-item--danger"
+          disabled={pending}
+          onClick={() => run(() => removeAction(fijoId, member.memberId), onClose)}
+        >
+          Sacar del grupo
+        </button>
       </div>
-    </StadiumSheet>
+      <p className="rs-hint">
+        Si lo sacás, deja de ver la tabla y el historial. Entra de nuevo, con todo lo que jugó,
+        cuando vuelve a tocar «Voy» en una fecha. Si ya está anotado en una, sigue anotado.
+      </p>
+      <SheetError error={error} />
+    </>
   )
 }

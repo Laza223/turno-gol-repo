@@ -9,10 +9,8 @@ import { getRivalCard } from '@/modules/rival/fijo.service'
 import { matchdayDayTime } from '@/modules/rival/matchday-display'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { getSearch, getSearchContact } from '@/modules/rival/search.service'
 import type { SearchPublic } from '@/modules/rival/search.types'
-import { acceptCardAction } from '../../matchday-actions'
 import {
   sendRivalMagicLinkAction,
   startGoogleLoginFromRivalAction,
@@ -26,7 +24,8 @@ import {
 } from '../../search-actions'
 import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../stadium/stadium-font'
-import { TermsPrompt } from '../../stadium/TermsPrompt'
+import { safetyActions } from '../../safety/safety-props'
+import { RivalCardPrompts } from '../../stadium/RivalCardPrompts'
 import { SearchView } from './SearchView'
 
 export const metadata: Metadata = {
@@ -111,10 +110,9 @@ export default async function AvisoPage(props: { params: Promise<{ id: string }>
           withdrawAction: withdrawApplicationAction,
           reportAction: reportSearchAction,
         }}
+        safety={player ? safetyActions : undefined}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={player?.playerId ?? null} card={card} />
     </StadiumRoot>
   )
 }

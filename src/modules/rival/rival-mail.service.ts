@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { sql, type SQL } from 'drizzle-orm'
 import { captureException } from '@/lib/sentry'
 import { getWorkerDb, type DbTx } from '@/shared/db/client'
 import { getBoss } from '@/shared/jobs/boss'
@@ -236,6 +236,15 @@ async function processCanceled(
   return { ids }
 }
 
+/** ¿Hay un bloqueo entre los dos? El worker lee `rival_blocks` directo (migr. 145). */
+function blockedPair(a: SQL, b: SQL): SQL {
+  return sql`EXISTS (
+    SELECT 1 FROM rival_blocks bl
+    WHERE (bl.blocker_player_id = ${a} AND bl.blocked_player_id = ${b})
+       OR (bl.blocker_player_id = ${b} AND bl.blocked_player_id = ${a})
+  )`
+}
+
 async function processAlertPublish(
   tx: DbTx,
   job: Extract<RivalMailJobData, { type: 'alert_publish' }>,
@@ -277,6 +286,8 @@ async function processAlertPublish(
           SELECT 1 FROM rival_participants rp
           WHERE rp.match_id = ${job.matchId}::uuid AND rp.player_id = s.player_id
         )
+        -- Con un bloqueo en cualquier sentido no se entera (migr. 145).
+        AND NOT ${blockedPair(sql`s.player_id`, sql`${String(m.organizer_player_id)}::uuid`)}
         AND NOT EXISTS (
           SELECT 1 FROM tenant_player_bans b
           WHERE b.tenant_id = s.tenant_id AND b.player_id = s.player_id
@@ -395,7 +406,8 @@ async function processSearchApplied(
         AND m.status = 'open'
         AND b.starts_at > ${asTs(now)}
         AND EXISTS (SELECT 1 FROM rival_search_applications a
-                    WHERE a.search_id = q.id AND a.status = 'pending')
+                    WHERE a.search_id = q.id AND a.status = 'pending'
+                      AND NOT ${blockedPair(sql`a.player_id`, sql`q.published_by`)})
     `),
   )
   if (!r) return { ids: [] }
@@ -433,6 +445,7 @@ async function processSearchAccepted(
       LEFT JOIN bookings b ON b.id = m.booking_id
       WHERE a.id = ${job.applicationId}::uuid
         AND a.status = 'accepted'
+        AND NOT ${blockedPair(sql`a.player_id`, sql`q.published_by`)}
         AND q.hidden_at IS NULL
         AND m.status = 'open'
         AND (a.club_id IS NOT NULL OR EXISTS (

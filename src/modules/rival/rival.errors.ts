@@ -80,6 +80,9 @@ const DB_ERROR_CODES = [
   'rival_search_own',
   'rival_search_limit',
   'rival_search_applicant_unavailable',
+  // RIVAL Fase 1, Sprint 4 (migr. 145): topes de las denuncias a personas y nombres.
+  'rival_person_reported',
+  'rival_report_limit',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */

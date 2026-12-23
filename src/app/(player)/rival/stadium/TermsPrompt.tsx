@@ -30,7 +30,7 @@ export function TermsPrompt({
       open={open}
       onOpenChange={(o) => !o && close()}
       title="Cambiaron las reglas de RIVAL"
-      description="Sumamos Tu Carta: tus partidos de los últimos 12 meses, que ves solo vos salvo que la compartas. Si te postulás a un aviso, quien maneja el partido ve también cuántos jugaste. Los cambios anteriores, de avisos y clubes, están en las reglas."
+      description="Ahora podés bloquear y denunciar a otra persona. Y si te postulás a un aviso, quien maneja el partido ve también cuántos partidos jugaste en los últimos 12 meses. Todo está en las reglas."
       defaultNickname={nickname}
       submitLabel="Aceptar y seguir"
       onSubmit={async (value) => {

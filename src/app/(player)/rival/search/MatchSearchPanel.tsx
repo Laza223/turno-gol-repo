@@ -8,6 +8,7 @@ import { initialOf, matchdayDayTime } from '@/modules/rival/matchday-display'
 import { buildSearchMessage, searchSummary } from '@/modules/rival/search-display'
 import type { MatchSearch, SearchApplicant } from '@/modules/rival/search.types'
 import { ClubCrest } from '../club/ClubArt'
+import { DotsButton, PersonMenuSheet, type SafetyActions } from '../safety/PersonSheets'
 import { SheetError, useSheetAction } from '../stadium/sheet-action'
 import { StadiumSheet } from '../stadium/StadiumSheet'
 import type {
@@ -42,8 +43,14 @@ type Actions = {
 }
 
 /** "Se busca" dentro de La cancha, para quien maneja el partido (maquetas 4A a 4C). */
-export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData } & Actions) {
+export function MatchSearchPanel({
+  data,
+  safety,
+  ...actions
+}: { data: MatchSearchData; safety?: SafetyActions | undefined } & Actions) {
   const [sheet, setSheet] = useState<'publish' | 'applicants' | null>(null)
+  /** El menú de un postulado: tapa la lista y al cerrarlo vuelve. */
+  const [picked, setPicked] = useState<SearchApplicant | null>(null)
   const { search } = data
   const published = search !== null && !search.hidden && (search.isOpen || search.pending > 0)
 
@@ -77,13 +84,35 @@ export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData }
       {sheet === 'publish' ? (
         <PublishSheet data={data} action={actions.publishAction} onClose={() => setSheet(null)} />
       ) : null}
-      {sheet === 'applicants' && search ? (
+      {sheet === 'applicants' && search && !picked ? (
         <ApplicantsSheet
           code={data.code}
           search={search}
           applicants={data.applicants}
           action={actions.decideAction}
           onClose={() => setSheet(null)}
+          onOptions={safety ? setPicked : null}
+        />
+      ) : null}
+      {picked && safety ? (
+        <PersonMenuSheet
+          person={{ kind: 'application', ref: picked.applicationId, code: null }}
+          name={picked.nickname}
+          safety={safety}
+          {...(picked.club
+            ? {
+                nameOption: {
+                  label: 'Denunciar el nombre del club',
+                  name: picked.club.name,
+                  target: {
+                    kind: 'club_application' as const,
+                    ref: picked.applicationId,
+                    code: null,
+                  },
+                },
+              }
+            : {})}
+          onClose={() => setPicked(null)}
         />
       ) : null}
     </>
@@ -321,12 +350,14 @@ function ApplicantsSheet({
   applicants,
   action,
   onClose,
+  onOptions,
 }: {
   code: string
   search: MatchSearch
   applicants: SearchApplicant[]
   action: DecideApplicationAction
   onClose: () => void
+  onOptions: ((applicant: SearchApplicant) => void) | null
 }) {
   const router = useRouter()
   const decide = useSheetAction()
@@ -367,10 +398,11 @@ function ApplicantsSheet({
                   )}
                 </span>
               )}
-              <span>
+              <span className="min-w-0 flex-1">
                 <b>{a.nickname}</b>
                 <small>{offer(a)}</small>
               </span>
+              {onOptions ? <DotsButton name={a.nickname} onClick={() => onOptions(a)} /> : null}
             </div>
             <div className="rs-search-row">
               <button

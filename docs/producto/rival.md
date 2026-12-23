@@ -1,6 +1,6 @@
 ---
 tema: RIVAL (el lado jugador de TurnoGol)
-verificado: 2026-12-22
+verificado: 2026-12-23
 codigo:
   - src/modules/rival
   - src/app/(player)/rival
@@ -22,6 +22,8 @@ codigo:
   - supabase/migrations/20260424000138_rival_fijo_otro_horario.sql
   - supabase/migrations/20260424000142_rival_searches.sql
   - supabase/migrations/20260424000144_rival_carta.sql
+  - supabase/migrations/20260424000145_rival_bloquear_denunciar.sql
+  - src/modules/super-admin/rival-review.service.ts
   - src/lib/rival-result-image
 ---
 
@@ -153,11 +155,19 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
   - **Compartir**: imagen 9:16 (`/api/player/rival/carta/solo` y `/foto`; sesión, términos y reglas vigentes, tope `rivalCard`, `private, no-store`). Arranca con la foto propia si hay una y se apaga en la misma hoja; la vista previa es el mismo archivo. La foto se baja solo de nuestro R2 (`rival/avatars/`, 3 s, 2 MB, sin redirecciones, sin guardarla en memoria); si falla, sale la inicial y la hoja lo dice. Los emojis y letras no latinas del apodo no salen en la imagen (las fuentes embebidas son latinas), igual que en las tarjetas de resultados.
   - **Postulados**: quien maneja el aviso ve "Jugó N partidos" si N es mayor que cero y la persona aceptó las reglas del 2026-12-22 o posteriores. Antes de postularse, el aviso lo dice.
 
+- **Bloquear, denunciar y revisar** (migración 145, src/modules/rival/safety.service.ts): entrega 2 del Sprint 4.
+  - **Dónde**: los tres puntos de cada persona (partido, lista y cancha; partido de club; plantel de un Fijo y de un club; postulados de un aviso; "Entraron por un aviso" cuando el partido ya pasó) y, para quien fue aceptado, un link en el aviso. A un invitado sin cuenta, un Fijo o un club solo se les denuncia el nombre. Ninguna función devuelve `player_id`: se señala por el lugar donde se ve a la persona y la base resuelve quién es, solo si quien pide la puede ver.
+  - **Bloquear**: en los dos sentidos. No ven los avisos del otro ni se pueden postular, las postulaciones pendientes entre ellos dejan de verse y no salen los mails de búsquedas ni las alertas entre ellos. Un aceptado sigue en el partido pero deja de ver el WhatsApp. No corta grupos, clubes ni partidos en común, y el bloqueado recibe la misma respuesta que quien llegó tarde. Cuenta quien publicó el aviso. En los partidos de v1 solo se filtra la lista, el detalle, el pedido de sumarse y el WhatsApp; la ficha del complejo (página cacheada) no filtra. La lista de bloqueados está en `/rival/perfil/bloqueados`.
+  - **Denunciar**: 5 motivos cerrados (`aggression`, `no_show_search`, `offensive_name`, `whatsapp_spam`, `underage_suspected`), sin texto libre. "Entró por un aviso y no vino" solo lo ve quien maneja el partido, sobre alguien aceptado como jugador y con la hora pasada. Hasta 5 por día argentino y una por persona o nombre cada 30 días. "Bloquear también" viene marcado y el bloqueo se guarda aunque la denuncia choque con un tope. Cada denuncia nueva manda un mail interno sin datos personales. **Ninguna tiene efecto automático.**
+  - **Revisar** (`/super-admin/rival`, "Para revisar"): agresión y posible menor primero. Desestimar, sacar apodo (queda "Jugador" y se le pide otro al entrar), sacar foto, sacar nombre de invitado, Fijo o club, y ocultar o volver a mostrar un aviso (mostrarlo anula las denuncias que lo ocultaron). Cada acción deja fila en `audit_logs`. Las escrituras van por `rival_mod_*`, que solo ejecuta el worker. No se ve quién denunció. No se puede suspender a nadie (entrega 3).
+  - **Datos**: el bloqueo dura hasta que se desbloquee; una denuncia desestimada se borra a los 30 días y el resto a los 12 meses (limpieza semanal, `purgeOldPersonReports`). La baja de cuenta borra los bloqueos en los dos sentidos y las denuncias recibidas, y deja sin autor las hechas. La descarga de datos trae cuántas personas bloqueó, las denuncias que hizo y, de las recibidas, solo la medida.
+
 ### Reglas y privacidad publicadas
 `/rival/reglas` (src/app/(player)/rival/reglas/RivalRules.tsx) es el texto legal vigente desde el 2026-12-12, con la revisión legal aplicada. Su fuente es este doc: un cambio de fondo se copia a la pantalla y obliga a cambiar `RIVAL_CARD_TERMS_VERSION`. Los términos (sección 10) y la privacidad (sección 9) remiten a esa página. Lo vigente:
 - Apodo: lo único que se publica de lo que escribís sobre vos; lo ven los del partido y puede salir en la tarjeta con destacados. Nada ofensivo, nada que identifique a otra persona, nada de datos de contacto.
 - Sin notas, comentarios ni calificaciones sobre otras personas. Sin plata entre jugadores: TurnoGol no cobra ni reparte el costo de la cancha.
-- TurnoGol puede sacar un apodo, un invitado o un partido que no cumpla las reglas y avisa por qué.
+- TurnoGol puede sacar un apodo, una foto, un nombre o un partido que no cumpla las reglas. Al sacar un apodo se le pide otro al entrar; el motivo se contesta a quien escribe a privacidad@turnogol.app.
+- Bloquear y denunciar: qué hace cada uno, que no se avisa ni se dice quién denunció, que una denuncia sola no tiene efecto y cuánto se guarda (versión `rival-fase1-2026-12-23`).
 - Quién ve cada dato: apodo, foto, asistencia, invitados y marcador los ve cualquiera con el link y una cuenta de TurnoGol. De un Fijo, el día y la hora los ve cualquiera con el link; el nombre propio, quien además tenga cuenta; la tabla y el plantel, solo sus miembros; cada resultado, también quien tenga el link de esa fecha y una cuenta. El nombre con que se busca el turno se usa solo para encontrarlo y no se muestra.
 - De un club: apodo, número y rol los ve el plantel; en un partido del club, apodo y número también quien tenga el link del partido y una cuenta; nombre, escudo y camiseta, quien tenga un link del club o de sus partidos y una cuenta. Se juega en un club a la vez (7 días de pase al irse de uno oficial; 30 para fundar otro si lo fundaste). Un resultado entre clubes es oficial cuando lo confirman los dos clubes con el turno reservado; después no se cambia y si no coinciden no cuenta. Si un complejo deja TurnoGol se borran los partidos que el club jugó ahí.
 - De un Fijo: si un admin te saca, salís también de las fechas que no se jugaron; si te vas vos, seguís anotado hasta que te bajes.
@@ -204,6 +214,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 
 ## Lo que ya no es así
 
+- Las reglas decían que al sacar un apodo, un invitado o un partido "te avisamos por qué"; desde el 2026-12-23 el apodo sacado se avisa en pantalla y el motivo se pide por mail.
 - La pestaña Perfil abría la Cuenta de siempre; desde el 2026-12-22 abre Tu Carta, y Cuenta es un botón arriba.
 - El apodo no pasaba por ningún filtro; desde el 2026-12-22 pasa por uno al elegirlo o cambiarlo.
 - El puesto se guardaba solo junto con la división (cuestionario o "Saltar"); desde la migración 144 se puede elegir solo.
@@ -236,7 +247,7 @@ El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); las 6 entre
 
 Del orden de sprints (decisión 2026-12-11), el código tiene hechos los Sprints 1 y 2. Faltan:
 - **Regenerar el link de un Fijo** no existe.
-- **Moderación de Fase 1** (Sprint 4, entregas 2 y 3, `docs/producto/rival-sprint4/PLAN.md`): lista privada de bloqueados y reporte con 5 motivos cerrados (AGGRESSION, NO_SHOW_SEARCH, OFFENSIVE_NAME, WHATSAPP_SPAM, UNDERAGE_SUSPECTED) más check de bloquear. Hoy la moderación del super admin cubre partidos de v1 y fotos, no apodos ni invitados de Fase 1.
+- **Moderación de Fase 1** (Sprint 4, entrega 3, `docs/producto/rival-sprint4/PLAN.md`): suspender en RIVAL, sacar a alguien de un partido y cambiar el link de un partido. Las entregas 1 (Tu Carta) y 2 (bloquear, denunciar y revisar) están hechas.
 - **Reglas del 2026-10-29 sin construir**: nivel numérico, tablas de clubes e individuales, G/E/P del partido oficial, Versus, perfil y figurita públicos, contador del complejo y Diario semanal, partido de la casa, feed agregado sin personas. No existen tablas de clubes, media, perfil público ni generación de texto de IA para RIVAL.
 
 ### Propuestas sin decidir

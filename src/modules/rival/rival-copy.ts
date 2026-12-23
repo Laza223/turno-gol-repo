@@ -92,6 +92,9 @@ const COPY: Record<RivalErrorCode, string> = {
     'Ya tenés 5 postulaciones esperando respuesta. Retirá una o esperá a que te contesten.',
   rival_search_applicant_unavailable:
     'Esa persona ya no puede entrar a este partido. Descartala y elegí otra.',
+  // Denuncias.
+  rival_person_reported: 'Ya mandaste una denuncia sobre esto en los últimos 30 días.',
+  rival_report_limit: 'Ya mandaste 5 denuncias hoy. Probá de nuevo mañana.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

@@ -35,6 +35,10 @@ const RULES: { id: string; text: ReactNode }[] = [
     ),
   },
   {
+    id: 'carta',
+    text: 'Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que ganaste, las veces que fuiste Figura y tus semanas seguidas jugando. La ves solo vos. Si la compartís, la imagen la ve quien la reciba. Si tenés foto, sale en la imagen, y la podés sacar antes de compartir.',
+  },
+  {
     id: 'fijo-tabla',
     text: 'Cuando te anotás en una fecha de un Fijo, entrás a ese grupo. Los que están en el grupo ven tus puntos, partidos jugados, victorias, racha y goles en la tabla, y los resultados anteriores. La tabla y el plantel no los ve nadie más. Cada resultado lo ve también quien tenga el link de esa fecha y una cuenta. La tabla no cuenta derrotas ni ausencias. En los resultados se ven también los goles y la Figura.',
   },
@@ -99,11 +103,19 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'aviso-postularse',
-    text: 'Para postularte necesitás una cuenta. Quien maneja el partido decide si te acepta. Aceptar un jugador lo suma al partido, no al Fijo.',
+    text: 'Para postularte necesitás una cuenta. Quien maneja el partido decide si te acepta. Aceptar un jugador lo suma al partido, no al Fijo. Si te postulás a un aviso, quien maneja el partido ve también cuántos partidos jugaste en los últimos 12 meses.',
   },
   {
     id: 'aviso-denunciar',
     text: 'Si un aviso no es real o no cumple estas reglas, denuncialo desde el aviso. Con varias denuncias deja de mostrarse.',
+  },
+  {
+    id: 'bloquear',
+    text: 'Podés bloquear a otra persona. Dejan de ver los avisos del otro y no se pueden postular entre ustedes. No le avisamos. Si comparten un grupo o un club, siguen ahí. Si ya te habían aceptado en un partido suyo, seguís anotado pero dejás de ver su WhatsApp.',
+  },
+  {
+    id: 'denunciar',
+    text: 'Podés denunciar a alguien eligiendo un motivo. La revisa una persona de TurnoGol y no le decimos quién la hizo. Una denuncia sola no tiene ningún efecto automático. De un invitado, un grupo o un club se denuncia solo el nombre.',
   },
   {
     id: 'calificaciones',
@@ -127,7 +139,13 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'moderacion',
-    text: 'Si un apodo, un invitado o un partido no cumple estas reglas, lo podemos sacar. Te avisamos por qué.',
+    text: (
+      <>
+        Si un apodo, una foto, un nombre o un partido no cumple estas reglas, lo podemos sacar. Si
+        sacamos tu apodo, te pedimos otro la próxima vez que entrás. Para saber por qué, escribinos
+        a {PRIVACY_MAIL}.
+      </>
+    ),
   },
 ]
 
@@ -170,6 +188,11 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     keep: '12 meses después del partido.',
   },
   {
+    what: 'Tu Carta (partidos, ganados, Figura, semanas seguidas y tu puesto)',
+    who: 'Solo vos. Si la compartís, la imagen la ve quien la reciba.',
+    keep: 'Los números se calculan con tus partidos de los últimos 12 meses. El puesto, mientras tengas la cuenta. Una imagen que ya compartiste no la podemos borrar de afuera.',
+  },
+  {
     what: 'Un pedido de cancha',
     who: 'TurnoGol. A los complejos no les decimos quién lo pidió.',
     keep: '12 meses.',
@@ -186,8 +209,18 @@ const DATA: { what: string; who: string; keep?: string }[] = [
   },
   {
     what: 'Tu postulación a un aviso',
-    who: 'Quienes manejan el partido ven tu apodo, tu foto si tenés una y el puesto. Si te postulás con tu club, ven tu apodo y el club.',
+    who: 'Quienes manejan el partido ven tu apodo, tu foto si tenés una, el puesto y cuántos partidos jugaste en los últimos 12 meses. Si te postulás con tu club, ven tu apodo y el club.',
     keep: '30 días después del partido.',
+  },
+  {
+    what: 'A quién bloqueaste',
+    who: 'Solo vos.',
+    keep: 'Hasta que lo desbloquees o borres tu cuenta.',
+  },
+  {
+    what: 'Una denuncia que hacés',
+    who: 'TurnoGol. No le decimos a nadie quién la hizo.',
+    keep: 'Hasta 12 meses. Si no correspondía, 30 días.',
   },
   {
     what: 'El nombre con que buscamos tu turno',
@@ -283,6 +316,12 @@ export function RivalRules({ version }: { version: string }) {
             Si borrás tu cuenta, salís de todos los partidos, Fijos y clubes y se borra tu apodo. Si
             eras titular, sube el primero del banco. Tus avisos se cierran y tus postulaciones se
             borran. Un partido de club que armaste y todavía no se jugó pasa al capitán de tu club.
+            También se borran tus bloqueos y las denuncias que recibiste; las que hiciste quedan sin
+            tu nombre.
+          </li>
+          <li>
+            Si alguien te denunció y tomamos una medida, en la descarga de tus datos ves la medida,
+            no quién la hizo ni el motivo.
           </li>
           <li>Si un complejo deja TurnoGol, se borran los partidos y Fijos de ese complejo.</li>
         </ul>

@@ -33,7 +33,7 @@ Mundo del resto de la sección: portal de vidrio (DESIGN.md, Colors › Portal d
 Los textos se reescribieron el 2026-12-17 para vender: son la referencia de cómo habla TurnoGol cuando vende.
 
 1. **Hero** (`.pc-hero`): el arco detrás de la cabecera, el área y la pelota en el punto del penal. "Hecho solo para complejos de fútbol", el h1 "Juegan en la cancha que contesta primero." (la segunda línea en verde, pintado con cal), la bajada, los CTA (`pill` verde y `pill-glass`) y una línea con la prueba.
-2. **"Ese turno era tuyo."** (`TurnoPerdido`): el mismo mensaje de las 23:40 con dos finales. Hoy, en la mitad apagada; con TurnoGol entra la reserva y la mitad de la cancha se prende por tramos.
+2. **"Ese turno era tuyo."** (`TurnoPerdido`): el mismo turno con dos finales. Hoy, en la mitad apagada, Nico escribe a las 19:10 y a las 19:45 ya consiguió en otra; con TurnoGol reserva solo a las 23:40, entra la reserva y la mitad de la cancha se prende por tramos.
 3. **Un dueño que pensaba lo mismo** (`PensabaLoMismo`): el titular es la prueba, sin tarjeta alrededor, y nueve palitos de cal, uno por reserva.
 4. **"Sí, los fijos se cargan."** (`Fijos`): cuatro martes de ejemplo, uno por canchita, y "Mandar la foto" del cuaderno por WhatsApp.
 5. **"Tu WhatsApp sigue igual."** (`WhatsappIgual`): tres jugadas dibujadas con cal que llegan al turno, la última con la etiqueta "Extra".

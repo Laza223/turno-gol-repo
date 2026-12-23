@@ -3,10 +3,12 @@
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { buildGroupShareHref } from '@/lib/booking/group-share'
+import { playedText } from '@/modules/rival/card-display'
 import { initialOf, matchdayDayTime } from '@/modules/rival/matchday-display'
 import { buildSearchMessage, searchSummary } from '@/modules/rival/search-display'
 import type { MatchSearch, SearchApplicant } from '@/modules/rival/search.types'
 import { ClubCrest } from '../club/ClubArt'
+import { DotsButton, PersonMenuSheet, type SafetyActions } from '../safety/PersonSheets'
 import { SheetError, useSheetAction } from '../stadium/sheet-action'
 import { StadiumSheet } from '../stadium/StadiumSheet'
 import type {
@@ -41,7 +43,11 @@ type Actions = {
 }
 
 /** "Se busca" dentro de La cancha, para quien maneja el partido (maquetas 4A a 4C). */
-export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData } & Actions) {
+export function MatchSearchPanel({
+  data,
+  safety,
+  ...actions
+}: { data: MatchSearchData; safety?: SafetyActions | undefined } & Actions) {
   const [sheet, setSheet] = useState<'publish' | 'applicants' | null>(null)
   const { search } = data
   const published = search !== null && !search.hidden && (search.isOpen || search.pending > 0)
@@ -77,15 +83,74 @@ export function MatchSearchPanel({ data, ...actions }: { data: MatchSearchData }
         <PublishSheet data={data} action={actions.publishAction} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === 'applicants' && search ? (
-        <ApplicantsSheet
-          code={data.code}
+        <Applicants
+          data={data}
           search={search}
-          applicants={data.applicants}
           action={actions.decideAction}
+          safety={safety}
           onClose={() => setSheet(null)}
         />
       ) : null}
     </>
+  )
+}
+
+/** La lista de postulados y el menú de cada uno, que la tapa y al cerrarse vuelve a ella. */
+function Applicants({
+  data,
+  search,
+  action,
+  safety,
+  onClose,
+}: {
+  data: MatchSearchData
+  search: MatchSearch
+  action: DecideApplicationAction
+  safety: SafetyActions | undefined
+  onClose: () => void
+}) {
+  const [picked, setPicked] = useState<SearchApplicant | null>(null)
+  if (picked && safety) {
+    return <ApplicantMenu applicant={picked} safety={safety} onClose={() => setPicked(null)} />
+  }
+  return (
+    <ApplicantsSheet
+      code={data.code}
+      search={search}
+      applicants={data.applicants}
+      action={action}
+      onClose={onClose}
+      onOptions={safety ? setPicked : null}
+    />
+  )
+}
+
+/** Los tres puntos de un postulado: la persona y, si vino con club, el nombre del club. */
+function ApplicantMenu({
+  applicant,
+  safety,
+  onClose,
+}: {
+  applicant: SearchApplicant
+  safety: SafetyActions
+  onClose: () => void
+}) {
+  const ref = applicant.applicationId
+  const nameOption = applicant.club
+    ? {
+        label: 'Denunciar el nombre del club',
+        name: applicant.club.name,
+        target: { kind: 'club_application' as const, ref, code: null },
+      }
+    : null
+  return (
+    <PersonMenuSheet
+      person={{ kind: 'application', ref, code: null }}
+      name={applicant.nickname}
+      safety={safety}
+      {...(nameOption ? { nameOption } : {})}
+      onClose={onClose}
+    />
   )
 }
 
@@ -309,7 +374,9 @@ function NeedFields({
 
 function offer(a: SearchApplicant): string {
   if (a.club) return a.club.name
-  return a.role === 'goalkeeper' ? 'Se ofrece de arquero' : 'Se ofrece de jugador'
+  const role = a.role === 'goalkeeper' ? 'Se ofrece de arquero' : 'Se ofrece de jugador'
+  const played = playedText(a.played)
+  return played ? `${role} · ${played}` : role
 }
 
 function ApplicantsSheet({
@@ -318,12 +385,14 @@ function ApplicantsSheet({
   applicants,
   action,
   onClose,
+  onOptions,
 }: {
   code: string
   search: MatchSearch
   applicants: SearchApplicant[]
   action: DecideApplicationAction
   onClose: () => void
+  onOptions: ((applicant: SearchApplicant) => void) | null
 }) {
   const router = useRouter()
   const decide = useSheetAction()
@@ -364,10 +433,11 @@ function ApplicantsSheet({
                   )}
                 </span>
               )}
-              <span>
+              <span className="min-w-0 flex-1">
                 <b>{a.nickname}</b>
                 <small>{offer(a)}</small>
               </span>
+              {onOptions ? <DotsButton name={a.nickname} onClick={() => onOptions(a)} /> : null}
             </div>
             <div className="rs-search-row">
               <button

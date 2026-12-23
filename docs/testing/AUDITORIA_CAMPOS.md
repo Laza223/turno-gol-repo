@@ -68,12 +68,14 @@ Primero lo que guardaba datos mal o rompía el uso; después lo visual.
 | 16  | Mail de "Cambiar mi mail" y de Datos del complejo               | `<input>` suelto sin `inputMode` ni sin apagar la mayúscula automática                                                                 | `Input` con `type="email" inputMode="email" autoCapitalize="none"`                                                              |
 | 17  | Buscadores de Personas y de vincular contacto                   | `<input type="search">` suelto                                                                                                         | `Input` (con `enterKeyHint="search"`: el teclado dice "Buscar")                                                                 |
 
-### `z.coerce.number()`: los 14 usos están revisados
+### `z.coerce.number()`: los 18 usos están revisados
 
 | Dónde                                     | Veredicto                                                                                                |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `abonados/nuevo/actions.ts` (4)           | Se llama con un objeto de números ya armado en el cliente, no con `FormData`: no llega `''`. Sin cambios |
 | `api/public/search/route.ts` (7)          | **Era un bug** (#5). Arreglado                                                                           |
+| `api/mobile/v1/complexes/route.ts` (3)    | Un parámetro vacío se descarta antes del esquema: "no vino", nunca un cero. Con test                     |
+| `api/mobile/v1/bookings/route.ts` (1)     | `?page=` vacío es "no vino": primera página. Con test                                                    |
 | `api/public/geo/localidades/route.ts` (1) | `?limit=` vacío da 400 (el mínimo es 1): falla a la vista, no guarda un cero. Sin cambios                |
 | `reviews/review.schema.ts` (1)            | `limit` vacío da 400; `offset` vacío es 0 (el valor correcto). Sin cambios                               |
 | `rival/rival.schema.ts` (1)               | `offlineCount` lo calcula el cliente (`rival-form.ts`) y 0 es un valor válido. Sin cambios               |
@@ -92,6 +94,7 @@ No son deuda olvidada: cada uno tiene un motivo. Si el motivo deja de valer, se 
 | RIVAL Mis Fijos: `FijoSheets` (nombre del grupo y hora, `/rival/fijos/[id]`) | `<input type="text">`, `<input type="time">` | Misma piel Dark Stadium (`.rs-input`): 16 px, alto de 48 px; el nombre lleva contador de 24 |
 | RIVAL Hoy: `VenueRequestSheet` ("Pedí tu cancha": complejo, localidad e Instagram del complejo) | `<input type="text">` | Misma piel Dark Stadium (`.rs-input`): 16 px, alto de 48 px |
 | RIVAL Mi Club: `ClubSheets` (nombre e iniciales del club, sucesor al salir) y `ClubPickers` (número "Otro", `/rival/club`) | `<input type="text">`, `<input type="radio">` | Misma piel Dark Stadium (`.rs-input`, `.rs-option`): 16 px, alto de 48 px; el nombre lleva contador de 24 y el número va del 12 al 99 |
+| RIVAL bloquear y denunciar: `PersonSheets` (motivo de la denuncia y "Bloquear también") | `<input type="radio">`, `<input type="checkbox" role="switch">` | Piel Marino eléctrico (`.rs-court-opt`, `.rs-switch`): el primitivo del panel no combina. La opción entera es el área de toque |
 | RIVAL Se busca: `MatchSearchPanel` (WhatsApp al publicar un aviso) | `<input type="tel">` | Misma piel Marino eléctrico (`.rs-input`): 16 px, alto de 48 px |
 | `CalculadoraClavo` (`/precios`)                                                             | `<input type="text" inputMode="numeric">` | Piel del portal; el valor se vuelve número a mano                                                                                                                                      |
 | `LeaveReviewButton`                                                                         | `<textarea>`                              | Piel de vidrio del portal, con contador de 500 caracteres                                                                                                                              |
@@ -99,7 +102,7 @@ No son deuda olvidada: cada uno tiene un motivo. Si el motivo deja de valer, se 
 | `InviteStaffDialog`                                                                         | `<input type="radio">`                    | Tarjeta de elección: el `<label>` entero es el área de toque (≥ 44 px)                                                                                                                 |
 | `ImportarFijosForm`, `PlayerPhotoField`                                                     | `<input type="file">`                     | Ocultos (`aria-hidden`): los dispara un botón visible con nombre                                                                                                                       |
 | Super-admin: `tenants-filters`, `ForceStatusSection`                                        | `<select>`                                | Herramienta interna de escritorio; las stories y los specs e2e (`TG-HP-303/305/306`) los manejan como `<select>`                                                                       |
-| `coerce-number` (14)                                                                        | `z.coerce.number()`                       | Revisados uno por uno (arriba)                                                                                                                                                         |
+| `coerce-number` (18)                                                                        | `z.coerce.number()`                       | Revisados uno por uno (arriba)                                                                                                                                                         |
 
 ## Checklist por tipo de control
 

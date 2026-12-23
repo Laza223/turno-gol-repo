@@ -134,6 +134,8 @@ export async function getSearchApplicants(
       avatarUrl: strOrNull(r.avatar_url),
       role: roleOrNull(r.role),
       club: clubOf(r),
+      // La columna es de la 144: si el código llega antes que la migración, no dice nada.
+      played: r.played == null ? null : Number(r.played),
     }))
   })
 }
@@ -155,7 +157,10 @@ async function phaseOneItems(playerId: string): Promise<SearchListItem[]> {
 /** Los partidos publicados del tablón de v1, con la forma de un aviso. v1 no se modifica. */
 async function boardItems(playerId: string): Promise<SearchListItem[]> {
   try {
-    const [{ items }, mine] = await Promise.all([listBoard({ limit: 50 }), listMyMatches(playerId)])
+    const [{ items }, mine] = await Promise.all([
+      listBoard({ limit: 50, viewerId: playerId }),
+      listMyMatches(playerId),
+    ])
     // Lo que publiqué yo no es un aviso para mí, como en los nuevos.
     const own = new Set(mine.filter((m) => m.isOrganizer).map((m) => m.id))
     return items

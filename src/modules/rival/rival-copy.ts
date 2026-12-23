@@ -48,6 +48,7 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_guest_limit: 'Ya anotaste a 3 personas en este partido.',
   rival_guest_taken: 'Otra persona ya reclamó ese lugar.',
   rival_already_in: 'Ya estás anotado en este partido.',
+  rival_nickname_rejected: 'Ese apodo no se puede usar. Probá con otro.',
   rival_invalid_input: 'Revisá los datos del partido y probá de nuevo.',
   rival_conflict: 'Justo hubo varios cambios al mismo tiempo. Probá de nuevo.',
   rival_link_limit:
@@ -91,6 +92,9 @@ const COPY: Record<RivalErrorCode, string> = {
     'Ya tenés 5 postulaciones esperando respuesta. Retirá una o esperá a que te contesten.',
   rival_search_applicant_unavailable:
     'Esa persona ya no puede entrar a este partido. Descartala y elegí otra.',
+  // Denuncias.
+  rival_person_reported: 'Ya mandaste una denuncia sobre esto en los últimos 30 días.',
+  rival_report_limit: 'Ya mandaste 5 denuncias hoy. Probá de nuevo mañana.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

@@ -27,6 +27,7 @@ import type {
   SetClubRoleAction,
 } from '../club-actions'
 import { SheetError, useSheetAction } from '../stadium/sheet-action'
+import { PersonMenuSheet, type SafetyActions } from '../safety/PersonSheets'
 import { StadiumSheet } from '../stadium/StadiumSheet'
 import { Armband, ClubCrest, ClubKit } from './ClubArt'
 import { NumberPicker } from './ClubPickers'
@@ -584,7 +585,10 @@ export function ClubLeaveSheet({
 
 type MemberStep = 'menu' | 'remove' | 'captain'
 
-/** El menú de alguien del plantel (3J) y sus dos confirmaciones (g4 y g5). Solo el capitán. */
+/**
+ * El menú de alguien del plantel (3J): bloquear y denunciar para cualquiera, y para el capitán la
+ * subcapitanía y sus dos confirmaciones (g4 y g5).
+ */
 export function ClubMemberSheet({
   club,
   member,
@@ -592,6 +596,7 @@ export function ClubMemberSheet({
   onClose,
   setRoleAction,
   removeAction,
+  safety,
 }: {
   club: MyClub
   member: ClubMember
@@ -599,6 +604,7 @@ export function ClubMemberSheet({
   onClose: () => void
   setRoleAction: SetClubRoleAction
   removeAction: RemoveClubMemberAction
+  safety?: SafetyActions | undefined
 }) {
   const [step, setStep] = useState<MemberStep>('menu')
   const { error, pending, run, clear } = useSheetAction()
@@ -610,61 +616,68 @@ export function ClubMemberSheet({
   const title =
     step === 'remove'
       ? `¿Sacar a ${member.nickname} del club?`
-      : step === 'captain'
-        ? `¿Le pasás la capitanía a ${member.nickname}?`
-        : member.nickname
+      : `¿Le pasás la capitanía a ${member.nickname}?`
+
+  if (step === 'menu') {
+    return (
+      <PersonMenuSheet
+        person={{ kind: 'club_member', ref: member.memberId, code: null }}
+        name={member.nickname}
+        safety={safety}
+        onClose={onClose}
+        extra={
+          club.myRole === 'captain' ? (
+            <>
+              <div>
+                {member.role === 'vice' ? (
+                  <button
+                    type="button"
+                    className="rs-menu-item"
+                    disabled={pending}
+                    onClick={() =>
+                      run(() => setRoleAction(club.id, member.memberId, 'player'), onClose)
+                    }
+                  >
+                    Sacarle la subcapitanía
+                  </button>
+                ) : canVice ? (
+                  <button
+                    type="button"
+                    className="rs-menu-item"
+                    disabled={pending}
+                    onClick={() =>
+                      run(() => setRoleAction(club.id, member.memberId, 'vice'), onClose)
+                    }
+                  >
+                    Hacer subcapitán
+                  </button>
+                ) : null}
+                <button type="button" className="rs-menu-item" onClick={() => go('captain')}>
+                  Pasarle la capitanía
+                </button>
+                <button
+                  type="button"
+                  className="rs-menu-item rs-menu-item--danger"
+                  onClick={() => go('remove')}
+                >
+                  Sacar del club
+                </button>
+              </div>
+              {canVice ? null : (
+                <p className="rs-hint">
+                  Con {CLUB_VICE_FROM} jugadores o más, el club tiene subcapitán.
+                </p>
+              )}
+              <SheetError error={error} />
+            </>
+          ) : null
+        }
+      />
+    )
+  }
 
   return (
-    <StadiumSheet
-      open
-      onOpenChange={closeOn(onClose)}
-      title={title}
-      {...(step === 'menu' ? {} : { titleHidden: true })}
-    >
-      {step === 'menu' ? (
-        <div className="rs-stack">
-          <div>
-            {member.role === 'vice' ? (
-              <button
-                type="button"
-                className="rs-menu-item"
-                disabled={pending}
-                onClick={() =>
-                  run(() => setRoleAction(club.id, member.memberId, 'player'), onClose)
-                }
-              >
-                Sacarle la subcapitanía
-              </button>
-            ) : canVice ? (
-              <button
-                type="button"
-                className="rs-menu-item"
-                disabled={pending}
-                onClick={() => run(() => setRoleAction(club.id, member.memberId, 'vice'), onClose)}
-              >
-                Hacer subcapitán
-              </button>
-            ) : null}
-            <button type="button" className="rs-menu-item" onClick={() => go('captain')}>
-              Pasarle la capitanía
-            </button>
-            <button
-              type="button"
-              className="rs-menu-item rs-menu-item--danger"
-              onClick={() => go('remove')}
-            >
-              Sacar del club
-            </button>
-          </div>
-          {canVice ? null : (
-            <p className="rs-hint">
-              Con {CLUB_VICE_FROM} jugadores o más, el club tiene subcapitán.
-            </p>
-          )}
-          <SheetError error={error} />
-        </div>
-      ) : null}
-
+    <StadiumSheet open onOpenChange={closeOn(onClose)} title={title} titleHidden>
       {step === 'remove' ? (
         <div className="rs-stack rc-center">
           <div className="rc-tokens">

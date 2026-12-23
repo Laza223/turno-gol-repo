@@ -3,7 +3,11 @@ import { entrySubLabel, initialOf } from '@/modules/rival/matchday-display'
 import { assignPitch } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry } from '@/modules/rival/matchday.types'
 
+import { DotsButton } from '../../../safety/PersonSheets'
 import { isAnon, type PitchEntry } from './anon-starters'
+
+/** Qué abre tocar a alguien: su menú. `null` = no hay nada que hacer (soy yo, o es mi invitado). */
+export type OptionsFor = (entry: MatchdayRosterEntry) => (() => void) | null
 
 function Chip({ entry }: { entry: PitchEntry | null }) {
   if (!entry) {
@@ -59,11 +63,13 @@ export function Pitch({
   maxStarters,
   lightsOn,
   animate,
+  optionsFor,
 }: {
   starters: PitchEntry[]
   maxStarters: number
   lightsOn: boolean
   animate: boolean
+  optionsFor?: OptionsFor
 }) {
   const slots = assignPitch(starters, maxStarters)
   return (
@@ -79,13 +85,9 @@ export function Pitch({
       <ul aria-label="Lugares en la cancha">
         {slots.map(({ slot, entry }) => {
           const sub = entry && !isAnon(entry) ? entrySubLabel(entry) : null
-          return (
-            <li
-              key={`${slot.kind}-${slot.x}-${slot.y}`}
-              className="rs-player"
-              style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
-              aria-label={slotLabel(entry)}
-            >
+          const open = entry && !isAnon(entry) ? (optionsFor?.(entry) ?? null) : null
+          const body = (
+            <>
               <Chip entry={entry} />
               {entry === null ? (
                 <div className="rs-player-sub" aria-hidden="true">
@@ -98,6 +100,27 @@ export function Pitch({
                   <div className="rs-player-name">{entry.displayName}</div>
                   {sub ? <div className="rs-player-sub">{sub}</div> : null}
                 </div>
+              )}
+            </>
+          )
+          return (
+            <li
+              key={`${slot.kind}-${slot.x}-${slot.y}`}
+              className="rs-player"
+              style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
+              aria-label={open ? undefined : slotLabel(entry)}
+            >
+              {open ? (
+                <button
+                  type="button"
+                  className="rs-pick"
+                  aria-label={`Opciones de ${slotLabel(entry)}`}
+                  onClick={open}
+                >
+                  {body}
+                </button>
+              ) : (
+                body
               )}
             </li>
           )
@@ -118,7 +141,9 @@ export function StartersList({
   anonCount,
   missing,
   teamOf,
+  optionsFor,
 }: {
+  optionsFor?: OptionsFor
   /** Con equipos guardados: el equipo de cada titular. */
   teamOf?: (entryId: string) => 'white' | 'bib' | null
   starters: MatchdayRosterEntry[]
@@ -136,20 +161,24 @@ export function StartersList({
         </p>
       ) : (
         <ul>
-          {starters.map((e) => (
-            <li key={e.entryId} className="rs-row">
-              <b className="font-medium">{e.displayName}</b>
-              <span>
-                {[
-                  e.role === 'goalkeeper' ? 'Arquero' : null,
-                  teamName(teamOf?.(e.entryId) ?? null),
-                  entrySubLabel(e),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </li>
-          ))}
+          {starters.map((e) => {
+            const open = optionsFor?.(e) ?? null
+            return (
+              <li key={e.entryId} className="rs-row">
+                <b className="font-medium">{e.displayName}</b>
+                <span className="ml-auto">
+                  {[
+                    e.role === 'goalkeeper' ? 'Arquero' : null,
+                    teamName(teamOf?.(e.entryId) ?? null),
+                    entrySubLabel(e),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                {open ? <DotsButton name={e.displayName} onClick={open} /> : null}
+              </li>
+            )
+          })}
         </ul>
       )}
       {missing > 0 ? (
@@ -163,9 +192,11 @@ export function StartersList({
 export function BenchCard({
   bench,
   anonCount,
+  optionsFor,
 }: {
   bench: MatchdayRosterEntry[]
   anonCount: number | null
+  optionsFor?: OptionsFor
 }) {
   if (anonCount === 0 || (anonCount === null && bench.length === 0)) return null
   return (
@@ -175,18 +206,22 @@ export function BenchCard({
         <p className="rs-row">{anonCount === 1 ? '1 en el banco' : `${anonCount} en el banco`}</p>
       ) : (
         <ol>
-          {bench.map((e) => (
-            <li key={e.entryId} className="rs-row">
-              <b className="font-medium">
-                {e.benchPosition}. {e.displayName}
-              </b>
-              <span>
-                {[e.role === 'goalkeeper' ? 'Arquero' : 'Jugador', entrySubLabel(e)]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </li>
-          ))}
+          {bench.map((e) => {
+            const open = optionsFor?.(e) ?? null
+            return (
+              <li key={e.entryId} className="rs-row">
+                <b className="font-medium">
+                  {e.benchPosition}. {e.displayName}
+                </b>
+                <span className="ml-auto">
+                  {[e.role === 'goalkeeper' ? 'Arquero' : 'Jugador', entrySubLabel(e)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                {open ? <DotsButton name={e.displayName} onClick={open} /> : null}
+              </li>
+            )
+          })}
         </ol>
       )}
     </section>

@@ -5,12 +5,10 @@ import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getMyClub, listHomeTenants } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { setClubVisualAction } from '../../club-actions'
-import { acceptCardAction } from '../../matchday-actions'
 import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../stadium/stadium-font'
-import { TermsPrompt } from '../../stadium/TermsPrompt'
+import { RivalCardPrompts } from '../../stadium/RivalCardPrompts'
 import { CrestEditor } from './CrestEditor'
 
 export const metadata: Metadata = {
@@ -40,9 +38,7 @@ export default async function CrestPage() {
         now={new Date()}
         saveAction={setClubVisualAction}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={user.playerId} card={card} />
     </StadiumRoot>
   )
 }

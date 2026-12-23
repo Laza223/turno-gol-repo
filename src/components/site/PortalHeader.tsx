@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { useMobileGuestTheme } from '@/components/theme/ThemeProvider'
 import { Logo } from '@/components/ui/logo'
 import { ThemeButton } from '@/components/theme/ThemeButton'
+import { cn } from '@/lib/utils'
 import { usePortalPathname } from '@/hooks/use-portal-pathname'
 import { AccountMenu } from './AccountMenu'
 import { IngresarLink } from './IngresarLink'
@@ -87,6 +88,8 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
       Icon: CalendarBlankIcon,
       show: session !== null || (home && !staffOnly),
     },
+    // Desde 1024 px: más angosto se encima con el logo. Ahí se llega por el avatar de Hoy.
+    { href: '/rival/perfil', label: 'Perfil', Icon: UserIcon, show: rivalV2, wide: true },
     {
       href: '/para-complejos',
       label: 'Para complejos',
@@ -123,7 +126,7 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
                   ? 'page'
                   : undefined
               }
-              className="portal-top__link"
+              className={cn('portal-top__link', 'wide' in l && 'max-lg:hidden')}
             >
               {home && <l.Icon size={19} aria-hidden />}
               {l.label}

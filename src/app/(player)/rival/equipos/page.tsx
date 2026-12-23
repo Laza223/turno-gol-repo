@@ -6,11 +6,9 @@ import { canSeeClub, getMyClubOrNone } from '@/modules/rival/club.service'
 import { getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
-import { acceptCardAction } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
-import { TermsPrompt } from '../stadium/TermsPrompt'
+import { RivalCardPrompts } from '../stadium/RivalCardPrompts'
 import { FijoListView } from './FijoListView'
 
 export const metadata: Metadata = {
@@ -55,9 +53,7 @@ export default async function EquiposPage(props: {
         myName={card?.nickname ?? nickname}
         showClubSwitch={seesClub}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={user.playerId} card={card} />
     </StadiumRoot>
   )
 }

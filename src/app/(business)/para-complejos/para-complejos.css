@@ -1365,7 +1365,7 @@
   .pc-half__case[data-revealed='true'] .pc-msg + .pc-msg {
     animation-delay: 1700ms;
   }
-  /* Y recién ahí, "Vos ya dormías." */
+  /* Y recién ahí, "Vos estabas atendiendo." */
   .pc-half__off .pc-half__case[data-revealed='false'] > p {
     opacity: 0;
   }

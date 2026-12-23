@@ -143,14 +143,14 @@ export function FijoHistory({ rows, now }: { rows: FijoHistoryRow[]; now: Date }
   )
 }
 
-/** El plantel (maqueta 1F). Los "···" solo para un admin, sobre los demás. */
+/** El plantel (maqueta 1F). Los "···" sobre los demás: para un admin o para bloquear y denunciar. */
 export function FijoRoster({
   members,
-  canManage,
+  hasMenu,
   onMenu,
 }: {
   members: FijoMember[]
-  canManage: boolean
+  hasMenu: boolean
   onMenu: (member: FijoMember) => void
 }) {
   return (
@@ -172,7 +172,7 @@ export function FijoRoster({
                 {m.nickname}
                 {tags.length > 0 ? <small>{tags.join(' · ')}</small> : null}
               </b>
-              {canManage && !m.isMe ? (
+              {hasMenu && !m.isMe ? (
                 <button
                   type="button"
                   className="rs-icon-btn"

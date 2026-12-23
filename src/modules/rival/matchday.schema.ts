@@ -229,7 +229,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
 }
 
 /** Puestos del cuestionario (CHECK `rival_player_cards_profile_check`, migr. 133). */
-const PROFILE_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'] as const
+export const PROFILE_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'] as const
 export type ProfilePosition = (typeof PROFILE_POSITIONS)[number]
 
 const answer = z.number().int().min(1).max(3)
@@ -242,6 +242,12 @@ export const profileSchema = z.object({
   q3: answer,
 })
 export type ProfileInput = z.infer<typeof profileSchema>
+
+/** Editar Tu Carta. `position: null` = todavía no eligió puesto. */
+export const editCardSchema = z.object({
+  nickname: nicknameSchema,
+  position: z.enum(PROFILE_POSITIONS).nullable(),
+})
 
 /** Mínimo de titulares para armar equipos (también lo exige `rival_md_save_teams`). */
 export const MIN_TEAM_STARTERS = 4

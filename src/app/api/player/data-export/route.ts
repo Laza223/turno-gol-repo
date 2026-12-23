@@ -27,6 +27,8 @@ export const dynamic = 'force-dynamic'
  *     a alertas. Nunca el WhatsApp, el email ni el nombre de otra persona.
  *   - rival Fase 1 (migr. 130): apodo y aceptación, Fijos, partidos creados,
  *     entradas propias e invitados que anotó.
+ *   - safety (migr. 145): cuántas personas bloqueó, las denuncias que hizo y las
+ *     medidas que recibió; nunca quién, ni por qué.
  *
  * Compliance traceability (ARCO Art. 22): audit_logs requires tenant_id NOT
  * NULL so cross-tenant exports are tracked via Sentry instead. A dedicated
@@ -280,6 +282,51 @@ export const GET = withPlayer(async (_req, user, tx) => {
     captureException(err, { tags: { module: 'data-export', part: 'rival_searches' } })
   }
 
+  // Migr. 144: los números de Tu Carta. No se guardan: se calculan igual que en la pantalla. Aislado
+  // como los anteriores.
+  let cardTotals: Record<string, unknown> | null = null
+  try {
+    const rows = await adminSql<Record<string, unknown>[]>`
+      SELECT played, wins, figuras, weeks FROM rival_card_totals(${user.playerId}::uuid)
+    `
+    cardTotals = rows[0] ?? null
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_card_totals' } })
+  }
+
+  // Migr. 145: bloqueos (cuántos y desde cuándo, sin nombres: son de otras personas), las
+  // denuncias que hizo y, de las que recibió, solo la medida: nunca el motivo ni quién denunció.
+  // Aislado como los anteriores.
+  let safety: Record<string, unknown> | null = null
+  try {
+    const blocks = await adminSql<Record<string, unknown>[]>`
+      SELECT created_at FROM rival_blocks
+      WHERE blocker_player_id = ${user.playerId}
+      ORDER BY created_at DESC
+    `
+    const made = await adminSql<Record<string, unknown>[]>`
+      SELECT reason, target_kind AS about, created_at
+      FROM rival_person_reports
+      WHERE reporter_player_id = ${user.playerId}
+      ORDER BY created_at DESC
+    `
+    // Una fila por medida y momento: varias denuncias juntas no dicen cuántas fueron.
+    const measures = await adminSql<Record<string, unknown>[]>`
+      SELECT DISTINCT u.action AS measure, r.acted_at AS taken_at
+      FROM rival_person_reports r
+      CROSS JOIN LATERAL unnest(r.actions) AS u(action)
+      WHERE r.target_player_id = ${user.playerId}
+      ORDER BY taken_at DESC
+    `
+    safety = {
+      blocked_people: { count: blocks.length, since: blocks.map((b) => b.created_at) },
+      reports_made: made,
+      measures_taken_on_you: measures,
+    }
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_safety' } })
+  }
+
   const bundle = {
     exported_at: new Date().toISOString(),
     retention_policy: {
@@ -305,6 +352,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       // Mantener en sync con purgeOldSearchData (worker de retención).
       rival_searches:
         '12 months after the match; applications 30 days after it; saved WhatsApp hidden when it starts and deleted within 7 days',
+      rival_blocks: 'until you unblock the person or delete your account',
+      // Mantener en sync con purgeOldPersonReports (worker de retención).
+      rival_person_reports: '12 months; 30 days if it was dismissed',
     },
     profile: {
       id: profile.id,
@@ -344,6 +394,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       reports_made: rivalReports,
       alert_subscriptions: rivalAlertSubscriptions,
       card: rivalCard[0] ?? null,
+      ...(cardTotals === null
+        ? { card_totals_error: 'No pudimos incluir los números de tu Carta. Volvé a descargar.' }
+        : { card_totals_12_months: cardTotals }),
       fijos: rivalFijos,
       matchdays_created: rivalMatchdaysCreated,
       matchday_entries: rivalMatchdayEntries,
@@ -362,6 +415,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       ...(searches === null
         ? { searches_error: 'No pudimos incluir tus avisos. Volvé a descargar.' }
         : { searches }),
+      ...(safety === null
+        ? { safety_error: 'No pudimos incluir tus bloqueos y denuncias. Volvé a descargar.' }
+        : { safety }),
     },
   }
 

@@ -8,6 +8,7 @@ import { RIVAL_REPORT_REASONS, type RivalReportReason } from '@/modules/rival/ri
 import { searchTitle } from '@/modules/rival/search-display'
 import type { SearchPublic, SearchRole } from '@/modules/rival/search.types'
 import { ClubCrest } from '../../club/ClubArt'
+import { PersonMenuSheet, type SafetyActions } from '../../safety/PersonSheets'
 import type {
   AcceptCardAndApplyAction,
   ApplyToSearchAction,
@@ -46,6 +47,8 @@ type Props = {
   /** Sin sesión: el botón que abre el ingreso. */
   gates: ReactNode | null
   actions: SearchViewActions
+  /** Bloquear y denunciar a quien publicó: solo para quien fue aceptado. */
+  safety?: SafetyActions | undefined
 }
 
 type State = 'manage' | 'accepted' | 'over' | 'pending' | 'gone' | 'open'
@@ -74,20 +77,49 @@ export function SearchView(props: Props) {
       ) : (
         <LiveSearch {...props} state={state} />
       )}
+      {props.safety && props.search.myStatus === 'accepted' ? (
+        <PublisherOptions id={props.id} safety={props.safety} />
+      ) : null}
     </main>
+  )
+}
+
+/** Quien fue aceptado puede denunciar o bloquear a quien publicó (no ve a nadie más). */
+function PublisherOptions({ id, safety }: { id: string; safety: SafetyActions }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <p className="mt-4 text-center">
+        <button type="button" className="rs-link" onClick={() => setOpen(true)}>
+          Denunciar o bloquear a quien publicó
+        </button>
+      </p>
+      {open ? (
+        <PersonMenuSheet
+          person={{ kind: 'publisher', ref: id, code: null }}
+          safety={safety}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
   )
 }
 
 const whereOf = (s: SearchPublic) =>
   `${matchdayDayTime(s.startsAt)} · ${s.tenantName} · Fútbol ${s.format}`
 
-function ClosedSearch({ state, search, canBrowse }: Props & { state: 'over' | 'gone' }) {
+function ClosedSearch({ state, search, canBrowse, now }: Props & { state: 'over' | 'gone' }) {
   if (state === 'over') {
+    // Antes de la hora el partido sigue: lo único que dejó de verse es el WhatsApp.
+    const started = search.startsAt.getTime() <= now.getTime()
     return (
       <div className="rs-empty">
-        <h1 className="rs-h1">Este aviso ya cerró</h1>
+        <h1 className="rs-h1">{started ? 'Este aviso ya cerró' : 'El WhatsApp ya no se ve'}</h1>
         <p>{whereOf(search)}</p>
-        <p>El WhatsApp ya no se ve. Mirá el partido para saber cómo quedó.</p>
+        <p>
+          {started ? 'El WhatsApp ya no se ve. ' : null}
+          Mirá el partido para saber cómo quedó.
+        </p>
         {search.code ? (
           <Link href={`/rival/p/${search.code}`} className="rs-cta">
             Ver partido
@@ -238,7 +270,7 @@ function choicesOf(search: SearchPublic): Choice[] {
 
 function applyNote(search: SearchPublic, blocked: boolean): string {
   if (!search.rival) {
-    return 'Quien armó el partido va a ver tu apodo, tu foto si tenés una y el puesto. Si te acepta, entrás al partido y te pasamos su WhatsApp.'
+    return 'Quien armó el partido va a ver tu apodo, tu foto si tenés una, el puesto y cuántos partidos jugaste en los últimos 12 meses. Si te acepta, entrás al partido y te pasamos su WhatsApp.'
   }
   return blocked
     ? 'Lo acepta el capitán o el subcapitán de un club con 5 jugadores o más.'

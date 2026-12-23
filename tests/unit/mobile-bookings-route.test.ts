@@ -173,6 +173,11 @@ describe('GET /api/mobile/v1/bookings', () => {
     expect((await data(res)).bookings[0]!.priceCents).toBeNull()
   })
 
+  it('parámetros vacíos no vinieron: próximos, primera página', async () => {
+    expect((await GET(req('?tab=&page='))).status).toBe(200)
+    expect(mocks.list).toHaveBeenCalledWith(expect.objectContaining({ tab: 'proximos', page: 0 }))
+  })
+
   it.each(['?tab=otra', '?page=-1', '?page=x'])('%s: 400 sin caché', async (qs) => {
     const res = await GET(req(qs))
     expect(res.status).toBe(400)

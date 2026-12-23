@@ -98,6 +98,9 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       rival_club_matches: '12 months after the match',
       rival_searches:
         '12 months after the match; applications 30 days after it; saved WhatsApp hidden when it starts and deleted within 7 days',
+      // Bloquear y denunciar (migr. 145), sync con purgeOldPersonReports.
+      rival_blocks: 'until you unblock the person or delete your account',
+      rival_person_reports: '12 months; 30 days if it was dismissed',
     })
   })
 
@@ -290,6 +293,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       profile_source: 'questionnaire',
     })
     expect(rival.card.profile_set_at).toBeTruthy()
+    // Tu Carta (migr. 144): los números, aunque estén en cero.
+    expect(rival.card_totals_12_months).toEqual({ played: 0, wins: 0, figuras: 0, weeks: 0 })
     // El equipo (con o sin pechera) que le tocó, en sus entradas y en sus invitados.
     expect(rival.matchday_entries[0].team).toBe('bib')
     expect(rival.guests_added[0].team).toBe('white')

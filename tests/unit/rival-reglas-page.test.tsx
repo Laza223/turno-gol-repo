@@ -44,7 +44,9 @@ describe('/rival/reglas', () => {
     )
     expect(reglas.textContent).toContain('si tu grupo comparte la tarjeta con destacados')
     expect(reglas.textContent).toContain('cualquiera puede pedir que lo saquen de ahí')
-    expect(reglas.textContent).toContain('lo podemos sacar. Te avisamos por qué.')
+    expect(reglas.textContent).toContain('lo podemos sacar. Si sacamos tu apodo, te pedimos otro')
+    expect(reglas.textContent).toContain('Una denuncia sola no tiene ningún efecto automático.')
+    expect(reglas.textContent).toContain('No le avisamos.')
     const datos = screen.getByRole('region', { name: 'Qué datos guardamos y quién los ve' })
     expect(within(datos).getByText('El nombre de un invitado que anotaste')).toBeTruthy()
     expect(within(datos).getByText(/Se borra 30 días después del partido\./).textContent).toContain(

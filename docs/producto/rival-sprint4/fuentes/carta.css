@@ -1,0 +1,25 @@
+/* Tu Carta y moderación (Sprint 4). Va después de rival.css. */
+.carta { position: relative; width: 304px; height: 400px; margin: 6px auto 0; border-radius: 26px; overflow: hidden; border: 1.5px solid var(--tint2); background: linear-gradient(112deg, #16233f 0 54%, transparent 54%), linear-gradient(165deg,#0f5145,#0a2030 70%); box-shadow: 0 26px 60px -26px rgba(25,255,156,.45); }
+.carta .wm { position: absolute; right: -70px; top: -14px; height: 270px; opacity: .16; }
+.carta .in { position: absolute; inset: 0; padding: 20px 20px 0; display: flex; flex-direction: column; }
+.carta .hd { display: flex; justify-content: space-between; align-items: flex-start; }
+.carta .pos { font-size: 40px; line-height: .9 !important; }
+.carta .pos small { display: block; font: 600 13px Inter,'Segoe UI'; text-transform: none; letter-spacing: 0; color: var(--text-secondary); margin-top: 8px; }
+.carta .pic { width: 132px; height: 142px; border-radius: 20px; overflow: hidden; transform: skewX(-6deg); border: 1.5px solid rgba(255,255,255,.22); background: #0b1326; display: flex; align-items: center; justify-content: center; }
+.carta .pic > * { transform: skewX(6deg) scale(1.12); } .carta .pic .d { font-size: 54px; color: var(--text-secondary); }
+.carta .nm { font-size: 42px; margin-top: 18px; line-height: .95 !important; white-space: nowrap; }
+.carta .cl { display: flex; align-items: center; gap: 9px; margin-top: 9px; font: 600 15px Inter,'Segoe UI'; color: var(--text-secondary); height: 32px; }
+.carta .st { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex; background: rgba(3,8,20,.62); border-top: 1px solid rgba(255,255,255,.12); padding: 0 8px; }
+.carta .st div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; } .carta .st .d { font-size: 31px; } .carta .st small { font: 600 12px Inter,'Segoe UI'; color: var(--text-secondary); margin-top: 7px; } .carta .st .g .d, .carta .st .g small { color: var(--gold); }
+.carta .msg { margin: 0; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; max-width: none; position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: rgba(3,8,20,.62); border-top: 1px solid rgba(255,255,255,.12); padding: 0 20px; display: flex; align-items: center; font: 600 14px/1.4 Inter,'Segoe UI'; color: var(--text-secondary); }
+.cap { text-align: center; font: 500 13px Inter,'Segoe UI'; color: var(--text-secondary); margin: 12px 0 14px; } .cap u { color: var(--text-primary); }
+.rows { margin-top: 14px; border-top: 1px solid var(--border-subtle); } .rows div { height: 52px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); font: 600 16px Inter,'Segoe UI'; }
+.rs { display: flex; align-items: center; gap: 13px; min-height: 52px; border-top: 1px solid var(--border-subtle); font: 600 16px Inter,'Segoe UI'; } .rs:first-of-type { border: 0; } .rs i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); flex: none; } .rs.on i { border: 7px solid var(--pitch); }
+.btn.dis { opacity: .45; box-shadow: none !important; }
+.story { width: 540px; height: 960px; position: relative; overflow: hidden; background: radial-gradient(ellipse 460px 420px at 50% 42%, #0b3a30, #050a17 74%); color: var(--text-primary); }
+.story .carta { transform: scale(1.36); transform-origin: top center; position: absolute; left: 118px; top: 158px; margin: 0; }
+.story .ft { position: absolute; left: 0; right: 0; bottom: 116px; text-align: center; } .story .ft img { height: 46px; } .story .ft div { font: 600 19px Inter,'Segoe UI'; color: var(--text-secondary); margin-top: 8px; }
+.story .tp { position: absolute; top: 100px; left: 0; right: 0; text-align: center; font: 600 19px Inter,'Segoe UI'; color: var(--text-secondary); }
+.adm { width: 390px; height: 844px; background: #f6f8f7; color: #14201b; font-family: Inter,'Segoe UI'; padding: 18px 16px; overflow: hidden; } .adm h5 { font: 700 22px Inter,'Segoe UI'; margin-bottom: 2px; } .adm p { font: 500 14px/1.4 Inter,'Segoe UI'; color: #51615a; } .adm .c { background: #fff; border: 1px solid #dce4e0; border-radius: 14px; padding: 14px; margin-top: 12px; } .adm .c b { font: 700 16px Inter,'Segoe UI'; } .adm .t { font: 500 14px/1.45 Inter,'Segoe UI'; color: #51615a; margin: 4px 0 12px; } .adm .bs { display: flex; flex-wrap: wrap; gap: 8px; } .adm .bs span { border: 1px solid #c4d0ca; border-radius: 10px; padding: 11px 13px; font: 600 14px Inter,'Segoe UI'; } .adm .bs .r { color: #b3261e; border-color: #e6b8b4; }
+
+.hoja .row { flex-wrap: wrap; } .hoja .story { zoom: .72; border-radius: 30px; }

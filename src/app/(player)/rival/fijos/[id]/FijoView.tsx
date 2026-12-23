@@ -16,6 +16,7 @@ import type {
   SetFijoSlotAction,
 } from '../../fijo-actions'
 import { FijoHistory, FijoRoster, FijoTable } from './FijoSections'
+import { NameReportSheet, type SafetyActions } from '../../safety/PersonSheets'
 import { MemberSheet, SettingsSheet } from './FijoSheets'
 
 type Tab = 'table' | 'history' | 'roster'
@@ -39,6 +40,8 @@ type Props = {
   removeAction: RemoveFijoMemberAction
   leaveAction: LeaveFijoAction
   historyAction: LoadFijoHistoryAction
+  /** Bloquear y denunciar (Sprint 4). */
+  safety?: SafetyActions | undefined
 }
 
 /** La pantalla del grupo (maquetas 1B a 1J): tabla, historial, plantel y ajustes. */
@@ -49,6 +52,7 @@ export function FijoView(props: Props) {
   const [tab, setTab] = useState<Tab>('table')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [member, setMember] = useState<FijoMember | null>(null)
+  const [naming, setNaming] = useState(false)
   // Las tandas pedidas con "Ver más" van aparte: la primera la trae el servidor y se refresca.
   const [older, setOlder] = useState<FijoPage['history']>([])
   const [hasMore, setHasMore] = useState(data.history.length === HISTORY_PAGE)
@@ -138,7 +142,20 @@ export function FijoView(props: Props) {
         </>
       ) : null}
       {tab === 'roster' ? (
-        <FijoRoster members={data.roster} canManage={summary.isAdmin} onMenu={setMember} />
+        <>
+          <FijoRoster
+            members={data.roster}
+            hasMenu={summary.isAdmin || props.safety !== undefined}
+            onMenu={setMember}
+          />
+          {props.safety && summary.nameIsCustom ? (
+            <p className="mt-2 text-center">
+              <button type="button" className="rs-link" onClick={() => setNaming(true)}>
+                Denunciar el nombre del grupo
+              </button>
+            </p>
+          ) : null}
+        </>
       ) : null}
 
       <div className="rs-dock">
@@ -170,6 +187,21 @@ export function FijoView(props: Props) {
           onClose={() => setMember(null)}
           makeAdminAction={props.makeAdminAction}
           removeAction={props.removeAction}
+          canManage={summary.isAdmin}
+          safety={props.safety}
+        />
+      ) : null}
+      {naming && props.safety ? (
+        <NameReportSheet
+          options={[
+            {
+              label: 'Denunciar el nombre',
+              name: summary.name,
+              target: { kind: 'fijo', ref: summary.id, code: null },
+            },
+          ]}
+          safety={props.safety}
+          onClose={() => setNaming(false)}
         />
       ) : null}
     </main>

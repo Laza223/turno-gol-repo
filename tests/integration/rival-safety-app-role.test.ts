@@ -33,7 +33,12 @@ import { setBillingGateway } from '@/modules/billing/billing.gateway'
 import { MockGateway } from '@/modules/payments/mp-gateway.mock'
 import { anonymizePlayer } from '@/modules/players/player.anonymization'
 import { createClub, joinClub } from '@/modules/rival/club.service'
-import { acceptRivalCard, createMatchday, joinMatchday } from '@/modules/rival/matchday.service'
+import {
+  acceptRivalCard,
+  createMatchday,
+  joinMatchday,
+  leaveMatchday,
+} from '@/modules/rival/matchday.service'
 import { RivalError } from '@/modules/rival/rival.errors'
 import { processRivalMailJob } from '@/modules/rival/rival-mail.service'
 import { createRivalMatchSchema, publishBoardSchema } from '@/modules/rival/rival.schema'
@@ -336,7 +341,7 @@ async function waitForLockWaiter(): Promise<void> {
   for (let i = 0; i < 200; i++) {
     const [r] = await adminSql()<Array<{ n: number }>>`
       SELECT count(*)::int AS n FROM pg_stat_activity
-      WHERE usename = 'turnogol_app' AND wait_event_type = 'Lock'`
+      WHERE usename IN ('turnogol_app', 'turnogol_worker') AND wait_event_type = 'Lock'`
     if (r!.n > 0) return
     await new Promise((resolve) => setTimeout(resolve, 25))
   }
@@ -389,7 +394,7 @@ describe('permisos', () => {
       drizzleSql`SELECT * FROM rival_person_ref('entry', ${u}, 'x', ${u})`,
       drizzleSql`SELECT * FROM rival_name_ref('club', ${u}, NULL, ${u})`,
       drizzleSql`SELECT rival_report_no_show(${u}, ${u}, ${u})`,
-      drizzleSql`SELECT rival_mod_measure('player', ${u}, 'nickname_removed')`,
+      drizzleSql`SELECT rival_mod_measure('player', ${u}, 'nickname_removed', ARRAY[${u}], true)`,
       drizzleSql`SELECT rival_mod_close('player', ${u}, ARRAY[${u}])`,
       drizzleSql`SELECT rival_mod_search(${u}, true, ARRAY[${u}])`,
     ]) {
@@ -689,6 +694,29 @@ describe('un bloqueo en los mails (rol worker)', () => {
     expect(await notified(ok.owner)).toContain('rival_search_applied')
   })
 
+  it('en v1 no sale el mail del pedido ni el de aceptado; sin bloqueo, sí', async () => {
+    const at = new Date(noon().getTime() - DAY)
+    const run = async (isBlocked: boolean) => {
+      const organizer = await welcomed()
+      const p = await welcomed()
+      const matchId = await boardMatch(organizer)
+      const { participantId } = await requestToJoin(p, { matchId, tenantId })
+      if (isBlocked) await blockViaPhase1(organizer, p)
+      await processRivalMailJob({ type: 'join_request', matchId, participantId }, at)
+      // Aceptado antes del bloqueo y todavía sin mail: se fuerza el estado.
+      await adminSql()`
+        UPDATE rival_participants SET status = 'confirmed' WHERE id = ${participantId}`
+      await processRivalMailJob({ type: 'accepted', matchId, participantId }, at)
+      return { organizer: await notified(organizer), p: await notified(p) }
+    }
+    const without = await run(false)
+    expect(without.organizer).toContain('rival_join_request')
+    expect(without.p).toContain('rival_accepted')
+    const withBlock = await run(true)
+    expect(withBlock.organizer).not.toContain('rival_join_request')
+    expect(withBlock.p).not.toContain('rival_accepted')
+  })
+
   it('la alerta de partido nuevo no le llega a quien tiene un bloqueo', async () => {
     const organizer = await welcomed()
     const [p, other] = [await welcomed(), await welcomed()]
@@ -885,6 +913,73 @@ async function reportedPlayer(reason: 'offensive_name' | 'aggression' = 'offensi
   await reportPerson(a, await g.ref(b), reason)
   return { g, reporter: a, target: b }
 }
+
+/**
+ * La moderación toma sus denuncias, la otra operación llega y queda esperando, y recién ahí
+ * se escribe. Si se traban, una de las dos falla con `deadlock detected`.
+ */
+async function moderateAgainst(
+  targetId: string,
+  kind: 'player' | 'guest',
+  action: 'nickname_removed' | 'name_removed',
+  other: () => Promise<unknown>,
+): Promise<void> {
+  const ids = await seen(targetId)
+  const list = drizzleSql.join(
+    ids.map((id) => drizzleSql`${id}::uuid`),
+    drizzleSql`, `,
+  )
+  let second!: Promise<PromiseSettledResult<unknown>[]>
+  await withDisposableWorkerDb(15_000, (db) =>
+    db.transaction(async (tx) => {
+      await tx.execute(drizzleSql`SELECT rival_mod_lock(${kind}, ${targetId}::uuid)`)
+      second = Promise.allSettled([other()])
+      await waitForLockWaiter()
+      await tx.execute(drizzleSql`SELECT rival_mod_measure(${kind}, ${targetId}::uuid, ${action},
+        ARRAY[${list}], true)`)
+    }),
+  )
+  const [result] = await second
+  if (result!.status === 'rejected') throw result!.reason
+}
+
+describe('moderar mientras la persona se baja o borra la cuenta', () => {
+  it('sacar el nombre de un invitado contra "Me bajo" de quien lo anotó', async () => {
+    const g = await together(3)
+    const [viewer, adder] = g.people as [string, string, string]
+    const [m] = await adminSql()<Array<{ id: string; code: string }>>`
+      SELECT d.id, d.invite_code AS code FROM rival_matchday_entries e
+      JOIN rival_matchdays d ON d.id = e.matchday_id
+      WHERE e.player_id = ${adder} ORDER BY d.created_at DESC LIMIT 1`
+    const [guest] = await adminSql()<Array<{ id: string }>>`
+      INSERT INTO rival_matchday_entries (matchday_id, origin, added_by_player_id, guest_name,
+        guest_relation, role, status, queue_seq)
+      VALUES (${m!.id}, 'guest', ${adder}, 'Fulano', 'friend', 'field', 'starter', 91)
+      RETURNING id`
+    await reportPerson(viewer, { kind: 'guest', ref: guest!.id, code: m!.code }, 'offensive_name')
+    await moderateAgainst(guest!.id, 'guest', 'name_removed', () => leaveMatchday(adder, m!.code))
+  })
+
+  it.each(['denunciado', 'quien denunció'])(
+    'sacar el apodo contra la baja de cuenta del %s',
+    async (who) => {
+      const { reporter, target } = await reportedPlayer()
+      const gone = who === 'denunciado' ? target : reporter
+      await moderateAgainst(target, 'player', 'nickname_removed', () => anonymizePlayer(gone))
+    },
+  )
+
+  it('sacar la foto no espera a quien se está sumando a un partido', async () => {
+    const { target } = await reportedPlayer()
+    await adminSql()`UPDATE players SET avatar_url = 'https://img.test/a.jpg' WHERE id = ${target}`
+    const m = await match()
+    await withPlayerContext(target, async (tx) => {
+      // Sin confirmar: el alta del lugar tiene tomada su cuenta.
+      await tx.execute(drizzleSql`SELECT * FROM rival_md_join(${m.code}, 'field')`)
+      expect(await removePhoto(target, await seen(target), ADMIN_ID)).toBe('done')
+    })
+  })
+})
 
 describe('revisar en el super admin', () => {
   it('lee y escribe con el rol worker de verdad', async () => {

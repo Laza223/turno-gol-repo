@@ -572,7 +572,7 @@ BEGIN
   ELSIF p_kind = 'fijo' THEN
     PERFORM 1 FROM rival_fijos WHERE id = p_target FOR NO KEY UPDATE;
   ELSIF p_kind = 'guest' THEN
-    PERFORM 1 FROM rival_matchday_entries WHERE id = p_target FOR UPDATE;
+    PERFORM 1 FROM rival_matchday_entries WHERE id = p_target FOR NO KEY UPDATE;
   END IF;
   PERFORM 1 FROM rival_person_reports r
     WHERE r.status = 'open' AND r.target_kind = p_kind
@@ -586,14 +586,20 @@ END;
 $$;
 
 -- Una medida sobre lo denunciado. La foto la saca el service (escribe `players`); acá
--- solo se anota. Las denuncias abiertas quedan abiertas, con la medida puesta.
-CREATE FUNCTION rival_mod_measure(p_kind text, p_target uuid, p_action text)
+-- solo se anota, en las denuncias que se miraron (`p_reports`). Con `p_close`, además se
+-- cierran. Cada denuncia se escribe UNA sola vez: una segunda escritura en la misma
+-- transacción revalida sus FK, toma candados sobre el partido y las personas, y se traba
+-- contra "Me bajo" y la baja de cuenta.
+CREATE FUNCTION rival_mod_measure(p_kind text, p_target uuid, p_action text,
+                                  p_reports uuid[], p_close boolean)
 RETURNS void
 LANGUAGE plpgsql
 VOLATILE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
+DECLARE
+  v_before text[];
 BEGIN
   IF p_action = 'nickname_removed' AND p_kind = 'player' THEN
     UPDATE rival_player_cards SET nickname = 'Jugador', nickname_removed_at = now(),
@@ -609,11 +615,18 @@ BEGIN
     RAISE EXCEPTION 'rival_invalid_input';
   END IF;
 
+  -- Al cerrar, todas quedan con todo lo que se hizo.
+  SELECT COALESCE(array_agg(DISTINCT u.a), '{}') INTO v_before
+    FROM rival_person_reports r, unnest(r.actions) AS u(a)
+    WHERE p_close AND r.status = 'open' AND r.target_kind = p_kind AND r.id = ANY (p_reports)
+      AND COALESCE(r.target_player_id, r.target_entry_id, r.target_fijo_id, r.target_club_id)
+          = p_target;
   UPDATE rival_person_reports SET
-    actions  = CASE WHEN p_action = ANY (actions) THEN actions
-                    ELSE array_append(actions, p_action) END,
-    acted_at = now()
-  WHERE status = 'open' AND target_kind = p_kind
+    actions     = ARRAY(SELECT DISTINCT a FROM unnest(actions || v_before || p_action) AS a),
+    acted_at    = now(),
+    status      = CASE WHEN p_close THEN 'actioned' ELSE status END,
+    resolved_at = CASE WHEN p_close THEN now() END
+  WHERE status = 'open' AND target_kind = p_kind AND id = ANY (p_reports)
     AND COALESCE(target_player_id, target_entry_id, target_fijo_id, target_club_id) = p_target;
 END;
 $$;
@@ -1328,7 +1341,7 @@ BEGIN
     'rival_block_v1_hidden(uuid[])',
     'rival_block_v1_requests(uuid)',
     'rival_mod_lock(text, uuid)',
-    'rival_mod_measure(text, uuid, text)',
+    'rival_mod_measure(text, uuid, text, uuid[], boolean)',
     'rival_mod_close(text, uuid, uuid[])',
     'rival_mod_search(uuid, boolean, uuid[])'
   ] LOOP
@@ -1356,7 +1369,7 @@ BEGIN
 
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'turnogol_worker') THEN
     EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_lock(text, uuid) TO turnogol_worker';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_measure(text, uuid, text) TO turnogol_worker';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_measure(text, uuid, text, uuid[], boolean) TO turnogol_worker';
     EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_close(text, uuid, uuid[]) TO turnogol_worker';
     EXECUTE 'GRANT EXECUTE ON FUNCTION rival_mod_search(uuid, boolean, uuid[]) TO turnogol_worker';
   END IF;

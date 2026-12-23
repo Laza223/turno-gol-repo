@@ -252,17 +252,19 @@ async function measure(
   action: 'nickname_removed' | 'photo_removed' | 'name_removed',
   auditAction: string,
 ): Promise<void> {
-  await rowsOf(
-    tx,
-    sql`SELECT rival_mod_measure(${target.kind}, ${target.targetId}::uuid, ${action})`,
-  )
-  await audit(tx, target, adminId, auditAction)
   const left = {
     nickname_removed: target.canRemoveNickname && action !== 'nickname_removed',
     photo_removed: target.canRemovePhoto && action !== 'photo_removed',
     name_removed: target.canRemoveName && action !== 'name_removed',
   }
-  if (!target.urgent && !Object.values(left).some(Boolean)) await closeTarget(tx, target)
+  const close = !target.urgent && !Object.values(left).some(Boolean)
+  // Medida y cierre van juntos: cada denuncia se escribe una sola vez (migr. 145).
+  await rowsOf(
+    tx,
+    sql`SELECT rival_mod_measure(${target.kind}, ${target.targetId}::uuid, ${action},
+      ${uuidArray(target.reportIds)}, ${close}::boolean)`,
+  )
+  await audit(tx, target, adminId, auditAction)
 }
 
 async function write(fn: (tx: DbTx) => Promise<ReviewOutcome>): Promise<ReviewOutcome> {
@@ -336,8 +338,9 @@ export async function removePhoto(
       previousUrl = target.photoUrl
       await measure(tx, target, adminId, 'photo_removed', 'rival.avatar_removed')
     },
-    // La cuenta antes que las denuncias, como la baja: al revés se traban entre sí.
-    (tx) => rowsOf(tx, sql`SELECT id FROM players WHERE id = ${playerId}::uuid FOR UPDATE`),
+    // La cuenta antes que las denuncias, como la baja: al revés se traban entre sí. `NO KEY`:
+    // no frena a quien se suma a un partido o reserva mientras tanto.
+    (tx) => rowsOf(tx, sql`SELECT id FROM players WHERE id = ${playerId}::uuid FOR NO KEY UPDATE`),
   )
   await deletePlayerPhotoObject(previousUrl)
   return outcome

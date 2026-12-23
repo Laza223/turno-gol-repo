@@ -68,12 +68,14 @@ Primero lo que guardaba datos mal o rompía el uso; después lo visual.
 | 16  | Mail de "Cambiar mi mail" y de Datos del complejo               | `<input>` suelto sin `inputMode` ni sin apagar la mayúscula automática                                                                 | `Input` con `type="email" inputMode="email" autoCapitalize="none"`                                                              |
 | 17  | Buscadores de Personas y de vincular contacto                   | `<input type="search">` suelto                                                                                                         | `Input` (con `enterKeyHint="search"`: el teclado dice "Buscar")                                                                 |
 
-### `z.coerce.number()`: los 14 usos están revisados
+### `z.coerce.number()`: los 18 usos están revisados
 
 | Dónde                                     | Veredicto                                                                                                |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `abonados/nuevo/actions.ts` (4)           | Se llama con un objeto de números ya armado en el cliente, no con `FormData`: no llega `''`. Sin cambios |
 | `api/public/search/route.ts` (7)          | **Era un bug** (#5). Arreglado                                                                           |
+| `api/mobile/v1/complexes/route.ts` (3)    | Un parámetro vacío se descarta antes del esquema: "no vino", nunca un cero. Con test                     |
+| `api/mobile/v1/bookings/route.ts` (1)     | `?page=` vacío es "no vino": primera página. Con test                                                    |
 | `api/public/geo/localidades/route.ts` (1) | `?limit=` vacío da 400 (el mínimo es 1): falla a la vista, no guarda un cero. Sin cambios                |
 | `reviews/review.schema.ts` (1)            | `limit` vacío da 400; `offset` vacío es 0 (el valor correcto). Sin cambios                               |
 | `rival/rival.schema.ts` (1)               | `offlineCount` lo calcula el cliente (`rival-form.ts`) y 0 es un valor válido. Sin cambios               |
@@ -100,7 +102,7 @@ No son deuda olvidada: cada uno tiene un motivo. Si el motivo deja de valer, se 
 | `InviteStaffDialog`                                                                         | `<input type="radio">`                    | Tarjeta de elección: el `<label>` entero es el área de toque (≥ 44 px)                                                                                                                 |
 | `ImportarFijosForm`, `PlayerPhotoField`                                                     | `<input type="file">`                     | Ocultos (`aria-hidden`): los dispara un botón visible con nombre                                                                                                                       |
 | Super-admin: `tenants-filters`, `ForceStatusSection`                                        | `<select>`                                | Herramienta interna de escritorio; las stories y los specs e2e (`TG-HP-303/305/306`) los manejan como `<select>`                                                                       |
-| `coerce-number` (14)                                                                        | `z.coerce.number()`                       | Revisados uno por uno (arriba)                                                                                                                                                         |
+| `coerce-number` (18)                                                                        | `z.coerce.number()`                       | Revisados uno por uno (arriba)                                                                                                                                                         |
 
 ## Checklist por tipo de control
 

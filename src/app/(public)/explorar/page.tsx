@@ -19,7 +19,7 @@ import {
   findTodayFreeSlotsByTenant,
   type TodayFreeSlots,
 } from '@/modules/tenants/availability-search.service'
-import { searchLocalities } from '@/modules/geo/localities.service'
+import { findNearbyTenants, isKnownCity } from '@/modules/tenants/nearby-search.service'
 import { buildMetadata, absoluteUrl } from '@/lib/seo/metadata'
 import { formatsLabel } from '@/lib/formats-label'
 import { cn } from '@/lib/utils'
@@ -116,38 +116,6 @@ async function getPlayerFavoriteIds(playerId: string): Promise<Set<string>> {
   }
 }
 
-/**
- * Una localidad sin complejos no es un callejón: se muestran los más cercanos. El origen sale de
- * `lat`/`lng` de la URL; un link viejo no los trae y se resuelven acá con el dataset de localidades.
- */
-async function findNearby(args: {
-  city: string
-  province: string | undefined
-  lat: number | undefined
-  lng: number | undefined
-  formats: number[]
-  limit: number
-}) {
-  let { lat, lng } = args
-  if (lat === undefined || lng === undefined) {
-    const origin = searchLocalities(`${args.city} ${args.province ?? ''}`, { limit: 5 }).find(
-      (l) => l.lat !== null && l.lng !== null,
-    )
-    lat = origin?.lat ?? undefined
-    lng = origin?.lng ?? undefined
-  }
-  if (lat === undefined || lng === undefined) return null
-  const near = await searchPublicTenants({
-    formats: args.formats,
-    lat,
-    lng,
-    sort: 'distance',
-    limit: args.limit,
-    offset: 0,
-  })
-  return near.results.length > 0 ? near : null
-}
-
 /** "6 complejos en Luján" / "1 complejo" (encabezado de `buscador.html`). */
 function headline(total: number, city: string | undefined): string {
   const n = total === 1 ? '1 complejo' : `${total} complejos`
@@ -212,13 +180,12 @@ export default async function ExplorarPage(props: { searchParams: Promise<SP> })
         }),
     listPublicCitiesCached(),
   ])
-  const knownCity =
-    !city || cities.some((c) => c.city === city && (!province || c.province === province))
+  const knownCity = isKnownCity(cities, city, province)
   // La localidad NO tiene complejos (y no se buscó un nombre): los más cercanos, con aviso. Si
   // tiene y el filtro de tamaño no dejó ninguno, el aviso "todavía no hay complejos" mentiría.
   const nearby =
     city && !q && !knownCity && first.total === 0 && offset === 0
-      ? await findNearby({ city, province, lat, lng, formats, limit })
+      ? await findNearbyTenants({ city, province, lat, lng, formats, limit })
       : null
   const { results, total } = nearby ?? first
   // En "más cercanos" los tamaños salen de los complejos que se ven: la hoja de Cancha no miente.

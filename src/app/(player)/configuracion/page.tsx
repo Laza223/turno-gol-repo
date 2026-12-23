@@ -7,8 +7,7 @@ import { signOutAction } from '@/modules/auth/sign-out.action'
 import { withPlayerContext } from '@/shared/db/client'
 import { players } from '@/shared/db/schema'
 import { artTodayStr } from '@/shared/dates/art'
-import { getFavorites } from '@/modules/favorites/favorite.service'
-import { searchPublicTenants } from '@/modules/tenants/search.service'
+import { listVisibleFavorites } from '@/modules/favorites/favorite.service'
 import {
   computeStreakWeeks,
   getPlayerActivity,
@@ -33,21 +32,10 @@ export function generateMetadata(): Metadata {
   })
 }
 
-/**
- * Favoritos del jugador, más reciente primero: los ids salen de player_favorites (RLS por player)
- * y los datos públicos de searchPublicTenants (mismo origen que /explorar: no lista un complejo
- * que ya no está visible). Tope de 50, el del search público.
- */
+/** Los favoritos que se muestran (misma regla que la app: `listVisibleFavorites`). */
 async function loadFavorites(playerId: string): Promise<FavoriteRow[]> {
-  const favs = await withPlayerContext(playerId, (tx) => getFavorites(playerId, tx))
-  if (favs.length === 0) return []
-
-  const ids = favs.slice(0, 50).map((f) => f.tenantId)
-  const { results } = await searchPublicTenants({ tenantIds: ids, limit: 50 })
-  const order = new Map(ids.map((id, i) => [id, i]))
-  return [...results]
-    .sort((a, b) => (order.get(a.id) ?? ids.length) - (order.get(b.id) ?? ids.length))
-    .map((t) => ({ id: t.id, slug: t.slug, name: t.name, city: t.city }))
+  const favorites = await listVisibleFavorites(playerId)
+  return favorites.map((t) => ({ id: t.id, slug: t.slug, name: t.name, city: t.city }))
 }
 
 export default async function ConfiguracionPage() {

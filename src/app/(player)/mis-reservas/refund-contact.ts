@@ -1,4 +1,5 @@
 import { bookingCode } from '@/lib/booking-code'
+import { refundStateFor } from '@/modules/bookings/booking.player-card'
 import type { RefundContactInfo } from './actions'
 
 /** Lo que `refundContactFor` lee de una fila de la query de `/mis-reservas`. */
@@ -18,22 +19,18 @@ export type RefundContactSource = {
 }
 
 /**
- * Recordatorio de devolución de una reserva ya cancelada.
- *
- * Solo existe mientras la fila de `payments` diga que la plata no se movió. En
- * cuanto alguien la salda —el complejo tildando, o MercadoPago avisando por
- * webhook que devolvió— la tarjeta pasa a decir que está confirmada.
+ * Recordatorio de devolución de una reserva ya cancelada. El estado sale de `refundStateFor`
+ * (compartido con la app): pendiente mientras la plata no se movió, y confirmada cuando alguien la
+ * salda (el complejo tildando, o MercadoPago avisando por webhook que devolvió).
  */
 export function refundContactFor(r: RefundContactSource): RefundContactInfo | undefined {
-  if (!r.refund_status) return undefined
+  const refund = refundStateFor(r)
+  if (!refund) return undefined
   return {
-    amountCents: r.deposit_amount,
-    state: r.refund_status === 'approved' ? 'settled' : 'pending',
-    settledMethod: r.refund_status === 'approved' ? r.refund_method : null,
-    settledAt:
-      r.refund_status === 'approved' && r.refund_processed_at
-        ? new Date(r.refund_processed_at).toISOString()
-        : null,
+    amountCents: refund.amountCents,
+    state: refund.state,
+    settledMethod: refund.method,
+    settledAt: refund.settledAt,
     bookingCode: bookingCode(r.id),
     // Día físico (`starts_on`), no el operativo: con `closes_next_day` el turno de 00:00 es del día siguiente.
     dateLabel: r.starts_on.split('-').reverse().slice(0, 2).join('/'),

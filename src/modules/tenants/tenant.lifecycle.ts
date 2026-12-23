@@ -125,6 +125,18 @@ export function canTakeOnlineBookings(
 }
 
 /**
+ * ¿Se le ofrece al jugador reservar online? El estado (`canTakeOnlineBookings`) y además el
+ * interruptor del dueño (`PublicTenant.allowOnlineBooking`): la regla de la ficha, para la app.
+ */
+export function offersOnlineBooking(tenant: {
+  status: string
+  canceledPeriodEnd: Date | null
+  allowOnlineBooking: boolean
+}): boolean {
+  return tenant.allowOnlineBooking && canTakeOnlineBookings(tenant.status, tenant.canceledPeriodEnd)
+}
+
+/**
  * Anticipación de reserva efectiva del portal público: la configurada por el
  * complejo (`settings.booking_advance_days`), recortada para que un complejo
  * `canceled` no pueda vender turnos POSTERIORES al período que ya pagó.

@@ -75,6 +75,12 @@
     "src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ForceStatusSection.tsx": {
       "crudo-select": 1
     },
+    "src/app/api/mobile/v1/bookings/route.ts": {
+      "coerce-number": 1
+    },
+    "src/app/api/mobile/v1/complexes/route.ts": {
+      "coerce-number": 3
+    },
     "src/app/api/public/geo/localidades/route.ts": {
       "coerce-number": 1
     },

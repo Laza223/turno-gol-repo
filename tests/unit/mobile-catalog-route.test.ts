@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as SearchService from '@/modules/tenants/search.service'
 import { publicTenantCard } from '@/test/fixtures/tenant'
 
 const mocks = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ vi.mock('@/shared/db/client', async () => {
   }
 })
 vi.mock('@/modules/tenants/search.service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/modules/tenants/search.service')>()),
+  ...(await importOriginal<typeof SearchService>()),
   searchPublicTenants: mocks.search,
   listPublicCities: mocks.cities,
   getCourtPhotosByTenant: mocks.photos,

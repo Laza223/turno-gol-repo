@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as SearchService from '@/modules/tenants/search.service'
 import { publicTenantCard } from '@/test/fixtures/tenant'
 
 const ID = '5b0f4f1e-6f3a-4a39-9a55-2f1d3c4b5a69'
@@ -28,7 +29,7 @@ vi.mock('@/lib/supabase/stateless', () => ({
 vi.mock('@/modules/players/terms-gate', () => ({ needsTermsAcceptance: mocks.terms }))
 vi.mock('@/shared/rate-limit/route-guard', () => ({ guard: mocks.guard }))
 vi.mock('@/modules/tenants/search.service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/modules/tenants/search.service')>()),
+  ...(await importOriginal<typeof SearchService>()),
   searchPublicTenants: mocks.search,
 }))
 vi.mock('@/shared/db/client', () => {

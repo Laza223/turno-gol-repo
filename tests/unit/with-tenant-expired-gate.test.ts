@@ -10,12 +10,16 @@ const h = vi.hoisted(() => ({
   extractAuthUser: vi.fn(),
   getStaffRole: vi.fn(),
   withTenantContext: vi.fn(),
+  getImpersonationSession: vi.fn(),
   status: { current: 'trial_expired' },
 }))
 
 vi.mock('@/modules/auth/auth.middleware', () => ({
   extractAuthUser: h.extractAuthUser,
   tagSession: vi.fn(),
+}))
+vi.mock('@/modules/auth/impersonation.server', () => ({
+  getImpersonationSession: h.getImpersonationSession,
 }))
 vi.mock('@/modules/staff/staff.service', () => ({ getStaffRole: h.getStaffRole }))
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))
@@ -43,6 +47,7 @@ beforeEach(() => {
     role: 'admin',
   })
   h.getStaffRole.mockResolvedValue('admin')
+  h.getImpersonationSession.mockResolvedValue(null)
   h.withTenantContext.mockImplementation(async (_id: string, cb: (tx: unknown) => unknown) =>
     cb({}),
   )
@@ -88,6 +93,29 @@ describe('withTenant con el complejo en borrador (migr. 127)', () => {
     const body = (await res.json()) as { error: { code: string } }
     expect(body.error.code).toBe('TENANT_DRAFT_READ_ONLY')
     expect(h.withTenantContext).not.toHaveBeenCalled()
+  })
+})
+
+describe.each(['blocked', 'churned'])('withTenant con el complejo en %s', (status) => {
+  beforeEach(() => {
+    h.status.current = status
+  })
+
+  it('el dueño no lee ni escribe', async () => {
+    for (const method of ['GET', 'POST']) {
+      const res = await withTenant(ok)(req(method))
+      expect(res.status).toBe(403)
+      const body = (await res.json()) as { error: { code: string } }
+      expect(body.error.code).toBe('TENANT_BLOCKED')
+    }
+    expect(h.withTenantContext).not.toHaveBeenCalled()
+  })
+
+  it('el super admin que impersona lee (reportes), pero no escribe', async () => {
+    h.getImpersonationSession.mockResolvedValue({ systemAdminId: 'sa-1', tenantId: 'tenant-1' })
+    expect((await withTenant(ok)(req('GET'))).status).toBe(200)
+    expect((await withTenant(ok)(req('POST'))).status).toBe(403)
+    expect(h.withTenantContext).toHaveBeenCalledTimes(1)
   })
 })
 

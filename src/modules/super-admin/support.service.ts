@@ -691,23 +691,27 @@ export async function updateTenantSettingsForSupport(
   })
 }
 
+/**
+ * "Ocultar del buscador" / "Volver a mostrar" (`tenants.marketplace_visible`). Oculto: sale de la
+ * búsqueda, las localidades, el sitemap y RIVAL; la ficha sigue abriendo por link, con noindex. Es
+ * una columna y no una clave de `settings`: guardar Configuración no la toca y el complejo no tiene
+ * cómo cambiarla. El cambio y su audit van en la misma transacción.
+ */
 export async function updateTenantMarketplaceVisibility(
   tenantId: string,
   visible: boolean,
   systemAdminId: string,
-): Promise<void> {
-  const db = getDb()
-  const rows = await db.execute(sql`
-    UPDATE tenants
-    SET marketplace_visible = ${visible}, updated_at = now()
-    WHERE id = ${tenantId}
-    RETURNING marketplace_visible
-  `)
-  if ((rows as unknown[]).length === 0) {
-    throw new TenantNotFoundError(tenantId)
-  }
+): Promise<{ slug: string }> {
+  return withTenantContext(tenantId, async (tx) => {
+    const rows = await tx.execute<{ slug: string }>(sql`
+      UPDATE tenants
+      SET marketplace_visible = ${visible}, updated_at = now()
+      WHERE id = ${tenantId}
+      RETURNING slug
+    `)
+    const updated = rows[0]
+    if (!updated) throw new TenantNotFoundError(tenantId)
 
-  await withTenantContext(tenantId, async (tx) => {
     await supportAudit(
       tx,
       systemAdminId,
@@ -715,5 +719,6 @@ export async function updateTenantMarketplaceVisibility(
       'support.tenant.marketplace_visibility_updated',
       { visible },
     )
+    return { slug: updated.slug }
   })
 }

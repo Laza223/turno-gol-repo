@@ -77,6 +77,7 @@ export function buildDemoState(config: DemoConfig, nowMs: number): DemoState {
     closedDates: [],
     closesNextDay,
     status: 'trialing',
+    marketplaceVisible: true,
     canceledPeriodEnd: null,
     timezone: 'America/Argentina/Buenos_Aires',
     allowOnlineBooking: true,

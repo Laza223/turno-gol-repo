@@ -41,6 +41,7 @@ const FIXTURE_TENANT: PublicTenant = {
   closedDates: [],
   closesNextDay: false,
   status: 'active',
+  marketplaceVisible: true,
   canceledPeriodEnd: null,
   timezone: 'America/Argentina/Buenos_Aires',
   allowOnlineBooking: true,

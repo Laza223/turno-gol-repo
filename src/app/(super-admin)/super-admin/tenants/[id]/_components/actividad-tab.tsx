@@ -52,6 +52,8 @@ const ACTION_LABELS: Record<string, string> = {
   'support.tenant.created': 'Complejo dado de alta por soporte',
   'support.tenant.trial_extended': 'Prueba extendida por soporte',
   'support.tenant.settings_updated': 'Ajustes editados por soporte',
+  'support.tenant.marketplace_visibility_updated':
+    'Visibilidad en el buscador cambiada por soporte',
   'support.tenant.status_forced': 'Estado cambiado por soporte',
   'support.tenant.plan_changed': 'Canchas facturadas cambiadas por soporte',
   'support.tenant.referral_code_generated': 'Link de referidos generado',

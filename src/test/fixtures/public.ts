@@ -45,6 +45,7 @@ export type PublicTenantFixture = {
   closedDates: string[]
   closesNextDay: boolean
   status: string
+  marketplaceVisible: boolean
   canceledPeriodEnd: Date | null
   timezone: string
   allowOnlineBooking: boolean
@@ -79,6 +80,7 @@ export const publicTenant = (
   closedDates: [],
   closesNextDay: false,
   status: 'active',
+  marketplaceVisible: true,
   canceledPeriodEnd: null,
   timezone: 'America/Argentina/Buenos_Aires',
   allowOnlineBooking: true,

@@ -195,6 +195,7 @@ html.dark .home-search button[type='submit'] {
     width: 100%;
   }
   .home-stage .home-win,
+  .home-stage .home-game,
   .home-search {
     width: 91.5%;
     margin-inline: auto;
@@ -375,6 +376,12 @@ html.dark .home-search button[type='submit'] {
   .home-search {
     margin: -42px 5.1% 0;
   }
+  /* En la compu no se estira: a todo el ancho se leería como otro buscador. */
+  .home-game {
+    width: fit-content;
+    min-width: 390px;
+    margin: 12px 5.1% 0;
+  }
   .home-search .hero-search {
     padding: 11px;
     border-radius: 23px;
@@ -452,11 +459,81 @@ html.dark .home-search button[type='submit'] {
     max-width: 16em;
     font-size: 18px;
   }
-  .home-search {
+  .home-search,
+  .home-game {
     margin-inline: 2%;
   }
 }
 @layer components {
+  /* La puerta al juego del día, pegada al buscador: neutra, para que el único verde sea "Buscar". */
+  .home-game {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 10px 16px 10px 12px;
+    border-radius: 22px;
+    color: var(--portal-ink);
+    transition: scale 480ms var(--ease-toque);
+  }
+  .home-game:active {
+    scale: 0.985;
+    transition-duration: var(--dur-1);
+  }
+  .home-game:focus-visible {
+    outline: 2px solid var(--portal-green);
+    outline-offset: 3px;
+  }
+  /* Las casillas de la grilla del juego, sin sus colores. */
+  .home-game__tiles {
+    display: flex;
+    flex: none;
+    gap: 3px;
+  }
+  .home-game__tiles span {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 28px;
+    border: 1.5px solid color-mix(in srgb, var(--portal-soft) 55%, transparent);
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .home-game__text {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+  .home-game__title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .home-game__lead {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--portal-soft);
+  }
+  .home-game__go {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--portal-soft);
+    transition: translate 0.2s ease;
+  }
+  .home-game:hover .home-game__go {
+    translate: 3px 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-game:active {
+      scale: 1;
+    }
+  }
   .home-win {
     width: 100%;
     margin-top: clamp(16px, 3vw, 44px);

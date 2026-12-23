@@ -68,6 +68,79 @@ function useReturnFocus() {
   }, [origin])
 }
 
+/** Lo que la base sabe de la persona señalada: su apodo y si ya está bloqueada. */
+function usePersonInfo(person: PersonRef, load: SafetyActions['info'] | undefined) {
+  const [info, setInfo] = useState<PersonInfo | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!load) return
+    let alive = true
+    load(person)
+      .then((res) => {
+        if (!alive) return
+        if (res.success) setInfo(res.info)
+        else setLoadError(res.error)
+      })
+      .catch(() => {
+        if (alive) setLoadError(RIVAL_OFFLINE_MESSAGE)
+      })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la hoja se monta por persona
+  }, [])
+
+  return { info, loadError }
+}
+
+/** Denunciar, bloquear o desbloquear y, si hay, denunciar un nombre. */
+function SafetyItems({
+  info,
+  unblock,
+  nameOption,
+  onStep,
+  onNaming,
+  onClose,
+}: {
+  info: PersonInfo | null
+  unblock: UnblockPersonAction
+  nameOption: NameOption | undefined
+  onStep: (step: 'report' | 'block') => void
+  onNaming: () => void
+  onClose: () => void
+}) {
+  return (
+    <div>
+      <button
+        type="button"
+        className="rs-menu-item"
+        disabled={!info}
+        onClick={() => onStep('report')}
+      >
+        Denunciar
+      </button>
+      {info?.blockId ? (
+        <UnblockItem blockId={info.blockId} action={unblock} onDone={onClose} />
+      ) : (
+        <button
+          type="button"
+          className="rs-menu-item"
+          disabled={!info}
+          onClick={() => onStep('block')}
+        >
+          Bloquear
+        </button>
+      )}
+      {nameOption ? (
+        <button type="button" className="rs-menu-item" onClick={onNaming}>
+          {nameOption.label}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 /**
  * El menú de una persona (maquetas 2A a 2D). `safety` sin definir = solo `extra` (las opciones de
  * quien administra el grupo o el club). A quién se señala lo resuelve la base a partir de `person`.
@@ -92,27 +165,7 @@ export function PersonMenuSheet({
   useReturnFocus()
   const [step, setStep] = useState<Step>('menu')
   const [naming, setNaming] = useState(false)
-  const [info, setInfo] = useState<PersonInfo | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const infoAction = safety?.info
-
-  useEffect(() => {
-    if (!infoAction) return
-    let alive = true
-    infoAction(person)
-      .then((res) => {
-        if (!alive) return
-        if (res.success) setInfo(res.info)
-        else setLoadError(res.error)
-      })
-      .catch(() => {
-        if (alive) setLoadError(RIVAL_OFFLINE_MESSAGE)
-      })
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- la hoja se monta por persona
-  }, [])
+  const { info, loadError } = usePersonInfo(person, safety?.info)
 
   const who = name ?? info?.nickname ?? ''
   const close = (o: boolean) => {
@@ -151,33 +204,14 @@ export function PersonMenuSheet({
     <StadiumSheet open onOpenChange={close} title={who || 'Opciones'}>
       <div className="rs-stack">
         {safety ? (
-          <div>
-            <button
-              type="button"
-              className="rs-menu-item"
-              disabled={!info}
-              onClick={() => setStep('report')}
-            >
-              Denunciar
-            </button>
-            {info?.blockId ? (
-              <UnblockItem blockId={info.blockId} action={safety.unblock} onDone={onClose} />
-            ) : (
-              <button
-                type="button"
-                className="rs-menu-item"
-                disabled={!info}
-                onClick={() => setStep('block')}
-              >
-                Bloquear
-              </button>
-            )}
-            {nameOption ? (
-              <button type="button" className="rs-menu-item" onClick={() => setNaming(true)}>
-                {nameOption.label}
-              </button>
-            ) : null}
-          </div>
+          <SafetyItems
+            info={info}
+            unblock={safety.unblock}
+            nameOption={nameOption}
+            onStep={setStep}
+            onNaming={() => setNaming(true)}
+            onClose={onClose}
+          />
         ) : null}
         <SheetError error={loadError} />
         {extra}

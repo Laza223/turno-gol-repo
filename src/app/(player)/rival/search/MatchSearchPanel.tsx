@@ -95,27 +95,38 @@ export function MatchSearchPanel({
         />
       ) : null}
       {picked && safety ? (
-        <PersonMenuSheet
-          person={{ kind: 'application', ref: picked.applicationId, code: null }}
-          name={picked.nickname}
-          safety={safety}
-          {...(picked.club
-            ? {
-                nameOption: {
-                  label: 'Denunciar el nombre del club',
-                  name: picked.club.name,
-                  target: {
-                    kind: 'club_application' as const,
-                    ref: picked.applicationId,
-                    code: null,
-                  },
-                },
-              }
-            : {})}
-          onClose={() => setPicked(null)}
-        />
+        <ApplicantMenu applicant={picked} safety={safety} onClose={() => setPicked(null)} />
       ) : null}
     </>
+  )
+}
+
+/** Los tres puntos de un postulado: la persona y, si vino con club, el nombre del club. */
+function ApplicantMenu({
+  applicant,
+  safety,
+  onClose,
+}: {
+  applicant: SearchApplicant
+  safety: SafetyActions
+  onClose: () => void
+}) {
+  const ref = applicant.applicationId
+  const nameOption = applicant.club
+    ? {
+        label: 'Denunciar el nombre del club',
+        name: applicant.club.name,
+        target: { kind: 'club_application' as const, ref, code: null },
+      }
+    : null
+  return (
+    <PersonMenuSheet
+      person={{ kind: 'application', ref, code: null }}
+      name={applicant.nickname}
+      safety={safety}
+      {...(nameOption ? { nameOption } : {})}
+      onClose={onClose}
+    />
   )
 }
 

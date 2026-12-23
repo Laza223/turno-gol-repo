@@ -294,7 +294,8 @@ async function actOn(
     const target = await lockTarget(tx, kind, id)
     // Nada abierto: otro clic ya lo cerró.
     if (!target) return 'done'
-    if (target.reportIds.some((reportId) => !seen.reportIds.includes(reportId))) return 'stale'
+    const shown = new Set(seen.reportIds)
+    if (target.reportIds.some((reportId) => !shown.has(reportId))) return 'stale'
     // Sacar una foto o un nombre que nadie miró no se deshace.
     if (removes && target[removes] !== seen[removes]) return 'stale'
     await fn(tx, target)

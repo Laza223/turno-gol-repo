@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql } from '@/shared/db/client'
-import { getPublicTenant } from '@/modules/tenants/public.service'
+import { getPublicTenant, getStoryShareAdvanceDays } from '@/modules/tenants/public.service'
 import { isPublicProfileVisible } from '@/modules/tenants/tenant.lifecycle'
 import { cleanupAll, createTestTenant, ensureRoles } from '../helpers/tenant'
 import { getOrCreatePlanId } from '../helpers/factories'
@@ -140,4 +140,40 @@ describe('portal público de un complejo dado de baja', () => {
     // segunda transacción.
     expect(tenant!.canceledPeriodEnd).toBeNull()
   }, 30_000)
+})
+
+// El panel ofrece la imagen de turnos libres con la misma regla que la ruta que
+// la dibuja: si no, ofrece un día o un botón que responde error.
+describe('imagen de turnos libres: lo que el panel puede ofrecer', () => {
+  const offer = (t: { id: string }, status: string) =>
+    getStoryShareAdvanceDays({ id: t.id, status, settings: { booking_advance_days: 6 } })
+
+  it('baja voluntaria: solo hasta el fin del período pago', async () => {
+    const t = await seedTenant({
+      tenantStatus: 'canceled',
+      subStatus: 'canceled',
+      periodEndSql: "NOW() + INTERVAL '2 days'",
+    })
+    expect(await offer(t, 'canceled')).toBe(2)
+  }, 30_000)
+
+  it('baja voluntaria con el período vencido: no se ofrece', async () => {
+    const t = await seedTenant({
+      tenantStatus: 'canceled',
+      subStatus: 'canceled',
+      periodEndSql: "NOW() - INTERVAL '1 day'",
+    })
+    expect(await offer(t, 'canceled')).toBeNull()
+  }, 30_000)
+
+  it.each(['trial_expired', 'suspended', 'blocked'])(
+    '%s: la ficha no muestra horarios, no se ofrece',
+    async (status) => {
+      expect(await offer({ id: '11111111-1111-4111-8111-111111111111' }, status)).toBeNull()
+    },
+  )
+
+  it('con el complejo activo, la anticipación configurada', async () => {
+    expect(await offer({ id: '11111111-1111-4111-8111-111111111111' }, 'active')).toBe(6)
+  })
 })

@@ -4,7 +4,11 @@ import { getDb, withTenantContext } from '@/shared/db/client'
 import { bookings, courts, tenantSubscriptions } from '@/shared/db/schema'
 import { DEFAULT_CANCELLATION_HOURS_BEFORE } from '@/shared/constants'
 import { track, withSpan } from '@/shared/observability'
-import { effectiveAllowOnlineBooking, publicBookingAdvanceDays } from './tenant.lifecycle'
+import {
+  canTakeOnlineBookings,
+  effectiveAllowOnlineBooking,
+  publicBookingAdvanceDays,
+} from './tenant.lifecycle'
 import { VISIBLE_TENANT_STATUSES } from './search.service'
 import { arePublicPricesHidden, bookingMinAdvanceHours } from './tenant.utils'
 import type { OpeningHours, TenantSettings } from './tenant.types'
@@ -195,23 +199,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
   if (!row || row.status === 'draft') return null
 
   const s = row.settings as TenantSettings
-  // Segunda query SOLO en la baja voluntaria: `isPublicProfileVisible` y
-  // `publicBookingAdvanceDays` necesitan el fin del período pago únicamente
-  // cuando el estado es `canceled`. Así el resto de las visitas públicas (o
-  // sea, casi todas) no paga una transacción extra. `tenant_subscriptions`
-  // está aislada por RLS, de ahí el `withTenantContext` — mismo camino que ya
-  // usan `getPublicCourtCards` y el layout admin.
-  const canceledPeriodEnd =
-    row.status === 'canceled'
-      ? await withTenantContext(row.id, async (tx) =>
-          tx
-            .select({ currentPeriodEnd: tenantSubscriptions.currentPeriodEnd })
-            .from(tenantSubscriptions)
-            .where(eq(tenantSubscriptions.tenantId, row.id))
-            .limit(1)
-            .then((r) => r[0]?.currentPeriodEnd ?? null),
-        )
-      : null
+  const canceledPeriodEnd = await readCanceledPeriodEnd(row.id, row.status)
   return {
     id: row.id,
     slug: row.slug,
@@ -257,6 +245,45 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     longitude: row.longitude == null ? null : Number(row.longitude),
     locationIsApproximate: row.locationIsApproximate,
   }
+}
+
+/**
+ * Fin del período pago, solo para la baja voluntaria: `isPublicProfileVisible` y
+ * `publicBookingAdvanceDays` lo necesitan únicamente cuando el estado es
+ * `canceled`. Así el resto de las visitas públicas (o sea, casi todas) no paga
+ * una transacción extra. `tenant_subscriptions` está aislada por RLS, de ahí el
+ * `withTenantContext`.
+ */
+async function readCanceledPeriodEnd(tenantId: string, status: string): Promise<Date | null> {
+  if (status !== 'canceled') return null
+  return withTenantContext(tenantId, async (tx) =>
+    tx
+      .select({ currentPeriodEnd: tenantSubscriptions.currentPeriodEnd })
+      .from(tenantSubscriptions)
+      .where(eq(tenantSubscriptions.tenantId, tenantId))
+      .limit(1)
+      .then((r) => r[0]?.currentPeriodEnd ?? null),
+  )
+}
+
+/**
+ * Hasta cuántos días adelante puede el panel ofrecer la imagen de turnos libres,
+ * con la misma regla que la ruta que la dibuja (`/api/public/story`): sin esto
+ * ofrece un día —o un botón— que responde error. `null`: la ficha no muestra
+ * horarios (plan no activo, suspendido, período pago vencido).
+ */
+export async function getStoryShareAdvanceDays(tenant: {
+  id: string
+  status: string
+  settings: Pick<TenantSettings, 'booking_advance_days'>
+}): Promise<number | null> {
+  const periodEnd = await readCanceledPeriodEnd(tenant.id, tenant.status)
+  if (!canTakeOnlineBookings(tenant.status, periodEnd)) return null
+  return publicBookingAdvanceDays(
+    tenant.settings.booking_advance_days ?? 6,
+    tenant.status,
+    periodEnd,
+  )
 }
 
 /** Precio mínimo (centavos) entre todas las reglas/duraciones del pricing. */

@@ -55,6 +55,10 @@
     "src/app/(player)/rival/RivalCheckbox.tsx": {
       "crudo-input:checkbox": 1
     },
+    "src/app/(player)/rival/safety/PersonSheets.tsx": {
+      "crudo-input:checkbox": 1,
+      "crudo-input:radio": 1
+    },
     "src/app/(player)/rival/search/MatchSearchPanel.tsx": {
       "crudo-input:tel": 1
     },

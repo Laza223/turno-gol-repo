@@ -70,13 +70,18 @@ describe('el aviso según quién lo mira', () => {
     expect(screen.getByRole('link', { name: 'Ver otros avisos' })).toBeVisible()
   })
 
-  it('aceptado: con número escribe; sin número, el aviso ya cerró', () => {
+  it('aceptado: con número escribe; sin número, el WhatsApp ya no se ve', () => {
     const accepted = { myStatus: 'accepted' as const, amIn: true, code: 'ABCDEFGH2345' }
     const { unmount } = view(accepted, 'https://wa.me/5491100000000')
     expect(screen.getByRole('heading', { name: 'Estás adentro' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Escribirle por WhatsApp' })).toBeVisible()
     unmount()
-    view(accepted)
+    const before = view(accepted)
+    // Antes de la hora el partido sigue (un bloqueo también deja sin número).
+    expect(screen.getByRole('heading', { name: 'El WhatsApp ya no se ve' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Escribirle por WhatsApp' })).toBeNull()
+    before.unmount()
+    view({ ...accepted, startsAt: new Date('2000-01-01T22:00:00Z') })
     expect(screen.getByRole('heading', { name: 'Este aviso ya cerró' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Escribirle por WhatsApp' })).toBeNull()
   })

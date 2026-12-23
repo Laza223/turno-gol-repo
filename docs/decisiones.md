@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-23 | RIVAL: bloquear y denunciar, con revisión a mano en el super admin; ninguna denuncia tiene efecto automático; reglas versión rival-fase1-2026-12-23 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-22 | RIVAL, Tu Carta: la ve solo su dueño, sin división; la imagen para compartir sale con la foto propia y se puede apagar (única excepción a "sin fotos en la tarjeta") | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-22 | RIVAL: quien maneja un aviso ve cuántos partidos jugó quien se postula, y el apodo pasa por un filtro al elegirlo o cambiarlo; reglas versión rival-fase1-2026-12-22 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-22 | App oficial: la primera versión sale con recordatorio, aviso si el complejo cancela y repetir turno; "Avisame si se libera" y el turno en pantalla bloqueada van en la primera actualización. Android sale en paralelo con iPhone | vigente, en construcción | [producto/app-jugador.md](producto/app-jugador.md) |

@@ -38,6 +38,7 @@ import {
   ClubSettingsSheet,
   type ClubSettingsStep,
 } from './ClubSheets'
+import { NameReportSheet, type SafetyActions } from '../safety/PersonSheets'
 
 type ClubActions = {
   checkNameAction: CheckClubNameAction
@@ -63,6 +64,8 @@ type Props = {
   history?: ClubHistoryRow[]
   /** Puede armar un partido de club (capitán o subcapitán, oficial con 5 o más, en la lista). */
   canArmMatch?: boolean
+  /** Bloquear y denunciar (Sprint 4). */
+  safety?: SafetyActions | undefined
   actions: ClubActions
 }
 
@@ -189,7 +192,9 @@ function ClubHome({
   actions,
   history = [],
   canArmMatch = false,
+  safety,
 }: Props & { club: MyClub }) {
+  const [naming, setNaming] = useState(false)
   const [step, setStep] = useState<ClubSettingsStep | null>(null)
   const [member, setMember] = useState<ClubMember | null>(null)
   const [moment, closeMoment] = useOfficialMoment(club, now)
@@ -295,7 +300,7 @@ function ClubHome({
                 {m.nickname}
                 {tags.length > 0 ? <small>{tags.join(' · ')}</small> : null}
               </b>
-              {captain && !m.isMe ? (
+              {(captain || safety) && !m.isMe ? (
                 <button
                   type="button"
                   className="rs-icon-btn"
@@ -314,6 +319,26 @@ function ClubHome({
           ? 'Para sumar a alguien, pasale el link para fichar. Con ese link elige su número y queda en el plantel.'
           : 'Para sumar a alguien, pedile el link para fichar al capitán.'}
       </p>
+      {safety && !captain ? (
+        <p className="mt-2 text-center">
+          <button type="button" className="rs-link" onClick={() => setNaming(true)}>
+            Denunciar el nombre del club
+          </button>
+        </p>
+      ) : null}
+      {naming && safety ? (
+        <NameReportSheet
+          options={[
+            {
+              label: 'Denunciar el nombre',
+              name: club.name,
+              target: { kind: 'club', ref: club.id, code: null },
+            },
+          ]}
+          safety={safety}
+          onClose={() => setNaming(false)}
+        />
+      ) : null}
 
       {step === 'main' ? <ClubSettingsSheet club={club} onClose={close} onStep={setStep} /> : null}
       {step === 'name' ? (
@@ -363,6 +388,7 @@ function ClubHome({
           onClose={() => setMember(null)}
           setRoleAction={actions.setRoleAction}
           removeAction={actions.removeAction}
+          safety={safety}
         />
       ) : null}
     </main>

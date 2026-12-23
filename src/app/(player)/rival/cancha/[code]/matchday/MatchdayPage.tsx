@@ -16,10 +16,9 @@ import {
   getNicknameDefault,
 } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
+import { listAcceptedApplicants } from '@/modules/rival/safety.service'
 import { RIVAL_INTENT_PARAM } from '@/shared/security/rival-intent'
 import {
-  acceptCardAction,
   acceptCardAndClaimAction,
   acceptCardAndJoinAction,
   addGuestAction,
@@ -38,6 +37,7 @@ import {
   unlinkBookingAction,
 } from '../../../matchday-actions'
 import { ackTurnChangeAction } from '../../../hoy-actions'
+import { safetyActions } from '../../../safety/safety-props'
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import {
   closeSearchAction,
@@ -48,7 +48,7 @@ import { loadMatchSearch } from '../../../search/load-match-search'
 import { MatchSearchPanel } from '../../../search/MatchSearchPanel'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../../stadium/stadium-font'
-import { TermsPrompt } from '../../../stadium/TermsPrompt'
+import { RivalCardPrompts } from '../../../stadium/RivalCardPrompts'
 import {
   sendRivalMagicLinkAction,
   startGoogleLoginFromRivalAction,
@@ -165,6 +165,15 @@ export async function MatchdayPage({
       playerId ? getRivalCard(playerId) : Promise.resolve(null),
       playerId ? loadTurnChange(playerId, code) : Promise.resolve(null),
     ])
+  // El instante del render va como prop serializada: servidor y navegador usan el MISMO valor al
+  // hidratar (decide "ya se jugó"), nunca un `new Date()` propio de cada lado.
+  const renderedAt = new Date()
+  // Al ajustar quiénes vinieron, el lugar se borra: desde acá se puede denunciar igual.
+  const fromSearch =
+    playerId && match.canManage && match.startsAt <= renderedAt
+      ? await listAcceptedApplicants(playerId, code)
+      : []
+
   // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
   const autoClaim = intent?.ok === true && intent.claim === true
   const autoJoinRole = intent?.ok && !autoClaim ? (intent.role ?? 'field') : null
@@ -175,10 +184,6 @@ export async function MatchdayPage({
 
   const shareUrl = absoluteUrl(`/rival/p/${code}`)
   const entryGates = playerId ? null : entryGatesFor(code, match, isInAppBrowser(ua))
-
-  // El instante del render va como prop serializada: servidor y navegador usan el MISMO valor al
-  // hidratar (decide "ya se jugó"), nunca un `new Date()` propio de cada lado.
-  const renderedAt = new Date()
 
   return (
     <StadiumRoot fontClassName={font}>
@@ -219,6 +224,8 @@ export async function MatchdayPage({
         hasCard={card !== null}
         turnChange={turnChange}
         ackChangeAction={ackTurnChangeAction}
+        safety={playerId ? safetyActions : undefined}
+        fromSearch={fromSearch}
         searchSlot={
           searchData ? (
             <MatchSearchPanel
@@ -226,13 +233,12 @@ export async function MatchdayPage({
               publishAction={publishSearchAction}
               closeAction={closeSearchAction}
               decideAction={decideApplicationAction}
+              safety={safetyActions}
             />
           ) : null
         }
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={playerId} card={card} />
     </StadiumRoot>
   )
 }

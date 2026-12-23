@@ -3,7 +3,7 @@
  * vive en `docs/producto/rival.md` y se muestra en `/rival/reglas`: si cambia de fondo después
  * de que alguien lo aceptó, esta versión cambia.
  */
-export const RIVAL_CARD_TERMS_VERSION = 'rival-fase1-2026-12-22'
+export const RIVAL_CARD_TERMS_VERSION = 'rival-fase1-2026-12-23'
 
 /**
  * ¿Aceptó una versión anterior? Las pantallas de RIVAL piden la vigente antes de escribir. Sin

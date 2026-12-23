@@ -346,6 +346,20 @@ async function purgeOldRivalData(): Promise<void> {
   })
 }
 
+/**
+ * Denuncias de RIVAL a personas y nombres (migr. 145): 30 días desde que se desestimó; con medida
+ * o sin resolver, 12 meses desde que se hizo.
+ */
+async function purgeOldPersonReports(): Promise<void> {
+  const sql = getWorkerSql()
+  const reports = await sql`
+    DELETE FROM rival_person_reports
+    WHERE (status = 'dismissed' AND resolved_at < NOW() - INTERVAL '30 days')
+       OR created_at < NOW() - INTERVAL '12 months'
+  `
+  logger.info('purged rival_person_reports', { module: 'data-retention', count: reports.count })
+}
+
 /** "Pedí tu cancha" (migr. 137): el pedido se borra a los 12 meses. */
 async function purgeOldVenueRequests(): Promise<void> {
   const sql = getWorkerSql()
@@ -948,6 +962,15 @@ export async function runDataRetentionCleanup(): Promise<void> {
     await purgeOldClubData()
   } catch (err) {
     logger.error('purge rival clubs failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
+    await purgeOldPersonReports()
+  } catch (err) {
+    logger.error('purge rival_person_reports failed (non-fatal, retried next run)', {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })

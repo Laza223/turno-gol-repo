@@ -12,7 +12,6 @@ import { matchdayHeadline, matchdayWhere } from '@/modules/rival/matchday-displa
 import { getMatchdayLinkInfo } from '@/modules/rival/matchday.service'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import { canCreateAnyMatchday } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import {
   acceptClubMatchAction,
   cancelClubMatchAction,
@@ -21,7 +20,7 @@ import {
   leaveClubMatchAction,
   proposeClubResultAction,
 } from '../../../club-match-actions'
-import { acceptCardAction, linkGridBookingAction } from '../../../matchday-actions'
+import { linkGridBookingAction } from '../../../matchday-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
 import {
   closeSearchAction,
@@ -32,7 +31,8 @@ import { loadMatchSearch } from '../../../search/load-match-search'
 import { MatchSearchPanel } from '../../../search/MatchSearchPanel'
 import { RivalLogo } from '../../../stadium/RivalLogo'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
-import { TermsPrompt } from '../../../stadium/TermsPrompt'
+import { safetyActions } from '../../../safety/safety-props'
+import { RivalCardPrompts } from '../../../stadium/RivalCardPrompts'
 import {
   sendRivalMagicLinkAction,
   startGoogleLoginFromRivalAction,
@@ -122,6 +122,7 @@ export async function ClubMatchPage({
         view={view}
         roster={roster}
         hasCard={card !== null}
+        safety={safetyActions}
         now={now}
         shareUrl={absoluteUrl(`/rival/p/${code}`)}
         offer={offer && challenge ? { token: challenge, ...offer } : null}
@@ -134,6 +135,7 @@ export async function ClubMatchPage({
               publishAction={publishSearchAction}
               closeAction={closeSearchAction}
               decideAction={decideApplicationAction}
+              safety={safetyActions}
             />
           ) : null
         }
@@ -147,9 +149,7 @@ export async function ClubMatchPage({
           linkAction: linkGridBookingAction,
         }}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={playerId} card={card} />
     </StadiumRoot>
   )
 }

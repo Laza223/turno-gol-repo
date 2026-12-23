@@ -7,13 +7,15 @@ import { useEffect, useState } from 'react'
 import type { PlayerCard } from '@/modules/rival/card.types'
 import { ProfileSheet } from '../cancha/[code]/matchday/ProfileSheet'
 import type { AcceptCardAction, EditCardAction, SetProfileAction } from '../matchday-actions'
+import type { ChooseNewNicknameAction } from '../safety-actions'
+import { NicknameRemovedPrompt } from '../stadium/NicknameRemovedPrompt'
 import { NicknameSheet } from '../stadium/NicknameSheet'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { TermsPrompt } from '../stadium/TermsPrompt'
 import { CardFace } from './CardFace'
 import { EditCardSheet, ShareCardSheet, WhatCountsSheet } from './CardSheets'
 
-type Sheet = 'counts' | 'edit' | 'share' | 'questions' | 'terms'
+type Sheet = 'counts' | 'edit' | 'share' | 'questions' | 'terms' | 'rename'
 
 const EMPTY = {
   position: null,
@@ -34,7 +36,13 @@ export function PerfilView({
   acceptCardAction,
   editCardAction,
   setProfileAction,
+  hasBlocked = false,
+  chooseNicknameAction,
 }: {
+  /** Bloqueó a alguien: aparece la fila para verlos. */
+  hasBlocked?: boolean
+  /** Solo si TurnoGol le sacó el apodo: se le pide otro. */
+  chooseNicknameAction?: ChooseNewNicknameAction | undefined
   /** `null` = está en la lista y todavía no eligió apodo. */
   card: PlayerCard | null
   nicknameDefault: string
@@ -47,10 +55,12 @@ export function PerfilView({
   setProfileAction: SetProfileAction
 }) {
   const router = useRouter()
-  const [sheet, setSheet] = useState<Sheet | null>(outdatedTerms ? 'terms' : null)
+  // Lo que hay que resolver antes de editar o compartir. Elegir apodo ya acepta las reglas.
+  const gate: Sheet | null = chooseNicknameAction ? 'rename' : outdatedTerms ? 'terms' : null
+  const [sheet, setSheet] = useState<Sheet | null>(gate)
   const [thenEdit, setThenEdit] = useState(false)
   const close = () => setSheet(null)
-  const openGuarded = (s: Sheet) => setSheet(outdatedTerms ? 'terms' : s)
+  const openGuarded = (s: Sheet) => setSheet(gate ?? s)
   // Fuera de la transición de la action: si la hoja se cierra y la pantalla se refresca en el mismo
   // golpe, corre una transición de vista que en WebKit tiró abajo la pestaña.
   const done = () => {
@@ -104,6 +114,12 @@ export function PerfilView({
         Editar apodo y puesto
         <CaretRightIcon size={18} aria-hidden="true" />
       </button>
+      {hasBlocked ? (
+        <Link href="/rival/perfil/bloqueados" className="rk-row">
+          Personas bloqueadas
+          <CaretRightIcon size={18} aria-hidden="true" />
+        </Link>
+      ) : null}
 
       <PerfilSheets
         sheet={sheet}
@@ -118,6 +134,7 @@ export function PerfilView({
         acceptCardAction={acceptCardAction}
         editCardAction={editCardAction}
         setProfileAction={setProfileAction}
+        chooseNicknameAction={chooseNicknameAction}
       />
     </main>
   )
@@ -134,7 +151,9 @@ function PerfilSheets({
   acceptCardAction,
   editCardAction,
   setProfileAction,
+  chooseNicknameAction,
 }: {
+  chooseNicknameAction: ChooseNewNicknameAction | undefined
   sheet: Sheet | null
   setSheet: (sheet: Sheet | null) => void
   card: PlayerCard | null
@@ -181,6 +200,9 @@ function PerfilSheets({
       ) : null}
       {sheet === 'questions' ? (
         <ProfileSheet onClose={done} setProfileAction={setProfileAction} />
+      ) : null}
+      {sheet === 'rename' && chooseNicknameAction ? (
+        <NicknameRemovedPrompt chooseAction={chooseNicknameAction} onClose={close} />
       ) : null}
       {sheet === 'terms' && card ? (
         <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} onClose={close} />

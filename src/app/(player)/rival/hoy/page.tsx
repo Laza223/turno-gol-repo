@@ -9,7 +9,6 @@ import { getHome } from '@/modules/rival/hoy.service'
 import type { HomeBoardMatch } from '@/modules/rival/hoy.types'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { listMyMatches } from '@/modules/rival/rival.service'
 import { listSearches } from '@/modules/rival/search.service'
 import { requestVenueAction } from '../hoy-actions'
@@ -22,7 +21,7 @@ import {
 } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
-import { TermsPrompt } from '../stadium/TermsPrompt'
+import { RivalCardPrompts } from '../stadium/RivalCardPrompts'
 import { HoyView } from './HoyView'
 
 export const metadata: Metadata = {
@@ -100,9 +99,7 @@ export default async function HoyPage() {
         skipProfileAction={skipProfileAction}
         requestVenueAction={requestVenueAction}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={user.playerId} card={card} />
     </StadiumRoot>
   )
 }

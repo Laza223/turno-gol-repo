@@ -40,6 +40,12 @@ import { SheetError, useSheetAction } from '../../../stadium/sheet-action'
 import { LinkSheet } from '../matchday/LinkSheets'
 import { CancelSheet } from '../matchday/MatchdaySheets'
 import { ResultShareSheet } from '../matchday/ResultShareSheet'
+import {
+  DotsButton,
+  NameReportSheet,
+  PersonMenuSheet,
+  type SafetyActions,
+} from '../../../safety/PersonSheets'
 import './club-match.css'
 
 export type ClubMatchActions = {
@@ -110,14 +116,22 @@ function Versus({
   )
 }
 
-function PlayerRow({ p, figura }: { p: ClubMatchPlayer; figura: boolean }) {
+function PlayerRow({
+  p,
+  figura,
+  onOptions,
+}: {
+  p: ClubMatchPlayer
+  figura: boolean
+  onOptions: ((p: ClubMatchPlayer) => void) | null
+}) {
   const tags = [
     p.isMe ? 'Vos' : null,
     p.clubRole && p.clubRole !== 'player' ? CLUB_ROLE_LABEL[p.clubRole] : null,
     p.role === 'goalkeeper' ? 'Arquero' : null,
   ].filter(Boolean)
   return (
-    <li className="cm-player">
+    <li className={onOptions && !p.isMe ? 'cm-player cm-player--menu' : 'cm-player'}>
       <span className="cm-num">{p.number ?? '–'}</span>
       <span>
         {p.nickname}
@@ -127,6 +141,7 @@ function PlayerRow({ p, figura }: { p: ClubMatchPlayer; figura: boolean }) {
         {figura ? '★ Figura ' : ''}
         {p.goals > 0 ? `${p.goals} ${p.goals === 1 ? 'gol' : 'goles'}` : ''}
       </span>
+      {onOptions && !p.isMe ? <DotsButton name={p.nickname} onClick={() => onOptions(p)} /> : null}
     </li>
   )
 }
@@ -135,10 +150,12 @@ function SideList({
   title,
   players,
   figuraId,
+  onOptions,
 }: {
   title: string
   players: ClubMatchPlayer[]
   figuraId: string | null
+  onOptions: ((p: ClubMatchPlayer) => void) | null
 }) {
   if (players.length === 0) return null
   return (
@@ -146,7 +163,7 @@ function SideList({
       <h2>{title}</h2>
       <ul>
         {players.map((p) => (
-          <PlayerRow key={p.entryId} p={p} figura={p.entryId === figuraId} />
+          <PlayerRow key={p.entryId} p={p} figura={p.entryId === figuraId} onOptions={onOptions} />
         ))}
       </ul>
     </section>
@@ -932,7 +949,10 @@ export function ClubMatchView({
   actions,
   hasCard = false,
   searchSlot,
+  safety,
 }: {
+  /** Bloquear y denunciar (Sprint 4). Sin sesión, no hay menús. */
+  safety?: SafetyActions | undefined
   match: MatchdayPublic
   view: View
   roster: ClubMatchPlayer[]
@@ -952,6 +972,8 @@ export function ClubMatchView({
   const [sheet, setSheet] = useState<Sheet | null>(justCreated ? 'share' : null)
   const [lastScore, setLastScore] = useState<{ home: number; away: number } | null>(null)
   const act = useSheetAction()
+  const [picked, setPicked] = useState<ClubMatchPlayer | null>(null)
+  const [naming, setNaming] = useState(false)
 
   const started = match.startsAt.getTime() <= now.getTime()
   const ended = now.getTime() >= (view.resultFrom ?? resultOpensAt(match)).getTime()
@@ -987,6 +1009,23 @@ export function ClubMatchView({
     shareUrl,
   )
   const challengeUrl = view.rivalToken ? clubChallengeUrl(shareUrl, view.rivalToken) : null
+  // Los nombres de club ajenos que se pueden denunciar.
+  const clubNames = (
+    [
+      ['home', view.home.name],
+      ['away', view.away?.name ?? null],
+    ] as const
+  ).flatMap(([side, name]) =>
+    name === null || side === mySide
+      ? []
+      : [
+          {
+            label: `Denunciar el nombre ${name}`,
+            name,
+            target: { kind: `club_${side}` as const, ref: null, code: match.code },
+          },
+        ],
+  )
 
   return (
     <main className="rs-screen pb-40">
@@ -1068,13 +1107,34 @@ export function ClubMatchView({
         title={`Van por ${view.home.name}`}
         players={homeList}
         figuraId={r?.figuraEntryId ?? null}
+        onOptions={safety ? setPicked : null}
       />
       {view.away ? (
         <SideList
           title={`Van por ${view.away.name}`}
           players={awayList}
           figuraId={r?.figuraEntryId ?? null}
+          onOptions={safety ? setPicked : null}
         />
+      ) : null}
+
+      {safety && clubNames.length > 0 ? (
+        <p className="mt-4 text-center">
+          <button type="button" className="rs-link" onClick={() => setNaming(true)}>
+            Denunciar un nombre de club
+          </button>
+        </p>
+      ) : null}
+      {picked && safety ? (
+        <PersonMenuSheet
+          person={{ kind: 'entry', ref: picked.entryId, code: match.code }}
+          name={picked.nickname}
+          safety={safety}
+          onClose={() => setPicked(null)}
+        />
+      ) : null}
+      {naming && safety ? (
+        <NameReportSheet options={clubNames} safety={safety} onClose={() => setNaming(false)} />
       ) : null}
 
       {iRunHome && open && !started && !r ? (

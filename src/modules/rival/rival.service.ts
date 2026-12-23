@@ -31,6 +31,7 @@ import { artTimeOf } from './rival-display'
 import { playerPhoneOf, type NewMatchBooking, type RepeatSource } from './rival-form'
 import { scheduleRivalMail } from './rival-mail.service'
 import { rivalLastStartDay } from './rival-window'
+import { blockedBoardMatches, blockedBoardRequests } from './safety.service'
 import type {
   RivalBoardCursor,
   RivalBoardItem,
@@ -355,6 +356,10 @@ export async function requestToJoin(
   playerId: string,
   input: { matchId: string; tenantId: string },
 ): Promise<{ participantId: string }> {
+  // Con un bloqueo, la misma respuesta que cuando el partido ya no está.
+  if ((await blockedBoardMatches(playerId, [input.matchId])).has(input.matchId)) {
+    throw new RivalError('rival_not_found')
+  }
   const result = await inPlayerContext(playerId, async (tx) => {
     await requireWelcome(tx, playerId)
     await requireName(tx, playerId)
@@ -427,12 +432,29 @@ async function updateParticipantAsOrganizer(
   })
 }
 
+async function assertRequestNotBlocked(organizerId: string, participantId: string): Promise<void> {
+  if (!uuid.safeParse(participantId).success) throw new RivalError('rival_not_found')
+  const [target] = await inPlayerContext(organizerId, (tx) =>
+    tx
+      .select({ matchId: rivalParticipants.matchId })
+      .from(rivalParticipants)
+      .where(eq(rivalParticipants.id, participantId))
+      .limit(1),
+  )
+  if (!target) return
+  if ((await blockedBoardRequests(organizerId, target.matchId)).has(participantId)) {
+    throw new RivalError('rival_not_found')
+  }
+}
+
 /** El organizador acepta o rechaza un pedido del tablón. Aceptar exige cupo (`rival_full`). */
 export async function decideRequest(
   organizerId: string,
   participantId: string,
   decision: 'accept' | 'decline',
 ): Promise<void> {
+  // Con un bloqueo el pedido dejó de verse: tampoco se acepta.
+  if (decision === 'accept') await assertRequestNotBlocked(organizerId, participantId)
   const matchId = await updateParticipantAsOrganizer(
     organizerId,
     participantId,
@@ -481,7 +503,13 @@ export async function getPublicMatch(
 
 /** El tablón: solo publicados, abiertos, visibles y con algo que buscar. Paginado por cursor (hora, id). */
 export async function listBoard(
-  params: { tenantId?: string | null; after?: RivalBoardCursor | null; limit?: number } = {},
+  params: {
+    tenantId?: string | null
+    after?: RivalBoardCursor | null
+    limit?: number
+    /** Con sesión: saca los partidos de quien tiene un bloqueo con vos (migr. 145). */
+    viewerId?: string | null
+  } = {},
 ): Promise<RivalBoardPage> {
   const limit = Math.min(Math.max(params.limit ?? BOARD_PAGE_DEFAULT, 1), BOARD_PAGE_MAX)
   const afterAt = params.after ? params.after.startsAt.toISOString() : null
@@ -497,11 +525,17 @@ export async function listBoard(
         )
       `)) as unknown as Row[],
   )
-  const items: RivalBoardItem[] = rows.slice(0, limit).map(toBoardItem)
-  const last = items[items.length - 1]
+  const page: RivalBoardItem[] = rows.slice(0, limit).map(toBoardItem)
+  // El cursor sale de la página sin filtrar: si no, un bloqueo cortaría la paginación.
+  const last = page[page.length - 1]
   const nextCursor: RivalBoardCursor | null =
     rows.length > limit && last ? { startsAt: last.startsAt, id: last.id } : null
-  return { items, nextCursor }
+  if (!params.viewerId) return { items: page, nextCursor }
+  const hidden = await blockedBoardMatches(
+    params.viewerId,
+    page.map((m) => m.id),
+  )
+  return { items: page.filter((m) => !hidden.has(m.id)), nextCursor }
 }
 
 /**
@@ -509,7 +543,10 @@ export async function listBoard(
  * `listBoard` (los aplica `rival_board_match`): `null` si no está publicado, está oculto,
  * cancelado, vencido, lleno buscando jugadores, o si el id no es un uuid.
  */
-export async function getBoardMatch(matchId: string): Promise<RivalBoardItem | null> {
+export async function getBoardMatch(
+  matchId: string,
+  viewerId?: string | null,
+): Promise<RivalBoardItem | null> {
   if (!uuid.safeParse(matchId).success) return null
   const rows = await publicRead(
     async () =>
@@ -518,7 +555,10 @@ export async function getBoardMatch(matchId: string): Promise<RivalBoardItem | n
       )) as unknown as Row[],
   )
   const r = rows[0]
-  return r ? toBoardItem(r) : null
+  if (!r) return null
+  // Con un bloqueo, para quien mira es como si el partido ya no estuviera publicado.
+  if (viewerId && (await blockedBoardMatches(viewerId, [matchId])).has(matchId)) return null
+  return toBoardItem(r)
 }
 
 /** Complejos con al menos un partido visible en el tablón, por nombre (el filtro de la página). */
@@ -540,7 +580,7 @@ export async function getRoster(
   inviteCode?: string | null,
 ): Promise<RivalRosterEntry[]> {
   const code = inviteCode ? inviteCodeSchema.safeParse(inviteCode) : null
-  return inPlayerContext(playerId, async (tx) => {
+  const roster = await inPlayerContext(playerId, async (tx) => {
     const rows = (await tx.execute(
       sql`SELECT * FROM rival_roster(${matchId}::uuid, ${code?.success ? code.data : null}::text)`,
     )) as unknown as Row[]
@@ -560,6 +600,10 @@ export async function getRoster(
       memberSince: toDateOrNull(r.member_since),
     }))
   })
+  // Con pedidos pendientes, el organizador no ve los de gente con la que hay un bloqueo.
+  if (!roster.some((r) => r.status === 'requested' && !r.isMe)) return roster
+  const hidden = await blockedBoardRequests(playerId, matchId)
+  return roster.filter((r) => !hidden.has(r.participantId))
 }
 
 /**
@@ -569,6 +613,7 @@ export async function getRoster(
  * si sos el organizador (no tiene sentido un link a tu propio número).
  */
 export async function getContactLink(playerId: string, matchId: string): Promise<string | null> {
+  if ((await blockedBoardMatches(playerId, [matchId])).has(matchId)) return null
   return inPlayerContext(playerId, async (tx) => {
     // El partido sale de rival_my_matches(): un participante no lee la fila de
     // rival_matches (tiene el invite_code). La RLS de rival_match_contacts decide

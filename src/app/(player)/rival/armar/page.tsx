@@ -6,14 +6,13 @@ import { getMyClubOrNone } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getArmarOptions } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { rivalLastStartDay } from '@/modules/rival/rival-window'
 import { artNowParts } from '@/shared/dates/art'
 import { createClubMatchAction } from '../club-match-actions'
 import { acceptCardAction, createMatchdayAction, findGridBookingAction } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
-import { TermsPrompt } from '../stadium/TermsPrompt'
+import { RivalCardPrompts } from '../stadium/RivalCardPrompts'
 import { ArmarForm } from './ArmarForm'
 
 export const metadata: Metadata = {
@@ -80,9 +79,7 @@ export default async function ArmarPage(props: { searchParams: Promise<ArmarSear
         acceptCardAction={acceptCardAction}
         findAction={findGridBookingAction}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={user.playerId} card={card} />
     </StadiumRoot>
   )
 }

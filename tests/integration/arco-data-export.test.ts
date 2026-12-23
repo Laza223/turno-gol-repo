@@ -98,6 +98,9 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       rival_club_matches: '12 months after the match',
       rival_searches:
         '12 months after the match; applications 30 days after it; saved WhatsApp hidden when it starts and deleted within 7 days',
+      // Bloquear y denunciar (migr. 145), sync con purgeOldPersonReports.
+      rival_blocks: 'until you unblock the person or delete your account',
+      rival_person_reports: '12 months; 30 days if it was dismissed',
     })
   })
 

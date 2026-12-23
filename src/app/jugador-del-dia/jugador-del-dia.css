@@ -1,0 +1,379 @@
+/* Adiviná el jugador del día (DESIGN.md, Portal de vidrio › El juego del día).
+   Los tres colores del juego viven solo acá. El amarillo es decisión del dueño (2026-12-23) y no es el aviso del portal. */
+.jd {
+  --jd-hit: #0a7a59;
+  --jd-near: #f2c21a;
+  --jd-near-ink: #231a00;
+  --jd-miss: #d3dbe1;
+  --jd-miss-ink: #46515f;
+  --jd-key: #ffffff;
+  --jd-key-line: rgb(15 23 42 / 0.16);
+  --jd-line: #8492a0;
+  --jd-line-on: #4d5868;
+  --jd-gap: 6px;
+  min-height: 100dvh;
+}
+html.dark .jd {
+  --jd-miss: #1c2640;
+  --jd-miss-ink: #9aa8c4;
+  --jd-key: #40507a;
+  --jd-key-line: transparent;
+  --jd-line: #586a99;
+  --jd-line-on: #93a3c5;
+}
+.jd main {
+  width: 100%;
+  max-width: 460px;
+  margin-inline: auto;
+  padding: max(10px, env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  outline: none;
+}
+
+.jd-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -10px;
+}
+.jd-head a {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+}
+.jd-head a:focus-visible,
+.jd-note a:focus-visible,
+.jd-key:focus-visible {
+  outline: 2px solid var(--portal-green);
+  outline-offset: 2px;
+}
+.jd-head svg {
+  width: 24px;
+  height: 24px;
+}
+.jd-head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 5.4vw, 22px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* El alto de una casilla sale de lo que queda libre: cabecera, texto, referencias y teclado miden
+   siempre lo mismo, así que en un celular bajo se achica la grilla y el teclado no se va de la
+   pantalla. */
+.jd-game {
+  --jd-h: clamp(30px, calc((100svh - 346px) / 6 - var(--jd-gap)), 52px);
+}
+.jd-lead {
+  min-height: 42px;
+  font-size: 14.5px;
+  line-height: 21px;
+  color: var(--portal-muted);
+}
+.jd-lead span,
+.jd-lead strong {
+  display: block;
+}
+.jd-lead strong {
+  font-weight: 700;
+  color: var(--portal-ink);
+}
+.jd-board {
+  display: grid;
+  gap: var(--jd-gap);
+  margin: 10px 0 0;
+}
+.jd-row {
+  position: relative;
+  display: flex;
+  gap: var(--jd-gap);
+  justify-content: center;
+}
+.jd-tile {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: var(--jd-h);
+  max-width: var(--jd-h);
+  border: 2px solid var(--jd-line);
+  border-radius: 10px;
+  font-size: clamp(17px, calc(var(--jd-h) * 0.48), 24px);
+  font-weight: 800;
+  line-height: 1;
+}
+.jd-tile[data-typed] {
+  border-color: var(--jd-line-on);
+}
+.jd [data-mark='hit'] {
+  --jd-bg: var(--jd-hit);
+  --jd-fg: #fff;
+}
+.jd [data-mark='near'] {
+  --jd-bg: var(--jd-near);
+  --jd-fg: var(--jd-near-ink);
+}
+.jd [data-mark='miss'] {
+  --jd-bg: var(--jd-miss);
+  --jd-fg: var(--jd-miss-ink);
+}
+.jd-tile[data-mark],
+.jd-key[data-mark] {
+  background: var(--jd-bg);
+  border-color: var(--jd-bg);
+  color: var(--jd-fg);
+}
+/* La rayita de "en otro lugar": el estado no se dice solo con color. */
+.jd-tile[data-mark='near']::after,
+.jd-key[data-mark='near']::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 38%;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  translate: -50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jd-row[data-fresh] .jd-tile {
+    animation: jd-reveal 320ms var(--portal-ease-out) backwards;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+  .jd-result {
+    animation: jd-rise 420ms var(--portal-ease-out) 260ms backwards;
+  }
+  .jd-game[data-loading] .jd-board {
+    animation: jd-wait 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes jd-reveal {
+  from {
+    background: transparent;
+    border-color: var(--jd-line-on);
+    color: var(--portal-ink);
+    scale: 1 0.55;
+  }
+}
+@keyframes jd-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes jd-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.jd-legend {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  font-size: 13px;
+  color: var(--portal-muted);
+}
+.jd-legend p {
+  font-weight: 600;
+  color: var(--portal-ink);
+}
+.jd-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.jd-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.jd-legend li::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  background: var(--jd-bg);
+}
+
+.jd-keys {
+  display: grid;
+  gap: 7px;
+  margin: 4px -8px 0;
+}
+.jd-keys > div {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+.jd-key {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  border: 1px solid var(--jd-key-line);
+  border-radius: 9px;
+  background: var(--jd-key);
+  font-size: 16px;
+  font-weight: 700;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.jd-key:active {
+  filter: brightness(0.9);
+}
+/* Mientras carga: se ve que todavía no responde. */
+.jd-key:disabled {
+  opacity: 0.45;
+}
+.jd-key--wide {
+  flex-grow: 1.9;
+  font-size: 13px;
+}
+.jd-key--go {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--portal-btn-a), var(--portal-btn-b));
+  color: var(--portal-on-green);
+}
+
+.jd-result {
+  margin-top: 20px;
+  text-align: center;
+}
+.jd-result h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 8.6vw, 36px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  outline: none;
+  scroll-margin-top: 40vh;
+}
+.jd-who {
+  margin-top: 10px;
+  font-size: 18px;
+}
+.jd-who strong {
+  font-weight: 700;
+}
+.jd-who span {
+  display: block;
+  margin-top: 2px;
+  font-size: 14.5px;
+  color: var(--portal-muted);
+}
+.jd-next {
+  margin-top: 6px;
+  font-size: 14.5px;
+  color: var(--portal-muted);
+}
+.jd-stats,
+.jd-dist,
+.jd-play {
+  border: 1px solid var(--portal-inner-line);
+  border-radius: 20px;
+  background: var(--portal-inner);
+}
+.jd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 18px;
+  padding: 13px 4px;
+}
+.jd-stats > div {
+  display: flex;
+  flex-direction: column;
+}
+.jd-stats dd {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.jd-stats dt {
+  font-size: 13px;
+  color: var(--portal-muted);
+}
+.jd-dist {
+  margin-top: 12px;
+  padding: 14px 16px 16px;
+  text-align: left;
+}
+.jd-dist h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.jd-dist ol {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+.jd-dist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.jd-dist li > span:first-child {
+  width: 9px;
+}
+.jd-dist i {
+  width: calc(26px + (100% - 45px) * var(--w));
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--jd-miss);
+  color: var(--jd-miss-ink);
+  font-style: normal;
+  text-align: right;
+}
+.jd-dist li[data-today] i {
+  background: var(--jd-hit);
+  color: #fff;
+}
+.jd-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.jd-play p {
+  flex: 1 1 150px;
+  font-size: 13.5px;
+  color: var(--portal-muted);
+}
+.jd-play strong {
+  display: block;
+  font-size: 16px;
+  color: var(--portal-ink);
+}
+.jd-note {
+  margin-top: 26px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--portal-soft);
+}
+.jd-note a {
+  font-weight: 600;
+  color: var(--portal-green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.jd-error {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 72px 12px;
+  text-align: center;
+}

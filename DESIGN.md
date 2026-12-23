@@ -393,6 +393,10 @@ Radios: píldora para botones, chips y barras; 18 a 24 px para piezas internas; 
 
 **El alta del complejo (`/register` y `/onboarding`).** Siempre oscura (`SIGNUP_FRAME_CLASS`), con la tarjeta `.signup-glass` sin halo verde. Un solo verde sólido por pantalla, el botón principal: los títulos de las preguntas van en blanco, el progreso en blanco apagado, y el degradé de texto (`SIGNUP_ACCENT_CLASS`) queda solo para "¡Tu complejo está online!". Lo elegido (formato, opción, Sí o No) usa una sola receta, `.signup-lit`: borde y tinte esmeralda, sin brillo; lo no elegido, borde que llega a 3:1 (`SIGNUP_IDLE_CLASS`). Listas en renglones con línea fina, no cajas adentro de la tarjeta. La ficha del complejo (`ComplexBuildCard`) va de una línea arriba de cada pregunta en el celular, entera a la derecha en la compu y completa en el final, con el link adentro. Decisión del dueño del 2026-12-09, con las maquetas en `.impeccable/mocks/2026-12-09-alta/`.
 
+### El juego del día (solo `/jugador-del-dia`)
+
+Portal de vidrio, en claro y oscuro, a pantalla completa: sin cabecera ni barra de abajo, para que la grilla y el teclado entren juntos en 390 × 664. Tiene tres colores propios, bajo `.jd` (`jugador-del-dia.css`): verde `--jd-hit` (en su lugar), amarillo `--jd-near` (en otro lugar), con letra oscura y gris `--jd-miss` (no está). El amarillo (decisión del dueño, 2026-12-23) lleva además una rayita, porque el estado no se dice solo con color, y es propio del juego: no usa `--portal-warn`, que en el portal es "Queda 1". No se usan fuera del juego. La letra de cada casilla es Inter 800 y su alto sale de lo que deja libre el teclado.
+
 ### Marino eléctrico (solo RIVAL Fase 1)
 
 Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Reemplaza a "Dark Stadium" (2026-12-11), que Lazar frenó porque no usaba el logo de RIVAL. Maquetas aprobadas (`estilo-a.png` y los tokens en `rival.css`): en el historial de git, commit `30861d346`.

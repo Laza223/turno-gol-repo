@@ -412,7 +412,15 @@ export default function PrivacidadPage() {
             </section>
 
             <section className="grid gap-4">
-              <h2>10. Cambios en esta política</h2>
+              <h2>10. Adiviná el jugador del día</h2>
+              <p>
+                Se juega sin cuenta. Tus intentos y tus números se guardan solo en tu celular o
+                computadora y no los recibimos. Si borrás los datos del navegador, se pierden.
+              </p>
+            </section>
+
+            <section className="grid gap-4">
+              <h2>11. Cambios en esta política</h2>
               <p>
                 Si modificamos esta política te lo informaremos por email (al menos 30 días antes
                 para cambios sustanciales) y publicaremos la fecha de actualización al inicio de

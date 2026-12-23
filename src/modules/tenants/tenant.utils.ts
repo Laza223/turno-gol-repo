@@ -49,6 +49,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // raíz
   'api',
   'home',
+  'jugador-del-dia',
   'mock-mp',
   'onboarding',
   'reserva',

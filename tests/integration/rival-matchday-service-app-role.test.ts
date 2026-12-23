@@ -154,9 +154,12 @@ beforeEach(() => {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────
 
+/** Con una letra en el medio: seis dígitos seguidos son un teléfono para el filtro del apodo. */
+const nickOf = (id: string) => `J${id.slice(0, 4)}x${id.slice(4, 8)}`
+
 async function player(withCard = true): Promise<{ id: string; email: string }> {
   const p = await createTestPlayer(adminSql())
-  if (withCard) await acceptRivalCard(p.id, `J${p.id.slice(0, 6)}`)
+  if (withCard) await acceptRivalCard(p.id, nickOf(p.id))
   return p
 }
 
@@ -444,7 +447,7 @@ describe('3. el circuito', () => {
     expect(JSON.stringify(roster)).not.toContain(org.id)
 
     const res = await leaveMatchday(ps[0]!.id, m.code)
-    expect(res.promoted).toEqual([`J${bench.id.slice(0, 6)}`])
+    expect(res.promoted).toEqual([nickOf(bench.id)])
     expect(res).toMatchObject({ startersCount: 8, maxStarters: 8 })
     const jobs = sentJobs()
     expect(jobs).toHaveLength(1)
@@ -773,7 +776,7 @@ describe('8. invitados', () => {
     const rahul = await guestEntry(host.id, m.code, 'Rahul')
     expect(rahul).toMatchObject({
       guestRelation: 'family',
-      hostName: `J${host.id.slice(0, 6)}`,
+      hostName: nickOf(host.id),
       isMyGuest: true,
       canRemove: true,
       canRevert: false,
@@ -834,7 +837,7 @@ describe('8. invitados', () => {
     )
     h.bossSend.mockClear()
     expect(await removeGuest(org.id, m.code, rahul.entryId)).toEqual({
-      promoted: [`J${waiting.id.slice(0, 6)}`],
+      promoted: [nickOf(waiting.id)],
     })
     expect(sentJobs()).toHaveLength(1)
     expect((await getMatchdayRoster(waiting.id, m.code)).find((r) => r.isMe)?.status).toBe(
@@ -866,7 +869,7 @@ describe('8. invitados', () => {
       origin: 'guest',
       role: 'goalkeeper',
       claimed: true,
-      displayName: `J${rahulAccount.id.slice(0, 6)}`,
+      displayName: nickOf(rahulAccount.id),
     })
     expect((await getMatchdayPublic(m.code, null))?.startersCount).toBe(3)
 
@@ -918,14 +921,14 @@ describe('8. invitados', () => {
     expect((await joinMatchday(waiting.id, m.code, 'field')).status).toBe('bench')
     const leave = await leaveMatchday(host.id, m.code)
     // Se van el anfitrión y Rahul (sin reclamar): quedan dos lugares y el único del banco sube.
-    expect(leave.promoted).toEqual([`J${waiting.id.slice(0, 6)}`])
+    expect(leave.promoted).toEqual([nickOf(waiting.id)])
     const late = await player()
     expect((await joinMatchday(late.id, m.code, 'field')).status).toBe('starter')
     const waiting2 = await player()
     expect((await joinMatchday(waiting2.id, m.code, 'field')).status).toBe('bench')
     h.bossSend.mockClear()
     expect(await revertGuestClaim(org.id, m.code, betoEntry.entryId)).toEqual({
-      promoted: [`J${waiting2.id.slice(0, 6)}`],
+      promoted: [nickOf(waiting2.id)],
     })
     expect(sentJobs()).toHaveLength(1)
     expect(

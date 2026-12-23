@@ -1,26 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
-import {
-  canShareFile,
-  downloadImage,
-  SHARE_SHEET_FAILED_MESSAGE,
-} from '@/app/(admin)/grilla/_components/story-share'
+import { downloadImage } from '@/app/(admin)/grilla/_components/story-share'
 import { StadiumSheet } from '../../../stadium/StadiumSheet'
+import { useShareImages } from '../../../stadium/use-share-images'
 
 type Mode = 'solo' | 'destacados'
-
-type Loaded =
-  | { ok: true; url: string; file: File; canShare: boolean }
-  | { ok: false; message: string }
 
 /** Ruta del PNG de la tarjeta (con sesión: las dos rutas la exigen). */
 function resultCardPath(code: string, mode: Mode): string {
   return `/api/player/rival/tarjeta/${encodeURIComponent(code)}/${mode}`
 }
-
-const LOAD_FAILED = 'No se pudo armar la imagen. Probá de nuevo en un rato.'
 
 /**
  * Compartir el resultado (maqueta 3F): la vista previa de la tarjeta 9:16, que arranca en "Solo
@@ -39,50 +30,11 @@ export function ResultShareSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const [mode, setMode] = useState<Mode>('solo')
-  const [images, setImages] = useState<Partial<Record<Mode, Loaded>>>({})
-  const [shareError, setShareError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const urls: string[] = []
-    const modes: Mode[] = hasHighlights ? ['solo', 'destacados'] : ['solo']
-    for (const m of modes) {
-      void fetch(resultCardPath(code, m), { signal: controller.signal, cache: 'no-store' })
-        .then(async (res) => {
-          if (!res.ok) throw new Error(String(res.status))
-          const blob = await res.blob()
-          if (controller.signal.aborted) return
-          const url = URL.createObjectURL(blob)
-          urls.push(url)
-          const file = new File([blob], `rival-resultado-${m}.png`, { type: 'image/png' })
-          setImages((prev) => ({
-            ...prev,
-            [m]: { ok: true, url, file, canShare: canShareFile(file) },
-          }))
-        })
-        .catch(() => {
-          if (controller.signal.aborted) return
-          setImages((prev) => ({ ...prev, [m]: { ok: false, message: LOAD_FAILED } }))
-        })
-    }
-    return () => {
-      controller.abort()
-      for (const url of urls) URL.revokeObjectURL(url)
-    }
-  }, [code, hasHighlights])
-
-  const image = images[mode]
-
-  async function share() {
-    if (!image?.ok) return
-    setShareError(null)
-    try {
-      await navigator.share({ files: [image.file] })
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return
-      setShareError(SHARE_SHEET_FAILED_MESSAGE)
-    }
-  }
+  const modes: Mode[] = hasHighlights ? ['solo', 'destacados'] : ['solo']
+  const { images, share, shareError } = useShareImages(
+    modes.map((m) => ({ path: resultCardPath(code, m), fileName: `rival-resultado-${m}.png` })),
+  )
+  const image = images[resultCardPath(code, mode)]
 
   return (
     <StadiumSheet
@@ -132,7 +84,7 @@ export function ResultShareSheet({
 
       <div className="rs-stack">
         {image?.ok && image.canShare ? (
-          <button type="button" className="rs-cta" onClick={share}>
+          <button type="button" className="rs-cta" onClick={() => void share(image)}>
             Compartir
           </button>
         ) : null}

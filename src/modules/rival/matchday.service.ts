@@ -6,6 +6,7 @@ import { getDb, withPlayerContext, type DbTx } from '@/shared/db/client'
 import { bookings, courts, players, tenants } from '@/shared/db/schema'
 import { uuid } from '@/shared/validation/primitives'
 import { isFijoSlot } from './matchday-display'
+import { isAllowedNickname } from './name-filter'
 import { mapRivalDbError, RivalError } from './rival.errors'
 import { scheduleRivalMail } from './rival-mail.service'
 import { listEligibleTenants } from './rival.service'
@@ -121,6 +122,23 @@ function toPublic(r: Row): MatchdayPublic {
 }
 
 /**
+ * Desde cuándo se carga el resultado (fin del turno, migr. 143), con sesión. Es un dato de apoyo: si
+ * la lectura falla (p. ej. el código llegó antes que la migración) da `null` y la pantalla usa la
+ * hora + 60 min (`resultOpensAt`); la base igual rechaza una carga temprana. En un savepoint para no
+ * abortar la transacción del que llama.
+ */
+export async function readResultFrom(tx: DbTx, code: string): Promise<Date | null> {
+  try {
+    return await tx.transaction(async (sp) => {
+      const [o] = await rowsOf(sp, sql`SELECT rival_md_result_opens_at(${code}) AS t`)
+      return o?.t == null ? null : toDate(o.t)
+    })
+  } catch {
+    return null
+  }
+}
+
+/**
  * El partido por su link, visible solo si el complejo lo es. Sin `playerId` no trae personas (lo
  * garantiza `rival_md_public`); con sesión suma mi lugar y si lo gestiono. `null` = no existe, el
  * código no tiene la forma del modelo nuevo o el complejo no está visible.
@@ -134,7 +152,9 @@ export async function getMatchdayPublic(
     const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_public(${code})`)
     if (!r) return null
     if (!(await isTenantVisible(tx, String(r.tenant_id)))) return null
-    return toPublic(r)
+    const pub = toPublic(r)
+    if (!playerId) return pub
+    return { ...pub, resultFrom: await readResultFrom(tx, code) }
   }
   if (playerId) return inPlayerContext(playerId, read)
   try {
@@ -280,11 +300,26 @@ export async function getArmarOptions(
   }
 }
 
-/** Guarda el apodo y la aceptación de las reglas de RIVAL Fase 1. */
+/**
+ * Guarda el apodo y la aceptación de las reglas de RIVAL Fase 1. El filtro corre al elegir el apodo y
+ * al cambiarlo; nunca al aceptar reglas nuevas con el de siempre (quedaría afuera sin haber tocado
+ * nada).
+ */
 export async function acceptRivalCard(playerId: string, nickname: string): Promise<void> {
-  await inPlayerContext(playerId, (tx) =>
-    tx.execute(sql`SELECT rival_card_accept(${nickname}, ${RIVAL_CARD_TERMS_VERSION})`),
-  )
+  await inPlayerContext(playerId, async (tx) => {
+    await assertNicknameAllowed(tx, nickname)
+    await tx.execute(sql`SELECT rival_card_accept(${nickname}, ${RIVAL_CARD_TERMS_VERSION})`)
+  })
+}
+
+/** `rival_nickname_rejected` si el apodo es nuevo (o cambió) y no pasa el filtro. */
+export async function assertNicknameAllowed(
+  tx: Pick<DbTx, 'execute'>,
+  nickname: string,
+): Promise<void> {
+  if (isAllowedNickname(nickname)) return
+  const [current] = await rowsOf(tx, sql`SELECT nickname FROM rival_card_mine()`)
+  if (current?.nickname !== nickname) throw new RivalError('rival_nickname_rejected')
 }
 
 /**

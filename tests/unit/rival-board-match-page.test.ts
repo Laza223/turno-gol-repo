@@ -74,14 +74,15 @@ describe('/rival/partido/[id]', () => {
   it('sin sesión, un partido que no está en el tablón es 404 (y no mira "mis partidos")', async () => {
     await expect(run()).rejects.toThrow('NOT_FOUND')
     expect(mocks.getMyMatch).not.toHaveBeenCalled()
-    expect(mocks.getBoardMatch).toHaveBeenCalledWith(ID)
+    expect(mocks.getBoardMatch).toHaveBeenCalledWith(ID, null)
   })
 
   it('con sesión y sin participar, cae en el tablón y 404 si no está', async () => {
     mocks.extractAuthUser.mockResolvedValue(player)
     await expect(run()).rejects.toThrow('NOT_FOUND')
     expect(mocks.getMyMatch).toHaveBeenCalledWith('p1', ID)
-    expect(mocks.getBoardMatch).toHaveBeenCalledWith(ID)
+    // Con sesión va quien mira: un bloqueo saca el partido (migr. 145).
+    expect(mocks.getBoardMatch).toHaveBeenCalledWith(ID, 'p1')
   })
 
   it('el participante (cualquier estado) no pasa por el tablón', async () => {

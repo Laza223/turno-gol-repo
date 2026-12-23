@@ -22,6 +22,7 @@ import type {
 } from '@/modules/rival/club-match.types'
 import { CLUB_ROLE_LABEL } from '@/modules/rival/club-display'
 import { matchdayHeadline, matchdayWhere } from '@/modules/rival/matchday-display'
+import { resultOpensAt } from '@/modules/rival/post-match'
 import type { MatchdayLinkInfo, MatchdayPublic } from '@/modules/rival/matchday.types'
 import type {
   AcceptClubMatchAction,
@@ -39,6 +40,12 @@ import { SheetError, useSheetAction } from '../../../stadium/sheet-action'
 import { LinkSheet } from '../matchday/LinkSheets'
 import { CancelSheet } from '../matchday/MatchdaySheets'
 import { ResultShareSheet } from '../matchday/ResultShareSheet'
+import {
+  DotsButton,
+  NameReportSheet,
+  PersonMenuSheet,
+  type SafetyActions,
+} from '../../../safety/PersonSheets'
 import './club-match.css'
 
 export type ClubMatchActions = {
@@ -109,14 +116,22 @@ function Versus({
   )
 }
 
-function PlayerRow({ p, figura }: { p: ClubMatchPlayer; figura: boolean }) {
+function PlayerRow({
+  p,
+  figura,
+  onOptions,
+}: {
+  p: ClubMatchPlayer
+  figura: boolean
+  onOptions: ((p: ClubMatchPlayer) => void) | null
+}) {
   const tags = [
     p.isMe ? 'Vos' : null,
     p.clubRole && p.clubRole !== 'player' ? CLUB_ROLE_LABEL[p.clubRole] : null,
     p.role === 'goalkeeper' ? 'Arquero' : null,
   ].filter(Boolean)
   return (
-    <li className="cm-player">
+    <li className={onOptions && !p.isMe ? 'cm-player cm-player--menu' : 'cm-player'}>
       <span className="cm-num">{p.number ?? '–'}</span>
       <span>
         {p.nickname}
@@ -126,6 +141,7 @@ function PlayerRow({ p, figura }: { p: ClubMatchPlayer; figura: boolean }) {
         {figura ? '★ Figura ' : ''}
         {p.goals > 0 ? `${p.goals} ${p.goals === 1 ? 'gol' : 'goles'}` : ''}
       </span>
+      {onOptions && !p.isMe ? <DotsButton name={p.nickname} onClick={() => onOptions(p)} /> : null}
     </li>
   )
 }
@@ -134,10 +150,12 @@ function SideList({
   title,
   players,
   figuraId,
+  onOptions,
 }: {
   title: string
   players: ClubMatchPlayer[]
   figuraId: string | null
+  onOptions: ((p: ClubMatchPlayer) => void) | null
 }) {
   if (players.length === 0) return null
   return (
@@ -145,7 +163,7 @@ function SideList({
       <h2>{title}</h2>
       <ul>
         {players.map((p) => (
-          <PlayerRow key={p.entryId} p={p} figura={p.entryId === figuraId} />
+          <PlayerRow key={p.entryId} p={p} figura={p.entryId === figuraId} onOptions={onOptions} />
         ))}
       </ul>
     </section>
@@ -541,7 +559,9 @@ function OfferCard({
 function ResultNotices({
   view,
   roster,
+  hasCard,
   started,
+  ended,
   open,
   iRun,
   now,
@@ -549,7 +569,10 @@ function ResultNotices({
 }: {
   view: View
   roster: ClubMatchPlayer[]
+  hasCard: boolean
   started: boolean
+  /** Terminó el turno: desde acá se carga el resultado (migr. 143). */
+  ended: boolean
   open: boolean
   iRun: boolean
   now: Date
@@ -593,6 +616,10 @@ function ResultNotices({
         </div>
       ) : null}
 
+      {iRun && open && started && !ended && !r ? (
+        <Amber>Se está jugando. El resultado se carga cuando termina el partido.</Amber>
+      ) : null}
+
       {view.canPropose && !r ? (
         <>
           <Amber>Ya se jugó. Cargá el resultado: el otro club lo confirma y queda oficial.</Amber>
@@ -604,7 +631,7 @@ function ResultNotices({
 
       {/* Sin el mínimo de cuentas no hay resultado oficial: se avisa a quien lo carga. */}
       {iRun &&
-      started &&
+      ended &&
       open &&
       !r &&
       !view.canPropose &&
@@ -620,6 +647,11 @@ function ResultNotices({
           <Link href="/rival/club" className="rs-ghost text-center">
             Ver historial oficial
           </Link>
+          {hasCard ? (
+            <Link href="/rival/perfil" className="rs-ghost text-center">
+              Ver tu Carta
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </>
@@ -915,7 +947,12 @@ export function ClubMatchView({
   linkInfo,
   justCreated,
   actions,
+  hasCard = false,
+  searchSlot,
+  safety,
 }: {
+  /** Bloquear y denunciar (Sprint 4). Sin sesión, no hay menús. */
+  safety?: SafetyActions | undefined
   match: MatchdayPublic
   view: View
   roster: ClubMatchPlayer[]
@@ -926,13 +963,20 @@ export function ClubMatchView({
   linkInfo: MatchdayLinkInfo | null
   justCreated: boolean
   actions: ClubMatchActions
+  /** "Se busca" rival (entrega 6): solo para el local. */
+  /** Aceptó las reglas de RIVAL: tiene Carta para ver. */
+  hasCard?: boolean
+  searchSlot?: ReactNode
 }) {
   const router = useRouter()
   const [sheet, setSheet] = useState<Sheet | null>(justCreated ? 'share' : null)
   const [lastScore, setLastScore] = useState<{ home: number; away: number } | null>(null)
   const act = useSheetAction()
+  const [picked, setPicked] = useState<ClubMatchPlayer | null>(null)
+  const [naming, setNaming] = useState(false)
 
   const started = match.startsAt.getTime() <= now.getTime()
+  const ended = now.getTime() >= (view.resultFrom ?? resultOpensAt(match)).getTime()
   const open = match.status === 'open' && match.bookingState !== 'lost'
   const state = clubMatchState(view, match)
   const r = view.result
@@ -965,6 +1009,23 @@ export function ClubMatchView({
     shareUrl,
   )
   const challengeUrl = view.rivalToken ? clubChallengeUrl(shareUrl, view.rivalToken) : null
+  // Los nombres de club ajenos que se pueden denunciar.
+  const clubNames = (
+    [
+      ['home', view.home.name],
+      ['away', view.away?.name ?? null],
+    ] as const
+  ).flatMap(([side, name]) =>
+    name === null || side === mySide
+      ? []
+      : [
+          {
+            label: `Denunciar el nombre ${name}`,
+            name,
+            target: { kind: `club_${side}` as const, ref: null, code: match.code },
+          },
+        ],
+  )
 
   return (
     <main className="rs-screen pb-40">
@@ -1006,6 +1067,8 @@ export function ClubMatchView({
         </>
       ) : null}
 
+      {searchSlot}
+
       {/* Entró con el link del desafío. */}
       {offer && !view.away ? (
         <OfferCard
@@ -1029,9 +1092,11 @@ export function ClubMatchView({
       />
 
       <ResultNotices
+        hasCard={hasCard}
         view={view}
         roster={roster}
         started={started}
+        ended={ended}
         open={open}
         iRun={iRun}
         now={now}
@@ -1042,13 +1107,34 @@ export function ClubMatchView({
         title={`Van por ${view.home.name}`}
         players={homeList}
         figuraId={r?.figuraEntryId ?? null}
+        onOptions={safety ? setPicked : null}
       />
       {view.away ? (
         <SideList
           title={`Van por ${view.away.name}`}
           players={awayList}
           figuraId={r?.figuraEntryId ?? null}
+          onOptions={safety ? setPicked : null}
         />
+      ) : null}
+
+      {safety && clubNames.length > 0 ? (
+        <p className="mt-4 text-center">
+          <button type="button" className="rs-link" onClick={() => setNaming(true)}>
+            Denunciar un nombre de club
+          </button>
+        </p>
+      ) : null}
+      {picked && safety ? (
+        <PersonMenuSheet
+          person={{ kind: 'entry', ref: picked.entryId, code: match.code }}
+          name={picked.nickname}
+          safety={safety}
+          onClose={() => setPicked(null)}
+        />
+      ) : null}
+      {naming && safety ? (
+        <NameReportSheet options={clubNames} safety={safety} onClose={() => setNaming(false)} />
       ) : null}
 
       {iRunHome && open && !started && !r ? (

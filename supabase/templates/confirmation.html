@@ -5,11 +5,14 @@
   callback ramifica por user_metadata.is_player, no por `type`.
   Patrón token_hash (NO PKCE `.ConfirmationURL`): el callback solo soporta
   token_hash + verifyOtp tras quitar la rama `code`.
-  IMPORTANTE: usa `{{ .RedirectTo }}` (no `.SiteURL`) para PRESERVAR el `next`
+  IMPORTANTE: usa `.RedirectTo` (no `.SiteURL`) para PRESERVAR el `next`
   del jugador nuevo (vuelta a /reservar tras firmar — Aha Moment, docs/producto/alta-y-onboarding.md). El
   staff pasa `?next=/onboarding` (ignorado por su rama, solo aporta el `?`
   separador). Ambos flujos arman redirectTo = `/api/auth/callback?next=…`.
   Ver docs/superpowers/specs/2026-06-16-auth-password-migration-design.md §3.2/§5.
+
+  La app pide su código con RedirectTo `turnogol://ingreso`: ese mail lleva solo el código, sin
+  enlace (un lector de correo que abre enlaces lo gastaría).
 
   Copy bifurcado por el user_metadata is_player. GoTrue expone el
   user_metadata (raw_user_meta_data) del signup/OTP como .Data en los
@@ -39,6 +42,13 @@
   Al documentar sintaxis de template en prosa, usar los nombres de campo
   sueltos (sin envolver en doble-llave).
 -->
+{{ if eq .RedirectTo "turnogol://ingreso" -}}
+<h2>Tu código para entrar a TurnoGol</h2>
+<p style="font-size: 32px; font-weight: bold; letter-spacing: 6px">{{ .Token }}</p>
+<p>Escribilo en la app. Vence en una hora.</p>
+<p>No se lo pases a nadie: TurnoGol nunca te lo va a pedir.</p>
+<p>Si no lo pediste, ignorá este mail.</p>
+{{- else -}}
 <h2>Confirmá tu cuenta en TurnoGol</h2>
 {{if .Data.is_player}}
 <p>¡Bienvenido! Hacé click para activar tu cuenta y reservar tu cancha:</p>
@@ -51,3 +61,4 @@
   </a>
 </p>
 <p>Si no creaste esta cuenta, ignorá este email.</p>
+{{- end }}

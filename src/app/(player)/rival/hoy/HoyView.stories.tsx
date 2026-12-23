@@ -189,6 +189,7 @@ export const PartidoDeClub: Story = {
         tenantName: 'Complejo Norte',
         home: DP,
         away: LB,
+        bookingState: 'verified',
       },
       {
         kind: 'match',
@@ -197,6 +198,16 @@ export const PartidoDeClub: Story = {
         tenantName: 'Complejo Norte',
         home: DP,
         away: null,
+        bookingState: 'verified',
+      },
+      {
+        kind: 'match',
+        code: 'K7M2PQRSTVWZ',
+        startsAt: art(19, '21:00'),
+        tenantName: 'Complejo Norte',
+        home: DP,
+        away: LB,
+        bookingState: 'lost',
       },
     ],
   },
@@ -204,5 +215,7 @@ export const PartidoDeClub: Story = {
     const c = within(canvasElement)
     await expect(c.getByText('Confirmá el resultado del club')).toBeVisible()
     await expect(c.getByRole('heading', { name: 'Partidos de club' })).toBeVisible()
+    // El complejo canceló la reserva: sigue en la lista, con el aviso (y uno solo).
+    await expect(c.getByText('Turno cancelado')).toBeVisible()
   },
 }

@@ -578,6 +578,11 @@ describe('rival_home', () => {
     expect(await ofKind(mate, 'result')).toEqual([])
     await adminSql()`UPDATE rival_matchdays SET starts_at = now() - interval '8 days' WHERE id = ${m.id}`
     expect(await ofKind(org, 'result')).toEqual([])
+    // En juego todavía no (sin turno, termina a la hora + 60 min; migr. 143).
+    await adminSql()`UPDATE rival_matchdays SET starts_at = now() - interval '30 minutes' WHERE id = ${m.id}`
+    expect(await ofKind(org, 'result')).toEqual([])
+    await adminSql()`UPDATE rival_matchdays SET starts_at = now() - interval '61 minutes' WHERE id = ${m.id}`
+    expect((await ofKind(org, 'result')).map((r) => r.code)).toEqual([m.code])
   })
 })
 

@@ -346,6 +346,20 @@ async function purgeOldRivalData(): Promise<void> {
   })
 }
 
+/**
+ * Denuncias de RIVAL a personas y nombres (migr. 145): 30 días desde que se desestimó; con medida
+ * o sin resolver, 12 meses desde que se hizo.
+ */
+async function purgeOldPersonReports(): Promise<void> {
+  const sql = getWorkerSql()
+  const reports = await sql`
+    DELETE FROM rival_person_reports
+    WHERE (status = 'dismissed' AND resolved_at < NOW() - INTERVAL '30 days')
+       OR created_at < NOW() - INTERVAL '12 months'
+  `
+  logger.info('purged rival_person_reports', { module: 'data-retention', count: reports.count })
+}
+
 /** "Pedí tu cancha" (migr. 137): el pedido se borra a los 12 meses. */
 async function purgeOldVenueRequests(): Promise<void> {
   const sql = getWorkerSql()
@@ -416,6 +430,48 @@ async function purgeOldClubData(): Promise<void> {
       )
   `
   logger.info('purged rival_clubs', { module: 'data-retention', count: clubs.count })
+}
+
+/**
+ * "Se busca" (migr. 142), pool worker BYPASSRLS. El aviso y sus denuncias caen por CASCADE con el
+ * partido (12 meses). Antes de eso:
+ *  1. El WhatsApp se borra cuando el partido empezó o se canceló, o si el aviso se cerró sin
+ *     ningún aceptado (nadie más lo puede ver).
+ *  2. Las postulaciones, a los 30 días del partido.
+ */
+async function purgeOldSearchData(): Promise<void> {
+  const sql = getWorkerSql()
+  const contacts = await sql`
+    DELETE FROM rival_search_contacts c
+    USING rival_searches s, rival_matchdays m
+    LEFT JOIN bookings b ON b.id = m.booking_id
+    WHERE s.id = c.search_id
+      AND m.id = s.matchday_id
+      AND (
+        -- La hora sale de la reserva: si el complejo movió el turno, el partido todavía no pasó.
+        COALESCE(b.starts_at, m.starts_at) <= NOW()
+        OR m.status <> 'open'
+        OR (
+          s.closed_at IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM rival_search_applications a
+            WHERE a.search_id = s.id AND a.status = 'accepted'
+          )
+        )
+      )
+  `
+  logger.info('purged rival_search_contacts', { module: 'data-retention', count: contacts.count })
+  const applications = await sql`
+    DELETE FROM rival_search_applications a
+    USING rival_searches s, rival_matchdays m
+    WHERE s.id = a.search_id
+      AND m.id = s.matchday_id
+      AND m.starts_at < NOW() - INTERVAL '30 days'
+  `
+  logger.info('purged rival_search_applications', {
+    module: 'data-retention',
+    count: applications.count,
+  })
 }
 
 /**
@@ -894,9 +950,27 @@ export async function runDataRetentionCleanup(): Promise<void> {
   }
 
   try {
+    await purgeOldSearchData()
+  } catch (err) {
+    logger.error('purge rival searches failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
     await purgeOldClubData()
   } catch (err) {
     logger.error('purge rival clubs failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
+    await purgeOldPersonReports()
+  } catch (err) {
+    logger.error('purge rival_person_reports failed (non-fatal, retried next run)', {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })

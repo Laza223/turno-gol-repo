@@ -10,7 +10,6 @@ import { getClubRoster, getMyClub } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import {
   checkClubNameAction,
   leaveClubAction,
@@ -21,10 +20,10 @@ import {
   setClubNumberAction,
   setClubRoleAction,
 } from '../club-actions'
-import { acceptCardAction } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
-import { TermsPrompt } from '../stadium/TermsPrompt'
+import { safetyActions } from '../safety/safety-props'
+import { RivalCardPrompts } from '../stadium/RivalCardPrompts'
 import { ClubView } from './ClubView'
 
 // El nombre del club es del plantel: ni indexado ni en el título de la pestaña.
@@ -85,6 +84,7 @@ export default async function ClubPage() {
         inviteUrl={token ? absoluteUrl(clubInvitePath(token)) : null}
         history={history}
         canArmMatch={canArmMatch}
+        safety={safetyActions}
         actions={{
           checkNameAction: checkClubNameAction,
           renameAction: renameClubAction,
@@ -96,9 +96,7 @@ export default async function ClubPage() {
           pauseAction: pauseClubInviteAction,
         }}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={user.playerId} card={card} />
     </StadiumRoot>
   )
 }

@@ -31,14 +31,18 @@ export const rivalPlayerCards = pgTable('rival_player_cards', {
   nickname: text('nickname').notNull(),
   acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }).notNull(),
   termsVersion: text('terms_version').notNull(),
-  // Migr. 133: puesto y división del cuestionario (las respuestas no se guardan). Todo NULL = no se
-  // le preguntó; `profile_source` = 'questionnaire' | 'skipped'. La división es el peso oculto.
+  // Migr. 133: puesto y división del cuestionario (las respuestas no se guardan). Origen NULL =
+  // no se le preguntó (el puesto igual puede estar, elegido en Tu Carta, migr. 144); `profile_source` = 'questionnaire' | 'skipped'. La división es el peso oculto.
   position: text('position'),
+  // Eligió el puesto en Tu Carta (migr. 144): el de "Saltar" es de relleno y no se muestra.
+  positionChosen: boolean('position_chosen').notNull().default(false),
   division: text('division'),
   profileSource: text('profile_source'),
   profileSetAt: timestamp('profile_set_at', { withTimezone: true, mode: 'date' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  // Migr. 145: TurnoGol sacó el apodo. Se limpia solo al elegir otro.
+  nicknameRemovedAt: timestamp('nickname_removed_at', { withTimezone: true, mode: 'date' }),
 })
 
 export const rivalFijos = pgTable(
@@ -386,3 +390,128 @@ export const rivalClubResults = pgTable(
       .where(sql`${t.figuraEntryId} IS NOT NULL`),
   ],
 )
+
+// Sprint 3, entrega 6 (migr. 142): "Se busca". Deny-all para la app (`rival_search_*`); el worker
+// las lee (export y mails) y las purga. El aviso cae por CASCADE con el partido.
+export const rivalSearches = pgTable(
+  'rival_searches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    matchdayId: uuid('matchday_id')
+      .notNull()
+      .references(() => rivalMatchdays.id, { onDelete: 'cascade' }),
+    playersWanted: smallint('players_wanted').notNull().default(0),
+    goalkeeper: boolean('goalkeeper').notNull().default(false),
+    rival: boolean('rival').notNull().default(false),
+    publishedBy: uuid('published_by')
+      .notNull()
+      .references(() => players.id),
+    consentAt: timestamp('consent_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    closedAt: timestamp('closed_at', { withTimezone: true, mode: 'date' }),
+    hiddenAt: timestamp('hidden_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_searches_open')
+      .on(t.matchdayId)
+      .where(sql`${t.closedAt} IS NULL`),
+    index('idx_rival_searches_matchday').on(t.matchdayId),
+    index('idx_rival_searches_publisher').on(t.publishedBy),
+  ],
+)
+
+export const rivalSearchContacts = pgTable('rival_search_contacts', {
+  searchId: uuid('search_id')
+    .primaryKey()
+    .references(() => rivalSearches.id, { onDelete: 'cascade' }),
+  whatsappDigits: text('whatsapp_digits').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+})
+
+export const rivalSearchApplications = pgTable(
+  'rival_search_applications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    searchId: uuid('search_id')
+      .notNull()
+      .references(() => rivalSearches.id, { onDelete: 'cascade' }),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    clubId: uuid('club_id').references(() => rivalClubs.id, { onDelete: 'cascade' }),
+    role: text('role'),
+    status: text('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'date' }),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_search_applications').on(t.searchId, t.playerId),
+    index('idx_rival_search_applications_player').on(t.playerId),
+    index('idx_rival_search_applications_club')
+      .on(t.clubId)
+      .where(sql`${t.clubId} IS NOT NULL`),
+  ],
+)
+
+export const rivalSearchReports = pgTable(
+  'rival_search_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    searchId: uuid('search_id')
+      .notNull()
+      .references(() => rivalSearches.id, { onDelete: 'cascade' }),
+    reporterPlayerId: uuid('reporter_player_id').references(() => players.id),
+    reason: text('reason').notNull(),
+    counts: boolean('counts').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    // Migr. 145: ya se miró en el super admin.
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_search_reports').on(t.searchId, t.reporterPlayerId),
+    index('idx_rival_search_reports_reporter').on(t.reporterPlayerId),
+  ],
+)
+
+// Bloquear y denunciar (migr. 145). Deny-all para la app; el worker lee y purga, y modera solo
+// por las funciones `rival_mod_*`.
+export const rivalBlocks = pgTable(
+  'rival_blocks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    blockerPlayerId: uuid('blocker_player_id')
+      .notNull()
+      .references(() => players.id),
+    blockedPlayerId: uuid('blocked_player_id')
+      .notNull()
+      .references(() => players.id),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_blocks').on(t.blockerPlayerId, t.blockedPlayerId),
+    index('idx_rival_blocks_blocked').on(t.blockedPlayerId),
+  ],
+)
+
+export const rivalPersonReports = pgTable('rival_person_reports', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  reporterPlayerId: uuid('reporter_player_id').references(() => players.id),
+  targetKind: text('target_kind').notNull(),
+  targetPlayerId: uuid('target_player_id').references(() => players.id),
+  targetEntryId: uuid('target_entry_id').references(() => rivalMatchdayEntries.id, {
+    onDelete: 'cascade',
+  }),
+  targetFijoId: uuid('target_fijo_id').references(() => rivalFijos.id, { onDelete: 'cascade' }),
+  targetClubId: uuid('target_club_id').references(() => rivalClubs.id, { onDelete: 'cascade' }),
+  matchdayId: uuid('matchday_id').references(() => rivalMatchdays.id, { onDelete: 'set null' }),
+  reason: text('reason').notNull(),
+  status: text('status').notNull().default('open'),
+  actions: text('actions')
+    .array()
+    .notNull()
+    .default(sql`'{}'`),
+  actedAt: timestamp('acted_at', { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true, mode: 'date' }),
+})

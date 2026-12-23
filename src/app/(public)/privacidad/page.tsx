@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 19 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 23 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -341,6 +341,13 @@ export default function PrivacidadPage() {
                   Los partidos de tu club contra otros: quién se anotó, el marcador, los goles y la
                   Figura que cargan los capitanes.
                 </li>
+                <li>El puesto en el que jugás, si lo elegís.</li>
+                <li>
+                  Los avisos para cuando falta gente o rival: qué falta, el WhatsApp de quien lo
+                  publica, las postulaciones y las denuncias.
+                </li>
+                <li>A quién bloqueaste.</li>
+                <li>Las denuncias a personas y a nombres: el motivo y qué se hizo.</li>
               </ul>
               <p>
                 Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol. Tu grupo
@@ -364,6 +371,32 @@ export default function PrivacidadPage() {
                 del club cuando quieras.
               </p>
               <p>
+                Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que
+                ganaste, las veces que fuiste Figura y tus semanas seguidas jugando. La ves solo
+                vos. Si la compartís, la imagen la ve quien la reciba. Si tenés foto, sale en la
+                imagen, y la podés sacar antes de compartir.
+              </p>
+              <p>
+                Un aviso muestra el complejo, el día, la hora y lo que falta a quien tenga el link,
+                y sale en la lista de avisos de RIVAL, sin nombres de personas. Si te postulás,
+                quienes manejan el partido ven tu apodo, tu foto si tenés una y el puesto, o tu
+                apodo y tu club. Si te postulás a un aviso, quien maneja el partido ve también
+                cuántos partidos jugaste en los últimos 12 meses. El WhatsApp de quien publica lo
+                ven solo las personas aceptadas, hasta que empiece el partido, y lo borramos dentro
+                de los 7 días. Las postulaciones las borramos dentro de la semana en que se cumplen
+                30 días del partido.
+              </p>
+              <p>
+                Podés bloquear a otra persona: dejan de ver los avisos del otro y no se pueden
+                postular entre ustedes. No le avisamos. Si comparten un grupo o un club, siguen ahí.
+                Podés denunciar a alguien eligiendo un motivo: la revisa una persona de TurnoGol, no
+                le decimos quién la hizo y una denuncia sola no tiene ningún efecto automático.
+                Guardamos una denuncia hasta 12 meses; si no correspondía, 30 días. Si borrás tu
+                cuenta, se borran tus bloqueos y las denuncias que recibiste, y las que hiciste
+                quedan sin tu nombre. Si tomamos una medida sobre vos, en la descarga de tus datos
+                ves la medida, no quién la denunció ni el motivo.
+              </p>
+              <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva
                 con el de tu cuenta. No se lo mostramos a nadie.
               </p>
@@ -379,7 +412,15 @@ export default function PrivacidadPage() {
             </section>
 
             <section className="grid gap-4">
-              <h2>10. Cambios en esta política</h2>
+              <h2>10. Adiviná el jugador del día</h2>
+              <p>
+                Se juega sin cuenta. Tus intentos y tus números se guardan solo en tu celular o
+                computadora y no los recibimos. Si borrás los datos del navegador, se pierden.
+              </p>
+            </section>
+
+            <section className="grid gap-4">
+              <h2>11. Cambios en esta política</h2>
               <p>
                 Si modificamos esta política te lo informaremos por email (al menos 30 días antes
                 para cambios sustanciales) y publicaremos la fecha de actualización al inicio de

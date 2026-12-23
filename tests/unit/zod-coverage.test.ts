@@ -30,6 +30,9 @@ const NO_INPUT_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   // sql`` parametrizado de Drizzle (sin riesgo de inyección) o un cast
   // ::booking_status que falla limpio en la DB si el valor es inválido.
   'src/app/api/bookings/route.ts',
+  // Imagen de Tu Carta (RIVAL): GET sin parámetros; el jugador sale de la sesión, a propósito.
+  'src/app/api/player/rival/carta/foto/route.ts',
+  'src/app/api/player/rival/carta/solo/route.ts',
   // Pure session-driven trigger; no user-supplied input from request.
   'src/app/api/mp/oauth-start/route.ts',
   // disconnectMercadoPagoAction() takes no args — el tenant y el rol salen de
@@ -41,6 +44,8 @@ const NO_INPUT_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   'src/app/(admin)/settings/invitar/actions.ts',
   // GET with no input; returns global cities list.
   'src/app/api/public/cities/route.ts',
+  // El jugador del día: GET sin parámetros; el día sale del reloj del servidor.
+  'src/app/api/public/jugador-del-dia/route.ts',
   // Health endpoint, no input.
   'src/app/api/status/route.ts',
   // Health alias of /api/status (B10): re-export, no input.
@@ -75,6 +80,8 @@ function usesZod(src: string): boolean {
     /from\s+['"]zod['"]/.test(src) ||
     /from\s+['"]@\/shared\/validation/.test(src) ||
     /from\s+['"][^'"]+\/[a-z-]+\.schema['"]/.test(src) ||
+    // Contrato de la app (`/api/mobile/v1`): esquemas Zod compartidos con `mobile/`.
+    /from\s+['"]@\/shared\/mobile-api\//.test(src) ||
     // parseRouteUuid() validates the route's UUID param and returns a clean
     // 400 on a malformed id (F4-T6 shared helper). Routes whose only input
     // is that id — no body/query — are fully covered by it (e.g.

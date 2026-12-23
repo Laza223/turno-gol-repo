@@ -13,6 +13,8 @@ const under = (pathname: string, base: string) =>
  */
 export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
   if (MATCHDAY_PATH.test(pathname) || pathname === '/rival/armar') return 'bare'
+  // El aviso tiene su propio pie ("Postularme").
+  if (under(pathname, '/rival/aviso')) return 'bare'
   // Fundar, el escudo y el link para fichar tienen su propio pie.
   if (
     ['/rival/club/fundar', '/rival/club/escudo', '/rival/fichar'].some((p) => under(pathname, p))
@@ -20,7 +22,14 @@ export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
     return 'bare'
   }
   if (
-    ['/rival/hoy', '/rival/equipos', '/rival/fijos', '/rival/club'].some((p) => under(pathname, p))
+    [
+      '/rival/hoy',
+      '/rival/avisos',
+      '/rival/equipos',
+      '/rival/fijos',
+      '/rival/club',
+      '/rival/perfil',
+    ].some((p) => under(pathname, p))
   ) {
     return 'full'
   }
@@ -30,5 +39,8 @@ export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
 const isTeams = (p: string) =>
   ['/rival/equipos', '/rival/fijos', '/rival/club'].some((b) => under(p, b))
 
-export const isRivalTodayPath = (p: string) => under(p, '/rival') && !isTeams(p)
+/** Tu Carta, la pestaña Perfil. */
+export const isRivalProfilePath = (p: string) => under(p, '/rival/perfil')
+export const isRivalTodayPath = (p: string) =>
+  under(p, '/rival') && !isTeams(p) && !isRivalProfilePath(p)
 export const isRivalTeamsPath = isTeams

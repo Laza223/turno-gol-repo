@@ -40,6 +40,7 @@ function view(o: Partial<ClubMatchView> = {}): ClubMatchView {
       proposedBy: 'home',
       figuraEntryId: 'e2',
     },
+    resultFrom: new Date('2026-12-19T01:00:00Z'),
     resultUntil: new Date('2026-12-26T00:00:00Z'),
     canPropose: false,
     canConfirm: false,

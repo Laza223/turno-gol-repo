@@ -92,7 +92,11 @@
   //   2. Helpers de test reservados para una tarea abierta de otra persona.
   "tags": ["-@public"],
 
-  "ignoreDependencies": []
+  "ignoreDependencies": [],
+
+  // Los tipos del contrato de la app los importa `mobile/`, que es otro proyecto (su propio
+  // lockfile) y queda fuera de `project`: desde acá parecen sin uso.
+  "ignoreIssues": { "src/shared/mobile-api/**": ["types"] }
 
   // NOTA sobre el plugin `next`: se deja con sus defaults A PROPÓSITO. La
   // tentación es declarar `src/app/**/actions.ts` como entry para que dejen de

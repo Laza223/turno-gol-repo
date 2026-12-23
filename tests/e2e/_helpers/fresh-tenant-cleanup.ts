@@ -43,6 +43,10 @@ export async function deletePlayerMatchdayData(
     WHERE player_id IN (${ids}) OR added_by_player_id IN (${ids})
   `
   await sql`DELETE FROM rival_fijo_members WHERE player_id IN (${ids})`
+  // Se busca (migr. 142): lo que dejó en partidos ajenos (el resto cae por CASCADE con el suyo).
+  await sql`DELETE FROM rival_search_applications WHERE player_id IN (${ids})`
+  await sql`DELETE FROM rival_search_reports WHERE reporter_player_id IN (${ids})`
+  await sql`DELETE FROM rival_searches WHERE published_by IN (${ids})`
   // Mi Club (migr. 139): sus membresías, y los clubes que quedaron sin nadie.
   await sql`DELETE FROM rival_club_members WHERE player_id IN (${ids})`
   // Partido de club (migr. 140): sus partidos frenan el borrado del club (FK sin cascada).

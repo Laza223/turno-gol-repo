@@ -12,7 +12,6 @@ import { matchdayHeadline, matchdayWhere } from '@/modules/rival/matchday-displa
 import { getMatchdayLinkInfo } from '@/modules/rival/matchday.service'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import { canCreateAnyMatchday } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import {
   acceptClubMatchAction,
   cancelClubMatchAction,
@@ -21,11 +20,19 @@ import {
   leaveClubMatchAction,
   proposeClubResultAction,
 } from '../../../club-match-actions'
-import { acceptCardAction, linkGridBookingAction } from '../../../matchday-actions'
+import { linkGridBookingAction } from '../../../matchday-actions'
 import { RivalEntryGate } from '../../../RivalEntryGate'
+import {
+  closeSearchAction,
+  decideApplicationAction,
+  publishSearchAction,
+} from '../../../search-actions'
+import { loadMatchSearch } from '../../../search/load-match-search'
+import { MatchSearchPanel } from '../../../search/MatchSearchPanel'
 import { RivalLogo } from '../../../stadium/RivalLogo'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
-import { TermsPrompt } from '../../../stadium/TermsPrompt'
+import { safetyActions } from '../../../safety/safety-props'
+import { RivalCardPrompts } from '../../../stadium/RivalCardPrompts'
 import {
   sendRivalMagicLinkAction,
   startGoogleLoginFromRivalAction,
@@ -98,10 +105,13 @@ export async function ClubMatchPage({
   if (!view) return <MatchdayUnavailable fontClassName={fontClassName} />
   const iRunHome =
     view.mySide === 'home' && (view.myClubRole === 'captain' || view.myClubRole === 'vice')
-  const [offer, linkInfo] = await Promise.all([
+  const [offer, linkInfo, searchData] = await Promise.all([
     challenge ? getClubMatchOffer(playerId, code, challenge) : Promise.resolve(null),
     iRunHome
       ? getMatchdayLinkInfo(playerId, canCreateAnyMatchday(email), code)
+      : Promise.resolve(null),
+    email
+      ? loadMatchSearch({ playerId, email }, match, { canRun: iRunHome, needsRival: !view.away })
       : Promise.resolve(null),
   ])
 
@@ -111,11 +121,24 @@ export async function ClubMatchPage({
         match={match}
         view={view}
         roster={roster}
+        hasCard={card !== null}
+        safety={safetyActions}
         now={now}
         shareUrl={absoluteUrl(`/rival/p/${code}`)}
         offer={offer && challenge ? { token: challenge, ...offer } : null}
         linkInfo={linkInfo}
         justCreated={creado === '1' && iRunHome}
+        searchSlot={
+          searchData ? (
+            <MatchSearchPanel
+              data={searchData}
+              publishAction={publishSearchAction}
+              closeAction={closeSearchAction}
+              decideAction={decideApplicationAction}
+              safety={safetyActions}
+            />
+          ) : null
+        }
         actions={{
           acceptAction: acceptClubMatchAction,
           joinAction: joinClubMatchAction,
@@ -126,9 +149,7 @@ export async function ClubMatchPage({
           linkAction: linkGridBookingAction,
         }}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={playerId} card={card} />
     </StadiumRoot>
   )
 }

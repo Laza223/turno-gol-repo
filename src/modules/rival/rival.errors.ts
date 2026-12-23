@@ -72,10 +72,23 @@ const DB_ERROR_CODES = [
   'rival_club_result_players',
   'rival_club_result_waiting',
   'rival_club_result_same',
+  // RIVAL Fase 1, Sprint 3 (migr. 142): "Se busca".
+  'rival_search_unlinked',
+  'rival_search_nothing',
+  'rival_search_hidden',
+  'rival_search_closed',
+  'rival_search_own',
+  'rival_search_limit',
+  'rival_search_applicant_unavailable',
+  // RIVAL Fase 1, Sprint 4 (migr. 145): topes de las denuncias a personas y nombres.
+  'rival_person_reported',
+  'rival_report_limit',
 ] as const
 
 /** Códigos que NO salen de un `RAISE` de la base: infraestructura, índices únicos y chequeos del service. */
 const SERVICE_ERROR_CODES = [
+  // El apodo no pasó `isAllowedNickname` (insultos o datos de contacto).
+  'rival_nickname_rejected',
   // La RLS rechazó la escritura (42501): el jugador tocó algo que no es suyo.
   'rival_forbidden',
   // Deadlock (40P01), fallo de serialización (40001) o lock_timeout (55P03): la

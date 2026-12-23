@@ -4,6 +4,7 @@ import {
   bumpGoal,
   canLoadResult,
   goalsLoaded,
+  resultOpensAt,
   initialPostMatch,
   postMatchChanged,
   postMatchProblem,
@@ -31,16 +32,29 @@ const match = (over: Partial<Parameters<typeof canLoadResult>[0]> = {}) => ({
 const at = (ms: number) => new Date(START.getTime() + ms)
 const DAY = 24 * 60 * 60 * 1000
 
+const HOUR = 60 * 60 * 1000
+
 describe('canLoadResult (3A)', () => {
-  it('desde la hora hasta 7 días después, solo quien gestiona y sin resultado', () => {
+  it('desde que termina el turno hasta 7 días después de la hora, solo quien gestiona y sin resultado', () => {
+    // Sin el dato de la base: la hora + 60 min (migr. 143).
     expect(canLoadResult(match(), null, at(-1))).toBe(false)
-    expect(canLoadResult(match(), null, at(0))).toBe(true)
+    expect(canLoadResult(match(), null, at(0))).toBe(false)
+    expect(canLoadResult(match(), null, at(HOUR - 1))).toBe(false)
+    expect(canLoadResult(match(), null, at(HOUR))).toBe(true)
     expect(canLoadResult(match(), null, at(7 * DAY - 1))).toBe(true)
     expect(canLoadResult(match(), null, at(7 * DAY))).toBe(false)
-    expect(canLoadResult(match({ canManage: false }), null, at(1))).toBe(false)
-    expect(canLoadResult(match({ status: 'canceled' }), null, at(1))).toBe(false)
-    expect(canLoadResult(match({ bookingState: 'lost' }), null, at(1))).toBe(false)
-    expect(canLoadResult(match(), {} as MatchdayResult, at(1))).toBe(false)
+    expect(canLoadResult(match({ canManage: false }), null, at(2 * HOUR))).toBe(false)
+    expect(canLoadResult(match({ status: 'canceled' }), null, at(2 * HOUR))).toBe(false)
+    expect(canLoadResult(match({ bookingState: 'lost' }), null, at(2 * HOUR))).toBe(false)
+    expect(canLoadResult(match(), {} as MatchdayResult, at(2 * HOUR))).toBe(false)
+  })
+
+  it('con el fin del turno de la base: un evento de 3 h abre a las 3 h', () => {
+    const long = match({ resultFrom: at(3 * HOUR) })
+    expect(canLoadResult(long, null, at(2 * HOUR))).toBe(false)
+    expect(canLoadResult(long, null, at(3 * HOUR))).toBe(true)
+    expect(resultOpensAt(long)).toEqual(at(3 * HOUR))
+    expect(resultOpensAt(match({ resultFrom: null }))).toEqual(at(HOUR))
   })
 })
 

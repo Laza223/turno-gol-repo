@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { sql, type SQL } from 'drizzle-orm'
 import { captureException } from '@/lib/sentry'
 import { getWorkerDb, type DbTx } from '@/shared/db/client'
 import { getBoss } from '@/shared/jobs/boss'
@@ -17,7 +17,7 @@ import type { TemplateName } from '@/modules/notifications/templates'
 import { artTimeOf, dayLabel } from './rival-display'
 
 /**
- * Mails de RIVAL (fase 6): solo los 4 que importan, más el de RIVAL Fase 1 al que sube del banco. Un rechazo, una baja del plantel o "entraste
+ * Mails de RIVAL (fase 6): solo los 4 que importan, más los de RIVAL Fase 1: al que sube del banco, al que publicó un aviso "Se busca" (primer postulado) y al aceptado. Un rechazo, una baja del plantel o "entraste
  * al partido" NO mandan nada (decisión del dueño: poco mail).
  *
  * Flujo: la acción commitea -> `scheduleRivalMail` (post-commit, nunca lanza) encola un job de
@@ -126,6 +126,7 @@ async function processJoinRequest(
       WHERE p.id = ${job.participantId}::uuid
         AND p.match_id = ${job.matchId}::uuid
         AND p.status = 'requested'
+        AND NOT ${blockedPair(sql`p.player_id`, sql`m.organizer_player_id`)}
         AND m.status = 'open'
         AND m.hidden_at IS NULL
         AND m.starts_at > ${asTs(now)}
@@ -167,6 +168,8 @@ async function processAccepted(
         AND p.match_id = ${job.matchId}::uuid
         AND p.status = 'confirmed'
         AND p.origin = 'board'
+        -- Con un bloqueo no hay WhatsApp que prometerle.
+        AND NOT ${blockedPair(sql`p.player_id`, sql`m.organizer_player_id`)}
         AND m.status = 'open'
         AND m.hidden_at IS NULL
         AND m.starts_at > ${asTs(now)}
@@ -236,6 +239,15 @@ async function processCanceled(
   return { ids }
 }
 
+/** ¿Hay un bloqueo entre los dos? El worker lee `rival_blocks` directo (migr. 145). */
+function blockedPair(a: SQL, b: SQL): SQL {
+  return sql`EXISTS (
+    SELECT 1 FROM rival_blocks bl
+    WHERE (bl.blocker_player_id = ${a} AND bl.blocked_player_id = ${b})
+       OR (bl.blocker_player_id = ${b} AND bl.blocked_player_id = ${a})
+  )`
+}
+
 async function processAlertPublish(
   tx: DbTx,
   job: Extract<RivalMailJobData, { type: 'alert_publish' }>,
@@ -277,6 +289,8 @@ async function processAlertPublish(
           SELECT 1 FROM rival_participants rp
           WHERE rp.match_id = ${job.matchId}::uuid AND rp.player_id = s.player_id
         )
+        -- Con un bloqueo en cualquier sentido no se entera (migr. 145).
+        AND NOT ${blockedPair(sql`s.player_id`, sql`${String(m.organizer_player_id)}::uuid`)}
         AND NOT EXISTS (
           SELECT 1 FROM tenant_player_bans b
           WHERE b.tenant_id = s.tenant_id AND b.player_id = s.player_id
@@ -373,6 +387,94 @@ async function processMatchdayPromoted(
 }
 
 /**
+ * "Se busca": al que publicó, con el PRIMER postulado de cada aviso (uno solo por aviso: `ref` =
+ * searchId). Revalida que el aviso siga abierto y que haya alguien esperando.
+ */
+async function processSearchApplied(
+  tx: DbTx,
+  job: Extract<RivalMailJobData, { type: 'search_applied' }>,
+  now: Date,
+): Promise<Insertion> {
+  const [r] = toRows(
+    await tx.execute(sql`
+      SELECT m.tenant_id, m.invite_code, q.published_by, t.name AS tenant_name, b.starts_at
+      FROM rival_searches q
+      JOIN rival_matchdays m ON m.id = q.matchday_id
+      JOIN tenants t ON t.id = m.tenant_id
+      JOIN players pl ON pl.id = q.published_by AND pl.status = 'active'
+      JOIN bookings b ON b.id = m.booking_id AND b.status IN ('confirmed', 'completed')
+      WHERE q.id = ${job.searchId}::uuid
+        AND q.closed_at IS NULL
+        AND q.hidden_at IS NULL
+        AND m.status = 'open'
+        AND b.starts_at > ${asTs(now)}
+        AND EXISTS (SELECT 1 FROM rival_search_applications a
+                    WHERE a.search_id = q.id AND a.status = 'pending'
+                      AND NOT ${blockedPair(sql`a.player_id`, sql`q.published_by`)})
+    `),
+  )
+  if (!r) return { ids: [] }
+  const id = await enqueueOnce(tx, {
+    tenantId: String(r.tenant_id),
+    recipientId: String(r.published_by),
+    templateName: 'rival_search_applied',
+    event: 'rival_search_applied',
+    ref: job.searchId,
+    content: {
+      tenantName: String(r.tenant_name),
+      dateLabel: whenLabel(new Date(String(r.starts_at))),
+      url: appLink(`/rival/p/${String(r.invite_code)}`),
+    },
+  })
+  return { ids: id ? [id] : [] }
+}
+
+/** "Se busca": al aceptado, que no tiene otra forma de enterarse. El WhatsApp no viaja en el mail. */
+async function processSearchAccepted(
+  tx: DbTx,
+  job: Extract<RivalMailJobData, { type: 'search_accepted' }>,
+  now: Date,
+): Promise<Insertion> {
+  const [r] = toRows(
+    await tx.execute(sql`
+      SELECT m.tenant_id, q.id AS search_id, a.player_id, t.name AS tenant_name,
+             CASE WHEN b.status IN ('confirmed', 'completed') THEN b.starts_at ELSE m.starts_at END
+               AS starts_at
+      FROM rival_search_applications a
+      JOIN rival_searches q ON q.id = a.search_id
+      JOIN rival_matchdays m ON m.id = q.matchday_id
+      JOIN tenants t ON t.id = m.tenant_id
+      JOIN players pl ON pl.id = a.player_id AND pl.status = 'active'
+      LEFT JOIN bookings b ON b.id = m.booking_id
+      WHERE a.id = ${job.applicationId}::uuid
+        AND a.status = 'accepted'
+        AND NOT ${blockedPair(sql`a.player_id`, sql`q.published_by`)}
+        AND q.hidden_at IS NULL
+        AND m.status = 'open'
+        AND (a.club_id IS NOT NULL OR EXISTS (
+          SELECT 1 FROM rival_matchday_entries e
+          WHERE e.matchday_id = m.id AND e.player_id = a.player_id))
+        AND CASE WHEN b.status IN ('confirmed', 'completed') THEN b.starts_at ELSE m.starts_at END
+          > ${asTs(now)}
+    `),
+  )
+  if (!r) return { ids: [] }
+  const id = await enqueueOnce(tx, {
+    tenantId: String(r.tenant_id),
+    recipientId: String(r.player_id),
+    templateName: 'rival_search_accepted',
+    event: 'rival_search_accepted',
+    ref: job.applicationId,
+    content: {
+      tenantName: String(r.tenant_name),
+      dateLabel: whenLabel(new Date(String(r.starts_at))),
+      url: appLink(`/rival/aviso/${String(r.search_id)}`),
+    },
+  })
+  return { ids: id ? [id] : [] }
+}
+
+/**
  * Lo que hace el worker `rival-mail` al despertar. `now` se inyecta para poder probar la ventana
  * sin tocar el reloj. Lanza solo ante fallas de infraestructura (pg-boss reintenta); que el mundo
  * haya cambiado (partido cancelado, pedido retirado…) NO es un error: simplemente no manda nada.
@@ -401,6 +503,10 @@ export async function processRivalMailJob(
         return processAlertPublish(tx, job, now)
       case 'md_promoted':
         return processMatchdayPromoted(tx, job, now)
+      case 'search_applied':
+        return processSearchApplied(tx, job, now)
+      case 'search_accepted':
+        return processSearchAccepted(tx, job, now)
     }
   })
 

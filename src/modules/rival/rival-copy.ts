@@ -48,13 +48,14 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_guest_limit: 'Ya anotaste a 3 personas en este partido.',
   rival_guest_taken: 'Otra persona ya reclamó ese lugar.',
   rival_already_in: 'Ya estás anotado en este partido.',
+  rival_nickname_rejected: 'Ese apodo no se puede usar. Probá con otro.',
   rival_invalid_input: 'Revisá los datos del partido y probá de nuevo.',
   rival_conflict: 'Justo hubo varios cambios al mismo tiempo. Probá de nuevo.',
   rival_link_limit:
     'Ya buscaste muchas veces hoy. Mañana podés vincular el turno desde el partido.',
   rival_teams_too_few: 'Para armar equipos hacen falta al menos 4 titulares.',
   // Post-partido.
-  rival_result_early: 'El resultado se carga cuando arranca el partido.',
+  rival_result_early: 'El resultado se carga cuando termina el partido.',
   rival_result_closed: 'Ya no se puede cargar ni corregir el resultado de este partido.',
   rival_goals_over: 'Hay más goles que en el marcador. Revisá los goles de cada equipo.',
   rival_figura_invalid: 'La Figura tiene que ser alguien que jugó.',
@@ -80,6 +81,20 @@ const COPY: Record<RivalErrorCode, string> = {
     'Para que el resultado sea oficial, cada club tiene que tener anotados a los jugadores que faltan.',
   rival_club_result_waiting: 'Ya lo cargó tu club. Ahora lo confirma el otro club.',
   rival_club_result_same: 'Es el mismo marcador que cargaron: tocá "Sí, confirmar".',
+  // "Se busca".
+  rival_search_unlinked: 'Para publicar un aviso, el partido tiene que tener el turno reservado.',
+  rival_search_nothing: 'Eso ya no falta. Actualizá la página y mirá cómo quedó.',
+  rival_search_hidden:
+    'El aviso de este partido se ocultó por denuncias, así que no se puede publicar otro.',
+  rival_search_closed: 'Ese lugar ya no está.',
+  rival_search_own: 'Este aviso es de tu partido.',
+  rival_search_limit:
+    'Ya tenés 5 postulaciones esperando respuesta. Retirá una o esperá a que te contesten.',
+  rival_search_applicant_unavailable:
+    'Esa persona ya no puede entrar a este partido. Descartala y elegí otra.',
+  // Denuncias.
+  rival_person_reported: 'Ya mandaste una denuncia sobre esto en los últimos 30 días.',
+  rival_report_limit: 'Ya mandaste 5 denuncias hoy. Probá de nuevo mañana.',
 }
 
 /** Textos que las actions y las vistas repiten: un solo lugar. */

@@ -4,6 +4,8 @@ import { ImageResponse } from 'next/og'
 import { CARD_HEIGHT, CARD_WIDTH, type ResultCardModel } from './model'
 import { ClubResultCardPlate, type ClubCardModel } from './club-plate'
 import { ResultCardPlate } from './plate'
+import type { PlayerCardModel } from './player-card-model'
+import { PlayerCardPlate } from './player-card-plate'
 
 type LoadedFont = {
   name: string
@@ -14,6 +16,7 @@ type LoadedFont = {
 
 let fontsPromise: Promise<LoadedFont[]> | null = null
 let logoPromise: Promise<string> | null = null
+let iconPromise: Promise<string> | null = null
 
 // El logo (SVG con el texto en curvas) entra como imagen `data:`, igual que en `opengraph-image`.
 function loadLogo(): Promise<string> {
@@ -24,6 +27,17 @@ function loadLogo(): Promise<string> {
       throw err
     })
   return logoPromise
+}
+
+/** La marca de agua de Tu Carta. */
+function loadIcon(): Promise<string> {
+  iconPromise ??= readFile(path.join(process.cwd(), 'public/brand-assets/rival/rival-icon.svg'))
+    .then((svg) => `data:image/svg+xml;base64,${svg.toString('base64')}`)
+    .catch((err: unknown) => {
+      iconPromise = null
+      throw err
+    })
+  return iconPromise
 }
 
 // Literales a propósito: el tracing de Next sólo incluye en el deploy lo que ve como
@@ -63,6 +77,16 @@ export async function renderResultCardPng(model: ResultCardModel): Promise<Array
 export async function renderClubResultCardPng(model: ClubCardModel): Promise<ArrayBuffer> {
   const [fonts, logoSrc] = await Promise.all([loadFonts(), loadLogo()])
   return new ImageResponse(<ClubResultCardPlate model={model} logoSrc={logoSrc} />, {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    fonts,
+  }).arrayBuffer()
+}
+
+/** La imagen de Tu Carta: la única que puede llevar foto, la propia. */
+export async function renderPlayerCardPng(model: PlayerCardModel): Promise<ArrayBuffer> {
+  const [fonts, logoSrc, iconSrc] = await Promise.all([loadFonts(), loadLogo(), loadIcon()])
+  return new ImageResponse(<PlayerCardPlate model={model} logoSrc={logoSrc} iconSrc={iconSrc} />, {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
     fonts,

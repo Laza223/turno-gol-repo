@@ -9,8 +9,8 @@ import { getHome } from '@/modules/rival/hoy.service'
 import type { HomeBoardMatch } from '@/modules/rival/hoy.types'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { listMyMatches } from '@/modules/rival/rival.service'
+import { listSearches } from '@/modules/rival/search.service'
 import { requestVenueAction } from '../hoy-actions'
 import {
   acceptCardAction,
@@ -21,7 +21,7 @@ import {
 } from '../matchday-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
-import { TermsPrompt } from '../stadium/TermsPrompt'
+import { RivalCardPrompts } from '../stadium/RivalCardPrompts'
 import { HoyView } from './HoyView'
 
 export const metadata: Metadata = {
@@ -66,7 +66,7 @@ export default async function HoyPage() {
   await requireAcceptedTerms(user.playerId, '/rival/hoy')
 
   const now = new Date()
-  const [home, board, card, nickname, club] = await Promise.all([
+  const [home, board, card, nickname, club, searches] = await Promise.all([
     getHome(user.playerId),
     boardMatches(user.playerId, now),
     getRivalCard(user.playerId),
@@ -74,6 +74,11 @@ export default async function HoyPage() {
     // Lo de club no frena Hoy: si falla, la pantalla sale sin esa parte.
     getClubHome(user.playerId).catch((err: unknown) => {
       captureException(err, { tags: { module: 'rival-club-match' } })
+      return []
+    }),
+    // Lo mismo con los avisos.
+    listSearches(user.playerId).catch((err: unknown) => {
+      captureException(err, { tags: { module: 'rival-search' } })
       return []
     }),
   ])
@@ -84,6 +89,7 @@ export default async function HoyPage() {
         home={home}
         board={board}
         club={club}
+        searches={searches}
         now={now}
         myName={card?.nickname ?? nickname}
         joinAction={joinMatchdayAction}
@@ -93,9 +99,7 @@ export default async function HoyPage() {
         skipProfileAction={skipProfileAction}
         requestVenueAction={requestVenueAction}
       />
-      {card && hasOutdatedRivalTerms(card) ? (
-        <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} />
-      ) : null}
+      <RivalCardPrompts playerId={user.playerId} card={card} />
     </StadiumRoot>
   )
 }

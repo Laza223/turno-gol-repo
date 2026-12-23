@@ -55,10 +55,6 @@
       "mcp__ce74ad28-ac8e-4a12-b977-914d209079ec__delete_branch",
       "mcp__ce74ad28-ac8e-4a12-b977-914d209079ec__pause_project"
     ],
-    "ask": [
-      "Bash(*git *push*)", "Bash(*git *commit*)",
-      "PowerShell(*git *push*)", "PowerShell(*git *commit*)",
-      "mcp__ce74ad28-ac8e-4a12-b977-914d209079ec__execute_sql"
-    ]
+    "ask": []
   }
 }

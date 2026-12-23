@@ -1,5 +1,6 @@
 import type { StatusBadgeVisual } from '@/components/ui/status-badge'
 import { bookingBadgeVisual } from '@/lib/booking/slot-visual'
+import { isDepositPaid } from '@/modules/bookings/booking.player-card'
 import type { StatusTone } from '@/lib/status-tone'
 
 /**
@@ -44,15 +45,8 @@ const TONO_DEL_JUGADOR: Partial<Record<string, StatusTone>> = {
  * así que acá se dice cuál de las dos fue — pero solo si había plata: "sin
  * reembolso" sobre una reserva que nunca tuvo seña paga le hace creer que perdió
  * algo que nunca puso. `paid` es la seña cobrada; `captured`, la cobrada que el
- * complejo se quedó (cancelación fuera de plazo o ausencia).
+ * complejo se quedó (cancelación fuera de plazo o ausencia). Ver `isDepositPaid`.
  */
-const PAID_DEPOSIT_STATUSES: ReadonlySet<string> = new Set(['paid', 'captured'])
-
-/** ¿La reserva tiene una seña cobrada? Es lo que la tarjeta marca como "Señada". */
-export function isDepositPaid(depositStatus: string): boolean {
-  return PAID_DEPOSIT_STATUSES.has(depositStatus)
-}
-
 export function playerBookingVisual(status: string, depositStatus: string): StatusBadgeVisual {
   const base = bookingBadgeVisual({
     status,

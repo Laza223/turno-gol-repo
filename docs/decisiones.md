@@ -6,6 +6,13 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-23 | Adiviná el jugador del día (ex Crack del Día): jugadores de culto de todo el mundo, solo nombres, sin Maradona ni Messi, sin compartir, verde y amarillo como los juegos conocidos; en el inicio va pegado al buscador, cuando el dueño lo pruebe. Primero sale solo con el link | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
+| 2026-12-23 | RIVAL: bloquear y denunciar, con revisión a mano en el super admin; ninguna denuncia tiene efecto automático; reglas versión rival-fase1-2026-12-23 | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-22 | RIVAL, Tu Carta: la ve solo su dueño, sin división; la imagen para compartir sale con la foto propia y se puede apagar (única excepción a "sin fotos en la tarjeta") | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-22 | RIVAL: quien maneja un aviso ve cuántos partidos jugó quien se postula, y el apodo pasa por un filtro al elegirlo o cambiarlo; reglas versión rival-fase1-2026-12-22 | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-22 | App oficial: la primera versión sale con recordatorio, aviso si el complejo cancela y repetir turno; "Avisame si se libera" y el turno en pantalla bloqueada van en la primera actualización. Android sale en paralelo con iPhone | vigente, en construcción | [producto/app-jugador.md](producto/app-jugador.md) |
+| 2026-12-20 | RIVAL: el post-partido y el resultado oficial de club se cargan al terminar el turno (no al empezar), y Hoy marca "Turno cancelado" en un partido de club | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-20 | RIVAL: Búsquedas ("Se busca"), con dos mails nuevos y reglas versión rival-fase1-2026-12-20 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-19 | El fondo de los mapas pasa a OpenFreeMap (MapLibre sobre Leaflet), con los tiles de OpenStreetMap de respaldo, porque OSM puede cortar sin aviso a un servicio comercial | vigente | [tecnico/integraciones.md](tecnico/integraciones.md) |
 | 2026-12-19 | Bot de WhatsApp con menos vueltas: reserva directo si el jugador ya dio todo, elige la cancha si pidió un formato, supone hoy si no dice el día (y lo ofrece), propone el nombre de la última reserva del chat en vez de pedirlo, no pregunta "le erraste de chat?" por un saludo y espera 10 s cuando solo saludan | vigente | [producto/bot-whatsapp.md](producto/bot-whatsapp.md) |
 | 2026-12-19 | Mails de prueba, plan no activo y mora: el cobro rechazado avisa una sola vez por mora y sin fecha de reintento; el aviso de 7 días cuenta lo que hizo el complejo o le ofrece cargarle los fijos; ningún mail pide "respondé este mail" (sale de no-reply): la ayuda es por WhatsApp | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
@@ -38,6 +45,7 @@
 | 2026-12-15 | Los botones "Probar 30 días gratis" llevan a la experiencia de venta, que muestra el precio al final | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-15 | RIVAL: estilo "Marino eléctrico" y diseño del Sprint 3 (Mis Fijos, Hoy y Canchas, Mi Club, búsquedas); construidos el estilo y Mis Fijos | vigente, en construcción | [producto/rival.md](producto/rival.md) |
 | 2026-12-15 | Los mails de plan y plata llegan solo al dueño, no al encargado | vigente | [producto/avisos.md](producto/avisos.md) |
+| 2026-12-15 | App oficial para iPhone y Android: una sola app con Expo, jugador primero; RIVAL y modo complejo después | vigente, en construcción | [producto/app-jugador.md](producto/app-jugador.md) |
 | 2026-12-15 | El bot de WhatsApp se cobra solo en el complejo piloto hasta que el dueño avise | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-14 | TurnoGol navideño 2026, del 8/12 al 6/1, solo esta vez | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
 | 2026-12-14 | RIVAL: guardar el resultado pide lo mismo que "Voy"; ajustes del post-partido | vigente | [producto/rival.md](producto/rival.md) |

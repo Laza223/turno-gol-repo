@@ -892,8 +892,15 @@ async function queued(targetId: string) {
   return (await listReviewQueue()).reports.find((r) => r.targetId === targetId)
 }
 
-/** Las denuncias que mostraría la tarjeta: lo que se manda al decidir. */
-const seen = async (targetId: string) => (await queued(targetId))?.reportIds ?? []
+/** Lo que mostraría la tarjeta: lo que se manda al decidir. */
+const seen = async (targetId: string) => {
+  const card = await queued(targetId)
+  return {
+    reportIds: card?.reportIds ?? [],
+    name: card?.name ?? '',
+    photoUrl: card?.photoUrl ?? null,
+  }
+}
 const seenSearch = async (searchId: string) =>
   (await listReviewQueue()).searches.find((r) => r.searchId === searchId)?.reportIds ?? []
 
@@ -924,7 +931,7 @@ async function moderateAgainst(
   action: 'nickname_removed' | 'name_removed',
   other: () => Promise<unknown>,
 ): Promise<void> {
-  const ids = await seen(targetId)
+  const { reportIds: ids } = await seen(targetId)
   const list = drizzleSql.join(
     ids.map((id) => drizzleSql`${id}::uuid`),
     drizzleSql`, `,
@@ -1056,6 +1063,22 @@ describe('revisar en el super admin', () => {
     })
     // Control: habiéndolas visto, sí.
     expect(await closeReport('player', target, await seen(target), ADMIN_ID)).toBe('done')
+  })
+
+  it('si cambiaron el apodo o la foto, no se saca lo que nadie miró', async () => {
+    const { target } = await reportedPlayer()
+    await adminSql()`UPDATE players SET avatar_url = 'https://img.test/vieja.jpg' WHERE id = ${target}`
+    const old = await seen(target)
+    await adminSql()`UPDATE players SET avatar_url = 'https://img.test/nueva.jpg' WHERE id = ${target}`
+    await adminSql()`UPDATE rival_player_cards SET nickname = 'Otro' WHERE player_id = ${target}`
+    expect(await removePhoto(target, old, ADMIN_ID)).toBe('stale')
+    expect(await removeNickname(target, old, ADMIN_ID)).toBe('stale')
+    expect(await nickname(target)).toBe('Otro')
+    const [row] = await adminSql()`SELECT avatar_url FROM players WHERE id = ${target}`
+    expect(row!.avatar_url).toBe('https://img.test/nueva.jpg')
+    // Control: mirando lo de ahora, sí.
+    expect(await removePhoto(target, await seen(target), ADMIN_ID)).toBe('done')
+    expect(await removeNickname(target, await seen(target), ADMIN_ID)).toBe('done')
   })
 
   it('lo mismo con un aviso: con denuncias sin ver no se vuelve a mostrar', async () => {

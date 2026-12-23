@@ -27,6 +27,8 @@ type ReviewActions = {
     targetId: string
     action: ReviewAction
     reportIds: string[]
+    name: string
+    photoUrl: string | null
   }) => Promise<ActionResult>
   reviewSearch: (input: {
     searchId: string
@@ -83,9 +85,10 @@ function ReportCard({
   actions: ReviewActions
   onAsk: (p: Pending) => void
 }) {
-  const { kind, targetId, name, reportIds } = report
+  const { kind, targetId, name, photoUrl, reportIds } = report
+  const seen = { reportIds, name, photoUrl }
   const ask = (action: ReviewAction, copy: Omit<Pending, 'run'>) =>
-    onAsk({ ...copy, run: () => actions.review({ kind, targetId, action, reportIds }) })
+    onAsk({ ...copy, run: () => actions.review({ kind, targetId, action, ...seen }) })
 
   return (
     <li className="space-y-3 px-4 py-4 sm:px-6">

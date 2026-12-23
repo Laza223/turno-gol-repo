@@ -55,8 +55,14 @@ export type ReviewSearch = {
 
 export type ReviewQueue = { reports: ReviewReport[]; searches: ReviewSearch[] }
 
-/** `stale` = entró una denuncia que quien decide no había visto: no se hizo nada. */
+/**
+ * `stale` = lo que se iba a decidir ya no es lo que mostraba la pantalla (entró una denuncia, o
+ * cambiaron el nombre o la foto): no se hizo nada.
+ */
 type ReviewOutcome = 'done' | 'stale'
+
+/** Lo que mostraba la tarjeta al decidir. */
+type Seen = { reportIds: readonly string[]; name: string; photoUrl: string | null }
 
 type Row = Record<string, unknown>
 
@@ -272,13 +278,14 @@ async function write(fn: (tx: DbTx) => Promise<ReviewOutcome>): Promise<ReviewOu
 }
 
 /**
- * Actúa sobre algo denunciado, con sus denuncias tomadas. `seen` son las que mostraba la
- * pantalla: si entró otra (puede ser urgente), no se hace nada.
+ * Actúa sobre algo denunciado, con sus denuncias tomadas. Si entró otra que no estaba en la
+ * pantalla (puede ser urgente), o cambió lo que se iba a sacar, no se hace nada.
  */
 async function actOn(
   kind: ReviewTargetKind,
   id: string,
-  seen: readonly string[],
+  seen: Seen,
+  removes: 'name' | 'photoUrl' | null,
   fn: (tx: DbTx, target: OpenTarget) => Promise<void>,
   lockFirst?: (tx: DbTx) => Promise<unknown>,
 ): Promise<ReviewOutcome> {
@@ -287,7 +294,9 @@ async function actOn(
     const target = await lockTarget(tx, kind, id)
     // Nada abierto: otro clic ya lo cerró.
     if (!target) return 'done'
-    if (target.reportIds.some((reportId) => !seen.includes(reportId))) return 'stale'
+    if (target.reportIds.some((reportId) => !seen.reportIds.includes(reportId))) return 'stale'
+    // Sacar una foto o un nombre que nadie miró no se deshace.
+    if (removes && target[removes] !== seen[removes]) return 'stale'
     await fn(tx, target)
     return 'done'
   })
@@ -296,10 +305,10 @@ async function actOn(
 /** Saca el apodo: queda "Jugador" y RIVAL le pide otro al entrar. */
 export async function removeNickname(
   playerId: string,
-  seen: readonly string[],
+  seen: Seen,
   adminId: string,
 ): Promise<ReviewOutcome> {
-  return actOn('player', playerId, seen, async (tx, target) => {
+  return actOn('player', playerId, seen, 'name', async (tx, target) => {
     if (!target.canRemoveNickname) return
     await measure(tx, target, adminId, 'nickname_removed', 'rival.nickname_removed')
   })
@@ -309,10 +318,10 @@ export async function removeNickname(
 export async function removeName(
   kind: Exclude<ReviewTargetKind, 'player'>,
   id: string,
-  seen: readonly string[],
+  seen: Seen,
   adminId: string,
 ): Promise<ReviewOutcome> {
-  return actOn(kind, id, seen, async (tx, target) => {
+  return actOn(kind, id, seen, 'name', async (tx, target) => {
     if (!target.canRemoveName) return
     await measure(tx, target, adminId, 'name_removed', 'rival.name_removed')
   })
@@ -324,7 +333,7 @@ export async function removeName(
  */
 export async function removePhoto(
   playerId: string,
-  seen: readonly string[],
+  seen: Seen,
   adminId: string,
 ): Promise<ReviewOutcome> {
   let previousUrl: string | null = null
@@ -332,6 +341,7 @@ export async function removePhoto(
     'player',
     playerId,
     seen,
+    'photoUrl',
     async (tx, target) => {
       if (!target.canRemovePhoto) return
       await rowsOf(tx, sql`UPDATE players SET avatar_url = NULL WHERE id = ${playerId}::uuid`)
@@ -350,10 +360,10 @@ export async function removePhoto(
 export async function closeReport(
   kind: ReviewTargetKind,
   id: string,
-  seen: readonly string[],
+  seen: Seen,
   adminId: string,
 ): Promise<ReviewOutcome> {
-  return actOn(kind, id, seen, async (tx, target) => {
+  return actOn(kind, id, seen, null, async (tx, target) => {
     await closeTarget(tx, target)
     await audit(tx, target, adminId, 'rival.report_closed', {
       outcome: target.acted ? 'actioned' : 'dismissed',

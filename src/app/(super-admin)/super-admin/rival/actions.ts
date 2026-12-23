@@ -25,7 +25,8 @@ import type { ActionResult } from '@/shared/types/action-result'
  */
 
 const FAILED = 'No se pudo completar la acción.'
-const STALE = 'Entraron denuncias nuevas sobre esto. Cerrá este cartel y miralas antes de decidir.'
+const STALE =
+  'Esto cambió desde que abriste la pantalla. Cerrá este cartel y miralo antes de decidir.'
 
 const matchInput = z.object({ matchId: uuid })
 const avatarInput = z.object({ playerId: uuid, matchId: uuid })
@@ -71,8 +72,10 @@ const reviewInput = z.object({
   kind: z.enum(['player', 'guest', 'fijo', 'club']),
   targetId: uuid,
   action: z.enum(['remove_nickname', 'remove_photo', 'remove_name', 'close']),
-  /** Las denuncias que mostraba la tarjeta. */
+  /** Lo que mostraba la tarjeta: las denuncias, el nombre y la foto. */
   reportIds: z.array(uuid).min(1).max(1000),
+  name: z.string().max(200),
+  photoUrl: z.string().max(4096).nullable(),
 })
 
 /** Lo que se hace con algo denunciado (migr. 145). Cada medida vale solo para lo suyo. */
@@ -80,15 +83,15 @@ export async function reviewRivalReportAction(
   input: z.input<typeof reviewInput>,
 ): Promise<ActionResult> {
   return run(input, reviewInput, async (adminId, d) => {
-    if (d.action === 'close') return closeReport(d.kind, d.targetId, d.reportIds, adminId)
+    if (d.action === 'close') return closeReport(d.kind, d.targetId, d, adminId)
     if (d.action === 'remove_name' && d.kind !== 'player') {
-      return removeName(d.kind, d.targetId, d.reportIds, adminId)
+      return removeName(d.kind, d.targetId, d, adminId)
     }
     if (d.action === 'remove_nickname' && d.kind === 'player') {
-      return removeNickname(d.targetId, d.reportIds, adminId)
+      return removeNickname(d.targetId, d, adminId)
     }
     if (d.action === 'remove_photo' && d.kind === 'player') {
-      return removePhoto(d.targetId, d.reportIds, adminId)
+      return removePhoto(d.targetId, d, adminId)
     }
     throw new Error('rival_review_invalid_action')
   })

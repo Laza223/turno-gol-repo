@@ -1,6 +1,6 @@
 # RIVAL Fase 1, Sprint 4: Tu Carta, bloquear, denunciar y moderar
 
-**Estado:** pantallas y decisiones aprobadas por el dueño el 2026-12-22. Las reglas finas y el plan técnico son propuesta de la sesión de diseño, corregida con una revisión adversarial (al final). Los textos legales los aprueba el dueño en cada PR. Lo que se construye pasa a `docs/producto/rival.md` en cada entrega, y la última saca esta carpeta del árbol. **Decide:** el dueño. Parte del Blueprint 7 (`git show 30861d346:docs/rival/RIVAL-BLUEPRINTS-FASE1.md`) y de `docs/producto/rival.md`. Verificado contra `main` en `78a4ca1ee` (última migración: 143).
+**Estado:** pantallas y decisiones aprobadas por el dueño el 2026-12-22. Las reglas finas y el plan técnico son propuesta de la sesión de diseño, corregida con una revisión adversarial (al final). Los textos legales los aprueba el dueño en cada PR. Lo que se construye pasa a `docs/producto/rival.md` en cada entrega, y la última saca esta carpeta del árbol. **Decide:** el dueño. Parte del Blueprint 7 (`RIVAL-BLUEPRINTS-FASE1.md`, en el commit `30861d346`) y de `docs/producto/rival.md`. Verificado contra `main` en `78a4ca1ee` (última migración: 143).
 
 Láminas: `tanda-1.png` (Tu Carta, 1A a 1G y las dos imágenes para compartir) y `tanda-2.png` (moderación, 2A a 2I). Personas, clubes y complejos inventados.
 

@@ -95,6 +95,24 @@ export function landscapeSlots(maxStarters: number, rotating = false): PitchSlot
   return slots
 }
 
+/** El primer lugar de campo: los dos primeros son los arcos. */
+export const FIRST_FIELD_SEAT = 2
+
+/**
+ * Mi lugar, si sigue existiendo con este cupo. `null` = lo armo pero no juego. Se guarda contando los
+ * dos arcos aunque roten: al volver a "Con arqueros" sigo en el mismo lugar. Rotando, el dibujo no
+ * tiene arcos y se cuenta desde el primero de campo.
+ */
+export function seatWithin(
+  seat: number | null,
+  maxStarters: number,
+  rotating: boolean,
+): number | null {
+  if (seat === null) return null
+  const drawn = rotating ? Math.max(0, seat - FIRST_FIELD_SEAT) : seat
+  return drawn >= maxStarters ? (rotating ? 0 : FIRST_FIELD_SEAT) : drawn
+}
+
 /**
  * Cada lugar con su ficha (o `null` = "Libre"). Los arqueros van a los arcos; los jugadores, al
  * campo en orden de llegada; si sobran jugadores (menos de 2 arqueros), ocupan los arcos libres.

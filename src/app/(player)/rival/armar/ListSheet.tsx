@@ -8,35 +8,18 @@ import { GloveIcon } from './ArmarPitch'
 /** Lo que la persona cambió a mano sobre un nombre encontrado. */
 type Edit = { out?: boolean; glove?: boolean }
 
-/**
- * "Pegá la lista": el mensaje del grupo tal cual. Se lee acá, en el teléfono; de la hoja salen solo
- * los nombres que quedaron marcados.
- */
-export function ListSheet({
-  open,
-  onOpenChange,
+/** El mensaje pegado, leído, con lo que la persona cambió a mano y cuántos entran. */
+function useReadList({
   room,
   gloves,
   myName,
   playing,
-  hasList,
-  onConfirm,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Lugares libres, sin contar el mío. */
   room: number
-  /** Arcos libres. 0 = rotan el arco: no se marca quién ataja. */
   gloves: number
   myName: string
-  /** Si juego, mi nombre en la lista no se suma dos veces. */
   playing: boolean
-  /** Ya hay una lista en la cancha: se puede sacar entera. */
-  hasList: boolean
-  /** Todos los elegidos, también yo y los que hoy no entran: la pantalla recorta con el cupo. */
-  onConfirm: (players: ListPlayer[]) => void
 }) {
-  const ids = useId()
   const [text, setText] = useState('')
   const [edits, setEdits] = useState<Record<string, Edit>>({})
 
@@ -68,18 +51,114 @@ export function ListSheet({
   const change = (key: string, edit: Edit) =>
     setEdits((prev) => ({ ...prev, [key]: { ...prev[key], ...edit } }))
 
-  const summary =
-    rows.length === 0
-      ? text.trim()
-        ? 'No encontramos nombres. Probá con uno por renglón.'
-        : null
-      : `${rows.length === 1 ? 'Encontramos 1 nombre' : `Encontramos ${rows.length} nombres`}${
-          me !== -1 ? ', sin contarte a vos' : ''
-        }. ${
-          gloves === 0
-            ? 'Tocá un nombre para sacarlo.'
-            : 'Tocá el guante si alguno ataja, o el nombre para sacarlo.'
-        }`
+  return {
+    text,
+    setText,
+    rows,
+    entering,
+    enteringKeys,
+    left,
+    glovesFull: glovesUsed >= gloves,
+    countsMe: me !== -1,
+    change,
+    /** Los marcados, también yo: la pantalla recorta con el cupo. */
+    picked: all
+      .filter((r) => r.me || !r.out)
+      .map(({ name, goalkeeper }): ListPlayer => ({ name, goalkeeper })),
+    clear: () => {
+      setText('')
+      setEdits({})
+    },
+  }
+}
+
+type ReadList = ReturnType<typeof useReadList>
+
+/** Cuántos encontramos y qué se toca; `null` si todavía no pegó nada. */
+function summaryOf({ rows, text, countsMe }: ReadList, gloves: number): string | null {
+  if (rows.length === 0) {
+    return text.trim() ? 'No encontramos nombres. Probá con uno por renglón.' : null
+  }
+  const found = rows.length === 1 ? 'Encontramos 1 nombre' : `Encontramos ${rows.length} nombres`
+  const how =
+    gloves === 0
+      ? 'Tocá un nombre para sacarlo.'
+      : 'Tocá el guante si alguno ataja, o el nombre para sacarlo.'
+  return `${found}${countsMe ? ', sin contarte a vos' : ''}. ${how}`
+}
+
+function addLabel(count: number): string {
+  if (count === 0) return 'Sumarlos'
+  return count === 1 ? 'Sumar a 1' : `Sumar a los ${count}`
+}
+
+/** Un botón por nombre (juega o no) y, si hay arqueros, su guante. */
+function ListNames({ list, withGloves }: { list: ReadList; withGloves: boolean }) {
+  return (
+    <ul className="ra-names" aria-label="Los de la lista">
+      {list.rows.map((r) => {
+        const enters = list.enteringKeys.get(r.key)
+        const keeper = enters?.goalkeeper === true
+        return (
+          <li key={r.key} data-in={enters ? 'true' : 'false'}>
+            <button
+              type="button"
+              aria-pressed={!r.out}
+              aria-label={`${r.name}, juega`}
+              onClick={() => list.change(r.key, { out: !r.out })}
+            >
+              {r.name}
+            </button>
+            {!withGloves ? null : (
+              <button
+                type="button"
+                className="ra-glove"
+                aria-pressed={keeper}
+                aria-label={`${r.name}, ataja`}
+                disabled={!enters || (!keeper && list.glovesFull)}
+                onClick={() => list.change(r.key, { glove: !keeper })}
+              >
+                <GloveIcon />
+              </button>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
+ * "Pegá la lista": el mensaje del grupo tal cual. Se lee acá, en el teléfono; de la hoja salen solo
+ * los nombres que quedaron marcados.
+ */
+export function ListSheet({
+  open,
+  onOpenChange,
+  room,
+  gloves,
+  myName,
+  playing,
+  hasList,
+  onConfirm,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Lugares libres, sin contar el mío. */
+  room: number
+  /** Arcos libres. 0 = rotan el arco: no se marca quién ataja. */
+  gloves: number
+  myName: string
+  /** Si juego, mi nombre en la lista no se suma dos veces. */
+  playing: boolean
+  /** Ya hay una lista en la cancha: se puede sacar entera. */
+  hasList: boolean
+  /** Todos los elegidos, también yo y los que hoy no entran: la pantalla recorta con el cupo. */
+  onConfirm: (players: ListPlayer[]) => void
+}) {
+  const ids = useId()
+  const list = useReadList({ room, gloves, myName, playing })
+  const { rows, entering, left } = list
 
   return (
     <StadiumSheet
@@ -103,45 +182,14 @@ export function ListSheet({
             }
             autoComplete="off"
             spellCheck={false}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
+            value={list.text}
+            onChange={(e) => list.setText(e.target.value)}
           />
         </div>
         <p className="rs-hint" role="status">
-          {summary}
+          {summaryOf(list, gloves)}
         </p>
-        {rows.length > 0 ? (
-          <ul className="ra-names" aria-label="Los de la lista">
-            {rows.map((r) => {
-              const enters = enteringKeys.get(r.key)
-              const keeper = enters?.goalkeeper === true
-              return (
-                <li key={r.key} data-in={enters ? 'true' : 'false'}>
-                  <button
-                    type="button"
-                    aria-pressed={!r.out}
-                    aria-label={`${r.name}, juega`}
-                    onClick={() => change(r.key, { out: !r.out })}
-                  >
-                    {r.name}
-                  </button>
-                  {gloves === 0 ? null : (
-                    <button
-                      type="button"
-                      className="ra-glove"
-                      aria-pressed={keeper}
-                      aria-label={`${r.name}, ataja`}
-                      disabled={!enters || (!keeper && glovesUsed >= gloves)}
-                      onClick={() => change(r.key, { glove: !keeper })}
-                    >
-                      <GloveIcon />
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        ) : null}
+        {rows.length > 0 ? <ListNames list={list} withGloves={gloves > 0} /> : null}
         {left > 0 ? (
           <p className="rs-amber">
             {room === 1 ? 'Entra 1.' : `Entran ${room}.`}{' '}
@@ -154,27 +202,18 @@ export function ListSheet({
           className="rs-cta"
           disabled={entering.length === 0}
           onClick={() => {
-            onConfirm(
-              all
-                .filter((r) => r.me || !r.out)
-                .map(({ name, goalkeeper }) => ({ name, goalkeeper })),
-            )
+            onConfirm(list.picked)
             onOpenChange(false)
           }}
         >
-          {entering.length === 0
-            ? 'Sumarlos'
-            : entering.length === 1
-              ? 'Sumar a 1'
-              : `Sumar a los ${entering.length}`}
+          {addLabel(entering.length)}
         </button>
         {hasList ? (
           <button
             type="button"
             className="rs-ghost rs-ghost--danger"
             onClick={() => {
-              setText('')
-              setEdits({})
+              list.clear()
               onConfirm([])
               onOpenChange(false)
             }}

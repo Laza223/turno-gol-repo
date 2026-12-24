@@ -5,6 +5,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
 import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
 import { fitList, indexOfMe, type ListPlayer } from '@/modules/rival/match-list'
+import { FIRST_FIELD_SEAT, seatWithin } from '@/modules/rival/matchday-pitch'
 import { maxStartersRange } from '@/modules/rival/matchday.schema'
 import type { ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
@@ -20,7 +21,7 @@ import type {
 import { NicknameSheet } from '../stadium/NicknameSheet'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { ArmarGridLink, useArmarGridLink } from './ArmarGridLink'
-import { ArmarPitch, FIRST_FIELD_SEAT, seatWithin } from './ArmarPitch'
+import { ArmarPitch } from './ArmarPitch'
 import {
   BookingPill,
   FormatPicker,

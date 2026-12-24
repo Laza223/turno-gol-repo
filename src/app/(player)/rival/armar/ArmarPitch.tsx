@@ -1,27 +1,14 @@
 import { cn } from '@/lib/utils'
 import type { ListPlayer } from '@/modules/rival/match-list'
-import { isDensePitch, landscapeSlots, type PitchSlot } from '@/modules/rival/matchday-pitch'
+import {
+  FIRST_FIELD_SEAT,
+  isDensePitch,
+  landscapeSlots,
+  type PitchSlot,
+} from '@/modules/rival/matchday-pitch'
 import { initialOf } from '@/modules/rival/matchday-display'
 
 type Seat = { slot: PitchSlot; who: 'me' | ListPlayer | null }
-
-/** El primer lugar de campo: los dos primeros son los arcos. */
-export const FIRST_FIELD_SEAT = 2
-
-/**
- * Mi lugar, si sigue existiendo con este cupo. `null` = lo armo pero no juego. Se guarda contando los
- * dos arcos aunque roten: al volver a "Con arqueros" sigo en el mismo lugar. Rotando, el dibujo no
- * tiene arcos y se cuenta desde el primero de campo.
- */
-export function seatWithin(
-  seat: number | null,
-  maxStarters: number,
-  rotating: boolean,
-): number | null {
-  if (seat === null) return null
-  const drawn = rotating ? Math.max(0, seat - FIRST_FIELD_SEAT) : seat
-  return drawn >= maxStarters ? (rotating ? 0 : FIRST_FIELD_SEAT) : drawn
-}
 
 /** Yo donde toqué, los arqueros de la lista en los arcos y el resto en el campo, en orden. */
 function seatPlayers(
@@ -111,7 +98,10 @@ export function ArmarPitch({
           const { slot, who } = seat
           const mine = who === 'me'
           return (
-            <li key={i} style={{ left: `${slot.x}%`, top: `${slot.y}%` }}>
+            <li
+              key={`${slot.kind}-${slot.x}-${slot.y}`}
+              style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
+            >
               <button
                 type="button"
                 className="ra-seat"

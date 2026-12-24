@@ -43,7 +43,7 @@ export default function ProfileRest({
   tournaments,
   reviews,
   openMatches = [],
-  openSearches = [],
+  openSearches,
 }: {
   tenant: PublicTenant
   courts: PublicCourtCard[]

@@ -140,7 +140,8 @@ async function isPackSettlement(
  *   como una devolución que TurnoGol ya conocía —en vez de disparar la alerta
  *   de reembolso externo— y salda la fila sola. Es el camino más común, porque
  *   lo natural es que el complejo devuelva desde el panel de MercadoPago. Si
- *   `payment_id` quedó en un intento que no salió, se usa el pago aprobado.
+ *   `payment_id` quedó en un intento que no salió, o ya tiene su devolución, se
+ *   usa otro pago aprobado.
  * - Cualquier otro caso —seña en efectivo o transferencia (sin `payment_id`), o
  *   sin ningún pago aprobado— → devolución manual, con un prefijo de
  *   `description` distinto a propósito.
@@ -153,17 +154,14 @@ async function isPackSettlement(
  * negarle al jugador algo que no depende de nadie más.
  */
 async function registerRefundDue(b: LockedBooking, tx: DbTx): Promise<void> {
-  if (b.payment_id && (await isPaymentApproved(b.payment_id, tx))) {
-    await prepareRefund(b.payment_id, b.deposit_amount, tx)
-    return
-  }
-  // El primer aviso de MercadoPago se pega a la fila de `payment_id` aunque sea
-  // un rechazo: el pago que sí se aprobó queda en otra fila.
-  if (b.payment_method === 'mercadopago') {
+  if (b.payment_id) {
     const approved = await approvedDeposits(b.id, tx)
     if (approved.length > 0) {
-      // Los que ya tienen devolución anotada son pagos repetidos: falta el otro.
-      const owed = approved.find((p) => !p.refunded)
+      // Los que ya tienen devolución anotada son pagos repetidos: falta otro. Se
+      // prefiere el de `payment_id`, que puede no ser el aprobado (el primer aviso
+      // de MercadoPago se pega a esa fila aunque sea un rechazo).
+      const pending = approved.filter((p) => !p.refunded)
+      const owed = pending.find((p) => p.id === b.payment_id) ?? pending[0]
       if (owed) await prepareRefund(owed.id, Math.min(owed.amount, b.deposit_amount), tx)
       return
     }
@@ -180,6 +178,7 @@ async function registerRefundDue(b: LockedBooking, tx: DbTx): Promise<void> {
   )
 }
 
+/** Pagos de la seña aprobados de verdad, con o sin devolución ya anotada. */
 async function approvedDeposits(bookingId: string, tx: DbTx) {
   const rows = await tx.execute(sql`
     SELECT p.id, p.amount,
@@ -192,31 +191,12 @@ async function approvedDeposits(bookingId: string, tx: DbTx) {
            ) AS refunded
     FROM payments p
     WHERE p.booking_id = ${bookingId}
-      AND p.type = 'deposit'
+      AND p.type IN ('deposit', 'full_payment')
       AND p.status = 'approved'
       AND p.mp_payment_id IS NOT NULL
     ORDER BY p.created_at
   `)
   return rows as unknown as Array<{ id: string; amount: number; refunded: boolean }>
-}
-
-/**
- * Blindaje defensivo (ver `confirmManualDepositPayment`, payment.service.ts):
- * lee el `status` real del payment vinculado, DENTRO de la misma tx que ya
- * lockeó el booking (mismo tipo de query que `lockBooking`, sin FOR UPDATE
- * porque acá solo se lee, nunca se muta esta fila). Distingue "seña MP
- * realmente aprobada, refundeable" de "payment_id apunta a un pago que nunca
- * se aprobó" — con el fix de `confirmManualDepositPayment`, `payment_id`
- * nunca queda seteado en un booking con seña confirmada a mano, así que este
- * caso es cinturón-y-tirantes (datos legacy/corruptos), no el camino
- * principal esperado.
- */
-async function isPaymentApproved(paymentId: string, tx: DbTx): Promise<boolean> {
-  const rows = await tx.execute(sql`
-    SELECT status FROM payments WHERE id = ${paymentId} LIMIT 1
-  `)
-  const row = (rows as unknown as Array<{ status: string }>)[0]
-  return row?.status === 'approved'
 }
 
 async function loadSettings(tenantId: string, tx: DbTx): Promise<TenantSettings> {

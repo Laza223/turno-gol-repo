@@ -75,9 +75,6 @@ function fakeTx(payments: Payment[]) {
   const execute = async (query: SQL) => {
     const { sql, params } = new PgDialect().sqlToQuery(query)
     if (sql.includes('FROM bookings') && sql.includes('FOR UPDATE')) return [booking]
-    if (sql.includes('SELECT status FROM payments')) {
-      return payments.filter((p) => p.id === params[0])
-    }
     if (sql.includes('AS refunded')) {
       return payments
         .filter((p) => p.type === 'deposit' && p.status === 'approved')
@@ -141,6 +138,19 @@ describe('devolución al cancelar cuando el primer intento de pago no salió', (
       refundOf('twice'),
     ])
     expect(inserted).toEqual([expected('paid')])
+  })
+
+  it('si el que ya tiene devolución es el de `payment_id`, anota el otro', async () => {
+    const inserted = await cancel([
+      deposit('first', 'approved'),
+      deposit('paid', 'approved'),
+      refundOf('first'),
+    ])
+    expect(inserted).toEqual([expected('paid')])
+  })
+
+  it('con un solo pago aprobado en `payment_id` anota ese', async () => {
+    expect(await cancel([deposit('first', 'approved')])).toEqual([expected('first')])
   })
 
   it('si todos los pagos aprobados ya tienen devolución, no anota otra', async () => {

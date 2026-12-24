@@ -497,6 +497,9 @@ export async function dispatchPaymentInfo(
               manualDeposit: true,
             },
             triggerEvent: 'payment.external_refund_detected',
+            // Acá no queda fila de devolución que frene un segundo evento del
+            // mismo pago: sin esta clave el mail saldría otra vez.
+            eventKey: `manual-deposit-refund:${info.mpPaymentId}`,
           },
           tx,
           { onlyRole: 'admin' },

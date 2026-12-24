@@ -298,6 +298,7 @@ describe('dispatchPaymentInfo — vuelve un pago online sobre una seña anotada 
       expect.objectContaining({
         templateName: 'admin_external_refund_detected',
         content: expect.objectContaining({ bookingId: BOOKING_ID, manualDeposit: true }),
+        eventKey: `manual-deposit-refund:${info.mpPaymentId}`,
       }),
       tx,
       { onlyRole: 'admin' },

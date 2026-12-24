@@ -43,7 +43,7 @@ export function renderAdminExternalRefundDetected(
     : 'Se reembolsó una seña desde Mercado Pago'
 
   const manualText =
-    'La seña de este turno está anotada a mano y no la cambiamos. Si devolviste un cobro repetido, no tenés que hacer nada. Si era la única seña, no se la devuelvas otra vez al jugador, ni siquiera si figura pendiente en Caja y Cantina.'
+    'La seña de este turno está anotada a mano y no la cambiamos. Si devolviste un cobro repetido, no tenés que hacer nada. Si era la única seña, no se la devuelvas otra vez al jugador. Si todavía figura pendiente en Caja y Cantina, marcala como devuelta eligiendo MercadoPago.'
 
   const outcomeHtml = data.manualDeposit
     ? `<p>${manualText}</p>`

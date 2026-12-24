@@ -3,11 +3,12 @@
  * de cobros de un complejo y las conciliaciones ven solo las primeras.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as MercadoPago from 'mercadopago'
 
 const { search } = vi.hoisted(() => ({ search: vi.fn() }))
 
 vi.mock('mercadopago', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('mercadopago')>()
+  const actual = await importOriginal<typeof MercadoPago>()
   return {
     ...actual,
     Payment: class {

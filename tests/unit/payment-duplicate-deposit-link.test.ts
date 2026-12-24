@@ -3,11 +3,12 @@
  * le llega un mail que no le dice que perdió el turno.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as MercadoPago from 'mercadopago'
 
 const h = vi.hoisted(() => ({ update: vi.fn(), rows: vi.fn(), capture: vi.fn() }))
 
 vi.mock('mercadopago', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('mercadopago')>()
+  const actual = await importOriginal<typeof MercadoPago>()
   return {
     ...actual,
     Preference: class {

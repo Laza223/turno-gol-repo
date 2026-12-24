@@ -11,8 +11,6 @@ export type PlayerLatePaymentRefundedData = {
   amountArs: string
   /** La reserva está confirmada y lo que sobra es un segundo pago de la seña. */
   duplicate?: boolean
-  /** Con `duplicate`: la primera seña la anotó el complejo a mano. */
-  manual?: boolean
 }
 
 /**
@@ -54,14 +52,10 @@ export function renderPlayerLatePaymentRefunded(data: PlayerLatePaymentRefundedD
 
 /** Seña pagada dos veces: el turno es suyo y el complejo le devuelve un pago. */
 function renderDuplicate(data: PlayerLatePaymentRefundedData): EmailContent {
-  const headline = data.manual ? 'Tu seña ya estaba anotada' : 'Pagaste la seña dos veces'
+  const headline = 'Pagaste la seña dos veces'
   const subject = `${headline}. Tu turno está confirmado (${data.date} ${data.timeStart})`
-  const confirmed = data.manual
-    ? `Tu turno en ${data.tenantName} sigue confirmado. El complejo ya tenía anotada tu seña y además recibimos tu pago online de $${data.amountArs}.`
-    : `Tu turno en ${data.tenantName} sigue confirmado. Recibimos dos pagos de la seña, así que uno de $${data.amountArs} está de más.`
-  const refund = data.manual
-    ? `Si pagaste dos veces, ${data.tenantName} te devuelve uno. Escribile al complejo para confirmarlo.`
-    : `La devolución la hace ${data.tenantName}. Si en unos días no la recibís, escribile al complejo.`
+  const confirmed = `Tu turno en ${data.tenantName} sigue confirmado. Recibimos dos pagos de la seña, así que uno de $${data.amountArs} está de más.`
+  const refund = `La devolución la hace ${data.tenantName}. Si en unos días no la recibís, escribile al complejo.`
   const html = `
 <!DOCTYPE html>
 <html lang="es">

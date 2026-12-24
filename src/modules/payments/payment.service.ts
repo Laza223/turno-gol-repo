@@ -468,6 +468,26 @@ export async function dispatchPaymentInfo(
     }
 
     if (!hasKnownLocalRefund) {
+      // Con la seña anotada a mano, un pago online es plata aparte: que vuelva no
+      // toca la seña, ni deja el turno como "Seña devuelta", ni es una novedad
+      // para el complejo, que es quien la devolvió.
+      const manualRows = await tx.execute(sql`
+        SELECT 1 FROM bookings
+        WHERE id = ${info.externalReference}
+          AND payment_id IS NULL
+          AND payment_method IN ('cash', 'transfer', 'other')
+      `)
+      if ((manualRows as unknown[]).length > 0) {
+        await insertSystemAuditLog(tx, {
+          tenantId,
+          action: 'payment.extra_payment_returned',
+          resourceType: 'booking',
+          resourceId: info.externalReference,
+          metadata: { mpPaymentId: info.mpPaymentId, amount: info.amount },
+        })
+        return { alreadyProcessed: false, result: 'refunded' }
+      }
+
       // 🔴 El filtro por `status` NO es defensa de más: `enforce_booking_invariants_fn`
       // (migr. 070) hace RAISE EXCEPTION ante CUALQUIER UPDATE sobre un booking
       // en estado terminal. Sin ese WHERE, un reembolso externo sobre un turno
@@ -874,8 +894,6 @@ async function handleApproved(
   // tardío: auditoría + mail al complejo + devolución REGISTRADA (el complejo la
   // salda; TurnoGol no reembolsa por API). Distinto del reintento del MISMO pago
   // (reconcile / webhook repetido): ese comparte `mp_payment_id` y se excluye.
-  // Es el mismo caso si el staff ya la había confirmado a mano (efectivo,
-  // transferencia u otro) y después entra el pago por el link.
   if (row.status === 'confirmed' && !alreadyApproved) {
     const otherRows = await tx.execute(sql`
       SELECT mp_payment_id AS "mpPaymentId" FROM payments
@@ -887,11 +905,40 @@ async function handleApproved(
       LIMIT 1
     `)
     const original = (otherRows as unknown as Array<{ mpPaymentId: string | null }>)[0]
-    const manual =
-      !original &&
-      row.deposit_status === 'paid' &&
-      ['cash', 'transfer', 'other'].includes(row.payment_method ?? '')
-    if (original || manual) {
+    // Seña anotada a mano y después un pago online: puede ser el mismo pago que
+    // el staff anotó antes de que llegara el aviso. No se registra ninguna deuda
+    // ni se le escribe al jugador (decisión del dueño 2026-12-23): el complejo
+    // recibe un mail y, si cobró dos veces, devuelve desde su MercadoPago.
+    if (!original && row.deposit_status === 'paid' && isManualMethod(row.payment_method)) {
+      await insertSystemAuditLog(tx, {
+        tenantId,
+        action: 'booking.payment_after_manual_deposit',
+        resourceType: 'booking',
+        resourceId: info.externalReference,
+        metadata: { mpPaymentId: info.mpPaymentId, amount: info.amount },
+      })
+      notificationIds.push(
+        ...(await enqueueTenantOwnerNotification(
+          {
+            tenantId,
+            templateName: 'admin_late_payment',
+            content: {
+              notificationEventKey: info.mpPaymentId,
+              bookingId: info.externalReference,
+              amountArs: formatArs(info.amount),
+              currentStatus: row.status,
+              courtName: row.court_name,
+              date: row.date.slice(0, 10).split('-').reverse().join('/'),
+              manual: true,
+            },
+            triggerEvent: 'booking.payment_after_manual_deposit',
+          },
+          tx,
+        )),
+      )
+      return { won: false, notificationIds }
+    }
+    if (original) {
       const guestUnreachable = !row.player_id && !(await canWriteToGuest(info, tx))
       await insertSystemAuditLog(tx, {
         tenantId,
@@ -900,7 +947,7 @@ async function handleApproved(
         resourceId: info.externalReference,
         metadata: {
           mpPaymentId: info.mpPaymentId,
-          originalMpPaymentId: original?.mpPaymentId ?? null,
+          originalMpPaymentId: original.mpPaymentId,
           amount: info.amount,
         },
       })
@@ -918,7 +965,6 @@ async function handleApproved(
             date: row.date.slice(0, 10).split('-').reverse().join('/'),
             refundIssued: preparedRefund !== undefined,
             duplicate: true,
-            manual,
             guestUnreachable,
             guestPhone: guestUnreachable ? row.guest_phone : null,
           },
@@ -946,7 +992,6 @@ async function handleApproved(
                 tenantName: row.tenant_name,
                 amountArs: formatArs(preparedRefund.refundAmount),
                 duplicate: true,
-                manual,
               },
               triggerEvent: 'booking.duplicate_payment',
             },
@@ -958,6 +1003,11 @@ async function handleApproved(
     }
   }
   return { won: false, notificationIds }
+}
+
+/** `bookings.payment_method` de una seña que el staff anotó a mano. */
+function isManualMethod(method: string | null): boolean {
+  return method === 'cash' || method === 'transfer' || method === 'other'
 }
 
 /**

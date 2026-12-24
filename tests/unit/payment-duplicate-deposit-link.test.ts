@@ -104,15 +104,24 @@ describe('mail al jugador por la seña pagada dos veces', () => {
     expect(mail.html).toContain('Complejo &lt;Test&gt;')
   })
 
-  it('con la primera seña anotada a mano no afirma dos pagos online', () => {
-    const mail = renderPlayerLatePaymentRefunded({ ...data, duplicate: true, manual: true })
-
-    expect(mail.subject).toContain('Tu seña ya estaba anotada')
-    expect(mail.text).toContain('Si pagaste dos veces')
-  })
-
   it('sin `duplicate` queda el aviso de pago tardío', () => {
     expect(renderPlayerLatePaymentRefunded(data).text).toContain('no quedó tomada')
+  })
+})
+
+describe('pago online sobre una seña anotada a mano', () => {
+  it('el mail al complejo pide revisar y no habla de una devolución anotada', () => {
+    const mail = renderAdminLatePayment({
+      bookingId: 'booking-1',
+      amountArs: '3.000,00',
+      currentStatus: 'confirmed',
+      manual: true,
+    })
+
+    expect(mail.subject).toContain('Revisá si el jugador pagó dos veces')
+    expect(mail.text).toContain('no anotamos ninguna devolución')
+    expect(mail.text).toContain('desde tu MercadoPago')
+    expect(mail.text).not.toContain('Devoluciones')
   })
 })
 

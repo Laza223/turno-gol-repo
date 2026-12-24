@@ -93,7 +93,7 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 
 ### Seña pagada dos veces
 
-Con la primera seña (aprobada por MercadoPago o confirmada a mano) se vencen las preferencias todavía vivas de la reserva (`expireDepositLinks`, src/modules/payments/payment.service.ts). Si igual entra otro pago, se anota la devolución y se avisa por mail al complejo y al jugador; al invitado del bot, por WhatsApp dentro de las 24 h de su último mensaje, y si no, el mail al complejo pide avisarle. La devolución la hace el complejo.
+Con la primera seña (aprobada por MercadoPago o confirmada a mano) se vencen las preferencias todavía vivas de la reserva (`expireDepositLinks`, src/modules/payments/payment.service.ts). Si la seña se anotó a mano y después entra un pago online, no se anota deuda ni se le escribe al jugador: el complejo recibe un mail para revisar y, si cobró dos veces, devuelve desde su MercadoPago. Si entra un segundo pago online, se anota la devolución y se avisa por mail al complejo y al jugador; al invitado del bot, por WhatsApp dentro de las 24 h de su último mensaje, y si no, el mail al complejo pide avisarle. La devolución la hace el complejo.
 
 ### Devoluciones de seña
 

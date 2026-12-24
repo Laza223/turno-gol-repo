@@ -1022,9 +1022,12 @@ describe('6. visibilidad', () => {
   })
 
   it('6.2 rival_public_match sirve sin sesión, con columnas fijas y SIN personas', async () => {
-    const org = await newPlayer({ first: 'Marcela', last: 'Quiroga' })
+    // Nombres que faker no puede generar: el complejo trae datos inventados y con
+    // 'Nicolas' alguna corrida sacaba la ciudad "Nicolasfurt" (no era una fuga).
+    const people = ['Zqorganiza', 'Zqapellidoorg', 'Zqinvitado', 'Zqapellidoinv'] as const
+    const org = await newPlayer({ first: people[0], last: people[1] })
     const m = await createMatch(org, { capacity: 4 })
-    const a = await newPlayer({ first: 'Nicolas', last: 'Perez' })
+    const a = await newPlayer({ first: people[2], last: people[3] })
     await join(a, m.code)
     const rows = await q(null, drizzleSql`SELECT * FROM rival_public_match(${m.code})`)
     expect(rows).toHaveLength(1)
@@ -1053,8 +1056,7 @@ describe('6. visibilidad', () => {
     expect(row['confirmed_count']).toBe(2)
     expect(row['is_organizer'] ?? false).toBe(false)
     const dump = JSON.stringify(row)
-    for (const secreto of [org, a, m.code, 'Marcela', 'Nicolas'])
-      expect(dump).not.toContain(secreto)
+    for (const secreto of [org, a, m.code, ...people]) expect(dump).not.toContain(secreto)
     // Un código que no existe no devuelve nada.
     expect(await q(null, drizzleSql`SELECT * FROM rival_public_match('ZZZZZZZZZZ')`)).toEqual([])
     // El organizador, con sesión, se reconoce.

@@ -43,11 +43,11 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 |---|---|---|
 | Qué es | Partido del grupo + partidos abiertos ("Faltan N", "Se busca arquero", "Busca rival") | Partido suelto o Fijo, con "La cancha" como pantalla del partido, invitados y vínculo con el turno del encargado |
 | Quién lo ve | Todos los jugadores, mientras el flag `rival` esté prendido | Solo quien arma: los emails de `RIVAL_V2_ALLOWLIST`, más los miembros activos de un Fijo (para las fechas de su Fijo). Sumarse a un partido nuevo puede cualquiera con cuenta y el link |
-| Cómo se prende | Flag global `rival` | Flag `rival` **y** al menos un email en `RIVAL_V2_ALLOWLIST` |
+| Cómo se prende | Flag global `rival` | Flag `rival` **y** al menos un email (o `*`, todos) en `RIVAL_V2_ALLOWLIST` |
 | Look | Vidrio del portal | "Marino eléctrico": siempre oscuro, con el logo de RIVAL, solo en La cancha, Armar partido, Mis Fijos, sus hojas y la tarjeta 9:16 |
 
 - **Flag `rival`**: fila de `feature_flags` con `tenant_id` NULL, sin override por complejo (RIVAL es cross-tenant). La migración la siembra en `false` (src/modules/rival/rival.flags.ts). Que esté prendido en producción no se puede comprobar desde el repo; la decisión del dueño de prenderlo es del 2026-10-29. Apagado, `/rival` y las rutas de RIVAL dan 404, la ficha del complejo no muestra "Partidos abiertos" y el link de la barra inferior no aparece.
-- **`RIVAL_V2_ALLOWLIST`** (variable de entorno, emails separados; src/shared/env.ts): se lee en cada llamada, pero cambiarla pide redeploy. **Lista vacía = todo lo nuevo apagado** (es el interruptor de emergencia): `/rival/armar` da 404, los links de 12 símbolos dicen "no disponible" y las acciones se rechazan. Quién está en la lista hoy depende del entorno, no del repo.
+- **`RIVAL_V2_ALLOWLIST`** (variable de entorno, emails separados; src/shared/env.ts): se lee en cada llamada, pero cambiarla pide redeploy. **Lista vacía = todo lo nuevo apagado** (es el interruptor de emergencia). **`*` = todos los jugadores con sesión**; sin sesión no cambia nada. Con la lista vacía `/rival/armar` da 404, los links de 12 símbolos dicen "no disponible" y las acciones se rechazan. Quién está en la lista hoy depende del entorno, no del repo.
 - Quien está en la lista y entra a `/rival/nuevo` va a `/rival/armar`; con `desde` (repetir partido) o `necesito` (buscar rival) se queda en v1. Un miembro de un Fijo fuera de la lista sigue armando con v1 y ve el link a la próxima fecha de su Fijo.
 - En la reserva confirmada, con Fase 1 prendido, "Armar partido" es la acción principal para quien puede armar y "Avisarle al grupo" queda abajo (src/app/reserva/[bookingId]/exito/RivalBridge.tsx). Es idempotente por reserva: si ya hay partido, el botón pasa a "Ver partido" (con partido de v1, "Ver tu partido"). En Mis reservas sigue como extra secundario ("Armar el partido").
 - Todo lo de Fase 1 no toca grilla, cobros, caja, bot ni v1. El panel del complejo no muestra nada de RIVAL y el complejo no ve el plantel.
@@ -241,6 +241,17 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - `/rival/reglas` decía "un solo mail, cuando subís del banco a titular" mientras v1 mandaba otros. Desde el 2026-12-20 el texto lista todos los mails.
 
 ## No decidido
+
+### Abrir lo nuevo a todos (preparado el 2026-12-23, sin abrir)
+El código ya acepta `RIVAL_V2_ALLOWLIST=*`. Abrir es cargar ese valor en Vercel y volver a publicar; vaciarlo y volver a publicar lo apaga. Antes, por resolver:
+- **Bloquea: vincular el turno por nombre.** La coincidencia acepta una sola palabra (`rival_md_name_matches`) y no hace falta que sea el nombre propio. Pensada para una lista de confianza; abierta, alguien ajeno puede vincular a su partido el turno que el encargado cargó para otro, y el dueño del turno ya no lo encuentra. El tope de 5 por día es por cuenta. Sacar solo `p_in_list` no alcanza: quien arma un Fijo es su admin y también busca por nombre. No toca la reserva ni la grilla.
+- **Bloquea: no hay con qué responder.** El super admin no puede desvincular un turno ni suspender en RIVAL (Sprint 4, entrega 3), y el ban global no tiene pantalla. Sí hay ban manual del complejo (corta también las reservas ahí) y revisión de nombres, fotos y avisos.
+- **La barra del celular cambia para todo jugador con sesión**, también para quien solo reserva: Hoy, Canchas, Equipos y Perfil. Mis reservas queda adentro de Canchas y Cuenta adentro de Perfil.
+- **Sin turno en TurnoGol no se puede buscar gente**: "Se busca" pide turno vinculado; v1 aceptaba "Ya tengo la cancha".
+- **Avisos nuevos fuera del tablón**: `/rival` sin sesión y la ficha del complejo muestran solo los partidos de v1, y la alerta "avisame cuando haya partido" sale solo por esos. Un aviso nuevo no llega a quien no entró con su cuenta ni a quien se suscribió.
+- **Partidos abiertos de v1**: siguen vivos. Los propios se ven en Hoy y los publicados en "Se busca", pero no se arman nuevos: `/rival/nuevo` lleva a Armar, salvo al repetir uno viejo. En el celular el tablón y sus alertas quedan sin link.
+- **Medir**: el monitor de `/super-admin/rival` cuenta solo partidos de v1.
+- Prueba en dos teléfonos reales, inscripción de la base ante la AAIP y si el cambio de privacidad pide el aviso por mail con 30 días que promete `/privacidad`.
 
 ### Decidido pero no construido (Fase 1, resto del Sprint 3 y Sprint 4)
 El Sprint 3 está diseñado y aprobado (2026-12-15, ver "Por qué"); las 6 entregas están hechas (ver "Cómo funciona hoy"). Cambia puntos de la lista de abajo: si dos capitanes no coinciden, nadie define y no cuenta (no pasa al staff); y las 4 pestañas las ve solo quien está en la lista.

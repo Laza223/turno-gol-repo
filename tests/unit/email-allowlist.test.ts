@@ -4,7 +4,11 @@ import { parseAllowlist } from '@/shared/security/email-allowlist'
 const h = vi.hoisted(() => ({ isFeatureEnabled: vi.fn(async () => true) }))
 vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: h.isFeatureEnabled }))
 
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import {
+  canCreateAnyMatchday,
+  isMatchdayEnabled,
+  isRivalListMember,
+} from '@/modules/rival/rival.flags'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -40,5 +44,23 @@ describe('RIVAL Fase 1: la lista', () => {
     expect(canCreateAnyMatchday(' ANA@x.com ')).toBe(true)
     expect(canCreateAnyMatchday('carla@z.com')).toBe(false)
     expect(canCreateAnyMatchday(null)).toBe(false)
+  })
+  it('con `*` entra cualquier jugador, pero no quien no tiene sesión', async () => {
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', ' * ')
+    expect(await isMatchdayEnabled()).toBe(true)
+    expect(canCreateAnyMatchday('carla@z.com')).toBe(true)
+    expect(await isRivalListMember('carla@z.com')).toBe(true)
+    expect(canCreateAnyMatchday(null)).toBe(false)
+    expect(canCreateAnyMatchday('')).toBe(false)
+  })
+  it('`*` sirve al lado de emails, y el flag global rival lo apaga igual', async () => {
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com,*')
+    expect(await isRivalListMember('carla@z.com')).toBe(true)
+    h.isFeatureEnabled.mockResolvedValue(false)
+    expect(await isRivalListMember('carla@z.com')).toBe(false)
+  })
+  it('un `*` pegado a otra cosa no abre nada', () => {
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', '*@x.com')
+    expect(canCreateAnyMatchday('ana@x.com')).toBe(false)
   })
 })

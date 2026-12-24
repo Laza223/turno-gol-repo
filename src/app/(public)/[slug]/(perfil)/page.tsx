@@ -159,5 +159,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         : `Reservá cancha de fútbol en ${tenant.name} (${tenant.city}). Mirá los horarios libres y confirmá online.`),
     path: `/${tenant.slug}`,
     image: tenant.coverUrl ?? undefined,
+    // Oculto del buscador (super admin): se sigue viendo completa por link, pero no se indexa.
+    noIndex: !tenant.marketplaceVisible,
   })
 }

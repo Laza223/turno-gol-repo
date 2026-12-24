@@ -11,6 +11,7 @@ import { formatArs } from '@/lib/format'
 import { formatArtDate } from '@/shared/time/art-date'
 import { staffUsers, tenantStaffMembers } from '@/shared/db/schema'
 import { uuid } from '@/shared/validation/primitives'
+import { revalidatePublicListings } from '@/shared/cache/public-listings'
 import { requireSystemAdminAction } from '@/modules/auth/system-admin.guards'
 import { generateTempPassword } from '@/modules/auth/password'
 import {
@@ -467,18 +468,25 @@ export async function updateTenantMarketplaceVisibilityAction(
   const parsed = uuid.safeParse(tenantId)
   if (!parsed.success) return { success: false, error: 'Tenant inválido.' }
 
+  let slug: string
   try {
-    await updateTenantMarketplaceVisibility(parsed.data, visible, auth.admin.id)
+    ;({ slug } = await updateTenantMarketplaceVisibility(parsed.data, visible, auth.admin.id))
   } catch (err) {
     return mapKnownError(err)
   }
 
   revalidateTenantPaths(parsed.data)
+  // Lo público está cacheado: sin esto un complejo recién oculto seguía listado (y su ficha
+  // indexable) unos minutos, y en el sitemap hasta una hora.
+  revalidatePublicListings()
+  revalidatePath('/sitemap.xml')
+  revalidatePath(`/${slug}`)
+  revalidatePath(`/${slug}/torneos`)
   return {
     success: true,
     message: visible
-      ? 'El complejo ahora es visible en el marketplace.'
-      : 'El complejo fue ocultado del marketplace.',
+      ? 'El complejo volvió a mostrarse en el buscador.'
+      : 'El complejo quedó oculto del buscador.',
   }
 }
 

@@ -223,3 +223,36 @@ export async function listPlayerBookings(input: {
   // rango) no hay fila de la que leerlo, ahí no hay nada que paginar.
   return { rows: pageRows, total: pageRows[0]?.total ?? 0, upcoming }
 }
+
+export type NextPlayerBooking = {
+  id: string
+  startsOn: string
+  time: string
+  status: (typeof UPCOMING_PLAYABLE_STATUSES)[number]
+  venue: string
+  court: string
+  format: number
+}
+
+/**
+ * La reserva que sigue (la que se está jugando cuenta hasta que termina, como en /mis-reservas),
+ * sin precios ni información de contacto.
+ */
+export async function nextPlayerBooking(playerId: string): Promise<NextPlayerBooking | null> {
+  return withPlayerContext(playerId, async (tx) => {
+    const rows = await tx.execute<NextPlayerBooking>(sql`
+      SELECT b.id, (b.starts_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS "startsOn",
+      b.time_start::text AS time, b.status, t.name AS venue, c.name AS court, c.format
+      FROM bookings b
+      JOIN courts c ON c.id=b.court_id
+      JOIN tenants t ON t.id=b.tenant_id
+      WHERE b.player_id=${playerId} AND b.ends_at > now()
+      AND b.status IN (${sql.join(
+        UPCOMING_PLAYABLE_STATUSES.map((status) => sql`${status}::booking_status`),
+        sql`, `,
+      )})
+      ORDER BY b.starts_at,b.id LIMIT 1
+      `)
+    return rows[0] ?? null
+  })
+}

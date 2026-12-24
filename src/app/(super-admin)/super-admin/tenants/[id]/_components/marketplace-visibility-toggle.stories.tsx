@@ -49,11 +49,11 @@ export const ToggleSuccess: Story = {
   args: { initialVisible: true },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    const switchBtn = canvas.getByRole('switch', { name: /visibilidad en marketplace público/i })
-    await expect(switchBtn).toHaveAttribute('aria-checked', 'true')
-    await userEvent.click(switchBtn)
+    await userEvent.click(canvas.getByRole('button', { name: 'Ocultar del buscador' }))
     await expect(args.action).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000001', false)
-    await waitFor(() => expect(canvas.getByText('Oculto')).toBeInTheDocument())
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: 'Volver a mostrar' })).toBeInTheDocument(),
+    )
   },
 }
 
@@ -67,8 +67,7 @@ export const ToggleError: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const switchBtn = canvas.getByRole('switch', { name: /visibilidad en marketplace público/i })
-    await userEvent.click(switchBtn)
+    await userEvent.click(canvas.getByRole('button', { name: 'Ocultar del buscador' }))
     await waitFor(() =>
       expect(canvas.getByText('Error al actualizar visibilidad.')).toBeInTheDocument(),
     )

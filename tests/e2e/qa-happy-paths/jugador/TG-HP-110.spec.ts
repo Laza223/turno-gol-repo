@@ -25,6 +25,8 @@ test.describe('TG-HP-110 — Sin interruptores de avisos', () => {
       await page.goto('/perfil?tab=notificaciones')
       await expect(page).toHaveURL(/\/configuracion$/)
       await expect(page.getByRole('heading', { name: 'Mi cuenta', level: 1 })).toBeVisible()
+      await page.getByRole('button', { name: 'Editar perfil' }).first().click()
+      await expect(page.getByRole('dialog', { name: 'Editar perfil' })).toBeVisible()
 
       // Ni interruptores ni los textos de los viejos avisos.
       await expect(page.getByRole('switch')).toHaveCount(0)

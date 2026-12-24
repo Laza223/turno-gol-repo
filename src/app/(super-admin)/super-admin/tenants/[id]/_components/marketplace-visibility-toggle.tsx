@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
 import type { SupportActionResult } from '../actions'
 
 export type UpdateMarketplaceVisibilityAction = (
@@ -16,9 +17,8 @@ type Props = {
 }
 
 /**
- * Toggle de visibilidad en el marketplace público (F-004 / B7).
- * Permite al SuperAdmin ocultar o hacer visible un complejo en la búsqueda,
- * selector de ciudades y sitemap.
+ * "Ocultar del buscador" / "Volver a mostrar": saca un complejo (por ejemplo, uno de muestra) de la
+ * búsqueda, las localidades, el sitemap y RIVAL. La ficha sigue abriendo por link, con noindex.
  */
 export function MarketplaceVisibilityToggle({ tenantId, initialVisible, action }: Props) {
   const router = useRouter()
@@ -48,33 +48,13 @@ export function MarketplaceVisibilityToggle({ tenantId, initialVisible, action }
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={visible}
-          aria-label="Visibilidad en marketplace público"
-          disabled={isPending}
-          onClick={handleToggle}
-          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
-            visible ? 'bg-primary' : 'bg-muted-foreground/30'
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform ${
-              visible ? 'translate-x-[22px]' : 'translate-x-0.5'
-            }`}
-          />
-        </button>
-        <span className="text-sm font-medium text-foreground">
-          {visible ? 'Visible' : 'Oculto'}
-        </span>
-        {isPending && (
-          <span className="text-xs text-muted-foreground animate-pulse">Guardando…</span>
-        )}
-      </div>
+    <div className="flex flex-col items-start gap-1.5">
+      <span className="text-sm font-medium text-foreground">
+        {visible ? 'Visible' : 'Oculto: solo se abre con el link'}
+      </span>
+      <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={handleToggle}>
+        {isPending ? 'Guardando…' : visible ? 'Ocultar del buscador' : 'Volver a mostrar'}
+      </Button>
       {error && (
         <p role="alert" className="text-xs text-red-700 dark:text-red-400">
           {error}

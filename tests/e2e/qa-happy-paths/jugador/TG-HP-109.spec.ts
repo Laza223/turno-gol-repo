@@ -26,8 +26,8 @@ test.describe('TG-HP-109 — Editar tus datos', () => {
     const page = await ctx.newPage()
 
     try {
-      await page.goto('/configuracion')
-      await expect(page.getByRole('heading', { name: 'Mi cuenta', level: 1 })).toBeVisible()
+      await page.goto('/configuracion#tus-datos')
+      await expect(page.getByRole('dialog', { name: 'Editar perfil' })).toBeVisible()
 
       // Email es read-only: nota "El email no se puede cambiar.", sin <input>.
       await expect(page.getByText('El email no se puede cambiar.')).toBeVisible()
@@ -49,7 +49,7 @@ test.describe('TG-HP-109 — Editar tus datos', () => {
       await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible({
         timeout: 10_000,
       })
-      // "Quién sos" (server-rendered) también refleja el nuevo nombre — prueba
+      // La portada (server-rendered) también refleja el nuevo nombre — prueba
       // que revalidatePath('/configuracion') re-fetcheó la página, no solo el estado local.
       await expect(page.getByText('QA109 Jugador')).toBeVisible({ timeout: 10_000 })
 
@@ -74,7 +74,7 @@ test.describe('TG-HP-109 — Editar tus datos', () => {
         status: 'pass',
         db: row,
         notes:
-          'UPDATE persistido bajo withPlayerContext; revalidatePath confirmado por el bloque "Quién sos" server-rendered.',
+          'UPDATE persistido bajo withPlayerContext; revalidatePath confirmado por la portada server-rendered.',
       })
     } finally {
       await ctx.close()

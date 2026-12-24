@@ -15,20 +15,20 @@ describe('de qué video llegó, en el borrador guardado', () => {
   beforeEach(() => localStorage.setItem(KEY, '{}'))
 
   it('queda guardado junto con lo que va cargando', () => {
-    patchLeadDraft({ origin: 'asado' })
+    patchLeadDraft({ origin: 'ig' })
     patchLeadDraft({ courts: '3' })
-    expect(JSON.parse(localStorage.getItem(KEY) ?? '{}')).toEqual({ origin: 'asado', courts: '3' })
-    expect(readDraft()).toEqual({ origin: 'asado', courts: '3' })
+    expect(JSON.parse(localStorage.getItem(KEY) ?? '{}')).toEqual({ origin: 'ig', courts: '3' })
+    expect(readDraft()).toEqual({ origin: 'ig', courts: '3' })
   })
 
   it('empezar de nuevo borra lo cargado pero no de dónde vino', () => {
-    patchLeadDraft({ origin: 'asado', courts: '3' })
+    patchLeadDraft({ origin: 'ig', courts: '3' })
     clearLeadDraft()
-    expect(readDraft()).toEqual({ origin: 'asado' })
+    expect(readDraft()).toEqual({ origin: 'ig' })
   })
 
-  it('un origen guardado que no está en la lista se descarta', () => {
-    localStorage.setItem(KEY, JSON.stringify({ origin: 'otra', courts: '3' }))
+  it('un origen guardado que no es Instagram se descarta', () => {
+    localStorage.setItem(KEY, JSON.stringify({ origin: 'asado', courts: '3' }))
     expect(readDraft()).toEqual({ courts: '3' })
   })
 })

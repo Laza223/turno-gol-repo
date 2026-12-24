@@ -12,6 +12,11 @@ export type AdminExternalRefundDetectedData = {
   reconciled: boolean
   /** Estado del turno cuando NO se pudo reconciliar. Solo se usa con `reconciled:false`. */
   bookingStatus?: string
+  /**
+   * La seña está anotada a mano y lo que volvió es un pago online: no se tocó
+   * nada. Puede ser un cobro repetido o la misma seña. Pisa a `reconciled`.
+   */
+  manualDeposit?: boolean
 }
 
 /**
@@ -33,19 +38,30 @@ export function renderAdminExternalRefundDetected(
   const ref = data.bookingId.slice(0, 8)
   const subject = `Reembolso hecho desde Mercado Pago (reserva #${ref})`
 
-  const outcomeHtml = data.reconciled
-    ? `<p>Ya <strong>marcamos la seña como reembolsada</strong> en el sistema, así que el turno deja de figurar como cobrado. <strong>El turno NO se canceló</strong>: si además hay que liberar el horario, hacelo vos desde Reservas.</p>`
-    : `<p><strong>No pudimos actualizarlo solos</strong>: el turno ya está en estado <strong>${data.bookingStatus ?? 'final'}</strong> y no admite cambios. Revisalo a mano — el dinero salió de Mercado Pago igual.</p>`
+  const headline = data.manualDeposit
+    ? 'Se reembolsó un pago desde Mercado Pago'
+    : 'Se reembolsó una seña desde Mercado Pago'
 
-  const outcomeText = data.reconciled
-    ? 'Ya marcamos la seña como reembolsada en el sistema, así que el turno deja de figurar como cobrado. El turno NO se canceló: si además hay que liberar el horario, hacelo vos desde Reservas.'
-    : `No pudimos actualizarlo solos: el turno ya está en estado ${data.bookingStatus ?? 'final'} y no admite cambios. Revisalo a mano — el dinero salió de Mercado Pago igual.`
+  const manualText =
+    'La seña de este turno está anotada a mano y no la cambiamos. Si devolviste un cobro repetido, no tenés que hacer nada. Si era la única seña, no se la devuelvas otra vez al jugador y, si todavía figura pendiente en Caja y Cantina, marcala como devuelta eligiendo Mercado Pago.'
+
+  const outcomeHtml = data.manualDeposit
+    ? `<p>${manualText}</p>`
+    : data.reconciled
+      ? `<p>Ya <strong>marcamos la seña como reembolsada</strong> en el sistema, así que el turno deja de figurar como cobrado. <strong>El turno NO se canceló</strong>: si además hay que liberar el horario, hacelo vos desde Reservas.</p>`
+      : `<p><strong>No pudimos actualizarlo solos</strong>: el turno ya está en estado <strong>${data.bookingStatus ?? 'final'}</strong> y no admite cambios. Revisalo a mano — el dinero salió de Mercado Pago igual.</p>`
+
+  const outcomeText = data.manualDeposit
+    ? manualText
+    : data.reconciled
+      ? 'Ya marcamos la seña como reembolsada en el sistema, así que el turno deja de figurar como cobrado. El turno NO se canceló: si además hay que liberar el horario, hacelo vos desde Reservas.'
+      : `No pudimos actualizarlo solos: el turno ya está en estado ${data.bookingStatus ?? 'final'} y no admite cambios. Revisalo a mano — el dinero salió de Mercado Pago igual.`
 
   const html = `
 <!DOCTYPE html>
 <html lang="es">
 <body style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1e293b">
-  <h2 style="color:#d97706">Se reembolsó una seña desde Mercado Pago</h2>
+  <h2 style="color:#d97706">${headline}</h2>
   <p>Detectamos un reembolso de <strong>$${data.amountArs}</strong> en la reserva <strong>#${ref}</strong> hecho <strong>directo en el panel de Mercado Pago</strong>, no desde TurnoGol.</p>
   ${outcomeHtml}
   <table style="width:100%;border-collapse:collapse;margin:16px 0">
@@ -57,7 +73,7 @@ export function renderAdminExternalRefundDetected(
 </body>
 </html>`
 
-  const text = `Se reembolsó una seña desde Mercado Pago\n\nDetectamos un reembolso de $${data.amountArs} en la reserva #${ref} hecho directo en el panel de Mercado Pago, no desde TurnoGol.\n${outcomeText}\n\nReserva: #${ref}\nMonto: $${data.amountArs}\n\nAl jugador no le avisamos nada: si el reembolso salió de una conversación con él, seguí vos por donde la venías llevando.\n\n— TurnoGol`
+  const text = `${headline}\n\nDetectamos un reembolso de $${data.amountArs} en la reserva #${ref} hecho directo en el panel de Mercado Pago, no desde TurnoGol.\n${outcomeText}\n\nReserva: #${ref}\nMonto: $${data.amountArs}\n\nAl jugador no le avisamos nada: si el reembolso salió de una conversación con él, seguí vos por donde la venías llevando.\n\n— TurnoGol`
 
   return { subject, html, text }
 }

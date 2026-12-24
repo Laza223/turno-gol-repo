@@ -282,17 +282,29 @@ describe('dispatchPaymentInfo — MercadoPago salda una devolución local pendie
 })
 
 describe('dispatchPaymentInfo — vuelve un pago online sobre una seña anotada a mano', () => {
-  it('no toca la seña, no anota otra devolución ni manda mail', async () => {
+  it('no toca la seña ni anota otra devolución, y avisa al admin', async () => {
+    vi.mocked(enqueueTenantOwnerNotification).mockResolvedValueOnce(['notif-1'])
     const execute = vi.fn()
     execute.mockResolvedValueOnce([{ id: PAYMENT_ID }]) // upsertPaymentRow
     execute.mockResolvedValueOnce([{ id: PAYMENT_ID }]) // lookup del paymentId
     execute.mockResolvedValueOnce([]) // sin devolución local
     execute.mockResolvedValueOnce([{ '?column?': 1 }]) // la seña se anotó a mano
+    const tx = { execute } as never
 
-    await dispatchPaymentInfo(info, TENANT_ID, { execute } as never)
+    const outcome = await dispatchPaymentInfo(info, TENANT_ID, tx)
 
     expect(execute).toHaveBeenCalledTimes(4)
-    expect(vi.mocked(enqueueTenantOwnerNotification)).not.toHaveBeenCalled()
+    expect(vi.mocked(enqueueTenantOwnerNotification)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        templateName: 'admin_external_refund_detected',
+        content: expect.objectContaining({ bookingId: BOOKING_ID, manualDeposit: true }),
+        eventKey: `manual-deposit-refund:${info.mpPaymentId}`,
+      }),
+      tx,
+      { onlyRole: 'admin' },
+    )
+    expect(vi.mocked(enqueueNotification)).not.toHaveBeenCalled()
+    if (!outcome.alreadyProcessed) expect(outcome.notificationIds).toEqual(['notif-1'])
     expect(vi.mocked(insertSystemAuditLog)).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ action: 'payment.extra_payment_returned' }),

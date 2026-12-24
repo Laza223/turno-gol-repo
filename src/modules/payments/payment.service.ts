@@ -468,9 +468,9 @@ export async function dispatchPaymentInfo(
     }
 
     if (!hasKnownLocalRefund) {
-      // Con la seña anotada a mano, un pago online es plata aparte: que vuelva no
-      // toca la seña, ni deja el turno como "Seña devuelta", ni es una novedad
-      // para el complejo, que es quien la devolvió.
+      // Con la seña anotada a mano, que vuelva un pago online no toca la seña ni
+      // deja el turno como "Seña devuelta". Pero puede haber sido el mismo pago
+      // que se anotó: el admin recibe el aviso para que no lo devuelva dos veces.
       const manualRows = await tx.execute(sql`
         SELECT 1 FROM bookings
         WHERE id = ${info.externalReference}
@@ -485,7 +485,26 @@ export async function dispatchPaymentInfo(
           resourceId: info.externalReference,
           metadata: { mpPaymentId: info.mpPaymentId, amount: info.amount },
         })
-        return { alreadyProcessed: false, result: 'refunded' }
+        const notificationIds = await enqueueTenantOwnerNotification(
+          {
+            tenantId,
+            templateName: 'admin_external_refund_detected',
+            content: {
+              notificationEventKey: info.mpPaymentId,
+              bookingId: info.externalReference,
+              amountArs: formatArs(info.amount),
+              reconciled: false,
+              manualDeposit: true,
+            },
+            triggerEvent: 'payment.external_refund_detected',
+            // Acá no queda fila de devolución que frene un segundo evento del
+            // mismo pago: sin esta clave el mail saldría otra vez.
+            eventKey: `manual-deposit-refund:${info.mpPaymentId}`,
+          },
+          tx,
+          { onlyRole: 'admin' },
+        )
+        return { alreadyProcessed: false, result: 'refunded', notificationIds }
       }
 
       // 🔴 El filtro por `status` NO es defensa de más: `enforce_booking_invariants_fn`

@@ -93,7 +93,8 @@ export default function OpenMatches({
                     {card.label}
                   </span>
                   <span className="text-base font-semibold">
-                    {formatLabel(card.format)} · {whenLabel(card.startsAt, now)}
+                    {formatLabel(card.format)} ·{' '}
+                    <span className="whitespace-nowrap">{whenLabel(card.startsAt, now)}</span>
                   </span>
                 </span>
                 <span className="inline-flex min-h-10 max-w-40 items-center justify-center rounded-full bg-linear-to-b from-(--portal-btn-a) to-(--portal-btn-b) px-4 py-1 text-center text-sm leading-4 font-semibold text-portal-on-green shadow-[inset_0_1px_0_rgb(255_255_255/.45)]">

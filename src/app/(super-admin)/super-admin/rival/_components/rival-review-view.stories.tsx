@@ -76,7 +76,8 @@ export const ConPendientes: Story = {
     const c = within(canvasElement)
     await expect(c.getByText('Urgente')).toBeVisible()
     await expect(c.getByRole('button', { name: 'Volver a mostrar' })).toBeVisible()
-    await expect(c.queryByRole('button', { name: /Suspender/ })).toBeNull()
+    // Una sola: la denuncia a una persona. A un nombre no se lo suspende.
+    await expect(c.getByRole('button', { name: /Suspender/ })).toBeVisible()
   },
 }
 

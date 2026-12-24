@@ -6,7 +6,7 @@ const REASON_TEXT: Record<SuspensionReason, string> = {
   no_show: 'que te sumaste a un partido y no fuiste',
   offensive: 'un apodo, una foto o un nombre que ofende',
   whatsapp_spam: 'que molestaste a otra persona por WhatsApp',
-  underage: 'que RIVAL es para mayores de 18 años',
+  underage: 'que parece que tenés menos de 18 años, y RIVAL es para mayores',
   foreign_booking: 'que usaste un turno que no era tuyo',
 }
 
@@ -20,7 +20,7 @@ const DAY = new Intl.DateTimeFormat('es-AR', {
 export function suspensionTitle(s: Suspension): string {
   return s.endsAt
     ? `Tu cuenta está suspendida en RIVAL hasta el ${DAY.format(s.endsAt)}.`
-    : 'Tu cuenta está suspendida en RIVAL.'
+    : 'Tu cuenta está suspendida en RIVAL, sin fecha de fin.'
 }
 
 export function suspensionReasonText(s: Suspension): string {

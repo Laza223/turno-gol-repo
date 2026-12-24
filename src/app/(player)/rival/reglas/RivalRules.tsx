@@ -99,7 +99,7 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'aviso-publicar',
-    text: 'Si a un partido con turno reservado le falta gente, arquero o rival, quien lo maneja puede publicar un aviso. El aviso muestra el complejo, el día, la hora y lo que falta. Lo ve cualquiera, también sin cuenta: sale en RIVAL y en la página del complejo, y le llega por mail a quien pidió avisos de ese complejo. No muestra nombres de personas. Se cierra solo cuando se completa o llega la hora.',
+    text: 'Si a un partido con turno reservado le falta gente, arquero o rival, quien lo maneja puede publicar un aviso. El aviso muestra el complejo, el día, la hora y lo que falta. Lo ve cualquiera, también sin cuenta. Sale en RIVAL y en la página del complejo, y le llega por mail a quien pidió avisos de ese complejo. No muestra nombres de personas. Se cierra solo cuando se completa o llega la hora.',
   },
   {
     id: 'aviso-postularse',

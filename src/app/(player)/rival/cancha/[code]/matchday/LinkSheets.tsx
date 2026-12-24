@@ -31,7 +31,7 @@ function whenPhrase(startsAt: Date): string {
 /** El aviso ámbar cuando no hubo turno: al nombre escrito, al de la cuenta o el turno fijo. */
 function notFoundText(written: string | null, byName: boolean): string {
   if (written) {
-    return 'No encontramos un turno a ese nombre a esa hora. Si lo anotaron sin apellido, pediles que lo agreguen.'
+    return 'No encontramos un turno a ese nombre a esa hora. Si lo anotaron sin apellido, pedile al encargado que lo agregue.'
   }
   return byName
     ? 'No encontramos un turno con tu nombre y apellido a esa hora.'

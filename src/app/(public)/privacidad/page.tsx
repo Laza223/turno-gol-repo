@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 23 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 24 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -351,9 +351,11 @@ export default function PrivacidadPage() {
                 <li>Si te sacamos un turno que no era tuyo.</li>
               </ul>
               <p>
-                Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol. Tu grupo
-                puede compartir una tarjeta, que es una imagen del partido. Si salió en una imagen
-                que tu grupo ya compartió, no la podemos borrar de afuera.
+                Lo del partido lo ve cualquiera que tenga el link y una cuenta de TurnoGol. A quién
+                bloqueaste, las denuncias, una suspensión o un turno que te sacamos no se muestran a
+                otros jugadores. Tu grupo puede compartir una tarjeta, que es una imagen del
+                partido. Si salió en una imagen que tu grupo ya compartió, no la podemos borrar de
+                afuera.
               </p>
               <p>
                 Los que están en un Fijo ven su tabla, los resultados anteriores y el plantel. La
@@ -379,7 +381,7 @@ export default function PrivacidadPage() {
               </p>
               <p>
                 Un aviso muestra el complejo, el día, la hora y lo que falta, sin nombres de
-                personas. Lo ve cualquiera, también sin cuenta: sale en RIVAL y en la página del
+                personas. Lo ve cualquiera, también sin cuenta. Sale en RIVAL y en la página del
                 complejo, y le llega por mail a quien pidió avisos de ese complejo. Si te postulás,
                 quienes manejan el partido ven tu apodo, tu foto si tenés una y el puesto, o tu
                 apodo y tu club. Si te postulás a un aviso, quien maneja el partido ve también

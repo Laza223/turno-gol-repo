@@ -54,7 +54,7 @@ export const Suspender: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getAllByRole('button', { name: 'Suspender' })[0]!)
     const dialog = await screen.findByRole('dialog')
-    await expect(within(dialog).getByText('Sus reservas no cambian.')).toBeVisible()
+    await waitFor(() => expect(within(dialog).getByText('Sus reservas no cambian.')).toBeVisible())
     await userEvent.click(within(dialog).getByRole('radio', { name: '7 días' }))
     await userEvent.click(
       within(dialog).getByRole('radio', { name: 'Usó un turno que no era suyo' }),

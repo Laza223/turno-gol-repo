@@ -7,7 +7,6 @@
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
 | 2026-12-23 | RIVAL, antes de abrirlo a todos: nombre y apellido para encontrar un turno, soltar un turno mal tomado y suspender desde el super admin, y avisos a la vista de cualquiera. Se abre recién con OK del dueño | vigente | [producto/rival.md](producto/rival.md) |
-| 2026-12-23 | Adiviná el jugador del día ya se muestra en el inicio, pegado al buscador. Sigue sin indexarse en Google y fuera del sitemap | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | Las cuentas de jugador no conservan contraseña: se descarta en el alta, y una sesión abierta con contraseña no da de alta a nadie | vigente | [tecnico/seguridad.md](tecnico/seguridad.md) |
 | 2026-12-23 | Adiviná el jugador del día aparece en Google: indexable y en el sitemap | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | Adiviná el jugador del día ya se muestra en el inicio, pegado al buscador | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |

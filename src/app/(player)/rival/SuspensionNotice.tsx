@@ -11,8 +11,8 @@ export function SuspensionNotice({ suspension }: { suspension: Suspension }) {
       <div className="mx-auto max-w-[720px] space-y-1">
         <p className="font-semibold">{suspensionTitle(suspension)}</p>
         <p>
-          {suspensionReasonText(suspension)} Podés bajarte de un partido o cancelarlo, y tus
-          reservas no cambian.
+          {suspensionReasonText(suspension)} No podés armar, sumarte ni publicar. Sí podés bajarte
+          de un partido o cancelarlo, y tus reservas no cambian.
         </p>
         <p>
           Si creés que es un error, escribinos a{' '}

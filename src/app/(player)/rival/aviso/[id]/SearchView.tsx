@@ -132,13 +132,11 @@ function ClosedSearch({ state, search, canBrowse, now }: Props & { state: 'over'
     <div className="rs-empty">
       <h1 className="rs-h1">Ese lugar ya no está</h1>
       <p>{whereOf(search)}</p>
-      {canBrowse ? (
-        <div className="grid gap-2">
-          <Link href="/rival/avisos" className="rs-cta">
-            Ver otros avisos
-          </Link>
-        </div>
-      ) : null}
+      <div className="grid gap-2">
+        <Link href={canBrowse ? '/rival/avisos' : '/rival'} className="rs-cta">
+          {canBrowse ? 'Ver otros avisos' : 'Ver partidos abiertos'}
+        </Link>
+      </div>
     </div>
   )
 }

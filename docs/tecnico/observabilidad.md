@@ -43,6 +43,7 @@ Cómo nos enteramos de que algo se rompió o se cayó: errores en Sentry, logs p
 
 ### Alertas de plata o riesgo serio
 Devolución, contracargo, pago con monto distinto o débito que no refleja el monto deben llegar al dueño por **mail o WhatsApp, no solo a Sentry**. El patrón a reusar es `whatsapp-ops-alerts.service.ts` (mail a los `system_admins` activos, con dedupe en la tabla `ops_alerts`) (src/modules/super-admin/whatsapp-ops-alerts.service.ts, src/shared/db/schema/ops-alerts.ts).
+La firma rechazada de un aviso de MercadoPago ya manda ese mail, como mucho uno por hora (src/app/api/webhooks/mercadopago/route.ts).
 
 ### Sentry en el código
 - Se integra con `withSentryConfig` y `tunnelRoute` `/monitoring`; los sourcemaps se suben y se borran después (next.config.ts). `@sentry/nextjs` está en 11.10.0.

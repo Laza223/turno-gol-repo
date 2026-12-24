@@ -1076,7 +1076,7 @@ export async function findCompletionReplay(
 
 /**
  * Advisory-lock key for the auto-complete cron. Hashed via `hashtext` into the
- * advisory-lock space (same convention as refresh-mp-tokens.worker).
+ * advisory-lock space.
  */
 export const AUTO_COMPLETE_LOCK_KEY = 'auto_complete_bookings'
 

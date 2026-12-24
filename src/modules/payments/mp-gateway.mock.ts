@@ -45,6 +45,12 @@ export class MockGateway implements PaymentGateway {
     }
   }
 
+  expiredPreferences: string[] = []
+
+  async expirePreference(preferenceId: string): Promise<void> {
+    this.expiredPreferences.push(preferenceId)
+  }
+
   async getPaymentStatus(mpPaymentId: string): Promise<GatewayPaymentInfo> {
     this.statusCalls.push(mpPaymentId)
     if (this.statusOverride) {

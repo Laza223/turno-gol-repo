@@ -30,6 +30,7 @@ vi.mock('@/modules/payments/payment.service', () => ({
   lockMpEvent: vi.fn(),
 }))
 vi.mock('@/modules/billing/dunning.service', () => ({
+  cancelOrphanPreapproval: vi.fn().mockResolvedValue(false),
   onPaymentApproved: vi.fn().mockResolvedValue({ alreadyProcessed: false }),
   onPaymentRejected: vi.fn().mockResolvedValue({ alreadyProcessed: false }),
 }))
@@ -123,9 +124,9 @@ describe('handleMpWebhookJob — pasa mpPaymentId/preapprovalId a onPaymentAppro
       // con el `mp_event_id`, para que el webhook y `reconcile-subscriptions`
       // lleguen a la MISMA clave y no apliquen el cobro dos veces.
       'sub-charge:mp-pay-1',
-      // Fix "checkout viejo pagado": gateway de la cuenta MASTER para poder
-      // cancelar un preapproval huérfano si el mismatch se da de verdad.
-      expect.anything(),
+      // Fix "checkout viejo pagado": lo que devolvió `cancelOrphanPreapproval`,
+      // que corre antes de la tx.
+      false,
     )
   })
 
@@ -155,7 +156,8 @@ describe('handleMpWebhookJob — pasa mpPaymentId/preapprovalId a onPaymentAppro
       // La clave del cobro NO depende del preapproval: sale del id del pago,
       // que acá sí vino.
       'sub-charge:mp-pay-1',
-      expect.anything(),
+      // Sin preapproval no hay huérfano que chequear.
+      undefined,
     )
   })
 

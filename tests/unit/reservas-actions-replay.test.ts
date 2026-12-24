@@ -294,4 +294,16 @@ describe('mail en after() — confirmar seña y reprogramar', () => {
     await confirmDepositPaymentAction(BOOKING_ID, 'cash')
     expect(after).not.toHaveBeenCalled()
   })
+
+  it('si el jugador tenía un link de pago, agenda el corte', async () => {
+    vi.mocked(confirmManualDepositPayment).mockResolvedValue({
+      won: true,
+      booking: { id: BOOKING_ID },
+      notificationIds: [],
+      hasPaymentLink: true,
+    } as never)
+
+    await confirmDepositPaymentAction(BOOKING_ID, 'cash')
+    expect(after).toHaveBeenCalledTimes(1)
+  })
 })

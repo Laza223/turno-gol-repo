@@ -30,6 +30,14 @@ export type AdminLatePaymentData = {
    * devolución (mismo registro pendiente en Caja y Cantina → Devoluciones).
    */
   duplicate?: boolean
+  /**
+   * Entró un pago online con la seña ya anotada a mano. No hay devolución
+   * registrada: el complejo revisa si cobró dos veces.
+   */
+  manual?: boolean
+  /** Con `duplicate`: invitado del bot al que ya no se le puede escribir. */
+  guestUnreachable?: boolean
+  guestPhone?: string | null
 }
 
 /**
@@ -39,6 +47,7 @@ export type AdminLatePaymentData = {
  */
 export function renderAdminLatePayment(data: AdminLatePaymentData): EmailContent {
   const ref = data.bookingId.slice(0, 8)
+  if (data.manual) return renderAfterManual(data, ref)
   if (data.duplicate) return renderDuplicate(data, ref)
   const subject = data.refundIssued
     ? `⚠️ Pago tardío recibido — devolución pendiente (reserva #${ref})`
@@ -84,26 +93,56 @@ function renderDuplicate(data: AdminLatePaymentData, ref: string): EmailContent 
     ? 'El turno sigue confirmado, pero quedó <strong>registrada una devolución pendiente</strong> en Caja y Cantina → Devoluciones. <strong>La plata todavía no volvió</strong>: devolvésela vos por donde te quede más cómodo — MercadoPago, transferencia o efectivo — y después marcala en Caja y Cantina → Devoluciones. Si la devolvés desde el panel de MercadoPago, se marca sola.'
     : 'El turno sigue confirmado. Revisá los pagos de esta reserva en MercadoPago: <strong>hay que devolver uno</strong>.'
   const bodyText = body.replace(/<\/?strong>/g, '')
+  const intro = `El jugador pagó $${data.amountArs} por segunda vez la seña de la reserva #${ref}.`
+  const warnGuest = data.guestUnreachable
+    ? `No le pudimos avisar al jugador. Avisale vos${data.guestPhone ? ` al ${data.guestPhone}` : ''}.`
+    : ''
   const html = `
 <!DOCTYPE html>
 <html lang="es">
 <body style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1e293b">
   <h2 style="color:#dc2626">${headline}</h2>
-  <p>El jugador pagó <strong>$${data.amountArs}</strong> por segunda vez la seña de la reserva <strong>#${ref}</strong>.</p>
+  <p>${intro}</p>
   <p>${body}</p>
+  ${warnGuest ? `<p><strong>${escapeHtml(warnGuest)}</strong></p>` : ''}
   <p style="color:#64748b;font-size:14px">${data.courtName ? `${escapeHtml(data.courtName)}` : ''}${data.date ? ` · ${data.date}` : ''}</p>
   <p style="color:#64748b;font-size:14px">— TurnoGol</p>
 </body>
 </html>`
   const text = [
     headline,
-    `El jugador pagó $${data.amountArs} por segunda vez la seña de la reserva #${ref}.`,
+    intro,
     bodyText,
+    warnGuest,
     data.courtName ? `Cancha: ${data.courtName}` : '',
     data.date ? `Fecha: ${data.date}` : '',
     '— TurnoGol',
   ]
     .filter(Boolean)
     .join('\n\n')
+  return { subject, html, text }
+}
+
+/** Pago online sobre una seña anotada a mano: puede ser el mismo pago, así que se revisa. */
+function renderAfterManual(data: AdminLatePaymentData, ref: string): EmailContent {
+  const headline = 'Revisá si el jugador pagó dos veces'
+  const subject = `⚠️ ${headline} (reserva #${ref})`
+  const paragraphs = [
+    `La seña de la reserva #${ref} ya estaba anotada a mano y después entró un pago por MercadoPago de $${data.amountArs}. El turno sigue confirmado y no anotamos ninguna devolución.`,
+    `Si el jugador pagó dos veces, devolvele $${data.amountArs} desde tu MercadoPago. Si pagó una sola vez, no le devuelvas nada.`,
+    'Ese pago está en tu MercadoPago y no figura en la caja.',
+  ]
+  const where = [data.courtName, data.date].filter(Boolean).join(' · ')
+  const html = `
+<!DOCTYPE html>
+<html lang="es">
+<body style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1e293b">
+  <h2 style="color:#d97706">${headline}</h2>
+  ${paragraphs.map((p) => `<p>${p}</p>`).join('\n  ')}
+  <p style="color:#64748b;font-size:14px">${escapeHtml(where)}</p>
+  <p style="color:#64748b;font-size:14px">TurnoGol</p>
+</body>
+</html>`
+  const text = [headline, ...paragraphs, where, 'TurnoGol'].filter(Boolean).join('\n\n')
   return { subject, html, text }
 }

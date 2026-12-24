@@ -62,18 +62,22 @@ type ManualRefundInput = {
  * es lo que mantiene la fila fuera del alcance del retry automático.
  *
  * @returns el id de la fila creada, o `undefined` si ya había una devolución
- *   viva para esa reserva (idempotente: cancelar dos veces no duplica la deuda).
+ *   de esa seña (idempotente: cancelar dos veces no duplica la deuda).
  */
 export async function prepareManualRefund(
   input: ManualRefundInput,
   tx: DbTx,
 ): Promise<string | undefined> {
+  // Sin `payment_id` la seña se anotó a mano: una devolución `'Refund of …'` es
+  // de un pago online que entró aparte y no cubre la seña.
   const existing = await tx.execute(sql`
     SELECT 1
-    FROM payments
-    WHERE booking_id = ${input.bookingId}
-      AND type = 'refund'
-      AND status IN ('approved', 'pending')
+    FROM payments r
+    JOIN bookings b ON b.id = r.booking_id
+    WHERE r.booking_id = ${input.bookingId}
+      AND r.type = 'refund'
+      AND r.status IN ('approved', 'pending')
+      AND NOT (b.payment_id IS NULL AND COALESCE(r.description, '') LIKE 'Refund of %')
     LIMIT 1
   `)
   if ((existing as unknown as unknown[]).length > 0) return undefined

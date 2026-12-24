@@ -17,7 +17,8 @@ import { FormFooter } from './FormFooter'
 import { TimeRangeRow } from './TimeRangeRow'
 import { VigenciaLine } from './VigenciaLine'
 import { usePlayerSearch } from './use-player-search'
-import { endTimeOptions, everyWeekdayLabel, toDdMm, weekdayOf } from './time-options'
+import { abonadoPriceChecks, useHighPriceConfirm } from '../use-high-price-confirm'
+import { durationHours, endTimeOptions, everyWeekdayLabel, toDdMm, weekdayOf } from './time-options'
 import type { TypeFormProps } from './types'
 
 /** Turno fijo — abonado semanal (mismo día y hora, todas las semanas). */
@@ -73,6 +74,8 @@ export function TurnoFijoForm({
 
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+
+  const { confirmIfHigh, highPriceDialog } = useHighPriceConfirm()
 
   useEffect(() => {
     nameInputRef.current?.focus()
@@ -170,118 +173,133 @@ export function TurnoFijoForm({
     }
 
     setError(null)
-    startTransition(async () => {
-      try {
-        const result = await createAbonadoAction(data)
-        if (!result.success) {
-          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-          startTransition(() => setError(result.error))
-          return
+    const save = () =>
+      startTransition(async () => {
+        try {
+          const result = await createAbonadoAction(data)
+          if (!result.success) {
+            // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+            // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+            startTransition(() => setError(result.error))
+            return
+          }
+          trackConfirmed({
+            withPlayer: !!playerId,
+            withDeposit: billingMode !== 'per_session' && initialSettlement === 'caja',
+          })
+          const conflicts = result.conflictDates ?? []
+          toast({
+            title: 'Turno fijo creado',
+            description:
+              `${result.slotsGenerated ?? 0} turnos agendados.` +
+              (conflicts.length > 0
+                ? ` Se saltearon por estar ocupadas: ${conflicts.map(toDdMm).join(', ')}.`
+                : ''),
+            variant: 'success',
+          })
+          onSuccess()
+        } catch (err) {
+          Sentry.captureException(err)
+          const cajaCents = charging ? settledAmount : 0
+          startTransition(() => setError(lostAltaMessage('turno fijo', trimmedName, cajaCents)))
         }
-        trackConfirmed({
-          withPlayer: !!playerId,
-          withDeposit: billingMode !== 'per_session' && initialSettlement === 'caja',
-        })
-        const conflicts = result.conflictDates ?? []
-        toast({
-          title: 'Turno fijo creado',
-          description:
-            `${result.slotsGenerated ?? 0} turnos agendados.` +
-            (conflicts.length > 0
-              ? ` Se saltearon por estar ocupadas: ${conflicts.map(toDdMm).join(', ')}.`
-              : ''),
-          variant: 'success',
-        })
-        onSuccess()
-      } catch (err) {
-        Sentry.captureException(err)
-        const cajaCents = charging ? settledAmount : 0
-        startTransition(() => setError(lostAltaMessage('turno fijo', trimmedName, cajaCents)))
-      }
-    })
+      })
+    confirmIfHigh(
+      abonadoPriceChecks({
+        billingMode,
+        sessionCents: manualPriceCents,
+        agreedCents: agreedAmountCents,
+        referenceCents: suggestedPrice,
+        packCredits,
+        hours: durationHours(timeStart, timeEnd),
+      }),
+      save,
+    )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <DialogBody className="gap-3">
-        <ContactField
-          ref={nameInputRef}
-          idBase="fijo-contacto"
-          nameLabel="Nombre de contacto"
-          name={name}
-          playerId={playerId}
-          results={results}
-          onNameChange={(v) => {
-            handleNameChange(v)
-            // El aviso de "falta el nombre" se va apenas lo escriben, no recién al reenviar.
-            setError(null)
-          }}
-          onPickPlayer={pickPlayer}
-          onClearPlayer={clearPlayer}
-          phone={phone}
-          onPhoneChange={setPhone}
-          phoneRequired={billingMode !== 'monthly'}
-        />
-
-        <div className="space-y-1.5">
-          <VigenciaLine
-            heading={everyWeekdayLabel(dayOfWeek)}
-            idPrefix="fijo"
-            startsOn={startsOn}
-            onStartsOnChange={(next) => {
-              setStartsOn(next)
-              if (next.length >= 7) setSettlementMonth(next.slice(0, 7))
+    <>
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <DialogBody className="gap-3">
+          <ContactField
+            ref={nameInputRef}
+            idBase="fijo-contacto"
+            nameLabel="Nombre de contacto"
+            name={name}
+            playerId={playerId}
+            results={results}
+            onNameChange={(v) => {
+              handleNameChange(v)
+              // El aviso de "falta el nombre" se va apenas lo escriben, no recién al reenviar.
+              setError(null)
             }}
-            endsOn={endsOn}
-            onEndsOnChange={setEndsOn}
-            min={slot.date}
-            dayOfWeek={dayOfWeek}
+            onPickPlayer={pickPlayer}
+            onClearPlayer={clearPlayer}
+            phone={phone}
+            onPhoneChange={setPhone}
+            phoneRequired={billingMode !== 'monthly'}
           />
-          <TimeRangeRow
-            idBase="fijo"
-            timeStart={timeStart}
-            startOptions={startOptions}
-            onStartChange={handleStartChange}
-            timeEnd={timeEnd}
-            endOptions={endOptions}
-            onEndChange={handleEndChange}
-          />
-        </div>
 
-        <CompactBillingFields
-          idPrefix="fijo"
-          billingMode={billingMode}
-          onBillingModeChange={setBillingMode}
-          pricePerSessionCents={manualPriceCents}
-          suggestedPriceCents={suggestedPrice}
-          priceEditing={priceEditing}
-          onPriceEditingChange={setPriceEditing}
-          onPricePerSessionChange={setManualPriceCents}
-          agreedAmountCents={agreedAmountCents}
-          onAgreedAmountChange={setAgreedAmountCents}
-          initialSettlement={initialSettlement}
-          onInitialSettlementChange={setInitialSettlement}
-          packCredits={packCredits}
-          onPackCreditsChange={setPackCredits}
-          month={settlementMonth}
-          onMonthChange={setSettlementMonth}
-          baseYearMonth={startsOn.slice(0, 7)}
-          method={method}
-          onMethodChange={setMethod}
+          <div className="space-y-1.5">
+            <VigenciaLine
+              heading={everyWeekdayLabel(dayOfWeek)}
+              idPrefix="fijo"
+              startsOn={startsOn}
+              onStartsOnChange={(next) => {
+                setStartsOn(next)
+                if (next.length >= 7) setSettlementMonth(next.slice(0, 7))
+              }}
+              endsOn={endsOn}
+              onEndsOnChange={setEndsOn}
+              min={slot.date}
+              dayOfWeek={dayOfWeek}
+            />
+            <TimeRangeRow
+              idBase="fijo"
+              timeStart={timeStart}
+              startOptions={startOptions}
+              onStartChange={handleStartChange}
+              timeEnd={timeEnd}
+              endOptions={endOptions}
+              onEndChange={handleEndChange}
+            />
+          </div>
+
+          <CompactBillingFields
+            idPrefix="fijo"
+            billingMode={billingMode}
+            onBillingModeChange={setBillingMode}
+            pricePerSessionCents={manualPriceCents}
+            suggestedPriceCents={suggestedPrice}
+            priceEditing={priceEditing}
+            onPriceEditingChange={setPriceEditing}
+            onPricePerSessionChange={setManualPriceCents}
+            agreedAmountCents={agreedAmountCents}
+            onAgreedAmountChange={setAgreedAmountCents}
+            initialSettlement={initialSettlement}
+            onInitialSettlementChange={setInitialSettlement}
+            packCredits={packCredits}
+            onPackCreditsChange={setPackCredits}
+            month={settlementMonth}
+            onMonthChange={setSettlementMonth}
+            baseYearMonth={startsOn.slice(0, 7)}
+            method={method}
+            onMethodChange={setMethod}
+          />
+        </DialogBody>
+
+        <FormFooter
+          label={
+            charging ? `Crear y cobrar ${formatArs(agreedAmountCents ?? 0)}` : 'Crear turno fijo'
+          }
+          icon={charging ? <MoneyIcon aria-hidden /> : <RepeatIcon aria-hidden />}
+          onCancel={onClose}
+          isPending={isPending}
+          disabled={isPending || (billingMode !== 'monthly' && priceMissing)}
+          error={error}
         />
-      </DialogBody>
-
-      <FormFooter
-        label={
-          charging ? `Crear y cobrar ${formatArs(agreedAmountCents ?? 0)}` : 'Crear turno fijo'
-        }
-        icon={charging ? <MoneyIcon aria-hidden /> : <RepeatIcon aria-hidden />}
-        onCancel={onClose}
-        isPending={isPending}
-        disabled={isPending || (billingMode !== 'monthly' && priceMissing)}
-        error={error}
-      />
-    </form>
+      </form>
+      {highPriceDialog}
+    </>
   )
 }

@@ -10,20 +10,30 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  abonadoPriceChecks,
+  useHighPriceConfirm,
+} from '@/components/booking/use-high-price-confirm'
+import { durationHours } from '@/components/booking/create-modal/time-options'
 import { Button } from '@/components/ui/button'
 import { FormField, FormQuestion, ModalSection } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { MoneyInput } from '@/components/ui/money-input'
 import { choiceChipClass, SegmentedControl } from '@/components/ui/segmented-control'
 import { useToast } from '@/hooks/use-toast'
+import { priceForWeekdayRange } from '@/lib/booking/pricing'
+import { formatTime } from '@/lib/format'
 import type { AbonadoRow } from '@/modules/abonados/abonado.types'
 import type {
   AbonadoBillingMode,
   UpdateAbonadoAgreementResult,
 } from '@/modules/settlements/settlement.types'
+import type { CourtPricingData } from '@/modules/courts/court.types'
 
 type Props = {
   abonado: AbonadoRow
+  /** Los precios de su cancha, para preguntar ante un monto muy alto. */
+  pricing?: CourtPricingData
   updateAction: (input: {
     abonadoId: string
     billingMode: AbonadoBillingMode
@@ -45,7 +55,13 @@ const MODE_OPTIONS: Array<{ value: AbonadoBillingMode; label: string }> = [
  * con tarifa por turno a un acuerdo por mes). Nombre, teléfono, día y horario se editan
  * en "Editar turno fijo" (`AbonadoEditDialog`).
  */
-export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSuccess }: Props) {
+export function AbonadoAgreementDialog({
+  abonado,
+  pricing,
+  updateAction,
+  onClose,
+  onSuccess,
+}: Props) {
   const { toast } = useToast()
   const [billingMode, setBillingMode] = useState<AbonadoBillingMode>(abonado.billingMode)
   const [pricePerSession, setPricePerSession] = useState<number | null>(
@@ -56,6 +72,7 @@ export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSucce
   )
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const { confirmIfHigh, highPriceDialog } = useHighPriceConfirm()
 
   function handleModeChange(next: AbonadoBillingMode) {
     setBillingMode(next)
@@ -72,30 +89,50 @@ export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSucce
     }
 
     setError(null)
-    startTransition(async () => {
-      const res = await updateAction({
-        abonadoId: abonado.id,
+    const save = () =>
+      startTransition(async () => {
+        const res = await updateAction({
+          abonadoId: abonado.id,
+          billingMode,
+          pricePerSession: billingMode === 'monthly' ? 0 : (pricePerSession ?? 0),
+          agreedAmount: agreedAmount ?? 0,
+        })
+        if (!res.success) {
+          startTransition(() => setError(res.error))
+          return
+        }
+        toast({
+          title: 'Listo, cambió cómo paga',
+          description:
+            res.updatedBookings === 1
+              ? 'Se actualizó 1 turno que viene.'
+              : res.updatedBookings > 1
+                ? `Se actualizaron ${res.updatedBookings} turnos que vienen.`
+                : 'Los próximos turnos van a seguir este acuerdo.',
+          variant: 'success',
+        })
+        onSuccess()
+        onClose()
+      })
+    const timeStart = formatTime(abonado.timeStart)
+    const timeEnd = formatTime(abonado.timeEnd)
+    // Solo lo que se tocó acá: un monto que ya estaba guardado no se vuelve a preguntar.
+    const modeChanged = billingMode !== abonado.billingMode
+    confirmIfHigh(
+      abonadoPriceChecks({
         billingMode,
-        pricePerSession: billingMode === 'monthly' ? 0 : (pricePerSession ?? 0),
-        agreedAmount: agreedAmount ?? 0,
-      })
-      if (!res.success) {
-        startTransition(() => setError(res.error))
-        return
-      }
-      toast({
-        title: 'Listo, cambió cómo paga',
-        description:
-          res.updatedBookings === 1
-            ? 'Se actualizó 1 turno que viene.'
-            : res.updatedBookings > 1
-              ? `Se actualizaron ${res.updatedBookings} turnos que vienen.`
-              : 'Los próximos turnos van a seguir este acuerdo.',
-        variant: 'success',
-      })
-      onSuccess()
-      onClose()
-    })
+        sessionCents:
+          modeChanged || pricePerSession !== abonado.pricePerSession ? pricePerSession : null,
+        agreedCents: modeChanged || agreedAmount !== abonado.agreedAmount ? agreedAmount : null,
+        referenceCents: pricing
+          ? priceForWeekdayRange(pricing, abonado.dayOfWeek, timeStart, timeEnd)
+          : null,
+        // "Valor sugerido del pack de 4".
+        packCredits: 4,
+        hours: durationHours(timeStart, timeEnd),
+      }),
+      save,
+    )
   }
 
   return (
@@ -204,6 +241,7 @@ export function AbonadoAgreementDialog({ abonado, updateAction, onClose, onSucce
             </div>
           </DialogFooter>
         </form>
+        {highPriceDialog}
       </DialogContent>
     </Dialog>
   )

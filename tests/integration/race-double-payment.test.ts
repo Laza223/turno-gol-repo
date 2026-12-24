@@ -355,6 +355,8 @@ describe('race: dos eventos DISTINTOS sobre la misma reserva (la UPDATE condicio
       tenantId: tenant.id,
       courtId: seed.courtId,
       playerId,
+      // Otro día que los demás casos, para no chocar con sus horarios.
+      date: '2027-09-01',
       timeStart: '08:00',
       timeEnd: '09:00',
       status: 'pending_payment',

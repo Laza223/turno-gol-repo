@@ -167,7 +167,7 @@ html:has(.ra-pitch) {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* F9 y F11: no entran los nombres. La inicial en la ficha y el nombre en la lista. */
+  /* De a 4 por columna (F9, F11): salvo con pocas columnas, no entran los nombres. La inicial en la ficha y el nombre en la lista. */
   .ra-pitch--dense .ra-seat {
     left: -18px;
     width: 36px;
@@ -177,7 +177,7 @@ html:has(.ra-pitch) {
     height: 32px;
     font-size: 13px;
   }
-  .ra-pitch--dense .ra-seat small {
+  .ra-pitch--dense:not(.ra-pitch--names) .ra-seat small {
     display: none;
   }
 

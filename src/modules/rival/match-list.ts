@@ -38,6 +38,8 @@ const NOT_A_NAME = new Set(
     'gracias dale si ok yo listo hola buenas chicos muchachos gente avisen confirmo sumo suma alguien me che se anoto'
   ).split(' '),
 )
+/** De las de arriba, las que con número adelante sí son una persona. */
+const NUMBERED_NAMES = new Set(['domingo', 'che'])
 const ARTICLES = new Set(['el', 'la'])
 const PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'di', 'da', 'van', 'y'])
 
@@ -70,8 +72,9 @@ function toPlayer(raw: string, strict: boolean): Found | null {
     .filter((w) => /\p{L}/u.test(w))
   // Sin números adelante, una frase no es una persona.
   if (strict && words.length > 3) return null
-  // "3. Domingo" es una persona; "Domingo 21 hs", el título.
-  const isTitle = (w: string) => NOT_A_NAME.has(plain(w)) && (strict || plain(w) !== 'domingo')
+  // "3. Domingo" es una persona; "Domingo 21 hs", el título. Igual "4. Che".
+  const isTitle = (w: string) =>
+    NOT_A_NAME.has(plain(w)) && (strict || !NUMBERED_NAMES.has(plain(w)))
   if (words.some((w, i) => (strict || i === 0) && isTitle(w))) return null
   if (words.length > 1 && ARTICLES.has(plain(words[0]!))) words.shift()
   const first = words[0]

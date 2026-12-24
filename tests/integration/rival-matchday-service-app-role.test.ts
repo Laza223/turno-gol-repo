@@ -301,6 +301,13 @@ describe('1. armar', () => {
     const second = await createMatchday(a.id, true, next)
     expect(await getMatchdayPublic(second.code, a.id)).toMatchObject({ rotatingGoal: false })
     expect((await fijoOf()).rotatesGoal).toBe(false)
+
+    // La misma fecha otra vez: queda como la armaron, y se avisa solo si eligió otra cosa.
+    const same = await createMatchday(a.id, true, next)
+    expect(same).toEqual({ code: second.code, created: false, keptAsIs: false })
+    const other = await createMatchday(a.id, true, { ...next, rotatingGoal: true })
+    expect(other).toEqual({ code: second.code, created: false, keptAsIs: true })
+    expect(await getMatchdayPublic(second.code, a.id)).toMatchObject({ rotatingGoal: false })
   })
 
   it('la lista entra con el partido; en uno que ya existía no se suma de nuevo; si no entra, no se arma', async () => {
@@ -311,10 +318,10 @@ describe('1. armar', () => {
     ]
     const input = casual({ kind: 'fijo', list })
     const first = await createMatchday(a.id, true, input)
-    expect(first).toMatchObject({ created: true, listSkipped: false })
+    expect(first).toMatchObject({ created: true, keptAsIs: false })
     expect((await getMatchdayRoster(a.id, first.code)).map((r) => r.displayName)).toContain('Fede')
     const again = await createMatchday(a.id, true, input)
-    expect(again).toMatchObject({ code: first.code, created: false, listSkipped: true })
+    expect(again).toMatchObject({ code: first.code, created: false, keptAsIs: true })
     expect(await getMatchdayRoster(a.id, first.code)).toHaveLength(3)
 
     const b = await player()
@@ -331,7 +338,7 @@ describe('1. armar', () => {
     const input = casual({ bookingId: b.id, tenantId: null, startsAt: null, format: null })
     const first = await createMatchday(a.id, true, input)
     const again = await createMatchday(a.id, true, input)
-    expect(again).toEqual({ code: first.code, created: false, listSkipped: false })
+    expect(again).toEqual({ code: first.code, created: false, keptAsIs: false })
     const pub = await getMatchdayPublic(first.code, null)
     expect(pub).toMatchObject({ bookingState: 'verified', format: 5 })
     expect(pub?.startsAt.getTime()).toBe(b.startsAt.getTime())

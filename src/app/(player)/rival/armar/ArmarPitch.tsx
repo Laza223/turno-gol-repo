@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 import type { ListPlayer } from '@/modules/rival/match-list'
-import { landscapeSlots, type PitchSlot } from '@/modules/rival/matchday-pitch'
+import { isDensePitch, landscapeSlots, type PitchSlot } from '@/modules/rival/matchday-pitch'
 import { initialOf } from '@/modules/rival/matchday-display'
 
 type Seat = { slot: PitchSlot; who: 'me' | ListPlayer | null }
@@ -87,7 +87,14 @@ export function ArmarPitch({
 }) {
   const seats = seatPlayers(maxStarters, mySeat, list, rotating)
   return (
-    <div className={cn('ra-pitch', maxStarters > 17 && 'ra-pitch--dense')}>
+    <div
+      className={cn(
+        'ra-pitch',
+        isDensePitch(maxStarters, rotating) && 'ra-pitch--dense',
+        // Rotando, hasta 20 son 5 columnas: el nombre entra igual.
+        rotating && maxStarters <= 20 && 'ra-pitch--names',
+      )}
+    >
       <svg
         className="ra-lines"
         viewBox="0 0 358 232"

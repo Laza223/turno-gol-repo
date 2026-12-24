@@ -181,9 +181,21 @@ export function ArmarForm({
   const clampMax = (n: number) => Math.min(range.max, Math.max(range.min, n))
   const effMax = clampMax(maxStarters)
 
+  // "Fijo nuevo" en el día y la hora de uno que ya tengo sigue siendo ese grupo.
+  const group =
+    fijo ??
+    (booking
+      ? usableFijos[0]
+      : usableFijos.find(
+          (f) =>
+            f.tenantId === effTenantId &&
+            f.localTime === effTime &&
+            effDate !== '' &&
+            isoWeekdayOf(effDate) === f.weekday,
+        ))
   // Un partido de club lleva un arquero por club: no se elige.
   const rotating =
-    kind !== 'club' && (goalChoice ?? (kind === 'fijo' && (fijo?.rotatesGoal ?? true)))
+    kind !== 'club' && (goalChoice ?? (kind === 'fijo' && (group?.rotatesGoal ?? true)))
   const mySeat = seatWithin(seat, effMax, rotating)
   const role =
     mySeat === null ? 'none' : !rotating && mySeat < FIRST_FIELD_SEAT ? 'goalkeeper' : 'field'
@@ -207,7 +219,7 @@ export function ArmarForm({
     if (freeSlot) fd.set('otherSlot', '1')
     fd.set('maxStarters', String(effMax))
     fd.set('creatorRole', role)
-    if (rotating) fd.set('rotatingGoal', '1')
+    if (kind !== 'club') fd.set('rotatingGoal', rotating ? '1' : '0')
     if (list.length > 0) fd.set('list', JSON.stringify(list))
     if (booking) {
       fd.set('bookingId', booking.id)

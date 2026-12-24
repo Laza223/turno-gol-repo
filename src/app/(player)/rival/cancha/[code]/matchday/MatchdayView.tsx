@@ -89,8 +89,8 @@ type Props = {
   inviteMessage: string
   /** Recién armado (`?creado=1`): abre "¡Partido armado!". */
   justCreated: boolean
-  /** Quiso armarlo con una lista y ya existía (`?creado=ya`): no se sumó, y se avisa que revise. */
-  listSkipped?: boolean
+  /** Quiso armarlo y ya existía (`?creado=ya`): su lista o su elección del arco no cambiaron nada. */
+  keptAsIs?: boolean
   /** Vuelta del login con "Voy" firmado: el rol que tocó. `null` = visita normal. */
   autoJoinRole: MatchdayRole | null
   /** Vuelta del login con "Reclamar mi lugar" firmado: abre la elección de invitado. */
@@ -160,7 +160,9 @@ export function MatchdayView(props: Props) {
     kind: 'remove' | 'revert'
   } | null>(null)
   const [notice, setNotice] = useState<string | null>(
-    props.listSkipped ? 'Este partido ya estaba armado. Revisá que estén los de tu lista.' : null,
+    props.keptAsIs
+      ? 'Este partido ya estaba armado y quedó como estaba. Revisá quiénes van y el arco.'
+      : null,
   )
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(props.justCreated)

@@ -126,7 +126,7 @@ export type CreateMatchdayInput = {
   /** La lista pegada de WhatsApp: entran como invitados, todos titulares. Vacía = sin lista. */
   list: ListPlayer[]
   /** Rotan el arco: nadie va de arquero. Sin el dato, queda como "nadie lo eligió". */
-  rotatingGoal?: boolean
+  rotatingGoal?: boolean | undefined
 }
 
 type ParseResult =
@@ -163,7 +163,9 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
   const kind = raw.kind === 'fijo' ? 'fijo' : raw.kind === 'casual' ? 'casual' : null
   if (!kind) return { ok: false, error: 'Elegí si es un partido suelto o un Fijo.', field: 'kind' }
 
-  const rotatingGoal = raw.rotatingGoal === '1'
+  // Una pestaña vieja no lo manda: queda sin elegir y el Fijo no se lo acuerda.
+  const rotatingGoal =
+    raw.rotatingGoal === '1' ? true : raw.rotatingGoal === '0' ? false : undefined
   const pickedRole = (CREATOR_ROLES as readonly unknown[]).includes(raw.creatorRole)
     ? (raw.creatorRole as CreatorRole)
     : null

@@ -368,7 +368,7 @@ export async function createMatchday(
   playerId: string,
   canCreateAny: boolean,
   input: CreateMatchdayInput,
-): Promise<{ code: string; created: boolean; listSkipped: boolean }> {
+): Promise<{ code: string; created: boolean; keptAsIs: boolean }> {
   if (!canCreateAny && (input.kind !== 'fijo' || input.fijoId === null)) {
     throw new RivalError('rival_fijo_forbidden')
   }
@@ -437,8 +437,14 @@ export async function createMatchday(
     }
     // La lista pegada va en la misma transacción: si no entra, no se arma nada y se avisa. Solo en un
     // partido nuevo: en uno que ya existía, un segundo envío la sumaría dos veces.
-    const listSkipped = input.list.length > 0 && r.created !== true
-    if (input.list.length > 0 && !listSkipped) {
+    // El arco tampoco cambia: si no es lo que eligió, también se avisa.
+    const isNew = r.created === true
+    const keptAsIs =
+      !isNew &&
+      (input.list.length > 0 ||
+        (input.rotatingGoal !== undefined &&
+          (await readRotating(tx, [code])).has(code) !== input.rotatingGoal))
+    if (input.list.length > 0 && isNew) {
       const pick = (values: string[]) =>
         sql`ARRAY[${sql.join(
           values.map((v) => sql`${v}`),
@@ -449,7 +455,7 @@ export async function createMatchday(
           ${pick(input.list.map((p) => (p.goalkeeper ? 'goalkeeper' : 'field')))})`,
       )
     }
-    return { code, created: r.created === true, listSkipped }
+    return { code, created: isNew, keptAsIs }
   })
 }
 

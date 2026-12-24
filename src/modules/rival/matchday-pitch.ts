@@ -60,6 +60,14 @@ export function pitchSlots(maxStarters: number, rotating = false): PitchSlot[] {
   return slots
 }
 
+/** Con más lugares de campo que estos van de a 4 por columna: ficha chica y cancha más alta. */
+const THREE_PER_COLUMN = 15
+
+/** ¿La cancha acostada lleva las fichas chicas? Con las grandes, de a 4 se taparían los nombres. */
+export function isDensePitch(maxStarters: number, rotating: boolean): boolean {
+  return (rotating ? maxStarters : maxStarters - 2) > THREE_PER_COLUMN
+}
+
 /**
  * La cancha acostada de Armar: arcos a la izquierda y a la derecha y el campo en columnas. Los
  * mismos lugares que `pitchSlots` (los 2 arcos primero), con `x` e `y` en el centro de la ficha.
@@ -74,7 +82,7 @@ export function landscapeSlots(maxStarters: number, rotating = false): PitchSlot
         { kind: 'goalkeeper', x: 91, y: 50 },
       ]
   if (field === 0) return slots
-  const perColumn = field <= 8 ? 2 : field <= 15 ? 3 : 4
+  const perColumn = field <= 8 ? 2 : field <= THREE_PER_COLUMN ? 3 : 4
   const columns = Math.ceil(field / perColumn)
   const left = rotating ? 13 : 24
   const right = 100 - left

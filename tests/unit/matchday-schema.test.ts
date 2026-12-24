@@ -66,7 +66,9 @@ describe('parseCreateMatchdayForm', () => {
     })
     const keeper = JSON.stringify([{ name: 'Fede', goalkeeper: true }])
     expect(parse({ list: keeper })).toMatchObject({ ok: false, field: 'list' })
-    expect(parseCreateMatchdayForm(base)).toMatchObject({ input: { rotatingGoal: false } })
+    expect(parse({ rotatingGoal: '0' })).toMatchObject({ input: { rotatingGoal: false } })
+    const none = parseCreateMatchdayForm(base)
+    expect(none.ok && none.input.rotatingGoal).toBeUndefined()
   })
 
   it('la lista pegada: solo nombres, y nunca más de los que entran', () => {

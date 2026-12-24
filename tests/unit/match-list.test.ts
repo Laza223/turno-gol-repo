@@ -71,6 +71,7 @@ describe('parseMatchList: la lista como está en WhatsApp', () => {
 
   it('"Noé" es una persona, "No van" es un título, y un saludo no juega', () => {
     expect(names('Fede\nNoé\nJuan')).toEqual(['Fede', 'Noé', 'Juan'])
+    expect(names('1. Che\n2. Nico')).toEqual(['Che', 'Nico'])
     expect(names('Fede\nJuan\nNo van:\nTomi')).toEqual(['Fede', 'Juan'])
     expect(names('Fede\nDale\nGracias\nMe anoto\nChe, se arma el jueves?\nJuan')).toEqual([
       'Fede',

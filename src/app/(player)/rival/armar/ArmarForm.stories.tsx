@@ -585,3 +585,21 @@ export const FijoRecuerdaElArco: Story = {
     await expect(pressed('Rotamos el arco')).toBe('true')
   },
 }
+
+/** "Fijo nuevo" en el día y la hora de un grupo que ya tengo: juega como juega ese grupo. */
+export const FijoNuevoEnElMismoHorario: Story = {
+  args: {
+    options: {
+      ...conTurno,
+      fijos: [{ ...fijo, rotatesGoal: false }],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await userEvent.click(c.getByRole('button', { name: 'Fijo nuevo' }))
+    await expect(c.getByRole('button', { name: 'Con arqueros' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  },
+}

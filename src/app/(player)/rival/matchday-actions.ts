@@ -189,9 +189,9 @@ export async function createMatchdayAction(_prev: Result, formData: FormData): P
     return { success: false, error: parsed.error, ...(parsed.field ? { field: parsed.field } : {}) }
   }
   let code: string
-  let listSkipped: boolean
+  let keptAsIs: boolean
   try {
-    ;({ code, listSkipped } = await createMatchday(
+    ;({ code, keptAsIs } = await createMatchday(
       g.playerId,
       canCreateAnyMatchday(g.email),
       parsed.input,
@@ -201,8 +201,8 @@ export async function createMatchdayAction(_prev: Result, formData: FormData): P
     const named = parsed.input.gridLink !== null || parsed.input.list.length > 0
     return named ? linkFailure(err) : failure(err)
   }
-  // `ya`: ese turno o esa fecha del Fijo ya tenía partido, y la lista no se sumó.
-  redirect(`/rival/p/${code}?creado=${listSkipped ? 'ya' : '1'}`)
+  // `ya`: ese turno o esa fecha del Fijo ya tenía partido: ni la lista ni el arco elegido cambiaron nada.
+  redirect(`/rival/p/${code}?creado=${keptAsIs ? 'ya' : '1'}`)
 }
 
 /**

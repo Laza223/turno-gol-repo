@@ -3,6 +3,7 @@ import {
   assignPitch,
   assignTeamHalf,
   defaultPitchView,
+  isDensePitch,
   landscapeSlots,
   pitchSlots,
   teamCapacity,
@@ -109,13 +110,16 @@ describe('landscapeSlots: la cancha acostada de Armar', () => {
         const goals = slots.flatMap((s, i) => (s.kind === 'goalkeeper' ? [i] : []))
         expect(goals).toEqual(rotating ? [] : [0, 1])
         // 356 px de ancho; el alto depende de la densidad. La ficha mide 38 (32 en la densa).
-        const dense = max > 17
+        const dense = isDensePitch(max, rotating)
         const [w, h, size] = dense ? [356, 260, 32] : [356, 232, 38]
         for (let i = 0; i < slots.length; i++) {
           for (let j = i + 1; j < slots.length; j++) {
             const dx = ((slots[i]!.x - slots[j]!.x) * w) / 100
             const dy = ((slots[i]!.y - slots[j]!.y) * h) / 100
             expect(Math.hypot(dx, dy), `${max}: ${i} y ${j}`).toBeGreaterThanOrEqual(size)
+            // El nombre va debajo de la ficha (15 px): la de abajo no lo tapa.
+            if (Math.abs(dx) < 1)
+              expect(Math.abs(dy), `${max}: ${i}`).toBeGreaterThanOrEqual(size + 15)
           }
         }
       }

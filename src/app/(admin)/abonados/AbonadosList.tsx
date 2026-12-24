@@ -439,6 +439,7 @@ function AbonadoActionDialogs({
     return createPortal(
       <AbonadoAgreementDialog
         abonado={a}
+        pricing={server.courts.find((c) => c.id === a.courtId)?.pricing}
         updateAction={server.updateAgreementAction}
         onClose={actions.closeDialog}
         onSuccess={() => router.refresh()}

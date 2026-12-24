@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   dayKeyOf,
+  isPriceFarAbove,
   priceForDateSlot,
   priceForRange,
   priceForSlot,
+  priceForWeekdayRange,
   timeToMins,
 } from '@/lib/booking/pricing'
 import { calculatePrice } from '@/modules/courts/court.service'
@@ -145,5 +147,32 @@ describe('priceForDateSlot vs calculatePrice — la extracción no cambió nada'
     // tarifa del viernes, aunque físicamente ocurra el sábado.
     expect(priceForDateSlot(nocturno, '2026-08-07', '01:00')).toBe(5_000_00)
     expect(calculatePrice(nocturno, artDateAt('2026-08-07', '01:00'))).toBe(5_000_00)
+  })
+})
+
+describe('isPriceFarAbove — el aviso de precio muy alto', () => {
+  it('pregunta recién por encima de 3 veces el precio de la cancha', () => {
+    expect(isPriceFarAbove(3 * 2_400_00, 2_400_00)).toBe(false)
+    expect(isPriceFarAbove(3 * 2_400_00 + 1, 2_400_00)).toBe(true)
+  })
+
+  it('sin referencia, con referencia 0 o sin precio escrito no pregunta', () => {
+    expect(isPriceFarAbove(9_999_999_00, null)).toBe(false)
+    expect(isPriceFarAbove(9_999_999_00, 0)).toBe(false)
+    expect(isPriceFarAbove(null, 2_400_00)).toBe(false)
+  })
+})
+
+describe('priceForWeekdayRange — la referencia de un turno fijo', () => {
+  it('da lo mismo que priceForRange para una fecha de ese día de la semana', () => {
+    // 2026-03-16 es lunes (1); 2026-03-15, domingo (0).
+    expect(priceForWeekdayRange(PRICING, 1, '17:00', '19:00')).toBe(
+      priceForRange(PRICING, '2026-03-16', '17:00', '19:00'),
+    )
+    expect(priceForWeekdayRange(PRICING, 0, '17:00', '19:00')).toBe(6_000_00)
+  })
+
+  it('sin tarifa en alguna hora no hay referencia', () => {
+    expect(priceForWeekdayRange(PRICING, 1, '07:00', '09:00')).toBeNull()
   })
 })

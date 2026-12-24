@@ -417,7 +417,7 @@ Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Reemplaza a "Dark
 | `--rs-secondary`              | `#a9b5cf`            | Texto secundario                                        |
 | `--rs-muted`                  | `#8794b2`            | Texto apagado                                           |
 | `--rs-pitch`                  | `#19ff9c`            | Verde neón: acción principal, "Vas", cupo, foco         |
-| `--rs-gold`                   | `#ffc53d`            | Solo la Figura y lo oficial                             |
+| `--rs-gold`                   | `#ffc53d`            | La Figura, lo oficial y el marco Ídolo                  |
 | `--rs-bench`                  | `#ffb020`            | Ámbar: el banco y lo pendiente                          |
 | `--rs-team-bib`               | `#4cc3ff`            | Celeste: "con pechera"                                  |
 | `--rs-danger`                 | `#ff9d9d`            | "Me bajo", "Cancelar partido", errores                  |
@@ -431,6 +431,8 @@ Decisión: [`docs/producto/rival.md`](docs/producto/rival.md). Reemplaza a "Dark
 **Reflectores.** Cuatro halos fríos desde las esquinas de la cancha cuando el cupo está completo. Animan (600 ms, solo opacidad) únicamente cuando el toque propio completó el cupo; si ya estaba completo al abrir, se ven quietos. Con `prefers-reduced-motion` no hay animación. Es una `@keyframes` y no una transición: el plantel nuevo puede llegar en el mismo render que el resultado del "Voy".
 
 **Piezas.** Dock fijo abajo (arriba de la barra del portal, `--portal-tabbar-space`) con el botón principal de 54 px, sobre un degradé y sin línea. Fichas de 44 px (34 px desde 15 lugares, cancha densa). F8 a F11 abren en Lista. Campos de 16 px (iOS hace zoom con menos). WhatsApp siempre como link directo armado en el render, nunca `window.open` después de un await.
+
+**Tu Carta.** Mide 300 × 410 (se achica al 82 % en celulares bajos): fondo, cara, degradé y marco apilados, con la cinta del nombre del marco abajo. Cinco metales: hierro, bronce, plata, oro y neón. Se da vuelta al tocarla (520 ms; sin giro con `prefers-reduced-motion`). Los dibujos son SVG fijos en `public/brand-assets/rival/carta/` y la imagen 9:16 usa los mismos. Medallas ganadas en color; las que faltan, en línea apagada, con el avance en ámbar. Las 12 caras son dibujos inventados: ninguna es de una persona real.
 
 ### Noche de cancha (solo `/cam`, `/replay` y `/organizadores`)
 

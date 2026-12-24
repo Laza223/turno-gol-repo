@@ -13,7 +13,7 @@ import { guard } from '@/shared/rate-limit/route-guard'
 
 /**
  * La imagen 9:16 de Tu Carta. Siempre la de la sesión: la ruta no recibe a quién. El modo va en la
- * ruta (`/solo` con la inicial, `/foto` con la foto propia) y toda respuesta es `private, no-store`.
+ * ruta (`/solo` con la cara dibujada o la inicial, `/foto` con la foto propia) y toda respuesta es `private, no-store`.
  *
  * Orden: lista vacía → 404; sin sesión → 401; términos o reglas de RIVAL sin aceptar → 403; tope por
  * jugador → 429; sin partidos que cuenten → 404 (no hay nada que compartir).
@@ -46,7 +46,7 @@ async function respond(mode: 'solo' | 'foto'): Promise<NextResponse> {
       })
     }
 
-    const photo = mode === 'foto' ? await loadPlayerPhoto(card.photoUrl) : null
+    const photo = mode === 'foto' && !card.album.face ? await loadPlayerPhoto(card.photoUrl) : null
     const png = await renderPlayerCardPng(buildPlayerCardModel(card, photo))
     return new NextResponse(png, {
       status: 200,

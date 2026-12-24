@@ -164,7 +164,13 @@ describe('imagen de Tu Carta', () => {
     nicknameScale: 1,
     initial: 'N',
     club: null,
-    stats: [{ label: 'Partidos', value: 14 }],
+    ribbon: { text: 'Referente', from: '#ffffff', to: '#a7b8d4' },
+    art: {
+      front: '/brand-assets/rival/carta/front.svg',
+      frame: '/brand-assets/rival/carta/frame-leader.svg',
+      face: null,
+      badges: ['/brand-assets/rival/carta/badge-figura.svg'],
+    },
   }
 
   it('dibuja la foto en su marco; sin foto, no', { timeout: TIMEOUT }, async () => {

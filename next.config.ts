@@ -91,6 +91,10 @@ const nextConfig: NextConfig = {
   // Next: un bump de patch las invalida todas sin que cambie una línea nuestra.
   // Fuera de E2E queda como está — es útil para desarrollar.
   devIndicators: process.env.NEXT_PUBLIC_E2E === '1' ? false : undefined,
+  // La imagen de Tu Carta elige los dibujos por nombre al dibujarla: el tracing no puede deducirlos.
+  outputFileTracingIncludes: {
+    '/api/player/rival/carta': ['./public/brand-assets/rival/carta/*.svg'],
+  },
   // Sigue bajo `experimental` en Next 16 (verificado contra ExperimentalConfig en
   // next/dist/server/config-shared.d.ts), no se promovió a top-level.
   experimental: {

@@ -63,6 +63,8 @@ const ALLOWED = [
   'removeRivalPhotoAction',
   'personInfoAction',
   'unblockPersonAction',
+  // Cerrar un festejo no suma nada.
+  'cardSeenAction',
   // Cuidarse: también suspendido.
   'blockPersonAction',
   'reportPersonAction',

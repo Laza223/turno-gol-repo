@@ -43,7 +43,25 @@ export const rivalPlayerCards = pgTable('rival_player_cards', {
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   // Migr. 145: TurnoGol sacó el apodo. Se limpia solo al elegir otro.
   nicknameRemovedAt: timestamp('nickname_removed_at', { withTimezone: true, mode: 'date' }),
+  // Migr. 147: la cara dibujada, los logros que lleva en la Carta y los partidos ya borrados.
+  face: text('face'),
+  pinned: text('pinned').array().notNull().default([]),
+  pastPlayed: integer('past_played').notNull().default(0),
 })
+
+/** Migr. 147: marcos y logros ganados en Tu Carta. No se pierden; caen con la carta. */
+export const rivalCardAwards = pgTable(
+  'rival_card_awards',
+  {
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => rivalPlayerCards.playerId, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    earnedAt: timestamp('earned_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    seenAt: timestamp('seen_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.kind] })],
+)
 
 export const rivalFijos = pgTable(
   'rival_fijos',

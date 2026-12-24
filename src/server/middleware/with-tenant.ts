@@ -4,6 +4,7 @@
 // el bloque `turnogol/capas-server` de eslint.config.mjs.
 import type { NextRequest, NextResponse } from 'next/server'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
+import { getImpersonationSession } from '@/modules/auth/impersonation.server'
 import type { StaffUser } from '@/modules/auth/types'
 import { getSql, withTenantContext, type DbTx } from '@/shared/db/client'
 import { captureException } from '@/lib/sentry'
@@ -128,7 +129,14 @@ export function withTenant(
       return forbidden('El complejo no existe.', { code: 'TENANT_NOT_FOUND' })
     }
     const status = rows[0].status
-    if (BLOCKED_TENANT_STATUSES.has(status)) {
+    // Soporte: el super admin que impersona LEE un complejo bloqueado, igual que en las
+    // pantallas ((admin)/layout.tsx y los guards). Sin esto, la descarga de un reporte
+    // fallaba desde un panel que sí se veía. Escribir por estas rutas sigue bloqueado.
+    const supportRead = READ_METHODS.has(req.method)
+    if (
+      BLOCKED_TENANT_STATUSES.has(status) &&
+      !(supportRead && (await getImpersonationSession()) !== null)
+    ) {
       return forbidden('El complejo está bloqueado.', {
         code: 'TENANT_BLOCKED',
         details: { status },

@@ -97,9 +97,9 @@ export default function PrivacidadPage() {
                   Operar la plataforma: crear cuenta, autenticar, mostrar y gestionar reservas.
                 </li>
                 <li>
-                  Enviar notificaciones operativas: confirmación de reserva, recordatorios,
-                  cancelaciones, magic links de acceso. Estas no son marketing y no se pueden
-                  deshabilitar mientras tengas reservas activas.
+                  Enviar notificaciones operativas: confirmación de reserva, cancelaciones, magic
+                  links de acceso. Estas no son marketing y no se pueden deshabilitar mientras
+                  tengas reservas activas.
                 </li>
                 <li>
                   Facturar la suscripción de los complejos clientes, cuyo importe se calcula según
@@ -127,8 +127,8 @@ export default function PrivacidadPage() {
               </p>
               <ul>
                 <li>
-                  <strong>Supabase</strong> (Estados Unidos / Unión Europea): hosting de base de
-                  datos, autenticación y storage. Cifrado en reposo AES-256. Cumple SOC 2 Type II.
+                  <strong>Supabase</strong> (Brasil): hosting de base de datos y autenticación.
+                  Cifrado en reposo AES-256. Cumple SOC 2 Type II.
                 </li>
                 <li>
                   <strong>Resend</strong> (Estados Unidos): envío de emails transaccionales y magic
@@ -190,8 +190,8 @@ export default function PrivacidadPage() {
                 tu actividad en otros complejos.
               </p>
               <p>
-                La transferencia internacional de datos a Estados Unidos y la Unión Europea está
-                contemplada en el artículo 12 de la Ley 25.326. Operamos bajo cláusulas
+                La transferencia internacional de datos a Brasil, Estados Unidos y la Unión Europea
+                está contemplada en el artículo 12 de la Ley 25.326. Operamos bajo cláusulas
                 contractuales estándar con cada proveedor.
               </p>
             </section>
@@ -200,21 +200,20 @@ export default function PrivacidadPage() {
               <h2>5. Cuánto tiempo retenemos tus datos</h2>
               <ul>
                 <li>
-                  <strong>Cuenta del jugador</strong>: mientras esté activa. Tras 12 meses sin
-                  actividad, te enviamos un aviso de reactivación y, si no respondés en 30 días,
+                  <strong>Cuenta del jugador</strong>: mientras esté activa. Si la eliminás,
                   anonimizamos tus datos personales (manteniendo estadísticas de reserva sin
                   asociarlas a vos).
                 </li>
                 <li>
-                  <strong>Historial de reservas</strong>: 12 meses con datos personales, luego se
-                  anonimiza para fines estadísticos del complejo.
+                  <strong>Historial de reservas</strong>: mientras tu cuenta esté activa. Si la
+                  eliminás, queda sin tus datos personales.
                 </li>
                 <li>
                   <strong>Datos financieros</strong> (pagos, facturas): 5 años. Es una obligación
                   contable del Código de Comercio argentino y normativa ARCA (ex AFIP).
                 </li>
                 <li>
-                  <strong>Audit logs</strong>: 12 meses, luego se purgan automáticamente.
+                  <strong>Audit logs</strong>: 24 meses, luego se purgan automáticamente.
                 </li>
                 <li>
                   <strong>Conversaciones con el asistente de WhatsApp</strong>: 30 días; se borran
@@ -422,10 +421,9 @@ export default function PrivacidadPage() {
             <section className="grid gap-4">
               <h2>11. Cambios en esta política</h2>
               <p>
-                Si modificamos esta política te lo informaremos por email (al menos 30 días antes
-                para cambios sustanciales) y publicaremos la fecha de actualización al inicio de
-                este documento. La versión vigente está siempre disponible en{' '}
-                <Link href="/privacidad">turnogol.app/privacidad</Link>.
+                Publicaremos la fecha de actualización al inicio de este documento y, si el cambio
+                es sustancial, te lo informaremos por email. La versión vigente está siempre
+                disponible en <Link href="/privacidad">turnogol.app/privacidad</Link>.
               </p>
             </section>
           </div>

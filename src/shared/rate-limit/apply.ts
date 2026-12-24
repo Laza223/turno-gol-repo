@@ -101,7 +101,7 @@ export function rateLimit429(outcome: RateLimitOutcome, requestId?: string): Res
   const body = {
     error: {
       code: 'RATE_LIMITED',
-      message: 'Demasiados requests. Probá de nuevo en unos segundos.',
+      message: 'Hiciste muchos intentos seguidos. Probá de nuevo en unos segundos.',
     },
     meta: { request_id: requestId ?? null },
   }

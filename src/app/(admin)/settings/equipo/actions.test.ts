@@ -22,7 +22,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 // staff.service corre sobre el pool WORKER (bypass RLS): sin este mock,
 // resendInviteAction pega a la DB de verdad en un test unitario.
 vi.mock('@/modules/staff/staff.service', () => ({
-  isStaffMemberOfTenant: vi.fn(),
+  findTenantStaffMember: vi.fn(),
   isStaffEmailUnverified: vi.fn(),
   upsertStaffUser: vi.fn(),
 }))
@@ -50,8 +50,8 @@ import { withTenantContext } from '@/shared/db/client'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isSellerEmail } from '@/modules/sellers/seller.service'
 import {
+  findTenantStaffMember,
   isStaffEmailUnverified,
-  isStaffMemberOfTenant,
   upsertStaffUser,
 } from '@/modules/staff/staff.service'
 
@@ -63,6 +63,8 @@ const STAFF_USER = {
 }
 
 const mockTenant = (status: string) => ({ id: 'tenant-1', status, settings: {} })
+
+const MEMBER = { staffUserId: 'staff-2', role: 'manager' as const }
 
 const inviteUserByEmail = vi.fn()
 const resetPasswordForEmail = vi.fn()
@@ -84,7 +86,14 @@ beforeEach(() => {
   resetPasswordForEmail.mockResolvedValue({ error: null })
   vi.mocked(createAdminClient).mockReturnValue({
     auth: {
-      admin: { inviteUserByEmail, updateUserById: vi.fn().mockResolvedValue({}) },
+      admin: {
+        inviteUserByEmail,
+        updateUserById: vi.fn().mockResolvedValue({}),
+        createUser: vi
+          .fn()
+          .mockResolvedValue({ data: { user: { id: 'auth-1', app_metadata: {} } }, error: null }),
+        deleteUser: vi.fn().mockResolvedValue({ error: null }),
+      },
       resetPasswordForEmail,
     },
   } as never)
@@ -142,7 +151,7 @@ describe('resendInviteAction — verificacion de membership (#12)', () => {
 
   it('rechaza un email que no es miembro del tenant', async () => {
     actorIsAdmin()
-    vi.mocked(isStaffMemberOfTenant).mockResolvedValue(false)
+    vi.mocked(findTenantStaffMember).mockResolvedValue(null)
     const res = await resendInviteAction('ajeno@otro.local')
     expect(res).toEqual({
       success: false,
@@ -161,7 +170,7 @@ describe('resendInviteAction — verificacion de membership (#12)', () => {
       success: false,
       error: 'Solo un administrador puede gestionar el equipo.',
     })
-    expect(isStaffMemberOfTenant).not.toHaveBeenCalled()
+    expect(findTenantStaffMember).not.toHaveBeenCalled()
     expect(inviteUserByEmail).not.toHaveBeenCalled()
   })
 
@@ -174,16 +183,16 @@ describe('resendInviteAction — verificacion de membership (#12)', () => {
 
   it('reenvia a un miembro activo, normalizando el email a minuscula', async () => {
     actorIsAdmin()
-    vi.mocked(isStaffMemberOfTenant).mockResolvedValue(true)
+    vi.mocked(findTenantStaffMember).mockResolvedValue(MEMBER)
     const res = await resendInviteAction('Miembro@Test.Local')
     expect(res).toEqual({ success: true })
-    expect(isStaffMemberOfTenant).toHaveBeenCalledWith('tenant-1', 'miembro@test.local')
+    expect(findTenantStaffMember).toHaveBeenCalledWith('tenant-1', 'miembro@test.local')
     expect(inviteUserByEmail).toHaveBeenCalledWith('miembro@test.local', expect.any(Object))
   })
 
   it('si el invitado ya confirmó (email_exists), manda el mail de recuperación en vez de fallar', async () => {
     actorIsAdmin()
-    vi.mocked(isStaffMemberOfTenant).mockResolvedValue(true)
+    vi.mocked(findTenantStaffMember).mockResolvedValue(MEMBER)
     inviteUserByEmail.mockResolvedValue({
       data: { user: null },
       error: {
@@ -198,7 +207,7 @@ describe('resendInviteAction — verificacion de membership (#12)', () => {
 
   it('si falla también el mail de recuperación, devuelve el error', async () => {
     actorIsAdmin()
-    vi.mocked(isStaffMemberOfTenant).mockResolvedValue(true)
+    vi.mocked(findTenantStaffMember).mockResolvedValue(MEMBER)
     inviteUserByEmail.mockResolvedValue({
       data: { user: null },
       error: { code: 'email_exists', message: 'already been registered' },
@@ -295,7 +304,7 @@ describe('squatting de mail: no se vincula una cuenta sin confirmar', () => {
 
   it('resendInviteAction rechaza si la cuenta no confirmó su mail', async () => {
     vi.mocked(withTenantContext).mockResolvedValue(null)
-    vi.mocked(isStaffMemberOfTenant).mockResolvedValue(true)
+    vi.mocked(findTenantStaffMember).mockResolvedValue(MEMBER)
     vi.mocked(isStaffEmailUnverified).mockResolvedValue(true)
 
     const res = await resendInviteAction('miembro@test.local')

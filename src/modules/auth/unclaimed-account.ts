@@ -2,7 +2,7 @@ import type { User } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { discardPassword, openedWithPassword } from '@/lib/supabase/own-session'
 import { logger } from '@/shared/lib/logger'
-import { hasStaffOrAdminClaims } from './account-kind'
+import { hasAccountRole } from './account-kind'
 
 /**
  * Deja al mail y a Google como únicas llaves de la cuenta: quita el segundo factor (trabaría el
@@ -27,14 +27,7 @@ export async function dropCredentials(user: User, accessToken: string): Promise<
  * el mail. `false` = no se pudo, y el llamador no sigue con la sesión.
  */
 export async function secureUnclaimedAccount(user: User, accessToken: string): Promise<boolean> {
-  const meta: Record<string, unknown> = user.app_metadata ?? {}
-  if (
-    hasStaffOrAdminClaims(meta) ||
-    meta.is_player === true ||
-    typeof meta.player_id === 'string'
-  ) {
-    return true
-  }
+  if (hasAccountRole(user.app_metadata ?? {})) return true
   try {
     if (!openedWithPassword(accessToken)) await dropCredentials(user, accessToken)
     return true

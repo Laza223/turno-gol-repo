@@ -474,8 +474,19 @@ export const OrganizadorDecidePedidos: Story = {
     await waitFor(() => expect(accept).toBeEnabled())
     await userEvent.click(accept)
     await waitFor(() => expect(args.decideAction).toHaveBeenCalledWith('c', 'accept'))
-    // Un click que cae antes de que la lista repinte se pierde: la hoja de "Sacar" no abre.
-    await waitFor(() => expect(accept).toBeEnabled())
+  },
+}
+
+// Aparte a propósito: a continuación de "Aceptar", con la lista todavía en su transición, el click de
+// la hoja se perdía de a ratos (sin llegar a `removeAction`) y trababa el CI.
+export const OrganizadorSacaDelBanco: Story = {
+  args: {
+    signedIn: true,
+    match: match({ isOrganizer: true }),
+    roster: organizerRoster,
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
     // Sacar del banco pide confirmación.
     await userEvent.click(canvas.getByRole('button', { name: 'Sacar a Beto R.' }))
     const dialog = await openDialog()

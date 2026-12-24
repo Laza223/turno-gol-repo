@@ -226,7 +226,7 @@ export async function listStaffRoster(tenantId: string): Promise<StaffRosterMemb
 }
 
 /**
- * ¿El email pertenece a algún miembro (activo O inactivo) de este tenant?
+ * El miembro (activo O inactivo) de este tenant con ese mail, o `null`.
  * La usa `resendInviteAction`: el único punto de entrada de esa acción en la
  * UI (`StaffActions.tsx`) es justamente el miembro YA desactivado (el ítem
  * "Reenviar invitación" solo se renderiza cuando `!member.isActive`), así
@@ -235,13 +235,16 @@ export async function listStaffRoster(tenantId: string): Promise<StaffRosterMemb
  * las filas inactivas bajo el pool de tenant — mismo bypass (`getWorkerDb`),
  * filtrado explícito por tenantId ya autenticado.
  */
-export async function isStaffMemberOfTenant(tenantId: string, email: string): Promise<boolean> {
+export async function findTenantStaffMember(
+  tenantId: string,
+  email: string,
+): Promise<{ staffUserId: string; role: string } | null> {
   const db = getWorkerDb()
   const rows = await db
-    .select({ id: tenantStaffMembers.id })
+    .select({ staffUserId: tenantStaffMembers.staffUserId, role: tenantStaffMembers.role })
     .from(tenantStaffMembers)
     .innerJoin(staffUsers, eq(tenantStaffMembers.staffUserId, staffUsers.id))
     .where(and(eq(tenantStaffMembers.tenantId, tenantId), eq(staffUsers.email, email)))
     .limit(1)
-  return rows.length > 0
+  return rows[0] ?? null
 }

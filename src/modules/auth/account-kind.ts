@@ -14,6 +14,15 @@ export function hasStaffOrAdminClaims(appMeta: Metadata): boolean {
   )
 }
 
+/** Algún rol grabado por el servidor: staff, superadmin, vendedor o jugador. */
+export function hasAccountRole(appMeta: Metadata): boolean {
+  return (
+    hasStaffOrAdminClaims(appMeta) ||
+    appMeta.is_player === true ||
+    typeof appMeta.player_id === 'string'
+  )
+}
+
 /** Cuenta de vendedor de TurnoGol: su panel es /vendedor y nunca se provisiona como staff. */
 export function isSellerAccount(appMeta: Metadata): boolean {
   return appMeta.is_seller === true

@@ -20,8 +20,11 @@ vi.mock('@/modules/tenants/tenant.service', () => ({ getStaffTenant: vi.fn() }))
 
 const inviteUserByEmail = vi.fn()
 const updateUserById = vi.fn()
+const createUser = vi.fn()
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ auth: { admin: { inviteUserByEmail, updateUserById } } }),
+  createAdminClient: () => ({
+    auth: { admin: { inviteUserByEmail, updateUserById, createUser, deleteUser: vi.fn() } },
+  }),
 }))
 
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
@@ -51,6 +54,10 @@ beforeEach(async () => {
   vi.clearAllMocks()
   inviteUserByEmail.mockResolvedValue({ data: { user: { id: 'new-auth-id' } }, error: null })
   updateUserById.mockResolvedValue({ data: {}, error: null })
+  createUser.mockResolvedValue({
+    data: { user: { id: 'new-auth-id', app_metadata: {} } },
+    error: null,
+  })
   await cleanupAll()
 })
 afterAll(async () => {

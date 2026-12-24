@@ -4,6 +4,7 @@ config({ path: '.env.local' })
 
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { eq } from 'drizzle-orm'
+import { hasAccountRole } from '@/modules/auth/account-kind'
 import { closeSql, getWorkerDb } from '@/shared/db/client'
 import { systemAdmins } from '@/shared/db/schema'
 
@@ -13,7 +14,8 @@ import { systemAdmins } from '@/shared/db/schema'
  *
  *   pnpm seed:system-admin <email> [firstName] [lastName]
  *
- * Idempotente: correrlo dos veces no rompe (createUser solo si falta,
+ * Idempotente: correrlo dos veces no rompe (createUser solo si falta o si la
+ * cuenta no tiene ningún rol,
  * INSERT con ON CONFLICT DO NOTHING, updateUserById re-aplica el claim).
  */
 
@@ -131,6 +133,14 @@ async function main(): Promise<void> {
     // (a) Auth user: buscar por email; crear con email_confirm si no existe
     //     para que el magic link funcione de entrada.
     let authUser = await findAuthUserByEmail(supabase, email)
+    // Una cuenta sin ningún rol pudo abrirla cualquiera con la clave pública y una contraseña
+    // suya: no se le da el de SuperAdmin, se reemplaza.
+    if (authUser && !hasAccountRole(authUser.app_metadata ?? {})) {
+      const { error } = await supabase.auth.admin.deleteUser(authUser.id)
+      if (error) throw error
+      console.log(`[1/3] Auth user sin ningún rol, se reemplaza: ${authUser.id}`)
+      authUser = null
+    }
     if (authUser) {
       console.log(`[1/3] Auth user ya existe: ${authUser.id}`)
     } else {

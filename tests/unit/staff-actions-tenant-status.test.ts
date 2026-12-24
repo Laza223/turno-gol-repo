@@ -34,6 +34,7 @@ const h = vi.hoisted(() => {
     inviteUserByEmail: vi.fn(),
     updateUserById: vi.fn(),
     listUsers: vi.fn(),
+    createUser: vi.fn(),
     txLimit,
     actorLimit,
     tsmInsert,
@@ -69,6 +70,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         inviteUserByEmail: h.inviteUserByEmail,
         updateUserById: h.updateUserById,
         listUsers: h.listUsers,
+        createUser: h.createUser,
       },
     },
   }),
@@ -105,6 +107,10 @@ beforeEach(() => {
   h.actorLimit.mockResolvedValue([{ role: 'admin' }])
   h.inviteUserByEmail.mockResolvedValue({ data: { user: { id: 'auth-new' } }, error: null })
   h.updateUserById.mockResolvedValue({ data: {}, error: null })
+  h.createUser.mockResolvedValue({
+    data: { user: { id: 'auth-new', app_metadata: {} } },
+    error: null,
+  })
   h.staffUserInsert.mockReturnValue({
     values: () => ({
       onConflictDoUpdate: () => ({ returning: async () => [{ id: 'staff-new' }] }),

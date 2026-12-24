@@ -1,7 +1,8 @@
 import type { User } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { discardPassword, openedWithPassword } from '@/lib/supabase/own-session'
+import { openedWithPassword } from '@/lib/supabase/own-session'
 import { hasStaffOrAdminClaims } from '@/modules/auth/account-kind'
+import { dropCredentials } from '@/modules/auth/unclaimed-account'
 import { getOrCreatePlayer } from '@/modules/players/player.service'
 import { logger } from '@/shared/lib/logger'
 
@@ -110,7 +111,7 @@ export async function provisionPlayer(
     if (meta.player_id !== player.id || meta.is_player !== true) {
       // La cuenta puede traer una contraseña que no puso el dueño del mail. Va antes de los claims:
       // si falla quedan sin escribir y el próximo ingreso lo vuelve a intentar.
-      await discardPassword(opts.accessToken)
+      await dropCredentials(user, opts.accessToken)
       const { error } = await createAdminClient().auth.admin.updateUserById(user.id, {
         app_metadata: { ...meta, is_player: true, player_id: player.id },
       })

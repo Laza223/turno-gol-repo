@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { isPlayerAccount } from '@/modules/auth/account-kind'
 import { provisionPlayer } from '@/modules/auth/player-provision.service'
+import { secureUnclaimedAccount } from '@/modules/auth/unclaimed-account'
 import { getAppPlayer } from '@/modules/players/app-player.service'
 import { withAppAuth } from '@/server/middleware/with-player-app'
 import { apiError, notFound } from '@/shared/api-error'
@@ -39,7 +40,13 @@ export const POST = withAppAuth(async (_req, authUser, accessToken) => {
   const throttled = await guard('mobileSession', authUser.id)
   if (throttled) return throttled
 
-  const result = isUnconfirmedOwner(authUser)
+  const rejected = isUnconfirmedOwner(authUser)
+  if (rejected && !(await secureUnclaimedAccount(authUser, accessToken))) {
+    const [status, code, message] = FAILURES.provision_failed
+    return apiError(status, code, message)
+  }
+
+  const result = rejected
     ? ({ ok: false, reason: 'account_conflict' } as const)
     : await provisionPlayer(authUser, {
         accessToken,

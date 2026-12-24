@@ -209,3 +209,46 @@ describe('GET /api/auth/callback — marca de vía del jugador (token_hash)', ()
     expect(mockSignOut).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/auth/callback — cuenta sin rol que no pasa por el alta de jugador', () => {
+  const UNCLAIMED = {
+    id: 'auth-8',
+    email: 'cuenta@example.com',
+    app_metadata: {},
+    user_metadata: {},
+  }
+
+  it.each([
+    ['enlace de jugador rechazado', { via: 'email' }],
+    ['confirmación que va al alta de complejo', {}],
+  ])('%s: descarta la contraseña antes de seguir', async (_n, extra) => {
+    verifyOtpUser(UNCLAIMED)
+
+    await GET(makeRequest({ token_hash: 'tok-123', type: 'signup', ...extra }))
+
+    expect(discardPassword).toHaveBeenCalledWith('token-del-mail')
+  })
+
+  it('si no la puede descartar, cierra la sesión y no sigue', async () => {
+    verifyOtpUser(UNCLAIMED)
+    vi.mocked(discardPassword).mockRejectedValueOnce(new Error('auth caído'))
+
+    const res = await GET(makeRequest({ token_hash: 'tok-123', type: 'signup' }))
+
+    expect(provisionAndRouteStaff).not.toHaveBeenCalled()
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' })
+    expect(new URL(res.headers.get('location')!).searchParams.get('error')).toBe('provision_failed')
+  })
+
+  it.each([
+    ['de un complejo', { staff_user_id: 's1' }],
+    ['de super admin', { is_system_admin: true }],
+    ['de vendedor', { is_seller: true }],
+  ])('una cuenta %s conserva su contraseña', async (_n, app_metadata) => {
+    verifyOtpUser({ ...UNCLAIMED, app_metadata })
+
+    await GET(makeRequest({ token_hash: 'tok-123', type: 'email' }))
+
+    expect(discardPassword).not.toHaveBeenCalled()
+  })
+})

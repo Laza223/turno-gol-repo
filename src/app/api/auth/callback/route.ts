@@ -11,6 +11,7 @@ import {
 import { claimUnverifiedAccountWithGoogle } from '@/modules/auth/email-verification.service'
 import { isPlayerAccount } from '@/modules/auth/account-kind'
 import { provisionPlayer } from '@/modules/auth/player-provision.service'
+import { secureUnclaimedAccount } from '@/modules/auth/unclaimed-account'
 import { playerExistsByEmail } from '@/modules/players/player.service'
 import { sanitizeNext } from '@/lib/safe-redirect'
 import { isBookingPath, isRivalReturnPath, parseVia, successVerifyPath } from '@/lib/auth-success'
@@ -133,6 +134,7 @@ async function provisionOwnerAndRedirect(
   req: NextRequest,
   supabase: Awaited<ReturnType<typeof createClient>>,
   user: User,
+  accessToken: string,
 ): Promise<NextResponse> {
   const redirectRegisterError = async (code: string): Promise<NextResponse> => {
     // `local`: no cierra el panel que esta cuenta tenga abierto en otro dispositivo.
@@ -142,6 +144,9 @@ async function provisionOwnerAndRedirect(
 
   const email = user.email
   if (!email) return redirectRegisterError('oauth_failed')
+  if (!(await secureUnclaimedAccount(user, accessToken))) {
+    return redirectRegisterError('provision_failed')
+  }
 
   const meta: Record<string, unknown> = user.app_metadata ?? {}
   const isStaff = Boolean(meta.staff_user_id || meta.tenant_id)
@@ -266,7 +271,7 @@ async function handleAuthCallback(req: NextRequest): Promise<NextResponse> {
       sanitizeNext(params.get('next')) === '/register/finalizar' &&
       data.user.app_metadata?.is_system_admin !== true
     ) {
-      return provisionOwnerAndRedirect(req, supabase, data.user)
+      return provisionOwnerAndRedirect(req, supabase, data.user, data.session?.access_token ?? '')
     }
 
     return provisionPlayerAndRedirect(req, supabase, data.user, {
@@ -324,6 +329,11 @@ async function handleAuthCallback(req: NextRequest): Promise<NextResponse> {
   // `user_metadata.is_player` (options.data del magic link) solo cuenta mientras
   // la cuenta no tenga claims de staff/superadmin — ver isPlayerAccount.
   const isPlayer = isPlayerAccount(user)
+  // Al jugador lo asegura `provisionPlayer`; el resto de las cuentas sin rol, acá.
+  if (!isPlayer && !(await secureUnclaimedAccount(user, data.session?.access_token ?? ''))) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return redirectVerifyError(req, 'provision_failed')
+  }
 
   // El enlace lo pidió un jugador (llega con `via`, que solo ponen los emisores del
   // jugador) pero la cuenta es de un complejo o del super admin: se rechaza ANTES de

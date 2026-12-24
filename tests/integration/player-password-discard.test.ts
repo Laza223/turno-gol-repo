@@ -3,6 +3,9 @@ import path from 'node:path'
 import { parse as parseEnv } from 'dotenv'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createClient, type Session, type User } from '@supabase/supabase-js'
+import { createHmac } from 'node:crypto'
+import { NextRequest } from 'next/server'
+import { POST as openAppSession } from '@/app/api/mobile/v1/session/route'
 import { provisionPlayer } from '@/modules/auth/player-provision.service'
 import { getSql } from '@/shared/db/client'
 
@@ -42,24 +45,40 @@ const authIds: string[] = []
 const admin = () => createClient(URL_!, SERVICE!, NO_PERSIST)
 const anon = () => createClient(URL_!, ANON!, NO_PERSIST)
 
+/** Código de un solo uso del segundo factor (RFC 6238) a partir del secreto en base32. */
+function totp(secret: string): string {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  const bits = [...secret].map((c) => abc.indexOf(c).toString(2).padStart(5, '0')).join('')
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)))
+  const hash = createHmac('sha1', key).update(counter).digest()
+  const value = hash.readUInt32BE(hash[19]! & 15) & 0x7fffffff
+  return String(value % 1_000_000).padStart(6, '0')
+}
+
 /** Cuenta que nace con contraseña y queda confirmada cuando entran con el código del mail. */
-async function accountWithPassword(): Promise<{ email: string; session: Session; user: User }> {
+async function accountWithPassword(
+  data: Record<string, unknown> = { is_player: true },
+): Promise<{ email: string; session: Session; user: User }> {
   const email = `sin-clave-${Date.now()}-${emails.length}@turnogol.test`
   emails.push(email)
   const { data: link, error: linkErr } = await admin().auth.admin.generateLink({
     type: 'signup',
     email,
     password: PASSWORD,
-    options: { data: { is_player: true } },
+    options: { data },
   })
   if (linkErr || !link.properties) throw new Error(`generateLink falló: ${linkErr?.message}`)
   authIds.push(link.user.id)
-  const { data, error } = await anon().auth.verifyOtp({
+  const { data: verified, error } = await anon().auth.verifyOtp({
     type: 'signup',
     token_hash: link.properties.hashed_token,
   })
-  if (error || !data.session || !data.user) throw new Error(`verifyOtp falló: ${error?.message}`)
-  return { email, session: data.session, user: data.user }
+  if (error || !verified.session || !verified.user) {
+    throw new Error(`verifyOtp falló: ${error?.message}`)
+  }
+  return { email, session: verified.session, user: verified.user }
 }
 
 const withPassword = (email: string) =>
@@ -111,5 +130,52 @@ describe.skipIf(!HAY_AUTH)('alta de jugador: la cuenta queda sin contraseña', (
     expect(result).toEqual({ ok: false, reason: 'provision_failed' })
     const rows = await getSql()`SELECT id FROM players WHERE email = ${owner.email}`
     expect(rows).toHaveLength(0)
+  }, 30_000)
+
+  it('sin la marca de jugador, la API de la app la rechaza y la contraseña deja de valer', async () => {
+    const owner = await accountWithPassword({})
+
+    const res = await openAppSession(
+      new NextRequest('http://localhost/api/mobile/v1/session', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${owner.session.access_token}` },
+      }),
+    )
+
+    expect(res.status).toBe(409)
+    expect((await withPassword(owner.email)).error?.code).toBe('invalid_credentials')
+    expect(await refreshWorks(owner.session)).toBe(true)
+  }, 30_000)
+
+  it('un segundo factor puesto con la contraseña no traba el alta', async () => {
+    const owner = await accountWithPassword()
+    const other = anon()
+    await other.auth.signInWithPassword({ email: owner.email, password: PASSWORD })
+    const { data: factor } = await other.auth.mfa.enroll({ factorType: 'totp' })
+    const verified = await other.auth.mfa.challengeAndVerify({
+      factorId: factor!.id,
+      code: totp(factor!.totp.secret),
+    })
+    expect(verified.error).toBeNull()
+    // Quien vuelve a entrar recibe la cuenta con el factor puesto.
+    const { data: link } = await admin().auth.admin.generateLink({
+      type: 'magiclink',
+      email: owner.email,
+    })
+    const { data: again } = await anon().auth.verifyOtp({
+      type: 'email',
+      token_hash: link.properties!.hashed_token,
+    })
+
+    const result = await provisionPlayer(again.user!, {
+      ...OPTS,
+      accessToken: again.session!.access_token,
+    })
+
+    expect(result).toMatchObject({ ok: true })
+    expect((await withPassword(owner.email)).error?.code).toBe('invalid_credentials')
+    const { data: after } = await admin().auth.admin.getUserById(again.user!.id)
+    expect(after.user?.factors ?? []).toHaveLength(0)
+    expect(await refreshWorks(again.session!)).toBe(true)
   }, 30_000)
 })

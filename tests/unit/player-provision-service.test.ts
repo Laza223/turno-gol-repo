@@ -4,7 +4,8 @@ import type { User } from '@supabase/supabase-js'
 // `provisionPlayer`: el alta del jugador y sus claims, sin redirect ni cliente de cookies. Lo que la
 // web hace con cada resultado (signOut local, redirect a /verify) lo cubren los `auth-callback-*`.
 
-const { getOrCreatePlayer, updateUserById, warn, error } = vi.hoisted(() => ({
+const { getOrCreatePlayer, updateUserById, deleteFactor, warn, error } = vi.hoisted(() => ({
+  deleteFactor: vi.fn(),
   getOrCreatePlayer: vi.fn(),
   updateUserById: vi.fn(),
   warn: vi.fn(),
@@ -13,7 +14,7 @@ const { getOrCreatePlayer, updateUserById, warn, error } = vi.hoisted(() => ({
 
 vi.mock('@/modules/players/player.service', () => ({ getOrCreatePlayer }))
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ auth: { admin: { updateUserById } } }),
+  createAdminClient: () => ({ auth: { admin: { updateUserById, mfa: { deleteFactor } } } }),
 }))
 vi.mock('@/shared/lib/logger', () => ({ logger: { warn, error } }))
 
@@ -40,6 +41,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   getOrCreatePlayer.mockResolvedValue({ id: 'p1', wasCreated: true, hasAgreedTerms: true })
   updateUserById.mockResolvedValue({ error: null })
+  deleteFactor.mockResolvedValue({ error: null })
   fetchMock.mockResolvedValue(Response.json({}))
   vi.stubGlobal('fetch', fetchMock)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://auth.local')
@@ -133,6 +135,23 @@ describe('provisionPlayer', () => {
       fetchMock.mockResolvedValue(Response.json({ error_code: 'x' }, { status: 422 }))
 
       expect(await provisionPlayer(user(), OPTS)).toEqual({ ok: false, reason: 'provision_failed' })
+      expect(updateUserById).not.toHaveBeenCalled()
+    })
+
+    it('quita antes el segundo factor, que trabaría el cambio', async () => {
+      await provisionPlayer(user({ factors: [{ id: 'f1' }] as User['factors'] }), OPTS)
+
+      expect(deleteFactor).toHaveBeenCalledWith({ userId: 'auth-1', id: 'f1' })
+      expect(deleteFactor.mock.invocationCallOrder[0]).toBeLessThan(
+        fetchMock.mock.invocationCallOrder[0]!,
+      )
+    })
+
+    it('si no puede quitar el segundo factor no escribe los claims', async () => {
+      deleteFactor.mockResolvedValue({ error: new Error('auth caído') })
+      const r = await provisionPlayer(user({ factors: [{ id: 'f1' }] as User['factors'] }), OPTS)
+
+      expect(r).toEqual({ ok: false, reason: 'provision_failed' })
       expect(updateUserById).not.toHaveBeenCalled()
     })
 

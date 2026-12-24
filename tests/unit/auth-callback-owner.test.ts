@@ -49,6 +49,7 @@ import { createClient } from '@/lib/supabase/server'
 import { claimUnverifiedAccountWithGoogle } from '@/modules/auth/email-verification.service'
 import { provisionAndRouteStaff } from '@/modules/auth/auth.service'
 import { getOrCreatePlayer, playerExistsByEmail } from '@/modules/players/player.service'
+import { discardPassword } from '@/lib/supabase/own-session'
 import { GET } from '@/app/api/auth/callback/route'
 
 const mockSignOut = vi.fn().mockResolvedValue({})
@@ -91,6 +92,26 @@ beforeEach(() => {
 })
 
 describe('callback — Google con intención owner', () => {
+  it('cuenta sin rol: descarta la contraseña antes de darle el complejo', async () => {
+    jar.set(OWNER_INTENT_COOKIE_NAME, buildOwnerIntentCookie())
+    mockExchange(GOOGLE_USER)
+
+    await call()
+
+    expect(vi.mocked(discardPassword).mock.invocationCallOrder[0]).toBeLessThan(
+      mockProvision.mock.invocationCallOrder[0]!,
+    )
+  })
+
+  it('cuenta que ya es de un complejo: no le toca la contraseña', async () => {
+    jar.set(OWNER_INTENT_COOKIE_NAME, buildOwnerIntentCookie())
+    mockExchange({ ...GOOGLE_USER, app_metadata: { staff_user_id: 's1', tenant_id: 't1' } })
+
+    await call()
+
+    expect(discardPassword).not.toHaveBeenCalled()
+  })
+
   it('cuenta nueva: provisiona staff y va a /register/finalizar', async () => {
     jar.set(OWNER_INTENT_COOKIE_NAME, buildOwnerIntentCookie())
     mockExchange(GOOGLE_USER)

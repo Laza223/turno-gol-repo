@@ -99,7 +99,7 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'aviso-publicar',
-    text: 'Si a un partido con turno reservado le falta gente, arquero o rival, quien lo maneja puede publicar un aviso. El aviso muestra el complejo, el día, la hora y lo que falta, y lo ve quien tenga el link. También sale en la lista de avisos de RIVAL. No muestra nombres de personas. Se cierra solo cuando se completa o llega la hora.',
+    text: 'Si a un partido con turno reservado le falta gente, arquero o rival, quien lo maneja puede publicar un aviso. El aviso muestra el complejo, el día, la hora y lo que falta. Lo ve cualquiera, también sin cuenta: sale en RIVAL y en la página del complejo, y le llega por mail a quien pidió avisos de ese complejo. No muestra nombres de personas. Se cierra solo cuando se completa o llega la hora.',
   },
   {
     id: 'aviso-postularse',
@@ -134,6 +134,16 @@ const RULES: { id: string; text: ReactNode }[] = [
     text: 'Armar un partido en RIVAL no reserva la cancha. Si el partido dice "Sin turno reservado", el turno se arregla con el complejo como siempre.',
   },
   {
+    id: 'turno-ajeno',
+    text: (
+      <>
+        Usá solo turnos tuyos o de tu grupo. Para encontrar el que anotó el complejo te pedimos
+        nombre y apellido. Si alguien usó tu turno, escribinos a {PRIVACY_MAIL} y se lo sacamos. Tu
+        reserva en el complejo no cambia.
+      </>
+    ),
+  },
+  {
     id: 'turno-cancelado',
     text: 'Si el complejo cancela el turno, nadie más se puede anotar. Te enterás al abrir el partido.',
   },
@@ -144,6 +154,17 @@ const RULES: { id: string; text: ReactNode }[] = [
         Si un apodo, una foto, un nombre o un partido no cumple estas reglas, lo podemos sacar. Si
         sacamos tu apodo, te pedimos otro la próxima vez que entrás. Para saber por qué, escribinos
         a {PRIVACY_MAIL}.
+      </>
+    ),
+  },
+  {
+    id: 'suspension',
+    text: (
+      <>
+        Si no cumplís estas reglas te podemos suspender en RIVAL. Te mostramos el motivo y hasta
+        cuándo. Mientras dure no podés armar, sumarte ni publicar, tus avisos dejan de verse y lo
+        que pediste y nadie contestó se cancela. Podés bajarte, cancelar, bloquear y denunciar. Tus
+        reservas no cambian. Si creés que es un error, escribinos a {PRIVACY_MAIL}.
       </>
     ),
   },
@@ -221,6 +242,16 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     what: 'Una denuncia que hacés',
     who: 'TurnoGol. No le decimos a nadie quién la hizo.',
     keep: 'Hasta 12 meses. Si no correspondía, 30 días.',
+  },
+  {
+    what: 'Una suspensión en RIVAL y su motivo',
+    who: 'Vos y TurnoGol.',
+    keep: 'Hasta 12 meses después de que termina.',
+  },
+  {
+    what: 'Que te sacamos un turno que no era tuyo',
+    who: 'TurnoGol. Sirve para que esa cuenta no lo vuelva a tomar.',
+    keep: '90 días.',
   },
   {
     what: 'El nombre con que buscamos tu turno',
@@ -316,8 +347,8 @@ export function RivalRules({ version }: { version: string }) {
             Si borrás tu cuenta, salís de todos los partidos, Fijos y clubes y se borra tu apodo. Si
             eras titular, sube el primero del banco. Tus avisos se cierran y tus postulaciones se
             borran. Un partido de club que armaste y todavía no se jugó pasa al capitán de tu club.
-            También se borran tus bloqueos y las denuncias que recibiste; las que hiciste quedan sin
-            tu nombre.
+            También se borran tus bloqueos, tus suspensiones y las denuncias que recibiste; las que
+            hiciste quedan sin tu nombre.
           </li>
           <li>
             Si alguien te denunció y tomamos una medida, en la descarga de tus datos ves la medida,

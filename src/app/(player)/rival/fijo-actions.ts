@@ -27,6 +27,7 @@ import { RivalError } from '@/modules/rival/rival.errors'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { enforce } from '@/shared/rate-limit'
 import type { ActionResult } from '@/shared/types/action-result'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 /**
  * Server Actions de Mis Fijos. Cada una chequea por su cuenta (se pueden llamar sin pasar por la
@@ -37,13 +38,20 @@ import type { ActionResult } from '@/shared/types/action-result'
 type Failure = { success: false; error: string }
 type Result<T extends object = Record<never, never>> = ActionResult<T> | Failure
 
-async function guard(write: boolean): Promise<{ playerId: string } | Failure> {
+async function guard(
+  write: boolean,
+  { allowSuspended = false } = {},
+): Promise<{ playerId: string } | Failure> {
   if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') return { success: false, error: RIVAL_NO_SESSION_MESSAGE }
   await requireAcceptedTerms(user.playerId, '/rival/equipos')
   const rl = await enforce('rivalWrite', user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (!allowSuspended) {
+    const stop = await suspensionStop(user.playerId)
+    if (stop) return { success: false, error: stop }
+  }
   if (write && hasOutdatedRivalTerms(await getRivalCard(user.playerId))) {
     return { success: false, error: rivalErrorMessage(new RivalError('rival_welcome_required')) }
   }
@@ -70,7 +78,7 @@ async function write(
   run: (playerId: string) => Promise<void>,
   { needsTerms = true } = {},
 ): Promise<Result> {
-  const g = await guard(needsTerms)
+  const g = await guard(needsTerms, { allowSuspended: !needsTerms })
   if ('success' in g) return g
   try {
     await run(g.playerId)
@@ -144,7 +152,7 @@ export async function loadFijoHistoryAction(
   fijoId: string,
   before: string,
 ): Promise<Result<{ rows: FijoHistoryRow[] }>> {
-  const g = await guard(false)
+  const g = await guard(false, { allowSuspended: true })
   if ('success' in g) return g
   const cursor = new Date(before)
   if (Number.isNaN(cursor.getTime())) return { success: false, error: 'No pudimos cargar más.' }

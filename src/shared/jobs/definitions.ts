@@ -203,6 +203,8 @@ export type RivalMailJobData =
   // "Se busca" (migr. 142): el primer postulado de un aviso (`ref` = searchId) y el aceptado
   // (`ref` = applicationId).
   | { type: 'search_applied'; searchId: string }
+  // Un aviso nuevo, a los suscriptos del complejo (migr. 146). `ref` = searchId.
+  | { type: 'alert_search'; searchId: string }
   | { type: 'search_accepted'; applicationId: string }
 
 export const RIVAL_MAIL_SEND_OPTIONS = {

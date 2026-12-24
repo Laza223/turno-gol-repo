@@ -87,6 +87,38 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** Los avisos "Se busca" van mezclados por hora con los partidos. */
+export const ConAvisos: Story = {
+  args: {
+    searches: [
+      {
+        id: 's1',
+        tenantId: 't1',
+        href: '/rival/aviso/s1',
+        tenantName: 'Complejo de prueba',
+        startsAt: new Date('2026-03-14T22:30:00Z'),
+        format: 5,
+        clubName: null,
+        rival: false,
+        needPlayers: 2,
+        needGoalkeeper: true,
+      },
+      {
+        id: 's2',
+        tenantId: 't1',
+        href: '/rival/aviso/s2',
+        tenantName: 'Complejo de prueba',
+        startsAt: new Date('2026-03-18T23:00:00Z'),
+        format: 7,
+        clubName: null,
+        rival: true,
+        needPlayers: 0,
+        needGoalkeeper: false,
+      },
+    ],
+  },
+}
+
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

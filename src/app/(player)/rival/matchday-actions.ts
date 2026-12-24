@@ -65,6 +65,7 @@ import { enforce } from '@/shared/rate-limit'
 import type { PolicyName } from '@/shared/rate-limit/policies'
 import type { ActionResult } from '@/shared/types/action-result'
 import { clearRivalIntentCookie } from './p/[code]/rival-intent.server'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 /**
  * Server Actions de RIVAL Fase 1 (partido del grupo, "La cancha"). Orden de todo: modelo nuevo
@@ -99,7 +100,10 @@ const matchdayRoute = (code: string) => `/rival/cancha/${code}`
  * `terms: false` = no exige las reglas de RIVAL vigentes: leer, bajarse, sacar o desvincular (es
  * irse, no sumar datos) y las que justamente las aceptan.
  */
-async function guard(policy: PolicyName, { terms = true } = {}): Promise<Guarded | Failure> {
+async function guard(
+  policy: PolicyName,
+  { terms = true, allowSuspended = false } = {},
+): Promise<Guarded | Failure> {
   if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') {
@@ -108,6 +112,10 @@ async function guard(policy: PolicyName, { terms = true } = {}): Promise<Guarded
   await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (!allowSuspended) {
+    const stop = await suspensionStop(user.playerId)
+    if (stop) return { success: false, error: stop }
+  }
   if (terms) {
     // Si no se puede leer la carta, no se escribe (y va a Sentry como cualquier error).
     try {
@@ -273,7 +281,7 @@ export async function linkGridBookingAction(
 
 /** "No es nuestro turno, desvincular": quien gestiona. La lista queda igual. */
 export async function unlinkBookingAction(code: string): Promise<Result> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   if (!c.success) return notFound()
@@ -383,7 +391,7 @@ export async function acceptCardAndJoinAction(
 
 /** "Me bajo": devuelve a los que subieron del banco (hoja "Subió X") y cómo quedó el cupo. */
 export async function leaveMatchdayAction(code: string): Promise<Result<LeaveResult>> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   if (!c.success) return notFound()
@@ -398,7 +406,7 @@ export async function leaveMatchdayAction(code: string): Promise<Result<LeaveRes
 
 /** Cancelar el partido: el creador o el admin del Fijo (lo valida la base). */
 export async function cancelMatchdayAction(code: string): Promise<Result> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   if (!c.success) return notFound()
@@ -447,7 +455,7 @@ export async function removeGuestAction(
   code: string,
   entryId: string,
 ): Promise<Result<GuestRemovalResult>> {
-  return guestChange(code, entryId, removeGuest)
+  return guestChange(code, entryId, removeGuest, { allowSuspended: true })
 }
 
 /** "Revertir a invitado": deshace un reclamo equivocado (anfitrión o quien gestiona). */
@@ -462,8 +470,9 @@ async function guestChange(
   code: string,
   entryId: string,
   run: (playerId: string, code: string, entryId: string) => Promise<GuestRemovalResult>,
+  { allowSuspended = false } = {},
 ): Promise<Result<GuestRemovalResult>> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended })
   if ('success' in g) return g
   const c = matchdayCodeSchema.safeParse(code)
   const e = uuid.safeParse(entryId)

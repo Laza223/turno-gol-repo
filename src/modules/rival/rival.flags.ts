@@ -52,6 +52,14 @@ export function canCreateAnyMatchday(email: string | null | undefined): boolean 
 }
 
 /**
+ * ¿Lo nuevo está abierto a todos (`*`)? Con una lista de emails los avisos son de prueba: no salen
+ * sin sesión, ni en la página del complejo, ni por mail a los suscriptos.
+ */
+export function isMatchdayPublic(): boolean {
+  return matchdayAllowlist().includes(EVERYONE)
+}
+
+/**
  * ¿Ve lo nuevo del lado jugador (Hoy y la barra de 4 pestañas)? El modelo nuevo prendido Y el email
  * en la lista. Ante cualquier error, `false`: el portal queda como siempre.
  */

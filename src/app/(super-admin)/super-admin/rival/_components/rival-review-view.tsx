@@ -18,6 +18,8 @@ import type {
 import type { ActionResult } from '@/shared/types/action-result'
 import { formatShortDateTime } from '../../_components/sa-format'
 import { EmptyHint, PulsoSection } from '../../_components/pulso/pulso-section'
+import type { SuspensionDays, SuspensionReason } from '@/modules/rival/suspension.types'
+import { SuspendDialog } from './suspend-dialog'
 
 type ReviewAction = 'remove_nickname' | 'remove_photo' | 'remove_name' | 'close'
 
@@ -34,6 +36,12 @@ type ReviewActions = {
     searchId: string
     hide: boolean
     reportIds: string[]
+  }) => Promise<ActionResult>
+  suspend: (input: {
+    playerId: string
+    days: SuspensionDays
+    reason: SuspensionReason
+    report: { reportIds: string[]; name: string; photoUrl: string | null }
   }) => Promise<ActionResult>
 }
 
@@ -80,10 +88,12 @@ function ReportCard({
   report,
   actions,
   onAsk,
+  onSuspend,
 }: {
   report: ReviewReport
   actions: ReviewActions
   onAsk: (p: Pending) => void
+  onSuspend: (r: ReviewReport) => void
 }) {
   const { kind, targetId, name, photoUrl, reportIds } = report
   const seen = { reportIds, name, photoUrl }
@@ -164,6 +174,11 @@ function ReportCard({
             Sacar nombre
           </Button>
         ) : null}
+        {kind === 'player' ? (
+          <Button variant="outline" className="min-h-11" onClick={() => onSuspend(report)}>
+            Suspender
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           className="min-h-11"
@@ -173,7 +188,7 @@ function ReportCard({
               report.acted
                 ? {
                     title: `Cerrar lo de ${name}`,
-                    description: 'Queda resuelto con lo que ya sacaste.',
+                    description: 'Queda resuelto con lo que ya hiciste.',
                     label: 'Cerrar',
                     destructive: false,
                   }
@@ -301,6 +316,7 @@ export function RivalReviewView({
 }) {
   const router = useRouter()
   const [pending, setPending] = useState<Pending | null>(null)
+  const [suspending, setSuspending] = useState<ReviewReport | null>(null)
   const total = queue.reports.length + queue.searches.length
 
   return (
@@ -317,6 +333,7 @@ export function RivalReviewView({
                 report={r}
                 actions={actions}
                 onAsk={setPending}
+                onSuspend={setSuspending}
               />
             ))}
             {queue.searches.map((s) => (
@@ -325,6 +342,23 @@ export function RivalReviewView({
           </ul>
         </>
       )}
+      {suspending ? (
+        <SuspendDialog
+          name={suspending.name}
+          onClose={() => setSuspending(null)}
+          onSuspend={async (days, reason) => {
+            const { targetId, reportIds, name, photoUrl } = suspending
+            const res = await actions.suspend({
+              playerId: targetId,
+              days,
+              reason,
+              report: { reportIds, name, photoUrl },
+            })
+            router.refresh()
+            return res
+          }}
+        />
+      ) : null}
       {pending ? (
         <ConfirmDialog
           open

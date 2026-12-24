@@ -63,6 +63,7 @@ const meta = {
     actions: {
       review: fn(async () => ({ success: true as const })),
       reviewSearch: fn(async () => ({ success: true as const })),
+      suspend: fn(async () => ({ success: true as const })),
     },
   },
 } satisfies Meta<typeof RivalReviewView>

@@ -409,12 +409,13 @@ describe('coincidencia de nombre', () => {
     ['Nico Pérez', 'Nicolás Pérez', true], // prefijo de 4+ letras, en un sentido
     ['Nicolás Pérez', 'Nico Perez', true], // y en el otro
     ['Muñoz Güemes', 'munoz guemes', true], // ñ y ü
-    ['François', 'Francois', true], // ç
-    ['Juan', 'Juan Gómez', true], // una palabra que está
+    ['François Díaz', 'Francois Diaz', true], // ç
+    ['Juan', 'Juan Gómez', false], // una sola palabra no alcanza (migr. 146)
     ['Juan Pedro Carlos', 'Juan', false], // relleno: TODAS las palabras buscadas tienen que estar
     ['Juan Pérez', 'Juan Gómez', false],
     ['Nic', 'Nicolás', false], // prefijo de 3 letras: no alcanza
-    ['Al Pérez', 'Pérez', true], // palabras de menos de 3 letras no cuentan
+    ['Al Pérez', 'Pérez', false], // palabras de menos de 3 letras no cuentan: queda una
+    ['Al Pérez Ríos', 'Pérez Ríos', true],
     ['Al', 'Al Pérez', false], // sin palabras válidas no coincide nada
     ['Lucho', '', false],
   ])('"%s" contra "%s" → %s', async (search, booked, expected) => {
@@ -463,11 +464,11 @@ describe('buscar y vincular el turno de la grilla', () => {
     const actor = await named('Martín', 'Gómez')
     const c = await court()
     const starts = artSlot(3)
-    await gridBooking({ court: c, startsAt: starts, guestName: 'Lucho' })
+    await gridBooking({ court: c, startsAt: starts, guestName: 'Lucho Paz' })
     const m = await create(actor, { startsAt: starts })
 
     expect(outcomes(await link(actor, m.code, { commit: false }))).toEqual(['not_found'])
-    expect(outcomes(await link(actor, m.code, { name: 'Lucho', commit: false }))).toEqual([
+    expect(outcomes(await link(actor, m.code, { name: 'Lucho Paz', commit: false }))).toEqual([
       'choose',
     ])
     await rejectsRival(
@@ -475,7 +476,7 @@ describe('buscar y vincular el turno de la grilla', () => {
       link(actor, m.code, { name: 'Lucho de los Palotes', commit: false }),
     )
     await rejectsRival('rival_invalid_input', link(actor, m.code, { name: 'L'.repeat(41) }))
-    expect(outcomes(await link(actor, m.code, { name: 'Lucho' }))).toEqual(['linked'])
+    expect(outcomes(await link(actor, m.code, { name: 'Lucho Paz' }))).toEqual(['linked'])
   })
 
   it('p_court_id solo elige entre los que coinciden: no saltea el nombre', async () => {
@@ -800,7 +801,7 @@ describe('tope de búsquedas por nombre (rival_link_attempts)', () => {
     }
     expect(outcomes(await link(actor, m.code, { commit: false }))).toEqual(['choose'])
     // Otro nombre que da con el mismo turno: es confirmar lo que ya vio.
-    expect(outcomes(await link(actor, m.code, { name: 'Sosa' }))).toEqual(['linked'])
+    expect(outcomes(await link(actor, m.code, { name: 'Sosa Pablo' }))).toEqual(['linked'])
     const [r] = await adminSql()<Array<{ count: number; found_bookings: string[] }>>`
       SELECT count, found_bookings FROM rival_link_attempts WHERE player_id = ${actor}
     `
@@ -980,17 +981,22 @@ describe('cadena del turno fijo', () => {
     // Un miembro común no busca por nombre (ni al armar ni en La cancha); control: el admin sí.
     await rejectsRival(
       'rival_forbidden_transition',
-      find(f.member, { startsAt: f.weeks[2]!, fijo: f.fijoId, name: 'Nico', inList: false }),
+      find(f.member, { startsAt: f.weeks[2]!, fijo: f.fijoId, name: 'Nico Pérez', inList: false }),
     )
     const w3 = await create(f.member, { kind: 'fijo', fijoId: f.fijoId, startsAt: f.weeks[2]! })
     await q(f.member, drizzleSql`SELECT rival_md_unlink(${w2.code})`)
     await rejectsRival(
       'rival_forbidden_transition',
-      link(f.member, w3.code, { name: 'Nico', inList: false, commit: false }),
+      link(f.member, w3.code, { name: 'Nico Pérez', inList: false, commit: false }),
     )
     expect(
       outcomes(
-        await find(f.admin, { startsAt: f.weeks[2]!, fijo: f.fijoId, name: 'Nico', inList: false }),
+        await find(f.admin, {
+          startsAt: f.weeks[2]!,
+          fijo: f.fijoId,
+          name: 'Nico Pérez',
+          inList: false,
+        }),
       ),
     ).toEqual(['choose'])
   })

@@ -515,3 +515,40 @@ export const rivalPersonReports = pgTable('rival_person_reports', {
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   resolvedAt: timestamp('resolved_at', { withTimezone: true, mode: 'date' }),
 })
+
+/** Turnos que el super admin soltó y a quién (migr. 146). `bookingId` no tiene FK a propósito. */
+export const rivalLinkVetoes = pgTable(
+  'rival_link_vetoes',
+  {
+    bookingId: uuid('booking_id').notNull(),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.bookingId, t.playerId] }),
+    index('idx_rival_link_vetoes_player').on(t.playerId),
+  ],
+)
+
+/** Suspensiones de RIVAL (migr. 146). `endsAt` NULL = hasta que se levante. */
+export const rivalSuspensions = pgTable(
+  'rival_suspensions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    reason: text('reason').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    endsAt: timestamp('ends_at', { withTimezone: true, mode: 'date' }),
+    liftedAt: timestamp('lifted_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    uniqueIndex('uq_rival_suspensions_current')
+      .on(t.playerId)
+      .where(sql`lifted_at IS NULL`),
+    index('idx_rival_suspensions_player').on(t.playerId),
+  ],
+)

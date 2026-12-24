@@ -4,7 +4,12 @@ import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { matchTypeLabel, whenLabel } from '@/modules/rival/rival-display'
 import type { RivalBoardItem } from '@/modules/rival/rival.types'
+import { searchTitle } from '@/modules/rival/search-display'
+import type { OpenSearchItem } from '@/modules/rival/search.types'
 import './ficha-rest.css'
+
+/** Las que siguen se ven en "Ver partidos abiertos". */
+const MAX_CARDS = 4
 
 const TAG =
   'inline-flex h-7 items-center rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap'
@@ -20,13 +25,38 @@ const TAG =
  */
 export default function OpenMatches({
   items,
+  searches = [],
   tenantId,
 }: {
   items: RivalBoardItem[]
+  /** Los avisos "Se busca" de este complejo: la misma tarjeta, sin cupo. */
+  searches?: OpenSearchItem[]
   tenantId: string
 }) {
-  if (items.length === 0) return null
   const now = new Date()
+  const cards = [
+    ...items.map((item) => ({
+      id: item.id,
+      startsAt: item.startsAt,
+      format: item.format,
+      href: `/rival/partido/${item.id}`,
+      label: matchTypeLabel(item),
+      seeksRival: item.seeking === 'rival',
+      cupo: { filled: Math.min(item.confirmedCount, item.capacity), capacity: item.capacity },
+    })),
+    ...searches.map((item) => ({
+      id: item.id,
+      startsAt: item.startsAt,
+      format: item.format,
+      href: item.href,
+      label: searchTitle(item, item.clubName),
+      seeksRival: item.rival,
+      cupo: null,
+    })),
+  ]
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+    .slice(0, MAX_CARDS)
+  if (cards.length === 0) return null
 
   return (
     <section aria-labelledby="partidos-abiertos" className="fr-blk fr-reveal">
@@ -43,13 +73,12 @@ export default function OpenMatches({
       </div>
 
       <ul className="grid gap-2.5">
-        {items.map((item) => {
-          const seeksRival = item.seeking === 'rival'
-          const filled = Math.min(item.confirmedCount, item.capacity)
+        {cards.map((card) => {
+          const { seeksRival, cupo } = card
           return (
-            <li key={item.id}>
+            <li key={card.id}>
               <Link
-                href={`/rival/partido/${item.id}`}
+                href={card.href}
                 className="glass-painted grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 rounded-3xl p-4 text-portal-ink transition-transform duration-250 ease-(--portal-ease-out) hover:-translate-y-0.5 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-green motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <span className="flex flex-wrap items-center gap-2">
@@ -61,27 +90,31 @@ export default function OpenMatches({
                         : 'border-portal-slot-line bg-portal-slot text-portal-slot-ink',
                     )}
                   >
-                    {matchTypeLabel(item)}
+                    {card.label}
                   </span>
                   <span className="text-base font-semibold">
-                    {formatLabel(item.format)} · {whenLabel(item.startsAt, now)}
+                    {formatLabel(card.format)} · {whenLabel(card.startsAt, now)}
                   </span>
                 </span>
                 <span className="inline-flex min-h-10 max-w-40 items-center justify-center rounded-full bg-linear-to-b from-(--portal-btn-a) to-(--portal-btn-b) px-4 py-1 text-center text-sm leading-4 font-semibold text-portal-on-green shadow-[inset_0_1px_0_rgb(255_255_255/.45)]">
                   {seeksRival ? 'Anotar a mi equipo' : 'Quiero sumarme'}
                 </span>
-                <span className="col-span-full text-sm text-portal-soft">
-                  Ya son {filled} de {item.capacity}
-                </span>
-                <span
-                  aria-hidden
-                  className="col-span-full block h-1.5 overflow-hidden rounded-full bg-portal-inner-line"
-                >
-                  <span
-                    className="block h-full rounded-full bg-portal-green"
-                    style={{ width: `${(filled / item.capacity) * 100}%` }}
-                  />
-                </span>
+                {cupo ? (
+                  <>
+                    <span className="col-span-full text-sm text-portal-soft">
+                      Ya son {cupo.filled} de {cupo.capacity}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="col-span-full block h-1.5 overflow-hidden rounded-full bg-portal-inner-line"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-portal-green"
+                        style={{ width: `${(cupo.filled / cupo.capacity) * 100}%` }}
+                      />
+                    </span>
+                  </>
+                ) : null}
               </Link>
             </li>
           )

@@ -303,7 +303,9 @@ export const NoCoincideElNombre: Story = {
     const c = within(canvasElement)
     await pickHour(canvasElement)
     await expect(
-      await c.findByText('No encontramos un turno a tu nombre a esa hora en Complejo Norte.'),
+      await c.findByText(
+        'No encontramos un turno con tu nombre y apellido a esa hora en Complejo Norte.',
+      ),
     ).toBeVisible()
     await expect(c.getByRole('button', { name: 'Crear partido sin turno' })).toBeVisible()
     await userEvent.type(c.getByLabelText('¿A nombre de quién lo anotó el encargado?'), 'Lucho')

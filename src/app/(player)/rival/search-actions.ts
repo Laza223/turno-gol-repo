@@ -29,6 +29,7 @@ import {
 } from '@/modules/rival/search.service'
 import { enforce } from '@/shared/rate-limit'
 import type { PolicyName } from '@/shared/rate-limit/policies'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 /**
  * Server Actions de "Se busca" (migr. 142). Orden de siempre: Fase 1 prendida (flag `rival` y
@@ -45,7 +46,7 @@ const MATCH_ROUTE = (code: string) => `/rival/cancha/${code}`
 /** `terms: false` = no exige las reglas de RIVAL vigentes: irse, dejar de buscar o denunciar. */
 async function guard(
   policy: PolicyName,
-  { terms = true } = {},
+  { terms = true, allowSuspended = false } = {},
 ): Promise<{ playerId: string; email: string } | Failure> {
   if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
@@ -53,6 +54,10 @@ async function guard(
   await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (!allowSuspended) {
+    const stop = await suspensionStop(user.playerId)
+    if (stop) return { success: false, error: stop }
+  }
   if (terms) {
     try {
       if (hasOutdatedRivalTerms(await getRivalCard(user.playerId))) {
@@ -116,7 +121,7 @@ export async function publishSearchAction(code: string, raw: unknown): Promise<R
 }
 
 export async function closeSearchAction(code: string, id: string): Promise<Result> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
   if ('success' in g) return g
   return apply(() => closeSearch(g.playerId, id), { id, code })
 }
@@ -166,7 +171,7 @@ export async function acceptCardAndApplyAction(
 }
 
 export async function withdrawApplicationAction(id: string): Promise<Result> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
   if ('success' in g) return g
   return apply(() => withdrawApplication(g.playerId, id), { id })
 }

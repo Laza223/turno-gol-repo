@@ -215,6 +215,9 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
     // membresías de Fijos (el admin pasa al miembro más antiguo) y borra su apodo. Va antes del
     // UPDATE de `players`. Los ascensos de acá no mandan mail: la función no devuelve a quién subió.
     await tx.execute(sql`SELECT rival_md_release_player(${playerId}::uuid)`)
+    // Suspensiones y turnos soltados (migr. 146).
+    await tx.execute(sql`DELETE FROM rival_suspensions WHERE player_id = ${playerId}`)
+    await tx.execute(sql`DELETE FROM rival_link_vetoes WHERE player_id = ${playerId}`)
     // Sus dispositivos dejan de recibir recordatorios (migr. 114).
     await tx.execute(sql`DELETE FROM player_push_subscriptions WHERE player_id = ${playerId}`)
 

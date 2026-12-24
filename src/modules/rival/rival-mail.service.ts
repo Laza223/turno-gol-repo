@@ -248,6 +248,15 @@ function blockedPair(a: SQL, b: SQL): SQL {
   )`
 }
 
+/** ¿Está suspendido en RIVAL? El worker lee `rival_suspensions` directo (migr. 146). */
+function suspended(player: SQL): SQL {
+  return sql`EXISTS (
+    SELECT 1 FROM rival_suspensions su
+    WHERE su.player_id = ${player} AND su.lifted_at IS NULL
+      AND (su.ends_at IS NULL OR su.ends_at > now())
+  )`
+}
+
 async function processAlertPublish(
   tx: DbTx,
   job: Extract<RivalMailJobData, { type: 'alert_publish' }>,
@@ -269,11 +278,73 @@ async function processAlertPublish(
         AND m.starts_at > ${asTs(now)}
         AND m.seeking = 'players'
         AND m.confirmed_count + m.offline_count < m.capacity
+        AND NOT ${suspended(sql`m.organizer_player_id`)}
     `),
   )
   if (!m) return { ids: [] }
   const tenantId = String(m.tenant_id)
 
+  return sendAlerts(
+    tx,
+    {
+      tenantId,
+      tenantName: String(m.tenant_name),
+      startsAt: new Date(String(m.starts_at)),
+      publisherId: String(m.organizer_player_id),
+      goalkeeper: m.seeking_position === 'goalkeeper',
+      source: { matchId: job.matchId, searchId: null },
+      alreadyIn: sql`EXISTS (
+        SELECT 1 FROM rival_participants rp
+        WHERE rp.match_id = ${job.matchId}::uuid AND rp.player_id = s.player_id
+      )`,
+      path: `/rival/partido/${job.matchId}`,
+    },
+    now,
+  )
+}
+
+/** La misma alerta, por un aviso "Se busca" (migr. 146). La base dice si sigue abierto y a la vista. */
+async function processAlertSearch(
+  tx: DbTx,
+  job: Extract<RivalMailJobData, { type: 'alert_search' }>,
+  now: Date,
+): Promise<Insertion> {
+  const [q] = toRows(await tx.execute(sql`SELECT * FROM rival_search_alert(${job.searchId}::uuid)`))
+  if (!q) return { ids: [] }
+  return sendAlerts(
+    tx,
+    {
+      tenantId: String(q.tenant_id),
+      tenantName: String(q.tenant_name),
+      startsAt: new Date(String(q.starts_at)),
+      publisherId: String(q.published_by),
+      goalkeeper: q.need_goalkeeper === true,
+      source: { matchId: null, searchId: job.searchId },
+      alreadyIn: sql`EXISTS (
+        SELECT 1 FROM rival_matchday_entries e
+        WHERE e.matchday_id = ${String(q.matchday_id)}::uuid AND e.player_id = s.player_id
+      )`,
+      path: `/rival/aviso/${job.searchId}`,
+    },
+    now,
+  )
+}
+
+type AlertEvent = {
+  tenantId: string
+  tenantName: string
+  startsAt: Date
+  publisherId: string
+  /** ¿Falta arquero? Para quien pidió que le avisen solo de eso. */
+  goalkeeper: boolean
+  source: { matchId: string; searchId: null } | { matchId: null; searchId: string }
+  /** Condición SQL sobre `s.player_id`: ya está en el partido. */
+  alreadyIn: SQL
+  path: string
+}
+
+async function sendAlerts(tx: DbTx, ev: AlertEvent, now: Date): Promise<Insertion> {
+  const { tenantId } = ev
   // Ban: el global (`players.status`) lo corta el JOIN; del complejo cuenta solo el MANUAL vigente
   // (`banned_by IS NOT NULL`), igual que `rival_is_banned` de la 099 (esa función no está
   // otorgada al rol worker, por eso se repite la condición).
@@ -283,14 +354,13 @@ async function processAlertPublish(
       FROM rival_alert_subscriptions s
       JOIN players pl ON pl.id = s.player_id AND pl.status = 'active'
       WHERE s.tenant_id = ${tenantId}::uuid
-        AND s.player_id <> ${String(m.organizer_player_id)}::uuid
-        AND (NOT s.only_goalkeeper OR ${m.seeking_position == null ? null : String(m.seeking_position)}::text = 'goalkeeper')
-        AND NOT EXISTS (
-          SELECT 1 FROM rival_participants rp
-          WHERE rp.match_id = ${job.matchId}::uuid AND rp.player_id = s.player_id
-        )
+        AND s.player_id <> ${ev.publisherId}::uuid
+        AND (NOT s.only_goalkeeper OR ${ev.goalkeeper}::boolean)
+        AND NOT ${ev.alreadyIn}
         -- Con un bloqueo en cualquier sentido no se entera (migr. 145).
-        AND NOT ${blockedPair(sql`s.player_id`, sql`${String(m.organizer_player_id)}::uuid`)}
+        AND NOT ${blockedPair(sql`s.player_id`, sql`${ev.publisherId}::uuid`)}
+        -- Suspendido no podría sumarse (migr. 146).
+        AND NOT ${suspended(sql`s.player_id`)}
         AND NOT EXISTS (
           SELECT 1 FROM tenant_player_bans b
           WHERE b.tenant_id = s.tenant_id AND b.player_id = s.player_id
@@ -302,18 +372,19 @@ async function processAlertPublish(
   )
 
   const sentOn = artDateOf(now)
-  const dateLabel = whenLabel(new Date(String(m.starts_at)))
+  const dateLabel = whenLabel(ev.startsAt)
   const ids: string[] = []
   for (const rec of recipients) {
     const playerId = String(rec.player_id)
-    // La barrera contra el duplicado es la unique de `rival_alert_sends` (una por partido+jugador
-    // y una por día+jugador), no un SELECT previo: sin target el ON CONFLICT cubre las dos. El claim
-    // y la fila de `notifications` van en la misma tx, así que un fallo en el medio revierte ambos
-    // y el reintento de pg-boss no pierde la alerta.
+    // La barrera contra el duplicado son las unique de `rival_alert_sends` (una por partido o aviso
+    // y jugador, y una por día y jugador), no un SELECT previo: sin target el ON CONFLICT cubre
+    // todas. El claim y la fila de `notifications` van en la misma tx, así que un fallo en el medio
+    // revierte ambos y el reintento de pg-boss no pierde la alerta.
     const claim = toRows(
       await tx.execute(sql`
-        INSERT INTO rival_alert_sends (match_id, player_id, sent_on)
-        VALUES (${job.matchId}::uuid, ${playerId}::uuid, ${sentOn}::date)
+        INSERT INTO rival_alert_sends (match_id, search_id, player_id, sent_on)
+        VALUES (${ev.source.matchId}::uuid, ${ev.source.searchId}::uuid, ${playerId}::uuid,
+                ${sentOn}::date)
         ON CONFLICT DO NOTHING
         RETURNING id
       `),
@@ -327,10 +398,10 @@ async function processAlertPublish(
         templateName: 'rival_alert',
         triggerEvent: 'rival_alert_publish',
         content: {
-          ref: job.matchId,
-          tenantName: String(m.tenant_name),
+          ref: ev.source.matchId ?? ev.source.searchId,
+          tenantName: ev.tenantName,
           dateLabel,
-          url: appLink(`/rival/partido/${job.matchId}`),
+          url: appLink(ev.path),
           unsubscribeUrl: appLink(`/rival/baja?t=${signAlertUnsubToken({ playerId, tenantId })}`),
         },
       },
@@ -501,6 +572,8 @@ export async function processRivalMailJob(
         return processCanceled(tx, job, now)
       case 'alert_publish':
         return processAlertPublish(tx, job, now)
+      case 'alert_search':
+        return processAlertSearch(tx, job, now)
       case 'md_promoted':
         return processMatchdayPromoted(tx, job, now)
       case 'search_applied':

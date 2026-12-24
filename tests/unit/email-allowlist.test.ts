@@ -7,6 +7,7 @@ vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: h.isFeatureEnabled 
 import {
   canCreateAnyMatchday,
   isMatchdayEnabled,
+  isMatchdayPublic,
   isRivalListMember,
 } from '@/modules/rival/rival.flags'
 
@@ -52,6 +53,14 @@ describe('RIVAL Fase 1: la lista', () => {
     expect(await isRivalListMember('carla@z.com')).toBe(true)
     expect(canCreateAnyMatchday(null)).toBe(false)
     expect(canCreateAnyMatchday('')).toBe(false)
+  })
+  it('los avisos se ven sin sesión y mandan alerta solo con `*`, no con una lista de emails', () => {
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
+    expect(isMatchdayPublic()).toBe(false)
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com')
+    expect(isMatchdayPublic()).toBe(false)
+    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com, *')
+    expect(isMatchdayPublic()).toBe(true)
   })
   it('`*` sirve al lado de emails, y el flag global rival lo apaga igual', async () => {
     vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com,*')

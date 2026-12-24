@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // es el real; se mockean el flag global, la sesión, los términos, el tope y el service.
 
 const h = vi.hoisted(() => ({ user: vi.fn(), terms: vi.fn(), save: vi.fn() }))
+vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
 vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: vi.fn(async () => true) }))
 vi.mock('@/modules/players/terms-gate', () => ({
   needsTermsAcceptance: vi.fn(async () => false),

@@ -64,6 +64,7 @@ vi.mock('@/shared/middleware/observability', () => ({
 vi.mock('@/modules/rival/rival.flags', () => ({
   isRivalEnabled: vi.fn(async () => true),
   isMatchdayEnabled: vi.fn(async () => true),
+  isMatchdayPublic: vi.fn(() => false),
 }))
 
 // Lo que estas dos pantallas leen ANTES de mirar la sesión.

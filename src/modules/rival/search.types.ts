@@ -62,3 +62,6 @@ export type PublishSearchInput = {
   /** Solo dígitos, ya normalizado. */
   phone: string
 }
+
+/** Un aviso en el tablón y en la página del complejo, donde también hay gente sin sesión. */
+export type OpenSearchItem = SearchListItem & { id: string; tenantId: string }

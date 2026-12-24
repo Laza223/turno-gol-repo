@@ -318,7 +318,21 @@ export const GET = withPlayer(async (_req, user, tx) => {
       WHERE r.target_player_id = ${user.playerId}
       ORDER BY taken_at DESC
     `
+    // Migr. 146: las suspensiones y cuándo se le sacó un turno que no era suyo.
+    const suspensions = await adminSql<Record<string, unknown>[]>`
+      SELECT reason, created_at, ends_at, lifted_at
+      FROM rival_suspensions
+      WHERE player_id = ${user.playerId}
+      ORDER BY created_at DESC
+    `
+    const released = await adminSql<Record<string, unknown>[]>`
+      SELECT created_at FROM rival_link_vetoes
+      WHERE player_id = ${user.playerId}
+      ORDER BY created_at DESC
+    `
     safety = {
+      suspensions,
+      bookings_released: released.map((r) => r.created_at),
       blocked_people: { count: blocks.length, since: blocks.map((b) => b.created_at) },
       reports_made: made,
       measures_taken_on_you: measures,
@@ -355,6 +369,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       rival_blocks: 'until you unblock the person or delete your account',
       // Mantener en sync con purgeOldPersonReports (worker de retención).
       rival_person_reports: '12 months; 30 days if it was dismissed',
+      // Mantener en sync con purgeOldRivalModeration (worker de retención).
+      rival_suspensions: '12 months after it ends',
+      rival_link_vetoes: '90 days',
     },
     profile: {
       id: profile.id,

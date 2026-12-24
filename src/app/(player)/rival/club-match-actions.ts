@@ -29,6 +29,7 @@ import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { enforce } from '@/shared/rate-limit'
 import type { PolicyName } from '@/shared/rate-limit/policies'
 import type { ActionResult } from '@/shared/types/action-result'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 /**
  * Server Actions del partido de club (migr. 140). Cada una chequea por su cuenta: modelo nuevo
@@ -46,7 +47,7 @@ const route = (code: string) => `/rival/cancha/${code}`
 
 async function guard(
   policy: PolicyName,
-  { terms = true } = {},
+  { terms = true, allowSuspended = false } = {},
 ): Promise<{ playerId: string; email: string } | Failure> {
   if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
@@ -54,6 +55,10 @@ async function guard(
   await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (!allowSuspended) {
+    const stop = await suspensionStop(user.playerId)
+    if (stop) return { success: false, error: stop }
+  }
   if (terms) {
     try {
       if (hasOutdatedRivalTerms(await getRivalCard(user.playerId))) {
@@ -178,7 +183,7 @@ export async function joinClubMatchAction(code: string, role: string): Promise<R
 
 /** Bajarse no pide aceptar las reglas nuevas: es irse. */
 export async function leaveClubMatchAction(code: string): Promise<Result> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
   if ('success' in g) return g
   try {
     await leaveClubMatch(g.playerId, String(code))
@@ -190,7 +195,7 @@ export async function leaveClubMatchAction(code: string): Promise<Result> {
 }
 
 export async function cancelClubMatchAction(code: string): Promise<Result> {
-  const g = await guard('rivalWrite', { terms: false })
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
   if ('success' in g) return g
   try {
     await cancelClubMatch(g.playerId, String(code))

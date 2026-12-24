@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { discardPassword, openedWithPassword } from '@/lib/supabase/own-session'
 import { hasStaffOrAdminClaims } from '@/modules/auth/account-kind'
 import { getOrCreatePlayer } from '@/modules/players/player.service'
 import { logger } from '@/shared/lib/logger'
@@ -21,7 +22,10 @@ export type ProvisionPlayerResult =
   | { ok: false; reason: 'no_email' }
   /** La cuenta ya es de un complejo o de super admin: no se le suma el rol de jugador. */
   | { ok: false; reason: 'account_conflict' }
-  /** Falló el alta del jugador o la escritura de los claims. Ya está logueado. */
+  /**
+   * Falló el alta del jugador o la escritura de los claims, o la sesión se abrió con contraseña.
+   * Ya está logueado.
+   */
   | { ok: false; reason: 'provision_failed' }
 
 /**
@@ -36,7 +40,13 @@ export type ProvisionPlayerResult =
  */
 export async function provisionPlayer(
   user: User,
-  opts: { agreedTerms: boolean; termsVersion: string; signupSource?: 'rival' },
+  opts: {
+    /** Token de la sesión con la que está entrando `user`. */
+    accessToken: string
+    agreedTerms: boolean
+    termsVersion: string
+    signupSource?: 'rival'
+  },
 ): Promise<ProvisionPlayerResult> {
   const email = user.email
   if (!email) return { ok: false, reason: 'no_email' }
@@ -78,6 +88,16 @@ export async function provisionPlayer(
   const lastName = lastNameMeta ?? familyName ?? fullRest.join(' ')
 
   try {
+    // Un jugador no usa contraseña (entra con el mail o con Google): una sesión abierta así no da
+    // de alta a nadie.
+    if (openedWithPassword(opts.accessToken)) {
+      logger.warn('Intento de alta de jugador desde una sesión con contraseña', {
+        module: 'auth-callback',
+        authUserId: user.id,
+      })
+      return { ok: false, reason: 'provision_failed' }
+    }
+
     const player = await getOrCreatePlayer(email, firstName, lastName, {
       agreedToTerms: opts.agreedTerms,
       termsVersion: opts.termsVersion,
@@ -88,6 +108,9 @@ export async function provisionPlayer(
 
     let claimsUpdated = false
     if (meta.player_id !== player.id || meta.is_player !== true) {
+      // La cuenta puede traer una contraseña que no puso el dueño del mail. Va antes de los claims:
+      // si falla quedan sin escribir y el próximo ingreso lo vuelve a intentar.
+      await discardPassword(opts.accessToken)
       const { error } = await createAdminClient().auth.admin.updateUserById(user.id, {
         app_metadata: { ...meta, is_player: true, player_id: player.id },
       })

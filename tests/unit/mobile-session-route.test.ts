@@ -57,6 +57,7 @@ describe('POST /api/mobile/v1/session', () => {
     expect(await res.json()).toEqual({ data: { player: PLAYER } })
     expect(res.headers.get('Cache-Control')).toBe('private, no-store')
     expect(mocks.provision).toHaveBeenCalledWith(AUTH_USER, {
+      accessToken: 'aaa.bbb.ccc',
       agreedTerms: false,
       termsVersion: CURRENT_TERMS_VERSION,
     })

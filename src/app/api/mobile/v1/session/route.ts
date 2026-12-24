@@ -35,13 +35,14 @@ function isUnconfirmedOwner(user: User): boolean {
 
 // POST /api/mobile/v1/session: después de verificar el código, da de alta al jugador (o lo
 // encuentra) y deja los claims en la cuenta.
-export const POST = withAppAuth(async (_req, authUser) => {
+export const POST = withAppAuth(async (_req, authUser, accessToken) => {
   const throttled = await guard('mobileSession', authUser.id)
   if (throttled) return throttled
 
   const result = isUnconfirmedOwner(authUser)
     ? ({ ok: false, reason: 'account_conflict' } as const)
     : await provisionPlayer(authUser, {
+        accessToken,
         agreedTerms: false,
         termsVersion: CURRENT_TERMS_VERSION,
       })

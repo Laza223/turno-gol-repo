@@ -11,7 +11,11 @@ import { createStatelessClient } from '@/lib/supabase/stateless'
 import { apiError, forbidden, internal, unauthorized } from '@/shared/api-error'
 import { runRequestObservability, tagSession } from '@/shared/middleware/observability'
 
-type AppAuthHandler = (req: NextRequest, authUser: User) => Promise<NextResponse> | NextResponse
+type AppAuthHandler = (
+  req: NextRequest,
+  authUser: User,
+  accessToken: string,
+) => Promise<NextResponse> | NextResponse
 
 type PlayerAppHandler = (req: NextRequest, user: PlayerUser) => Promise<NextResponse> | NextResponse
 
@@ -28,7 +32,7 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const BEARER = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i
 const UNEXPECTED = 'Ocurrió un error inesperado. Probá de nuevo en unos segundos.'
 
-type TokenCheck = { ok: true; user: User } | { ok: false; response: NextResponse }
+type TokenCheck = { ok: true; user: User; token: string } | { ok: false; response: NextResponse }
 
 async function checkToken(req: NextRequest): Promise<TokenCheck> {
   const token = BEARER.exec(req.headers.get('authorization') ?? '')?.[1]
@@ -39,7 +43,7 @@ async function checkToken(req: NextRequest): Promise<TokenCheck> {
   // `getUser` y no la firma del JWT: así una cuenta borrada o una sesión cerrada dejan de valer en
   // el momento, y `app_metadata` llega fresco aunque el token se haya emitido antes del alta.
   const { data, error } = await createStatelessClient().auth.getUser(token)
-  if (data?.user) return { ok: true, user: data.user }
+  if (data?.user) return { ok: true, user: data.user, token }
 
   // Un 401 hace que la app cierre la sesión. Si el que falla es el servicio de ingreso (caído, sin
   // red, con límite de pedidos), contestar 401 deslogueaba a todos: eso es un 503.
@@ -58,7 +62,7 @@ export function withAppAuth(handler: AppAuthHandler): (req: NextRequest) => Prom
   const run = async (req: NextRequest): Promise<NextResponse> => {
     try {
       const check = await checkToken(req)
-      return check.ok ? await handler(req, check.user) : check.response
+      return check.ok ? await handler(req, check.user, check.token) : check.response
     } catch (err) {
       captureException(err)
       return internal(UNEXPECTED)

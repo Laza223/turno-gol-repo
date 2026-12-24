@@ -68,7 +68,7 @@ async function provisionPlayerAndRedirect(
   req: NextRequest,
   supabase: Awaited<ReturnType<typeof createClient>>,
   user: User,
-  opts: { agreedTerms: boolean; termsVersion: string },
+  opts: { accessToken: string; agreedTerms: boolean; termsVersion: string },
 ): Promise<NextResponse> {
   const next = sanitizeNext(new URL(req.url).searchParams.get('next'))
 
@@ -270,6 +270,7 @@ async function handleAuthCallback(req: NextRequest): Promise<NextResponse> {
     }
 
     return provisionPlayerAndRedirect(req, supabase, data.user, {
+      accessToken: data.session?.access_token ?? '',
       agreedTerms: termsCookie !== null,
       termsVersion: termsCookie?.termsVersion ?? CURRENT_TERMS_VERSION,
     })
@@ -343,7 +344,11 @@ async function handleAuthCallback(req: NextRequest): Promise<NextResponse> {
     const agreedTerms = userMeta.agreed_terms === true || meta.agreed_terms === true
     const termsVersion =
       typeof userMeta.terms_version === 'string' ? userMeta.terms_version : CURRENT_TERMS_VERSION
-    return provisionPlayerAndRedirect(req, supabase, user, { agreedTerms, termsVersion })
+    return provisionPlayerAndRedirect(req, supabase, user, {
+      accessToken: data.session?.access_token ?? '',
+      agreedTerms,
+      termsVersion,
+    })
   }
 
   // Staff: confirmación de alta (type=signup) o de cambio de email

@@ -14,6 +14,10 @@ const { OrphanedStaffSessionError } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/supabase/own-session', () => ({
+  openedWithPassword: () => false,
+  discardPassword: vi.fn(),
+}))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }))
 vi.mock('@/modules/auth/auth.service', () => ({
   provisionAndRouteStaff: vi.fn(),
@@ -29,6 +33,7 @@ vi.mock('@/shared/observability', () => ({
   withSpan: (_name: string, _op: string, fn: () => Promise<unknown>) => fn(),
 }))
 
+import { discardPassword } from '@/lib/supabase/own-session'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { provisionAndRouteStaff } from '@/modules/auth/auth.service'
@@ -47,7 +52,10 @@ function makeRequest(params: Record<string, string>): NextRequest {
 function verifyOtpUser(user: unknown): void {
   vi.mocked(createClient).mockResolvedValue({
     auth: {
-      verifyOtp: vi.fn().mockResolvedValue({ data: { user }, error: null }),
+      verifyOtp: vi.fn().mockResolvedValue({
+        data: { user, session: { access_token: 'token-del-mail' } },
+        error: null,
+      }),
       refreshSession: vi.fn().mockResolvedValue({}),
       signOut: mockSignOut,
     },
@@ -80,6 +88,7 @@ describe('GET /api/auth/callback — is_player en user_metadata (token_hash)', (
     await GET(makeRequest({ token_hash: 'tok-123', type: 'signup' }))
 
     expect(getOrCreatePlayer).toHaveBeenCalledTimes(1)
+    expect(discardPassword).toHaveBeenCalledWith('token-del-mail')
     expect(mockUpdateUserById).toHaveBeenCalledWith('auth-1', {
       app_metadata: { is_player: true, player_id: 'player-1' },
     })

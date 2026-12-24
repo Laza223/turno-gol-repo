@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-23 | Las cuentas de jugador no conservan contraseña: se descarta en el alta, y una sesión abierta con contraseña no da de alta a nadie | vigente | [tecnico/seguridad.md](tecnico/seguridad.md) |
 | 2026-12-23 | Adiviná el jugador del día ya se muestra en el inicio, pegado al buscador. Sigue sin indexarse en Google y fuera del sitemap | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | Adiviná el jugador del día (ex Crack del Día): jugadores de culto de todo el mundo, solo nombres, sin Maradona ni Messi, sin compartir, verde y amarillo como los juegos conocidos; en el inicio va pegado al buscador, cuando el dueño lo pruebe. Primero sale solo con el link | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | RIVAL: bloquear y denunciar, con revisión a mano en el super admin; ninguna denuncia tiene efecto automático; reglas versión rival-fase1-2026-12-23 | vigente | [producto/rival.md](producto/rival.md) |

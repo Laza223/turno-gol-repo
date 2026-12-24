@@ -5,15 +5,13 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { findAuthUserByEmail } from '@/lib/supabase/find-auth-user'
 import { captureException } from '@/lib/sentry'
 import { getWorkerDb } from '@/shared/db/client'
-import {
-  players,
-  sellers,
-  staffUsers,
-  systemAdmins,
-  tenantStaffMembers,
-} from '@/shared/db/schema'
+import { players, sellers, staffUsers, systemAdmins, tenantStaffMembers } from '@/shared/db/schema'
 import { isForeignKeyViolation } from '@/shared/db/pg-errors'
-import { hasStaffOrAdminClaims, isPlayerAccount, isSellerAccount } from '@/modules/auth/account-kind'
+import {
+  hasStaffOrAdminClaims,
+  isPlayerAccount,
+  isSellerAccount,
+} from '@/modules/auth/account-kind'
 import { generateTempPassword } from '@/modules/auth/password'
 import { extractReferralCode } from '@/modules/referrals/referral.schema'
 import { resolveSignupReferrer } from '@/modules/referrals/referral.service'

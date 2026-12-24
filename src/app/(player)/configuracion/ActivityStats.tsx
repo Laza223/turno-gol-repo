@@ -1,8 +1,8 @@
-import Link from 'next/link'
+import './account.css'
+import { SoccerBallIcon, FireIcon } from '@phosphor-icons/react/ssr'
+import { PitchIcon } from '@/components/site/PitchIcon'
 import '@/components/booking/reserva.css'
 import '@/components/world/portal-app.css'
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 
 /**
  * Lo que jugaste: partidos, complejos y racha de semanas seguidas con al menos un partido.
@@ -19,9 +19,10 @@ export default function ActivityStats({
   streakWeeks: number
 }) {
   const rows = [
-    { label: 'Partidos jugados', value: String(played), unit: '' },
-    { label: 'Complejos visitados', value: String(venues), unit: '' },
+    { Icon: SoccerBallIcon, label: 'Partidos jugados', value: String(played), unit: '' },
+    { Icon: PitchIcon, label: 'Complejos visitados', value: String(venues), unit: '' },
     {
+      Icon: FireIcon,
       label: 'Racha',
       value: String(streakWeeks),
       unit: streakWeeks === 1 ? ' semana' : ' semanas',
@@ -33,27 +34,22 @@ export default function ActivityStats({
       <h2 id="actividad-titulo" className="rv-h2">
         Tu actividad
       </h2>
-      <dl className="pa-stats">
-        {rows.map(({ label, value, unit }) => (
-          <div key={label} className="pa-stat glass-painted">
-            <dt>{label}</dt>
+      <dl className="acct-log">
+        {rows.map(({ Icon, label, value, unit }) => (
+          <div key={label}>
+            <dt>
+              <Icon aria-hidden />
+              {label}
+            </dt>
             <dd>
               {value}
-              {unit && <span className="text-base font-semibold text-portal-soft">{unit}</span>}
+              {unit && <span>{unit}</span>}
             </dd>
           </div>
         ))}
       </dl>
       {played === 0 && (
-        <div className="grid justify-items-start gap-3">
-          <p className="rv-sub mt-0">Cuando juegues tu primer partido, lo vas a ver acá.</p>
-          <Link
-            href="/explorar"
-            className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))}
-          >
-            Reservar una cancha
-          </Link>
-        </div>
+        <p className="rv-sub mt-0">Cuando juegues tu primer partido, lo vas a ver acá.</p>
       )}
     </section>
   )

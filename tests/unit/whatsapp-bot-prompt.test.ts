@@ -49,6 +49,7 @@ function makeTenant(overrides: Partial<PublicTenant> = {}): PublicTenant {
     closedDates: [],
     closesNextDay: false,
     status: 'active',
+    marketplaceVisible: true,
     canceledPeriodEnd: null,
     timezone: 'America/Argentina/Buenos_Aires',
     allowOnlineBooking: true,

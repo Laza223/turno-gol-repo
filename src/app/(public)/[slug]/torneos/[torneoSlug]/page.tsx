@@ -95,6 +95,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `${view.card.name} | ${tenant.name}`,
     description: `Tabla de posiciones, fixture y goleadores de ${view.card.name} en ${tenant.name}, ${tenant.city}.`,
     path: `/${tenant.slug}/torneos/${view.card.slug}`,
-    noIndex: !isPublicPortalIndexable(tenant.status),
+    noIndex: !isPublicPortalIndexable(tenant.status) || !tenant.marketplaceVisible,
   })
 }

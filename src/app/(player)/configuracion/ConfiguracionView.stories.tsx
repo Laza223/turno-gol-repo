@@ -52,37 +52,50 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** La Cuenta completa: los bloques en su orden, cada uno con su encabezado. */
+/**
+ * La hoja entra con un fundido de 150 ms (con movimiento reducido, como corre el runner): sin
+ * esperarlo, axe la mide a medio aparecer y marca un contraste que no existe en la app.
+ */
+async function openSheet(canvasElement: HTMLElement) {
+  const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog')
+  await Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished))
+  return within(dialog)
+}
+
+const booking = {
+  id: 'demo',
+  startsOn: '2026-12-19',
+  time: '21:00',
+  venue: 'La Estación',
+  court: 'Cancha 2',
+  format: 5,
+  status: 'confirmed' as const,
+}
+
 export const Completa: Story = {
+  args: { nextBooking: booking },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeInTheDocument()
-    const titulos = canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    await expect(titulos).toEqual([
-      'Quién sos',
-      'Tu actividad',
-      'Tus datos',
-      'Favoritos',
-      'Tema',
-      'Tus datos personales',
-      'Salir o darte de baja',
-    ])
-    // Los bloques a los que redirige /perfil existen.
-    for (const id of ['tus-datos', 'favoritos', 'actividad']) {
-      await expect(canvasElement.querySelector(`#${id}`)).not.toBeNull()
+    await expect(canvas.getByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
+    await expect(canvas.getByText('Confirmada')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Favoritos' }))
+    await expect(canvas.getByText('Complejo Fénix')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Resumen' }))
+    await expect(canvas.getByText('Partidos jugados')).toBeVisible()
+  },
+}
+export const Pendiente: Story = {
+  args: { nextBooking: { ...booking, status: 'pending_payment' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const text of ['Esperando seña', 'Todavía no está confirmada', 'La Estación']) {
+      const el = canvas.getByText(text)
+      await expect(el).toBeVisible()
+      await expect(await paintedContrast(el), text).toBeGreaterThanOrEqual(4.5)
     }
-    await expect(canvas.getByText(base.email)).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Descargar mis datos' })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
-    await expect(canvas.getByRole('radio', { name: 'Oscuro' })).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Eliminar la cuenta' })).toHaveAttribute(
-      'href',
-      '/eliminar-cuenta',
-    )
   },
 }
 
-/** RIVAL prendido y storage configurado: aparece el panel de la foto, entre Tus datos y Favoritos. */
 export const ConPerfilRival: Story = {
   args: {
     rivalPhoto: {
@@ -93,16 +106,12 @@ export const ConPerfilRival: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const titulos = canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    await expect(titulos.slice(0, 4)).toEqual([
-      'Quién sos',
-      'Tu actividad',
-      'Tus datos',
-      'Tu perfil en RIVAL',
-    ])
-    await expect(canvas.getByRole('button', { name: 'Cambiar foto' })).toBeInTheDocument()
-    await expect(canvas.getByText(/Podés quitarla cuando quieras/)).toBeInTheDocument()
-    const ratio = await paintedContrast(canvas.getByText(/Podés quitarla cuando quieras/))
+    await userEvent.click(canvas.getByRole('button', { name: 'Ajustes' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Foto de Rival' }))
+    const dialog = await openSheet(canvasElement)
+    await expect(dialog.getByRole('button', { name: 'Cambiar foto' })).toBeInTheDocument()
+    await expect(dialog.getByText(/Podés quitarla cuando quieras/)).toBeInTheDocument()
+    const ratio = await paintedContrast(dialog.getByText(/Podés quitarla cuando quieras/))
     await expect(ratio).toBeGreaterThanOrEqual(4.5)
   },
 }
@@ -110,7 +119,8 @@ export const ConPerfilRival: Story = {
 /** Sin interruptores de avisos: una línea dice qué mails llegan siempre. */
 export const SinInterruptoresDeAvisos: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Editar perfil' }))
+    const canvas = await openSheet(canvasElement)
     await expect(canvas.queryByRole('switch')).not.toBeInTheDocument()
     await expect(canvas.queryByText(/notificaciones push/i)).not.toBeInTheDocument()
     await expect(
@@ -129,9 +139,9 @@ export const Vacia: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText(/Apellido/)).toHaveValue('')
-    await expect(canvas.getByRole('link', { name: 'Explorar complejos' })).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Reservar una cancha' })).toBeInTheDocument()
+    await expect(canvas.getByRole('link', { name: 'Buscar cancha' })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Favoritos' }))
+    await expect(canvas.getByRole('link', { name: 'Explorar complejos' })).toBeVisible()
   },
 }
 
@@ -175,7 +185,8 @@ export const ErrorDeGuardado: Story = {
     })),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Editar perfil' }))
+    const canvas = await openSheet(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar cambios' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Teléfono muy corto')
   },
@@ -187,7 +198,11 @@ export const ErrorDeExport: Story = {
     fetchMock: [{ match: '/api/player/data-export', json: { error: 'server_error' }, status: 500 }],
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Ajustes' }))
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Privacidad y cuenta' }),
+    )
+    const canvas = await openSheet(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Descargar mis datos' }))
     await waitFor(() => expect(canvas.getByRole('alert')).toBeInTheDocument())
     await expect(canvas.getByRole('alert')).toHaveTextContent(/No se pudo generar la exportación/)
@@ -201,22 +216,28 @@ export const ErrorDeExport: Story = {
 export const ContrasteMedido: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const medidos: Array<[string, HTMLElement]> = [
-      ['email', canvas.getByText(base.email)],
-      ['aviso del email', canvas.getByText('El email no se puede cambiar.')],
-      ['mails siempre', canvas.getByText(/Te mandamos siempre un mail/)],
-      ['favorito (ciudad)', canvas.getAllByText('Rosario')[0]!],
-      ['quitar', canvas.getByRole('button', { name: 'Quitar Complejo Fénix de favoritos' })],
-      ['actividad', canvas.getByText('Partidos jugados')],
-      ['tema inactivo', canvas.getByRole('radio', { name: 'Claro' })],
-      ['salir', canvas.getByRole('button', { name: 'Salir' })],
-      ['descargar', canvas.getByRole('button', { name: 'Descargar mis datos' })],
-      ['ley', canvas.getByText(/Es tu derecho de acceso/)],
-      ['eliminar', canvas.getByRole('link', { name: 'Eliminar la cuenta' })],
-    ]
-    for (const [nombre, el] of medidos) {
-      const ratio = await paintedContrast(el)
-      await expect(ratio, nombre).toBeGreaterThanOrEqual(4.5)
+    async function check(...items: HTMLElement[]) {
+      for (const el of items)
+        await expect(await paintedContrast(el), el.textContent ?? '').toBeGreaterThanOrEqual(4.5)
     }
+    await check(
+      canvas.getByText('Partidos jugados'),
+      canvas.getByText('Ver todas'),
+      canvas.getByRole('button', { name: 'Favoritos' }),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Favoritos' }))
+    await check(
+      canvas.getAllByText('Rosario')[0]!,
+      canvas.getByRole('button', { name: 'Quitar Complejo Fénix de favoritos' }),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Ajustes' }))
+    await check(canvas.getByRole('button', { name: 'Salir' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Privacidad y cuenta' }))
+    const dialog = await openSheet(canvasElement)
+    await check(
+      dialog.getByRole('button', { name: 'Descargar mis datos' }),
+      dialog.getByText(/Es tu derecho de acceso/),
+      dialog.getByRole('link', { name: 'Eliminar la cuenta' }),
+    )
   },
 }

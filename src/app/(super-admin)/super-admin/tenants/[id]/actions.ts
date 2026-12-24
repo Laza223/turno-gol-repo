@@ -5,12 +5,13 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { findAuthUserByEmail } from '@/lib/supabase/find-auth-user'
 import { formatArs } from '@/lib/format'
 import { formatArtDate } from '@/shared/time/art-date'
 import { staffUsers, tenantStaffMembers } from '@/shared/db/schema'
 import { uuid } from '@/shared/validation/primitives'
+import { revalidatePublicListings } from '@/shared/cache/public-listings'
 import { requireSystemAdminAction } from '@/modules/auth/system-admin.guards'
 import { generateTempPassword } from '@/modules/auth/password'
 import {
@@ -356,29 +357,6 @@ const resetStaffPasswordInputSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
 })
 
-type AuthUserLite = { id: string; email?: string; app_metadata?: Record<string, unknown> }
-
-/**
- * supabase-js no expone lookup por email: paginamos listUsers de forma acotada
- * (mismo patrón que staff/actions.ts). null si no se ubica.
- */
-async function findAuthUserByEmail(
-  adminClient: SupabaseClient,
-  email: string,
-): Promise<AuthUserLite | null> {
-  const PER_PAGE = 1000
-  const MAX_PAGES = 10
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: PER_PAGE })
-    const users = data?.users ?? []
-    if (error || users.length === 0) return null
-    const found = users.find((u) => u.email?.toLowerCase() === email)
-    if (found) return found as AuthUserLite
-    if (users.length < PER_PAGE) return null
-  }
-  return null
-}
-
 /**
  * Reset de contraseña de un staff (soporte telefónico). Genera una contraseña
  * temporal + `force_password_change=true`: el titular entra con la temporal y el
@@ -419,7 +397,7 @@ export async function resetStaffPasswordAction(input: unknown): Promise<SupportA
   }
 
   const adminClient = createAdminClient()
-  const authUser = await findAuthUserByEmail(adminClient, email)
+  const authUser = await findAuthUserByEmail(adminClient, email).catch(() => null)
   if (!authUser) {
     return { success: false, error: 'No se encontró la cuenta de acceso para ese email.' }
   }
@@ -467,18 +445,25 @@ export async function updateTenantMarketplaceVisibilityAction(
   const parsed = uuid.safeParse(tenantId)
   if (!parsed.success) return { success: false, error: 'Tenant inválido.' }
 
+  let slug: string
   try {
-    await updateTenantMarketplaceVisibility(parsed.data, visible, auth.admin.id)
+    ;({ slug } = await updateTenantMarketplaceVisibility(parsed.data, visible, auth.admin.id))
   } catch (err) {
     return mapKnownError(err)
   }
 
   revalidateTenantPaths(parsed.data)
+  // Lo público está cacheado: sin esto un complejo recién oculto seguía listado (y su ficha
+  // indexable) unos minutos, y en el sitemap hasta una hora.
+  revalidatePublicListings()
+  revalidatePath('/sitemap.xml')
+  revalidatePath(`/${slug}`)
+  revalidatePath(`/${slug}/torneos`)
   return {
     success: true,
     message: visible
-      ? 'El complejo ahora es visible en el marketplace.'
-      : 'El complejo fue ocultado del marketplace.',
+      ? 'El complejo volvió a mostrarse en el buscador.'
+      : 'El complejo quedó oculto del buscador.',
   }
 }
 

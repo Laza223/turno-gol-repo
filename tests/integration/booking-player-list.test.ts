@@ -12,7 +12,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql } from '@/shared/db/client'
-import { listPlayerBookings } from '@/modules/bookings/booking.player-list'
+import { listPlayerBookings, nextPlayerBooking } from '@/modules/bookings/booking.player-list'
 import {
   cleanupAll,
   createTestPlayer,
@@ -104,6 +104,37 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await closeSql()
+})
+
+describe('nextPlayerBooking', () => {
+  it('muestra el primer turno futuro de cada jugador, incluso si comparten complejo', async () => {
+    const first = await nextPlayerBooking(playerA)
+    expect(first).toMatchObject({
+      startsOn: dayOffset(5),
+      court: 'Cancha lista',
+      status: 'confirmed',
+    })
+    expect(first).not.toHaveProperty('price_snapshot')
+    expect(await nextPlayerBooking(playerB)).toMatchObject({ startsOn: dayOffset(40) })
+    expect(await nextPlayerBooking(crypto.randomUUID())).toBeNull()
+  })
+
+  it('un turno que se está jugando sigue siendo el próximo hasta que termina', async () => {
+    const sql = getSql()
+    const playing = (await createTestPlayer(sql)).id
+    await linkPlayerToTenant(sql, tenantId, playing)
+    await sql`
+      INSERT INTO bookings (
+        tenant_id, court_id, player_id, date, time_start, time_end,
+        starts_at, ends_at, type, status, price_snapshot, deposit_amount, deposit_status
+      ) VALUES (
+        ${tenantId}, ${courtId}, ${playing}, ${artToday()}, '10:00', '11:00',
+        now() - interval '30 minutes', now() + interval '30 minutes',
+        'spontaneous', 'confirmed', 900000, 0, 'not_required'
+      )
+    `
+    expect(await nextPlayerBooking(playing)).toMatchObject({ status: 'confirmed' })
+  })
 })
 
 describe('listPlayerBookings', () => {

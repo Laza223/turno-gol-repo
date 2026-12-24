@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { requireOperatorStaff } from '@/modules/staff/guards'
+import { getStoryShareAdvanceDays } from '@/modules/tenants/public.service'
 import {
   SETTINGS_ADMIN_ONLY_NOTICE,
   SETTINGS_ADMIN_ONLY_NOTICE_TITLE,
@@ -106,6 +107,7 @@ export default async function GrillaPage(props: {
       : await listDayGridBookings(tenant.id, dateStr, tx)
     return { courts: courtList, dayBookings: bookingRows, weekCourt }
   })
+  const storyDays = await getStoryShareAdvanceDays(tenant)
   // Cancha que ofrece el selector aunque se esté mirando el día (para pasar a la semana).
   const switchCourtId =
     weekCourt?.id ?? courts.find((c) => c.status === 'online')?.id ?? courts[0]?.id
@@ -181,11 +183,15 @@ export default async function GrillaPage(props: {
           settleAbonadoPeriodAction,
           getAbonadoBillingOverviewAction,
         }}
-        storyShare={{
-          slug: tenant.slug,
-          bookingAdvanceDays: tenant.settings.booking_advance_days ?? 6,
-          trackAction: trackStoryExportAction,
-        }}
+        storyShare={
+          storyDays === null
+            ? undefined
+            : {
+                slug: tenant.slug,
+                bookingAdvanceDays: storyDays,
+                trackAction: trackStoryExportAction,
+              }
+        }
         canteen={{
           listCatalogAction: listCanteenForBookingAction,
           createTabAction,

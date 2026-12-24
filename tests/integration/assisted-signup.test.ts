@@ -16,8 +16,9 @@ import {
 // para poder afirmar qué viaja a cada uno.
 const createUser = vi.fn()
 const deleteUser = vi.fn()
+const listUsers = vi.fn()
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ auth: { admin: { createUser, deleteUser } } }),
+  createAdminClient: () => ({ auth: { admin: { createUser, deleteUser, listUsers } } }),
 }))
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }))
 
@@ -82,6 +83,7 @@ beforeEach(async () => {
   actor = await createTestSystemAdmin()
   createUser.mockResolvedValue({ data: { user: { id: AUTH_USER_ID } }, error: null })
   deleteUser.mockResolvedValue({ data: {}, error: null })
+  listUsers.mockResolvedValue({ data: { users: [] }, error: null })
 })
 
 afterEach(() => {
@@ -196,6 +198,7 @@ describe('createAssistedTenant — camino feliz', () => {
         owner_email: 'marcelo@canchasdelsur.test',
         system_admin_email: actor.email,
         referral_code: null,
+        replaced_half_account: false,
       },
     })
     expect(JSON.stringify(rows[0])).not.toContain(res.tempPassword)
@@ -214,29 +217,21 @@ describe('createAssistedTenant — rechazos antes de crear nada', () => {
     expect(await countRows()).toEqual(before)
   })
 
-  it('rechaza el email de un staff que ya existe', async () => {
-    await createTestStaffUser(undefined, { email: 'dueno@otro.test' })
-    const before = await countRows()
+  it.each([true, false])(
+    'rechaza el email de un staff con un complejo (membresía activa: %s)',
+    async (isActive) => {
+      const owner = await createTestStaffUser(undefined, { email: 'dueno@otro.test' })
+      await addMembership(owner.id, isActive)
+      const before = await countRows()
 
-    const res = await createAssistedTenant(input({ email: 'dueno@otro.test' }), actor)
+      const res = await createAssistedTenant(input({ email: 'dueno@otro.test' }), actor)
 
-    expect(res).toEqual({ ok: false, reason: 'staff_account' })
-    expect(createUser).not.toHaveBeenCalled()
-    expect(await countRows()).toEqual(before)
-  })
-
-  it('rechaza un email que ya tiene cuenta de Auth (registro sin confirmar)', async () => {
-    createUser.mockResolvedValue({
-      data: { user: null },
-      error: { code: 'email_exists', message: 'already registered' },
-    })
-    const before = await countRows()
-
-    const res = await createAssistedTenant(input(), actor)
-
-    expect(res).toEqual({ ok: false, reason: 'email_taken' })
-    expect(await countRows()).toEqual(before)
-  })
+      expect(res).toEqual({ ok: false, reason: 'staff_account' })
+      expect(createUser).not.toHaveBeenCalled()
+      expect(deleteUser).not.toHaveBeenCalled()
+      expect(await countRows()).toEqual(before)
+    },
+  )
 
   it('si Auth falla por otra cosa, el error que sube trae el código y no el mensaje de GoTrue', async () => {
     // Un mensaje que repite la contraseña: si el service lo copiara al error,
@@ -263,6 +258,173 @@ describe('createAssistedTenant — rechazos antes de crear nada', () => {
 
     expect(res).toEqual({ ok: false, reason: 'invalid_referral' })
     expect(createUser).not.toHaveBeenCalled()
+  })
+})
+
+const OLD_AUTH_ID = '7c1f3c4e-0000-4000-8000-00000000b002'
+const EMAIL = 'marcelo@canchasdelsur.test'
+
+/** Un complejo cualquiera con ese staff adentro. */
+async function addMembership(staffUserId: string, isActive = true): Promise<string> {
+  const tenant = await createTestTenant()
+  await adminSql()`
+    INSERT INTO tenant_staff_members (tenant_id, staff_user_id, role, is_active)
+    VALUES (${tenant.id}, ${staffUserId}, 'admin', ${isActive})`
+  return tenant.id
+}
+
+function authHas(user: Record<string, unknown>): void {
+  listUsers.mockResolvedValue({
+    data: { users: [{ id: OLD_AUTH_ID, email: EMAIL, ...user }] },
+    error: null,
+  })
+}
+
+/** Auth responde "ya existe" la primera vez: es el camino sin fila de staff. */
+function authRejectsOnce(): void {
+  createUser.mockResolvedValueOnce({
+    data: { user: null },
+    error: { code: 'email_exists', message: 'already registered' },
+  })
+}
+
+async function replacedFlag(tenantId: string): Promise<unknown> {
+  const [row] = await asApp(
+    tenantId,
+    (tx) => tx<{ metadata: Record<string, unknown> }[]>`
+      SELECT metadata FROM audit_logs
+      WHERE tenant_id = ${tenantId} AND action = 'support.tenant.created'`,
+  )
+  return row!.metadata.replaced_half_account
+}
+
+describe('createAssistedTenant — alta que quedó a medias', () => {
+  it('fila de staff sin complejo: la borra con su acceso y da el alta con ids nuevos', async () => {
+    const half = await createTestStaffUser(undefined, { email: EMAIL })
+    authHas({ app_metadata: { staff_user_id: half.id }, email_confirmed_at: '2026-01-01' })
+
+    const res = await createAssistedTenant(input(), actor)
+    if (!res.ok) throw new Error(`alta rechazada: ${res.reason}`)
+
+    expect(deleteUser).toHaveBeenCalledExactlyOnceWith(OLD_AUTH_ID)
+    // Si el acceso viejo siguiera vivo, Auth rechazaría el mail.
+    expect(deleteUser.mock.invocationCallOrder[0]).toBeLessThan(
+      createUser.mock.invocationCallOrder[0]!,
+    )
+    const [staff] = await adminSql()<{ id: string }[]>`
+      SELECT id FROM staff_users WHERE email = ${EMAIL}`
+    expect(staff!.id).not.toBe(half.id)
+    expect(createUser.mock.calls[0]![0].app_metadata.staff_user_id).toBe(staff!.id)
+    expect(await replacedFlag(res.tenantId)).toBe(true)
+  })
+
+  it('conserva el código de referido con el que había empezado', async () => {
+    const referrer = await createTestTenant()
+    await adminSql()`UPDATE tenants SET referral_code = 'AH2K9MZP' WHERE id = ${referrer.id}`
+    const half = await createTestStaffUser(undefined, { email: EMAIL })
+    await adminSql()`
+      UPDATE staff_users SET signup_referral_code = 'AH2K9MZP' WHERE id = ${half.id}`
+
+    const res = await createAssistedTenant(input(), actor)
+    if (!res.ok) throw new Error(`alta rechazada: ${res.reason}`)
+
+    const [tenant] = await adminSql()<{ referred_by_tenant_id: string | null }[]>`
+      SELECT referred_by_tenant_id FROM tenants WHERE id = ${res.tenantId}`
+    expect(tenant!.referred_by_tenant_id).toBe(referrer.id)
+  })
+
+  it.each([
+    [
+      'apunta a una fila que ya no existe',
+      {
+        app_metadata: { staff_user_id: '7c1f3c4e-0000-4000-8000-00000000dead' },
+        email_confirmed_at: '2026-01-01',
+      },
+    ],
+    ['nunca se confirmó', { app_metadata: {} }],
+  ])('solo quedó el acceso en Auth y %s: lo reemplaza', async (_caso, user) => {
+    authHas(user)
+    authRejectsOnce()
+
+    const res = await createAssistedTenant(input(), actor)
+    if (!res.ok) throw new Error(`alta rechazada: ${res.reason}`)
+
+    expect(deleteUser).toHaveBeenCalledExactlyOnceWith(OLD_AUTH_ID)
+    expect(createUser).toHaveBeenCalledTimes(2)
+    expect(await replacedFlag(res.tenantId)).toBe(true)
+  })
+
+  it.each([
+    [
+      'un super admin',
+      { app_metadata: { is_system_admin: true }, email_confirmed_at: '2026-01-01' },
+    ],
+    ['un vendedor', { app_metadata: { is_seller: true } }],
+    ['un jugador que no terminó de entrar', { user_metadata: { is_player: true } }],
+    ['un acceso confirmado sin rastro de alta', { email_confirmed_at: '2026-01-01' }],
+  ])('solo en Auth, si es %s no lo toca', async (_caso, user) => {
+    authHas(user)
+    authRejectsOnce()
+    const before = await countRows()
+
+    const res = await createAssistedTenant(input(), actor)
+
+    expect(res).toEqual({ ok: false, reason: 'email_taken' })
+    expect(deleteUser).not.toHaveBeenCalled()
+    expect(await countRows()).toEqual(before)
+  })
+
+  it('fila sin complejo propio pero referenciada por otra: no borra nada', async () => {
+    const half = await createTestStaffUser(undefined, { email: EMAIL })
+    const other = await createTestStaffUser()
+    const tenantId = await addMembership(other.id)
+    await adminSql()`
+      UPDATE tenant_staff_members SET added_by = ${half.id} WHERE tenant_id = ${tenantId}`
+    const before = await countRows()
+
+    const res = await createAssistedTenant(input(), actor)
+
+    expect(res).toEqual({ ok: false, reason: 'staff_account' })
+    expect(deleteUser).not.toHaveBeenCalled()
+    expect(createUser).not.toHaveBeenCalled()
+    expect(await countRows()).toEqual(before)
+  })
+
+  it('fila sin complejo cuyo acceso apunta a otra cuenta: no borra nada', async () => {
+    await createTestStaffUser(undefined, { email: EMAIL })
+    const other = await createTestStaffUser()
+    authHas({ app_metadata: { staff_user_id: other.id }, email_confirmed_at: '2026-01-01' })
+    const before = await countRows()
+
+    const res = await createAssistedTenant(input(), actor)
+
+    expect(res).toEqual({ ok: false, reason: 'staff_account' })
+    expect(deleteUser).not.toHaveBeenCalled()
+    expect(await countRows()).toEqual(before)
+  })
+
+  it('fila sin complejo con el mail de un super admin: no borra nada', async () => {
+    await createTestSystemAdmin(undefined, { email: EMAIL })
+    await createTestStaffUser(undefined, { email: EMAIL })
+    const before = await countRows()
+
+    const res = await createAssistedTenant(input(), actor)
+
+    expect(res).toEqual({ ok: false, reason: 'staff_account' })
+    expect(deleteUser).not.toHaveBeenCalled()
+    expect(createUser).not.toHaveBeenCalled()
+    expect(await countRows()).toEqual(before)
+  })
+
+  it('si Auth no puede listar los accesos, no borra la fila', async () => {
+    await createTestStaffUser(undefined, { email: EMAIL })
+    listUsers.mockResolvedValue({ data: { users: [] }, error: { code: 'unexpected_failure' } })
+    const before = await countRows()
+
+    await expect(createAssistedTenant(input(), actor)).rejects.toThrow(/listUsers/)
+
+    expect(createUser).not.toHaveBeenCalled()
+    expect(await countRows()).toEqual(before)
   })
 })
 

@@ -50,7 +50,8 @@ export function isUniqueViolation(err: unknown, constraint: string): boolean {
   return constraintOf(pg).includes(constraint)
 }
 
-export function isForeignKeyViolation(err: unknown, constraint: string): boolean {
+/** Sin `constraint`, cualquier clave foránea. */
+export function isForeignKeyViolation(err: unknown, constraint = ''): boolean {
   const pg = asPgError(err)
   if (!pg || pg.code !== PG_FOREIGN_KEY_VIOLATION) return false
   return constraintOf(pg).includes(constraint)

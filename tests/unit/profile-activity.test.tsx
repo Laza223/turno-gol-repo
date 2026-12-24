@@ -24,13 +24,11 @@ describe('ActivityStats', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('sin partidos muestra los ceros y una salida a reservar', () => {
+  it('sin partidos muestra los ceros y los explica (la salida a reservar la da la vista)', () => {
     render(<ActivityStats played={0} venues={0} streakWeeks={0} />)
     expect(screen.getByText('Partidos jugados').nextElementSibling?.textContent).toBe('0')
     expect(screen.getByText(/tu primer partido/i)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Reservar una cancha' }).getAttribute('href')).toBe(
-      '/explorar',
-    )
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('es neutro: sin puntajes ni rankings, y tiene su ancla y su encabezado', () => {

@@ -41,6 +41,8 @@ export type PublicTenant = {
   closedDates: string[]
   closesNextDay: boolean
   status: string
+  /** `false` = el super admin lo ocultó del buscador: la ficha abre por link, pero no se indexa. */
+  marketplaceVisible: boolean
   /**
    * `tenant_subscriptions.current_period_end` — hasta cuándo llega el período
    * ya pagado. Se lee SOLO cuando `status === 'canceled'`; en cualquier otro
@@ -177,6 +179,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
       closedDates: true,
       closesNextDay: true,
       status: true,
+      marketplaceVisible: true,
       timezone: true,
       settings: true,
       amenities: true,
@@ -228,6 +231,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     closedDates: (row.closedDates ?? []) as string[],
     closesNextDay: row.closesNextDay ?? false,
     status: row.status,
+    marketplaceVisible: row.marketplaceVisible,
     canceledPeriodEnd,
     timezone: row.timezone,
     // Plan no activo (`trial_expired`) → la ficha no ofrece reservar: muestra el contacto.

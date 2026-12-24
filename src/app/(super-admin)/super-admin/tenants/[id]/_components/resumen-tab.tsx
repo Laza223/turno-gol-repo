@@ -91,7 +91,7 @@ export function ResumenTab({
               ? `Conectado el ${formatDateWithYear(tenant.mpConnectedAt)}`
               : 'No conectado'}
           </Dt>
-          <Dt label="Marketplace público">
+          <Dt label="Buscador">
             <MarketplaceVisibilityToggle
               tenantId={tenant.id}
               initialVisible={tenant.marketplaceVisible}

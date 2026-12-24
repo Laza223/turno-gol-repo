@@ -154,6 +154,26 @@ export function FormatPicker({
   )
 }
 
+/** ¿Hay arqueros o rotan? Cambia el dibujo: rotando no hay arcos para elegir. */
+export function GoalPicker({
+  rotating,
+  onRotating,
+}: {
+  rotating: boolean
+  onRotating: (rotating: boolean) => void
+}) {
+  return (
+    <div className="rs-seg rs-seg--full ra-goal" role="group" aria-label="El arco">
+      <button type="button" aria-pressed={!rotating} onClick={() => onRotating(false)}>
+        Con arqueros
+      </button>
+      <button type="button" aria-pressed={rotating} onClick={() => onRotating(true)}>
+        Rotamos el arco
+      </button>
+    </div>
+  )
+}
+
 /** Debajo de la cancha: mi lugar y cuántos entran. */
 export function SeatBar({
   playing,

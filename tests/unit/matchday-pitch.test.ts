@@ -79,24 +79,46 @@ describe('cancha con equipos', () => {
   })
 })
 
-describe('landscapeSlots: la cancha acostada de Armar', () => {
-  it('de F4 a F11 con 4 de más: un lugar por persona, dos arcos y sin pisarse', () => {
+describe('rotando el arco (migr. 149)', () => {
+  const f = (id: string) => ({ id, role: 'field' as const })
+  it('de F4 a F11 con 4 de más: todos de campo, dentro de la cancha y sin repetir lugar', () => {
     for (let max = 8; max <= 26; max++) {
-      const slots = landscapeSlots(max)
+      const slots = pitchSlots(max, true)
       expect(slots).toHaveLength(max)
-      expect(slots.map((s) => s.kind).filter((k) => k === 'goalkeeper')).toHaveLength(2)
-      expect(slots[0]!.kind).toBe('goalkeeper')
-      expect(slots[1]!.kind).toBe('goalkeeper')
-      // 356 px de ancho; el alto depende de la densidad. La ficha mide 38 (32 en la densa).
-      const dense = max > 17
-      const [w, h, size] = dense ? [356, 260, 32] : [356, 232, 38]
-      for (let i = 0; i < slots.length; i++) {
-        for (let j = i + 1; j < slots.length; j++) {
-          const dx = ((slots[i]!.x - slots[j]!.x) * w) / 100
-          const dy = ((slots[i]!.y - slots[j]!.y) * h) / 100
-          expect(Math.hypot(dx, dy), `${max}: ${i} y ${j}`).toBeGreaterThanOrEqual(size)
-        }
-      }
+      expect(slots.every((s) => s.kind === 'field' && s.y >= 5 && s.y <= 80)).toBe(true)
+      expect(new Set(slots.map((s) => `${s.x}:${s.y}`)).size).toBe(max)
     }
   })
+  it('con equipos, cada mitad de su lado y sin arco', () => {
+    const five = ['a', 'b', 'c', 'd', 'e'].map(f)
+    for (const side of ['white', 'bib'] as const) {
+      const out = assignTeamHalf(side, five, 5, true)
+      expect(out.every((s) => s.slot.kind === 'field' && s.entry !== null)).toBe(true)
+      expect(out.every((s) => (side === 'white' ? s.slot.y < 45 : s.slot.y > 50))).toBe(true)
+    }
+  })
+})
+
+describe('landscapeSlots: la cancha acostada de Armar', () => {
+  it.each([false, true])(
+    'de F4 a F11 con 4 de más, un lugar por persona sin pisarse (rotan: %s)',
+    (rotating) => {
+      for (let max = 8; max <= 26; max++) {
+        const slots = landscapeSlots(max, rotating)
+        expect(slots).toHaveLength(max)
+        const goals = slots.flatMap((s, i) => (s.kind === 'goalkeeper' ? [i] : []))
+        expect(goals).toEqual(rotating ? [] : [0, 1])
+        // 356 px de ancho; el alto depende de la densidad. La ficha mide 38 (32 en la densa).
+        const dense = max > 17
+        const [w, h, size] = dense ? [356, 260, 32] : [356, 232, 38]
+        for (let i = 0; i < slots.length; i++) {
+          for (let j = i + 1; j < slots.length; j++) {
+            const dx = ((slots[i]!.x - slots[j]!.x) * w) / 100
+            const dy = ((slots[i]!.y - slots[j]!.y) * h) / 100
+            expect(Math.hypot(dx, dy), `${max}: ${i} y ${j}`).toBeGreaterThanOrEqual(size)
+          }
+        }
+      }
+    },
+  )
 })

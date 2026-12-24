@@ -378,7 +378,7 @@ function MatchButtons({
         >
           {full ? 'Voy al banco' : 'Voy'}
         </button>
-        {!full && match.goalkeepersCount < 2 ? (
+        {!full && !match.rotatingGoal && match.goalkeepersCount < 2 ? (
           <button
             type="button"
             className="rs-ghost flex-1"

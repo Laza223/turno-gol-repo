@@ -26,7 +26,7 @@ export function ListSheet({
   onOpenChange: (open: boolean) => void
   /** Lugares libres, sin contar el mío. */
   room: number
-  /** Arcos libres. */
+  /** Arcos libres. 0 = rotan el arco: no se marca quién ataja. */
   gloves: number
   myName: string
   /** Si juego, mi nombre en la lista no se suma dos veces. */
@@ -75,7 +75,11 @@ export function ListSheet({
         : null
       : `${rows.length === 1 ? 'Encontramos 1 nombre' : `Encontramos ${rows.length} nombres`}${
           me !== -1 ? ', sin contarte a vos' : ''
-        }. Tocá el guante si alguno ataja, o el nombre para sacarlo.`
+        }. ${
+          gloves === 0
+            ? 'Tocá un nombre para sacarlo.'
+            : 'Tocá el guante si alguno ataja, o el nombre para sacarlo.'
+        }`
 
   return (
     <StadiumSheet
@@ -94,7 +98,9 @@ export function ListSheet({
             className="rs-input ra-text"
             rows={6}
             maxLength={4000}
-            placeholder={'1. Fede 🧤\n2. Juanma\n3. Tomi'}
+            placeholder={
+              gloves === 0 ? '1. Fede\n2. Juanma\n3. Tomi' : '1. Fede 🧤\n2. Juanma\n3. Tomi'
+            }
             autoComplete="off"
             spellCheck={false}
             value={text}
@@ -119,16 +125,18 @@ export function ListSheet({
                   >
                     {r.name}
                   </button>
-                  <button
-                    type="button"
-                    className="ra-glove"
-                    aria-pressed={keeper}
-                    aria-label={`${r.name}, ataja`}
-                    disabled={!enters || (!keeper && glovesUsed >= gloves)}
-                    onClick={() => change(r.key, { glove: !keeper })}
-                  >
-                    <GloveIcon />
-                  </button>
+                  {gloves === 0 ? null : (
+                    <button
+                      type="button"
+                      className="ra-glove"
+                      aria-pressed={keeper}
+                      aria-label={`${r.name}, ataja`}
+                      disabled={!enters || (!keeper && glovesUsed >= gloves)}
+                      onClick={() => change(r.key, { glove: !keeper })}
+                    >
+                      <GloveIcon />
+                    </button>
+                  )}
                 </li>
               )
             })}

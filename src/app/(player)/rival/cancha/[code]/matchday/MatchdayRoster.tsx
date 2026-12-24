@@ -61,17 +61,20 @@ function slotLabel(entry: PitchEntry | null): string {
 export function Pitch({
   starters,
   maxStarters,
+  rotating = false,
   lightsOn,
   animate,
   optionsFor,
 }: {
   starters: PitchEntry[]
   maxStarters: number
+  /** Rotan el arco: el dibujo no separa los arcos. */
+  rotating?: boolean
   lightsOn: boolean
   animate: boolean
   optionsFor?: OptionsFor
 }) {
-  const slots = assignPitch(starters, maxStarters)
+  const slots = assignPitch(starters, maxStarters, rotating)
   return (
     <div
       className={cn('rs-pitch', maxStarters > 14 && 'rs-pitch--dense')}

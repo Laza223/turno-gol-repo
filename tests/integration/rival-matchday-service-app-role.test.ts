@@ -60,6 +60,7 @@ import {
   removeGuest,
   revertGuestClaim,
 } from '@/modules/rival/matchday.service'
+import { getHome } from '@/modules/rival/hoy.service'
 import { RIVAL_CARD_TERMS_VERSION } from '@/modules/rival/rival-terms'
 import type { CreateMatchdayInput } from '@/modules/rival/matchday.schema'
 import {
@@ -278,6 +279,28 @@ describe('1. armar', () => {
       myStatus: 'starter',
       canManage: true,
     })
+  })
+
+  it('rotar el arco: se guarda con el partido y el Fijo lo recuerda para la próxima fecha', async () => {
+    const a = await player()
+    const fijoOf = async () => (await getArmarOptions(a.id, true, null)).fijos[0]!
+    const first = await createMatchday(a.id, true, casual({ kind: 'fijo', rotatingGoal: true }))
+    expect(await getMatchdayPublic(first.code, a.id)).toMatchObject({ rotatingGoal: true })
+    expect(await getMatchdayPublic(first.code, null)).toMatchObject({ rotatingGoal: true })
+    const fijo = await fijoOf()
+    expect(fijo.rotatesGoal).toBe(true)
+    const home = await getHome(a.id)
+    expect(home.matches.find((m) => m.code === first.code)?.rotatingGoal).toBe(true)
+
+    const next = casual({
+      kind: 'fijo',
+      fijoId: fijo.id,
+      startsAt: new Date(slot(48).getTime() + 7 * 24 * HOUR),
+      rotatingGoal: false,
+    })
+    const second = await createMatchday(a.id, true, next)
+    expect(await getMatchdayPublic(second.code, a.id)).toMatchObject({ rotatingGoal: false })
+    expect((await fijoOf()).rotatesGoal).toBe(false)
   })
 
   it('la lista entra con el partido; en uno que ya existía no se suma de nuevo; si no entra, no se arma', async () => {

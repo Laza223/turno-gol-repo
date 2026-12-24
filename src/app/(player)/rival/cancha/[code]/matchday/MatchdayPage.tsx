@@ -85,7 +85,7 @@ function entryGatesFor(
     />
   )
   const full = match.startersCount >= match.maxStarters
-  const showGk = !full && match.goalkeepersCount < 2
+  const showGk = !full && !match.rotatingGoal && match.goalkeepersCount < 2
   return {
     field: gate('field', joinGateLabel(full, showGk), 'rs-cta rs-grow'),
     goalkeeper: showGk ? gate('goalkeeper', 'Arquero', 'rs-ghost') : null,

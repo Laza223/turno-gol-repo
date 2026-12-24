@@ -185,7 +185,8 @@ export function MatchdayView(props: Props) {
   const past = match.startsAt.getTime() <= now.getTime()
   const open = match.status === 'open' && !past
   const canJoin = open && match.bookingState !== 'lost'
-  const gkFull = match.goalkeepersCount >= 2
+  const rotating = match.rotatingGoal === true
+  const gkFull = rotating || match.goalkeepersCount >= 2
   const missing = Math.max(0, match.maxStarters - match.startersCount)
   // Los que se parecen a mi nombre, primero: con la lista pegada pueden ser más de veinte.
   const isLikeMe = (g: MatchdayRosterEntry) => looksLikeMe(g.displayName, props.nicknameDefault)
@@ -583,6 +584,7 @@ export function MatchdayView(props: Props) {
           white={whiteTeam}
           bib={bibTeam}
           maxStarters={match.maxStarters}
+          rotating={rotating}
           lightsOn={full && match.status === 'open'}
           optionsFor={optionsFor}
         />
@@ -590,6 +592,7 @@ export function MatchdayView(props: Props) {
         <Pitch
           starters={pitchStarters}
           maxStarters={match.maxStarters}
+          rotating={rotating}
           lightsOn={full && match.status === 'open'}
           animate={animateLights}
           optionsFor={optionsFor}
@@ -719,6 +722,7 @@ export function MatchdayView(props: Props) {
           onOpenChange={setGuestOpen}
           hostName={me?.displayName ?? 'vos'}
           goalkeeperFull={!full && gkFull}
+          rotating={rotating}
           onSubmit={addGuest}
         />
       ) : null}
@@ -815,6 +819,7 @@ export function MatchdayView(props: Props) {
         <TeamsEditor
           code={code}
           format={match.format}
+          rotating={rotating}
           starters={starters}
           saved={savedTeams(teams, starters)}
           onClose={closeTeams}

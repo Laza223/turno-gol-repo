@@ -3,6 +3,7 @@ import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { uuid } from '@/shared/validation/primitives'
 import type { Home, HomeFijo, HomeMatch, TurnChange, VenueRequestInput } from './hoy.types'
 import { isMatchdayCode } from './matchday.schema'
+import { readRotating } from './matchday.service'
 import { mapRivalDbError, RivalError } from './rival.errors'
 
 /**
@@ -66,10 +67,15 @@ function toFijo(r: Row): HomeFijo {
 
 /** Todo lo de la pantalla Hoy (menos los partidos del tablón, que salen de v1). */
 export async function getHome(playerId: string): Promise<Home> {
-  const rows = await inPlayerContext(playerId, (tx) => rowsOf(tx, sql`SELECT * FROM rival_home()`))
+  const { rows, rotating } = await inPlayerContext(playerId, async (tx) => {
+    const found = await rowsOf(tx, sql`SELECT * FROM rival_home()`)
+    const codes = found.filter((r) => r.kind === 'match').map((r) => String(r.code))
+    return { rows: found, rotating: await readRotating(tx, codes) }
+  })
   const home: Home = { matches: [], pendingResult: null, booking: null, fijos: [] }
   for (const r of rows) {
-    if (r.kind === 'match') home.matches.push(toMatch(r))
+    if (r.kind === 'match')
+      home.matches.push({ ...toMatch(r), rotatingGoal: rotating.has(String(r.code)) })
     else if (r.kind === 'fijo') home.fijos.push(toFijo(r))
     else if (r.kind === 'result') {
       home.pendingResult = {

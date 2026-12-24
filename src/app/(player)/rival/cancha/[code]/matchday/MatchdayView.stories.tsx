@@ -1508,3 +1508,44 @@ export const VoySinEstarEnLaLista: Story = {
     await waitFor(() => expect(args.joinAction).toHaveBeenCalledWith(base.code, 'field'))
   },
 }
+
+// ─── Rotan el arco (migr. 149) ───────────────────────────────────────────────
+
+/** Nadie se anota de arquero: ni en la barra de abajo ni en el dibujo. */
+export const RotanElArco: Story = {
+  args: {
+    match: { ...base, startersCount: 3, goalkeepersCount: 0, rotatingGoal: true },
+    signedIn: true,
+    entryGates: null,
+    roster: [entry('Lucho'), entry('Fede'), entry('Tomi')],
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText(/Rotan el arco$/)).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Voy' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Arquero' })).not.toBeInTheDocument()
+  },
+}
+
+/** Al anotar a un invitado no se pregunta el puesto. */
+export const RotanElArcoInvitado: Story = {
+  args: {
+    match: {
+      ...base,
+      startersCount: 2,
+      goalkeepersCount: 0,
+      rotatingGoal: true,
+      myStatus: 'starter',
+      myRole: 'field',
+    },
+    signedIn: true,
+    entryGates: null,
+    roster: [entry('Lucho'), entry('Nico', { isMe: true })],
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '+ Invitado' }))
+    const d = within(await screen.findByRole('dialog'))
+    await expect(d.getByRole('button', { name: 'Amigo' })).toBeInTheDocument()
+    await expect(d.queryByText('Juega de')).not.toBeInTheDocument()
+  },
+}

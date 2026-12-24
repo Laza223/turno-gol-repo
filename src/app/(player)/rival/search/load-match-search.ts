@@ -37,7 +37,8 @@ export async function loadMatchSearch(
       startsAt: match.startsAt,
       format: match.format,
       freeSlots,
-      goalkeepers: match.goalkeepersCount,
+      // Si rotan el arco no se busca arquero: como si ya estuvieran los dos.
+      goalkeepers: match.rotatingGoal ? 2 : match.goalkeepersCount,
       club,
       canPublish,
       search,

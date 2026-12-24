@@ -3,6 +3,7 @@ import { publicTenantVisibilityConds } from '@/modules/tenants/search.service'
 import { artTodayStr } from '@/shared/dates/art'
 import { artDateOf, artDayRangeUtc } from '@/shared/time/art-date'
 import { getDb, withPlayerContext, type DbTx } from '@/shared/db/client'
+import { pgErrorMeta } from '@/shared/db/pg-errors'
 import { bookings, courts, players, tenants } from '@/shared/db/schema'
 import { uuid } from '@/shared/validation/primitives'
 import { isFijoSlot } from './matchday-display'
@@ -67,6 +68,8 @@ import { RIVAL_CARD_TERMS_VERSION } from './rival-terms'
  */
 
 type Row = Record<string, unknown>
+
+const PG_UNDEFINED_FUNCTION = '42883'
 
 /** Contexto de jugador + error de la base → `RivalError` (lo que no es de RIVAL sube tal cual). */
 async function inPlayerContext<T>(playerId: string, fn: (tx: DbTx) => Promise<T>): Promise<T> {
@@ -139,6 +142,38 @@ export async function readResultFrom(tx: DbTx, code: string): Promise<Date | nul
 }
 
 /**
+ * De estos partidos, cuáles se juegan rotando el arco (migr. 149). Dato de apoyo, como el de arriba:
+ * si no se puede leer, ninguno, y la pantalla ofrece "Arquero" como siempre.
+ */
+export async function readRotating(tx: DbTx, codes: readonly string[]): Promise<Set<string>> {
+  if (codes.length === 0) return new Set()
+  try {
+    return await tx.transaction(async (sp) => {
+      const list = sql.join(
+        codes.map((c) => sql`${c}`),
+        sql`, `,
+      )
+      const rows = await rowsOf(sp, sql`SELECT rival_md_rotating(ARRAY[${list}]::text[]) AS code`)
+      return new Set(rows.map((r) => String(r.code)))
+    })
+  } catch {
+    return new Set()
+  }
+}
+
+/** Mis Fijos que vienen rotando el arco. `null` si no se pudo leer. */
+async function readRotatingFijos(tx: DbTx): Promise<Set<string> | null> {
+  try {
+    return await tx.transaction(async (sp) => {
+      const rows = await rowsOf(sp, sql`SELECT rival_fijos_rotating() AS id`)
+      return new Set(rows.map((r) => String(r.id)))
+    })
+  } catch {
+    return null
+  }
+}
+
+/**
  * El partido por su link, visible solo si el complejo lo es. Sin `playerId` no trae personas (lo
  * garantiza `rival_md_public`); con sesión suma mi lugar y si lo gestiono. `null` = no existe, el
  * código no tiene la forma del modelo nuevo o el complejo no está visible.
@@ -152,7 +187,7 @@ export async function getMatchdayPublic(
     const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_public(${code})`)
     if (!r) return null
     if (!(await isTenantVisible(tx, String(r.tenant_id)))) return null
-    const pub = toPublic(r)
+    const pub = { ...toPublic(r), rotatingGoal: (await readRotating(tx, [code])).has(code) }
     if (!playerId) return pub
     return { ...pub, resultFrom: await readResultFrom(tx, code) }
   }
@@ -269,7 +304,10 @@ export async function getArmarOptions(
   const { toUtc } = artDayRangeUtc(artTodayStr(), rivalLastStartDay())
   const [inner, eligible] = await Promise.all([
     inPlayerContext(playerId, async (tx) => {
-      const fijos = await readMyFijos(tx)
+      const rotating = await readRotatingFijos(tx)
+      const fijos = (await readMyFijos(tx)).map((f) =>
+        rotating ? { ...f, rotatesGoal: rotating.has(f.id) } : f,
+      )
       const booking =
         reservaId && uuid.safeParse(reservaId).success
           ? await readOwnBooking(tx, playerId, reservaId)
@@ -373,6 +411,19 @@ export async function createMatchday(
     )
     if (!r) throw new RivalError('rival_conflict')
     const code = String(r.invite_code)
+    // Antes que la lista: con el arco rotando, los suyos entran todos de jugadores. En uno que ya
+    // existía lo eligió quien lo armó.
+    if (r.created === true && input.rotatingGoal !== undefined) {
+      const rotating = input.rotatingGoal
+      try {
+        await tx.transaction((sp) =>
+          sp.execute(sql`SELECT rival_md_set_rotating(${code}, ${rotating})`),
+        )
+      } catch (err) {
+        // El código puede llegar unos minutos antes que la migración 149: se arma como siempre.
+        if (pgErrorMeta(err).pgCode !== PG_UNDEFINED_FUNCTION) throw err
+      }
+    }
     // El turno de la grilla se vincula en la misma transacción ("crear sin turno + vincular"), y
     // solo si el partido es nuevo: uno que ya existía (la misma fecha del Fijo) lo gestiona otro.
     // En un savepoint: si la búsqueda corta (tope del día), el partido queda armado sin turno.

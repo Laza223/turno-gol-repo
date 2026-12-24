@@ -530,3 +530,58 @@ export const CanchaDeOnce: Story = {
     await expect(c.getAllByRole('button', { name: /, (libre|vos)$/ })).toHaveLength(26)
   },
 }
+
+/** Un partido suelto abre con arqueros; al rotar, no hay arcos ni guantes, y nadie va de arquero. */
+export const RotamosElArco: Story = {
+  args: { options: sinTurno },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('button', { name: 'Con arqueros' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(c.getByRole('button', { name: 'Arco 1, libre' }))
+    await userEvent.click(c.getByRole('button', { name: 'Rotamos el arco' }))
+    await expect(c.queryByRole('button', { name: /^Arco/ })).not.toBeInTheDocument()
+    await expect(c.getAllByRole('button', { name: /^Lugar \d+, / })).toHaveLength(10)
+    await userEvent.click(c.getByRole('button', { name: 'Lugar 10, libre' }))
+    await expect(c.getByRole('button', { name: 'Lugar 10, vos' })).toBeVisible()
+
+    await userEvent.click(c.getByRole('button', { name: /¿Ya tenés la lista\?/ }))
+    const d = within(await screen.findByRole('dialog'))
+    await userEvent.click(d.getByLabelText('La lista de WhatsApp'))
+    await userEvent.paste('1. Fede 🧤\n2. Tomi')
+    await expect(d.getByRole('button', { name: 'Fede, juega' })).toBeVisible()
+    await expect(d.queryByRole('button', { name: /, ataja$/ })).not.toBeInTheDocument()
+    await userEvent.click(d.getByRole('button', { name: 'Sumar a los 2' }))
+
+    await userEvent.click(await c.findByRole('button', { name: /^Crear/ }))
+    await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
+    const fd = sent(args.createAction)
+    await expect(fd.get('rotatingGoal')).toBe('1')
+    await expect(fd.get('creatorRole')).toBe('field')
+    await expect(JSON.parse(String(fd.get('list')))).toEqual([
+      { name: 'Fede', goalkeeper: false },
+      { name: 'Tomi', goalkeeper: false },
+    ])
+  },
+}
+
+/** Un Fijo nuevo abre rotando; uno que se jugó con arqueros, con arqueros. */
+export const FijoRecuerdaElArco: Story = {
+  args: {
+    options: { ...sinTurno, fijos: [{ ...fijo, rotatesGoal: false }] },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    const pressed = (name: string) => c.getByRole('button', { name }).getAttribute('aria-pressed')
+    await userEvent.click(c.getByRole('button', { name: 'Fijo nuevo' }))
+    await expect(pressed('Rotamos el arco')).toBe('true')
+    await userEvent.click(c.getByRole('button', { name: fijo.name }))
+    await expect(pressed('Con arqueros')).toBe('true')
+    // Lo que se toca manda, aunque después cambie de partido.
+    await userEvent.click(c.getByRole('button', { name: 'Rotamos el arco' }))
+    await userEvent.click(c.getByRole('button', { name: 'Suelto' }))
+    await expect(pressed('Rotamos el arco')).toBe('true')
+  },
+}

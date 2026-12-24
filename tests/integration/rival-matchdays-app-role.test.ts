@@ -927,3 +927,64 @@ describe('la lista pegada', () => {
     expect((await counters(m.id)).starters_count).toBe(10)
   })
 })
+
+describe('rotar el arco (migr. 149)', () => {
+  const rotate = (actor: string | null, code: string, on = true) =>
+    q(actor, drizzleSql`SELECT rival_md_set_rotating(${code}, ${on})`)
+  const rotating = async (actor: string | null, codes: string[]) =>
+    (
+      await q(
+        actor,
+        drizzleSql`SELECT rival_md_rotating(ARRAY[${drizzleSql.join(
+          codes.map((c) => drizzleSql`${c}`),
+          drizzleSql`, `,
+        )}]::text[]) AS code`,
+      )
+    ).map((r) => r.code)
+
+  it('quien pide el arco entra de jugador: "Voy", invitado y lista', async () => {
+    const owner = await player()
+    const m = await create(owner)
+    await rotate(owner, m.code)
+    const other = await player()
+    await join(other, m.code, 'goalkeeper')
+    await addGuest(other, m.code, 'Rahul', 'goalkeeper')
+    await q(
+      owner,
+      drizzleSql`SELECT rival_md_add_list(${m.code}, ARRAY['Fede']::text[], ARRAY['goalkeeper']::text[])`,
+    )
+    expect((await entries(m.id)).map((e) => e.role)).toEqual(['field', 'field', 'field', 'field'])
+    expect(await counters(m.id)).toMatchObject({ starters_count: 4, goalkeepers_count: 0 })
+  })
+
+  it('lo elige solo quien maneja, y no con un arquero ya anotado', async () => {
+    const owner = await player()
+    const m = await create(owner)
+    await rejectsRival('rival_forbidden_transition', rotate(await player(), m.code))
+    await rejectsRival('rival_no_session', rotate(null, m.code))
+    await join(await player(), m.code, 'goalkeeper')
+    await rejectsRival('rival_invalid_input', rotate(owner, m.code))
+    // "Con arqueros" se puede dejar elegido siempre.
+    await rotate(owner, m.code, false)
+    expect(await rotating(owner, [m.code])).toEqual([])
+  })
+
+  it('se lee por el link, también sin sesión, y solo de los partidos pedidos', async () => {
+    const owner = await player()
+    const [a, b, c] = [await create(owner), await create(owner), await create(owner)]
+    await rotate(owner, a.code)
+    await rotate(owner, c.code)
+    expect(await rotating(null, [a.code, b.code])).toEqual([a.code])
+  })
+
+  it('no se publica un aviso de arquero para un partido que rota', async () => {
+    const owner = await player()
+    const m = await create(owner)
+    await rotate(owner, m.code)
+    const insert = (goalkeeper: boolean) => adminSql()`
+      INSERT INTO rival_searches (matchday_id, players_wanted, goalkeeper, rival, published_by)
+      VALUES (${m.id}::uuid, 1, ${goalkeeper}, false, ${owner}::uuid)`
+    await expect(insert(true)).rejects.toThrow('rival_invalid_input')
+    await insert(false)
+  })
+})

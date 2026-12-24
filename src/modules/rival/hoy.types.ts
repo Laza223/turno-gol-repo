@@ -15,6 +15,8 @@ export type HomeMatch = {
   maxStarters: number
   startersCount: number
   goalkeepersCount: number
+  /** Rotan el arco: no se ofrece "Arquero". */
+  rotatingGoal?: boolean
   myStatus: 'starter' | 'bench' | null
   myTeam: TeamSide | null
   bookingState: MatchdayBookingState

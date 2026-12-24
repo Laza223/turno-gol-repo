@@ -8,9 +8,19 @@ type Seat = { slot: PitchSlot; who: 'me' | ListPlayer | null }
 /** El primer lugar de campo: los dos primeros son los arcos. */
 export const FIRST_FIELD_SEAT = 2
 
-/** Mi lugar, si sigue existiendo con este cupo. `null` = lo armo pero no juego. */
-export function seatWithin(seat: number | null, maxStarters: number): number | null {
-  return seat !== null && seat >= maxStarters ? FIRST_FIELD_SEAT : seat
+/**
+ * Mi lugar, si sigue existiendo con este cupo. `null` = lo armo pero no juego. Se guarda contando los
+ * dos arcos aunque roten: al volver a "Con arqueros" sigo en el mismo lugar. Rotando, el dibujo no
+ * tiene arcos y se cuenta desde el primero de campo.
+ */
+export function seatWithin(
+  seat: number | null,
+  maxStarters: number,
+  rotating: boolean,
+): number | null {
+  if (seat === null) return null
+  const drawn = rotating ? Math.max(0, seat - FIRST_FIELD_SEAT) : seat
+  return drawn >= maxStarters ? (rotating ? 0 : FIRST_FIELD_SEAT) : drawn
 }
 
 /** Yo donde toqué, los arqueros de la lista en los arcos y el resto en el campo, en orden. */
@@ -18,8 +28,9 @@ function seatPlayers(
   maxStarters: number,
   mySeat: number | null,
   list: readonly ListPlayer[],
+  rotating: boolean,
 ): Seat[] {
-  const seats: Seat[] = landscapeSlots(maxStarters).map((slot, i) => ({
+  const seats: Seat[] = landscapeSlots(maxStarters, rotating).map((slot, i) => ({
     slot,
     who: i === mySeat ? 'me' : null,
   }))
@@ -51,8 +62,8 @@ export function GloveIcon() {
   )
 }
 
-function seatLabel({ slot, who }: Seat, n: number): string {
-  const place = slot.kind === 'goalkeeper' ? `Arco ${n + 1}` : `Lugar ${n - 1}`
+function seatLabel({ slot, who }: Seat, n: number, rotating: boolean): string {
+  const place = slot.kind === 'goalkeeper' ? `Arco ${n + 1}` : `Lugar ${rotating ? n + 1 : n - 1}`
   if (who === 'me') return `${place}, vos`
   return who ? `${place}, ${who.name}` : `${place}, libre`
 }
@@ -63,15 +74,18 @@ export function ArmarPitch({
   mySeat,
   myName,
   list,
+  rotating,
   onSeat,
 }: {
   maxStarters: number
   mySeat: number | null
   myName: string
   list: readonly ListPlayer[]
+  /** Rotan el arco: sin arcos para elegir. */
+  rotating: boolean
   onSeat: (seat: number) => void
 }) {
-  const seats = seatPlayers(maxStarters, mySeat, list)
+  const seats = seatPlayers(maxStarters, mySeat, list, rotating)
   return (
     <div className={cn('ra-pitch', maxStarters > 17 && 'ra-pitch--dense')}>
       <svg
@@ -95,9 +109,9 @@ export function ArmarPitch({
                 type="button"
                 className="ra-seat"
                 aria-pressed={mine}
-                onClick={() => onSeat(i)}
+                onClick={() => onSeat(rotating ? i + FIRST_FIELD_SEAT : i)}
               >
-                <span className="sr-only">{seatLabel(seat, i)}</span>
+                <span className="sr-only">{seatLabel(seat, i, rotating)}</span>
                 <span
                   className="ra-chip"
                   aria-hidden="true"

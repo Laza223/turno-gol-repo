@@ -57,6 +57,18 @@ describe('parseCreateMatchdayForm', () => {
     maxStarters: '10',
   }
 
+  it('rotando el arco nadie queda de arquero', () => {
+    const parse = (extra: Record<string, unknown>) =>
+      parseCreateMatchdayForm({ ...base, rotatingGoal: '1', ...extra })
+    expect(parse({ creatorRole: 'goalkeeper' })).toMatchObject({
+      ok: true,
+      input: { creatorRole: 'field', rotatingGoal: true },
+    })
+    const keeper = JSON.stringify([{ name: 'Fede', goalkeeper: true }])
+    expect(parse({ list: keeper })).toMatchObject({ ok: false, field: 'list' })
+    expect(parseCreateMatchdayForm(base)).toMatchObject({ input: { rotatingGoal: false } })
+  })
+
   it('la lista pegada: solo nombres, y nunca más de los que entran', () => {
     const list = (...names: string[]) =>
       JSON.stringify(names.map((name) => ({ name, goalkeeper: false })))

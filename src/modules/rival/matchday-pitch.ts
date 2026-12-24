@@ -35,9 +35,12 @@ function rowSizes(total: number, rows: number): number[] {
 
 const round = (n: number) => Math.round(n * 10) / 10
 
-/** Los `maxStarters` lugares del dibujo: los 2 arcos primero y después el campo, fila por fila. */
-export function pitchSlots(maxStarters: number): PitchSlot[] {
-  const gkCount = Math.min(2, Math.max(0, maxStarters))
+/**
+ * Los `maxStarters` lugares del dibujo: los 2 arcos primero y después el campo, fila por fila. Si
+ * rotan el arco (`rotating`) son todos de campo.
+ */
+export function pitchSlots(maxStarters: number, rotating = false): PitchSlot[] {
+  const gkCount = rotating ? 0 : Math.min(2, Math.max(0, maxStarters))
   const slots: PitchSlot[] = []
   if (gkCount >= 1) slots.push({ kind: 'goalkeeper', x: 50, y: 4 })
   if (gkCount >= 2) slots.push({ kind: 'goalkeeper', x: 50, y: 80 })
@@ -45,9 +48,9 @@ export function pitchSlots(maxStarters: number): PitchSlot[] {
   if (field <= 0) return slots
   const rows = Math.ceil(field / perRow(field))
   const sizes = rowSizes(field, rows)
-  // Entre los dos arcos: de 20 % a 64 % del alto (el borde de arriba de la ficha).
-  const top = 20
-  const bottom = 64
+  // Entre los dos arcos: de 20 % a 64 % del alto (el borde de arriba de la ficha). Sin arcos, más.
+  const top = rotating ? 9 : 20
+  const bottom = rotating ? 75 : 64
   sizes.forEach((count, r) => {
     const y = rows === 1 ? (top + bottom) / 2 : top + ((bottom - top) * r) / (rows - 1)
     for (let i = 0; i < count; i++) {
@@ -60,18 +63,21 @@ export function pitchSlots(maxStarters: number): PitchSlot[] {
 /**
  * La cancha acostada de Armar: arcos a la izquierda y a la derecha y el campo en columnas. Los
  * mismos lugares que `pitchSlots` (los 2 arcos primero), con `x` e `y` en el centro de la ficha.
+ * Si rotan el arco, sin los dos arcos.
  */
-export function landscapeSlots(maxStarters: number): PitchSlot[] {
-  const field = Math.max(0, maxStarters - 2)
-  const slots: PitchSlot[] = [
-    { kind: 'goalkeeper', x: 9, y: 50 },
-    { kind: 'goalkeeper', x: 91, y: 50 },
-  ]
+export function landscapeSlots(maxStarters: number, rotating = false): PitchSlot[] {
+  const field = Math.max(0, rotating ? maxStarters : maxStarters - 2)
+  const slots: PitchSlot[] = rotating
+    ? []
+    : [
+        { kind: 'goalkeeper', x: 9, y: 50 },
+        { kind: 'goalkeeper', x: 91, y: 50 },
+      ]
   if (field === 0) return slots
   const perColumn = field <= 8 ? 2 : field <= 15 ? 3 : 4
   const columns = Math.ceil(field / perColumn)
-  const left = 24
-  const right = 76
+  const left = rotating ? 13 : 24
+  const right = 100 - left
   rowSizes(field, columns).forEach((count, c) => {
     const x = columns === 1 ? 50 : left + ((right - left) * c) / (columns - 1)
     for (let i = 0; i < count; i++) {
@@ -88,8 +94,9 @@ export function landscapeSlots(maxStarters: number): PitchSlot[] {
 export function assignPitch<T extends { role: 'field' | 'goalkeeper' }>(
   starters: readonly T[],
   maxStarters: number,
+  rotating = false,
 ): { slot: PitchSlot; entry: T | null }[] {
-  return assignPitchTo(pitchSlots(maxStarters), starters)
+  return assignPitchTo(pitchSlots(maxStarters, rotating), starters)
 }
 
 // ─── Con equipos (Sprint 2, maquetas 2E y 2H) ────────────────────────────────
@@ -114,10 +121,14 @@ function halfRows(count: number, top: number, bottom: number): { x: number; y: n
   return out
 }
 
-/** Los `capacity` lugares de una mitad: el arco primero y después el campo. */
-function teamPitchSlots(side: TeamSideKey, capacity: number): TeamPitchSlot[] {
+/** Los `capacity` lugares de una mitad: el arco primero (salvo que roten) y después el campo. */
+function teamPitchSlots(side: TeamSideKey, capacity: number, rotating: boolean): TeamPitchSlot[] {
   if (capacity <= 0) return []
   const white = side === 'white'
+  if (rotating) {
+    const rows = white ? halfRows(capacity, 9, 33) : halfRows(capacity, 54, 76)
+    return rows.map((f) => ({ kind: 'field' as const, side, ...f }))
+  }
   const goal: TeamPitchSlot = { kind: 'goalkeeper', side, x: 50, y: white ? 5 : 83 }
   const field = white ? halfRows(capacity - 1, 19, 35) : halfRows(capacity - 1, 53, 69)
   return [goal, ...field.map((f) => ({ kind: 'field' as const, side, ...f }))]
@@ -131,8 +142,9 @@ export function assignTeamHalf<T extends { role: 'field' | 'goalkeeper' }>(
   side: TeamSideKey,
   members: readonly T[],
   capacity: number,
+  rotating = false,
 ): { slot: TeamPitchSlot; entry: T | null }[] {
-  return assignPitchTo(teamPitchSlots(side, Math.max(capacity, members.length)), members)
+  return assignPitchTo(teamPitchSlots(side, Math.max(capacity, members.length), rotating), members)
 }
 
 /** El reparto de `assignPitch`, sobre una lista de lugares dada (el arco primero). */

@@ -47,6 +47,7 @@ export function AddGuestSheet({
   onOpenChange,
   hostName,
   goalkeeperFull,
+  rotating = false,
   onSubmit,
 }: {
   open: boolean
@@ -55,6 +56,8 @@ export function AddGuestSheet({
   hostName: string
   /** Con dos arqueros titulares y lugar en la cancha, no se puede anotar otro arquero. */
   goalkeeperFull: boolean
+  /** Rotan el arco: no se elige puesto. */
+  rotating?: boolean
   onSubmit: (input: {
     name: string
     relation: GuestRelation
@@ -75,7 +78,7 @@ export function AddGuestSheet({
   }
 
   // Si se llenaron los dos arcos con la hoja abierta, el invitado va de jugador.
-  const effectiveRole: MatchdayRole = goalkeeperFull ? 'field' : role
+  const effectiveRole: MatchdayRole = goalkeeperFull || rotating ? 'field' : role
   const shownName = name.trim() || 'Rahul'
   const nameError = error && (error.field === 'name' || !error.field) ? error : null
 
@@ -137,30 +140,32 @@ export function AddGuestSheet({
             ))}
           </div>
         </div>
-        <div>
-          <span id={`${ids}-role`} className="rs-label">
-            Juega de
-          </span>
-          <div className="rs-chips" role="group" aria-labelledby={`${ids}-role`}>
-            <button
-              type="button"
-              className="rs-pill"
-              aria-pressed={effectiveRole === 'field'}
-              onClick={() => setRole('field')}
-            >
-              Jugador
-            </button>
-            <button
-              type="button"
-              className="rs-pill"
-              aria-pressed={effectiveRole === 'goalkeeper'}
-              disabled={goalkeeperFull}
-              onClick={() => setRole('goalkeeper')}
-            >
-              {goalkeeperFull ? 'Arquero · 2/2' : 'Arquero'}
-            </button>
+        {rotating ? null : (
+          <div>
+            <span id={`${ids}-role`} className="rs-label">
+              Juega de
+            </span>
+            <div className="rs-chips" role="group" aria-labelledby={`${ids}-role`}>
+              <button
+                type="button"
+                className="rs-pill"
+                aria-pressed={effectiveRole === 'field'}
+                onClick={() => setRole('field')}
+              >
+                Jugador
+              </button>
+              <button
+                type="button"
+                className="rs-pill"
+                aria-pressed={effectiveRole === 'goalkeeper'}
+                disabled={goalkeeperFull}
+                onClick={() => setRole('goalkeeper')}
+              >
+                {goalkeeperFull ? 'Arquero · 2/2' : 'Arquero'}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
         {error ? (
           <p id={`${ids}-error`} role="alert" className="rs-error">
             {error.error}

@@ -65,6 +65,7 @@ export function TeamPitch({
   white,
   bib,
   maxStarters,
+  rotating = false,
   lightsOn = false,
   showCounts = false,
   picking,
@@ -75,6 +76,8 @@ export function TeamPitch({
   white: MatchdayRosterEntry[]
   bib: MatchdayRosterEntry[]
   maxStarters: number
+  /** Rotan el arco: el dibujo no separa los arcos. */
+  rotating?: boolean
   lightsOn?: boolean
   /** "Sin pechera · 5" en el editor; en La cancha, solo el nombre del equipo. */
   showCounts?: boolean
@@ -85,7 +88,7 @@ export function TeamPitch({
     return {
       side,
       count: members.length,
-      slots: assignTeamHalf(side, members, teamCapacity(maxStarters, side)),
+      slots: assignTeamHalf(side, members, teamCapacity(maxStarters, side), rotating),
     }
   })
   return (

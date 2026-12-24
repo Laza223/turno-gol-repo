@@ -30,10 +30,10 @@ export function matchdayHeadline(startsAt: Date, now: Date): string {
 
 /** "15 de diciembre · Complejo Norte · Cancha 2 · Fútbol 5", debajo del título. */
 export function matchdayWhere(
-  m: Pick<MatchdayPublic, 'startsAt' | 'tenantName' | 'courtName' | 'format'>,
+  m: Pick<MatchdayPublic, 'startsAt' | 'tenantName' | 'courtName' | 'format' | 'rotatingGoal'>,
 ): string {
   const date = LONG_DATE.format(new Date(`${artDateOf(m.startsAt)}T12:00:00Z`))
-  return `${date} · ${matchdayTitle(m)} · Fútbol ${m.format}`
+  return `${date} · ${matchdayTitle(m)} · Fútbol ${m.format}${m.rotatingGoal ? ' · Rotan el arco' : ''}`
 }
 
 /** Día ISO (1 = lunes … 7 = domingo) de un día calendario. */

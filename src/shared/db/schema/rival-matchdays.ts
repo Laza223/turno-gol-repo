@@ -149,6 +149,8 @@ export const rivalMatchdays = pgTable(
     seenCourtId: uuid('seen_court_id'),
     // Migr. 138: la fecha se armó fuera del día y la hora del Fijo (no origina la cadena).
     offSlot: boolean('off_slot').notNull().default(false),
+    // Migr. 149: rotan el arco (sin arqueros). NULL = nadie lo eligió.
+    rotatingGoal: boolean('rotating_goal'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [

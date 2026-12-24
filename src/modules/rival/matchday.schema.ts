@@ -125,6 +125,8 @@ export type CreateMatchdayInput = {
   otherSlot: boolean
   /** La lista pegada de WhatsApp: entran como invitados, todos titulares. Vacía = sin lista. */
   list: ListPlayer[]
+  /** Rotan el arco: nadie va de arquero. Sin el dato, queda como "nadie lo eligió". */
+  rotatingGoal?: boolean
 }
 
 type ParseResult =
@@ -161,11 +163,13 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
   const kind = raw.kind === 'fijo' ? 'fijo' : raw.kind === 'casual' ? 'casual' : null
   if (!kind) return { ok: false, error: 'Elegí si es un partido suelto o un Fijo.', field: 'kind' }
 
-  const creatorRole = (CREATOR_ROLES as readonly unknown[]).includes(raw.creatorRole)
+  const rotatingGoal = raw.rotatingGoal === '1'
+  const pickedRole = (CREATOR_ROLES as readonly unknown[]).includes(raw.creatorRole)
     ? (raw.creatorRole as CreatorRole)
     : null
-  if (!creatorRole)
+  if (!pickedRole)
     return { ok: false, error: 'Elegí tu lugar en el partido.', field: 'creatorRole' }
+  const creatorRole = rotatingGoal && pickedRole === 'goalkeeper' ? 'field' : pickedRole
 
   const fijoRaw = optionalString(raw.fijoId)
   if (fijoRaw !== null && fijoRaw !== 'new' && !isUuid(fijoRaw)) {
@@ -180,7 +184,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
 
   const list = parseListField(raw.list)
   const room = maxStarters - (creatorRole === 'none' ? 0 : 1)
-  const gloves = creatorRole === 'goalkeeper' ? 1 : 2
+  const gloves = rotatingGoal ? 0 : creatorRole === 'goalkeeper' ? 1 : 2
   if (list === null || list.length > room || list.filter((p) => p.goalkeeper).length > gloves) {
     return { ok: false, error: 'No pudimos leer la lista. Pegala de nuevo.', field: 'list' }
   }
@@ -202,6 +206,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
         gridLink: null,
         otherSlot: false,
         list,
+        rotatingGoal,
       },
     }
   }
@@ -267,6 +272,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
       gridLink,
       otherSlot: raw.otherSlot === '1',
       list,
+      rotatingGoal,
     },
   }
 }

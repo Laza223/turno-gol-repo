@@ -24,6 +24,7 @@ import { ArmarPitch, FIRST_FIELD_SEAT, seatWithin } from './ArmarPitch'
 import {
   BookingPill,
   FormatPicker,
+  GoalPicker,
   KindPicker,
   ListMeter,
   ListRow,
@@ -44,7 +45,8 @@ function daysBetween(today: string, lastDay: string): string[] {
 
 /**
  * Armar partido (láminas del 2026-12-23): la cancha dibujada, un toque para mi lugar y la lista de
- * WhatsApp pegada. Mi lugar decide solo si atajo o juego: el puesto exacto no se guarda. Con `?reserva=` propia, complejo, cancha, día, hora y formato salen de
+ * WhatsApp pegada. Mi lugar decide solo si atajo o juego: el puesto exacto no se guarda. Si rotan el
+ * arco no hay arqueros y todos van de jugador. Con `?reserva=` propia, complejo, cancha, día, hora y formato salen de
  * la reserva (y se preelige el Fijo de ese día). Sin reserva, se eligen a mano y queda el aviso
  * ámbar: sirve para juntar los "Voy", el turno se reserva con el complejo. Quien no está en la
  * lista de emails solo arma fechas de sus Fijos.
@@ -130,6 +132,9 @@ export function ArmarForm({
   const [maxStarters, setMaxStarters] = useState((booking?.format ?? 5) * 2)
   // Mi lugar en el dibujo (0 y 1 son los arcos). `null` = lo armo pero no juego.
   const [seat, setSeat] = useState<number | null>(FIRST_FIELD_SEAT)
+  // Hasta que lo toque: un Fijo abre como se jugó la última fecha (uno nuevo, rotando) y un partido
+  // suelto, con arqueros. `null` = no lo tocó.
+  const [goalChoice, setGoalChoice] = useState<boolean | null>(null)
   // Los elegidos en la hoja, sin recortar y conmigo adentro si estaba: el cupo y mi lugar cambian.
   const [pasted, setPasted] = useState<ListPlayer[]>([])
   const [listOpen, setListOpen] = useState(false)
@@ -176,11 +181,15 @@ export function ArmarForm({
   const clampMax = (n: number) => Math.min(range.max, Math.max(range.min, n))
   const effMax = clampMax(maxStarters)
 
-  const mySeat = seatWithin(seat, effMax)
-  const role = mySeat === null ? 'none' : mySeat < FIRST_FIELD_SEAT ? 'goalkeeper' : 'field'
+  // Un partido de club lleva un arquero por club: no se elige.
+  const rotating =
+    kind !== 'club' && (goalChoice ?? (kind === 'fijo' && (fijo?.rotatesGoal ?? true)))
+  const mySeat = seatWithin(seat, effMax, rotating)
+  const role =
+    mySeat === null ? 'none' : !rotating && mySeat < FIRST_FIELD_SEAT ? 'goalkeeper' : 'field'
   // Un partido de club no lleva invitados. Si achicó la cancha o pasó a atajar, entran los que entran.
   const room = effMax - (mySeat === null ? 0 : 1)
-  const gloves = role === 'goalkeeper' ? 1 : 2
+  const gloves = rotating ? 0 : role === 'goalkeeper' ? 1 : 2
   const me = mySeat === null ? -1 : indexOfMe(pasted, options.nicknameDefault)
   const others = kind === 'club' ? [] : pasted.filter((_, i) => i !== me)
   const list = fitList(others, room, gloves)
@@ -198,6 +207,7 @@ export function ArmarForm({
     if (freeSlot) fd.set('otherSlot', '1')
     fd.set('maxStarters', String(effMax))
     fd.set('creatorRole', role)
+    if (rotating) fd.set('rotatingGoal', '1')
     if (list.length > 0) fd.set('list', JSON.stringify(list))
     if (booking) {
       fd.set('bookingId', booking.id)
@@ -289,11 +299,14 @@ export function ArmarForm({
           <FormatPicker format={format} linkedFormat={linkedFormat} onFormat={changeFormat} />
         )}
 
+        {kind === 'club' ? null : <GoalPicker rotating={rotating} onRotating={setGoalChoice} />}
+
         <ArmarPitch
           maxStarters={effMax}
           mySeat={mySeat}
           myName={options.nicknameDefault}
           list={list}
+          rotating={rotating}
           onSeat={setSeat}
         />
         <SeatBar

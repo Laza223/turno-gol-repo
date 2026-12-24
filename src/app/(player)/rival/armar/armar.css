@@ -182,6 +182,9 @@ html:has(.ra-pitch) {
   }
 
   /* ── Debajo de la cancha */
+  .ra-goal {
+    margin-top: 10px;
+  }
   .ra-seatbar {
     display: flex;
     align-items: center;
@@ -323,6 +326,10 @@ html:has(.ra-pitch) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* Rotando el arco no hay guante al lado. */
+  .ra-names button:only-child {
+    padding: 0 14px;
   }
   .ra-names .ra-glove {
     display: flex;

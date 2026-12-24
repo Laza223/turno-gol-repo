@@ -180,7 +180,7 @@ describe('data-retention bajo turnogol_worker (rol real de prod)', () => {
     const sql = getSql()
     const player = await createTestPlayer(sql)
     await sql`INSERT INTO rival_player_cards (player_id, nickname, accepted_at, terms_version)
-      VALUES (${player.id}, 'Nico', now(), 'rival-fase1-2026-12-25')`
+      VALUES (${player.id}, 'Nico', now(), 'rival-fase1-2026-12-26')`
     const played = async (tenantId: string, ago: string) => {
       const court = await insertCourt(sql, tenantId)
       const [b] = await sql<{ id: string; starts_at: Date }[]>`

@@ -30,7 +30,7 @@ export function TermsPrompt({
       open={open}
       onOpenChange={(o) => !o && close()}
       title="Cambiaron las reglas de RIVAL"
-      description="Tu Carta ahora guarda los marcos y logros que ganás y cuántos partidos jugaste, hasta que borres tu cuenta. Los ves solo vos. Además, los avisos los ve cualquiera, siempre sin nombres, y si alguien no cumple las reglas lo podemos suspender. Todo está en las reglas."
+      description="Quien arma un partido ahora puede pegar la lista de WhatsApp y sumar a todos. Tienen que ser mayores de 18 y estar avisados, y guardamos solo los nombres. Además, Tu Carta guarda los marcos y logros que ganás hasta que borres tu cuenta, y los ves solo vos. Todo está en las reglas."
       defaultNickname={nickname}
       submitLabel="Aceptar y seguir"
       onSubmit={async (value) => {

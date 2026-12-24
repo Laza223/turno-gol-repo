@@ -98,6 +98,7 @@ function listChangeNotice(
 export function TeamsEditor({
   code,
   format,
+  rotating = false,
   starters: initialStarters,
   saved,
   onClose,
@@ -106,6 +107,8 @@ export function TeamsEditor({
 }: {
   code: string
   format: number
+  /** Rotan el arco: el dibujo no separa los arcos. */
+  rotating?: boolean
   /** Los titulares como los dibujó La cancha. */
   starters: MatchdayRosterEntry[]
   /** Los equipos guardados (si todos los titulares tienen uno) y si fueron a mano. */
@@ -242,6 +245,7 @@ export function TeamsEditor({
               bib={bib}
               view={view}
               starterCount={starters.length}
+              rotating={rotating}
               selected={selected}
               selectedName={selectedName}
               onPick={pick}
@@ -293,6 +297,7 @@ function TeamsBoard({
   bib,
   view,
   starterCount,
+  rotating,
   selected,
   selectedName,
   onPick,
@@ -302,6 +307,7 @@ function TeamsBoard({
   bib: MatchdayRosterEntry[]
   view: PitchView
   starterCount: number
+  rotating: boolean
   selected: string | null
   selectedName: string | null
   onPick: (side: 'white' | 'bib', entry: MatchdayRosterEntry | null) => void
@@ -319,6 +325,7 @@ function TeamsBoard({
         white={white}
         bib={bib}
         maxStarters={starterCount}
+        rotating={rotating}
         showCounts
         picking={{ selected, onPick }}
       />

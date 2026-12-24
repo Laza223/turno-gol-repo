@@ -57,6 +57,50 @@ describe('parseCreateMatchdayForm', () => {
     maxStarters: '10',
   }
 
+  it('rotando el arco nadie queda de arquero', () => {
+    const parse = (extra: Record<string, unknown>) =>
+      parseCreateMatchdayForm({ ...base, rotatingGoal: '1', ...extra })
+    expect(parse({ creatorRole: 'goalkeeper' })).toMatchObject({
+      ok: true,
+      input: { creatorRole: 'field', rotatingGoal: true },
+    })
+    const keeper = JSON.stringify([{ name: 'Fede', goalkeeper: true }])
+    expect(parse({ list: keeper })).toMatchObject({ ok: false, field: 'list' })
+    expect(parse({ rotatingGoal: '0' })).toMatchObject({ input: { rotatingGoal: false } })
+    const none = parseCreateMatchdayForm(base)
+    expect(none.ok && none.input.rotatingGoal).toBeUndefined()
+  })
+
+  it('la lista pegada: solo nombres, y nunca más de los que entran', () => {
+    const list = (...names: string[]) =>
+      JSON.stringify(names.map((name) => ({ name, goalkeeper: false })))
+    const parse = (extra: Record<string, unknown>) => parseCreateMatchdayForm({ ...base, ...extra })
+    const ok = parse({ list: list('Fede', 'Juan P') })
+    expect(ok.ok && ok.input.list).toEqual([
+      { name: 'Fede', goalkeeper: false },
+      { name: 'Juan P', goalkeeper: false },
+    ])
+    const none = parse({})
+    expect(none.ok && none.input.list).toEqual([])
+    // Con F5 y jugando yo, entran 9; si no juego, 10.
+    const ten = list(...'ABCDEFGHIJ')
+    expect(parse({ list: ten })).toMatchObject({ ok: false, field: 'list' })
+    expect(parse({ list: ten, creatorRole: 'none' }).ok).toBe(true)
+    for (const bad of [
+      'Fede 3515551234',
+      'fede@mail.com',
+      'Fede no paga nunca',
+      '  ',
+      'x'.repeat(19),
+    ]) {
+      expect(parse({ list: list(bad) }), bad).toMatchObject({ ok: false, field: 'list' })
+    }
+    expect(parse({ list: '{roto' })).toMatchObject({ ok: false, field: 'list' })
+    const gks = JSON.stringify(['A', 'B'].map((name) => ({ name, goalkeeper: true })))
+    expect(parse({ list: gks }).ok).toBe(true)
+    expect(parse({ list: gks, creatorRole: 'goalkeeper' })).toMatchObject({ ok: false })
+  })
+
   it('sin reserva: arma el instante ART y valida el cupo contra el formato', () => {
     const r = parseCreateMatchdayForm(base)
     expect(r).toMatchObject({ ok: true })

@@ -30,10 +30,10 @@ export function matchdayHeadline(startsAt: Date, now: Date): string {
 
 /** "15 de diciembre · Complejo Norte · Cancha 2 · Fútbol 5", debajo del título. */
 export function matchdayWhere(
-  m: Pick<MatchdayPublic, 'startsAt' | 'tenantName' | 'courtName' | 'format'>,
+  m: Pick<MatchdayPublic, 'startsAt' | 'tenantName' | 'courtName' | 'format' | 'rotatingGoal'>,
 ): string {
   const date = LONG_DATE.format(new Date(`${artDateOf(m.startsAt)}T12:00:00Z`))
-  return `${date} · ${matchdayTitle(m)} · Fútbol ${m.format}`
+  return `${date} · ${matchdayTitle(m)} · Fútbol ${m.format}${m.rotatingGoal ? ' · Rotan el arco' : ''}`
 }
 
 /** Día ISO (1 = lunes … 7 = domingo) de un día calendario. */
@@ -129,6 +129,16 @@ export function entrySubLabel(
     return e.hostName ? `${rel} de ${e.hostName}` : rel
   }
   return null
+}
+
+/**
+ * Lo mismo en el dibujo, donde no entra: "Invitado de Nico" se corta y con la lista pegada lo
+ * dirían todos. La ficha punteada ya dice que no tiene cuenta.
+ */
+export function pitchSubLabel(e: Parameters<typeof entrySubLabel>[0]): string | null {
+  return !e.isMe && e.origin === 'guest' && (e.guestRelation ?? 'guest') === 'guest'
+    ? null
+    : entrySubLabel(e)
 }
 
 /** La inicial de la ficha (sin foto). */

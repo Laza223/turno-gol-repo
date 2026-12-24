@@ -36,6 +36,8 @@ export type MatchdayPublic = {
    * (`rival_md_result_from`, migr. 143). Solo con sesión; sin el dato vale `resultOpensAt`.
    */
   resultFrom?: Date | null
+  /** Rotan el arco (migr. 149): no hay arqueros, todos van de jugador. */
+  rotatingGoal?: boolean
 }
 
 /** Una ficha del plantel (solo con sesión). Nunca trae el id de la persona. */
@@ -73,6 +75,8 @@ export type MyFijo = {
   /** "21:00". */
   localTime: string
   role: 'member' | 'admin'
+  /** La última fecha se jugó rotando el arco (migr. 149): así abre la próxima. */
+  rotatesGoal?: boolean
 }
 
 /** Una reserva propia, confirmada y futura, con lo que muestra la píldora de Armar. */

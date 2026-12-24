@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { entrySubLabel, initialOf } from '@/modules/rival/matchday-display'
+import { entrySubLabel, initialOf, pitchSubLabel } from '@/modules/rival/matchday-display'
 import { assignPitch } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry } from '@/modules/rival/matchday.types'
 
@@ -61,17 +61,20 @@ function slotLabel(entry: PitchEntry | null): string {
 export function Pitch({
   starters,
   maxStarters,
+  rotating = false,
   lightsOn,
   animate,
   optionsFor,
 }: {
   starters: PitchEntry[]
   maxStarters: number
+  /** Rotan el arco: el dibujo no separa los arcos. */
+  rotating?: boolean
   lightsOn: boolean
   animate: boolean
   optionsFor?: OptionsFor
 }) {
-  const slots = assignPitch(starters, maxStarters)
+  const slots = assignPitch(starters, maxStarters, rotating)
   return (
     <div
       className={cn('rs-pitch', maxStarters > 14 && 'rs-pitch--dense')}
@@ -84,7 +87,7 @@ export function Pitch({
       <div className="rs-pitch-box rs-pitch-box--bottom" aria-hidden="true" />
       <ul aria-label="Lugares en la cancha">
         {slots.map(({ slot, entry }) => {
-          const sub = entry && !isAnon(entry) ? entrySubLabel(entry) : null
+          const sub = entry && !isAnon(entry) ? pitchSubLabel(entry) : null
           const open = entry && !isAnon(entry) ? (optionsFor?.(entry) ?? null) : null
           const body = (
             <>

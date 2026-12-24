@@ -903,6 +903,7 @@ describe('mails de "Se busca" (migr. 142)', () => {
       creatorRole: 'field',
       gridLink: null,
       otherSlot: false,
+      list: [],
     })
     const courtId = await insertCourt(adminSql(), tenant.id)
     const [b] = await adminSql()<{ id: string }[]>`

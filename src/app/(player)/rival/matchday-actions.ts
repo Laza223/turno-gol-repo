@@ -189,12 +189,20 @@ export async function createMatchdayAction(_prev: Result, formData: FormData): P
     return { success: false, error: parsed.error, ...(parsed.field ? { field: parsed.field } : {}) }
   }
   let code: string
+  let keptAsIs: boolean
   try {
-    ;({ code } = await createMatchday(g.playerId, canCreateAnyMatchday(g.email), parsed.input))
+    ;({ code, keptAsIs } = await createMatchday(
+      g.playerId,
+      canCreateAnyMatchday(g.email),
+      parsed.input,
+    ))
   } catch (err) {
-    return parsed.input.gridLink ? linkFailure(err) : failure(err)
+    // Con nombres de por medio, el error va a Sentry sin los parámetros de la consulta.
+    const named = parsed.input.gridLink !== null || parsed.input.list.length > 0
+    return named ? linkFailure(err) : failure(err)
   }
-  redirect(`/rival/p/${code}?creado=1`)
+  // `ya`: ese turno o esa fecha del Fijo ya tenía partido: ni la lista ni el arco elegido cambiaron nada.
+  redirect(`/rival/p/${code}?creado=${keptAsIs ? 'ya' : '1'}`)
 }
 
 /**

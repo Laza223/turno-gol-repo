@@ -35,6 +35,10 @@ const RULES: { id: string; text: ReactNode }[] = [
     ),
   },
   {
+    id: 'lista',
+    text: 'Si armás el partido, podés pegar la lista de WhatsApp y sumar a todos los que entren en la cancha. Valen las mismas reglas que para un invitado: que sean mayores de 18 y que les hayas avisado. Guardamos solo el nombre de pila, con la inicial del apellido si hay dos iguales, y si ataja. El mensaje no se guarda ni sale de tu teléfono. Si te bajás, los de la lista siguen en el partido.',
+  },
+  {
     id: 'carta',
     text: 'Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que ganaste, las veces que fuiste Figura, tus goles y tus semanas seguidas jugando. También guarda los marcos y los logros que ganaste, cuándo los ganaste y cuántos partidos jugaste en total. Eso no se pierde: queda hasta que borres tu cuenta. La ves solo vos. Si la compartís, la imagen la ve quien la reciba, con tu marco y los logros que pusiste. Si tenés foto, sale en la imagen, y la podés sacar antes de compartir. Si elegiste una cara dibujada, sale esa.',
   },
@@ -189,7 +193,7 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     keep: '12 meses después del partido.',
   },
   {
-    what: 'El nombre de un invitado que anotaste',
+    what: 'El nombre de un invitado que anotaste o sumaste con la lista',
     who: ANYONE_WITH_LINK,
     keep: 'Se borra 30 días después del partido. En la tarjeta, un invitado sin cuenta sale como "Invitado". Si salió en una imagen que tu grupo ya compartió, no la podemos borrar de afuera.',
   },

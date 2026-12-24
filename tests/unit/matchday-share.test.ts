@@ -32,6 +32,16 @@ describe('texto para el grupo', () => {
       ].join('\n'),
     )
   })
+  it('con gente anotada sin cuenta, pide que elijan su nombre', () => {
+    const ask = 'Si ya estás en la lista, entrá y elegí tu nombre. Si no, confirmá con "Voy":'
+    const withTurn = buildMatchdayInviteMessage(base, URL_, { listed: true })
+    expect(withTurn.split('\n').at(-2)).toBe(`Ya estamos 1/10. ${ask}`)
+    const without = buildMatchdayInviteMessage({ ...base, bookingState: 'unlinked' }, URL_, {
+      listed: true,
+    })
+    expect(without.split('\n').at(-2)).toBe(ask)
+    expect(buildMatchdayInviteMessage(base, URL_)).not.toContain('lista')
+  })
   it('un Fijo se titula con su nombre', () => {
     expect(
       buildMatchdayInviteMessage({ ...base, fijoName: 'Martes 21:00 · Complejo Norte' }, URL_),

@@ -26,7 +26,7 @@ const APP_TEST_PASSWORD = 'turnogol_app_rival_carta'
 const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54322/postgres'
 const TERMS = 'rival-fase1-2026-12-22'
 /** La que dice que los marcos y los logros se guardan (migr. 147). */
-const AWARD_TERMS = 'rival-fase1-2026-12-25'
+const AWARD_TERMS = 'rival-fase1-2026-12-26'
 /** Una versión de las reglas anterior a la que cuenta los partidos del postulado. */
 const OLD_TERMS = 'rival-fase1-2026-12-20'
 const HOUR = 3_600_000

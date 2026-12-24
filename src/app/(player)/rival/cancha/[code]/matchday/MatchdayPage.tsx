@@ -85,7 +85,7 @@ function entryGatesFor(
     />
   )
   const full = match.startersCount >= match.maxStarters
-  const showGk = !full && match.goalkeepersCount < 2
+  const showGk = !full && !match.rotatingGoal && match.goalkeepersCount < 2
   return {
     field: gate('field', joinGateLabel(full, showGk), 'rs-cta rs-grow'),
     goalkeeper: showGk ? gate('goalkeeper', 'Arquero', 'rs-ghost') : null,
@@ -193,8 +193,11 @@ export async function MatchdayPage({
         signedIn={playerId !== null}
         now={renderedAt}
         shareUrl={shareUrl}
-        inviteMessage={buildMatchdayInviteMessage(match, shareUrl)}
+        inviteMessage={buildMatchdayInviteMessage(match, shareUrl, {
+          listed: roster.some((r) => r.origin === 'guest' && !r.claimed),
+        })}
         justCreated={creado === '1' && match.canManage}
+        keptAsIs={creado === 'ya' && playerId !== null}
         autoJoinRole={autoJoinRole}
         autoClaim={autoClaim}
         intentParam={RIVAL_INTENT_PARAM}

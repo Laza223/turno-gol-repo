@@ -40,6 +40,8 @@ const DB_ERROR_CODES = [
   'rival_fijo_forbidden',
   'rival_guest_host_required',
   'rival_guest_limit',
+  // Migr. 148: la lista pegada no entra en los lugares libres.
+  'rival_list_full',
   'rival_guest_taken',
   'rival_already_in',
   'rival_invalid_input',

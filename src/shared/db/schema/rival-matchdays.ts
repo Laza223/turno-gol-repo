@@ -149,6 +149,8 @@ export const rivalMatchdays = pgTable(
     seenCourtId: uuid('seen_court_id'),
     // Migr. 138: la fecha se armó fuera del día y la hora del Fijo (no origina la cadena).
     offSlot: boolean('off_slot').notNull().default(false),
+    // Migr. 149: rotan el arco (sin arqueros). NULL = nadie lo eligió.
+    rotatingGoal: boolean('rotating_goal'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
@@ -191,6 +193,8 @@ export const rivalMatchdayEntries = pgTable(
     goals: smallint('goals').notNull().default(0),
     // Migr. 140: por qué club juega el lugar en un partido de club; NULL en sueltos y Fijos.
     clubId: uuid('club_id'),
+    // Migr. 148: vino en la lista pegada al armar. No cuenta para el tope de 3 y no se baja con nadie.
+    fromList: boolean('from_list').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [

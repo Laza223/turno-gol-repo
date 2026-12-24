@@ -24,6 +24,7 @@ codigo:
   - supabase/migrations/20260424000144_rival_carta.sql
   - supabase/migrations/20260424000145_rival_bloquear_denunciar.sql
   - supabase/migrations/20260424000146_rival_apertura.sql
+  - supabase/migrations/20260424000147_rival_perfil.sql
   - src/modules/super-admin/rival-review.service.ts
   - src/modules/super-admin/rival-enforcement.service.ts
   - src/lib/rival-result-image
@@ -152,9 +153,14 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
   - **Quién entra**: la pestaña Perfil es solo para la lista. El resto llega por "Ver tu Carta" desde un resultado si ya aceptó las reglas de RIVAL (si no, 404). La Carta es siempre la de la sesión: ninguna función que la app pueda llamar recibe de quién (`rival_card_me()`; `rival_card_counted` no la ejecuta nadie y `rival_card_totals` solo el worker, para la descarga de datos).
   - **Qué suma**: partidos de los últimos 12 meses jugados de titular con su cuenta, con turno vinculado y vigente. Suelto y Fijo: igual que la tabla del Fijo (con resultado, o pasadas 48 h sin él). De club: solo el resultado oficial. Ganados pide equipos y marcador; Figura, haber sido elegida.
   - **Semanas**: seguidas, de lunes a domingo por día operativo, con al menos un partido que cuenta. La semana en curso no corta, ni una con un partido jugado hace menos de 48 h que todavía no tiene resultado. Se muestran desde 2.
-  - **Qué se ve**: puesto, foto propia o inicial, apodo, club oficial con escudo y número (o "Agente libre") y los números mayores que cero. Lo que está en cero no aparece. La división no se muestra nunca, ni en la imagen.
+  - **Goles**: los que le cargaron en el resultado, en los mismos partidos.
+  - **Qué se ve** (desde la migración 147): de frente, el marco, la cara (dibujada, foto o inicial), apodo, puesto, club oficial con escudo y número (o "Agente libre") y hasta 3 logros; al tocarla se da vuelta y muestra los números mayores que cero. Lo que está en cero no aparece. La división no se muestra nunca, ni en la imagen.
   - **Editar apodo y puesto**: el puesto se puede elegir sin contestar el cuestionario, que se sigue ofreciendo. El puesto de relleno que guarda "Saltar" sirve para armar equipos y no se muestra: la Carta usa solo el elegido (`position_chosen` o el cuestionario). El apodo pasa por `isAllowedNickname` (las palabras y los datos de contacto del filtro de grupos, sin mínimo de letras y sin "gil") al elegirlo y al cambiarlo; nunca al aceptar reglas nuevas con el apodo de siempre.
   - **Compartir**: imagen 9:16 (`/api/player/rival/carta/solo` y `/foto`; sesión, términos y reglas vigentes, tope `rivalCard`, `private, no-store`). Arranca con la foto propia si hay una y se apaga en la misma hoja; la vista previa es el mismo archivo. La foto se baja solo de nuestro R2 (`rival/avatars/`, 3 s, 2 MB, sin redirecciones, sin guardarla en memoria); si falla, sale la inicial y la hoja lo dice. Los emojis y letras no latinas del apodo no salen en la imagen (las fuentes embebidas son latinas), igual que en las tarjetas de resultados.
+  - **Marcos** (migración 147, `card-awards.ts`): Debutante (1 partido), Titular (10), Referente (25), Ídolo (50) y Leyenda (100), sobre todos los partidos que cuentan, no solo los de 12 meses. Subir muestra un festejo a pantalla completa una sola vez; si subió varios, solo el más alto.
+  - **Álbum** (`/rival/perfil/album`): 12 logros. Debut; Figura; Triplete (3 goles en un partido); Un mes firme (4 semanas seguidas); Último turno (empezó a las 23 o después, hasta las 5); Goleador (10 goles); Capitán (armó y jugó 10); De visitante (3 complejos); Tres al hilo (3 ganados seguidos; un partido sin marcador ni suma ni corta); Arco en cero (de arquero, sin goles en contra); Por los colores (5 con el mismo club) y Oficial (ganó un partido de club). Tocar uno ganado lo pone o lo saca de la Carta, hasta 3.
+  - **No se pierden**: se anotan en `rival_card_awards` al abrir el Perfil (`rival_card_sync`), solo a quien aceptó las reglas del 2026-12-25 o posteriores. Antes de borrar un partido (a los 12 meses o al borrar un complejo), `rival_card_bank` anota lo que falte y suma el partido a `past_played`, en la misma transacción. Si después se corrige un resultado, lo ganado queda. Los avances de los logros (no el del marco) salen de los partidos que todavía están guardados.
+  - **Cara dibujada**: 12, para quien no quiere poner su foto. Le gana a la foto y sale solo en la Carta y su imagen; en los partidos se sigue viendo la foto o la inicial.
   - **Postulados**: quien maneja el aviso ve "Jugó N partidos" si N es mayor que cero y la persona aceptó las reglas del 2026-12-22 o posteriores. Antes de postularse, el aviso lo dice.
 
 - **Bloquear, denunciar y revisar** (migración 145, src/modules/rival/safety.service.ts): entrega 2 del Sprint 4.
@@ -185,6 +191,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - Derechos: descargar los datos de RIVAL desde la cuenta; ver, corregir o borrar escribiendo a privacidad@turnogol.app; reclamo ante la AAIP (Ley 25.326). Al borrar la cuenta, salís de todos los partidos y Fijos y se borra el apodo; si eras titular, sube el primero del banco.
 - Avisos: qué muestran, quién ve el WhatsApp y la postulación, y que se pueden denunciar (versión `rival-fase1-2026-12-20`).
 - Tu Carta: qué suma, que la ve solo su dueño, que la imagen la ve quien la reciba y que la foto se puede sacar; y que quien maneja un aviso ve cuántos partidos jugó quien se postula (versión `rival-fase1-2026-12-22`).
+- Marcos y logros: que se guardan, junto con cuándo los ganó, los partidos en total y la cara elegida, hasta que borre la cuenta (versión `rival-fase1-2026-12-25`).
 - Mails: banco a titular, aceptado, pedido de sumarse o primer postulado, partido publicado cancelado, y alertas si se activan.
 - La tarjeta nunca muestra quién hizo un gol en contra; un invitado sin cuenta sale como "Invitado".
 
@@ -219,6 +226,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 - **2026-12-19, Mis Fijos (dueño)**: sacar a alguien de un Fijo lo saca también de las fechas que no empezaron (como un "Me bajo", con el banco que sube y su mail), y quien armó una fecha la maneja solo mientras sea miembro activo. Quien se va por su cuenta queda anotado hasta bajarse: irse del grupo no es bajarse de un partido.
 - **2026-12-19, propuesta del resultado de club (dueño)**: goles y Figura sin confirmar no se muestran a todos. Antes de que sea oficial solo los ven los capitanes y subcapitanes que tienen que confirmar o corregir; un resultado auto-reportado que no se confirmó no queda a la vista de nadie más.
 - **2026-12-19, partido de club (dueño)**: "Sin acuerdo" a la segunda corrección; hasta formato + 2 por club y el 60% del formato con cuenta para que sea oficial; los avisos de Hoy solo para la lista y "Mi Club" en la barra para todo miembro de un club; el arreglo de Mis Fijos corre también para las fechas ya armadas; la tarjeta la comparte cualquiera de los dos clubes.
+- **2026-12-23, Perfil nuevo (dueño)**: carta con marco de metal que sube con los partidos, álbum de 12 logros y caras dibujadas. Lo ganado no se pierde: un premio que se va por no jugar se lee como un castigo.
 - **2026-12-20, cuándo se carga el resultado (dueño)**: el post-partido de una fecha y el resultado oficial de club se cargan recién al terminar el turno, no al empezar (fin de la reserva; sin turno, la hora + 60 min). Los 7 días siguen contando desde la hora. Un partido de club con el turno cancelado sigue en Hoy con "Turno cancelado".
 - **2026-12-19, tarjeta del partido de club (dueño)**: solo con resultado oficial, "Solo marcador" sin personas por defecto y "Con destacados" con goleadores (nunca en contra) y Figura por apodo, sin número.
 
@@ -226,6 +234,7 @@ Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca n
 
 - Las reglas decían que al sacar un apodo, un invitado o un partido "te avisamos por qué"; desde el 2026-12-23 el apodo sacado se avisa en pantalla y el motivo se pide por mail.
 - La pestaña Perfil abría la Cuenta de siempre; desde el 2026-12-22 abre Tu Carta, y Cuenta es un botón arriba.
+- La Carta mostraba los números de frente, con un borde neón, y no guardaba nada; desde el 2026-12-24 (migración 147) tiene marco, logros y números al dorso, y lo ganado se guarda.
 - El apodo no pasaba por ningún filtro; desde el 2026-12-22 pasa por uno al elegirlo o cambiarlo.
 - El puesto se guardaba solo junto con la división (cuestionario o "Saltar"); desde la migración 144 se puede elegir solo.
 - El resultado (post-partido y oficial de club) se podía cargar desde la hora del partido, con el turno en juego; desde el 2026-12-20 (migración 143), recién al terminar el turno.

@@ -2,12 +2,19 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
-import { getMyCard } from '@/modules/rival/card.service'
+import { captureException } from '@/lib/sentry'
+import { getMyCard, syncCardAwards } from '@/modules/rival/card.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { listBlocked, wasNicknameRemoved } from '@/modules/rival/safety.service'
-import { acceptCardAction, editCardAction, setProfileAction } from '../matchday-actions'
+import {
+  acceptCardAction,
+  cardSeenAction,
+  editCardAction,
+  setCardFaceAction,
+  setProfileAction,
+} from '../matchday-actions'
 import { chooseNewNicknameAction } from '../safety-actions'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
@@ -30,6 +37,10 @@ export default async function PerfilPage() {
   await requireAcceptedTerms(user.playerId, '/rival/perfil')
 
   const listed = canCreateAnyMatchday(user.email)
+  // Anota lo que ganó desde la última vez, antes de leerla. Si falla, la Carta se ve igual.
+  await syncCardAwards(user.playerId).catch((err: unknown) => {
+    captureException(err, { tags: { module: 'rival-card', part: 'sync' } })
+  })
   const [card, nicknameDefault, blocked] = await Promise.all([
     getMyCard(user.playerId),
     getNicknameDefault(user.playerId),
@@ -48,6 +59,8 @@ export default async function PerfilPage() {
         acceptCardAction={acceptCardAction}
         editCardAction={editCardAction}
         setProfileAction={setProfileAction}
+        setFaceAction={setCardFaceAction}
+        seenAction={cardSeenAction}
         hasBlocked={blocked.length > 0}
         chooseNicknameAction={removed ? chooseNewNicknameAction : undefined}
       />

@@ -522,11 +522,21 @@ async function purgeOldMatchdayData(): Promise<void> {
     module: 'data-retention',
     count: guests.count,
   })
-  const matchdays = await sql`
-    DELETE FROM rival_matchdays
-    WHERE starts_at < NOW() - INTERVAL '12 months'
-  `
-  logger.info('purged rival_matchdays', { module: 'data-retention', count: matchdays.count })
+  // Antes de borrarlos, `rival_card_bank` (migr. 147) los suma a la Carta de quienes los jugaron: los
+  // marcos no se pierden. En la misma transacción: si el DELETE falla, no quedan contados dos veces.
+  const matchdays = await sql.begin(async (tx) => {
+    const old = await tx<{ id: string }[]>`
+      SELECT id FROM rival_matchdays
+      WHERE starts_at < NOW() - INTERVAL '12 months'
+      ORDER BY id FOR UPDATE
+    `
+    const ids = old.map((m) => m.id)
+    if (ids.length === 0) return 0
+    await tx`SELECT rival_card_bank(${ids}::uuid[])`
+    await tx`DELETE FROM rival_matchdays WHERE id = ANY(${ids}::uuid[])`
+    return ids.length
+  })
+  logger.info('purged rival_matchdays', { module: 'data-retention', count: matchdays })
   const fijos = await sql`
     DELETE FROM rival_fijos f
     WHERE NOT EXISTS (SELECT 1 FROM rival_matchdays m WHERE m.fijo_id = f.id)
@@ -803,6 +813,13 @@ export async function wipeTenant(
     // Desde la 136, los Fijos se toman antes que los partidos (mismo orden que las funciones).
     await tx.execute(drizzleSql`
       SELECT id FROM rival_fijos WHERE tenant_id = ${tenantId} ORDER BY id FOR NO KEY UPDATE
+    `)
+    // Los partidos jugados ahí siguen sumando en la Carta de cada uno (migr. 147).
+    await tx.execute(drizzleSql`
+      SELECT id FROM rival_matchdays WHERE tenant_id = ${tenantId} ORDER BY id FOR UPDATE
+    `)
+    await tx.execute(drizzleSql`
+      SELECT rival_card_bank(ARRAY(SELECT id FROM rival_matchdays WHERE tenant_id = ${tenantId}))
     `)
     await tx.execute(drizzleSql`DELETE FROM rival_matchdays WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`

@@ -37,12 +37,21 @@ const CARD: PlayerCard = {
   questionnaireDone: true,
   played: 14,
   wins: 9,
+  goals: 5,
   figuras: 3,
   weeks: 6,
   club: {
     name: 'Deportivo Potrero',
     number: 10,
     look: { initials: 'DP', shield: 'swiss', pattern: 'sash', colorA: 'blue', colorB: 'yellow' },
+  },
+  album: {
+    face: null,
+    pinned: ['figura'],
+    badges: ['figura', 'debut'],
+    frame: 'starter',
+    newFrame: null,
+    progress: { played: 14, goals: 5, organized: 2, venues: 1, winRun: 1, clubGames: 0 },
   },
 }
 
@@ -82,15 +91,20 @@ afterEach(() => {
 describe('qué muestra la Carta', () => {
   it('lo que está en cero no aparece y las semanas, desde 2', () => {
     const labels = (t: Partial<PlayerCard>) =>
-      cardStats({ played: 0, wins: 0, figuras: 0, weeks: 0, ...t }).map((s) => s.label)
+      cardStats({ played: 0, wins: 0, goals: 0, figuras: 0, weeks: 0, ...t }).map((s) => s.label)
     expect(labels({})).toEqual([])
     expect(labels({ played: 1, weeks: 1 })).toEqual(['Partido'])
-    expect(labels({ played: 2, wins: 1, weeks: 2 })).toEqual(['Partidos', 'Ganado', 'Semanas'])
-    expect(labels({ played: 9, wins: 2, figuras: 1, weeks: 3 })).toEqual([
+    expect(labels({ played: 2, wins: 1, weeks: 2 })).toEqual([
+      'Partidos',
+      'Ganado',
+      'Semanas seguidas',
+    ])
+    expect(labels({ played: 9, wins: 2, goals: 4, figuras: 1, weeks: 3 })).toEqual([
       'Partidos',
       'Ganados',
+      'Goles',
       'Figura',
-      'Semanas',
+      'Semanas seguidas',
     ])
   })
 
@@ -193,6 +207,18 @@ describe('/api/player/rival/carta', () => {
     expect(failed.status).toBe(200)
     expect(failed.headers.get('X-Rival-Photo')).toBe('missing')
     expect(drawn()).toMatchObject({ photo: null, initial: 'N' })
+  })
+
+  it('con una cara dibujada no pide la foto: sale la cara', async () => {
+    const fetchSpy = stubFetch(async () => new Response(await webp()))
+    vi.mocked(getMyCard).mockResolvedValue({ ...CARD, album: { ...CARD.album, face: 'cap' } })
+    await fotoGET()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(drawn()).toMatchObject({
+      photo: null,
+      ribbon: { text: 'Titular' },
+      art: { face: expect.stringContaining('face-cap.svg'), badges: [expect.any(String)] },
+    })
   })
 
   it.each([

@@ -4,7 +4,7 @@ import { ImageResponse } from 'next/og'
 import { CARD_HEIGHT, CARD_WIDTH, type ResultCardModel } from './model'
 import { ClubResultCardPlate, type ClubCardModel } from './club-plate'
 import { ResultCardPlate } from './plate'
-import type { PlayerCardModel } from './player-card-model'
+import type { PlayerCardArt, PlayerCardModel } from './player-card-model'
 import { PlayerCardPlate } from './player-card-plate'
 
 type LoadedFont = {
@@ -16,7 +16,6 @@ type LoadedFont = {
 
 let fontsPromise: Promise<LoadedFont[]> | null = null
 let logoPromise: Promise<string> | null = null
-let iconPromise: Promise<string> | null = null
 
 // El logo (SVG con el texto en curvas) entra como imagen `data:`, igual que en `opengraph-image`.
 function loadLogo(): Promise<string> {
@@ -29,15 +28,32 @@ function loadLogo(): Promise<string> {
   return logoPromise
 }
 
-/** La marca de agua de Tu Carta. */
-function loadIcon(): Promise<string> {
-  iconPromise ??= readFile(path.join(process.cwd(), 'public/brand-assets/rival/rival-icon.svg'))
+const artCache = new Map<string, Promise<string>>()
+
+/** Un dibujo de Tu Carta (SVG propio de `public/`), por su ruta pública. */
+function loadArt(url: string): Promise<string> {
+  const cached = artCache.get(url)
+  if (cached) return cached
+  const loading = readFile(
+    path.join(process.cwd(), 'public/brand-assets/rival/carta', path.basename(url)),
+  )
     .then((svg) => `data:image/svg+xml;base64,${svg.toString('base64')}`)
     .catch((err: unknown) => {
-      iconPromise = null
+      artCache.delete(url)
       throw err
     })
-  return iconPromise
+  artCache.set(url, loading)
+  return loading
+}
+
+async function loadCardArt(art: PlayerCardArt): Promise<PlayerCardArt> {
+  const [front, frame, face, badges] = await Promise.all([
+    loadArt(art.front),
+    loadArt(art.frame),
+    art.face ? loadArt(art.face) : null,
+    Promise.all(art.badges.map(loadArt)),
+  ])
+  return { front, frame, face, badges }
 }
 
 // Literales a propósito: el tracing de Next sólo incluye en el deploy lo que ve como
@@ -85,8 +101,8 @@ export async function renderClubResultCardPng(model: ClubCardModel): Promise<Arr
 
 /** La imagen de Tu Carta: la única que puede llevar foto, la propia. */
 export async function renderPlayerCardPng(model: PlayerCardModel): Promise<ArrayBuffer> {
-  const [fonts, logoSrc, iconSrc] = await Promise.all([loadFonts(), loadLogo(), loadIcon()])
-  return new ImageResponse(<PlayerCardPlate model={model} logoSrc={logoSrc} iconSrc={iconSrc} />, {
+  const [fonts, logoSrc, art] = await Promise.all([loadFonts(), loadLogo(), loadCardArt(model.art)])
+  return new ImageResponse(<PlayerCardPlate model={model} art={art} logoSrc={logoSrc} />, {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
     fonts,

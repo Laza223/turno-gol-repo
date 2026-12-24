@@ -294,6 +294,23 @@ export const GET = withPlayer(async (_req, user, tx) => {
     captureException(err, { tags: { module: 'data-export', part: 'rival_card_totals' } })
   }
 
+  // Migr. 147: los marcos y logros que ganó y cuándo, la cara elegida y los partidos ya borrados.
+  // Aislado como los anteriores.
+  let cardExtras: Record<string, unknown> | null = null
+  try {
+    const awards = await adminSql<Record<string, unknown>[]>`
+      SELECT kind, earned_at FROM rival_card_awards
+      WHERE player_id = ${user.playerId}
+      ORDER BY earned_at, kind
+    `
+    const [look] = await adminSql<Record<string, unknown>[]>`
+      SELECT face, pinned, past_played FROM rival_player_cards WHERE player_id = ${user.playerId}
+    `
+    cardExtras = { card_awards: awards, card_look: look ?? null }
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'rival_card_awards' } })
+  }
+
   // Migr. 145: bloqueos (cuántos y desde cuándo, sin nombres: son de otras personas), las
   // denuncias que hizo y, de las que recibió, solo la medida: nunca el motivo ni quién denunció.
   // Aislado como los anteriores.
@@ -354,6 +371,8 @@ export const GET = withPlayer(async (_req, user, tx) => {
         '12 months after the match; saved WhatsApp deleted when it starts or is canceled',
       // Mantener en sync con purgeOldMatchdayData (worker de retención).
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
+      // Caen con la carta, en la baja de cuenta.
+      rival_card_awards: 'until you delete your account',
       rival_link_attempts: '30 days',
       // Mantener en sync con purgeOldVenueRequests (worker de retención).
       rival_venue_requests: '12 months',
@@ -414,6 +433,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       ...(cardTotals === null
         ? { card_totals_error: 'No pudimos incluir los números de tu Carta. Volvé a descargar.' }
         : { card_totals_12_months: cardTotals }),
+      ...(cardExtras === null
+        ? { card_awards_error: 'No pudimos incluir tus logros. Volvé a descargar.' }
+        : cardExtras),
       fijos: rivalFijos,
       matchdays_created: rivalMatchdaysCreated,
       matchday_entries: rivalMatchdayEntries,

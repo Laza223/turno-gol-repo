@@ -10,7 +10,14 @@ import { rivalErrorCode } from '@/shared/db/pg-errors'
 import { adminSql } from '../helpers/admin-db'
 import { cleanupAll, createTestPlayer, createTestTenant } from '../helpers/tenant'
 import { insertCourt } from '../helpers/factories'
-import { editCard, getMyCard } from '@/modules/rival/card.service'
+import {
+  editCard,
+  getMyCard,
+  markCardSeen,
+  pinBadges,
+  setCardFace,
+  syncCardAwards,
+} from '@/modules/rival/card.service'
 import { acceptRivalCard } from '@/modules/rival/matchday.service'
 import { getSearchApplicants } from '@/modules/rival/search.service'
 import { RivalError } from '@/modules/rival/rival.errors'
@@ -18,6 +25,8 @@ import { RivalError } from '@/modules/rival/rival.errors'
 const APP_TEST_PASSWORD = 'turnogol_app_rival_carta'
 const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54322/postgres'
 const TERMS = 'rival-fase1-2026-12-22'
+/** La que dice que los marcos y los logros se guardan (migr. 147). */
+const AWARD_TERMS = 'rival-fase1-2026-12-25'
 /** Una versión de las reglas anterior a la que cuenta los partidos del postulado. */
 const OLD_TERMS = 'rival-fase1-2026-12-20'
 const HOUR = 3_600_000
@@ -597,5 +606,241 @@ describe('partidos jugados del postulado', () => {
     const again = await getSearchApplicants(owner, s!.id)
     expect(again.find((a) => a.nickname === nick.get(old))!.played).toBe(2)
     await rejectsRival('rival_not_found', getSearchApplicants(two, s!.id))
+  })
+})
+
+// ─── Marcos y logros (migr. 147) ─────────────────────────────────────────
+
+describe('marcos y logros', () => {
+  const ago = (days: number) => new Date(Date.now() - days * DAY)
+  /** Mediodía argentino de hace `days` días: nunca cuenta como último turno. */
+  const noon = (days: number) => new Date(`${artDay(ago(days))}T15:00:00Z`)
+  const album = async (p: string) => {
+    await syncCardAwards(p)
+    return (await getMyCard(p))!.album
+  }
+  /** Lo que se carga después de armar el equipo: goles y arquero. */
+  const seat = (matchday: string, p: string, o: { goals?: number; keeper?: boolean }) =>
+    adminSql()`
+      UPDATE rival_matchday_entries
+      SET goals = ${o.goals ?? 0}, role = ${o.keeper ? 'goalkeeper' : 'field'}
+      WHERE matchday_id = ${matchday} AND player_id = ${p}`
+  const past = (p: string, n: number) =>
+    adminSql()`UPDATE rival_player_cards SET past_played = ${n} WHERE player_id = ${p}`
+  const bank = (ids: string[]) =>
+    adminSql().begin(async (tx) => {
+      await tx`SELECT rival_card_bank(${ids}::uuid[])`
+      await tx`DELETE FROM rival_matchdays WHERE id = ANY(${ids}::uuid[])`
+    })
+
+  it('sin partidos no hay marco; con uno, Debutante y el logro Debut', async () => {
+    const p = await player(AWARD_TERMS)
+    expect(await album(p)).toMatchObject({ frame: null, newFrame: null, badges: [] })
+    await game({ startsAt: noon(5), seats: [{ id: p }], score: [0, 1] })
+    expect(await album(p)).toMatchObject({
+      frame: 'debut',
+      newFrame: 'debut',
+      badges: ['debut'],
+      progress: { played: 1, organized: 1, venues: 1, winRun: 0 },
+    })
+  })
+
+  it('no anota nada a quien no aceptó las reglas que lo dicen', async () => {
+    const p = await player(TERMS)
+    await game({ startsAt: noon(5), seats: [{ id: p }], score: [1, 0] })
+    expect(await album(p)).toMatchObject({ frame: null, badges: [] })
+    // Control: al aceptarlas, aparece.
+    await q(p, drizzleSql`SELECT rival_card_accept('Nico', ${AWARD_TERMS})`)
+    expect(await album(p)).toMatchObject({ frame: 'debut', badges: ['debut'] })
+  })
+
+  it.each([
+    [8, 'debut'],
+    [9, 'starter'],
+    [23, 'starter'],
+    [24, 'leader'],
+    [49, 'idol'],
+    [98, 'idol'],
+    [99, 'legend'],
+  ])('con %i de antes y uno más, el marco es %s', async (before, frame) => {
+    const p = await player(AWARD_TERMS)
+    await past(p, before)
+    await game({ startsAt: noon(5), seats: [{ id: p }], score: [0, 1] })
+    expect((await album(p)).frame).toBe(frame)
+  })
+
+  it('goles, triplete, figura y arco en cero', async () => {
+    const [p, rival] = [await player(AWARD_TERMS), await player(AWARD_TERMS)]
+    const one = await game({
+      startsAt: noon(5),
+      seats: [
+        { id: p, figura: true },
+        { id: rival, side: 'bib' },
+      ],
+      score: [3, 0],
+    })
+    await seat(one.id, p, { goals: 2, keeper: true })
+    await seat(one.id, rival, { goals: 0, keeper: true })
+    const a = await album(p)
+    expect([...a.badges].sort()).toEqual(['clean_sheet', 'debut', 'figura'])
+    expect((await getMyCard(p))!.goals).toBe(2)
+    // El arquero del otro lado recibió 3.
+    expect((await album(rival)).badges).toEqual(['debut'])
+    await seat(one.id, p, { goals: 3, keeper: true })
+    expect((await album(p)).badges).toContain('hat_trick')
+  })
+
+  it('tres al hilo: sin marcador no corta, y una derrota sí', async () => {
+    const p = await player(AWARD_TERMS)
+    const play = (days: number, score?: [number, number]) =>
+      game({ startsAt: noon(days), seats: [{ id: p }], ...(score ? { score } : {}) })
+    await play(20, [1, 0])
+    await play(18, [0, 1])
+    await play(16, [2, 0])
+    await play(14)
+    await play(12, [2, 1])
+    let a = await album(p)
+    expect(a.badges).not.toContain('three_wins')
+    expect(a.progress.winRun).toBe(2)
+    await play(10, [1, 0])
+    a = await album(p)
+    expect(a.badges).toContain('three_wins')
+    // Perder después no lo saca: queda ganado y el avance vuelve a cero.
+    await play(8, [0, 1])
+    a = await album(p)
+    expect(a.badges).toContain('three_wins')
+    expect(a.progress.winRun).toBe(0)
+  })
+
+  it('un mes firme pide 4 semanas seguidas', async () => {
+    const p = await player(AWARD_TERMS)
+    const week = (n: number) => new Date(`${addDays(thisMonday(), -7 * n)}T15:00:00Z`)
+    for (const n of [1, 2, 3, 5]) {
+      await game({ startsAt: week(n), seats: [{ id: p }], score: [0, 1] })
+    }
+    expect((await album(p)).badges).not.toContain('month')
+    await game({ startsAt: week(4), seats: [{ id: p }], score: [0, 1] })
+    expect((await album(p)).badges).toContain('month')
+  })
+
+  it.each([
+    ['22:59', false],
+    ['23:00', true],
+    ['00:30', true],
+    ['05:00', false],
+  ])('último turno: a las %s es %s', async (time, won) => {
+    const p = await player(AWARD_TERMS)
+    await game({
+      startsAt: new Date(`${artDay(ago(5))}T${time}:00-03:00`),
+      seats: [{ id: p }],
+      score: [0, 1],
+    })
+    expect((await album(p)).badges.includes('last_slot')).toBe(won)
+  })
+
+  it('con el club: ganar es Oficial y 5 con el mismo, Por los colores', async () => {
+    const [p, rival] = [await player(AWARD_TERMS), await player(AWARD_TERMS)]
+    const [home, away] = [await club(p), await club(rival)]
+    const play = (days: number, status: 'confirmed' | 'pending', score: [number, number]) =>
+      game({
+        startsAt: noon(days),
+        seats: [{ id: p }, { id: rival, side: 'bib' }],
+        score,
+        clubs: { home, away, status },
+      })
+    // Sin confirmar por los dos clubes no cuenta.
+    await play(30, 'pending', [5, 0])
+    expect((await album(p)).badges).toEqual([])
+    for (const d of [25, 20, 15, 10]) await play(d, 'confirmed', [0, 1])
+    expect((await album(p)).badges).not.toContain('official')
+    expect((await album(p)).badges).not.toContain('colors')
+    expect((await album(rival)).badges).toContain('official')
+    await play(5, 'confirmed', [2, 1])
+    expect((await album(p)).badges).toEqual(expect.arrayContaining(['official', 'colors']))
+  })
+
+  it('lo que no cuenta en la Carta no da nada', async () => {
+    const p = await player(AWARD_TERMS)
+    const base = { startsAt: noon(5), seats: [{ id: p }], score: [1, 0] as [number, number] }
+    await game({ ...base, unlinked: true })
+    await game({ ...base, matchStatus: 'canceled' })
+    await game({ ...base, status: 'canceled_refunded' })
+    await game({ ...base, seats: [{ id: await player() }, { id: p, status: 'bench' }] })
+    expect(await album(p)).toMatchObject({ frame: null, badges: [], progress: { played: 0 } })
+  })
+
+  it('al borrar partidos viejos, el marco, los logros y el total quedan', async () => {
+    const p = await player(AWARD_TERMS)
+    await past(p, 8)
+    const a = await game({ startsAt: noon(9), seats: [{ id: p, figura: true }], score: [1, 0] })
+    const b = await game({ startsAt: noon(5), seats: [{ id: p }], score: [1, 0] })
+    // Sin haber abierto el Perfil: lo anota la limpieza.
+    await bank([a.id])
+    const after = await album(p)
+    expect(after).toMatchObject({ frame: 'starter', progress: { played: 10 } })
+    expect(after.badges).toContain('figura')
+    await bank([b.id])
+    expect(await album(p)).toMatchObject({ frame: 'starter', progress: { played: 10 } })
+    expect((await getMyCard(p))!.played).toBe(0)
+  })
+
+  it('la app no puede guardar partidos ni leer la tabla', async () => {
+    const p = await player(AWARD_TERMS)
+    await rejectsPermission(q(p, drizzleSql`SELECT rival_card_bank(ARRAY[]::uuid[])`))
+    await rejectsPermission(q(p, drizzleSql`SELECT rival_card_award(${p}::uuid)`))
+    await rejectsPermission(q(p, drizzleSql`SELECT * FROM rival_card_progress(${p}::uuid)`))
+    await rejectsPermission(q(p, drizzleSql`SELECT * FROM rival_card_awards`))
+  })
+
+  it('el festejo se ve una vez, y vuelve con el marco que sigue', async () => {
+    const p = await player(AWARD_TERMS)
+    await past(p, 8)
+    await game({ startsAt: noon(9), seats: [{ id: p }], score: [0, 1] })
+    expect((await album(p)).newFrame).toBe('debut')
+    await markCardSeen(p)
+    expect((await album(p)).newFrame).toBeNull()
+    await game({ startsAt: noon(5), seats: [{ id: p }], score: [0, 1] })
+    expect((await album(p)).newFrame).toBe('starter')
+  })
+
+  it('en la Carta van hasta 3, ganados, distintos y nunca un marco', async () => {
+    const p = await player(AWARD_TERMS)
+    await game({ startsAt: noon(5), seats: [{ id: p, figura: true }], score: [1, 0] })
+    await syncCardAwards(p)
+    await pinBadges(p, ['figura', 'debut'])
+    expect((await getMyCard(p))!.album.pinned).toEqual(['figura', 'debut'])
+    await rejectsRival('rival_invalid_input', pinBadges(p, ['official']))
+    await rejectsRival('rival_invalid_input', pinBadges(p, ['debut', 'debut']))
+    await rejectsRival(
+      'rival_invalid_input',
+      q(p, drizzleSql`SELECT rival_card_pin(ARRAY['frame_debut'])`),
+    )
+    await rejectsRival(
+      'rival_invalid_input',
+      q(p, drizzleSql`SELECT rival_card_pin(ARRAY['debut', NULL])`),
+    )
+    expect((await getMyCard(p))!.album.pinned).toEqual(['figura', 'debut'])
+    await pinBadges(p, [])
+    expect((await getMyCard(p))!.album.pinned).toEqual([])
+  })
+
+  it('la cara es una de las 12, y se puede sacar', async () => {
+    const p = await player(AWARD_TERMS)
+    await setCardFace(p, 'cap')
+    expect((await getMyCard(p))!.album.face).toBe('cap')
+    await rejectsRival('rival_invalid_input', q(p, drizzleSql`SELECT rival_card_face('otra')`))
+    await setCardFace(p, null)
+    expect((await getMyCard(p))!.album.face).toBeNull()
+  })
+
+  it('sin sesión no se escribe, y sin carta no hay nada', async () => {
+    await rejectsRival('rival_no_session', q(null, drizzleSql`SELECT rival_card_sync()`))
+    await rejectsRival('rival_no_session', q(null, drizzleSql`SELECT rival_card_seen()`))
+    await rejectsRival('rival_no_session', q(null, drizzleSql`SELECT rival_card_face('cap')`))
+    await rejectsRival('rival_no_session', q(null, drizzleSql`SELECT rival_card_pin('{}')`))
+    expect(await q(null, drizzleSql`SELECT * FROM rival_card_album()`)).toHaveLength(0)
+    const noCard = (await createTestPlayer(adminSql())).id
+    await syncCardAwards(noCard)
+    await rejectsRival('rival_welcome_required', setCardFace(noCard, 'cap'))
   })
 })

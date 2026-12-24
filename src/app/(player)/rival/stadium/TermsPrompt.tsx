@@ -30,7 +30,7 @@ export function TermsPrompt({
       open={open}
       onOpenChange={(o) => !o && close()}
       title="Cambiaron las reglas de RIVAL"
-      description="Los avisos ahora los ve cualquiera, también sin cuenta, y nunca muestran nombres. Y si alguien no cumple las reglas, lo podemos suspender en RIVAL. Todo está en las reglas."
+      description="Tu Carta ahora guarda los marcos y logros que ganás y cuántos partidos jugaste, hasta que borres tu cuenta. Los ves solo vos. Además, los avisos los ve cualquiera, siempre sin nombres, y si alguien no cumple las reglas lo podemos suspender. Todo está en las reglas."
       defaultNickname={nickname}
       submitLabel="Aceptar y seguir"
       onSubmit={async (value) => {

@@ -36,7 +36,7 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
   {
     id: 'carta',
-    text: 'Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que ganaste, las veces que fuiste Figura y tus semanas seguidas jugando. La ves solo vos. Si la compartís, la imagen la ve quien la reciba. Si tenés foto, sale en la imagen, y la podés sacar antes de compartir.',
+    text: 'Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que ganaste, las veces que fuiste Figura, tus goles y tus semanas seguidas jugando. También guarda los marcos y los logros que ganaste, cuándo los ganaste y cuántos partidos jugaste en total. Eso no se pierde: queda hasta que borres tu cuenta. La ves solo vos. Si la compartís, la imagen la ve quien la reciba, con tu marco y los logros que pusiste. Si tenés foto, sale en la imagen, y la podés sacar antes de compartir. Si elegiste una cara dibujada, sale esa.',
   },
   {
     id: 'fijo-tabla',
@@ -209,9 +209,14 @@ const DATA: { what: string; who: string; keep?: string }[] = [
     keep: '12 meses después del partido.',
   },
   {
-    what: 'Tu Carta (partidos, ganados, Figura, semanas seguidas y tu puesto)',
+    what: 'Tu Carta (partidos, ganados, goles, Figura, semanas seguidas y tu puesto)',
     who: 'Solo vos. Si la compartís, la imagen la ve quien la reciba.',
     keep: 'Los números se calculan con tus partidos de los últimos 12 meses. El puesto, mientras tengas la cuenta. Una imagen que ya compartiste no la podemos borrar de afuera.',
+  },
+  {
+    what: 'Los marcos y logros de tu Carta, cuándo los ganaste, tus partidos en total y la cara que elegiste',
+    who: 'Solo vos. Si compartís tu Carta, quien reciba la imagen ve tu marco, los logros que pusiste y tu cara.',
+    keep: 'Hasta que borres tu cuenta.',
   },
   {
     what: 'Un pedido de cancha',

@@ -26,6 +26,10 @@ export function WhatCountsSheet({ onClose }: { onClose: () => void }) {
           <dd>Con equipos y marcador cargados</dd>
         </div>
         <div>
+          <dt>Goles</dt>
+          <dd>Los que te cargaron en el resultado</dd>
+        </div>
+        <div>
           <dt>Figura</dt>
           <dd>Cuando te eligen en el resultado</dd>
         </div>
@@ -94,7 +98,6 @@ export function EditCardSheet({
             ))}
           </div>
         </div>
-        <p className="rs-note text-left">Tu foto se cambia desde Cuenta.</p>
         <button type="submit" className="rs-cta" disabled={pending} aria-busy={pending}>
           {pending ? 'Guardando…' : 'Guardar'}
         </button>
@@ -115,7 +118,16 @@ const WITH_PHOTO = { path: '/api/player/rival/carta/foto', fileName: 'mi-carta-r
  * "Compartir tu Carta" (maqueta 1F). Arranca con la foto si hay una, y se puede apagar. La vista
  * previa es el mismo archivo que se comparte. Sin foto cargada no hay interruptor.
  */
-export function ShareCardSheet({ hasPhoto, onClose }: { hasPhoto: boolean; onClose: () => void }) {
+export function ShareCardSheet({
+  hasPhoto,
+  hasFace,
+  onClose,
+}: {
+  hasPhoto: boolean
+  /** Lleva una cara dibujada: sale esa. */
+  hasFace: boolean
+  onClose: () => void
+}) {
   const [withPhoto, setWithPhoto] = useState(hasPhoto)
   const { images, share, shareError, retry } = useShareImages(
     hasPhoto ? [WITH_PHOTO, SOLO] : [SOLO],
@@ -132,7 +144,9 @@ export function ShareCardSheet({ hasPhoto, onClose }: { hasPhoto: boolean; onClo
             alt={
               withPhoto && !photoMissing
                 ? 'Imagen de tu Carta con tu foto'
-                : 'Imagen de tu Carta con tu inicial'
+                : hasFace
+                  ? 'Imagen de tu Carta con la cara que elegiste'
+                  : 'Imagen de tu Carta con tu inicial'
             }
           />
         ) : (

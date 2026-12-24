@@ -584,6 +584,8 @@ describe('0. controles', () => {
       // `rival_matchday_results` (migr. 134): el post-partido, solo por funciones.
       'rival_matchday_results',
       'rival_player_cards',
+      // Marcos y logros (migr. 147): solo por `rival_card_*`.
+      'rival_card_awards',
       // "Pedí tu cancha" (migr. 137): solo por `rival_venue_request`.
       'rival_venue_requests',
       // Mi Club (migr. 139): solo por `rival_club_*`.

@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import { REFERRAL_CODE_ALPHABET } from '@/modules/referrals/referral.schema'
 import { isUuid, uuid } from '@/shared/validation/primitives'
+import { CARD_BADGES, CARD_FACES, MAX_PINNED } from './card-awards'
 import { artInstantOf } from './rival-display'
 
 /** v1 usa 10 símbolos; el modelo nuevo, 12 del mismo alfabeto: el largo despacha la ruta. */
@@ -250,6 +251,15 @@ export const editCardSchema = z.object({
   nickname: nicknameSchema,
   position: z.enum(PROFILE_POSITIONS).nullable(),
 })
+
+/** Los logros que lleva en la Carta, sin repetir. */
+export const pinBadgesSchema = z
+  .array(z.enum(CARD_BADGES))
+  .max(MAX_PINNED)
+  .refine((b) => new Set(b).size === b.length)
+
+/** La cara dibujada. `null` = la foto o la inicial. */
+export const cardFaceSchema = z.enum(CARD_FACES).nullable()
 
 /** Mínimo de titulares para armar equipos (también lo exige `rival_md_save_teams`). */
 export const MIN_TEAM_STARTERS = 4

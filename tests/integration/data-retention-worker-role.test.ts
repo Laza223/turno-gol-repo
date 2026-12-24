@@ -22,7 +22,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql, getWorkerSql } from '@/shared/db/client'
 import { setBillingGateway } from '@/modules/billing/billing.gateway'
 import { MockGateway } from '@/modules/payments/mp-gateway.mock'
-import { cleanupAll, ensureRoles } from '../helpers/tenant'
+import { insertCourt } from '../helpers/factories'
+import { cleanupAll, createTestPlayer, createTestTenant, ensureRoles } from '../helpers/tenant'
 import { FULL, ZERO, countChildren, setupTenant } from '../helpers/retention'
 import { runDataRetentionCleanup } from '@/shared/jobs/workers/data-retention-cleanup.worker'
 
@@ -173,5 +174,49 @@ describe('data-retention bajo turnogol_worker (rol real de prod)', () => {
 
     // Post-commit best-effort: el preapproval capturado bajo lock se canceló.
     expect(gateway.cancelPreapprovalCalls).toContain('mp-live-worker-role')
+  }, 60_000)
+  // Migr. 147: la limpieza borra partidos, y los marcos de Tu Carta no se pierden.
+  it('antes de borrar partidos los suma a la Carta: a los 12 meses y al borrar un complejo', async () => {
+    const sql = getSql()
+    const player = await createTestPlayer(sql)
+    await sql`INSERT INTO rival_player_cards (player_id, nickname, accepted_at, terms_version)
+      VALUES (${player.id}, 'Nico', now(), 'rival-fase1-2026-12-25')`
+    const played = async (tenantId: string, ago: string) => {
+      const court = await insertCourt(sql, tenantId)
+      const [b] = await sql<{ id: string; starts_at: Date }[]>`
+        INSERT INTO bookings (tenant_id, court_id, guest_name, type, status, date, time_start,
+          time_end, starts_at, ends_at, price_snapshot, deposit_amount, deposit_status)
+        SELECT ${tenantId}, ${court}, 'Turno de prueba', 'spontaneous', 'confirmed', t::date,
+          '20:00', '21:00', t, t + interval '1 hour', 800000, 0, 'not_required'
+        FROM (SELECT date_trunc('day', now() - ${ago}::interval) + interval '15 hours' AS t) x
+        RETURNING id, starts_at`
+      const [m] = await sql<{ id: string }[]>`
+        INSERT INTO rival_matchdays (invite_code, tenant_id, creator_player_id, kind, booking_id,
+          booking_linked, starts_at, format, max_starters, starters_count, entry_seq)
+        VALUES (rival_md_generate_code(), ${tenantId}, ${player.id}, 'casual', ${b!.id}, true,
+          ${b!.starts_at}, 5, 10, 1, 1)
+        RETURNING id`
+      await sql`INSERT INTO rival_matchday_entries (matchday_id, origin, player_id, role, status, queue_seq)
+        VALUES (${m!.id}, 'self', ${player.id}, 'field', 'starter', 1)`
+      return m!.id
+    }
+    const alive = await createTestTenant(sql)
+    const wiped = await setupTenant({ scheduleDaysAgo: 1, status: 'blocked' })
+    const ids = [
+      await played(alive.id, '13 months'),
+      await played(alive.id, '2 months'),
+      await played(wiped.tenantId, '3 months'),
+    ]
+
+    await runDataRetentionCleanup()
+
+    const left = await sql<{ id: string }[]>`
+      SELECT id FROM rival_matchdays WHERE id IN ${sql(ids)}`
+    expect(left.map((r) => r.id)).toEqual([ids[1]])
+    const [card] = await sql<{ past_played: number; kinds: string[] }[]>`
+      SELECT past_played, (SELECT array_agg(kind ORDER BY kind) FROM rival_card_awards a
+        WHERE a.player_id = c.player_id) AS kinds
+      FROM rival_player_cards c WHERE player_id = ${player.id}`
+    expect(card).toEqual({ past_played: 2, kinds: ['debut', 'frame_debut'] })
   }, 60_000)
 })

@@ -23,7 +23,8 @@ test.describe('Toggle de tema', () => {
     const page = await ctx.newPage()
 
     try {
-      await page.goto('/configuracion')
+      // El control Claro/Oscuro está en la hoja "Apariencia" de Mi cuenta.
+      await page.goto('/configuracion#tema')
 
       // Forzar tema Claro
       await page.getByRole('radio', { name: 'Claro' }).click()
@@ -38,7 +39,7 @@ test.describe('Toggle de tema', () => {
       await expect(page.locator('html')).not.toHaveClass(/dark/)
 
       // Forzar tema Oscuro
-      await page.goto('/configuracion')
+      await page.goto('/configuracion#tema')
       await page.getByRole('radio', { name: 'Oscuro' }).click()
       await expect(page.locator('html')).toHaveClass(/dark/)
 

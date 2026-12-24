@@ -42,15 +42,12 @@ export const UnaSemanaDeRacha: Story = {
   },
 }
 
-/** Con cero partidos, la salida es reservar. */
+/** Con cero partidos se explica por qué; la salida a reservar la da la vista, arriba. */
 export const SinPartidos: Story = {
   args: { played: 0, venues: 0, streakWeeks: 0 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/tu primer partido/i)).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Reservar una cancha' })).toHaveAttribute(
-      'href',
-      '/explorar',
-    )
+    await expect(canvas.queryByRole('link')).not.toBeInTheDocument()
   },
 }

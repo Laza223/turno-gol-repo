@@ -31,16 +31,13 @@ Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), F6 de la decis
 
 ## Cuenta (`/configuracion`)
 
-Bloques en este orden, en una columna. Cada uno es un `rv-panel glass-painted`.
+Vista "Nocturna" (2026-12): portada con foto de noche (foto o iniciales, nombre, zona y el lápiz de "Editar perfil") y tres pestañas. La página es plana, sin vidrio (las hojas sí lo usan). En el celular la portada reemplaza la cabecera del portal y, solo en esta pantalla, la barra de abajo va plana.
 
-1. **Quién sos** (`pa-me`): avatar con iniciales, nombre y email.
-2. **Tus datos:** nombre (obligatorio), apellido (opcional), teléfono y zona. El email no se edita. Los errores van al lado de su campo y "Guardado" desaparece si se vuelve a editar. "Guardar cambios" confirma con un tilde dentro del botón.
-3. **Perfil en Rival**, con el flag `rival`.
-4. **Favoritos:** los complejos guardados, cada uno a un toque de su página. Si no hay, una salida a Explorar.
-5. **Tu actividad:** partidos jugados, complejos y racha. Sin puntajes ni rankings.
-6. **Tema** (`ThemeToggle variant="glass"`, el control segmentado con "Claro" y "Oscuro") y **Salir**.
-7. **Tus datos personales:** "Descargar mis datos", en palabras de jugador y sin jerga legal. Avisa cuando la descarga terminó.
-8. **Eliminar la cuenta:** un link sobrio a `/eliminar-cuenta`, sin tarjeta roja.
+1. **Resumen:** "Próxima reserva" (la que sigue o la que se está jugando) como un ticket que lleva a ella en Mis reservas. "Confirmada" va en verde; "Esperando seña", sin verde, con borde punteado y "Todavía no está confirmada". Sin reservas, "Buscar cancha". Debajo, "Tu actividad": partidos jugados, complejos y racha, sin puntajes ni rankings.
+2. **Favoritos:** los complejos guardados, cada uno a un toque de su página. Si no hay, una salida a Explorar.
+3. **Ajustes:** "Editar perfil" (nombre, apellido, teléfono y zona; el email no se edita), "Foto de Rival" y "Avisos de partidos" (con el flag `rival`), "Privacidad y cuenta" (descargar mis datos y, en un link sobrio, eliminar la cuenta) y "Salir". Cada uno abre una hoja.
+
+El tema (Claro u Oscuro) va en el botón de arriba a la derecha, no en la lista. Anclas: `#tus-datos`, `#foto`, `#avisos-de-partidos`, `#tema` y `#mis-datos` abren su hoja; `#favoritos` y `#actividad` eligen la pestaña.
 
 ## Eliminar la cuenta (`/eliminar-cuenta`)
 
@@ -54,7 +51,7 @@ Bloques en este orden, en una columna. Cada uno es un `rv-panel glass-painted`.
 
 - h1 "Mis reservas", cada reserva como `<li>` dentro de `main` y los textos exactos de badges, botones y diálogos que fijan los e2e y los unit. Si alguno cambia, se cambia en el mismo PR.
 - Las URLs `/mis-reservas`, `?tab=historial`, `?pagina=`, `/configuracion` y `/eliminar-cuenta`. `/perfil` redirige.
-- `theme-toggle.spec.ts` sigue encontrando "Claro" y "Oscuro" en `/configuracion`.
+- `theme-toggle.spec.ts` encuentra "Claro" y "Oscuro" en `/configuracion#tema`.
 
 ## Fuera de alcance
 
@@ -66,5 +63,5 @@ Lo que comparte todo el portal (vidrio, tokens, piezas, movimiento) está en DES
 
 - **Estructura común:** columna angosta sobre `portal-ambient` (`rv-col`, 480 px), titular `rv-h1` (Archivo 700, `font-stretch: 104%`), secciones `rv-h2`, tarjetas `glass-painted` que entran con `rv-rise` y esqueletos de vidrio. Las tarjetas y paneles son pintados, no desenfocados: se repiten en una lista.
 - **Mis reservas:** `.pa-bk` por reserva; la próxima confirmada se destaca y es la única con "Avisarle al grupo" y "Cómo llegar". Acciones secundarias en píldora de 44 px sin relleno de acción ("Cancelar", "Dejar reseña", "Reservar de nuevo": The Quiet Ghost Rule). Vacío con `.rv-empty`; paginador compartido (`Pager`). Al cancelar, la tarjeta debería cerrarse sobre su alto y bajar un aviso de vidrio; hoy la revalidación desmonta la fila antes de poder animarla (pendiente de F9).
-- **Mi cuenta:** secciones que aparecen al bajar; "Tema" y "Salir" en el mismo panel.
+- **Mi cuenta:** portada, pestañas y filas (estilos en `configuracion/account.css`); la edición va en `GlassSheetContent`.
 - **Errores (`(player)/error.tsx`, `mis-reservas/error.tsx`):** `PortalResult` rojo con "Reintentar" y la salida del grupo; con `digest`, el código de referencia. Reportan a Sentry.

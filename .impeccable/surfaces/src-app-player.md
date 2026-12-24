@@ -31,9 +31,9 @@ Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), F6 de la decis
 
 ## Cuenta (`/configuracion`)
 
-Vista "Nocturna" (2026-12): portada con foto de noche (foto o iniciales, nombre, zona y el lápiz de "Editar perfil") y tres pestañas. La página es plana, sin vidrio (las hojas sí lo usan). En el celular la portada reemplaza la cabecera del portal y, solo en esta pantalla, la barra de abajo va plana.
+Vista "Nocturna" (2026-12): portada con foto de noche (foto o iniciales, nombre, zona y el lápiz de "Editar perfil") y tres pestañas. La página es plana, sin vidrio (las hojas sí lo usan), en el azul oscuro de la home, Precios y el pie (decisión del dueño, 2026-12-23): sin luces verdes de fondo, portada y pestañas sobre `#020617` en los dos temas, fondo slate claro o `#020617`, y el verde solo en los acentos (pestaña elegida, "Ver todas", foco) y en "Confirmada". En el celular la portada reemplaza la cabecera del portal y, solo en esta pantalla, la barra de abajo va plana.
 
-1. **Resumen:** "Próxima reserva" (la que sigue o la que se está jugando) como un ticket que lleva a ella en Mis reservas. "Confirmada" va en verde; "Esperando seña", sin verde, con borde punteado y "Todavía no está confirmada". Sin reservas, "Buscar cancha". Debajo, "Tu actividad": partidos jugados, complejos y racha, sin puntajes ni rankings.
+1. **Resumen:** "Próxima reserva" (la que sigue o la que se está jugando) como un ticket que lleva a ella en Mis reservas. El turno confirmado es una tarjeta azul oscuro con "Confirmada" en verde; "Esperando seña", sin azul lleno ni verde, con borde punteado y "Todavía no está confirmada". Sin reservas, "Buscar cancha". Debajo, "Tu actividad": partidos jugados, complejos y racha, sin puntajes ni rankings.
 2. **Favoritos:** los complejos guardados, cada uno a un toque de su página. Si no hay, una salida a Explorar.
 3. **Ajustes:** "Editar perfil" (nombre, apellido, teléfono y zona; el email no se edita), "Foto de Rival" y "Avisos de partidos" (con el flag `rival`), "Privacidad y cuenta" (descargar mis datos y, en un link sobrio, eliminar la cuenta) y "Salir". Cada uno abre una hoja.
 

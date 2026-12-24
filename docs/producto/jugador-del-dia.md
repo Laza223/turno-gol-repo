@@ -5,6 +5,7 @@ codigo:
   - src/modules/daily-player/
   - src/app/jugador-del-dia/
   - src/app/api/public/jugador-del-dia/
+  - src/app/home/DailyGameLink.tsx
 ---
 # Adiviná el jugador del día
 
@@ -13,9 +14,10 @@ codigo:
 ## Qué es
 Un juego de TurnoGol en `/jugador-del-dia`: adivinar un futbolista, por apellido o apodo, en 6 intentos. El mismo para todos, cambia a la medianoche de Argentina y se juega sin cuenta.
 
-**Por ahora solo se entra con el link**: no está en el inicio ni en RIVAL, no se indexa (`noIndex`) y no figura en el sitemap.
+**Se entra desde el inicio**, por una fila pegada debajo del buscador (arriba de las canchas del día), o con el link. No está en RIVAL, no se indexa en Google (`noIndex`) y no figura en el sitemap.
 
 ## Cómo funciona hoy
+- **En el inicio** (`DailyGameLink`): la fila dice el nombre del juego y "¿Lo sacás en 6 intentos?". No usa verde ni los colores del juego, para no competir con "Buscar canchas".
 - **Colores**: verde, en su lugar; amarillo con una rayita, en otro lugar; gris, no está. Una letra repetida se marca tantas veces como está en la respuesta (`markGuess`).
 - **Intentos**: vale cualquier palabra del largo justo. Los acentos no cuentan; la Ñ es una letra aparte. Anda con el teclado de la pantalla y con uno físico.
 - **Pistas**: la selección después del segundo intento fallido y los Mundiales después del cuarto.
@@ -31,6 +33,7 @@ Un juego de TurnoGol en `/jugador-del-dia`: adivinar un futbolista, por apellido
 - No se revisó la situación personal, judicial ni las marcas de cada uno. Si aparece un problema o alguien pide salir, se reemplaza.
 
 ## Por qué
+- **En el inicio, pegado al buscador** (dueño, 2026-12-23): primero salió solo con el link para que lo probara, y el mismo día pidió mostrarlo.
 - **Jugadores de todo el mundo y de culto** (dueño, 2026-12-23): que quien lo lea diga "qué app futbolera", nunca la lista típica.
 - **Sin compartir** (dueño, 2026-12-23).
 - **Referencia del dueño**: Futbol 11 (`futbol11.com`). De ahí salen entrar directo a la grilla y la distribución de intentos. A propósito distinto: no rechaza apellidos que no conoce y da pistas, porque los jugadores son más difíciles.
@@ -41,10 +44,11 @@ Un juego de TurnoGol en `/jugador-del-dia`: adivinar un futbolista, por apellido
 - **Sin eventos de medición propios**: solo la visita a la página, como el resto de la web pública. El texto de privacidad dice que los intentos no se reciben.
 
 ## Lo que ya no es así
+- Se entraba solo con el link, sin nada que lo nombrara en la web (hasta el 2026-12-23).
 - Se llamaba "Crack del Día" y se decía "adiviná el apellido" (hasta el 2026-12-23).
 - La idea del 2026-10-30 solo aceptaba apellidos de la lista y se compartía con cuadraditos: las dos cosas quedaron afuera.
 
 ## No decidido
-- **Entrega 2, mostrarlo en el inicio**: va pegado al buscador, arriba de las canchas del día (dueño, 2026-12-23). Falta su OK después de probarlo. Ahí se saca `noIndex` y se suma al sitemap.
+- **Que aparezca en Google**: la idea era sacar `noIndex` y sumarlo al sitemap al mostrarlo en el inicio. Ya está en el inicio y la indexación sigue igual: falta que el dueño decida.
 - **Entrega 3**: una tarjeta en Hoy, dentro de RIVAL.
 - Jugadores que nunca fueron a un Mundial (Cantona, Weah, Giggs): piden cambiar el texto del pie, que dice "datos públicos de los Mundiales".

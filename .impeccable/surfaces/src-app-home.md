@@ -26,7 +26,7 @@ Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), decisión del 
 ## Qué tiene la página, en orden
 
 1. **El cromo del portal.** La cabecera `overlay` de `PortalHeader` (píldora de vidrio flotante sobre el hero), el pie y la barra de abajo del celu, que se ve también sin sesión (Explorar, Rival con el flag, Reservas, Cuenta). La home vive en la raíz de `app/` y arma su propio cromo en `src/app/page.tsx`, con `data-portal-glass` y `PortalMotionProvider`. Hay un solo `<main id="main-content">` y un solo skip link.
-2. **El hero** (`Hero.tsx`): `HeroBackdrop` con prioridad (es el LCP), h1 "Tu cancha, a un toque.", subtítulo, el buscador (`HeroSearch` / `HomeSearch`, con las hojas de `SearchSheets.tsx`) y la ventana de complejos (`ComplexWindow`). Vidrio real: el buscador y la ventana; el resto va pintado.
+2. **El hero** (`Hero.tsx`): `HeroBackdrop` con prioridad (es el LCP), h1 "Tu cancha, a un toque.", subtítulo, el buscador (`HeroSearch` / `HomeSearch`, con las hojas de `SearchSheets.tsx`), la fila de "Adiviná el jugador del día" pegada debajo (`DailyGameLink`, neutra y sin verde; dueño, 2026-12-23) y la ventana de complejos (`ComplexWindow`). Vidrio real: el buscador y la ventana; el resto va pintado.
 3. **"Reservás en una pantalla"** (`ReservaDibujo`): la escena del complejo con la cancha del turno encendida y marcada, y debajo la pantalla de la reserva dibujada entera (los siete días, las ocho horas con las 21:00 elegida y el botón "Reservar").
 4. **Rival** (`RivalSection`), solo con el flag `rival`: la misma cancha con nueve jugando y el lugar que falta, en Marino eléctrico.
 5. **El cierre para complejos** (`ClosingCta`): el mismo barrio con una cancha apagada y el cartel "¿Y tu cancha?".

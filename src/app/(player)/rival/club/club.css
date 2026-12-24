@@ -484,7 +484,8 @@
     font-size: 12px;
   }
   .rc-wa-bubble u {
-    color: #53bdeb;
+    /* Más claro que el de WhatsApp (#53bdeb da 3,7:1 sobre el globo). */
+    color: #8ed6f5;
     text-decoration: none;
   }
   .rc-prev {

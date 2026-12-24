@@ -89,6 +89,14 @@ async function fetchApprovedDepositPayments(sql: Sql): Promise<ApprovedDepositPa
           AND r.status IN ('approved', 'pending')
           AND r.description = ('Refund of ' || p.id::text)
       ), 0)
+      -- Pago online sobre una seña anotada a mano: en Caja está la de mano y el
+      -- complejo ya recibió el mail para revisarlo.
+      AND NOT EXISTS (
+        SELECT 1 FROM bookings b
+        WHERE b.id = p.booking_id
+          AND b.payment_id IS NULL
+          AND b.payment_method IN ('cash', 'transfer', 'other')
+      )
     ORDER BY p.created_at ASC
     LIMIT ${DRIFT_QUERY_LIMIT}
   `

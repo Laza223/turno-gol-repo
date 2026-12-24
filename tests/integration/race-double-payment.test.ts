@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { closeSql, getSql } from '@/shared/db/client'
+import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
+import { prepareManualRefund } from '@/modules/payments/refund.service'
 import {
   cleanupAll,
   createTestPlayer,
@@ -269,6 +270,15 @@ describe('race: dos eventos DISTINTOS sobre la misma reserva (la UPDATE condicio
     `
     expect(dupAudits[0].c).toBe(1)
 
+    // El jugador también se entera: un solo mail, con el texto de pago doble.
+    const playerMails = await sql<{ c: number }[]>`
+      SELECT COUNT(*)::int AS c FROM notifications
+      WHERE recipient_id = ${playerId}
+        AND template_name = 'player_late_payment_refunded'
+        AND content->>'duplicate' = 'true'
+    `
+    expect(playerMails[0].c).toBe(1)
+
     // Sigue siendo UNA sola reserva activa sobre ese court/slot (no se duplicó).
     const active = await sql<{ c: number }[]>`
       SELECT COUNT(*)::int AS c FROM bookings
@@ -285,5 +295,56 @@ describe('race: dos eventos DISTINTOS sobre la misma reserva (la UPDATE condicio
       SELECT COUNT(*)::int AS c FROM cash_flows WHERE booking_id = ${bk}
     `
     expect(cfs[0].c).toBe(1)
+  }, 30_000)
+
+  it('seña anotada a mano y después pagada online → solo avisa; un segundo pago online sí se devuelve y no tapa la seña', async () => {
+    const sql = getSql()
+    const bk = await insertBooking(sql, {
+      tenantId: tenant.id,
+      courtId: seed.courtId,
+      playerId,
+      timeStart: '10:00',
+      timeEnd: '11:00',
+      status: 'confirmed',
+      depositStatus: 'paid',
+      depositAmount: DEPOSIT,
+    })
+    await sql`UPDATE bookings SET payment_method = 'cash' WHERE id = ${bk}`
+    mpRegistry.set('pay-after-cash', {
+      externalReference: bk,
+      amount: DEPOSIT,
+      status: 'approved',
+    })
+    const refunds = () => sql<{ status: string; amount: number }[]>`
+      SELECT status, amount FROM payments WHERE booking_id = ${bk} AND type = 'refund'
+    `
+
+    await handleMpWebhookJob(paymentJob('evt-after-cash', 'pay-after-cash'))
+
+    expect(await refunds()).toEqual([])
+    const audits = await sql<{ c: number }[]>`
+      SELECT COUNT(*)::int AS c FROM audit_logs
+      WHERE resource_id = ${bk} AND action = 'booking.payment_after_manual_deposit'
+    `
+    expect(audits[0].c).toBe(1)
+
+    mpRegistry.set('pay-after-cash-2', {
+      externalReference: bk,
+      amount: DEPOSIT,
+      status: 'approved',
+    })
+    await handleMpWebhookJob(paymentJob('evt-after-cash-2', 'pay-after-cash-2'))
+    expect(await refunds()).toEqual([{ status: 'pending', amount: DEPOSIT }])
+
+    // Al cancelar, la devolución del pago online repetido no tapa la de la seña.
+    const cancelacion = () =>
+      withTenantContext(tenant.id, (tx) =>
+        prepareManualRefund(
+          { bookingId: bk, tenantId: tenant.id, playerId, amount: DEPOSIT, paymentMethod: 'cash' },
+          tx,
+        ),
+      )
+    expect(await cancelacion()).toBeDefined()
+    expect(await cancelacion()).toBeUndefined()
   }, 30_000)
 })

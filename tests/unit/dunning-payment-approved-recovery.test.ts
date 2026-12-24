@@ -27,12 +27,24 @@ vi.mock('@/modules/notifications/notification.service', () => ({
   enqueueTenantOwnerNotification: vi.fn(),
 }))
 vi.mock('@/lib/sentry', () => ({ captureMessage: vi.fn() }))
+// La tx corta de `cancelOrphanPreapproval`: se anota si sigue abierta.
+const db = vi.hoisted(() => ({ tx: undefined as unknown, abierta: false }))
+vi.mock('@/shared/db/client', () => ({
+  withTenantContext: async (_id: string, fn: (tx: unknown) => Promise<unknown>) => {
+    db.abierta = true
+    try {
+      return await fn(db.tx)
+    } finally {
+      db.abierta = false
+    }
+  },
+}))
 // El premio de referidos tiene su propia suite (referrals-b3); acá solo importa el cobro.
 vi.mock('@/modules/referrals/referral-reward.service', () => ({
   markReferralRewardEarned: vi.fn(),
 }))
 
-import { onPaymentApproved } from '@/modules/billing/dunning.service'
+import { cancelOrphanPreapproval, onPaymentApproved } from '@/modules/billing/dunning.service'
 import {
   transitionPastDueToActive,
   transitionToActiveFromAny,
@@ -240,94 +252,89 @@ describe('onPaymentApproved — Fix 2b: solo reactiva si el preapproval del pago
 // Alguien vuelve atrás en el navegador (el checkout se abre con
 // `window.location.assign`) y paga un link viejo que `subscribe()`/
 // `reactivate()` dejó `pending`-sin-cancelar a propósito (Fix "no cancelar un
-// checkout que nunca se pagó"). El mismatch de arriba sigue sin reactivar;
-// acá se agrega que, si el caller pasó un `gateway`, el huérfano se cancela
-// en MP para que no siga cobrando meses sin referencia en la DB.
+// checkout que nunca se pagó"). El mismatch de arriba sigue sin reactivar; acá
+// se cancela además el huérfano en MP, antes de la tx que aplica el cobro, para
+// que no siga cobrando meses sin referencia en la DB.
 
-describe('onPaymentApproved — Fix "checkout viejo pagado": cancela el preapproval huérfano si se recibe gateway', () => {
-  it('preapproval distinto al vigente + gateway → cancela ESE preapproval, no activa', async () => {
-    const tx = makeTx('past_due', 'mp-current')
-    const gateway = new MockGateway()
+describe('cancelOrphanPreapproval — cancela el huérfano sin transacción abierta', () => {
+  const INPUT = {
+    tenantId: TENANT_ID,
+    mpPaymentId: 'mp-pay-orphan',
+    preapprovalId: 'mp-old-pending-checkout',
+    chargeKey: 'sub-charge:mp-pay-orphan',
+  }
 
-    const result = await onPaymentApproved(
-      TENANT_ID,
-      'mp-evt-orphan-cancel',
-      'subscription_authorized_payment',
-      { test: 1 },
-      PAID_AT,
-      tx,
-      'mp-pay-orphan-cancel',
-      'mp-old-pending-checkout',
-      undefined,
-      gateway,
-    )
+  /** La tx corta: primero busca el cobro ya aplicado, después lee la suscripción. */
+  function lectura(mpSubscriptionId: string | null, yaAplicado = false) {
+    const execute = vi
+      .fn()
+      .mockResolvedValueOnce(yaAplicado ? [{ '?column?': 1 }] : [])
+      .mockResolvedValueOnce([{ mp_subscription_id: mpSubscriptionId }])
+    db.tx = { execute }
+  }
 
-    expect(result.alreadyProcessed).toBe(false)
-    expect(transitionPastDueToActive).not.toHaveBeenCalled()
-    expect(transitionToActiveFromAny).not.toHaveBeenCalled()
-    expect(enqueueTenantOwnerNotification).not.toHaveBeenCalled()
-    expect(gateway.cancelPreapprovalCalls).toEqual(['mp-old-pending-checkout'])
-    expect(captureMessage).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({
-        extra: expect.objectContaining({ canceledOrphan: true }),
+  function gatewayQueMira() {
+    const llamadas: Array<{ id: string; conTxAbierta: boolean }> = []
+    return {
+      llamadas,
+      cancelPreapproval: vi.fn(async (id: string) => {
+        llamadas.push({ id, conTxAbierta: db.abierta })
       }),
-    )
+    }
+  }
+
+  it.each([['mp-current'], [null]])(
+    'vigente %s: cancela el preapproval del cobro, ya fuera de la tx',
+    async (vigente) => {
+      lectura(vigente)
+      const gateway = gatewayQueMira()
+
+      await expect(cancelOrphanPreapproval(INPUT, gateway)).resolves.toBe(true)
+
+      expect(gateway.llamadas).toEqual([{ id: 'mp-old-pending-checkout', conTxAbierta: false }])
+    },
+  )
+
+  it('el cobro es del preapproval vigente → no cancela nada', async () => {
+    lectura('mp-old-pending-checkout')
+    const gateway = gatewayQueMira()
+
+    await expect(cancelOrphanPreapproval(INPUT, gateway)).resolves.toBe(false)
+
+    expect(gateway.cancelPreapproval).not.toHaveBeenCalled()
   })
 
-  it('cancelar devuelve "ya estaba cancelado en MP" → tolera, sigue sin reactivar', async () => {
-    const tx = makeTx('canceled', null)
+  it('el cobro ya se aplicó por la otra notificación → no cancela nada', async () => {
+    lectura('mp-current', true)
+    const gateway = gatewayQueMira()
+
+    await expect(cancelOrphanPreapproval(INPUT, gateway)).resolves.toBe(false)
+
+    expect(gateway.cancelPreapproval).not.toHaveBeenCalled()
+  })
+
+  it('cancelar devuelve "ya estaba cancelado en MP" → tolera', async () => {
+    lectura(null)
     const gateway = new MockGateway()
     gateway.cancelPreapprovalError = new MpGatewayError(
-      'Failed to cancel MP preapproval mp-old-canceled',
+      'Failed to cancel MP preapproval mp-old-pending-checkout',
       { message: 'You can not modify a cancelled preapproval.', status: 400 },
     )
 
-    const result = await onPaymentApproved(
-      TENANT_ID,
-      'mp-evt-orphan-already-cancelled',
-      'subscription_authorized_payment',
-      { test: 1 },
-      PAID_AT,
-      tx,
-      'mp-pay-orphan-already-cancelled',
-      'mp-old-canceled',
-      undefined,
-      gateway,
-    )
+    await expect(cancelOrphanPreapproval(INPUT, gateway)).resolves.toBe(true)
 
-    expect(result.alreadyProcessed).toBe(false)
-    expect(transitionToActiveFromAny).not.toHaveBeenCalled()
-    expect(gateway.cancelPreapprovalCalls).toEqual(['mp-old-canceled'])
-    expect(captureMessage).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ extra: expect.objectContaining({ canceledOrphan: true }) }),
-    )
+    expect(captureMessage).not.toHaveBeenCalled()
   })
 
-  it('cancelar tira otro error (no el de "ya cancelado") → propaga Y alerta con level error (no queda tapado)', async () => {
-    const tx = makeTx('past_due', 'mp-current')
+  it('cancelar tira otro error → propaga Y alerta con level error (no queda tapado)', async () => {
+    lectura('mp-current')
     const gateway = new MockGateway()
     gateway.cancelPreapprovalError = new Error('MP 500')
 
-    await expect(
-      onPaymentApproved(
-        TENANT_ID,
-        'mp-evt-orphan-hard-error',
-        'subscription_authorized_payment',
-        { test: 1 },
-        PAID_AT,
-        tx,
-        'mp-pay-orphan-hard-error',
-        'mp-old-pending-checkout',
-        undefined,
-        gateway,
-      ),
-    ).rejects.toThrow('MP 500')
+    await expect(cancelOrphanPreapproval(INPUT, gateway)).rejects.toThrow('MP 500')
 
-    expect(transitionToActiveFromAny).not.toHaveBeenCalled()
-    // Si pg-boss agota los reintentos, este `error` (no `warning`) es la
-    // única alerta de que quedó un cobro sin cancelar y sin devolver a mano.
+    // Si pg-boss agota los reintentos, este `error` (no `warning`) es la única
+    // alerta de que quedó un cobro sin cancelar y sin devolver a mano.
     expect(captureMessage).toHaveBeenCalledTimes(1)
     expect(captureMessage).toHaveBeenCalledWith(
       expect.any(String),
@@ -342,47 +349,44 @@ describe('onPaymentApproved — Fix "checkout viejo pagado": cancela el preappro
       }),
     )
   })
+})
 
-  it('preapprovalId null (ambigüedad) + gateway provisto → NO cancela nada (no hay id que cancelar)', async () => {
-    const tx = makeTx('canceled', null)
-    const gateway = new MockGateway()
-
-    await onPaymentApproved(
+describe('onPaymentApproved — cobro que no es del vigente, según lo que pasó antes', () => {
+  const aplicar = (tx: DbTx, preapprovalId: string | null, orphanCanceled?: boolean) =>
+    onPaymentApproved(
       TENANT_ID,
-      'mp-evt-null-with-gateway',
+      'mp-evt-orphan',
       'subscription_authorized_payment',
       { test: 1 },
       PAID_AT,
       tx,
-      'mp-pay-null-with-gateway',
-      null,
+      'mp-pay-orphan',
+      preapprovalId,
       undefined,
-      gateway,
+      orphanCanceled,
     )
 
-    expect(gateway.cancelPreapprovalCalls).toHaveLength(0)
-    expect(transitionToActiveFromAny).not.toHaveBeenCalled()
+  it('ya cancelado → no activa y lo deja anotado en el aviso', async () => {
+    await aplicar(makeTx('past_due', 'mp-current'), 'mp-old', true)
+
+    expect(transitionPastDueToActive).not.toHaveBeenCalled()
+    expect(captureMessage).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ extra: expect.objectContaining({ canceledOrphan: true }) }),
+    )
   })
 
-  it('preapproval que SÍ matchea el vigente + gateway provisto → no cancela nada, activa como siempre', async () => {
-    const tx = makeTx('past_due', 'mp-1')
-    const gateway = new MockGateway()
-
-    await onPaymentApproved(
-      TENANT_ID,
-      'mp-evt-match-with-gateway',
-      'subscription_authorized_payment',
-      { test: 1 },
-      PAID_AT,
-      tx,
-      'mp-pay-match-with-gateway',
-      'mp-1',
-      undefined,
-      gateway,
+  it('el vigente cambió entre el chequeo y la tx → tira para reintentar, no lo marca hecho', async () => {
+    await expect(aplicar(makeTx('past_due', 'mp-current'), 'mp-old', false)).rejects.toThrow(
+      /se reintenta/,
     )
 
-    expect(gateway.cancelPreapprovalCalls).toHaveLength(0)
-    expect(transitionPastDueToActive).toHaveBeenCalledTimes(1)
     expect(captureMessage).not.toHaveBeenCalled()
+  })
+
+  it('sin preapproval en el cobro no hay nada que cancelar ni que reintentar', async () => {
+    await aplicar(makeTx('canceled', null), null, false)
+
+    expect(captureMessage).toHaveBeenCalledTimes(1)
   })
 })

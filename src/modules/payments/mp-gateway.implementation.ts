@@ -1,5 +1,6 @@
 import { Payment, PreApproval, Preference } from 'mercadopago'
 import { mpClient, mpClientFromPlaintext } from '@/lib/mercadopago'
+import { logger } from '@/shared/lib/logger'
 import { MpGatewayError } from './payment.errors'
 import { withTokenRefresh } from './mp-token-refresh'
 import { centsToPesos, pesosToCents } from './money'
@@ -73,6 +74,13 @@ export function stripActivationFlag(initPoint: string): string {
 }
 
 const MP_ID_RE = /^\d{1,32}$/
+
+/** Máximo que acepta `/v1/payments/search` por página. */
+const MP_SEARCH_PAGE_SIZE = 50
+/** Freno: una referencia con más pagos que esto es una anomalía, no un historial. */
+const MP_SEARCH_MAX_PAGES = 20
+/** Con cuánta anticipación se fecha el vencimiento de un link que hay que cortar. */
+const MP_EXPIRE_LEAD_MS = 30_000
 
 /**
  * MP payment_type_id values that settle as `in_process` for 24-48h instead of
@@ -191,6 +199,32 @@ export class MercadoPagoGateway implements PaymentGateway {
     }
   }
 
+  /**
+   * La documentación de MP solo describe la vigencia al CREAR la preferencia;
+   * el PUT acepta los mismos campos. Se manda una fecha apenas futura porque
+   * una ya pasada puede rechazarse.
+   */
+  async expirePreference(preferenceId: string): Promise<void> {
+    try {
+      const vigencia = {
+        expires: true,
+        expiration_date_to: new Date(Date.now() + MP_EXPIRE_LEAD_MS).toISOString(),
+      }
+      await this.withRefresh(() =>
+        new Preference(this.config).update({
+          id: preferenceId,
+          // El SDK tipa el PUT con el body del alta (`items` obligatorio); la
+          // API actualiza solo los campos que recibe.
+          updatePreferenceRequest: vigencia as Parameters<
+            Preference['update']
+          >[0]['updatePreferenceRequest'],
+        }),
+      )
+    } catch (err) {
+      throw new MpGatewayError(`Failed to expire MP preference ${preferenceId}`, err)
+    }
+  }
+
   async getPaymentStatus(mpPaymentId: string): Promise<GatewayPaymentInfo> {
     if (!MP_ID_RE.test(mpPaymentId)) {
       throw new MpGatewayError(`invalid mpPaymentId: ${mpPaymentId}`)
@@ -229,18 +263,44 @@ export class MercadoPagoGateway implements PaymentGateway {
     }
   }
 
-  async searchPaymentsByReference(externalReference: string): Promise<GatewayPaymentInfo[]> {
-    try {
+  /**
+   * Todas las páginas: sin `limit`/`offset` MP devuelve solo las primeras 30, y
+   * el historial de cobros de un complejo (un pago por mes, más los rechazados)
+   * pasa ese número.
+   */
+  private async searchAllPages(externalReference: string): Promise<unknown[]> {
+    const results: unknown[] = []
+    for (let page = 0; page < MP_SEARCH_MAX_PAGES; page++) {
       const res = await this.withRefresh(() =>
         new Payment(this.config).search({
           options: {
             criteria: 'desc',
             sort: 'date_created',
             external_reference: externalReference,
+            limit: MP_SEARCH_PAGE_SIZE,
+            offset: results.length,
           },
         }),
       )
-      const results = (res.results ?? []) as Array<{
+      const batch = res.results ?? []
+      results.push(...batch)
+      const total = res.paging?.total
+      const hayMas =
+        total === undefined ? batch.length === MP_SEARCH_PAGE_SIZE : results.length < total
+      if (batch.length === 0 || !hayMas) return results
+    }
+    // Vienen ordenados del más nuevo al más viejo: lo que queda afuera es lo viejo.
+    logger.warn('mp: la búsqueda de pagos llegó al tope de páginas', {
+      module: 'mercadopago',
+      externalReference,
+      leidos: results.length,
+    })
+    return results
+  }
+
+  async searchPaymentsByReference(externalReference: string): Promise<GatewayPaymentInfo[]> {
+    try {
+      const results = (await this.searchAllPages(externalReference)) as Array<{
         id?: number
         status?: string
         transaction_amount?: number
@@ -249,7 +309,15 @@ export class MercadoPagoGateway implements PaymentGateway {
         date_created?: string
         point_of_interaction?: { transaction_data?: { subscription_id?: unknown } }
       }>
-      return results.map((r) => {
+      // Un pago que entra mientras se pagina corre las páginas y repite uno.
+      const vistos = new Set<number>()
+      const unicos = results.filter((r) => {
+        if (r.id === undefined) return true
+        if (vistos.has(r.id)) return false
+        vistos.add(r.id)
+        return true
+      })
+      return unicos.map((r) => {
         // `subscription_id` es el MISMO camino que ya usa `getPaymentStatus`
         // (verificado contra un cobro real). Acá se propaga para que
         // `reconcile-subscriptions.worker.ts` pueda distinguir cuál de los

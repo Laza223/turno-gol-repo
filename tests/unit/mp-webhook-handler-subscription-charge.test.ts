@@ -25,6 +25,7 @@ vi.mock('@/modules/payments/payment.service', () => ({
   lockMpEvent: vi.fn().mockResolvedValue(true),
 }))
 vi.mock('@/modules/billing/dunning.service', () => ({
+  cancelOrphanPreapproval: vi.fn(),
   onPaymentApproved: vi.fn().mockResolvedValue({ alreadyProcessed: false }),
   onPaymentRejected: vi.fn().mockResolvedValue({ alreadyProcessed: false }),
 }))
@@ -34,7 +35,11 @@ vi.mock('@/modules/notifications/notification.service', () => ({ dispatchEmail: 
 vi.mock('@/shared/observability', () => ({ track: { webhook: vi.fn(), payment: vi.fn() } }))
 
 import { getBillingGateway } from '@/modules/billing/billing.gateway'
-import { onPaymentApproved, onPaymentRejected } from '@/modules/billing/dunning.service'
+import {
+  cancelOrphanPreapproval,
+  onPaymentApproved,
+  onPaymentRejected,
+} from '@/modules/billing/dunning.service'
 import { lockMpEvent } from '@/modules/payments/payment.service'
 import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
 import { handleMpWebhookJob, type MpWebhookJob } from '@/modules/payments/mp-webhook.handler'
@@ -43,6 +48,7 @@ const mockGetBillingGateway = getBillingGateway as ReturnType<typeof vi.fn>
 const mockResolveTenantGateway = resolveTenantGateway as ReturnType<typeof vi.fn>
 const mockOnPaymentApproved = onPaymentApproved as ReturnType<typeof vi.fn>
 const mockOnPaymentRejected = onPaymentRejected as ReturnType<typeof vi.fn>
+const mockCancelOrphan = cancelOrphanPreapproval as ReturnType<typeof vi.fn>
 const mockLockMpEvent = lockMpEvent as ReturnType<typeof vi.fn>
 
 // Ids reales del cobro de producción del 2026-08-20.
@@ -118,6 +124,38 @@ describe('handleMpWebhookJob — cobro de suscripción', () => {
     expect(args[7]).toBe(PREAPPROVAL)
   })
 
+  it('el huérfano se cancela ANTES de abrir la tx del cobro, con la cuenta master', async () => {
+    const master = gatewayMaster()
+    mockGetBillingGateway.mockReturnValue(master)
+    mockCancelOrphan.mockResolvedValueOnce(true)
+
+    await handleMpWebhookJob(job())
+
+    expect(mockCancelOrphan).toHaveBeenCalledWith(
+      {
+        tenantId: TENANT,
+        mpPaymentId: PAGO,
+        preapprovalId: PREAPPROVAL,
+        chargeKey: `sub-charge:${PAGO}`,
+      },
+      master,
+    )
+    expect(mockCancelOrphan.mock.invocationCallOrder[0]!).toBeLessThan(
+      h.withTenantContext.mock.invocationCallOrder[0]!,
+    )
+    expect(mockOnPaymentApproved.mock.calls[0]![9]).toBe(true)
+  })
+
+  it('si cancelar falla, no se abre la tx: el evento queda sin registrar y se reintenta', async () => {
+    mockGetBillingGateway.mockReturnValue(gatewayMaster())
+    mockCancelOrphan.mockRejectedValueOnce(new Error('MP 500'))
+
+    await expect(handleMpWebhookJob(job())).rejects.toThrow('MP 500')
+
+    expect(h.withTenantContext).not.toHaveBeenCalled()
+    expect(mockOnPaymentApproved).not.toHaveBeenCalled()
+  })
+
   it('un cobro rechazado entra a dunning y no activa nada', async () => {
     const master = gatewayMaster('rejected')
     mockGetBillingGateway.mockReturnValue(master)
@@ -126,6 +164,7 @@ describe('handleMpWebhookJob — cobro de suscripción', () => {
 
     expect(mockOnPaymentRejected).toHaveBeenCalledTimes(1)
     expect(mockOnPaymentApproved).not.toHaveBeenCalled()
+    expect(mockCancelOrphan).not.toHaveBeenCalled()
   })
 
   it('siempre por la cuenta MASTER, aunque el complejo nunca haya conectado su MP', async () => {

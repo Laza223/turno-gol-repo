@@ -1,7 +1,11 @@
 import type { PgBoss } from 'pg-boss'
 import { getWorkerSql, withTenantContext } from '@/shared/db/client'
 import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
-import { dispatchPaymentInfo, lockMpEvent } from '@/modules/payments/payment.service'
+import {
+  dispatchPaymentInfo,
+  expireDepositLinks,
+  lockMpEvent,
+} from '@/modules/payments/payment.service'
 import { reconcileApprovedPaymentForBooking } from '@/modules/payments/mp-reconcile.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
@@ -86,7 +90,7 @@ export async function reconcilePendingPayments(): Promise<number> {
         return dispatchPaymentInfo(approved, row.tenantId, tx)
       })
 
-      if (outcome && !outcome.alreadyProcessed && outcome.preparedRefund) {
+      if (outcome && !outcome.alreadyProcessed && outcome.preparedRefund && !outcome.duplicate) {
         // El booking salió de pending_payment entre el SELECT de este scan y
         // este dispatch (lo expiró el job por-booking) y MP ya había aprobado:
         // pago tardío. La devolución quedó registrada con la tx de arriba y la
@@ -105,6 +109,13 @@ export async function reconcilePendingPayments(): Promise<number> {
         // positivo; el email (admin_late_payment en ese caso) sale igual.
         if (outcome.won === true) {
           await notifyWhatsappGuest(row.tenantId, row.bookingId, 'deposit_confirmed')
+        }
+        // Mismo cierre que el webhook: con la seña adentro el link no cobra más.
+        if (outcome.won === true || outcome.duplicate) {
+          await expireDepositLinks(row.bookingId, row.tenantId, gateway)
+        }
+        if (outcome.duplicate) {
+          await notifyWhatsappGuest(row.tenantId, row.bookingId, 'duplicate_payment')
         }
         reconciled += 1
         track.payment('payment.reconcile.confirmed', {

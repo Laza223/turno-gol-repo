@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { tenants } from '@/shared/db/schema'
-import { getDb } from '@/shared/db/client'
+import { getDb, type Db } from '@/shared/db/client'
 import { decrypt, encrypt } from '@/lib/crypto/encrypt'
 import { logger } from '@/shared/lib/logger'
 import { captureException } from '@/lib/sentry'
@@ -68,10 +68,7 @@ export async function refreshMpAccessToken(
   const refreshToken = decrypt(encryptedRefreshToken)
 
   // Sin señal de aborto este fetch era el único punto ILIMITADO de la cadena
-  // de pagos: ni el SDK (MP_GET_TIMEOUT_MS) ni el circuit breaker lo acotan,
-  // y el refresh-on-401 puede dispararse dentro de una tx abierta
-  // (mp-webhook.handler) — con idle_in_transaction_session_timeout finito
-  // (migr. 055) un OAuth lento mataría la tx entera.
+  // de pagos: ni el SDK (MP_GET_TIMEOUT_MS) ni el circuit breaker lo acotan.
   const res = await fetch(MP_OAUTH_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -111,6 +108,36 @@ export async function refreshMpAccessToken(
     ...(data.user_id !== undefined ? { userId: String(data.user_id) } : {}),
     ...(data.public_key !== undefined ? { publicKey: data.public_key } : {}),
   }
+}
+
+/**
+ * Guarda el par nuevo con compare-and-set: solo pisa la fila si el refresh token
+ * sigue siendo el que se usó para pedirlo. Si entre medio otro refresco ganó, o
+ * el dueño reconectó o desconectó la cuenta, no escribe y devuelve `null`. Si
+ * escribe, devuelve el access token cifrado. Limpia la marca de desconexión: un
+ * refresh que anda prueba que el permiso está vivo.
+ */
+export async function persistRefreshedTokens(
+  db: Db,
+  tenantId: string,
+  usedEncryptedRefresh: string,
+  fresh: MpRefreshedTokens,
+): Promise<string | null> {
+  const encryptedAccess = encrypt(fresh.accessToken)
+  const updated = await db
+    .update(tenants)
+    .set({
+      mpAccessToken: encryptedAccess,
+      mpRefreshToken: encrypt(fresh.refreshToken),
+      ...(fresh.userId ? { mpUserId: fresh.userId } : {}),
+      ...(fresh.publicKey ? { mpPublicKey: fresh.publicKey } : {}),
+      mpConnectedAt: new Date(),
+      mpDisconnectedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(tenants.id, tenantId), eq(tenants.mpRefreshToken, usedEncryptedRefresh)))
+    .returning({ id: tenants.id })
+  return updated.length > 0 ? encryptedAccess : null
 }
 
 /**
@@ -156,34 +183,18 @@ export async function refreshTenantMpToken(
     }
     throw err
   }
-  const encryptedAccess = encrypt(fresh.accessToken)
-
-  // Compare-and-set: solo pisamos la fila si el refresh token sigue siendo el
-  // que usamos para pedir este par. Resuelve la concurrencia sin candado y sin
-  // meter la llamada HTTP adentro de una transacción.
+  // El compare-and-set resuelve la concurrencia sin candado y sin meter la
+  // llamada HTTP adentro de una transacción.
   //
   // El caso real: este camino corre DENTRO del webhook de pagos (onUnauthorized
   // → withTokenRefresh), donde dos 401 simultáneos disparaban dos refrescos con
   // el mismo token. Antes los dos escribían y el último en llegar dejaba
   // persistido un token que MP ya había invalidado, y el complejo quedaba
   // desconectado en silencio: sin poder cobrar señas y sin que nadie se entere.
-  // Con el WHERE de abajo, el segundo no pisa nada.
-  const updated = await db
-    .update(tenants)
-    .set({
-      mpAccessToken: encryptedAccess,
-      mpRefreshToken: encrypt(fresh.refreshToken),
-      ...(fresh.userId ? { mpUserId: fresh.userId } : {}),
-      ...(fresh.publicKey ? { mpPublicKey: fresh.publicKey } : {}),
-      mpConnectedAt: new Date(),
-      // Un refresh que anda prueba que el permiso está vivo: cura la marca.
-      mpDisconnectedAt: null,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(tenants.id, tenantId), eq(tenants.mpRefreshToken, encryptedRefresh)))
-    .returning({ id: tenants.id })
+  // Así el segundo no pisa nada.
+  const encryptedAccess = await persistRefreshedTokens(db, tenantId, encryptedRefresh, fresh)
 
-  if (updated.length === 0) {
+  if (!encryptedAccess) {
     // Cero filas no es un no-op inocente, y hasta ahora era indistinguible de
     // un éxito. Dos lecturas posibles, las dos graves si quedan mudas:
     //   - otro proceso ganó la carrera y ya persistió su par: el nuestro se

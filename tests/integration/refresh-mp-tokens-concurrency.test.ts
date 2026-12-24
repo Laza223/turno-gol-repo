@@ -74,10 +74,10 @@ afterAll(async () => {
 
 describe('refresh-mp-tokens concurrency', () => {
   it('N=5 concurrent runRefreshMpTokens on same tenant → single-winner (1 MP fetch, 4 skipped)', async () => {
-    // Scheduled-worker path: pg_try_advisory_xact_lock(hashtext('mp_refresh:'||id))
-    // serializes refreshes per tenant. Only one worker per pass calls MP; the
-    // others see `locked=false` and skip. Tokens on the DB row are exactly the
-    // pair returned by the single MP call (not last-writer-wins).
+    // Scheduled-worker path: a per-tenant claim in `ops_alerts` serializes
+    // refreshes. Only one worker per pass calls MP; the others skip. Tokens on
+    // the DB row are exactly the pair returned by the single MP call (not
+    // last-writer-wins).
     const tenantId = await seedTenantWithMpTokens()
     mpCallDelayMs = 200
 
@@ -86,7 +86,7 @@ describe('refresh-mp-tokens concurrency', () => {
     const ok = results.filter((r) => r.status === 'fulfilled').length
     expect(ok).toBe(5)
 
-    // Advisory lock guarantees a single MP fetch per pass, per tenant.
+    // The claim guarantees a single MP fetch per pass, per tenant.
     expect(mpCallSeq).toBe(1)
 
     const sql = getSql()

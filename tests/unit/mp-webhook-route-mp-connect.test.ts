@@ -30,6 +30,11 @@ vi.mock('@/modules/billing/billing.gateway', () => ({
 }))
 vi.mock('@/modules/tenants/tenant.service', () => ({ findTenantUsingMpAccount }))
 vi.mock('@/shared/jobs/boss', () => ({ getBoss: async () => ({ send }) }))
+// El rechazo de firma avisa por mail (mp-webhook-signature-alert.test.ts): acá no.
+vi.mock('@/modules/super-admin/ops-alerts.service', () => ({
+  sendOpsAlerts: vi.fn(),
+  artHourKey: () => 'hora',
+}))
 vi.mock('@/shared/lib/logger', () => ({
   logger: { error: loggerError, warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))

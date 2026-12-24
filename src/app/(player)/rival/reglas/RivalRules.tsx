@@ -263,7 +263,7 @@ export function RivalRules({ version }: { version: string }) {
   return (
     <RivalScreen>
       <header>
-        <p className="pa-eyebrow">RIVAL</p>
+        <p className="pa-eyebrow max-md:hidden">RIVAL</p>
         <h1 className="rv-h1">Reglas de RIVAL</h1>
         <p className="rv-sub">
           RIVAL te ayuda a juntar a tu grupo para un partido en un complejo que usa TurnoGol. Quien

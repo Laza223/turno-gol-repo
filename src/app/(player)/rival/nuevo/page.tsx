@@ -77,7 +77,7 @@ export default async function NuevoPartidoPage(props: {
   return (
     <RivalScreen>
       <header className="rv-rise grid gap-1.5">
-        <p className="pa-eyebrow">RIVAL powered by TurnoGol</p>
+        <p className="pa-eyebrow max-md:hidden">RIVAL powered by TurnoGol</p>
         <h1 className="rv-h1">Armá tu partido</h1>
         {matchday === 'fijo' ? (
           <Link href="/rival/armar" className={RIVAL_GHOST}>

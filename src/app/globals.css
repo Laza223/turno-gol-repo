@@ -2570,16 +2570,21 @@ html[data-season='navidad'] #nprogress .peg {
 /* ── RIVAL, barra de 4 pestañas (decisión 2026-12-15). Solo existe con `data-rival-screen` /
    `data-rival`, que se ponen únicamente a quien está en la lista de RIVAL. Va sin capa: pisa a
    `.portal-tabbar`. En las pantallas completas la barra es Marino eléctrico (colores de
-   `.rival-stadium`, que acá no llega) y en el celu no va el encabezado del portal. */
+   `.rival-stadium`, que acá no llega). */
 [data-rival-screen='full'] {
   --portal-tabbar-space: calc(66px + env(safe-area-inset-bottom));
 }
 [data-rival-screen='bare'] {
   --portal-tabbar-space: env(safe-area-inset-bottom);
 }
+/* En el celu, una pantalla con su propio logo de RIVAL no lleva el encabezado del portal: serían dos
+   logos apilados. Con sesión de complejo queda "Ir a mi panel" (no hay barra de abajo), sin logo. */
 @media (max-width: 767.98px) {
-  [data-rival-screen] .portal-top {
+  [data-rival-head='own'] .portal-top:not(:has(.portal-top__bar[data-align='start'])) {
     display: none;
+  }
+  [data-rival-head='own'] .portal-top__logo {
+    visibility: hidden;
   }
 }
 .portal-tabbar[data-rival] {

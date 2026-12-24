@@ -271,7 +271,7 @@ export function BoardView({
   return (
     <RivalScreen>
       <header className="rv-rise">
-        <p className="pa-eyebrow">RIVAL powered by TurnoGol</p>
+        <p className="pa-eyebrow max-md:hidden">RIVAL powered by TurnoGol</p>
         <h1 className="rv-h1">Partidos</h1>
         <p className="rv-sub">Armá tu partido o sumate a uno.</p>
       </header>

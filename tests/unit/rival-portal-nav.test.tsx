@@ -142,3 +142,23 @@ describe('en la lista de RIVAL', () => {
     expect(rivalScreenMode('/explorar')).toBeNull()
   })
 })
+
+describe('el logo del celu en RIVAL, dentro o fuera de la lista', () => {
+  const head = (c: HTMLElement) => c.firstElementChild!.getAttribute('data-rival-head')
+
+  it.each([true, false])('un solo logo (rivalV2: %s)', (rivalV2) => {
+    // La pantalla trae el suyo: el encabezado del portal no va (globals.css).
+    for (const p of ['/rival/aviso/1', '/rival/hoy', '/rival/p/ABCDEFGHJKMN']) {
+      expect(head(portal(p, rivalV2).container)).toBe('own')
+      cleanup()
+    }
+    for (const p of ['/rival', '/rival/reglas', '/rival/p/ABCDEFGH']) {
+      expect(head(portal(p, rivalV2).container)).toBe('swap')
+      const logo = screen.getByRole('link', { name: 'RIVAL, inicio' })
+      expect(logo.getAttribute('href')).toBe(rivalV2 ? '/rival/hoy' : '/rival')
+      cleanup()
+    }
+    expect(head(portal('/explorar', rivalV2).container)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'RIVAL, inicio' })).toBeNull()
+  })
+})

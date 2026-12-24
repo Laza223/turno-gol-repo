@@ -233,7 +233,17 @@ export function Experience({ prices }: { prices: readonly number[] }) {
   const paso = [view, subLabel(view, sub)].filter(Boolean).join('-')
   // Un evento por pantalla vista: muestra en qué escena se va la gente.
   useEffect(() => {
-    if (ready) track('experiencia_paso', { paso, ...(origin && { origen: origin }) })
+    if (!ready) return
+    const send = () => track('experiencia_paso', { paso, ...(origin && { origen: origin }) })
+    if (window.va) return send()
+    // En la primera pantalla la medición todavía no montó (va después, en el layout) y `track`
+    // descarta el evento sin avisar: se espera a que esté.
+    const waiting = setInterval(() => {
+      if (!window.va) return
+      clearInterval(waiting)
+      send()
+    }, 100)
+    return () => clearInterval(waiting)
   }, [ready, paso, origin])
 
   // Al cambiar de escena o de parte, el foco va al contenedor: sin esto cae al body.

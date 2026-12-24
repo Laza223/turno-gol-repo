@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
 import { createManualBooking } from '@/modules/bookings/booking.service'
 import { SlotTakenError } from '@/modules/bookings/booking.errors'
@@ -58,6 +58,11 @@ afterAll(async () => closeSql())
 
 describe('abonado slot generation vs individual booking on same slot', () => {
   it('reserva individual pre-existente → abonado salta esa fecha como conflicto, genera el resto y NO duplica el slot', async () => {
+    // La carga del staff rechaza turnos terminados: reloj de JS de antes de `startsOn`.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-01T12:00:00Z'))
+    onTestFinished(() => void vi.useRealTimers())
+
     // Día abonado: Lunes (1). Próximo lunes desde startsOn.
     const startsOn = '2026-10-05' // Monday
 
@@ -122,6 +127,11 @@ describe('abonado slot generation vs individual booking on same slot', () => {
   }, 30_000)
 
   it('individual y abonado concurrentes en el mismo slot → exactamente UNO persiste (exclusion constraint)', async () => {
+    // La carga del staff rechaza turnos terminados: reloj de JS de antes de `startsOn`.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-01T12:00:00Z'))
+    onTestFinished(() => void vi.useRealTimers())
+
     const startsOn = '2026-11-02' // Monday
     // 13:00 y no 14:00: `seedIsolationData` deja una reserva a hoy+7 a las 14:00, y el día que
     // hoy+7 cae en `startsOn` ocupaba el slot antes de que arrancara la carrera.

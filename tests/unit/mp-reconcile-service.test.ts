@@ -10,14 +10,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/shared/db/client', () => ({
   withTenantContext: vi.fn(),
 }))
+vi.mock('@/modules/whatsapp-bot/whatsapp-bot.notices', () => ({
+  notifyWhatsappGuest: vi.fn(),
+}))
 vi.mock('@/modules/payments/payment.service', () => ({
   lockMpEvent: vi.fn(),
   dispatchPaymentInfo: vi.fn(),
+  expireDepositLinks: vi.fn(),
 }))
 
 import type { Sql } from 'postgres'
 import { withTenantContext } from '@/shared/db/client'
-import { dispatchPaymentInfo, lockMpEvent } from '@/modules/payments/payment.service'
+import {
+  dispatchPaymentInfo,
+  expireDepositLinks,
+  lockMpEvent,
+} from '@/modules/payments/payment.service'
 import {
   reconcileApprovedPaymentForBooking,
   ReconcileProcessingError,
@@ -287,6 +295,7 @@ describe('reconcileApprovedPaymentForBooking — pago tardío', () => {
     )
 
     expect(result.refunded).toBe(false)
+    expect(expireDepositLinks).toHaveBeenCalledWith(BOOKING_ID, TENANT_ID, expect.anything())
   })
 
   it('sin devolución registrada, refunded:false', async () => {

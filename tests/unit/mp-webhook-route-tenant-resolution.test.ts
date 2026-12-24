@@ -27,6 +27,11 @@ vi.mock('@/modules/billing/billing.gateway', () => ({
   getBillingGateway: () => ({ resolveSubscriptionTenant }),
 }))
 vi.mock('@/shared/jobs/boss', () => ({ getBoss: async () => ({ send }) }))
+// El rechazo de firma avisa por mail (mp-webhook-signature-alert.test.ts): acá no.
+vi.mock('@/modules/super-admin/ops-alerts.service', () => ({
+  sendOpsAlerts: vi.fn(),
+  artHourKey: () => 'hora',
+}))
 
 function firmar(dataId: string): Record<string, string> {
   // Instante actual, no uno congelado: desde el hardening de la auditoría

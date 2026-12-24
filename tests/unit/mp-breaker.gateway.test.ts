@@ -25,6 +25,7 @@ function makeInner(overrides: Partial<PaymentGateway> = {}): PaymentGateway {
       initPoint: 'ip',
       sandboxInitPoint: 'sip',
     })),
+    expirePreference: vi.fn(async (): Promise<void> => {}),
     getPaymentStatus: vi.fn(async (): Promise<GatewayPaymentInfo> => OK_INFO),
     searchPaymentsByReference: vi.fn(async (): Promise<GatewayPaymentInfo[]> => [OK_INFO]),
     createPreapproval: vi.fn(async (): Promise<PreapprovalResult> => ({
@@ -71,6 +72,7 @@ const FULL_ARGS: { [K in keyof PaymentGateway]: Required<Parameters<PaymentGatew
       expiresAt: new Date(0),
     },
   ],
+  expirePreference: ['pref-1'],
   getPaymentStatus: ['pay-1'],
   searchPaymentsByReference: ['ref-1'],
   createPreapproval: [

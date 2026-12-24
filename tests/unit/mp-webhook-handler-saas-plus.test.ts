@@ -32,6 +32,7 @@ vi.mock('@/modules/payments/payment.service', () => ({
   lockMpEvent: vi.fn().mockResolvedValue(true),
 }))
 vi.mock('@/modules/billing/dunning.service', () => ({
+  cancelOrphanPreapproval: vi.fn().mockResolvedValue(false),
   onPaymentApproved: vi.fn().mockResolvedValue({ alreadyProcessed: false }),
   onPaymentRejected: vi.fn().mockResolvedValue({ alreadyProcessed: false }),
 }))

@@ -59,6 +59,7 @@ const info: GatewayPaymentInfo = {
  *   2. lookup del paymentId para el audit
  *   3. (fix H1) lookup de refund local vinculado (`type='refund'` +
  *      `description = 'Refund of ' + paymentId`, mismo vínculo que prepareRefund)
+ *   3b. ¿la seña se anotó a mano? (si sí, no se toca nada más)
  *   4. UPDATE de reconciliación (decisión 2026-08-05) — devuelve la fila si
  *      matcheó, vacío si el booking estaba en un estado que no admite el cambio
  *   5. SOLO si 4 devolvió vacío: SELECT del status para el mail
@@ -83,6 +84,7 @@ function mockTx(options?: {
     // UPDATE que salda la devolución local pendiente.
     execute.mockResolvedValueOnce(options.settledLocalRefund ? [{ id: 'refund-pay-1' }] : [])
   } else {
+    execute.mockResolvedValueOnce([]) // ¿seña anotada a mano? no
     execute.mockResolvedValueOnce(reconciled ? [{ id: BOOKING_ID }] : []) // UPDATE de reconciliación
     if (!reconciled) {
       execute.mockResolvedValueOnce([{ status: options?.bookingStatus ?? 'no_show' }])
@@ -162,11 +164,11 @@ describe('dispatchPaymentInfo — reconciliación del refund externo (decisión 
     const tx = mockTx({ reconciled: true })
     await dispatchPaymentInfo(info, TENANT_ID, tx)
 
-    // El 4to execute es el UPDATE: se comprueba que filtra por estado — sin ese
+    // El 5to execute es el UPDATE: se comprueba que filtra por estado — sin ese
     // WHERE, un refund sobre un turno terminal aborta la tx entera por el
     // trigger `enforce_booking_invariants_fn` (migr. 070).
     const updateSql = JSON.stringify(
-      vi.mocked(tx as unknown as { execute: ReturnType<typeof vi.fn> }).execute.mock.calls[3],
+      vi.mocked(tx as unknown as { execute: ReturnType<typeof vi.fn> }).execute.mock.calls[4],
     )
     expect(updateSql).toContain('deposit_status')
     expect(updateSql).toContain('confirmed')
@@ -276,5 +278,24 @@ describe('dispatchPaymentInfo — MercadoPago salda una devolución local pendie
     await dispatchPaymentInfo(info, TENANT_ID, tx)
 
     expect(vi.mocked(insertSystemAuditLog)).not.toHaveBeenCalled()
+  })
+})
+
+describe('dispatchPaymentInfo — vuelve un pago online sobre una seña anotada a mano', () => {
+  it('no toca la seña, no anota otra devolución ni manda mail', async () => {
+    const execute = vi.fn()
+    execute.mockResolvedValueOnce([{ id: PAYMENT_ID }]) // upsertPaymentRow
+    execute.mockResolvedValueOnce([{ id: PAYMENT_ID }]) // lookup del paymentId
+    execute.mockResolvedValueOnce([]) // sin devolución local
+    execute.mockResolvedValueOnce([{ '?column?': 1 }]) // la seña se anotó a mano
+
+    await dispatchPaymentInfo(info, TENANT_ID, { execute } as never)
+
+    expect(execute).toHaveBeenCalledTimes(4)
+    expect(vi.mocked(enqueueTenantOwnerNotification)).not.toHaveBeenCalled()
+    expect(vi.mocked(insertSystemAuditLog)).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ action: 'payment.extra_payment_returned' }),
+    )
   })
 })

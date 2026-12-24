@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import type { DbTx } from '@/shared/db/client'
+import { withTenantContext, type DbTx } from '@/shared/db/client'
 import { enqueueTenantOwnerNotification } from '@/modules/notifications/notification.service'
 import { captureMessage } from '@/lib/sentry'
 import type { PaymentGateway } from '@/modules/payments/mp-gateway'
@@ -155,9 +155,9 @@ function formatDate(d: Date): string {
  * dejan un `mp_subscription_id` pendiente-nunca-cobrado VIVO en vez de
  * cancelarlo — ver `isPendingNeverCharged`): si alguien vuelve atrás en el
  * navegador y paga ese link viejo, este mismatch es el que lo detecta. El
- * cobro ya entró y no se reactiva (mismo criterio de siempre), pero acá
- * además se cancela el preapproval huérfano para que no siga cobrando meses
- * sin que la DB lo referencie — ver el bloque de cancelación más abajo.
+ * cobro ya entró y no se reactiva (mismo criterio de siempre), pero además se
+ * cancela el preapproval huérfano para que no siga cobrando meses sin que la
+ * DB lo referencie — ver `cancelOrphanPreapproval`.
  */
 function preapprovalIdMatches(
   currentMpSubscriptionId: string | null,
@@ -165,6 +165,64 @@ function preapprovalIdMatches(
 ): boolean {
   if (preapprovalId === undefined) return true
   return preapprovalId !== null && preapprovalId === currentMpSubscriptionId
+}
+
+const ORPHAN_CHARGE_ALERT =
+  'subscription_authorized_payment approved for a preapproval that does not match the tenant current subscription — either an in-flight payment after a voluntary cancel, or someone paying an old pending checkout link; the charge itself is not refunded automatically'
+
+/**
+ * Cancela en MP el preapproval de un cobro aprobado que no es el vigente
+ * (checkout viejo pagado, o pago en vuelo tras una baja). Va ANTES de la tx que
+ * aplica el cobro y sin ninguna abierta mientras MP contesta. Devuelve si
+ * canceló; si el cobro es del preapproval vigente, o ya se aplicó, no toca nada.
+ *
+ * La lectura lockea la fila, así que espera a un `subscribe()`/`reactivate()` en
+ * curso. Soltar el lock antes de cancelar es seguro: un preapproval que dejó de
+ * ser el vigente no vuelve a serlo (solo se guardan ids nuevos, el mismo o NULL).
+ *
+ * Tolera "ya estaba cancelado en MP" (lo normal tras una baja, y en un
+ * reintento). Cualquier otro error propaga: el evento todavía no se registró y
+ * pg-boss reintenta.
+ */
+export async function cancelOrphanPreapproval(
+  input: { tenantId: string; mpPaymentId: string; preapprovalId: string; chargeKey: string },
+  gateway: Pick<PaymentGateway, 'cancelPreapproval'>,
+): Promise<boolean> {
+  const { tenantId, mpPaymentId, preapprovalId, chargeKey } = input
+
+  const sub = await withTenantContext(tenantId, async (tx) => {
+    // Un cobro ya aplicado no se toca: pudo entrar por la otra notificación
+    // cuando ese preapproval todavía era el vigente.
+    const applied = await tx.execute(
+      sql`SELECT 1 FROM processed_webhooks WHERE mp_event_id = ${chargeKey} LIMIT 1`,
+    )
+    if ((applied as unknown as unknown[]).length > 0) return null
+    return loadSub(tenantId, tx)
+  })
+  if (!sub || preapprovalIdMatches(sub.mp_subscription_id, preapprovalId)) return false
+
+  try {
+    await gateway.cancelPreapproval(preapprovalId)
+  } catch (err) {
+    if (!isMpAlreadyCancelledPreapprovalError(err)) {
+      // 🔴 Sin este aviso, si pg-boss agota los reintentos queda un cobro para
+      // devolver a mano y ninguna alerta. Solo el mensaje del error: el objeto
+      // completo podría traer headers o tokens del SDK de MP.
+      captureMessage(ORPHAN_CHARGE_ALERT, {
+        level: 'error',
+        extra: {
+          tenantId,
+          mpPaymentId,
+          preapprovalId,
+          currentMpSubscriptionId: sub.mp_subscription_id,
+          canceledOrphan: false,
+          error: err instanceof Error ? err.message : String(err),
+        },
+      })
+      throw err
+    }
+  }
+  return true
 }
 
 /**
@@ -279,12 +337,11 @@ export async function onPaymentRejected(
  * siguen confiando en la máquina de estados como antes — ver
  * `preapprovalIdMatches`.
  *
- * `gateway` (nuevo, OPCIONAL): solo se usa cuando el mismatch de arriba se da
- * de verdad, para cancelar en MP el preapproval huérfano que cobró sin ser el
- * vigente (checkout viejo pagado — ver el comentario de `preapprovalIdMatches`).
- * `undefined` = comportamiento de siempre (solo alerta, no cancela); lo pasa
- * `mp-webhook.handler.ts` con la cuenta MASTER (un preapproval SaaS nunca se
- * cancela con el token OAuth del complejo).
+ * `orphanCanceled` (OPCIONAL): lo que devolvió `cancelOrphanPreapproval`, que
+ * `mp-webhook.handler.ts` corre antes de abrir esta tx. Acá no se llama a MP.
+ * `undefined` = el caller no cancela (solo alerta); `false` con un cobro que no
+ * matchea = el preapproval vigente cambió entre las dos lecturas y se tira para
+ * reintentar, así el huérfano no queda cobrando.
  */
 export async function onPaymentApproved(
   tenantId: string,
@@ -296,7 +353,7 @@ export async function onPaymentApproved(
   mpPaymentId?: string,
   preapprovalId?: string | null,
   chargeKey?: string,
-  gateway?: Pick<PaymentGateway, 'cancelPreapproval'>,
+  orphanCanceled?: boolean,
 ): Promise<{ alreadyProcessed: boolean }> {
   const fresh = await lockWebhook(mpEventId, eventType, rawPayload, tx)
   if (!fresh) return { alreadyProcessed: true }
@@ -350,65 +407,22 @@ export async function onPaymentApproved(
     // reintenta infinito, `lockWebhook` ya insertó el evento). El cobro que
     // ya entró no se reembolsa por API (TurnoGol no reembolsa por API):
     // queda para que el complejo lo devuelva a mano desde el panel de MP.
-    //
-    // `preapprovalId` no vacío (el caller verificó y es OTRO preapproval) +
-    // un `gateway` provisto: el preapproval que cobró de más sigue vivo en
-    // MP — cancelarlo evita que siga cobrando meses sin que la DB lo
-    // referencie. Tolera "ya estaba cancelado en MP" (el caso normal: la
-    // baja voluntaria ya lo había cancelado); cualquier OTRO error propaga —
-    // la tx rollbackea (incluido el lock de este evento) y pg-boss reintenta,
-    // mismo criterio "MP último" que el resto del módulo.
-    let canceledOrphan = false
-    if (preapprovalId && gateway) {
-      try {
-        await gateway.cancelPreapproval(preapprovalId)
-        canceledOrphan = true
-      } catch (err) {
-        if (!isMpAlreadyCancelledPreapprovalError(err)) {
-          // 🔴 (revisión): sin este captureMessage, un fallo REAL al cancelar
-          // el huérfano (no el 400 "ya cancelado", tolerado arriba) tiraba
-          // ANTES de llegar al warning de más abajo — si pg-boss agota los
-          // reintentos, un cobro que hay que devolver a mano quedaba sin
-          // NINGUNA alerta. `level: 'error'` (no 'warning' como el camino
-          // feliz de abajo, que queda sin cambios): acá el cancel falló de
-          // verdad, no es solo "conciliación manual". Mismo mensaje/extra que
-          // ese warning + `canceledOrphan: false` + el mensaje del error
-          // (nunca el objeto completo — podría traer headers/tokens del SDK
-          // de MP). Re-lanza igual que antes: el rollback de la tx y el
-          // reintento de pg-boss no cambian.
-          captureMessage(
-            'subscription_authorized_payment approved for a preapproval that does not match the tenant current subscription — either an in-flight payment after a voluntary cancel, or someone paying an old pending checkout link; the charge itself is not refunded automatically',
-            {
-              level: 'error',
-              extra: {
-                tenantId,
-                mpPaymentId: mpPaymentId ?? null,
-                preapprovalId: preapprovalId ?? null,
-                currentMpSubscriptionId: sub.mp_subscription_id,
-                canceledOrphan: false,
-                error: err instanceof Error ? err.message : String(err),
-              },
-            },
-          )
-          throw err
-        }
-        canceledOrphan = true
-      }
+    if (preapprovalId && orphanCanceled === false) {
+      throw new Error(
+        `el preapproval vigente del complejo ${tenantId} cambió mientras se aplicaba el cobro; se reintenta`,
+      )
     }
 
-    captureMessage(
-      'subscription_authorized_payment approved for a preapproval that does not match the tenant current subscription — either an in-flight payment after a voluntary cancel, or someone paying an old pending checkout link; the charge itself is not refunded automatically',
-      {
-        level: 'warning',
-        extra: {
-          tenantId,
-          mpPaymentId: mpPaymentId ?? null,
-          preapprovalId: preapprovalId ?? null,
-          currentMpSubscriptionId: sub.mp_subscription_id,
-          canceledOrphan,
-        },
+    captureMessage(ORPHAN_CHARGE_ALERT, {
+      level: 'warning',
+      extra: {
+        tenantId,
+        mpPaymentId: mpPaymentId ?? null,
+        preapprovalId: preapprovalId ?? null,
+        currentMpSubscriptionId: sub.mp_subscription_id,
+        canceledOrphan: orphanCanceled ?? false,
       },
-    )
+    })
     return { alreadyProcessed: false }
   }
 

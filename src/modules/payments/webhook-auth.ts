@@ -79,6 +79,31 @@ export function verifyWebhookSignature(
 }
 
 /**
+ * `true` si la firma está bien hecha con alguna de las claves, sin mirar la
+ * antigüedad. Distingue un aviso viejo (las claves andan) de uno mal firmado.
+ */
+export function signatureMatchesAnySecret(
+  xSignature: string | null,
+  xRequestId: string | null,
+  dataId: string | null,
+): boolean {
+  if (!xSignature || !xRequestId || !dataId) return false
+  const parts = new Map(
+    xSignature.split(',').map((part) => {
+      const [key, val] = part.split('=')
+      return [key, val?.trim() ?? ''] as const
+    }),
+  )
+  const ts = parts.get('ts')
+  const v1 = parts.get('v1')
+  if (!ts || !v1) return false
+  const manifest = `id:${dataId.toLowerCase()};request-id:${xRequestId};ts:${ts};`
+  return [process.env.MP_WEBHOOK_SECRET, process.env.MP_WEBHOOK_SECRET_CHECKOUT].some(
+    (secret) => Boolean(secret) && matchesHmac(secret!, manifest, v1),
+  )
+}
+
+/**
  * Ventana de antigüedad del `ts` del manifiesto.
  *
  * Seis horas es enorme para lo que mide: MercadoPago reintenta cada 15 minutos

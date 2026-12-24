@@ -106,6 +106,15 @@ export class CircuitBreaker {
     }
   }
 
+  /**
+   * Para llamadas de cortesía: respetan un circuito abierto, pero su resultado
+   * no lo abre ni lo cierra.
+   */
+  async executeUncounted<T>(key: string, operation: () => Promise<T>): Promise<T> {
+    if (this.stateOf(key) !== 'closed') throw new CircuitOpenError(key)
+    return operation()
+  }
+
   /** Limpia el estado de una key, o de todas si no se pasa key. */
   reset(key?: string): void {
     if (key === undefined) {

@@ -15,6 +15,7 @@ vi.mock('@/modules/payments/mp-oauth', () => ({
 vi.mock('@/modules/payments/payment.service', () => ({
   dispatchPaymentInfo: vi.fn(),
   lockMpEvent: vi.fn(),
+  expireDepositLinks: vi.fn(),
 }))
 vi.mock('@/modules/payments/mp-reconcile.service', () => ({
   reconcileApprovedPaymentForBooking: vi.fn(),
@@ -34,7 +35,11 @@ vi.mock('@/shared/lib/logger', () => ({
 
 import { getWorkerSql, withTenantContext } from '@/shared/db/client'
 import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
-import { dispatchPaymentInfo, lockMpEvent } from '@/modules/payments/payment.service'
+import {
+  dispatchPaymentInfo,
+  expireDepositLinks,
+  lockMpEvent,
+} from '@/modules/payments/payment.service'
 import { reconcileApprovedPaymentForBooking } from '@/modules/payments/mp-reconcile.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
@@ -99,6 +104,36 @@ describe('reconcilePendingPayments — loop pending_payment (ENS-15)', () => {
     expect(total).toBe(1)
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-1')
     expect(mockNotifyGuest).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
+    expect(expireDepositLinks).toHaveBeenCalledWith(BOOKING_ID, TENANT_ID, fakeGateway)
+  })
+
+  it('seña repetida → corta el link y avisa pago repetido, nunca "turno liberado"', async () => {
+    mockTwoQueries([{ bookingId: BOOKING_ID, tenantId: TENANT_ID, mpAccessToken: 'tok' }], [])
+    const fakeGateway = {
+      searchPaymentsByReference: vi
+        .fn()
+        .mockResolvedValue([{ mpPaymentId: 'mp-2', status: 'approved' }]),
+    }
+    mockResolveGateway.mockReturnValue(fakeGateway)
+    mockWithTenantContext.mockImplementation((async (
+      _id: string,
+      cb: (t: never) => Promise<unknown>,
+    ) => cb({} as never)) as never)
+    mockLockMpEvent.mockResolvedValue(true)
+    mockDispatchPaymentInfo.mockResolvedValue({
+      alreadyProcessed: false,
+      result: 'confirmed',
+      notificationIds: ['notif-dup'],
+      won: false,
+      duplicate: true,
+      preparedRefund: { refundPaymentId: 'r-1', refundAmount: 100 },
+    })
+    mockReconcile.mockResolvedValue({ confirmed: false, notificationIds: [] })
+
+    await reconcilePendingPayments()
+
+    expect(expireDepositLinks).toHaveBeenCalledWith(BOOKING_ID, TENANT_ID, fakeGateway)
+    expect(mockNotifyGuest.mock.calls).toEqual([[TENANT_ID, BOOKING_ID, 'duplicate_payment']])
   })
 
   // R1-B barrido de clase (extensión del contrato de M1): este loop llama

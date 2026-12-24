@@ -11,7 +11,11 @@ import {
   reactivate as billingReactivate,
   subscribe as billingSubscribe,
 } from '@/modules/billing/billing.service'
-import { onPaymentApproved, onPaymentRejected } from '@/modules/billing/dunning.service'
+import {
+  cancelOrphanPreapproval,
+  onPaymentApproved,
+  onPaymentRejected,
+} from '@/modules/billing/dunning.service'
 import {
   transitionTrialingToActive,
   transitionToCanceled,
@@ -927,7 +931,6 @@ describe('reactivate', () => {
         'pay-late-old',
         'mp-old',
         'charge-late-old',
-        mockGateway,
       ),
     )
     expect(await fetchSubStatus(tenant.id)).toBe('past_due')
@@ -943,10 +946,21 @@ describe('reactivate', () => {
         'pay-new',
         result.preapprovalId,
         'charge-new',
-        mockGateway,
       ),
     )
     expect(await fetchSubStatus(tenant.id)).toBe('active')
+
+    // El débito vigente no se cancela; el viejo sí, y un cobro ya aplicado no.
+    const antes = mockGateway.cancelPreapprovalCalls.length
+    const huerfano = (preapprovalId: string, chargeKey: string) =>
+      cancelOrphanPreapproval(
+        { tenantId: tenant.id, mpPaymentId: 'pay-x', preapprovalId, chargeKey },
+        mockGateway,
+      )
+    expect(await huerfano(result.preapprovalId, 'charge-otro')).toBe(false)
+    expect(await huerfano('mp-old', 'charge-new')).toBe(false)
+    expect(await huerfano('mp-old', 'charge-otro')).toBe(true)
+    expect(mockGateway.cancelPreapprovalCalls.slice(antes)).toEqual(['mp-old'])
 
     // Un rechazo tardío del débito viejo (o el `cancelled` de su baja) no
     // vuelve a meter en mora a quien ya pagó con el nuevo.

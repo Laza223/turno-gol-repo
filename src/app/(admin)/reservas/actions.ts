@@ -2,11 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { uuid, dateStr, hhmm, moneyCents, boundedText } from '@/shared/validation/primitives'
 import { requireOperatorStaff } from '@/modules/staff/guards'
-import { withTenantContext, type DbTx } from '@/shared/db/client'
+import { getDb, withTenantContext, type DbTx } from '@/shared/db/client'
+import { tenants } from '@/shared/db/schema'
 import { insertAuditLog } from '@/shared/db/audit'
 import { adminRateLimited } from '@/shared/rate-limit/server-action'
 import { enforce } from '@/shared/rate-limit/apply'
@@ -65,9 +66,11 @@ import {
 import type { CashFlowRow } from '@/modules/cashflow/cashflow.types'
 import {
   confirmManualDepositPayment,
+  expireDepositLinks,
   type ManualDepositMethod,
 } from '@/modules/payments/payment.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
+import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { captureMessage, captureException } from '@/lib/sentry'
 import {
@@ -425,6 +428,22 @@ const confirmDepositPaymentSchema = z.object({
   method: z.enum(['cash', 'transfer', 'other']),
 })
 
+/** Corre después de responder y nunca tira. */
+async function cutDepositLinks(bookingId: string, tenantId: string): Promise<void> {
+  try {
+    const [row] = await getDb()
+      .select({ mpAccessToken: tenants.mpAccessToken })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1)
+    if (!row?.mpAccessToken) return
+    const gateway = resolveTenantGateway(tenantId, row.mpAccessToken)
+    await expireDepositLinks(bookingId, tenantId, gateway)
+  } catch (err) {
+    captureException(err)
+  }
+}
+
 /**
  * Confirmación manual del pago de la seña (el jugador pagó en efectivo,
  * transferencia u otro medio fuera de MP; el staff elige cuál). Usa
@@ -478,6 +497,8 @@ export async function confirmDepositPaymentAction(
   // Una seña pendiente de un invitado (teléfono, sin jugador ni staff) solo la
   // crea el asistente: el resto ni agenda el `after`. Después de responder,
   // como los mails: nunca tira.
+  // Con la seña ya cobrada a mano, el link de pago no tiene que seguir abierto.
+  if (outcome.hasPaymentLink) after(() => cutDepositLinks(bookingId, tenant.id))
   const { playerId, createdByStaff, guestPhone } = outcome.booking
   if (!playerId && !createdByStaff && guestPhone) {
     after(() => notifyWhatsappGuest(tenant.id, bookingId, 'deposit_confirmed'))

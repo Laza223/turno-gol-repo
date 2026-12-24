@@ -60,6 +60,10 @@ export class LocalMockGateway implements PaymentGateway {
     return { preferenceId: prefId, initPoint, sandboxInitPoint: initPoint }
   }
 
+  async expirePreference(_preferenceId: string): Promise<void> {
+    // no-op in mock mode
+  }
+
   async getPaymentStatus(mpPaymentId: string): Promise<GatewayPaymentInfo> {
     const parsed = parseMockPaymentId(mpPaymentId)
     if (!parsed) {

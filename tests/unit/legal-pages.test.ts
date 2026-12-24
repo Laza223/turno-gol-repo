@@ -111,7 +111,9 @@ describe('privacy page', () => {
     const text = collectText(tree).replace(/\s+/g, ' ')
     expect(text).toMatch(/9\. RIVAL/)
     expect(text).toMatch(/Tu foto de perfil, si subiste una/)
-    expect(text).toMatch(/cualquiera que tenga el link del partido y una cuenta de TurnoGol/)
+    expect(text).toMatch(
+      /Lo del partido lo ve cualquiera que tenga el link y una cuenta de TurnoGol/,
+    )
     expect(text).toMatch(/comparamos el nombre de la reserva con el de tu cuenta/)
     expect(collectHrefs(tree)).toContain('/rival/reglas')
   })

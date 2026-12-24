@@ -100,6 +100,11 @@ test.describe('TG-HP-218 — crear abonado', () => {
       // Método de pago: no hay campo en el form; la action defaultea a 'cash'.
 
       await page.getByRole('button', { name: 'Continuar' }).click()
+      // La cancha sembrada sale $ 100: $ 25.000 la supera por más de 3 veces y se pregunta.
+      await page
+        .getByRole('dialog', { name: '¿Está bien el precio?' })
+        .getByRole('button', { name: 'Sí, está bien' })
+        .click()
 
       await expect(page.getByRole('heading', { name: 'Vista previa de fechas' })).toBeVisible({
         timeout: 10_000,

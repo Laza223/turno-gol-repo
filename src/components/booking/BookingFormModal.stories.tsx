@@ -219,3 +219,34 @@ export const ErrorDelServidor: Story = {
     )
   },
 }
+
+export const TurnoPrecioMuyAlto: Story = {
+  name: 'Turno — un precio muy por encima del de la cancha pregunta antes de guardar',
+  args: {
+    createBookingAction: fn(async () => ({ success: true as const, booking: booking() })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(body.getByLabelText('¿A nombre de quién?'), 'Juan Pérez')
+    await userEvent.click(body.getByRole('button', { name: 'Cambiar' }))
+    const price = body.getByLabelText('Precio del turno')
+    await userEvent.clear(price)
+    await userEvent.type(price, '999999')
+    await userEvent.click(body.getByRole('button', { name: /Agendar turno/ }))
+    await expect(await body.findByText('¿Está bien el precio?')).toBeVisible()
+    await expect(args.createBookingAction).not.toHaveBeenCalled()
+
+    // "Corregir" vuelve al formulario sin guardar.
+    await userEvent.click(body.getByRole('button', { name: 'Corregir' }))
+    await waitFor(() => expect(body.queryByText('¿Está bien el precio?')).toBeNull())
+    await expect(args.createBookingAction).not.toHaveBeenCalled()
+
+    // Confirmando, se guarda con ese precio.
+    await userEvent.click(body.getByRole('button', { name: /Agendar turno/ }))
+    await userEvent.click(await body.findByRole('button', { name: 'Sí, está bien' }))
+    await waitFor(() => expect(args.createBookingAction).toHaveBeenCalledTimes(1))
+    await expect(args.createBookingAction).toHaveBeenCalledWith(
+      expect.objectContaining({ priceOverride: 99_999_900 }),
+    )
+  },
+}

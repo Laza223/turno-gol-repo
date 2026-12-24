@@ -149,7 +149,7 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
   // through TurnoGol's MASTER MP account (billing.gateway), never the
   // tenant's booking-deposit OAuth token — a tenant that never connected MP
   // for señas can still have an active SaaS subscription. Only the `payment`
-  // branch (booking deposit / SaaS upgrade proration) needs the tenant token.
+  // branch (booking deposit) needs the tenant token; one-off SaaS payments do not.
   const isSubscriptionEvent =
     job.eventType === 'subscription_authorized_payment' ||
     job.eventType === 'subscription_preapproval'
@@ -357,7 +357,7 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
       return
     }
 
-    // type === 'payment' — booking deposit OR SaaS upgrade proration.
+    // type === 'payment' — booking deposit OR one-off SaaS payment (Plus prorate).
     // El lock sigue yendo primero: ya no evita pagar `getPaymentStatus` (la
     // fase SEARCH de arriba ya lo hizo, sin importar si esto termina siendo
     // una entrega duplicada) — sigue siendo la idempotencia real, atómica

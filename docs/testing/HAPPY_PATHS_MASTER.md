@@ -2032,7 +2032,7 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 - **Flujo de navegación (UI steps):**
   1. Tab `Acciones`, sección `Editar settings del complejo`, descripción `Solo campos whitelisteados (los mismos que el admin edita en su panel). Nunca JSON libre.` (`SettingsSection.tsx:37-39`).
   2. Checkboxes: `Requiere seña`, `Acepta efectivo`, `Acepta transferencia`, `Acepta MercadoPago`, `Permite reserva online` (`SettingsSection.tsx:28-34,42-54`).
-  3. Inputs numéricos: `% de seña (0–100)`, `Anticipación (días, 1–60)`, `Auto-completar (min, 0–1440)` (`SettingsSection.tsx:56-104`).
+  3. Inputs numéricos: `% de seña (0–100)`, `Anticipación (días, 1–60)` (`SettingsSection.tsx:56-104`).
   4. Cambiar, ej., `Anticipación` de `6` a `10` → click `Guardar settings` (`SettingsSection.tsx:105-114`).
 - **Comportamiento de componentes:**
   - Loading: botón deshabilitado durante `pending`.

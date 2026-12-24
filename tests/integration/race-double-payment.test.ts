@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
+import { cancelByPlayer } from '@/modules/bookings/booking.cancellation'
 import { prepareManualRefund } from '@/modules/payments/refund.service'
 import {
   cleanupAll,
@@ -346,5 +347,47 @@ describe('race: dos eventos DISTINTOS sobre la misma reserva (la UPDATE condicio
       )
     expect(await cancelacion()).toBeDefined()
     expect(await cancelacion()).toBeUndefined()
+  }, 30_000)
+
+  it('primer intento rechazado → la devolución cuelga del pago aprobado y el aviso de MP la salda', async () => {
+    const sql = getSql()
+    const bk = await insertBooking(sql, {
+      tenantId: tenant.id,
+      courtId: seed.courtId,
+      playerId,
+      timeStart: '08:00',
+      timeEnd: '09:00',
+      status: 'pending_payment',
+      depositStatus: 'pending',
+      depositAmount: DEPOSIT,
+    })
+    const [intent] = await sql<{ id: string }[]>`
+      INSERT INTO payments (tenant_id, booking_id, player_id, amount, type, method, status)
+      VALUES (${tenant.id}, ${bk}, ${playerId}, ${DEPOSIT}, 'deposit', 'mercadopago', 'pending')
+      RETURNING id
+    `
+    await sql`
+      UPDATE bookings SET payment_method = 'mercadopago', payment_id = ${intent!.id} WHERE id = ${bk}
+    `
+    const entry = { externalReference: bk, amount: DEPOSIT }
+    mpRegistry.set('try-rejected', { ...entry, status: 'rejected' })
+    mpRegistry.set('try-approved', { ...entry, status: 'approved' })
+    await handleMpWebhookJob(paymentJob('evt-try-rejected', 'try-rejected'))
+    await handleMpWebhookJob(paymentJob('evt-try-approved', 'try-approved'))
+
+    await withTenantContext(tenant.id, (tx) => cancelByPlayer(bk, playerId, 'other', tx))
+
+    const refunds = () => sql<{ status: string; of: string }[]>`
+      SELECT r.status, o.mp_payment_id AS of
+      FROM payments r
+      LEFT JOIN payments o ON r.description = 'Refund of ' || o.id::text
+      WHERE r.booking_id = ${bk} AND r.type = 'refund'
+    `
+    expect(await refunds()).toEqual([{ status: 'pending', of: 'try-approved' }])
+
+    mpRegistry.set('try-approved', { ...entry, status: 'refunded' })
+    await handleMpWebhookJob(paymentJob('evt-try-refunded', 'try-approved'))
+
+    expect(await refunds()).toEqual([{ status: 'approved', of: 'try-approved' }])
   }, 30_000)
 })

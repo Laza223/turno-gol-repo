@@ -139,10 +139,11 @@ async function isPackSettlement(
  *   del webhook: con él, un `status='refunded'` que llega de MP se reconoce
  *   como una devolución que TurnoGol ya conocía —en vez de disparar la alerta
  *   de reembolso externo— y salda la fila sola. Es el camino más común, porque
- *   lo natural es que el complejo devuelva desde el panel de MercadoPago.
+ *   lo natural es que el complejo devuelva desde el panel de MercadoPago. Si
+ *   `payment_id` quedó en un intento que no salió, se usa el pago aprobado.
  * - Cualquier otro caso —seña en efectivo o transferencia (sin `payment_id`), o
- *   un `payment_id` que apunta a un pago que nunca se aprobó— → devolución
- *   manual, con un prefijo de `description` distinto a propósito.
+ *   sin ningún pago aprobado— → devolución manual, con un prefijo de
+ *   `description` distinto a propósito.
  *
  * Antes de que el reembolso automático se descartara, el segundo caso con
  * `payment_id` tiraba `RefundUnavailableError` y **abortaba la cancelación**
@@ -156,6 +157,17 @@ async function registerRefundDue(b: LockedBooking, tx: DbTx): Promise<void> {
     await prepareRefund(b.payment_id, b.deposit_amount, tx)
     return
   }
+  // El primer aviso de MercadoPago se pega a la fila de `payment_id` aunque sea
+  // un rechazo: el pago que sí se aprobó queda en otra fila.
+  if (b.payment_method === 'mercadopago') {
+    const approved = await approvedDeposits(b.id, tx)
+    if (approved.length > 0) {
+      // Los que ya tienen devolución anotada son pagos repetidos: falta el otro.
+      const owed = approved.find((p) => !p.refunded)
+      if (owed) await prepareRefund(owed.id, Math.min(owed.amount, b.deposit_amount), tx)
+      return
+    }
+  }
   await prepareManualRefund(
     {
       bookingId: b.id,
@@ -166,6 +178,26 @@ async function registerRefundDue(b: LockedBooking, tx: DbTx): Promise<void> {
     },
     tx,
   )
+}
+
+async function approvedDeposits(bookingId: string, tx: DbTx) {
+  const rows = await tx.execute(sql`
+    SELECT p.id, p.amount,
+           EXISTS (
+             SELECT 1 FROM payments r
+             WHERE r.booking_id = p.booking_id
+               AND r.type = 'refund'
+               AND r.status IN ('approved', 'pending')
+               AND r.description = 'Refund of ' || p.id::text
+           ) AS refunded
+    FROM payments p
+    WHERE p.booking_id = ${bookingId}
+      AND p.type = 'deposit'
+      AND p.status = 'approved'
+      AND p.mp_payment_id IS NOT NULL
+    ORDER BY p.created_at
+  `)
+  return rows as unknown as Array<{ id: string; amount: number; refunded: boolean }>
 }
 
 /**

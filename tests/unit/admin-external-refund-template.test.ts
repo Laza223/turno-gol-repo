@@ -70,4 +70,17 @@ describe('renderAdminExternalRefundDetected', () => {
     expect(html).toContain('$2.400,00')
     expect(text).toContain('$2.400,00')
   })
+
+  it('seña anotada a mano: no dice que la tocó y avisa que no la devuelva dos veces', () => {
+    const { text } = renderAdminExternalRefundDetected({
+      bookingId: BOOKING_ID,
+      amountArs: '2.400,00',
+      reconciled: false,
+      manualDeposit: true,
+    })
+
+    expect(text).toContain('no la cambiamos')
+    expect(text).toContain('no se la devuelvas otra vez')
+    expect(text).not.toMatch(/no pudimos actualizarlo/i)
+  })
 })

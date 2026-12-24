@@ -155,7 +155,7 @@ Un nombre de club (Mi Club, migr. 139): `SELECT rival_name_reset('club', '<id>')
 - **Contraseñas de rol de base** (`turnogol_app`, `turnogol_worker`): ver `docs/tecnico/deploy-y-operacion.md`.
 
 ## Alta del primer super-admin
-`pnpm seed:system-admin <email> [nombre] [apellido]` (scripts/seed-system-admin.ts, idempotente): crea el usuario de Auth si no existe, inserta la fila en `system_admins` con el pool del worker (necesita `WORKER_DATABASE_URL` en producción) y marca el JWT con `is_system_admin`. **Paso manual obligatorio**: agregar el email a `SYSTEM_ADMIN_EMAILS` (sin eso nadie pasa el guard). El guard hace triple check: claim del JWT, fila activa y allowlist. MFA/TOTP todavía no se exige.
+`pnpm seed:system-admin <email> [nombre] [apellido]` (scripts/seed-system-admin.ts, idempotente): crea el usuario de Auth si no existe (y reemplaza uno que no tenga ningún rol, con lo que pierde la contraseña que tuviera), inserta la fila en `system_admins` con el pool del worker (necesita `WORKER_DATABASE_URL` en producción) y marca el JWT con `is_system_admin`. **Paso manual obligatorio**: agregar el email a `SYSTEM_ADMIN_EMAILS` (sin eso nadie pasa el guard). El guard hace triple check: claim del JWT, fila activa y allowlist. MFA/TOTP todavía no se exige.
 
 ## Comunicación durante un incidente
 - El dueño cumple todos los roles (comanda, comunica, arregla). No hay Slack ni status page pública: se coordina por un grupo de mail "TurnoGol Emergencias" y se avisa a los complejos por mail directo.

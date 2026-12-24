@@ -24,6 +24,7 @@ vi.mock('@/modules/payments/mp-oauth', () => ({
 vi.mock('@/modules/payments/payment.service', () => ({
   dispatchPaymentInfo: vi.fn(),
   lockMpEvent: vi.fn(),
+  expireDepositLinks: vi.fn(),
 }))
 vi.mock('@/modules/billing/dunning.service', () => ({
   onPaymentApproved: vi.fn(),
@@ -46,7 +47,11 @@ vi.mock('@/shared/observability', () => ({
 }))
 
 import { resolveTenantGateway } from '@/modules/payments/mp-oauth'
-import { dispatchPaymentInfo, lockMpEvent } from '@/modules/payments/payment.service'
+import {
+  dispatchPaymentInfo,
+  expireDepositLinks,
+  lockMpEvent,
+} from '@/modules/payments/payment.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
 import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { handleMpWebhookJob, type MpWebhookJob } from '@/modules/payments/mp-webhook.handler'
@@ -121,6 +126,23 @@ describe('handleMpWebhookJob — booking deposit, gate del aviso "seña acredita
 
     expect(mockDispatchEmail).toHaveBeenCalledWith('notif-1')
     expect(mockNotifyGuest).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'deposit_confirmed')
+    // Primera seña aprobada: el link se corta.
+    expect(expireDepositLinks).toHaveBeenCalledWith(BOOKING_ID, TENANT_ID, expect.anything())
+  })
+
+  it('seña pagada dos veces → corta el link y avisa al invitado del bot', async () => {
+    mockDispatchPaymentInfo.mockResolvedValue({
+      alreadyProcessed: false,
+      result: 'confirmed',
+      notificationIds: [],
+      won: false,
+      duplicate: true,
+    })
+
+    await handleMpWebhookJob(baseJob)
+
+    expect(expireDepositLinks).toHaveBeenCalledWith(BOOKING_ID, TENANT_ID, expect.anything())
+    expect(mockNotifyGuest).toHaveBeenCalledWith(TENANT_ID, BOOKING_ID, 'duplicate_payment')
   })
 
   it('won:false (pago tardío sobre booking ya post-terminal) → NO avisa "seña acreditada", pero SÍ el email admin_late_payment', async () => {

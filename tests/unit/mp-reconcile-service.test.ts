@@ -10,6 +10,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/shared/db/client', () => ({
   withTenantContext: vi.fn(),
 }))
+vi.mock('@/modules/whatsapp-bot/whatsapp-bot.notices', () => ({
+  notifyWhatsappGuest: vi.fn(),
+}))
 vi.mock('@/modules/payments/payment.service', () => ({
   lockMpEvent: vi.fn(),
   dispatchPaymentInfo: vi.fn(),

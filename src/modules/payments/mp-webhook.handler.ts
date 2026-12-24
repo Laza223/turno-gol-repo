@@ -207,7 +207,7 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
   let confirmedBookingId: string | null = null
   // Pago tardío con la devolución anotada: el invitado del bot se entera por WhatsApp.
   let refundedBookingId: string | null = null
-  // Seña pagada dos veces: después del commit se corta el link.
+  // Seña pagada dos veces: al invitado del bot se le avisa por WhatsApp.
   let duplicateBookingId: string | null = null
   // Pago anual de Plus acreditado: el flag `whatsapp_bot` se prende DESPUÉS del
   // commit (regla de `plus.service.ts`), mismo patrón que `confirmedBookingId`.
@@ -495,9 +495,9 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
     await Promise.all((outcome.notificationIds ?? []).map((id) => dispatchEmail(id)))
   }
 
-  if (duplicateBookingId) {
-    await expireDepositLinks(duplicateBookingId, job.tenantId, gateway)
-  }
+  // Con la seña adentro, el link no tiene que poder cobrar otra vez.
+  const paidBookingId = confirmedBookingId ?? duplicateBookingId
+  if (paidBookingId) await expireDepositLinks(paidBookingId, job.tenantId, gateway)
 
   // Aviso por WhatsApp al jugador del bot, ya commiteada la tx (no lanza).
   if (confirmedBookingId) {
@@ -505,6 +505,9 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
   }
   if (refundedBookingId) {
     await notifyWhatsappGuest(job.tenantId, refundedBookingId, 'late_payment_refunded')
+  }
+  if (duplicateBookingId) {
+    await notifyWhatsappGuest(job.tenantId, duplicateBookingId, 'duplicate_payment')
   }
   if (plusFlagTenantId) {
     // El evento ya quedó procesado: si el flag falla no se reintenta el webhook

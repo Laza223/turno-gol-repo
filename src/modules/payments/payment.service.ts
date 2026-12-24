@@ -157,10 +157,13 @@ export async function createDepositPayment(
 }
 
 /**
- * Corta los links de seña de una reserva (seña pagada dos veces). Va DESPUÉS
- * del commit y sin ninguna tx abierta mientras MP contesta. Nunca tira: el
- * aviso ya quedó procesado y no se va a reintentar, y el link vence solo con
- * el plazo de la reserva.
+ * Corta los links de seña de una reserva que ya tiene su seña (pagada online o
+ * confirmada a mano). Va DESPUÉS del commit y sin ninguna tx abierta mientras
+ * MP contesta. Nunca tira: el aviso ya quedó procesado y no se va a reintentar,
+ * y el link vence solo con el plazo de la reserva.
+ *
+ * Un link ya vencido (o por vencer) no se toca: fecharle el vencimiento un poco
+ * más adelante lo volvería a abrir.
  */
 export async function expireDepositLinks(
   bookingId: string,
@@ -168,15 +171,20 @@ export async function expireDepositLinks(
   gateway: Pick<PaymentGateway, 'expirePreference'>,
 ): Promise<void> {
   const report = (err: unknown) =>
-    captureMessage('duplicate payment: the deposit link could not be expired', {
+    captureMessage('the deposit link could not be expired', {
       level: 'warning',
       extra: { bookingId, tenantId, error: err instanceof Error ? err.message : String(err) },
     })
   try {
     const rows = await withTenantContext(tenantId, (tx) =>
       tx
-        .select({ mpPreferenceId: payments.mpPreferenceId })
+        .select({
+          mpPreferenceId: payments.mpPreferenceId,
+          createdAt: payments.createdAt,
+          bookingCreatedAt: bookings.createdAt,
+        })
         .from(payments)
+        .innerJoin(bookings, eq(bookings.id, payments.bookingId))
         .where(
           and(
             eq(payments.tenantId, tenantId),
@@ -186,7 +194,9 @@ export async function expireDepositLinks(
           ),
         ),
     )
-    for (const { mpPreferenceId } of rows) {
+    for (const { mpPreferenceId, createdAt, bookingCreatedAt } of rows) {
+      const expiresAt = depositPreferenceExpiresAt(bookingCreatedAt, createdAt.getTime())
+      if (expiresAt.getTime() <= Date.now() + MP_PREFERENCE_MIN_WINDOW_SECONDS * 1000) continue
       if (mpPreferenceId) await gateway.expirePreference(mpPreferenceId).catch(report)
     }
   } catch (err) {
@@ -736,6 +746,9 @@ async function handleApproved(
            b.starts_at AS starts_at,
            b.time_start::text AS time_start,
            b.player_id AS player_id,
+           b.deposit_status AS deposit_status,
+           b.payment_method AS payment_method,
+           b.guest_phone AS guest_phone,
            p.first_name AS player_first_name,
            t.name AS tenant_name
     FROM bookings b
@@ -752,6 +765,9 @@ async function handleApproved(
       starts_at: Date | string
       time_start: string
       player_id: string | null
+      deposit_status: string
+      payment_method: string | null
+      guest_phone: string | null
       player_first_name: string | null
       tenant_name: string
     }>
@@ -858,6 +874,8 @@ async function handleApproved(
   // tardío: auditoría + mail al complejo + devolución REGISTRADA (el complejo la
   // salda; TurnoGol no reembolsa por API). Distinto del reintento del MISMO pago
   // (reconcile / webhook repetido): ese comparte `mp_payment_id` y se excluye.
+  // Es el mismo caso si el staff ya la había confirmado a mano (efectivo,
+  // transferencia u otro) y después entra el pago por el link.
   if (row.status === 'confirmed' && !alreadyApproved) {
     const otherRows = await tx.execute(sql`
       SELECT mp_payment_id AS "mpPaymentId" FROM payments
@@ -869,7 +887,12 @@ async function handleApproved(
       LIMIT 1
     `)
     const original = (otherRows as unknown as Array<{ mpPaymentId: string | null }>)[0]
-    if (original) {
+    const manual =
+      !original &&
+      row.deposit_status === 'paid' &&
+      ['cash', 'transfer', 'other'].includes(row.payment_method ?? '')
+    if (original || manual) {
+      const guestUnreachable = !row.player_id && !(await canWriteToGuest(info, tx))
       await insertSystemAuditLog(tx, {
         tenantId,
         action: 'booking.duplicate_payment',
@@ -877,7 +900,7 @@ async function handleApproved(
         resourceId: info.externalReference,
         metadata: {
           mpPaymentId: info.mpPaymentId,
-          originalMpPaymentId: original.mpPaymentId,
+          originalMpPaymentId: original?.mpPaymentId ?? null,
           amount: info.amount,
         },
       })
@@ -895,6 +918,9 @@ async function handleApproved(
             date: row.date.slice(0, 10).split('-').reverse().join('/'),
             refundIssued: preparedRefund !== undefined,
             duplicate: true,
+            manual,
+            guestUnreachable,
+            guestPhone: guestUnreachable ? row.guest_phone : null,
           },
           triggerEvent: 'booking.duplicate_payment',
         },
@@ -920,6 +946,7 @@ async function handleApproved(
                 tenantName: row.tenant_name,
                 amountArs: formatArs(preparedRefund.refundAmount),
                 duplicate: true,
+                manual,
               },
               triggerEvent: 'booking.duplicate_payment',
             },
@@ -931,6 +958,23 @@ async function handleApproved(
     }
   }
   return { won: false, notificationIds }
+}
+
+/**
+ * ¿Se le puede escribir por WhatsApp al invitado del bot? WhatsApp solo deja
+ * mandar texto libre dentro de las 24 h de su último mensaje.
+ */
+async function canWriteToGuest(info: GatewayPaymentInfo, tx: DbTx): Promise<boolean> {
+  const rows = await tx.execute(sql`
+    SELECT 1 FROM bookings b
+    JOIN whatsapp_chats c ON c.id = b.whatsapp_chat_id
+    JOIN whatsapp_connections w ON w.tenant_id = b.tenant_id
+    WHERE b.id = ${info.externalReference}
+      AND w.status = 'connected'
+      AND c.last_inbound_at > NOW() - INTERVAL '24 hours'
+    LIMIT 1
+  `)
+  return (rows as unknown[]).length > 0
 }
 
 /**
@@ -998,7 +1042,13 @@ export type ManualDepositMethod = 'cash' | 'transfer' | 'other'
 
 export type ConfirmManualDepositOutcome =
   | { won: false }
-  | { won: true; booking: BookingRow; notificationIds: string[] }
+  | {
+      won: true
+      booking: BookingRow
+      notificationIds: string[]
+      /** El jugador llegó a tener un link de pago que hay que cortar. */
+      hasPaymentLink: boolean
+    }
 
 /**
  * Confirmación MANUAL de una seña (efectivo/transferencia/otro), disparada por
@@ -1050,7 +1100,14 @@ export async function confirmManualDepositPayment(
     tx,
   )
 
-  return { won: true, booking, notificationIds }
+  const links = await tx.execute(sql`
+    SELECT 1 FROM payments
+    WHERE booking_id = ${bookingId} AND tenant_id = ${tenantId}
+      AND type = 'deposit' AND mp_preference_id IS NOT NULL
+    LIMIT 1
+  `)
+
+  return { won: true, booking, notificationIds, hasPaymentLink: (links as unknown[]).length > 0 }
 }
 
 /**

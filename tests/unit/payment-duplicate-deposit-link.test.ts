@@ -18,19 +18,27 @@ vi.mock('mercadopago', async (importOriginal) => {
 })
 vi.mock('@/shared/db/client', () => ({
   withTenantContext: async (_id: string, fn: (tx: unknown) => unknown) =>
-    fn({ select: () => ({ from: () => ({ where: h.rows }) }) }),
+    fn({ select: () => ({ from: () => ({ innerJoin: () => ({ where: h.rows }) }) }) }),
 }))
 vi.mock('@/lib/sentry', () => ({ captureMessage: h.capture }))
 
 import { MercadoPagoGateway } from '@/modules/payments/mp-gateway.implementation'
 import { expireDepositLinks } from '@/modules/payments/payment.service'
+import { renderAdminLatePayment } from '@/modules/notifications/templates/admin-late-payment'
+import { renderNotice } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import { renderPlayerLatePaymentRefunded } from '@/modules/notifications/templates/player-late-payment-refunded'
 
 const gateway = new MercadoPagoGateway('token-en-claro', { plaintextToken: true })
 
+/** Link de una reserva nacida hace `minutos` (el hold dura 6). */
+const link = (mpPreferenceId: string, minutos = 1) => {
+  const createdAt = new Date(Date.now() - minutos * 60_000)
+  return { mpPreferenceId, createdAt, bookingCreatedAt: createdAt }
+}
+
 beforeEach(() => {
   h.update.mockReset().mockResolvedValue({})
-  h.rows.mockReset().mockResolvedValue([{ mpPreferenceId: 'pref-1' }, { mpPreferenceId: 'pref-2' }])
+  h.rows.mockReset().mockResolvedValue([link('pref-1'), link('pref-2')])
   h.capture.mockReset()
 })
 
@@ -46,6 +54,14 @@ describe('expireDepositLinks', () => {
     const hasta = Date.parse(body.expiration_date_to)
     expect(hasta).toBeGreaterThan(antes)
     expect(hasta).toBeLessThanOrEqual(Date.now() + 60_000)
+  })
+
+  it('un link ya vencido no se toca: cambiarle la fecha lo reabriría', async () => {
+    h.rows.mockResolvedValue([link('vencido', 20), link('vivo')])
+
+    await expireDepositLinks('booking-1', 'tenant-1', gateway)
+
+    expect(h.update.mock.calls.map((c) => c[0].id)).toEqual(['vivo'])
   })
 
   it('si MP falla en una, sigue con las otras, avisa y no tira', async () => {
@@ -88,7 +104,42 @@ describe('mail al jugador por la seña pagada dos veces', () => {
     expect(mail.html).toContain('Complejo &lt;Test&gt;')
   })
 
+  it('con la primera seña anotada a mano no afirma dos pagos online', () => {
+    const mail = renderPlayerLatePaymentRefunded({ ...data, duplicate: true, manual: true })
+
+    expect(mail.subject).toContain('Tu seña ya estaba anotada')
+    expect(mail.text).toContain('Si pagaste dos veces')
+  })
+
   it('sin `duplicate` queda el aviso de pago tardío', () => {
     expect(renderPlayerLatePaymentRefunded(data).text).toContain('no quedó tomada')
+  })
+})
+
+describe('seña repetida de un invitado del bot', () => {
+  it('el WhatsApp dice que el turno sigue confirmado y que devuelve el complejo', () => {
+    const body = renderNotice('duplicate_payment', {
+      courtName: 'Cancha 1',
+      startsAt: new Date('2027-03-10T23:00:00Z'),
+      timeStart: '20:00',
+      depositAmount: 300_000,
+    })
+
+    expect(body).toContain('sigue confirmado')
+    expect(body).toContain('el complejo te devuelve')
+  })
+
+  it('sin ventana de WhatsApp, el mail al complejo pide avisarle', () => {
+    const mail = renderAdminLatePayment({
+      bookingId: 'booking-1',
+      amountArs: '3.000,00',
+      currentStatus: 'confirmed',
+      refundIssued: true,
+      duplicate: true,
+      guestUnreachable: true,
+      guestPhone: '+5491100000000',
+    })
+
+    expect(mail.text).toContain('Avisale vos al +5491100000000')
   })
 })

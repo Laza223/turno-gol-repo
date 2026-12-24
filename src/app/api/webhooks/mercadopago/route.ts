@@ -3,7 +3,11 @@ import { getBoss } from '@/shared/jobs/boss'
 import { MP_WEBHOOK_SEND_OPTIONS, QUEUE_PROCESS_MP_WEBHOOK } from '@/shared/jobs/queue-names'
 import { webhookPayloadSchema, webhookResponseSchema } from '@/modules/payments/payment.schema'
 import { handleMpWebhookJob, type MpWebhookJob } from '@/modules/payments/mp-webhook.handler'
-import { verifyWebhookSignature, webhookSecretsStatus } from '@/modules/payments/webhook-auth'
+import {
+  signatureMatchesAnySecret,
+  verifyWebhookSignature,
+  webhookSecretsStatus,
+} from '@/modules/payments/webhook-auth'
 import { MP_MOCK_ENABLED } from '@/modules/payments/mock-mp'
 import { getBillingGateway } from '@/modules/billing/billing.gateway'
 import { findTenantUsingMpAccount } from '@/modules/tenants/tenant.service'
@@ -255,7 +259,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         checkoutConfigurada: secretos.checkout,
       })
     }
-    await alertSignatureRejected(xSignature, xRequestId)
+    // Una firma bien hecha pero vieja prueba que las claves andan: sin mail.
+    if (!signatureMatchesAnySecret(xSignature, xRequestId, dataId)) {
+      await alertSignatureRejected(xSignature, xRequestId)
+    }
     return rechazar('invalid signature', 401, body)
   }
 

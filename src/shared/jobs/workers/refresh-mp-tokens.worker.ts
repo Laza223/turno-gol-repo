@@ -144,6 +144,11 @@ export async function runRefreshMpTokens(): Promise<void> {
           module: 'refresh-mp-tokens',
           tenantId: row.id,
         })
+        // Puede ser una reconexión normal, o que se perdió el par recién emitido.
+        captureMessage('refresh-mp-tokens: la credencial cambió mientras se renovaba', {
+          level: 'warning',
+          extra: { tenantId: row.id },
+        })
       } else if (row.alreadyMarked) stillRevoked += 1
       else revoked.push({ tenantId: row.id, ...outcome })
     } catch (err) {

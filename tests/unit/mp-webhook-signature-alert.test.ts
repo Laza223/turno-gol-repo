@@ -4,6 +4,7 @@
  * el endpoint es público y no puede convertirse en un generador de mails.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createHmac } from 'node:crypto'
 import { NextRequest } from 'next/server'
 
 const sendOpsAlerts = vi.fn()
@@ -114,6 +115,18 @@ describe('webhook de MercadoPago: aviso por mail del rechazo de firma', () => {
     ['con una firma que no tiene la forma de MP', { ...FIRMA_MP, 'x-signature': 'cualquiera' }],
   ])('un POST %s (un escáner) no manda nada', async (_caso, headers) => {
     const res = await postear(headers as Record<string, string>)
+
+    expect(res.status).toBe(401)
+    expect(sendOpsAlerts).not.toHaveBeenCalled()
+  })
+
+  it('una firma válida pero vieja no manda el mail de las claves', async () => {
+    const ts = Date.now() - 24 * 60 * 60 * 1000
+    const v1 = createHmac('sha256', 'secreto-checkout')
+      .update(`id:123456;request-id:req-1;ts:${ts};`)
+      .digest('hex')
+
+    const res = await postear({ 'x-signature': `ts=${ts},v1=${v1}`, 'x-request-id': 'req-1' })
 
     expect(res.status).toBe(401)
     expect(sendOpsAlerts).not.toHaveBeenCalled()

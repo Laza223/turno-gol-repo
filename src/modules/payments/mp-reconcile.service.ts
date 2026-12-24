@@ -1,4 +1,5 @@
 import { withTenantContext } from '@/shared/db/client'
+import { notifyWhatsappGuest } from '@/modules/whatsapp-bot/whatsapp-bot.notices'
 import type { PaymentGateway } from './mp-gateway'
 import type { WebhookEvent } from './payment.types'
 import { dispatchPaymentInfo, expireDepositLinks, lockMpEvent } from './payment.service'
@@ -97,7 +98,10 @@ export async function reconcileApprovedPaymentForBooking(
     return { confirmed: false, notificationIds: [] }
   }
 
-  if (outcome.duplicate) await expireDepositLinks(bookingId, tenantId, gateway)
+  if (outcome.won || outcome.duplicate) {
+    await expireDepositLinks(bookingId, tenantId, gateway)
+  }
+  if (outcome.duplicate) await notifyWhatsappGuest(tenantId, bookingId, 'duplicate_payment')
 
   // R1-B (rechazo review): `won` de transitionFromPendingPayment es la ÚNICA
   // fuente de verdad de que ESTA corrida confirmó la reserva — el lock fresco

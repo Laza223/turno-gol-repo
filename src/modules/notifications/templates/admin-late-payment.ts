@@ -30,6 +30,11 @@ export type AdminLatePaymentData = {
    * devolución (mismo registro pendiente en Caja y Cantina → Devoluciones).
    */
   duplicate?: boolean
+  /** Con `duplicate`: la primera seña la anotó el complejo a mano. */
+  manual?: boolean
+  /** Con `duplicate`: invitado del bot al que ya no se le puede escribir. */
+  guestUnreachable?: boolean
+  guestPhone?: string | null
 }
 
 /**
@@ -84,21 +89,29 @@ function renderDuplicate(data: AdminLatePaymentData, ref: string): EmailContent 
     ? 'El turno sigue confirmado, pero quedó <strong>registrada una devolución pendiente</strong> en Caja y Cantina → Devoluciones. <strong>La plata todavía no volvió</strong>: devolvésela vos por donde te quede más cómodo — MercadoPago, transferencia o efectivo — y después marcala en Caja y Cantina → Devoluciones. Si la devolvés desde el panel de MercadoPago, se marca sola.'
     : 'El turno sigue confirmado. Revisá los pagos de esta reserva en MercadoPago: <strong>hay que devolver uno</strong>.'
   const bodyText = body.replace(/<\/?strong>/g, '')
+  const intro = data.manual
+    ? `La seña de la reserva #${ref} ya estaba anotada a mano y además entró un pago por MercadoPago de $${data.amountArs}. Si el jugador pagó una sola vez, no le devuelvas nada.`
+    : `El jugador pagó $${data.amountArs} por segunda vez la seña de la reserva #${ref}.`
+  const warnGuest = data.guestUnreachable
+    ? `No le pudimos avisar al jugador. Avisale vos${data.guestPhone ? ` al ${data.guestPhone}` : ''}.`
+    : ''
   const html = `
 <!DOCTYPE html>
 <html lang="es">
 <body style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1e293b">
   <h2 style="color:#dc2626">${headline}</h2>
-  <p>El jugador pagó <strong>$${data.amountArs}</strong> por segunda vez la seña de la reserva <strong>#${ref}</strong>.</p>
+  <p>${intro}</p>
   <p>${body}</p>
+  ${warnGuest ? `<p><strong>${escapeHtml(warnGuest)}</strong></p>` : ''}
   <p style="color:#64748b;font-size:14px">${data.courtName ? `${escapeHtml(data.courtName)}` : ''}${data.date ? ` · ${data.date}` : ''}</p>
   <p style="color:#64748b;font-size:14px">— TurnoGol</p>
 </body>
 </html>`
   const text = [
     headline,
-    `El jugador pagó $${data.amountArs} por segunda vez la seña de la reserva #${ref}.`,
+    intro,
     bodyText,
+    warnGuest,
     data.courtName ? `Cancha: ${data.courtName}` : '',
     data.date ? `Fecha: ${data.date}` : '',
     '— TurnoGol',

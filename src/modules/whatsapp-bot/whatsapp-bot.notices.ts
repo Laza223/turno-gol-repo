@@ -9,7 +9,7 @@ import {
   type WhatsappNotice,
 } from '@/shared/db/schema'
 import { artDateOf } from '@/shared/time/art-date'
-import { formatDayHeader } from '@/lib/format'
+import { formatArs, formatDayHeader } from '@/lib/format'
 import { logger } from '@/shared/lib/logger'
 import { captureException } from '@/lib/sentry'
 import { sendWhatsappText } from '@/lib/kapso/client'
@@ -32,18 +32,30 @@ import { sendWhatsappText } from '@/lib/kapso/client'
  *   algo que el jugador ya pagó. Solo exige que el número siga conectado.
  */
 
+/**
+ * `duplicate_payment` se guarda como `late_payment_refunded`: la columna
+ * `notice` tiene un CHECK y los dos avisos no pueden darse en la misma reserva
+ * (el tardío es sobre una vencida, este sobre una confirmada).
+ */
+type GuestNotice = WhatsappNotice | 'duplicate_payment'
+
 type NoticeTarget = {
   courtName: string
   startsAt: Date
   timeStart: string
+  depositAmount?: number
 }
 
 /** Lo que lee el jugador: día FÍSICO del turno (`starts_at`), no el operativo. */
-export function renderNotice(notice: WhatsappNotice, target: NoticeTarget): string {
+export function renderNotice(notice: GuestNotice, target: NoticeTarget): string {
   const day = formatDayHeader(artDateOf(target.startsAt))
   const hour = target.timeStart.slice(0, 5)
   if (notice === 'deposit_confirmed') {
     return `Listo, recibimos la seña ✅ Tu turno quedó confirmado: *${target.courtName}*, ${day} a las ${hour}. Te esperamos!`
+  }
+  if (notice === 'duplicate_payment') {
+    const extra = target.depositAmount ? ` de ${formatArs(target.depositAmount)}` : ''
+    return `Recibimos tu seña más de una vez. Tu turno de las ${hour} del ${day} sigue confirmado. Si pagaste dos veces, el complejo te devuelve el pago${extra} que está de más. Si en unos días no lo recibís, escribile al complejo.`
   }
   if (notice === 'late_payment_refunded') {
     // Igual que el mail `player_late_payment_refunded`: la devolución la hace
@@ -56,7 +68,7 @@ export function renderNotice(notice: WhatsappNotice, target: NoticeTarget): stri
 export async function notifyWhatsappGuest(
   tenantId: string,
   bookingId: string,
-  notice: WhatsappNotice,
+  notice: GuestNotice,
 ): Promise<void> {
   try {
     const claim = await withTenantContext(tenantId, async (tx) => {
@@ -69,6 +81,7 @@ export async function notifyWhatsappGuest(
           courtName: courts.name,
           startsAt: bookings.startsAt,
           timeStart: bookings.timeStart,
+          depositAmount: bookings.depositAmount,
         })
         .from(bookings)
         .innerJoin(whatsappChats, eq(whatsappChats.id, bookings.whatsappChatId))
@@ -90,7 +103,7 @@ export async function notifyWhatsappGuest(
           kind: 'text',
           body,
           bookingId,
-          notice,
+          notice: notice === 'duplicate_payment' ? 'late_payment_refunded' : notice,
         })
         .onConflictDoNothing()
         .returning({ id: whatsappMessages.id })

@@ -43,7 +43,9 @@ export function withCircuitBreaker(
 ): PaymentGateway {
   return {
     createPreference: (...args) => breaker.execute(key, () => inner.createPreference(...args)),
-    expirePreference: (...args) => breaker.execute(key, () => inner.expirePreference(...args)),
+    // Un rechazo al cortar un link no puede frenar los cobros del complejo.
+    expirePreference: (...args) =>
+      breaker.executeUncounted(key, () => inner.expirePreference(...args)),
     getPaymentStatus: (...args) => breaker.execute(key, () => inner.getPaymentStatus(...args)),
     searchPaymentsByReference: (...args) =>
       breaker.execute(key, () => inner.searchPaymentsByReference(...args)),

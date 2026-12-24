@@ -295,4 +295,36 @@ describe('race: dos eventos DISTINTOS sobre la misma reserva (la UPDATE condicio
     `
     expect(cfs[0].c).toBe(1)
   }, 30_000)
+
+  it('seña anotada a mano y después pagada por el link → se trata como pago repetido', async () => {
+    const sql = getSql()
+    const bk = await insertBooking(sql, {
+      tenantId: tenant.id,
+      courtId: seed.courtId,
+      playerId,
+      timeStart: '10:00',
+      timeEnd: '11:00',
+      status: 'confirmed',
+      depositStatus: 'paid',
+      depositAmount: DEPOSIT,
+    })
+    await sql`UPDATE bookings SET payment_method = 'cash' WHERE id = ${bk}`
+    mpRegistry.set('pay-after-cash', {
+      externalReference: bk,
+      amount: DEPOSIT,
+      status: 'approved',
+    })
+
+    await handleMpWebhookJob(paymentJob('evt-after-cash', 'pay-after-cash'))
+
+    const refunds = await sql<{ status: string; amount: number }[]>`
+      SELECT status, amount FROM payments WHERE booking_id = ${bk} AND type = 'refund'
+    `
+    expect(refunds).toEqual([{ status: 'pending', amount: DEPOSIT }])
+    const audits = await sql<{ c: number }[]>`
+      SELECT COUNT(*)::int AS c FROM audit_logs
+      WHERE resource_id = ${bk} AND action = 'booking.duplicate_payment'
+    `
+    expect(audits[0].c).toBe(1)
+  }, 30_000)
 })

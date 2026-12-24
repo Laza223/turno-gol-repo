@@ -9,7 +9,7 @@ import {
   setEmailProvider,
   type EmailProvider,
 } from '@/modules/notifications/email.provider'
-import { kapsoCycleWindow } from '@/modules/super-admin/kapso-plan'
+import { KAPSO_PLAN, kapsoCycleWindow } from '@/modules/super-admin/kapso-plan'
 import { runWhatsappOpsAlerts } from '@/modules/super-admin/whatsapp-ops-alerts.service'
 import {
   markWhatsappDisconnected,
@@ -42,6 +42,12 @@ let chatId: string
 let activeEmail: string
 
 type Sql = ReturnType<typeof getSql>
+
+/** El cupo del plan vigente y el 80% en el que sale el primer aviso. */
+const CAP = KAPSO_PLAN.messagesPerCycle
+const WARN = CAP * 0.8
+// Sembrar el cupo entero son 100.000 filas: el margen por defecto queda corto.
+vi.setConfig({ testTimeout: 60_000 })
 
 async function seedCycleMessages(sql: Sql, count: number) {
   await sql`
@@ -105,7 +111,7 @@ describe('runWhatsappOpsAlerts', () => {
   })
 
   it('80% del plan: manda una sola vez por ciclo, el segundo tick no manda', async () => {
-    await seedCycleMessages(getSql(), 1600)
+    await seedCycleMessages(getSql(), WARN)
     await runWhatsappOpsAlerts(getWorkerDb())
     expect(sent).toHaveLength(1)
     expect(sent[0]?.text).toContain('/super-admin/whatsapp')
@@ -121,7 +127,7 @@ describe('runWhatsappOpsAlerts', () => {
     // Ciclo 21/11 → 21/12. La mitad es de noviembre y la otra de diciembre; lo de
     // antes del corte no suma.
     for (const [count, at] of [
-      [900, '2026-11-25T12:00:00Z'],
+      [WARN - 700, '2026-11-25T12:00:00Z'],
       [700, '2026-12-02T12:00:00Z'],
       [500, '2026-11-21T05:00:00Z'],
     ] as const) {
@@ -135,11 +141,11 @@ describe('runWhatsappOpsAlerts', () => {
     const anchor21 = new Date('2026-10-21T02:04:39-03:00')
     await runWhatsappOpsAlerts(getWorkerDb(), new Date('2026-12-02T15:00:00Z'), anchor21)
     expect(await alertKeys(sql)).toEqual(['kapso-80:2026-11-21'])
-    expect(sent[0]?.text).toContain('1600 de 2000')
+    expect(sent[0]?.text).toContain(`${WARN} de ${CAP}`)
   })
 
   it('80% y 100% en el mismo tick: un solo mail, el de 100', async () => {
-    await seedCycleMessages(getSql(), 2000)
+    await seedCycleMessages(getSql(), CAP)
     await runWhatsappOpsAlerts(getWorkerDb())
     expect(sent).toHaveLength(1)
     expect(sent[0]?.subject).toContain('se alcanzó el cupo')
@@ -150,9 +156,9 @@ describe('runWhatsappOpsAlerts', () => {
 
   it('después del 80%, cruzar el 100% manda un segundo mail', async () => {
     const sql = getSql()
-    await seedCycleMessages(sql, 1600)
+    await seedCycleMessages(sql, WARN)
     await runWhatsappOpsAlerts(getWorkerDb())
-    await seedCycleMessages(sql, 400)
+    await seedCycleMessages(sql, CAP - WARN)
     await runWhatsappOpsAlerts(getWorkerDb())
     expect(sent).toHaveLength(2)
     expect(await alertKeys(sql)).toHaveLength(2)
@@ -160,7 +166,7 @@ describe('runWhatsappOpsAlerts', () => {
 
   it('si el envío falla, libera la clave y el próximo tick reintenta', async () => {
     const sql = getSql()
-    await seedCycleMessages(sql, 1600)
+    await seedCycleMessages(sql, WARN)
     failSends = true
     await runWhatsappOpsAlerts(getWorkerDb())
     expect(sent).toEqual([])
@@ -174,7 +180,7 @@ describe('runWhatsappOpsAlerts', () => {
 
   it('si el proveedor tira síncrono (Resend sin API key), también libera la clave', async () => {
     const sql = getSql()
-    await seedCycleMessages(sql, 1600)
+    await seedCycleMessages(sql, WARN)
     setEmailProvider({
       send: () => {
         throw new Error('Missing API key')
@@ -185,7 +191,7 @@ describe('runWhatsappOpsAlerts', () => {
   })
 
   it('manda solo a los super admins activos', async () => {
-    await seedCycleMessages(getSql(), 1600)
+    await seedCycleMessages(getSql(), WARN)
     await runWhatsappOpsAlerts(getWorkerDb())
     expect(sent.map((s) => s.to)).toEqual([activeEmail])
   })
@@ -193,7 +199,7 @@ describe('runWhatsappOpsAlerts', () => {
   it('sin super admins activos no manda ni reclama la clave', async () => {
     const sql = getSql()
     await sql`UPDATE system_admins SET status = 'inactive'`
-    await seedCycleMessages(sql, 1600)
+    await seedCycleMessages(sql, WARN)
     await runWhatsappOpsAlerts(getWorkerDb())
     expect(sent).toEqual([])
     expect(await alertKeys(sql)).toEqual([])
@@ -582,7 +588,7 @@ describe('runWhatsappOpsAlerts: salud de los números (Kapso mockeado)', () => {
   })
 
   it('si Kapso falla, las alertas de conteo salen igual', async () => {
-    await seedCycleMessages(getSql(), 1600)
+    await seedCycleMessages(getSql(), WARN)
     kapso({ health: () => json({ error: 'boom' }, 500) })
     await runWhatsappOpsAlerts(getWorkerDb())
     expect(sent.map((s) => s.subject)).toEqual([

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   provision: vi.fn(),
   getAppPlayer: vi.fn(),
   track: vi.fn(),
+  secure: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase/stateless', () => ({
@@ -15,6 +16,7 @@ vi.mock('@/lib/supabase/stateless', () => ({
 vi.mock('@/modules/players/terms-gate', () => ({ needsTermsAcceptance: vi.fn() }))
 vi.mock('@/shared/rate-limit/route-guard', () => ({ guard: mocks.guard }))
 vi.mock('@/modules/auth/player-provision.service', () => ({ provisionPlayer: mocks.provision }))
+vi.mock('@/modules/auth/unclaimed-account', () => ({ secureUnclaimedAccount: mocks.secure }))
 vi.mock('@/modules/players/app-player.service', () => ({ getAppPlayer: mocks.getAppPlayer }))
 vi.mock('@/shared/observability', () => ({ track: { auth: mocks.track } }))
 
@@ -46,6 +48,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.getUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
   mocks.guard.mockResolvedValue(null)
+  mocks.secure.mockResolvedValue(true)
   mocks.provision.mockResolvedValue({ ok: true, player: { id: PLAYER.id }, claimsUpdated: true })
   mocks.getAppPlayer.mockResolvedValue(PLAYER)
 })
@@ -57,6 +60,7 @@ describe('POST /api/mobile/v1/session', () => {
     expect(await res.json()).toEqual({ data: { player: PLAYER } })
     expect(res.headers.get('Cache-Control')).toBe('private, no-store')
     expect(mocks.provision).toHaveBeenCalledWith(AUTH_USER, {
+      accessToken: 'aaa.bbb.ccc',
       agreedTerms: false,
       termsVersion: CURRENT_TERMS_VERSION,
     })
@@ -84,6 +88,19 @@ describe('POST /api/mobile/v1/session', () => {
     const res = await POST(req())
     expect(res.status).toBe(409)
     expect(mocks.provision).not.toHaveBeenCalled()
+    expect(mocks.secure).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'auth-1' }),
+      'aaa.bbb.ccc',
+    )
+  })
+
+  it('la cuenta que se rechaza y no se puede asegurar: 503', async () => {
+    mocks.getUser.mockResolvedValue({
+      data: { user: { ...AUTH_USER, user_metadata: {} } },
+      error: null,
+    })
+    mocks.secure.mockResolvedValue(false)
+    expect((await POST(req())).status).toBe(503)
   })
 
   it.each([['google'], ['apple']])(

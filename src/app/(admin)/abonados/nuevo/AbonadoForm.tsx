@@ -22,6 +22,13 @@ import {
   AbonadoBillingFields,
   type InitialSettlementMode,
 } from '@/components/booking/create-modal/AbonadoBillingFields'
+import {
+  abonadoPriceChecks,
+  useHighPriceConfirm,
+} from '@/components/booking/use-high-price-confirm'
+import { durationHours } from '@/components/booking/create-modal/time-options'
+import { priceForWeekdayRange } from '@/lib/booking/pricing'
+import type { CourtPricingData } from '@/modules/courts/court.types'
 import type { AbonadoBillingMode } from '@/modules/settlements/settlement.types'
 import { formatArs, formatDayHeader } from '@/lib/format'
 import { todayART } from '@/shared/time/art-date'
@@ -229,7 +236,7 @@ export default function AbonadoForm({
   previewAction,
   searchPlayersAction,
 }: {
-  courts: { id: string; name: string }[]
+  courts: { id: string; name: string; pricing?: CourtPricingData }[]
   submitAction: SubmitNewAbonadoAction
   previewAction: PreviewAbonadoSlotsAction
   searchPlayersAction: SearchAbonadoPlayersAction
@@ -241,6 +248,7 @@ export default function AbonadoForm({
   const [confirmError, setConfirmError] = useState<string | null>(null)
   const [isPreviewing, startPreviewTransition] = useTransition()
   const [isConfirming, startConfirmTransition] = useTransition()
+  const { confirmIfHigh, highPriceDialog } = useHighPriceConfirm()
 
   // Form State
   const [courtId, setCourtId] = useState('')
@@ -458,27 +466,42 @@ export default function AbonadoForm({
     }
 
     setPreviewError(null)
-    startPreviewTransition(async () => {
-      try {
-        const result = await previewAction(input)
-        if (!result.success) {
-          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-          startPreviewTransition(() => setPreviewError(result.error))
-          return
+    const pricing = courts.find((c) => c.id === courtId)?.pricing
+    const review = () =>
+      startPreviewTransition(async () => {
+        try {
+          const result = await previewAction(input)
+          if (!result.success) {
+            // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+            // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+            startPreviewTransition(() => setPreviewError(result.error))
+            return
+          }
+          setFormValues(values)
+          setPreviewData({ dates: result.dates, conflicts: result.conflicts })
+          setPhase('preview')
+        } catch (err) {
+          // Sin esto el corte desarmaba la pantalla, y con ella se iba la clave del alta.
+          unstable_rethrow(err)
+          Sentry.captureException(err)
+          startPreviewTransition(() =>
+            setPreviewError('No pudimos revisar el horario. Revisá tu conexión.'),
+          )
         }
-        setFormValues(values)
-        setPreviewData({ dates: result.dates, conflicts: result.conflicts })
-        setPhase('preview')
-      } catch (err) {
-        // Sin esto el corte desarmaba la pantalla, y con ella se iba la clave del alta.
-        unstable_rethrow(err)
-        Sentry.captureException(err)
-        startPreviewTransition(() =>
-          setPreviewError('No pudimos revisar el horario. Revisá tu conexión.'),
-        )
-      }
-    })
+      })
+    confirmIfHigh(
+      abonadoPriceChecks({
+        billingMode,
+        sessionCents: values.pricePerSessionCents,
+        agreedCents: values.agreedAmountCents,
+        referenceCents: pricing
+          ? priceForWeekdayRange(pricing, Number(values.dayOfWeek), tStart, tEnd)
+          : null,
+        packCredits,
+        hours: durationHours(tStart, tEnd),
+      }),
+      review,
+    )
   }
 
   function handleConfirm() {
@@ -562,234 +585,237 @@ export default function AbonadoForm({
   return (
     // Un bloque por tema (formularios, 2026-12-04): cada sección es su tarjeta, sin íconos ni
     // rótulos en mayúscula; el resumen va al costado en la compu y al final en el celular.
-    <form onSubmit={handlePreviewSubmit}>
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3 lg:gap-6">
-        <div className="space-y-3 lg:col-span-2">
-          <FormSection
-            title="Turno fijo recurrente"
-            description="Definí el día, horario y cancha de la reserva fija."
-          >
-            <FormField label="Cancha" htmlFor="courtId">
-              <Combobox
-                id="courtId"
-                options={courtOptions}
-                value={courtId}
-                onChange={setCourtId}
-                placeholder="Elegí una cancha"
-                inputClassName={`${fieldBase} pl-3.5 pr-8`}
-                listboxLabel="Canchas disponibles"
-              />
-            </FormField>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
-              <FormField label="Día semanal" htmlFor="dayOfWeek">
+    <>
+      <form onSubmit={handlePreviewSubmit}>
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3 lg:gap-6">
+          <div className="space-y-3 lg:col-span-2">
+            <FormSection
+              title="Turno fijo recurrente"
+              description="Definí el día, horario y cancha de la reserva fija."
+            >
+              <FormField label="Cancha" htmlFor="courtId">
                 <Combobox
-                  id="dayOfWeek"
-                  options={DAYS}
-                  value={dayOfWeek}
-                  onChange={(newDay) => {
-                    setDayOfWeek(newDay)
-                    const targetDay = Number(newDay)
-                    if (!isNaN(targetDay)) {
-                      setStartsOn((prev) => getNextMatchingDate(prev || null, targetDay))
-                    }
-                  }}
-                  placeholder="Elegí un día"
+                  id="courtId"
+                  options={courtOptions}
+                  value={courtId}
+                  onChange={setCourtId}
+                  placeholder="Elegí una cancha"
                   inputClassName={`${fieldBase} pl-3.5 pr-8`}
-                  listboxLabel="Días de la semana"
+                  listboxLabel="Canchas disponibles"
                 />
               </FormField>
 
-              <FormField label="Empieza el" htmlFor="startsOn">
-                <DatePicker
-                  id="startsOn"
-                  value={startsOn}
-                  onChange={setStartsOn}
-                  // Un turno fijo son reservas a futuro: sin este piso se aceptaba una
-                  // fecha pasada y se generaban reservas retroactivas que el trigger de
-                  // 24h pasaba a 'completed' — partidos 'jugados' que nunca ocurrieron, y
-                  // que ni pausar ni cancelar el abonado borran después (🟡 QA 2026-08-13).
-                  min={todayART()}
-                  allowedDayOfWeek={dayOfWeek !== '' ? Number(dayOfWeek) : undefined}
-                  placeholder="Seleccionar fecha"
-                />
-              </FormField>
-            </div>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
+                <FormField label="Día semanal" htmlFor="dayOfWeek">
+                  <Combobox
+                    id="dayOfWeek"
+                    options={DAYS}
+                    value={dayOfWeek}
+                    onChange={(newDay) => {
+                      setDayOfWeek(newDay)
+                      const targetDay = Number(newDay)
+                      if (!isNaN(targetDay)) {
+                        setStartsOn((prev) => getNextMatchingDate(prev || null, targetDay))
+                      }
+                    }}
+                    placeholder="Elegí un día"
+                    inputClassName={`${fieldBase} pl-3.5 pr-8`}
+                    listboxLabel="Días de la semana"
+                  />
+                </FormField>
 
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Hora inicio" htmlFor="timeStart">
-                <Combobox
-                  id="timeStart"
-                  options={START_TIME_OPTIONS}
-                  value={timeStart}
-                  onChange={(val) => {
-                    setTimeStart(val)
-                    setTimeEnd(endLabelFromMins(hhmmToMins(val) + 60))
-                  }}
-                  placeholder="Seleccionar hora"
-                  inputClassName={`${fieldBase} pl-3.5 pr-8 tabular-nums`}
-                  listboxLabel="Horario de inicio"
-                />
-                <input type="hidden" name="timeStart" value={timeStart} />
-              </FormField>
+                <FormField label="Empieza el" htmlFor="startsOn">
+                  <DatePicker
+                    id="startsOn"
+                    value={startsOn}
+                    onChange={setStartsOn}
+                    // Un turno fijo son reservas a futuro: sin este piso se aceptaba una
+                    // fecha pasada y se generaban reservas retroactivas que el trigger de
+                    // 24h pasaba a 'completed' — partidos 'jugados' que nunca ocurrieron, y
+                    // que ni pausar ni cancelar el abonado borran después (🟡 QA 2026-08-13).
+                    min={todayART()}
+                    allowedDayOfWeek={dayOfWeek !== '' ? Number(dayOfWeek) : undefined}
+                    placeholder="Seleccionar fecha"
+                  />
+                </FormField>
+              </div>
 
-              <FormField label="Hora fin" htmlFor="timeEnd">
-                <Combobox
-                  id="timeEnd"
-                  options={endTimeOptions}
-                  value={timeEnd}
-                  onChange={setTimeEnd}
-                  placeholder="Seleccionar hora"
-                  inputClassName={`${fieldBase} pl-3.5 pr-8 tabular-nums`}
-                  listboxLabel="Horario de fin"
-                />
-                <input type="hidden" name="timeEnd" value={timeEnd} />
-              </FormField>
-            </div>
-          </FormSection>
+              <div className="grid grid-cols-2 gap-3">
+                <FormField label="Hora inicio" htmlFor="timeStart">
+                  <Combobox
+                    id="timeStart"
+                    options={START_TIME_OPTIONS}
+                    value={timeStart}
+                    onChange={(val) => {
+                      setTimeStart(val)
+                      setTimeEnd(endLabelFromMins(hhmmToMins(val) + 60))
+                    }}
+                    placeholder="Seleccionar hora"
+                    inputClassName={`${fieldBase} pl-3.5 pr-8 tabular-nums`}
+                    listboxLabel="Horario de inicio"
+                  />
+                  <input type="hidden" name="timeStart" value={timeStart} />
+                </FormField>
 
-          <FormSection
-            title="Cliente y tarifa"
-            description="Datos de contacto y tarifa por sesión."
-          >
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
-              <div className="relative">
-                {/* F-021: era el único campo del form sin label asociada — un
+                <FormField label="Hora fin" htmlFor="timeEnd">
+                  <Combobox
+                    id="timeEnd"
+                    options={endTimeOptions}
+                    value={timeEnd}
+                    onChange={setTimeEnd}
+                    placeholder="Seleccionar hora"
+                    inputClassName={`${fieldBase} pl-3.5 pr-8 tabular-nums`}
+                    listboxLabel="Horario de fin"
+                  />
+                  <input type="hidden" name="timeEnd" value={timeEnd} />
+                </FormField>
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Cliente y tarifa"
+              description="Datos de contacto y tarifa por sesión."
+            >
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
+                <div className="relative">
+                  {/* F-021: era el único campo del form sin label asociada — un
                     lector de pantalla anunciaba "Nombre y apellido, requerido"
                     sin decir de quién. `htmlFor`/`id` como los otros seis. */}
-                <FormField label="Cliente" htmlFor="contactName">
-                  <Input
-                    id="contactName"
-                    name="contactName"
-                    required
-                    autoComplete="off"
-                    value={contactName}
-                    onChange={(e) => handleContactNameChange(e.target.value)}
-                    onFocus={() => {
-                      if (playerResults.length > 0) setPlayerSearchOpen(true)
-                    }}
-                    onBlur={() => {
-                      // Delay para que el mousedown de la opción llegue a disparar antes.
-                      setTimeout(() => setPlayerSearchOpen(false), 150)
-                    }}
-                    placeholder="Nombre y apellido"
-                    // H124: mismo tratamiento a11y que el autocomplete de BookingFormModal
-                    // (role=combobox — aria-expanded/aria-autocomplete no valen en un
-                    // textbox pelado, axe: aria-allowed-attr).
-                    role="combobox"
-                    aria-expanded={playerSearchOpen}
-                    aria-autocomplete="list"
-                    aria-controls={
-                      playerSearchOpen && playerResults.length > 0
-                        ? 'abonadoPlayerSearchResults'
-                        : undefined
-                    }
-                  />
-                  {playerId && (
-                    <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">
-                      <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Vinculado a un jugador registrado.</span>
-                      <button
-                        type="button"
-                        onClick={clearPlayer}
-                        className="cursor-pointer underline underline-offset-2 hover:text-emerald-800 dark:hover:text-emerald-300"
-                      >
-                        Quitar
-                      </button>
-                    </p>
-                  )}
-                </FormField>
-                {playerSearchOpen && playerResults.length > 0 && (
-                  <ul
-                    id="abonadoPlayerSearchResults"
-                    role="listbox"
-                    aria-label="Jugadores encontrados"
-                    className="absolute z-20 mt-1 max-h-48 w-full space-y-0.5 overflow-y-auto rounded-xl border border-border/90 bg-popover p-1 text-popover-foreground shadow-xl backdrop-blur-xl"
-                  >
-                    {playerResults.map((p) => (
-                      <li key={p.id} role="none">
+                  <FormField label="Cliente" htmlFor="contactName">
+                    <Input
+                      id="contactName"
+                      name="contactName"
+                      required
+                      autoComplete="off"
+                      value={contactName}
+                      onChange={(e) => handleContactNameChange(e.target.value)}
+                      onFocus={() => {
+                        if (playerResults.length > 0) setPlayerSearchOpen(true)
+                      }}
+                      onBlur={() => {
+                        // Delay para que el mousedown de la opción llegue a disparar antes.
+                        setTimeout(() => setPlayerSearchOpen(false), 150)
+                      }}
+                      placeholder="Nombre y apellido"
+                      // H124: mismo tratamiento a11y que el autocomplete de BookingFormModal
+                      // (role=combobox — aria-expanded/aria-autocomplete no valen en un
+                      // textbox pelado, axe: aria-allowed-attr).
+                      role="combobox"
+                      aria-expanded={playerSearchOpen}
+                      aria-autocomplete="list"
+                      aria-controls={
+                        playerSearchOpen && playerResults.length > 0
+                          ? 'abonadoPlayerSearchResults'
+                          : undefined
+                      }
+                    />
+                    {playerId && (
+                      <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-400">
+                        <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Vinculado a un jugador registrado.</span>
                         <button
                           type="button"
-                          role="option"
-                          aria-selected={false}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => selectPlayer(p)}
-                          className="flex w-full cursor-pointer flex-col items-start rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+                          onClick={clearPlayer}
+                          className="cursor-pointer underline underline-offset-2 hover:text-emerald-800 dark:hover:text-emerald-300"
                         >
-                          <span className="truncate font-medium text-foreground">{p.name}</span>
-                          <span className="truncate text-muted-foreground">{p.email}</span>
+                          Quitar
                         </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      </p>
+                    )}
+                  </FormField>
+                  {playerSearchOpen && playerResults.length > 0 && (
+                    <ul
+                      id="abonadoPlayerSearchResults"
+                      role="listbox"
+                      aria-label="Jugadores encontrados"
+                      className="absolute z-20 mt-1 max-h-48 w-full space-y-0.5 overflow-y-auto rounded-xl border border-border/90 bg-popover p-1 text-popover-foreground shadow-xl backdrop-blur-xl"
+                    >
+                      {playerResults.map((p) => (
+                        <li key={p.id} role="none">
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={false}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => selectPlayer(p)}
+                            className="flex w-full cursor-pointer flex-col items-start rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+                          >
+                            <span className="truncate font-medium text-foreground">{p.name}</span>
+                            <span className="truncate text-muted-foreground">{p.email}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <FormField
+                  label="Teléfono"
+                  htmlFor="contactPhone"
+                  optional={billingMode === 'monthly'}
+                >
+                  <PhoneInput
+                    id="contactPhone"
+                    name="contactPhone"
+                    defaultValue={contactPhone}
+                    required={billingMode !== 'monthly'}
+                  />
+                </FormField>
               </div>
 
-              <FormField
-                label="Teléfono"
-                htmlFor="contactPhone"
-                optional={billingMode === 'monthly'}
-              >
-                <PhoneInput
-                  id="contactPhone"
-                  name="contactPhone"
-                  defaultValue={contactPhone}
-                  required={billingMode !== 'monthly'}
-                />
-              </FormField>
-            </div>
+              <AbonadoBillingFields
+                idPrefix="nuevo-abonado"
+                billingMode={billingMode}
+                onBillingModeChange={setBillingMode}
+                pricePerSessionCents={pricePerSessionCents}
+                suggestedPriceCents={null}
+                priceEditing={true}
+                onPriceEditingChange={() => {}}
+                onPricePerSessionChange={setPricePerSessionCents}
+                agreedAmountCents={agreedAmountCents}
+                onAgreedAmountChange={setAgreedAmountCents}
+                initialSettlement={initialSettlement}
+                onInitialSettlementChange={setInitialSettlement}
+                packCredits={packCredits}
+                onPackCreditsChange={setPackCredits}
+                month={settlementMonth}
+                onMonthChange={setSettlementMonth}
+                baseYearMonth={startsOn ? startsOn.slice(0, 7) : todayART().slice(0, 7)}
+                chargeLines={chargeLines}
+                onChargeLinesChange={setChargeLines}
+                allowFreeMonthly={true}
+                emptyPriceHint={null}
+                perSessionLabel="Precio por turno (pesos)"
+              />
+            </FormSection>
 
-            <AbonadoBillingFields
-              idPrefix="nuevo-abonado"
-              billingMode={billingMode}
-              onBillingModeChange={setBillingMode}
-              pricePerSessionCents={pricePerSessionCents}
-              suggestedPriceCents={null}
-              priceEditing={true}
-              onPriceEditingChange={() => {}}
-              onPricePerSessionChange={setPricePerSessionCents}
-              agreedAmountCents={agreedAmountCents}
-              onAgreedAmountChange={setAgreedAmountCents}
-              initialSettlement={initialSettlement}
-              onInitialSettlementChange={setInitialSettlement}
-              packCredits={packCredits}
-              onPackCreditsChange={setPackCredits}
-              month={settlementMonth}
-              onMonthChange={setSettlementMonth}
-              baseYearMonth={startsOn ? startsOn.slice(0, 7) : todayART().slice(0, 7)}
-              chargeLines={chargeLines}
-              onChargeLinesChange={setChargeLines}
-              allowFreeMonthly={true}
-              emptyPriceHint={null}
-              perSessionLabel="Precio por turno (pesos)"
-            />
-          </FormSection>
+            {previewError && <Notice tone="error">{previewError}</Notice>}
+          </div>
 
-          {previewError && <Notice tone="error">{previewError}</Notice>}
-        </div>
-
-        {/* El resumen en vivo: su propia tarjeta, al costado en la compu (fija) y al final en el
+          {/* El resumen en vivo: su propia tarjeta, al costado en la compu (fija) y al final en el
             celular, con el botón de seguir. */}
-        <FormSection title="Resumen del turno fijo" className="lg:sticky lg:top-6">
-          <dl className="divide-y divide-border text-sm">
-            {summaryRows.map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-3 py-2.5 first:pt-0">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="truncate text-right font-medium text-foreground tabular-nums">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-[13px] leading-snug text-muted-foreground">
-            Al continuar, revisamos qué fechas están libres antes de crear el turno fijo.
-          </p>
-          <Button type="submit" isLoading={isPreviewing} className="w-full">
-            {isPreviewing ? 'Procesando...' : 'Continuar'}
-            {!isPreviewing && <ArrowRightIcon aria-hidden="true" />}
-          </Button>
-        </FormSection>
-      </div>
-    </form>
+          <FormSection title="Resumen del turno fijo" className="lg:sticky lg:top-6">
+            <dl className="divide-y divide-border text-sm">
+              {summaryRows.map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3 py-2.5 first:pt-0">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="truncate text-right font-medium text-foreground tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-[13px] leading-snug text-muted-foreground">
+              Al continuar, revisamos qué fechas están libres antes de crear el turno fijo.
+            </p>
+            <Button type="submit" isLoading={isPreviewing} className="w-full">
+              {isPreviewing ? 'Procesando...' : 'Continuar'}
+              {!isPreviewing && <ArrowRightIcon aria-hidden="true" />}
+            </Button>
+          </FormSection>
+        </div>
+      </form>
+      {highPriceDialog}
+    </>
   )
 }

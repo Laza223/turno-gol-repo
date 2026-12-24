@@ -13,7 +13,7 @@ export default async function NuevoAbonadoPage() {
   const { tenant } = auth
 
   const courts = await withTenantContext(tenant.id, (tx) => listCourts(tenant.id, tx))
-  const courtOptions = courts.map((c) => ({ id: c.id, name: c.name }))
+  const courtOptions = courts.map((c) => ({ id: c.id, name: c.name, pricing: c.pricing }))
 
   return (
     <div className="space-y-3 lg:space-y-6">

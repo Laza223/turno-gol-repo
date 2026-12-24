@@ -98,6 +98,7 @@ it('muestra la tabla publicada, el anual prepago y la cotización sin importe pa
   render(<PlanSelector pricing={pricing} />)
   const result = screen.getByText(/45\.000/).closest('[aria-live]')!
   expect(result).toHaveTextContent(/45\.000 ARS por mes/)
+  expect(result).toHaveTextContent('Precio final.')
   expect(screen.getByRole('link', { name: /probar 30 días gratis/i })).toHaveAttribute(
     'href',
     '/para-complejos/armar',
@@ -119,6 +120,8 @@ it('muestra la tabla publicada, el anual prepago y la cotización sin importe pa
     expect.stringContaining('8%20canchas'),
   )
   expect(result).not.toHaveTextContent(/1\.056\.000/)
+  // La cotización a medida no promete un precio final.
+  expect(result).not.toHaveTextContent(/precio final/i)
   expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '2' }))
   expect(result).toHaveTextContent(/624\.000 ARS por año/)

@@ -9,6 +9,7 @@ vi.mock('@/modules/tournaments/tournament-public.service', () => ({
 }))
 
 import sitemap from '@/app/sitemap'
+import { metadata } from '@/app/jugador-del-dia/page'
 
 async function urls() {
   return (await sitemap()).map((e) => e.url)
@@ -32,5 +33,13 @@ describe('sitemap: /rival', () => {
     const all = await urls()
     expect(all.some((u) => u.endsWith('/rival'))).toBe(false)
     expect(all.some((u) => u.endsWith('/explorar'))).toBe(true)
+  })
+})
+
+describe('sitemap: /jugador-del-dia', () => {
+  it('lo emite, y la página se puede indexar', async () => {
+    mocks.enabled.mockResolvedValue(false)
+    expect((await urls()).some((u) => u.endsWith('/jugador-del-dia'))).toBe(true)
+    expect(metadata.robots).toBeUndefined()
   })
 })

@@ -117,6 +117,7 @@ function CourtCountOffer({ pricing }: { pricing: PricingParams }) {
             <p className="pr-amount">
               {price} <span>ARS por {period}</span>
             </p>
+            <p>Precio final.</p>
             {annual && (
               <p className="pr-saving">
                 Un solo pago. Equivale a {formatArs(total.monthlyEffectiveCents)} por mes.{' '}
@@ -219,7 +220,7 @@ function LegacyPlanSelector({ pricing }: { pricing: PricingParams }) {
 
         {/* Anuncio del plan resultante (refuerzo + screen readers) */}
         <p aria-live="polite" className="text-center text-[15px] text-portal-muted">
-          Precios para {courts} {courts === 1 ? 'cancha' : 'canchas'}.
+          Precios finales para {courts} {courts === 1 ? 'cancha' : 'canchas'}.
         </p>
       </div>
 

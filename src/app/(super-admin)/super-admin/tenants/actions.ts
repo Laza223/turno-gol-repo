@@ -62,10 +62,10 @@ const REJECTIONS: Record<
   },
   email_taken: {
     field: 'email',
-    // Auth sin fila de staff ni de jugador: un /register que nunca se confirmó, un
-    // alta anterior que no se pudo deshacer o una cuenta interna. No se adivina cuál.
+    // Los altas a medias se reemplazan solas. Acá queda el acceso sin fila de staff
+    // que no es eso: una cuenta interna o un jugador que no terminó de entrar.
     message:
-      'Ese email ya tiene un acceso a TurnoGol sin complejo (por ejemplo, un registro que nunca se confirmó). Usá otro email, o borrá ese acceso en Supabase Auth y probá de nuevo.',
+      'Ese email ya tiene otro acceso a TurnoGol (una cuenta interna o un jugador que no terminó de entrar). Usá otro email.',
   },
   invalid_referral: {
     field: 'referral',

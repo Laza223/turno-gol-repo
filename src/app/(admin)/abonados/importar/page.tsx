@@ -36,6 +36,7 @@ export default async function ImportarFijosPage() {
       </p>
       <ImportarFijosForm
         courtNames={courts.map((c) => c.name)}
+        courtPricing={Object.fromEntries(courts.map((c) => [c.id, c.pricing]))}
         templateTsv={serializeTable(header, example)}
         templateCsv={serializeTable(header, example, ';')}
         maxRows={MAX_IMPORT_ROWS}

@@ -18,6 +18,7 @@ import { ChargeSection, ChargeToggle } from './ChargeSection'
 import { FormFooter } from './FormFooter'
 import { PriceLine } from './PriceLine'
 import { usePlayerSearch } from './use-player-search'
+import { slotsSubject, useHighPriceConfirm } from '../use-high-price-confirm'
 import { useSlotAvailability } from './use-slot-availability'
 import { readOnlyFieldClass, WHO_GRID } from './styles'
 import type { ChargeChoice, DepositMethod, TypeFormProps } from './types'
@@ -70,6 +71,8 @@ export function TurnoForm({
 
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+
+  const { confirmIfHigh, highPriceDialog } = useHighPriceConfirm()
 
   useEffect(() => {
     nameInputRef.current?.focus()
@@ -133,29 +136,34 @@ export function TurnoForm({
     }
 
     setError(null)
-    startTransition(async () => {
-      try {
-        const result = await createBookingAction(data)
-        if (!result.success) {
-          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-          startTransition(() => setError(result.error))
-          return
+    const save = () =>
+      startTransition(async () => {
+        try {
+          const result = await createBookingAction(data)
+          if (!result.success) {
+            // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+            // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+            startTransition(() => setError(result.error))
+            return
+          }
+          trackConfirmed({ withPlayer: !!playerId, withDeposit: charging })
+          toast({
+            title: 'Turno agendado',
+            description: `${slot.courtName} · ${timeStart}–${timeEnd}`,
+            variant: 'success',
+          })
+          onSuccess(result.booking)
+        } catch (err) {
+          Sentry.captureException(err)
+          startTransition(() =>
+            setError('No pudimos crear la reserva. Revisá tu internet y probá de nuevo.'),
+          )
         }
-        trackConfirmed({ withPlayer: !!playerId, withDeposit: charging })
-        toast({
-          title: 'Turno agendado',
-          description: `${slot.courtName} · ${timeStart}–${timeEnd}`,
-          variant: 'success',
-        })
-        onSuccess(result.booking)
-      } catch (err) {
-        Sentry.captureException(err)
-        startTransition(() =>
-          setError('No pudimos crear la reserva. Revisá tu internet y probá de nuevo.'),
-        )
-      }
-    })
+      })
+    confirmIfHigh(
+      [{ cents: manualPriceCents, referenceCents: gridPrice, subject: slotsSubject(1) }],
+      save,
+    )
   }
 
   const chargeLabel =
@@ -164,88 +172,91 @@ export function TurnoForm({
       : 'Agendar turno'
 
   return (
-    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <DialogBody className="gap-3.5">
-        <ContactField
-          ref={nameInputRef}
-          idBase="turno-contacto"
-          nameLabel="¿A nombre de quién?"
-          name={name}
-          playerId={playerId}
-          results={results}
-          onNameChange={(v) => {
-            handleNameChange(v)
-            // El aviso de "falta el nombre" se va apenas lo escriben, no recién al reenviar.
-            setError(null)
-          }}
-          onPickPlayer={pickPlayer}
-          onClearPlayer={clearPlayer}
-          phone={phone}
-          onPhoneChange={setPhone}
-        />
-
-        <div className={cn(WHO_GRID, 'gap-y-4')}>
-          <div className="space-y-1.5">
-            <Label htmlFor="turno-start">Empieza</Label>
-            <SelectMenu
-              id="turno-start"
-              className={FIELD_BOX}
-              value={timeStart}
-              onChange={handleTimeStartChange}
-              options={startOptions.map((t) => ({ value: t, label: t }))}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Termina</Label>
-            <p className={readOnlyFieldClass}>hasta {timeEnd} · 1 h</p>
-          </div>
-        </div>
-        {taken && (
-          <Notice tone="warning" role="alert">
-            Ese horario ya se ocupó. Elegí otro para seguir.
-          </Notice>
-        )}
-
-        <PriceLine
-          inputId="turno-precio"
-          inputLabel="Precio del turno"
-          prefix="Precio"
-          suggestedCents={gridPrice}
-          manualCents={manualPriceCents}
-          onManualChange={setManualPriceCents}
-          editing={priceEditing}
-          onEditingChange={setPriceEditing}
-          aside={
-            <ChargeToggle
-              open={chargeChoice !== 'none'}
-              onOpen={openCharge}
-              onClose={resetCharge}
-              disabled={priceMissing}
-            />
-          }
-        />
-
-        {chargeChoice !== 'none' && (
-          <ChargeSection
-            totalCents={effectivePrice ?? 0}
-            choice={chargeChoice}
-            method={chargeMethod}
-            amountCents={chargeAmount}
-            onChoiceChange={setChargeChoice}
-            onMethodChange={setChargeMethod}
-            onAmountChange={setChargeAmount}
+    <>
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <DialogBody className="gap-3.5">
+          <ContactField
+            ref={nameInputRef}
+            idBase="turno-contacto"
+            nameLabel="¿A nombre de quién?"
+            name={name}
+            playerId={playerId}
+            results={results}
+            onNameChange={(v) => {
+              handleNameChange(v)
+              // El aviso de "falta el nombre" se va apenas lo escriben, no recién al reenviar.
+              setError(null)
+            }}
+            onPickPlayer={pickPlayer}
+            onClearPlayer={clearPlayer}
+            phone={phone}
+            onPhoneChange={setPhone}
           />
-        )}
-      </DialogBody>
 
-      <FormFooter
-        label={chargeLabel}
-        icon={charging ? <MoneyIcon aria-hidden /> : <CalendarPlusIcon aria-hidden />}
-        onCancel={onClose}
-        isPending={isPending}
-        disabled={isPending || taken || priceMissing}
-        error={error}
-      />
-    </form>
+          <div className={cn(WHO_GRID, 'gap-y-4')}>
+            <div className="space-y-1.5">
+              <Label htmlFor="turno-start">Empieza</Label>
+              <SelectMenu
+                id="turno-start"
+                className={FIELD_BOX}
+                value={timeStart}
+                onChange={handleTimeStartChange}
+                options={startOptions.map((t) => ({ value: t, label: t }))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Termina</Label>
+              <p className={readOnlyFieldClass}>hasta {timeEnd} · 1 h</p>
+            </div>
+          </div>
+          {taken && (
+            <Notice tone="warning" role="alert">
+              Ese horario ya se ocupó. Elegí otro para seguir.
+            </Notice>
+          )}
+
+          <PriceLine
+            inputId="turno-precio"
+            inputLabel="Precio del turno"
+            prefix="Precio"
+            suggestedCents={gridPrice}
+            manualCents={manualPriceCents}
+            onManualChange={setManualPriceCents}
+            editing={priceEditing}
+            onEditingChange={setPriceEditing}
+            aside={
+              <ChargeToggle
+                open={chargeChoice !== 'none'}
+                onOpen={openCharge}
+                onClose={resetCharge}
+                disabled={priceMissing}
+              />
+            }
+          />
+
+          {chargeChoice !== 'none' && (
+            <ChargeSection
+              totalCents={effectivePrice ?? 0}
+              choice={chargeChoice}
+              method={chargeMethod}
+              amountCents={chargeAmount}
+              onChoiceChange={setChargeChoice}
+              onMethodChange={setChargeMethod}
+              onAmountChange={setChargeAmount}
+            />
+          )}
+        </DialogBody>
+
+        <FormFooter
+          label={chargeLabel}
+          icon={charging ? <MoneyIcon aria-hidden /> : <CalendarPlusIcon aria-hidden />}
+          onCancel={onClose}
+          isPending={isPending}
+          disabled={isPending || taken || priceMissing}
+          error={error}
+        />
+      </form>
+      {highPriceDialog}
+    </>
   )
 }

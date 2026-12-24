@@ -4,7 +4,8 @@ import type { User } from '@supabase/supabase-js'
 // `provisionPlayer`: el alta del jugador y sus claims, sin redirect ni cliente de cookies. Lo que la
 // web hace con cada resultado (signOut local, redirect a /verify) lo cubren los `auth-callback-*`.
 
-const { getOrCreatePlayer, updateUserById, warn, error } = vi.hoisted(() => ({
+const { getOrCreatePlayer, updateUserById, deleteFactor, warn, error } = vi.hoisted(() => ({
+  deleteFactor: vi.fn(),
   getOrCreatePlayer: vi.fn(),
   updateUserById: vi.fn(),
   warn: vi.fn(),
@@ -13,13 +14,18 @@ const { getOrCreatePlayer, updateUserById, warn, error } = vi.hoisted(() => ({
 
 vi.mock('@/modules/players/player.service', () => ({ getOrCreatePlayer }))
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ auth: { admin: { updateUserById } } }),
+  createAdminClient: () => ({ auth: { admin: { updateUserById, mfa: { deleteFactor } } } }),
 }))
 vi.mock('@/shared/lib/logger', () => ({ logger: { warn, error } }))
 
 import { provisionPlayer } from '@/modules/auth/player-provision.service'
 
-const OPTS = { agreedTerms: true, termsVersion: 'v1' }
+const token = (payload: object) =>
+  `e30.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.firma`
+const TOKEN = token({ amr: [{ method: 'otp', timestamp: 1 }] })
+const OPTS = { agreedTerms: true, termsVersion: 'v1', accessToken: TOKEN }
+
+const fetchMock = vi.fn()
 
 function user(over: Partial<User> = {}): User {
   return {
@@ -35,6 +41,11 @@ beforeEach(() => {
   vi.clearAllMocks()
   getOrCreatePlayer.mockResolvedValue({ id: 'p1', wasCreated: true, hasAgreedTerms: true })
   updateUserById.mockResolvedValue({ error: null })
+  deleteFactor.mockResolvedValue({ error: null })
+  fetchMock.mockResolvedValue(Response.json({}))
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://auth.local')
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon')
 })
 
 describe('provisionPlayer', () => {
@@ -103,8 +114,72 @@ describe('provisionPlayer', () => {
     expect(updateUserById).not.toHaveBeenCalled()
   })
 
+  describe('la cuenta del jugador queda sin contraseña', () => {
+    it('en el alta la descarta con la sesión del propio jugador, antes de escribir los claims', async () => {
+      await provisionPlayer(user(), OPTS)
+
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const [url, init] = fetchMock.mock.calls[0]! as [string, RequestInit]
+      expect(url).toBe('http://auth.local/auth/v1/user')
+      expect(init.method).toBe('PUT')
+      expect(init.headers).toMatchObject({ authorization: `Bearer ${TOKEN}`, apikey: 'anon' })
+      const { password } = JSON.parse(init.body as string) as { password: string }
+      expect(password.length).toBeGreaterThanOrEqual(32)
+      expect(password.length).toBeLessThanOrEqual(72)
+      expect(fetchMock.mock.invocationCallOrder[0]).toBeLessThan(
+        updateUserById.mock.invocationCallOrder[0]!,
+      )
+    })
+
+    it('si no la puede descartar no escribe los claims: el próximo ingreso lo reintenta', async () => {
+      fetchMock.mockResolvedValue(Response.json({ error_code: 'x' }, { status: 422 }))
+
+      expect(await provisionPlayer(user(), OPTS)).toEqual({ ok: false, reason: 'provision_failed' })
+      expect(updateUserById).not.toHaveBeenCalled()
+    })
+
+    it('quita antes el segundo factor, que trabaría el cambio', async () => {
+      await provisionPlayer(user({ factors: [{ id: 'f1' }] as User['factors'] }), OPTS)
+
+      expect(deleteFactor).toHaveBeenCalledWith({ userId: 'auth-1', id: 'f1' })
+      expect(deleteFactor.mock.invocationCallOrder[0]).toBeLessThan(
+        fetchMock.mock.invocationCallOrder[0]!,
+      )
+    })
+
+    it('si no puede quitar el segundo factor no escribe los claims', async () => {
+      deleteFactor.mockResolvedValue({ error: new Error('auth caído') })
+      const r = await provisionPlayer(user({ factors: [{ id: 'f1' }] as User['factors'] }), OPTS)
+
+      expect(r).toEqual({ ok: false, reason: 'provision_failed' })
+      expect(updateUserById).not.toHaveBeenCalled()
+    })
+
+    it('con los claims ya al día no toca nada', async () => {
+      await provisionPlayer(user({ app_metadata: { is_player: true, player_id: 'p1' } }), OPTS)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['contraseña', token({ amr: [{ method: 'password', timestamp: 1 }] })],
+      [
+        'contraseña, ya refrescada',
+        token({ amr: [{ method: 'token_refresh' }, { method: 'password' }] }),
+      ],
+      ['no se sabe qué (token sin `amr`)', token({ sub: 'auth-1' })],
+      ['no se sabe qué (token ilegible)', ''],
+    ])('sesión abierta con %s: no da de alta ni toca la cuenta', async (_n, accessToken) => {
+      const r = await provisionPlayer(user(), { ...OPTS, accessToken })
+
+      expect(r).toEqual({ ok: false, reason: 'provision_failed' })
+      expect(getOrCreatePlayer).not.toHaveBeenCalled()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(updateUserById).not.toHaveBeenCalled()
+    })
+  })
+
   it('pasa el consentimiento y la marca de RIVAL solo cuando corresponde', async () => {
-    await provisionPlayer(user(), { agreedTerms: false, termsVersion: 'v9' })
+    await provisionPlayer(user(), { ...OPTS, agreedTerms: false, termsVersion: 'v9' })
     expect(getOrCreatePlayer.mock.calls[0]![3]).toEqual({
       agreedToTerms: false,
       termsVersion: 'v9',

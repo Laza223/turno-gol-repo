@@ -12,6 +12,10 @@ import {
 // simulan la cookie del request, no `?agreed=1`.
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/supabase/own-session', () => ({
+  openedWithPassword: () => false,
+  discardPassword: vi.fn(),
+}))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }))
 vi.mock('@/modules/auth/auth.service', () => ({
   provisionAndRouteStaff: vi.fn(),
@@ -35,6 +39,7 @@ vi.mock('next/headers', () => ({
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOrCreatePlayer } from '@/modules/players/player.service'
+import { discardPassword } from '@/lib/supabase/own-session'
 import { logger } from '@/shared/lib/logger'
 import { GET } from '@/app/api/auth/callback/route'
 
@@ -62,7 +67,10 @@ const GOOGLE_USER = {
 
 const mockSignOut = vi.fn().mockResolvedValue({})
 
-function mockExchange(result: { data: { user: unknown } | null; error: unknown }) {
+function mockExchange(result: {
+  data: { user: unknown; session?: { access_token: string } } | null
+  error: unknown
+}) {
   mockCreateClient.mockResolvedValue({
     auth: {
       exchangeCodeForSession: vi.fn().mockResolvedValue(result),
@@ -91,6 +99,22 @@ describe('GET /api/auth/callback — rama code (Google OAuth)', () => {
     expect(location).toContain('/verify')
     expect(new URL(location!).searchParams.get('error')).toBe('exchange_failed')
     expect(mockGetOrCreatePlayer).not.toHaveBeenCalled()
+  })
+
+  it('alta nueva con Google: descarta la contraseña con el token de la sesión recién abierta', async () => {
+    mockExchange({
+      data: { user: GOOGLE_USER, session: { access_token: 'token-google' } },
+      error: null,
+    })
+    mockGetOrCreatePlayer.mockResolvedValue({
+      id: 'player-1',
+      wasCreated: true,
+      hasAgreedTerms: true,
+    })
+
+    await GET(makeRequest({ code: 'good-code', next: '/mis-reservas' }))
+
+    expect(vi.mocked(discardPassword)).toHaveBeenCalledWith('token-google')
   })
 
   it('LoginGate (cookie de términos presente): alta nueva entra con consentimiento resuelto, va directo a next', async () => {

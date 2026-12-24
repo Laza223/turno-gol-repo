@@ -109,6 +109,16 @@ async function pickDate(
   await panel.getByRole('button', { name: String(d), exact: true }).click()
 }
 
+/**
+ * La cancha sembrada sale $ 100 el turno (scripts/seed-e2e.ts): los $ 5.000 de estos tests la
+ * superan por más de 3 veces y la app pregunta antes de seguir.
+ */
+async function confirmHighPrice(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: '¿Está bien el precio?' })
+  await dialog.getByRole('button', { name: 'Sí, está bien' }).click()
+  await expect(dialog).toBeHidden()
+}
+
 function makeServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -241,6 +251,7 @@ test.describe('Abonados CRUD', () => {
       await pickDate(page, startsOn)
 
       await page.getByRole('button', { name: 'Continuar' }).click()
+      await confirmHighPrice(page)
 
       // Phase 2: preview heading + 8 OK badges + summary
       await expect(page.getByRole('heading', { name: 'Vista previa de fechas' })).toBeVisible()
@@ -294,6 +305,7 @@ test.describe('Abonados CRUD', () => {
       await pickDate(page, startsOn)
 
       await page.getByRole('button', { name: 'Continuar' }).click()
+      await confirmHighPrice(page)
 
       await expect(page.getByRole('heading', { name: 'Vista previa de fechas' })).toBeVisible()
       // 7 OK + 1 Conflicto + summary

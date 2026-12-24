@@ -1,25 +1,29 @@
+/* Azul oscuro de la home, Precios y el pie (DESIGN.md › Mi cuenta): el verde queda solo en los
+   acentos y en "Confirmada". */
 .acct {
-  --acct-bg: #f5f7f5;
-  --acct-line: #d7e4e0;
-  --acct-muted: #45615a;
+  --acct-bg: #f8fafc;
+  --acct-card: #fff;
+  --acct-line: rgb(15 23 42 / 0.09);
+  --acct-muted: #4d5868;
   max-width: 720px;
   margin: auto;
   background: var(--acct-bg);
-  color: #0e2624;
+  color: #0b1220;
   font: 500 15px/1.3 var(--font-display);
   letter-spacing: -0.01em;
 }
 .dark .acct {
-  --acct-bg: #081819;
-  --acct-line: #223536;
-  --acct-muted: #adc0be;
-  color: #f6faf7;
+  --acct-bg: #020617;
+  --acct-card: #0f172a;
+  --acct-line: #27344b;
+  --acct-muted: #b6c0cf;
+  color: #f8fafc;
 }
 .acct-hero {
   background:
-    linear-gradient(180deg, #0012158a, transparent 36%, #03171521 51%, #051917a6 66%, #081819 90%),
+    linear-gradient(180deg, #02061780, transparent 42%, #02061799 66%, #020617 90%),
     url('/home-night.webp') right center / cover no-repeat,
-    #081819;
+    #020617;
   color: white;
   display: flex;
   flex-direction: column;
@@ -56,7 +60,7 @@
   border-radius: 50%;
   width: 44px;
   height: 44px;
-  background: #04191290;
+  background: #04122666;
   font-size: 23px;
 }
 .acct-player {
@@ -74,8 +78,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: #07533e;
-  background: #cbf4dd;
+  color: #f8fafc;
+  background: #12203a;
   font-size: 22px;
   font-weight: 750;
 }
@@ -95,7 +99,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #dbe5e5;
+  color: #d5dce6;
   margin-top: 6px;
   font-size: 13px;
 }
@@ -110,11 +114,11 @@
   font-size: 19px;
 }
 .acct-tabs {
-  background: #081819;
-  color: #bcc9c7;
+  background: #020617;
+  color: #b6c0cf;
   gap: 20px;
   padding: 0 21px;
-  border-bottom: 1px solid #2a3c3b;
+  border-bottom: 1px solid #27344b;
 }
 .acct-tabs button {
   height: 49px;
@@ -125,7 +129,7 @@
   cursor: pointer;
 }
 .acct-tabs button[aria-pressed='true'] {
-  color: #70edbe;
+  color: #34d399;
   font-weight: 730;
 }
 .acct-tabs button[aria-pressed='true']::after {
@@ -166,7 +170,8 @@
   color: var(--portal-green);
 }
 .acct-empty {
-  background: var(--portal-inner);
+  background: var(--acct-card);
+  border: 1px solid var(--acct-line);
   padding: 16px;
   border-radius: 18px;
   margin: 6px 0 14px;
@@ -182,8 +187,9 @@
   align-items: stretch;
   justify-content: flex-start;
   text-align: left;
-  background: linear-gradient(104deg, #a4edce, #cbf4dd 62%, #e1f6d9);
-  color: #052d24;
+  background: linear-gradient(165deg, #1c2c47, #0e192f 78%);
+  border: 1px solid #ffffff25;
+  color: #f8fafc;
   border-radius: 18px;
   width: 100%;
   gap: 0;
@@ -198,7 +204,7 @@
   font-size: 13px;
   padding: 0 5px;
   width: 25%;
-  border-right: 1.5px dashed #22534357;
+  border-right: 1.5px dashed #ffffff40;
   position: relative;
   display: flex;
   align-items: center;
@@ -236,7 +242,7 @@
   flex-direction: column;
   font-size: 13px;
   font-weight: 520;
-  color: #224c3c;
+  color: #d5dce6;
 }
 .acct-info > span {
   display: flex;
@@ -244,14 +250,14 @@
   gap: 4px;
   font-weight: 690;
   font-size: 12px;
-  color: #07533e;
+  color: #6ee7b7;
 }
 .acct-info > span svg {
   width: 15px;
   height: 15px;
 }
 .acct-info strong {
-  color: #052d24;
+  color: #fff;
   margin: 5px 0 6px;
   font-size: 34px;
   letter-spacing: -1.5px;
@@ -263,7 +269,7 @@
 }
 .acct-info b {
   font-size: 16px;
-  color: #052d24;
+  color: #fff;
   letter-spacing: -0.35px;
   margin-bottom: 3px;
 }
@@ -275,7 +281,7 @@
 /* Sin seña todavía es una espera, no un turno listo: sin el verde y con borde punteado
    (DESIGN.md, lo de "Señando"). */
 .acct-ticket--wait {
-  background: var(--portal-inner);
+  background: var(--acct-card);
   border: 1.5px dashed var(--acct-muted);
   color: inherit;
 }
@@ -302,8 +308,12 @@
   position: absolute;
   top: 13px;
   right: 13px;
-  background: #053c2f;
-  color: #e3fbe9;
+  background: #ffffff1a;
+  color: #f8fafc;
+}
+.acct-ticket--wait > svg {
+  background: var(--acct-line);
+  color: inherit;
 }
 .acct-info > span,
 .acct-info strong {
@@ -326,7 +336,7 @@
 .acct-log dt svg {
   width: 20px;
   height: 20px;
-  color: var(--portal-green);
+  color: var(--acct-muted);
 }
 .acct-log dd {
   font-weight: 720;
@@ -341,6 +351,27 @@
   outline-color: white;
   outline-offset: -3px;
 }
+/* El marco del portal prende luces verdes y marca la pestaña en verde: en Mi cuenta van en azul,
+   como en la home. */
+.portal-ambient:has(.acct) {
+  background-color: #f8fafc;
+}
+.portal-ambient:has(.acct)::before {
+  display: none;
+}
+.dark .portal-ambient:has(.acct) {
+  background-color: #020617;
+}
+[data-portal-glass]:has(.acct) {
+  --portal-slot-bg: rgb(15 23 42 / 0.07);
+  --portal-slot-line: rgb(15 23 42 / 0.16);
+  --portal-bar-on: rgb(15 23 42 / 0.07);
+}
+.dark [data-portal-glass]:has(.acct) {
+  --portal-slot-bg: #0f1930;
+  --portal-slot-line: #2b3850;
+  --portal-bar-on: #12203a;
+}
 @media (width < 48rem) {
   [data-portal-glass]:has(.acct) .portal-top {
     display: none;
@@ -352,14 +383,14 @@
     padding: 5px 12px calc(8px + env(safe-area-inset-bottom));
     border-radius: 0;
     border: 0;
-    border-top: 1px solid #d7e4e0;
-    background: #f5f7f5;
+    border-top: 1px solid rgb(15 23 42 / 0.09);
+    background: #f8fafc;
     box-shadow: none;
     scale: 1;
   }
   .dark [data-portal-glass]:has(.acct) .portal-tabbar {
-    background: #081819;
-    border-color: #223536;
+    background: #020617;
+    border-color: #27344b;
   }
   [data-portal-glass]:has(.acct) .portal-tabbar__item {
     font-size: 12px;
@@ -438,7 +469,7 @@
 }
 .acct-row svg {
   font-size: 21px;
-  color: var(--portal-green);
+  color: var(--acct-muted);
 }
 .acct-row svg:last-child:not(:first-child) {
   margin-left: auto;

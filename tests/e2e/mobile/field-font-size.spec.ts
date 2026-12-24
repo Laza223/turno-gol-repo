@@ -45,7 +45,8 @@ const ADMIN_ROUTES = [
   '/settings/reservas',
 ]
 
-const PLAYER_ROUTES = ['/mis-reservas', '/configuracion']
+// Los campos de Mi cuenta viven en la hoja "Editar perfil": sin el ancla no hay nada que medir.
+const PLAYER_ROUTES = ['/mis-reservas', '/configuracion#tus-datos']
 
 test.describe('campos ≥16px — rutas públicas', () => {
   for (const route of PUBLIC_ROUTES) {

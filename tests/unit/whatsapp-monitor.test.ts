@@ -61,12 +61,12 @@ describe('kapsoCycleWindow', () => {
     return [w.fromUtc.toISOString(), w.toUtc.toISOString()]
   }
 
-  it('el ciclo vigente va del 1 al 1, desde la medianoche ART', () => {
-    expect(at('2026-12-04T15:00:00Z', KAPSO_PLAN.cycleAnchor)).toEqual([
-      '2026-12-01T03:00:00.000Z',
-      '2027-01-01T03:00:00.000Z',
+  it('el ciclo vigente va del 19 al 19, desde la medianoche ART', () => {
+    expect(at('2026-12-23T15:00:00Z', KAPSO_PLAN.cycleAnchor)).toEqual([
+      '2026-12-19T03:00:00.000Z',
+      '2027-01-19T03:00:00.000Z',
     ])
-    expect(kapsoCycleWindow(new Date('2026-12-04T15:00:00Z')).startDay).toBe('2026-12-01')
+    expect(kapsoCycleWindow(new Date('2026-12-23T15:00:00Z')).startDay).toBe('2026-12-19')
   })
 
   it('un ancla del 21 a las 02:04:39 ART: del 21/11 al 21/12', () => {
@@ -177,7 +177,7 @@ describe('projectCycle', () => {
 })
 
 describe('pickOpsAlerts', () => {
-  const NOW = new Date('2026-12-04T15:07:00Z')
+  const NOW = new Date('2026-12-23T15:07:00Z')
   const base = { now: NOW, cycleTotal: 0, backlog: 0, botErrorPaused: 0 }
   const limit = KAPSO_PLAN.messagesPerCycle
 
@@ -187,26 +187,26 @@ describe('pickOpsAlerts', () => {
 
   it('80%: kapso-80 con el día en que arrancó el ciclo', () => {
     const alerts = pickOpsAlerts({ ...base, cycleTotal: limit * 0.8 })
-    expect(alerts.map((a) => a.key)).toEqual(['kapso-80:2026-12-01'])
-    expect(alerts[0]?.lines[0]).toContain('1 de enero')
+    expect(alerts.map((a) => a.key)).toEqual(['kapso-80:2026-12-19'])
+    expect(alerts[0]?.lines[0]).toContain('19 de enero')
   })
 
   it('80% y 100% en el mismo tick: un solo mail, el de 100', () => {
     const alerts = pickOpsAlerts({ ...base, cycleTotal: limit })
-    expect(alerts.map((a) => a.key)).toEqual(['kapso-100:2026-12-01'])
+    expect(alerts.map((a) => a.key)).toEqual(['kapso-100:2026-12-19'])
   })
 
   it('el aviso no se repite en el ciclo; uno nuevo arranca a la medianoche ART, no a la UTC', () => {
     const keyAt = (iso: string) =>
       pickOpsAlerts({ ...base, now: new Date(iso), cycleTotal: limit })[0]?.key
-    expect(keyAt('2026-12-31T15:00:00Z')).toBe('kapso-100:2026-12-01')
-    expect(keyAt('2027-01-01T02:59:59Z')).toBe('kapso-100:2026-12-01')
-    expect(keyAt('2027-01-01T03:00:00Z')).toBe('kapso-100:2027-01-01')
+    expect(keyAt('2027-01-18T15:00:00Z')).toBe('kapso-100:2026-12-19')
+    expect(keyAt('2027-01-19T02:59:59Z')).toBe('kapso-100:2026-12-19')
+    expect(keyAt('2027-01-19T03:00:00Z')).toBe('kapso-100:2027-01-19')
   })
 
   it('backlog: clave por hora ART', () => {
     const alerts = pickOpsAlerts({ ...base, backlog: 3 })
-    expect(alerts.map((a) => a.key)).toEqual(['backlog:2026-12-04T12'])
+    expect(alerts.map((a) => a.key)).toEqual(['backlog:2026-12-23T12'])
   })
 
   it('bot_error: clave por hora ART, y la hora cruza el día (00:30 ART = 03:30 UTC)', () => {
@@ -230,9 +230,9 @@ describe('pickOpsAlerts', () => {
   it('todas juntas, y los mails no llevan datos personales', () => {
     const alerts = pickOpsAlerts({ cycleTotal: limit, backlog: 4, botErrorPaused: 1, now: NOW })
     expect(alerts.map((a) => a.key)).toEqual([
-      'kapso-100:2026-12-01',
-      'backlog:2026-12-04T12',
-      'bot-error:2026-12-04T12',
+      'kapso-100:2026-12-19',
+      'backlog:2026-12-23T12',
+      'bot-error:2026-12-23T12',
     ])
     for (const a of alerts) {
       expect(a.subject.length).toBeGreaterThan(0)

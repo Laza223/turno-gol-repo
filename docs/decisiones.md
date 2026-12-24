@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-23 | Adiviná el jugador del día ya se muestra en el inicio, pegado al buscador. Sigue sin indexarse en Google y fuera del sitemap | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | Adiviná el jugador del día (ex Crack del Día): jugadores de culto de todo el mundo, solo nombres, sin Maradona ni Messi, sin compartir, verde y amarillo como los juegos conocidos; en el inicio va pegado al buscador, cuando el dueño lo pruebe. Primero sale solo con el link | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | RIVAL: bloquear y denunciar, con revisión a mano en el super admin; ninguna denuncia tiene efecto automático; reglas versión rival-fase1-2026-12-23 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-22 | RIVAL, Tu Carta: la ve solo su dueño, sin división; la imagen para compartir sale con la foto propia y se puede apagar (única excepción a "sin fotos en la tarjeta") | vigente | [producto/rival.md](producto/rival.md) |
@@ -37,6 +38,7 @@
 | 2026-12-18 | RIVAL: Mi Club (fundar y fichar) construido, con las pantallas grandes aprobadas por el dueño; reglas de RIVAL con los clubes (versión nueva) | vigente, partido de club pendiente | [producto/rival.md](producto/rival.md) |
 | 2026-12-18 | La experiencia de venta pasa al recorrido nuevo: turno perdido a las 21:30, su fijo, reservar como cliente, RIVAL, tu casa, "¿Qué te frena?" y "Mandáselo al dueño" | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-18 | RIVAL, "Armar en otro horario": abre con el día y la hora del grupo, permite otra fecha en la misma semana, y elegir otra semana deja abierta la cancelada | vigente | [producto/rival.md](producto/rival.md) |
+| 2026-12-17 | `/privacidad` y `/terminos` dicen lo que el código hace: base en Brasil, audit logs a 24 meses, sin anonimizar por inactividad ni a los 12 meses y aviso de cambios sin plazo de 30 días; no se construye lo que prometían | vigente | [legal/privacidad.md](legal/privacidad.md) |
 | 2026-12-17 | Diseño de `/para-complejos`: "La cancha pintada", una cancha que se recorre de arco a arco. En claro es de día, con texto claro sobre el pasto | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
 | 2026-12-17 | La landing `/para-complejos` se reescribe para vender y pasa a ser la referencia de cómo habla TurnoGol; el cliente típico tiene de 1 a 4 canchas | vigente | [producto/diseno-y-textos.md](producto/diseno-y-textos.md) |
 | 2026-12-16 | RIVAL: en un Fijo, "Armar en otro horario" deja elegir día y hora sin cambiar el horario del grupo, y reemplaza la fecha sin turno de esa semana | vigente | [producto/rival.md](producto/rival.md) |

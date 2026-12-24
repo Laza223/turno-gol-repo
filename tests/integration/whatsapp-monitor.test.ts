@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql } from '@/shared/db/client'
+import { KAPSO_PLAN } from '@/modules/super-admin/kapso-plan'
 import { getWhatsappMonitor } from '@/modules/super-admin/whatsapp-monitor.service'
 import { cleanupAll, createTestTenant, ensureRoles, type TestTenant } from '../helpers/tenant'
 import { insertCourt, insertWhatsappChat, insertWhatsappConnection } from '../helpers/factories'
@@ -176,8 +177,8 @@ describe('getWhatsappMonitor', () => {
     // saliente el 6/3 y el echo del 7/3. B: el entrante del 10/3.
     expect(m.kapso.byDirection).toEqual({ inbound: 5, outbound: 1, owner: 1 })
     expect(m.kapso.total).toBe(7)
-    expect(m.kapso.limit).toBe(2000)
-    expect(m.kapso.pct).toBeCloseTo((7 / 2000) * 100, 10)
+    expect(m.kapso.limit).toBe(KAPSO_PLAN.messagesPerCycle)
+    expect(m.kapso.pct).toBeCloseTo((7 / KAPSO_PLAN.messagesPerCycle) * 100, 10)
     expect(m.kapso.cycleResetsAt.toISOString()).toBe('2025-03-21T05:04:39.000Z')
   })
 

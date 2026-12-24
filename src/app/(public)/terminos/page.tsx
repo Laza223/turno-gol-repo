@@ -15,7 +15,7 @@ export default function TerminosPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Términos y Condiciones</h1>
-            <p className="ar-sub">Última actualización: 12 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 23 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -286,8 +286,8 @@ export default function TerminosPage() {
                   control (intermitencias, demoras de acreditación, contracargos).
                 </li>
                 <li>
-                  Interrupciones del servicio menores o iguales al SLA del 0,5% mensual previsto en
-                  nuestros requisitos no funcionales (doc5).
+                  Interrupciones del servicio de hasta el 0,5% del mes (nuestro objetivo de
+                  disponibilidad es del 99,5%).
                 </li>
                 <li>
                   Daños indirectos, lucro cesante o pérdida de oportunidad derivados del uso o
@@ -325,11 +325,11 @@ export default function TerminosPage() {
             <section className="grid gap-4">
               <h2>12. Cambios en estos términos</h2>
               <p>
-                Si modificamos los Términos y Condiciones te lo informaremos por email (al menos 30
-                días antes para cambios sustanciales). La nueva versión tiene efecto a partir de la
-                fecha de actualización indicada al inicio del documento y de tu próxima aceptación
-                expresa al ingresar a tu cuenta. Si no estás de acuerdo, podés dar de baja la cuenta
-                antes de la entrada en vigencia.
+                Si modificamos los Términos y Condiciones y el cambio es sustancial, te lo
+                informaremos por email. La nueva versión tiene efecto a partir de la fecha de
+                actualización indicada al inicio del documento y de tu próxima aceptación expresa al
+                ingresar a tu cuenta. Si no estás de acuerdo, podés dar de baja la cuenta antes de
+                la entrada en vigencia.
               </p>
               <p>
                 La versión vigente está siempre disponible en{' '}

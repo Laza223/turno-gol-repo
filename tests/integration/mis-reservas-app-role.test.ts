@@ -17,6 +17,7 @@ vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: vi.fn() }))
 
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { closeSql, getSql, getWorkerSql, withPlayerContext } from '@/shared/db/client'
+import { nextPlayerBooking } from '@/modules/bookings/booking.player-list'
 import MisReservasPage from '@/app/(player)/mis-reservas/page'
 import type { MisReservasBookingRow } from '@/app/(player)/mis-reservas/MisReservasView'
 import { adminSql } from '../helpers/admin-db'
@@ -189,5 +190,10 @@ describe('/mis-reservas con el rol real turnogol_app', () => {
   it('el otro jugador no ve las reservas de p1, ni siquiera en el complejo que comparten', async () => {
     const rows = await renderFor(p2)
     expect(rows.map((r) => r.id)).toEqual([ids.p2A])
+  })
+
+  it('el próximo turno de Mi cuenta también sale solo del jugador, con la cancha de su complejo', async () => {
+    expect(await nextPlayerBooking(p1)).toMatchObject({ id: ids.p1A, court: 'Cancha A', format: 5 })
+    expect(await nextPlayerBooking(p2)).toMatchObject({ id: ids.p2A })
   })
 })

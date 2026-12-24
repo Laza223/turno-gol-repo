@@ -5,7 +5,7 @@ import { buildMetadata } from '@/lib/seo/metadata'
 import { DailyPlayerGame } from './DailyPlayerGame'
 import './jugador-del-dia.css'
 
-// Sin indexar ni en el sitemap hasta que el juego se muestre en el inicio (entrega 2).
+// Sin indexar ni en el sitemap: el inicio ya lo muestra, pero que aparezca en Google no está decidido.
 export const metadata = buildMetadata({
   title: 'Adiviná el jugador del día',
   description: 'Un futbolista por día, el mismo para todos. Tenés 6 intentos para sacarlo.',

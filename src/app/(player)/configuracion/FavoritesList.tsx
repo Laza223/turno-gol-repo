@@ -84,17 +84,9 @@ export default function FavoritesList({ favorites }: { favorites: FavoriteRow[] 
   }
 
   return (
-    <section
-      id="favoritos"
-      aria-labelledby="favoritos-titulo"
-      className="rv-panel glass-painted scroll-mt-20"
-    >
-      <h2
-        id="favoritos-titulo"
-        ref={headingRef}
-        tabIndex={-1}
-        className="rv-h2 focus-visible:outline-hidden"
-      >
+    <section id="favoritos" aria-labelledby="favoritos-titulo" className="grid scroll-mt-20 gap-3">
+      {/* La pestaña ya dice "Favoritos": el título queda para el lector de pantalla y el foco. */}
+      <h2 id="favoritos-titulo" ref={headingRef} tabIndex={-1} className="sr-only">
         Favoritos
       </h2>
 

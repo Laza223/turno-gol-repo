@@ -25,6 +25,12 @@ async function checkSeasonalLayout(canvas: HTMLElement) {
 
 const clearZona = () => localStorage.removeItem(ZONA_STORAGE_KEY)
 
+async function checkDailyGameLink(canvas: HTMLElement) {
+  await expect(
+    within(canvas).getByRole('link', { name: /Adiviná el jugador del día/ }),
+  ).toHaveAttribute('href', '/jugador-del-dia')
+}
+
 const CABA = { city: 'Ciudad Autónoma de Buenos Aires', province: 'CABA' }
 
 const COMPLEJOS = [
@@ -50,8 +56,9 @@ const COMPLEJOS = [
 const ZONA_POR_IP = { match: '/api/public/zona', json: { zona: CABA } }
 
 /**
- * El hero de la home (portal de vidrio, F2): la foto en capas, el titular, el buscador y la ventana
- * con los complejos reales de la localidad. Los precios se consultan fuera de la home.
+ * El hero de la home (portal de vidrio, F2): la foto en capas, el titular, el buscador, la fila del
+ * juego del día y la ventana con los complejos reales de la localidad. Los precios se consultan
+ * fuera de la home.
  */
 const meta = {
   title: 'Public/Landing/Hero',
@@ -81,6 +88,7 @@ export const Celu: Story = {
   globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   play: async ({ canvasElement }) => {
     await checkSeasonalLayout(canvasElement)
+    await checkDailyGameLink(canvasElement)
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1, name: '¿Dónde jugamos?' })).toBeVisible()
     await expect(canvas.queryByRole('button', { name: /^Día:/ })).toBeNull()
@@ -107,6 +115,7 @@ export const Compu: Story = {
     const canvas = within(canvasElement)
     const ventana = await canvas.findByRole('region', { name: /^Complejos de / })
     await expect(within(ventana).getByText('Ver todas')).toBeVisible()
+    await checkDailyGameLink(canvasElement)
   },
 }
 
@@ -129,6 +138,7 @@ export const SinComplejosEnLaZona: Story = {
     )
     await new Promise((r) => setTimeout(r, 200))
     await expect(canvas.queryByRole('region', { name: /^Complejos de / })).toBeNull()
+    await checkDailyGameLink(canvasElement)
   },
 }
 

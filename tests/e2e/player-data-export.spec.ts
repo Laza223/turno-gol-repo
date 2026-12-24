@@ -39,10 +39,10 @@ test.describe('Player data export (ARCO)', () => {
     const page = await ctx.newPage()
 
     try {
-      await page.goto('/configuracion')
+      await page.goto('/configuracion#mis-datos')
       // exact:true — the page also renders <h2>Eliminar mi cuenta</h2> which
       // substring-matches "Mi cuenta" by default (strict-mode violation).
-      await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()
+      await expect(page.getByRole('dialog', { name: 'Privacidad y cuenta' })).toBeVisible()
 
       // The heading above renders from server HTML and is visible before the
       // page's client bundle finishes hydrating (esp. on a cold Next.js dev

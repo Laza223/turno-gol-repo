@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { requireOperatorStaff } from '@/modules/staff/guards'
+import { getStoryShareAdvanceDays } from '@/modules/tenants/public.service'
 import { withTenantContext } from '@/shared/db/client'
 import { nightCutoffMins, operatingDateOf } from '@/shared/time/operating-day'
 import { addDays, artTodayStr } from '@/shared/dates/art'
@@ -106,7 +107,7 @@ export default async function DashboardPage() {
   // solo falta el código para decidir del todo.
   const wantsReferralCode = isAdmin && !tenant.settings.referral_banner_dismissed_at
 
-  const [{ data, courts, dayBookings, earlierUnpaid }, checklistState, referralCode] =
+  const [{ data, courts, dayBookings, earlierUnpaid }, checklistState, referralCode, storyDays] =
     await Promise.all([
       withTenantContext(tenant.id, async (tx) => {
         // La cola de cobro sale del MISMO loader que la Grilla (`listDayGridBookings`):
@@ -141,6 +142,7 @@ export default async function DashboardPage() {
       // sentido consultar siete pasos para no dibujarlos.
       wantsChecklist ? getChecklistState(tenant, tenant.settings, !!tenant.mpConnectedAt) : null,
       wantsReferralCode ? getTenantReferralCode(tenant.id) : null,
+      getStoryShareAdvanceDays(tenant),
     ])
 
   // Todos los pasos de la checklist, no solo 2 de 7 (bug: antes el complejo
@@ -308,13 +310,14 @@ export default async function DashboardPage() {
 
       {/* Los turnos libres de hoy con su imagen para la historia (2026-12-01): un
           renglón propio debajo de lo que hay que cobrar, en vez del botón flotante
-          que tapaba los montos. Sin canchas online no hay nada que mostrar, y la
-          tarjeta misma no se dibuja si no queda ningún turno libre. */}
-      {hoyCourts.some((court) => court.status === 'online') && (
+          que tapaba los montos. Sin canchas online, o si la ficha no muestra
+          horarios, no hay nada que compartir, y la tarjeta misma no se dibuja si
+          no queda ningún turno libre. */}
+      {storyDays !== null && hoyCourts.some((court) => court.status === 'online') && (
         <div className="card-entrance" style={{ animationDelay: '90ms' }}>
           <FreeTurnsShareCard
             slug={tenant.slug}
-            bookingAdvanceDays={tenant.settings.booking_advance_days ?? 6}
+            bookingAdvanceDays={storyDays}
             trackAction={trackStoryExportAction}
             refreshKey={now.getTime()}
           />

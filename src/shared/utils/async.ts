@@ -2,8 +2,7 @@
  * Client-side async safety helpers.
  *
  * Root cause of the recurring "queda cargando" UI bugs: a loading flag is set
- * to true before awaiting a promise that can hang forever (a service worker
- * that never activates, a fetch with no network reply, a permission prompt the
+ * to true before awaiting a promise that can hang forever (a fetch with no network reply, a permission prompt the
  * user dismisses), with no escape hatch back to an error state. These helpers
  * guarantee every awaited operation either resolves, rejects, or times out — so
  * the caller can always clear its loading flag.
@@ -22,7 +21,7 @@ class TimeoutError extends Error {
  * the returned promise rejects with a {@link TimeoutError}. The underlying
  * promise is NOT cancelled (JS promises are not cancellable) — this only frees
  * the caller from waiting on it. Use for non-abortable APIs such as
- * `navigator.serviceWorker.ready` or `Notification.requestPermission()`.
+ * a Server Action call or a DB query.
  *
  * @param promise the operation to bound
  * @param ms timeout in milliseconds

@@ -202,7 +202,7 @@ function withSampleNight(initial: DemoState, nowMs: number): DemoState {
     const range = physicalMs(state.tenant, date, timeStart, timeEnd)
     const rule = court.pricing.rules[0]
     const created = Math.min(range.startsAtMs - 3 * 60 * 60 * 1000, nowMs)
-    // Un turno terminado hace más de media hora ya lo cerró el barrido (`auto_complete_minutes`).
+    // Un turno terminado hace más de media hora ya lo cerró el barrido (cron `auto-complete-bookings`).
     const status = range.endsAtMs <= nowMs - 30 * 60 * 1000 ? 'completed' : 'confirmed'
     let id: string
     ;[id, state] = nextId(state)

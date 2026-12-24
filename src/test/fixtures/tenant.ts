@@ -74,7 +74,6 @@ export const tenantSettings = (overrides: Partial<TenantSettings> = {}): TenantS
   accepts_mercadopago: true,
   allow_online_booking: true,
   booking_advance_days: 6,
-  auto_complete_minutes: 90,
   onboarding_step: 4,
   onboarding_completed: true,
   public_link_shared: true,

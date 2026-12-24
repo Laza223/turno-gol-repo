@@ -149,19 +149,16 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
   // through TurnoGol's MASTER MP account (billing.gateway), never the
   // tenant's booking-deposit OAuth token — a tenant that never connected MP
   // for señas can still have an active SaaS subscription. Only the `payment`
-  // branch (booking deposit / SaaS upgrade proration) needs the tenant token.
+  // branch (booking deposit) needs the tenant token; one-off SaaS payments do not.
   const isSubscriptionEvent =
     job.eventType === 'subscription_authorized_payment' ||
     job.eventType === 'subscription_preapproval'
 
-  // TG-P1-MP-02: el proraeo de un upgrade llega como `payment` — mismo tipo que
-  // una seña — pero su preferencia la creó la cuenta MASTER
-  // (`createSaasUpgradePreference` vía `getBillingGateway`). Sin este `source`,
-  // caía en el `else` y se consultaba con el token OAuth del complejo: MP no
-  // encuentra un pago de otra cuenta, el job falla y el upgrade nunca se aplica
-  // pese a estar cobrado. Peor todavía, un complejo que nunca conectó MP para
-  // señas ni siquiera llegaba hasta ahí — moría en el throw de abajo. Era el
-  // motivo por el que `/api/billing/upgrade` estaba gateado en 501.
+  // TG-P1-MP-02: un pago único de SaaS (alta de Plus, o un proraeo de upgrade
+  // viejo) llega como `payment`, igual que una seña, pero su preferencia la creó
+  // la cuenta MASTER. Sin este `source` se consultaría con el token OAuth del
+  // complejo: MP no encuentra un pago de otra cuenta y el job falla con la plata
+  // ya cobrada (o muere en el throw de abajo si nunca conectó MP).
   const isMasterAccountEvent = isSubscriptionEvent || job.source === 'saas'
 
   let gateway: PaymentGateway
@@ -200,8 +197,8 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
         ? await gateway.getSubscriptionChargeInfo(job.mpPaymentId)
         : await gateway.getPaymentStatus(job.mpPaymentId)
 
-  // Capture the booking id when a deposit is confirmed, so we can enqueue a
-  // push notification AFTER the transaction commits. This avoids threading
+  // Capture the booking id when a deposit is confirmed, so we can notify
+  // AFTER the transaction commits. This avoids threading
   // bookingId through WebhookOutcome's type (minimal change, same pattern
   // as how dispatchEmail fires post-commit).
   let confirmedBookingId: string | null = null
@@ -360,7 +357,7 @@ export async function handleMpWebhookJob(job: MpWebhookJob): Promise<void> {
       return
     }
 
-    // type === 'payment' — booking deposit OR SaaS upgrade proration.
+    // type === 'payment' — booking deposit OR one-off SaaS payment (Plus prorate).
     // El lock sigue yendo primero: ya no evita pagar `getPaymentStatus` (la
     // fase SEARCH de arriba ya lo hizo, sin importar si esto termina siendo
     // una entrega duplicada) — sigue siendo la idempotencia real, atómica

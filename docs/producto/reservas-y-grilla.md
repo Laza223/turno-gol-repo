@@ -77,7 +77,6 @@ El jugador reserva un turno de una hora desde el link web del complejo (turnogol
 - `requires_deposit` (default false: un complejo nuevo no cobra seña hasta conectar MercadoPago) y `deposit_percentage` (default 30, válido 10 a 100; "sin seña" es el toggle apagado, no 0%).
 - `cancellation_policy` `{hours_before (default 12), penalty_type 'deposit'|'full', penalty_amount}`; `accepts_cash` / `accepts_transfer` / `accepts_mercadopago`; `allow_online_booking`; `late_cancel_hours`.
 - `booking_advance_days` (default 6, rango 1 a 60, validado en el backend; se igualó a ATC) y `booking_min_advance_hours` (0 a 48, default 0, solo frena al jugador).
-- `auto_complete_minutes` (30): se muestra y se edita en super-admin pero el barrido no lo lee (ver "No decidido / falta construir").
 - `is_open_now`, `online_courts_count` y `this_month_revenue` son derivados y no se guardan.
 
 ### Reserva online del jugador
@@ -155,6 +154,7 @@ El jugador reserva un turno de una hora desde el link web del complejo (turnogol
 
 ## Lo que ya no es así
 
+- `settings.auto_complete_minutes` (se editaba en super-admin pero el barrido nunca lo leyó): se sacó el 2026-12-24; la gracia es de 30 min fijos. Si quedan datos en el JSON, se ignoran.
 - Duración configurable, reglas de reserva por cancha (rango horario, intervalo 60/90/120) y `booking_duration_minutes`: nunca existieron o se eliminaron; el turno es de 60 min y el precio por franja es el único dato por cancha.
 - Formatos 5, 7, 8, 9 y 11, superficie "Caucho", techada Sí/No/Parcial, límite de 5 fotos y capacidad cargada a mano: ya no. Hoy formato 4 a 11, capacidad derivada, hasta 6 fotos.
 - Settings > Canchas, eliminar cancha con doble confirmación, soft delete y obligación de cancelar abonados antes de pausar: no se construyó. Hoy `/canchas` y pausar sin borrar.
@@ -185,7 +185,6 @@ El jugador reserva un turno de una hora desde el link web del complejo (turnogol
 - Canchas divisibles o transformables (una grande entera o como dos): diseñada y pausada por el dueño el 2026-11-10 ("no es prioridad"). No hay código (ni `parent_court_id` ni tabla de grupos). No implementar sin que el dueño la reabra.
 - Sin construir y sin decidir, no reproponer sin que el dueño lo pida: "cumpleaños y eventos a pedido" (botón "Festejá tu cumple" en la ficha), lista de espera (anotarse si el turno está ocupado) y barra de comando ("juan 21 c2").
 - Sincronía Grilla -> RIVAL (propuesta de la Fase 1 de RIVAL): cambiar de cancha actualizaría el nombre, reprogramar avisaría por mail, cancelar el turno cancelaría solo esa instancia del partido sin tocar al Fijo. Hoy el vínculo es solo `rival_matchdays.booking_id` con ON DELETE SET NULL (migración 131, inerte hasta cargar `RIVAL_V2_ALLOWLIST`); ni `rescheduleBooking` ni la cancelación tocan RIVAL.
-- `settings.auto_complete_minutes`: existe, se muestra y se edita en super-admin, pero el worker no lo lee (30 min fijos). Falta decidir si se conecta o se elimina.
 - Placa de horarios (`/api/public/story`) en complejos `canceled`: la Grilla pasa `booking_advance_days` crudo al diálogo pero la ruta valida contra el valor recortado, así que los chips de días lejanos dan 400. Pendiente sin corregir.
 - Falta verificar a mano: que el caso "MercadoPago caído" muestre "Contactá al complejo"; que sin seña la confirmación tarde menos de 30 s con el jugador ya logueado; que el panel esté fuera de Vercel Analytics; y el comportamiento exacto del botón "Volver" (solo se verificó que la ruta existe).
 - El tiempo de aviso al complejo por reserva ("llega en 8 h" en el copy de /para-complejos) es copy comercial, no un comportamiento del sistema.

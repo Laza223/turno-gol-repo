@@ -2032,14 +2032,14 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 - **Flujo de navegación (UI steps):**
   1. Tab `Acciones`, sección `Editar settings del complejo`, descripción `Solo campos whitelisteados (los mismos que el admin edita en su panel). Nunca JSON libre.` (`SettingsSection.tsx:37-39`).
   2. Checkboxes: `Requiere seña`, `Acepta efectivo`, `Acepta transferencia`, `Acepta MercadoPago`, `Permite reserva online` (`SettingsSection.tsx:28-34,42-54`).
-  3. Inputs numéricos: `% de seña (0–100)`, `Anticipación (días, 1–60)`, `Auto-completar (min, 0–1440)` (`SettingsSection.tsx:56-104`).
+  3. Inputs numéricos: `% de seña (0–100)`, `Anticipación (días, 1–60)` (`SettingsSection.tsx:56-104`).
   4. Cambiar, ej., `Anticipación` de `6` a `10` → click `Guardar settings` (`SettingsSection.tsx:105-114`).
 - **Comportamiento de componentes:**
   - Loading: botón deshabilitado durante `pending`.
   - Confirmaciones destructivas: no aplica.
   - Feedback: inline, éxito `Settings actualizados.` (`actions.ts:259`).
 - **Validación de datos:**
-  - DB: `settingsPatchSchema` es `z.strictObject` — SOLO acepta `requires_deposit`, `deposit_percentage` (0-100), `cancellation_policy`, `accepts_cash/transfer/mercadopago`, `allow_online_booking`, `booking_advance_days` (1-60), `auto_complete_minutes` (0-1440); cualquier campo extra lo rechaza (`support.schema.ts:65-90`). `updateTenantSettingsForSupport` hace lee-mergea-escribe sobre `tenants.settings` (JSONB) vía `updateTenantSettings()` — NO ATÓMICO con el audit log siguiente (comentario explícito, `support.service.ts:428-430`); `audit_logs`: `support.tenant.settings_updated` con `{before, after}` por campo tocado (`support.service.ts:433-437`).
+  - DB: `settingsPatchSchema` es `z.strictObject` — SOLO acepta `requires_deposit`, `deposit_percentage` (0-100), `cancellation_policy`, `accepts_cash/transfer/mercadopago`, `allow_online_booking`, `booking_advance_days` (1-60); cualquier campo extra lo rechaza (`support.schema.ts:65-90`). `updateTenantSettingsForSupport` hace lee-mergea-escribe sobre `tenants.settings` (JSONB) vía `updateTenantSettings()` — NO ATÓMICO con el audit log siguiente (comentario explícito, `support.service.ts:428-430`); `audit_logs`: `support.tenant.settings_updated` con `{before, after}` por campo tocado (`support.service.ts:433-437`).
   - API/Action: `updateTenantSettingsAction` (`tenants/[id]/actions.ts:243-263`); patch vacío o campo no whitelisteado → `{success:false, error:'Datos inválidos: solo campos whitelisteados de settings.'}` (`actions.ts:247-249`).
   - Externos: ninguno.
   - UI-sin-reload: `router.refresh()` + `revalidatePath` (`actions.ts:258`).

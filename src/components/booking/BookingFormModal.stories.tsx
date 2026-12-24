@@ -233,7 +233,9 @@ export const TurnoPrecioMuyAlto: Story = {
     await userEvent.clear(price)
     await userEvent.type(price, '999999')
     await userEvent.click(body.getByRole('button', { name: /Agendar turno/ }))
-    await expect(await body.findByText('¿Está bien el precio?')).toBeVisible()
+    // El título aparece con la hoja todavía entrando (opacidad 0): hay que esperar a que se vea.
+    const title = await body.findByText('¿Está bien el precio?')
+    await waitFor(() => expect(title).toBeVisible())
     await expect(args.createBookingAction).not.toHaveBeenCalled()
 
     // "Corregir" vuelve al formulario sin guardar.

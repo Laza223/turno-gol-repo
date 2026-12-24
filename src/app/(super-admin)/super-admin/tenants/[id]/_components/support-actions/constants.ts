@@ -41,7 +41,6 @@ export type SupportPanelSettings = {
   accepts_mercadopago: boolean
   allow_online_booking: boolean
   booking_advance_days: number
-  auto_complete_minutes: number
 }
 
 /**

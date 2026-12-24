@@ -58,7 +58,7 @@ describe('PWA manifest icons', () => {
     expect(m.orientation).toBe('portrait')
   })
 
-  it('preserves display standalone (PWA install required by F9 push iOS 16.4+)', () => {
+  it('preserves display standalone (app instalada sin barra del navegador)', () => {
     expect(m.display).toBe('standalone')
   })
 })

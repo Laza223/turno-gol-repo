@@ -40,7 +40,6 @@ export type TenantSettings = {
    *  default). Primer nivel y no dentro de `cancellation_policy`, para que el
    *  merge superficial de esa clave no lo pise. Decisión 2026-10-21. */
   late_cancel_hours?: number
-  auto_complete_minutes: number
   onboarding_step?: number
   onboarding_completed?: boolean
   /** ISO timestamp: cuándo se cerró el wizard (Fase 7 del plan de refactor —
@@ -155,7 +154,6 @@ export type UpdateTenantSettingsInput = Partial<
     | 'booking_advance_days'
     | 'booking_min_advance_hours'
     | 'late_cancel_hours'
-    | 'auto_complete_minutes'
     | 'weekly_summary_email_opt_in'
     | 'hide_public_prices'
     | 'onboarding_step'

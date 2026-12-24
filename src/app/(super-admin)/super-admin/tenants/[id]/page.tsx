@@ -239,7 +239,6 @@ async function AccionesTab({ detail }: { detail: TenantDetail }) {
     accepts_mercadopago: s.accepts_mercadopago ?? true,
     allow_online_booking: s.allow_online_booking ?? true,
     booking_advance_days: s.booking_advance_days ?? 6,
-    auto_complete_minutes: s.auto_complete_minutes ?? 30,
   }
 
   return (

@@ -116,12 +116,6 @@ export const settingsPatchSchema = z
       .min(0, 'Las horas de cancelación tardía no pueden ser negativas.')
       .max(24, 'Las horas de cancelación tardía no pueden superar 24.')
       .optional(),
-    auto_complete_minutes: z
-      .number()
-      .int()
-      .min(0, 'Los minutos no pueden ser negativos.')
-      .max(1440, 'Los minutos no pueden superar 1440 (24 horas).')
-      .optional(),
   })
   .refine((patch) => Object.keys(patch).length > 0, {
     message: 'El patch de settings no puede estar vacío.',

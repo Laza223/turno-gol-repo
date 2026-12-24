@@ -7,11 +7,9 @@ import { centsToPesos, pesosToCents } from './money'
 import type { PaymentGateway } from './mp-gateway'
 import {
   buildSaasPlusRef,
-  buildSaasUpgradeRef,
   type CreatePreapprovalInput,
   type CreatePreferenceInput,
   type CreateSaasPlusPreferenceInput,
-  type CreateSaasUpgradePreferenceInput,
   type GatewayPaymentInfo,
   type GatewaySubscriptionState,
   type MpPaymentStatus,
@@ -684,52 +682,6 @@ export class MercadoPagoGateway implements PaymentGateway {
     } catch (err) {
       if (err instanceof MpGatewayError) throw err
       throw new MpGatewayError(`Failed to update MP preapproval amount ${preapprovalId}`, err)
-    }
-  }
-
-  async createSaasUpgradePreference(
-    input: CreateSaasUpgradePreferenceInput,
-  ): Promise<PreferenceResult> {
-    const preference = new Preference(this.config)
-    const externalRef = buildSaasUpgradeRef(input.tenantId, input.targetPlanId)
-    try {
-      const res = await preference.create({
-        body: {
-          items: [
-            {
-              id: externalRef,
-              title: input.description,
-              unit_price: centsToPesos(input.amount),
-              quantity: 1,
-              currency_id: 'ARS',
-            },
-          ],
-          back_urls: {
-            success: normalizeUrl(input.returnUrl),
-            failure: normalizeUrl(input.returnUrl),
-            pending: normalizeUrl(input.returnUrl),
-          },
-          auto_return: 'approved',
-          external_reference: externalRef,
-          notification_url: normalizeUrl(input.notificationUrl),
-          expires: true,
-          expiration_date_to: input.expiresAt.toISOString(),
-        },
-      })
-      if (!res.id || !res.init_point) {
-        throw new MpGatewayError('MP returned an empty saas-upgrade preference')
-      }
-      return {
-        preferenceId: res.id,
-        initPoint: res.init_point,
-        sandboxInitPoint: res.sandbox_init_point ?? res.init_point,
-      }
-    } catch (err) {
-      if (err instanceof MpGatewayError) throw err
-      throw new MpGatewayError(
-        `Failed to create MP saas-upgrade preference for tenant ${input.tenantId}`,
-        err,
-      )
     }
   }
 

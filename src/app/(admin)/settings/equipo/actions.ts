@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { isPlayerAccount, isSellerAccount } from '@/modules/auth/account-kind'
+import { prepareInviteeAccount, type InviteeAccount } from '@/modules/auth/invitee-account'
 import { isSellerEmail } from '@/modules/sellers/seller.service'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { getStaffTenant } from '@/modules/tenants/tenant.service'
@@ -18,12 +19,11 @@ import {
 import { staffUsers, tenantStaffMembers } from '@/shared/db/schema'
 import { DEFAULT_INVITE_ROLE, STAFF_ROLES } from '@/modules/staff/roles'
 import {
+  findTenantStaffMember,
   isStaffEmailUnverified,
-  isStaffMemberOfTenant,
   upsertStaffUser,
 } from '@/modules/staff/staff.service'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { findAuthUserByEmail } from '@/lib/supabase/find-auth-user'
 import {
   INVITE_NOT_VERIFIED_MESSAGE,
   requireVerifiedOwnerEmail,
@@ -66,24 +66,32 @@ function mapInviteDeliveryError(code: string | undefined): string {
   return 'No pudimos enviar la invitación por email. Verificá que el email esté bien escrito y probá de nuevo en unos minutos.'
 }
 
-/**
- * El email ya es una cuenta de jugador. Grabarle `staff_user_id` no la vuelve
- * staff (la sesión sigue siendo de jugador, ver isPlayerAccount) y encima le
- * rompe el lado jugador: el callback la echa con `account_conflict` en el
- * próximo ingreso. Unificar identidades se descartó (migr. 078), así que se
- * rechaza. Se lanza, igual que InviteDeliveryError, para deshacer el alta en
- * tenant_staff_members; el upsert de staff_users (Fase 2) queda sin membresía,
- * y es global e idempotente.
- */
-class InvitePlayerAccountError extends Error {
-  name = 'InvitePlayerAccountError'
-}
-
 const PLAYER_ACCOUNT_ERROR =
   'Ese email ya tiene una cuenta de jugador en TurnoGol. Invitá a esa persona con otro email.'
 
 const SELLER_ACCOUNT_ERROR =
   'Ese email es de un vendedor de TurnoGol. Invitá a esa persona con otro email.'
+
+/** Claims con los que nace la cuenta de alguien invitado al equipo. */
+function invitedStaffClaims(staffUserId: string, tenantId: string, role: string) {
+  return {
+    staff_user_id: staffUserId,
+    tenant_id: tenantId,
+    role,
+    // GoTrue crea al invitado sin contraseña: sin este flag entra directo a /dashboard y queda
+    // sin forma de volver a loguearse una vez que cierra sesión.
+    force_password_change: true,
+    // Solo cambia el copy de /reset-password ("Creá tu contraseña").
+    staff_invited: true,
+  }
+}
+
+/** Best-effort: una cuenta que se creó para una invitación que no salió. */
+async function deleteUnusedAccount(account: InviteeAccount): Promise<void> {
+  if (!account.created) return
+  const { error } = await createAdminClient().auth.admin.deleteUser(account.user.id)
+  if (error) captureException(error, { tags: { flow: 'staff_invite_undo' } })
+}
 
 // `existingAccount`: el email ya tenía cuenta en Supabase Auth, así que GoTrue
 // no manda mail de invitación — la UI tiene que decirlo en vez de prometer uno.
@@ -266,6 +274,26 @@ export async function inviteStaffAction(formData: FormData): Promise<StaffAction
 
   if (staffUser.unverified) return { success: false, error: INVITEE_NOT_VERIFIED_ERROR }
 
+  // Antes de la membresía: el login resuelve al staff por mail, así que mientras haya una cuenta
+  // sin rol con una contraseña ajena no se puede grabar.
+  const adminClient = createAdminClient()
+  const claims = invitedStaffClaims(staffUser.id, tenant.id, role)
+  let account: InviteeAccount
+  try {
+    account = await prepareInviteeAccount(adminClient, lowerEmail, claims)
+  } catch (err) {
+    captureException(err)
+    return { success: false, error: mapInviteDeliveryError(undefined) }
+  }
+  // Grabarle `staff_user_id` a un jugador no lo vuelve staff (la sesión sigue siendo de jugador,
+  // ver isPlayerAccount) y le rompe su lado: el callback lo echa con `account_conflict`. Unificar
+  // identidades se descartó (migr. 078). La fila de `staff_users` queda sin membresía, y es global
+  // e idempotente.
+  if (isPlayerAccount(account.user)) return { success: false, error: PLAYER_ACCOUNT_ERROR }
+  if (isSellerAccount(account.user.app_metadata ?? {})) {
+    return { success: false, error: SELLER_ACCOUNT_ERROR }
+  }
+
   // Fase 3 (pool de tenant): vincula al tenant (con policies propias) + invita.
   // Si el envío de la invitación falla, se lanza InviteDeliveryError (en vez
   // de un `return` de negocio) para que Drizzle haga rollback del upsert de
@@ -288,7 +316,6 @@ export async function inviteStaffAction(formData: FormData): Promise<StaffAction
           set: { isActive: true, role, addedBy: user.staffUserId },
         })
 
-      const adminClient = createAdminClient()
       const { data: inviteData, error: inviteError } =
         await adminClient.auth.admin.inviteUserByEmail(lowerEmail, {
           // Mismo patrón token_hash que signup/recovery/magic-link (ADR-002):
@@ -301,60 +328,26 @@ export async function inviteStaffAction(formData: FormData): Promise<StaffAction
         throw new InviteDeliveryError(inviteError.message, inviteError.code)
       }
 
-      if (inviteData?.user?.id) {
-        // Usuario nuevo en auth: solo pertenece a este complejo, claim completo.
-        // force_password_change: el invite de GoTrue crea el usuario SIN
-        // contraseña — sin este flag entra directo a /dashboard y queda sin
-        // forma de volver a loguearse una vez que cierra sesión.
-        // Sin los claims grabados, la invitación llega igual pero el invitado
-        // no entra como staff (y si alguna vez empezó un alta de jugador, el
-        // callback lo trata como jugador): se lanza para deshacer el alta.
-        const { error: claimError } = await adminClient.auth.admin.updateUserById(
-          inviteData.user.id,
-          {
-            app_metadata: {
-              staff_user_id: staffUser.id,
-              tenant_id: tenant.id,
-              role,
-              force_password_change: true,
-              // Solo cambia el copy de /reset-password ("Creá tu contraseña").
-              staff_invited: true,
-            },
-          },
-        )
-        if (claimError) throw new InviteDeliveryError(claimError.message, claimError.code)
-      } else if (inviteError) {
-        // 'already been registered': el usuario ya existe en auth (p. ej. admin de
-        // otro complejo). inviteUserByEmail no devuelve su id, así que lo buscamos y
-        // sincronizamos SOLO staff_user_id, preservando su tenant_id/role actuales
-        // para no pisar la sesión de otros complejos (#47).
-        // Best-effort: si no se ubica, el callback de login sincroniza staff_user_id igual (#47).
-        const existingAuth = await findAuthUserByEmail(adminClient, lowerEmail).catch(() => null)
-        if (existingAuth && isPlayerAccount(existingAuth)) {
-          throw new InvitePlayerAccountError(PLAYER_ACCOUNT_ERROR)
-        }
-        if (existingAuth && isSellerAccount(existingAuth.app_metadata ?? {})) {
-          throw new InvitePlayerAccountError(SELLER_ACCOUNT_ERROR)
-        }
-        if (existingAuth) {
-          const { error: claimError } = await adminClient.auth.admin.updateUserById(
-            existingAuth.id,
-            {
-              app_metadata: { ...(existingAuth.app_metadata ?? {}), staff_user_id: staffUser.id },
-            },
-          )
-          if (claimError) throw new InviteDeliveryError(claimError.message, claimError.code)
-        }
-      }
+      // Sin mail nuevo ('already been registered', p. ej. admin de otro complejo): se
+      // sincroniza SOLO staff_user_id, preservando su tenant_id/role actuales para no
+      // pisar la sesión de otros complejos (#47). Con mail nuevo, claims completos: sin
+      // ellos el invitado no entra como staff, así que se lanza para deshacer el alta.
+      const { error: claimError } = await adminClient.auth.admin.updateUserById(
+        inviteData?.user?.id ?? account.user.id,
+        {
+          app_metadata: inviteData?.user?.id
+            ? claims
+            : { ...(account.user.app_metadata ?? {}), staff_user_id: staffUser.id },
+        },
+      )
+      if (claimError) throw new InviteDeliveryError(claimError.message, claimError.code)
 
       return inviteError
         ? { success: true as const, existingAccount: true as const }
         : { success: true as const }
     })
   } catch (err) {
-    if (err instanceof InvitePlayerAccountError) {
-      return { success: false, error: err.message }
-    }
+    await deleteUnusedAccount(account)
     if (err instanceof InviteDeliveryError) {
       captureException(err)
       return { success: false, error: mapInviteDeliveryError(err.code) }
@@ -526,6 +519,8 @@ export async function updateStaffRoleAction(
   return result
 }
 
+const RESEND_ERROR = 'No pudimos reenviar la invitación. Probá de nuevo en unos minutos.'
+
 export async function resendInviteAction(email: string): Promise<StaffActionResult> {
   const { user, tenant } = await requireStaffTenant()
   if (!tenant) return { success: false, error: 'Tenant no encontrado.' }
@@ -558,8 +553,8 @@ export async function resendInviteAction(email: string): Promise<StaffActionResu
   // Fase 2 (worker pool, bypass RLS): staff_users es global y su policy de
   // SELECT (006_rls_policies.sql) solo expone miembros is_active=true, así
   // que esta lectura necesita el mismo bypass que listStaffRoster.
-  const isMember = await isStaffMemberOfTenant(tenant.id, normalizedEmail)
-  if (!isMember) {
+  const member = await findTenantStaffMember(tenant.id, normalizedEmail)
+  if (!member) {
     return { success: false, error: 'Este email no es miembro del complejo.' }
   }
 
@@ -568,7 +563,18 @@ export async function resendInviteAction(email: string): Promise<StaffActionResu
     return { success: false, error: INVITEE_NOT_VERIFIED_ERROR }
   }
 
+  // Igual que al invitar: nunca sobre una cuenta que cualquiera pudo haber creado.
   const adminClient = createAdminClient()
+  try {
+    await prepareInviteeAccount(
+      adminClient,
+      normalizedEmail,
+      invitedStaffClaims(member.staffUserId, tenant.id, member.role),
+    )
+  } catch (err) {
+    captureException(err)
+    return { success: false, error: RESEND_ERROR }
+  }
   let { error } = await adminClient.auth.admin.inviteUserByEmail(normalizedEmail, {
     redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback?next=${encodeURIComponent('/dashboard')}`,
   })
@@ -585,12 +591,11 @@ export async function resendInviteAction(email: string): Promise<StaffActionResu
     }))
   }
 
+  // Si falla, la cuenta recién creada se deja: la membresía sigue en pie y borrarla
+  // liberaría el mail para que lo registre otro.
   if (error) {
     captureException(error)
-    return {
-      success: false,
-      error: 'No pudimos reenviar la invitación. Probá de nuevo en unos minutos.',
-    }
+    return { success: false, error: RESEND_ERROR }
   }
   return { success: true }
 }

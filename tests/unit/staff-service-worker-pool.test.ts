@@ -133,24 +133,25 @@ describe('listStaffRoster — usa el pool worker (bypass-capable), no getDb()', 
   })
 })
 
-describe('isStaffMemberOfTenant — usa el pool worker (bypass-capable), no getDb()', () => {
-  it('true si el email pertenece a un miembro inactivo del tenant', async () => {
-    h.getWorkerDb.mockReturnValue(makeChain([{ id: 'm2' }]))
-    const { isStaffMemberOfTenant } = await import('@/modules/staff/staff.service')
+describe('findTenantStaffMember — usa el pool worker (bypass-capable), no getDb()', () => {
+  it('devuelve al miembro aunque esté inactivo', async () => {
+    const row = { staffUserId: 's2', role: 'manager' }
+    h.getWorkerDb.mockReturnValue(makeChain([row]))
+    const { findTenantStaffMember } = await import('@/modules/staff/staff.service')
 
-    const isMember = await isStaffMemberOfTenant('tenant-1', 'inactive@x.com')
+    const member = await findTenantStaffMember('tenant-1', 'inactive@x.com')
 
-    expect(isMember).toBe(true)
+    expect(member).toEqual(row)
     expect(h.getDb).not.toHaveBeenCalled()
   })
 
-  it('false si el email no pertenece a ningún miembro del tenant', async () => {
+  it('null si el email no pertenece a ningún miembro del tenant', async () => {
     h.getWorkerDb.mockReturnValue(makeChain([]))
-    const { isStaffMemberOfTenant } = await import('@/modules/staff/staff.service')
+    const { findTenantStaffMember } = await import('@/modules/staff/staff.service')
 
-    const isMember = await isStaffMemberOfTenant('tenant-1', 'nadie@x.com')
+    const member = await findTenantStaffMember('tenant-1', 'nadie@x.com')
 
-    expect(isMember).toBe(false)
+    expect(member).toBeNull()
     expect(h.getDb).not.toHaveBeenCalled()
   })
 })

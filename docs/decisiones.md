@@ -7,6 +7,7 @@
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
 | 2026-12-23 | Las cuentas de jugador no conservan contraseña: se descarta en el alta, y una sesión abierta con contraseña no da de alta a nadie | vigente | [tecnico/seguridad.md](tecnico/seguridad.md) |
+| 2026-12-23 | Una invitación al equipo nunca reusa una cuenta sin ningún rol: se reemplaza por una nueva y la persona recibe el mail de invitación | vigente | [tecnico/seguridad.md](tecnico/seguridad.md) |
 | 2026-12-23 | Adiviná el jugador del día aparece en Google: indexable y en el sitemap | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | Adiviná el jugador del día ya se muestra en el inicio, pegado al buscador | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | Adiviná el jugador del día (ex Crack del Día): jugadores de culto de todo el mundo, solo nombres, sin Maradona ni Messi, sin compartir, verde y amarillo como los juegos conocidos; en el inicio va pegado al buscador, cuando el dueño lo pruebe. Primero sale solo con el link | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |

@@ -848,7 +848,7 @@ describe('la lista pegada', () => {
     await q(owner, drizzleSql`SELECT rival_md_cancel(${canceled.code})`)
     await rejectsRival('rival_canceled', addList(owner, canceled.code, ['Fede']))
     const m = await create(owner)
-    const staff = await createTestStaffUser(adminSql(), { tenantId })
+    const staff = await createTestStaffUser(adminSql())
     await insertBan(adminSql(), { tenantId, playerId: owner, bannedBy: staff.id })
     await rejectsRival('rival_banned', addList(owner, m.code, ['Fede']))
   })

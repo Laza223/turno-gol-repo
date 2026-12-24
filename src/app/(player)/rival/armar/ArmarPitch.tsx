@@ -14,7 +14,7 @@ export function seatWithin(seat: number | null, maxStarters: number): number | n
 }
 
 /** Yo donde toqué, los arqueros de la lista en los arcos y el resto en el campo, en orden. */
-export function seatPlayers(
+function seatPlayers(
   maxStarters: number,
   mySeat: number | null,
   list: readonly ListPlayer[],

@@ -1,6 +1,11 @@
 /* Armar partido (láminas del 2026-12-23), sobre los tokens de `.rival-stadium` (stadium.css): la
    cancha acostada, las filas que se deslizan y la hoja "Pegá la lista". */
 
+/* Con teclado, lo enfocado no queda atrás de la barra fija de abajo. */
+html:has(.ra-pitch) {
+  scroll-padding-bottom: 170px;
+}
+
 @layer components {
   /* ── Filas que se deslizan: qué partido es, día y hora */
   .ra-strip {

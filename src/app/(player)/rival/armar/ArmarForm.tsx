@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
 import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
-import { fitList, type ListPlayer } from '@/modules/rival/match-list'
+import { fitList, indexOfMe, type ListPlayer } from '@/modules/rival/match-list'
 import { maxStartersRange } from '@/modules/rival/matchday.schema'
 import type { ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
@@ -130,6 +130,7 @@ export function ArmarForm({
   const [maxStarters, setMaxStarters] = useState((booking?.format ?? 5) * 2)
   // Mi lugar en el dibujo (0 y 1 son los arcos). `null` = lo armo pero no juego.
   const [seat, setSeat] = useState<number | null>(FIRST_FIELD_SEAT)
+  // Los elegidos en la hoja, sin recortar y conmigo adentro si estaba: el cupo y mi lugar cambian.
   const [pasted, setPasted] = useState<ListPlayer[]>([])
   const [listOpen, setListOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -180,8 +181,10 @@ export function ArmarForm({
   // Un partido de club no lleva invitados. Si achicó la cancha o pasó a atajar, entran los que entran.
   const room = effMax - (mySeat === null ? 0 : 1)
   const gloves = role === 'goalkeeper' ? 1 : 2
-  const list = kind === 'club' ? [] : fitList(pasted, room, gloves)
-  const leftOut = kind === 'club' ? 0 : pasted.length - list.length
+  const me = mySeat === null ? -1 : indexOfMe(pasted, options.nicknameDefault)
+  const others = kind === 'club' ? [] : pasted.filter((_, i) => i !== me)
+  const list = fitList(others, room, gloves)
+  const leftOut = others.length - list.length
 
   function changeFormat(next: number) {
     setFormat(next)
@@ -311,8 +314,12 @@ export function ArmarForm({
         ) : null}
         {leftOut > 0 ? (
           <p className="rs-amber">
-            {leftOut === 1 ? 'Uno de la lista quedó' : `${leftOut} de la lista quedaron`} afuera. No
-            hay más lugares en la cancha.
+            {leftOut === 1
+              ? '1 de la lista quedó afuera.'
+              : `${leftOut} de la lista quedaron afuera.`}{' '}
+            {effMax < range.max
+              ? 'Si juegan todos, sumá lugares con el +.'
+              : 'No entran más en esta cancha.'}
           </p>
         ) : null}
 

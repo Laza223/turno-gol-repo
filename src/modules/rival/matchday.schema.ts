@@ -26,7 +26,7 @@ export const matchdayRoleSchema = z.enum(MATCHDAY_ROLES)
 
 /** "Tu lugar" al armar: además de jugar, el organizador puede no jugar. */
 const CREATOR_ROLES = ['field', 'goalkeeper', 'none'] as const
-export type CreatorRole = (typeof CREATOR_ROLES)[number]
+type CreatorRole = (typeof CREATOR_ROLES)[number]
 
 /** Formatos que se ofrecen sin turno reservado (F4 a F9 y F11; la base admite 4..11). */
 export const MATCHDAY_FORMATS = [4, 5, 6, 7, 8, 9, 11] as const

@@ -11,16 +11,21 @@ const MAX_TEXT = 4000
 
 /** Marcas invisibles que WhatsApp mete en las listas y en las menciones. */
 const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g
+/** Los números de tecla: "1️⃣" es un 1 con dos marcas pegadas. */
+const KEYCAP = /\uFE0F?\u20E3/g
+/** Lo que decide si un emoji va a color. Sin sacarlo, "⚽️" dejaría un nombre invisible. */
+const EMOJI_MARKS = /[\uFE00-\uFE0F\u20E3]/g
 /** "[24/12, 20:15] Nico: " y "24/12/26 20:15 - Nico: ": lo que agrega copiar varios mensajes. */
 const CHAT_PREFIX =
   /^(?:\[\d{1,2}[/.:][^\]]{3,30}\]|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?,? \d{1,2}:\d{2}[^-]{0,8}-)\s*[^:]{1,40}:\s*/u
-/** "1.", "2)", "3-", "4°", "5 Fede" y "1️⃣". */
-const NUMBER = /^[^\p{L}\p{N}]*\d{1,2}(?:\uFE0F?\u20E3|\s*[.)\-–:°º]+|(?=\s))\s*/u
-/** Quien se bajó: tachado o con una cruz. */
-const OUT = /~[^~]+~|[❌✖🚫]/u
+/** "1.", "2)", "3-", "4°" y "5 Fede". */
+const NUMBER = /^[^\p{L}\p{N}]*\d{1,2}(?:\s*[.)\-–:°º]+|(?=\s))\s*/u
+/** Quien se bajó (tachado o con una cruz) o está de suplente. */
+const OUT = /~[^~]+~|[❌✖🚫]|\((?:suplente|banco|duda|en duda)\)/iu
 const GLOVE = /🧤|\b(?:arq(?:uer[oa]s?)?|arco)\b/iu
 /** Desde acá no juegan. */
-const BENCH = /^(?:suplentes?|banco|espera|en espera|lista de espera|dudas?|en duda|bajas?|no\b)/iu
+const BENCH =
+  /^(?:suplentes?|banco|espera|en espera|lista de espera|dudas?|en duda|bajas?|no)(?!\p{L})/iu
 const KEEPERS = /^arquer[oa]s?\s*:?\s*$/iu
 /** Palabras de un título o de una frase, nunca de un nombre. */
 const NOT_A_NAME = new Set(
@@ -29,7 +34,8 @@ const NOT_A_NAME = new Set(
     'lunes martes miercoles jueves viernes sabado domingo falta faltan faltamos somos van vamos ' +
     'confirmados confirmado confirmar confirmen anotados anotense anotarse jugadores jugador titulares ' +
     'equipo equipos vs contra complejo sena alias transferir pagar pago precio total cada quien quienes ' +
-    'arranca arrancamos empieza jugamos en para por con que es libre vacio lugar'
+    'arranca arrancamos empieza jugamos en para por con que es libre vacio lugar ' +
+    'gracias dale si ok yo listo hola buenas chicos muchachos gente avisen confirmo sumo suma alguien me che se anoto'
   ).split(' '),
 )
 const ARTICLES = new Set(['el', 'la'])
@@ -61,7 +67,7 @@ function toPlayer(raw: string, strict: boolean): Found | null {
     .normalize('NFC')
     .split(/[^\p{L}\p{M}'’]+/u)
     .map((w) => w.replace(/^['’]+|['’]+$/g, ''))
-    .filter(Boolean)
+    .filter((w) => /\p{L}/u.test(w))
   // Sin números adelante, una frase no es una persona.
   if (strict && words.length > 3) return null
   // "3. Domingo" es una persona; "Domingo 21 hs", el título.
@@ -87,6 +93,9 @@ export function parseMatchList(text: string): ListPlayer[] {
   const lines = text
     .slice(0, MAX_TEXT)
     .replace(INVISIBLE, '')
+    .replace(/🔟/gu, '10. ')
+    .replace(KEYCAP, '. ')
+    .replace(EMOJI_MARKS, '')
     .split(/\r?\n/)
     .map((l) => l.trim().replace(CHAT_PREFIX, ''))
   const numbered = lines.filter((l) => NUMBER.test(l)).length >= 2
@@ -124,21 +133,23 @@ export function parseMatchList(text: string): ListPlayer[] {
   }))
 }
 
+/** El nombre para comparar. "El Chino" es "chino": el lector también le saca el artículo. */
+function firstName(name: string): string {
+  const words = name.trim().split(/\s+/).map(plain)
+  return (words.length > 1 && ARTICLES.has(words[0]!) ? words[1] : words[0]) ?? ''
+}
+
 /** ¿Pueden ser la misma persona? "Fede" y "Federico", "NICO" y "Nico P". */
 export function looksLikeMe(listed: string, myName: string): boolean {
-  const [a, b] = [listed, myName].map((n) => plain(n.trim().split(/\s+/)[0] ?? ''))
+  const [a, b] = [firstName(listed), firstName(myName)]
   if (!a || !b) return false
   return a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)))
 }
 
-/** La lista sin quien la pega: ya tiene su lugar en la cancha. Saca uno solo, por si hay otro igual. */
-export function withoutMe(
-  players: readonly ListPlayer[],
-  myName: string,
-): { players: ListPlayer[]; found: boolean } {
-  const mine = plain(myName.trim().split(/\s+/)[0] ?? '')
-  const at = mine ? players.findIndex((p) => plain(p.name.split(' ')[0]!) === mine) : -1
-  return { players: players.filter((_, i) => i !== at), found: at !== -1 }
+/** Cuál de la lista es quien la pega (-1 si no está). Uno solo, por si hay otro que se llama igual. */
+export function indexOfMe(players: readonly ListPlayer[], myName: string): number {
+  const mine = firstName(myName)
+  return mine ? players.findIndex((p) => firstName(p.name) === mine) : -1
 }
 
 /** Los que entran: hasta `room` lugares, con `gloves` arqueros como mucho (el resto va de jugador). */

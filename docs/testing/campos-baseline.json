@@ -32,8 +32,10 @@
       "crudo-textarea": 1
     },
     "src/app/(player)/rival/armar/ArmarSections.tsx": {
-      "crudo-input:radio": 2,
-      "crudo-select": 4
+      "crudo-select": 1
+    },
+    "src/app/(player)/rival/armar/ListSheet.tsx": {
+      "crudo-textarea": 1
     },
     "src/app/(player)/rival/cancha/[code]/matchday/GuestSheets.tsx": {
       "crudo-input:text": 1

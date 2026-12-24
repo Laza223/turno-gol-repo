@@ -48,7 +48,12 @@ describe('/rival/reglas', () => {
     expect(reglas.textContent).toContain('Una denuncia sola no tiene ningún efecto automático.')
     expect(reglas.textContent).toContain('No le avisamos.')
     const datos = screen.getByRole('region', { name: 'Qué datos guardamos y quién los ve' })
-    expect(within(datos).getByText('El nombre de un invitado que anotaste')).toBeTruthy()
+    expect(
+      within(datos).getByText('El nombre de un invitado que anotaste o sumaste con la lista'),
+    ).toBeTruthy()
+    // La lista de WhatsApp (migr. 148): qué se guarda y qué no.
+    expect(reglas.textContent).toContain('El mensaje no se guarda ni sale de tu teléfono.')
+    expect(reglas.textContent).toContain('Si te bajás, los de la lista siguen en el partido.')
     expect(within(datos).getByText(/Se borra 30 días después del partido\./).textContent).toContain(
       'no la podemos borrar de afuera',
     )

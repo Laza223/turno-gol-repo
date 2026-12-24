@@ -197,7 +197,7 @@ export async function MatchdayPage({
           listed: roster.some((r) => r.origin === 'guest' && !r.claimed),
         })}
         justCreated={creado === '1' && match.canManage}
-        listSkipped={creado === 'ya' && match.canManage}
+        listSkipped={creado === 'ya' && playerId !== null}
         autoJoinRole={autoJoinRole}
         autoClaim={autoClaim}
         intentParam={RIVAL_INTENT_PARAM}

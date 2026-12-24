@@ -347,8 +347,8 @@ export function ListMeter({ total, max }: { total: number; max: number }) {
         ))}
       </div>
       <p className="rs-hint">
-        Pasá el link. Cada uno toca su nombre y entra con su cuenta. Con turno reservado, el partido
-        le suma en su Carta.
+        Pasá el link. Cada uno entra con su cuenta y elige su nombre. Con turno reservado, el
+        partido le suma en su Carta.
       </p>
     </div>
   )

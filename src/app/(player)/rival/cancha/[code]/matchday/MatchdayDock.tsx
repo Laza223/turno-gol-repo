@@ -17,6 +17,7 @@ export function Dock({
   canLeave,
   full,
   gkFull,
+  askFirst = false,
   pending,
   entryGates,
   myTeam = null,
@@ -31,6 +32,8 @@ export function Dock({
   canLeave: boolean
   full: boolean
   gkFull: boolean
+  /** Hay lugares sin reclamar: "Voy" pregunta primero, así que todavía no promete el banco. */
+  askFirst?: boolean
   pending: boolean
   entryGates: MatchdayEntryGates | null
   onJoin: (role: MatchdayRole) => void
@@ -57,7 +60,15 @@ export function Dock({
       </div>
     )
   }
-  return <JoinDock full={full} gkFull={gkFull} pending={pending} onJoin={onJoin} />
+  return (
+    <JoinDock
+      full={full}
+      toBench={full && !askFirst}
+      gkFull={gkFull}
+      pending={pending}
+      onJoin={onJoin}
+    />
+  )
 }
 
 /** Ya estoy anotado: titular o banco, y "Me bajo". */
@@ -106,20 +117,22 @@ function MyPlaceDock({
   )
 }
 
-function joinLabel(pending: boolean, full: boolean, showGk: boolean): string {
+function joinLabel(pending: boolean, toBench: boolean, showGk: boolean): string {
   if (pending) return 'Anotándote…'
-  if (full) return 'Voy al banco'
+  if (toBench) return 'Voy al banco'
   return showGk ? 'Voy · Jugador' : 'Voy'
 }
 
 /** Con sesión y sin anotarme: "Voy" (o "Voy al banco") y "Arquero" si queda arco. */
 function JoinDock({
   full,
+  toBench,
   gkFull,
   pending,
   onJoin,
 }: {
   full: boolean
+  toBench: boolean
   gkFull: boolean
   pending: boolean
   onJoin: (role: MatchdayRole) => void
@@ -134,7 +147,7 @@ function JoinDock({
         aria-busy={pending}
         onClick={() => onJoin('field')}
       >
-        {joinLabel(pending, full, showGk)}
+        {joinLabel(pending, toBench, showGk)}
       </button>
       {showGk ? (
         <button

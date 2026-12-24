@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-import { fitList, parseMatchList, withoutMe, type ListPlayer } from '@/modules/rival/match-list'
+import { fitList, indexOfMe, parseMatchList, type ListPlayer } from '@/modules/rival/match-list'
 import { StadiumSheet } from '../stadium/StadiumSheet'
 import { GloveIcon } from './ArmarPitch'
 
@@ -10,7 +10,7 @@ type Edit = { out?: boolean; glove?: boolean }
 
 /**
  * "Pegá la lista": el mensaje del grupo tal cual. Se lee acá, en el teléfono; de la hoja salen solo
- * los nombres que quedaron marcados, como mucho los que entran en la cancha.
+ * los nombres que quedaron marcados.
  */
 export function ListSheet({
   open,
@@ -33,26 +33,32 @@ export function ListSheet({
   playing: boolean
   /** Ya hay una lista en la cancha: se puede sacar entera. */
   hasList: boolean
+  /** Todos los elegidos, también yo y los que hoy no entran: la pantalla recorta con el cupo. */
   onConfirm: (players: ListPlayer[]) => void
 }) {
   const ids = useId()
   const [text, setText] = useState('')
   const [edits, setEdits] = useState<Record<string, Edit>>({})
 
-  const { players: found, found: meInList } = useMemo(() => {
-    const all = parseMatchList(text)
-    return playing ? withoutMe(all, myName) : { players: all, found: false }
-  }, [text, playing, myName])
+  const found = useMemo(() => parseMatchList(text), [text])
+  const me = playing ? indexOfMe(found, myName) : -1
 
   // Cada nombre con su clave estable (el orden puede cambiar al seguir escribiendo).
   const seen = new Map<string, number>()
-  const rows = found.map((p) => {
+  const all = found.map((p, i) => {
     const n = seen.get(p.name) ?? 0
     seen.set(p.name, n + 1)
     const key = `${p.name}#${n}`
     const edit = edits[key] ?? {}
-    return { key, name: p.name, out: edit.out === true, goalkeeper: edit.glove ?? p.goalkeeper }
+    return {
+      key,
+      name: p.name,
+      me: i === me,
+      out: edit.out === true,
+      goalkeeper: edit.glove ?? p.goalkeeper,
+    }
   })
+  const rows = all.filter((r) => !r.me)
   const chosen = rows.filter((r) => !r.out)
   const entering = fitList(chosen, room, gloves)
   const enteringKeys = new Map(chosen.slice(0, room).map((r, i) => [r.key, entering[i]!]))
@@ -68,7 +74,7 @@ export function ListSheet({
         ? 'No encontramos nombres. Probá con uno por renglón.'
         : null
       : `${rows.length === 1 ? 'Encontramos 1 nombre' : `Encontramos ${rows.length} nombres`}${
-          meInList ? ', sin contarte a vos' : ''
+          me !== -1 ? ', sin contarte a vos' : ''
         }. Tocá el guante si alguno ataja, o el nombre para sacarlo.`
 
   return (
@@ -140,7 +146,11 @@ export function ListSheet({
           className="rs-cta"
           disabled={entering.length === 0}
           onClick={() => {
-            onConfirm(entering)
+            onConfirm(
+              all
+                .filter((r) => r.me || !r.out)
+                .map(({ name, goalkeeper }) => ({ name, goalkeeper })),
+            )
             onOpenChange(false)
           }}
         >

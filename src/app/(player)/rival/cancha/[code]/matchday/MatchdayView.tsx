@@ -89,7 +89,7 @@ type Props = {
   inviteMessage: string
   /** Recién armado (`?creado=1`): abre "¡Partido armado!". */
   justCreated: boolean
-  /** Quiso armarlo con una lista y ya existía (`?creado=ya`): se avisa que no se sumó. */
+  /** Quiso armarlo con una lista y ya existía (`?creado=ya`): no se sumó, y se avisa que revise. */
   listSkipped?: boolean
   /** Vuelta del login con "Voy" firmado: el rol que tocó. `null` = visita normal. */
   autoJoinRole: MatchdayRole | null
@@ -160,7 +160,7 @@ export function MatchdayView(props: Props) {
     kind: 'remove' | 'revert'
   } | null>(null)
   const [notice, setNotice] = useState<string | null>(
-    props.listSkipped ? 'Este partido ya estaba armado. La lista que pegaste no se sumó.' : null,
+    props.listSkipped ? 'Este partido ya estaba armado. Revisá que estén los de tu lista.' : null,
   )
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(props.justCreated)
@@ -187,7 +187,10 @@ export function MatchdayView(props: Props) {
   const canJoin = open && match.bookingState !== 'lost'
   const gkFull = match.goalkeepersCount >= 2
   const missing = Math.max(0, match.maxStarters - match.startersCount)
-  const claimable = roster.filter((r) => r.canClaim)
+  // Los que se parecen a mi nombre, primero: con la lista pegada pueden ser más de veinte.
+  const isLikeMe = (g: MatchdayRosterEntry) => looksLikeMe(g.displayName, props.nicknameDefault)
+  const canBeMe = roster.filter((r) => r.canClaim)
+  const claimable = [...canBeMe.filter(isLikeMe), ...canBeMe.filter((g) => !isLikeMe(g))]
 
   // El aviso queda arriba del dock: se va solo para no tapar la lista.
   useEffect(() => {
@@ -231,13 +234,13 @@ export function MatchdayView(props: Props) {
   }
 
   /**
-   * "Voy": si alguno de los anotados sin cuenta parece ser esta persona, o la cancha está llena y
-   * quedan lugares sin reclamar, pregunta antes. Si no, ocuparía otro lugar u otro del banco.
+   * "Voy": si hay una lista sin reclamar (relación "Invitado"), si alguno de los anotados sin cuenta
+   * parece ser esta persona o si la cancha está llena, pregunta antes. Si no, ocuparía dos lugares.
    */
   function requestJoin(role: MatchdayRole) {
     const mayBeListed =
       claimable.length > 0 &&
-      (full || claimable.some((g) => looksLikeMe(g.displayName, props.nicknameDefault)))
+      (full || claimable.some((g) => g.guestRelation === 'guest' || isLikeMe(g)))
     if (!mayBeListed) {
       join(role)
       return
@@ -686,6 +689,7 @@ export function MatchdayView(props: Props) {
         canLeave={open}
         full={full}
         gkFull={gkFull}
+        askFirst={claimable.length > 0}
         pending={pending}
         entryGates={props.entryGates}
         myTeam={myTeam}

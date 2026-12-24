@@ -1480,14 +1480,17 @@ export const VoyEstandoEnLaLista: Story = {
       entry('Lucho', { role: 'goalkeeper' }),
       ...['Fede', 'Juanma', 'Tomi', 'Leo', 'Rama', 'Gonza', 'Facu', 'Mati', 'Santi'].map(deLaLista),
     ],
-    nicknameDefault: 'Federico',
+    nicknameDefault: 'Santiago',
   },
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy al banco' }))
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy' }))
     const d = within(await screen.findByRole('dialog'))
     await expect(d.getByRole('heading', { name: '¿Ya estás en la lista?' })).toBeInTheDocument()
     await expect(args.joinAction).not.toHaveBeenCalled()
-    await userEvent.click(d.getByRole('button', { name: /^Fede/ }))
+    // El que se parece a mi nombre va primero, aunque sea el último de la lista.
+    const [first] = d.getAllByRole('button', { name: /En cancha$/ })
+    await expect(first).toHaveTextContent('Santi')
+    await userEvent.click(first!)
     await userEvent.click(await screen.findByRole('button', { name: 'Sí, reclamar mi lugar' }))
     await waitFor(() => expect(args.claimGuestAction).toHaveBeenCalledTimes(1))
     await expect(args.joinAction).not.toHaveBeenCalled()
@@ -1498,7 +1501,7 @@ export const VoyEstandoEnLaLista: Story = {
 export const VoySinEstarEnLaLista: Story = {
   args: VoyEstandoEnLaLista.args,
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy al banco' }))
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy' }))
     await userEvent.click(
       await screen.findByRole('button', { name: 'No estoy en la lista, voy al banco' }),
     )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitList, looksLikeMe, parseMatchList, withoutMe } from '@/modules/rival/match-list'
+import { fitList, indexOfMe, looksLikeMe, parseMatchList } from '@/modules/rival/match-list'
 
 const names = (text: string) => parseMatchList(text).map((p) => p.name)
 const keepers = (text: string) =>
@@ -46,9 +46,35 @@ describe('parseMatchList: la lista como está en WhatsApp', () => {
   })
 
   it('afuera: los tachados, los suplentes, los lugares vacíos y los +1', () => {
-    expect(names('1. Fede\n2. ~Leo~\n3. ❌ Tomi\n4.\n5. Rama +1\nSuplentes:\n6. Gonza')).toEqual([
+    expect(
+      names(
+        '1. Fede\n2. ~Leo~\n3. ❌ Tomi\n4.\n8. Facu (suplente)\n5. Rama +1\nSuplentes:\n6. Gonza',
+      ),
+    ).toEqual(['Fede', 'Rama'])
+  })
+
+  it('los emojis nunca dejan un nombre invisible ni se comen a la persona', () => {
+    expect(names('1. ⚽️ Fede\n2. ⭐️\n3. ♥️ Juan\n4. Leo ❤️\n5. Leo Paz')).toEqual([
       'Fede',
-      'Rama',
+      'Juan',
+      'Leo',
+      'Leo P',
+    ])
+    expect(names('9️⃣ Mati\n🔟 Lucho\n1️⃣1️⃣ Leo\n1️⃣2️⃣Santi')).toEqual([
+      'Mati',
+      'Lucho',
+      'Leo',
+      'Santi',
+    ])
+    expect(names('Fede\n❤️\n⚽️')).toEqual(['Fede'])
+  })
+
+  it('"Noé" es una persona, "No van" es un título, y un saludo no juega', () => {
+    expect(names('Fede\nNoé\nJuan')).toEqual(['Fede', 'Noé', 'Juan'])
+    expect(names('Fede\nJuan\nNo van:\nTomi')).toEqual(['Fede', 'Juan'])
+    expect(names('Fede\nDale\nGracias\nMe anoto\nChe, se arma el jueves?\nJuan')).toEqual([
+      'Fede',
+      'Juan',
     ])
   })
 
@@ -77,21 +103,20 @@ describe('parseMatchList: la lista como está en WhatsApp', () => {
   })
 })
 
-describe('withoutMe y fitList', () => {
+describe('quién soy y quiénes entran', () => {
   const p = (name: string, goalkeeper = false) => ({ name, goalkeeper })
 
-  it('me saca una sola vez, sin mirar tildes ni mayúsculas', () => {
-    expect(withoutMe([p('Fede'), p('Nico P'), p('Nico G')], 'NICO')).toEqual({
-      players: [p('Fede'), p('Nico G')],
-      found: true,
-    })
-    expect(withoutMe([p('Fede')], 'Nico')).toEqual({ players: [p('Fede')], found: false })
-    expect(withoutMe([p('Fede')], ' ').found).toBe(false)
+  it('me encuentra una sola vez, sin mirar tildes, mayúsculas ni el artículo', () => {
+    expect(indexOfMe([p('Fede'), p('Nico P'), p('Nico G')], 'NICO')).toBe(1)
+    expect(indexOfMe([p('Fede'), p('Chino')], 'El Chino')).toBe(1)
+    expect(indexOfMe([p('Fede'), p('Juanma')], 'Juan')).toBe(-1)
+    expect(indexOfMe([p('Fede')], ' ')).toBe(-1)
   })
 
   it('reconoce el nombre corto, y no confunde a dos personas', () => {
     expect(looksLikeMe('Fede', 'Federico')).toBe(true)
     expect(looksLikeMe('Nico P', 'NICO')).toBe(true)
+    expect(looksLikeMe('Chino', 'El Chino')).toBe(true)
     expect(looksLikeMe('Ana', 'Mariana')).toBe(false)
     expect(looksLikeMe('Jo', 'Jorge')).toBe(false)
     expect(looksLikeMe('Fede', '')).toBe(false)

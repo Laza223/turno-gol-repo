@@ -464,7 +464,8 @@ export const ListaEnLaCancha: Story = {
     await userEvent.click(screen.getByRole('button', { name: 'Sumar a los 9' }))
     const c = within(canvasElement)
     await waitFor(() => expect(c.getByText('Completo')).toBeVisible())
-    await expect(c.getByRole('button', { name: 'Arco 1, Fede' })).toBeVisible()
+    // La hoja termina de cerrarse: mientras tanto la pantalla está oculta para los lectores.
+    await expect(await c.findByRole('button', { name: 'Arco 1, Fede' })).toBeVisible()
     await userEvent.click(c.getByRole('button', { name: /^Crear/ }))
     await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
     const list = JSON.parse(String(sent(args.createAction).get('list'))) as unknown[]
@@ -486,6 +487,35 @@ export const ListaMasLarga: Story = {
     await expect(d.getByText(/Entran 9\. Quedaron 2 afuera\./)).toBeVisible()
     await userEvent.click(d.getByRole('button', { name: 'Ana, juega' }))
     await expect(d.getByText(/Quedó 1 afuera\./)).toBeVisible()
+  },
+}
+
+/** Lo elegido no se pierde: con más lugares entran los que faltaban, y si me sumo no quedo dos veces. */
+export const ListaQueAcompania: Story = {
+  args: { options: sinTurno },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    await userEvent.click(c.getByRole('button', { name: 'Lo armo pero no juego' }))
+    await userEvent.click(c.getByRole('button', { name: /¿Ya tenés la lista\?/ }))
+    const d = within(await screen.findByRole('dialog'))
+    await userEvent.click(d.getByLabelText('La lista de WhatsApp'))
+    await userEvent.paste('Nico, Ana, Beto, Caro, Dani, Edu, Fede, Gabi, Hugo, Ivo, Juan, Kevin')
+    await userEvent.click(d.getByRole('button', { name: 'Sumar a los 10' }))
+    await waitFor(() => expect(c.getByText(/2 de la lista quedaron afuera/)).toBeVisible())
+    // La hoja termina de cerrarse: mientras tanto la pantalla está oculta para los lectores.
+    await expect(await c.findByRole('button', { name: 'Lugar 1, Nico' })).toBeVisible()
+    // Ahora juego: mi nombre deja de ser un invitado y mi lugar es uno solo.
+    await userEvent.click(c.getByRole('button', { name: 'Lugar 1, Nico' }))
+    await expect(c.getByRole('button', { name: 'Lugar 1, vos' })).toBeVisible()
+    await expect(c.queryByRole('button', { name: /, Nico$/ })).not.toBeInTheDocument()
+    for (let i = 0; i < 2; i++) await userEvent.click(c.getByRole('button', { name: 'Uno más' }))
+    await expect(c.queryByText(/quedaron afuera|quedó afuera/)).not.toBeInTheDocument()
+    await userEvent.click(c.getByRole('button', { name: /^Crear/ }))
+    await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
+    const list = JSON.parse(String(sent(args.createAction).get('list'))) as { name: string }[]
+    await expect(list.map((p) => p.name)).toEqual(
+      'Ana Beto Caro Dani Edu Fede Gabi Hugo Ivo Juan Kevin'.split(' '),
+    )
   },
 }
 

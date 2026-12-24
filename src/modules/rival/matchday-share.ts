@@ -31,14 +31,14 @@ function dayMonthOf(startsAt: Date): string {
 /**
  * Mensaje para convocar al grupo. Con turno reservado (plantilla 1): complejo, cancha y cuántos
  * van. Sin turno (plantilla 3): sirve para juntar los "Voy", sin prometer cancha. Con gente
- * anotada sin cuenta (`listed`), avisa que toquen su nombre: con "Voy" ocuparían otro lugar.
+ * anotada sin cuenta (`listed`), les pide que elijan su nombre: así no ocupan dos lugares.
  */
 export function buildMatchdayInviteMessage(
   m: ShareMatchday,
   url: string,
   { listed = false }: { listed?: boolean } = {},
 ): string {
-  const already = listed ? ['Si ya estás en la lista, entrá y tocá tu nombre.'] : []
+  const ask = 'Si ya estás en la lista, entrá y elegí tu nombre. Si no, confirmá con "Voy":'
   const when = whenOf(m.startsAt)
   if (m.bookingState === 'verified') {
     const title = fijoNameFor(m) ?? `${when} · ${m.tenantName}`
@@ -47,16 +47,14 @@ export function buildMatchdayInviteMessage(
       `⚽ *${title}*`,
       `📍 ${where} (F${m.format})`,
       `🗓️ ${capitalizeFirst(weekdayOf(artDateOf(m.startsAt)))} ${dayMonthOf(m.startsAt)} · ${artTimeOf(m.startsAt)}`,
-      ...already,
-      `Ya estamos ${m.startersCount}/${m.maxStarters}. Confirmá con "Voy" acá:`,
+      `Ya estamos ${m.startersCount}/${m.maxStarters}. ${listed ? ask : 'Confirmá con "Voy" acá:'}`,
       url,
     ].join('\n')
   }
   return [
     `⚽ *Armando partido · ${when} (F${m.format})*`,
     `📍 ${m.tenantName}`,
-    ...already,
-    `Confirmá con "Voy" así cerramos cuántos somos:`,
+    listed ? ask : 'Confirmá con "Voy" así cerramos cuántos somos:',
     url,
   ].join('\n')
 }

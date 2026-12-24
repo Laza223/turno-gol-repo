@@ -24,6 +24,9 @@ import { readStoredReferralCode } from '@/lib/referral-storage'
 import { patchSignupDraft } from '@/app/(auth)/register/signup-draft'
 import { GoButton, Talk } from './parts'
 
+/** Suma a un evento de medición el video por el que llegó, si se sabe. */
+const originProps = ({ origin }: LeadDraft) => (origin ? { origen: origin } : undefined)
+
 /* ───────── 8 · ¿Qué te frena? ───────── */
 
 const DOUBTS: Record<LeadDoubt, { q: string; a: string }> = {
@@ -62,7 +65,7 @@ export function Dudas({
   const toggle = (doubt: LeadDoubt) => {
     if (open === doubt) return setOpen(null)
     // Lo que más tocan es lo que hay que decir en los anuncios.
-    track('experiencia_duda', { duda: doubt })
+    track('experiencia_duda', { duda: doubt, ...originProps(draft) })
     onDoubt(doubt)
     setOpen(doubt)
   }
@@ -171,7 +174,7 @@ export function Cierre({
         <a
           className="xp-btn xp-btn--wa"
           href={contactWhatsappUrl(message)}
-          onClick={() => track('experiencia_whatsapp')}
+          onClick={() => track('experiencia_whatsapp', originProps(draft))}
         >
           <WhatsappIcon className="xp-wa-icon" />
           Enviar por WhatsApp
@@ -179,7 +182,7 @@ export function Cierre({
         <a
           className="xp-btn"
           href={ownerShareHref(draft)}
-          onClick={() => track('experiencia_mandar_dueno')}
+          onClick={() => track('experiencia_mandar_dueno', originProps(draft))}
         >
           Mandáselo al dueño
         </a>

@@ -19,7 +19,7 @@ import {
   prevStep,
   stepSegment,
 } from '@/modules/leads/lead-machine'
-import { parseSharedLead } from '@/modules/leads/lead-message'
+import { parseLeadOrigin, parseSharedLead } from '@/modules/leads/lead-message'
 import { clearLeadDraft, patchLeadDraft, useLeadDraft } from './lead-draft-store'
 import { GuideVoiceProvider, useActivateVoice, useGuideVoice } from './guide-voice'
 import { useToday } from './escena-datos'
@@ -187,7 +187,7 @@ function TopBar({ view, sub, onBack }: { view: View; sub: string; onBack: () => 
 
 /** `prices`: lista del plan por cantidad de canchas, en centavos. La pasa la página. */
 export function Experience({ prices }: { prices: readonly number[] }) {
-  const { ready, draft } = useLeadDraft()
+  const { ready, draft: stored } = useLeadDraft()
   const today = useToday()
   // El link que manda el encargado trae canchas, horario y fijo: el dueño arranca con eso armado.
   const search = useSyncExternalStore(
@@ -196,6 +196,13 @@ export function Experience({ prices }: { prices: readonly number[] }) {
     () => '',
   )
   const shared = useMemo(() => parseSharedLead(search), [search])
+  // De qué video llegó: manda el de la dirección y, si no trae, el que quedó de otra visita.
+  const linkOrigin = parseLeadOrigin(search)
+  const origin = linkOrigin ?? stored.origin
+  const draft = useMemo(() => (origin ? { ...stored, origin } : stored), [stored, origin])
+  useEffect(() => {
+    if (linkOrigin) patchLeadDraft({ origin: linkOrigin })
+  }, [linkOrigin])
   const [picked, setPicked] = useState<View | null>(null)
   const [sub, setSubState] = useState('')
   const [nicoDay, setNicoDay] = useState<number | null>(null)
@@ -226,8 +233,8 @@ export function Experience({ prices }: { prices: readonly number[] }) {
   const paso = [view, subLabel(view, sub)].filter(Boolean).join('-')
   // Un evento por pantalla vista: muestra en qué escena se va la gente.
   useEffect(() => {
-    if (ready) track('experiencia_paso', { paso })
-  }, [ready, paso])
+    if (ready) track('experiencia_paso', { paso, ...(origin && { origen: origin }) })
+  }, [ready, paso, origin])
 
   // Al cambiar de escena o de parte, el foco va al contenedor: sin esto cae al body.
   const viewRef = useRef<HTMLDivElement>(null)

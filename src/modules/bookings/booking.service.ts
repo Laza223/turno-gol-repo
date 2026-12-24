@@ -188,6 +188,14 @@ export async function checkOverlapOrThrow(
   }
 }
 
+/**
+ * La carga del staff (turno, evento o bloqueo) acepta uno en curso, pero no uno que ya terminó.
+ * Sobre el instante físico, así la madrugada del día operativo no se da por vencida antes de tiempo.
+ */
+function assertNotEnded(endsAt: Date): void {
+  if (endsAt.getTime() <= Date.now()) throw new BookingDateOutOfRangeError('past_slot')
+}
+
 // ─── createDayBlocks ("Bloquear todo el día", 2026-12-06) ─────────────
 /**
  * Un bloqueo por tramo, todos dentro de la MISMA transacción del llamador: cada uno pasa por
@@ -279,6 +287,7 @@ export async function createManualBooking(
     timeEnd: input.timeEnd,
     physicallyNextDay,
   })
+  assertNotEnded(endsAt)
 
   await checkOverlapOrThrow(input.courtId, startsAt, endsAt, tx)
 
@@ -519,6 +528,9 @@ export async function createMultiDateEventBookings(
       }
     }),
   )
+
+  // Después del reintento de arriba: un evento ya creado se devuelve aunque haya terminado.
+  for (const c of candidates) assertNotEnded(c.endsAt)
 
   const overlapping = await findAbonadoBookingOverlaps(candidates, tx)
   if (overlapping.size > 0) {

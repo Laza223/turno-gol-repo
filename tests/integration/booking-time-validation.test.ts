@@ -15,6 +15,7 @@ import {
   linkPlayerToTenant,
 } from '../helpers/tenant'
 import { seedIsolationData, type IsolationSeed } from '../helpers/seed'
+import { atInstant } from '../helpers/clock'
 
 let tenant: { id: string }
 let seed: IsolationSeed
@@ -87,19 +88,21 @@ describe('booking time validation: completeBooking / markNoShow', () => {
 
   it('completeBooking on past booking → allows (sanity check)', async () => {
     const pastDate = '2020-01-01'
-    const booking = await withTenantContext(tenant.id, (tx) =>
-      createManualBooking(
-        tenant.id,
-        {
-          courtId: seed.courtId,
-          date: pastDate,
-          timeStart: '20:00',
-          timeEnd: '21:00',
-          type: 'spontaneous',
-          staffUserId: seed.staffUserId,
-          playerId,
-        },
-        tx,
+    const booking = await atInstant('2019-12-01T12:00:00Z', () =>
+      withTenantContext(tenant.id, (tx) =>
+        createManualBooking(
+          tenant.id,
+          {
+            courtId: seed.courtId,
+            date: pastDate,
+            timeStart: '20:00',
+            timeEnd: '21:00',
+            type: 'spontaneous',
+            staffUserId: seed.staffUserId,
+            playerId,
+          },
+          tx,
+        ),
       ),
     )
 

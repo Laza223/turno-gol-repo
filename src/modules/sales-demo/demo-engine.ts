@@ -139,6 +139,7 @@ export const DEMO_UNSUPPORTED = 'Esto en la demo no se puede. En tu complejo, s�
  * - No-`block`: horas enteras (`assertWholeHours`).
  * - Precio: `priceOverride` si viene; `block` = 0; 60 min con la tarifa de la franja;
  *   N horas con `priceForRange` (suma de cada hora).
+ * - Ya terminó (`ends_at` pasado) → no se carga; uno en curso sí.
  * - Se pisa con un turno vivo → "ese horario ya está ocupado" (`checkOverlapOrThrow`).
  * - Cobrado al cargar (`depositStatus='paid'` con método): la seña queda en el turno y
  *   entra a caja con `depositCashFlowDescription`, que el saldo no cuenta dos veces
@@ -188,6 +189,9 @@ export function createManualBooking(
   }
 
   const range = physicalMs(state.tenant, input.date, input.timeStart, input.timeEnd)
+  if (range.endsAtMs <= nowMs) {
+    return fail(state, 'Ese horario ya terminó. Elegí uno que todavía no haya pasado.')
+  }
   if (overlaps(state, input.courtId, range.startsAtMs, range.endsAtMs)) {
     return fail(state, 'Ese horario ya está ocupado.')
   }

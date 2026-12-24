@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-24 | `/para-complejos/armar` acepta de qué video llegó el dueño (`?o=`, lista cerrada): suma una frase al mensaje de WhatsApp y viaja como `origen` en la medición | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-24 | `settings.auto_complete_minutes` sale de super-admin y del código: el barrido nunca lo leyó (gracia fija de 30 min) | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
 | 2026-12-24 | RIVAL en el celular lleva un solo logo, el de RIVAL: el encabezado de TurnoGol no se muestra en ninguna de sus pantallas, esté o no la persona en la lista | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-23 | Perfil de RIVAL: marcos por partidos jugados, álbum de 12 logros y caras dibujadas. Lo ganado no se pierde aunque los partidos se borren a los 12 meses | vigente | [producto/rival.md](producto/rival.md) |

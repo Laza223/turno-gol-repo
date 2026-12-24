@@ -1,5 +1,11 @@
 import { formatArs } from '@/lib/format'
-import { leadDraftSchema, type LeadDoubt, type LeadDraft, type LeadFixed } from './lead.schema'
+import {
+  leadDraftSchema,
+  type LeadDoubt,
+  type LeadDraft,
+  type LeadFixed,
+  type LeadOrigin,
+} from './lead.schema'
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
 
@@ -74,6 +80,32 @@ const DOUBT_SENTENCE: Record<LeadDoubt, string> = {
   encargado: 'Quiero saber bien qué ve mi encargado.',
 }
 
+/** La frase que dice de qué video llegó, como la diría el dueño. */
+const ORIGIN_SENTENCE: Record<LeadOrigin, string> = {
+  asado: 'Vi el video del asado.',
+  audio: 'Vi el video de los audios.',
+  costa: 'Vi el video de las vacaciones en la costa.',
+  hora: 'Vi el video del que pide cancha desde la reunión.',
+  celu: 'Vi el video del peluquero.',
+  una: 'Vi el video de los que piden comida con el celu.',
+  lista: 'Vi el video de la lista.',
+  falta: 'Vi el video de cuando falta uno.',
+  banco: 'Vi el video de los doce que se anotaron.',
+  arma: 'Vi el video del que arma y se va de vacaciones.',
+  partido: 'Vi el video del que busca su cancha y no la encuentra.',
+  laburo: 'Vi el video de los del laburo.',
+  vuelta: 'Vi el video de los que quieren volver el jueves.',
+  cancha: 'Vi el video de las cámaras.',
+  padel: 'Vi el video del pádel.',
+  primero: 'Vi el video del que quiere reservar con el celu.',
+  pibes: 'Vi el video de los pibes de veinte.',
+  fijo: 'Vi el video del fijo de los martes.',
+  cuaderno: 'Vi el video del cuaderno.',
+  sena: 'Vi el video de los que reservan y no aparecen.',
+  muestra: 'Vi el video de cómo queda un complejo.',
+  marzo: 'Vi el video del que arranca en marzo.',
+}
+
 /**
  * Mensaje que queda escrito en el WhatsApp del dueño. Voz de él, en primera persona, y sin
  * nombrar a nadie de TurnoGol. Con lo que falte del borrador igual sale un mensaje que se entiende.
@@ -90,6 +122,7 @@ export function buildLeadWhatsappMessage(draft: LeadDraft, referralCode?: string
   if (courts && schedule) parts.push(`${verb} ${courts} y abrimos ${schedule}.`)
   else if (courts) parts.push(`${verb} ${courts}.`)
   else if (schedule) parts.push(`Abrimos ${schedule}.`)
+  if (draft.origin) parts.push(ORIGIN_SENTENCE[draft.origin])
   parts.push('Quiero probar TurnoGol los 30 días gratis.')
   if (draft.fixed) parts.push(`Tengo fijos, por ejemplo ${fixedLabel(draft.fixed)}.`)
   if (draft.doubt) parts.push(DOUBT_SENTENCE[draft.doubt])
@@ -111,7 +144,7 @@ export function buildOwnerShareMessage(draft: LeadDraft, url: string): string {
   ].join('\n\n')
 }
 
-/** Parámetros del link que recibe el dueño. Solo números: canchas, horario y el fijo. */
+/** Parámetros del link que recibe el dueño: canchas, horario, el fijo y de qué video salió. */
 export function sharedLeadSearch(draft: LeadDraft): string {
   const params = new URLSearchParams()
   if (draft.courts) params.set('canchas', draft.courts)
@@ -123,8 +156,19 @@ export function sharedLeadSearch(draft: LeadDraft): string {
     params.set('dia', String(draft.fixed.day))
     params.set('hora', String(draft.fixed.hour))
   }
+  if (draft.origin) params.set('o', draft.origin)
   const query = params.toString()
   return query ? `?${query}` : ''
+}
+
+/**
+ * De qué video llegó, según `?o=`. Los links se arman a mano, así que da lo mismo `PÁDEL` que
+ * `padel`; una palabra que no está en la lista se ignora.
+ */
+export function parseLeadOrigin(search: string): LeadOrigin | undefined {
+  const raw = new URLSearchParams(search).get('o') ?? ''
+  const word = raw.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return leadDraftSchema.shape.origin.safeParse(word).data
 }
 
 const intParam = (params: URLSearchParams, key: string): number | undefined => {

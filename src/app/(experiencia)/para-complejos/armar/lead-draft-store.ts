@@ -62,6 +62,8 @@ function parseLeadDraft(raw: string | null): LeadDraft {
   if (name.success && name.data) out.name = name.data
   const doubt = shape.doubt.safeParse(source.doubt)
   if (doubt.success && doubt.data) out.doubt = doubt.data
+  const origin = shape.origin.safeParse(source.origin)
+  if (origin.success && origin.data) out.origin = origin.data
   const seen = shape.seen.safeParse(source.seen)
   if (seen.success && seen.data) out.seen = seen.data
   return out
@@ -71,8 +73,10 @@ export function patchLeadDraft(patch: LeadDraft): void {
   writeRaw(JSON.stringify({ ...parseLeadDraft(readRaw()), ...patch }))
 }
 
+/** Borra lo que cargó. De qué video llegó se conserva: no es una respuesta suya. */
 export function clearLeadDraft(): void {
-  writeRaw(null)
+  const { origin } = parseLeadDraft(readRaw())
+  writeRaw(origin ? JSON.stringify({ origin }) : null)
 }
 
 /** `ready` es false en el servidor y durante la hidratación (todavía no se puede leer el storage). */

@@ -14,7 +14,7 @@ codigo:
 ## Qué es
 Un juego de TurnoGol en `/jugador-del-dia`: adivinar un futbolista, por apellido o apodo, en 6 intentos. El mismo para todos, cambia a la medianoche de Argentina y se juega sin cuenta.
 
-**Se entra desde el inicio**, por una fila pegada debajo del buscador (arriba de las canchas del día), o con el link. No está en RIVAL, no se indexa en Google (`noIndex`) y no figura en el sitemap.
+**Se entra desde el inicio**, por una fila pegada debajo del buscador (arriba de las canchas del día), o con el link. No está en RIVAL. Google lo puede indexar y figura en el sitemap.
 
 ## Cómo funciona hoy
 - **En el inicio** (`DailyGameLink`): la fila dice el nombre del juego y "¿Lo sacás en 6 intentos?". No usa verde ni los colores del juego, para no competir con "Buscar canchas".
@@ -34,6 +34,7 @@ Un juego de TurnoGol en `/jugador-del-dia`: adivinar un futbolista, por apellido
 
 ## Por qué
 - **En el inicio, pegado al buscador** (dueño, 2026-12-23): primero salió solo con el link para que lo probara, y el mismo día pidió mostrarlo.
+- **Aparece en Google** (dueño, 2026-12-23).
 - **Jugadores de todo el mundo y de culto** (dueño, 2026-12-23): que quien lo lea diga "qué app futbolera", nunca la lista típica.
 - **Sin compartir** (dueño, 2026-12-23).
 - **Referencia del dueño**: Futbol 11 (`futbol11.com`). De ahí salen entrar directo a la grilla y la distribución de intentos. A propósito distinto: no rechaza apellidos que no conoce y da pistas, porque los jugadores son más difíciles.
@@ -45,10 +46,10 @@ Un juego de TurnoGol en `/jugador-del-dia`: adivinar un futbolista, por apellido
 
 ## Lo que ya no es así
 - Se entraba solo con el link, sin nada que lo nombrara en la web (hasta el 2026-12-23).
+- No se indexaba en Google (`noIndex`) ni figuraba en el sitemap (hasta el 2026-12-23).
 - Se llamaba "Crack del Día" y se decía "adiviná el apellido" (hasta el 2026-12-23).
 - La idea del 2026-10-30 solo aceptaba apellidos de la lista y se compartía con cuadraditos: las dos cosas quedaron afuera.
 
 ## No decidido
-- **Que aparezca en Google**: la idea era sacar `noIndex` y sumarlo al sitemap al mostrarlo en el inicio. Ya está en el inicio y la indexación sigue igual: falta que el dueño decida.
 - **Entrega 3**: una tarjeta en Hoy, dentro de RIVAL.
 - Jugadores que nunca fueron a un Mundial (Cantona, Weah, Giggs): piden cambiar el texto del pie, que dice "datos públicos de los Mundiales".

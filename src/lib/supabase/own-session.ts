@@ -39,12 +39,13 @@ export async function discardPassword(accessToken: string): Promise<void> {
     cache: 'no-store',
     signal: AbortSignal.timeout(10_000),
   })
-  if (res.ok) return
-  // Solo el código de GoTrue: el cuerpo puede traer datos de la cuenta.
-  const body: unknown = await res.json().catch(() => null)
-  const code =
-    body && typeof body === 'object' && 'error_code' in body
-      ? String(body.error_code)
-      : 'sin código'
-  throw new Error(`No se pudo descartar la contraseña: ${res.status} ${code}`)
+  if (!res.ok) {
+    // Solo el código de GoTrue: el cuerpo puede traer datos de la cuenta.
+    const body: unknown = await res.json().catch(() => null)
+    const code =
+      body && typeof body === 'object' && 'error_code' in body
+        ? String(body.error_code)
+        : 'sin código'
+    throw new Error(`No se pudo descartar la contraseña: ${res.status} ${code}`)
+  }
 }

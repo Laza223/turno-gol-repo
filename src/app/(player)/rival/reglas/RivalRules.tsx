@@ -163,8 +163,8 @@ const RULES: { id: string; text: ReactNode }[] = [
       <>
         Si no cumplís estas reglas te podemos suspender en RIVAL. Te mostramos el motivo y hasta
         cuándo. Mientras dure no podés armar, sumarte ni publicar, tus avisos dejan de verse y lo
-        que pediste y nadie contestó se cancela. Podés bajarte, cancelar, bloquear y denunciar. Tus
-        reservas no cambian. Si creés que es un error, escribinos a {PRIVACY_MAIL}.
+        que pediste y nadie contestó se cancela. Podés bajarte, cancelar y bloquear a otra persona.
+        Tus reservas no cambian. Si creés que es un error, escribinos a {PRIVACY_MAIL}.
       </>
     ),
   },

@@ -91,7 +91,25 @@ export function priceForRange(
   timeStart: string,
   timeEnd: string,
 ): number | null {
-  const dayKey = dayKeyOf(date)
+  return priceForDayRange(pricing, dayKeyOf(date), timeStart, timeEnd)
+}
+
+/** Lo mismo para un turno fijo, que se define por día de la semana (0 = domingo) y no por fecha. */
+export function priceForWeekdayRange(
+  pricing: CourtPricingData,
+  dayOfWeek: number,
+  timeStart: string,
+  timeEnd: string,
+): number | null {
+  return priceForDayRange(pricing, DAY_KEYS_BY_INDEX[dayOfWeek] ?? '', timeStart, timeEnd)
+}
+
+function priceForDayRange(
+  pricing: CourtPricingData,
+  dayKey: string,
+  timeStart: string,
+  timeEnd: string,
+): number | null {
   const startMins = timeToMins(timeStart)
   const endMinsRaw = timeToMins(timeEnd)
   const endMins = endMinsRaw === 0 ? 24 * 60 : endMinsRaw
@@ -119,4 +137,13 @@ export function priceForRange(
  */
 export function calcDepositCents(priceSnapshotCents: number, depositPercentage: number): number {
   return Math.round((priceSnapshotCents * depositPercentage) / 100)
+}
+
+/**
+ * Un precio escrito a mano que supera 3 veces el de la cancha suele ser un cero de más
+ * (decisión del dueño, 2026-12-23): antes de guardar se pregunta. Sin referencia, o con
+ * referencia 0, no hay contra qué comparar.
+ */
+export function isPriceFarAbove(cents: number | null, referenceCents: number | null): boolean {
+  return cents != null && referenceCents != null && referenceCents > 0 && cents > referenceCents * 3
 }

@@ -19,9 +19,16 @@ import { SelectMenu } from '@/components/ui/select-menu'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Notice } from '@/components/ui/notice'
 import { CaretDownIcon } from '@phosphor-icons/react/ssr'
+import {
+  abonadoPriceChecks,
+  useHighPriceConfirm,
+} from '@/components/booking/use-high-price-confirm'
+import { durationHours } from '@/components/booking/create-modal/time-options'
 import { toast } from '@/hooks/use-toast'
+import { priceForWeekdayRange } from '@/lib/booking/pricing'
 import { formatTime } from '@/lib/format'
 import type { AbonadoRow, UpdateAbonadoInput } from '@/modules/abonados/abonado.types'
+import type { CourtPricingData } from '@/modules/courts/court.types'
 import type { PreviewUpdateAbonadoActionResult, UpdateAbonadoActionResult } from './actions'
 
 /**
@@ -41,7 +48,7 @@ export type UpdateAbonadoFromDialog = (
   changes: UpdateAbonadoInput,
 ) => Promise<UpdateAbonadoActionResult>
 
-export type EditableCourt = { id: string; name: string }
+export type EditableCourt = { id: string; name: string; pricing?: CourtPricingData }
 
 const DAYS_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 const DEBOUNCE_MS = 350
@@ -186,35 +193,51 @@ export function AbonadoEditDialog({
   } | null>(null)
   const serverError = serverErrorState?.key === key ? serverErrorState : null
   const [isPending, startTransition] = useTransition()
+  const { confirmIfHigh, highPriceDialog } = useHighPriceConfirm()
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (isPending || !hasChanges || fieldError !== null || blocked) return
     setServerErrorState(null)
-    startTransition(async () => {
-      try {
-        const res = await updateAction(abonado.id, changes)
-        if (!res.success) {
-          startTransition(() => setServerErrorState({ ...res, key }))
-          return
+    const pricing = courts.find((c) => c.id === courtId)?.pricing
+    const save = () =>
+      startTransition(async () => {
+        try {
+          const res = await updateAction(abonado.id, changes)
+          if (!res.success) {
+            startTransition(() => setServerErrorState({ ...res, key }))
+            return
+          }
+          const n = Math.max(res.counts.moved, res.counts.priceUpdated)
+          toast({
+            title:
+              n > 0 ? `Turno fijo actualizado. Cambió en ${fechas(n)}.` : 'Turno fijo actualizado.',
+            variant: 'success',
+          })
+          onOpenChange(false)
+        } catch (err) {
+          Sentry.captureException(err)
+          startTransition(() =>
+            setServerErrorState({
+              key,
+              error: 'No pudimos guardar los cambios. Revisá tu conexión e intentá de nuevo.',
+            }),
+          )
         }
-        const n = Math.max(res.counts.moved, res.counts.priceUpdated)
-        toast({
-          title:
-            n > 0 ? `Turno fijo actualizado. Cambió en ${fechas(n)}.` : 'Turno fijo actualizado.',
-          variant: 'success',
-        })
-        onOpenChange(false)
-      } catch (err) {
-        Sentry.captureException(err)
-        startTransition(() =>
-          setServerErrorState({
-            key,
-            error: 'No pudimos guardar los cambios. Revisá tu conexión e intentá de nuevo.',
-          }),
-        )
-      }
-    })
+      })
+    confirmIfHigh(
+      abonadoPriceChecks({
+        billingMode: 'per_session',
+        sessionCents: changes.pricePerSession ?? null,
+        agreedCents: null,
+        referenceCents: pricing
+          ? priceForWeekdayRange(pricing, dayOfWeek, timeStart, timeEnd)
+          : null,
+        packCredits: 0,
+        hours: durationHours(timeStart, timeEnd),
+      }),
+      save,
+    )
   }
 
   /** El error de un campo, solo si el encargado ya tocó algo (sin cambios no se valida). */
@@ -459,6 +482,7 @@ export function AbonadoEditDialog({
             </div>
           </DialogFooter>
         </form>
+        {highPriceDialog}
       </DialogContent>
     </Dialog>
   )

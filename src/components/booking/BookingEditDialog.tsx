@@ -28,6 +28,7 @@ import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtPricingData } from '@/modules/courts/court.types'
 import type { ActionResult } from '@/shared/types/action-result'
 import { durationHours, endTimeOptions } from './create-modal/time-options'
+import { slotsSubject, useHighPriceConfirm } from './use-high-price-confirm'
 
 /**
  * Editar una reserva desde la grilla (D2, 2026-09-15): nombre/teléfono de
@@ -171,6 +172,7 @@ export function BookingEditDialog({
 
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const { confirmIfHigh, highPriceDialog } = useHighPriceConfirm()
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -208,24 +210,37 @@ export function BookingEditDialog({
       input.priceOverride = effectivePrice
     }
 
-    startTransition(async () => {
-      try {
-        const res = await editAction(input)
-        if (!res.success) {
-          // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
-          // render antes de que `pending` bajara, con los controles todavía deshabilitados.
-          startTransition(() => setError(res.error))
-          return
+    const save = () =>
+      startTransition(async () => {
+        try {
+          const res = await editAction(input)
+          if (!res.success) {
+            // Después del await, un set* suelto ya no es parte de la transición: se pintaba un
+            // render antes de que `pending` bajara, con los controles todavía deshabilitados.
+            startTransition(() => setError(res.error))
+            return
+          }
+          toast({ title: 'Reserva actualizada', variant: 'success' })
+          onSuccess()
+        } catch (err) {
+          Sentry.captureException(err)
+          startTransition(() =>
+            setError('No pudimos guardar los cambios. Revisá tu internet y probá de nuevo.'),
+          )
         }
-        toast({ title: 'Reserva actualizada', variant: 'success' })
-        onSuccess()
-      } catch (err) {
-        Sentry.captureException(err)
-        startTransition(() =>
-          setError('No pudimos guardar los cambios. Revisá tu internet y probá de nuevo.'),
-        )
-      }
-    })
+      })
+    confirmIfHigh(
+      [
+        {
+          cents: input.priceOverride ?? null,
+          referenceCents: pricing
+            ? priceForRange(pricing, booking.date, booking.timeStart, timeEnd)
+            : null,
+          subject: slotsSubject(durationHours(booking.timeStart, timeEnd)),
+        },
+      ],
+      save,
+    )
   }
 
   const loading = !detail && !detailError
@@ -382,6 +397,7 @@ export function BookingEditDialog({
             </DialogFooter>
           </form>
         )}
+        {highPriceDialog}
       </DialogContent>
     </Dialog>
   )

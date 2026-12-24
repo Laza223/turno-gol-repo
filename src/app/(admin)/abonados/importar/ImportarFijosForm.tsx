@@ -15,7 +15,14 @@ import { Textarea } from '@/components/ui/textarea'
 import DatePicker from '@/components/ui/date-picker'
 import { Notice } from '@/components/ui/notice'
 import { FormField, FormSection } from '@/components/ui/form-field'
+import { durationHours } from '@/components/booking/create-modal/time-options'
+import {
+  slotsSubject,
+  useHighPriceConfirm,
+  type PriceCheck,
+} from '@/components/booking/use-high-price-confirm'
 import { toast } from '@/hooks/use-toast'
+import { isPriceFarAbove, priceForWeekdayRange } from '@/lib/booking/pricing'
 import { formatArs, formatDayHeader } from '@/lib/format'
 import { TONE_TEXT } from '@/lib/status-tone'
 import { cn } from '@/lib/utils'
@@ -25,6 +32,7 @@ import type {
   ImportPreview,
   ImportRowPreview,
 } from '@/modules/abonados/abonado-import.types'
+import type { CourtPricingData } from '@/modules/courts/court.types'
 import type { ImportAbonadosInput } from './actions'
 
 type PreviewData = Omit<Extract<ImportPreview, { ok: true }>, 'ok'>
@@ -77,6 +85,8 @@ function rowDetail(row: ImportRowPreview): string {
 
 type Props = {
   courtNames: string[]
+  /** Precios por id de cancha, para preguntar ante un precio muy alto en la planilla. */
+  courtPricing?: Record<string, CourtPricingData>
   /** La plantilla en TSV, para pegar en una hoja. */
   templateTsv: string
   /** La plantilla en CSV con `;`, para abrir en Excel. */
@@ -88,6 +98,7 @@ type Props = {
 
 export function ImportarFijosForm({
   courtNames,
+  courtPricing = {},
   templateTsv,
   templateCsv,
   maxRows,
@@ -106,6 +117,7 @@ export function ImportarFijosForm({
   const [isPreviewing, startPreview] = useTransition()
   const [isImporting, startImport] = useTransition()
   const busy = isPreviewing || isImporting
+  const { confirmIfHigh, highPriceDialog } = useHighPriceConfirm()
 
   // La revisión vale para el texto y la fecha con que se pidió: si se tocó
   // cualquiera de los dos, deja de mostrarse y hay que revisar de nuevo.
@@ -137,23 +149,41 @@ export function ImportarFijosForm({
     if (!current) return
     const input = { text: current.text, startsFrom: current.startsFrom }
     setError(null)
-    startImport(async () => {
-      try {
-        const res = await importAction(input)
-        startImport(() => {
-          if (!res.ok) {
-            setError(res.error)
-            return
-          }
-          setResult(res)
-          setPreview(null)
-          // Lo que quedó afuera vuelve a la caja para corregirlo.
-          setText(res.pendingText)
-        })
-      } catch {
-        startImport(() => setError(IMPORT_NETWORK_ERROR))
+    const high: PriceCheck[] = current.rows.flatMap((row) => {
+      const v = row.value
+      const pricing = v && courtPricing[v.courtId]
+      if (row.errors.length > 0 || !v || !pricing) return []
+      const check: PriceCheck = {
+        cents: v.pricePerSession,
+        referenceCents: priceForWeekdayRange(pricing, v.dayOfWeek, v.timeStart, v.timeEnd),
+        unit: ` por turno a ${v.contactName}`,
+        subject: slotsSubject(durationHours(v.timeStart, v.timeEnd)),
       }
+      return isPriceFarAbove(check.cents, check.referenceCents) ? [check] : []
     })
+    const rest = high.length - 1
+    const save = () =>
+      startImport(async () => {
+        try {
+          const res = await importAction(input)
+          startImport(() => {
+            if (!res.ok) {
+              setError(res.error)
+              return
+            }
+            setResult(res)
+            setPreview(null)
+            // Lo que quedó afuera vuelve a la caja para corregirlo.
+            setText(res.pendingText)
+          })
+        } catch {
+          startImport(() => setError(IMPORT_NETWORK_ERROR))
+        }
+      })
+    confirmIfHigh(
+      rest > 0 ? [{ ...high[0]!, note: `Hay ${plural(rest, 'fila', 'filas')} más así.` }] : high,
+      save,
+    )
   }
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -311,6 +341,7 @@ export function ImportarFijosForm({
         />
       )}
       {result && <ResultPanel result={result} />}
+      {highPriceDialog}
     </div>
   )
 }

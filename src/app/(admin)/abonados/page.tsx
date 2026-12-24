@@ -90,7 +90,7 @@ export default async function AbonadosPage(props: {
       return {
         abonados: rows,
         total: count,
-        courts: courtRows.map((c) => ({ id: c.id, name: c.name })),
+        courts: courtRows.map((c) => ({ id: c.id, name: c.name, pricing: c.pricing })),
         coverageById,
       }
     },

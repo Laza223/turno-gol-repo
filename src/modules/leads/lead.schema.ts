@@ -42,7 +42,7 @@ export type LeadDoubt = (typeof LEAD_DOUBTS)[number]
  * De dónde llegó, tal como va en `?o=`. Una sola marca: `ig`, Instagram. Es cerrado porque la
  * dirección es input no confiable. De qué video vino se sabe por la palabra que comentó allá.
  */
-export const LEAD_ORIGIN = 'ig'
+const LEAD_ORIGIN = 'ig'
 
 const complexName = z.string().trim().min(2).max(100)
 

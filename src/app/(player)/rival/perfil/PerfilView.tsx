@@ -54,11 +54,13 @@ const EMPTY = {
 
 /** Los 5 del Perfil: los últimos ganados que no lleva en la Carta y, si sobra lugar, los que siguen. */
 function stripBadges(album: CardAlbum): { badge: CardBadge; won: boolean }[] {
+  const pinned = new Set(album.pinned)
+  const earned = new Set(album.badges)
   const won = [
-    ...album.badges.filter((b) => !album.pinned.includes(b)),
-    ...album.badges.filter((b) => album.pinned.includes(b)),
+    ...album.badges.filter((b) => !pinned.has(b)),
+    ...album.badges.filter((b) => pinned.has(b)),
   ]
-  const locked = CARD_BADGES.filter((b) => !album.badges.includes(b))
+  const locked = CARD_BADGES.filter((b) => !earned.has(b))
   const shown = Math.max(3, 5 - locked.length)
   return [
     ...won.slice(0, shown).map((badge) => ({ badge, won: true })),
@@ -179,22 +181,7 @@ export function PerfilView({
         <AlbumPreview album={card.album} onFrame={() => setSheet('frame')} />
       ) : null}
 
-      <button type="button" className="rk-row" onClick={() => openGuarded('edit')}>
-        Editar apodo y puesto
-        <CaretRightIcon size={18} aria-hidden="true" />
-      </button>
-      {card ? (
-        <button type="button" className="rk-row" onClick={() => openGuarded('face')}>
-          {card.album.face || card.photoUrl ? 'Cambiar tu cara' : 'Elegir tu cara'}
-          <CaretRightIcon size={18} aria-hidden="true" />
-        </button>
-      ) : null}
-      {hasBlocked ? (
-        <Link href="/rival/perfil/bloqueados" className="rk-row">
-          Personas bloqueadas
-          <CaretRightIcon size={18} aria-hidden="true" />
-        </Link>
-      ) : null}
+      <PerfilRows card={card} hasBlocked={hasBlocked} onOpen={openGuarded} />
 
       <PerfilSheets
         sheet={sheet}
@@ -221,6 +208,38 @@ export function PerfilView({
         />
       ) : null}
     </main>
+  )
+}
+
+/** Las filas de abajo: editar, la cara y los bloqueados. */
+function PerfilRows({
+  card,
+  hasBlocked,
+  onOpen,
+}: {
+  card: PlayerCard | null
+  hasBlocked: boolean
+  onOpen: (sheet: Sheet) => void
+}) {
+  return (
+    <>
+      <button type="button" className="rk-row" onClick={() => onOpen('edit')}>
+        Editar apodo y puesto
+        <CaretRightIcon size={18} aria-hidden="true" />
+      </button>
+      {card ? (
+        <button type="button" className="rk-row" onClick={() => onOpen('face')}>
+          {card.album.face || card.photoUrl ? 'Cambiar tu cara' : 'Elegir tu cara'}
+          <CaretRightIcon size={18} aria-hidden="true" />
+        </button>
+      ) : null}
+      {hasBlocked ? (
+        <Link href="/rival/perfil/bloqueados" className="rk-row">
+          Personas bloqueadas
+          <CaretRightIcon size={18} aria-hidden="true" />
+        </Link>
+      ) : null}
+    </>
   )
 }
 
@@ -301,36 +320,22 @@ function PerfilSheets({
           onClose={close}
         />
       ) : null}
-      {sheet === 'edit' && card ? (
-        <EditCardSheet
-          nickname={card.nickname}
-          position={card.position}
+      {sheet === 'edit' ? (
+        <EditSheet
+          card={card}
+          nicknameDefault={nicknameDefault}
           onClose={close}
           onSaved={done}
-          onQuestionnaire={card.questionnaireDone ? null : () => setSheet('questions')}
-          editAction={editCardAction}
+          onAccepted={onAccepted}
+          onQuestionnaire={() => setSheet('questions')}
+          acceptCardAction={acceptCardAction}
+          editCardAction={editCardAction}
         />
       ) : null}
-      {/* Sin carta todavía: primero el apodo y las reglas, como en el primer "Voy"; después, el puesto. */}
-      {sheet === 'edit' && !card ? (
-        <NicknameSheet
-          open
-          onOpenChange={(o) => !o && close()}
-          defaultNickname={nicknameDefault}
-          submitLabel="Seguir"
-          onSubmit={async (value) => {
-            const res = await acceptCardAction(value)
-            if (!res.success) return { error: res.error }
-            onAccepted()
-            return null
-          }}
-        />
-      ) : null}
-      {sheet === 'frame' && card ? <FrameSheet album={card.album} onClose={close} /> : null}
-      {sheet === 'face' && card ? (
-        <FaceSheet
-          current={card.album.face}
-          hasPhoto={card.photoUrl !== null}
+      {card ? (
+        <AwardSheet
+          sheet={sheet}
+          card={card}
           onClose={close}
           onSaved={done}
           setFaceAction={setFaceAction}
@@ -346,5 +351,80 @@ function PerfilSheets({
         <TermsPrompt nickname={card.nickname} acceptAction={acceptCardAction} onClose={close} />
       ) : null}
     </>
+  )
+}
+
+/** Editar apodo y puesto. Sin carta todavía: primero el apodo y las reglas, como en el primer "Voy". */
+function EditSheet({
+  card,
+  nicknameDefault,
+  onClose,
+  onSaved,
+  onAccepted,
+  onQuestionnaire,
+  acceptCardAction,
+  editCardAction,
+}: {
+  card: PlayerCard | null
+  nicknameDefault: string
+  onClose: () => void
+  onSaved: () => void
+  onAccepted: () => void
+  onQuestionnaire: () => void
+  acceptCardAction: AcceptCardAction
+  editCardAction: EditCardAction
+}) {
+  if (card) {
+    return (
+      <EditCardSheet
+        nickname={card.nickname}
+        position={card.position}
+        onClose={onClose}
+        onSaved={onSaved}
+        onQuestionnaire={card.questionnaireDone ? null : onQuestionnaire}
+        editAction={editCardAction}
+      />
+    )
+  }
+  return (
+    <NicknameSheet
+      open
+      onOpenChange={(o) => !o && onClose()}
+      defaultNickname={nicknameDefault}
+      submitLabel="Seguir"
+      onSubmit={async (value) => {
+        const res = await acceptCardAction(value)
+        if (!res.success) return { error: res.error }
+        onAccepted()
+        return null
+      }}
+    />
+  )
+}
+
+/** "Tu marco" y "Elegí tu cara". */
+function AwardSheet({
+  sheet,
+  card,
+  onClose,
+  onSaved,
+  setFaceAction,
+}: {
+  sheet: Sheet | null
+  card: PlayerCard
+  onClose: () => void
+  onSaved: () => void
+  setFaceAction: SetCardFaceAction
+}) {
+  if (sheet === 'frame') return <FrameSheet album={card.album} onClose={onClose} />
+  if (sheet !== 'face') return null
+  return (
+    <FaceSheet
+      current={card.album.face}
+      hasPhoto={card.photoUrl !== null}
+      onClose={onClose}
+      onSaved={onSaved}
+      setFaceAction={setFaceAction}
+    />
   )
 }

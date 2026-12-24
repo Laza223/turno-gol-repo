@@ -6,12 +6,11 @@ import vm from 'node:vm'
 /**
  * Guard de la clase "sed corrompió public/sw.js".
  *
- * `public/sw.js` no pasa por `pnpm lint` (solo cubre `src/`) ni se ejecuta de
- * verdad en e2e (`tests/e2e/push.spec.ts` inyecta mensajes por BroadcastChannel
- * en vez de cargar el Service Worker real). Un reemplazo de texto mal hecho
- * (commit adb1729) dejó un fragmento corrupto pegado al inicio del archivo y
- * nada lo detectó: el Service Worker de push notifications quedó roto en
- * producción porque el navegador nunca pudo parsearlo para registrarlo.
+ * `public/sw.js` no pasa por `pnpm lint` (solo cubre `src/`) ni lo carga
+ * ningún test e2e. Hoy es el apagador del push web (se borra pasado el
+ * 2027-02-01): si queda con un error de sintaxis, los navegadores que tienen
+ * instalado el viejo no lo pueden dar de baja. Ya pasó que un reemplazo de
+ * texto mal hecho (commit adb1729) lo dejó sin parsear en producción.
  *
  * `new vm.Script` compila sin ejecutar — alcanza para tirar SyntaxError si el
  * archivo no es JS válido, sin necesitar mocks de `self`/`addEventListener`.

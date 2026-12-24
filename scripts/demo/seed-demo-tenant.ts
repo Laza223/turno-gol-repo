@@ -153,7 +153,6 @@ async function seedTenant(sql: SqlClient): Promise<void> {
     accepts_mercadopago: true,
     allow_online_booking: true,
     booking_advance_days: 6,
-    auto_complete_minutes: 30,
     onboarding_completed: true,
     admin_tour_seen_at: new Date().toISOString(),
   }

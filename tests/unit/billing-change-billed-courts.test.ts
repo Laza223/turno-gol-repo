@@ -219,7 +219,6 @@ describe('changeBilledCourts — con la suscripción activa se agenda, nunca se 
     await changeBilledCourts(TENANT_ID, target, gateway, tx)
 
     expect(gateway.preferenceCalls).toHaveLength(0)
-    expect(gateway.saasUpgradePreferenceCalls).toHaveLength(0)
     expect(gateway.preapprovalCalls).toHaveLength(0)
   })
 

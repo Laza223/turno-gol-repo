@@ -51,7 +51,7 @@ export function SettingsSection({ tenantId, settings, pending, run, action }: Pr
             </label>
           ))}
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <label htmlFor="deposit-pct" className="text-xs font-medium text-foreground">
               % de seña (0–100)
@@ -78,21 +78,6 @@ export function SettingsSection({ tenantId, settings, pending, run, action }: Pr
               value={form.booking_advance_days}
               onValueChange={(n) => {
                 if (n != null) setForm((f) => ({ ...f, booking_advance_days: n }))
-              }}
-              className="tabular-nums"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="auto-complete" className="text-xs font-medium text-foreground">
-              Auto-completar (min, 0–1440)
-            </label>
-            <IntegerInput
-              id="auto-complete"
-              min={0}
-              max={1440}
-              value={form.auto_complete_minutes}
-              onValueChange={(n) => {
-                if (n != null) setForm((f) => ({ ...f, auto_complete_minutes: n }))
               }}
               className="tabular-nums"
             />

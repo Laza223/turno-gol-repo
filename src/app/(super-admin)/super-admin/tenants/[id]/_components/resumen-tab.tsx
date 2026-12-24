@@ -175,7 +175,6 @@ export function ResumenTab({
           </Dt>
           <Dt label="Anticipación de reserva">{s.booking_advance_days} días</Dt>
           <Dt label="Duración">{SLOT_DURATION_MINUTES} min</Dt>
-          <Dt label="Cierre automático del turno">{s.auto_complete_minutes} min</Dt>
           <Dt label="Política de cancelación">
             {s.cancellation_policy
               ? `${s.cancellation_policy.hours_before} hs antes · si cancela tarde ${PENALTY_LABELS[s.cancellation_policy.penalty_type] ?? s.cancellation_policy.penalty_type}`

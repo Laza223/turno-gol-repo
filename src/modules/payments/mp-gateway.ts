@@ -2,7 +2,6 @@ import type {
   CreatePreapprovalInput,
   CreatePreferenceInput,
   CreateSaasPlusPreferenceInput,
-  CreateSaasUpgradePreferenceInput,
   GatewayPaymentInfo,
   GatewaySubscriptionState,
   PreapprovalResult,
@@ -99,12 +98,6 @@ export interface PaymentGateway {
     amount: number,
     opts?: { reason?: string },
   ): Promise<void>
-  /**
-   * One-off Preference for upgrade proration. external_reference is set to
-   * `saas-upgrade:<tenantId>:<targetPlanId>` so the webhook dispatcher can
-   * route the resulting payment to `billing.handleUpgradePayment`.
-   */
-  createSaasUpgradePreference(input: CreateSaasUpgradePreferenceInput): Promise<PreferenceResult>
   /**
    * Pago unico del alta de TurnoGol Plus en un anual ya pago (P7), por la
    * cuenta MASTER. external_reference = `saas-plus:<tenantId>`.

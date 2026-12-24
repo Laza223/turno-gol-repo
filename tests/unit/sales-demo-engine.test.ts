@@ -346,8 +346,8 @@ describe('el dueño agenda desde la grilla', () => {
       NOW,
     )
     expect(clash.result).toEqual({ success: false, error: 'Ese horario ya está ocupado.' })
-    // Un turno ya terminado y cerrado (`completed`) no bloquea la cancha, igual que en la base.
-    const overCompleted = createManualBooking(
+    // Un horario que ya terminó no se puede cargar, igual que en el service.
+    const ended = createManualBooking(
       state,
       {
         courtId: C1,
@@ -358,7 +358,10 @@ describe('el dueño agenda desde la grilla', () => {
       },
       NOW,
     )
-    expect(overCompleted.result.success).toBe(true)
+    expect(ended.result).toEqual({
+      success: false,
+      error: 'Ese horario ya terminó. Elegí uno que todavía no haya pasado.',
+    })
     const settled = createManualBooking(
       state,
       {

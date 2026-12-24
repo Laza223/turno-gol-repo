@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
 import { listDayGridBookings } from '@/app/(admin)/reservas/queries'
 import { createManualBooking as realCreateManualBooking } from '@/modules/bookings/booking.service'
-import { SlotTakenError } from '@/modules/bookings/booking.errors'
+import { BookingDateOutOfRangeError, SlotTakenError } from '@/modules/bookings/booking.errors'
 import { getDaySummary } from '@/modules/cashflow/cashflow.service'
 import type { CourtPricingData } from '@/modules/courts/court.types'
 import { createManualBooking as demoCreateManualBooking } from '@/modules/sales-demo/demo-engine'
@@ -219,7 +219,7 @@ describe('paridad de la demo de venta con los servicios reales', () => {
         timeStart: playing.timeStart,
         timeEnd: playing.timeEnd,
       },
-      // Encima de un turno ya terminado y cerrado: no choca.
+      // Un horario que ya terminó: las dos lo rechazan.
       { courtId: ended.courtId, date: today, timeStart: ended.timeStart, timeEnd: ended.timeEnd },
     ]
     for (const c of cases) {
@@ -233,7 +233,11 @@ describe('paridad de la demo de venta con los servicios reales', () => {
       )
       expect({ case: c, ok: demo.success }).toEqual({ case: c, ok: real.ok })
       if (demo.success && real.ok) expect(demo.booking.priceSnapshot).toBe(real.price)
-      if (!real.ok) expect(real.error).toBeInstanceOf(SlotTakenError)
+      if (!real.ok) {
+        const expected =
+          c.timeStart === ended.timeStart ? BookingDateOutOfRangeError : SlotTakenError
+        expect(real.error).toBeInstanceOf(expected)
+      }
     }
   })
 })

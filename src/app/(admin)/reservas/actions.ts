@@ -200,7 +200,9 @@ export async function createBookingAction(data: unknown): Promise<CreateBookingA
         error:
           err.reason === 'after_period_end'
             ? paidPeriodErrorMessage(err.cutoff)
-            : 'Esa fecha no se puede reservar.',
+            : err.reason === 'past_slot'
+              ? 'Ese horario ya terminó. Elegí uno que todavía no haya pasado.'
+              : 'Esa fecha no se puede reservar.',
       }
     }
     throw err
@@ -266,7 +268,9 @@ export async function createDayBlockAction(data: unknown): Promise<CreateDayBloc
         error:
           err.reason === 'after_period_end'
             ? paidPeriodErrorMessage(err.cutoff)
-            : 'Esa fecha no se puede bloquear.',
+            : err.reason === 'past_slot'
+              ? 'Ese horario ya terminó. Cerrá y volvé a tocar "Todo el día".'
+              : 'Esa fecha no se puede bloquear.',
       }
     }
     throw err
@@ -1514,7 +1518,9 @@ export async function createMultiDateEventAction(
         error:
           err.reason === 'after_period_end'
             ? paidPeriodErrorMessage(err.cutoff)
-            : 'Alguna de las fechas elegidas no se puede reservar.',
+            : err.reason === 'past_slot'
+              ? 'Una de las fechas elegidas ya pasó. Sacala para seguir.'
+              : 'Alguna de las fechas elegidas no se puede reservar.',
       }
     }
     throw err

@@ -5,10 +5,12 @@ import { uuid } from '@/shared/validation/primitives'
 import { isClubColor, isClubPattern, isClubShield, type ClubLook } from './club-visual'
 import { isMatchdayCode } from './matchday.schema'
 import { mapRivalDbError, RivalError } from './rival.errors'
+import { isMatchdayPublic } from './rival.flags'
 import { scheduleRivalMail } from './rival-mail.service'
 import { listBoard, listMyMatches } from './rival.service'
 import type {
   MatchSearch,
+  OpenSearchItem,
   PublishSearchInput,
   SearchApplicant,
   SearchListItem,
@@ -193,20 +195,61 @@ export async function listSearches(playerId: string): Promise<SearchListItem[]> 
   return [...mine, ...board].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
 }
 
+/**
+ * Los avisos nuevos para el tablón y la página del complejo, con o sin sesión (migr. 146). Sin
+ * personas; el club se dice solo con sesión. Con sesión no salen los propios ni los de alguien con
+ * quien hay un bloqueo. Quien llama chequea el flag y `isMatchdayPublic`. Si fallan, el resto de la página
+ * sale igual.
+ */
+export async function listOpenSearches({
+  playerId = null,
+  tenantId = null,
+  limit = 50,
+}: {
+  playerId?: string | null
+  tenantId?: string | null
+  limit?: number
+} = {}): Promise<OpenSearchItem[]> {
+  const query = sql`SELECT * FROM rival_search_feed(${tenantId}::uuid, ${limit}::int)`
+  try {
+    const rows = playerId
+      ? await inPlayerContext(playerId, (tx) => rowsOf(tx, query))
+      : ((await getDb().execute(query)) as unknown as Row[])
+    return rows.map((r) => ({
+      ...needOf(r),
+      id: String(r.id),
+      tenantId: String(r.tenant_id),
+      href: `/rival/aviso/${String(r.id)}`,
+      tenantName: String(r.tenant_name),
+      startsAt: toDate(r.starts_at),
+      format: Number(r.format),
+      clubName: strOrNull(r.club_name),
+    }))
+  } catch (err) {
+    captureException(err, { tags: { module: 'rival-search', step: 'feed' } })
+    return []
+  }
+}
+
 export async function publishSearch(
   playerId: string,
   code: string,
   input: PublishSearchInput,
 ): Promise<string> {
   if (!isMatchdayCode(code)) throw new RivalError('rival_not_found')
-  return inPlayerContext(playerId, async (tx) => {
+  const { id, created } = await inPlayerContext(playerId, async (tx) => {
     const [r] = await rowsOf(
       tx,
-      sql`SELECT search_id FROM rival_search_publish(${code}, ${input.players}::int,
+      sql`SELECT search_id, created FROM rival_search_publish(${code}, ${input.players}::int,
         ${input.goalkeeper}::boolean, ${input.rival}::boolean, ${input.phone})`,
     )
-    return String(r!.search_id)
+    return { id: String(r!.search_id), created: r!.created === true }
   })
+  // A quienes pidieron que les avisemos de ese complejo. Buscar rival no avisa, como en v1; y con
+  // una lista de emails (sin abrir a todos) tampoco: son avisos de prueba.
+  if (created && !input.rival && isMatchdayPublic())
+    await scheduleRivalMail({ type: 'alert_search', searchId: id })
+  return id
 }
 
 async function run(playerId: string, query: ReturnType<typeof sql>): Promise<void> {

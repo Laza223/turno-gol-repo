@@ -936,8 +936,8 @@ describe('mails de "Se busca" (migr. 142)', () => {
 
   it('al organizador le llega uno solo por aviso, sin teléfonos', async () => {
     const { owner, searchId } = await searchWithApplicants()
-    await processRivalMailJob({ type: 'search_applied', searchId })
-    await processRivalMailJob({ type: 'search_applied', searchId })
+    await processRivalMailJob({ type: 'search_applied', searchId }, noonArt())
+    await processRivalMailJob({ type: 'search_applied', searchId }, noonArt())
     const sent = await mails('rival_search_applied')
     expect(sent.map((m) => m.recipient)).toEqual([owner])
     expect(sent[0]!.body).not.toContain('5491155551234')
@@ -948,8 +948,8 @@ describe('mails de "Se busca" (migr. 142)', () => {
     const [a] = await adminSql()<{ id: string }[]>`
       SELECT id FROM rival_search_applications WHERE search_id = ${searchId} AND player_id = ${first}`
     await decideApplication(owner, a!.id, true)
-    await processRivalMailJob({ type: 'search_accepted', applicationId: a!.id })
-    await processRivalMailJob({ type: 'search_accepted', applicationId: a!.id })
+    await processRivalMailJob({ type: 'search_accepted', applicationId: a!.id }, noonArt())
+    await processRivalMailJob({ type: 'search_accepted', applicationId: a!.id }, noonArt())
     const sent = await mails('rival_search_accepted')
     expect(sent.map((m) => m.recipient)).toEqual([first])
     expect(sent[0]!.body).not.toContain('5491155551234')

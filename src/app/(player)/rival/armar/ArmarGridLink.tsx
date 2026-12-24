@@ -225,8 +225,8 @@ export function ArmarGridLink({
       <>
         <p className="rs-amber">
           {phase.written
-            ? `No encontramos un turno a ese nombre a esa hora en ${tenantName}.`
-            : `No encontramos un turno a tu nombre a esa hora en ${tenantName}.`}
+            ? `No encontramos un turno a ese nombre a esa hora en ${tenantName}. Si lo anotaron sin apellido, pedile al encargado que lo agregue.`
+            : `No encontramos un turno con tu nombre y apellido a esa hora en ${tenantName}.`}
         </p>
         <NameSearch
           id={`${ids}-grid-name`}

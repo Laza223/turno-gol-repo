@@ -19,6 +19,7 @@ import { enforce } from '@/shared/rate-limit'
 import type { ActionResult } from '@/shared/types/action-result'
 import { isR2Configured } from '@/shared/storage/r2-config'
 import { compressUpload } from '@/shared/images/compress-image'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 /** Resultado de subir o quitar la foto: `url` es la nueva (o `null` si se quitó). */
 export type RivalPhotoResult = ActionResult<{ url: string | null }>
@@ -28,13 +29,19 @@ const GENERIC = 'No pudimos subir la foto. Probá de nuevo en unos segundos.'
 const fail = (error: string): RivalPhotoResult => ({ success: false, error })
 
 /** Mismo orden que el `guard` de `./actions`: flag → sesión de jugador → rate limit. */
-async function guard(): Promise<{ playerId: string } | { error: string }> {
+async function guard({ allowSuspended = false } = {}): Promise<
+  { playerId: string } | { error: string }
+> {
   if (!(await isRivalEnabled())) return { error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') return { error: RIVAL_NO_SESSION_MESSAGE }
   await requireAcceptedTerms(user.playerId, '/configuracion')
   const rl = await enforce('rivalPhoto', user.playerId)
   if (!rl.ok) return { error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (!allowSuspended) {
+    const stop = await suspensionStop(user.playerId)
+    if (stop) return { error: stop }
+  }
   return { playerId: user.playerId }
 }
 
@@ -70,7 +77,7 @@ export async function uploadRivalPhotoAction(formData: FormData): Promise<RivalP
 
 /** Quita la foto del jugador de la sesión (y su archivo). */
 export async function removeRivalPhotoAction(): Promise<RivalPhotoResult> {
-  const g = await guard()
+  const g = await guard({ allowSuspended: true })
   if ('error' in g) return fail(g.error)
   try {
     await removePlayerPhoto(g.playerId)

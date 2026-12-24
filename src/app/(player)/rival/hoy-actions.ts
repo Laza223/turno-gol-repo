@@ -21,6 +21,7 @@ import { sendOpsAlerts } from '@/modules/super-admin/ops-alerts.service'
 import { getWorkerDb } from '@/shared/db/client'
 import { enforce } from '@/shared/rate-limit'
 import type { ActionResult } from '@/shared/types/action-result'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 /**
  * Server Actions de Hoy y del cambio de turno. Cada una chequea por su cuenta (se pueden llamar
@@ -44,6 +45,8 @@ async function guard(): Promise<{ playerId: string; email: string } | Failure> {
   await requireAcceptedTerms(user.playerId, '/rival/hoy')
   const rl = await enforce('rivalWrite', user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  const stop = await suspensionStop(user.playerId)
+  if (stop) return { success: false, error: stop }
   return { playerId: user.playerId, email: user.email }
 }
 

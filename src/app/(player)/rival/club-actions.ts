@@ -46,6 +46,7 @@ import { RivalError } from '@/modules/rival/rival.errors'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { enforce } from '@/shared/rate-limit'
 import type { ActionResult } from '@/shared/types/action-result'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 /**
  * Server Actions de Mi Club (migr. 139). Cada una chequea por su cuenta: modelo nuevo prendido →
@@ -60,6 +61,7 @@ type Result<T extends object = Record<never, never>> = ActionResult<T> | Failure
 async function guard(
   write: boolean,
   back: string,
+  { allowSuspended = false } = {},
 ): Promise<{ playerId: string; email: string | null } | Failure> {
   if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
@@ -67,6 +69,10 @@ async function guard(
   await requireAcceptedTerms(user.playerId, back)
   const rl = await enforce('rivalWrite', user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (!allowSuspended) {
+    const stop = await suspensionStop(user.playerId)
+    if (stop) return { success: false, error: stop }
+  }
   if (write && hasOutdatedRivalTerms(await getRivalCard(user.playerId))) {
     return { success: false, error: rivalErrorMessage(new RivalError('rival_welcome_required')) }
   }
@@ -214,7 +220,7 @@ export async function joinClubAction(token: string, number: number): Promise<Res
 }
 
 async function write(run: (playerId: string) => Promise<void>, needsTerms = true): Promise<Result> {
-  const g = await guard(needsTerms, CLUB_PATH)
+  const g = await guard(needsTerms, CLUB_PATH, { allowSuspended: !needsTerms })
   if ('success' in g) return g
   try {
     await run(g.playerId)

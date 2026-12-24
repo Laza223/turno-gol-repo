@@ -21,6 +21,7 @@ import {
   reportPerson,
   unblockPerson,
 } from '@/modules/rival/safety.service'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 import type { PersonInfo, PersonReportReason } from '@/modules/rival/safety.types'
 import { sendOpsAlerts } from '@/modules/super-admin/ops-alerts.service'
 import { getWorkerDb } from '@/shared/db/client'
@@ -30,7 +31,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 
 /**
  * Bloquear y denunciar (migr. 145). Flag → sesión de jugador → términos → rate limit. No piden las
- * reglas de RIVAL vigentes: son para cuidarse. A quién se puede señalar lo decide la base.
+ * reglas de RIVAL vigentes ni miran la suspensión (migr. 146): son para cuidarse. A quién se puede señalar lo decide la base.
  */
 
 type Failure = { success: false; error: string }
@@ -157,6 +158,8 @@ export async function reportPersonAction(raw: unknown): Promise<ActionResult> {
 export async function chooseNewNicknameAction(nickname: string): Promise<ActionResult> {
   const g = await guard('rivalWrite')
   if ('success' in g) return g
+  const stop = await suspensionStop(g.playerId)
+  if (stop) return { success: false, error: stop }
   const parsed = nicknameSchema.safeParse(nickname)
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Revisá tu apodo.' }

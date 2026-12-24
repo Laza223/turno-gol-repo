@@ -5,8 +5,9 @@ import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { pathWithQuery, requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { absoluteUrl } from '@/lib/seo/metadata'
-import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { isMatchdayPublic, isRivalEnabled } from '@/modules/rival/rival.flags'
 import { listBoard, listBoardTenants, listEligibleTenants } from '@/modules/rival/rival.service'
+import { listOpenSearches } from '@/modules/rival/search.service'
 import { listMyAlerts } from '@/modules/rival/rival-alerts.service'
 import { uuid } from '@/shared/validation/primitives'
 import { subscribeRivalAlertAction, unsubscribeMyRivalAlertAction } from './actions'
@@ -42,15 +43,25 @@ export default async function RivalPage(props: {
   // Un cursor inválido se ignora: es la primera página.
   const user = await extractAuthUser()
   const playerId = user?.type === 'player' ? user.playerId : null
-  const [tenants, board] = await Promise.all([
+  const cursor = parseBoardCursor(despues)
+  const [boardTenants, searches, board] = await Promise.all([
     listBoardTenants(),
+    // Los avisos nuevos van todos en la primera página: el cursor es de los partidos de v1.
+    cursor || !isMatchdayPublic() ? [] : listOpenSearches({ playerId, limit: 100 }),
     listBoard({
       tenantId: selectedTenantId,
-      after: parseBoardCursor(despues),
+      after: cursor,
       limit: PAGE_SIZE,
       viewerId: playerId,
     }),
   ])
+
+  // El selector suma los complejos que solo tienen avisos nuevos.
+  const byId = new Map(boardTenants.map((t) => [t.id, t.name]))
+  for (const s of searches) byId.set(s.tenantId, s.tenantName)
+  const tenants = [...byId]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
 
   const next = new URLSearchParams()
   if (selectedTenantId) next.set('complejo', selectedTenantId)
@@ -69,6 +80,7 @@ export default async function RivalPage(props: {
   return (
     <BoardView
       items={board.items}
+      searches={searches.filter((s) => !selectedTenantId || s.tenantId === selectedTenantId)}
       tenants={tenants}
       selectedTenantId={selectedTenantId}
       nextHref={board.nextCursor ? `/rival?${next.toString()}` : null}

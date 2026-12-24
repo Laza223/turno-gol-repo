@@ -597,6 +597,9 @@ describe('0. controles', () => {
       'rival_search_contacts',
       'rival_search_reports',
       'rival_searches',
+      // Suspender y soltar un turno (migr. 146): solo por `rival_mod_*`.
+      'rival_link_vetoes',
+      'rival_suspensions',
       // Vendedores (migr. 132): solo el worker.
       'sellers',
     ]) {

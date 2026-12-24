@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   revalidate: vi.fn(),
 }))
 
+vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
 vi.mock('next/cache', () => ({ revalidatePath: m.revalidate }))
 vi.mock('@/lib/sentry', () => ({ captureException: m.capture }))
 vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: m.user }))

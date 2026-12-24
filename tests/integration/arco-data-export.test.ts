@@ -101,6 +101,9 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       // Bloquear y denunciar (migr. 145), sync con purgeOldPersonReports.
       rival_blocks: 'until you unblock the person or delete your account',
       rival_person_reports: '12 months; 30 days if it was dismissed',
+      // Suspender y soltar un turno (migr. 146), sync con purgeOldRivalModeration.
+      rival_suspensions: '12 months after it ends',
+      rival_link_vetoes: '90 days',
     })
   })
 

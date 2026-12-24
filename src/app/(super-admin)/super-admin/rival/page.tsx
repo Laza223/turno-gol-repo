@@ -8,17 +8,27 @@ import {
   type RivalReportedMatch,
 } from '@/modules/super-admin/rival-monitor.service'
 import { listReviewQueue, type ReviewQueue } from '@/modules/super-admin/rival-review.service'
+import {
+  listLinkedBookings,
+  listSuspensions,
+  type CurrentSuspension,
+  type LinkedBooking,
+} from '@/modules/super-admin/rival-enforcement.service'
 import { logger } from '@/shared/lib/logger'
 import { withTimeout } from '@/shared/utils/async'
 import { PulsoUnavailable } from '../_components/pulso/pulso-unavailable'
+import { RivalEnforcementView } from './_components/rival-enforcement-view'
 import { RivalMonitorView } from './_components/rival-monitor-view'
 import { RivalReviewView } from './_components/rival-review-view'
 import {
   hideRivalMatchAction,
+  liftRivalSuspensionAction,
+  releaseRivalBookingAction,
   removeRivalAvatarAction,
   restoreRivalMatchAction,
   reviewRivalReportAction,
   reviewRivalSearchAction,
+  suspendRivalPlayerAction,
 } from './actions'
 
 // Datos en vivo — nunca servir un snapshot cacheado del build.
@@ -58,10 +68,36 @@ async function readQueue(): Promise<ReviewQueue | null> {
   }
 }
 
-export default async function SuperAdminRivalPage() {
+async function readEnforcement(
+  q: string | null,
+): Promise<{ bookings: LinkedBooking[]; suspensions: CurrentSuspension[] } | null> {
+  try {
+    const [bookings, suspensions] = await withTimeout(
+      Promise.all([listLinkedBookings(q), listSuspensions()]),
+      READ_TIMEOUT_MS,
+      'Los turnos tomados tardaron demasiado.',
+    )
+    return { bookings, suspensions }
+  } catch (err) {
+    logger.error('super-admin rival: turnos y suspensiones no disponibles', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return null
+  }
+}
+
+export default async function SuperAdminRivalPage(props: {
+  searchParams: Promise<{ turno?: string | string[] }>
+}) {
   // El layout ya lo chequea, pero un pedido RSC puede traer solo el segmento de la page.
   await requireSystemAdmin()
-  const [data, queue] = await Promise.all([readAll(), readQueue()])
+  const { turno } = await props.searchParams
+  const query = typeof turno === 'string' ? turno.trim().slice(0, 80) : ''
+  const [data, queue, enforcement] = await Promise.all([
+    readAll(),
+    readQueue(),
+    readEnforcement(query === '' ? null : query),
+  ])
 
   return (
     <div className="space-y-3 lg:space-y-6">
@@ -78,7 +114,25 @@ export default async function SuperAdminRivalPage() {
       {queue ? (
         <RivalReviewView
           queue={queue}
-          actions={{ review: reviewRivalReportAction, reviewSearch: reviewRivalSearchAction }}
+          actions={{
+            review: reviewRivalReportAction,
+            reviewSearch: reviewRivalSearchAction,
+            suspend: suspendRivalPlayerAction,
+          }}
+        />
+      ) : (
+        <PulsoUnavailable />
+      )}
+      {enforcement ? (
+        <RivalEnforcementView
+          bookings={enforcement.bookings}
+          suspensions={enforcement.suspensions}
+          query={query}
+          actions={{
+            release: releaseRivalBookingAction,
+            suspend: suspendRivalPlayerAction,
+            lift: liftRivalSuspensionAction,
+          }}
         />
       ) : (
         <PulsoUnavailable />

@@ -7,6 +7,7 @@ import { formatDateRange } from '@/app/(admin)/torneos/torneos-lib'
 import { STATUS_LABELS } from '@/lib/tournaments/status-visual'
 import type { PublicCourtCard, PublicTenant } from '@/modules/tenants/public.service'
 import type { RivalBoardItem } from '@/modules/rival/rival.types'
+import type { OpenSearchItem } from '@/modules/rival/search.types'
 import type { PublicTournamentCard } from '@/modules/tournaments/tournament-public.service'
 import ComplexDetails from './ComplexDetails'
 import CourtTile from './CourtTile'
@@ -42,6 +43,7 @@ export default function ProfileRest({
   tournaments,
   reviews,
   openMatches = [],
+  openSearches,
 }: {
   tenant: PublicTenant
   courts: PublicCourtCard[]
@@ -49,6 +51,7 @@ export default function ProfileRest({
   reviews: Pick<ComponentProps<typeof ReviewsSection>, 'initial' | 'total' | 'average'>
   /** Partidos de RIVAL publicados en este complejo; vacío con el flag apagado. */
   openMatches?: RivalBoardItem[]
+  openSearches?: OpenSearchItem[]
 }) {
   const gallery = [...new Set(courts.flatMap((c) => c.photos))].filter(Boolean)
 
@@ -58,7 +61,7 @@ export default function ProfileRest({
         courts={courts.map(({ format, name, isCovered }) => ({ format, name, isCovered }))}
         directions={buildDirectionsHref(tenant)}
       />
-      <OpenMatches items={openMatches} tenantId={tenant.id} />
+      <OpenMatches items={openMatches} searches={openSearches} tenantId={tenant.id} />
 
       {courts.length > 0 && (
         <section aria-label="Canchas" className="profile-courts fr-blk fr-reveal">

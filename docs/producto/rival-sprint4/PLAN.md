@@ -87,7 +87,7 @@ Régimen de la 130 a la 143: solo aditivo; tablas con RLS + FORCE, sin policies 
 - Servicio aparte en `src/modules/super-admin/` con el pool worker, como `rival-moderation.service.ts`. El worker hoy tiene solo SELECT y DELETE sobre los avisos: ocultar, mostrar y desestimar van por funciones con EXECUTE solo para `turnogol_worker`.
 - Baja de cuenta, descarga de datos y limpieza de bloqueos y denuncias entran en **esta** entrega.
 
-**Entrega 3**
+**Entrega 3** (suspender se hizo en la migración 146, con el corte en el guard de las acciones y no en cada función de la base; faltan sacar del partido y cambiar el link)
 - `rival_suspensions` en tabla propia, con una función de chequeo aparte. **No va dentro de `rival_md_require_card`**: `rival_fijo_leave` la usa y el suspendido no podría irse de un grupo, y varias escrituras no la llaman.
 - Un suspendido **puede**: `rival_md_leave`, `rival_md_cancel`, `rival_md_remove_guest`, `rival_md_unlink`, `rival_fijo_leave`, `rival_club_leave`, `rival_search_close`, `rival_search_withdraw`, desbloquear y borrar la cuenta.
 - **Se le corta** todo lo demás, incluidas las que hoy no piden carta: `rival_md_save_teams`, `rival_md_revert_claim`, `rival_search_report`, `rival_card_accept`; la subida de foto, y en v1 crear, publicar, pedir sumarse y entrar por link. Una prueba recorre todas las funciones de escritura y falla si aparece una sin clasificar.

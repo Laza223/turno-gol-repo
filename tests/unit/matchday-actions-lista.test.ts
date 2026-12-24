@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   linkGrid: vi.fn(),
   unlink: vi.fn(),
 }))
+vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
 vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: vi.fn(async () => true) }))
 // El guard de términos se prueba en `player-terms-gate.test.ts`. Acá el jugador ya los aceptó,
 // salvo en el caso que mira que el rechazo por términos no tape el chequeo de la lista.
@@ -87,7 +88,7 @@ describe('la lista de RIVAL en buscar y vincular el turno de la grilla', () => {
       session(email)
       await expect(findGridBookingAction(query)).rejects.toBe(toTerms)
       await expect(
-        linkGridBookingAction(CODE, { courtId: null, name: 'Nico', commit: true }),
+        linkGridBookingAction(CODE, { courtId: null, name: 'Nico Paz', commit: true }),
       ).rejects.toBe(toTerms)
     }
     expect(h.terms).toHaveBeenCalledWith('p1', '/rival')
@@ -99,7 +100,7 @@ describe('la lista de RIVAL en buscar y vincular el turno de la grilla', () => {
     vi.stubEnv('RIVAL_V2_ALLOWLIST', 'org@test.local')
     session('miembro@test.local')
     await findGridBookingAction({ ...query, fijoId: '4f2b8c1e-5d4a-4e6f-9a7b-0c1d2e3f4a5b' })
-    await linkGridBookingAction(CODE, { courtId: null, name: 'Nico', commit: false })
+    await linkGridBookingAction(CODE, { courtId: null, name: 'Nico Paz', commit: false })
     // Pasó por los términos (aceptados) y la lista se calculó igual.
     expect(h.terms).toHaveBeenCalledWith('p1', '/rival')
     expect(h.findGrid).toHaveBeenCalledWith('p1', false, expect.anything())

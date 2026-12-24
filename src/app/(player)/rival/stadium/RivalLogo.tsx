@@ -5,7 +5,7 @@ import { usePortalSession } from '@/components/site/PortalSessionProvider'
 
 /**
  * El logo de RIVAL (con "powered by TurnoGol") para las cabeceras de las pantallas completas. Quien
- * está en la lista no tiene el encabezado de TurnoGol ahí: el logo lo lleva a Hoy.
+ * está en la lista va a Hoy al tocarlo; el resto, a los partidos. En el celu es el único logo.
  */
 export function RivalLogo() {
   const { rivalV2 } = usePortalSession()
@@ -20,9 +20,12 @@ export function RivalLogo() {
       height={31}
     />
   )
-  if (!rivalV2) return logo
   return (
-    <Link href="/rival/hoy" aria-label="Ir a Hoy" className="inline-flex min-h-11 items-center">
+    <Link
+      href={rivalV2 ? '/rival/hoy' : '/rival'}
+      aria-label={rivalV2 ? 'Ir a Hoy' : 'Ir a los partidos'}
+      className="inline-flex min-h-11 items-center"
+    >
       {logo}
     </Link>
   )

@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   card: vi.fn(async () => null as unknown),
 }))
 // El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
 vi.mock('@/modules/players/terms-gate', () => ({
   needsTermsAcceptance: vi.fn(async () => false),
   requireAcceptedTerms: vi.fn(),
@@ -268,7 +269,7 @@ describe('turno de la grilla (Sprint 2)', () => {
   it('el tope del día sale con su mensaje y su código (la hoja de La cancha cambia el texto)', async () => {
     h.linkGrid.mockRejectedValueOnce(new RivalError('rival_link_limit'))
     expect(
-      await linkGridBookingAction(CODE, { courtId: null, name: 'Lucho', commit: false }),
+      await linkGridBookingAction(CODE, { courtId: null, name: 'Lucho Paz', commit: false }),
     ).toMatchObject({
       success: false,
       code: 'link_limit',

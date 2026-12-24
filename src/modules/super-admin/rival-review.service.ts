@@ -4,6 +4,8 @@ import { withDisposableWorkerDb, type DbTx } from '@/shared/db/client'
 import { deletePlayerPhotoObject } from '@/modules/players/player-photo.service'
 import type { RivalReportReason } from '@/modules/rival/rival.schema'
 import type { PersonReportReason } from '@/modules/rival/safety.types'
+import type { SuspensionDays, SuspensionReason } from '@/modules/rival/suspension.types'
+import { suspendInTx } from './rival-enforcement.service'
 
 /**
  * "Para revisar" (`/super-admin/rival`, migr. 145): las denuncias a personas y nombres y los
@@ -255,8 +257,9 @@ async function measure(
   tx: DbTx,
   target: OpenTarget,
   adminId: string,
-  action: 'nickname_removed' | 'photo_removed' | 'name_removed',
-  auditAction: string,
+  action: 'nickname_removed' | 'photo_removed' | 'name_removed' | 'suspended',
+  /** `null` = quien llama ya dejó la suya. */
+  auditAction: string | null,
 ): Promise<void> {
   const left = {
     nickname_removed: target.canRemoveNickname && action !== 'nickname_removed',
@@ -270,7 +273,7 @@ async function measure(
     sql`SELECT rival_mod_measure(${target.kind}, ${target.targetId}::uuid, ${action},
       ${uuidArray(target.reportIds)}, ${close}::boolean)`,
   )
-  await audit(tx, target, adminId, auditAction)
+  if (auditAction) await audit(tx, target, adminId, auditAction)
 }
 
 async function write(fn: (tx: DbTx) => Promise<ReviewOutcome>): Promise<ReviewOutcome> {
@@ -355,6 +358,35 @@ export async function removePhoto(
   )
   await deletePlayerPhotoObject(previousUrl)
   return outcome
+}
+
+/** Suspende en RIVAL a alguien denunciado (migr. 146) y lo anota en sus denuncias. */
+export async function suspendReported(
+  playerId: string,
+  days: SuspensionDays,
+  reason: SuspensionReason,
+  seen: Seen,
+  adminId: string,
+): Promise<ReviewOutcome> {
+  let active = true
+  const outcome = await actOn(
+    'player',
+    playerId,
+    seen,
+    null,
+    async (tx, target) => {
+      active = await suspendInTx(tx, playerId, days, reason, adminId, target.tenantId)
+      if (active) await measure(tx, target, adminId, 'suspended', null)
+    },
+    // El candado de la baja antes que las denuncias, como la baja: al revés se traban entre sí.
+    (tx) =>
+      rowsOf(
+        tx,
+        sql`SELECT pg_advisory_xact_lock_shared(
+          hashtextextended('player-removal:' || ${playerId}::text, 0))`,
+      ),
+  )
+  return active ? outcome : 'stale'
 }
 
 /** "Desestimar", o "Cerrar" si ya se tomó alguna medida. */

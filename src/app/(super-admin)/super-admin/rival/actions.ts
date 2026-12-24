@@ -15,7 +15,14 @@ import {
   removeNickname,
   removePhoto,
   setSearchHidden,
+  suspendReported,
 } from '@/modules/super-admin/rival-review.service'
+import {
+  liftSuspension,
+  releaseBooking,
+  suspendPlayer,
+} from '@/modules/super-admin/rival-enforcement.service'
+import { SUSPENSION_REASONS } from '@/modules/rival/suspension.types'
 import { logger } from '@/shared/lib/logger'
 import type { ActionResult } from '@/shared/types/action-result'
 
@@ -108,5 +115,47 @@ export async function reviewRivalSearchAction(
 ): Promise<ActionResult> {
   return run(input, searchInput, (adminId, d) =>
     setSearchHidden(d.searchId, d.hide, d.reportIds, adminId),
+  )
+}
+
+const suspendInput = z.object({
+  playerId: uuid,
+  days: z.union([z.literal(7), z.literal(30), z.null()]),
+  reason: z.enum(SUSPENSION_REASONS),
+  /** Desde una denuncia: lo que mostraba la tarjeta. */
+  report: z
+    .object({
+      reportIds: z.array(uuid).min(1).max(1000),
+      name: z.string().max(200),
+      photoUrl: z.string().max(4096).nullable(),
+    })
+    .optional(),
+})
+
+export async function suspendRivalPlayerAction(
+  input: z.input<typeof suspendInput>,
+): Promise<ActionResult> {
+  return run(input, suspendInput, (adminId, d) =>
+    d.report
+      ? suspendReported(d.playerId, d.days, d.reason, d.report, adminId)
+      : suspendPlayer(d.playerId, d.days, d.reason, adminId),
+  )
+}
+
+const liftInput = z.object({ suspensionId: uuid })
+
+export async function liftRivalSuspensionAction(
+  input: z.input<typeof liftInput>,
+): Promise<ActionResult> {
+  return run(input, liftInput, (adminId, d) => liftSuspension(d.suspensionId, adminId))
+}
+
+const releaseInput = z.object({ matchdayId: uuid, bookingId: uuid })
+
+export async function releaseRivalBookingAction(
+  input: z.input<typeof releaseInput>,
+): Promise<ActionResult> {
+  return run(input, releaseInput, (adminId, d) =>
+    releaseBooking(d.matchdayId, d.bookingId, adminId),
   )
 }

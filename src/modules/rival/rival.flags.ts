@@ -17,9 +17,13 @@ export function isRivalEnabled(): Promise<boolean> {
   return isFeatureEnabled(RIVAL_FLAG)
 }
 
+/** En `RIVAL_V2_ALLOWLIST`, abre lo nuevo a todos los jugadores. Vale solo acá, no en otras listas. */
+const EVERYONE = '*'
+
 /**
  * RIVAL Fase 1 (partido del grupo, migr. 130): emails que pueden armar cualquier partido nuevo
- * (`RIVAL_V2_ALLOWLIST`). Se lee en cada llamada: cambiarla pide redeploy, no reinicio de proceso.
+ * (`RIVAL_V2_ALLOWLIST`), o `*` para todos. Se lee en cada llamada: cambiarla pide redeploy, no
+ * reinicio de proceso.
  */
 function matchdayAllowlist(): string[] {
   return parseAllowlist(process.env.RIVAL_V2_ALLOWLIST)
@@ -36,13 +40,23 @@ export async function isMatchdayEnabled(): Promise<boolean> {
 }
 
 /**
- * ¿Puede armar cualquier partido (suelto, Fijo nuevo o Fijo propio)? Solo quien está en la lista.
+ * ¿Puede armar cualquier partido (suelto, Fijo nuevo o Fijo propio)? Quien está en la lista, o
+ * cualquier jugador con sesión si la lista tiene `*`. Sin email (sin sesión), nunca.
  * Un miembro activo de un Fijo que no está en la lista arma solo fechas de ese Fijo: eso lo decide
  * el service con `rival_fijos_mine()`.
  */
 export function canCreateAnyMatchday(email: string | null | undefined): boolean {
   if (!email) return false
-  return matchdayAllowlist().includes(email.trim().toLowerCase())
+  const allowlist = matchdayAllowlist()
+  return allowlist.includes(EVERYONE) || allowlist.includes(email.trim().toLowerCase())
+}
+
+/**
+ * ¿Lo nuevo está abierto a todos (`*`)? Con una lista de emails los avisos son de prueba: no salen
+ * sin sesión, ni en la página del complejo, ni por mail a los suscriptos.
+ */
+export function isMatchdayPublic(): boolean {
+  return matchdayAllowlist().includes(EVERYONE)
 }
 
 /**

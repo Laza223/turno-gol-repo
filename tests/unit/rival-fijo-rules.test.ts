@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   leave: vi.fn(),
   redirect: vi.fn(),
 }))
+vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
 vi.mock('@/modules/players/terms-gate', () => ({ requireAcceptedTerms: vi.fn() }))
 vi.mock('@/modules/rival/rival.flags', () => ({ isMatchdayEnabled: vi.fn(async () => true) }))
 vi.mock('@/modules/auth/auth.middleware', () => ({

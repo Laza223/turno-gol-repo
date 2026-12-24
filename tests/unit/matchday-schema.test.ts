@@ -176,9 +176,9 @@ describe('turno de la grilla al armar (Sprint 2)', () => {
         ...base,
         linkMode: 'grid',
         linkCourtId: COURT,
-        linkName: ' Lucho ',
+        linkName: ' Lucho Paz ',
       }),
-    ).toMatchObject({ ok: true, input: { gridLink: { courtId: COURT, name: 'Lucho' } } })
+    ).toMatchObject({ ok: true, input: { gridLink: { courtId: COURT, name: 'Lucho Paz' } } })
     // Sin cancha ni nombre: vincula por el nombre de la cuenta (si hay uno solo).
     expect(parseCreateMatchdayForm({ ...base, linkMode: 'grid' })).toMatchObject({
       ok: true,
@@ -217,8 +217,9 @@ describe('turno de la grilla al armar (Sprint 2)', () => {
   })
 
   it.each([
-    ['Lucho', true],
+    ['Lucho', false], // falta el apellido (migr. 146)
     ['Nico Pérez', true],
+    ['Al Pérez', false], // cuenta una sola palabra de 3+ letras
     ['Juan Pedro Pérez', true],
     ['Juan Pedro de Pérez', false], // 4 palabras
     ['x'.repeat(41), false],

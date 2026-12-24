@@ -14,6 +14,8 @@ import {
   type BoardGroupKey,
 } from '@/modules/rival/rival-display'
 import type { RivalBoardItem } from '@/modules/rival/rival.types'
+import { searchTitle } from '@/modules/rival/search-display'
+import type { OpenSearchItem } from '@/modules/rival/search.types'
 import { artDateOf } from '@/shared/time/art-date'
 import { AlertOptIn } from './AlertOptIn'
 import type { RivalFormResult } from './actions'
@@ -132,6 +134,51 @@ function BoardCard({
   )
 }
 
+/**
+ * Un aviso "Se busca", con el mismo dibujo que un partido del tablón. No lleva cupo ni nivel: el
+ * título ya dice cuántos faltan.
+ */
+function SearchCard({
+  item,
+  groupKey,
+  now,
+  index,
+}: {
+  item: OpenSearchItem
+  groupKey: BoardGroupKey
+  now: Date
+  index: number
+}) {
+  const time = artTimeOf(item.startsAt)
+  return (
+    <li>
+      <Link
+        transitionTypes={['nav-forward']}
+        href={item.href}
+        className="ri-match glass-painted rv-rise h-full"
+        style={rise(index)}
+      >
+        <div className="ri-match__k">
+          <span className={cn('pa-tag', item.rival && 'ri-tag--neutral')}>
+            {searchTitle(item, item.clubName)}
+          </span>
+          <span className="ri-match__t">
+            {formatLabel(item.format)} ·{' '}
+            <span className="whitespace-nowrap">
+              {groupKey === 'week' ? `${dayLabel(artDateOf(item.startsAt))} · ${time}` : time}
+            </span>
+          </span>
+        </div>
+        <span className="ri-match__m">{item.tenantName}</span>
+        <span className="ri-match__cta">
+          {item.rival ? 'Anotar a mi equipo' : 'Quiero sumarme'}
+        </span>
+        <span className="sr-only">{whenLabel(item.startsAt, now)}</span>
+      </Link>
+    </li>
+  )
+}
+
 /** Lo que el estado vacío necesita para ofrecer el aviso "cuando haya partido". */
 export type BoardAlertProps = {
   /** Complejos elegibles para la alerta. */
@@ -184,6 +231,7 @@ function EmptyBoard({ alert }: { alert: BoardAlertProps }) {
 
 export function BoardView({
   items,
+  searches = [],
   tenants,
   selectedTenantId,
   nextHref,
@@ -192,6 +240,8 @@ export function BoardView({
   entry,
 }: {
   items: RivalBoardItem[]
+  /** Los avisos "Se busca", mezclados por hora con los partidos. */
+  searches?: OpenSearchItem[]
   /** Complejos con publicaciones (para el selector). */
   tenants: { id: string; name: string }[]
   selectedTenantId: string | null
@@ -202,7 +252,18 @@ export function BoardView({
   /** Sin sesión, "Armar un partido" abre el ingreso de RIVAL (crea la cuenta y vuelve a armar). */
   entry: BoardEntryProps
 }) {
-  const groups = groupBoardByDay(items, now)
+  const groups = groupBoardByDay(
+    [
+      ...items.map((match) => ({ id: match.id, startsAt: match.startsAt, match, search: null })),
+      ...searches.map((search) => ({
+        id: search.id,
+        startsAt: search.startsAt,
+        match: null,
+        search,
+      })),
+    ],
+    now,
+  )
   // Un solo botón para armar (decisión del 2026-11-29): qué necesitás lo pregunta el paso 1 del form.
   // Sin sesión abre el ingreso de RIVAL, que vuelve a `/rival/nuevo`.
   const arm = { label: 'Armar un partido', next: '/rival/nuevo' }
@@ -210,7 +271,7 @@ export function BoardView({
   return (
     <RivalScreen>
       <header className="rv-rise">
-        <p className="pa-eyebrow">RIVAL powered by TurnoGol</p>
+        <p className="pa-eyebrow max-md:hidden">RIVAL powered by TurnoGol</p>
         <h1 className="rv-h1">Partidos</h1>
         <p className="rv-sub">Armá tu partido o sumate a uno.</p>
       </header>
@@ -261,9 +322,25 @@ export function BoardView({
                   {g.label}
                 </h2>
                 <ul className="grid gap-3 lg:grid-cols-2">
-                  {g.items.map((item, i) => (
-                    <BoardCard key={item.id} item={item} groupKey={g.key} now={now} index={i} />
-                  ))}
+                  {g.items.map((row, i) =>
+                    row.search ? (
+                      <SearchCard
+                        key={row.id}
+                        item={row.search}
+                        groupKey={g.key}
+                        now={now}
+                        index={i}
+                      />
+                    ) : (
+                      <BoardCard
+                        key={row.id}
+                        item={row.match}
+                        groupKey={g.key}
+                        now={now}
+                        index={i}
+                      />
+                    ),
+                  )}
                 </ul>
               </section>
             ))

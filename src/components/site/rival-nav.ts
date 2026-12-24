@@ -1,5 +1,5 @@
-// Las rutas de la barra de 4 pestañas y de las pantallas completas de RIVAL. Solo se usa con
-// `rivalV2` (jugador en la lista): para el resto el portal no cambia.
+// Las rutas de la barra de 4 pestañas y de las pantallas completas de RIVAL. La barra es solo para
+// `rivalV2` (jugador en la lista); el encabezado del celu (`rivalHead`) es igual para todos.
 
 /** La cancha: `/rival/p/<12 símbolos>` (los links de 8 son del tablón). */
 const MATCHDAY_PATH = /^\/rival\/p\/[A-Za-z0-9]{12}$/
@@ -34,6 +34,15 @@ export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
     return 'full'
   }
   return null
+}
+
+/**
+ * El encabezado del celu en RIVAL, para todos: un solo logo, el de RIVAL. `own`: la pantalla ya trae
+ * el suyo y no va el del portal. `swap`: el del portal muestra el logo de RIVAL. `null`: fuera de RIVAL.
+ */
+export function rivalHead(pathname: string): 'own' | 'swap' | null {
+  if (rivalScreenMode(pathname)) return 'own'
+  return under(pathname, '/rival') ? 'swap' : null
 }
 
 const isTeams = (p: string) =>

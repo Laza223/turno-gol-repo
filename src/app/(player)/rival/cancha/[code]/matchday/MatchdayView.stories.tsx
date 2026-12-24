@@ -674,7 +674,9 @@ export const VincularPorNombre: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Vincular turno' }))
     const dialog = await screen.findByRole('dialog')
     await expect(
-      await within(dialog).findByText('No encontramos un turno a tu nombre a esa hora.'),
+      await within(dialog).findByText(
+        'No encontramos un turno con tu nombre y apellido a esa hora.',
+      ),
     ).toBeVisible()
     await userEvent.type(
       within(dialog).getByLabelText('¿A nombre de quién lo anotó el encargado?'),

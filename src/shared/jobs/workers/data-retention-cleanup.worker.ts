@@ -360,6 +360,23 @@ async function purgeOldPersonReports(): Promise<void> {
   logger.info('purged rival_person_reports', { module: 'data-retention', count: reports.count })
 }
 
+/**
+ * Moderación de RIVAL (migr. 146): una suspensión, 12 meses después de que terminó o se levantó; el
+ * registro de un turno soltado, a los 90 días (un turno se vincula hasta 60 días antes).
+ */
+async function purgeOldRivalModeration(): Promise<void> {
+  const sql = getWorkerSql()
+  const suspensions = await sql`
+    DELETE FROM rival_suspensions
+    WHERE LEAST(lifted_at, ends_at) < NOW() - INTERVAL '12 months'
+  `
+  logger.info('purged rival_suspensions', { module: 'data-retention', count: suspensions.count })
+  const vetoes = await sql`
+    DELETE FROM rival_link_vetoes WHERE created_at < NOW() - INTERVAL '90 days'
+  `
+  logger.info('purged rival_link_vetoes', { module: 'data-retention', count: vetoes.count })
+}
+
 /** "Pedí tu cancha" (migr. 137): el pedido se borra a los 12 meses. */
 async function purgeOldVenueRequests(): Promise<void> {
   const sql = getWorkerSql()
@@ -974,6 +991,17 @@ export async function runDataRetentionCleanup(): Promise<void> {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })
+  }
+  try {
+    await purgeOldRivalModeration()
+  } catch (err) {
+    logger.error(
+      'purge rival moderation (suspensions/vetoes) failed (non-fatal, retried next run)',
+      {
+        module: 'data-retention',
+        error: err instanceof Error ? err.message : String(err),
+      },
+    )
   }
 
   try {

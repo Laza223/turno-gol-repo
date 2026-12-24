@@ -20,6 +20,7 @@ import { usePortalPathname } from '@/hooks/use-portal-pathname'
 import { AccountMenu } from './AccountMenu'
 import { IngresarLink } from './IngresarLink'
 import { usePortalSession } from './PortalSessionProvider'
+import { rivalHead } from './rival-nav'
 
 type Props = {
   variant?: 'overlay' | 'solid'
@@ -65,6 +66,8 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
   // solo auth user por navegador), pero el orden lo deja determinístico.
   const staffOnly = !session && staffPanelPath !== null
   const home = variant === 'overlay'
+  // En RIVAL, en el celu el logo es el de RIVAL (`rivalHead`); en la compu sigue el de TurnoGol.
+  const rivalLogo = rivalHead(pathname) === 'swap'
   useMobileGuestTheme(!session && !staffOnly)
   // En el ingreso mismo (/ingresar, /verify, /aceptar-terminos) "Ingresar" se apuntaría a sí mismo
   // y dejaría ese `next`: después de entrar, el jugador volvería al formulario o al error.
@@ -107,10 +110,38 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
       <div className="portal-top__bar" data-align={staffOnly ? 'start' : undefined}>
         <span aria-hidden className="portal-top__bg glass" />
         <span aria-hidden className="portal-top__bg portal-top__bg--on" />
+        {rivalLogo ? (
+          <Link
+            href={rivalV2 ? '/rival/hoy' : '/rival'}
+            aria-label="RIVAL, inicio"
+            className="portal-top__logo inline-flex min-h-11 shrink-0 items-center rounded-full md:hidden"
+          >
+            {/* SVG estático de public/: next/image no optimiza SVG y acá no hace falta. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand-assets/rival/rival-logo-light.svg"
+              alt=""
+              width={155}
+              height={31}
+              className="dark:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand-assets/rival/rival-logo.svg"
+              alt=""
+              width={155}
+              height={31}
+              className="hidden dark:block"
+            />
+          </Link>
+        ) : null}
         <Link
           href="/"
           aria-label="TurnoGol, inicio"
-          className="portal-top__logo inline-flex min-h-11 shrink-0 items-center rounded-full"
+          className={cn(
+            'portal-top__logo min-h-11 shrink-0 items-center rounded-full',
+            rivalLogo ? 'hidden md:inline-flex' : 'inline-flex',
+          )}
         >
           <Logo variant="horizontal" />
         </Link>

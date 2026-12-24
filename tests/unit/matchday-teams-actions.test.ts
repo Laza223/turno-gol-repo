@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   save: vi.fn(),
   revalidate: vi.fn(),
 }))
+vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
 vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: vi.fn(async () => true) }))
 vi.mock('@/modules/players/terms-gate', () => ({
   needsTermsAcceptance: vi.fn(async () => false),

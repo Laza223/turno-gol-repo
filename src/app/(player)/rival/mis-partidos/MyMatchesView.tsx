@@ -145,7 +145,7 @@ export function MyMatchesView({ matches, now }: { matches: RivalMyMatch[]; now: 
   return (
     <RivalScreen>
       <header className="rv-rise">
-        <p className="pa-eyebrow">RIVAL powered by TurnoGol</p>
+        <p className="pa-eyebrow max-md:hidden">RIVAL powered by TurnoGol</p>
         <h1 className="rv-h1">Mis partidos</h1>
       </header>
       <RivalTabs current="mis-partidos" />

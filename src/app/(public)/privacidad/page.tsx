@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 23 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 24 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -347,11 +347,15 @@ export default function PrivacidadPage() {
                 </li>
                 <li>A quién bloqueaste.</li>
                 <li>Las denuncias a personas y a nombres: el motivo y qué se hizo.</li>
+                <li>Si te suspendimos en RIVAL: el motivo y hasta cuándo.</li>
+                <li>Si te sacamos un turno que no era tuyo.</li>
               </ul>
               <p>
-                Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol. Tu grupo
-                puede compartir una tarjeta, que es una imagen del partido. Si salió en una imagen
-                que tu grupo ya compartió, no la podemos borrar de afuera.
+                Lo del partido lo ve cualquiera que tenga el link y una cuenta de TurnoGol. A quién
+                bloqueaste, las denuncias, una suspensión o un turno que te sacamos no se muestran a
+                otros jugadores. Tu grupo puede compartir una tarjeta, que es una imagen del
+                partido. Si salió en una imagen que tu grupo ya compartió, no la podemos borrar de
+                afuera.
               </p>
               <p>
                 Los que están en un Fijo ven su tabla, los resultados anteriores y el plantel. La
@@ -376,8 +380,9 @@ export default function PrivacidadPage() {
                 imagen, y la podés sacar antes de compartir.
               </p>
               <p>
-                Un aviso muestra el complejo, el día, la hora y lo que falta a quien tenga el link,
-                y sale en la lista de avisos de RIVAL, sin nombres de personas. Si te postulás,
+                Un aviso muestra el complejo, el día, la hora y lo que falta, sin nombres de
+                personas. Lo ve cualquiera, también sin cuenta. Sale en RIVAL y en la página del
+                complejo, y le llega por mail a quien pidió avisos de ese complejo. Si te postulás,
                 quienes manejan el partido ven tu apodo, tu foto si tenés una y el puesto, o tu
                 apodo y tu club. Si te postulás a un aviso, quien maneja el partido ve también
                 cuántos partidos jugaste en los últimos 12 meses. El WhatsApp de quien publica lo
@@ -394,6 +399,12 @@ export default function PrivacidadPage() {
                 cuenta, se borran tus bloqueos y las denuncias que recibiste, y las que hiciste
                 quedan sin tu nombre. Si tomamos una medida sobre vos, en la descarga de tus datos
                 ves la medida, no quién la denunció ni el motivo.
+              </p>
+              <p>
+                Si no cumplís las reglas de RIVAL te podemos suspender ahí. El motivo y hasta cuándo
+                los ven solo vos y TurnoGol, y los guardamos hasta 12 meses después de que termina.
+                Tus reservas no cambian. Si te sacamos un turno que no era tuyo, guardamos 90 días
+                qué turno fue para que esa cuenta no lo vuelva a tomar.
               </p>
               <p>
                 Para encontrar el turno que anotó el complejo, comparamos el nombre de la reserva

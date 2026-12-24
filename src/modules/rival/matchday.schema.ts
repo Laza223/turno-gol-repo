@@ -69,8 +69,8 @@ const DB_FORMATS = [4, 5, 6, 7, 8, 9, 10, 11] as const
 
 /**
  * "¿A nombre de quién lo anotó el encargado?": hasta 3 palabras y 40 caracteres (los mismos topes
- * que corta `rival_md_grid_search`), con al menos una palabra de 3+ letras (las más cortas no
- * cuentan para comparar).
+ * que corta `rival_md_grid_search`), con al menos dos palabras de 3+ letras (nombre y apellido,
+ * migr. 146; las más cortas no cuentan para comparar).
  */
 export const gridNameSchema = z
   .string({ error: 'Escribí el nombre.' })
@@ -78,7 +78,9 @@ export const gridNameSchema = z
   .min(1, { error: 'Escribí el nombre.' })
   .max(40, { error: 'Hasta 40 letras.' })
   .refine((v) => v.split(/\s+/).length <= 3, { error: 'Hasta 3 palabras.' })
-  .refine((v) => /\p{L}{3,}/u.test(v), { error: 'Escribí un nombre de 3 letras o más.' })
+  .refine((v) => (v.match(/\p{L}{3,}/gu) ?? []).length >= 2, {
+    error: 'Escribí nombre y apellido.',
+  })
 
 /**
  * El turno de la grilla que se vincula al armar: la cancha elegida (si hubo que elegir) y el nombre

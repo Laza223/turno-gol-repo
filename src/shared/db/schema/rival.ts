@@ -176,9 +176,10 @@ export const rivalAlertSends = pgTable(
   'rival_alert_sends',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    matchId: uuid('match_id')
-      .notNull()
-      .references(() => rivalMatches.id, { onDelete: 'cascade' }),
+    /** El partido de v1 o el aviso "Se busca" (`searchId`): uno de los dos (migr. 146). */
+    matchId: uuid('match_id').references(() => rivalMatches.id, { onDelete: 'cascade' }),
+    /** FK a `rival_searches` (ON DELETE CASCADE); sin `.references` para no cruzar los dos archivos. */
+    searchId: uuid('search_id'),
     playerId: uuid('player_id')
       .notNull()
       .references(() => players.id),
@@ -189,6 +190,10 @@ export const rivalAlertSends = pgTable(
   (table) => ({
     matchPlayerUnique: unique('uq_rival_alert_sends_match_player').on(
       table.matchId,
+      table.playerId,
+    ),
+    searchPlayerUnique: unique('uq_rival_alert_sends_search_player').on(
+      table.searchId,
       table.playerId,
     ),
     playerDayUnique: unique('uq_rival_alert_sends_player_day').on(table.playerId, table.sentOn),

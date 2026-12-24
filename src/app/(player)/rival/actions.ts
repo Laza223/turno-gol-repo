@@ -60,17 +60,22 @@ import { uuid } from '@/shared/validation/primitives'
 import { enforce } from '@/shared/rate-limit'
 import type { PolicyName } from '@/shared/rate-limit/policies'
 import type { ActionResult } from '@/shared/types/action-result'
+import { suspensionStop } from '@/modules/rival/suspension.service'
 
 export type { RivalFormResult } from '@/modules/rival/rival-form'
 
 type Failure = Extract<RivalFormResult, { success: false }>
 
 /**
- * Orden de toda action de RIVAL: flag → sesión de jugador → rate limit. Sin flag es como si
+ * Orden de toda action de RIVAL: flag → sesión de jugador → rate limit → suspensión (solo irse,
+ * cancelar y dejar de recibir la saltean). Sin flag es como si
  * la acción no existiera. Devuelve el `playerId` o el resultado de error ya armado (la sesión
  * vencida lleva `code: 'no_session'` para que la vista ofrezca ingresar).
  */
-async function guard(policy: PolicyName): Promise<{ playerId: string } | Failure> {
+async function guard(
+  policy: PolicyName,
+  { allowSuspended = false } = {},
+): Promise<{ playerId: string } | Failure> {
   if (!(await isRivalEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') {
@@ -79,6 +84,10 @@ async function guard(policy: PolicyName): Promise<{ playerId: string } | Failure
   await requireAcceptedTerms(user.playerId, '/rival')
   const rl = await enforce(policy, user.playerId)
   if (!rl.ok) return { success: false, error: RIVAL_RATE_LIMITED_MESSAGE }
+  if (!allowSuspended) {
+    const stop = await suspensionStop(user.playerId)
+    if (stop) return { success: false, error: stop }
+  }
   return { playerId: user.playerId }
 }
 
@@ -306,7 +315,7 @@ export async function acceptWelcomeAndJoinAction(
 
 /** "Me bajo" (§5.4): hasta `starts_at`; si había banco, entra el primero (lo resuelve la base). */
 export async function leaveMatchAction(matchId: string): Promise<ActionResult> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { allowSuspended: true })
   if ('error' in g) return g
   const id = uuid.safeParse(matchId)
   if (!id.success)
@@ -348,7 +357,7 @@ export async function createMatchAction(
 
 /** Cancela un partido propio (el service filtra por organizador). La vista se refresca sola. */
 export async function cancelMatchAction(matchId: string): Promise<ActionResult> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { allowSuspended: true })
   if ('error' in g) return g
   const id = uuid.safeParse(matchId)
   if (!id.success)
@@ -484,7 +493,7 @@ export async function publishToBoardAction(
 
 /** Saca el partido del tablón (queda solo el grupo). */
 export async function unpublishFromBoardAction(matchId: string): Promise<ActionResult> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { allowSuspended: true })
   if ('error' in g) return g
   const id = uuid.safeParse(matchId)
   if (!id.success) return notFound()
@@ -564,7 +573,7 @@ export async function unsubscribeMyRivalAlertAction(
   _prev: RivalFormResult,
   formData: FormData,
 ): Promise<RivalFormResult> {
-  const g = await guard('rivalWrite')
+  const g = await guard('rivalWrite', { allowSuspended: true })
   if ('error' in g) return g
   const tenantId = uuid.safeParse(formData.get('tenantId'))
   if (!tenantId.success) {

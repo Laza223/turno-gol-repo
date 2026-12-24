@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 // El guard de términos se prueba en `player-terms-gate.test.ts`: acá el jugador ya los aceptó.
+vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
 vi.mock('@/modules/players/terms-gate', () => ({
   needsTermsAcceptance: vi.fn(async () => false),
   requireAcceptedTerms: vi.fn(),

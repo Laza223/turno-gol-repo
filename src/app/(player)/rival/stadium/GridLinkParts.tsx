@@ -118,7 +118,7 @@ export function NameSearch({
           autoComplete="off"
           enterKeyHint="search"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={error ? `${id}-error ${id}-hint` : `${id}-hint`}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -137,6 +137,9 @@ export function NameSearch({
           {pending ? 'Buscando…' : 'Buscar'}
         </button>
       </div>
+      <p id={`${id}-hint`} className="rs-hint">
+        Nombre y apellido, como los tiene el complejo.
+      </p>
       {error ? (
         <p id={`${id}-error`} role="alert" className="rs-error">
           {error}

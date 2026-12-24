@@ -57,9 +57,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 64px;
+    /* Es lo primero de la pantalla: deja libre el recorte del celular. */
+    height: calc(64px + env(safe-area-inset-top));
     margin: 0 -16px 8px;
-    padding: 0 16px;
+    padding: env(safe-area-inset-top) 16px 0;
   }
   .rs-logo {
     display: block;

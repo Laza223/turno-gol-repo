@@ -6,7 +6,8 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
-| 2026-12-23 | Adiviná el jugador del día ya se muestra en el inicio, pegado al buscador. Sigue sin indexarse en Google y fuera del sitemap | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
+| 2026-12-23 | Adiviná el jugador del día aparece en Google: indexable y en el sitemap | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
+| 2026-12-23 | Adiviná el jugador del día ya se muestra en el inicio, pegado al buscador | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | Adiviná el jugador del día (ex Crack del Día): jugadores de culto de todo el mundo, solo nombres, sin Maradona ni Messi, sin compartir, verde y amarillo como los juegos conocidos; en el inicio va pegado al buscador, cuando el dueño lo pruebe. Primero sale solo con el link | vigente | [producto/jugador-del-dia.md](producto/jugador-del-dia.md) |
 | 2026-12-23 | RIVAL: bloquear y denunciar, con revisión a mano en el super admin; ninguna denuncia tiene efecto automático; reglas versión rival-fase1-2026-12-23 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-22 | RIVAL, Tu Carta: la ve solo su dueño, sin división; la imagen para compartir sale con la foto propia y se puede apagar (única excepción a "sin fotos en la tarjeta") | vigente | [producto/rival.md](producto/rival.md) |

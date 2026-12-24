@@ -375,9 +375,12 @@ export default function PrivacidadPage() {
               </p>
               <p>
                 Tu Carta suma tus partidos de los últimos 12 meses con turno reservado, los que
-                ganaste, las veces que fuiste Figura y tus semanas seguidas jugando. La ves solo
-                vos. Si la compartís, la imagen la ve quien la reciba. Si tenés foto, sale en la
-                imagen, y la podés sacar antes de compartir.
+                ganaste, las veces que fuiste Figura, tus goles y tus semanas seguidas jugando.
+                También guardamos los marcos y los logros que ganaste, cuándo los ganaste, cuántos
+                partidos jugaste en total y la cara dibujada, si elegiste una, hasta que borres tu
+                cuenta. La ves solo vos. Si la compartís, la imagen la ve quien la reciba, con tu
+                marco y los logros que pusiste. Si tenés foto, sale en la imagen, y la podés sacar
+                antes de compartir.
               </p>
               <p>
                 Un aviso muestra el complejo, el día, la hora y lo que falta, sin nombres de

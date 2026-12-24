@@ -1,52 +1,64 @@
 import type { ReactNode } from 'react'
 import { CARD_HEIGHT, CARD_WIDTH } from './model'
-import type { PlayerCardModel } from './player-card-model'
+import type { PlayerCardArt, PlayerCardModel } from './player-card-model'
 
 /**
- * Tu Carta en 9:16 (Sprint 4, láminas de la tanda 1): la misma Carta de la pantalla (`carta.css`,
- * 304 × 400) agrandada. Todo texto llega saneado (`buildPlayerCardModel`).
+ * Tu Carta en 9:16: el mismo frente de la pantalla (`carta.css`, 300 × 410) agrandado. Todo texto
+ * llega saneado (`buildPlayerCardModel`) y los dibujos, ya cargados.
  */
 
-/** 1.36 de la maqueta (540 px de ancho) por 2. */
-const K = 2.72
+const K = 2.9
 const px = (n: number) => Math.round(n * K)
 
 const TEXT = '#f8fafc'
 const TEXT_SECONDARY = '#a9b5cf'
-const GOLD = '#ffc53d'
 const DISPLAY = { fontFamily: 'Archivo', fontStyle: 'italic', fontWeight: 900 } as const
-const W = px(304)
-const H = px(400)
+const W = px(300)
+const H = px(410)
 
-/** La foto o la inicial, en su marco inclinado. */
-function Picture({ model }: { model: PlayerCardModel }): ReactNode {
+/** Un dibujo del tamaño de la Carta. */
+function Layer({ src }: { src: string }): ReactNode {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- satori, no el router de Next
+    <img src={src} alt="" width={W} height={H} style={{ position: 'absolute', top: 0, left: 0 }} />
+  )
+}
+
+/** La foto, la cara dibujada o la inicial, en la ventana del marco. */
+function Picture({ model, face }: { model: PlayerCardModel; face: string | null }): ReactNode {
+  const side = px(240)
+  const cut = px(24)
   return (
     <div
       style={{
+        position: 'absolute',
+        left: px(30),
+        top: px(42),
+        width: side,
+        height: side,
         display: 'flex',
-        alignItems: 'center',
         justifyContent: 'center',
-        width: px(132),
-        height: px(142),
-        marginLeft: 'auto',
-        borderRadius: px(20),
-        border: `${px(1.5)}px solid rgba(255,255,255,0.22)`,
-        background: '#0b1326',
         overflow: 'hidden',
-        transform: 'skewX(-6deg)',
+        clipPath: `polygon(${cut}px 0px, ${side - cut}px 0px, ${side}px ${cut}px, ${side}px ${side}px, 0px ${side}px, 0px ${cut}px)`,
       }}
     >
       {model.photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- satori, no el router de Next
-        <img
-          src={model.photo}
-          alt=""
-          width={px(160)}
-          height={px(160)}
-          style={{ transform: 'skewX(6deg)', flexShrink: 0 }}
-        />
+        <img src={model.photo} alt="" width={side} height={side} />
+      ) : face ? (
+        // eslint-disable-next-line @next/next/no-img-element -- satori, no el router de Next
+        <img src={face} alt="" width={px(184)} height={px(221)} />
       ) : (
-        <div style={{ display: 'flex', ...DISPLAY, fontSize: px(58), color: TEXT_SECONDARY }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            height: px(178),
+            ...DISPLAY,
+            fontSize: px(104),
+            color: 'rgba(255,255,255,0.86)',
+          }}
+        >
           {model.initial}
         </div>
       )}
@@ -55,18 +67,19 @@ function Picture({ model }: { model: PlayerCardModel }): ReactNode {
 }
 
 function Club({ club }: { club: PlayerCardModel['club'] }): ReactNode {
-  const h = px(32)
+  const h = px(26)
   const w = Math.round((h * 100) / 120)
   return (
     <div
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: px(9),
+        justifyContent: 'center',
+        gap: px(8),
         height: h,
-        marginTop: px(9),
-        fontSize: px(15),
-        color: TEXT_SECONDARY,
+        marginTop: px(6),
+        fontSize: px(14),
+        color: TEXT,
       }}
     >
       {club ? (
@@ -84,7 +97,7 @@ function Club({ club }: { club: PlayerCardModel['club'] }): ReactNode {
               alignItems: 'center',
               justifyContent: 'center',
               ...DISPLAY,
-              fontSize: px(club.initials.length > 2 ? 9 : 11),
+              fontSize: px(club.initials.length > 2 ? 7.5 : 9),
               color: '#fff',
               textShadow: '0 0 6px #050a17, 0 0 2px #050a17',
             }}
@@ -96,7 +109,7 @@ function Club({ club }: { club: PlayerCardModel['club'] }): ReactNode {
       <div
         style={{
           display: 'block',
-          maxWidth: px(club ? 190 : 264),
+          maxWidth: px(club ? 160 : 224),
           overflow: 'hidden',
           whiteSpace: 'nowrap',
           textOverflow: 'ellipsis',
@@ -106,22 +119,71 @@ function Club({ club }: { club: PlayerCardModel['club'] }): ReactNode {
       </div>
       {/* Aparte: si el nombre se corta, el número queda. */}
       {club ? (
-        <div style={{ display: 'flex', marginLeft: px(-5) }}>{`· ${club.number}`}</div>
+        <div style={{ display: 'flex', marginLeft: px(-4) }}>{`· ${club.number}`}</div>
       ) : null}
+    </div>
+  )
+}
+
+/** El degradado que apoya el texto: mismo corte de esquinas que el marco. */
+function Fade(): ReactNode {
+  const w = px(240)
+  const h = px(196)
+  const c = px(24)
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: px(30),
+        top: px(176),
+        width: w,
+        height: h,
+        display: 'flex',
+        backgroundImage: 'linear-gradient(180deg, rgba(8,19,41,0) 0%, #081329 36%)',
+        clipPath: `polygon(0px 0px, ${w}px 0px, ${w}px ${h - c}px, ${w - c}px ${h}px, ${c}px ${h}px, 0px ${h - c}px)`,
+      }}
+    />
+  )
+}
+
+function Ribbon({ ribbon }: { ribbon: NonNullable<PlayerCardModel['ribbon']> }): ReactNode {
+  const w = px(176)
+  const h = px(36)
+  const c = px(12)
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: Math.round((W - w) / 2),
+        bottom: px(-5),
+        width: w,
+        height: h,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundImage: `linear-gradient(180deg, ${ribbon.from}, ${ribbon.to})`,
+        clipPath: `polygon(${c}px 0px, ${w}px 0px, ${w - c}px ${h}px, 0px ${h}px)`,
+        ...DISPLAY,
+        fontSize: px(19),
+        letterSpacing: '-0.02em',
+        textTransform: 'uppercase',
+        color: '#0a1122',
+      }}
+    >
+      {ribbon.text}
     </div>
   )
 }
 
 export function PlayerCardPlate({
   model,
+  art,
   logoSrc,
-  iconSrc,
 }: {
   model: PlayerCardModel
+  art: PlayerCardArt
   logoSrc: string
-  iconSrc: string
 }): ReactNode {
-  const markH = px(270)
   return (
     <div
       style={{
@@ -130,59 +192,35 @@ export function PlayerCardPlate({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        background: 'radial-gradient(ellipse 920px 840px at 50% 42%, #0b3a30 0%, #050a17 74%)',
+        background: 'radial-gradient(ellipse 920px 840px at 50% 42%, #16305f 0%, #050a17 74%)',
         color: TEXT,
         fontFamily: 'Inter',
-        paddingTop: 200,
+        paddingTop: 190,
       }}
     >
-      <div style={{ display: 'flex', fontSize: 38, color: TEXT_SECONDARY }}>Últimos 12 meses</div>
-      <div
-        style={{
-          position: 'relative',
-          display: 'flex',
-          flexDirection: 'column',
-          width: W,
-          height: H,
-          marginTop: 64,
-          borderRadius: px(26),
-          border: `${px(1.5)}px solid rgba(25,255,156,0.34)`,
-          backgroundImage:
-            'linear-gradient(112deg, #16233f 0%, #16233f 54%, rgba(22,35,63,0) 54%), linear-gradient(165deg, #0f5145 0%, #0a2030 70%)',
-          overflow: 'hidden',
-        }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- satori, no el router de Next */}
-        <img
-          src={iconSrc}
-          alt=""
-          width={Math.round((markH * 540) / 340)}
-          height={markH}
-          style={{ position: 'absolute', top: px(-14), right: px(-70), opacity: 0.16 }}
-        />
+      <div style={{ position: 'relative', display: 'flex', width: W, height: H }}>
+        <Layer src={art.front} />
+        <Picture model={model} face={art.face} />
+        <Fade />
+        <Layer src={art.frame} />
         <div
           style={{
+            position: 'absolute',
+            left: px(38),
+            top: px(214),
+            width: px(224),
             display: 'flex',
             flexDirection: 'column',
-            padding: `${px(20)}px ${px(20)}px 0`,
+            alignItems: 'center',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', height: px(142) }}>
-            {model.position ? (
-              <div style={{ display: 'flex', ...DISPLAY, fontSize: px(40), lineHeight: 0.9 }}>
-                {model.position}
-              </div>
-            ) : null}
-            <Picture model={model} />
-          </div>
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              height: px(42),
-              marginTop: px(16),
+              height: px(36),
               ...DISPLAY,
-              fontSize: px(42 * model.nicknameScale),
+              fontSize: px(36 * model.nicknameScale),
               letterSpacing: '-0.02em',
               textTransform: 'uppercase',
               whiteSpace: 'nowrap',
@@ -190,52 +228,31 @@ export function PlayerCardPlate({
           >
             {model.nickname}
           </div>
-          <Club club={model.club} />
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: px(92),
-            display: 'flex',
-            padding: `0 ${px(8)}px`,
-            background: 'rgba(3,8,20,0.62)',
-            borderTop: '3px solid rgba(255,255,255,0.12)',
-          }}
-        >
-          {model.stats.map((s) => (
+          {model.position ? (
             <div
-              key={s.label}
               style={{
                 display: 'flex',
-                flexDirection: 'column',
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: s.gold ? GOLD : TEXT,
+                marginTop: px(3),
+                height: px(18),
+                fontSize: px(14),
+                color: TEXT_SECONDARY,
               }}
             >
-              <div style={{ display: 'flex', ...DISPLAY, fontSize: px(31), lineHeight: 1 }}>
-                {String(s.value)}
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  marginTop: px(7),
-                  fontSize: px(12),
-                  color: s.gold ? GOLD : TEXT_SECONDARY,
-                }}
-              >
-                {s.label}
-              </div>
+              {model.position}
             </div>
-          ))}
+          ) : null}
+          <Club club={model.club} />
+          <div style={{ display: 'flex', gap: px(9), marginTop: px(8) }}>
+            {art.badges.map((src) => (
+              // eslint-disable-next-line @next/next/no-img-element -- satori, no el router de Next
+              <img key={src} src={src} alt="" width={px(44)} height={px(44)} />
+            ))}
+          </div>
         </div>
+        {model.ribbon ? <Ribbon ribbon={model.ribbon} /> : null}
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- satori, no el router de Next */}
-      <img src={logoSrc} alt="" width={460} height={92} style={{ marginTop: 110 }} />
+      <img src={logoSrc} alt="" width={460} height={92} style={{ marginTop: 130 }} />
       <div style={{ display: 'flex', marginTop: 16, fontSize: 38, color: TEXT_SECONDARY }}>
         turnogol.app
       </div>

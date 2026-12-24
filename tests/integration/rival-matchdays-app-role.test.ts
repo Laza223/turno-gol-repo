@@ -244,6 +244,7 @@ function futureDate(days: number): string {
 describe('1. la app no toca las tablas: solo las funciones', () => {
   const tables = [
     'rival_player_cards',
+    'rival_card_awards',
     'rival_fijos',
     'rival_fijo_members',
     'rival_matchdays',

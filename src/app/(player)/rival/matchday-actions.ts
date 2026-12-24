@@ -18,12 +18,14 @@ import {
 } from '@/modules/rival/rival-copy'
 import {
   addGuestSchema,
+  cardFaceSchema,
   editCardSchema,
   gridNameSchema,
   matchdayCodeSchema,
   matchdayRoleSchema,
   nicknameSchema,
   parseCreateMatchdayForm,
+  pinBadgesSchema,
   profileSchema,
   resultSchema,
   teamsSchema,
@@ -47,7 +49,7 @@ import {
   skipPlayerProfile,
   unlinkBooking,
 } from '@/modules/rival/matchday.service'
-import { editCard } from '@/modules/rival/card.service'
+import { editCard, markCardSeen, pinBadges, setCardFace } from '@/modules/rival/card.service'
 import { artInstantOf } from '@/modules/rival/rival-display'
 import type {
   AddGuestResult,
@@ -335,6 +337,52 @@ export async function editCardAction(input: unknown): Promise<Result> {
   } catch (err) {
     return failure(err)
   }
+  return { success: true }
+}
+
+/** Los logros que lleva en la Carta, hasta 3. */
+export async function pinBadgesAction(input: unknown): Promise<Result> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const parsed = pinBadgesSchema.safeParse(input)
+  if (!parsed.success) return invalidInput()
+  try {
+    await pinBadges(g.playerId, parsed.data)
+  } catch (err) {
+    return failure(err)
+  }
+  // Para que volver con el gesto de atrás no muestre lo de antes.
+  revalidatePath('/rival/perfil')
+  return { success: true }
+}
+
+/** La cara dibujada de su Carta. `null` = vuelve a la foto o la inicial. */
+export async function setCardFaceAction(input: unknown): Promise<Result> {
+  const g = await guard('rivalWrite')
+  if ('success' in g) return g
+  const parsed = cardFaceSchema.safeParse(input)
+  if (!parsed.success) return invalidInput()
+  try {
+    await setCardFace(g.playerId, parsed.data)
+  } catch (err) {
+    return failure(err)
+  }
+  // Para que volver con el gesto de atrás no muestre lo de antes.
+  revalidatePath('/rival/perfil')
+  return { success: true }
+}
+
+/** Cerró el festejo del marco: no se muestra de nuevo. */
+export async function cardSeenAction(): Promise<Result> {
+  const g = await guard('rivalWrite', { terms: false, allowSuspended: true })
+  if ('success' in g) return g
+  try {
+    await markCardSeen(g.playerId)
+  } catch (err) {
+    return failure(err)
+  }
+  // Para que volver con el gesto de atrás no muestre lo de antes.
+  revalidatePath('/rival/perfil')
   return { success: true }
 }
 
@@ -648,6 +696,9 @@ export async function saveResultAction(
 export type CreateMatchdayAction = typeof createMatchdayAction
 export type AcceptCardAction = typeof acceptCardAction
 export type EditCardAction = typeof editCardAction
+export type PinBadgesAction = typeof pinBadgesAction
+export type SetCardFaceAction = typeof setCardFaceAction
+export type CardSeenAction = typeof cardSeenAction
 export type JoinMatchdayAction = typeof joinMatchdayAction
 export type AcceptCardAndJoinAction = typeof acceptCardAndJoinAction
 export type LeaveMatchdayAction = typeof leaveMatchdayAction

@@ -88,6 +88,8 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       // Sync con purgeOldMatchdayData (RIVAL Fase 1).
       rival_matchdays: '12 months after the match; guest names cleared 30 days after it',
       // Sync con purgeOldMatchdayData, paso 4 (migr. 131).
+      // Marcos y logros (migr. 147): caen con la carta.
+      rival_card_awards: 'until you delete your account',
       rival_link_attempts: '30 days',
       rival_venue_requests: '12 months',
       // Mi Club (migr. 139), sync con purgeOldClubData.
@@ -250,6 +252,10 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
       VALUES (${tenant.id}, ${other.id}, 'Martes 21:00 · Complejo', 2, '21:00') RETURNING id`
     await sql`INSERT INTO rival_fijo_members (fijo_id, player_id, role) VALUES (${fijo!.id}, ${other.id}, 'admin')`
     await sql`INSERT INTO rival_fijo_members (fijo_id, player_id) VALUES (${fijo!.id}, ${player.id})`
+    await sql`UPDATE rival_player_cards SET face = 'cap', pinned = ARRAY['debut'], past_played = 12
+              WHERE player_id = ${player.id}`
+    await sql`INSERT INTO rival_card_awards (player_id, kind)
+              VALUES (${player.id}, 'debut'), (${other.id}, 'figura')`
     // Uno que creó el jugador y uno del otro donde está anotado, con un invitado que anotó él
     // y uno que anotó el otro.
     const [mine] = await sql<{ id: string }[]>`
@@ -297,6 +303,10 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     })
     expect(rival.card.profile_set_at).toBeTruthy()
     // Tu Carta (migr. 144): los números, aunque estén en cero.
+    // Marcos, logros y cara dibujada (migr. 147).
+    expect(rival.card_look).toEqual({ face: 'cap', pinned: ['debut'], past_played: 12 })
+    expect(rival.card_awards.map((a: { kind: string }) => a.kind)).toEqual(['debut'])
+    expect(rival.card_awards[0].earned_at).toBeTruthy()
     expect(rival.card_totals_12_months).toEqual({ played: 0, wins: 0, figuras: 0, weeks: 0 })
     // El equipo (con o sin pechera) que le tocó, en sus entradas y en sus invitados.
     expect(rival.matchday_entries[0].team).toBe('bib')

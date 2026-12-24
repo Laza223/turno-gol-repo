@@ -10,13 +10,13 @@ import { hasStaffOrAdminClaims } from './account-kind'
  * Lanza si algo falla.
  */
 export async function dropCredentials(user: User, accessToken: string): Promise<void> {
-  for (const factor of user.factors ?? []) {
-    const { error } = await createAdminClient().auth.admin.mfa.deleteFactor({
-      userId: user.id,
-      id: factor.id,
-    })
-    if (error) throw error
-  }
+  const removed = await Promise.all(
+    (user.factors ?? []).map((factor) =>
+      createAdminClient().auth.admin.mfa.deleteFactor({ userId: user.id, id: factor.id }),
+    ),
+  )
+  const failed = removed.find((result) => result.error)
+  if (failed) throw failed.error
   await discardPassword(accessToken)
 }
 

@@ -37,11 +37,6 @@ function makeInner(overrides: Partial<PaymentGateway> = {}): PaymentGateway {
     getSubscriptionChargeInfo: vi.fn(async (): Promise<GatewayPaymentInfo> => OK_INFO),
     getSubscriptionState: vi.fn(async (): Promise<GatewaySubscriptionState | null> => null),
     updatePreapprovalAmount: vi.fn(async (): Promise<void> => {}),
-    createSaasUpgradePreference: vi.fn(async (): Promise<PreferenceResult> => ({
-      preferenceId: 'u',
-      initPoint: 'ip',
-      sandboxInitPoint: 'sip',
-    })),
     createSaasPlusPreference: vi.fn(async (): Promise<PreferenceResult> => ({
       preferenceId: 'pl',
       initPoint: 'ip',
@@ -92,17 +87,6 @@ const FULL_ARGS: { [K in keyof PaymentGateway]: Required<Parameters<PaymentGatew
   getSubscriptionChargeInfo: ['ap-1'],
   getSubscriptionState: ['pa-1'],
   updatePreapprovalAmount: ['pa-1', 10_700_000, { reason: 'TurnoGol — 3 canchas (mensual)' }],
-  createSaasUpgradePreference: [
-    {
-      tenantId: 't-1',
-      targetPlanId: 'plan-2',
-      amount: 3_000_000,
-      description: 'Upgrade',
-      returnUrl: 'https://t.test/back',
-      notificationUrl: 'https://t.test/wh',
-      expiresAt: new Date(0),
-    },
-  ],
   createSaasPlusPreference: [
     {
       tenantId: 't-1',

@@ -397,7 +397,6 @@ describe('Test B — changeBilledCourts con la suscripción ACTIVA: se agenda, n
     // ni un cambio de monto en el preapproval. Este es el corazón de P4 — si
     // alguien reintroduce el proraeo, muere acá.
     expect(mockGateway.preferenceCalls).toHaveLength(0)
-    expect(mockGateway.saasUpgradePreferenceCalls).toHaveLength(0)
     expect(mockGateway.updatePreapprovalCalls).toHaveLength(0)
 
     const billing = await fetchBilling(tenantId)

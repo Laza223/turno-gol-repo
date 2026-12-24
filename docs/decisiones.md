@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-24 | `settings.auto_complete_minutes` sale de super-admin y del código: el barrido nunca lo leyó (gracia fija de 30 min) | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
 | 2026-12-24 | RIVAL en el celular lleva un solo logo, el de RIVAL: el encabezado de TurnoGol no se muestra en ninguna de sus pantallas, esté o no la persona en la lista | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-23 | RIVAL, antes de abrirlo a todos: nombre y apellido para encontrar un turno, soltar un turno mal tomado y suspender desde el super admin, y avisos a la vista de cualquiera. Se abre recién con OK del dueño | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-23 | Las cuentas de jugador no conservan contraseña: se descarta en el alta, y una sesión abierta con contraseña no da de alta a nadie | vigente | [tecnico/seguridad.md](tecnico/seguridad.md) |

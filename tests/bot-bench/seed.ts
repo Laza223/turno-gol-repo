@@ -74,7 +74,6 @@ const BASE_SETTINGS = {
   accepts_mercadopago: true,
   allow_online_booking: true,
   booking_advance_days: 14,
-  auto_complete_minutes: 30,
   onboarding_completed: true,
 }
 

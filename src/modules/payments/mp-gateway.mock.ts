@@ -1,11 +1,9 @@
 import type { PaymentGateway } from './mp-gateway'
 import {
   buildSaasPlusRef,
-  buildSaasUpgradeRef,
   type CreatePreapprovalInput,
   type CreatePreferenceInput,
   type CreateSaasPlusPreferenceInput,
-  type CreateSaasUpgradePreferenceInput,
   type GatewayPaymentInfo,
   type GatewaySubscriptionState,
   type MpPaymentStatus,
@@ -183,23 +181,6 @@ export class MockGateway implements PaymentGateway {
   ): Promise<void> {
     this.updatePreapprovalCalls.push({ preapprovalId, amount, reason: opts?.reason })
     if (this.updatePreapprovalError !== undefined) throw this.updatePreapprovalError
-  }
-
-  saasUpgradePreferenceCalls: CreateSaasUpgradePreferenceInput[] = []
-  saasUpgradeCounter = 0
-
-  async createSaasUpgradePreference(
-    input: CreateSaasUpgradePreferenceInput,
-  ): Promise<PreferenceResult> {
-    this.saasUpgradePreferenceCalls.push(input)
-    this.saasUpgradeCounter += 1
-    const externalRef = buildSaasUpgradeRef(input.tenantId, input.targetPlanId)
-    const id = `mp-upgrade-pref-${this.saasUpgradeCounter}-${input.tenantId}`
-    return {
-      preferenceId: id,
-      initPoint: `https://mp.test/checkout/upgrade/${id}?ref=${encodeURIComponent(externalRef)}`,
-      sandboxInitPoint: `https://mp.test/sandbox/upgrade/${id}`,
-    }
   }
 
   /** Pagos unicos de Plus pedidos: ref (`saas-plus:<tenant>`), monto y URL de notificacion. */

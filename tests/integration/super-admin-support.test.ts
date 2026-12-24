@@ -485,7 +485,6 @@ describe('changeBilledCourtsForSupport', () => {
     expect((await fetchSubRow(sql, tenantId)).billed_courts).toBe(3)
 
     // Sin proraeo (P4): cero preferences de cobro único; solo update del monto recurrente.
-    expect(mockGateway.saasUpgradePreferenceCalls).toHaveLength(0)
     expect(mockGateway.updatePreapprovalCalls).toHaveLength(1)
     expect(mockGateway.updatePreapprovalCalls[0]!.preapprovalId).toBe('mp-preapp-test-1')
     // $30.000 × 3 = $90.000 (tabla de la decisión, no recalculado).

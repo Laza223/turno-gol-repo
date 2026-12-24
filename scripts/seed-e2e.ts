@@ -257,7 +257,6 @@ async function seedTenantAndCourt(sql: SqlClient): Promise<void> {
     accepts_mercadopago: true,
     allow_online_booking: true,
     booking_advance_days: 6,
-    auto_complete_minutes: 30,
     onboarding_completed: true,
     // Sin esto el DashboardTour (3 coachmarks de primera visita) se monta en
     // TODOS los specs e2e admin que aterrizan en /dashboard, tapando botones
@@ -314,7 +313,6 @@ async function seedDepositTenantAndCourt(sql: SqlClient): Promise<void> {
     accepts_mercadopago: true,
     allow_online_booking: true,
     booking_advance_days: 6,
-    auto_complete_minutes: 30,
     onboarding_completed: true,
     admin_tour_seen_at: new Date().toISOString(),
   }

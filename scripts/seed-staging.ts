@@ -84,7 +84,6 @@ async function seedTenantAndCourt(sql: SqlClient): Promise<void> {
     accepts_mercadopago: true,
     allow_online_booking: true,
     booking_advance_days: 6,
-    auto_complete_minutes: 30,
     onboarding_completed: true,
   }
   await sql`

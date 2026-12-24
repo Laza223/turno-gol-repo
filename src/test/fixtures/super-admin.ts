@@ -716,7 +716,6 @@ export type SaSupportPanelSettings = {
   accepts_mercadopago: boolean
   allow_online_booking: boolean
   booking_advance_days: number
-  auto_complete_minutes: number
 }
 
 export const supportPanelSettings = (
@@ -729,6 +728,5 @@ export const supportPanelSettings = (
   accepts_mercadopago: true,
   allow_online_booking: true,
   booking_advance_days: 6,
-  auto_complete_minutes: 90,
   ...overrides,
 })

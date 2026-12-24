@@ -214,22 +214,11 @@ export type PreapprovalResult = {
   initPoint: string
 }
 
-export type CreateSaasUpgradePreferenceInput = {
-  tenantId: string
-  targetPlanId: string
-  /** Centavos ARS — the proration charge. */
-  amount: number
-  description: string
-  returnUrl: string
-  notificationUrl: string
-  expiresAt: Date
-}
-
 /**
- * external_reference format for upgrade preferences:
+ * external_reference del proraeo de upgrade, que ya no se crea:
  *   `saas-upgrade:<tenantId>:<targetPlanId>`
- * Used by the MP webhook dispatcher to route the resulting payment back to
- * `billing.handleUpgradePayment`.
+ * El webhook la sigue reconociendo por si alguien paga tarde una preferencia
+ * vieja (queda para conciliar a mano).
  */
 const SAAS_UPGRADE_REF_PREFIX = 'saas-upgrade:'
 

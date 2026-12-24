@@ -9,6 +9,10 @@ import {
 // Lo que se prueba: vuelve directo al partido y marca `signup_source` solo en el alta desde RIVAL.
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/supabase/own-session', () => ({
+  openedWithPassword: () => false,
+  discardPassword: vi.fn(),
+}))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }))
 vi.mock('@/modules/auth/auth.service', () => ({
   provisionAndRouteStaff: vi.fn(),

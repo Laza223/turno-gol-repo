@@ -14,6 +14,10 @@ const { OrphanedStaffSessionError } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/supabase/own-session', () => ({
+  openedWithPassword: () => false,
+  discardPassword: vi.fn(),
+}))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }))
 vi.mock('@/modules/auth/auth.service', () => ({
   provisionAndRouteStaff: vi.fn(),
@@ -29,6 +33,7 @@ vi.mock('@/shared/observability', () => ({
   withSpan: (_name: string, _op: string, fn: () => Promise<unknown>) => fn(),
 }))
 
+import { discardPassword } from '@/lib/supabase/own-session'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { provisionAndRouteStaff } from '@/modules/auth/auth.service'
@@ -47,7 +52,10 @@ function makeRequest(params: Record<string, string>): NextRequest {
 function verifyOtpUser(user: unknown): void {
   vi.mocked(createClient).mockResolvedValue({
     auth: {
-      verifyOtp: vi.fn().mockResolvedValue({ data: { user }, error: null }),
+      verifyOtp: vi.fn().mockResolvedValue({
+        data: { user, session: { access_token: 'token-del-mail' } },
+        error: null,
+      }),
       refreshSession: vi.fn().mockResolvedValue({}),
       signOut: mockSignOut,
     },
@@ -80,6 +88,7 @@ describe('GET /api/auth/callback — is_player en user_metadata (token_hash)', (
     await GET(makeRequest({ token_hash: 'tok-123', type: 'signup' }))
 
     expect(getOrCreatePlayer).toHaveBeenCalledTimes(1)
+    expect(discardPassword).toHaveBeenCalledWith('token-del-mail')
     expect(mockUpdateUserById).toHaveBeenCalledWith('auth-1', {
       app_metadata: { is_player: true, player_id: 'player-1' },
     })
@@ -198,5 +207,48 @@ describe('GET /api/auth/callback — marca de vía del jugador (token_hash)', ()
     expect(new URL(res.headers.get('location')!).pathname).toBe('/reset-password')
     expect(provisionAndRouteStaff).not.toHaveBeenCalled()
     expect(mockSignOut).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/auth/callback — cuenta sin rol que no pasa por el alta de jugador', () => {
+  const UNCLAIMED = {
+    id: 'auth-8',
+    email: 'cuenta@example.com',
+    app_metadata: {},
+    user_metadata: {},
+  }
+
+  it.each([
+    ['enlace de jugador rechazado', { via: 'email' }],
+    ['confirmación que va al alta de complejo', {}],
+  ])('%s: descarta la contraseña antes de seguir', async (_n, extra) => {
+    verifyOtpUser(UNCLAIMED)
+
+    await GET(makeRequest({ token_hash: 'tok-123', type: 'signup', ...extra }))
+
+    expect(discardPassword).toHaveBeenCalledWith('token-del-mail')
+  })
+
+  it('si no la puede descartar, cierra la sesión y no sigue', async () => {
+    verifyOtpUser(UNCLAIMED)
+    vi.mocked(discardPassword).mockRejectedValueOnce(new Error('auth caído'))
+
+    const res = await GET(makeRequest({ token_hash: 'tok-123', type: 'signup' }))
+
+    expect(provisionAndRouteStaff).not.toHaveBeenCalled()
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' })
+    expect(new URL(res.headers.get('location')!).searchParams.get('error')).toBe('provision_failed')
+  })
+
+  it.each([
+    ['de un complejo', { staff_user_id: 's1' }],
+    ['de super admin', { is_system_admin: true }],
+    ['de vendedor', { is_seller: true }],
+  ])('una cuenta %s conserva su contraseña', async (_n, app_metadata) => {
+    verifyOtpUser({ ...UNCLAIMED, app_metadata })
+
+    await GET(makeRequest({ token_hash: 'tok-123', type: 'email' }))
+
+    expect(discardPassword).not.toHaveBeenCalled()
   })
 })

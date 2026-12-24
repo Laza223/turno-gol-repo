@@ -8,6 +8,10 @@ import { NextRequest } from 'next/server'
 // app_metadata (nunca el email, que en ese momento todavía apunta al viejo
 // en staff_users).
 
+vi.mock('@/lib/supabase/own-session', () => ({
+  openedWithPassword: () => false,
+  discardPassword: vi.fn(),
+}))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }))
 vi.mock('@/modules/auth/auth.service', () => ({

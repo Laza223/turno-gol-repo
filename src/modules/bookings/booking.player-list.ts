@@ -234,7 +234,10 @@ export type NextPlayerBooking = {
   format: number
 }
 
-/** Una sola reserva futura, sin precios ni información de contacto. */
+/**
+ * La reserva que sigue (la que se está jugando cuenta hasta que termina, como en /mis-reservas),
+ * sin precios ni información de contacto.
+ */
 export async function nextPlayerBooking(playerId: string): Promise<NextPlayerBooking | null> {
   return withPlayerContext(playerId, async (tx) => {
     const rows = await tx.execute<NextPlayerBooking>(sql`
@@ -243,7 +246,7 @@ export async function nextPlayerBooking(playerId: string): Promise<NextPlayerBoo
       FROM bookings b
       JOIN courts c ON c.id=b.court_id
       JOIN tenants t ON t.id=b.tenant_id
-      WHERE b.player_id=${playerId} AND b.starts_at > now()
+      WHERE b.player_id=${playerId} AND b.ends_at > now()
       AND b.status IN (${sql.join(
         UPCOMING_PLAYABLE_STATUSES.map((status) => sql`${status}::booking_status`),
         sql`, `,

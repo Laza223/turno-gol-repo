@@ -61,19 +61,24 @@ type RivalAlertsProps = {
 }
 
 function BookingTicket({ booking: b }: { booking: NextPlayerBooking }) {
+  const confirmed = b.status === 'confirmed'
   const date = new Date(b.startsOn + 'T12:00:00Z')
   const part = (field: 'weekday' | 'month') =>
     date.toLocaleDateString('es-AR', { [field]: 'short', timeZone: 'UTC' }).replace('.', '')
   return (
-    <Link href={'/mis-reservas#reserva-' + b.id + '-cuando'} className="acct-ticket">
+    <Link
+      href={'/mis-reservas#reserva-' + b.id + '-cuando'}
+      className={cn('acct-ticket', !confirmed && 'acct-ticket--wait')}
+    >
       <time dateTime={b.startsOn}>
         {part('weekday')}
         <strong>{date.getUTCDate()}</strong>
         {part('month')}
       </time>
       <span className="acct-info">
+        {/* Mismas palabras que /mis-reservas y el panel (`status-visual.ts`). */}
         <span>
-          {b.status === 'confirmed' ? (
+          {confirmed ? (
             <>
               <CheckCircleIcon weight="fill" aria-hidden />
               Confirmada
@@ -81,7 +86,7 @@ function BookingTicket({ booking: b }: { booking: NextPlayerBooking }) {
           ) : (
             <>
               <ClockIcon aria-hidden />
-              Pago pendiente
+              Esperando seña
             </>
           )}
         </span>
@@ -90,6 +95,7 @@ function BookingTicket({ booking: b }: { booking: NextPlayerBooking }) {
         </strong>
         <b>{b.venue}</b>
         {b.court} · {formatLabel(b.format)}
+        {!confirmed && <em>Todavía no está confirmada</em>}
       </span>
       <ArrowUpRightIcon aria-hidden />
     </Link>
@@ -166,7 +172,6 @@ export function ConfiguracionView({
     { id: 'tus-datos', Icon: UserIcon },
     ...(rivalPhoto ? [{ id: 'foto' as const, Icon: CameraIcon }] : []),
     ...(rivalAlerts ? [{ id: 'avisos-de-partidos' as const, Icon: BellSimpleIcon }] : []),
-    { id: 'tema', Icon: CircleHalfIcon },
     { id: 'mis-datos', Icon: ShieldCheckIcon },
   ] as const
   return (
@@ -316,7 +321,7 @@ export function ConfiguracionView({
             {panel === 'mis-datos' && (
               <>
                 <section id="mis-datos" className="rv-stack gap-3">
-                  <h2 className="rv-h2">Tus datos personales</h2>
+                  <h2 className="sr-only">Tus datos personales</h2>
                   <p className="rv-sub">
                     Bajá una copia de lo que guardamos de vos en TurnoGol: tu perfil, tus reservas y
                     tus pagos.
@@ -330,7 +335,7 @@ export function ConfiguracionView({
                     href="/eliminar-cuenta"
                     className={cn(
                       buttonVariants({ variant: 'pill-link', size: 'pill-sm' }),
-                      'border-portal-bad-line bg-portal-bad-bg text-portal-bad',
+                      'justify-self-start border-portal-bad-line bg-portal-bad-bg text-portal-bad',
                     )}
                   >
                     Eliminar la cuenta

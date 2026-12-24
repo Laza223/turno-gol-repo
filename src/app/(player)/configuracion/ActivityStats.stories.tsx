@@ -24,11 +24,11 @@ export const Activo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByRole('heading', { level: 2, name: 'Mi actividad' }),
+      canvas.getByRole('heading', { level: 2, name: 'Tu actividad' }),
     ).toBeInTheDocument()
     await expect(canvas.getByText('Partidos jugados').nextElementSibling).toHaveTextContent('12')
     await expect(canvas.getByText('Complejos visitados').nextElementSibling).toHaveTextContent('3')
-    await expect(canvas.getByText('Racha actual').nextElementSibling).toHaveTextContent('4 semanas')
+    await expect(canvas.getByText('Racha').nextElementSibling).toHaveTextContent('4 semanas')
     await expect(canvas.queryByRole('link')).not.toBeInTheDocument()
   },
 }
@@ -36,21 +36,18 @@ export const Activo: Story = {
 export const UnaSemanaDeRacha: Story = {
   args: { played: 1, venues: 1, streakWeeks: 1 },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText('Racha actual').nextElementSibling,
-    ).toHaveTextContent('1 semana')
+    await expect(within(canvasElement).getByText('Racha').nextElementSibling).toHaveTextContent(
+      '1 semana',
+    )
   },
 }
 
-/** Con cero partidos, la salida es reservar. */
+/** Con cero partidos se explica por qué; la salida a reservar la da la vista, arriba. */
 export const SinPartidos: Story = {
   args: { played: 0, venues: 0, streakWeeks: 0 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/tu primer partido/i)).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Reservar una cancha' })).toHaveAttribute(
-      'href',
-      '/explorar',
-    )
+    await expect(canvas.queryByRole('link')).not.toBeInTheDocument()
   },
 }

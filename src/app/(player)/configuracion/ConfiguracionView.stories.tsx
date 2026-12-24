@@ -52,6 +52,16 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/**
+ * La hoja entra con un fundido de 150 ms (con movimiento reducido, como corre el runner): sin
+ * esperarlo, axe la mide a medio aparecer y marca un contraste que no existe en la app.
+ */
+async function openSheet(canvasElement: HTMLElement) {
+  const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog')
+  await Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished))
+  return within(dialog)
+}
+
 const booking = {
   id: 'demo',
   startsOn: '2026-12-19',
@@ -74,7 +84,17 @@ export const Completa: Story = {
     await expect(canvas.getByText('Partidos jugados')).toBeVisible()
   },
 }
-export const Pendiente: Story = { args: { nextBooking: { ...booking, status: 'pending_payment' } } }
+export const Pendiente: Story = {
+  args: { nextBooking: { ...booking, status: 'pending_payment' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const text of ['Esperando seña', 'Todavía no está confirmada', 'La Estación']) {
+      const el = canvas.getByText(text)
+      await expect(el).toBeVisible()
+      await expect(await paintedContrast(el), text).toBeGreaterThanOrEqual(4.5)
+    }
+  },
+}
 
 export const ConPerfilRival: Story = {
   args: {
@@ -88,7 +108,7 @@ export const ConPerfilRival: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Ajustes' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Foto de Rival' }))
-    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const dialog = await openSheet(canvasElement)
     await expect(dialog.getByRole('button', { name: 'Cambiar foto' })).toBeInTheDocument()
     await expect(dialog.getByText(/Podés quitarla cuando quieras/)).toBeInTheDocument()
     const ratio = await paintedContrast(dialog.getByText(/Podés quitarla cuando quieras/))
@@ -100,7 +120,7 @@ export const ConPerfilRival: Story = {
 export const SinInterruptoresDeAvisos: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Editar perfil' }))
-    const canvas = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const canvas = await openSheet(canvasElement)
     await expect(canvas.queryByRole('switch')).not.toBeInTheDocument()
     await expect(canvas.queryByText(/notificaciones push/i)).not.toBeInTheDocument()
     await expect(
@@ -119,7 +139,7 @@ export const Vacia: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('link', { name: 'Reservar una cancha' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Buscar cancha' })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Favoritos' }))
     await expect(canvas.getByRole('link', { name: 'Explorar complejos' })).toBeVisible()
   },
@@ -166,7 +186,7 @@ export const ErrorDeGuardado: Story = {
   },
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Editar perfil' }))
-    const canvas = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const canvas = await openSheet(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar cambios' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Teléfono muy corto')
   },
@@ -182,7 +202,7 @@ export const ErrorDeExport: Story = {
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: 'Privacidad y cuenta' }),
     )
-    const canvas = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const canvas = await openSheet(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Descargar mis datos' }))
     await waitFor(() => expect(canvas.getByRole('alert')).toBeInTheDocument())
     await expect(canvas.getByRole('alert')).toHaveTextContent(/No se pudo generar la exportación/)
@@ -213,7 +233,7 @@ export const ContrasteMedido: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Ajustes' }))
     await check(canvas.getByRole('button', { name: 'Salir' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Privacidad y cuenta' }))
-    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const dialog = await openSheet(canvasElement)
     await check(
       dialog.getByRole('button', { name: 'Descargar mis datos' }),
       dialog.getByText(/Es tu derecho de acceso/),

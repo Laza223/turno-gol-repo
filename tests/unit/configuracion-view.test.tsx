@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ConfiguracionView } from '@/app/(player)/configuracion/ConfiguracionView'
+import { playerBookingVisual } from '@/app/(player)/mis-reservas/status-visual'
 
 afterEach(cleanup)
 
@@ -43,7 +44,7 @@ describe('ConfiguracionView — Mi cuenta en una sola página', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar perfil' }))
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
   })
-  it('distingue un turno sin seña pagada', () => {
+  it('distingue un turno sin seña pagada, con las mismas palabras que Mis reservas', () => {
     renderView({
       nextBooking: {
         id: 'abc',
@@ -55,7 +56,9 @@ describe('ConfiguracionView — Mi cuenta en una sola página', () => {
         format: 5,
       },
     })
-    expect(screen.getByText('Pago pendiente')).toBeTruthy()
+    const label = playerBookingVisual('pending_payment', 'pending').label
+    expect(screen.getByText(label)).toBeTruthy()
+    expect(screen.getByText('Todavía no está confirmada')).toBeTruthy()
     expect(screen.queryByText('Confirmada')).toBeNull()
   })
   it('los ids a los que redirige /perfil existen (datos, favoritos, actividad)', () => {
@@ -131,7 +134,11 @@ describe('ConfiguracionView — Mi cuenta en una sola página', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Favoritos' }))
     expect(screen.getByRole('link', { name: 'Explorar complejos' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
-    expect(screen.getByRole('link', { name: 'Reservar una cancha' })).toBeTruthy()
+    // Una sola salida a reservar, no una por bloque.
+    const salidas = screen
+      .getAllByRole('link')
+      .filter((a) => a.getAttribute('href') === '/explorar')
+    expect(salidas.map((a) => a.textContent?.trim())).toEqual(['Buscar cancha'])
   })
 
   it('sin el prop rivalPhoto no hay tarjeta de RIVAL', () => {

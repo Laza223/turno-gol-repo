@@ -267,6 +267,31 @@
   letter-spacing: -0.35px;
   margin-bottom: 3px;
 }
+.acct-info > em {
+  margin-top: 6px;
+  font-style: normal;
+  font-weight: 700;
+}
+/* Sin seña todavía es una espera, no un turno listo: sin el verde y con borde punteado
+   (DESIGN.md, lo de "Señando"). */
+.acct-ticket--wait {
+  background: var(--portal-inner);
+  border: 1.5px dashed var(--acct-muted);
+  color: inherit;
+}
+.acct-ticket--wait .acct-info,
+.acct-ticket--wait .acct-info > span,
+.acct-ticket--wait .acct-info strong,
+.acct-ticket--wait .acct-info b {
+  color: inherit;
+}
+.acct-ticket--wait time {
+  border-right-color: var(--acct-line);
+}
+.acct-ticket--wait time::before,
+.acct-ticket--wait time::after {
+  display: none;
+}
 .acct-ticket > svg {
   padding: 7px;
   display: grid;

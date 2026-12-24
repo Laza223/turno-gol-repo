@@ -18,7 +18,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { AuthUser } from '@/modules/auth/types'
 
 // Auth boundary mock — must be hoisted before route import.
-vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: vi.fn() }))
+// `extractRealAuthUser` sin sesión de super admin: nadie está impersonando.
+vi.mock('@/modules/auth/auth.middleware', () => ({
+  extractAuthUser: vi.fn(),
+  extractRealAuthUser: vi.fn(),
+}))
 
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { closeSql, getSql } from '@/shared/db/client'

@@ -110,7 +110,8 @@ export function Precio() {
         </h2>
         <div>
           <p className="pc-lead">
-            Por cancha y por mes. Sin comisión por reserva y sin cobrarles nada a tus jugadores.
+            Por cancha y por mes, precio final. Sin comisión por reserva y sin cobrarles nada a tus
+            jugadores.
           </p>
           <Link
             href="/precios"

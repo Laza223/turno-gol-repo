@@ -81,7 +81,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 ### Planes y costos de Kapso y Meta (externos, cambian)
 - Free y Pro permiten setup links de customers; Platform (USD 299) es para la Multi-partner Solution con app propia. Free admite un solo número y 2.000 mensajes por mes (cuentan entrantes, salientes y los de la app del dueño; cargar créditos no lo estira). Pro cuesta USD 25 por 100.000 mensajes y 3 números. Datos de la fuente más reciente (2026-12-05).
 - Meta se cobra al costo desde los créditos de Kapso (sin el 5%, que es solo de MPS con infraestructura propia; cargar saldo con tarjeta suma unos 4 a 5%). Desde 2026-10-01 Meta cobra lo que sale por API: 1.000 mensajes de servicio gratis por número por mes y las plantillas Utility siempre se pagan.
-- El código asume los topes de Kapso Free en `KAPSO_PLAN` (src/modules/super-admin/kapso-plan.ts).
+- El proyecto está en Pro desde el 2026-12-19. El código asume sus topes en `KAPSO_PLAN` (src/modules/super-admin/kapso-plan.ts).
 
 ### Precio y cobro
 - $75.000 por mes fijo por complejo, sin importar las canchas (provisorio, se están evaluando costos). `PLUS_LIST_MONTHLY_CENTS = 7_500_000` (src/modules/billing/pricing.ts), y el código ya lo cobra.
@@ -95,7 +95,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 ### Monitoreo (super admin)
 - Sección "Bot de WhatsApp" en el super admin: mensajes del ciclo contra el plan, salud por complejo (src/app/(super-admin)/super-admin/whatsapp).
 - Manda mail a los superadmins al 80% y al 100% del cupo de Kapso, cuando hay mensajes sin contestar hace más de 5 minutos y ante firma de Kapso rechazada (src/modules/super-admin/whatsapp-ops-alerts.service.ts).
-- El plan y el ciclo salen de `KAPSO_PLAN` (Free, 2.000 mensajes por ciclo, ancla 2026-12-01, porque desde el 2026-12-04 la app usa otro proyecto de Kapso). El cupo cuenta por ciclo de facturación, no por mes calendario (`kapsoCycleWindow`). Hay que actualizar esa constante a mano al cambiar de plan de Kapso.
+- El plan y el ciclo salen de `KAPSO_PLAN` (Pro, 100.000 mensajes por ciclo, ancla 2026-12-19; desde el 2026-12-04 la app usa otro proyecto de Kapso). El cupo cuenta por ciclo de facturación, no por mes calendario (`kapsoCycleWindow`). Hay que actualizar esa constante a mano al cambiar de plan de Kapso.
 
 ### Pruebas
 - `pnpm test:bot-bench` gasta plata y debe correrse antes de deployar cambios del bot. Un cambio del 2026-10-29 se commiteó sin correrlo por decisión del dueño; lo lanza a producción el dueño con su OK.

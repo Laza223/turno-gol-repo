@@ -26,7 +26,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
 import { createManualBooking } from '@/modules/bookings/booking.service'
 import { BookingValidationError } from '@/modules/bookings/booking.errors'
-import { artTodayStr } from '@/shared/dates/art'
+import { addDays, artTodayStr } from '@/shared/dates/art'
 import {
   cleanupAll,
   createTestPlayer,
@@ -102,7 +102,7 @@ describe('carga manual: el jugador tiene que ser cliente del complejo', () => {
           tenantA.id,
           {
             courtId: courtA,
-            date: artTodayStr(),
+            date: addDays(artTodayStr(), 1),
             timeStart: '10:00',
             timeEnd: '11:00',
             type: 'spontaneous',
@@ -137,7 +137,7 @@ describe('carga manual: el jugador tiene que ser cliente del complejo', () => {
         tenantA.id,
         {
           courtId: courtA,
-          date: artTodayStr(),
+          date: addDays(artTodayStr(), 1),
           timeStart: '12:00',
           timeEnd: '13:00',
           type: 'spontaneous',
@@ -158,7 +158,7 @@ describe('carga manual: el jugador tiene que ser cliente del complejo', () => {
         tenantA.id,
         {
           courtId: courtA,
-          date: artTodayStr(),
+          date: addDays(artTodayStr(), 1),
           timeStart: '14:00',
           timeEnd: '15:00',
           type: 'spontaneous',

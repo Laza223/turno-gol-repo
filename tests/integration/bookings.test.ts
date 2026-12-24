@@ -33,6 +33,7 @@ import {
 import { sql as drizzleSql } from 'drizzle-orm'
 import { setExpiryScheduler } from '@/shared/jobs/schedule-expiry'
 import { runAutoCompleteBookings } from '@/shared/jobs/workers/auto-complete-bookings.worker'
+import { atInstant } from '../helpers/clock'
 
 const PRICING = {
   rules: [
@@ -578,18 +579,20 @@ describe('terminal state inmutabilidad', () => {
     const courtId = await insertCourt(tenant.id)
 
     // PAST_DATE so the booking can be legitimately completed (B1: time_end passed).
-    const created = await withTenantContext(tenant.id, (tx) =>
-      createManualBooking(
-        tenant.id,
-        {
-          courtId,
-          date: PAST_DATE,
-          timeStart: '08:00',
-          timeEnd: '09:00',
-          type: 'spontaneous',
-          staffUserId: staff.id,
-        },
-        tx,
+    const created = await atInstant('2020-04-01T12:00:00Z', () =>
+      withTenantContext(tenant.id, (tx) =>
+        createManualBooking(
+          tenant.id,
+          {
+            courtId,
+            date: PAST_DATE,
+            timeStart: '08:00',
+            timeEnd: '09:00',
+            type: 'spontaneous',
+            staffUserId: staff.id,
+          },
+          tx,
+        ),
       ),
     )
     const completed = await withTenantContext(tenant.id, (tx) =>
@@ -613,18 +616,20 @@ describe('terminal state inmutabilidad', () => {
     const courtId = await insertCourt(tenant.id)
 
     // PAST_DATE so the slot is past-due for no-show marking (RI #5: ends_at passed).
-    const created = await withTenantContext(tenant.id, (tx) =>
-      createManualBooking(
-        tenant.id,
-        {
-          courtId,
-          date: PAST_DATE,
-          timeStart: '08:00',
-          timeEnd: '09:00',
-          type: 'spontaneous',
-          staffUserId: staff.id,
-        },
-        tx,
+    const created = await atInstant('2020-04-01T12:00:00Z', () =>
+      withTenantContext(tenant.id, (tx) =>
+        createManualBooking(
+          tenant.id,
+          {
+            courtId,
+            date: PAST_DATE,
+            timeStart: '08:00',
+            timeEnd: '09:00',
+            type: 'spontaneous',
+            staffUserId: staff.id,
+          },
+          tx,
+        ),
       ),
     )
     const marked = await withTenantContext(tenant.id, (tx) => markNoShow(created.id, staff.id, tx))
@@ -644,18 +649,20 @@ describe('completed → no_show: corrección de 24h (P5)', () => {
     await linkStaffToTenant(sql, tenant.id, staff.id)
     const courtId = await insertCourt(tenant.id)
 
-    const created = await withTenantContext(tenant.id, (tx) =>
-      createManualBooking(
-        tenant.id,
-        {
-          courtId,
-          date: PAST_DATE,
-          timeStart: '08:00',
-          timeEnd: '09:00',
-          type: 'spontaneous',
-          staffUserId: staff.id,
-        },
-        tx,
+    const created = await atInstant('2020-04-01T12:00:00Z', () =>
+      withTenantContext(tenant.id, (tx) =>
+        createManualBooking(
+          tenant.id,
+          {
+            courtId,
+            date: PAST_DATE,
+            timeStart: '08:00',
+            timeEnd: '09:00',
+            type: 'spontaneous',
+            staffUserId: staff.id,
+          },
+          tx,
+        ),
       ),
     )
     // completeBooking sets updated_at = NOW(), so we are inside the 24h window.
@@ -828,18 +835,20 @@ describe('completeBooking', () => {
 
     // B1 audit: completeBooking now requires time_end to have passed for admin actor.
     // Using PAST_DATE so the booking can be legitimately completed.
-    const created = await withTenantContext(tenant.id, (tx) =>
-      createManualBooking(
-        tenant.id,
-        {
-          courtId,
-          date: PAST_DATE,
-          timeStart: '08:00',
-          timeEnd: '09:00',
-          type: 'spontaneous',
-          staffUserId: staff.id,
-        },
-        tx,
+    const created = await atInstant('2020-04-01T12:00:00Z', () =>
+      withTenantContext(tenant.id, (tx) =>
+        createManualBooking(
+          tenant.id,
+          {
+            courtId,
+            date: PAST_DATE,
+            timeStart: '08:00',
+            timeEnd: '09:00',
+            type: 'spontaneous',
+            staffUserId: staff.id,
+          },
+          tx,
+        ),
       ),
     )
 
@@ -887,18 +896,20 @@ describe('markNoShow', () => {
 
     // RI #5: markNoShow requires ends_at (not just starts_at) to have passed.
     // Using PAST_DATE so the slot is legitimately past-due for no-show marking.
-    const created = await withTenantContext(tenant.id, (tx) =>
-      createManualBooking(
-        tenant.id,
-        {
-          courtId,
-          date: PAST_DATE,
-          timeStart: '09:00',
-          timeEnd: '10:00',
-          type: 'spontaneous',
-          staffUserId: staff.id,
-        },
-        tx,
+    const created = await atInstant('2020-04-01T12:00:00Z', () =>
+      withTenantContext(tenant.id, (tx) =>
+        createManualBooking(
+          tenant.id,
+          {
+            courtId,
+            date: PAST_DATE,
+            timeStart: '09:00',
+            timeEnd: '10:00',
+            type: 'spontaneous',
+            staffUserId: staff.id,
+          },
+          tx,
+        ),
       ),
     )
 

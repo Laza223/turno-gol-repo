@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
 import { createManualBooking, createOnlineBooking } from '@/modules/bookings/booking.service'
 import { createManualBookingSchema } from '@/modules/bookings/booking.schema'
@@ -21,6 +21,9 @@ let seed: IsolationSeed
 let playerId: string
 
 beforeAll(async () => {
+  // Las fechas fijas de abajo tienen que seguir siendo futuras para la carga del staff.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-01T12:00:00Z'))
   const sql = getSql()
   await ensureRoles(sql)
   await cleanupAll(sql)
@@ -31,7 +34,10 @@ beforeAll(async () => {
   playerId = player.id
 }, 30_000)
 
-afterAll(async () => closeSql())
+afterAll(async () => {
+  vi.useRealTimers()
+  await closeSql()
+})
 
 // Tarea #6: las reservas son de 60 min. Un bloque de 2 horas se modela como
 // `block` (mantenimiento), exento de la validación de 60 min, que igual participa

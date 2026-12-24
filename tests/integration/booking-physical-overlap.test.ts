@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
 import { createManualBooking } from '@/modules/bookings/booking.service'
 import { SlotTakenError } from '@/modules/bookings/booking.errors'
@@ -16,6 +16,9 @@ let seed: IsolationSeed
 let playerId: string
 
 beforeAll(async () => {
+  // Las fechas fijas de abajo tienen que seguir siendo futuras para la carga del staff.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-01T12:00:00Z'))
   const sql = getSql()
   await ensureRoles(sql)
   await cleanupAll(sql)
@@ -41,6 +44,7 @@ beforeAll(async () => {
 }, 30_000)
 
 afterAll(async () => {
+  vi.useRealTimers()
   await closeSql()
 })
 

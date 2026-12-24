@@ -32,6 +32,13 @@ describe('texto para el grupo', () => {
       ].join('\n'),
     )
   })
+  it('con gente anotada sin cuenta, avisa que toquen su nombre', () => {
+    const line = 'Si ya estás en la lista, entrá y tocá tu nombre.'
+    for (const m of [base, { ...base, bookingState: 'unlinked' as const }]) {
+      expect(buildMatchdayInviteMessage(m, URL_, { listed: true }).split('\n')).toContain(line)
+      expect(buildMatchdayInviteMessage(m, URL_)).not.toContain(line)
+    }
+  })
   it('un Fijo se titula con su nombre', () => {
     expect(
       buildMatchdayInviteMessage({ ...base, fijoName: 'Martes 21:00 · Complejo Norte' }, URL_),

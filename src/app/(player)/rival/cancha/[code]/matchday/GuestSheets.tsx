@@ -191,12 +191,15 @@ export function ClaimSheet({
   onOpenChange,
   guests,
   onClaim,
+  joinInstead = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Los invitados sin reclamar que puedo reclamar (`canClaim`). */
   guests: MatchdayRosterEntry[]
   onClaim: (entryId: string) => Promise<SheetResult>
+  /** Llegó tocando "Voy": si no es ninguno, se anota igual. */
+  joinInstead?: { label: string; onJoin: () => void } | null
 }) {
   const [picked, setPicked] = useState<MatchdayRosterEntry | null>(null)
   const { error, setError, pending, run } = useSheetAction()
@@ -264,7 +267,7 @@ export function ClaimSheet({
     <StadiumSheet
       open={open}
       onOpenChange={close}
-      title="¿Te anotaron como invitado?"
+      title={joinInstead ? '¿Ya estás en la lista?' : '¿Te anotaron como invitado?'}
       description={
         guests.length > 0
           ? 'Elegí tu nombre y te quedás con ese lugar.'
@@ -290,9 +293,15 @@ export function ClaimSheet({
             </button>
           )
         })}
-        <button type="button" className="rs-ghost" onClick={() => close(false)}>
-          Volver
-        </button>
+        {joinInstead ? (
+          <button type="button" className="rs-ghost" onClick={joinInstead.onJoin}>
+            {joinInstead.label}
+          </button>
+        ) : (
+          <button type="button" className="rs-ghost" onClick={() => close(false)}>
+            Volver
+          </button>
+        )}
       </div>
     </StadiumSheet>
   )

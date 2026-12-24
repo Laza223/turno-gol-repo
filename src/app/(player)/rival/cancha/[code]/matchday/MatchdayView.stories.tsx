@@ -1464,3 +1464,44 @@ export const CompartirResultado: Story = {
     await expect(asked.some((u) => u.endsWith('/K7M2PQRSTVWX/destacados'))).toBe(true)
   },
 }
+
+// ─── La lista pegada al armar (migr. 148) ────────────────────────────────────
+
+const deLaLista = (name: string) =>
+  entry(name, { origin: 'guest', guestRelation: 'guest', hostName: 'Lucho', canClaim: true })
+
+/** Está en la lista y toca "Voy": en vez de mandarlo al banco, le pregunta si es alguno. */
+export const VoyEstandoEnLaLista: Story = {
+  args: {
+    signedIn: true,
+    entryGates: null,
+    match: { ...base, startersCount: 10 },
+    roster: [
+      entry('Lucho', { role: 'goalkeeper' }),
+      ...['Fede', 'Juanma', 'Tomi', 'Leo', 'Rama', 'Gonza', 'Facu', 'Mati', 'Santi'].map(deLaLista),
+    ],
+    nicknameDefault: 'Federico',
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy al banco' }))
+    const d = within(await screen.findByRole('dialog'))
+    await expect(d.getByRole('heading', { name: '¿Ya estás en la lista?' })).toBeInTheDocument()
+    await expect(args.joinAction).not.toHaveBeenCalled()
+    await userEvent.click(d.getByRole('button', { name: /^Fede/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, reclamar mi lugar' }))
+    await waitFor(() => expect(args.claimGuestAction).toHaveBeenCalledTimes(1))
+    await expect(args.joinAction).not.toHaveBeenCalled()
+  },
+}
+
+/** No está en la lista: se anota igual, en un toque más. */
+export const VoySinEstarEnLaLista: Story = {
+  args: VoyEstandoEnLaLista.args,
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Voy al banco' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'No estoy en la lista, voy al banco' }),
+    )
+    await waitFor(() => expect(args.joinAction).toHaveBeenCalledWith(base.code, 'field'))
+  },
+}

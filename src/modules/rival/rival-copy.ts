@@ -46,6 +46,7 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_fijo_forbidden: 'Ese Fijo no es tuyo. Elegí uno de los tuyos o armá un partido suelto.',
   rival_guest_host_required: 'Para anotar a alguien, primero anotate vos.',
   rival_guest_limit: 'Ya anotaste a 3 personas en este partido.',
+  rival_list_full: 'Son más de los que entran en la cancha. Sacá a alguno de la lista.',
   rival_guest_taken: 'Otra persona ya reclamó ese lugar.',
   rival_already_in: 'Ya estás anotado en este partido.',
   rival_nickname_rejected: 'Ese apodo no se puede usar. Probá con otro.',

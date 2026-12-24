@@ -84,6 +84,16 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const inGroup = (canvasElement: HTMLElement, group: string, name: string) =>
+  within(within(canvasElement).getByRole('group', { name: group })).getByRole('button', { name })
+const day = (canvasElement: HTMLElement, name: string) => inGroup(canvasElement, 'Día', name)
+const hour = (canvasElement: HTMLElement, name: string) => inGroup(canvasElement, 'Hora', name)
+const max = (canvasElement: HTMLElement) =>
+  within(within(canvasElement).getByRole('group', { name: 'Cuántos en cancha' })).getByRole(
+    'status',
+  )
+const sent = (action: unknown) => (action as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
+
 /** "Armar en otro horario": el Fijo queda elegido y el día y la hora se eligen. */
 export const OtroHorario: Story = {
   args: {
@@ -95,18 +105,18 @@ export const OtroHorario: Story = {
     const c = within(canvasElement)
     await expect(c.getByText('Complejo Norte')).toBeVisible()
     // Abre en el próximo día del grupo (hoy es lunes 14; el grupo juega los martes) y no busca.
-    await expect(c.getByLabelText('Día')).toHaveValue('2026-12-15')
-    await expect(c.getByLabelText('Hora')).toHaveValue('21:00')
+    await expect(day(canvasElement, 'mar 15')).toHaveAttribute('aria-pressed', 'true')
+    await expect(hour(canvasElement, '21:00')).toHaveAttribute('aria-pressed', 'true')
     await expect(args.findAction).not.toHaveBeenCalled()
-    await userEvent.selectOptions(c.getByLabelText('Día'), '2026-12-16')
+    await userEvent.click(day(canvasElement, 'mié 16'))
     // Con cambiar solo el día ya busca el turno, a la hora del grupo.
     await waitFor(() =>
       expect(args.findAction).toHaveBeenCalledWith(
         expect.objectContaining({ date: '2026-12-16', time: '21:00', fijoId: fijo.id }),
       ),
     )
-    await userEvent.selectOptions(c.getByLabelText('Hora'), '22:00')
-    await userEvent.click(c.getByRole('button', { name: /Crear partido/ }))
+    await userEvent.click(hour(canvasElement, '22:00'))
+    await userEvent.click(c.getByRole('button', { name: /^Crear/ }))
     await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
     const fd = (args.createAction as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
     await expect(fd.get('otherSlot')).toBe('1')
@@ -124,8 +134,7 @@ export const OtroHorarioConHoraPropia: Story = {
     otherSlot: true,
   },
   play: async ({ canvasElement }) => {
-    const c = within(canvasElement)
-    await expect(c.getByLabelText('Hora')).toHaveValue('21:15')
+    await expect(hour(canvasElement, '21:15')).toHaveAttribute('aria-pressed', 'true')
   },
 }
 
@@ -134,13 +143,12 @@ export const ConTurno: Story = {
   play: async ({ canvasElement, args }) => {
     const c = within(canvasElement)
     await expect(c.getByText('Complejo Norte · Cancha 2 · F5')).toBeVisible()
-    await expect(c.getByRole('radio', { name: /Un Fijo/ })).toBeChecked()
     await expect(c.getByRole('button', { name: /Martes 21:00/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    await expect(c.getByText('10')).toBeVisible()
-    await userEvent.click(c.getByRole('button', { name: 'Crear partido y pasar el link' }))
+    await expect(max(canvasElement)).toHaveTextContent('10')
+    await userEvent.click(c.getByRole('button', { name: 'Crear y pasar el link' }))
     await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
     const fd = (args.createAction as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
     await expect(fd.get('bookingId')).toBe(conTurno.booking!.id)
@@ -153,24 +161,24 @@ export const SinTurno: Story = {
   args: { options: sinTurno },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByRole('radio', { name: /Partido suelto/ })).toBeChecked()
-    await expect(c.getByLabelText('Complejo')).toBeVisible()
-    await expect(c.getByText(/Sin turno reservado en TurnoGol/)).toBeVisible()
-    await userEvent.selectOptions(c.getByLabelText('Formato'), '7')
-    await expect(c.getByText('14')).toBeVisible()
+    await expect(c.getByRole('button', { name: 'Suelto' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(c.getByText('Complejo Norte')).toBeVisible()
+    await expect(c.getByText(/Todavía sin turno reservado/)).toBeVisible()
+    await userEvent.click(c.getByRole('button', { name: 'F7' }))
+    await expect(max(canvasElement)).toHaveTextContent('14')
   },
 }
 
-/** Miembro de un Fijo fuera de la lista: solo sus Fijos, sin "Partido suelto" ni "+ Nuevo". */
+/** Miembro de un Fijo fuera de la lista: solo sus Fijos, sin "Suelto" ni "Fijo nuevo". */
 export const MiembroDeFijo: Story = {
   args: { options: { ...sinTurno, canCreateAny: false, fijos: [fijo], tenants: [] } },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.queryByRole('radio', { name: /Partido suelto/ })).not.toBeInTheDocument()
-    await expect(c.queryByRole('button', { name: '+ Nuevo' })).not.toBeInTheDocument()
+    await expect(c.queryByRole('button', { name: 'Suelto' })).not.toBeInTheDocument()
+    await expect(c.queryByRole('button', { name: 'Fijo nuevo' })).not.toBeInTheDocument()
     await expect(c.getByText('Complejo Norte · 21:00')).toBeVisible()
     // Solo los martes de la ventana.
-    await expect(c.getByLabelText('Día')).toHaveValue('2026-12-15')
+    await expect(day(canvasElement, 'mar 15')).toHaveAttribute('aria-pressed', 'true')
   },
 }
 
@@ -197,7 +205,7 @@ export const PideApodo: Story = {
   },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(
-      within(canvasElement).getByRole('button', { name: 'Crear partido y pasar el link' }),
+      within(canvasElement).getByRole('button', { name: 'Crear y pasar el link' }),
     )
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Listo, crear partido' }))
@@ -217,8 +225,7 @@ const cancha = (n: number, format: number, source: GridOption['source'] = 'grid'
 
 /** Elegir la hora dispara la búsqueda (no al montar: cada búsqueda fallida cuenta para el tope). */
 async function pickHour(canvasElement: HTMLElement) {
-  const c = within(canvasElement)
-  await userEvent.selectOptions(c.getByLabelText('Hora'), '21:00')
+  await userEvent.click(hour(canvasElement, '21:00'))
 }
 
 /** 1A: lo encuentra solo. El formato sale de la cancha y no hay aviso ámbar. */
@@ -238,11 +245,12 @@ export const TurnoEncontrado: Story = {
     await pickHour(canvasElement)
     await expect(await c.findByText('Encontramos tu turno')).toBeVisible()
     await expect(c.getByText('Te lo anotó el complejo a tu nombre.')).toBeVisible()
-    await expect(c.queryByLabelText('Formato')).not.toBeInTheDocument()
-    await expect(c.queryByText(/Sin turno reservado en TurnoGol/)).not.toBeInTheDocument()
+    await expect(c.queryByRole('group', { name: 'Formato' })).not.toBeInTheDocument()
+    await expect(c.getByText('Fútbol 7, como tu turno')).toBeVisible()
+    await expect(c.queryByText(/Todavía sin turno reservado/)).not.toBeInTheDocument()
     // F7: el cupo se acomoda al formato de la cancha encontrada.
-    await expect(c.getByText('14')).toBeVisible()
-    await userEvent.click(c.getByRole('button', { name: 'Crear partido y pasar el link' }))
+    await expect(max(canvasElement)).toHaveTextContent('14')
+    await userEvent.click(c.getByRole('button', { name: 'Crear y pasar el link' }))
     await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
     const fd = (args.createAction as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
     await expect(fd.get('linkMode')).toBe('grid')
@@ -259,7 +267,7 @@ export const NoEsMiTurno: Story = {
     const c = within(canvasElement)
     await pickHour(canvasElement)
     await userEvent.click(await c.findByRole('button', { name: 'No es mi turno' }))
-    await expect(c.getByText(/Sin turno reservado en TurnoGol/)).toBeVisible()
+    await expect(c.getByText(/Todavía sin turno reservado/)).toBeVisible()
     await userEvent.click(c.getByRole('button', { name: 'Crear partido sin turno' }))
     await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
     const fd = (args.createAction as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
@@ -285,7 +293,7 @@ export const CampoDeNombre: Story = {
     await expect(c.getByRole('button', { name: 'Buscar' })).toBeVisible()
     await expect(c.getByRole('button', { name: 'Crear partido sin turno' })).toBeVisible()
     // Un solo aviso: el de "sin turno reservado" se calla porque el no encontrado ya lo explica.
-    await expect(c.queryByText(/Sin turno reservado en TurnoGol/)).not.toBeInTheDocument()
+    await expect(c.queryByText(/Todavía sin turno reservado/)).not.toBeInTheDocument()
   },
 }
 
@@ -311,7 +319,7 @@ export const NoCoincideElNombre: Story = {
     await userEvent.type(c.getByLabelText('¿A nombre de quién lo anotó el encargado?'), 'Lucho')
     await userEvent.click(c.getByRole('button', { name: 'Buscar' }))
     await expect(await c.findByText('Lo anotó el complejo a ese nombre.')).toBeVisible()
-    await userEvent.click(c.getByRole('button', { name: 'Crear partido y pasar el link' }))
+    await userEvent.click(c.getByRole('button', { name: 'Crear y pasar el link' }))
     await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
     const fd = (args.createAction as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
     await expect(fd.get('linkName')).toBe('Lucho')
@@ -337,7 +345,7 @@ export const DosCanchas: Story = {
     // El radio está oculto: se toca la fila, como en el teléfono.
     await userEvent.click(c.getByText('Cancha 4 · Fútbol 7'))
     await expect(c.getByRole('radio', { name: /Cancha 4 · Fútbol 7/ })).toBeChecked()
-    await userEvent.click(c.getByRole('button', { name: 'Crear partido y pasar el link' }))
+    await userEvent.click(c.getByRole('button', { name: 'Crear y pasar el link' }))
     await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
     const fd = (args.createAction as ReturnType<typeof fn>).mock.calls[0]![1] as FormData
     await expect(fd.get('linkCourtId')).toBe(cancha(4, 7).courtId)
@@ -389,13 +397,106 @@ export const TopeDeBusquedas: Story = {
   },
 }
 
-/** Capitán de un club oficial: "Partido de Mi Club", sin elegir el cupo. */
+/** Capitán de un club oficial: "Mi Club", sin elegir el cupo. */
 export const PartidoDeMiClub: Story = {
   args: { options: sinTurno, club: { name: 'Deportivo Potrero' }, initialClub: true },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByRole('radio', { name: /Partido de Mi Club/ })).toBeChecked()
+    await expect(c.getByRole('button', { name: 'Mi Club' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(c.queryByText('¿Ya tenés la lista?')).not.toBeInTheDocument()
     await expect(c.getByText(/Juegan hasta 7 por club/)).toBeVisible()
-    await expect(c.queryByRole('group', { name: 'En cancha' })).not.toBeInTheDocument()
+    await expect(c.queryByRole('group', { name: 'Cuántos en cancha' })).not.toBeInTheDocument()
+  },
+}
+
+// ─── La cancha dibujada y la lista de WhatsApp ───────────────────────────────
+
+const LISTA =
+  'Fulbito jueves 21 hs ⚽\n1. Fede 🧤\n2. Juanma\n3- Tomi\n4) Leo\n5. Rama 🧤\n6. Gonza\n7. Facu\n8. Mati\n9. Lucho\n10. Nico'
+
+/** Tocar un arco es atajar; "Lo armo pero no juego" saca mi ficha. */
+export const TocarMiLugar: Story = {
+  args: { options: sinTurno },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('button', { name: 'Lugar 1, vos' })).toBeVisible()
+    await userEvent.click(c.getByRole('button', { name: 'Lo armo pero no juego' }))
+    await expect(c.queryByRole('button', { name: /, vos$/ })).not.toBeInTheDocument()
+    await userEvent.click(c.getByRole('button', { name: 'Arco 2, libre' }))
+    await expect(c.getByRole('button', { name: 'Arco 2, vos' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(c.getByRole('button', { name: /^Crear/ }))
+    await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
+    await expect(sent(args.createAction).get('creatorRole')).toBe('goalkeeper')
+    await expect(sent(args.createAction).get('list')).toBeNull()
+  },
+}
+
+/** La hoja con la lista leída (axe la revisa abierta). */
+export const PegarLaLista: Story = {
+  args: { options: sinTurno },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: /¿Ya tenés la lista\?/ }),
+    )
+    const d = within(await screen.findByRole('dialog'))
+    await userEvent.click(d.getByLabelText('La lista de WhatsApp'))
+    await userEvent.paste(LISTA)
+    await expect(d.getByText(/Encontramos 9 nombres, sin contarte a vos/)).toBeVisible()
+    await expect(d.getByRole('button', { name: 'Fede, ataja' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // Con dos arqueros, el guante de los demás espera.
+    await expect(d.getByRole('button', { name: 'Tomi, ataja' })).toBeDisabled()
+    await expect(d.getByRole('button', { name: 'Sumar a los 9' })).toBeEnabled()
+  },
+}
+
+/** La lista en la cancha: completa, y viaja solo con los nombres. */
+export const ListaEnLaCancha: Story = {
+  args: { options: sinTurno },
+  play: async (ctx) => {
+    const { canvasElement, args } = ctx
+    await PegarLaLista.play!(ctx)
+    await userEvent.click(screen.getByRole('button', { name: 'Sumar a los 9' }))
+    const c = within(canvasElement)
+    await waitFor(() => expect(c.getByText('Completo')).toBeVisible())
+    await expect(c.getByRole('button', { name: 'Arco 1, Fede' })).toBeVisible()
+    await userEvent.click(c.getByRole('button', { name: /^Crear/ }))
+    await waitFor(() => expect(args.createAction).toHaveBeenCalledTimes(1))
+    const list = JSON.parse(String(sent(args.createAction).get('list'))) as unknown[]
+    await expect(list).toHaveLength(9)
+    await expect(list[0]).toEqual({ name: 'Fede', goalkeeper: true })
+  },
+}
+
+/** Más de los que entran: avisa cuántos quedan afuera, y sacar a uno deja entrar al siguiente. */
+export const ListaMasLarga: Story = {
+  args: { options: sinTurno },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: /¿Ya tenés la lista\?/ }),
+    )
+    const d = within(await screen.findByRole('dialog'))
+    await userEvent.click(d.getByLabelText('La lista de WhatsApp'))
+    await userEvent.paste('Ana, Beto, Caro, Dani, Edu, Fede, Gabi, Hugo, Ivo, Juan, Kevin')
+    await expect(d.getByText(/Entran 9\. Quedaron 2 afuera\./)).toBeVisible()
+    await userEvent.click(d.getByRole('button', { name: 'Ana, juega' }))
+    await expect(d.getByText(/Quedó 1 afuera\./)).toBeVisible()
+  },
+}
+
+/** F11 con 4 de más: 26 lugares sin pisarse. */
+export const CanchaDeOnce: Story = {
+  args: { options: sinTurno },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await userEvent.click(c.getByRole('button', { name: 'F11' }))
+    for (let i = 0; i < 4; i++) await userEvent.click(c.getByRole('button', { name: 'Uno más' }))
+    await expect(max(canvasElement)).toHaveTextContent('26')
+    await expect(c.getAllByRole('button', { name: /, (libre|vos)$/ })).toHaveLength(26)
   },
 }

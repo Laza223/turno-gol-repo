@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { entrySubLabel, initialOf } from '@/modules/rival/matchday-display'
+import { entrySubLabel, initialOf, pitchSubLabel } from '@/modules/rival/matchday-display'
 import { assignPitch } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry } from '@/modules/rival/matchday.types'
 
@@ -84,7 +84,7 @@ export function Pitch({
       <div className="rs-pitch-box rs-pitch-box--bottom" aria-hidden="true" />
       <ul aria-label="Lugares en la cancha">
         {slots.map(({ slot, entry }) => {
-          const sub = entry && !isAnon(entry) ? entrySubLabel(entry) : null
+          const sub = entry && !isAnon(entry) ? pitchSubLabel(entry) : null
           const open = entry && !isAnon(entry) ? (optionsFor?.(entry) ?? null) : null
           const body = (
             <>

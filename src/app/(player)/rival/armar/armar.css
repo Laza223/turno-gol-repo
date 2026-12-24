@@ -1,0 +1,349 @@
+/* Armar partido (láminas del 2026-12-23), sobre los tokens de `.rival-stadium` (stadium.css): la
+   cancha acostada, las filas que se deslizan y la hoja "Pegá la lista". */
+
+@layer components {
+  /* ── Filas que se deslizan: qué partido es, día y hora */
+  .ra-strip {
+    display: flex;
+    gap: 8px;
+    margin: 10px -16px 0;
+    padding: 2px 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    position: relative;
+  }
+  .ra-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .ra-strip > button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .ra-days > button,
+  .ra-hours > button,
+  .ra-formats > button {
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+    color: var(--rs-secondary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ra-days > button {
+    width: 62px;
+    padding: 7px 0 8px;
+    text-transform: capitalize;
+  }
+  .ra-days b {
+    display: block;
+    color: var(--rs-text);
+    font: italic 900 21px/1.05 var(--rs-display);
+  }
+  .ra-hours > button {
+    padding: 0 16px;
+  }
+  .ra-days > button[aria-pressed='true'],
+  .ra-hours > button[aria-pressed='true'] {
+    border-color: var(--rs-pitch);
+    background: var(--rs-tint);
+    color: var(--rs-pitch);
+  }
+  .ra-days > button[aria-pressed='true'] b {
+    color: var(--rs-pitch);
+  }
+
+  /* ── Formato */
+  .ra-formats {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .ra-formats > button {
+    font: italic 900 16px/1 var(--rs-display);
+  }
+  .ra-formats > button[aria-pressed='true'] {
+    border-color: var(--rs-pitch);
+    background: var(--rs-pitch);
+    color: var(--rs-on-pitch);
+  }
+  .ra-fixed {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 10px;
+    color: var(--rs-secondary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* ── La cancha acostada */
+  .ra-pitch {
+    position: relative;
+    height: 232px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--rs-turf-line);
+    /* El césped de siempre, con las franjas del corte. */
+    background:
+      repeating-linear-gradient(90deg, rgba(25, 255, 156, 0.05) 0 12.5%, transparent 12.5% 25%),
+      var(--rs-turf);
+  }
+  .ra-pitch--dense {
+    height: 260px;
+  }
+  .ra-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    stroke: var(--rs-lines);
+    stroke-width: 1.6;
+  }
+  .ra-pitch li {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  /* El toque es más grande que la ficha: 58 px de alto con el nombre adentro. */
+  .ra-seat {
+    position: absolute;
+    left: -29px;
+    top: -29px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    touch-action: manipulation;
+  }
+  .ra-chip {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.5);
+    background: #17233f;
+    color: #e3eaf7;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .ra-chip[data-who='free'] {
+    border: 1.5px dashed rgba(255, 255, 255, 0.55);
+    background: rgba(5, 10, 23, 0.25);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .ra-chip[data-who='me'] {
+    border: 2.5px solid var(--rs-pitch);
+    box-shadow: 0 0 16px var(--rs-tint-strong);
+  }
+  .ra-chip svg {
+    width: 20px;
+    height: 22px;
+  }
+  .ra-seat small {
+    max-width: 58px;
+    margin-top: 2px;
+    overflow: hidden;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* F9 y F11: no entran los nombres. La inicial en la ficha y el nombre en la lista. */
+  .ra-pitch--dense .ra-seat {
+    left: -18px;
+    width: 36px;
+  }
+  .ra-pitch--dense .ra-chip {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+  .ra-pitch--dense .ra-seat small {
+    display: none;
+  }
+
+  /* ── Debajo de la cancha */
+  .ra-seatbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ra-seatbar b {
+    display: block;
+    font-size: 15px;
+  }
+  .ra-seatbar small {
+    color: var(--rs-secondary);
+    font-size: 13px;
+  }
+  .ra-seatbar .rs-stepper {
+    flex: none;
+    gap: 9px;
+  }
+  .ra-link {
+    min-height: 32px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ra-count {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* ── Filas de complejo y de la lista */
+  .ra-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    margin-top: 10px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+    text-align: left;
+  }
+  .ra-row b {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+  }
+  .ra-row small {
+    display: block;
+    margin-top: 2px;
+    color: var(--rs-secondary);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .ra-row small.ra-warn {
+    color: var(--rs-amber-text);
+  }
+  .ra-go {
+    flex: none;
+    color: var(--rs-pitch);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .ra-row select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    /* 16 px: en iOS menos que eso hace zoom al enfocar. */
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .ra-row select option {
+    color: #050a17;
+  }
+  .ra-row:has(select:focus-visible) {
+    outline: 2px solid var(--rs-pitch);
+    outline-offset: 2px;
+  }
+
+  /* ── Cuántos van con la lista */
+  .ra-meter {
+    margin-top: 12px;
+  }
+  .ra-meter p:first-child {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ra-meter b {
+    font: italic 900 24px/1 var(--rs-display);
+  }
+  .ra-meter .rs-meter {
+    margin-bottom: 0;
+  }
+  .ra-full {
+    color: var(--rs-pitch);
+  }
+
+  /* ── Pegá la lista */
+  .ra-text {
+    display: block;
+    padding: 12px 14px;
+    line-height: 1.45;
+    resize: none;
+  }
+  .ra-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ra-names li {
+    display: flex;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-elevated);
+  }
+  .ra-names button {
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ra-names button:first-child {
+    min-width: 0;
+    padding: 0 4px 0 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ra-names .ra-glove {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    color: var(--rs-muted);
+  }
+  .ra-glove svg {
+    width: 20px;
+    height: 22px;
+  }
+  .ra-names .ra-glove[aria-pressed='true'] {
+    color: var(--rs-pitch);
+  }
+  .ra-names li:has(.ra-glove[aria-pressed='true']) {
+    border-color: var(--rs-pitch);
+    background: var(--rs-tint);
+  }
+  .ra-names li[data-in='false'] {
+    border-style: dashed;
+    background: transparent;
+  }
+  .ra-names li[data-in='false'] button:first-child {
+    color: var(--rs-muted);
+    text-decoration: line-through;
+  }
+}

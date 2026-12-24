@@ -180,6 +180,7 @@ function casual(o: Partial<CreateMatchdayInput> = {}): CreateMatchdayInput {
     creatorRole: 'field',
     gridLink: null,
     otherSlot: false,
+    list: [],
     ...o,
   }
 }
@@ -279,13 +280,35 @@ describe('1. armar', () => {
     })
   })
 
+  it('la lista entra con el partido; en uno que ya existía no se suma de nuevo; si no entra, no se arma', async () => {
+    const a = await player()
+    const list = [
+      { name: 'Fede', goalkeeper: true },
+      { name: 'Tomi', goalkeeper: false },
+    ]
+    const input = casual({ kind: 'fijo', list })
+    const first = await createMatchday(a.id, true, input)
+    expect(first).toMatchObject({ created: true, listSkipped: false })
+    expect((await getMatchdayRoster(a.id, first.code)).map((r) => r.displayName)).toContain('Fede')
+    const again = await createMatchday(a.id, true, input)
+    expect(again).toMatchObject({ code: first.code, created: false, listSkipped: true })
+    expect(await getMatchdayRoster(a.id, first.code)).toHaveLength(3)
+
+    const b = await player()
+    const tooMany = Array.from({ length: 10 }, () => ({ name: 'Leo', goalkeeper: false }))
+    await rejectsRival('rival_list_full', createMatchday(b.id, true, casual({ list: tooMany })))
+    const [n] = await adminSql()<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM rival_matchdays WHERE creator_player_id = ${b.id}`
+    expect(n!.n).toBe(0)
+  })
+
   it('con reserva: formato y hora salen de la reserva, y la misma reserva devuelve el mismo partido', async () => {
     const a = await player()
     const b = await booking(a.id)
     const input = casual({ bookingId: b.id, tenantId: null, startsAt: null, format: null })
     const first = await createMatchday(a.id, true, input)
     const again = await createMatchday(a.id, true, input)
-    expect(again).toEqual({ code: first.code, created: false })
+    expect(again).toEqual({ code: first.code, created: false, listSkipped: false })
     const pub = await getMatchdayPublic(first.code, null)
     expect(pub).toMatchObject({ bookingState: 'verified', format: 5 })
     expect(pub?.startsAt.getTime()).toBe(b.startsAt.getTime())

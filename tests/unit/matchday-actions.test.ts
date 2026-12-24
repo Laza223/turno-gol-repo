@@ -336,6 +336,31 @@ describe('turno de la grilla (Sprint 2)', () => {
     }
   })
 
+  it('con lista pegada, un error de la base va a Sentry sin los nombres', async () => {
+    h.create.mockRejectedValueOnce(new Error('Failed query params: Fedelista'))
+    const fd = new FormData()
+    for (const [k, v] of Object.entries({
+      kind: 'casual',
+      creatorRole: 'field',
+      tenantId: TENANT,
+      date: '2099-01-15',
+      time: '21:00',
+      format: '5',
+      maxStarters: '10',
+      list: JSON.stringify([{ name: 'Fedelista', goalkeeper: false }]),
+    }))
+      fd.set(k, v)
+    expect(await createMatchdayAction({ success: true }, fd)).toMatchObject({ success: false })
+    expect(h.create).toHaveBeenLastCalledWith(
+      'p1',
+      true,
+      expect.objectContaining({ list: [{ name: 'Fedelista', goalkeeper: false }] }),
+    )
+    expect(h.capture).toHaveBeenCalledTimes(1)
+    const [err] = h.capture.mock.calls[0] as unknown as [Error]
+    expect(err.message).not.toContain('Fedelista')
+  })
+
   it('vincular revalida La cancha solo si quedó vinculado', async () => {
     const { revalidatePath } = await import('next/cache')
     h.linkGrid.mockResolvedValueOnce(none)

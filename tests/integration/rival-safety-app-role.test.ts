@@ -271,6 +271,7 @@ async function match(o: { kind?: 'casual' | 'fijo'; owner?: string } = {}) {
     creatorRole: 'field',
     gridLink: null,
     otherSlot: false,
+    list: [],
   })
   const [m] = await adminSql()<Array<{ id: string }>>`
     SELECT id FROM rival_matchdays WHERE invite_code = ${code}`

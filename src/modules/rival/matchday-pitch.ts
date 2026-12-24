@@ -58,6 +58,30 @@ export function pitchSlots(maxStarters: number): PitchSlot[] {
 }
 
 /**
+ * La cancha acostada de Armar: arcos a la izquierda y a la derecha y el campo en columnas. Los
+ * mismos lugares que `pitchSlots` (los 2 arcos primero), con `x` e `y` en el centro de la ficha.
+ */
+export function landscapeSlots(maxStarters: number): PitchSlot[] {
+  const field = Math.max(0, maxStarters - 2)
+  const slots: PitchSlot[] = [
+    { kind: 'goalkeeper', x: 9, y: 50 },
+    { kind: 'goalkeeper', x: 91, y: 50 },
+  ]
+  if (field === 0) return slots
+  const perColumn = field <= 8 ? 2 : field <= 15 ? 3 : 4
+  const columns = Math.ceil(field / perColumn)
+  const left = 24
+  const right = 76
+  rowSizes(field, columns).forEach((count, c) => {
+    const x = columns === 1 ? 50 : left + ((right - left) * c) / (columns - 1)
+    for (let i = 0; i < count; i++) {
+      slots.push({ kind: 'field', x: round(x), y: round(8 + ((i + 0.5) * 84) / count) })
+    }
+  })
+  return slots
+}
+
+/**
  * Cada lugar con su ficha (o `null` = "Libre"). Los arqueros van a los arcos; los jugadores, al
  * campo en orden de llegada; si sobran jugadores (menos de 2 arqueros), ocupan los arcos libres.
  */

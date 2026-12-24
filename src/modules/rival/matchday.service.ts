@@ -330,7 +330,7 @@ export async function createMatchday(
   playerId: string,
   canCreateAny: boolean,
   input: CreateMatchdayInput,
-): Promise<{ code: string; created: boolean }> {
+): Promise<{ code: string; created: boolean; listSkipped: boolean }> {
   if (!canCreateAny && (input.kind !== 'fijo' || input.fijoId === null)) {
     throw new RivalError('rival_fijo_forbidden')
   }
@@ -384,7 +384,21 @@ export async function createMatchday(
         if (!(mapRivalDbError(err) instanceof RivalError)) throw err
       }
     }
-    return { code, created: r.created === true }
+    // La lista pegada va en la misma transacción: si no entra, no se arma nada y se avisa. Solo en un
+    // partido nuevo: en uno que ya existía, un segundo envío la sumaría dos veces.
+    const listSkipped = input.list.length > 0 && r.created !== true
+    if (input.list.length > 0 && !listSkipped) {
+      const pick = (values: string[]) =>
+        sql`ARRAY[${sql.join(
+          values.map((v) => sql`${v}`),
+          sql`, `,
+        )}]::text[]`
+      await tx.execute(
+        sql`SELECT rival_md_add_list(${code}, ${pick(input.list.map((p) => p.name))},
+          ${pick(input.list.map((p) => (p.goalkeeper ? 'goalkeeper' : 'field')))})`,
+      )
+    }
+    return { code, created: r.created === true, listSkipped }
   })
 }
 

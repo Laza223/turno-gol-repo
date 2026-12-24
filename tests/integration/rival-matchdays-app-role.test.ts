@@ -779,3 +779,151 @@ describe('13. baja de cuenta (worker)', () => {
     expect(card).toHaveLength(0)
   })
 })
+
+// ─── La lista pegada de WhatsApp (migr. 148) ─────────────────────────────
+
+describe('la lista pegada', () => {
+  const arr = (values: string[]) =>
+    drizzleSql`ARRAY[${drizzleSql.join(
+      values.map((v) => drizzleSql`${v}`),
+      drizzleSql`, `,
+    )}]::text[]`
+
+  const addList = (actor: string | null, code: string, names: string[], roles?: string[]) =>
+    q(
+      actor,
+      drizzleSql`SELECT rival_md_add_list(${code}, ${arr(names)},
+        ${arr(roles ?? names.map(() => 'field'))}) AS n`,
+    )
+
+  const roster = (actor: string, code: string) =>
+    q(actor, drizzleSql`SELECT * FROM rival_md_roster(${code})`)
+
+  const NINE = ['Fede', 'Juanma', 'Tomi', 'Leo', 'Rama', 'Gonza', 'Facu', 'Mati', 'Lucho']
+
+  it('llena la cancha en orden, con arqueros, y el próximo "Voy" va al banco', async () => {
+    const owner = await player()
+    const m = await create(owner)
+    await addList(
+      owner,
+      m.code,
+      NINE,
+      NINE.map((_, i) => (i === 0 || i === 4 ? 'goalkeeper' : 'field')),
+    )
+    expect(await counters(m.id)).toMatchObject({ starters_count: 10, goalkeepers_count: 2 })
+    expect((await entries(m.id)).map((e) => e.queue_seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    const names = (await roster(owner, m.code)).filter((r) => r.origin === 'guest')
+    expect(names.map((r) => r.display_name)).toEqual(NINE)
+    expect((await join(await player(), m.code)).status).toBe('bench')
+  })
+
+  it('todo o nada: si uno no entra, no entra nadie', async () => {
+    const owner = await player()
+    const m = await create(owner)
+    await rejectsRival('rival_list_full', addList(owner, m.code, [...NINE, 'Diez']))
+    await rejectsRival(
+      'rival_gk_full',
+      addList(owner, m.code, ['A', 'B', 'C'], ['goalkeeper', 'goalkeeper', 'goalkeeper']),
+    )
+    await rejectsRival('rival_invalid_input', addList(owner, m.code, ['A', ' ']))
+    await rejectsRival('rival_invalid_input', addList(owner, m.code, ['A', 'B'], ['field']))
+    await rejectsRival('rival_invalid_input', addList(owner, m.code, ['A'], ['dt']))
+    expect(await entries(m.id)).toHaveLength(1)
+  })
+
+  it('solo quien maneja el partido, juegue o no', async () => {
+    const owner = await player()
+    const m = await create(owner, { role: 'none' })
+    const other = await player()
+    await join(other, m.code)
+    await rejectsRival('rival_forbidden_transition', addList(other, m.code, ['Fede']))
+    await rejectsRival('rival_no_session', addList(null, m.code, ['Fede']))
+    await addList(owner, m.code, NINE)
+    expect((await counters(m.id)).starters_count).toBe(10)
+  })
+
+  it('un partido cancelado o en un complejo que lo bloqueó: no', async () => {
+    const owner = await player()
+    const canceled = await create(owner)
+    await q(owner, drizzleSql`SELECT rival_md_cancel(${canceled.code})`)
+    await rejectsRival('rival_canceled', addList(owner, canceled.code, ['Fede']))
+    const m = await create(owner)
+    const staff = await createTestStaffUser(adminSql(), { tenantId })
+    await insertBan(adminSql(), { tenantId, playerId: owner, bannedBy: staff.id })
+    await rejectsRival('rival_banned', addList(owner, m.code, ['Fede']))
+  })
+
+  it('no cuenta para el tope de 3 y no se va con quien la pegó; sus +1 sí', async () => {
+    const owner = await player()
+    const m = await create(owner)
+    await addList(owner, m.code, NINE.slice(0, 4))
+    for (const g of ['Uno', 'Dos', 'Tres']) await addGuest(owner, m.code, g)
+    await rejectsRival('rival_guest_limit', addGuest(owner, m.code, 'Cuatro'))
+    const mine = (await roster(owner, m.code)).filter((r) => r.is_my_guest)
+    expect(mine.map((r) => r.display_name)).toEqual(['Uno', 'Dos', 'Tres'])
+
+    await leave(owner, m.code)
+    const left = await roster(owner, m.code)
+    expect(left.map((r) => r.display_name)).toEqual(NINE.slice(0, 4))
+    // Sigue manejando el partido: los puede sacar.
+    expect(left.every((r) => r.can_remove)).toBe(true)
+    expect((await counters(m.id)).starters_count).toBe(4)
+  })
+
+  it('reclamar y deshacer: vuelve a la lista aunque quien la pegó no juegue', async () => {
+    const owner = await player()
+    const m = await create(owner, { role: 'none' })
+    await addList(owner, m.code, ['Fede', 'Tomi'])
+    const fede = (await entries(m.id))[0]!.id
+    const claimer = await player()
+    await q(claimer, drizzleSql`SELECT * FROM rival_md_claim_guest(${m.code}, ${fede}::uuid)`)
+    expect((await entries(m.id))[0]!.player_id).toBe(claimer)
+    await q(owner, drizzleSql`SELECT * FROM rival_md_revert_claim(${m.code}, ${fede}::uuid)`)
+    expect((await entries(m.id)).map((e) => [e.id === fede, e.player_id])).toEqual([
+      [true, null],
+      [false, null],
+    ])
+    // Control: un +1 común, sin su anfitrión en el partido, libera el lugar como siempre.
+    const host = await player()
+    await join(host, m.code)
+    const plus = (await addGuest(host, m.code, 'Rama')).entry_id
+    const other = await player()
+    await q(other, drizzleSql`SELECT * FROM rival_md_claim_guest(${m.code}, ${plus}::uuid)`)
+    await leave(host, m.code)
+    await q(owner, drizzleSql`SELECT * FROM rival_md_revert_claim(${m.code}, ${plus}::uuid)`)
+    expect((await entries(m.id)).some((e) => e.id === plus)).toBe(false)
+  })
+
+  it('sacado del Fijo: la lista queda en la fecha y sus +1 se van', async () => {
+    const admin = await player()
+    const first = await create(admin, { kind: 'fijo', hours: 48 })
+    const helper = await player()
+    await join(helper, first.code)
+    const [f] = await adminSql()<{ fijo_id: string; member_id: string }[]>`
+      SELECT fm.fijo_id, fm.member_id FROM rival_fijo_members fm
+      JOIN rival_matchdays m ON m.fijo_id = fm.fijo_id
+      WHERE m.id = ${first.id} AND fm.player_id = ${helper}`
+    const next = await create(helper, { kind: 'fijo', fijoId: f!.fijo_id, hours: 48 + 24 * 7 })
+    await addList(helper, next.code, ['Fede', 'Tomi'])
+    await addGuest(helper, next.code, 'Uno')
+    await q(
+      admin,
+      drizzleSql`SELECT * FROM rival_fijo_remove(${f!.fijo_id}::uuid, ${f!.member_id}::uuid)`,
+    )
+    expect((await roster(admin, next.code)).map((r) => r.display_name)).toEqual(['Fede', 'Tomi'])
+    await rejectsRival('rival_forbidden_transition', addList(helper, next.code, ['Leo']))
+  })
+
+  it('dos listas a la vez no pasan el cupo', async () => {
+    const owner = await player()
+    const m = await create(owner)
+    const res = await Promise.allSettled([
+      addList(owner, m.code, NINE),
+      addList(owner, m.code, NINE),
+    ])
+    expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    const failed = res.find((r) => r.status === 'rejected') as PromiseRejectedResult
+    expect(rivalErrorCode(failed.reason)).toBe('rival_list_full')
+    expect((await counters(m.id)).starters_count).toBe(10)
+  })
+})

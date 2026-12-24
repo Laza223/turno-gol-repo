@@ -52,7 +52,7 @@ import { cleanupAll, createTestPlayer, createTestTenant } from '../helpers/tenan
 const APP_TEST_PASSWORD = 'turnogol_app_rival_apertura'
 const WORKER_TEST_PASSWORD = 'turnogol_worker_rival_apertura'
 const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54322/postgres'
-const TERMS = 'rival-fase1-2026-12-25'
+const TERMS = 'rival-fase1-2026-12-26'
 const PHONE = '5491122223333'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -225,6 +225,7 @@ async function match(o: { kind?: 'casual' | 'fijo'; owner?: string } = {}) {
     creatorRole: 'field',
     gridLink: null,
     otherSlot: false,
+    list: [],
   })
   const [m] = await adminSql()<Array<{ id: string }>>`
     SELECT id FROM rival_matchdays WHERE invite_code = ${code}`
@@ -283,6 +284,7 @@ async function unlinked(owner: string, startsAt: Date): Promise<{ code: string; 
     creatorRole: 'field',
     gridLink: null,
     otherSlot: false,
+    list: [],
   })
   const [m] = await adminSql()<Array<{ id: string }>>`
     SELECT id FROM rival_matchdays WHERE invite_code = ${code}`

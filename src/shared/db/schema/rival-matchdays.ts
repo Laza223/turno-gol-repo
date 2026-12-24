@@ -191,6 +191,8 @@ export const rivalMatchdayEntries = pgTable(
     goals: smallint('goals').notNull().default(0),
     // Migr. 140: por qué club juega el lugar en un partido de club; NULL en sueltos y Fijos.
     clubId: uuid('club_id'),
+    // Migr. 148: vino en la lista pegada al armar. No cuenta para el tope de 3 y no se baja con nadie.
+    fromList: boolean('from_list').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [

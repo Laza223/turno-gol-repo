@@ -332,7 +332,10 @@ export default function PrivacidadPage() {
                 <li>Tu apodo.</li>
                 <li>Tu foto de perfil, si subiste una.</li>
                 <li>A qué partidos vas.</li>
-                <li>El nombre de los invitados que alguien anota.</li>
+                <li>
+                  El nombre de los invitados que alguien anota o suma con la lista del grupo. El
+                  mensaje que pega no se guarda.
+                </li>
                 <li>El marcador, los goles y la Figura que carga quien armó el partido.</li>
                 <li>Tus Fijos (los grupos que juegan todas las semanas) y la tabla de cada uno.</li>
                 <li>Tu club, si fundás uno o fichás: tu número y tu rol.</li>

@@ -131,6 +131,16 @@ export function entrySubLabel(
   return null
 }
 
+/**
+ * Lo mismo en el dibujo, donde no entra: "Invitado de Nico" se corta y con la lista pegada lo
+ * dirían todos. La ficha punteada ya dice que no tiene cuenta.
+ */
+export function pitchSubLabel(e: Parameters<typeof entrySubLabel>[0]): string | null {
+  return !e.isMe && e.origin === 'guest' && (e.guestRelation ?? 'guest') === 'guest'
+    ? null
+    : entrySubLabel(e)
+}
+
 /** La inicial de la ficha (sin foto). */
 export function initialOf(name: string): string {
   // Por punto de código: un apodo que arranca con un emoji no se parte a la mitad.

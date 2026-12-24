@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
 import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
-import { maxStartersRange, type CreatorRole } from '@/modules/rival/matchday.schema'
+import { fitList, type ListPlayer } from '@/modules/rival/match-list'
+import { maxStartersRange } from '@/modules/rival/matchday.schema'
 import type { ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { artInstantOf } from '@/modules/rival/rival-display'
@@ -19,13 +20,20 @@ import type {
 import { NicknameSheet } from '../stadium/NicknameSheet'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { ArmarGridLink, useArmarGridLink } from './ArmarGridLink'
+import { ArmarPitch, FIRST_FIELD_SEAT, seatWithin } from './ArmarPitch'
 import {
   BookingPill,
+  FormatPicker,
   KindPicker,
-  ManualSlotFields,
-  QuickSettings,
+  ListMeter,
+  ListRow,
+  SeatBar,
+  SlotStrips,
+  TenantRow,
   type ArmarKind,
 } from './ArmarSections'
+import { ListSheet } from './ListSheet'
+import './armar.css'
 
 /** Los días de `today` a `lastDay`, ambos incluidos. */
 function daysBetween(today: string, lastDay: string): string[] {
@@ -35,7 +43,8 @@ function daysBetween(today: string, lastDay: string): string[] {
 }
 
 /**
- * Armar partido (maqueta 3). Con `?reserva=` propia, complejo, cancha, día, hora y formato salen de
+ * Armar partido (láminas del 2026-12-23): la cancha dibujada, un toque para mi lugar y la lista de
+ * WhatsApp pegada. Mi lugar decide solo si atajo o juego: el puesto exacto no se guarda. Con `?reserva=` propia, complejo, cancha, día, hora y formato salen de
  * la reserva (y se preelige el Fijo de ese día). Sin reserva, se eligen a mano y queda el aviso
  * ámbar: sirve para juntar los "Voy", el turno se reserva con el complejo. Quien no está en la
  * lista de emails solo arma fechas de sus Fijos.
@@ -119,7 +128,10 @@ export function ArmarForm({
   const [time, setTime] = useState('')
   const [format, setFormat] = useState<number>(booking?.format ?? 5)
   const [maxStarters, setMaxStarters] = useState((booking?.format ?? 5) * 2)
-  const [role, setRole] = useState<CreatorRole>('field')
+  // Mi lugar en el dibujo (0 y 1 son los arcos). `null` = lo armo pero no juego.
+  const [seat, setSeat] = useState<number | null>(FIRST_FIELD_SEAT)
+  const [pasted, setPasted] = useState<ListPlayer[]>([])
+  const [listOpen, setListOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [nicknameOpen, setNicknameOpen] = useState(false)
   const [pending, startCreate] = useTransition()
@@ -163,6 +175,14 @@ export function ArmarForm({
   const clampMax = (n: number) => Math.min(range.max, Math.max(range.min, n))
   const effMax = clampMax(maxStarters)
 
+  const mySeat = seatWithin(seat, effMax)
+  const role = mySeat === null ? 'none' : mySeat < FIRST_FIELD_SEAT ? 'goalkeeper' : 'field'
+  // Un partido de club no lleva invitados. Si achicó la cancha o pasó a atajar, entran los que entran.
+  const room = effMax - (mySeat === null ? 0 : 1)
+  const gloves = role === 'goalkeeper' ? 1 : 2
+  const list = kind === 'club' ? [] : fitList(pasted, room, gloves)
+  const leftOut = kind === 'club' ? 0 : pasted.length - list.length
+
   function changeFormat(next: number) {
     setFormat(next)
     setMaxStarters(next * 2)
@@ -175,6 +195,7 @@ export function ArmarForm({
     if (freeSlot) fd.set('otherSlot', '1')
     fd.set('maxStarters', String(effMax))
     fd.set('creatorRole', role)
+    if (list.length > 0) fd.set('list', JSON.stringify(list))
     if (booking) {
       fd.set('bookingId', booking.id)
     } else {
@@ -252,7 +273,6 @@ export function ArmarForm({
         {booking ? <BookingPill booking={booking} /> : null}
 
         <KindPicker
-          name={`${ids}-kind`}
           canCreateAny={canCreateAny}
           kind={kind}
           onKind={setKind}
@@ -262,55 +282,85 @@ export function ArmarForm({
           club={club}
         />
 
-        {!booking ? (
-          <ManualSlotFields
-            ids={ids}
-            fijo={lockedFijo}
-            fixedTenant={freeSlot ? fijo.tenantName : null}
-            tenants={options.tenants}
-            tenantId={effTenantId}
-            onTenant={setTenantId}
-            days={fijoDays}
-            today={today}
-            date={effDate}
-            onDate={(d) => {
-              setDayTouched(true)
-              setDate(d)
-            }}
-            hours={times}
-            time={effTime}
-            onTime={(t) => {
-              setTimeTouched(true)
-              setTime(t)
-            }}
-            format={format}
-            onFormat={changeFormat}
-            linked={grid.linked}
-            slotNote={!grid.quietSlotNote}
-            clubNote={kind === 'club'}
-          >
-            <ArmarGridLink
-              ids={ids}
-              link={grid}
-              tenantName={tenant?.name ?? fijo?.tenantName ?? ''}
-              startsAt={effDate && effTime ? artInstantOf(effDate, effTime) : null}
-            />
-          </ManualSlotFields>
-        ) : null}
+        {booking ? null : (
+          <FormatPicker format={format} linkedFormat={linkedFormat} onFormat={changeFormat} />
+        )}
 
-        <QuickSettings
-          ids={ids}
+        <ArmarPitch
+          maxStarters={effMax}
+          mySeat={mySeat}
+          myName={options.nicknameDefault}
+          list={list}
+          onSeat={setSeat}
+        />
+        <SeatBar
+          playing={mySeat !== null}
+          onNotPlaying={() => setSeat(null)}
           maxStarters={effMax}
           range={range}
-          onMaxStarters={(update) => setMaxStarters((n) => update(clampMax(n)))}
-          role={role}
-          onRole={setRole}
+          onMaxStarters={setMaxStarters}
           fixedQuota={
             kind === 'club'
               ? `Juegan hasta ${(booking?.format ?? linkedFormat ?? format) + 2} por club, con suplentes.`
               : null
           }
         />
+
+        {list.length > 0 ? (
+          <ListMeter total={list.length + (mySeat === null ? 0 : 1)} max={effMax} />
+        ) : null}
+        {leftOut > 0 ? (
+          <p className="rs-amber">
+            {leftOut === 1 ? 'Uno de la lista quedó' : `${leftOut} de la lista quedaron`} afuera. No
+            hay más lugares en la cancha.
+          </p>
+        ) : null}
+
+        {booking ? null : (
+          <>
+            <SlotStrips
+              days={fijoDays}
+              today={today}
+              date={effDate}
+              onDate={(d) => {
+                setDayTouched(true)
+                setDate(d)
+              }}
+              hours={lockedFijo ? null : times}
+              time={effTime}
+              onTime={(t) => {
+                setTimeTouched(true)
+                setTime(t)
+              }}
+            />
+            <TenantRow
+              id={`${ids}-tenant`}
+              name={
+                fijo
+                  ? `${fijo.tenantName}${lockedFijo ? ` · ${lockedFijo.localTime}` : ''}`
+                  : (tenant?.name ?? '')
+              }
+              tenants={fijo ? null : options.tenants}
+              tenantId={effTenantId}
+              onTenant={setTenantId}
+              note={
+                grid.linked || grid.quietSlotNote
+                  ? null
+                  : kind === 'club'
+                    ? 'Todavía sin turno reservado. Sin turno, el resultado no es oficial.'
+                    : 'Todavía sin turno reservado. Se reserva con el complejo.'
+              }
+            />
+            <ArmarGridLink
+              ids={ids}
+              link={grid}
+              tenantName={tenant?.name ?? fijo?.tenantName ?? ''}
+              startsAt={effDate && effTime ? artInstantOf(effDate, effTime) : null}
+            />
+          </>
+        )}
+
+        {kind === 'club' ? null : <ListRow count={list.length} onOpen={() => setListOpen(true)} />}
 
         {/* Arriba del dock: al final del form quedaría tapado por él. */}
         {error ? (
@@ -332,11 +382,21 @@ export function ArmarForm({
               ? 'Armando…'
               : grid.withoutBooking && !booking
                 ? 'Crear partido sin turno'
-                : 'Crear partido y pasar el link'}
+                : 'Crear y pasar el link'}
           </button>
         </div>
       </form>
 
+      <ListSheet
+        open={listOpen}
+        onOpenChange={setListOpen}
+        room={room}
+        gloves={gloves}
+        myName={options.nicknameDefault}
+        playing={mySeat !== null}
+        hasList={pasted.length > 0}
+        onConfirm={setPasted}
+      />
       <NicknameSheet
         open={nicknameOpen}
         onOpenChange={setNicknameOpen}

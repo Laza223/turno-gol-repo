@@ -1,5 +1,10 @@
 import { cn } from '@/lib/utils'
-import { entrySubLabel, initialOf, TEAM_LABEL } from '@/modules/rival/matchday-display'
+import {
+  entrySubLabel,
+  initialOf,
+  pitchSubLabel,
+  TEAM_LABEL,
+} from '@/modules/rival/matchday-display'
 import { assignTeamHalf, teamCapacity } from '@/modules/rival/matchday-pitch'
 import type { MatchdayRosterEntry, TeamSide } from '@/modules/rival/matchday.types'
 
@@ -107,7 +112,7 @@ export function TeamPitch({
           </p>
           <ul>
             {slots.map(({ slot, entry }) => {
-              const sub = entry ? entrySubLabel(entry) : null
+              const sub = entry ? pitchSubLabel(entry) : null
               // En el editor el botón toma el nombre de lo que se ve (axe pide que el texto visible
               // esté en el nombre): el apodo y "Libre" a la vista, el puesto y el equipo solo para
               // lectores de pantalla. La inicial y "ARQ" de la ficha quedan ocultas.

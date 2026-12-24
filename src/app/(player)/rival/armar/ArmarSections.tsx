@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { matchdayDayTime, matchdayTitle } from '@/modules/rival/matchday-display'
-import { MATCHDAY_FORMATS, type CreatorRole } from '@/modules/rival/matchday.schema'
+import { MATCHDAY_FORMATS } from '@/modules/rival/matchday.schema'
 import type { ArmarBooking, ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
-import { dayLabel } from '@/modules/rival/rival-display'
-
-const ROLES: { value: CreatorRole; label: string }[] = [
-  { value: 'field', label: 'Jugador' },
-  { value: 'goalkeeper', label: 'Arquero' },
-  { value: 'none', label: 'No juego' },
-]
 
 /** La reserva de la que sale el partido (`?reserva=`). */
 export function BookingPill({ booking }: { booking: ArmarBooking }) {
@@ -23,36 +17,42 @@ export function BookingPill({ booking }: { booking: ArmarBooking }) {
   )
 }
 
-/** "¿Qué partido es?": suelto o un Fijo, con los chips de Fijos y "+ Nuevo". */
 /** Qué se arma: un partido suelto, una fecha de un Fijo o un partido de mi club. */
 export type ArmarKind = 'casual' | 'fijo' | 'club'
 
-function KindOption({
-  name,
-  value,
-  kind,
-  onKind,
-  title,
-  hint,
+/**
+ * Una fila que se desliza con el dedo. Lo elegido entra en pantalla al montar: el día o la hora
+ * pueden venir puestos y quedar fuera de los 390 px.
+ */
+function Strip({
+  label,
+  className,
+  children,
 }: {
-  name: string
-  value: ArmarKind
-  kind: ArmarKind
-  onKind: (kind: ArmarKind) => void
-  title: string
-  hint: string
+  label: string
+  className?: string
+  children: ReactNode
 }) {
   return (
-    <label className="rs-option">
-      <input type="radio" name={name} checked={kind === value} onChange={() => onKind(value)} />
-      <b>{title}</b>
-      <small>{hint}</small>
-    </label>
+    <div
+      ref={(el) => {
+        const on = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
+        if (el && on && !el.dataset.placed) {
+          el.dataset.placed = '1'
+          el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2
+        }
+      }}
+      className={cn('ra-strip', className)}
+      role="group"
+      aria-label={label}
+    >
+      {children}
+    </div>
   )
 }
 
+/** Suelto, cada Fijo, un Fijo nuevo o Mi Club: todo en una fila. */
 export function KindPicker({
-  name,
   canCreateAny,
   kind,
   onKind,
@@ -63,7 +63,6 @@ export function KindPicker({
 }: {
   /** Mi club, si puedo armar un partido de club (capitán o subcapitán, oficial con 5 o más). */
   club?: { name: string } | null
-  name: string
   canCreateAny: boolean
   kind: ArmarKind
   onKind: (kind: ArmarKind) => void
@@ -71,85 +70,159 @@ export function KindPicker({
   fijoId: string
   onFijo: (id: string) => void
 }) {
+  const pickFijo = (id: string) => {
+    onKind('fijo')
+    onFijo(id)
+  }
+  const hint =
+    kind === 'club' && club
+      ? `${club.name} contra otro club, por un resultado oficial.`
+      : kind === 'fijo' && fijoId === 'new'
+        ? 'El mismo grupo todas las semanas, este día y a esta hora.'
+        : null
   return (
-    <fieldset>
-      <legend className="rs-section">¿Qué partido es?</legend>
-      <div className="grid gap-2">
+    <>
+      <Strip label="Qué partido es">
         {canCreateAny ? (
-          <KindOption
-            name={name}
-            value="casual"
-            kind={kind}
-            onKind={onKind}
-            title="Partido suelto"
-            hint="Una sola fecha."
-          />
+          <button
+            type="button"
+            className="rs-pill"
+            aria-pressed={kind === 'casual'}
+            onClick={() => onKind('casual')}
+          >
+            Suelto
+          </button>
         ) : null}
-        <div className="rs-option">
-          <label className="block">
-            <input
-              type="radio"
-              name={name}
-              checked={kind === 'fijo'}
-              onChange={() => onKind('fijo')}
-            />
-            <b>Un Fijo</b>
-            <small>El mismo grupo todas las semanas.</small>
-          </label>
-          {kind === 'fijo' ? (
-            <div className="rs-chips" role="group" aria-label="Elegí el Fijo">
-              {fijos.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className="rs-pill"
-                  aria-pressed={fijoId === f.id}
-                  onClick={() => onFijo(f.id)}
-                >
-                  {fijoId === f.id ? '✓ ' : ''}
-                  {f.name}
-                </button>
-              ))}
-              {canCreateAny ? (
-                <button
-                  type="button"
-                  className="rs-pill"
-                  aria-pressed={fijoId === 'new'}
-                  onClick={() => onFijo('new')}
-                >
-                  + Nuevo
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
+        {fijos.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="rs-pill"
+            aria-pressed={kind === 'fijo' && fijoId === f.id}
+            onClick={() => pickFijo(f.id)}
+          >
+            {f.name}
+          </button>
+        ))}
+        {canCreateAny ? (
+          <button
+            type="button"
+            className="rs-pill"
+            aria-pressed={kind === 'fijo' && fijoId === 'new'}
+            onClick={() => pickFijo('new')}
+          >
+            Fijo nuevo
+          </button>
+        ) : null}
         {club ? (
-          <KindOption
-            name={name}
-            value="club"
-            kind={kind}
-            onKind={onKind}
-            title="Partido de Mi Club"
-            hint={`${club.name} contra otro club, por un resultado oficial.`}
-          />
+          <button
+            type="button"
+            className="rs-pill"
+            aria-pressed={kind === 'club'}
+            onClick={() => onKind('club')}
+          >
+            Mi Club
+          </button>
         ) : null}
-      </div>
-    </fieldset>
+      </Strip>
+      {hint ? <p className="rs-hint">{hint}</p> : null}
+    </>
   )
 }
 
-/**
- * Sin reserva: complejo (o el del Fijo), día, hora, el turno de la grilla (`children`), formato y
- * el aviso ámbar. Con el turno encontrado (`linked`), el formato sale de su cancha y no hay aviso.
- * `slotNote = false` calla el aviso mientras busca o cuando el turno de la grilla ya dice lo mismo.
- */
-export function ManualSlotFields({
-  ids,
-  fijo,
-  fixedTenant = null,
-  tenants,
-  tenantId,
-  onTenant,
+/** F4 a F11. Con el turno encontrado el formato es el de su cancha y no se elige. */
+export function FormatPicker({
+  format,
+  linkedFormat,
+  onFormat,
+}: {
+  format: number
+  linkedFormat: number | null
+  onFormat: (format: number) => void
+}) {
+  if (linkedFormat !== null) {
+    return <p className="ra-fixed">Fútbol {linkedFormat}, como tu turno</p>
+  }
+  return (
+    <div className="ra-formats" role="group" aria-label="Formato">
+      {MATCHDAY_FORMATS.map((f) => (
+        <button key={f} type="button" aria-pressed={format === f} onClick={() => onFormat(f)}>
+          F{f}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Debajo de la cancha: mi lugar y cuántos entran. */
+export function SeatBar({
+  playing,
+  onNotPlaying,
+  maxStarters,
+  range,
+  onMaxStarters,
+  fixedQuota = null,
+}: {
+  playing: boolean
+  onNotPlaying: () => void
+  maxStarters: number
+  range: { min: number; max: number }
+  onMaxStarters: (n: number) => void
+  /** Partido de club: el cupo no se elige (es por club). */
+  fixedQuota?: string | null
+}) {
+  return (
+    <>
+      <div className="ra-seatbar">
+        <div>
+          <b>{playing ? 'Tocá tu lugar' : 'Lo armás pero no jugás'}</b>
+          {playing ? (
+            <button type="button" className="ra-link" onClick={onNotPlaying}>
+              Lo armo pero no juego
+            </button>
+          ) : (
+            <small>Si jugás, tocá un lugar.</small>
+          )}
+        </div>
+        {fixedQuota ? null : (
+          <div className="rs-stepper" role="group" aria-label="Cuántos en cancha">
+            <button
+              type="button"
+              aria-label="Uno menos"
+              disabled={maxStarters <= range.min}
+              onClick={() => onMaxStarters(maxStarters - 1)}
+            >
+              −
+            </button>
+            <span className="ra-count">
+              <output aria-live="polite">{maxStarters}</output> en cancha
+            </span>
+            <button
+              type="button"
+              aria-label="Uno más"
+              disabled={maxStarters >= range.max}
+              onClick={() => onMaxStarters(maxStarters + 1)}
+            >
+              +
+            </button>
+          </div>
+        )}
+      </div>
+      {fixedQuota ? <p className="rs-hint">{fixedQuota}</p> : null}
+    </>
+  )
+}
+
+const DOW = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' })
+
+/** "2026-12-25" → "vie". */
+const shortDay = (date: string) =>
+  DOW.format(new Date(`${date}T12:00:00Z`))
+    .replace('.', '')
+    .slice(0, 3)
+
+/** Sin reserva: el día y la hora con un toque. Con Fijo, solo sus fechas (la hora es la suya). */
+export function SlotStrips({
   days,
   today,
   date,
@@ -157,59 +230,72 @@ export function ManualSlotFields({
   hours,
   time,
   onTime,
-  format,
-  onFormat,
-  linked = false,
-  slotNote = true,
-  clubNote = false,
-  children,
 }: {
-  /** Partido de club: el aviso dice que sin turno el resultado no es oficial. */
-  clubNote?: boolean
-  ids: string
-  /** Con su día y hora fijos: solo se elige la fecha. */
-  fijo: MyFijo | null
-  /** Fijo en otro horario: el complejo no se cambia, el día y la hora sí. */
-  fixedTenant?: string | null
-  tenants: ArmarOptions['tenants']
-  tenantId: string
-  onTenant: (id: string) => void
   days: string[]
   today: string
   date: string
   onDate: (date: string) => void
-  hours: string[]
+  /** `null` = la hora no se elige (la del Fijo). */
+  hours: string[] | null
   time: string
   onTime: (time: string) => void
-  format: number
-  onFormat: (format: number) => void
-  linked?: boolean
-  slotNote?: boolean
-  children?: ReactNode
 }) {
   return (
     <>
-      {fijo ? (
-        <div className="rs-field">
-          <span className="rs-label">Complejo y hora</span>
-          <p>
-            {fijo.tenantName} · {fijo.localTime}
-          </p>
-        </div>
-      ) : fixedTenant ? (
-        <div className="rs-field">
-          <span className="rs-label">Complejo</span>
-          <p>{fixedTenant}</p>
-        </div>
+      <Strip label="Día" className="ra-days">
+        {days.map((d) => (
+          <button key={d} type="button" aria-pressed={d === date} onClick={() => onDate(d)}>
+            {d === today ? 'Hoy' : shortDay(d)} <b>{Number(d.slice(8))}</b>
+          </button>
+        ))}
+      </Strip>
+      {hours === null ? null : hours.length === 0 ? (
+        <p className="rs-error">Ese día ya no quedan horarios. Elegí otro día.</p>
       ) : (
-        <div className="rs-field">
-          <label htmlFor={`${ids}-tenant`}>Complejo</label>
-          <select
-            id={`${ids}-tenant`}
-            className="rs-input"
-            value={tenantId}
-            onChange={(e) => onTenant(e.target.value)}
-          >
+        <Strip label="Hora" className="ra-hours">
+          {hours.map((t) => (
+            <button key={t} type="button" aria-pressed={t === time} onClick={() => onTime(t)}>
+              {t}
+            </button>
+          ))}
+        </Strip>
+      )}
+    </>
+  )
+}
+
+/** El complejo en una fila. "Cambiar" es el selector del teléfono, encima de toda la fila. */
+export function TenantRow({
+  id,
+  name,
+  tenants,
+  tenantId,
+  onTenant,
+  note,
+}: {
+  id: string
+  name: string
+  /** `null` = no se cambia (es el del Fijo). */
+  tenants: ArmarOptions['tenants'] | null
+  tenantId: string
+  onTenant: (id: string) => void
+  note: string | null
+}) {
+  return (
+    <div className="ra-row">
+      <div>
+        <b>{name}</b>
+        {note ? <small className="ra-warn">{note}</small> : null}
+      </div>
+      {tenants && tenants.length > 1 ? (
+        <>
+          <span className="ra-go" aria-hidden="true">
+            Cambiar
+          </span>
+          <label htmlFor={id} className="sr-only">
+            Complejo
+          </label>
+          <select id={id} value={tenantId} onChange={(e) => onTenant(e.target.value)}>
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -217,145 +303,53 @@ export function ManualSlotFields({
               </option>
             ))}
           </select>
-        </div>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rs-field">
-          <label htmlFor={`${ids}-date`}>Día</label>
-          <select
-            id={`${ids}-date`}
-            className="rs-input"
-            value={date}
-            onChange={(e) => onDate(e.target.value)}
-          >
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {d === today ? 'Hoy' : dayLabel(d)}
-              </option>
-            ))}
-          </select>
-        </div>
-        {fijo ? null : (
-          <div className="rs-field">
-            <label htmlFor={`${ids}-time`}>Hora</label>
-            <select
-              id={`${ids}-time`}
-              className="rs-input"
-              value={time}
-              onChange={(e) => onTime(e.target.value)}
-            >
-              {hours.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-      {!fijo && hours.length === 0 ? (
-        <p className="rs-error">Ese día ya no quedan horarios. Elegí otro día.</p>
-      ) : null}
-      {children}
-      {linked ? null : (
-        <>
-          <div className="rs-field">
-            <label htmlFor={`${ids}-format`}>Formato</label>
-            <select
-              id={`${ids}-format`}
-              className="rs-input"
-              value={format}
-              onChange={(e) => onFormat(Number(e.target.value))}
-            >
-              {MATCHDAY_FORMATS.map((f) => (
-                <option key={f} value={f}>
-                  Fútbol {f}
-                </option>
-              ))}
-            </select>
-          </div>
-          {slotNote ? (
-            <p className="rs-amber">
-              {clubNote
-                ? 'Sin turno reservado en TurnoGol. Reservalo con el complejo y vinculalo desde el partido: sin turno, el resultado no es oficial.'
-                : 'Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". Reservalo con el complejo como siempre.'}
-            </p>
-          ) : null}
         </>
-      )}
-    </>
+      ) : null}
+    </div>
   )
 }
 
-/** "Ajuste rápido": cuántos en cancha y mi lugar. */
-export function QuickSettings({
-  ids,
-  maxStarters,
-  range,
-  onMaxStarters,
-  role,
-  onRole,
-  fixedQuota = null,
-}: {
-  /** Partido de club: el cupo no se elige (es por club). */
-  fixedQuota?: string | null
-  ids: string
-  maxStarters: number
-  range: { min: number; max: number }
-  onMaxStarters: (update: (n: number) => number) => void
-  role: CreatorRole
-  onRole: (role: CreatorRole) => void
-}) {
+/** La entrada a "Pegá la lista" y, ya pegada, cuántos van. */
+export function ListRow({ count, onOpen }: { count: number; onOpen: () => void }) {
   return (
-    <>
-      <h2 className="rs-section">Ajuste rápido</h2>
-      {fixedQuota ? (
-        <p className="rs-card">{fixedQuota}</p>
-      ) : (
-        <div className="rs-card flex items-center justify-between">
-          <span id={`${ids}-max`} className="font-semibold">
-            En cancha
-          </span>
-          <div className="rs-stepper" role="group" aria-labelledby={`${ids}-max`}>
-            <button
-              type="button"
-              aria-label="Uno menos"
-              disabled={maxStarters <= range.min}
-              onClick={() => onMaxStarters((n) => Math.max(range.min, n - 1))}
-            >
-              −
-            </button>
-            <output aria-live="polite">{maxStarters}</output>
-            <button
-              type="button"
-              aria-label="Uno más"
-              disabled={maxStarters >= range.max}
-              onClick={() => onMaxStarters((n) => Math.min(range.max, n + 1))}
-            >
-              +
-            </button>
-          </div>
-        </div>
-      )}
+    <button type="button" className="ra-row" onClick={onOpen}>
+      <span>
+        <b>
+          {count === 0
+            ? '¿Ya tenés la lista?'
+            : count === 1
+              ? '1 de la lista'
+              : `${count} de la lista`}
+        </b>
+        <small>{count === 0 ? 'Pegala como está en WhatsApp' : 'Ya están en la cancha'}</small>
+      </span>
+      <span className="ra-go">{count === 0 ? 'Pegar' : 'Cambiar'}</span>
+    </button>
+  )
+}
 
-      <div className="rs-card">
-        <span id={`${ids}-role`} className="rs-label">
-          Tu lugar
+/** Con la lista puesta: el medidor y para qué pasar el link. */
+export function ListMeter({ total, max }: { total: number; max: number }) {
+  const full = total >= max
+  return (
+    <div className="ra-meter">
+      <p>
+        <span>
+          <b>{total}</b> de {max} en la lista
         </span>
-        <div className="rs-chips" role="group" aria-labelledby={`${ids}-role`}>
-          {ROLES.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              className="rs-pill"
-              aria-pressed={role === r.value}
-              onClick={() => onRole(r.value)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <span className={full ? 'ra-full' : undefined}>
+          {full ? 'Completo' : max - total === 1 ? 'Falta 1' : `Faltan ${max - total}`}
+        </span>
+      </p>
+      <div className="rs-meter" aria-hidden="true">
+        {Array.from({ length: max }, (_, i) => (
+          <i key={i} data-on={i < total ? 'true' : 'false'} />
+        ))}
       </div>
-    </>
+      <p className="rs-hint">
+        Pasá el link. Cada uno toca su nombre y entra con su cuenta. Con turno reservado, el partido
+        le suma en su Carta.
+      </p>
+    </div>
   )
 }

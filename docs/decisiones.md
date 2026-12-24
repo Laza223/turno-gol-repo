@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-24 | RIVAL, Armar partido: cancha dibujada y lista de WhatsApp pegada. La lista la suma solo quien arma, hasta llenar la cancha, y queda en el partido si esa persona se baja; el mensaje nunca sale del teléfono. Reglas versión rival-fase1-2026-12-26 | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-24 | `/para-complejos/armar` acepta de qué video llegó el dueño (`?o=`, lista cerrada): suma una frase al mensaje de WhatsApp y viaja como `origen` en la medición | vigente | [producto/alta-y-onboarding.md](producto/alta-y-onboarding.md) |
 | 2026-12-24 | `settings.auto_complete_minutes` sale de super-admin y del código: el barrido nunca lo leyó (gracia fija de 30 min) | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md) |
 | 2026-12-24 | RIVAL en el celular lleva un solo logo, el de RIVAL: el encabezado de TurnoGol no se muestra en ninguna de sus pantallas, esté o no la persona en la lista | vigente | [producto/rival.md](producto/rival.md) |

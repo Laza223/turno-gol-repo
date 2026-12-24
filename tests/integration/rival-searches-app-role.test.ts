@@ -201,6 +201,7 @@ async function match(o: { linked?: boolean; kind?: 'casual' | 'fijo' } = {}) {
     creatorRole: 'field',
     gridLink: null,
     otherSlot: false,
+    list: [],
   })
   const id = await idOf(code)
   if (o.linked !== false) await link(id)

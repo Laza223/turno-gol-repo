@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { REFERRAL_CODE_ALPHABET } from '@/modules/referrals/referral.schema'
 import { isUuid, uuid } from '@/shared/validation/primitives'
 import { CARD_BADGES, CARD_FACES, MAX_PINNED } from './card-awards'
+import type { ListPlayer } from './match-list'
 import { artInstantOf } from './rival-display'
 
 /** v1 usa 10 símbolos; el modelo nuevo, 12 del mismo alfabeto: el largo despacha la ruta. */
@@ -50,20 +51,36 @@ export type GuestRelation = (typeof GUEST_RELATIONS)[number]
 /** Hasta cuántos invitados anota cada persona (lo corta `rival_md_add_guest`). */
 export const MAX_GUESTS_PER_HOST = 3
 
-/** El invitado: nombre (mismo CHECK que `guest_name`), vínculo y puesto. */
+/** El nombre de un invitado (mismo CHECK que `guest_name`). */
+const guestNameSchema = z
+  .string({ error: 'Escribí el nombre.' })
+  .trim()
+  .min(1, { error: 'Escribí el nombre.' })
+  .max(18, { error: 'Hasta 18 letras.' })
+  .refine((v) => !/\p{Cc}/u.test(v), { error: 'Usá solo letras, números y espacios.' })
+  // Un nombre hecho solo de caracteres invisibles pasaría el CHECK y dejaría una ficha en blanco.
+  .refine((v) => /[\p{L}\p{N}]/u.test(v), { error: 'Escribí el nombre.' })
+
+/** El invitado: nombre, vínculo y puesto. */
 export const addGuestSchema = z.object({
-  name: z
-    .string({ error: 'Escribí el nombre.' })
-    .trim()
-    .min(1, { error: 'Escribí el nombre.' })
-    .max(18, { error: 'Hasta 18 letras.' })
-    .refine((v) => !/\p{Cc}/u.test(v), { error: 'Usá solo letras, números y espacios.' })
-    // Un nombre hecho solo de caracteres invisibles pasaría el CHECK y dejaría una ficha en blanco.
-    .refine((v) => /[\p{L}\p{N}]/u.test(v), { error: 'Escribí el nombre.' }),
+  name: guestNameSchema,
   relation: z.enum(GUEST_RELATIONS, { error: 'Elegí de dónde lo conocés.' }),
   role: matchdayRoleSchema,
 })
 export type AddGuestInput = z.infer<typeof addGuestSchema>
+
+/**
+ * La lista pegada de WhatsApp (`match-list.ts`): solo nombres de pila, con la inicial del apellido
+ * si hay dos iguales. Un teléfono, un mail o una frase no pasan. El tope es F11 con 4 de más.
+ */
+const matchListSchema = z
+  .array(
+    z.object({
+      name: guestNameSchema.refine((v) => /^[\p{L}\p{M}'’]+(?: \p{L})?$/u.test(v)),
+      goalkeeper: z.boolean(),
+    }),
+  )
+  .max(26)
 
 /** Formatos que admite la base (`rival_matchdays_format_check`): un turno encontrado puede ser F10. */
 const DB_FORMATS = [4, 5, 6, 7, 8, 9, 10, 11] as const
@@ -106,6 +123,8 @@ export type CreateMatchdayInput = {
   gridLink: GridLinkInput | null
   /** "Armar en otro horario": una fecha del Fijo fuera de su día y hora, que no cambian. */
   otherSlot: boolean
+  /** La lista pegada de WhatsApp: entran como invitados, todos titulares. Vacía = sin lista. */
+  list: ListPlayer[]
 }
 
 type ParseResult =
@@ -119,6 +138,18 @@ const optionalInt = (v: unknown): number | null => {
   const s = optionalString(v)
   if (s === null || !/^\d{1,2}$/.test(s)) return null
   return Number(s)
+}
+
+/** El campo `list` del form (JSON). Sin campo, lista vacía; roto o con algo que no es un nombre, `null`. */
+function parseListField(raw: unknown): ListPlayer[] | null {
+  const text = optionalString(raw)
+  if (text === null) return []
+  try {
+    const parsed = matchListSchema.safeParse(JSON.parse(text))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -147,6 +178,13 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
     return { ok: false, error: 'Elegí cuántos juegan.', field: 'maxStarters' }
   }
 
+  const list = parseListField(raw.list)
+  const room = maxStarters - (creatorRole === 'none' ? 0 : 1)
+  const gloves = creatorRole === 'goalkeeper' ? 1 : 2
+  if (list === null || list.length > room || list.filter((p) => p.goalkeeper).length > gloves) {
+    return { ok: false, error: 'No pudimos leer la lista. Pegala de nuevo.', field: 'list' }
+  }
+
   const bookingId = optionalString(raw.bookingId)
   if (bookingId !== null) {
     if (!isUuid(bookingId)) return { ok: false, error: 'Esa reserva no es válida.' }
@@ -163,6 +201,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
         creatorRole,
         gridLink: null,
         otherSlot: false,
+        list,
       },
     }
   }
@@ -227,6 +266,7 @@ export function parseCreateMatchdayForm(raw: Record<string, unknown>): ParseResu
       creatorRole,
       gridLink,
       otherSlot: raw.otherSlot === '1',
+      list,
     },
   }
 }

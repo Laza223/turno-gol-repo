@@ -17,6 +17,7 @@ import type {
   MatchdayRosterEntry,
   MatchdayTeams,
 } from '@/modules/rival/matchday.types'
+import { looksLikeMe } from '@/modules/rival/match-list'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { canLoadResult, resultOpensAt } from '@/modules/rival/post-match'
 import { teamsUneven } from '@/modules/rival/team-balance'
@@ -88,6 +89,8 @@ type Props = {
   inviteMessage: string
   /** Recién armado (`?creado=1`): abre "¡Partido armado!". */
   justCreated: boolean
+  /** Quiso armarlo con una lista y ya existía (`?creado=ya`): se avisa que no se sumó. */
+  listSkipped?: boolean
   /** Vuelta del login con "Voy" firmado: el rol que tocó. `null` = visita normal. */
   autoJoinRole: MatchdayRole | null
   /** Vuelta del login con "Reclamar mi lugar" firmado: abre la elección de invitado. */
@@ -156,7 +159,9 @@ export function MatchdayView(props: Props) {
     entry: MatchdayRosterEntry
     kind: 'remove' | 'revert'
   } | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(
+    props.listSkipped ? 'Este partido ya estaba armado. La lista que pegaste no se sumó.' : null,
+  )
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(props.justCreated)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -171,6 +176,8 @@ export function MatchdayView(props: Props) {
   const [resultShareOpen, setResultShareOpen] = useState(false)
   const [person, setPerson] = useState<{ person: PersonRef; name: string } | null>(null)
   const [nameReport, setNameReport] = useState<NameOption[] | null>(null)
+  /** Tocó "Voy" y puede que ya esté en la lista: primero se le pregunta, con el rol que eligió. */
+  const [joinAfter, setJoinAfter] = useState<MatchdayRole | null>(null)
   const autoStarted = useRef(false)
   const autoClaimStarted = useRef(false)
 
@@ -180,6 +187,7 @@ export function MatchdayView(props: Props) {
   const canJoin = open && match.bookingState !== 'lost'
   const gkFull = match.goalkeepersCount >= 2
   const missing = Math.max(0, match.maxStarters - match.startersCount)
+  const claimable = roster.filter((r) => r.canClaim)
 
   // El aviso queda arriba del dock: se va solo para no tapar la lista.
   useEffect(() => {
@@ -222,6 +230,23 @@ export function MatchdayView(props: Props) {
     })
   }
 
+  /**
+   * "Voy": si alguno de los anotados sin cuenta parece ser esta persona, o la cancha está llena y
+   * quedan lugares sin reclamar, pregunta antes. Si no, ocuparía otro lugar u otro del banco.
+   */
+  function requestJoin(role: MatchdayRole) {
+    const mayBeListed =
+      claimable.length > 0 &&
+      (full || claimable.some((g) => looksLikeMe(g.displayName, props.nicknameDefault)))
+    if (!mayBeListed) {
+      join(role)
+      return
+    }
+    setError(null)
+    setJoinAfter(role)
+    setClaimOpen(true)
+  }
+
   // Vuelta del login: el intento sale de la URL y el "Voy" se manda UNA sola vez (ref contra
   // StrictMode + sessionStorage por partido). Diferido: el router tiene que enterarse del cambio.
   useEffect(() => {
@@ -240,7 +265,7 @@ export function MatchdayView(props: Props) {
         // Sin sessionStorage (modo privado): queda el guard del ref.
       }
       if (match.myStatus || !canJoin) return
-      join(props.autoJoinRole)
+      requestJoin(props.autoJoinRole)
     }, 0)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar: es la vuelta del login
@@ -267,16 +292,19 @@ export function MatchdayView(props: Props) {
     const res = await props.claimGuestAction(code, entryId)
     if (res.success) {
       setClaimOpen(false)
+      setJoinAfter(null)
       return null
     }
     if ('code' in res && res.code === 'welcome_required') {
       setClaimOpen(false)
+      setJoinAfter(null)
       setPendingCard({ kind: 'claim', entryId })
       return null
     }
     if ('code' in res && res.code === 'taken') {
       // Otro se quedó con ese lugar: la hoja se cierra y la vista (ya refrescada) lo muestra.
       setClaimOpen(false)
+      setJoinAfter(null)
       setError(res.error)
       return null
     }
@@ -370,7 +398,6 @@ export function MatchdayView(props: Props) {
   const manageableGuests = roster.filter((r) => r.canRemove || r.canRevert)
   // Los que salen conmigo si me bajo (`rival_md_leave`): mis invitados sin reclamar.
   const leavingWithMe = roster.filter((r) => r.isMyGuest && !r.claimed).map((r) => r.displayName)
-  const claimable = roster.filter((r) => r.canClaim)
   const canClaim = canJoin && match.myStatus === null
 
   const linkInfo = props.linkInfo
@@ -452,7 +479,8 @@ export function MatchdayView(props: Props) {
       return () =>
         setPerson({ person: { kind: 'entry', ref: e.entryId, code }, name: e.displayName })
     }
-    if (e.isMyGuest) return null
+    // El mío, o uno que puedo sacar: está "Sacar" en Invitados.
+    if (e.isMyGuest || e.canRemove) return null
     return () =>
       setNameReport([
         {
@@ -661,7 +689,7 @@ export function MatchdayView(props: Props) {
         pending={pending}
         entryGates={props.entryGates}
         myTeam={myTeam}
-        onJoin={join}
+        onJoin={requestJoin}
         onLeave={() => (leavingWithMe.length > 0 ? setLeaveOpen(true) : leave())}
       />
 
@@ -700,9 +728,24 @@ export function MatchdayView(props: Props) {
       {signedIn && claimOpen ? (
         <ClaimSheet
           open={claimOpen}
-          onOpenChange={setClaimOpen}
+          onOpenChange={(o) => {
+            setClaimOpen(o)
+            if (!o) setJoinAfter(null)
+          }}
           guests={claimable}
           onClaim={claim}
+          joinInstead={
+            joinAfter === null
+              ? null
+              : {
+                  label: full ? 'No estoy en la lista, voy al banco' : 'No estoy en la lista, voy',
+                  onJoin: () => {
+                    setClaimOpen(false)
+                    setJoinAfter(null)
+                    join(joinAfter)
+                  },
+                }
+          }
         />
       ) : null}
       {change ? (

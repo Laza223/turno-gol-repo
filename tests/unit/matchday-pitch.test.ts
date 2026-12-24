@@ -3,6 +3,7 @@ import {
   assignPitch,
   assignTeamHalf,
   defaultPitchView,
+  landscapeSlots,
   pitchSlots,
   teamCapacity,
 } from '@/modules/rival/matchday-pitch'
@@ -75,5 +76,27 @@ describe('cancha con equipos', () => {
   })
   it('la mitad del cupo: sin pechera se lleva el impar', () => {
     expect([teamCapacity(11, 'white'), teamCapacity(11, 'bib')]).toEqual([6, 5])
+  })
+})
+
+describe('landscapeSlots: la cancha acostada de Armar', () => {
+  it('de F4 a F11 con 4 de más: un lugar por persona, dos arcos y sin pisarse', () => {
+    for (let max = 8; max <= 26; max++) {
+      const slots = landscapeSlots(max)
+      expect(slots).toHaveLength(max)
+      expect(slots.map((s) => s.kind).filter((k) => k === 'goalkeeper')).toHaveLength(2)
+      expect(slots[0]!.kind).toBe('goalkeeper')
+      expect(slots[1]!.kind).toBe('goalkeeper')
+      // 356 px de ancho; el alto depende de la densidad. La ficha mide 38 (32 en la densa).
+      const dense = max > 17
+      const [w, h, size] = dense ? [356, 260, 32] : [356, 232, 38]
+      for (let i = 0; i < slots.length; i++) {
+        for (let j = i + 1; j < slots.length; j++) {
+          const dx = ((slots[i]!.x - slots[j]!.x) * w) / 100
+          const dy = ((slots[i]!.y - slots[j]!.y) * h) / 100
+          expect(Math.hypot(dx, dy), `${max}: ${i} y ${j}`).toBeGreaterThanOrEqual(size)
+        }
+      }
+    }
   })
 })

@@ -39,36 +39,10 @@ export const LEAD_DOUBTS = [
 export type LeadDoubt = (typeof LEAD_DOUBTS)[number]
 
 /**
- * De qué video llegó: la palabra que se comenta, sin tilde ni eñe, tal como va en `?o=`. Lista
- * cerrada porque la dirección es input no confiable. Sumar un video es sumar su palabra acá y su
- * frase en `ORIGIN_SENTENCE`.
+ * De dónde llegó, tal como va en `?o=`. Una sola marca: `ig`, Instagram. Es cerrado porque la
+ * dirección es input no confiable. De qué video vino se sabe por la palabra que comentó allá.
  */
-export const LEAD_ORIGINS = [
-  'asado',
-  'audio',
-  'costa',
-  'hora',
-  'celu',
-  'una',
-  'lista',
-  'falta',
-  'banco',
-  'arma',
-  'partido',
-  'laburo',
-  'vuelta',
-  'cancha',
-  'padel',
-  'primero',
-  'pibes',
-  'fijo',
-  'cuaderno',
-  'sena',
-  'muestra',
-  'marzo',
-] as const
-
-export type LeadOrigin = (typeof LEAD_ORIGINS)[number]
+const LEAD_ORIGIN = 'ig'
 
 const complexName = z.string().trim().min(2).max(100)
 
@@ -91,8 +65,8 @@ export const leadDraftSchema = z.object({
   name: complexName.optional(),
   /** La última duda que abrió en "¿Qué te frena?": suma una frase al mensaje de WhatsApp. */
   doubt: z.enum(LEAD_DOUBTS).optional(),
-  /** El video por el que llegó: suma una frase al mensaje y viaja en los eventos de medición. */
-  origin: z.enum(LEAD_ORIGINS).optional(),
+  /** Si llegó de Instagram: suma una frase al mensaje y viaja en los eventos de medición. */
+  origin: z.literal(LEAD_ORIGIN).optional(),
   seen: z.array(z.enum(STORY_STEPS)).max(STORY_STEPS.length).optional(),
 })
 

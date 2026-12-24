@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { LEAD_ORIGINS, leadDraftSchema, type LeadDraft } from '@/modules/leads/lead.schema'
+import { leadDraftSchema, type LeadDraft } from '@/modules/leads/lead.schema'
 import {
   firstIncompleteStep,
   markSeen,
@@ -114,37 +114,29 @@ describe('código de referido en el mensaje', () => {
   })
 })
 
-describe('de qué video llegó', () => {
-  it('lee una palabra de la lista, escrita con mayúsculas, tilde o eñe', () => {
-    expect(parseLeadOrigin('?o=asado')).toBe('asado')
-    expect(parseLeadOrigin('?canchas=3&o=ASADO')).toBe('asado')
-    expect(parseLeadOrigin(`?o=${encodeURIComponent('PÁDEL')}`)).toBe('padel')
-    expect(parseLeadOrigin(`?o=${encodeURIComponent('Seña')}`)).toBe('sena')
+describe('llegó de Instagram', () => {
+  it('lee la marca, también en mayúsculas', () => {
+    expect(parseLeadOrigin('?o=ig')).toBe('ig')
+    expect(parseLeadOrigin('?canchas=3&o=IG')).toBe('ig')
   })
 
-  it('ignora una palabra desconocida y la dirección sin origen', () => {
-    for (const search of ['', '?canchas=3', '?o=', '?o=otra', '?o=toString', '?o=asado2']) {
+  it('ignora cualquier otro valor y la dirección sin origen', () => {
+    for (const search of ['', '?canchas=3', '?o=', '?o=otra', '?o=toString', '?o=asado']) {
       expect(parseLeadOrigin(search)).toBeUndefined()
     }
   })
 
   it('suma su frase al mensaje, antes de pedir la prueba', () => {
-    expect(buildLeadWhatsappMessage({ ...full, origin: 'asado' })).toBe(
-      'Hola, tengo el complejo La Bombonerita. Son 3 canchas y abrimos de las 17 a la 1 de la mañana. Vi el video del asado. Quiero probar TurnoGol los 30 días gratis. Tengo fijos, por ejemplo los martes a las 21. ¿Les mando la foto del cuaderno?',
+    expect(buildLeadWhatsappMessage({ ...full, origin: 'ig' })).toBe(
+      'Hola, tengo el complejo La Bombonerita. Son 3 canchas y abrimos de las 17 a la 1 de la mañana. Los vi en Instagram. Quiero probar TurnoGol los 30 días gratis. Tengo fijos, por ejemplo los martes a las 21. ¿Les mando la foto del cuaderno?',
     )
-    expect(buildLeadWhatsappMessage(full)).not.toContain('video')
-  })
-
-  it('cada palabra tiene su propia frase', () => {
-    const messages = LEAD_ORIGINS.map((origin) => buildLeadWhatsappMessage({ origin }))
-    expect(new Set(messages).size).toBe(LEAD_ORIGINS.length)
-    for (const msg of messages) expect(msg).toMatch(/ Vi el video [^.]+\. Quiero probar /)
+    expect(buildLeadWhatsappMessage(full)).not.toContain('Instagram')
   })
 
   it('viaja en el link que recibe el dueño, y sin origen el link queda igual', () => {
-    const search = sharedLeadSearch({ ...full, origin: 'padel' })
-    expect(search).toBe('?canchas=3&abre=17&cierra=1&dia=2&hora=21&o=padel')
-    expect(parseLeadOrigin(search)).toBe('padel')
+    const search = sharedLeadSearch({ ...full, origin: 'ig' })
+    expect(search).toBe('?canchas=3&abre=17&cierra=1&dia=2&hora=21&o=ig')
+    expect(parseLeadOrigin(search)).toBe('ig')
     expect(parseSharedLead(search)).toEqual(parseSharedLead(sharedLeadSearch(full)))
   })
 })

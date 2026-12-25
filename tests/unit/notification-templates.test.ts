@@ -1,3 +1,4 @@
+import { renderSubscriptionCanceled } from '@/modules/notifications/templates/subscription-canceled'
 import { describe, expect, it } from 'vitest'
 import {
   renderBookingConfirmed,
@@ -914,5 +915,22 @@ describe('isTemplateName', () => {
     expect(isTemplateName('unknown_template')).toBe(false)
     expect(isTemplateName('')).toBe(false)
     expect(isTemplateName('BOOKING_CONFIRMED')).toBe(false)
+  })
+})
+
+describe('subscription_canceled', () => {
+  const BASE = { ownerName: 'Marcelo', tenantName: 'Norte', accessUntil: '20/01/2027' }
+
+  it('con acceso por delante dice hasta cuándo', () => {
+    const { html, text } = renderSubscriptionCanceled(BASE)
+    expect(html).toContain('20/01/2027')
+    expect(text).toContain('20/01/2027')
+  })
+
+  it('con la prueba ya vencida no promete acceso ni una fecha pasada', () => {
+    const { html, text } = renderSubscriptionCanceled({ ...BASE, accessEnded: true })
+    expect(html + text).not.toMatch(/continúa hasta|20\/01\/2027/)
+    expect(html).toContain('El plan quedó no activo')
+    expect(text).toContain('El plan quedó no activo')
   })
 })

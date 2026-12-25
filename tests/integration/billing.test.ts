@@ -26,6 +26,7 @@ import {
   ReactivateNotAllowedError,
 } from '@/modules/billing/billing.errors'
 import { runDunningSweep } from '@/shared/jobs/workers/dunning-retry.worker'
+import { formatArtDate } from '@/shared/time/art-date'
 import {
   asApp,
   cleanupAll,
@@ -1385,5 +1386,95 @@ describe('período después de un cobro', () => {
 
     expect(await fetchSubStatus(tenantId)).toBe('active')
     expect(await fetchPeriodEnd(tenantId)).toBe(plusOneMonth(periodEnd))
+  })
+})
+
+// ─── Baja durante la prueba, con el débito ya autorizado ────────────────────
+
+describe('baja durante la prueba', () => {
+  async function seedTrialWithDebit(sql: Sql, trialEndsAt: Date): Promise<string> {
+    // Prueba extendida por soporte: `current_period_end` quedó en la fecha vieja.
+    const tenantId = await seedTenantInStatus(sql, 'trialing', new Date(Date.now() - 5 * DAY))
+    await sql`
+      UPDATE tenants SET status = 'trialing', trial_ends_at = ${trialEndsAt.toISOString()}::timestamptz
+      WHERE id = ${tenantId}
+    `
+    return tenantId
+  }
+
+  async function fetchCancelMail(tenantId: string): Promise<unknown> {
+    const rows = await asApp(
+      tenantId,
+      (tx) =>
+        tx<{ content: unknown }[]>`
+        SELECT content FROM notifications
+        WHERE tenant_id = ${tenantId} AND template_name = 'subscription_canceled'
+      `,
+    )
+    return rows[0]?.content
+  }
+
+  it('prueba extendida: cancela el débito y conserva el acceso hasta el fin real de la prueba', async () => {
+    const sql = getSql()
+    const gateway = new MockGateway()
+    const trialEndsAt = new Date(Date.now() + 20 * DAY)
+    const tenantId = await seedTrialWithDebit(sql, trialEndsAt)
+    await sql`UPDATE tenant_subscriptions SET plus_enabled = true WHERE tenant_id = ${tenantId}`
+
+    const result = await withTenantContext(tenantId, (tx) =>
+      billingCancel(tenantId, 'no me sirve', gateway, tx),
+    )
+
+    expect(gateway.cancelPreapprovalCalls).toEqual([`mp-preapp-test-${tenantId}`])
+    expect(result.accessUntil.toISOString()).toBe(trialEndsAt.toISOString())
+    expect(await fetchPeriodEnd(tenantId)).toBe(trialEndsAt.toISOString())
+
+    // El bot y el mail usan la misma fecha, no la vieja.
+    const plus = await asApp(
+      tenantId,
+      (tx) =>
+        tx<{ plus_access_until: Date | string }[]>`
+        SELECT plus_access_until FROM tenant_subscriptions WHERE tenant_id = ${tenantId}
+      `,
+    )
+    expect(new Date(plus[0]!.plus_access_until).toISOString()).toBe(trialEndsAt.toISOString())
+    expect(await fetchCancelMail(tenantId)).toMatchObject({
+      accessUntil: formatArtDate(trialEndsAt),
+      accessEnded: false,
+    })
+
+    // El barrido diario no le corta el acceso antes de tiempo.
+    await runDunningSweep()
+    expect(await fetchTenantStatus(sql, tenantId)).toBe('canceled')
+  })
+
+  it('prueba ya vencida esperando el primer cobro: pasa directo a plan no activo, con la ficha a la vista', async () => {
+    const sql = getSql()
+    const tenantId = await seedTrialWithDebit(sql, new Date(Date.now() - DAY))
+
+    const gateway = new MockGateway()
+    await withTenantContext(tenantId, (tx) => billingCancel(tenantId, 'no me sirve', gateway, tx))
+
+    expect(gateway.cancelPreapprovalCalls).toEqual([`mp-preapp-test-${tenantId}`])
+    // `canceled` con el período vencido escondía la ficha hasta el barrido.
+    expect(await fetchTenantStatus(sql, tenantId)).toBe('trial_expired')
+    expect(await fetchSubStatus(tenantId)).toBe('trial_expired')
+    expect(await fetchCancelMail(tenantId)).toMatchObject({ accessEnded: true })
+  })
+
+  it('con el plan activo la fecha pagada no se toca, aunque la prueba terminara otro día', async () => {
+    const sql = getSql()
+    const paidUntil = new Date(Date.now() + 10 * DAY)
+    const tenantId = await seedTenantInStatus(sql, 'active', paidUntil)
+    await sql`
+      UPDATE tenants SET status = 'active', trial_ends_at = NOW() + INTERVAL '25 days'
+      WHERE id = ${tenantId}
+    `
+
+    await withTenantContext(tenantId, (tx) =>
+      billingCancel(tenantId, 'cierro', new MockGateway(), tx),
+    )
+
+    expect(await fetchPeriodEnd(tenantId)).toBe(paidUntil.toISOString())
   })
 })

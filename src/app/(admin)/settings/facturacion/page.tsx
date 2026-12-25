@@ -198,6 +198,8 @@ export default async function FacturacionPage() {
   const showBaja =
     sub &&
     (CANCELABLE.has(sub.status) || sub.status === 'canceled' || (trialing && liveMpSubscriptionId))
+  // Vencida y esperando el primer cobro (`SUBSCRIBED_TRIAL_GRACE_DAYS`).
+  const trialEnded = tenant.trialEndsAt !== null && new Date(tenant.trialEndsAt) <= new Date()
   const showPlus = sub && (sub.plus.enabled || sub.plus.accessUntil || sub.plus.quote)
 
   return (
@@ -365,16 +367,13 @@ export default async function FacturacionPage() {
 
           {showBaja && sub && (
             <BillingDisclosure id="baja" icon={ProhibitInsetIcon} title="Dar de baja TurnoGol">
-              {sub.status === 'trialing' ? (
-                <p className="py-2 text-sm text-muted-foreground">
-                  Para darte de baja antes del primer cobro, escribinos a {SUPPORT_EMAIL}.
-                </p>
-              ) : (
-                <CancelSubscriptionSection
-                  status={sub.status}
-                  accessUntil={new Date(sub.currentPeriodEnd).toISOString()}
-                />
-              )}
+              <CancelSubscriptionSection
+                status={sub.status}
+                accessUntil={new Date(
+                  trialing ? (tenant.trialEndsAt ?? sub.currentPeriodEnd) : sub.currentPeriodEnd,
+                ).toISOString()}
+                context={trialing ? (trialEnded ? 'trial-ended' : 'trial') : 'settings'}
+              />
             </BillingDisclosure>
           )}
         </div>

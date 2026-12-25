@@ -2,8 +2,9 @@ import type { SubscriptionStatus } from './billing.types'
 
 /**
  * Estados desde los que `billing.cancel()` permite pedir la baja voluntaria
- * (ver `lifecycle.service.transitionToCanceled`), MENOS `trialing` — todavía no
- * eligió plan, no hay nada que cancelar (decisión explícita, no la del FSM).
+ * (ver `lifecycle.service.transitionToCanceled`), MENOS `trialing`: solo hay
+ * algo que cancelar si ya autorizó el débito, y eso lo sabe la página de
+ * Suscripción, que en ese caso muestra la baja con `context="trial"`.
  *
  * POR QUÉ VIVE ACÁ Y NO EN `CancelSubscriptionSection.tsx`
  *

@@ -37,11 +37,61 @@ async function openDialog() {
 }
 
 describe('CancelSubscriptionSection — visibilidad por estado', () => {
-  it('trialing: no renderiza nada (sin plan elegido, no hay nada que cancelar)', () => {
+  it('trialing sin débito: no renderiza nada (no hay nada que cancelar)', () => {
     const { container } = render(
       <CancelSubscriptionSection status="trialing" accessUntil={ACCESS_UNTIL} />,
     )
     expect(container.firstChild).toBeNull()
+  })
+
+  it('trialing con débito (context="trial"): ofrece la baja y habla de la prueba, no de lo pagado', async () => {
+    render(
+      <CancelSubscriptionSection status="trialing" accessUntil={ACCESS_UNTIL} context="trial" />,
+    )
+    expect(screen.getByText(/13 de septiembre de 2026, cuando termina la prueba/)).toBeTruthy()
+    expect(screen.queryByText(/ya pagaste/)).toBeNull()
+    const dialog = await openDialog()
+    expect(
+      within(dialog).getByText('Cancelamos el débito automático de Mercado Pago.'),
+    ).toBeTruthy()
+    expect(within(dialog).queryByText(/Dejamos de cobrarte/)).toBeNull()
+    expect(within(dialog).getByText(/el primer cobro sale en el momento/)).toBeTruthy()
+  })
+
+  it('prueba ya vencida (context="trial-ended"): no promete ninguna fecha ni reservas', async () => {
+    mockFetch({ data: { accessUntil: '2026-01-01T12:00:00.000Z' } }, 200)
+    render(
+      <CancelSubscriptionSection
+        status="trialing"
+        accessUntil="2026-01-01T12:00:00.000Z"
+        context="trial-ended"
+      />,
+    )
+    const dialog = await openDialog()
+    expect(document.body.textContent).not.toMatch(/Seguís usando todo|sigue tomando reservas/)
+
+    fireEvent.change(within(dialog).getByLabelText(/Motivo/i), { target: { value: 'No me sirve' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Dar de baja' }))
+    await waitFor(() => expect(refreshSpy).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(toast)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: 'El plan quedó no activo. Tus datos quedan guardados.',
+      }),
+    )
+  })
+
+  it('la fecha es la de Argentina: 23:30 del 13 no se muestra como 14', () => {
+    // En una máquina en hora argentina pasaría igual sin el `timeZone`.
+    vi.stubEnv('TZ', 'UTC')
+    render(
+      <CancelSubscriptionSection
+        status="trialing"
+        accessUntil="2026-09-14T02:30:00.000Z"
+        context="trial"
+      />,
+    )
+    expect(screen.getByText(/13 de septiembre de 2026/)).toBeTruthy()
+    vi.unstubAllEnvs()
   })
 
   it('blocked: no renderiza nada (no es un estado cancelable por el dueño)', () => {

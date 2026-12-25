@@ -6,6 +6,7 @@ import { requireVerifiedOwnerEmail } from '@/modules/auth/email-verification.ser
 import { reactivateSchema } from '@/modules/billing/billing.schema'
 import { reactivate } from '@/modules/billing/billing.service'
 import {
+  DowngradeBlockedError,
   InvalidPayerEmailError,
   PlanNotFoundError,
   ReactivateNotAllowedError,
@@ -58,7 +59,17 @@ export const POST = withBillingTenant(
       return NextResponse.json({ data: result }, { status: 201 })
     } catch (err) {
       if (err instanceof ReactivateNotAllowedError) {
-        return conflict(err.message, { code: 'REACTIVATE_NOT_ALLOWED' })
+        // El mensaje del error es técnico (id y estado), pensado para los logs.
+        return conflict(
+          'Tu suscripción cambió desde que abriste esta pantalla. Actualizá la página para ver cómo está.',
+          { code: 'REACTIVATE_NOT_ALLOWED' },
+        )
+      }
+      if (err instanceof DowngradeBlockedError) {
+        return businessRule(
+          `Tenés ${err.currentCourtCount} canchas prendidas, así que no podés activar por ${err.targetBilledCourts}. Apagá las canchas que no estés usando, o activá por las ${err.currentCourtCount} que tenés.`,
+          { code: 'DOWNGRADE_BLOCKED' },
+        )
       }
       if (err instanceof CourtCountQuoteRequiredError) {
         return conflict(err.message, { code: err.code })

@@ -1127,6 +1127,21 @@ export async function cancel(
 
 // ─── reactivate (canceled/churned/suspended/blocked, before deletion_at) ────
 
+/**
+ * `/reactivar` abierta en otra pestaña después de autorizar el débito: activar de
+ * nuevo lo cancelaría en MP para crear uno sin autorizar. Si MP no responde
+ * también se corta: puede estar vivo.
+ */
+async function assertNoLiveTrialDebit(
+  tenantId: string,
+  sub: Pick<SubRow, 'mp_subscription_id'>,
+  gateway: PaymentGateway,
+): Promise<void> {
+  if (!sub.mp_subscription_id) return
+  if (await isTrialCheckoutUnpaid(tenantId, sub.mp_subscription_id, gateway)) return
+  throw new ReactivateNotAllowedError(tenantId, 'trialing_with_debit')
+}
+
 export async function reactivate(
   tenantId: string,
   billedCourts: number,
@@ -1144,6 +1159,7 @@ export async function reactivate(
   // Ya retomó la prueba y vuelve a tocar "Reactivar" (volvió atrás desde Mercado
   // Pago, u otra pestaña): es la misma activación, que reusa el checkout abierto.
   if (sub.status === 'trialing') {
+    await assertNoLiveTrialDebit(tenantId, sub, gateway)
     return subscribe(tenantId, billedCourts, billingCycle, gateway, tx, now)
   }
 
@@ -1204,6 +1220,7 @@ export async function reactivate(
     // esto, la baja quedaba deshecha sin que el dueño autorizara ningún débito.
     return tx.transaction(async (sp) => {
       if (fresh?.status === 'canceled') await resumeTrialAfterCancel(tenantId, sp)
+      else if (fresh) await assertNoLiveTrialDebit(tenantId, fresh, gateway)
       return subscribe(tenantId, billedCourts, billingCycle, gateway, sp, now)
     })
   }

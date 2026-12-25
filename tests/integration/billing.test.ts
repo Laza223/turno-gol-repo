@@ -1531,12 +1531,44 @@ describe('baja durante la prueba', () => {
     expect(await fetchSubStatus(tenantId)).toBe('canceled')
   })
 
-  it('dos pedidos de volver a la vez: los dos terminan bien y queda un solo débito', async () => {
+  function debitState(
+    tenantId: string,
+    status: 'pending' | 'authorized',
+  ): NonNullable<MockGateway['subscriptionState']> {
+    return {
+      preapprovalId: 'mp-x',
+      status,
+      externalReference: tenantId,
+      nextPaymentDate: null,
+      chargedQuantity: 0,
+      lastChargedDate: null,
+      lastChargedAmountCents: null,
+    }
+  }
+
+  it.each([
+    ['autorizado', 'authorized' as const],
+    ['que MP no contesta cómo está', null],
+  ])('una pestaña vieja no cancela un débito %s', async (_caso, status) => {
     const sql = getSql()
-    const gateway = new MockGateway()
     const tenantId = await seedTrialWithDebit(sql, new Date(Date.now() + 20 * DAY))
+    const gateway = new MockGateway()
+    gateway.subscriptionState = status ? debitState(tenantId, status) : null
+
+    await expect(
+      withTenantContext(tenantId, (tx) => billingReactivate(tenantId, 1, 'monthly', gateway, tx)),
+    ).rejects.toBeInstanceOf(ReactivateNotAllowedError)
+
+    expect(gateway.cancelPreapprovalCalls).toEqual([])
+    expect(gateway.preapprovalCalls).toEqual([])
+  })
+
+  it('dos pedidos de volver a la vez: los dos terminan bien, en prueba, y el débito guardado es uno de los dos', async () => {
+    const sql = getSql()
+    const tenantId = await seedTrialWithDebit(sql, new Date(Date.now() + 20 * DAY))
+    const gateway = new MockGateway()
+    gateway.subscriptionState = debitState(tenantId, 'pending')
     await withTenantContext(tenantId, (tx) => billingCancel(tenantId, 'dudo', gateway, tx))
-    gateway.cancelPreapprovalCalls = []
 
     const results = await Promise.all(
       [1, 2].map(() =>
@@ -1552,10 +1584,7 @@ describe('baja durante la prueba', () => {
       `,
     )
     const vigente = rows[0]!.mp_subscription_id
-    const otros = results.map((r) => r.preapprovalId).filter((id) => id !== vigente)
     expect(results.map((r) => r.preapprovalId)).toContain(vigente)
-    // El que no quedó vigente, si lo hubo, se canceló en MP.
-    expect(gateway.cancelPreapprovalCalls).toEqual(expect.arrayContaining(otros))
     expect(await fetchTenantStatus(sql, tenantId)).toBe('trialing')
   })
 

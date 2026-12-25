@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { ActionResult } from '@/shared/types/action-result'
 import { EmailVerifyBanner } from './email-verify-banner'
 
@@ -25,7 +25,9 @@ export const Reenviar: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Reenviar mail' }))
-    await expect(await canvas.findByText('Listo, te mandamos el mail de nuevo.')).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText('Listo, te mandamos el mail de nuevo.')).toBeVisible(),
+    )
   },
 }
 
@@ -39,7 +41,7 @@ export const ReenvioLimitado: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Reenviar mail' }))
-    await expect(await canvas.findByText(/Ya te mandamos el mail/)).toBeVisible()
+    await waitFor(() => expect(canvas.getByText(/Ya te mandamos el mail/)).toBeVisible())
   },
 }
 
@@ -56,6 +58,8 @@ export const CambiarMailConError: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.type(await body.findByLabelText('Mail nuevo'), 'otro@complejo.com')
     await userEvent.click(body.getByRole('button', { name: 'Cambiar y reenviar' }))
-    await expect(await body.findByText('Ese mail ya tiene una cuenta en TurnoGol.')).toBeVisible()
+    await waitFor(() =>
+      expect(body.getByText('Ese mail ya tiene una cuenta en TurnoGol.')).toBeVisible(),
+    )
   },
 }

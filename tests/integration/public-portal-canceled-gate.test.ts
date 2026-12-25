@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSql, getSql } from '@/shared/db/client'
 import { getPublicTenant, getStoryShareAdvanceDays } from '@/modules/tenants/public.service'
-import { isPublicProfileVisible } from '@/modules/tenants/tenant.lifecycle'
+import { canTakeOnlineBookings, isPublicProfileVisible } from '@/modules/tenants/tenant.lifecycle'
 import { cleanupAll, createTestTenant, ensureRoles } from '../helpers/tenant'
 import { getOrCreatePlanId } from '../helpers/factories'
 
@@ -99,7 +99,7 @@ describe('portal público de un complejo dado de baja', () => {
     expect(tenant!.bookingAdvanceDays).toBe(2)
   }, 30_000)
 
-  it('canceled con el período ya vencido: el portal está CERRADO aunque el sweep todavía no haya corrido', async () => {
+  it('canceled con el período ya vencido: la ficha se ve sin horarios aunque el sweep todavía no haya corrido', async () => {
     const t = await seedTenant({
       tenantStatus: 'canceled',
       subStatus: 'canceled',
@@ -107,11 +107,15 @@ describe('portal público de un complejo dado de baja', () => {
     })
 
     const tenant = await getPublicTenant(t.slug)
-    expect(tenant!.canceledPeriodEnd).not.toBeNull()
-    // El sweep `canceled → blocked` corre una vez por día (13:00 ART): entre el
-    // vencimiento y el barrido el status sigue siendo `canceled`, y el gate NO
-    // puede depender de que ya haya pasado.
-    expect(isPublicProfileVisible(tenant!.status, tenant!.canceledPeriodEnd)).toBe(false)
+    // El sweep `canceled → trial_expired` corre una vez por día: entre el
+    // vencimiento y el barrido la fila sigue en `canceled`, y lo que ve el
+    // público no puede depender de que ya haya pasado.
+    const [row] = await getSql()`SELECT status FROM tenants WHERE id = ${t.id}`
+    expect(row!.status).toBe('canceled')
+    expect(tenant!.status).toBe('trial_expired')
+    expect(isPublicProfileVisible(tenant!.status, tenant!.canceledPeriodEnd)).toBe(true)
+    expect(canTakeOnlineBookings(tenant!.status, tenant!.canceledPeriodEnd)).toBe(false)
+    expect(tenant!.allowOnlineBooking).toBe(false)
   }, 30_000)
 
   it('blocked: cerrado (control negativo — la baja voluntaria no aflojó el bloqueo por mora)', async () => {

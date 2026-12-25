@@ -6,6 +6,7 @@ import {
   isExpiredStatus,
   isPublicPortalIndexable,
   isPublicProfileVisible,
+  publicTenantStatus,
 } from '@/modules/tenants/tenant.lifecycle'
 import { visibleNavItems } from '@/components/layout/admin-sidebar'
 import { expiredLastSql, VISIBLE_TENANT_STATUSES } from '@/modules/tenants/search.service'
@@ -20,6 +21,22 @@ describe('isExpiredStatus', () => {
     for (const s of ['trialing', 'active', 'past_due', 'suspended', 'blocked', 'canceled']) {
       expect(isExpiredStatus(s)).toBe(false)
     }
+  })
+})
+
+describe('publicTenantStatus', () => {
+  const now = new Date('2026-12-25T15:00:00Z')
+
+  it.each([
+    ['canceled', new Date('2026-12-25T15:00:01Z'), 'canceled'],
+    ['canceled', new Date('2026-12-25T15:00:00Z'), 'trial_expired'],
+    // Sin período comprobable no se abre nada.
+    ['canceled', null, 'canceled'],
+    // La mora y el bloqueo no se abren por tener el período vencido.
+    ['suspended', new Date('2026-12-01T00:00:00Z'), 'suspended'],
+    ['active', new Date('2026-12-01T00:00:00Z'), 'active'],
+  ])('%s con período hasta %s → %s', (status, periodEnd, expected) => {
+    expect(publicTenantStatus(status, periodEnd, now)).toBe(expected)
   })
 })
 

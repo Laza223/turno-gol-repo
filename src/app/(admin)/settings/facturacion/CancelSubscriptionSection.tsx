@@ -50,6 +50,42 @@ function formatDate(iso: string): string {
   })
 }
 
+type CancelCopy = { intro: string; confirmDescription?: string; consequences?: string[] }
+
+/**
+ * Hasta el fin del período el panel y la página siguen como siempre
+ * (`(admin)/layout.tsx` saca a `canceled` del bloqueo y `isPublicProfileVisible`
+ * deja la página abierta); el barrido diario lo pasa a plan no activo cuando
+ * vence (`dunning-retry.worker.ts`).
+ */
+function cancelCopy(context: NonNullable<Props['context']>, until: string): CancelCopy {
+  // Sin acceso por delante: no hay ninguna fecha que prometer.
+  if (context === 'reactivar' || context === 'trial-ended') {
+    const lead =
+      context === 'trial-ended'
+        ? 'La prueba ya terminó y todavía no se cobró la primera cuota.'
+        : '¿No querés seguir pagando?'
+    return {
+      intro: `${lead} Podés dar de baja la suscripción. Tu complejo queda con el plan no activo y tus datos quedan guardados por si volvés.`,
+      confirmDescription:
+        'Tu complejo queda con el plan no activo. Tus fijos, tu caja y tus jugadores quedan guardados para cuando vuelvas.',
+    }
+  }
+
+  const trial = context === 'trial'
+  const consequences = [
+    trial ? 'Cancelamos el débito automático de Mercado Pago.' : 'Dejamos de cobrarte la cuota.',
+    `Seguís usando todo hasta el ${until}, y tu página sigue tomando reservas.`,
+    'Después el plan queda no activo: el panel pasa a solo lectura y las reservas online se pausan.',
+    'Tus datos quedan guardados para cuando vuelvas.',
+  ]
+  if (trial) consequences.push('Si volvés a activar el plan, el primer cobro sale en el momento.')
+  return {
+    intro: `Seguís usando todo hasta el ${until}, cuando termina ${trial ? 'la prueba' : 'lo que ya pagaste'}. Después el plan queda no activo: la ficha se ve sin horarios y las reservas online se pausan.`,
+    consequences,
+  }
+}
+
 /**
  * ENS-25: `/api/billing/cancel` existe y funciona pero ninguna UI lo llamaba
  * — el dueño no podía darse de baja desde la app (Res. 424/2020: la baja
@@ -86,34 +122,7 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
   const inTrial = context === 'trial' || context === 'trial-ended'
   if (!inTrial && !CANCELABLE.has(status)) return null
 
-  // Sin acceso por delante: no hay ninguna fecha que prometer.
-  const noAccessLeft = context === 'reactivar' || context === 'trial-ended'
-
-  // Hasta el fin del período el panel y la página siguen como siempre
-  // (`(admin)/layout.tsx` saca a `canceled` del bloqueo y `isPublicProfileVisible`
-  // deja la página abierta); el barrido diario lo pasa a plan no activo cuando
-  // vence (`dunning-retry.worker.ts`).
-  const intro = noAccessLeft
-    ? `${context === 'trial-ended' ? 'La prueba ya terminó y todavía no se cobró la primera cuota.' : '¿No querés seguir pagando?'} Podés dar de baja la suscripción. Tu complejo queda con el plan no activo y tus datos quedan guardados por si volvés.`
-    : `Seguís usando todo hasta el ${formatDate(accessUntil)}, cuando termina ${context === 'trial' ? 'la prueba' : 'lo que ya pagaste'}. Después el plan queda no activo: la ficha se ve sin horarios y las reservas online se pausan.`
-
-  const confirmDescription = noAccessLeft
-    ? 'Tu complejo queda con el plan no activo. Tus fijos, tu caja y tus jugadores quedan guardados para cuando vuelvas.'
-    : undefined
-
-  const consequences = noAccessLeft
-    ? undefined
-    : [
-        context === 'trial'
-          ? 'Cancelamos el débito automático de Mercado Pago.'
-          : 'Dejamos de cobrarte la cuota.',
-        `Seguís usando todo hasta el ${formatDate(accessUntil)}, y tu página sigue tomando reservas.`,
-        'Después el plan queda no activo: el panel pasa a solo lectura y las reservas online se pausan.',
-        'Tus datos quedan guardados para cuando vuelvas.',
-        ...(context === 'trial'
-          ? ['Si volvés a activar el plan, el primer cobro sale en el momento.']
-          : []),
-      ]
+  const { intro, confirmDescription, consequences } = cancelCopy(context, formatDate(accessUntil))
 
   async function onConfirm(): Promise<ActionResult> {
     if (reason.trim().length < 1) return { success: false, error: 'Ingresá un motivo.' }

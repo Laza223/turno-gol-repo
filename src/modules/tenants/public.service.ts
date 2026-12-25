@@ -8,6 +8,7 @@ import {
   canTakeOnlineBookings,
   effectiveAllowOnlineBooking,
   publicBookingAdvanceDays,
+  publicTenantStatus,
 } from './tenant.lifecycle'
 import { VISIBLE_TENANT_STATUSES } from './search.service'
 import { arePublicPricesHidden, bookingMinAdvanceHours } from './tenant.utils'
@@ -44,13 +45,14 @@ export type PublicTenant = {
   openingHours: OpeningHours
   closedDates: string[]
   closesNextDay: boolean
+  /** El estado para el público (`publicTenantStatus`), no siempre el de la fila. */
   status: string
   /** `false` = el super admin lo ocultó del buscador: la ficha abre por link, pero no se indexa. */
   marketplaceVisible: boolean
   /**
    * `tenant_subscriptions.current_period_end` — hasta cuándo llega el período
-   * ya pagado. Se lee SOLO cuando `status === 'canceled'`; en cualquier otro
-   * estado es `null` porque no cambia ninguna decisión y no vale la query.
+   * ya pagado. Se lee SOLO cuando la fila está en `canceled` (ya vencido, `status`
+   * sale `trial_expired`); en cualquier otro estado es `null` porque no cambia ninguna decisión y no vale la query.
    * Lo consume `isPublicProfileVisible` (tenant.lifecycle.ts).
    */
   canceledPeriodEnd: Date | null
@@ -203,6 +205,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
 
   const s = row.settings as TenantSettings
   const canceledPeriodEnd = await readCanceledPeriodEnd(row.id, row.status)
+  const status = publicTenantStatus(row.status, canceledPeriodEnd)
   return {
     id: row.id,
     slug: row.slug,
@@ -218,13 +221,13 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     openingHours: row.openingHours as OpeningHours,
     closedDates: (row.closedDates ?? []) as string[],
     closesNextDay: row.closesNextDay ?? false,
-    status: row.status,
+    status,
     marketplaceVisible: row.marketplaceVisible,
     canceledPeriodEnd,
     timezone: row.timezone,
     // Plan no activo (`trial_expired`) → la ficha no ofrece reservar: muestra el contacto.
     allowOnlineBooking: effectiveAllowOnlineBooking({
-      status: row.status,
+      status,
       allowOnlineBookingSetting: s.allow_online_booking ?? true,
     }),
     // Con MP marcado como desconectado la reserva online entra sin seña
@@ -240,7 +243,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     lateCancelHours: s.late_cancel_hours ?? 0,
     bookingAdvanceDays: publicBookingAdvanceDays(
       s.booking_advance_days ?? 6,
-      row.status,
+      status,
       canceledPeriodEnd,
     ),
     bookingMinAdvanceHours: bookingMinAdvanceHours(s),

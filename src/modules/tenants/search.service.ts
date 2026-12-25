@@ -103,12 +103,11 @@ export const VISIBLE_TENANT_STATUSES = ['active', 'trialing', 'trial_expired', '
  *
  * Es un filtro GRUESO a propósito: el corte fino es `current_period_end`, que
  * vive en `tenant_subscriptions` (aislada por RLS) y por lo tanto no se puede
- * leer cross-tenant desde el pool público. La precisión la pone el perfil, que
- * sí resuelve con `isPublicProfileVisible`. Consecuencia acotada y aceptada: entre
- * el vencimiento del período y el sweep diario de las 13:00 ART que lo pasa a
- * `blocked`, la tarjeta puede sobrevivir unas horas y llevar a un perfil que
- * responde "no disponible" — la misma clase de staleness que el ISR de 300s
- * del perfil, contra dos meses de un cliente pago sin aparecer en ningún lado.
+ * leer cross-tenant desde el pool público. La precisión la pone el perfil
+ * (`publicTenantStatus`). Consecuencia acotada y aceptada: entre el vencimiento
+ * del período y el sweep diario que lo pasa a `trial_expired`, la tarjeta sigue
+ * unas horas mostrando horarios. No se puede reservar: `/reservar` y el alta
+ * miran el período.
  *
  * El sitemap NO usa esta lista y se queda en `VISIBLE_TENANT_STATUSES`:
  * indexar en buscadores una página que muere en semanas es peor que no

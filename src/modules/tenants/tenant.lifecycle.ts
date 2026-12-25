@@ -90,6 +90,21 @@ const PUBLIC_UNAVAILABLE_TENANT_STATUSES: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * Estado con el que las superficies públicas leen al complejo. Una baja cuyo
+ * período ya terminó es `trial_expired` aunque el barrido diario todavía no la
+ * haya movido: sin esto, la ficha desaparecía unas horas y después volvía sola.
+ * Sin período comprobable (`null`) queda como está, o sea cerrada.
+ */
+export function publicTenantStatus<S extends string>(
+  status: S,
+  canceledPeriodEnd: Date | null,
+  now: Date = new Date(),
+): S | 'trial_expired' {
+  const ended = canceledPeriodEnd !== null && canceledPeriodEnd.getTime() <= now.getTime()
+  return status === 'canceled' && ended ? 'trial_expired' : status
+}
+
+/**
  * ¿La ficha pública del complejo se muestra? (perfil, contacto, fotos). Un
  * complejo `trial_expired` SÍ se muestra, pero sin horarios ni reserva: eso lo
  * responde `canTakeOnlineBookings`.
@@ -149,8 +164,8 @@ export function offersOnlineBooking(tenant: {
  * Granularidad de día a propósito: `bookings.date` es un día operativo y toda
  * la ventana de anticipación del sistema se compara como string 'YYYY-MM-DD',
  * así que el último día reservable es el día ART de `current_period_end`.
- * Devuelve 0 (solo hoy) antes que un negativo — un período ya vencido cierra
- * el portal entero por `isPublicProfileVisible`, no por esta función.
+ * Devuelve 0 (solo hoy) antes que un negativo — con el período ya vencido la
+ * reserva online la cierra `canTakeOnlineBookings`, no esta función.
  */
 export function publicBookingAdvanceDays(
   configuredDays: number,

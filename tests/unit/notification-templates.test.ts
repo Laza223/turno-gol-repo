@@ -225,6 +225,13 @@ describe('renderTrialWelcome', () => {
     expect(subject).toContain('Complejo Norte')
   })
 
+  // Decisión 2026-12-19: la prueba se dice directa, sin hablar de tarjetas.
+  it.each([undefined, 30])('no habla de tarjetas (trialDays %s)', (trialDays) => {
+    const { html, text } = renderTrialWelcome({ ...WELCOME_DATA, trialDays })
+    expect(html + text).not.toMatch(/tarjeta/i)
+    expect(html).toContain('probar todo.')
+  })
+
   it('saluda al dueño y lleva un solo botón, a cargar los fijos', () => {
     const { html, text } = renderTrialWelcome(WELCOME_DATA)
     expect(html).toContain('Hola Marcelo,')
@@ -359,6 +366,13 @@ describe('renderTrialEnding', () => {
   it('con 3 días usa el plural', () => {
     const { subject } = renderTrialEnding({ ...BASE, daysLeft: 3 })
     expect(subject).toContain('3 días')
+  })
+
+  // Decisión 2026-12-19: tampoco se habla de cómo salirse.
+  it('avisa que el débito es automático sin hablar de la baja', () => {
+    const { html, text } = renderTrialEnding({ ...BASE, daysLeft: 7 })
+    expect(html).toContain('El débito es automático por Mercado Pago')
+    expect(html + text).not.toMatch(/de baja|cuando quieras/i)
   })
 })
 

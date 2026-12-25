@@ -55,7 +55,9 @@ describe('CancelSubscriptionSection — visibilidad por estado', () => {
       within(dialog).getByText('Cancelamos el débito automático de Mercado Pago.'),
     ).toBeTruthy()
     expect(within(dialog).queryByText(/Dejamos de cobrarte/)).toBeNull()
-    expect(within(dialog).getByText(/el primer cobro sale en el momento/)).toBeTruthy()
+    expect(
+      within(dialog).getByText(/el primer cobro sale recién el 13 de septiembre de 2026/),
+    ).toBeTruthy()
   })
 
   it('prueba ya vencida (context="trial-ended"): no promete ninguna fecha ni reservas', async () => {

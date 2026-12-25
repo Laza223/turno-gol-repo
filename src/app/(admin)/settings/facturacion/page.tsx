@@ -198,8 +198,18 @@ export default async function FacturacionPage() {
   const showBaja =
     sub &&
     (CANCELABLE.has(sub.status) || sub.status === 'canceled' || (trialing && liveMpSubscriptionId))
-  // Vencida y esperando el primer cobro (`SUBSCRIBED_TRIAL_GRACE_DAYS`).
-  const trialEnded = tenant.trialEndsAt !== null && new Date(tenant.trialEndsAt) <= new Date()
+  const accessUntil = new Date(
+    (trialing ? tenant.trialEndsAt : null) ?? sub?.currentPeriodEnd ?? new Date(),
+  )
+  // Prueba vencida esperando el primer cobro, o mora: la baja corta en el momento.
+  const accessEnded = accessUntil <= new Date()
+  const bajaContext = trialing
+    ? accessEnded
+      ? 'trial-ended'
+      : 'trial'
+    : accessEnded
+      ? 'reactivar'
+      : 'settings'
   const showPlus = sub && (sub.plus.enabled || sub.plus.accessUntil || sub.plus.quote)
 
   return (
@@ -369,10 +379,8 @@ export default async function FacturacionPage() {
             <BillingDisclosure id="baja" icon={ProhibitInsetIcon} title="Dar de baja TurnoGol">
               <CancelSubscriptionSection
                 status={sub.status}
-                accessUntil={new Date(
-                  trialing ? (tenant.trialEndsAt ?? sub.currentPeriodEnd) : sub.currentPeriodEnd,
-                ).toISOString()}
-                context={trialing ? (trialEnded ? 'trial-ended' : 'trial') : 'settings'}
+                accessUntil={accessUntil.toISOString()}
+                context={bajaContext}
               />
             </BillingDisclosure>
           )}

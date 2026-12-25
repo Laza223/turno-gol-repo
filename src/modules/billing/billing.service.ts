@@ -31,7 +31,12 @@ import {
   effectivePlusCents,
 } from './pricing'
 import { formatArtDate } from '@/shared/time/art-date'
-import { transitionToCanceled, transitionToExpired } from './lifecycle.service'
+import {
+  resumeTrialAfterCancel,
+  transitionToCanceled,
+  transitionToExpired,
+} from './lifecycle.service'
+import { trialLeftAfterCancel } from './trial-resume'
 import type {
   BillingCycle,
   CancelResult,
@@ -1016,28 +1021,7 @@ export async function cancel(
   // atomicidad ("todo o nada") ya no depende del orden de llamadas sino del
   // rollback de la tx del caller: este UPDATE se deshace junto con todo lo
   // demás.
-  await transitionToCanceled(tenantId, reason, tx)
-
-  // Baja durante la prueba: el acceso llega hasta el fin REAL de la prueba.
-  // `extendTrial` mueve `tenants.trial_ends_at` pero no `current_period_end`,
-  // que queda en la fecha del alta: sin esto, a un complejo con la prueba
-  // extendida el barrido diario le cortaba el acceso apenas se daba de baja.
-  // Va antes de Plus y del mail, que leen esta fecha.
-  let accessUntil = toDate(sub.current_period_end)
-  let trialEnded = false
-  if (sub.status === 'trialing') {
-    const aligned = (await tx.execute(sql`
-      UPDATE tenant_subscriptions s
-      SET current_period_end = t.trial_ends_at, updated_at = NOW()
-      FROM tenants t
-      WHERE s.tenant_id = ${tenantId} AND t.id = s.tenant_id AND t.trial_ends_at IS NOT NULL
-      RETURNING s.current_period_end, s.current_period_end < NOW() AS ended
-    `)) as unknown as Array<{ current_period_end: Date | string; ended: boolean }>
-    if (aligned[0]) {
-      accessUntil = toDate(aligned[0].current_period_end)
-      trialEnded = aligned[0].ended
-    }
-  }
+  const { accessUntil, accessEnded } = await transitionToCanceled(tenantId, reason, tx)
 
   if (canceledMpSubscriptionId) {
     // Mismo riesgo menor que `reactivate()` (R5 lo señaló, ver Fix 1 más
@@ -1114,10 +1098,10 @@ export async function cancel(
     })
   }
 
-  // Prueba ya vencida, esperando el primer cobro: no queda acceso por delante,
-  // así que pasa directo a plan no activo. Dejarlo `canceled` con el período
-  // vencido escondía la ficha pública entera hasta el barrido del día siguiente.
-  if (trialEnded) await transitionToExpired(tenantId, 'cancel_period_ended', tx)
+  // Sin acceso por delante (prueba vencida esperando el primer cobro, o mora):
+  // pasa directo a plan no activo. Dejarlo `canceled` con el período vencido
+  // escondía la ficha pública entera hasta el barrido del día siguiente.
+  if (accessEnded) await transitionToExpired(tenantId, 'cancel_period_ended', tx)
 
   const owner = await loadTenantOwner(tenantId, tx)
   if (owner) {
@@ -1130,7 +1114,7 @@ export async function cancel(
           ownerName: owner.ownerName ?? '',
           tenantName: owner.tenantName,
           accessUntil: formatArtDate(accessUntil),
-          accessEnded: trialEnded,
+          accessEnded,
         },
       },
       tx,
@@ -1142,6 +1126,21 @@ export async function cancel(
 }
 
 // ─── reactivate (canceled/churned/suspended/blocked, before deletion_at) ────
+
+/**
+ * `/reactivar` abierta en otra pestaña después de autorizar el débito: activar de
+ * nuevo lo cancelaría en MP para crear uno sin autorizar. Si MP no responde
+ * también se corta: puede estar vivo.
+ */
+async function assertNoLiveTrialDebit(
+  tenantId: string,
+  sub: Pick<SubRow, 'mp_subscription_id'>,
+  gateway: PaymentGateway,
+): Promise<void> {
+  if (!sub.mp_subscription_id) return
+  if (await isTrialCheckoutUnpaid(tenantId, sub.mp_subscription_id, gateway)) return
+  throw new ReactivateNotAllowedError(tenantId, 'trialing_with_debit')
+}
 
 export async function reactivate(
   tenantId: string,
@@ -1156,6 +1155,13 @@ export async function reactivate(
   // sostener el `FOR UPDATE` mientras espera a MP.
   const sub = await loadSub(tenantId, tx)
   if (!sub) throw new SubscriptionNotFoundError(tenantId)
+
+  // Ya retomó la prueba y vuelve a tocar "Reactivar" (volvió atrás desde Mercado
+  // Pago, u otra pestaña): es la misma activación, que reusa el checkout abierto.
+  if (sub.status === 'trialing') {
+    await assertNoLiveTrialDebit(tenantId, sub, gateway)
+    return subscribe(tenantId, billedCourts, billingCycle, gateway, tx, now)
+  }
 
   // ENS-20: se suman `suspended` y `blocked` — docs/producto/plan-y-suscripcion.md los clasifica como
   // "Reintento manual" y "Re-activación" respectivamente, así que necesitan el
@@ -1195,13 +1201,36 @@ export async function reactivate(
   assertBilledCourtsCoverOnline(tenantId, billedCourts, onlineCourts)
 
   const owner = await loadTenantOwner(tenantId, tx)
+  // Se dio de baja en prueba y vuelve con días por delante: retoma la prueba y
+  // activa como cualquier complejo en prueba, con el primer cobro al terminarla.
+  // Diferir el cobro dejándolo `canceled` no alcanza: el barrido lo pasaría a
+  // plan no activo justo antes de que MP cobre, sin los días de margen.
+  if (
+    trialLeftAfterCancel(
+      { status: sub.status, lastPaymentAt: sub.last_payment_at },
+      owner?.trialEndsAt,
+      now,
+    )
+  ) {
+    // Bajo lock: con dos pedidos a la vez, el segundo ya lo encuentra en
+    // `trialing` y sigue de largo, en vez de fallar por una transición repetida.
+    const fresh = await loadSubForUpdate(tenantId, tx)
+    // Savepoint: la ruta atrapa los errores de `subscribe()` (mail pagador
+    // inválido, cotización) y responde, así que la tx se commitea igual. Sin
+    // esto, la baja quedaba deshecha sin que el dueño autorizara ningún débito.
+    return tx.transaction(async (sp) => {
+      if (fresh?.status === 'canceled') await resumeTrialAfterCancel(tenantId, sp)
+      else if (fresh) await assertNoLiveTrialDebit(tenantId, fresh, gateway)
+      return subscribe(tenantId, billedCourts, billingCycle, gateway, sp, now)
+    })
+  }
   let payerEmail = resolvePayerEmail(sub, owner)
   if (!payerEmail) throw new SubscriptionNotFoundError(tenantId)
 
   const plusCents = plusCentsOf(sub)
   const amount = subscriptionAmount(plan, billedCourts, billingCycle, plusCents)
-  // Reactivar es post-trial (canceled/churned/suspended/blocked): el cobro sale
-  // ya, sin `firstChargeAt`. El reuso exige que el pendiente tampoco tenga
+  // Acá ya no queda prueba por delante (eso salió arriba): el cobro sale ya, sin
+  // `firstChargeAt`. El reuso exige que el pendiente tampoco tenga
   // fecha futura grabada.
   const reason = `${billingReason(billedCourts, billingCycle, plusCents)} — reactivación`
 

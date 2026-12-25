@@ -94,7 +94,7 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
   // deja la página abierta); el barrido diario lo pasa a plan no activo cuando
   // vence (`dunning-retry.worker.ts`).
   const intro = noAccessLeft
-    ? '¿No querés seguir pagando? Podés dar de baja la suscripción. Tu complejo queda con el plan no activo y tus datos quedan guardados por si volvés.'
+    ? `${context === 'trial-ended' ? 'La prueba ya terminó y todavía no se cobró la primera cuota.' : '¿No querés seguir pagando?'} Podés dar de baja la suscripción. Tu complejo queda con el plan no activo y tus datos quedan guardados por si volvés.`
     : `Seguís usando todo hasta el ${formatDate(accessUntil)}, cuando termina ${context === 'trial' ? 'la prueba' : 'lo que ya pagaste'}. Después el plan queda no activo: la ficha se ve sin horarios y las reservas online se pausan.`
 
   const confirmDescription = noAccessLeft

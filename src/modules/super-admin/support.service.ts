@@ -653,7 +653,8 @@ export async function cancelSubscriptionForSupport(
     await supportAudit(tx, systemAdminId, tenantId, 'support.tenant.status_forced', {
       reason,
       before: { status: tenant.status },
-      after: { status: 'canceled' },
+      // Con la prueba ya vencida, `billingCancel` lo deja en plan no activo.
+      after: { status: (await loadTenantForUpdate(tx, tenantId)).status },
     })
 
     return result

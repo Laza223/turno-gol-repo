@@ -1,11 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Sql } from 'postgres'
 import { closeSql, getSql } from '@/shared/db/client'
-import { findAvailableTenantIds } from '@/modules/tenants/availability-search.service'
+import {
+  findAvailableTenantIds,
+  findTodayFreeSlotsByTenant,
+} from '@/modules/tenants/availability-search.service'
 import { searchPublicTenants } from '@/modules/tenants/search.service'
 import { __setSlotsCacheStoreForTests, __resetSlotsCacheForTests } from '@/shared/cache/slots-cache'
 import { addDays, artTodayStr } from '@/shared/dates/art'
 import { cleanupAll, ensureRoles } from '../helpers/tenant'
+import { getOrCreatePlanId } from '../helpers/factories'
 
 const TAG = `avs${Date.now()}`
 
@@ -228,5 +232,68 @@ describe('searchPublicTenants tenantIds filter', () => {
       expect(ids).toContain(id)
     }
     expect(ids).not.toContain(suspended)
+  })
+})
+
+describe('baja con el período terminado, antes de que corra el barrido', () => {
+  // Los nombres fuerzan el orden: sin la regla, la vencida saldría primera.
+  let ended: string
+  let endsSoon: string
+  let current: string
+  let expired: string
+
+  async function seedCanceled(suffix: string, periodEnd: string): Promise<string> {
+    const sql = getSql()
+    const id = await seedTenant(sql, suffix, { status: 'canceled' })
+    await seedCourt(sql, id, 5)
+    await sql`
+      INSERT INTO tenant_subscriptions (
+        tenant_id, plan_id, billing_cycle, status, current_period_start, current_period_end
+      ) VALUES (
+        ${id}, ${await getOrCreatePlanId(sql)}, 'monthly', 'canceled',
+        NOW() - INTERVAL '40 days', ${periodEnd}::timestamptz
+      )
+    `
+    return id
+  }
+
+  beforeAll(async () => {
+    ended = await seedCanceled('baja-a', new Date(Date.now() - 60_000).toISOString())
+    // Vigente, pero termina hoy: mañana ya no puede ofrecer turnos.
+    endsSoon = await seedCanceled('baja-b', `${artTodayStr()}T23:59:59-03:00`)
+    // Ya barrida: la baja terminada se ordena por nombre junto con ella.
+    expired = await seedTenant(getSql(), 'baja-z', { status: 'trial_expired' })
+    await seedCourt(getSql(), expired, 5)
+    current = await seedCanceled('baja-c', new Date(Date.now() + 30 * 86_400_000).toISOString())
+  })
+
+  it('en el listado queda con las vencidas y sin reserva online; las vigentes siguen reservando', async () => {
+    const { results } = await searchPublicTenants({ q: `${TAG} baja` })
+    expect(results.map((r) => [r.id, r.allowOnlineBooking])).toEqual([
+      [endsSoon, true],
+      [current, true],
+      [ended, false],
+      [expired, false],
+    ])
+  })
+
+  it('no entra al filtro de reserva online, ni en el total', async () => {
+    const { results, total } = await searchPublicTenants({ q: `${TAG} baja`, onlineOnly: true })
+    expect(results.map((r) => r.id)).toEqual([endsSoon, current])
+    expect(total).toBe(2)
+  })
+
+  it('por fecha y hora solo sale la que tiene pago ese día', async () => {
+    const ids = await findAvailableTenantIds({ date: DATE, time: TIME })
+    expect(ids).toContain(current)
+    expect(ids).not.toContain(ended)
+    expect(ids).not.toContain(endsSoon)
+  })
+  it('los horarios de la tarjeta siguen la misma regla', async () => {
+    const slots = await findTodayFreeSlotsByTenant({
+      date: DATE,
+      tenantIds: [ended, endsSoon, current],
+    })
+    expect(Object.keys(slots)).toEqual([current])
   })
 })

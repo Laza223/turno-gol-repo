@@ -1,7 +1,8 @@
-import { and, asc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, ilike, inArray, lte, notInArray, sql, type SQL } from 'drizzle-orm'
 import { effectiveAllowOnlineBooking } from './tenant.lifecycle'
 import { getDb, getWorkerDb } from '@/shared/db/client'
-import { courts, reviews, tenants } from '@/shared/db/schema'
+import { courts, reviews, tenantSubscriptions, tenants } from '@/shared/db/schema'
+import { logger } from '@/shared/lib/logger'
 import { track, withSpan } from '@/shared/observability'
 import type { TenantSettings } from './tenant.types'
 
@@ -101,13 +102,9 @@ export const VISIBLE_TENANT_STATUSES = ['active', 'trialing', 'trial_expired', '
  * dado de baja sigue operando —y sigue queriendo que lo encuentren— hasta el
  * fin del período que ya pagó (docs/producto/plan-y-suscripcion.md).
  *
- * Es un filtro GRUESO a propósito: el corte fino es `current_period_end`, que
- * vive en `tenant_subscriptions` (aislada por RLS) y por lo tanto no se puede
- * leer cross-tenant desde el pool público. La precisión la pone el perfil
- * (`publicTenantStatus`). Consecuencia acotada y aceptada: entre el vencimiento
- * del período y el sweep diario que lo pasa a `trial_expired`, la tarjeta sigue
- * unas horas mostrando horarios. No se puede reservar: `/reservar` y el alta
- * miran el período.
+ * Es un filtro GRUESO: dice quién se lista, no quién toma reservas. Una baja con
+ * el período vencido sigue listada, pero se trata como `trial_expired`
+ * (`listEndedCancellationIds`) aunque el sweep diario todavía no la haya movido.
  *
  * El sitemap NO usa esta lista y se queda en `VISIBLE_TENANT_STATUSES`:
  * indexar en buscadores una página que muere en semanas es peor que no
@@ -143,6 +140,31 @@ export function publicTenantVisibilityConds(): SQL[] {
 /** 1 para los complejos vencidos, 0 para el resto: va delante de cualquier otro orden. */
 export const expiredLastSql = sql`CASE WHEN ${tenants.status}::text IN ('trial_expired', 'free') THEN 1 ELSE 0 END ASC`
 
+/**
+ * Bajas cuyo período ya terminó y que el sweep diario todavía no pasó a
+ * `trial_expired`: la versión en lote de `publicTenantStatus`. El período vive en
+ * `tenant_subscriptions` (aislada por RLS), de ahí el pool worker; solo salen ids.
+ * Si falla devuelve [] para no voltear el buscador: a lo sumo una tarjeta muestra
+ * horarios que `/reservar` rechaza.
+ */
+async function listEndedCancellationIds(): Promise<string[]> {
+  try {
+    const rows = await getWorkerDb()
+      .select({ id: tenants.id })
+      .from(tenants)
+      .innerJoin(tenantSubscriptions, eq(tenantSubscriptions.tenantId, tenants.id))
+      .where(
+        and(eq(tenants.status, 'canceled'), lte(tenantSubscriptions.currentPeriodEnd, sql`NOW()`)),
+      )
+    return rows.map((r) => r.id)
+  } catch (err) {
+    logger.warn('search: no se pudieron leer las bajas vencidas', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return []
+  }
+}
+
 export async function searchPublicTenants(params: SearchParams): Promise<SearchResult> {
   return withSpan('search.public', 'db.query.search', () => searchPublicTenantsImpl(params))
 }
@@ -158,6 +180,7 @@ async function searchPublicTenantsImpl(params: SearchParams): Promise<SearchResu
   const limit = Math.min(Math.max(params.limit ?? 20, 1), 50)
   const offset = Math.max(params.offset ?? 0, 0)
 
+  const endedIds = await listEndedCancellationIds()
   const conds: SQL[] = publicTenantVisibilityConds()
   if (params.tenantIds) conds.push(inArray(tenants.id, params.tenantIds))
   const q = params.q?.trim()
@@ -171,6 +194,7 @@ async function searchPublicTenantsImpl(params: SearchParams): Promise<SearchResu
     )
     // Plan no activo (`trial_expired`): no toma reservas online.
     conds.push(sql`${tenants.status}::text NOT IN ('trial_expired', 'free')`)
+    if (endedIds.length > 0) conds.push(notInArray(tenants.id, endedIds))
   }
 
   // Filtro por superficie/formato vía facets denormalizados en tenants (overlap &&).
@@ -251,7 +275,11 @@ async function searchPublicTenantsImpl(params: SearchParams): Promise<SearchResu
   // los demás (también con `sort=price|rating|distance`).
   // `id` al final: sin él, los empatados (sin reseñas, sin ubicación, mismo
   // precio) se repiten o se pierden entre una página y la siguiente.
-  orderBy = sql`${expiredLastSql}, ${orderBy}, ${tenants.id}`
+  const inactiveLastSql =
+    endedIds.length > 0
+      ? sql`CASE WHEN ${tenants.status}::text IN ('trial_expired', 'free') OR ${inArray(tenants.id, endedIds)} THEN 1 ELSE 0 END ASC`
+      : expiredLastSql
+  orderBy = sql`${inactiveLastSql}, ${orderBy}, ${tenants.id}`
 
   const [rows, countRows] = await Promise.all([
     db
@@ -299,7 +327,7 @@ async function searchPublicTenantsImpl(params: SearchParams): Promise<SearchResu
     logoUrl: r.logoUrl,
     coverUrl: r.coverUrl,
     allowOnlineBooking: effectiveAllowOnlineBooking({
-      status: r.status,
+      status: endedIds.includes(r.id) ? 'trial_expired' : r.status,
       allowOnlineBookingSetting: (r.settings as TenantSettings).allow_online_booking ?? true,
     }),
     fromPriceCents: r.fromPriceCents ?? null,

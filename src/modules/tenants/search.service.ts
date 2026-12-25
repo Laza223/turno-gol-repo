@@ -317,6 +317,7 @@ async function searchPublicTenantsImpl(params: SearchParams): Promise<SearchResu
       .where(where),
   ])
 
+  const endedSet = new Set(endedIds)
   const results: PublicTenantCard[] = rows.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -327,7 +328,7 @@ async function searchPublicTenantsImpl(params: SearchParams): Promise<SearchResu
     logoUrl: r.logoUrl,
     coverUrl: r.coverUrl,
     allowOnlineBooking: effectiveAllowOnlineBooking({
-      status: endedIds.includes(r.id) ? 'trial_expired' : r.status,
+      status: endedSet.has(r.id) ? 'trial_expired' : r.status,
       allowOnlineBookingSetting: (r.settings as TenantSettings).allow_online_booking ?? true,
     }),
     fromPriceCents: r.fromPriceCents ?? null,

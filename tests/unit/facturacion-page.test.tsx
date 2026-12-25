@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 
 // ENS-25: la sección de baja voluntaria (CancelSubscriptionSection) se cablea
@@ -166,7 +166,9 @@ describe('/settings/facturacion — CancelSubscriptionSection por estado', () =>
   // Desde el precio lineal por cancha (2026-09-17) la página ya no nombra un
   // plan — el "Predio · todavía no se cobra" de antes ahora es el estado de
   // `SUBSCRIPTION_STATUS_LABEL` calificado igual.
-  it('trialing: muestra el plan Completo en prueba, sin cobro y sin botón de cancelar', async () => {
+  it('trialing con débito: plan Completo en prueba, sin cobro, y la baja hasta el fin de la prueba', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-20T12:00:00.000Z') })
+    onTestFinished(() => void vi.useRealTimers())
     vi.mocked(getSubscriptionState).mockResolvedValue(sub('trialing') as never)
 
     render(await FacturacionPage())
@@ -174,6 +176,34 @@ describe('/settings/facturacion — CancelSubscriptionSection por estado', () =>
     expect(screen.getByRole('heading', { name: 'Plan Completo' })).toBeTruthy()
     expect(screen.getByText('En prueba')).toBeTruthy()
     expect(screen.getByText('Todavía no se cobra.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Dar de baja' })).toBeTruthy()
+    // trial_ends_at, no current_period_end (13 de septiembre).
+    expect(
+      screen.getByText(
+        /Seguís usando todo hasta el 7 de octubre de 2026, cuando termina la prueba/,
+      ),
+    ).toBeTruthy()
+  })
+
+  it('prueba vencida esperando el primer cobro: ofrece la baja sin prometer acceso', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-08T12:00:00.000Z') })
+    onTestFinished(() => void vi.useRealTimers())
+    vi.mocked(getSubscriptionState).mockResolvedValue(sub('trialing') as never)
+
+    render(await FacturacionPage())
+
+    expect(screen.getByRole('button', { name: 'Dar de baja' })).toBeTruthy()
+    expect(screen.queryByText(/Seguís usando todo/)).toBeNull()
+  })
+
+  it('trialing sin débito: no ofrece la baja', async () => {
+    vi.mocked(getSubscriptionState).mockResolvedValue({
+      ...sub('trialing'),
+      mpSubscriptionId: null,
+    } as never)
+
+    render(await FacturacionPage())
+
     expect(screen.queryByRole('button', { name: 'Dar de baja' })).toBeNull()
   })
 
@@ -348,7 +378,7 @@ describe('/settings/facturacion — checkout creado pero nunca pagado', () => {
       within(cuotaSection as HTMLElement).getByRole('button', { name: /^Activar ·/ }),
     ).toBeTruthy()
     expect(screen.queryByText(/Ya hay una suscripción de MercadoPago creada/)).toBeNull()
-    expect(screen.queryByText(/Para darte de baja antes del primer cobro/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Dar de baja' })).toBeNull()
     expect(vi.mocked(isTrialCheckoutUnpaid)).toHaveBeenCalledWith('t-1', 'mp-1', expect.anything())
   })
 

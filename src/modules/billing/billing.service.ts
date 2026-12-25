@@ -30,7 +30,8 @@ import {
   CourtCountQuoteRequiredError,
   effectivePlusCents,
 } from './pricing'
-import { transitionToCanceled } from './lifecycle.service'
+import { formatArtDate } from '@/shared/time/art-date'
+import { transitionToCanceled, transitionToExpired } from './lifecycle.service'
 import type {
   BillingCycle,
   CancelResult,
@@ -403,12 +404,6 @@ async function countOnlineCourts(tenantId: string, tx: DbTx): Promise<number> {
     WHERE tenant_id = ${tenantId} AND status = 'online'
   `)
   return (courtRows as unknown as Array<{ n: number }>)[0]!.n
-}
-
-function formatDate(d: Date): string {
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  return `${dd}/${mm}/${d.getUTCFullYear()}`
 }
 
 export function computeReturnUrl(): string {
@@ -1023,6 +1018,27 @@ export async function cancel(
   // demás.
   await transitionToCanceled(tenantId, reason, tx)
 
+  // Baja durante la prueba: el acceso llega hasta el fin REAL de la prueba.
+  // `extendTrial` mueve `tenants.trial_ends_at` pero no `current_period_end`,
+  // que queda en la fecha del alta: sin esto, a un complejo con la prueba
+  // extendida el barrido diario le cortaba el acceso apenas se daba de baja.
+  // Va antes de Plus y del mail, que leen esta fecha.
+  let accessUntil = toDate(sub.current_period_end)
+  let trialEnded = false
+  if (sub.status === 'trialing') {
+    const aligned = (await tx.execute(sql`
+      UPDATE tenant_subscriptions s
+      SET current_period_end = t.trial_ends_at, updated_at = NOW()
+      FROM tenants t
+      WHERE s.tenant_id = ${tenantId} AND t.id = s.tenant_id AND t.trial_ends_at IS NOT NULL
+      RETURNING s.current_period_end, s.current_period_end < NOW() AS ended
+    `)) as unknown as Array<{ current_period_end: Date | string; ended: boolean }>
+    if (aligned[0]) {
+      accessUntil = toDate(aligned[0].current_period_end)
+      trialEnded = aligned[0].ended
+    }
+  }
+
   if (canceledMpSubscriptionId) {
     // Mismo riesgo menor que `reactivate()` (R5 lo señaló, ver Fix 1 más
     // abajo): improbable acá (nadie más cancela el preapproval de este
@@ -1093,10 +1109,15 @@ export async function cancel(
       metadata: {
         by: 'plan_canceled',
         wasBilled: sub.plus_enabled,
-        accessUntil: sub.plus_enabled ? toDate(sub.current_period_end).toISOString() : null,
+        accessUntil: sub.plus_enabled ? accessUntil.toISOString() : null,
       },
     })
   }
+
+  // Prueba ya vencida, esperando el primer cobro: no queda acceso por delante,
+  // así que pasa directo a plan no activo. Dejarlo `canceled` con el período
+  // vencido escondía la ficha pública entera hasta el barrido del día siguiente.
+  if (trialEnded) await transitionToExpired(tenantId, 'cancel_period_ended', tx)
 
   const owner = await loadTenantOwner(tenantId, tx)
   if (owner) {
@@ -1108,7 +1129,8 @@ export async function cancel(
         content: {
           ownerName: owner.ownerName ?? '',
           tenantName: owner.tenantName,
-          accessUntil: formatDate(toDate(sub.current_period_end)),
+          accessUntil: formatArtDate(accessUntil),
+          accessEnded: trialEnded,
         },
       },
       tx,
@@ -1116,7 +1138,7 @@ export async function cancel(
     )
   }
 
-  return { accessUntil: toDate(sub.current_period_end) }
+  return { accessUntil }
 }
 
 // ─── reactivate (canceled/churned/suspended/blocked, before deletion_at) ────

@@ -102,8 +102,8 @@ export async function assertWithinPaidPeriod(
  */
 export function paidPeriodErrorMessage(cutoff: string | undefined): string {
   if (!cutoff) {
-    return 'El complejo está dado de baja: no se pueden tomar turnos después del fin del período que ya pagaste.'
+    return 'El complejo está dado de baja: no se pueden tomar turnos para después de que termine tu acceso.'
   }
   const [y, m, d] = cutoff.split('-')
-  return `El complejo está dado de baja: no se pueden tomar turnos después del ${d}/${m}/${y}, que es hasta cuándo llega el período que ya pagaste. Podés reactivar la suscripción desde Facturación.`
+  return `El complejo está dado de baja: no se pueden tomar turnos después del ${d}/${m}/${y}, que es hasta cuándo tenés acceso. Podés reactivar la suscripción desde Facturación.`
 }

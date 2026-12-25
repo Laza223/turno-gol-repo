@@ -19,7 +19,7 @@ import { CANCELABLE } from '@/modules/billing/cancelable-statuses'
 
 type Props = {
   status: SubscriptionStatus
-  /** `current_period_end` en ISO — hasta cuándo dura el acceso ya pagado. */
+  /** Hasta cuándo dura el acceso, en ISO: `current_period_end`, o el fin de la prueba en 'trial'. */
   accessUntil: string
   /**
    * 'settings' (default, `/settings/facturacion`): el dueño tiene el panel
@@ -32,8 +32,13 @@ type Props = {
    * copy no depende de `accessUntil` para el cuerpo/diálogo. Nombrado
    * `context` (no `variant`) para no pisar visualmente el `variant`
    * `"destructive"` de `<ConfirmDialog>` más abajo.
+   *
+   * 'trial': en prueba con el débito ya autorizado. Lo decide la página, porque
+   * `trialing` solo no alcanza (sin débito no hay nada que dar de baja); por
+   * eso `trialing` no está en `CANCELABLE`. 'trial-ended': lo mismo con la prueba
+   * ya vencida, esperando el primer cobro: la baja corta en el momento.
    */
-  context?: 'settings' | 'reactivar'
+  context?: 'settings' | 'reactivar' | 'trial' | 'trial-ended'
 }
 
 function formatDate(iso: string): string {
@@ -41,6 +46,7 @@ function formatDate(iso: string): string {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'America/Argentina/Buenos_Aires',
   })
 }
 
@@ -77,31 +83,37 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
     )
   }
 
-  if (!CANCELABLE.has(status)) return null
+  const inTrial = context === 'trial' || context === 'trial-ended'
+  if (!inTrial && !CANCELABLE.has(status)) return null
+
+  // Sin acceso por delante: no hay ninguna fecha que prometer.
+  const noAccessLeft = context === 'reactivar' || context === 'trial-ended'
 
   // Hasta el fin del período el panel y la página siguen como siempre
   // (`(admin)/layout.tsx` saca a `canceled` del bloqueo y `isPublicProfileVisible`
   // deja la página abierta); el barrido diario lo pasa a plan no activo cuando
   // vence (`dunning-retry.worker.ts`).
-  const intro =
-    context === 'reactivar'
-      ? '¿No querés seguir pagando? Podés dar de baja la suscripción. Tu complejo queda con el plan no activo y tus datos quedan guardados por si volvés.'
-      : `Seguís usando todo hasta el ${formatDate(accessUntil)}, cuando termina lo que ya pagaste. Después el plan queda no activo: la ficha se ve sin horarios y las reservas online se pausan.`
+  const intro = noAccessLeft
+    ? '¿No querés seguir pagando? Podés dar de baja la suscripción. Tu complejo queda con el plan no activo y tus datos quedan guardados por si volvés.'
+    : `Seguís usando todo hasta el ${formatDate(accessUntil)}, cuando termina ${context === 'trial' ? 'la prueba' : 'lo que ya pagaste'}. Después el plan queda no activo: la ficha se ve sin horarios y las reservas online se pausan.`
 
-  const confirmDescription =
-    context === 'reactivar'
-      ? 'Tu complejo queda con el plan no activo. Tus fijos, tu caja y tus jugadores quedan guardados para cuando vuelvas.'
-      : undefined
+  const confirmDescription = noAccessLeft
+    ? 'Tu complejo queda con el plan no activo. Tus fijos, tu caja y tus jugadores quedan guardados para cuando vuelvas.'
+    : undefined
 
-  const consequences =
-    context === 'reactivar'
-      ? undefined
-      : [
-          'Dejamos de cobrarte la cuota.',
-          `Seguís usando todo hasta el ${formatDate(accessUntil)}, y tu página sigue tomando reservas.`,
-          'Después el plan queda no activo: el panel pasa a solo lectura y las reservas online se pausan.',
-          'Tus datos quedan guardados para cuando vuelvas.',
-        ]
+  const consequences = noAccessLeft
+    ? undefined
+    : [
+        context === 'trial'
+          ? 'Cancelamos el débito automático de Mercado Pago.'
+          : 'Dejamos de cobrarte la cuota.',
+        `Seguís usando todo hasta el ${formatDate(accessUntil)}, y tu página sigue tomando reservas.`,
+        'Después el plan queda no activo: el panel pasa a solo lectura y las reservas online se pausan.',
+        'Tus datos quedan guardados para cuando vuelvas.',
+        ...(context === 'trial'
+          ? ['Si volvés a activar el plan, el primer cobro sale en el momento.']
+          : []),
+      ]
 
   async function onConfirm(): Promise<ActionResult> {
     if (reason.trim().length < 1) return { success: false, error: 'Ingresá un motivo.' }
@@ -118,7 +130,10 @@ export function CancelSubscriptionSection({ status, accessUntil, context = 'sett
       if (res.status === 200 && parsed.data?.accessUntil) {
         toast({
           title: 'Te diste de baja',
-          description: `Seguís usando todo hasta el ${formatDate(parsed.data.accessUntil)}.`,
+          description:
+            new Date(parsed.data.accessUntil) > new Date()
+              ? `Seguís usando todo hasta el ${formatDate(parsed.data.accessUntil)}.`
+              : 'El plan quedó no activo. Tus datos quedan guardados.',
           variant: 'success',
         })
         router.refresh()

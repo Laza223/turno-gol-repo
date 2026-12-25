@@ -100,8 +100,6 @@ export function renderTrialEnding(data: TrialEndingData): EmailContent {
     ownerName: data.ownerName,
     body,
     cta: { label: 'Activar el plan', href: activate },
-    after: [
-      'El débito es automático por Mercado Pago y lo das de baja cuando quieras desde Facturación.',
-    ],
+    after: ['El débito es automático por Mercado Pago y lo manejás desde Facturación.'],
   })
 }

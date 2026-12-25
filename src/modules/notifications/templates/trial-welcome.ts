@@ -26,8 +26,8 @@ export function renderTrialWelcome(data: TrialWelcomeData): EmailContent {
   const days = typeof data.trialDays === 'number' && data.trialDays > 0 ? data.trialDays : null
   const trialLine =
     days === null
-      ? 'Ya podés probar todo, sin tarjeta.'
-      : `Tenés ${days === 1 ? '1 día de prueba' : `${days} días de prueba`} para probar todo, sin tarjeta.`
+      ? 'Ya podés probar todo.'
+      : `Tenés ${days === 1 ? '1 día de prueba' : `${days} días de prueba`} para probar todo.`
 
   return renderLifecycleMail({
     subject: `${data.tenantName} ya está en TurnoGol`,

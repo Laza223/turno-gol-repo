@@ -38,6 +38,7 @@ const ACTION_LABELS: Record<string, string> = {
   'tenant.canceled': 'Complejo cancelado',
   'tenant.churned': 'Complejo perdido',
   'tenant.reactivated': 'Complejo reactivado',
+  'tenant.trial_resumed': 'Volvió a la prueba',
   'tenant.recovered': 'Complejo recuperado',
   'tenant.trial_expired': 'Prueba vencida',
   'player.banned': 'Jugador bloqueado',

@@ -294,11 +294,17 @@ export async function transitionBlockedToChurned(tenantId: string, tx: DbTx): Pr
 
 // ─── * → canceled (voluntary cancel; period_end intact) ─────────────────────
 
+// `accessUntil` es hasta cuándo dura el acceso. Desde `trialing` es el fin REAL
+// de la prueba: `extendTrial` mueve `tenants.trial_ends_at` pero no
+// `current_period_end`, que queda en la fecha del alta, y sin alinearla el
+// barrido le cortaba el acceso antes de tiempo a una prueba extendida.
+// `accessEnded` sale del mismo `NOW()` que el gate de `transitionToExpired`.
+
 export async function transitionToCanceled(
   tenantId: string,
   reason: string,
   tx: DbTx,
-): Promise<void> {
+): Promise<{ accessUntil: Date; accessEnded: boolean }> {
   // Residual B5 (upgrade/downgrade pendiente stale): un `pending_plan_change`
   // que quedó sin aplicar (webhook de upgrade todavía en vuelo, o downgrade
   // diferido a period_end) no debe sobrevivir la cancelación — si el tenant
@@ -309,14 +315,24 @@ export async function transitionToCanceled(
     SET status = 'canceled'::subscription_status,
         canceled_at = NOW(),
         cancellation_reason = ${reason},
+        current_period_end = CASE
+          WHEN status = 'trialing' THEN COALESCE(
+            (SELECT t.trial_ends_at FROM tenants t WHERE t.id = ${tenantId}),
+            current_period_end
+          )
+          ELSE current_period_end
+        END,
         pending_plan_change = NULL,
         pending_change_at = NULL,
         updated_at = NOW()
     WHERE tenant_id = ${tenantId}
       AND status IN ('active', 'past_due', 'suspended', 'trialing')
-    RETURNING id
+    RETURNING current_period_end, current_period_end < NOW() AS ended
   `)
-  if (rowsAffected(subResult) === 0) {
+  const row = (
+    subResult as unknown as Array<{ current_period_end: Date | string; ended: boolean }>
+  )[0]
+  if (!row) {
     throw new InvalidTransitionError(tenantId, 'active|past_due|suspended|trialing', 'canceled')
   }
   await tx.execute(sql`
@@ -331,6 +347,40 @@ export async function transitionToCanceled(
     resourceType: 'tenant',
     resourceId: tenantId,
     metadata: { reason },
+  })
+  return { accessUntil: new Date(row.current_period_end), accessEnded: row.ended }
+}
+
+// ─── canceled → trialing (se arrepiente con días de prueba por delante) ─────
+// El caller decide si queda prueba (`trialLeftAfterCancel`); acá se vuelve a
+// exigir que nunca haya pagado, para no regalarle una prueba a quien ya pagó.
+
+export async function resumeTrialAfterCancel(tenantId: string, tx: DbTx): Promise<void> {
+  const subResult = await tx.execute(sql`
+    UPDATE tenant_subscriptions
+    SET status = 'trialing'::subscription_status,
+        canceled_at = NULL,
+        cancellation_reason = NULL,
+        updated_at = NOW()
+    WHERE tenant_id = ${tenantId}
+      AND status = 'canceled'
+      AND last_payment_at IS NULL
+    RETURNING id
+  `)
+  if (rowsAffected(subResult) === 0) {
+    throw new InvalidTransitionError(tenantId, 'canceled', 'trialing')
+  }
+  await tx.execute(sql`
+    UPDATE tenants
+    SET status = 'trialing'::tenant_status, updated_at = NOW()
+    WHERE id = ${tenantId} AND status = 'canceled'
+  `)
+  await insertSystemAuditLog(tx, {
+    tenantId,
+    action: 'tenant.trial_resumed',
+    resourceType: 'tenant',
+    resourceId: tenantId,
+    metadata: { from: 'canceled' },
   })
 }
 

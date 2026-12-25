@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
 import { MockGateway } from '@/modules/payments/mp-gateway.mock'
+import { MpGatewayError } from '@/modules/payments/payment.errors'
 import { setBillingGateway } from '@/modules/billing/billing.gateway'
 import {
   cancel as billingCancel,
@@ -22,11 +23,13 @@ import {
 } from '@/modules/billing/lifecycle.service'
 import {
   DowngradeBlockedError,
+  InvalidPayerEmailError,
   InvalidTransitionError,
   ReactivateNotAllowedError,
 } from '@/modules/billing/billing.errors'
 import { runDunningSweep } from '@/shared/jobs/workers/dunning-retry.worker'
 import { formatArtDate } from '@/shared/time/art-date'
+import { isPublicProfileVisible } from '@/modules/tenants/tenant.lifecycle'
 import {
   asApp,
   cleanupAll,
@@ -1477,4 +1480,116 @@ describe('baja durante la prueba', () => {
 
     expect(await fetchPeriodEnd(tenantId)).toBe(paidUntil.toISOString())
   })
+
+  it('se arrepiente con días de prueba: retoma la prueba y el primer cobro sale al terminarla', async () => {
+    const sql = getSql()
+    const gateway = new MockGateway()
+    const trialEndsAt = new Date(Date.now() + 20 * DAY)
+    const tenantId = await seedTrialWithDebit(sql, trialEndsAt)
+    await withTenantContext(tenantId, (tx) => billingCancel(tenantId, 'no me sirve', gateway, tx))
+
+    await withTenantContext(tenantId, (tx) =>
+      billingReactivate(tenantId, 1, 'monthly', gateway, tx),
+    )
+
+    expect(gateway.preapprovalCalls.at(-1)!.firstChargeAt?.toISOString()).toBe(
+      trialEndsAt.toISOString(),
+    )
+    expect(await fetchTenantStatus(sql, tenantId)).toBe('trialing')
+    expect(await fetchSubStatus(tenantId)).toBe('trialing')
+
+    // Al cobrarse, el mes pago arranca donde termina la prueba.
+    await approve(tenantId, 'evt-resume-1', trialEndsAt)
+    expect(await fetchTenantStatus(sql, tenantId)).toBe('active')
+    expect(await fetchPeriodEnd(tenantId)).toBe(plusOneMonth(trialEndsAt))
+  })
+
+  it('si Mercado Pago rechaza el mail pagador, la baja no se deshace', async () => {
+    class RejectingGateway extends MockGateway {
+      override async createPreapproval(): Promise<never> {
+        throw new MpGatewayError('Failed to create MP preapproval', {
+          message: 'Both payer and collector must be real or test users',
+          status: 400,
+        })
+      }
+    }
+    const sql = getSql()
+    const tenantId = await seedTrialWithDebit(sql, new Date(Date.now() + 20 * DAY))
+    await withTenantContext(tenantId, (tx) =>
+      billingCancel(tenantId, 'no me sirve', new MockGateway(), tx),
+    )
+
+    // La ruta atrapa el error adentro de la tx y responde: la tx se commitea.
+    const error = await withTenantContext(tenantId, (tx) =>
+      billingReactivate(tenantId, 1, 'monthly', new RejectingGateway(), tx).catch(
+        (err: unknown) => err,
+      ),
+    )
+
+    expect(error).toBeInstanceOf(InvalidPayerEmailError)
+    expect(await fetchTenantStatus(sql, tenantId)).toBe('canceled')
+    expect(await fetchSubStatus(tenantId)).toBe('canceled')
+  })
+
+  it('dos pedidos de volver a la vez: los dos terminan bien y queda un solo débito', async () => {
+    const sql = getSql()
+    const gateway = new MockGateway()
+    const tenantId = await seedTrialWithDebit(sql, new Date(Date.now() + 20 * DAY))
+    await withTenantContext(tenantId, (tx) => billingCancel(tenantId, 'dudo', gateway, tx))
+    gateway.cancelPreapprovalCalls = []
+
+    const results = await Promise.all(
+      [1, 2].map(() =>
+        withTenantContext(tenantId, (tx) => billingReactivate(tenantId, 1, 'monthly', gateway, tx)),
+      ),
+    )
+
+    const rows = await asApp(
+      tenantId,
+      (tx) =>
+        tx<{ mp_subscription_id: string }[]>`
+        SELECT mp_subscription_id FROM tenant_subscriptions WHERE tenant_id = ${tenantId}
+      `,
+    )
+    const vigente = rows[0]!.mp_subscription_id
+    const otros = results.map((r) => r.preapprovalId).filter((id) => id !== vigente)
+    expect(results.map((r) => r.preapprovalId)).toContain(vigente)
+    // El que no quedó vigente, si lo hubo, se canceló en MP.
+    expect(gateway.cancelPreapprovalCalls).toEqual(expect.arrayContaining(otros))
+    expect(await fetchTenantStatus(sql, tenantId)).toBe('trialing')
+  })
+
+  it('el que ya pagó alguna vez no vuelve a la prueba: se le cobra en el momento', async () => {
+    const sql = getSql()
+    const gateway = new MockGateway()
+    const tenantId = await seedTrialWithDebit(sql, new Date(Date.now() + 20 * DAY))
+    await sql`UPDATE tenant_subscriptions SET last_payment_at = NOW() WHERE tenant_id = ${tenantId}`
+    await withTenantContext(tenantId, (tx) => billingCancel(tenantId, 'cierro', gateway, tx))
+
+    await withTenantContext(tenantId, (tx) =>
+      billingReactivate(tenantId, 1, 'monthly', gateway, tx),
+    )
+
+    expect(gateway.preapprovalCalls.at(-1)!.firstChargeAt).toBeUndefined()
+    expect(await fetchTenantStatus(sql, tenantId)).toBe('canceled')
+  })
+})
+
+describe('baja con un pago rechazado', () => {
+  it.each(['past_due', 'suspended'])(
+    '%s con el período terminado: pasa directo a plan no activo y la ficha no desaparece',
+    async (status) => {
+      const sql = getSql()
+      const tenantId = await seedTenantInStatus(sql, status, new Date(Date.now() - 3 * DAY))
+      await sql`UPDATE tenants SET status = ${status} WHERE id = ${tenantId}`
+
+      await withTenantContext(tenantId, (tx) =>
+        billingCancel(tenantId, 'no sigo', new MockGateway(), tx),
+      )
+
+      const after = await fetchTenantStatus(sql, tenantId)
+      expect(after).toBe('trial_expired')
+      expect(isPublicProfileVisible(after, null)).toBe(true)
+    },
+  )
 })

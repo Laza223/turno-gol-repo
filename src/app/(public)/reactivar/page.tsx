@@ -20,6 +20,7 @@ import { CuotaSection } from '@/app/(admin)/settings/facturacion/CuotaSection'
 import { firstCuotaPricing } from '@/app/(admin)/settings/facturacion/cuota-pricing'
 import { CancelSubscriptionSection } from '@/app/(admin)/settings/facturacion/CancelSubscriptionSection'
 import { CANCELABLE } from '@/modules/billing/cancelable-statuses'
+import { trialLeftAfterCancel } from '@/modules/billing/trial-resume'
 import { MpPayerEmailSection } from '@/app/(admin)/settings/facturacion/MpPayerEmailSection'
 import { updateMpPayerEmailAction } from '@/app/(admin)/settings/facturacion/actions'
 import { SUPPORT_EMAIL } from '@/shared/constants'
@@ -115,7 +116,12 @@ const PILL_GLASS = cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }))
 const PANEL = 'glass-painted rounded-[28px] p-5'
 
 function formatDate(d: Date | string): string {
-  return new Date(d).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return new Date(d).toLocaleDateString('es-AR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  })
 }
 
 /**
@@ -192,7 +198,16 @@ export default async function ReactivarPage() {
   const onlineCourts = courts.filter((c) => c.status === 'online').length
 
   const trialReadOnly = tenant.status === 'suspended' && !!sub && !sub.dunningStartedAt
-  const copy = trialReadOnly ? TRIAL_READ_ONLY_COPY : (STATUS_COPY[tenant.status] ?? DEFAULT_COPY)
+  const trialLeft = sub ? trialLeftAfterCancel(sub, tenant.trialEndsAt, new Date()) : null
+  const baseCopy = trialReadOnly
+    ? TRIAL_READ_ONLY_COPY
+    : (STATUS_COPY[tenant.status] ?? DEFAULT_COPY)
+  const copy = trialLeft
+    ? {
+        ...baseCopy,
+        description: `Todavía te quedan días de prueba. Si reactivás, el primer cobro sale recién el ${formatDate(trialLeft)}.`,
+      }
+    : baseCopy
   const deadline = sub?.scheduledDeletionAt ?? null
   // Server Component: el cuerpo corre UNA vez por request, en el servidor. La
   // regla del React Compiler apunta a renders de CLIENTE, que se pueden

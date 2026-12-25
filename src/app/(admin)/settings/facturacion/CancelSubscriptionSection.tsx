@@ -79,7 +79,7 @@ function cancelCopy(context: NonNullable<Props['context']>, until: string): Canc
     'Después el plan queda no activo: el panel pasa a solo lectura y las reservas online se pausan.',
     'Tus datos quedan guardados para cuando vuelvas.',
   ]
-  if (trial) consequences.push('Si volvés a activar el plan, el primer cobro sale en el momento.')
+  if (trial) consequences.push(`Si volvés antes, el primer cobro sale recién el ${until}.`)
   return {
     intro: `Seguís usando todo hasta el ${until}, cuando termina ${trial ? 'la prueba' : 'lo que ya pagaste'}. Después el plan queda no activo: la ficha se ve sin horarios y las reservas online se pausan.`,
     consequences,

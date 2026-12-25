@@ -318,7 +318,10 @@ export async function cancelSubscriptionAction(input: unknown): Promise<SupportA
     revalidateTenantPaths(tenantId)
     return {
       success: true,
-      message: `Suscripción cancelada. Acceso hasta ${result.accessUntil.toISOString().slice(0, 10)}.`,
+      message:
+        result.accessUntil > new Date()
+          ? `Suscripción cancelada. Acceso hasta ${formatArtDate(result.accessUntil)}.`
+          : 'Suscripción cancelada. El plan quedó no activo.',
     }
   } catch (err) {
     return mapKnownError(err)

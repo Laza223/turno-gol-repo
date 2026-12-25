@@ -62,6 +62,10 @@ function makeTx(mpSubscriptionId: string | null) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(transitionToCanceled).mockResolvedValue({
+    accessUntil: new Date('2027-02-01T00:00:00Z'),
+    accessEnded: false,
+  })
 })
 
 describe('cancel — limpia mp_subscription_id al dar de baja voluntariamente (Fix 2a, R2 🔴)', () => {

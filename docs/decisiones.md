@@ -6,6 +6,8 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-25 | Quien se da de baja en la prueba y vuelve antes de que termine retoma la prueba: el primer cobro sale al terminarla, no en el momento | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
+| 2026-12-25 | La baja sin acceso por delante (prueba vencida o mora) pasa directo a plan no activo, con la ficha a la vista sin horarios | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-25 | El dueño se da de baja solo también durante la prueba, si ya autorizó el débito: se cancela y sigue usando todo hasta el fin de la prueba | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-24 | RIVAL: un partido se puede jugar rotando el arco, sin arqueros. En los Fijos es lo que viene elegido y cada uno recuerda lo de su última fecha | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-24 | RIVAL, Armar partido: cancha dibujada y lista de WhatsApp pegada. La lista la suma solo quien arma, hasta llenar la cancha, y queda en el partido si esa persona se baja; el mensaje nunca sale del teléfono. Reglas versión rival-fase1-2026-12-26 | vigente | [producto/rival.md](producto/rival.md) |

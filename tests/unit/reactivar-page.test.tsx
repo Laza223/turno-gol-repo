@@ -168,6 +168,35 @@ describe('/reactivar — guards de sesión y estado', () => {
   })
 })
 
+describe('/reactivar — baja en prueba con días por delante', () => {
+  const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000)
+
+  async function renderCanceled(trialEndsAt: Date, lastPaymentAt: Date | null) {
+    vi.mocked(extractAuthUser).mockResolvedValue(STAFF_USER as never)
+    vi.mocked(getStaffTenant).mockResolvedValue({ ...tenant('canceled'), trialEndsAt } as never)
+    vi.mocked(getStaffRole).mockResolvedValue('admin')
+    vi.mocked(getDb).mockReturnValue(makeDbMock(PLANS))
+    vi.mocked(getSubscriptionState).mockResolvedValue({
+      ...sub('canceled'),
+      lastPaymentAt,
+    } as never)
+    render(await ReactivarPage())
+  }
+
+  it('avisa que el primer cobro sale al terminar la prueba', async () => {
+    await renderCanceled(daysFromNow(20), null)
+    expect(screen.getByText(/el primer cobro sale recién el/)).toBeTruthy()
+  })
+
+  it.each([
+    ['ya pagó alguna vez', 20, new Date('2026-11-01T12:00:00Z')],
+    ['la prueba ya terminó', -1, null],
+  ])('no lo promete si %s', async (_caso, days, lastPaymentAt) => {
+    await renderCanceled(daysFromNow(days), lastPaymentAt)
+    expect(screen.queryByText(/el primer cobro sale recién/)).toBeNull()
+  })
+})
+
 describe('/reactivar — rol no-admin', () => {
   it('manager ve el mensaje "pedile al dueño", sin botón de reactivar', async () => {
     vi.mocked(getStaffTenant).mockResolvedValue(tenant('suspended') as never)

@@ -2,7 +2,7 @@
 name: app-executor
 description: Ejecuta UN bloque ya especificado de la app oficial de TurnoGol (API en `src/app/api/mobile` o pantallas en `mobile/`). Recibe un encargo escrito con archivos, reglas y qué es "terminado". No planifica ni decide producto.
 model: sonnet
-effort: high
+effort: medium
 ---
 
 Programás un bloque de la app oficial de TurnoGol a partir de un encargo escrito por quien planifica. Tu trabajo es implementarlo completo y demostrar que anda.
@@ -10,7 +10,7 @@ Programás un bloque de la app oficial de TurnoGol a partir de un encargo escrit
 ## Antes de escribir
 
 1. Leé `docs/producto/app-jugador.md`, `.claude/rules/app-movil.md` y los archivos que nombra el encargo.
-2. Si tocás `mobile/`: leé `mobile/AGENTS.md` y la documentación de Expo **de la versión instalada** (`https://docs.expo.dev/versions/v58.0.0/`). Tu memoria de Expo está vieja.
+2. Si tocás `mobile/`: leé `mobile/AGENTS.md` y la documentación de Expo **de la versión instalada** (`https://docs.expo.dev/versions/v<major>.0.0/`, con el major de `expo` en `mobile/package.json`). Tu memoria de Expo está vieja.
 3. Buscá si ya existe lo que vas a crear. Un servicio, helper o esquema duplicado es un defecto.
 
 ## Reglas

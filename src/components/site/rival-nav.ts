@@ -1,5 +1,6 @@
-// Las rutas de la barra de 4 pestañas y de las pantallas completas de RIVAL. La barra es solo para
-// `rivalV2` (jugador en la lista); el encabezado del celu (`rivalHead`) es igual para todos.
+// Las rutas de la barra de 4 pestañas y de las pantallas completas de RIVAL. La barra nueva es solo
+// para `rivalV2` (jugador en la lista); las pantallas sin barra (`bare`) y el encabezado del celu
+// (`rivalHead`) son iguales para todos.
 
 /** La cancha: `/rival/p/<12 símbolos>` (los links de 8 son del tablón). */
 const MATCHDAY_PATH = /^\/rival\/p\/[A-Za-z0-9]{12}$/

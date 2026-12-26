@@ -142,18 +142,34 @@ export async function getSearchApplicants(
   })
 }
 
+const toItem = (r: Row): SearchListItem => ({
+  ...needOf(r),
+  href: `/rival/aviso/${String(r.id)}`,
+  tenantName: String(r.tenant_name),
+  startsAt: toDate(r.starts_at),
+  format: Number(r.format),
+  clubName: strOrNull(r.club_name),
+})
+
 async function phaseOneItems(playerId: string): Promise<SearchListItem[]> {
-  return inPlayerContext(playerId, async (tx) => {
-    const rows = await rowsOf(tx, sql`SELECT * FROM rival_search_board()`)
-    return rows.map((r) => ({
-      ...needOf(r),
-      href: `/rival/aviso/${String(r.id)}`,
-      tenantName: String(r.tenant_name),
-      startsAt: toDate(r.starts_at),
-      format: Number(r.format),
-      clubName: strOrNull(r.club_name),
-    }))
-  })
+  return inPlayerContext(playerId, async (tx) =>
+    (await rowsOf(tx, sql`SELECT * FROM rival_search_board()`)).map(toItem),
+  )
+}
+
+/**
+ * Los avisos a los que me postulé y siguen esperando respuesta (migr. 151). Si no se puede leer,
+ * vacío: las pantallas que lo muestran son de otra cosa.
+ */
+export async function listAppliedSearches(playerId: string): Promise<SearchListItem[]> {
+  try {
+    return await inPlayerContext(playerId, async (tx) =>
+      (await rowsOf(tx, sql`SELECT * FROM rival_search_applied()`)).map(toItem),
+    )
+  } catch (err) {
+    captureException(err, { tags: { module: 'rival-search', step: 'applied' } })
+    return []
+  }
 }
 
 /** Los partidos publicados del tablón de v1, con la forma de un aviso. v1 no se modifica. */
@@ -179,7 +195,8 @@ async function boardItems(playerId: string): Promise<SearchListItem[]> {
           clubName: null,
           rival,
           needGoalkeeper: goalkeeper,
-          needPlayers: rival || goalkeeper ? 0 : missing,
+          // Los lugares libres se dicen todos: buscar arquero no los tapa.
+          needPlayers: rival ? 0 : Math.max(0, missing - (goalkeeper ? 1 : 0)),
         }
       })
   } catch (err) {

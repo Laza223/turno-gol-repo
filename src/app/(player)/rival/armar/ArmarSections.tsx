@@ -22,7 +22,8 @@ export type ArmarKind = 'casual' | 'fijo' | 'club'
 
 /**
  * Una fila que se desliza con el dedo. Lo elegido entra en pantalla al montar: el día o la hora
- * pueden venir puestos y quedar fuera de los 390 px.
+ * pueden venir puestos y quedar fuera de los 390 px. Sin nada elegido, entra lo marcado con
+ * `data-start`.
  */
 function Strip({
   label,
@@ -36,7 +37,9 @@ function Strip({
   return (
     <div
       ref={(el) => {
-        const on = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
+        const on =
+          el?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+          el?.querySelector<HTMLElement>('[data-start]')
         if (el && on && !el.dataset.placed) {
           el.dataset.placed = '1'
           el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2
@@ -195,7 +198,7 @@ export function SeatBar({
     <>
       <div className="ra-seatbar">
         <div>
-          <b>{playing ? 'Tocá tu lugar' : 'Lo armás pero no jugás'}</b>
+          <b>{playing ? 'Vos jugás' : 'Lo armás pero no jugás'}</b>
           {playing ? (
             <button type="button" className="ra-link" onClick={onNotPlaying}>
               Lo armo pero no juego
@@ -248,6 +251,7 @@ export function SlotStrips({
   date,
   onDate,
   hours,
+  closed = false,
   time,
   onTime,
 }: {
@@ -255,11 +259,15 @@ export function SlotStrips({
   today: string
   date: string
   onDate: (date: string) => void
-  /** `null` = la hora no se elige (la del Fijo). */
+  /** `null` = la hora no se elige (la del Fijo) o falta el complejo. */
   hours: string[] | null
+  /** El complejo figura cerrado ese día: van todas las horas, con el aviso. */
+  closed?: boolean
   time: string
   onTime: (time: string) => void
 }) {
+  // La tira abre donde se juega: a las 19:00 y no en la primera hora libre de la mañana.
+  const start = hours?.find((t) => t >= '19:00')
   return (
     <>
       <Strip label="Día" className="ra-days">
@@ -272,13 +280,27 @@ export function SlotStrips({
       {hours === null ? null : hours.length === 0 ? (
         <p className="rs-error">Ese día ya no quedan horarios. Elegí otro día.</p>
       ) : (
-        <Strip label="Hora" className="ra-hours">
-          {hours.map((t) => (
-            <button key={t} type="button" aria-pressed={t === time} onClick={() => onTime(t)}>
-              {t}
-            </button>
-          ))}
-        </Strip>
+        <>
+          <Strip label="Hora" className="ra-hours">
+            {hours.map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={t === time}
+                data-start={t === start ? '' : undefined}
+                onClick={() => onTime(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </Strip>
+          {closed ? (
+            <p className="rs-amber">
+              Ese día el complejo figura cerrado en TurnoGol. Si tenés la cancha igual, elegí tu
+              hora.
+            </p>
+          ) : null}
+        </>
       )}
     </>
   )
@@ -304,18 +326,23 @@ export function TenantRow({
   return (
     <div className="ra-row">
       <div>
-        <b>{name}</b>
+        <b>{name || 'Elegí tu complejo'}</b>
         {note ? <small className="ra-warn">{note}</small> : null}
       </div>
       {tenants && tenants.length > 1 ? (
         <>
           <span className="ra-go" aria-hidden="true">
-            Cambiar
+            {tenantId ? 'Cambiar' : 'Elegir'}
           </span>
           <label htmlFor={id} className="sr-only">
             Complejo
           </label>
           <select id={id} value={tenantId} onChange={(e) => onTenant(e.target.value)}>
+            {tenantId ? null : (
+              <option value="" disabled>
+                Elegí tu complejo
+              </option>
+            )}
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -338,8 +365,8 @@ export function ListRow({ count, onOpen }: { count: number; onOpen: () => void }
           {count === 0
             ? '¿Ya tenés la lista?'
             : count === 1
-              ? '1 de la lista'
-              : `${count} de la lista`}
+              ? '1 que pegaste'
+              : `${count} que pegaste`}
         </b>
         <small>{count === 0 ? 'Pegala como está en WhatsApp' : 'Ya están en la cancha'}</small>
       </span>
@@ -348,14 +375,23 @@ export function ListRow({ count, onOpen }: { count: number; onOpen: () => void }
   )
 }
 
-/** Con la lista puesta: el medidor y para qué pasar el link. */
-export function ListMeter({ total, max }: { total: number; max: number }) {
+/** Con la lista puesta: cuántos van. */
+export function ListMeter({
+  total,
+  max,
+  withMe,
+}: {
+  total: number
+  max: number
+  /** Juego: el total me cuenta, y el número de la lista no. */
+  withMe: boolean
+}) {
   const full = total >= max
   return (
     <div className="ra-meter">
       <p>
         <span>
-          <b>{total}</b> de {max} en la lista
+          <b>{total}</b> de {max} en cancha{withMe ? ', con vos' : ''}
         </span>
         <span className={full ? 'ra-full' : undefined}>
           {full ? 'Completo' : max - total === 1 ? 'Falta 1' : `Faltan ${max - total}`}
@@ -366,10 +402,6 @@ export function ListMeter({ total, max }: { total: number; max: number }) {
           <i key={i} data-on={i < total ? 'true' : 'false'} />
         ))}
       </div>
-      <p className="rs-hint">
-        Pasá el link. Cada uno entra con su cuenta y elige su nombre. Con turno reservado, el
-        partido le suma en su Carta.
-      </p>
     </div>
   )
 }

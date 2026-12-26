@@ -120,7 +120,8 @@ describe('tarjeta del partido de club', () => {
 describe('textos del partido de club', () => {
   it('el estado de arriba', () => {
     const match = { status: 'open' as const, bookingState: 'verified' as const }
-    expect(clubMatchState(view(), match).label).toBe('Oficial verificado')
+    const now = new Date(view().resultUntil.getTime() - 1)
+    expect(clubMatchState(view(), match, now).label).toBe('Oficial verificado')
     expect(
       clubMatchState(
         view({
@@ -135,9 +136,15 @@ describe('textos del partido de club', () => {
           },
         }),
         match,
+        now,
       ).label,
     ).toBe('Sin acuerdo')
-    expect(clubMatchState(view(), { status: 'open', bookingState: 'lost' }).tone).toBe('red')
+    expect(clubMatchState(view(), { status: 'open', bookingState: 'lost' }, now).tone).toBe('red')
+    // Pasó el plazo y nadie confirmó: deja de decir que falta algo.
+    const late = view().resultUntil
+    expect(clubMatchState(view({ official: false, result: null }), match, late).label).toBe(
+      'Venció el plazo: no cuenta',
+    )
   })
 
   it('el link del desafío y el mensaje del resultado', () => {

@@ -12,7 +12,7 @@ import type {
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type { LinkGridBookingAction, UnlinkBookingAction } from '../../../matchday-actions'
 import { CourtChoice, FoundCard, NameSearch } from '../../../stadium/GridLinkParts'
-import { foundReason, optionLabel } from '../../../stadium/grid-link-text'
+import { foundReason } from '../../../stadium/grid-link-text'
 import { StadiumSheet } from '../../../stadium/StadiumSheet'
 
 type Step =
@@ -57,7 +57,6 @@ function ConfirmOne({
   return (
     <>
       <FoundCard
-        title={optionLabel(option)}
         option={option}
         startsAt={startsAt}
         reason={foundReason(option, written !== null)}
@@ -70,7 +69,7 @@ function ConfirmOne({
           aria-busy={pending}
           onClick={onConfirm}
         >
-          {pending ? 'Vinculando…' : 'Es este, vincular'}
+          {pending ? 'Guardando…' : 'Sí, es este'}
         </button>
         <button type="button" className="rs-ghost" disabled={pending} onClick={onNotThis}>
           No es este
@@ -118,7 +117,7 @@ function ChooseOne({
           aria-busy={pending}
           onClick={() => (courtId === null ? onClose() : onLink(courtId))}
         >
-          {pending ? 'Vinculando…' : courtId === null ? 'Listo' : 'Vincular este turno'}
+          {pending ? 'Guardando…' : courtId === null ? 'Listo' : 'Es este turno'}
         </button>
       </div>
     </>
@@ -250,7 +249,7 @@ function AskName({
           error={error}
         />
       ) : null}
-      <p className="rs-hint">Si todavía no te lo anotaron, vinculalo cuando te lo anoten.</p>
+      <p className="rs-hint">Si todavía no te lo anotaron, buscalo de nuevo cuando te lo anoten.</p>
     </>
   )
 }
@@ -287,8 +286,8 @@ export function LinkSheet({
     <StadiumSheet
       open
       onOpenChange={onOpenChange}
-      title="Vincular turno"
-      description={`Buscamos en la grilla de ${match.tenantName}, ${whenPhrase(match.startsAt)}.`}
+      title={options.length === 1 ? '¿Es este tu turno?' : 'Buscar nuestro turno'}
+      description={`Buscamos en ${match.tenantName}, ${whenPhrase(match.startsAt)}.`}
     >
       {step.kind === 'searching' ? (
         <p className="rs-note" role="status">
@@ -339,17 +338,19 @@ export function LinkSheet({
           {search.error}
         </p>
       ) : null}
-      <p className="rs-fine">
-        Si el complejo cambia la cancha o la hora, el partido se actualiza solo.
-      </p>
+      {options.length > 0 ? (
+        <p className="rs-fine">
+          Si el complejo cambia la cancha o la hora, el partido se actualiza solo.
+        </p>
+      ) : null}
     </StadiumSheet>
   )
 }
 
 /** De dónde salió el turno, en la hoja "Turno reservado". */
 function sourceLine(source: MatchdayLinkSource | null, tenantName: string): string {
-  if (source === 'fijo') return 'Se vinculó solo: es el mismo turno fijo de la semana pasada.'
-  if (source === 'grid') return `Lo encontramos en la grilla de ${tenantName}.`
+  if (source === 'fijo') return 'Lo encontramos solos: es el mismo turno fijo de la semana pasada.'
+  if (source === 'grid') return `Lo encontramos en ${tenantName}.`
   return `Es tu reserva en ${tenantName}.`
 }
 
@@ -429,7 +430,7 @@ export function LinkedSheet({
             aria-busy={pending}
             onClick={unlink}
           >
-            {pending ? 'Desvinculando…' : 'No es nuestro turno, desvincular'}
+            {pending ? 'Sacándolo…' : 'No es nuestro turno'}
           </button>
         ) : null}
       </div>

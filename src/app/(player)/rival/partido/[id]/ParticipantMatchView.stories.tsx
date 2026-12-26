@@ -172,14 +172,14 @@ export const CapitanRival: Story = {
   },
 }
 
-/** Busca rival con el equipo completo: el titular es solo "Busca rival", no "Se juega". */
+/** Buscan rival con el equipo completo: el titular es solo "Buscan rival", no "Se juega". */
 export const BuscaRivalEquipoCompleto: Story = {
   args: {
     match: mine({ seeking: 'rival', seekingPosition: null, capacity: 5, confirmedCount: 5 }),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByText('Busca rival')).toHaveLength(1)
+    await expect(canvas.getAllByText('Buscan rival')).toHaveLength(1)
     await expect(canvas.queryByText(/Se juega/)).toBeNull()
     await expect(canvas.getByText('Ya son 5 de 5')).toBeInTheDocument()
   },

@@ -73,7 +73,7 @@ const COURTS = [
 const WITHOUT_PRICES = COURTS.map((court) => ({ ...court, fromPriceCents: null }))
 const trackViewed = fn(async () => {})
 
-// Dos partidos del tablón en este complejo (un "Falta 1" y un "Busca rival").
+// Dos partidos del tablón en este complejo (un "Falta 1" y un "Buscan rival").
 const MATCHES: RivalBoardItem[] = [
   {
     id: 'match-1',

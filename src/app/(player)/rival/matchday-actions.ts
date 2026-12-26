@@ -202,7 +202,8 @@ export async function createMatchdayAction(_prev: Result, formData: FormData): P
     return named ? linkFailure(err) : failure(err)
   }
   // `ya`: ese turno o esa fecha del Fijo ya tenía partido: ni la lista ni el arco elegido cambiaron nada.
-  redirect(`/rival/p/${code}?creado=${keptAsIs ? 'ya' : '1'}`)
+  // `replace`: con el partido creado, "atrás" no vuelve al formulario.
+  redirect(`/rival/p/${code}?creado=${keptAsIs ? 'ya' : '1'}`, 'replace')
 }
 
 /**

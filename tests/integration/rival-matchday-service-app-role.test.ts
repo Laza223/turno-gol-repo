@@ -464,6 +464,9 @@ describe('2. quién arma: la lista y los miembros de un Fijo', () => {
     expect(outside.booking).toBeNull()
     const other = await player()
     expect((await getArmarOptions(other.id, true, b.id)).booking).toBeNull()
+    // El complejo de mi última reserva viene puesto; sin historial, lo elige la persona.
+    expect(withList.lastTenantId).toBe(tenantId)
+    expect((await getArmarOptions(other.id, true, null)).lastTenantId).toBeNull()
   })
 })
 

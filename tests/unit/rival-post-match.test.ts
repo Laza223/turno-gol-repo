@@ -9,7 +9,7 @@ import {
   postMatchChanged,
   postMatchProblem,
   resultPayload,
-  scorersText,
+  scorersBySide,
   setScore,
   swapSides,
   switchSide,
@@ -69,17 +69,37 @@ describe('el editor', () => {
     ])
   })
 
-  it('tope: los goles (con en contra) no pasan el marcador del lado', () => {
+  it('cada gol se carga una vez: si pasa el marcador, lo sube; con marcador puesto, lo llena', () => {
     let s = initialPostMatch(S, { ...TEAMS }, null)
     s = bumpGoal(S, s, 'white', 'a', 1)
-    expect(s.goals).toEqual({})
-    s = setScore(S, s, 'white', 2)
-    s = bumpGoal(S, s, 'white', 'a', 1)
     s = bumpGoal(S, s, 'white', null, 1)
+    expect(s).toMatchObject({ whiteScore: 2, bibScore: 0, goals: { a: 1 }, ownGoalsWhite: 1 })
+    s = setScore(S, s, 'white', 3)
     s = bumpGoal(S, s, 'white', 'b', 1)
-    expect(s.goals).toEqual({ a: 1 })
-    expect(s.ownGoalsWhite).toBe(1)
-    expect(goalsLoaded(S, s, 'white')).toBe(2)
+    expect(s.whiteScore).toBe(3)
+    expect(goalsLoaded(S, s, 'white')).toBe(3)
+  })
+
+  it('restar un gol baja el marcador solo si lo había subido él', () => {
+    let s = bumpGoal(S, initialPostMatch(S, { ...TEAMS }, null), 'white', 'a', 1)
+    s = bumpGoal(S, s, 'white', 'a', -1)
+    expect(s.whiteScore).toBe(0)
+    expect(postMatchChanged(s, initialPostMatch(S, { ...TEAMS }, null))).toBe(false)
+    // Restar donde no hay goles no toca nada.
+    expect(bumpGoal(S, s, 'white', 'b', -1)).toBe(s)
+    // Con el marcador puesto a mano, sacar un gol deja un gol sin autor.
+    s = bumpGoal(S, setScore(S, s, 'white', 1), 'white', 'a', 1)
+    s = bumpGoal(S, s, 'white', 'a', -1)
+    expect(s.whiteScore).toBe(1)
+    expect(goalsLoaded(S, s, 'white')).toBe(0)
+  })
+
+  it('el marcador no pasa del máximo', () => {
+    let s = setScore(S, initialPostMatch(S, { ...TEAMS }, null), 'white', 999)
+    const max = s.whiteScore
+    for (let i = 0; i < max + 5; i++) s = bumpGoal(S, s, 'white', 'a', 1)
+    expect(s.whiteScore).toBe(max)
+    expect(s.goals.a).toBe(max)
   })
 
   it('bajar el marcador descarga goles hasta entrar', () => {
@@ -156,7 +176,7 @@ describe('el editor', () => {
   })
 })
 
-describe('scorersText (3E)', () => {
+describe('scorersBySide (3E)', () => {
   it('por lado, de más a menos; nunca el gol en contra', () => {
     const r = {
       split: true,
@@ -165,7 +185,7 @@ describe('scorersText (3E)', () => {
       goals: { b: 2, a: 1, d: 1 },
       ownGoalsWhite: 3,
     } as unknown as MatchdayResult
-    expect(scorersText(r, S)).toBe('Fede 2, Nico 1 · Rahul 1')
-    expect(scorersText({ ...r, goals: {} }, S)).toBeNull()
+    expect(scorersBySide(r, S)).toEqual({ white: 'Fede 2, Nico 1', bib: 'Rahul 1' })
+    expect(scorersBySide({ ...r, goals: {} }, S)).toEqual({ white: null, bib: null })
   })
 })

@@ -687,7 +687,7 @@ describe('2b. offline_count: el cupo cuenta confirmed_count + offline_count', ()
     const m = await createMatch(org, { capacity: 5, offline: 4, seeking: 'rival' })
     expect((await matchRow(m.id))['filled_at']).toBeNull()
     const viewer = await newPlayer()
-    // "Busca rival" no se filtra por cupo: sigue en el tablón.
+    // "Buscan rival" no se filtra por cupo: sigue en el tablón.
     expect(await boardRow(viewer, m.id)).toBeDefined()
     // Los compañeros con cuenta que entran por el link ocupan un lugar de afuera: no van al banco.
     const mates = await Promise.all([1, 2, 3, 4].map(() => newPlayer()))
@@ -1424,9 +1424,9 @@ describe('9. bans (decisión 7)', () => {
   })
 })
 
-// ─── 10. Busca rival ─────────────────────────────────────────────────────
+// ─── 10. Buscan rival ─────────────────────────────────────────────────────
 
-describe('10. "Busca rival"', () => {
+describe('10. "Buscan rival"', () => {
   it('10.1 un solo capitán confirmado: al aceptarlo la búsqueda se cierra y no cuenta para el cupo', async () => {
     const org = await newPlayer()
     const m = await createMatch(org, { capacity: 5, seeking: 'rival' })

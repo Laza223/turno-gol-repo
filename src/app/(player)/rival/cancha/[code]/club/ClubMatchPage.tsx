@@ -29,6 +29,7 @@ import {
 } from '../../../search-actions'
 import { loadMatchSearch } from '../../../search/load-match-search'
 import { MatchSearchPanel } from '../../../search/MatchSearchPanel'
+import { BackLink } from '../../../stadium/BackLink'
 import { RivalLogo } from '../../../stadium/RivalLogo'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
 import { safetyActions } from '../../../safety/safety-props'
@@ -67,11 +68,15 @@ export async function ClubMatchPage({
     const next = challenge
       ? `/rival/p/${code}?${CLUB_CHALLENGE_PARAM}=${challenge}`
       : `/rival/p/${code}`
+    const played = match.startsAt.getTime() <= now.getTime()
     return (
       <StadiumRoot fontClassName={fontClassName}>
         <main className="rs-screen">
           <header className="rs-top">
-            <RivalLogo />
+            <div className="flex items-center gap-2">
+              <BackLink />
+              <RivalLogo />
+            </div>
           </header>
           <div className="rs-badges">
             <span className="rs-badge">Partido de club</span>
@@ -79,13 +84,15 @@ export async function ClubMatchPage({
           <h1 className="rs-h1">{matchdayHeadline(match.startsAt, now)}</h1>
           <p className="rs-when">{matchdayWhere(match)}</p>
           <p className="rs-note text-left">
-            Ingresá con tu cuenta para ver qué clubes juegan y anotarte.
+            {played
+              ? 'Ingresá con tu cuenta para ver cómo salió. Si sos capitán, ahí confirmás el resultado.'
+              : 'Ingresá con tu cuenta para ver qué clubes juegan y anotarte.'}
           </p>
           <div className="mt-4">
             <RivalEntryGate
               next={next}
               label="Ingresar"
-              purpose="voy"
+              purpose={played ? 'ver' : 'voy'}
               sendMagicLink={sendRivalMagicLinkAction}
               startGoogle={startGoogleLoginFromRivalAction}
               inAppBrowser={isInAppBrowser(ua)}

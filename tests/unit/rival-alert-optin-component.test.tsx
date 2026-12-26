@@ -3,6 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AlertOptIn } from '@/app/(player)/rival/AlertOptIn'
 
+const ENTRY = {
+  sendMagicLink: async () => ({ status: 'idle' as const }),
+  startGoogle: async () => ({ status: 'idle' as const }),
+}
+
 afterEach(cleanup)
 
 const ok = vi.fn(async () => ({ success: true as const }))
@@ -21,6 +26,7 @@ describe('AlertOptIn: precarga de la suscripción guardada', () => {
   it('al elegir un complejo con "solo arquero" guardado, la casilla viene marcada y el botón dice "Actualizar aviso"', async () => {
     render(
       <AlertOptIn
+        entry={ENTRY}
         tenants={tenants}
         signedIn
         subscribed={[{ tenantId: 't1', onlyGoalkeeper: true }]}
@@ -40,6 +46,7 @@ describe('AlertOptIn: precarga de la suscripción guardada', () => {
   it('un complejo sin suscripción deja la casilla como el jugador la dejó', async () => {
     render(
       <AlertOptIn
+        entry={ENTRY}
         tenants={tenants}
         signedIn
         subscribed={[{ tenantId: 't1', onlyGoalkeeper: true }]}
@@ -60,6 +67,7 @@ describe('AlertOptIn: complejo elegido desde el filtro del tablón', () => {
   it('con defaultTenantId llega elegido, con la preferencia guardada cargada', () => {
     render(
       <AlertOptIn
+        entry={ENTRY}
         tenants={tenants}
         signedIn
         subscribed={[{ tenantId: 't2', onlyGoalkeeper: true }]}
@@ -81,6 +89,7 @@ describe('AlertOptIn: complejo elegido desde el filtro del tablón', () => {
   it('un defaultTenantId que no está entre los complejos se ignora', () => {
     render(
       <AlertOptIn
+        entry={ENTRY}
         tenants={tenants}
         signedIn
         subscribed={[]}
@@ -99,6 +108,7 @@ describe('AlertOptIn: mensajes del último envío', () => {
   it('al cambiar de complejo se va el "Listo" del complejo anterior', async () => {
     render(
       <AlertOptIn
+        entry={ENTRY}
         tenants={tenants}
         signedIn
         subscribed={[]}
@@ -119,6 +129,7 @@ describe('AlertOptIn: mensajes del último envío', () => {
     })
     render(
       <AlertOptIn
+        entry={ENTRY}
         tenants={tenants}
         signedIn
         subscribed={[]}

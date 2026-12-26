@@ -11,6 +11,7 @@ import type {
   PersonInfo,
   PersonRef,
   PersonReportReason,
+  PlayedMatch,
 } from './safety.types'
 
 /**
@@ -60,6 +61,22 @@ export async function listBlocked(playerId: string): Promise<BlockedPerson[]> {
     )
   } catch (err) {
     captureException(err, { tags: { module: 'rival-safety', step: 'blocks' } })
+    return []
+  }
+}
+
+/** Mis últimos partidos jugados (migr. 151): desde ahí se bloquea o denuncia a alguien. */
+export async function listPlayed(playerId: string): Promise<PlayedMatch[]> {
+  try {
+    return await inPlayerContext(playerId, async (tx) =>
+      (await rowsOf(tx, sql`SELECT * FROM rival_md_played()`)).map((r) => ({
+        code: String(r.code),
+        startsAt: new Date(String(r.starts_at)),
+        tenantName: String(r.tenant_name),
+      })),
+    )
+  } catch (err) {
+    captureException(err, { tags: { module: 'rival-safety', step: 'played' } })
     return []
   }
 }

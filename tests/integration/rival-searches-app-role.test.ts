@@ -14,6 +14,7 @@ import { createMatchday, joinMatchday, leaveMatchday } from '@/modules/rival/mat
 import { RivalError } from '@/modules/rival/rival.errors'
 import {
   applyToSearch,
+  listAppliedSearches,
   closeSearch,
   decideApplication,
   getMatchSearch,
@@ -378,6 +379,23 @@ describe('Postularse y aceptar', () => {
     await rejects('rival_search_closed', applyToSearch(out, s.searchId, 'field'))
     await closeSearch(s.owner, s.searchId)
     await rejects('rival_search_closed', applyToSearch(await player(), s.searchId, 'field'))
+  })
+
+  it('mis postulaciones que esperan: solo las mías, hasta que se resuelven', async () => {
+    const s = await published()
+    const p = await player()
+    const hrefs = async (who: string) => (await listAppliedSearches(who)).map((a) => a.href)
+    expect(await hrefs(p)).toEqual([])
+    await applyToSearch(p, s.searchId, 'field')
+    expect(await hrefs(p)).toEqual([`/rival/aviso/${s.searchId}`])
+    expect(await hrefs(s.owner)).toEqual([])
+    expect(await hrefs(await player())).toEqual([])
+    // Como en el tablón: el aviso de una cuenta suspendida de TurnoGol no se muestra.
+    await adminSql()`UPDATE players SET status = 'banned' WHERE id = ${s.owner}`
+    expect(await hrefs(p)).toEqual([])
+    await adminSql()`UPDATE players SET status = 'active' WHERE id = ${s.owner}`
+    await decideApplication(s.owner, await applicationOf(s.searchId, p), false)
+    expect(await hrefs(p)).toEqual([])
   })
 
   it('retirarse deja volver a postularse', async () => {

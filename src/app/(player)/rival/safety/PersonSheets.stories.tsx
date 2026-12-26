@@ -104,6 +104,10 @@ export const Bloquear: Story = {
     await expect(await page().findByRole('heading', { name: '¿Bloquear a Rulo?' })).toBeVisible()
     await userEvent.click(page().getByRole('button', { name: 'Bloquear' }))
     await waitFor(() => expect(args.safety!.block).toHaveBeenCalledWith(args.person))
+    await expect(
+      await page().findByRole('heading', { name: 'Listo, bloqueaste a Rulo' }),
+    ).toBeVisible()
+    await expect(args.onClose).not.toHaveBeenCalled()
   },
 }
 

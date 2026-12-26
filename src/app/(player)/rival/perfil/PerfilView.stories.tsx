@@ -99,7 +99,7 @@ export const ConTuCarta: Story = {
     await expect(face.getByText('Referente')).toBeVisible()
     await expect(face.getByText('Deportivo Potrero')).toBeVisible()
     await expect(face.getAllByRole('listitem')).toHaveLength(3)
-    await expect(c.getByText('Te faltan 22 partidos para Ídolo')).toBeVisible()
+    await expect(c.getByText('Llevás 28 de 50 partidos para Ídolo')).toBeVisible()
     await expect(c.getByRole('link', { name: /Tu álbum 6 de 12/ })).toHaveAttribute(
       'href',
       '/rival/perfil/album',
@@ -128,7 +128,7 @@ export const Dorso: Story = {
 
 export const TuMarco: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: /Te faltan 22/ }))
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /Llevás 28 de 50/ }))
     await expect(await page().findByText('El tuyo')).toBeVisible()
     await expect(page().getAllByText('Ganado')).toHaveLength(2)
     await expect(page().getByText('Faltan 72')).toBeVisible()
@@ -195,7 +195,7 @@ export const RecienEmpezando: Story = {
     await expect(c.getByText('Agente libre')).toBeVisible()
     await expect(c.queryByText('Figura')).not.toBeInTheDocument()
     await expect(c.queryByText(/Semanas/)).not.toBeInTheDocument()
-    await expect(c.getByText('Te faltan 8 partidos para Titular')).toBeVisible()
+    await expect(c.getByText('Llevás 2 de 10 partidos para Titular')).toBeVisible()
   },
 }
 
@@ -203,7 +203,7 @@ export const SinPartidos: Story = {
   args: { card: sinPartidos },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByText('Te falta 1 partido para Debutante')).toBeVisible()
+    await expect(c.getByText('Jugá 1 partido con turno reservado y sos Debutante')).toBeVisible()
     await userEvent.click(c.getByRole('button', { name: 'Ver tus números' }))
     await expect(
       c.getByText('Se llena con los partidos que juegues con turno reservado.'),
@@ -213,6 +213,16 @@ export const SinPartidos: Story = {
       '/rival/armar',
     )
     await expect(c.queryByRole('button', { name: /Compartir/ })).not.toBeInTheDocument()
+  },
+}
+
+/** Suspendido: no se ofrece armar, que no puede. */
+export const SinPartidosSuspendido: Story = {
+  args: { card: sinPartidos, suspended: true },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('link', { name: 'Reservar cancha' })).toBeVisible()
+    await expect(c.queryByRole('link', { name: 'Armar partido' })).not.toBeInTheDocument()
   },
 }
 

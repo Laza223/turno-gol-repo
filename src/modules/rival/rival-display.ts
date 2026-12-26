@@ -68,7 +68,7 @@ export function whenLabel(startsAt: Date, now: Date = new Date()): string {
 }
 
 /**
- * El tipo de la tarjeta: "Faltan 3", "Falta 1", "Se busca arquero" o "Busca rival". Con el cupo
+ * El tipo de la tarjeta: "Faltan 3", "Falta 1", "Se busca arquero" o "Buscan rival". Con el cupo
  * lleno ya no se busca arquero: es "Completo".
  */
 export function matchTypeLabel(m: {
@@ -77,7 +77,7 @@ export function matchTypeLabel(m: {
   capacity: number
   confirmedCount: number
 }): string {
-  if (m.seeking === 'rival') return 'Busca rival'
+  if (m.seeking === 'rival') return 'Buscan rival'
   const missing = m.capacity - m.confirmedCount
   if (m.seeking === 'players' && m.seekingPosition === 'goalkeeper' && missing > 0) {
     return 'Se busca arquero'

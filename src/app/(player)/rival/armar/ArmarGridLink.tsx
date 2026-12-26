@@ -25,7 +25,8 @@ export type GridPhase =
   | { kind: 'searching' }
   | { kind: 'found'; options: GridOption[]; byName: boolean; written: string | null }
   | { kind: 'not_found'; byName: boolean; written: string | null }
-  | { kind: 'none' }
+  /** Dijo "No es mi turno": puede arrepentirse o buscarlo por nombre. */
+  | { kind: 'none'; was: Extract<GridPhase, { kind: 'found' }> | null }
   | { kind: 'blocked'; message: string }
 
 /** Lo que el form manda para el vínculo. */
@@ -164,7 +165,10 @@ export function useArmarGridLink({
     nameError,
     namePending,
     searchName,
-    dismiss: () => apply({ kind: 'none' }),
+    dismiss: () => apply({ kind: 'none', was: phase.kind === 'found' ? phase : null }),
+    undoDismiss: () => {
+      if (phase.kind === 'none' && phase.was) apply(phase.was)
+    },
     fields,
     linked,
     withoutBooking,
@@ -189,7 +193,7 @@ export function ArmarGridLink({
   if (phase.kind === 'searching') {
     return (
       <p className="rs-note" role="status">
-        Buscando tu turno en la grilla…
+        Buscando tu turno en {tenantName}…
       </p>
     )
   }
@@ -220,6 +224,28 @@ export function ArmarGridLink({
       />
     )
   }
+  if (phase.kind === 'none' && phase.was) {
+    return (
+      <>
+        <p className="rs-hint">
+          Lo armás sin ese turno.{' '}
+          <button type="button" className="rs-link" onClick={link.undoDismiss}>
+            Sí era mi turno
+          </button>
+        </p>
+        {phase.was.byName ? (
+          <NameSearch
+            id={`${ids}-grid-name`}
+            value={link.name}
+            onChange={link.setName}
+            onSearch={link.searchName}
+            pending={link.namePending}
+            error={link.nameError}
+          />
+        ) : null}
+      </>
+    )
+  }
   if (phase.kind === 'not_found' && phase.byName) {
     return (
       <>
@@ -238,7 +264,7 @@ export function ArmarGridLink({
         />
         <p className="rs-hint">
           Si todavía no te lo anotaron, armalo igual: sirve para juntar los &quot;Voy&quot; y lo
-          vinculás después desde el partido.
+          buscás después desde el partido.
         </p>
       </>
     )

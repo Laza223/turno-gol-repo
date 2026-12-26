@@ -120,9 +120,7 @@ export function ArmarPitch({
                     initialOf(who.name)
                   ) : slot.kind === 'goalkeeper' ? (
                     <GloveIcon />
-                  ) : (
-                    '+'
-                  )}
+                  ) : null}
                 </span>
                 {who ? <small aria-hidden="true">{mine ? 'Vos' : who.name}</small> : null}
               </button>

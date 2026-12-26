@@ -32,7 +32,9 @@ export default function PortalFrame({ header, footer, children }: Props) {
   // Solo para quien está en la lista de RIVAL: la barra de sus pantallas completas y el selector de
   // Canchas. El encabezado del celu y que no haya pie
   // (`data-rival-head`, globals.css) son iguales para todos.
-  const rivalScreen = rivalV2 ? rivalScreenMode(pathname) : null
+  const mode = rivalScreenMode(pathname)
+  // Sin barra (`bare`) es igual para todos; la barra de Marino eléctrico, solo para la lista.
+  const rivalScreen = rivalV2 || mode === 'bare' ? mode : null
   return (
     <div
       data-portal-glass

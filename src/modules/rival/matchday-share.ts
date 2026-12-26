@@ -2,7 +2,7 @@
 // la hoja "Subió X del banco"). Puros y SIN precios: el día y la hora salen del reloj ART.
 import { capitalizeFirst } from '@/lib/format'
 import { artDateOf } from '@/shared/time/art-date'
-import { fijoNameFor } from './matchday-display'
+import { ownFijoName } from './matchday-display'
 import { artTimeOf, weekdayOf } from './rival-display'
 import type { MatchdayBookingState } from './matchday.types'
 
@@ -41,12 +41,14 @@ export function buildMatchdayInviteMessage(
   const ask = 'Si ya estás en la lista, entrá y elegí tu nombre. Si no, confirmá con "Voy":'
   const when = whenOf(m.startsAt)
   if (m.bookingState === 'verified') {
-    const title = fijoNameFor(m) ?? `${when} · ${m.tenantName}`
+    const day = `${capitalizeFirst(weekdayOf(artDateOf(m.startsAt)))} ${dayMonthOf(m.startsAt)} · ${artTimeOf(m.startsAt)}`
+    const name = ownFijoName(m.fijoName)
     const where = m.courtName ? `${m.tenantName} · ${m.courtName}` : m.tenantName
     return [
-      `⚽ *${title}*`,
+      // El día, la hora y el complejo, una sola vez cada uno.
+      `⚽ *${name ?? day}*`,
+      ...(name ? [`🗓️ ${day}`] : []),
       `📍 ${where} (F${m.format})`,
-      `🗓️ ${capitalizeFirst(weekdayOf(artDateOf(m.startsAt)))} ${dayMonthOf(m.startsAt)} · ${artTimeOf(m.startsAt)}`,
       `Ya estamos ${m.startersCount}/${m.maxStarters}. ${listed ? ask : 'Confirmá con "Voy" acá:'}`,
       url,
     ].join('\n')

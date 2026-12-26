@@ -79,7 +79,7 @@ export function AddGuestSheet({
 
   // Si se llenaron los dos arcos con la hoja abierta, el invitado va de jugador.
   const effectiveRole: MatchdayRole = goalkeeperFull || rotating ? 'field' : role
-  const shownName = name.trim() || 'Rahul'
+  const shownName = name.trim()
   const nameError = error && (error.field === 'name' || !error.field) ? error : null
 
   return (
@@ -90,7 +90,7 @@ export function AddGuestSheet({
         onOpenChange(next)
       }}
       title="Anotar a un invitado"
-      description="Para el amigo que no tiene cuenta. Si después entra con la suya, reclama este lugar."
+      description="Para el amigo que no tiene cuenta. Si después entra con la suya, elige su nombre y el lugar pasa a ser suyo."
     >
       <form
         className="rs-stack"
@@ -178,16 +178,18 @@ export function AddGuestSheet({
           Al anotarlo confirmás que es mayor de 18 y que sabe que lo anotás. Si no quiere figurar,{' '}
           <a href="mailto:privacidad@turnogol.app">escribinos</a> y lo sacamos.
         </p>
-        <p className="rs-legal">
-          Se ve como &quot;{shownName} · {GUEST_RELATION_LABEL[relation]} de {hostName}&quot;.
-        </p>
+        {shownName ? (
+          <p className="rs-legal">
+            Se ve como &quot;{shownName} · {GUEST_RELATION_LABEL[relation]} de {hostName}&quot;.
+          </p>
+        ) : null}
       </form>
     </StadiumSheet>
   )
 }
 
 /**
- * "Reclamar mi lugar": me anotaron como invitado y entro con mi cuenta. Primero elijo cuál de los
+ * "Elegir mi nombre": me anotaron como invitado y entro con mi cuenta. Primero elijo cuál de los
  * invitados soy y confirmo en un toque ("¿Sos Rahul, familiar de Nico?"). Me quedo con esa misma
  * ficha: el lugar, el orden en el banco y el puesto.
  */
@@ -250,7 +252,7 @@ export function ClaimSheet({
             aria-busy={pending}
             onClick={() => run(() => onClaim(picked.entryId))}
           >
-            {pending ? 'Reclamando…' : 'Sí, reclamar mi lugar'}
+            {pending ? 'Guardando…' : 'Sí, soy yo'}
           </button>
           <button
             ref={backRef}
@@ -272,11 +274,11 @@ export function ClaimSheet({
     <StadiumSheet
       open={open}
       onOpenChange={close}
-      title={joinInstead ? '¿Ya estás en la lista?' : '¿Te anotaron como invitado?'}
+      title="¿Ya estás en la lista?"
       description={
         guests.length > 0
           ? 'Elegí tu nombre y te quedás con ese lugar.'
-          : 'En este partido no hay invitados para reclamar. Si vas, anotate con "Voy".'
+          : 'En este partido no hay nadie anotado sin cuenta. Si vas, anotate con "Voy".'
       }
     >
       <div className="rs-stack">
@@ -298,15 +300,18 @@ export function ClaimSheet({
             </button>
           )
         })}
-        {joinInstead ? (
-          <button type="button" className="rs-ghost" onClick={joinInstead.onJoin}>
-            {joinInstead.label}
-          </button>
-        ) : (
-          <button type="button" className="rs-ghost" onClick={() => close(false)}>
-            Volver
-          </button>
-        )}
+        {/* Fijo abajo: con una lista larga, quien no está en ella no lo encontraría. */}
+        <div className="rs-sheet-foot">
+          {joinInstead ? (
+            <button type="button" className="rs-ghost" onClick={joinInstead.onJoin}>
+              {joinInstead.label}
+            </button>
+          ) : (
+            <button type="button" className="rs-ghost" onClick={() => close(false)}>
+              Volver
+            </button>
+          )}
+        </div>
       </div>
     </StadiumSheet>
   )
@@ -340,11 +345,13 @@ export function GuestChangeSheet({
         e.preventDefault()
         backRef.current?.focus()
       }}
-      title={kind === 'remove' ? `¿Sacar a ${name} del partido?` : `¿Volver a ${name} a invitado?`}
+      title={
+        kind === 'remove' ? `¿Sacar a ${name} del partido?` : `¿El lugar de ${name} no era suyo?`
+      }
       description={
         kind === 'remove'
           ? 'Su lugar queda libre. Si hay alguien en el banco, sube solo.'
-          : 'Es por si reclamó un lugar que no era suyo. Vuelve a figurar como invitado, sin cuenta. Si quien lo anotó ya se bajó, ese lugar queda libre.'
+          : 'Es por si alguien eligió un nombre que no era el suyo. Vuelve a figurar como invitado, sin cuenta. Si quien lo anotó ya se bajó, ese lugar queda libre.'
       }
     >
       {error ? (
@@ -363,10 +370,10 @@ export function GuestChangeSheet({
           {pending
             ? kind === 'remove'
               ? 'Sacando…'
-              : 'Revirtiendo…'
+              : 'Devolviendo…'
             : kind === 'remove'
               ? `Sí, sacar a ${name}`
-              : 'Sí, volver a invitado'}
+              : 'Sí, devolver el lugar'}
         </button>
         <button
           ref={backRef}
@@ -381,23 +388,41 @@ export function GuestChangeSheet({
   )
 }
 
-/** "Me bajo" con invitados míos sin reclamar: avisa que salen conmigo antes de bajarme. */
-export function LeaveWithGuestsSheet({
+/** Qué pasa si me bajo: mis invitados salen conmigo y mi lugar puede quedar para otro. */
+function leaveDescription(guestNames: string[], onBench: boolean, hasBench: boolean): string {
+  if (guestNames.length > 0) {
+    const who =
+      guestNames.length === 1
+        ? `${guestNames[0]} también sale`
+        : `${guestNames.slice(0, -1).join(', ')} y ${guestNames.at(-1)} también salen`
+    return `Los anotaste vos, así que ${who} del partido. Si hay gente en el banco, sube sola.`
+  }
+  if (onBench) return 'Perdés tu lugar en el banco. Si volvés, vas al final.'
+  return hasBench
+    ? 'Tu lugar pasa al primero del banco. Si volvés, vas al final del banco.'
+    : 'Tu lugar queda libre y se lo puede quedar otro.'
+}
+
+/** "Me bajo" siempre pregunta: está donde hasta recién estaba "Voy" y el lugar se puede perder. */
+export function LeaveSheet({
   open,
   onOpenChange,
   guestNames,
+  onBench = false,
+  hasBench,
   onConfirm,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Mis invitados sin reclamar: salen conmigo. */
   guestNames: string[]
+  /** Estoy en el banco, no de titular. */
+  onBench?: boolean
+  /** Hay alguien esperando mi lugar. */
+  hasBench: boolean
   onConfirm: () => void
 }) {
   const backRef = useRef<HTMLButtonElement>(null)
-  const who =
-    guestNames.length === 1
-      ? `${guestNames[0]} también sale`
-      : `${guestNames.slice(0, -1).join(', ')} y ${guestNames.at(-1)} también salen`
   return (
     <StadiumSheet
       open={open}
@@ -407,7 +432,7 @@ export function LeaveWithGuestsSheet({
         backRef.current?.focus()
       }}
       title="¿Te bajás del partido?"
-      description={`Los anotaste vos, así que ${who} del partido. Si hay gente en el banco, sube sola.`}
+      description={leaveDescription(guestNames, onBench, hasBench)}
     >
       <div className="rs-stack">
         <button

@@ -70,7 +70,7 @@ describe('BookingSuccessCard — sin código ni comprobante', () => {
   })
 })
 
-describe('BookingSuccessCard — "Armar el partido" (RIVAL)', () => {
+describe('BookingSuccessCard — "Armar partido" (RIVAL)', () => {
   const renderWith = (rivalEnabled?: boolean) =>
     render(
       <BookingSuccessCard
@@ -84,7 +84,7 @@ describe('BookingSuccessCard — "Armar el partido" (RIVAL)', () => {
   it('con el flag prendido suma el link a /rival/nuevo?reserva=<id> y conserva "Avisarle al grupo"', () => {
     const { container } = renderWith(true)
     const link = [...container.querySelectorAll('a')].find(
-      (a) => a.textContent?.trim() === 'Armar el partido',
+      (a) => a.textContent?.trim() === 'Armar partido',
     )
     expect(link?.getAttribute('href')).toBe(`/rival/nuevo?reserva=${BOOKING_ID}`)
     expect(container.textContent).toContain('Avisarle al grupo')
@@ -107,7 +107,7 @@ describe('BookingSuccessCard — "Armar el partido" (RIVAL)', () => {
             complexUrl="https://t.test/el-galpon"
             rivalEnabled
           />,
-        ).container.textContent?.includes('Armar el partido')
+        ).container.textContent?.includes('Armar partido')
       expect(armar('2026-10-29')).toBe(true)
       cleanup()
       expect(armar('2026-10-30')).toBe(false)
@@ -118,7 +118,7 @@ describe('BookingSuccessCard — "Armar el partido" (RIVAL)', () => {
 
   it.each([false, undefined])('con el flag en %s no renderiza nada de RIVAL', (flag) => {
     const { container } = renderWith(flag)
-    expect(container.textContent).not.toContain('Armar el partido')
+    expect(container.textContent).not.toContain('Armar partido')
     expect(container.querySelector('a[href^="/rival"]')).toBeNull()
   })
 })

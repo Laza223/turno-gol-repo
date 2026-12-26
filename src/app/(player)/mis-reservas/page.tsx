@@ -3,7 +3,9 @@ import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { listPlayerBookings } from '@/modules/bookings/booking.player-list'
 import { describePlayerBooking } from '@/modules/bookings/booking.player-card'
 import { absoluteUrl } from '@/lib/seo/metadata'
-import { isRivalEnabled } from '@/modules/rival/rival.flags'
+import { captureException } from '@/lib/sentry'
+import { getBookingMatch } from '@/modules/rival/matchday.service'
+import { isMatchdayEnabled, isRivalEnabled } from '@/modules/rival/rival.flags'
 import { buildGroupShareHref } from '@/lib/booking/group-share'
 import { retryDepositPaymentAction } from '@/app/(public)/[slug]/reservar/actions'
 import { MisReservasView, type MisReservasBookingRow } from './MisReservasView'
@@ -26,6 +28,18 @@ export const MIS_RESERVAS_PAGE_SIZE = 20
 function parsePage(raw: string | undefined): number {
   const n = Number.parseInt(raw ?? '', 10)
   return Number.isFinite(n) && n > 1 ? n - 1 : 0
+}
+
+/** El partido ya armado sobre la reserva, nuevo o de v1. Si no se puede leer, se ofrece armar. */
+async function rivalMatchCode(playerId: string, bookingId: string): Promise<string | null> {
+  try {
+    const found = await getBookingMatch(playerId, bookingId)
+    if (!found || (found.source === 'matchday' && !(await isMatchdayEnabled()))) return null
+    return found.code
+  } catch (err) {
+    captureException(err, { tags: { module: 'rival-matchday', step: 'mis-reservas' } })
+    return null
+  }
 }
 
 export default async function MisReservasPage(props: {
@@ -103,6 +117,15 @@ export default async function MisReservasPage(props: {
       },
     }
   })
+
+  // Solo la próxima ofrece RIVAL: si ya tiene partido, se entra a ese.
+  const next =
+    tab === 'proximos' && page === 0
+      ? pageBookings.find((b) => b.status === 'confirmed' && !b.ended)
+      : undefined
+  if (rivalEnabled && next) {
+    next.rival_match_code = await rivalMatchCode(user.playerId, next.id)
+  }
 
   return (
     // El provider envuelve la lista, no vive adentro de ella: la cancelación

@@ -9,6 +9,7 @@ import { buildSearchMessage, searchSummary } from '@/modules/rival/search-displa
 import type { MatchSearch, SearchApplicant } from '@/modules/rival/search.types'
 import { ClubCrest } from '../club/ClubArt'
 import { DotsButton, PersonMenuSheet, type SafetyActions } from '../safety/PersonSheets'
+import { ConfirmStepSheet } from '../stadium/ConfirmStepSheet'
 import { SheetError, useSheetAction } from '../stadium/sheet-action'
 import { StadiumSheet } from '../stadium/StadiumSheet'
 import type {
@@ -154,6 +155,13 @@ function ApplicantMenu({
   )
 }
 
+function closeWarning(pending: number): string {
+  if (pending === 0) return 'El aviso deja de verse en RIVAL.'
+  return pending === 1
+    ? 'Hay 1 persona esperando. Si cerrás el aviso, queda afuera.'
+    : `Hay ${pending} personas esperando. Si cerrás el aviso, quedan afuera.`
+}
+
 /** La tarjeta del aviso ya publicado (maqueta 4B). */
 function PublishedCard({
   data,
@@ -167,15 +175,21 @@ function PublishedCard({
   onApplicants: () => void
 }) {
   const router = useRouter()
-  const close = useSheetAction()
+  const [closing, setClosing] = useState(false)
 
   return (
     <section className="rs-search-card" aria-label="Tu aviso">
-      <b>{search.isOpen ? searchSummary(search) : 'Tu aviso ya no se ve'}</b>
+      <b>
+        {search.isOpen
+          ? searchSummary(search)
+          : data.freeSlots === 0
+            ? 'Listo, ya están todos'
+            : 'El aviso se cerró'}
+      </b>
       <p>
         {search.isOpen
-          ? `Publicado en RIVAL hasta ${matchdayDayTime(data.startsAt)}`
-          : 'El aviso ya se cerró. Podés descartar a quienes quedaron esperando.'}
+          ? `Publicado en RIVAL hasta ${matchdayDayTime(data.startsAt)}.${search.pending === 0 ? ' Te avisamos por mail cuando se postule el primero.' : ''}`
+          : 'Ya no se ve en RIVAL. Podés descartar a quienes quedaron esperando.'}
       </p>
       {search.pending > 0 ? (
         <button type="button" className="rs-cta w-full" onClick={onApplicants}>
@@ -199,22 +213,25 @@ function PublishedCard({
           >
             Pasar aviso
           </a>
-          <button
-            type="button"
-            className="rs-ghost"
-            disabled={close.pending}
-            onClick={() =>
-              close.run(
-                () => closeAction(data.code, search.id),
-                () => router.refresh(),
-              )
-            }
-          >
-            {close.pending ? 'Cerrando…' : 'Dejar de buscar'}
+          <button type="button" className="rs-ghost" onClick={() => setClosing(true)}>
+            Dejar de buscar
           </button>
         </div>
       ) : null}
-      <SheetError error={close.error} />
+      {closing ? (
+        <ConfirmStepSheet
+          title="¿Dejás de buscar?"
+          description={closeWarning(search.pending)}
+          confirmLabel="Sí, dejar de buscar"
+          pendingLabel="Cerrando…"
+          action={() => closeAction(data.code, search.id)}
+          onDone={() => {
+            setClosing(false)
+            router.refresh()
+          }}
+          onBack={() => setClosing(false)}
+        />
+      ) : null}
     </section>
   )
 }
@@ -232,7 +249,8 @@ function PublishSheet({
   const id = useId()
   const canGoalkeeper = !data.club && data.goalkeepers < 2
   const [goalkeeper, setGoalkeeper] = useState(canGoalkeeper && data.goalkeepers === 0)
-  const [players, setPlayers] = useState(() => (data.freeSlots > (goalkeeper ? 1 : 0) ? 1 : 0))
+  // Arranca en todos los lugares libres: el apurado publicaba por uno solo.
+  const [players, setPlayers] = useState(() => Math.max(0, data.freeSlots - (goalkeeper ? 1 : 0)))
   const [phone, setPhone] = useState(data.defaultPhone)
   const send = useSheetAction()
   const nothing = !data.club && players === 0 && !goalkeeper
@@ -396,11 +414,22 @@ function ApplicantsSheet({
 }) {
   const router = useRouter()
   const decide = useSheetAction()
+  const [discarding, setDiscarding] = useState<SearchApplicant | null>(null)
 
-  function run(applicationId: string, accept: boolean) {
-    decide.run(
-      () => action(code, search.id, applicationId, accept),
-      () => router.refresh(),
+  if (discarding) {
+    return (
+      <ConfirmStepSheet
+        title={`¿Descartar a ${discarding.nickname}?`}
+        description="Le aparece que ese lugar ya no está. No se puede deshacer."
+        confirmLabel="Sí, descartar"
+        pendingLabel="Descartando…"
+        action={() => action(code, search.id, discarding.applicationId, false)}
+        onDone={() => {
+          setDiscarding(null)
+          router.refresh()
+        }}
+        onBack={() => setDiscarding(null)}
+      />
     )
   }
 
@@ -410,9 +439,11 @@ function ApplicantsSheet({
       onOpenChange={(o) => (o ? null : onClose())}
       title="Postulados"
       description={
-        search.rival
-          ? 'Al aceptar, su club juega este partido y puede escribir por WhatsApp. Si lo descartás, le aparece que ese lugar ya no está.'
-          : 'Al aceptar entra al partido y puede escribir por WhatsApp al número del aviso. No entra al grupo ni ve la tabla. Si lo descartás, le aparece que ese lugar ya no está.'
+        !search.isOpen
+          ? 'El aviso se cerró: ya no se puede aceptar. A quien descartes le aparece que ese lugar ya no está.'
+          : search.rival
+            ? 'Al aceptar, su club juega este partido y puede escribir por WhatsApp. Si lo descartás, le aparece que ese lugar ya no está.'
+            : 'Al aceptar entra al partido y puede escribir por WhatsApp al número del aviso. No entra al grupo ni ve la tabla. Si lo descartás, le aparece que ese lugar ya no está.'
       }
     >
       <SheetError error={decide.error} />
@@ -440,21 +471,29 @@ function ApplicantsSheet({
               {onOptions ? <DotsButton name={a.nickname} onClick={() => onOptions(a)} /> : null}
             </div>
             <div className="rs-search-row">
-              <button
-                type="button"
-                className="rs-cta"
-                aria-label={`Aceptar a ${a.nickname}`}
-                disabled={decide.pending}
-                onClick={() => run(a.applicationId, true)}
-              >
-                Aceptar
-              </button>
+              {/* Con el aviso cerrado ya no queda lugar: aceptar daría siempre error. */}
+              {search.isOpen ? (
+                <button
+                  type="button"
+                  className="rs-cta"
+                  aria-label={`Aceptar a ${a.nickname}`}
+                  disabled={decide.pending}
+                  onClick={() =>
+                    decide.run(
+                      () => action(code, search.id, a.applicationId, true),
+                      () => router.refresh(),
+                    )
+                  }
+                >
+                  Aceptar
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="rs-ghost"
                 aria-label={`Descartar a ${a.nickname}`}
                 disabled={decide.pending}
-                onClick={() => run(a.applicationId, false)}
+                onClick={() => setDiscarding(a)}
               >
                 Descartar
               </button>

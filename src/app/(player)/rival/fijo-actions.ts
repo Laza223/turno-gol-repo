@@ -9,9 +9,9 @@ import {
   getFijoHistory,
   getRivalCard,
   leaveFijo,
-  makeFijoAdmin,
   removeFijoMember,
   renameFijo,
+  setFijoAdmin,
   setFijoSlot,
 } from '@/modules/rival/fijo.service'
 import type { FijoHistoryRow } from '@/modules/rival/fijo.types'
@@ -131,20 +131,25 @@ export async function setFijoSlotAction(
   return { success: true }
 }
 
-export async function makeFijoAdminAction(fijoId: string, memberId: string): Promise<Result> {
-  return write(fijoId, (p) => makeFijoAdmin(p, fijoId, memberId))
+/** Hacer admin o dejar de serlo. La base exige que quede al menos uno. */
+export async function setFijoAdminAction(
+  fijoId: string,
+  memberId: string,
+  isAdmin: boolean,
+): Promise<Result> {
+  return write(fijoId, (p) => setFijoAdmin(p, fijoId, memberId, isAdmin === true))
 }
 
 export async function removeFijoMemberAction(fijoId: string, memberId: string): Promise<Result> {
   return write(fijoId, (p) => removeFijoMember(p, fijoId, memberId))
 }
 
-/** Salir no pide aceptar las reglas nuevas: es irse. Vuelve a Mis Fijos. */
+/** Salir no pide aceptar las reglas nuevas: es irse. Vuelve a Mis Fijos, que lo confirma. */
 export async function leaveFijoAction(fijoId: string): Promise<Result> {
   const res = await write(fijoId, (p) => leaveFijo(p, fijoId), { needsTerms: false })
   if (!res.success) return res
   revalidatePath('/rival/equipos')
-  redirect('/rival/equipos')
+  redirect('/rival/equipos?ver=fijos&salio=1')
 }
 
 /** "Ver más" del historial: las fechas anteriores a `before` (ISO). */
@@ -165,7 +170,7 @@ export async function loadFijoHistoryAction(
 
 export type RenameFijoAction = typeof renameFijoAction
 export type SetFijoSlotAction = typeof setFijoSlotAction
-export type MakeFijoAdminAction = typeof makeFijoAdminAction
+export type SetFijoAdminAction = typeof setFijoAdminAction
 export type RemoveFijoMemberAction = typeof removeFijoMemberAction
 export type LeaveFijoAction = typeof leaveFijoAction
 export type LoadFijoHistoryAction = typeof loadFijoHistoryAction

@@ -65,12 +65,16 @@ export function isRivalPath(next: string): boolean {
 // fin de path, sin sufijos ni barras.
 const RIVAL_HOME_RE = /^\/rival(?:\/tablon|\/nuevo|\/armar|\/mis-partidos)?(?:\?|$)/
 
+// El link para fichar en un club: 32 símbolos, igual que `isClubToken` (@/lib no importa del dominio).
+const RIVAL_FICHAR_RE = /^\/rival\/fichar\/[A-Z2-9]{32}(?:\?|$)/
+
 /**
  * ¿`next` es cualquier pantalla de RIVAL a la que se vuelve DIRECTO tras entrar? Suma, a los partidos de
- * `isRivalPath`, la portada, armar y Mis partidos: quien ya eligió adónde iba no pasa por `/verify`.
+ * `isRivalPath`, la portada, armar, Mis partidos y el link para fichar: quien ya eligió adónde iba no
+ * pasa por `/verify`.
  */
 export function isRivalReturnPath(next: string): boolean {
-  return RIVAL_HOME_RE.test(next) || isRivalPath(next)
+  return RIVAL_HOME_RE.test(next) || RIVAL_FICHAR_RE.test(next) || isRivalPath(next)
 }
 
 // `/<slug>/se-busca/<uuid>`: el aviso que publica un complejo. Mismo cuidado con las barras y los

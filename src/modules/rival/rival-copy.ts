@@ -47,13 +47,12 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_guest_host_required: 'Para anotar a alguien, primero anotate vos.',
   rival_guest_limit: 'Ya anotaste a 3 personas en este partido.',
   rival_list_full: 'Son más de los que entran en la cancha. Sacá a alguno de la lista.',
-  rival_guest_taken: 'Otra persona ya reclamó ese lugar.',
+  rival_guest_taken: 'Otra persona ya entró en ese lugar.',
   rival_already_in: 'Ya estás anotado en este partido.',
   rival_nickname_rejected: 'Ese apodo no se puede usar. Probá con otro.',
   rival_invalid_input: 'Revisá los datos del partido y probá de nuevo.',
   rival_conflict: 'Justo hubo varios cambios al mismo tiempo. Probá de nuevo.',
-  rival_link_limit:
-    'Ya buscaste muchas veces hoy. Mañana podés vincular el turno desde el partido.',
+  rival_link_limit: 'Ya buscaste muchas veces hoy. Mañana podés buscar tu turno desde el partido.',
   rival_teams_too_few: 'Para armar equipos hacen falta al menos 4 titulares.',
   // Post-partido.
   rival_result_early: 'El resultado se carga cuando termina el partido.',
@@ -77,11 +76,11 @@ const COPY: Record<RivalErrorCode, string> = {
   rival_club_match_taken: 'Este partido ya tiene rival.',
   rival_club_match_full: 'Tu club ya completó sus lugares en este partido.',
   rival_club_result_unlinked:
-    'Para que el resultado sea oficial, el partido tiene que tener el turno vinculado.',
+    'Para que el resultado sea oficial, el partido tiene que tener el turno del complejo.',
   rival_club_result_players:
     'Para que el resultado sea oficial, cada club tiene que tener anotados a los jugadores que faltan.',
   rival_club_result_waiting: 'Ya lo cargó tu club. Ahora lo confirma el otro club.',
-  rival_club_result_same: 'Es el mismo marcador que cargaron: tocá "Sí, confirmar".',
+  rival_club_result_same: 'Es el mismo marcador que cargaron: tocá "Sí, salió así".',
   // "Se busca".
   rival_search_unlinked: 'Para publicar un aviso, el partido tiene que tener el turno reservado.',
   rival_search_nothing: 'Eso ya no falta. Actualizá la página y mirá cómo quedó.',

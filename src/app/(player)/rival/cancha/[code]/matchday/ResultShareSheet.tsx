@@ -31,7 +31,7 @@ export function ResultShareSheet({
 }) {
   const [mode, setMode] = useState<Mode>('solo')
   const modes: Mode[] = hasHighlights ? ['solo', 'destacados'] : ['solo']
-  const { images, share, shareError } = useShareImages(
+  const { images, retry, share, shareError } = useShareImages(
     modes.map((m) => ({ path: resultCardPath(code, m), fileName: `rival-resultado-${m}.png` })),
   )
   const image = images[resultCardPath(code, mode)]
@@ -74,6 +74,11 @@ export function ResultShareSheet({
             {image ? image.message : 'Armando la imagen…'}
           </p>
         )}
+        {image && !image.ok ? (
+          <button type="button" className="rs-ghost" onClick={retry}>
+            Probar de nuevo
+          </button>
+        ) : null}
       </div>
 
       {shareError ? (

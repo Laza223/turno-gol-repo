@@ -30,7 +30,18 @@ export function TermsPrompt({
       open={open}
       onOpenChange={(o) => !o && close()}
       title="Cambiaron las reglas de RIVAL"
-      description="Quien arma un partido ahora puede pegar la lista de WhatsApp y sumar a todos. Tienen que ser mayores de 18 y estar avisados, y guardamos solo los nombres. Además, Tu Carta guarda los marcos y logros que ganás hasta que borres tu cuenta, y los ves solo vos. Todo está en las reglas."
+      description={
+        <>
+          <span className="rs-terms-item">
+            Quien arma puede pegar la lista de WhatsApp y sumar a todos: mayores de 18 y avisados.
+            Guardamos solo los nombres.
+          </span>
+          <span className="rs-terms-item">
+            Tu Carta guarda los marcos y logros que ganás hasta que borres tu cuenta. Los ves solo
+            vos.
+          </span>
+        </>
+      }
       defaultNickname={nickname}
       submitLabel="Aceptar y seguir"
       onSubmit={async (value) => {

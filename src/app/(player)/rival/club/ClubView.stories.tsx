@@ -61,7 +61,8 @@ export const FundarEnEspera: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
     await expect(c.getByText('26')).toBeVisible()
-    await expect(c.getByRole('button', { name: /Fundar club · desde el/ })).toBeDisabled()
+    await expect(c.getByRole('heading', { name: /Podés fundar otro el/ })).toBeVisible()
+    await expect(c.queryByRole('button', { name: /Fundar club/ })).not.toBeInTheDocument()
   },
 }
 

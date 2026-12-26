@@ -208,15 +208,17 @@ export async function setFijoSlot(
   })
 }
 
-export async function makeFijoAdmin(
+export async function setFijoAdmin(
   playerId: string,
   fijoId: string,
   memberId: string,
+  isAdmin: boolean,
 ): Promise<void> {
   requireId(fijoId)
   requireId(memberId)
+  const role = isAdmin ? 'admin' : 'member'
   await inPlayerContext(playerId, (tx) =>
-    tx.execute(sql`SELECT rival_fijo_set_role(${fijoId}::uuid, ${memberId}::uuid, 'admin')`),
+    tx.execute(sql`SELECT rival_fijo_set_role(${fijoId}::uuid, ${memberId}::uuid, ${role})`),
   )
 }
 

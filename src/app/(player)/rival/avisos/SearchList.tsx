@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { groupByDay, matchesFilter, type SearchFilter } from '@/modules/rival/search-display'
 import type { SearchListItem } from '@/modules/rival/search.types'
 import { SearchRows } from '../search/SearchRows'
+import { BackLink } from '../stadium/BackLink'
 import { RivalLogo } from '../stadium/RivalLogo'
 
 const FILTERS: { value: SearchFilter; label: string }[] = [
@@ -15,7 +16,16 @@ const FILTERS: { value: SearchFilter; label: string }[] = [
 ]
 
 /** Todos los avisos (maqueta 4E): los nuevos junto con los partidos abiertos de siempre. */
-export function SearchList({ items, now }: { items: SearchListItem[]; now: Date }) {
+export function SearchList({
+  items,
+  now,
+  applied = [],
+}: {
+  items: SearchListItem[]
+  now: Date
+  /** Los `href` de los avisos a los que ya me postulé. */
+  applied?: string[]
+}) {
   const [filter, setFilter] = useState<SearchFilter>('all')
   // Un filtro sin nada no se ofrece.
   const filters = FILTERS.filter((f) => items.some((i) => matchesFilter(i, f.value)))
@@ -27,7 +37,10 @@ export function SearchList({ items, now }: { items: SearchListItem[]; now: Date 
   return (
     <main className="rs-screen">
       <header className="rs-top">
-        <RivalLogo />
+        <div className="flex items-center gap-2">
+          <BackLink />
+          <RivalLogo />
+        </div>
       </header>
       <h1 className="rs-h1">Se busca</h1>
 
@@ -60,11 +73,16 @@ export function SearchList({ items, now }: { items: SearchListItem[]; now: Date 
           {groups.map((g) => (
             <section key={g.label} aria-label={g.label}>
               <h2 className="rs-section">{g.label}</h2>
-              <SearchRows items={g.items} now={now} />
+              <SearchRows items={g.items} now={now} applied={applied} />
             </section>
           ))}
         </>
       )}
+      <p className="mt-6 text-center">
+        <Link href="/rival#avisame" className="rs-link">
+          Avisame por mail cuando haya
+        </Link>
+      </p>
     </main>
   )
 }

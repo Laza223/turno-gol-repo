@@ -597,7 +597,7 @@ export const RecienArmadoBuscaRival: Story = recienArmado(
   'rival',
   'Partido armado',
   'Ya está publicado en RIVAL. Mientras tanto, pasale el link a tu equipo.',
-  'Sale como "Busca rival". Te avisamos por mail cuando te llegue un pedido.',
+  'Sale como "Buscan rival". Te avisamos por mail cuando te llegue un pedido.',
 )
 
 export const RecienArmadoSoloElGrupo: Story = {
@@ -624,7 +624,7 @@ export const RecienArmadoSoloElGrupo: Story = {
 export const OrganizadorSinBuscarRivalPorCupo: Story = {
   args: {
     signedIn: true,
-    // F5 con cupo 10: "Busca rival" exige cupo = formato y la capacidad no se edita.
+    // F5 con cupo 10: "Buscan rival" exige cupo = formato y la capacidad no se edita.
     match: match({ isOrganizer: true }),
     roster: organizerRoster.slice(0, 1),
   },

@@ -65,7 +65,7 @@ export const ConPartidos: Story = {
       `/rival?complejo=${TENANT_ID}`,
     )
     await expect(canvas.getByText('Falta 1')).toBeVisible()
-    await expect(canvas.getByText('Busca rival')).toBeVisible()
+    await expect(canvas.getByText('Buscan rival')).toBeVisible()
     await expect(canvas.getByText('Ya son 9 de 10')).toBeVisible()
     const first = canvas.getByRole('link', { name: /Quiero sumarme/ })
     await expect(first).toHaveAttribute('href', '/rival/partido/a')

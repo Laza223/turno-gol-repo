@@ -264,7 +264,7 @@ export function GuestsCard({
             </div>
             {e.canRevert ? (
               <button type="button" className="rs-ghost" onClick={() => onRevert(e)}>
-                Volver a invitado
+                No era su lugar
               </button>
             ) : e.canRemove ? (
               <button

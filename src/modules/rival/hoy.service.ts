@@ -7,7 +7,7 @@ import { readRotating } from './matchday.service'
 import { mapRivalDbError, RivalError } from './rival.errors'
 
 /**
- * Hoy, el cambio de turno y "Pedí tu cancha" (migr. 137). Las tablas son deny-all para la app:
+ * Hoy (migr. 137 y 151), el cambio de turno y "Pedí tu cancha" (migr. 137). Las tablas son deny-all para la app:
  * todo pasa por las funciones de la migración. Quién está habilitado lo decide quien llama.
  */
 
@@ -69,13 +69,20 @@ function toFijo(r: Row): HomeFijo {
 export async function getHome(playerId: string): Promise<Home> {
   const { rows, rotating } = await inPlayerContext(playerId, async (tx) => {
     const found = await rowsOf(tx, sql`SELECT * FROM rival_home()`)
-    const codes = found.filter((r) => r.kind === 'match').map((r) => String(r.code))
+    const codes = found
+      .filter((r) => r.kind === 'match' || r.kind === 'playing')
+      .map((r) => String(r.code))
     return { rows: found, rotating: await readRotating(tx, codes) }
   })
-  const home: Home = { matches: [], pendingResult: null, booking: null, fijos: [] }
+  const home: Home = { matches: [], canceled: [], pendingResult: null, booking: null, fijos: [] }
   for (const r of rows) {
-    if (r.kind === 'match')
-      home.matches.push({ ...toMatch(r), rotatingGoal: rotating.has(String(r.code)) })
+    if (r.kind === 'match' || r.kind === 'playing') {
+      home.matches.push({
+        ...toMatch(r),
+        rotatingGoal: rotating.has(String(r.code)),
+        playing: r.kind === 'playing',
+      })
+    } else if (r.kind === 'canceled') home.canceled.push(toMatch(r))
     else if (r.kind === 'fijo') home.fijos.push(toFijo(r))
     else if (r.kind === 'result') {
       home.pendingResult = {

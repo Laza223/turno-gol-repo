@@ -77,7 +77,7 @@ const whatsappSchema = z
 /**
  * Publicar en el tablón, después de armar. Lleva el WhatsApp con el
  * consentimiento explícito de ESA publicación: "Mi WhatsApp lo ve solo quien
- * yo acepte en este partido". "Busca rival" no lleva posición; "Buscamos jugadores" sí
+ * yo acepte en este partido". "Buscan rival" no lleva posición; "Buscamos jugadores" sí
  * (por defecto "Donde me pongan").
  */
 export const publishBoardSchema = z

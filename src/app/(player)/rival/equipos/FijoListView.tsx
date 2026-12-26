@@ -12,6 +12,7 @@ export function FijoListView({
   canArm,
   myName,
   showClubSwitch = false,
+  justLeft = false,
 }: {
   fijos: FijoListItem[]
   now: Date
@@ -20,6 +21,8 @@ export function FijoListView({
   myName: string
   /** Ve Mi Club: arriba va el switch Mis Fijos | Mi Club en vez del título. */
   showClubSwitch?: boolean
+  /** Vuelve de "Salir del grupo". */
+  justLeft?: boolean
 }) {
   return (
     <main className="rs-screen">
@@ -36,14 +39,25 @@ export function FijoListView({
         <h1 className="rs-h1 rs-title">Mis Fijos</h1>
       )}
 
+      {justLeft ? (
+        <p role="status" className="rs-note">
+          Listo, saliste del grupo.
+        </p>
+      ) : null}
+
       {fijos.length === 0 ? (
         <div className="rs-empty">
           <h2>Todavía no estás en un Fijo</h2>
           <p>
             {canArm
-              ? 'Armá el partido y elegí «Un Fijo»: el grupo que juega todas las semanas, con su tabla.'
-              : 'Cuando te anotes en una fecha de un Fijo, lo ves acá.'}
+              ? 'Un Fijo es el grupo que juega todas las semanas y tiene su tabla.'
+              : 'Un Fijo es el grupo que juega todas las semanas y tiene su tabla. Entrás cuando tocás «Voy» en un partido de ellos.'}
           </p>
+          {canArm ? null : (
+            <Link href="/rival" className="rs-cta">
+              Ver partidos
+            </Link>
+          )}
         </div>
       ) : (
         <ul>
@@ -67,13 +81,11 @@ export function FijoListView({
       )}
 
       {canArm && fijos.length > 0 ? (
-        <p className="rs-hint">
-          ¿Jugás otro día con otro grupo? Armá el partido y elegí «Un Fijo».
-        </p>
+        <p className="rs-hint">¿Jugás otro día con otro grupo?</p>
       ) : null}
       {canArm ? (
-        <Link href="/rival/armar" className="rs-ghost mt-4 w-full">
-          Armar partido
+        <Link href="/rival/armar?fijo=nuevo" className="rs-ghost mt-4 w-full">
+          Armar un Fijo nuevo
         </Link>
       ) : null}
     </main>

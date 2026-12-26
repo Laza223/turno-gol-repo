@@ -7,7 +7,8 @@ import { getMyCard, syncCardAwards } from '@/modules/rival/card.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
-import { listBlocked, wasNicknameRemoved } from '@/modules/rival/safety.service'
+import { getMySuspension } from '@/modules/rival/suspension.service'
+import { wasNicknameRemoved } from '@/modules/rival/safety.service'
 import {
   acceptCardAction,
   cardSeenAction,
@@ -41,10 +42,10 @@ export default async function PerfilPage() {
   await syncCardAwards(user.playerId).catch((err: unknown) => {
     captureException(err, { tags: { module: 'rival-card', part: 'sync' } })
   })
-  const [card, nicknameDefault, blocked] = await Promise.all([
+  const [card, nicknameDefault, suspension] = await Promise.all([
     getMyCard(user.playerId),
     getNicknameDefault(user.playerId),
-    listBlocked(user.playerId),
+    getMySuspension(user.playerId),
   ])
   if (!card && !listed) notFound()
   const removed = card?.nickname === 'Jugador' && (await wasNicknameRemoved(user.playerId))
@@ -56,12 +57,12 @@ export default async function PerfilPage() {
         nicknameDefault={nicknameDefault}
         outdatedTerms={card !== null && hasOutdatedRivalTerms(card)}
         canArm={listed}
+        suspended={suspension !== null}
         acceptCardAction={acceptCardAction}
         editCardAction={editCardAction}
         setProfileAction={setProfileAction}
         setFaceAction={setCardFaceAction}
         seenAction={cardSeenAction}
-        hasBlocked={blocked.length > 0}
         chooseNicknameAction={removed ? chooseNewNicknameAction : undefined}
       />
     </StadiumRoot>

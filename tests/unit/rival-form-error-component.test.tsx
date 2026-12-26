@@ -10,6 +10,11 @@ import { BoardFields } from '@/app/(player)/rival/BoardFields'
 import { VoyPanel } from '@/app/(player)/rival/p/[code]/VoyPanel'
 import { RequestPanel } from '@/app/(player)/rival/partido/[id]/RequestPanel'
 
+const ENTRY = {
+  sendMagicLink: async () => ({ status: 'idle' as const }),
+  startGoogle: async () => ({ status: 'idle' as const }),
+}
+
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/rival/p/ABCDEFGHJK',
@@ -70,6 +75,7 @@ describe('"Avisame"', () => {
   it('con la sesión vencida ofrece "Ingresar"', async () => {
     render(
       <AlertOptIn
+        entry={ENTRY}
         tenants={[{ id: 't1', name: 'El Galpón' }]}
         signedIn
         subscribed={[]}

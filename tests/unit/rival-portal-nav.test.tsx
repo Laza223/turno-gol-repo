@@ -55,7 +55,7 @@ const active = (el: HTMLElement) =>
   [...el.querySelectorAll('a[aria-current="page"]')].map((a) => a.textContent)
 
 describe('fuera de la lista de RIVAL el portal no cambia', () => {
-  it.each(['/', '/explorar', '/mis-reservas', '/rival/fijos/x', '/rival/perfil', '/rival/armar'])(
+  it.each(['/', '/explorar', '/mis-reservas', '/rival/fijos/x', '/rival/perfil'])(
     '%s: sin selector, sin estilo nuevo y con las pestañas de siempre',
     (pathname) => {
       const { container } = portal(pathname, false)
@@ -64,6 +64,15 @@ describe('fuera de la lista de RIVAL el portal no cambia', () => {
       expect(links(bar()!)).toEqual(['Canchas', 'Rival', 'Reservas', 'Cuenta'])
       expect(screen.queryByRole('link', { name: 'Hoy' })).toBeNull()
       expect(screen.queryByRole('link', { name: 'Equipos' })).toBeNull()
+    },
+  )
+
+  it.each(['/rival/armar', '/rival/p/ABCDEFGHJKMN', '/rival/aviso/x'])(
+    '%s: tiene su propio pie, así que tampoco lleva la barra',
+    (pathname) => {
+      const { container } = portal(pathname, false)
+      expect(bar()).toBeNull()
+      expect(container.querySelector('[data-rival-screen="bare"]')).not.toBeNull()
     },
   )
 

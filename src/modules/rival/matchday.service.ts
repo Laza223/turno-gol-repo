@@ -1,4 +1,4 @@
-import { and, eq, gt, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, sql } from 'drizzle-orm'
 import { publicTenantVisibilityConds } from '@/modules/tenants/search.service'
 import { artTodayStr } from '@/shared/dates/art'
 import { artDateOf, artDayRangeUtc } from '@/shared/time/art-date'
@@ -277,6 +277,17 @@ export async function readOwnBooking(
   return b ?? null
 }
 
+/** El complejo de mi última reserva: el que Armar trae puesto. El filtro va además de la RLS. */
+async function readLastTenant(tx: DbTx, playerId: string): Promise<string | null> {
+  const [b] = await tx
+    .select({ tenantId: bookings.tenantId })
+    .from(bookings)
+    .where(eq(bookings.playerId, playerId))
+    .orderBy(desc(bookings.startsAt))
+    .limit(1)
+  return b?.tenantId ?? null
+}
+
 /** El nombre de la cuenta, recortado al largo del apodo: la precarga de la hoja de apodo. */
 async function readNicknameDefault(tx: DbTx, playerId: string): Promise<string> {
   const [p] = await tx
@@ -313,7 +324,8 @@ export async function getArmarOptions(
           ? await readOwnBooking(tx, playerId, reservaId)
           : null
       const nicknameDefault = await readNicknameDefault(tx, playerId)
-      return { fijos, booking, nicknameDefault }
+      const lastTenantId = await readLastTenant(tx, playerId)
+      return { fijos, booking, nicknameDefault, lastTenantId }
     }),
     listEligibleTenants(),
   ])
@@ -322,10 +334,13 @@ export async function getArmarOptions(
   const offered = canCreateAny
     ? eligible
     : eligible.filter((t) => inner.fijos.some((f) => f.tenantId === t.id))
+  // Sin reservas propias, el de su Fijo. Si no hay ninguno, lo elige la persona.
+  const known = [inner.lastTenantId, inner.fijos[0]?.tenantId]
   return {
     canCreateAny,
     fijos: inner.fijos,
     booking,
+    lastTenantId: known.find((id) => id && offered.some((t) => t.id === id)) ?? null,
     tenants: offered.map((t) => ({
       id: t.id,
       name: t.name,
@@ -752,6 +767,18 @@ export async function cancelMatchday(playerId: string, code: string): Promise<vo
   await inPlayerContext(playerId, (tx) => tx.execute(sql`SELECT rival_md_cancel(${code})`))
 }
 
+/** El partido que ya tiene una reserva propia, si tiene. Qué modelo está prendido lo mira quien llama. */
+export async function getBookingMatch(
+  playerId: string,
+  bookingId: string,
+): Promise<{ source: 'v1' | 'matchday'; code: string } | null> {
+  return inPlayerContext(playerId, async (tx) => {
+    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_for_booking(${bookingId}::uuid)`)
+    if (r?.source !== 'v1' && r?.source !== 'matchday') return null
+    return { source: r.source, code: String(r.invite_code) }
+  })
+}
+
 /**
  * El puente de la reserva confirmada, solo para quien puede armar desde ahí: está en la lista, o es
  * miembro de un Fijo de ese complejo cuyo día y hora son los del turno. Para él: si la reserva
@@ -861,7 +888,7 @@ async function readStarters(tx: DbTx, code: string) {
 }
 
 /**
- * El editor pide equipos: `balance` = los más parejos ("Volver a equilibrar" y la primera vez);
+ * El editor pide equipos: `balance` = los más parejos (la primera vez);
  * `shuffle` = otra partición casi igual de pareja ("Mezclar de nuevo"), distinta de `current`.
  * La semilla sale del servidor (no del cliente).
  */

@@ -51,6 +51,57 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** Se sumó por el link y no está en la lista: su partido nuevo aparece acá. */
+export const SoloPartidoNuevo: Story = {
+  args: {
+    matches: [],
+    hasFijos: true,
+    matchdays: [
+      {
+        href: '/rival/p/K7M2PQRSTVWX',
+        startsAt: new Date('2026-03-15T00:00:00Z'),
+        detail: 'Los del sábado · Complejo Norte · 8 de 10',
+        note: 'Vas',
+        pending: false,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText('Todavía no tenés partidos')).toBeNull()
+    await expect(canvas.getByRole('link', { name: /Los del sábado/ })).toHaveAttribute(
+      'href',
+      '/rival/p/K7M2PQRSTVWX',
+    )
+    await expect(canvas.getByRole('link', { name: 'Ver mis Fijos' })).toBeVisible()
+  },
+}
+
+/** Ya jugó su único partido nuevo: queda en "Ya pasaron", no vuelve el vacío. */
+export const SoloPartidoNuevoYaJugado: Story = {
+  args: {
+    matches: [],
+    played: [
+      {
+        href: '/rival/p/K7M2PQRSTVWX',
+        startsAt: new Date('2026-03-10T00:00:00Z'),
+        detail: 'Complejo Norte',
+        note: 'Jugado',
+        pending: false,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText('Todavía no tenés partidos')).toBeNull()
+    await expect(canvas.getByRole('heading', { name: 'Ya pasaron' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: /Complejo Norte/ })).toHaveAttribute(
+      'href',
+      '/rival/p/K7M2PQRSTVWX',
+    )
+  },
+}
+
 export const Mixto: Story = {
   args: {
     matches: [
@@ -103,7 +154,7 @@ export const Vacio: Story = {
     await expect(
       canvas.getByText('Acá van los partidos que armes y en los que te sumes.'),
     ).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Armar un partido' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Armar partido' })).toHaveAttribute(
       'href',
       '/rival/nuevo',
     )

@@ -466,8 +466,8 @@ describe('MisReservasView — piel de vidrio', () => {
   })
 })
 
-describe('MisReservasView — "Armar el partido" (RIVAL)', () => {
-  const armar = (c: HTMLElement) => within(c).queryByRole('link', { name: 'Armar el partido' })
+describe('MisReservasView — "Armar partido" (RIVAL)', () => {
+  const armar = (c: HTMLElement) => within(c).queryByRole('link', { name: 'Armar partido' })
 
   it('con el flag prendido, la próxima reserva lo ofrece hacia /rival/nuevo?reserva=<id>, sin tocar "Avisarle al grupo"', () => {
     renderView([row()], { rivalEnabled: true })

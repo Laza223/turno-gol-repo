@@ -2567,8 +2567,8 @@ html[data-season='navidad'] #nprogress .peg {
   }
 }
 
-/* ── RIVAL, barra de 4 pestañas (decisión 2026-12-15). Solo existe con `data-rival-screen` /
-   `data-rival`, que se ponen únicamente a quien está en la lista de RIVAL. Va sin capa: pisa a
+/* ── RIVAL, barra de 4 pestañas (decisión 2026-12-15). Solo la ve quien está en la
+   lista de RIVAL; `data-rival-screen='bare'` (pantallas sin barra) se pone a todos. Va sin capa: pisa a
    `.portal-tabbar`. En las pantallas completas la barra es Marino eléctrico (colores de
    `.rival-stadium`, que acá no llega). */
 [data-rival-screen='full'] {

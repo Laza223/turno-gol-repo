@@ -54,7 +54,7 @@ function renderForm(
 }
 
 async function submit() {
-  fireEvent.click(screen.getByRole('button', { name: 'Armar el partido' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Armar partido' }))
 }
 
 const hidden = (container: HTMLElement, name: string) =>
@@ -261,7 +261,7 @@ describe('NewMatchForm — qué necesitás', () => {
   it('Solo para mi grupo no pide WhatsApp; el cupo se muestra como dato y abre con "Cambiar"', () => {
     const { container } = renderIntent('group')
     expect(screen.queryByLabelText('Tu WhatsApp')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Armar el partido' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Armar partido' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Uno más' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar cuántos juegan' }))
     fireEvent.click(screen.getByRole('button', { name: 'Uno más' }))

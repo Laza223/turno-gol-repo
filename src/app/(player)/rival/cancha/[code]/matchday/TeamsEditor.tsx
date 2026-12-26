@@ -93,7 +93,7 @@ function listChangeNotice(
 /**
  * Armar equipos (maquetas 2E, 2F y 2I), a pantalla entera, para quien gestiona. El servidor arma
  * los equipos ("Equipos parejos"); se cruzan tocando dos ("Editado a mano"); "Mezclar de nuevo"
- * pide otra mezcla pareja y "⇅ Pecheras" da vuelta quién lleva pechera. Nunca números.
+ * pide otra mezcla pareja y "⇅ Cambiar pecheras" da vuelta quién lleva pechera. Nunca números.
  */
 export function TeamsEditor({
   code,
@@ -232,24 +232,10 @@ export function TeamsEditor({
             <div className="rs-count">
               <TeamsStatus
                 state={uneven ? 'uneven' : manual ? 'manual' : 'balanced'}
-                pending={pending}
-                onRebalance={() => draft('balance')}
                 view={view}
                 onView={setView}
               />
             </div>
-
-            <TeamsBoard
-              teams={teams}
-              white={white}
-              bib={bib}
-              view={view}
-              starterCount={starters.length}
-              rotating={rotating}
-              selected={selected}
-              selectedName={selectedName}
-              onPick={pick}
-            />
 
             <div className="rs-tools">
               <button
@@ -266,9 +252,21 @@ export function TeamsEditor({
                 disabled={!teams || pending}
                 onClick={flip}
               >
-                <span aria-hidden="true">⇅ </span>Pecheras
+                <span aria-hidden="true">⇅ </span>Cambiar pecheras
               </button>
             </div>
+
+            <TeamsBoard
+              teams={teams}
+              white={white}
+              bib={bib}
+              view={view}
+              starterCount={starters.length}
+              rotating={rotating}
+              selected={selected}
+              selectedName={selectedName}
+              onPick={pick}
+            />
           </div>
 
           <EditorFooter
@@ -337,7 +335,7 @@ function TeamsBoard({
     <>
       <p className="rs-guide" aria-live="polite">
         {selectedName
-          ? `Ahora tocá a quién lo cambiás por ${selectedName}.`
+          ? `Ahora tocá con quién cambiás a ${selectedName}.`
           : 'Tocá dos jugadores para cruzarlos de equipo.'}
       </p>
       {board}
@@ -387,39 +385,29 @@ function EditorFooter({
 }
 
 /**
- * El sello de arriba del editor: "Equipos parejos" con La cancha / Lista, o "Editado a mano" /
- * "Equipos desparejos" con "Volver a equilibrar".
+ * Arriba del editor: "Equipos parejos", "Editado a mano" o "Equipos desparejos" (para emparejarlos
+ * está "Mezclar de nuevo"), y siempre La cancha / Lista.
  */
 function TeamsStatus({
   state,
-  pending,
-  onRebalance,
   view,
   onView,
 }: {
   state: 'balanced' | 'manual' | 'uneven'
-  pending: boolean
-  onRebalance: () => void
   view: PitchView
   onView: (view: PitchView) => void
 }) {
-  if (state !== 'balanced') {
-    return (
-      <>
+  return (
+    <>
+      {state === 'balanced' ? (
+        <b className="rs-teams-badge">
+          <span aria-hidden="true">● </span>Equipos parejos
+        </b>
+      ) : (
         <b className="rs-teams-badge rs-teams-badge--manual">
           {state === 'uneven' ? 'Equipos desparejos' : 'Editado a mano'}
         </b>
-        <button type="button" className="rs-ghost" disabled={pending} onClick={onRebalance}>
-          <span aria-hidden="true">↺ </span>Volver a equilibrar
-        </button>
-      </>
-    )
-  }
-  return (
-    <>
-      <b className="rs-teams-badge">
-        <span aria-hidden="true">● </span>Equipos parejos
-      </b>
+      )}
       <div className="rs-seg" role="group" aria-label="Cómo ver los equipos">
         <button type="button" aria-pressed={view === 'pitch'} onClick={() => onView('pitch')}>
           La cancha

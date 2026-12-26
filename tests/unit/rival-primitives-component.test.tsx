@@ -173,8 +173,8 @@ describe('ShirtGrid: headline', () => {
   })
 
   it('headline con texto reemplaza el titular, sin status', () => {
-    render(<ShirtGrid capacity={5} confirmed={5} headline="Busca rival" />)
-    expect(screen.getByText('Busca rival')).toBeTruthy()
+    render(<ShirtGrid capacity={5} confirmed={5} headline="Buscan rival" />)
+    expect(screen.getByText('Buscan rival')).toBeTruthy()
     expect(screen.queryByText(/Se juega/)).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })

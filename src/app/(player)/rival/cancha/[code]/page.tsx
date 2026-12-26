@@ -20,10 +20,15 @@ export const metadata: Metadata = {
  */
 export default async function RivalCanchaPage(props: {
   params: Promise<{ code: string }>
-  searchParams: Promise<{ creado?: string; rival_intent?: string; desafio?: string }>
+  searchParams: Promise<{
+    creado?: string
+    rival_intent?: string
+    desafio?: string
+    pasar?: string
+  }>
 }) {
   if (!(await isRivalEnabled())) notFound()
-  const [{ code }, { creado, rival_intent: linkToken, desafio }, user] = await Promise.all([
+  const [{ code }, { creado, rival_intent: linkToken, desafio, pasar }, user] = await Promise.all([
     props.params,
     props.searchParams,
     extractAuthUser(),
@@ -37,6 +42,7 @@ export default async function RivalCanchaPage(props: {
     <MatchdayPage
       code={code}
       creado={creado}
+      openShare={pasar === '1'}
       linkToken={linkToken}
       challenge={typeof desafio === 'string' ? desafio : undefined}
       user={user}

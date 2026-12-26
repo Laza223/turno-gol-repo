@@ -10,7 +10,7 @@ import type { HomeBoardMatch } from '@/modules/rival/hoy.types'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { listMyMatches } from '@/modules/rival/rival.service'
-import { listSearches } from '@/modules/rival/search.service'
+import { listAppliedSearches, listSearches } from '@/modules/rival/search.service'
 import { requestVenueAction } from '../hoy-actions'
 import {
   acceptCardAction,
@@ -66,7 +66,7 @@ export default async function HoyPage() {
   await requireAcceptedTerms(user.playerId, '/rival/hoy')
 
   const now = new Date()
-  const [home, board, card, nickname, club, searches] = await Promise.all([
+  const [home, board, card, nickname, club, searches, applied] = await Promise.all([
     getHome(user.playerId),
     boardMatches(user.playerId, now),
     getRivalCard(user.playerId),
@@ -81,6 +81,7 @@ export default async function HoyPage() {
       captureException(err, { tags: { module: 'rival-search' } })
       return []
     }),
+    listAppliedSearches(user.playerId),
   ])
 
   return (
@@ -90,6 +91,7 @@ export default async function HoyPage() {
         board={board}
         club={club}
         searches={searches}
+        applied={applied}
         now={now}
         myName={card?.nickname ?? nickname}
         joinAction={joinMatchdayAction}

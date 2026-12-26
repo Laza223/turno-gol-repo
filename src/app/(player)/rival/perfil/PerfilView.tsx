@@ -8,7 +8,7 @@ import {
   CARD_BADGES,
   cardArt,
   BADGE_INFO,
-  missingText,
+  frameProgressText,
   nextFrame,
   type CardBadge,
 } from '@/modules/rival/card-awards'
@@ -73,19 +73,17 @@ export function PerfilView({
   card,
   nicknameDefault,
   outdatedTerms,
-  canArm,
+  canArm: listed,
+  suspended = false,
   acceptCardAction,
   editCardAction,
   setProfileAction,
   setFaceAction,
   seenAction,
-  hasBlocked = false,
   chooseNicknameAction,
 }: {
   setFaceAction: SetCardFaceAction
   seenAction: CardSeenAction
-  /** Bloqueó a alguien: aparece la fila para verlos. */
-  hasBlocked?: boolean
   /** Solo si TurnoGol le sacó el apodo: se le pide otro. */
   chooseNicknameAction?: ChooseNewNicknameAction | undefined
   /** `null` = está en la lista y todavía no eligió apodo. */
@@ -95,11 +93,14 @@ export function PerfilView({
   outdatedTerms: boolean
   /** Está en la lista: puede armar un partido. */
   canArm: boolean
+  /** Suspendido en RIVAL: no puede armar, así que se le ofrece reservar. */
+  suspended?: boolean
   acceptCardAction: AcceptCardAction
   editCardAction: EditCardAction
   setProfileAction: SetProfileAction
 }) {
   const router = useRouter()
+  const canArm = listed && !suspended
   // Lo que hay que resolver antes de editar o compartir. Elegir apodo ya acepta las reglas.
   const gate: Sheet | null = chooseNicknameAction ? 'rename' : outdatedTerms ? 'terms' : null
   const [sheet, setSheet] = useState<Sheet | null>(gate)
@@ -138,6 +139,9 @@ export function PerfilView({
     return () => clearTimeout(t)
   }, [hasCard, thenEdit])
 
+  // Sin cara ni foto, elegirla va arriba: abajo de todo no se encontraba.
+  const faceless = card !== null && card.album.face === null && card.photoUrl === null
+
   return (
     <main className="rs-screen">
       <header className="rs-top">
@@ -175,13 +179,19 @@ export function PerfilView({
           {canArm ? 'Armar partido' : 'Reservar cancha'}
         </Link>
       )}
+      {faceless ? (
+        <button type="button" className="rk-row" onClick={() => openGuarded('face')}>
+          Elegir tu cara
+          <CaretRightIcon size={18} aria-hidden="true" />
+        </button>
+      ) : null}
 
       {/* Con las reglas viejas no se anota nada: el avance diría cualquier cosa. */}
       {card && !outdatedTerms ? (
         <AlbumPreview album={card.album} onFrame={() => setSheet('frame')} />
       ) : null}
 
-      <PerfilRows card={card} hasBlocked={hasBlocked} onOpen={openGuarded} />
+      <PerfilRows card={card} onOpen={openGuarded} />
 
       <PerfilSheets
         sheet={sheet}
@@ -211,34 +221,28 @@ export function PerfilView({
   )
 }
 
-/** Las filas de abajo: editar, la cara y los bloqueados. */
-function PerfilRows({
-  card,
-  hasBlocked,
-  onOpen,
-}: {
-  card: PlayerCard | null
-  hasBlocked: boolean
-  onOpen: (sheet: Sheet) => void
-}) {
+/** Las filas de abajo: editar, la cara, y bloquear o denunciar. */
+function PerfilRows({ card, onOpen }: { card: PlayerCard | null; onOpen: (sheet: Sheet) => void }) {
   return (
     <>
       <button type="button" className="rk-row" onClick={() => onOpen('edit')}>
         Editar apodo y puesto
         <CaretRightIcon size={18} aria-hidden="true" />
       </button>
-      {card ? (
+      {card && (card.album.face || card.photoUrl) ? (
         <button type="button" className="rk-row" onClick={() => onOpen('face')}>
-          {card.album.face || card.photoUrl ? 'Cambiar tu cara' : 'Elegir tu cara'}
+          Cambiar tu cara
           <CaretRightIcon size={18} aria-hidden="true" />
         </button>
       ) : null}
-      {hasBlocked ? (
-        <Link href="/rival/perfil/bloqueados" className="rk-row">
-          Personas bloqueadas
-          <CaretRightIcon size={18} aria-hidden="true" />
-        </Link>
-      ) : null}
+      <Link href="/rival/perfil/bloqueados" className="rk-row">
+        Bloquear o denunciar a alguien
+        <CaretRightIcon size={18} aria-hidden="true" />
+      </Link>
+      <Link href="/rival/reglas" className="rk-row">
+        Reglas de RIVAL
+        <CaretRightIcon size={18} aria-hidden="true" />
+      </Link>
     </>
   )
 }
@@ -250,7 +254,7 @@ function AlbumPreview({ album, onFrame }: { album: CardAlbum; onFrame: () => voi
     <>
       <button type="button" className="rk-progress" onClick={onFrame}>
         <span>
-          <b>{next ? missingText(next) : 'Llegaste al marco más alto'}</b>
+          <b>{next ? frameProgressText(next) : 'Llegaste al marco más alto'}</b>
           <span className="rs-meter" aria-hidden="true">
             {Array.from({ length: 10 }, (_, i) => (
               <i key={i} data-on={!next || i < next.steps} />

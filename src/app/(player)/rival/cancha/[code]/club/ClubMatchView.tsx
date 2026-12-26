@@ -34,9 +34,12 @@ import type {
 } from '../../../club-match-actions'
 import type { LinkGridBookingAction } from '../../../matchday-actions'
 import { ClubCrest } from '../../../club/ClubArt'
+import { BackLink } from '../../../stadium/BackLink'
 import { RivalLogo } from '../../../stadium/RivalLogo'
+import { MessagePreview } from '../../../stadium/MessagePreview'
 import { StadiumSheet } from '../../../stadium/StadiumSheet'
 import { SheetError, useSheetAction } from '../../../stadium/sheet-action'
+import { LeaveSheet } from '../matchday/GuestSheets'
 import { LinkSheet } from '../matchday/LinkSheets'
 import { CancelSheet } from '../matchday/MatchdaySheets'
 import { ResultShareSheet } from '../matchday/ResultShareSheet'
@@ -233,7 +236,9 @@ function GoalsEditor({
         {limit === 0
           ? 'Primero cargá cuántos hizo tu club.'
           : limit - total > 0
-            ? `Quedan ${limit - total} ${limit - total === 1 ? 'gol' : 'goles'} por repartir.`
+            ? limit - total === 1
+              ? 'Queda 1 gol por repartir.'
+              : `Quedan ${limit - total} goles por repartir.`
             : 'Ya repartiste todos los goles de tu club.'}
       </p>
       <ul>
@@ -284,12 +289,19 @@ function ProposeSheet({
   const [goals, setGoals] = useState<Goals>(() => initialGoals(roster, side))
   const [figura, setFigura] = useState<string | null>(view.result?.figuraEntryId ?? null)
   const act = useSheetAction()
+  /** Guardar 0 a 0 sin tocar nada pregunta antes: quien cargó no lo puede corregir. */
+  const [askZero, setAskZero] = useState(false)
+  const zero = home === 0 && away === 0
   const mine = roster.filter((p) => p.side === side)
   const myScore = side === 'home' ? home : away
   const total = Object.values(goals).reduce((a, b) => a + b, 0)
   const other = side === 'home' ? view.away?.name : view.home.name
 
   function save() {
+    if (zero && !askZero) {
+      setAskZero(true)
+      return
+    }
     act.run(
       () =>
         proposeAction(code, {
@@ -349,6 +361,11 @@ function ProposeSheet({
           </div>
         </div>
         <SheetError error={act.error} />
+        {zero && askZero ? (
+          <p role="alert" className="rs-amber">
+            ¿Terminó 0 a 0? Si no, poné el marcador: después solo lo puede corregir el otro club.
+          </p>
+        ) : null}
         <div className="cm-sheet-cta">
           <button
             type="button"
@@ -357,7 +374,11 @@ function ProposeSheet({
             aria-busy={act.pending}
             onClick={save}
           >
-            {act.pending ? 'Guardando…' : 'Guardar y avisarle'}
+            {act.pending
+              ? 'Guardando…'
+              : zero && askZero
+                ? 'Sí, terminó 0 a 0'
+                : 'Guardar resultado'}
           </button>
         </div>
       </div>
@@ -365,7 +386,7 @@ function ProposeSheet({
   )
 }
 
-/** "Sí, confirmar" con la opción de sumar los goles de mi club. */
+/** El segundo paso de "Sí, salió así": confirma y, si quiere, suma los goles de su club. */
 function ConfirmSheet({
   code,
   view,
@@ -394,8 +415,8 @@ function ConfirmSheet({
     <StadiumSheet
       open
       onOpenChange={(o) => (o ? null : onClose())}
-      title="Confirmar el resultado"
-      description="Si querés, sumá quién hizo los goles de tu club."
+      title={`Falta un toque: ${rHome} a ${rAway}`}
+      description="Tocá «Confirmar resultado» para que sea oficial. Quién hizo los goles de tu club es opcional."
     >
       <div className="cm-sheet-body">
         <GoalsEditor
@@ -421,7 +442,7 @@ function ConfirmSheet({
               )
             }
           >
-            {act.pending ? 'Confirmando…' : 'Sí, confirmar'}
+            {act.pending ? 'Confirmando…' : 'Confirmar resultado'}
           </button>
         </div>
       </div>
@@ -450,7 +471,7 @@ function ShareLinkSheet({
       title={title}
       description={description}
     >
-      <p className="rs-message">{message}</p>
+      <MessagePreview message={message} />
       <div className="rs-stack">
         <a
           className="rs-cta rs-cta--wa"
@@ -494,7 +515,16 @@ function Amber({ children }: { children: ReactNode }) {
   return <div className="rs-amber">{children}</div>
 }
 
-type Sheet = 'share' | 'challenge' | 'propose' | 'confirm' | 'cancel' | 'link' | 'card' | 'notify'
+type Sheet =
+  | 'share'
+  | 'challenge'
+  | 'propose'
+  | 'confirm'
+  | 'cancel'
+  | 'link'
+  | 'card'
+  | 'notify'
+  | 'leave'
 
 function StateBadges({ label, tone }: { label: string; tone: 'ok' | 'amber' | 'red' | 'gold' }) {
   return (
@@ -519,22 +549,46 @@ function StateBadges({ label, tone }: { label: string; tone: 'ok' | 'amber' | 'r
   )
 }
 
-/** Entró con el link del desafío: aceptar, o por qué no puede. */
+/** Entró con el link del desafío: aceptar, o por qué no puede y qué hacer. */
 function OfferCard({
   homeName,
   offer,
+  captainHref,
   error,
   pending,
   onAccept,
 }: {
   homeName: string
   offer: { status: ClubMatchOfferStatus; myClubName: string | null }
+  /** El desafío, para mandárselo al capitán. */
+  captainHref: string
   error: string | null
   pending: boolean
   onAccept: () => void
 }) {
   if (offer.status === 'own') return null
-  if (offer.status !== 'ok') return <Amber>{OFFER_COPY[offer.status]}</Amber>
+  if (offer.status !== 'ok') {
+    return (
+      <Amber>
+        {OFFER_COPY[offer.status]}
+        {offer.status === 'not_captain' ? (
+          <a
+            href={captainHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rs-ghost mt-2 w-full"
+          >
+            Pasárselo a mi capitán
+          </a>
+        ) : null}
+        {offer.status === 'no_club' || offer.status === 'not_ready' ? (
+          <Link href="/rival/club" className="rs-ghost mt-2 w-full">
+            Ir a Mi Club
+          </Link>
+        ) : null}
+      </Amber>
+    )
+  }
   return (
     <div className="rs-card">
       <h2>{`${homeName} desafía a ${offer.myClubName ?? 'tu club'}`}</h2>
@@ -593,7 +647,7 @@ function ResultNotices({
 
       {proposedByMe && r ? (
         <Amber>
-          {`Falta que ${otherName ?? 'el otro club'} lo confirme. Si no lo confirman antes del ${deadline}, no cuenta.`}
+          {`Falta que ${otherName ?? 'el otro club'} lo confirme. Si no lo confirman antes del ${deadline}, no cuenta. ¿Te equivocaste? Pediles que toquen «Corregir marcador».`}
           <button type="button" className="rs-link block" onClick={() => onSheet('notify')}>
             Avisarle por WhatsApp
           </button>
@@ -711,7 +765,7 @@ function JoinDock({
               disabled={pending}
               onClick={() => onJoin('goalkeeper')}
             >
-              Arquero
+              Voy al arco
             </button>
           )}
         </>
@@ -746,27 +800,29 @@ function ConfirmCard({
       </p>
       <div className="cm-stack mt-3">
         <button type="button" className="rs-cta" onClick={() => onSheet('confirm')}>
-          Sí, confirmar
+          Sí, salió así
         </button>
         <button type="button" className="rs-ghost" onClick={() => onSheet('propose')}>
           Corregir marcador
         </button>
       </div>
       <p className="rs-note text-left">
-        Al confirmar queda como resultado oficial de los dos clubes y no se puede cambiar.
+        Al confirmar queda como resultado oficial de los dos clubes y no se puede cambiar. Tenés
+        tiempo hasta el {clubDeadlineLabel(view.resultUntil)}.
+        {r.round >= 2 ? ' Si lo corregís y tampoco coinciden, no cuenta.' : ''}
       </p>
     </section>
   )
 }
 
-/** Con rival y sin el mínimo de cuentas en algún club. */
+/** Con pocos anotados el resultado no cuenta: se dice antes de la hora, que es cuando se arregla. */
 function MinPlayersNotice({ view }: { view: View }) {
   const short =
     view.away !== null && (view.home.signed < view.minPlayers || view.away.signed < view.minPlayers)
   if (!short) return null
   return (
     <Amber>
-      {`Para que el resultado sea oficial, cada club necesita al menos ${view.minPlayers} jugadores anotados con su cuenta.`}
+      {`Para que el resultado cuente, cada club necesita al menos ${view.minPlayers} jugadores anotados con su cuenta.`}
     </Amber>
   )
 }
@@ -793,11 +849,11 @@ function BookingNotices({
   if (match.bookingState !== 'unlinked') return null
   return (
     <Amber>
-      Sin turno vinculado. Para que el resultado sea oficial, el partido necesita el turno reservado
+      Sin turno reservado. Para que el resultado sea oficial, el partido necesita el turno reservado
       en el complejo.
       {canLink ? (
         <button type="button" className="rs-link block" onClick={onLink}>
-          Vincular turno
+          Buscar nuestro turno
         </button>
       ) : null}
     </Amber>
@@ -841,7 +897,7 @@ function ClubMatchSheets({
     <>
       {sheet === 'share' ? (
         <ShareLinkSheet
-          title={justCreated ? '¡Partido armado!' : 'Pasar el link'}
+          title={justCreated ? '¡Partido armado!' : 'Llamar a los míos'}
           description="Pasáselo a los de tu club: se anotan con un toque."
           message={inviteMessage}
           url={shareUrl}
@@ -978,7 +1034,7 @@ export function ClubMatchView({
   const started = match.startsAt.getTime() <= now.getTime()
   const ended = now.getTime() >= (view.resultFrom ?? resultOpensAt(match)).getTime()
   const open = match.status === 'open' && match.bookingState !== 'lost'
-  const state = clubMatchState(view, match)
+  const state = clubMatchState(view, match, now)
   const r = view.result
   const mySide = view.mySide
   const imIn = view.myEntryId !== null
@@ -1030,10 +1086,13 @@ export function ClubMatchView({
   return (
     <main className="rs-screen pb-40">
       <header className="rs-top">
-        <RivalLogo />
-        {imIn || mySide ? (
+        <div className="flex items-center gap-2">
+          <BackLink />
+          <RivalLogo />
+        </div>
+        {(imIn || mySide) && open && !started ? (
           <button type="button" className="rs-ghost" onClick={() => setSheet('share')}>
-            Pasar link <span aria-hidden="true">↗</span>
+            Llamar a los míos <span aria-hidden="true">↗</span>
           </button>
         ) : null}
       </header>
@@ -1074,6 +1133,12 @@ export function ClubMatchView({
         <OfferCard
           homeName={view.home.name}
           offer={offer}
+          captainHref={buildGroupShareHref(
+            clubChallengeMessage(
+              { startsAt: match.startsAt, tenantName: match.tenantName, home: view.home.name },
+              clubChallengeUrl(shareUrl, offer.token),
+            ),
+          )}
           error={act.error}
           pending={act.pending}
           onAccept={() =>
@@ -1090,6 +1155,8 @@ export function ClubMatchView({
         canLink={linkInfo?.canLink === true}
         onLink={() => setSheet('link')}
       />
+
+      {mySide && open && !started ? <MinPlayersNotice view={view} /> : null}
 
       <ResultNotices
         hasCard={hasCard}
@@ -1138,7 +1205,11 @@ export function ClubMatchView({
       ) : null}
 
       {iRunHome && open && !started && !r ? (
-        <button type="button" className="rs-link mt-6" onClick={() => setSheet('cancel')}>
+        <button
+          type="button"
+          className="rs-link rs-link--danger mt-6"
+          onClick={() => setSheet('cancel')}
+        >
           Cancelar partido
         </button>
       ) : null}
@@ -1154,14 +1225,21 @@ export function ClubMatchView({
           error={offer ? null : act.error}
           pending={act.pending}
           onJoin={join}
-          onLeave={() =>
-            act.run(
-              () => actions.leaveAction(match.code),
-              () => router.refresh(),
-            )
-          }
+          onLeave={() => setSheet('leave')}
         />
       ) : null}
+      <LeaveSheet
+        open={sheet === 'leave'}
+        onOpenChange={(o) => setSheet(o ? 'leave' : null)}
+        guestNames={[]}
+        hasBench={false}
+        onConfirm={() =>
+          act.run(
+            () => actions.leaveAction(match.code),
+            () => router.refresh(),
+          )
+        }
+      />
 
       <ClubMatchSheets
         sheet={sheet}

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { RivalFormResult } from './actions'
 import { AlertOptIn } from './AlertOptIn'
 
@@ -18,6 +18,10 @@ const meta = {
     subscribed: [],
     action: fn(async (): Promise<RivalFormResult> => ({ success: true })),
     unsubscribeAction: fn(async (): Promise<RivalFormResult> => ({ success: true })),
+    entry: {
+      sendMagicLink: fn(async () => ({ status: 'idle' as const })),
+      startGoogle: fn(async () => ({ status: 'idle' as const })),
+    },
   },
   decorators: [
     (Story) => (
@@ -102,14 +106,13 @@ export const ConComplejoElegido: Story = {
   },
 }
 
+/** Sin sesión abre el ingreso de RIVAL (crea la cuenta) y vuelve al complejo que estaba mirando. */
 export const SinSesion: Story = {
-  args: { signedIn: false },
+  args: { signedIn: false, defaultTenantId: 't1' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('link', { name: 'Entrá para activar el aviso' })).toHaveAttribute(
-      'href',
-      '/ingresar?next=%2Frival',
-    )
-    await expect(canvas.queryByRole('button')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Entrá para activar el aviso' }))
+    const dialog = await screen.findByRole('dialog', { name: /activar el aviso/i })
+    await expect(dialog.querySelector('input[name="next"]')).toHaveValue('/rival?complejo=t1')
   },
 }

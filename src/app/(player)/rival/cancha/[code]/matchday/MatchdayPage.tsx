@@ -60,14 +60,20 @@ import { MatchdayUnavailable } from './MatchdayUnavailable'
 import { MatchdayView } from './MatchdayView'
 
 /** A dónde vuelve el ingreso según lo que tocó (el `next` lleva la intención). */
-const GATE_QUERY = { field: '', goalkeeper: '?rol=arquero', claim: '?reclamar=1' } as const
+const GATE_QUERY = {
+  field: '',
+  goalkeeper: '?rol=arquero',
+  claim: '?reclamar=1',
+  result: '',
+} as const
+const GATE_PURPOSE = { field: 'voy', goalkeeper: 'voy', claim: 'reclamar', result: 'ver' } as const
 
 function joinGateLabel(full: boolean, showGk: boolean): string {
   if (full) return 'Voy al banco'
   return showGk ? 'Voy · Jugador' : 'Voy'
 }
 
-/** Los "Voy" y "Reclamar mi lugar" de quien no tiene sesión: el ingreso de RIVAL. */
+/** Los "Voy" y "Ya estoy en la lista" de quien no tiene sesión: el ingreso de RIVAL. */
 function entryGatesFor(
   code: string,
   match: MatchdayPublic,
@@ -77,7 +83,7 @@ function entryGatesFor(
     <RivalEntryGate
       next={`/rival/p/${code}${GATE_QUERY[to]}`}
       label={label}
-      purpose={to === 'claim' ? 'reclamar' : 'voy'}
+      purpose={GATE_PURPOSE[to]}
       sendMagicLink={sendRivalMagicLinkAction}
       startGoogle={startGoogleLoginFromRivalAction}
       inAppBrowser={inAppBrowser}
@@ -87,9 +93,10 @@ function entryGatesFor(
   const full = match.startersCount >= match.maxStarters
   const showGk = !full && !match.rotatingGoal && match.goalkeepersCount < 2
   return {
-    field: gate('field', joinGateLabel(full, showGk), 'rs-cta rs-grow'),
-    goalkeeper: showGk ? gate('goalkeeper', 'Arquero', 'rs-ghost') : null,
-    claim: gate('claim', 'Reclamar mi lugar', 'rs-link'),
+    field: gate('field', joinGateLabel(full, showGk), full ? 'rs-ghost' : 'rs-cta rs-grow'),
+    goalkeeper: showGk ? gate('goalkeeper', 'Voy al arco', 'rs-ghost') : null,
+    claim: gate('claim', 'Ya estoy en la lista', full ? 'rs-cta rs-grow' : 'rs-link'),
+    result: gate('result', 'Entrá para ver cómo salió', 'rs-cta rs-grow'),
   }
 }
 
@@ -118,6 +125,7 @@ function loadTurnChange(playerId: string, code: string) {
 export async function MatchdayPage({
   code,
   creado,
+  openShare = false,
   linkToken,
   challenge,
   user,
@@ -126,6 +134,8 @@ export async function MatchdayPage({
   challenge?: string | undefined
   code: string
   creado: string | undefined
+  /** `?pasar=1`: abre la hoja de pasar el link. */
+  openShare?: boolean
   linkToken: string | undefined
   /** La sesión que ya leyó la página (no se vuelve a leer). */
   user: Awaited<ReturnType<typeof extractAuthUser>>
@@ -197,6 +207,7 @@ export async function MatchdayPage({
           listed: roster.some((r) => r.origin === 'guest' && !r.claimed),
         })}
         justCreated={creado === '1' && match.canManage}
+        openShare={openShare && playerId !== null}
         keptAsIs={creado === 'ya' && playerId !== null}
         autoJoinRole={autoJoinRole}
         autoClaim={autoClaim}
@@ -214,6 +225,7 @@ export async function MatchdayPage({
         claimGuestAction={claimGuestAction}
         acceptCardAndClaimAction={acceptCardAndClaimAction}
         linkInfo={linkInfo}
+        canSearch={player !== null && canCreateAnyMatchday(player.email)}
         linkAction={linkGridBookingAction}
         unlinkAction={unlinkBookingAction}
         teams={teams}

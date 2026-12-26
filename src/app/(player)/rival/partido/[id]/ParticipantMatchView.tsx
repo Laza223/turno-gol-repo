@@ -88,7 +88,7 @@ export function ParticipantMatchView({
         ) : (
           <section className="rv-panel glass-painted rv-rise">
             {open && line && <MyStatusNote line={line} inside={status === 'confirmed'} />}
-            {/* Buscando rival el equipo completo no significa "Se juega": el titular es "Busca rival". */}
+            {/* Buscando rival el equipo completo no significa "Se juega": el titular es "Buscan rival". */}
             <ShirtGrid
               capacity={match.capacity}
               confirmed={match.confirmedCount}

@@ -53,6 +53,7 @@ export function RivalBridge({
             Pasar link
           </a>
         ) : null}
+        <MyBookings />
       </>
     )
   }
@@ -68,6 +69,7 @@ export function RivalBridge({
           <WhatsappIcon className="size-5 shrink-0" aria-hidden />
           Avisarle al grupo
         </a>
+        <MyBookings />
       </>
     )
   }
@@ -89,6 +91,21 @@ export function RivalBridge({
         <WhatsappIcon className="size-5 shrink-0" aria-hidden />
         Avisarle al grupo
       </a>
+      <MyBookings />
     </>
+  )
+}
+
+/** En la lista la barra no tiene "Reservas": quedaron dentro de Canchas. */
+function MyBookings() {
+  return (
+    <p className="text-center">
+      <Link
+        href="/mis-reservas"
+        className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+      >
+        Ver mis reservas
+      </Link>
+    </p>
   )
 }

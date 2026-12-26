@@ -65,3 +65,11 @@ export const SinFijos: Story = {
     await expect(c.queryByRole('link', { name: 'Armar partido' })).not.toBeInTheDocument()
   },
 }
+
+/** Recién salió de un grupo: queda confirmado. */
+export const RecienSalio: Story = {
+  args: { justLeft: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('Listo, saliste del grupo.')).toBeVisible()
+  },
+}

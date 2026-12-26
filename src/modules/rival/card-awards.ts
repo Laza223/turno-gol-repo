@@ -91,7 +91,7 @@ type BadgeInfo = {
 export const BADGE_INFO: Record<CardBadge, BadgeInfo> = {
   debut: { name: 'Debut', won: 'Tu primer partido', todo: 'Jugá tu primer partido' },
   figura: { name: 'Figura', won: 'Te eligieron la figura', todo: 'Que te elijan la figura' },
-  hat_trick: { name: 'Triplete', won: '3 goles en un partido', todo: 'Hacé 3 en un partido' },
+  hat_trick: { name: 'Triplete', won: '3 goles en un partido', todo: 'Hacé 3 goles en un partido' },
   month: { name: 'Un mes firme', won: '4 semanas seguidas', todo: 'Jugá 4 semanas seguidas' },
   last_slot: { name: 'Último turno', won: 'Jugaste a las 23 o más', todo: 'Jugá a las 23 o más' },
   scorer: {
@@ -156,16 +156,20 @@ export function nextFrame(
 ): { frame: CardFrame; missing: number; steps: number } | null {
   const next = CARD_FRAMES[frame ? CARD_FRAMES.indexOf(frame) + 1 : 0]
   if (!next) return null
-  const from = frame ? FRAME_INFO[frame].at : 0
   const at = FRAME_INFO[next].at
   // Siempre falta al menos uno: el marco lo da la base, no esta cuenta.
   const missing = Math.max(at - played, 1)
-  const done = Math.max(at - missing - from, 0)
-  return { frame: next, missing, steps: Math.min(Math.floor((done / (at - from)) * 10), 9) }
+  // Sobre el total y no sobre el tramo: 28 de 50 tiene que verse como más de la mitad.
+  return { frame: next, missing, steps: Math.min(Math.floor(((at - missing) / at) * 10), 9) }
 }
 
-export function missingText(next: { frame: CardFrame; missing: number }): string {
-  return `${next.missing === 1 ? 'Te falta' : 'Te faltan'} ${matchesText(next.missing)} para ${FRAME_INFO[next.frame].name}`
+/** "Llevás 28 de 50 partidos para Ídolo": los de siempre, no solo los 12 meses del dorso. */
+export function frameProgressText(next: { frame: CardFrame; missing: number }): string {
+  const { at, name } = FRAME_INFO[next.frame]
+  const done = at - next.missing
+  return done === 0
+    ? `Jugá ${matchesText(at)} con turno reservado y sos ${name}`
+    : `Llevás ${done} de ${matchesText(at)} para ${name}`
 }
 
 const ART = '/brand-assets/rival/carta'

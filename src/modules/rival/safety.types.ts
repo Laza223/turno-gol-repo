@@ -48,3 +48,6 @@ export type BlockedPerson = { blockId: string; nickname: string }
 
 /** Alguien que entró por un aviso a un partido que ya pasó. */
 export type AcceptedApplicant = { applicationId: string; nickname: string }
+
+/** Un partido que jugué, para volver a encontrar a alguien. */
+export type PlayedMatch = { code: string; startsAt: Date; tenantName: string }

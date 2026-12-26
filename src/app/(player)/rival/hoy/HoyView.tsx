@@ -6,10 +6,13 @@ import { startTransition, useState, useTransition, type ReactNode } from 'react'
 import { fijoHeading } from '@/modules/rival/fijo-display'
 import {
   afterRows,
+  clubMatches,
   fijoPointsLine,
   homeMatchBadge,
+  homeMatchState,
   hoyHeadline,
   mainCard,
+  myPlaceLine,
   quotaSide,
   weekdayDay,
 } from '@/modules/rival/hoy-display'
@@ -42,6 +45,8 @@ type Props = {
   club?: ClubHomeRow[]
   /** Avisos "Se busca" (entrega 6). Sin avisos, el bloque no existe. */
   searches?: SearchListItem[]
+  /** Los avisos a los que me postulé y siguen esperando respuesta. */
+  applied?: SearchListItem[]
   now: Date
   myName: string
   joinAction: JoinMatchdayAction
@@ -55,10 +60,18 @@ type Props = {
 /** Hoy (maquetas 2A a 2E): lo pendiente, el próximo partido, lo que sigue y mis equipos. */
 export function HoyView(props: Props) {
   const { home, now } = props
-  const main = mainCard(home)
-  const after = afterRows(home, props.board)
+  const club = props.club ?? []
+  const main = mainCard(home, props.board, club)
+  const after = afterRows(home, props.board, main)
+  const clubAfter = clubMatches(club).filter((r) => main.kind !== 'club' || r !== main.club)
   const pending = home.pendingResult
-  const wanted = hoySearches(props.searches ?? [], now)
+  const applied = props.applied ?? []
+  const appliedTo = applied.map((a) => a.href)
+  // Lo que ya está en "Te postulaste" no se repite abajo.
+  const wanted = hoySearches(
+    (props.searches ?? []).filter((s) => !appliedTo.includes(s.href)),
+    now,
+  )
 
   return (
     <main className="rs-screen">
@@ -67,6 +80,18 @@ export function HoyView(props: Props) {
         <ProfileAvatar name={props.myName} />
       </header>
       <h1 className="sr-only">Hoy</h1>
+
+      {home.canceled.map((m) => (
+        <section key={m.code} className="rs-pending rs-pending--bad" aria-label="Partido cancelado">
+          <div>
+            <b>Se canceló el partido</b>
+            <span>
+              {matchdayDayTime(m.startsAt)} · {fijoNameFor(m) ?? m.tenantName}
+            </span>
+          </div>
+          <Link href={`/rival/p/${m.code}`}>Ver</Link>
+        </section>
+      ))}
 
       {pending ? (
         <section className="rs-pending" aria-label="Falta el resultado">
@@ -81,8 +106,8 @@ export function HoyView(props: Props) {
         </section>
       ) : null}
 
-      {(props.club ?? [])
-        .filter((r) => r.kind !== 'match')
+      {club
+        .filter((r) => r.kind === 'load' || r.kind === 'confirm')
         .map((r) => (
           <section key={r.code} className="rs-pending" aria-label="Partido de club">
             <div>
@@ -121,7 +146,7 @@ export function HoyView(props: Props) {
       {main.kind === 'fijo' ? (
         <Hero
           label={<span className="rs-badge">{fijoHeading(main.fijo).title}</span>}
-          title={`Falta armar el ${weekdayDay(main.fijo.unarmedAt)}`}
+          title={`Falta armar el ${weekdayDay(main.startsAt)}`}
           where={`${main.fijo.tenantName} · ${main.fijo.localTime}`}
           text="Armá la fecha y pasale el link al grupo."
         >
@@ -130,7 +155,31 @@ export function HoyView(props: Props) {
           </Link>
         </Hero>
       ) : null}
+      {main.kind === 'club' ? <ClubCard row={main.club} now={now} /> : null}
+      {main.kind === 'board' ? (
+        <Hero
+          label={<span className="rs-badge">Partido abierto</span>}
+          title={hoyHeadline(main.startsAt, now)}
+          where={main.board.tenantName}
+        >
+          <p className="rs-hero-mine">
+            {main.board.pending ? 'Pedido enviado: falta que te acepten' : 'Vas'}
+          </p>
+          <Link href={`/rival/partido/${main.board.id}`} className="rs-cta w-full">
+            Ver partido
+          </Link>
+        </Hero>
+      ) : null}
       {main.kind === 'empty' ? <EmptyHome {...props} /> : null}
+
+      {applied.length > 0 ? (
+        <section aria-labelledby="hoy-applied">
+          <h2 id="hoy-applied" className="rs-section">
+            Te postulaste
+          </h2>
+          <SearchRows items={applied} now={now} withDay />
+        </section>
+      ) : null}
 
       {wanted ? (
         <section aria-labelledby="hoy-wanted">
@@ -156,6 +205,7 @@ export function HoyView(props: Props) {
                   <span>
                     <b>{matchdayDayTime(row.startsAt)}</b>
                     <small>{row.detail}</small>
+                    <em data-pending={row.pending}>{row.note}</em>
                   </span>
                   <i aria-hidden="true">›</i>
                 </Link>
@@ -165,35 +215,24 @@ export function HoyView(props: Props) {
         </section>
       ) : null}
 
-      {(props.club ?? []).some((r) => r.kind === 'match') ? (
+      {clubAfter.length > 0 ? (
         <section aria-labelledby="hoy-club">
           <h2 id="hoy-club" className="rs-section">
             Partidos de club
           </h2>
           <ul>
-            {(props.club ?? [])
-              .filter((r) => r.kind === 'match')
-              .map((r) => (
-                <li key={r.code}>
-                  <Link href={`/rival/p/${r.code}`} className="rs-fijo-card">
-                    <span>
-                      <b>
-                        {r.away
-                          ? `${r.home.name} vs ${r.away.name}`
-                          : `${r.home.name} · Falta rival`}
-                      </b>
-                      <small>{`${matchdayDayTime(r.startsAt)} · ${r.tenantName}`}</small>
-                      {r.bookingState === 'lost' ? (
-                        <span className="rs-state">
-                          <span className="rs-dot rs-dot--red" aria-hidden="true" />
-                          Turno cancelado
-                        </span>
-                      ) : null}
-                    </span>
-                    <i aria-hidden="true">›</i>
-                  </Link>
-                </li>
-              ))}
+            {clubAfter.map((r) => (
+              <li key={r.code}>
+                <Link href={`/rival/p/${r.code}`} className="rs-fijo-card">
+                  <span>
+                    <b>{clubTeams(r)}</b>
+                    <small>{`${matchdayDayTime(r.startsAt)} · ${r.tenantName}`}</small>
+                    <ClubTurnState row={r} />
+                  </span>
+                  <i aria-hidden="true">›</i>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       ) : null}
@@ -213,6 +252,45 @@ export function HoyView(props: Props) {
         </section>
       ) : null}
     </main>
+  )
+}
+
+const clubTeams = (r: ClubHomeRow) =>
+  r.away ? `${r.home.name} vs ${r.away.name}` : `${r.home.name} · Falta rival`
+
+function StateDot({ label, tone }: { label: string; tone: 'red' | 'amber' | 'ok' }) {
+  return (
+    <span className="rs-state" data-tone={tone}>
+      <span className={tone === 'ok' ? 'rs-dot' : `rs-dot rs-dot--${tone}`} aria-hidden="true" />
+      {label}
+    </span>
+  )
+}
+
+function ClubTurnState({ row }: { row: ClubHomeRow }) {
+  if (row.kind === 'playing') return <StateDot label="Se está jugando" tone="ok" />
+  return row.bookingState === 'lost' ? <StateDot label="Turno cancelado" tone="red" /> : null
+}
+
+/** El partido de mi club, cuando es lo más próximo que tengo. */
+function ClubCard({ row, now }: { row: ClubHomeRow; now: Date }) {
+  const lost = row.bookingState === 'lost'
+  return (
+    <Hero
+      label={
+        <>
+          <span className="rs-badge">Partido de club</span>
+          {lost ? null : <ClubTurnState row={row} />}
+        </>
+      }
+      title={hoyHeadline(row.startsAt, now)}
+      lost={lost}
+      where={`${clubTeams(row)} · ${row.tenantName}`}
+    >
+      <Link href={`/rival/p/${row.code}`} className="rs-cta w-full">
+        Ver partido
+      </Link>
+    </Hero>
   )
 }
 
@@ -237,20 +315,29 @@ function TeamRow({ fijo }: { fijo: HomeFijo }) {
 function Hero({
   label,
   title,
+  lost = false,
   where,
   text,
   children,
 }: {
   label: ReactNode
   title: string
+  /** El complejo canceló el turno: eso es lo que se lee primero, con el horario tachado. */
+  lost?: boolean
   where: string
   text?: string
   children: ReactNode
 }) {
   return (
-    <section className="rs-hero" aria-label={title}>
+    <section className="rs-hero" aria-label={lost ? `Turno cancelado, ${title}` : title}>
       <p className="rs-hero-label">{label}</p>
-      <h2 className="rs-hero-title">{title}</h2>
+      {lost ? (
+        <h2 className="rs-hero-title rs-hero-title--lost">
+          Turno cancelado <s>{title}</s>
+        </h2>
+      ) : (
+        <h2 className="rs-hero-title">{title}</h2>
+      )}
       <p className="rs-hero-where">{where}</p>
       {text ? <p className="rs-hero-text">{text}</p> : null}
       {children}
@@ -311,32 +398,26 @@ function useHoyJoin(code: string, props: Props) {
 
 /** La etiqueta del partido y, si el complejo tocó el turno, qué pasó. */
 function MatchLabel({ match }: { match: HomeMatch }) {
-  const lost = match.bookingState === 'lost'
+  const state = homeMatchState(match)
   return (
     <>
       <span className="rs-badge">{homeMatchBadge(match)}</span>
-      {lost || match.moved ? (
-        <span className="rs-state">
-          <span
-            className={lost ? 'rs-dot rs-dot--red' : 'rs-dot rs-dot--amber'}
-            aria-hidden="true"
-          />
-          {lost ? 'Turno cancelado' : 'Turno cambiado'}
-        </span>
-      ) : null}
+      {/* El turno cancelado ya es el título. */}
+      {state && match.bookingState !== 'lost' ? <StateDot {...state} /> : null}
     </>
   )
 }
 
 function MatchQuota({ match }: { match: HomeMatch }) {
-  const side = match.bookingState === 'lost' ? null : quotaSide(match)
+  if (match.bookingState === 'lost') return null
+  const side = quotaSide(match)
   return (
     <>
       <p className="rs-hero-quota">
         <span>
           <strong>{match.startersCount}</strong> de {match.maxStarters} van
         </span>
-        {side ? <em data-tone={side.tone}>{side.text}</em> : null}
+        {match.playing ? null : <em data-tone={side.tone}>{side.text}</em>}
       </p>
       <div className="rs-meter" aria-hidden="true">
         {Array.from({ length: match.maxStarters }, (_, i) => (
@@ -347,7 +428,7 @@ function MatchQuota({ match }: { match: HomeMatch }) {
   )
 }
 
-/** "Voy" y "Arquero" para quien todavía no contestó; si no, solo entrar al partido. */
+/** "Voy" y "Voy al arco" para quien todavía no contestó; si no, solo entrar al partido. */
 function MatchButtons({
   match,
   pending,
@@ -359,11 +440,20 @@ function MatchButtons({
 }) {
   const href = `/rival/p/${match.code}`
   const full = match.startersCount >= match.maxStarters
-  if (match.myStatus !== null || match.bookingState === 'lost') {
+  if (match.myStatus !== null || match.bookingState === 'lost' || match.playing) {
+    const mine = match.bookingState === 'lost' ? null : myPlaceLine(match)
     return (
-      <Link href={href} className="rs-cta w-full">
-        Ver partido
-      </Link>
+      <>
+        {/* Reemplaza a los botones: es la respuesta a "Voy", ahora y cuando vuelve a entrar. */}
+        {mine ? (
+          <p className="rs-hero-mine" role="status">
+            {mine}
+          </p>
+        ) : null}
+        <Link href={href} className="rs-cta w-full">
+          Ver partido
+        </Link>
+      </>
     )
   }
   return (
@@ -371,21 +461,21 @@ function MatchButtons({
       <div className="flex gap-2">
         <button
           type="button"
-          className="rs-cta flex-[3]"
+          className="rs-cta flex-1"
           disabled={pending}
           aria-busy={pending}
           onClick={() => onJoin('field')}
         >
-          {full ? 'Voy al banco' : 'Voy'}
+          {pending ? 'Anotándote…' : full ? 'Voy al banco' : 'Voy'}
         </button>
         {!full && !match.rotatingGoal && match.goalkeepersCount < 2 ? (
           <button
             type="button"
-            className="rs-ghost flex-1"
+            className="rs-ghost flex-none whitespace-nowrap"
             disabled={pending}
             onClick={() => onJoin('goalkeeper')}
           >
-            Arquero
+            Voy al arco
           </button>
         ) : null}
       </div>
@@ -406,6 +496,7 @@ function MatchCard({ match, ...props }: Props & { match: HomeMatch }) {
       <Hero
         label={<MatchLabel match={match} />}
         title={hoyHeadline(match.startsAt, props.now)}
+        lost={match.bookingState === 'lost'}
         where={`${matchdayTitle(match)} · Fútbol ${match.format}`}
       >
         <MatchQuota match={match} />
@@ -442,8 +533,11 @@ function EmptyHome(props: Props) {
   return (
     <>
       <div className="rs-empty">
-        <h2>¿Cuándo sale el próximo?</h2>
-        <p>Armá el partido y pasá el link. Cada uno toca «Voy» y sabés cuántos son.</p>
+        <h2>Todavía no tenés partidos</h2>
+        <p>
+          Armá el partido y pasá el link: cada uno toca «Voy» y sabés cuántos son. Armarlo no
+          reserva la cancha.
+        </p>
         <div className="grid gap-2">
           <Link href="/rival/armar" className="rs-cta">
             Armar partido
@@ -456,7 +550,7 @@ function EmptyHome(props: Props) {
       <p className="rs-venue">
         ¿Tu complejo no está en TurnoGol?
         <button type="button" className="rs-text-btn" onClick={() => setVenueOpen(true)}>
-          Pedí tu cancha
+          Decinos cuál es
         </button>
       </p>
       {venueOpen ? (

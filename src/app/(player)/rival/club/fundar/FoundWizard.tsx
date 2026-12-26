@@ -70,6 +70,8 @@ export function FoundWizard({
   // Al cambiar de paso, el foco va al título del paso nuevo (teclado y lector de pantalla).
   const titleRef = useRef<HTMLHeadingElement | null>(null)
   const firstStep = useRef(true)
+  // Hasta qué paso llegó desde que abrió: las entradas viejas del historial sobreviven a una recarga.
+  const reached = useRef(1)
   useEffect(() => {
     if (firstStep.current) {
       firstStep.current = false
@@ -77,6 +79,23 @@ export function FoundWizard({
     }
     titleRef.current?.focus()
   }, [step])
+
+  // Cada paso es una entrada del historial: el "atrás" del celular vuelve al paso anterior en vez de
+  // borrar todo. Una recarga arranca del primero, sin importar lo que diga la dirección.
+  useEffect(() => {
+    // Tras una recarga la dirección trae el paso viejo: sin limpiarla, "atrás" saltaría para adelante.
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('paso')) {
+      url.searchParams.delete('paso')
+      window.history.replaceState(null, '', url)
+    }
+    const onPop = () => {
+      const asked = Number(new URLSearchParams(window.location.search).get('paso') ?? '1')
+      setStep((asked === 2 || asked === 3) && asked <= reached.current ? asked : 1)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   const full: ClubLook = { ...look, initials: initials || '?' }
   const value = normalizeClubName(name)
@@ -104,6 +123,10 @@ export function FoundWizard({
   function next() {
     setError(null)
     if (step < 3) {
+      const url = new URL(window.location.href)
+      url.searchParams.set('paso', String(step + 1))
+      window.history.pushState(null, '', url)
+      reached.current = Math.max(reached.current, step + 1)
       setStep((s) => (s + 1) as Step)
       window.scrollTo({ top: 0 })
       return
@@ -136,7 +159,7 @@ export function FoundWizard({
         }}
         now={now}
         onClose={() => {
-          router.push('/rival/club')
+          router.replace('/rival/club')
           router.refresh()
         }}
       />
@@ -155,7 +178,7 @@ export function FoundWizard({
             type="button"
             className="rs-icon-btn"
             aria-label="Volver"
-            onClick={() => setStep((s) => (s - 1) as Step)}
+            onClick={() => window.history.back()}
           >
             <span aria-hidden="true">←</span>
           </button>

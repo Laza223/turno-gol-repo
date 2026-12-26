@@ -46,8 +46,16 @@ const QUESTIONS: { title: string; answers: { label: string; detail: string }[] }
   },
 ]
 
-const TITLE = 'Armamos tu carta para armar equipos parejos'
-const SUBTITLE = 'Solo sirve para equilibrar los partidos. Nadie ve tus respuestas.'
+// Después de un "Voy" lo primero es que ya quedó anotado: las preguntas son aparte y opcionales.
+const AFTER_JOIN = {
+  title: 'Ya estás anotado',
+  subtitle:
+    'Si querés, contestá 4 preguntas y armamos equipos más parejos. Nadie ve tus respuestas.',
+}
+const FROM_CARD = {
+  title: 'Armamos tu carta para armar equipos parejos',
+  subtitle: 'Solo sirve para equilibrar los partidos. Nadie ve tus respuestas.',
+}
 const STEPS = 1 + QUESTIONS.length
 
 /**
@@ -136,13 +144,14 @@ export function ProfileSheet({
   }
 
   const question = step > 0 ? QUESTIONS[step - 1]! : null
+  const copy = skip ? AFTER_JOIN : FROM_CARD
   return (
     <StadiumSheet
       open
       onOpenChange={(o) => !o && close()}
-      title={TITLE}
+      title={copy.title}
       titleHidden={step > 0}
-      description={step === 0 ? SUBTITLE : undefined}
+      description={step === 0 ? copy.subtitle : undefined}
       {...(skip ? { closeLabel: 'Saltar' } : {})}
     >
       <ol className="rs-progress" aria-label={`Paso ${step + 1} de ${STEPS}`}>

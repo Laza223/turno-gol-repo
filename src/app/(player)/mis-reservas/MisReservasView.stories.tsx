@@ -100,7 +100,7 @@ export const Proximos: Story = {
   },
 }
 
-/** Con el flag de RIVAL prendido, la próxima suma "Armar el partido" (acción secundaria, sin segundo verde). */
+/** Con el flag de RIVAL prendido, la próxima suma "Armar partido" (acción secundaria, sin segundo verde). */
 export const ProximaConArmarElPartido: Story = {
   args: {
     tab: 'proximos',
@@ -113,9 +113,34 @@ export const ProximaConArmarElPartido: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const links = canvas.getAllByRole('link', { name: 'Armar el partido' })
+    const links = canvas.getAllByRole('link', { name: 'Armar partido' })
     await expect(links).toHaveLength(1)
     await expect(links[0]).toHaveAttribute('href', '/rival/nuevo?reserva=b-1')
+  },
+}
+
+/** La próxima ya tiene partido: se entra a ese, no se arma otro. */
+export const ProximaConPartidoArmado: Story = {
+  args: {
+    tab: 'proximos',
+    upcomingCount: 1,
+    rivalEnabled: true,
+    bookings: [
+      row({
+        id: 'b-1',
+        status: 'confirmed',
+        date: artDateString(daysFromNow(1)),
+        rival_match_code: 'K7M2PQRSTVWX',
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('link', { name: 'Ver partido' })).toHaveAttribute(
+      'href',
+      '/rival/p/K7M2PQRSTVWX',
+    )
+    await expect(canvas.queryByRole('link', { name: 'Armar partido' })).not.toBeInTheDocument()
   },
 }
 

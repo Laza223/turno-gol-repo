@@ -61,7 +61,7 @@ describe('matchday-display', () => {
   it('cupo: faltan, falta 1 y completo', () => {
     expect(quotaLabel({ startersCount: 8, maxStarters: 10 })).toBe('8/10 en cancha · faltan 2')
     expect(quotaLabel({ startersCount: 9, maxStarters: 10 })).toBe('9/10 en cancha · falta 1')
-    expect(quotaLabel({ startersCount: 10, maxStarters: 10 })).toBe('Cancha completa · 10/10')
+    expect(quotaLabel({ startersCount: 10, maxStarters: 10 })).toBe('Completa · 10/10')
   })
 
   it('debajo del nombre: Vos, o el vínculo del invitado con quien lo anotó', () => {

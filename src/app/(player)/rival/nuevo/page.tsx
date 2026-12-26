@@ -33,7 +33,7 @@ import { loadWelcomePhoto } from '../welcome-photo'
 
 export function generateMetadata(): Metadata {
   return buildMetadata({
-    title: 'Armar un partido · RIVAL',
+    title: 'Armar partido · RIVAL',
     description: 'Armá tu partido: decí qué necesitás y publicalo en RIVAL.',
     path: '/rival/nuevo',
     noIndex: true,

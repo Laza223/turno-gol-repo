@@ -235,7 +235,7 @@ export const EnvioVacioConErroresPorCampo: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Armar el partido' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Armar partido' }))
     // Todos los errores juntos, un solo alert y el foco en el primer campo con error.
     await expect(await canvas.findByText('Elegí la hora.')).toBeInTheDocument()
     await expect(canvas.getAllByRole('alert')).toHaveLength(1)
@@ -276,7 +276,7 @@ export const ErrorDeDominio: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Armar el partido' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Armar partido' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Ya tenés 3 partidos armados')
     // Con el tope hay una salida: ir a resolverlo.
     await expect(canvas.getByRole('link', { name: 'Ver mis partidos' })).toHaveAttribute(
@@ -295,7 +295,7 @@ export const FalloDeRed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('radio', { name: '21:00' }))
-    await userEvent.click(canvas.getByRole('button', { name: 'Armar el partido' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Armar partido' }))
     // Crear no es idempotente: no se sabe si se armó. Se dice y se deja lo cargado.
     await expect(await canvas.findByRole('alert')).toHaveTextContent('No pudimos confirmar')
     await expect(canvas.getByRole('radio', { name: '21:00' })).toBeChecked()
@@ -315,7 +315,7 @@ export const ReservaBloqueadaConErrorDeFecha: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     // Con la reserva fijada no hay campo donde pintar el error: tiene que salir arriba del botón.
-    await userEvent.click(canvas.getByRole('button', { name: 'Armar el partido' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Armar partido' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('hasta 7 días adelante')
   },
 }

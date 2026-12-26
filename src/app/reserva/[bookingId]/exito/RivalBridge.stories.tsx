@@ -98,7 +98,12 @@ export const SinPartido: Story = {
     await expect(armar).toHaveAccessibleDescription(/cada uno confirma con un toque/)
     const grupo = canvas.getByRole('link', { name: 'Avisarle al grupo' })
     await expect(grupo.getAttribute('href')).toBe(groupShareHref)
-    await expect(canvas.queryByRole('link', { name: 'Armar el partido' })).not.toBeInTheDocument()
+    // Una sola vez: el de la pantalla sin la lista no aparece además.
+    await expect(canvas.getAllByRole('link', { name: 'Armar partido' })).toHaveLength(1)
+    await expect(canvas.getByRole('link', { name: 'Ver mis reservas' })).toHaveAttribute(
+      'href',
+      '/mis-reservas',
+    )
   },
 }
 

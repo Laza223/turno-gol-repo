@@ -19,6 +19,7 @@ import {
   getHome,
   getTurnChange,
 } from '@/modules/rival/hoy.service'
+import { listPlayed } from '@/modules/rival/safety.service'
 import { rivalErrorCode } from '@/shared/db/pg-errors'
 import { adminSql } from '../helpers/admin-db'
 import { cleanupAll, createTestPlayer, createTestTenant } from '../helpers/tenant'
@@ -345,6 +346,17 @@ describe('lo que el grupo vio del turno', () => {
     expect(old!.status).toBe('canceled')
   })
 
+  it('mis partidos jugados: solo los que ya empezaron y en los que estuve', async () => {
+    const org = await player()
+    const m = await createFor(org, await booking(org, 40))
+    expect(await listPlayed(org)).toEqual([])
+    await adminSql()`UPDATE bookings SET starts_at = now() - interval '3 hours',
+      ends_at = now() - interval '2 hours'
+      WHERE id = (SELECT booking_id FROM rival_matchdays WHERE id = ${m.id})`
+    expect((await listPlayed(org)).map((p) => p.code)).toEqual([m.code])
+    expect(await listPlayed(await player())).toEqual([])
+  })
+
   it('pasada la hora no hay aviso', async () => {
     const org = await player()
     const b = await booking(org, 33)
@@ -566,6 +578,51 @@ describe('rival_home', () => {
     const m = await createUnlinked(org, at(36), 'fijo')
     await q(org, drizzleSql`SELECT rival_md_cancel(${m.code})`)
     expect((await ofKind(org, 'fijo'))[0]).toMatchObject({ starts_at: null })
+  })
+
+  it('en juego sigue en Hoy como "playing", hasta que se puede cargar el resultado', async () => {
+    const org = await player()
+    const m = await createUnlinked(org, at(30))
+    const start = (ago: string) =>
+      adminSql()`UPDATE rival_matchdays SET starts_at = now() - ${ago}::interval WHERE id = ${m.id}`
+    await start('10 minutes')
+    expect(await ofKind(org, 'match')).toEqual([])
+    expect(await ofKind(org, 'playing')).toEqual([expect.objectContaining({ code: m.code })])
+    expect(await ofKind(org, 'result')).toEqual([])
+    await start('61 minutes')
+    expect(await ofKind(org, 'playing')).toEqual([])
+    expect(await ofKind(org, 'result')).toEqual([expect.objectContaining({ code: m.code })])
+  })
+
+  it('cancelado por otro: lo ve quien estaba anotado, hasta la hora; quien canceló, no', async () => {
+    const org = await player()
+    const other = await player()
+    const m = await createUnlinked(org, at(40))
+    await join(other, m.code)
+    await q(org, drizzleSql`SELECT rival_md_cancel(${m.code})`)
+    expect(await ofKind(org, 'canceled')).toEqual([])
+    expect(await ofKind(await player(), 'canceled')).toEqual([])
+    expect(await ofKind(other, 'match')).toEqual([])
+    expect(await ofKind(other, 'canceled')).toEqual([
+      expect.objectContaining({ code: m.code, my_status: 'starter' }),
+    ])
+    await adminSql()`UPDATE rival_matchdays SET starts_at = now() - interval '1 minute'
+      WHERE id = ${m.id}`
+    expect(await ofKind(other, 'canceled')).toEqual([])
+  })
+
+  it('cancelado y vuelto a armar en el mismo horario: solo se ve el nuevo', async () => {
+    const org = await player()
+    const other = await player()
+    const when = at(44)
+    const old = await createUnlinked(org, when)
+    await join(other, old.code)
+    await q(org, drizzleSql`SELECT rival_md_cancel(${old.code})`)
+    expect(await ofKind(other, 'canceled')).toHaveLength(1)
+    const next = await createUnlinked(org, when)
+    await join(other, next.code)
+    expect(await ofKind(other, 'canceled')).toEqual([])
+    expect((await ofKind(other, 'match')).map((r) => r.code)).toEqual([next.code])
   })
 
   it('resultado por cargar: solo quien puede, dentro de los 7 días', async () => {

@@ -1,5 +1,9 @@
+import Link from 'next/link'
 import { suspensionReasonText, suspensionTitle } from '@/modules/rival/suspension-copy'
 import type { Suspension } from '@/modules/rival/suspension.types'
+
+const BUTTON =
+  'inline-flex min-h-11 items-center rounded-xl border border-white/30 px-4 font-semibold'
 
 /** Arriba de toda pantalla de RIVAL mientras dura la suspensión: hasta cuándo, por qué y a quién escribir. */
 export function SuspensionNotice({ suspension }: { suspension: Suspension }) {
@@ -14,12 +18,14 @@ export function SuspensionNotice({ suspension }: { suspension: Suspension }) {
           {suspensionReasonText(suspension)} No podés armar, sumarte ni publicar. Sí podés bajarte
           de un partido o cancelarlo, y tus reservas no cambian.
         </p>
-        <p>
-          Si creés que es un error, escribinos a{' '}
-          <a href="mailto:privacidad@turnogol.app" className="underline underline-offset-2">
-            privacidad@turnogol.app
+        <p>Si creés que es un error, escribinos a privacidad@turnogol.app.</p>
+        <p className="flex flex-wrap gap-2 pt-1">
+          <a href="mailto:privacidad@turnogol.app" className={BUTTON}>
+            Escribinos
           </a>
-          .
+          <Link href="/rival/reglas" className={BUTTON}>
+            Ver las reglas
+          </Link>
         </p>
       </div>
     </aside>

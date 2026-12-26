@@ -1,5 +1,7 @@
+import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
+import { isInAppBrowser } from '@/lib/in-app-browser'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getClubInvite, isClubToken } from '@/modules/rival/club.service'
@@ -9,6 +11,11 @@ import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { joinClubAction } from '../../club-actions'
 import { acceptCardAction } from '../../matchday-actions'
+import {
+  sendRivalMagicLinkAction,
+  startGoogleLoginFromRivalAction,
+} from '../../p/[code]/login-actions'
+import { RivalEntryGate } from '../../RivalEntryGate'
 import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../stadium/stadium-font'
 import { FicharView } from './FicharView'
@@ -26,7 +33,8 @@ export const metadata: Metadata = {
 
 /**
  * `/rival/fichar/[token]`: el link para fichar (maquetas i1 a i6). Sin sesión no se ve qué club
- * es: ni nombre ni escudo. Un link que no anda se ve igual por cualquier motivo.
+ * es: ni nombre ni escudo. Un link que no anda se ve igual por cualquier motivo. El ingreso es el de
+ * RIVAL y no `/ingresar`, que por mail no crea la cuenta: a quien le pasan el link suele no tenerla.
  */
 export default async function FicharPage(props: { params: Promise<{ token: string }> }) {
   if (!(await isMatchdayEnabled())) notFound()
@@ -37,17 +45,24 @@ export default async function FicharPage(props: { params: Promise<{ token: strin
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>{children}</StadiumRoot>
   )
 
+  if (!isClubToken(token)) return root(<FicharView view={{ kind: 'broken' }} now={new Date()} />)
   if (!user || user.type !== 'player') {
-    return root(
-      <FicharView
-        view={{ kind: 'login', href: `/ingresar?next=${encodeURIComponent(back)}` }}
-        now={new Date()}
-      />,
+    const gate = (
+      <RivalEntryGate
+        next={back}
+        label="Ingresar"
+        purpose="fichar"
+        sendMagicLink={sendRivalMagicLinkAction}
+        startGoogle={startGoogleLoginFromRivalAction}
+        inAppBrowser={isInAppBrowser((await headers()).get('user-agent'))}
+        className="rs-cta"
+      />
     )
+    return root(<FicharView view={{ kind: 'login', gate }} now={new Date()} />)
   }
   await requireAcceptedTerms(user.playerId, back)
 
-  const invite = isClubToken(token) ? await getClubInvite(user.playerId, token) : null
+  const invite = await getClubInvite(user.playerId, token)
   if (!invite) return root(<FicharView view={{ kind: 'broken' }} now={new Date()} />)
   if (invite.myStatus === 'member') redirect('/rival/club')
 

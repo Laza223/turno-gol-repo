@@ -306,7 +306,7 @@ export async function getClubHistory(playerId: string, clubId: string): Promise<
 export async function getClubHome(playerId: string): Promise<ClubHomeRow[]> {
   return inPlayerContext(playerId, async (tx) =>
     (await rowsOf(tx, sql`SELECT * FROM rival_club_home()`)).map((r) => ({
-      kind: r.kind === 'load' || r.kind === 'confirm' ? r.kind : 'match',
+      kind: r.kind === 'load' || r.kind === 'confirm' || r.kind === 'playing' ? r.kind : 'match',
       code: String(r.code),
       startsAt: toDate(r.starts_at),
       tenantName: String(r.tenant_name),

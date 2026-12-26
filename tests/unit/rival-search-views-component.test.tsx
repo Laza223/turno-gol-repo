@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SearchView } from '@/app/(player)/rival/aviso/[id]/SearchView'
 import {
@@ -59,8 +59,8 @@ describe('el aviso según quién lo mira', () => {
   it('abierto: los dos puestos y la denuncia', () => {
     view({})
     expect(screen.getByRole('heading', { name: 'Faltan 1 jugador y 1 arquero' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'De jugador' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'De arquero' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Ir de jugador' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Ir de arquero' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Denunciar aviso' })).toBeVisible()
   })
 
@@ -145,5 +145,52 @@ describe('"Se busca" en La cancha', () => {
     expect(screen.getByRole('button', { name: 'Ver 2 postulados' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Pasar aviso' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Dejar de buscar' })).toBeEnabled()
+  })
+
+  const abierto = {
+    id: '22222222-2222-4222-8222-222222222222',
+    rival: false,
+    needPlayers: 2,
+    needGoalkeeper: false,
+    isOpen: true,
+    hidden: false,
+    pending: 1,
+  }
+  const rulo = {
+    applicationId: '33333333-3333-4333-8333-333333333333',
+    nickname: 'Rulo',
+    avatarUrl: null,
+    role: 'field' as const,
+    played: 0,
+    club: null,
+  }
+
+  it('"Dejar de buscar" avisa que hay gente esperando y recién cierra al confirmar', async () => {
+    action.mockClear()
+    panel({ search: abierto })
+    fireEvent.click(screen.getByRole('button', { name: 'Dejar de buscar' }))
+    expect(screen.getByText(/Hay 1 persona esperando/)).toBeInTheDocument()
+    expect(action).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, dejar de buscar' }))
+    await waitFor(() => expect(action).toHaveBeenCalledWith(data.code, abierto.id))
+  })
+
+  it('"Descartar" pide confirmar', async () => {
+    action.mockClear()
+    panel({ search: abierto, applicants: [rulo] })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 postulado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar a Rulo' }))
+    expect(action).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }))
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith(data.code, abierto.id, rulo.applicationId, false),
+    )
+  })
+
+  it('con el aviso cerrado no ofrece aceptar', () => {
+    panel({ search: { ...abierto, isOpen: false }, applicants: [rulo], freeSlots: 0 })
+    expect(screen.getByText('Listo, ya están todos')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 postulado' }))
+    expect(screen.queryByRole('button', { name: 'Aceptar a Rulo' })).toBeNull()
   })
 })

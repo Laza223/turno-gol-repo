@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-26 | En el celular, ninguna pantalla de RIVAL muestra el pie de página de TurnoGol, para nadie | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-26 | El complejo publica "Se busca rival, arquero o jugadores" desde un turno. Carga el WhatsApp de quien se lo pidió, y lo ve quien se anota con su cuenta (hasta 10), sin aceptación previa. Sale para todos, con interruptor general | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md), [legal/privacidad.md](legal/privacidad.md) |
 | 2026-12-26 | Un complejo que arma otro nunca lleva un precio ni un horario puestos por nosotros: queda cerrado y con aviso hasta que el dueño los carga | vigente | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
 | 2026-12-26 | La banda de pago rechazado muestra el día real en que el panel pasa a solo lectura, y los links con secreto en la dirección (entrega, fichar, partido de RIVAL) no viajan enteros a Vercel ni a Sentry | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md), [tecnico/observabilidad.md](tecnico/observabilidad.md) |

@@ -154,15 +154,15 @@ describe('getOperativeHours / isHourActive', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Bug real: "El Vagón Deportivo" abre lun-vie 08:00→01:00 (closesNextDay),
+// Bug real: un complejo que abre lun-vie 08:00→01:00 (closesNextDay),
 // sáb 08:00-22:00, dom cerrado. Sin conocer closesNextDay, closeHour('01:00')
 // truncaba a la hora 1 (< la apertura 8): isHourActive/activeHoursForDay
 // devolvían [] para esos 5 días → sin precio posible → PriceUnavailableError
 // al reservar. effectiveCloseMins (operating-day.ts) es la fuente única de
 // esta aritmética; acá solo se verifica que pricing-grid.ts la use de verdad.
 // ---------------------------------------------------------------------------
-describe('closesNextDay: complejo que cierra pasada medianoche (El Vagón)', () => {
-  const VAGON_HOURS: OpeningHours = {
+describe('closesNextDay: complejo que cierra pasada medianoche (El Galpón)', () => {
+  const GALPON_HOURS: OpeningHours = {
     mon: day('08:00', '01:00'),
     tue: day('08:00', '01:00'),
     wed: day('08:00', '01:00'),
@@ -173,12 +173,12 @@ describe('closesNextDay: complejo que cierra pasada medianoche (El Vagón)', () 
   }
 
   it('a) activeHoursForDay: lunes da 8..24 (17 slots), NO vacío', () => {
-    const hours = activeHoursForDay(VAGON_HOURS, 'mon', true)
+    const hours = activeHoursForDay(GALPON_HOURS, 'mon', true)
     expect(hours).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24])
   })
 
   it('b) getOperativeHours incluye lun-vie en el rango de filas (no las excluye)', () => {
-    const hours = getOperativeHours(VAGON_HOURS, true)
+    const hours = getOperativeHours(GALPON_HOURS, true)
     // unión: min 8 (todos), max 25 (lun-vie extienden hasta la 01:00 = hora 24
     // inclusive, cota exclusiva 25) → filas 8..24, sáb queda adentro del rango.
     expect(hours[0]).toBe(8)
@@ -189,10 +189,10 @@ describe('closesNextDay: complejo que cierra pasada medianoche (El Vagón)', () 
   it('c) compressGridToRules NO borra las reglas de lun-vie al guardar', () => {
     // Grilla con precio cargado en TODAS las horas activas de lunes (8..24).
     const grid = emptyGrid()
-    for (const h of activeHoursForDay(VAGON_HOURS, 'mon', true)) {
+    for (const h of activeHoursForDay(GALPON_HOURS, 'mon', true)) {
       grid.mon[h] = 2000000
     }
-    const rules = compressGridToRules(grid, VAGON_HOURS, true)
+    const rules = compressGridToRules(grid, GALPON_HOURS, true)
     const monRules = rules.filter((r) => r.days.includes('mon'))
     // Antes del fix: [] (compressGridToRules filtraba por activeHoursForDay,
     // que ya daba [] para lunes — la pérdida de datos silenciosa del bug).
@@ -359,7 +359,7 @@ describe('uniformRulesFromOpeningHours', () => {
   // madrugada es el día en que EMPEZÓ la noche, no el día calendario en que
   // cae la hora de pared. Etiquetar con el día calendario siguiente dejaba esa
   // franja sin precio (o con el precio equivocado) para cualquier complejo
-  // closesNextDay: exactamente el bug de "El Vagón Deportivo".
+  // closesNextDay: exactamente ese bug.
   it('madrugada con flag: parte en [open,00:00) + [00:00,close), AMBAS del MISMO día operativo', () => {
     const oh: OpeningHours = {
       ...uniformHours('08:00', '23:00'),

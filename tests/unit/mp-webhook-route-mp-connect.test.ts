@@ -96,7 +96,7 @@ describe('webhook de MercadoPago — vinculación de aplicaciones', () => {
   })
 
   it('una desautorización encola con el complejo dueño de la cuenta firmada', async () => {
-    findTenantUsingMpAccount.mockResolvedValue({ id: TENANT, name: 'El Vagón' })
+    findTenantUsingMpAccount.mockResolvedValue({ id: TENANT, name: 'El Galpón' })
 
     const res = await postear(vinculacion('application.deauthorized'), firmar(CUENTA))
 
@@ -142,7 +142,7 @@ describe('webhook de MercadoPago — vinculación de aplicaciones', () => {
   })
 
   it('sin `user_id` en el body vale la cuenta firmada', async () => {
-    findTenantUsingMpAccount.mockResolvedValue({ id: TENANT, name: 'El Vagón' })
+    findTenantUsingMpAccount.mockResolvedValue({ id: TENANT, name: 'El Galpón' })
     const sinUserId: Record<string, unknown> = vinculacion('application.deauthorized')
     delete sinUserId['user_id']
 
@@ -177,7 +177,7 @@ describe('webhook de MercadoPago — vinculación de aplicaciones', () => {
   })
 
   it('si encolar falla devuelve 500', async () => {
-    findTenantUsingMpAccount.mockResolvedValue({ id: TENANT, name: 'El Vagón' })
+    findTenantUsingMpAccount.mockResolvedValue({ id: TENANT, name: 'El Galpón' })
     send.mockRejectedValue(new Error('pg-boss caído'))
 
     const res = await postear(vinculacion('application.deauthorized'), firmar(CUENTA))

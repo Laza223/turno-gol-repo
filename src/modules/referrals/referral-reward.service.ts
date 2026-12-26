@@ -176,7 +176,7 @@ type RewardApplication = 'extend_trial' | 'manual'
 /**
  * Cómo se aplica el mes (R5 refinado el 2026-10-22). Automático sólo si el
  * referidor está en prueba y MP no tiene nada que cobrarle: sin preapproval, o
- * con un checkout que nunca se pagó (El Vagón). Para eso el id que se miró en
+ * con un checkout que nunca se pagó (pasó en un complejo real). Para eso el id que se miró en
  * MP tiene que ser el mismo que sigue guardado: si cambió en el medio (activó
  * el plan), lo que dijo MP ya no vale.
  *

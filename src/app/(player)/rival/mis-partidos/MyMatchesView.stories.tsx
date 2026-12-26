@@ -7,8 +7,8 @@ const NOW = new Date('2026-03-14T18:30:00Z')
 
 const match = (o: Partial<RivalMyMatch> & { id: string }): RivalMyMatch => ({
   tenantId: 't1',
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   startsAt: new Date('2026-03-15T23:00:00Z'),
   format: 5,
   capacity: 10,
@@ -87,9 +87,9 @@ export const Mixto: Story = {
     // Me bajé: ya no es "mío".
     await expect(canvas.getAllByRole('listitem')).toHaveLength(5)
     // El nombre accesible dice cuándo y cómo estoy; el que organizo linkea por código, los demás por id.
-    const links = canvas.getAllByRole('link', { name: /^El Vagón, / })
+    const links = canvas.getAllByRole('link', { name: /^El Galpón, / })
     await expect(links).toHaveLength(5)
-    await expect(links[0]).toHaveAccessibleName('El Vagón, Mañana 20:00, Organizás vos')
+    await expect(links[0]).toHaveAccessibleName('El Galpón, Mañana 20:00, Organizás vos')
     await expect(links[0]).toHaveAttribute('href', '/rival/p/ABCDEFGHJK')
     await expect(links[1]).toHaveAttribute('href', '/rival/partido/bench')
     await expect(links[2]).toHaveAttribute('href', '/rival/partido/req')

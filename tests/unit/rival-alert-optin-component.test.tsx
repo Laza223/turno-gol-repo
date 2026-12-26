@@ -7,7 +7,7 @@ afterEach(cleanup)
 
 const ok = vi.fn(async () => ({ success: true as const }))
 const tenants = [
-  { id: 't1', name: 'El Vagón' },
+  { id: 't1', name: 'El Galpón' },
   { id: 't2', name: 'Open Door' },
 ]
 
@@ -29,7 +29,7 @@ describe('AlertOptIn: precarga de la suscripción guardada', () => {
       />,
     )
     expect(screen.getByRole('button', { name: 'Avisarme por mail' })).toBeTruthy()
-    await pick('El Vagón')
+    await pick('El Galpón')
     expect(
       (screen.getByRole('checkbox', { name: 'Solo si buscan arquero' }) as HTMLInputElement)
         .checked,
@@ -134,7 +134,7 @@ describe('AlertOptIn: mensajes del último envío', () => {
       ),
     )
     expect(screen.getByRole('button', { name: 'Avisame de partidos en' }).textContent).toContain(
-      'El Vagón',
+      'El Galpón',
     )
   })
 })

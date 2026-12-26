@@ -16,7 +16,7 @@ const meta = {
   args: {
     connected: true,
     disconnected: false,
-    nickname: 'ELVAGON.FUTBOL',
+    nickname: 'ELGALPON.FUTBOL',
     requiresDeposit: true,
     disconnectAction: fn(async () => ({ success: true as const })),
   },
@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>
 export const Conectado: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('ELVAGON.FUTBOL')).toBeVisible()
+    await expect(canvas.getByText('ELGALPON.FUTBOL')).toBeVisible()
     await expect(canvas.queryByRole('button', { name: 'Desconectar' })).not.toBeInTheDocument()
   },
 }
@@ -69,7 +69,7 @@ export const DesconectarAbierto: Story = {
     await waitFor(() =>
       expect(within(dialog).getByText('¿Desconectar Mercado Pago?')).toBeVisible(),
     )
-    await expect(within(dialog).getByText(/ELVAGON\.FUTBOL/)).toBeVisible()
+    await expect(within(dialog).getByText(/ELGALPON\.FUTBOL/)).toBeVisible()
     // Abrir el diálogo no desconecta nada: hace falta el tercer toque.
     await expect(args.disconnectAction).not.toHaveBeenCalled()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Volver' }))

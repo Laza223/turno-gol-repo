@@ -157,8 +157,8 @@ describe('copy del pedido: una sola fuente', () => {
   const match = (o: Partial<RivalMyMatch>): RivalMyMatch => ({
     id: 'm1',
     tenantId: 't1',
-    tenantName: 'El Vagón',
-    tenantSlug: 'el-vagon',
+    tenantName: 'El Galpón',
+    tenantSlug: 'el-galpon',
     startsAt: new Date('2099-03-15T00:00:00Z'),
     format: 5,
     capacity: 10,

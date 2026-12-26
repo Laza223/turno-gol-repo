@@ -224,13 +224,13 @@ describe('buildBookingContact — "Escribirle al complejo" desde la vuelta de la
 
   it('abre WhatsApp con la reserva escrita (código, día, hora y cancha) para que el complejo la encuentre', () => {
     const contact = buildBookingContact(
-      { name: 'El Vagón', whatsapp: '+54 9 11 4567-8900', phone: '11 1111-2222' },
+      { name: 'El Galpón', whatsapp: '+54 9 11 4567-8900', phone: '11 1111-2222' },
       booking,
     )
     expect(contact?.channel).toBe('whatsapp')
     expect(contact?.href).toMatch(/^https:\/\/wa\.me\/5491145678900\?text=/)
     expect(text(contact!.href)).toMatch(
-      /^Hola El Vagón, te escribo por la seña de mi reserva \S+ del jueves 15 de octubre a las 21:00 \(Cancha 2\)\.$/,
+      /^Hola El Galpón, te escribo por la seña de mi reserva \S+ del jueves 15 de octubre a las 21:00 \(Cancha 2\)\.$/,
     )
   })
 

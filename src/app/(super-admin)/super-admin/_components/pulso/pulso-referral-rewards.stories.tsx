@@ -14,7 +14,7 @@ const ganado: ReferralRewardForReview = {
   status: 'earned',
   statusAt: new Date('2026-11-24T15:00:00Z'),
   referrerTenantId: '00000000-0000-4000-8000-000000000001',
-  referrerName: 'El Vagón',
+  referrerName: 'El Galpón',
   referrerStatus: 'trialing',
   referrerTrialEndsAt: new Date('2026-12-06T03:00:00Z'),
 }
@@ -70,7 +70,7 @@ export const ApruebaConConfirmacion: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Aprobar' }))
     const body = within(canvasElement.ownerDocument.body)
-    await body.findByRole('heading', { name: /aprobar el mes de "el vagón"/i })
+    await body.findByRole('heading', { name: /aprobar el mes de "el galpón"/i })
     await expect(body.getByText(/su prueba se extiende 30 días sola/)).toBeInTheDocument()
     await userEvent.click(body.getByRole('button', { name: 'Aprobar' }))
     await waitFor(() =>

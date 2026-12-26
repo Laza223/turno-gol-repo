@@ -6,7 +6,7 @@ import type {
   PlayerTenantLink,
 } from '@/modules/super-admin/players.service'
 
-/** Fixtures de las stories del panel Jugadores: jugadores de El Vagón, datos inventados. */
+/** Fixtures de las stories del panel Jugadores: datos inventados. */
 
 /** Fijo para que "hace 3 h" no cambie entre corridas: vie 16 oct 2026, 15:00 ART. */
 export const NOW_MS = Date.parse('2026-10-16T18:00:00Z')
@@ -74,7 +74,7 @@ export function playerTenantLinks(): PlayerTenantLink[] {
   return [
     {
       tenantId: '9a0b7c20-2222-4b2c-9d22-0000000000a1',
-      tenantName: 'El Vagón',
+      tenantName: 'El Galpón',
       firstSeenAt: new Date('2026-10-10T19:45:00Z'),
       lastBookingAt: new Date('2026-10-14T23:00:00Z'),
       bookingsCount: 3,
@@ -103,7 +103,7 @@ export function playerBookingRows(): PlayerBookingRow[] {
   return [
     {
       id: 'b0000000-0000-4000-8000-000000000001',
-      tenantName: 'El Vagón',
+      tenantName: 'El Galpón',
       courtName: 'Cancha 1',
       date: '2026-10-14',
       timeStart: '20:00:00',
@@ -117,7 +117,7 @@ export function playerBookingRows(): PlayerBookingRow[] {
     },
     {
       id: 'b0000000-0000-4000-8000-000000000002',
-      tenantName: 'El Vagón',
+      tenantName: 'El Galpón',
       courtName: 'Cancha 2',
       date: '2026-10-11',
       timeStart: '19:00:00',
@@ -131,7 +131,7 @@ export function playerBookingRows(): PlayerBookingRow[] {
     },
     {
       id: 'b0000000-0000-4000-8000-000000000003',
-      tenantName: 'El Vagón',
+      tenantName: 'El Galpón',
       courtName: null,
       date: '2026-10-10',
       timeStart: '21:00:00',

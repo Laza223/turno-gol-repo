@@ -341,8 +341,8 @@ describe('/settings/facturacion — aviso de suscripción de MercadoPago ya crea
   })
 })
 
-// Tener un preapproval guardado no es tener la tarjeta cargada. El Vagón (prod,
-// 2026-09-27) tocó "Activar plan", nunca pagó el checkout, y la pantalla lo
+// Tener un preapproval guardado no es tener la tarjeta cargada. Caso real (prod,
+// 2026-09-27): el dueño tocó "Activar plan", nunca pagó el checkout, y la pantalla lo
 // trataba como suscripto: sin botón para pagar y con el aviso de "ya hay una
 // suscripción creada". Así no tenía cómo cargar la tarjeta antes de que
 // venciera la prueba.

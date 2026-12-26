@@ -23,7 +23,7 @@ const COURTS = [
   { id: 'c1', name: 'Cancha 1' },
   { id: 'c2', name: 'Cancha 2' },
   { id: 'c10', name: 'Cancha 10' },
-  { id: 'cv', name: 'Fútbol 7 Vagón' },
+  { id: 'cv', name: 'Fútbol 7 Galpón' },
 ]
 const HEADER = ['Nombre', 'Teléfono', 'Cancha', 'Día', 'Desde', 'Hasta', 'Precio']
 
@@ -339,13 +339,13 @@ describe('matchCourt', () => {
   it('encuentra la cancha por su nombre, sin mayúsculas ni tildes', () => {
     expect(matchCourt('cancha 1', COURTS)).toEqual({ ok: true, value: COURTS[0] })
     expect(matchCourt('CANCHA 10', COURTS)).toEqual({ ok: true, value: COURTS[2] })
-    expect(matchCourt('futbol 7 vagon', COURTS)).toEqual({ ok: true, value: COURTS[3] })
+    expect(matchCourt('futbol 7 galpon', COURTS)).toEqual({ ok: true, value: COURTS[3] })
   })
 
   it('con solo un número, la cancha cuyo nombre termina en ese número', () => {
     expect(matchCourt('1', COURTS)).toEqual({ ok: true, value: COURTS[0] })
     expect(matchCourt('10', COURTS)).toEqual({ ok: true, value: COURTS[2] })
-    // "7" está en el medio de "Fútbol 7 Vagón", no al final.
+    // "7" está en el medio de "Fútbol 7 Galpón", no al final.
     expect(matchCourt('7', COURTS)).toMatchObject({ ok: false })
   })
 
@@ -354,7 +354,7 @@ describe('matchCourt', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) {
       expect(r.error).toContain('«Cancha 3»')
-      expect(r.error).toContain('Cancha 1, Cancha 2, Cancha 10, Fútbol 7 Vagón')
+      expect(r.error).toContain('Cancha 1, Cancha 2, Cancha 10, Fútbol 7 Galpón')
     }
   })
 

@@ -19,8 +19,8 @@ import type { OpeningHours } from '@/modules/tenants/tenant.types'
 const open = (o: string, c: string) => ({ open: o, close: c, closed: false })
 const closed = { open: '08:00', close: '22:00', closed: true }
 
-/** El Vagón: lunes a viernes de 08 a 01, sábados de 08 a 22, domingos cerrado. */
-const VAGON: OpeningHours = {
+/** El Galpón: lunes a viernes de 08 a 01, sábados de 08 a 22, domingos cerrado. */
+const GALPON: OpeningHours = {
   mon: open('08:00', '01:00'),
   tue: open('08:00', '01:00'),
   wed: open('08:00', '01:00'),
@@ -37,7 +37,7 @@ function sp(over: Partial<SimplePricing>): SimplePricing {
 }
 
 /** Ida y vuelta completa: precio simple → grilla → reglas (lo que se guarda) → grilla → precio simple. */
-function roundTrip(input: SimplePricing, hours = VAGON, nextDay = true) {
+function roundTrip(input: SimplePricing, hours = GALPON, nextDay = true) {
   const grid = buildGridFromSimple(input, hours, nextDay)
   const rules = compressGridToRules(grid, hours, nextDay)
   const back = expandRulesToGrid(rules, hours, nextDay)
@@ -46,8 +46,8 @@ function roundTrip(input: SimplePricing, hours = VAGON, nextDay = true) {
 
 describe('buildGridFromSimple', () => {
   it('un solo precio llena todas las horas en que se abre, madrugada incluida', () => {
-    const grid = buildGridFromSimple(sp({ base: { day: P(84000), night: null } }), VAGON, true)
-    expect(countEmptyCells(grid, VAGON, true)).toBe(0)
+    const grid = buildGridFromSimple(sp({ base: { day: P(84000), night: null } }), GALPON, true)
+    expect(countEmptyCells(grid, GALPON, true)).toBe(0)
     // 00:00–01:00 del viernes operativo es la hora 24 del eje continuo.
     expect(grid.fri[24]).toBe(P(84000))
     expect(grid.sun).toEqual({})
@@ -56,7 +56,7 @@ describe('buildGridFromSimple', () => {
   it('con noche, las horas desde el corte (y la madrugada) toman el precio de noche', () => {
     const grid = buildGridFromSimple(
       sp({ nightFrom: 18, base: { day: P(60000), night: P(84000) } }),
-      VAGON,
+      GALPON,
       true,
     )
     expect(grid.mon[17]).toBe(P(60000))
@@ -67,12 +67,12 @@ describe('buildGridFromSimple', () => {
   it('un precio que falta deja esas horas vacías (y el guardado las frena)', () => {
     const grid = buildGridFromSimple(
       sp({ nightFrom: 18, base: { day: P(60000), night: null } }),
-      VAGON,
+      GALPON,
       true,
     )
     expect(grid.mon[17]).toBe(P(60000))
     expect(grid.mon[18]).toBeUndefined()
-    expect(countEmptyCells(grid, VAGON, true)).toBeGreaterThan(0)
+    expect(countEmptyCells(grid, GALPON, true)).toBeGreaterThan(0)
   })
 })
 
@@ -105,12 +105,12 @@ describe('readSimplePricing — ida y vuelta por el formato que se guarda', () =
       expect(back).toEqual(grid)
       expect(read).not.toBeNull()
       // Leerlo y volver a armarlo da la MISMA grilla: nunca pisa un precio.
-      expect(buildGridFromSimple(read!, VAGON, true)).toEqual(grid)
+      expect(buildGridFromSimple(read!, GALPON, true)).toEqual(grid)
     })
   }
 
   it('grilla vacía = precio simple vacío (así arranca una cancha nueva)', () => {
-    expect(readSimplePricing(expandRulesToGrid([], VAGON, true), VAGON, true)).toEqual(
+    expect(readSimplePricing(expandRulesToGrid([], GALPON, true), GALPON, true)).toEqual(
       emptySimplePricing(),
     )
   })
@@ -144,7 +144,7 @@ describe('readSimplePricing — ida y vuelta por el formato que se guarda', () =
       { days: ['mon'], from: '00:00', to: '01:00', price: P(110000) },
     ]
     const hours: OpeningHours = {
-      ...VAGON,
+      ...GALPON,
       tue: closed,
       wed: closed,
       thu: closed,
@@ -157,36 +157,36 @@ describe('readSimplePricing — ida y vuelta por el formato que se guarda', () =
   it('cortes de noche distintos según el día: hora por hora', () => {
     const grid = buildGridFromSimple(
       sp({ nightFrom: 18, base: { day: P(60000), night: P(84000) } }),
-      VAGON,
+      GALPON,
       true,
     )
     const edited: PriceGrid = { ...grid, tue: { ...grid.tue, 18: P(60000) } }
-    expect(readSimplePricing(edited, VAGON, true)).toBeNull()
+    expect(readSimplePricing(edited, GALPON, true)).toBeNull()
   })
 
   it('tres grupos de días distintos: hora por hora', () => {
-    const grid = buildGridFromSimple(sp({ base: { day: P(60000), night: null } }), VAGON, true)
+    const grid = buildGridFromSimple(sp({ base: { day: P(60000), night: null } }), GALPON, true)
     const edited: PriceGrid = {
       ...grid,
       fri: Object.fromEntries(Object.keys(grid.fri).map((h) => [h, P(70000)])),
       sat: Object.fromEntries(Object.keys(grid.sat).map((h) => [h, P(80000)])),
     }
-    expect(readSimplePricing(edited, VAGON, true)).toBeNull()
+    expect(readSimplePricing(edited, GALPON, true)).toBeNull()
   })
 
   it('una hora sin precio en una grilla con precios: no se adivina, hora por hora', () => {
-    const grid = buildGridFromSimple(sp({ base: { day: P(60000), night: null } }), VAGON, true)
+    const grid = buildGridFromSimple(sp({ base: { day: P(60000), night: null } }), GALPON, true)
     const { 10: _gap, ...monWithGap } = grid.mon
-    expect(readSimplePricing({ ...grid, mon: monWithGap }, VAGON, true)).toBeNull()
+    expect(readSimplePricing({ ...grid, mon: monWithGap }, GALPON, true)).toBeNull()
   })
 })
 
 describe('summarizePricing', () => {
   const rulesOf = (input: SimplePricing) =>
-    compressGridToRules(buildGridFromSimple(input, VAGON, true), VAGON, true)
+    compressGridToRules(buildGridFromSimple(input, GALPON, true), GALPON, true)
 
   it('precio único: una línea, un precio', () => {
-    const s = summarizePricing(rulesOf(sp({ base: { day: P(84000), night: null } })), VAGON, true)
+    const s = summarizePricing(rulesOf(sp({ base: { day: P(84000), night: null } })), GALPON, true)
     expect(s).toEqual({
       kind: 'simple',
       lines: [{ days: null, parts: [{ price: P(84000), label: null }] }],
@@ -196,7 +196,7 @@ describe('summarizePricing', () => {
   it('día y noche dicen hasta y desde qué hora', () => {
     const s = summarizePricing(
       rulesOf(sp({ nightFrom: 18, base: { day: P(60000), night: P(84000) } })),
-      VAGON,
+      GALPON,
       true,
     )
     expect(summaryText(s)).toBe(
@@ -213,7 +213,7 @@ describe('summarizePricing', () => {
           other: { day: P(70000), night: null },
         }),
       ),
-      VAGON,
+      GALPON,
       true,
     )
     expect(s.kind === 'simple' && s.lines.map((l) => l.days)).toEqual(['Lun a Vie', 'Sáb'])
@@ -227,7 +227,7 @@ describe('summarizePricing', () => {
       { days: ['mon', 'tue', 'wed', 'thu', 'fri'], from: '00:00', to: '01:00', price: P(110000) },
       { days: ['sat'], from: '08:00', to: '22:00', price: P(100000) },
     ]
-    expect(summarizePricing(rules, VAGON, true)).toEqual({
+    expect(summarizePricing(rules, GALPON, true)).toEqual({
       kind: 'custom',
       min: P(70000),
       max: P(110000),
@@ -235,6 +235,6 @@ describe('summarizePricing', () => {
   })
 
   it('sin reglas: sin precio', () => {
-    expect(summarizePricing([], VAGON, true)).toEqual({ kind: 'empty' })
+    expect(summarizePricing([], GALPON, true)).toEqual({ kind: 'empty' })
   })
 })

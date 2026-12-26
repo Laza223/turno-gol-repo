@@ -33,7 +33,7 @@ afterAll(async () => {
 })
 
 async function seedScene() {
-  const tenant = await createTestTenant(sql, { name: 'El Vagón Deportivo' })
+  const tenant = await createTestTenant(sql, { name: 'El Galpón Deportivo' })
   const courtId = await insertCourt(sql, tenant.id)
   const staff = await createTestStaffUser(sql)
 

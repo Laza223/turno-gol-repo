@@ -5,7 +5,7 @@
  * `subscription_authorized_payment` trae en `data.id` el id del
  * `authorized_payment` —la factura del mes—, y ese id NO existe en
  * `/v1/payments`. Verificado contra producción el 2026-08-20 con el cobro real
- * de $100 de Complejo titi:
+ * de $100 de un complejo:
  *
  *   GET /v1/payments/7031112147          → 404
  *   GET /authorized_payments/7031112147  → 200, payment.id = 173841538187

@@ -12,8 +12,8 @@ const NOW = new Date('2026-03-14T18:30:00Z')
 const match = (o: Partial<RivalPublicMatch> = {}): RivalPublicMatch => ({
   id: 'm1',
   tenantId: 't1',
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   tenantCity: 'Luján',
   startsAt: new Date('2026-03-15T00:00:00Z'), // sábado 21:00
   format: 5,
@@ -125,7 +125,7 @@ async function dialogGone() {
 export const SinSesion: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { name: 'El Vagón' })).toBeInTheDocument()
+    await expect(canvas.getByRole('heading', { name: 'El Galpón' })).toBeInTheDocument()
     await expect(canvas.getByText('Faltan 3')).toBeInTheDocument()
     await expect(canvas.getByText('Reservada en TurnoGol')).toBeInTheDocument()
     // Ninguna persona, y ningún botón muerto (el "Voy" sin sesión lo pone la page con el login).
@@ -375,7 +375,7 @@ export const OrganizadorLleno: Story = {
     signedIn: true,
     match: match({ isOrganizer: true, confirmedCount: 10 }),
     shareHref: buildShareHref(
-      { startsAt: match().startsAt, tenantName: 'El Vagón', capacity: 10, confirmedCount: 10 },
+      { startsAt: match().startsAt, tenantName: 'El Galpón', capacity: 10, confirmedCount: 10 },
       '/rival/p/ABCDEFGHJK',
     ),
     roster: [person({ participantId: 'org', shortName: 'Yo O.', isMe: true })],
@@ -385,7 +385,7 @@ export const OrganizadorLleno: Story = {
     await expect(canvas.getByText('¡Estamos los 10! Se juega.')).toBeInTheDocument()
     const href = canvas.getByRole('link', { name: 'Avisar al grupo' }).getAttribute('href') ?? ''
     await expect(decodeURIComponent(href)).toContain(
-      '/?text=¡Estamos los 10! Se juega el sábado 21:00 en El Vagón.',
+      '/?text=¡Estamos los 10! Se juega el sábado 21:00 en El Galpón.',
     )
   },
 }

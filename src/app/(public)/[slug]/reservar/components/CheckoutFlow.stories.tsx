@@ -11,7 +11,7 @@ import BookingSummary, { type BookingSummaryData } from './BookingSummary'
 import CheckoutFlow from './CheckoutFlow'
 
 const summary: BookingSummaryData = {
-  tenantName: 'El Vagón',
+  tenantName: 'El Galpón',
   address: 'Av. Siempreviva 742',
   city: 'Moreno',
   courtName: 'Cancha 2',
@@ -42,10 +42,10 @@ const meta = {
   component: CheckoutFlow,
   parameters: {
     layout: 'fullscreen',
-    nextjs: { appDirectory: true, navigation: { pathname: '/el-vagon/reservar' } },
+    nextjs: { appDirectory: true, navigation: { pathname: '/el-galpon/reservar' } },
   },
   args: {
-    slug: 'el-vagon',
+    slug: 'el-galpon',
     court: '00000000-0000-4000-8000-000000000102',
     date: '2026-03-14',
     time: '21:00',
@@ -95,8 +95,8 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** El Vagón: precios ocultos, sin seña, F5; con sesión. Un solo botón "Reservar" y ningún "$". */
-export const ElVagonConSesion: Story = {
+/** Precios ocultos, sin seña, F5; con sesión. Un solo botón "Reservar" y ningún "$". */
+export const ElGalponConSesion: Story = {
   render: (args) => <Screen {...args} summary={{ ...summary, hidePrices: true }} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -172,7 +172,7 @@ export const VinculoQueNoValio: Story = {
 }
 
 /** Lo mismo sin sesión: en lugar del botón, el ingreso (Google y email) dentro de la pantalla. */
-export const ElVagonSinSesion: Story = {
+export const ElGalponSinSesion: Story = {
   args: { isPlayer: false },
   render: (args) => <Screen {...args} summary={{ ...summary, hidePrices: true }} />,
   play: async ({ canvasElement }) => {

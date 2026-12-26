@@ -160,3 +160,25 @@ describe('StatusBanner — trial_expired', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 })
+
+describe('StatusBanner — fecha de corte en mora', () => {
+  it('muestra cuándo pasa a solo lectura, no el fin del período', () => {
+    render(
+      <StatusBanner
+        tenantStatus="past_due"
+        periodEnd={PERIOD_END}
+        suspendsAt="2026-09-20T16:00:00.000Z"
+        serviceDegraded={false}
+        staffRole="admin"
+      />,
+    )
+    expect(screen.getByText('20 de septiembre')).toBeTruthy()
+    expect(screen.queryByText('13 de septiembre')).toBeNull()
+  })
+
+  it('sin fecha de mora igual avisa, sin inventar una', () => {
+    render(<StatusBanner tenantStatus="past_due" periodEnd={null} serviceDegraded={false} />)
+    expect(screen.getByText('No pudimos cobrar tu último pago.')).toBeTruthy()
+    expect(screen.queryByText(/antes del/)).toBeNull()
+  })
+})

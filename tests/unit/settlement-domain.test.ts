@@ -277,7 +277,7 @@ describe('validación Zod de settlements, abonos y eventos multi-fecha', () => {
         billingMode: 'monthly',
         pricePerSession: 0,
         agreedAmount: 250_000_00,
-        contactName: 'Escuelita El Vagón',
+        contactName: 'Escuelita El Galpón',
       }).success,
     ).toBe(true)
   })

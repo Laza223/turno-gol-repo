@@ -1587,8 +1587,12 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 
 ---
 
-## TG-HP-309 — Cambiar plan (`changePlanAction`, valida límite de canchas)
-**Retirado.** No hay "Cambiar plan" ni `changePlanAction`: hay un solo catálogo y el precio sale de las canchas facturadas. En su lugar, el tab `Acciones` tiene "Corregir canchas facturadas" y "Aplicar tarifa de lista" (`support-actions/BilledCourtsSection.tsx`, `changeBilledCourtsAction`, `applyCurrentCatalogPriceAction`). El spec `TG-HP-309.spec.ts` quedó de la versión anterior.
+## TG-HP-309 — Corregir canchas facturadas (`changeBilledCourtsAction`)
+- **Rol:** Super-admin (system_admin). Complejo con suscripción `active`.
+- **Flujo:** ficha del complejo, tab `Acciones` → sección `Corregir canchas facturadas` → cambiar `Canchas facturadas` → `Corregir canchas` → el diálogo muestra cantidad y monto de antes y después → `Confirmar cambio` → `Canchas facturadas corregidas, sin cobro.` No se puede bajar por debajo de las canchas online.
+- **DB:** `tenant_subscriptions.billed_courts` + `audit_logs` (`support.tenant.plan_changed`). Con suscripción de Mercado Pago, actualiza el monto recurrente.
+- **Reemplaza** al caso "Cambiar plan", que se retiró junto con los planes por tamaño.
+- **Test:** `tests/e2e/qa-happy-paths/super-admin/TG-HP-309.spec.ts`.
 
 ---
 

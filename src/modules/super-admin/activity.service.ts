@@ -5,8 +5,8 @@ import { artDateOf, artDayRangeUtc } from '@/shared/time/art-date'
 
 /**
  * Pulso de la plataforma para el panel super-admin: quién entró y qué se
- * reservó, por día ART. Nace del 2026-10-16: El Vagón publicó su link, entraron
- * 10 jugadores y 9 reservas online, y el panel no mostró nada.
+ * reservó, por día ART. Nace del 2026-10-16: un complejo publicó su link, entraron
+ * jugadores y reservas online, y el panel no mostró nada.
  *
  * `players` y `bookings` no tienen policy de lectura para el system admin
  * (006_rls_policies.sql): toda lectura cross-tenant va por el rol worker, con

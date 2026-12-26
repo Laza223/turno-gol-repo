@@ -100,7 +100,7 @@ export type CreatePreferenceInput = {
   failureUrl: string
   pendingUrl: string
   notificationUrl: string
-  /** Booking.created_at + 15min (or 48h for in_process). */
+  /** Booking.created_at + el hold de la seña (`DEFAULT_EXPIRY_SECONDS`). */
   expiresAt: Date
 }
 

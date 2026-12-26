@@ -75,7 +75,7 @@ const CLIENTES: ClientListRow[] = [
  */
 const NOW_MS = Date.parse('2026-10-22T15:00:00Z')
 // localhost: tests/unit/stories-no-live-network.test.ts veta URLs de red reales.
-const PUBLIC_URL = 'http://localhost:3000/el-vagon'
+const PUBLIC_URL = 'http://localhost:3000/el-galpon'
 
 const noop: JugadoresViewProps['linkAction'] = async () => ({ success: true })
 const noopSearch: JugadoresViewProps['searchAction'] = async () => ({
@@ -99,7 +99,7 @@ const meta = {
     searchAction: noopSearch,
     linkAction: noop,
     dormantTotal: 0,
-    tenantName: 'El Vagón',
+    tenantName: 'El Galpón',
     publicUrl: PUBLIC_URL,
     nowMs: NOW_MS,
   },
@@ -355,7 +355,7 @@ export const DejaronDeVenir: Story = {
     await expect(url.host).toBe('wa.me')
     await expect(url.pathname).toBe('/5491133445566')
     await expect(url.searchParams.get('text')).toBe(
-      `Hola Tomás! ¿Cómo andás? Te escribimos de El Vagón. Hace un tiempo que no te vemos por acá. Si querés volver, reservá acá: ${PUBLIC_URL}`,
+      `Hola Tomás! ¿Cómo andás? Te escribimos de El Galpón. Hace un tiempo que no te vemos por acá. Si querés volver, reservá acá: ${PUBLIC_URL}`,
     )
     await expect(wa).toHaveAttribute('target', '_blank')
 
@@ -383,7 +383,7 @@ export const DejaronDeVenirSinLink: Story = {
     const table = within(within(canvasElement).getByRole('region', { name: 'Personas' }))
     const wa = table.getByRole('link', { name: 'Escribirle por WhatsApp a Tomás Ibáñez' })
     await expect(new URL(wa.getAttribute('href') ?? '').searchParams.get('text')).toBe(
-      'Hola Tomás! ¿Cómo andás? Te escribimos de El Vagón. Hace un tiempo que no te vemos por acá.',
+      'Hola Tomás! ¿Cómo andás? Te escribimos de El Galpón. Hace un tiempo que no te vemos por acá.',
     )
   },
 }

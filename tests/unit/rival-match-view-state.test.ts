@@ -5,8 +5,8 @@ import type { RivalPublicMatch } from '@/modules/rival/rival.types'
 const match = (o: Partial<RivalPublicMatch> = {}): RivalPublicMatch => ({
   id: 'm1',
   tenantId: 't1',
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   tenantCity: 'Luján',
   startsAt: new Date('2026-03-15T00:00:00Z'),
   format: 5,

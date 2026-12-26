@@ -31,7 +31,7 @@ afterAll(async () => {
 
 describe('listTenants: pulso por complejo', () => {
   it('cuenta reservas de 7 días, online y jugadores; un complejo vacío da ceros', async () => {
-    const activo = await createTestTenant(sql, { name: 'El Vagón Deportivo' })
+    const activo = await createTestTenant(sql, { name: 'El Galpón Deportivo' })
     const vacio = await createTestTenant(sql, { name: 'Complejo Dormido' })
     const courtId = await insertCourt(sql, activo.id)
     const staff = await createTestStaffUser(sql)

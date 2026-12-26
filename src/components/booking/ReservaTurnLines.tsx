@@ -2,7 +2,7 @@ import { formatDateLong } from '@/lib/format'
 
 /**
  * Qué turno es, en dos renglones (cuándo y dónde), para la vuelta de una reserva que todavía no se
- * confirmó: "Sábado, 25 de octubre · 21:00 a 22:00" / "Cancha 2 · El Vagón". Sin puntos sueltos al
+ * confirmó: "Sábado, 25 de octubre · 21:00 a 22:00" / "Cancha 2 · El Galpón". Sin puntos sueltos al
  * empezar una línea ni "Cancha / E2E 1".
  */
 export function ReservaTurnLines({

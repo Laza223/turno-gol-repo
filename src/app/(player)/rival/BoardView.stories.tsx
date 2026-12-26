@@ -10,8 +10,8 @@ const NOW = new Date('2026-03-14T18:30:00Z')
 
 const item = (o: Partial<RivalBoardItem> & { id: string }): RivalBoardItem => ({
   tenantId: 't1',
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   startsAt: new Date('2026-03-14T23:00:00Z'), // hoy 20:00
   format: 5,
   capacity: 10,
@@ -49,7 +49,7 @@ const items: RivalBoardItem[] = [
 const idle = async (): Promise<GateState> => ({ status: 'idle' })
 
 const tenants = [
-  { id: 't1', name: 'El Vagón' },
+  { id: 't1', name: 'El Galpón' },
   { id: 't2', name: 'Open Door' },
 ]
 
@@ -131,11 +131,11 @@ export const Default: Story = {
     await expect(canvas.getByText('Se busca arquero')).toBeInTheDocument()
     await expect(canvas.getByText('Busca rival')).toBeInTheDocument()
     // Cada tarjeta es un link al partido por id, con nombre accesible claro; sin "Ver más".
-    await expect(canvas.getByRole('link', { name: /Faltan 3.*El Vagón/ })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: /Faltan 3.*El Galpón/ })).toHaveAttribute(
       'href',
       '/rival/partido/a',
     )
-    await expect(canvas.getByRole('link', { name: /Busca rival.*El Vagón/ })).toBeInTheDocument()
+    await expect(canvas.getByRole('link', { name: /Busca rival.*El Galpón/ })).toBeInTheDocument()
     await expect(canvas.queryByRole('link', { name: 'Ver más partidos' })).toBeNull()
     // La hora manda y el día no se repite bajo "Hoy"/"Mañana"; bajo "Próximos días" sí sale.
     await expect(canvas.getAllByText(/^20:00$/)).toHaveLength(1)

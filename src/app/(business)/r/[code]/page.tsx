@@ -13,7 +13,7 @@ import { PersistReferralCode } from './PersistReferralCode'
 // UN complejo puntual, sin valor SEO propio, y el mismo patrón de
 // `(public)/suspended/page.tsx`.
 export const metadata: Metadata = {
-  title: 'Te recomendaron TurnoGol',
+  title: { absolute: 'Te recomendaron TurnoGol' },
   robots: { index: false, follow: false },
 }
 

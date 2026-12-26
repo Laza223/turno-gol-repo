@@ -309,7 +309,7 @@ export default async function ReservarPage(props: Props) {
 
 /**
  * F-014 (QA de producción 2026-08-17): el paso de pago servía `TurnoGol` a secas
- * como título del documento, contra `Complejo elite padel · TurnoGol` en el
+ * como título del documento, contra `Nombre del complejo · TurnoGol` en el
  * perfil. Con varias pestañas abiertas —el caso normal al comparar complejos—
  * la del checkout no decía ni dónde ni cuándo.
  *

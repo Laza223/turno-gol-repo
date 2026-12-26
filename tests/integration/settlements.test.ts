@@ -161,7 +161,7 @@ describe('booking_settlements + acuerdos mensuales/packs (migr. 121)', () => {
         staffId,
         {
           courtId,
-          contactName: 'Escuelita El Vagón',
+          contactName: 'Escuelita El Galpón',
           dayOfWeek: dayOfWeekOf(startsOn),
           timeStart: '11:00',
           timeEnd: '12:00',

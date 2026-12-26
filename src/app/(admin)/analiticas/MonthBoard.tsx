@@ -72,7 +72,7 @@ function VersusPrev({
 
 /**
  * Los ajustes solo si hubo: con cero, "Saldo" repetía el número de arriba (en el
- * Vagón, cero ajustes en diez noches). Y dice "Con ajustes" y no "Saldo" porque
+ * piloto casi nunca hay). Y dice "Con ajustes" y no "Saldo" porque
  * es ingresos + ajustes: los gastos de Caja no se restan (decisión del dueño,
  * 2026-09-26).
  */

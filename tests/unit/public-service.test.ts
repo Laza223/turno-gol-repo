@@ -140,7 +140,7 @@ describe('generateSlots', () => {
 })
 
 /**
- * Anticipación mínima (`booking_min_advance_hours`, pedido de El Vagón): los
+ * Anticipación mínima (`booking_min_advance_hours`, pedido de un complejo): los
  * turnos que empiezan antes de ahora + lead salen `past` y el jugador no los ve.
  */
 describe('generateSlots — anticipación mínima (minLeadMins)', () => {

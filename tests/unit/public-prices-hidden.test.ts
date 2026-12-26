@@ -92,7 +92,7 @@ describe('settings.hide_public_prices — lo que sale del service público', () 
   })
 })
 
-// El Vagón (2026-10-24): domingo abierto sin tarifa. El portal y el bot lo
+// Caso real (2026-10-24): domingo abierto sin tarifa. El portal y el bot lo
 // ofrecían libre y la reserva explotaba con PriceUnavailableError. Un turno sin
 // precio no se ofrece, también cuando el complejo oculta los precios.
 describe('turnos sin precio no se ofrecen como libres', () => {

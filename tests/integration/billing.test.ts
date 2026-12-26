@@ -1282,8 +1282,8 @@ describe('con qué cuenta de MercadoPago paga el complejo', () => {
 // `current_period_end` de un complejo en prueba queda en la fecha del alta:
 // extender la prueba mueve `tenants.trial_ends_at` y no esta columna. Sumarle
 // un mes a ese valor viejo daba un período que vencía antes de cobrarse
-// (El Vagón en prod: fin guardado 7/10, primer cobro 6/12 → "pagado hasta el
-// 7/11"). La renovación de todos los meses no tiene que cambiar.
+// (caso real en prod: con el primer cobro dos meses después, quedaba "pagado
+// hasta" antes de cobrarse). La renovación de todos los meses no tiene que cambiar.
 
 const DAY = 24 * 60 * 60 * 1000
 

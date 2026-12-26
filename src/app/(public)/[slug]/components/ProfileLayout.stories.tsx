@@ -120,8 +120,8 @@ function Page({
     complete
       ? { coverUrl: '/bg-hero-desktop.png', hidePrices, ...(name ? { name } : {}) }
       : {
-          name: name ?? 'El Vagón Deportivo',
-          slug: 'el-vagon-deportivo',
+          name: name ?? 'El Galpón Deportivo',
+          slug: 'el-galpon-deportivo',
           description: null,
           amenities: {},
           hidePrices,
@@ -223,7 +223,7 @@ export const NombreLargo: Story = {
   },
 }
 
-/** El caso mínimo (tipo El Vagón): sin portada, fotos, reseñas ni servicios; cada bloque desaparece. */
+/** El caso mínimo: sin portada, fotos, reseñas ni servicios; cada bloque desaparece. */
 export const Minima: Story = {
   args: { hero: null, reserve: null },
   parameters: { fetchMock: HIDING_PRICES },

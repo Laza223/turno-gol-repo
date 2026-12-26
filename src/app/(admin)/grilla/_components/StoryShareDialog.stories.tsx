@@ -50,7 +50,7 @@ const meta = {
     }
   },
   args: {
-    slug: 'el-vagon',
+    slug: 'el-galpon',
     bookingAdvanceDays: 6,
     trackAction: fn(async () => ({ success: true as const })),
     onClose: fn(),

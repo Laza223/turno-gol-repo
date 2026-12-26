@@ -104,7 +104,7 @@ async function refreshOne(tenantId: string): Promise<RefreshOutcome> {
  *
  * OJO con el filtro de `status` de abajo: un complejo en `canceled` queda
  * fuera del barrido y su token no se renueva nunca más. Con 180 días de
- * vigencia no es urgente, pero es real (`complejo titi` está así hoy).
+ * vigencia no es urgente, pero es real (ya le pasó a un complejo).
  *
  * Sonda de desconexión (migr. 100): si MP contesta `invalid_grant` o
  * `unauthorized_client`, el complejo revocó el permiso y se marca

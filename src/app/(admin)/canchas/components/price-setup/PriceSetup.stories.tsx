@@ -8,8 +8,8 @@ import { PriceSetup, type CourtPricingSource } from './PriceSetup'
 const open = (o: string, c: string) => ({ open: o, close: c, closed: false })
 const closed = { open: '00:00', close: '00:00', closed: true }
 
-/** El Vagón: lunes a viernes de 08 a 01, sábados de 08 a 22, domingos cerrado. */
-const VAGON: OpeningHours = {
+/** El Galpón: lunes a viernes de 08 a 01, sábados de 08 a 22, domingos cerrado. */
+const GALPON: OpeningHours = {
   mon: open('08:00', '01:00'),
   tue: open('08:00', '01:00'),
   wed: open('08:00', '01:00'),
@@ -70,7 +70,7 @@ type Story = StoryObj<typeof meta>
  * debajo de él (formularios, 2026-12-04).
  */
 export const CanchaNueva: Story = {
-  args: { openingHours: VAGON, closesNextDay: true },
+  args: { openingHours: GALPON, closesNextDay: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByLabelText('Precio del turno')).toBeVisible()
@@ -81,7 +81,7 @@ export const CanchaNueva: Story = {
 
 /** Un precio para todo: se tipea y la semana queda completa, sin botón de "aplicar". */
 export const UnSoloPrecio: Story = {
-  args: { openingHours: VAGON, closesNextDay: true },
+  args: { openingHours: GALPON, closesNextDay: true },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.type(canvas.getByLabelText('Precio del turno'), '84000')
@@ -95,7 +95,7 @@ export const UnSoloPrecio: Story = {
 
 /** Día y noche: la respuesta "Sí" abre el corte y un precio para cada lado. */
 export const DiaYNoche: Story = {
-  args: { openingHours: VAGON, closesNextDay: true },
+  args: { openingHours: GALPON, closesNextDay: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const night = within(canvas.getByRole('radiogroup', { name: '¿Cobrás distinto a la noche?' }))

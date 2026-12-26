@@ -6,7 +6,7 @@ import { SellerShell } from './_components/seller-shell'
 
 // Panel interno: nunca indexable.
 export const metadata: Metadata = {
-  title: 'Vendedor · TurnoGol',
+  title: 'Vendedor',
   robots: { index: false, follow: false },
 }
 

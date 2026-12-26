@@ -4,9 +4,8 @@
  * El bug que cierra: el PUT viejo mandaba `auto_recurring` con SOLO
  * `transaction_amount` y `currency_id`. MercadoPago reemplaza el objeto entero,
  * así que el `start_date` se perdía y un complejo en prueba gratis pasaba a
- * cobrarse en el acto. Es exactamente lo que el dueño pidió evitar con El
- * Vagón (prueba hasta el 2026-12-06, preapproval de $99.000 que sube a
- * $167.000). Todos los demás tests que tocan este método pasan por
+ * cobrarse en el acto. Es exactamente lo que el dueño pidió evitar con
+ * un complejo en prueba al que le subía el monto del preapproval. Todos los demás tests que tocan este método pasan por
  * `MockGateway`, así que sin este archivo nada impedía que un refactor volviera
  * a mandar solo el monto.
  *
@@ -185,7 +184,7 @@ describe('MercadoPagoGateway.updatePreapprovalAmount — no rompe la prueba grat
   })
 
   it('checkout pending con start_date pasado (nunca autorizado): no hace el PUT', async () => {
-    // Forma real del checkout de El Vagón: MP completa `start_date` con la
+    // Forma real de un checkout sin pagar: MP completa `start_date` con la
     // fecha de creación, ya pasada; reenviarla daba 400 y frenaba prender Plus.
     getSpy.mockResolvedValue({
       ...trialPreapproval({ start_date: '2026-09-07T15:12:00.000-04:00' }),

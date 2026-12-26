@@ -12,7 +12,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 afterEach(cleanup)
 
 const tenants = [
-  { id: 't1', name: 'El Vagón' },
+  { id: 't1', name: 'El Galpón' },
   { id: 't2', name: 'Open Door' },
 ]
 const ok = vi.fn(async () => ({ success: true as const }))
@@ -42,7 +42,7 @@ describe('BoardView: el aviso sigue al complejo filtrado', () => {
   it('al pasar de un complejo vacío a otro, el select del aviso cambia con el filtro', () => {
     const { rerender } = render(view('t1'))
     const trigger = () => screen.getByRole('button', { name: 'Avisame de partidos en' })
-    expect(trigger().textContent).toContain('El Vagón')
+    expect(trigger().textContent).toContain('El Galpón')
     rerender(view('t2'))
     expect(trigger().textContent).toContain('Open Door')
   })

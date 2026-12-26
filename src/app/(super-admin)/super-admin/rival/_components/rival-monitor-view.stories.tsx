@@ -31,7 +31,7 @@ const monitor: RivalMonitor = {
   tenants: [
     {
       tenantId: 't1',
-      name: 'El Vagón Deportivo',
+      name: 'El Galpón Deportivo',
       matchesCreated: 19,
       matchesOnBoard: 11,
       peopleJoined: 44,
@@ -45,7 +45,7 @@ const monitor: RivalMonitor = {
 
 const hiddenMatch: RivalReportedMatch = {
   matchId: 'm1',
-  tenantName: 'El Vagón Deportivo',
+  tenantName: 'El Galpón Deportivo',
   startsAt: new Date('2026-10-25T00:00:00Z'),
   format: 5,
   level: 'parejo',

@@ -11,8 +11,8 @@ import type { GatewaySubscriptionState } from '@/modules/payments/payment.types'
  * Tabla de decisión del reconciliador de suscripciones.
  *
  * Los payloads son los REALES de la cuenta de producción, medidos el
- * 2026-08-20 con una sonda read-only sobre los 5 preapprovals de "complejo
- * titi". Es a propósito: el bug del PR #177 sobrevivió a la suite porque los
+ * 2026-08-20 con una sonda read-only sobre los preapprovals de un complejo
+ * real. Es a propósito: el bug del PR #177 sobrevivió a la suite porque los
  * tests usaban ids numéricos inventados ('777') cuando MercadoPago manda un
  * hash de 32 hex. Un dato plausible-pero-no-real deja pasar exactamente esa
  * clase de bug.

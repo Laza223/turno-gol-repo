@@ -81,7 +81,7 @@ describe('095 precio uniforme — catálogo, historial, idempotencia y suscripci
       }),
     ).rejects.toBe(rollback)
   })
-  // Caso El Vagón: preapproval vivo sin repreciar. El catálogo baja igual y la
+  // Caso del piloto: preapproval vivo sin repreciar. El catálogo baja igual y la
   // suscripción (con su preapproval) queda exactamente como estaba.
   it('con preapprovals vivos sin repreciar, baja el catálogo y no toca las suscripciones', async () => {
     await expect(

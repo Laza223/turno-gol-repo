@@ -57,9 +57,11 @@ test.describe('TG-HP-108 — Cancelar reserva dentro de plazo → reembolso', ()
 
       await card.getByRole('button', { name: 'Cancelar' }).click()
 
-      // Dialog: título + consecuencia concreta (seña pagada → "El complejo te tiene que devolver la seña de $50.")
+      // Hoja de confirmación: título + consecuencia concreta (seña pagada → la devuelve el complejo).
       await expect(page.getByRole('heading', { name: '¿Cancelar este turno?' })).toBeVisible()
-      await expect(page.getByText(/se te devuelve la seña de \$\s?50/i)).toBeVisible()
+      await expect(
+        page.getByText(/El complejo te tiene que devolver la seña de \$\s?50/),
+      ).toBeVisible()
 
       await page.getByRole('radio', { name: 'Llueve' }).click()
 

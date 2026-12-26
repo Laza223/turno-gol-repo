@@ -19,7 +19,7 @@ import {
 import { SettingsIndex, type SettingsIndexGroup } from './SettingsIndex'
 
 /**
- * Portada de Ajustes con los valores de un complejo como El Vagón. Los montos
+ * Portada de Ajustes con los valores de un complejo de 5 canchas. Los montos
  * de la cuota son los de la fila de `plans` (migr. 090) para 5 canchas: la
  * página real los calcula con `buildPriceBreakdown`, acá van escritos porque
  * la story solo prueba la presentación.
@@ -139,7 +139,7 @@ function groups({
         {
           label: 'Email para entrar',
           effect: 'Con el que entrás a TurnoGol.',
-          value: 'dueno@elvagon.com.ar',
+          value: 'dueno@elgalpon.com.ar',
           icon: EnvelopeIcon,
           plainValue: true,
           href: '/settings/equipo#tu-usuario',

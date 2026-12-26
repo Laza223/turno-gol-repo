@@ -592,8 +592,8 @@ function isPendingNeverCharged(state: GatewaySubscriptionState | null, tenantId:
  * crea el preapproval ANTES del checkout, así que un dueño que abrió el link y
  * no pagó quedaba con el id guardado y la pantalla lo trataba como suscripto:
  * sin botón para pagar, y el aviso "ya hay una suscripción creada". Caso real:
- * El Vagón (preapproval `pending` desde 2026-09-07, sin cobros), que así no
- * tenía forma de cargar la tarjeta antes de que venciera su prueba.
+ * un preapproval `pending` desde hacía semanas, sin cobros, y un dueño que así
+ * no tenía forma de cargar la tarjeta antes de que venciera su prueba.
  *
  * Si MP no responde devuelve `false`: la pantalla se queda como estaba, sin
  * ofrecer un segundo checkout sobre un débito que podría estar vivo.

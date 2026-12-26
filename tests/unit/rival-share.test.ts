@@ -5,24 +5,24 @@ import { resolveRepeatPrefill } from '@/modules/rival/rival-form'
 // Jueves 22/10/2026 21:00 ART = viernes 00:00 UTC (el día UTC ya es otro: el borde que importa).
 const THURSDAY_21 = new Date('2026-10-23T00:00:00Z')
 const URL = 'https://turnogol.com/rival/p/ABCDEFGHJK'
-const base = { startsAt: THURSDAY_21, tenantName: 'El Vagón', capacity: 10 }
+const base = { startsAt: THURSDAY_21, tenantName: 'El Galpón', capacity: 10 }
 
 describe('buildShareMessage (Avisar al grupo)', () => {
   it('faltan varios: convoca con el link', () => {
     expect(buildShareMessage({ ...base, confirmedCount: 7 }, URL)).toBe(
-      `Jueves 21:00 en El Vagón. Nos faltan 3. ¿Venís? Confirmá con este link: ${URL}`,
+      `Jueves 21:00 en El Galpón. Nos faltan 3. ¿Venís? Confirmá con este link: ${URL}`,
     )
   })
 
   it('falta uno: el singular, no "Nos faltan 1"', () => {
     const text = buildShareMessage({ ...base, confirmedCount: 9 }, URL)
-    expect(text).toBe(`¡Falta 1! Jueves 21:00 en El Vagón: ${URL}`)
+    expect(text).toBe(`¡Falta 1! Jueves 21:00 en El Galpón: ${URL}`)
     expect(text).not.toContain('Nos faltan')
   })
 
   it('lleno: avisa que se juega, sin link', () => {
     expect(buildShareMessage({ ...base, confirmedCount: 10 }, URL)).toBe(
-      '¡Estamos los 10! Se juega el jueves 21:00 en El Vagón.',
+      '¡Estamos los 10! Se juega el jueves 21:00 en El Galpón.',
     )
     // Pasado de cupo (no debería pasar) también es "lleno".
     expect(buildShareMessage({ ...base, confirmedCount: 11 }, URL)).toContain('¡Estamos los 10!')
@@ -32,7 +32,7 @@ describe('buildShareMessage (Avisar al grupo)', () => {
     const href = buildShareHref({ ...base, confirmedCount: 9 }, URL)
     expect(href.startsWith('https://wa.me/?text=')).toBe(true)
     expect(decodeURIComponent(href.slice('https://wa.me/?text='.length))).toBe(
-      `¡Falta 1! Jueves 21:00 en El Vagón: ${URL}`,
+      `¡Falta 1! Jueves 21:00 en El Galpón: ${URL}`,
     )
   })
 })

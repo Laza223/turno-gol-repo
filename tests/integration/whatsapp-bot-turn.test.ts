@@ -545,7 +545,7 @@ describe('ingestWhatsappEvents — eco del dueño', () => {
     const s = await seed()
     const now = new Date()
     const greeting =
-      'Hola! Gracias por escribirnos. ⚽ estamos probando nueva plataforma para mejorar nuestro servicio, cualquier duda a disposición!!!\n\nhttps://turnogol.app/el-vagon-deportivo'
+      '¡Hola! Gracias por escribirnos. ⚽ Ahora podés reservar tu turno desde este link.\n\nhttps://turnogol.app/el-galpon-deportivo'
 
     const res = await ingestWhatsappEvents(
       [inboundEvent(s, { messageKind: 'audio', text: null }), ownerEvent(s, { text: greeting })],

@@ -52,19 +52,19 @@ describe('lastSeenLabel', () => {
 describe('winBackMessage', () => {
   const base = {
     name: 'Diego Sosa',
-    tenantName: 'El Vagón',
-    publicUrl: 'https://turnogol.com.ar/el-vagon',
+    tenantName: 'El Galpón',
+    publicUrl: 'https://turnogol.com.ar/el-galpon',
   }
 
   it('el mensaje aprobado, con el primer nombre y el link a la ficha', () => {
     expect(winBackMessage(base)).toBe(
-      'Hola Diego! ¿Cómo andás? Te escribimos de El Vagón. Hace un tiempo que no te vemos por acá. Si querés volver, reservá acá: https://turnogol.com.ar/el-vagon',
+      'Hola Diego! ¿Cómo andás? Te escribimos de El Galpón. Hace un tiempo que no te vemos por acá. Si querés volver, reservá acá: https://turnogol.com.ar/el-galpon',
     )
   })
 
   it('sin URL absoluta no va la invitación a reservar', () => {
     expect(winBackMessage({ ...base, publicUrl: null })).toBe(
-      'Hola Diego! ¿Cómo andás? Te escribimos de El Vagón. Hace un tiempo que no te vemos por acá.',
+      'Hola Diego! ¿Cómo andás? Te escribimos de El Galpón. Hace un tiempo que no te vemos por acá.',
     )
   })
 

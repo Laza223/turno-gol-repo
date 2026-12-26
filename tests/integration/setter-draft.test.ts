@@ -141,19 +141,19 @@ describe('createSetterDraft', () => {
     expect((await readHandoff(tokenOf(second.link))).state).toBe('open')
   }, 30_000)
 
-  it('dos pedidos iguales a la vez: un solo complejo, y el último link abre', async () => {
+  it('dos pedidos iguales a la vez: un solo complejo, y nadie recibe un link muerto', async () => {
     const results = await Promise.all([
       createSetterDraft(draft('charla-doble')),
       createSetterDraft(draft('charla-doble')),
     ])
-    const links = results.map((r) => {
-      if (!r.ok) throw new Error(r.message)
-      return r
-    })
-    const ids = new Set(links.map((r) => r.id))
+    // El que llegó con el otro en marcha no hace nada y avisa que repita.
+    const lost = results.filter((r) => !r.ok)
+    expect(lost.every((r) => !r.ok && r.reason === 'unavailable')).toBe(true)
+    const won = results.flatMap((r) => (r.ok ? [r] : []))
+    const ids = new Set(won.map((r) => r.id))
     expect(ids.size).toBe(1)
-    const states = await Promise.all(links.map((r) => readHandoff(tokenOf(r.link))))
-    expect(states.map((s) => s.state).sort()).toEqual(['gone', 'open'])
+    const states = await Promise.all(won.map((r) => readHandoff(tokenOf(r.link))))
+    expect(states.filter((s) => s.state === 'open')).toHaveLength(1)
     const [{ n }] = await adminSql()<{ n: number }[]>`
       SELECT count(*)::int AS n FROM courts WHERE tenant_id = ${[...ids][0]!}`
     expect(n).toBe(2)
@@ -169,6 +169,13 @@ describe('createSetterDraft', () => {
     const bad = await createSetterDraft(draft('charla-mail', { ownerEmail: 'sin arroba' }))
     expect(bad).toMatchObject({ ok: false, reason: 'rejected' })
     expect((await issued('charla-mail')).ok).toBe(true)
+  }, 30_000)
+
+  it('mientras se corrige, el link viejo ya no se puede aceptar', async () => {
+    const { link } = await issued('charla-a-medias')
+    saveFails.on = true
+    expect((await createSetterDraft(draft('charla-a-medias'))).ok).toBe(false)
+    expect((await readHandoff(tokenOf(link))).state).toBe('gone')
   }, 30_000)
 
   it('si falla algo nuestro no le echa la culpa al dato, y repetir lo termina', async () => {

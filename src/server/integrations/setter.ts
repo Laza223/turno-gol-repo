@@ -170,15 +170,20 @@ function failure(message: string): Failure {
   return { ok: false, reason: ours ? 'unavailable' : 'rejected', message }
 }
 
-/** Alcanza para esperar a que termine otro pedido igual y hacer el propio. */
+/** Más que un pedido entero, menos que `maxDuration` de la ruta. */
 const LOCK_TIMEOUT_MS = 50_000
 
-/** Un pedido a la vez por complejo: dos iguales no se pisan los pasos ni se cancelan el link. */
-function oneAtATime<T>(id: string, run: () => Promise<T>): Promise<T> {
+/**
+ * Un pedido a la vez por complejo: dos iguales no se pisan los pasos ni se cancelan el link. El que
+ * llega con otro en marcha no espera (`null`): `lock_timeout` del rol worker lo cortaría igual.
+ */
+function oneAtATime<T>(id: string, run: () => Promise<T>): Promise<T | null> {
   return withDisposableWorkerDb(LOCK_TIMEOUT_MS, (db) =>
     db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`setter:${id}`}))`)
-      return run()
+      const [lock] = await tx.execute<{ free: boolean }>(
+        sql`SELECT pg_try_advisory_xact_lock(hashtext(${`setter:${id}`})) AS free`,
+      )
+      return lock?.free ? run() : null
     }),
   )
 }
@@ -210,7 +215,14 @@ export async function createSetterDraft(input: SetterDraftInput): Promise<Setter
   if (!identity.success) return failure(identity.error.issues[0]?.message ?? 'Datos inválidos')
 
   const id = tenantIdFor(input.reference)
-  return oneAtATime(id, () => saveAndIssue(id, input, form, identity.data, actor))
+  const result = await oneAtATime(id, () => saveAndIssue(id, input, form, identity.data, actor))
+  return (
+    result ?? {
+      ok: false,
+      reason: 'unavailable',
+      message: 'Hay otro pedido igual en marcha. Probá de nuevo.',
+    }
+  )
 }
 
 async function saveAndIssue(

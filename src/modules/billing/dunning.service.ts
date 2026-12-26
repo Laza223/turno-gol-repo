@@ -433,8 +433,8 @@ export async function onPaymentApproved(
   // pasó, se cuenta desde el pago. Sin esto el período vencía antes de
   // cobrarse. Pasa siempre en el primer cobro de un complejo al que soporte le
   // extendió la prueba: `extendTrial` mueve `tenants.trial_ends_at` pero no
-  // `current_period_end`, que queda en la fecha del alta (El Vagón: fin
-  // guardado 7/10, primer cobro 6/12 → quedaba "pagado hasta el 7/11"). Igual
+  // `current_period_end`, que queda en la fecha del alta (caso real: con el
+  // primer cobro dos meses después, quedaba "pagado hasta" antes de cobrarse). Igual
   // con un `blocked`/`suspended` que paga semanas después. Un `canceled` que
   // reactiva con días pagos por delante sigue sumando desde ese fin.
   const currentEnd = toDate(sub.current_period_end)

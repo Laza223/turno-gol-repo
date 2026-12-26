@@ -33,7 +33,7 @@ export const pulsoActivity = (overrides: Partial<PlatformActivity> = {}): Platfo
     id: uid(100 + i),
     createdAt: minutesAgo(ago as number),
     tenantId: uid(1),
-    tenantName: 'El Vagón',
+    tenantName: 'El Galpón',
     courtName: courtName as string,
     date: ymd(-1),
     timeStart: `${18 + i}:00:00`,
@@ -44,8 +44,8 @@ export const pulsoActivity = (overrides: Partial<PlatformActivity> = {}): Platfo
     playerName: playerName as string,
   })),
   recentPlayers: [
-    ['Mateo Fernández', 'El Vagón', 20],
-    ['Lucía Gómez', 'El Vagón', 42],
+    ['Mateo Fernández', 'El Galpón', 20],
+    ['Lucía Gómez', 'El Galpón', 42],
     ['Sofía Pereyra', null, 130],
   ].map(([name, tenant, ago], i) => ({
     id: uid(200 + i),

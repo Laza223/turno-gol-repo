@@ -86,7 +86,7 @@ Aparte hay un segundo proyecto, decidido pero todavía sin construir: el agente 
 ### Precio y cobro
 - $75.000 por mes fijo por complejo, sin importar las canchas (provisorio, se están evaluando costos). `PLUS_LIST_MONTHLY_CENTS = 7_500_000` (src/modules/billing/pricing.ts), y el código ya lo cobra.
 - Un precio especial por complejo pisa la lista (columna `plus_price_per_court_cents`: el nombre quedó viejo, guarda el monto mensual). Debe ser mayor a cero: 0 es un error. Detalle comercial en el repo privado turnogol-negocio.
-- El interruptor del bot solo se puede prender con la suscripción en `trialing` o `active`. En `past_due`, `suspended`, `blocked`, `canceled` y `churned` lo niega con "Primero tenés que regularizar el pago de tu cuota." (src/modules/billing/plus.service.ts, src/app/(admin)/settings/facturacion/actions.ts).
+- El interruptor del bot solo se puede prender con la suscripción en `trialing` o `active`. En cualquier otro estado lo niega y el aviso, que ve el super-admin, dice en qué estado está. Tampoco se puede sumar a un plan cotizado a medida, con su propio aviso (`PlusNotAllowedError`, src/modules/billing/plus.service.ts). El dueño no prende el bot solo: desde Facturación lo da de baja o paga la cotización anual.
 - El bot se calla del todo en `suspended`, `blocked`, `churned`, `deleted`, `draft` y `trial_expired` (y en `canceled` cuando venció el período) y sigue igual en `past_due` (src/modules/tenants/tenant.lifecycle.ts, src/modules/whatsapp-bot/whatsapp-bot.connection.ts).
 
 ### Nombre y color

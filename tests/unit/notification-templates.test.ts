@@ -1,4 +1,5 @@
 import { renderSubscriptionCanceled } from '@/modules/notifications/templates/subscription-canceled'
+import { DEFAULT_EXPIRY_SECONDS } from '@/shared/jobs/definitions'
 import { describe, expect, it } from 'vitest'
 import {
   renderBookingConfirmed,
@@ -720,15 +721,18 @@ describe('renderPlayerLatePaymentRefunded', () => {
 })
 
 describe('renderAdminTransferExpired', () => {
-  it('subject signals a freed slot and the html explains 48h', () => {
-    const { subject, html } = renderAdminTransferExpired({
+  it('dice los minutos reales que se guarda el turno, en html y en texto', () => {
+    const { subject, html, text } = renderAdminTransferExpired({
       courtName: 'Cancha 5',
       date: '02/06/2027',
       timeStart: '10:00',
       bookingId: 'abcdef12-3456-7890-aaaa-bbbbbbbbbbbb',
     })
     expect(subject).toContain('Cancha 5')
-    expect(html).toContain('48 horas')
+    const minutes = `${DEFAULT_EXPIRY_SECONDS / 60} minutos`
+    expect(html).toContain(minutes)
+    expect(text).toContain(minutes)
+    expect(html + text).not.toMatch(/48 ?h/)
     expect(html).toContain('abcdef12')
   })
 })

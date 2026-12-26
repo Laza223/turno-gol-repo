@@ -91,13 +91,13 @@ describe('disablePlusAction', () => {
 
   it('un error conocido sale como mensaje en criollo, sin stack ni ids', async () => {
     requireBillingAdminStaffAction.mockResolvedValue(OK)
-    disablePlus.mockRejectedValue(new PlusNotAllowedError('tenant-del-guard', 'past_due'))
+    disablePlus.mockRejectedValue(new PlusNotAllowedError('tenant-del-guard', 'past_due', 'status'))
 
     const res = await disablePlusAction()
 
     expect(res).toEqual({
       success: false,
-      error: 'Primero tenés que regularizar el pago de tu cuota.',
+      error: 'No pudimos dar de baja el Asistente. Intentá de nuevo.',
     })
   })
 

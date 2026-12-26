@@ -15,8 +15,8 @@ const NOW = new Date('2026-03-14T18:30:00Z')
 const match = (o: Partial<RivalBoardItem> = {}): RivalBoardItem => ({
   id: 'm1',
   tenantId: 't1',
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   startsAt: new Date('2026-03-15T00:00:00Z'), // sábado 21:00
   format: 5,
   capacity: 10,
@@ -64,7 +64,7 @@ type Story = StoryObj<typeof meta>
 export const SinSesion: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { name: 'El Vagón' })).toBeInTheDocument()
+    await expect(canvas.getByRole('heading', { name: 'El Galpón' })).toBeInTheDocument()
     await expect(canvas.getByText('Faltan 3')).toBeInTheDocument()
     await expect(canvas.getByText('Reservada en TurnoGol')).toBeInTheDocument()
     // Un solo verde, en la barra fija de abajo; sin personas ni denuncia.

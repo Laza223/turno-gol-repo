@@ -94,15 +94,21 @@ export class InvalidPayerEmailError extends Error {
 
 /**
  * TurnoGol Plus: el interruptor solo prende (o cambia el precio) en `trialing`
- * o `active` (P9). El mensaje llega tal cual al panel de super-admin.
+ * o `active` (P9), y nunca en un plan cotizado a medida. El mensaje llega tal
+ * cual al panel de super-admin.
  */
 export class PlusNotAllowedError extends Error {
   readonly code = 'PLUS_NOT_ALLOWED'
   constructor(
     public readonly tenantId: string,
     public readonly currentStatus: string,
+    public readonly reason: 'status' | 'quoted_plan',
   ) {
-    super('Primero tiene que regularizar el pago.')
+    super(
+      reason === 'quoted_plan'
+        ? 'Este complejo tiene un plan cotizado a medida y el bot no se puede sumar desde acá.'
+        : `El bot solo se puede prender con la suscripción en prueba o activa (ahora está en '${currentStatus}').`,
+    )
     this.name = 'PlusNotAllowedError'
   }
 }

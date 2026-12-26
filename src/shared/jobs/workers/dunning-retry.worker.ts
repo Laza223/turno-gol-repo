@@ -434,8 +434,8 @@ export async function runDunningSweep(now: Date = new Date()): Promise<void> {
   // ─── 6. TurnoGol Plus: vence la baja agendada ───────────────────────────
   // SIN filtro de `status`: el caso tipico es `canceled` (la baja del plan se
   // lleva a Plus hasta el fin del periodo pago). Solo los que tienen
-  // `plus_access_until`: un complejo con el bot prendido a mano por SQL (El
-  // Vagon) nunca entra aca. `expirePlusAccess` revalida bajo lock.
+  // `plus_access_until`: un complejo con el bot prendido a mano por SQL (el
+  // piloto) nunca entra aca. `expirePlusAccess` revalida bajo lock.
   const expiringPlus = await sql<{ tenant_id: string }[]>`
     SELECT tenant_id FROM tenant_subscriptions
     WHERE plus_enabled = false

@@ -228,7 +228,7 @@ export const CotizacionPendiente: Story = {
   },
 }
 
-/** El caso de El Vagón: bot prendido a mano, hoy no se le cobra. */
+/** Override manual: bot prendido a mano, hoy no se le cobra. */
 export const PrendidoAMano: Story = {
   args: {
     state: {

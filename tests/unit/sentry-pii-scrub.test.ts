@@ -160,3 +160,14 @@ describe('Sentry PII scrub helpers (B9.4)', () => {
     })
   })
 })
+
+describe('links con el secreto en el path', () => {
+  it.each([
+    ['/entrega/abc_DEF-123', '/entrega/[REDACTED]'],
+    ['/rival/fichar/abc_DEF-123', '/rival/fichar/[REDACTED]'],
+    ['/rival/p/ABCD234567', '/rival/p/[REDACTED]'],
+    ['/rival/cancha/ABCD23456789', '/rival/cancha/[REDACTED]'],
+  ])('%s no viaja al reporte de errores', (path, scrubbed) => {
+    expect(scrubQueryString(`https://turnogol.app${path}`)).toBe(`https://turnogol.app${scrubbed}`)
+  })
+})

@@ -84,7 +84,7 @@ Es todo lo que hace que Google, Bing y los asistentes de IA puedan encontrar y l
 - El workflow `.github/workflows/indexnow.yml` lo corre (a) tras cada deploy de producción exitoso, solo con lo que cambió (`--recent`), (b) cada lunes 09:00 ART con todo el sitemap, (c) a mano. Si un aviso falla no rompe nada: el próximo deploy vuelve a avisar.
 
 ### Analítica
-- Vercel Web Analytics (`@vercel/analytics`), montada en el layout raíz vía `SiteAnalytics`, que excluye el panel del staff, el super-admin y las rutas con tokens (para no gastar eventos del plan). Hay también `WebVitalsReporter`. Hay eventos `track()` en la calculadora de `/precios` y en la experiencia `/para-complejos/armar`. Decisión de usarla: 2026-11-08. Que no use cookies ni necesite banner lo afirma el proveedor; no se verificó.
+- Vercel Web Analytics (`@vercel/analytics`), montada en el layout raíz vía `SiteAnalytics`, que excluye el panel del staff y el super-admin (para no gastar eventos del plan) y tapa el secreto de los links de entrega y de RIVAL. Hay también `WebVitalsReporter`. Hay eventos `track()` en la calculadora de `/precios` y en la experiencia `/para-complejos/armar`. Decisión de usarla: 2026-11-08. Que no use cookies ni necesite banner lo afirma el proveedor; no se verificó.
 
 ### Contacto público (src/lib/contact.ts)
 - WhatsApp comercial, Instagram (`@turnogol`) y mail de contacto (`hola@turnogol.app`) viven solo en ese archivo; tests/unit/contact-whatsapp.test.ts falla si aparece un número placeholder o un `wa.me`/`instagram.com` hardcodeado en otro lado.

@@ -410,12 +410,12 @@ export const DieciseisCanchas = conCanchas(16)
 
 const LATE = { open: '09:00', close: '01:00' }
 
-/** Un complejo tipo El Vagón: 5 canchas de Fútbol 5 y 7, precios ocultos, cierra a la 01:00. */
-export const ElVagon: Story = {
+/** Un complejo de 5 canchas de Fútbol 5 y 7, precios ocultos, cierra a la 01:00. */
+export const ElGalpon: Story = {
   args: {
     tenant: publicTenant({
-      name: 'El Vagón Deportivo',
-      slug: 'el-vagon-deportivo',
+      name: 'El Galpón Deportivo',
+      slug: 'el-galpon-deportivo',
       hidePrices: true,
       closesNextDay: true,
       openingHours: openingHours({

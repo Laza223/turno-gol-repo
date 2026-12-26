@@ -73,7 +73,7 @@ type PublicSlot = {
 }
 // Un turno libre sin precio no se ofrece: reservarlo revienta con
 // PriceUnavailableError, así que el portal y el bot lo mostrarían para después
-// fallar (El Vagón, 2026-10-24: domingo abierto sin tarifa cargada). El precio
+// fallar (caso real, 2026-10-24: domingo abierto sin tarifa cargada). El precio
 // se mira acá, antes de ocultarlo, porque `hidePrices` lo borra después.
 export function publicStatus(s: Slot): PublicSlotStatus {
   if (s.status === 'free') return s.price === null ? 'occupied' : 'free'

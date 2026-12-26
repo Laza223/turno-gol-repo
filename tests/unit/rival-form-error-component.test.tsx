@@ -70,7 +70,7 @@ describe('"Avisame"', () => {
   it('con la sesión vencida ofrece "Ingresar"', async () => {
     render(
       <AlertOptIn
-        tenants={[{ id: 't1', name: 'El Vagón' }]}
+        tenants={[{ id: 't1', name: 'El Galpón' }]}
         signedIn
         subscribed={[]}
         action={failing('Ingresá a tu cuenta para seguir.', 'no_session')}

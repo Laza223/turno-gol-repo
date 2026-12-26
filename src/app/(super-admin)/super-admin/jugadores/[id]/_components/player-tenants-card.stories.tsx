@@ -19,7 +19,7 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Bloqueado por el complejo')).toBeInTheDocument()
     await expect(canvas.getByText('No fiar')).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'El Vagón' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'El Galpón' })).toHaveAttribute(
       'href',
       '/super-admin/tenants/9a0b7c20-2222-4b2c-9d22-0000000000a1',
     )

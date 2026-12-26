@@ -20,9 +20,9 @@ const PREFILL = { tenantId: 't1', date: '2026-03-14', time: '21:00', format: 7 }
 // Hoy es sábado 2026-03-14, 15:30 ART.
 const TENANT: NewMatchTenant = {
   id: 't1',
-  name: 'El Vagón',
+  name: 'El Galpón',
   city: 'Luján',
-  slug: 'el-vagon',
+  slug: 'el-galpon',
   schedule: null,
 }
 

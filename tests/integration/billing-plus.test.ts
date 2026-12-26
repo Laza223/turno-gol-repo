@@ -513,7 +513,7 @@ describe('baja de Plus (BJ1-BJ6)', () => {
     expect(gateway.updatePreapprovalCalls.at(-1)!.amount).toBe(WITH_PLUS_5)
   })
 
-  it('BJ4: el override manual de un complejo sin Plus en la suscripción (El Vagón) NO lo toca el barrido; el vencido del mismo tick sí', async () => {
+  it('BJ4: el override manual de un complejo sin Plus en la suscripción (El Galpón) NO lo toca el barrido; el vencido del mismo tick sí', async () => {
     const sql = getSql()
     const manual = await seed(sql, 'active')
     const expired = await seed(sql, 'active', { plusAccessUntil: addDays(NOW, -1) })

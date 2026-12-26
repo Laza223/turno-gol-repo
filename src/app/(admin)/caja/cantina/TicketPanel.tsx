@@ -467,7 +467,7 @@ export function TicketPanel({
                     handleCharge()
                   }}
                 />
-                {/* El fiado es de cada tanto (7 en 8 días en el Vagón): va como acción
+                {/* El fiado es de cada tanto (en el piloto, menos de uno por día): va como acción
                     secundaria, sin borde, así el único botón que se ve es Cobrar. */}
                 {createTabAction && !bookingTab && (
                   <Button

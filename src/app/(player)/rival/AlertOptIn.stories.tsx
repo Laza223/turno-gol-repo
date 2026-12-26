@@ -4,7 +4,7 @@ import type { RivalFormResult } from './actions'
 import { AlertOptIn } from './AlertOptIn'
 
 const tenants = [
-  { id: 't1', name: 'El Vagón' },
+  { id: 't1', name: 'El Galpón' },
   { id: 't2', name: 'Open Door' },
 ]
 
@@ -74,7 +74,7 @@ export const YaSuscripto: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Avisame de partidos en' }))
     await userEvent.click(
-      await within(document.body).findByRole('menuitemradio', { name: 'El Vagón' }),
+      await within(document.body).findByRole('menuitemradio', { name: 'El Galpón' }),
     )
     await expect(canvas.getByText(/Ya tenés el aviso activado en ese complejo/)).toBeInTheDocument()
     // La casilla toma la preferencia guardada.
@@ -95,7 +95,7 @@ export const ConComplejoElegido: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('button', { name: 'Avisame de partidos en' })).toHaveTextContent(
-      'El Vagón',
+      'El Galpón',
     )
     await expect(canvas.getByLabelText('Solo si buscan arquero')).toBeChecked()
     await expect(canvas.getByRole('button', { name: 'Actualizar aviso' })).toBeEnabled()

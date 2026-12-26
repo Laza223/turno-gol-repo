@@ -612,31 +612,10 @@ Fixtures usados en todos los casos (ver contrato):
 ---
 
 ## TG-HP-108 — Cancelar reserva dentro de plazo → libera slot
-- **Rol:** Jugador
-- **Prerrequisitos:** Sesión activa. Booking propio `status='confirmed'`, con `starts_at` a más de `cancellation_policy.hours_before` (default 24h) en el futuro — para que el resultado sea reembolso si tenía seña.
-- **Flujo de navegación (UI steps):**
-  1. Navegar a `/mis-reservas` (tab Próximos).
-  2. En la card del booking `confirmed`, click en `"Cancelar"` (CancelBookingButton.tsx:72-78).
-  3. Se abre `ConfirmDialog` con título `"¿Cancelar esta reserva?"`, descripción con cancha/fecha/hora y la consecuencia concreta: `"No hay seña que devolver."` / `"Se te devuelve la seña de <monto>."` / `"Perdés la seña de <monto>."` según `cancellation_outcome` precomputado server-side (CancelBookingButton.tsx:42-46,83-91).
-  4. Opcional: rellenar textarea `id="cancel-reason"` (placeholder `"Ej: no puedo ir, lluvia, equivocación de horario..."`, línea 108).
-  5. Click en `"Sí, cancelar"` (`confirmLabel`, línea 93).
-  6. `cancelMyBookingAction(bookingId, reason)` corre `cancelByPlayer` — booking pasa a `canceled_refunded` (dentro de plazo) y, si tenía seña, se prepara el refund.
-  7. `router.refresh()` tras éxito (CancelBookingButton.tsx:66) refresca la lista in-place: la card ya no muestra el botón `"Cancelar"` (solo visible si `status==='confirmed'`, MisReservasView.tsx:263-273) y el badge pasa a `"Cancelado (con reembolso)"`.
-- **Comportamiento de componentes:**
-  - Loading: `ConfirmDialog` (`@/components/ui/confirm-dialog`) gestiona el pending con `useTransition`; mientras `isPending` el botón `"Sí, cancelar"` muestra `"Procesando…"` (confirm-dialog.tsx:36,41,123).
-  - Anti-doble-submit: botón confirmar `disabled={confirmDisabled}` = `isPending || !phraseOk` (confirm-dialog.tsx:41,119); el botón `"Volver"` también se deshabilita mientras pending (línea 111) y `handleOpenChange` ignora el cierre mientras procesa (línea 44). No es un `<form action>`: `handleConfirm` llama al `onConfirm` inyectado (`CancelBookingButton.tsx:61-68`) dentro de `startTransition` (confirm-dialog.tsx:52-71).
-  - Feedback: sin toast — en error, `role="alert"` inline dentro del dialog con el mensaje devuelto (confirm-dialog.tsx:57-58,103-107); en éxito, el dialog se cierra (`onOpenChange(false)`, línea 62) y `router.refresh()` re-renderiza la lista (CancelBookingButton.tsx:66).
-- **Validación de datos:**
-  - DB: `bookings.status='canceled_refunded'` (dentro de plazo) o `'canceled_no_refund'` (fuera de plazo), `canceled_by='player'`, `canceled_at`, `canceled_reason`, `deposit_status` pasa a `'refunded'` (seña MP o efectivo/transferencia dentro de plazo) o `'captured'` (fuera de plazo) (booking.cancellation.ts:164-201). Slot liberado vía `invalidateCourtDateSlots(b.court_id, b.date)` (línea 213).
-  - API/Action: `cancelMyBookingAction` (src/app/(player)/mis-reservas/actions.ts:41) → `PlayerBookingActionResult` `{success:true, booking}` (línea 156).
-  - Externos: si había seña MP, `settleRefund` llama a MP después del commit (actions.ts:140-154); email `booking_canceled` encolado dentro de la tx y despachado tras commit (actions.ts:118-134; booking.cancellation.ts:221-241 `templateName:'booking_canceled'`).
-  - UI-sin-reload: confirmado — `revalidatePath('/mis-reservas')` en la Server Action (actions.ts:116) + `router.refresh()` en el cliente (CancelBookingButton.tsx:66).
-- **Evidencia (path:línea):**
-  - `src/app/(player)/mis-reservas/CancelBookingButton.tsx:42-46,61-68,72-78,83-97,99-111` — copy, handler, dialog.
-  - `src/components/ui/confirm-dialog.tsx:36-71,108-124` — `useTransition`, botón "Procesando…", `disabled={confirmDisabled}`.
-  - `src/app/(player)/mis-reservas/actions.ts:41-157` — `cancelMyBookingAction` completa (rate-limit, pre-read RLS, `withTenantContext`, `revalidatePath`, dispatch email, `settleRefund`).
-  - `src/modules/bookings/booking.cancellation.ts:132-252` — `cancelByPlayer` (política horaria, `targetStatus`, `deposit_status`, `invalidateCourtDateSlots`, notificación `booking_canceled`).
-  - `src/app/(player)/mis-reservas/MisReservasView.tsx:263-273` — botón "Cancelar" solo si `status==='confirmed'`.
+- **Rol:** Jugador con sesión. Booking propio `confirmed` con seña pagada, fuera del plazo de cancelación.
+- **Flujo:** `/mis-reservas` → `Cancelar` en la tarjeta → hoja `¿Cancelar este turno?` (dice que el complejo tiene que devolver la seña) → elegir motivo (`Llueve`) → deslizar `Cancelar turno` → diálogo `Reserva cancelada` con el link de WhatsApp al complejo. La tarjeta pasa a `Historial` como `Cancelada` con `Devolución pendiente`.
+- **DB:** `status='canceled_refunded'`, `canceled_by='player'`, `canceled_reason`, `canceled_at`. TurnoGol no reembolsa por API: la devolución la hace el complejo.
+- **Test:** `tests/e2e/qa-happy-paths/jugador/TG-HP-108.spec.ts`.
 
 ---
 
@@ -1527,27 +1506,11 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 
 ---
 
-## TG-HP-219 — Jugadores `/jugadores`: ficha + indicador de softban activo
-- **Rol:** Admin o manager (`requireOperatorStaff`, `src/app/(admin)/jugadores/[playerId]/page.tsx:17`).
-- **Prerrequisitos:** un jugador con vínculo activo al tenant (`player_tenant_relationships`) y, para ver el indicador, una fila vigente en `tenant_player_bans` para ese `(tenant_id, player_id)` — vigente = `banned_until IS NULL OR banned_until > NOW()` (`src/modules/bans/ban.service.ts:17-19`). Esa fila puede venir de (a) softban automático por 2da ausencia en <90 días (`applyNoShowStrike`, fuera de este caso) o (b) el ban manual descripto abajo.
-- **Flujo de navegación (UI steps):**
-  1. `/jugadores` → buscador `Buscar por nombre, teléfono o email` (`src/app/(admin)/jugadores/JugadoresView.tsx:20-30`).
-  2. Click en el jugador en la lista (badge ámbar `{N} ausencia(s)` si `noshowCount > 0`, líneas 55-59) → navega a `/jugadores/{playerId}`.
-  3. Ficha: nombre (`h1`), Email/Teléfono/Cliente desde (`JugadorProfileView.tsx:92-110`); 4 stat cards `Reservas totales/Completadas/Ausencias/Tasa de ausencia` (líneas 76-119).
-  4. Si `ban.banned`: banner ámbar **`Bloqueado para reservar online`** + `{ban.reason}` + `Hasta el {fecha}.` o `Sin fecha de fin.` (líneas 121-131).
-  5. Botón **`Bloquear jugador`** (si no está baneado) o **`Levantar bloqueo`** (si lo está) — oculto por completo si el ban es global (`players.status='banned'`, `ban.bannedGlobal`) (`BanPlayerControls.tsx:55-92`).
-  6. Para banear: click `Bloquear jugador` → `ConfirmDialog` título **`Bloquear jugador`**, radios de **Duración** `7 días`/`30 días`/`Permanente` (mock: `7 días`) + radios de **Motivo**, lista cerrada sin ninguno preelegido (mock: `Faltó sin avisar`) → confirmar.
-  7. Sección **`Historial de reservas`** con fecha/horario/cancha/tipo/precio/estado (líneas 140-165).
-- **Comportamiento de componentes:**
-  - Loading: no hay estado de carga cliente explícito — la página es un Server Component (`page.tsx`); `BanPlayerControls` es `'use client'` pero no expone `isPending` (delegado al `ConfirmDialog` genérico).
-  - Anti-doble-submit: no hay idempotency key; el `ConfirmDialog` es el único gate.
-  - Feedback: `toast({ title: 'Jugador bloqueado', variant: 'success' })` (`BanPlayerControls.tsx:45`) / `toast({ title: 'Bloqueo levantado', variant: 'success' })` (línea 51).
-- **Validación de datos:**
-  - DB: `checkPlayerBanned` lee primero `players.status` (ban global) y luego `tenant_player_bans` filtrando por vigencia (`ban.service.ts:21-58`); el ban manual escribe en `tenant_player_bans` vía `banPlayerManually` (no leído en detalle en este barrido, pero referenciado en `ban.service.ts:104`).
-  - API/Action: `banPlayerAction`/`liftPlayerBanAction` (`src/app/(admin)/jugadores/actions.ts`, referenciadas en `page.tsx:10,37-38` — no inspeccionadas línea a línea en este barrido).
-  - UI-sin-reload: no observado un `router.refresh()` explícito en `BanPlayerControls.tsx` — el `ConfirmDialog` probablemente lo maneja internamente (no verificado; **flag para revisión**, ver GAPS).
-- **Evidencia (path:línea):** `src/app/(admin)/jugadores/[playerId]/JugadorProfileView.tsx:68-167`, `src/app/(admin)/jugadores/[playerId]/BanPlayerControls.tsx:36-135`, `src/app/(admin)/jugadores/[playerId]/page.tsx:15-41`, `src/modules/bans/ban.service.ts:1-58`, `src/app/(admin)/jugadores/queries.ts:1-146`.
-- **Nota (no bloqueante, agregar a GAPS):** no confirmé en este barrido si `BanPlayerControls` llama `router.refresh()` tras un ban/lift exitoso, ni el contenido exacto de `banPlayerAction`/`liftPlayerBanAction` (`src/app/(admin)/jugadores/actions.ts`) — quedó fuera del alcance de lectura de esta pasada.
+## TG-HP-219 — Personas `/jugadores`: ficha + indicador de softban activo
+- **Rol:** Admin o Encargado. Jugador con vínculo al complejo y una fila vigente en `tenant_player_bans`.
+- **Flujo:** `/jugadores` (título `Personas`) → buscar en `Buscar personas` → abrir la ficha → aviso `Bloqueado para reservar online` con el motivo → `Levantar bloqueo` y confirmar → toast `Bloqueo levantado` → vuelve `Bloquear jugador`.
+- **DB:** `tenant_player_bans.banned_until` queda en el momento del levantamiento.
+- **Test:** `tests/e2e/qa-happy-paths/admin/TG-HP-219.spec.ts`.
 
 ---
 
@@ -1683,27 +1646,11 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 
 ---
 
-## TG-HP-226 — Equipo `/staff`: agregar miembro (rol manager) + gate
-- **Rol:** solo Admin puede ver la página y mutar (`requireAdminStaff`, `src/app/(admin)/staff/page.tsx:14`, redirige `/dashboard` si no es admin) + doble-check dentro de cada Server Action (`assertActorIsAdmin`, `src/app/(admin)/staff/actions.ts:115-134`, leído de DB dentro de la tx, no del JWT).
-- **Prerrequisitos:** sesión admin del tenant Demo.
-- **Flujo de navegación (UI steps):**
-  1. `/staff` → si es manager: `requireAdminStaff` hace `redirect('/dashboard')` **antes** de renderizar nada (`guards.ts:116-124` — el manager nunca ve el roster).
-  2. Como admin: `StaffRosterView` con el listado + botón **`Invitar al primer miembro`** (vacío) o **`Invitar miembro`** (`StaffRosterView.tsx:66`, botón genérico `InviteStaffButton`).
-  3. Click → `InviteStaffDialog` título **`Invitar miembro del equipo`** (`InviteStaffDialog.tsx:90`).
-  4. Campos **`Nombre`**, **`Apellido`**, **`Email`** con hint *"Recibirán un email para activar su cuenta."* (líneas 94-116).
-  5. Fieldset **Rol**: radios por cada `STAFF_ROLES` (`Administrador` / `Encargado`) con su descripción — *"Acceso total, incluida la configuración del complejo."* / *"Grilla, reservas y caja. Sin acceso a configuración."* (líneas 118-142, `STAFF_ROLE_LABELS`/`STAFF_ROLE_DESCRIPTIONS`, `src/modules/staff/roles.ts:10-18`). Default preseleccionado: **`Encargado`** (`DEFAULT_INVITE_ROLE = 'manager'`, `roles.ts:22`). Mock data: dejar `Encargado` seleccionado, email `nuevo.encargado@turnogol.test`.
-  6. Click **`Enviar invitación`** (`SubmitButton`, `InviteStaffDialog.tsx:31-43`).
-- **Comportamiento de componentes:**
-  - Loading: botón **`Enviando…`** mientras `pending` (`useFormStatus`, líneas 32-42).
-  - Anti-doble-submit: `disabled={pending}` en el submit (línea 36); no hay idempotency key explícita — un reintento de red podría re-disparar `inviteUserByEmail`, tolerado porque Supabase Admin considera "already been registered" como no-error (`actions.ts:224,237-248`).
-  - Feedback: en éxito, `toast({ title: 'Invitación enviada', description: 'Recibirán un email para activar su cuenta.' })` + cierre del modal (`InviteStaffDialog.tsx:73-82`); error inline `role="alert"` (líneas 144-151).
-- **Validación de datos:**
-  - DB: `INSERT INTO tenant_staff_members (tenant_id, staff_user_id, role, added_by, is_active=true) ON CONFLICT (tenant_id, staff_user_id) DO UPDATE SET is_active=true, role=..., added_by=...` (`actions.ts:203-216`); `staff_users` se upsertea vía service role (`upsertStaffUser`, tabla global sin policy de escritura para `turnogol_app`, línea 163-166,193-199).
-  - API/Action: `inviteStaffAction` (`actions.ts:136-255`) — flujo en 3 fases (preflight con RLS → upsert global vía worker pool → link + invite con RLS), documentado en comentarios líneas 163-166,191-192,201-202. Rechazo de rol: `assertActorIsAdmin` → *"Solo un administrador puede gestionar el equipo."* (`ADMIN_ONLY_ERROR`, línea 107, usado en línea 132).
-  - Externos: Supabase Auth Admin `inviteUserByEmail(email, {redirectTo: '{APP_URL}/dashboard'})` (línea 219-222) + `updateUserById(..., {app_metadata:{staff_user_id, tenant_id, role}})` (líneas 230-236) para un usuario auth nuevo.
-  - UI-sin-reload: `revalidatePath('/staff')` (línea 253).
-- **Gate verificado (manager NO accede a Equipo):** confirmado en 2 capas — `requireAdminStaff()` en `page.tsx:14` (redirect a `/dashboard`, así que ni con URL directa un manager ve el roster) y `assertActorIsAdmin` dentro de cada Server Action de `staff/actions.ts` (si igual se invoca la action por otro canal, rebota con el mismo mensaje `ADMIN_ONLY_ERROR`).
-- **Evidencia (path:línea):** `src/app/(admin)/staff/page.tsx:1-30`, `src/app/(admin)/staff/actions.ts:1-256`, `src/app/(admin)/staff/InviteStaffDialog.tsx:1-159`, `src/modules/staff/roles.ts:1-22`, `src/modules/staff/guards.ts:110-134`.
+## TG-HP-226 — Equipo `/settings/equipo`: invitar Encargado + gate
+- **Rol:** solo Admin. El Encargado que entra a `/settings/*` termina en `/grilla`.
+- **Flujo:** `/settings/equipo` → `Invitar al equipo` → Nombre, Apellido, Email (rol `Encargado` preseleccionado) → `Enviar invitación` → toast `Invitación enviada` → la persona aparece como `Encargado` con `Invitación pendiente`.
+- **DB:** fila activa en `tenant_staff_members` con `role='manager'`.
+- **Test:** `tests/e2e/qa-happy-paths/admin/TG-HP-226.spec.ts`.
 
 ---
 
@@ -1986,22 +1933,12 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 
 ---
 
-## TG-HP-309 — Cambiar plan (`changePlanAction`, valida límite de canchas)
-- **Rol:** Super-admin (system_admin)
-- **Prerrequisitos:** Setup común 1-5 (fila en `tenant_subscriptions`, ej. plan `predio`). Tenant con canchas `online` ≤ `max_courts` del plan destino (el tenant Demo tiene 1 cancha `online`, `scripts/seed-e2e.ts:169-171`, cabe en cualquiera de los 3 planes).
-- **Flujo de navegación (UI steps):**
-  1. Tab `Acciones`, sección `Cambiar plan sin cobro` (`ChangePlanSection.tsx:40-42`, visible solo si `hasSubscription`). Select `Plan destino` lista los planes activos EXCLUYENDO el actual, formato `<nombre> — <precio>/mes` ej. `Complejo — $85.000,00/mes` (`ChangePlanSection.tsx:60-67`, `formatArs`).
-  2. Elegir `Complejo` → click `Cambiar plan` (`ChangePlanSection.tsx:69-78`).
-- **Comportamiento de componentes:**
-  - Loading: botón deshabilitado durante `pending` o si no eligió plan (`targetPlanId===''`, `ChangePlanSection.tsx:71`).
-  - Confirmaciones destructivas: no aplica (no está en `DESTRUCTIVE_TARGET_STATUSES`, y esto no es un `forceStatus`).
-  - Feedback: inline, éxito `Plan cambiado sin cobro.` (`actions.ts:200`).
-- **Validación de datos:**
-  - DB: valida `plan.max_courts` vs `COUNT(*) FROM courts WHERE tenant_id=... AND status='online'` — si excede, `DowngradeBlockedError` → error `El complejo tiene <N> canchas online y el plan destino permite <M>. Desactivá canchas antes de bajar de plan.` (`support.service.ts:346-355`, `actions.ts:89-93`). `UPDATE tenant_subscriptions SET plan_id=..., pending_plan_change=NULL, pending_change_at=NULL` (`support.service.ts:358-365`); `audit_logs`: `support.tenant.plan_changed` con `{before:{planId}, after:{planId}, mpAmountUpdated}` (`support.service.ts:375-379`).
-  - API/Action: `changePlanAction` (`tenants/[id]/actions.ts:185-204`); si ya tiene ese plan → `PlanAlreadyAssignedError` → `El complejo ya tiene asignado ese plan.` (`actions.ts:104-106`, `support.service.ts:330`).
-  - Externos (MP): si `tenant_subscriptions.mp_subscription_id` no es null, llama `gateway.updatePreapprovalAmount(mpSubscriptionId, newAmount)` DENTRO de la misma tx — si MP falla, rollback completo (`support.service.ts:367-373`). El tenant Demo del seed no tiene `mp_subscription_id` seteado (columna nace `NULL`, sin INSERT explícito) → esta rama de MP NO se ejerce en el happy path por defecto.
-  - UI-sin-reload: `router.refresh()` + `revalidatePath` (`actions.ts:199`).
-- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ChangePlanSection.tsx:27-85`, `.../actions.ts:185-204`, `src/modules/super-admin/support.schema.ts:49-52`, `src/modules/super-admin/support.service.ts:321-383`.
+## TG-HP-309 — Corregir canchas facturadas (`changeBilledCourtsAction`)
+- **Rol:** Super-admin (system_admin). Complejo con suscripción `active`.
+- **Flujo:** ficha del complejo, tab `Acciones` → sección `Corregir canchas facturadas` → cambiar `Canchas facturadas` → `Corregir canchas` → el diálogo muestra cantidad y monto de antes y después → `Confirmar cambio` → `Canchas facturadas corregidas, sin cobro.` No se puede bajar por debajo de las canchas online.
+- **DB:** `tenant_subscriptions.billed_courts` + `audit_logs` (`support.tenant.plan_changed`). Con suscripción de Mercado Pago, actualiza el monto recurrente.
+- **Reemplaza** al caso "Cambiar plan", que se retiró junto con los planes por tamaño.
+- **Test:** `tests/e2e/qa-happy-paths/super-admin/TG-HP-309.spec.ts`.
 
 ---
 

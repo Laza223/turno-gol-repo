@@ -32,7 +32,7 @@ export type TenantSettings = {
   booking_advance_days: number
   /** Horas mínimas entre "ahora" y el inicio del turno para reservar online
    *  (0–48). Ausente = 0, sin límite. Solo el jugador: el staff carga desde la
-   *  Grilla sin este tope. Pedido de El Vagón (2026-10-17): le reservaban a
+   *  Grilla sin este tope. Pedido de un complejo (2026-10-17): le reservaban a
    *  último momento. Leer con `bookingMinAdvanceHours`, nunca directo. */
   booking_min_advance_hours?: number
   /** Horas antes del turno desde las cuales cancelar cuenta como "a último

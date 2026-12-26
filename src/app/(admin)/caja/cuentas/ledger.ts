@@ -40,7 +40,7 @@ const CANTINA_PREFIX = /^Cantina:\s*/
  * Un cobro de turno se lee por QUIÉN pagó, nunca por su `description`: el cobro
  * de un turno ya terminado se guarda como "Cobro de deuda atrasada" (así lo
  * escribe `chargeDebtAction`, desde Hoy, la Grilla o Caja), y un turno jugado y
- * no cobrado no es una deuda (DESIGN.md). En el Vagón eran 131 de 190 cobros.
+ * no cobrado no es una deuda (DESIGN.md). En el piloto eran la mayoría de los cobros.
  *
  * La venta de cantina pierde el "Cantina: " del ticket porque el ícono ya lo
  * dice. El fiado cobrado queda con su texto ("Fiado cobrado — Cachi"): ahí el

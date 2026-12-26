@@ -43,8 +43,8 @@ describe('IngresarLink', () => {
   })
 
   it('sin query lleva solo el pathname', () => {
-    nav.pathname = '/complejos/el-vagon'
-    expect(hrefDelLink()).toBe('/ingresar?next=%2Fcomplejos%2Fel-vagon')
+    nav.pathname = '/complejos/el-galpon'
+    expect(hrefDelLink()).toBe('/ingresar?next=%2Fcomplejos%2Fel-galpon')
   })
 
   it('la home es next=%2F', () => {

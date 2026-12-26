@@ -34,8 +34,14 @@ const EXCLUDED_PREFIXES = [
 
 const UUID_SEGMENT = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi
 
+// Links cuyo último tramo da acceso a algo (entregar un complejo, fichar en un
+// club, sumarse a un partido): quien lo tenga, entra. La visita se mide igual,
+// sin el secreto. `rival/cancha` es el destino del rewrite de `rival/p`.
+const SECRET_PATH = /^\/(entrega|rival\/fichar|rival\/p|rival\/cancha)\/[^/]+/i
+
 // Sin query string ni hash: el magic link, el reset y los retornos de pago
-// llevan tokens ahí. Los ids de reservas en el path se reemplazan por `:id`.
+// llevan tokens ahí. En el path, los ids de reservas se reemplazan por `:id` y
+// los links con secreto por `:token`.
 function redact(event: BeforeSendEvent): BeforeSendEvent | null {
   const url = new URL(event.url)
   const excluded = EXCLUDED_PREFIXES.some(
@@ -44,7 +50,7 @@ function redact(event: BeforeSendEvent): BeforeSendEvent | null {
   if (excluded) return null
   url.search = ''
   url.hash = ''
-  url.pathname = url.pathname.replace(UUID_SEGMENT, '/:id')
+  url.pathname = url.pathname.replace(SECRET_PATH, '/$1/:token').replace(UUID_SEGMENT, '/:id')
   return { ...event, url: url.toString() }
 }
 

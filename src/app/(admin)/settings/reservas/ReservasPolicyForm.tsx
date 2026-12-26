@@ -139,7 +139,7 @@ export function ReservasPolicyForm({
     String(s.booking_advance_days ?? 6),
   )
 
-  // Anticipación mínima (pedido de El Vagón: le reservaban a último momento).
+  // Anticipación mínima (pedido de un complejo: le reservaban a último momento).
   // Controlado por la misma razón que los días: la vista previa lo lee en vivo.
   const [minAdvanceHoursInput, setMinAdvanceHoursInput] = useState<string>(
     String(s.booking_min_advance_hours ?? 0),
@@ -245,8 +245,8 @@ export function ReservasPolicyForm({
                 className="w-full rounded-xl bg-primary/90 px-4 py-3 text-sm font-semibold text-primary-foreground opacity-90"
               >
                 {requiresDeposit && depositCents != null
-                  ? `Pagar seña de ${formatArs(depositCents)} y reservar`
-                  : 'Pagar y reservar'}
+                  ? `Pagar seña · ${formatArs(depositCents)}`
+                  : 'Reservar'}
               </button>
             </>
           )}

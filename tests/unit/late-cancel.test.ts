@@ -41,8 +41,8 @@ describe('lateCancelPenalty (escalera)', () => {
 
 describe('textos', () => {
   it('jugador: aviso vs bloqueo', () => {
-    expect(lateCancelPlayerText({ kind: 'warning' }, 4, 'El Vagón')).toContain('solo un aviso')
-    expect(lateCancelPlayerText({ kind: 'ban', days: 7 }, 4, 'El Vagón')).toContain('7 días')
+    expect(lateCancelPlayerText({ kind: 'warning' }, 4, 'El Galpón')).toContain('solo un aviso')
+    expect(lateCancelPlayerText({ kind: 'ban', days: 7 }, 4, 'El Galpón')).toContain('7 días')
   })
 
   it('encargado: condicional o directo', () => {

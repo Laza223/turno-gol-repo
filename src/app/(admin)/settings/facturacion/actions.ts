@@ -10,7 +10,6 @@ import { disconnectMercadoPago } from '@/modules/tenants/tenant.service'
 import { setBillingPayerEmail } from '@/modules/billing/billing.service'
 import {
   PlusFlagPendingError,
-  PlusNotAllowedError,
   PlusQuoteNotPendingError,
   SubscriptionNotFoundError,
 } from '@/modules/billing/billing.errors'
@@ -158,9 +157,6 @@ export async function updateMpPayerEmailAction(
 function plusErrorMessage(err: unknown): string | null {
   if (err instanceof SubscriptionNotFoundError) {
     return 'Este complejo todavía no tiene una suscripción.'
-  }
-  if (err instanceof PlusNotAllowedError) {
-    return 'Primero tenés que regularizar el pago de tu cuota.'
   }
   if (err instanceof PlusQuoteNotPendingError) {
     return 'No hay ningún pago pendiente del Asistente de WhatsApp. Actualizá la página.'

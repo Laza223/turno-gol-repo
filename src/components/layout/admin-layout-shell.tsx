@@ -23,6 +23,8 @@ interface AdminLayoutShellProps {
   tenantStatus: string
   trialEndsAt: string | null
   periodEnd: string | null
+  /** `past_due`: cuándo pasa a solo lectura; lo arma el layout desde la mora. */
+  suspendsAt?: string | null
   userEmail: string
   signOut: () => Promise<never>
   /** Banner rojo de impersonación (solo en sesiones del super admin). */
@@ -49,6 +51,7 @@ export function AdminLayoutShell({
   tenantStatus,
   trialEndsAt,
   periodEnd,
+  suspendsAt = null,
   userEmail,
   signOut,
   impersonationBanner,
@@ -142,6 +145,7 @@ export function AdminLayoutShell({
             <StatusBanner
               tenantStatus={tenantStatus}
               periodEnd={periodEnd}
+              suspendsAt={suspendsAt}
               readOnly={readOnly}
               staffRole={staffRole}
               expired={expired}

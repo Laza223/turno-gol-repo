@@ -2389,7 +2389,7 @@
         "precios ocultos (ningún $)",
         "filtro de formato",
         "1, 3, 5, 10 y 16 canchas",
-        "complejo tipo El Vagón (cierra a la 01:00)"
+        "complejo tipo El Galpón (cierra a la 01:00)"
       ],
       "proposedStoryTitle": "Player/TenantProfile/ReserveSection",
       "usesNetwork": true,
@@ -2708,8 +2708,8 @@
       "classification": "DIRECT_STORY_REQUIRED",
       "exclusionReason": "",
       "relevantStates": [
-        "El Vagón con sesión (precios ocultos, sin seña, efectivo o transferencia)",
-        "El Vagón sin sesión (ingreso en lugar del botón)",
+        "El Galpón con sesión (precios ocultos, sin seña, efectivo o transferencia)",
+        "El Galpón sin sesión (ingreso en lugar del botón)",
         "con seña y precios visibles (MercadoPago, regla de cancelación)",
         "con seña, precios ocultos, sin sesión, navegador interno",
         "celular de 390 px con sesión: la barra fija no tapa el pie al final del scroll (PortalFrame reserva su alto)",

@@ -57,7 +57,7 @@ export function HorariosForm({
           se deriva solo (Cambio 1, rediseño horarios) — no hay checkbox manual. */}
       <ScheduleFields view={view} onViewChange={setView} />
 
-      {/* Un día abierto sin precio no se guarda (El Vagón, 2026-10-24): el turno
+      {/* Un día abierto sin precio no se guarda (pasó en un complejo real, 2026-10-24): el turno
           se ve libre y nadie lo puede reservar. Se pide acá mismo, con la
           tarifa que más cobra cada cancha ya puesta pero a la vista. */}
       {needsPrices && (
